@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/hampton/events/2404/eventitems?Attachments=1
+sha256: 56e2918e11a19c77a77478425d8e4e2f608d5be3f3aecfda57752722d07802cd
+bytes: 20750
+fetched_at: 2026-12-03T15:21:13Z
+text_method: json
+source_snapshots id: 151081
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+informational briefing analysis of policy and development considerations for digital infrastructure and data centers

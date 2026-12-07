@@ -1,0 +1,9 @@
+source_file: https://granvilleconc.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1256,plainText=false)
+sha256: 595cb57baef23325cc9110216d46d9bfe7eba09537f0fa9b90f42abe57d51cbc
+bytes: 6101993
+fetched_at: 2026-12-02T18:28:16Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+27 28 school year sub total 283 456 00 operations program materials supplies 3000 office supplies 500 phone travel professional development 2000 sub total 5500 total 288 956 00 the total requested is 746 326 84 for the three year period ending june 30 2029 6 page 64 of 69 9 14 2026 data center discussion sept 15 2026 bocc worksession 1 agenda text amendment noise electricity usage rates emergency power generation water cooling wastewater pre treatment community benefit agreements 2 page 65 of 69 1 9 14 2026 text amendment our land development ordinance did not mention data centers p

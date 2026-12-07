@@ -1,0 +1,603 @@
+{
+ "id": 1225,
+ "items": [
+  {
+   "id": 4741,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Call to Order",
+   "sortOrder": 1,
+   "isSection": 1,
+   "agendaObjectItemDescription": null,
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 4742,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Flag Salute - Mayor Pro Tem Pearce",
+   "sortOrder": 2,
+   "isSection": 1,
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 4743,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Roll Call",
+   "sortOrder": 3,
+   "isSection": 1,
+   "agendaObjectItemDescription": null,
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 4745,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Public Comments",
+   "sortOrder": 4,
+   "isSection": 1,
+   "agendaObjectItemDescription": "This is an opportunity for the members of the public to address the [AGENDA_OFFICIAL_BODY] on any matter within the [AGENDA_OFFICIAL_BODY]’s jurisdiction that is not listed on the Agenda.  In order for everyone to be heard, please limit your comments to 3 minutes or less, or 10 minutes per topic.  Anyone wishing to be placed on the Agenda for a specific topic should contact the City Manager’s office and submit correspondence at least 10 days before the desired date of appearance.",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 4746,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Consent Calendar",
+   "sortOrder": 5,
+   "isSection": 1,
+   "agendaObjectItemDescription": "Items considered routine in nature are to be placed upon the Consent Calendar.  They will all be considered and voted upon in one vote as one item unless a Councilmember requests individual consideration.  A Councilmember’s vote in favor of the Consent Calendar is considered and recorded as a separate affirmative vote in favor of each action listed.  Motions in favor of adoption of the Consent Calendar are deemed to include a motion to waive the reading of any ordinance or resolution on the Consent Calendar.  For adoption of ordinances, only those that have received a unanimous vote upon introduction are considered Consent items.",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [
+    {
+     "id": 4756,
+     "agendaObjectItemNumber": "2026-546",
+     "agendaObjectItemOutlineNumber": "1.",
+     "agendaObjectItemName": "Minutes from the August 10, 2026, Meeting.",
+     "sortOrder": 6,
+     "isSection": 0,
+     "agendaObjectItemDescription": "<strong>Recommendation</strong><strong>:</strong>",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 4086,
+       "fileName": "Draft Minutes for August 10, 2026",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 5817,
+     "agendaObjectItemNumber": "2026-593",
+     "agendaObjectItemOutlineNumber": "2.",
+     "agendaObjectItemName": "Administration – Receive and File – Economic Development Corporation Serving Fresno County Quarterly Report, Q4 April - June 2026.",
+     "sortOrder": 7,
+     "isSection": 0,
+     "agendaObjectItemDescription": "<strong>Recommendation</strong><strong>:</strong> Receive and File",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 4069,
+       "fileName": "EDC Report, Q4 April - June 2026 ATT 1 Report",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 5818,
+     "agendaObjectItemNumber": "2026-594",
+     "agendaObjectItemOutlineNumber": "3.",
+     "agendaObjectItemName": "Administration - Authorize the City Manager to execute the FY 2026-27 Agreement up to an amount of $50,000, between the City of Clovis and the Economic Development Corporation Serving Fresno County (EDC).",
+     "sortOrder": 8,
+     "isSection": 0,
+     "agendaObjectItemDescription": "<strong>Recommendation</strong><strong>:</strong> Approve",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 4073,
+       "fileName": "EDC 2026-27 Agreement ATT 1 Agreement",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 4806,
+     "agendaObjectItemNumber": "2026-580",
+     "agendaObjectItemOutlineNumber": "4.",
+     "agendaObjectItemName": "Administration – Approval – Res. 26-___, Amending the Conflict of Interest Code list of Designated Employees.",
+     "sortOrder": 9,
+     "isSection": 0,
+     "agendaObjectItemDescription": "<strong>Recommendation</strong><strong>:</strong> Approve",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 4053,
+       "fileName": "Amended Conflict of Interest Code ATT 1 Res. 26-___",
+       "isPublished": true,
+       "isDeleted": false
+      },
+      {
+       "id": 4054,
+       "fileName": "Amended Conflict of Interest Code ATT 2 Desginated Employees List - Redline",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 5911,
+     "agendaObjectItemNumber": "2026-631",
+     "agendaObjectItemOutlineNumber": "5.",
+     "agendaObjectItemName": "Administration - Approval – Request from California Classic Cares for Temporary Closure of Streets Located Adjacent to the California 9/11 Memorial to Hold a 5K Event on September 5, 2026.",
+     "sortOrder": 10,
+     "isSection": 0,
+     "agendaObjectItemDescription": "<strong>Recommendation</strong><strong>:</strong>  Approve",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 4078,
+       "fileName": "Road Closure 911 Memorial 5K Event ATT 1 - Request from California Classic Cares",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 5905,
+     "agendaObjectItemNumber": "2026-626",
+     "agendaObjectItemOutlineNumber": "6.",
+     "agendaObjectItemName": "General Service – Approval – Res. 26-____, Authorizing the City Manager to Execute an Agreement for Older Americans Act Funding for Title III C-1 Nutrition Services Through the Fresno-Madera Area Agency on Aging (FMAAA)",
+     "sortOrder": 11,
+     "isSection": 0,
+     "agendaObjectItemDescription": "<strong>Recommendation</strong><strong>:</strong>  Approve",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 4075,
+       "fileName": "FMAAA  FY2627 Grant Contract ATT 1 Res 26- Grant Authorization",
+       "isPublished": true,
+       "isDeleted": false
+      },
+      {
+       "id": 4056,
+       "fileName": "FMAAA  FY2627 Grant Contract ATT 2 Grant Contract",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 5879,
+     "agendaObjectItemNumber": "2026-610",
+     "agendaObjectItemOutlineNumber": "7.",
+     "agendaObjectItemName": "Planning and Development Services – Approval – Bid Award for CIP 22-04 Shaw Avenue Widening Phase 2 to Avison Construction, Inc., in the amount of $7,038,633.00; and Authorize the City Manager to execute the contract on behalf of the City.",
+     "sortOrder": 12,
+     "isSection": 0,
+     "agendaObjectItemDescription": "<strong>Recommendation</strong><strong>:</strong> Approve",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 4070,
+       "fileName": "CIP 22-04 Bid Award ATT 1 Vicinity Map",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 5888,
+     "agendaObjectItemNumber": "2026-619",
+     "agendaObjectItemOutlineNumber": "8.",
+     "agendaObjectItemName": "Planning and Development Services – Approval – Final Acceptance and Authorization to Record the Notice of Completion for CIP 26-02 ADA Curb Return Ramps for a Final Contract Cost of $210,466.83.",
+     "sortOrder": 13,
+     "isSection": 0,
+     "agendaObjectItemDescription": "<strong>Recommendation</strong><strong>:</strong> Approve",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 4071,
+       "fileName": "CIP 26-02 Final Acceptance ATT 1 Vicinity Map",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    }
+   ],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 4747,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Public Hearings",
+   "sortOrder": 14,
+   "isSection": 1,
+   "agendaObjectItemDescription": "A public hearing is an open consideration within a regular or special meeting of the [AGENDA_OFFICIAL_BODY], for which special notice has been given and may be required.  When a public hearing is continued, noticing of the adjourned item is required as per Government Code 54955.1.",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [
+    {
+     "id": 4808,
+     "agendaObjectItemNumber": "2026-582",
+     "agendaObjectItemOutlineNumber": "9.",
+     "agendaObjectItemName": "Consider items associated with Ordinance Amendment 2026-002 and the Multiple-Family Residential Design Standards. City of Clovis, applicant. <br data-pasted=\"true\"><br>a. Consider Approval - Res. 26-___, A Resolution adopting an exemption from further environmental review under the California Environmental Quality Act Guidelines section 15061, subdivision (b)(3) for Ordinance Amendment 2026-002 and the Multiple-Family Residential Design Standards.<br><br>b. Consider Introduction - Ord. 26-___, OA2026-002, An ordinance amending section 9.32.040 of the City’s Development Code to modify the parking requirements for multifamily dwellings.<br><br>c. Consider Approval - Res. 26-___, A Resolution approving an amendment to the Multiple-Family Residential Design Standards.",
+     "sortOrder": 15,
+     "isSection": 0,
+     "agendaObjectItemDescription": "<strong>Recommendation</strong><strong>:</strong> Continue to a date uncertain",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [],
+     "minutesItemVotes": [
+      {
+       "motionName": "Approved",
+       "initiatedBy": "Lynne Ashbeck",
+       "secondedBy": "Matt Basgall",
+       "passFail": -1,
+       "yesVotes": [
+        "Matt Basgall",
+        "Lynne Ashbeck"
+       ],
+       "noVotes": [],
+       "abstainVotes": []
+      }
+     ]
+    }
+   ],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 4748,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Administrative Items",
+   "sortOrder": 16,
+   "isSection": 1,
+   "agendaObjectItemDescription": "Administrative Items are matters on the regular [AGENDA_OFFICIAL_BODY] Agenda other than Public Hearings.",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [
+    {
+     "id": 5880,
+     "agendaObjectItemNumber": "2026-611",
+     "agendaObjectItemOutlineNumber": "10.",
+     "agendaObjectItemName": "Receive and File - Presentation by the Fresno County Economic Development Corporation – Comprehensive Economic Development Strategy (CEDS) 2025–2030 and Workforce Development Program Update.",
+     "sortOrder": 17,
+     "isSection": 0,
+     "agendaObjectItemDescription": "<strong>Recommendation</strong><strong>:</strong> Receive and File",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 5913,
+     "agendaObjectItemNumber": "2026-633",
+     "agendaObjectItemOutlineNumber": "11.",
+     "agendaObjectItemName": "Consider Adoption - Ord. 26-06, R2024-002, An ordinance of the City Council approving a rezoning of 15 parcels instead of the originally requested 20 parcels from various zone districts to the R-3 (Multi-family High Density) and R-4 (Multi-family Very High Density) zone districts. (Vote: 4-1, with Mayor Pro Tem Pearce voting no)",
+     "sortOrder": 18,
+     "isSection": 0,
+     "agendaObjectItemDescription": "<strong>Recommendation</strong><strong>:</strong>  Adopt",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 4088,
+       "fileName": "Infill Rezone Adopt Ord. 26-06 ATT 1 Ordinance",
+       "isPublished": true,
+       "isDeleted": false
+      },
+      {
+       "id": 4092,
+       "fileName": "Infill Rezone Adopt Ord. 26-06 ATT 1 Public Comment",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    }
+   ],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 4753,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Council Items",
+   "sortOrder": 19,
+   "isSection": 1,
+   "agendaObjectItemDescription": null,
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [
+    {
+     "id": 5891,
+     "agendaObjectItemNumber": "2026-622",
+     "agendaObjectItemOutlineNumber": "12.",
+     "agendaObjectItemName": "Consider Approval – Designation of Voting Delegate and Alternate for the League of California Cities’ Annual Conference and Business Meeting, September 23–25, 2026.",
+     "sortOrder": 20,
+     "isSection": 0,
+     "agendaObjectItemDescription": "<strong>Recommendation</strong><strong>:</strong> Approve",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 4079,
+       "fileName": "Designation of Voting Delegate ATT 1 Voting Delegate Information Packet",
+       "isPublished": true,
+       "isDeleted": false
+      },
+      {
+       "id": 4074,
+       "fileName": "Designation of Voting Delegate ATT 2 Cal Cities 2026 Resolution Packet",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    }
+   ],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 4754,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "City Manager Comments",
+   "sortOrder": 21,
+   "isSection": 1,
+   "agendaObjectItemDescription": null,
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 4755,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Council Comments",
+   "sortOrder": 22,
+   "isSection": 1,
+   "agendaObjectItemDescription": null,
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 5916,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Closed Session",
+   "sortOrder": 23,
+   "isSection": 1,
+   "agendaObjectItemDescription": "A “closed door” (not public) City Council meeting, allowed by State law, for consideration of pending legal matters and certain matters related to personnel and real estate transactions.",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [
+    {
+     "id": 5918,
+     "agendaObjectItemNumber": "2026-634",
+     "agendaObjectItemOutlineNumber": "13.",
+     "agendaObjectItemName": "<span style=\"font-family: Arial;\"><u>Government Code Section 54956.8</u><br>CONFERENCE WITH REAL PROPERTY NEGOTIATORS<br>Property: APN 563-070-61T (NWC of Houston and Burgan Avenues)<br>Negotiating Parties: Qingmeng Li<br>Under Negotiation: Price and Terms</span>",
+     "sortOrder": 37,
+     "isSection": 0,
+     "agendaObjectItemDescription": "<strong>Recommendation</strong><strong>:</strong>",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [],
+     "minutesItemVotes": []
+    }
+   ],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 5917,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Reconvene into Open Session and Report from Closed Session",
+   "sortOrder": 24,
+   "isSection": 1,
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 4751,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Adjournment",
+   "sortOrder": 25,
+   "isSection": 1,
+   "agendaObjectItemDescription": null,
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 4752,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Future Meetings",
+   "sortOrder": 26,
+   "isSection": 1,
+   "agendaObjectItemDescription": "Regular [AGENDA_OFFICIAL_BODY] Meetings are held at [EVENT_TIME] in the Council Chamber. The following are future meeting dates:<br>\r\n<br>Sept. 8, 2026 (Tue.)\r\n<br>Sept. 14, 2026 (Mon.)\r\n<br>Sept. 21, 2026 (Mon.)",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  }
+ ]
+}

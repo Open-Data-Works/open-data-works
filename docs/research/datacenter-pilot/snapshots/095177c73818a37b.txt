@@ -1,0 +1,10 @@
+source_file: https://bristolct.api.civicclerk.com/v1/Meetings/2981
+sha256: 095177c73818a37b904dcf1775f9b889d084fd057b2cfe8d069eee621cd8e10e
+bytes: 116515
+fetched_at: 2026-12-02T06:28:54Z
+text_method: json
+source_snapshots id: 13997
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+application for a modification to the building footprint and infrastructure for the development of a 2 story 8 559 sq ft data center with associated utility interconnection landscaping improvements and parking areas

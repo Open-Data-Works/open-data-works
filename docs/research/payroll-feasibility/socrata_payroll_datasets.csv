@@ -1,0 +1,111 @@
+domain,dataset_id,dataset_title,data_updated,license,has_person_name_column,has_employee_id_column
+controllerdata.lacity.org,pazn-qyym,City Employee Payroll (2013-2018),2019-06-05,Creative Commons Attribution 4.0 International,0,0
+controllerdata.lacity.org,g9h8-fvhu,City Employee Payroll (Current),2026-11-25,Creative Commons Attribution 4.0 International,1,1
+controllerdata.lacity.org,i2m4-kg2v,Salary Rate for Elected Officials,2025-02-11,,0,0
+cthru.data.socrata.com,9ttk-7vz6,Commonwealth Of Massachusetts Payroll v4,2026-12-03,,1,0
+cthru.data.socrata.com,2hrk-ijgj,Commonwealth Of Massachusetts Payroll v4,2026-07-21,,1,0
+cthru.data.socrata.com,8cuw-w57y,Commonwealth Of Massachusetts Payroll v4,2026-09-22,,1,0
+cthru.data.socrata.com,tc5d-8ckm,Quasi Government Payroll,2026-11-27,,1,0
+data.bloomington.in.gov,fcnf-g862,Annual Compensation,2026-12-03,Open Data Commons Public Domain Dedication and License,1,1
+data.brla.gov,g9vh-zeiw,City-Parish Employee Annual Salaries,2026-01-13,Public Domain,1,0
+data.brla.gov,bj3z-jksg,City-Parish Employees,2026-12-03,Public Domain,1,0
+data.brla.gov,g5c2-myyj,Legacy City-Parish Employee Annual Salaries,2018-02-05,Public Domain,1,0
+data.brla.gov,gyhq-w3h3,Legacy City-Parish Employees,2019-01-02,Public Domain,1,0
+data.calgary.ca,9bze-mzx6,Compensation Disclosure List,2026-06-17,See Terms of Use,0,0
+data.cambridgema.gov,7rc3-kgve,Cambridge Public School Department Salaries - FY23,2022-12-21,,0,0
+data.cincinnati-oh.gov,wmj4-ygbf,City of Cincinnati Employees w/ Salaries,2026-12-03,Public Domain,1,0
+data.cityofberkeley.info,7m32-z827,City of Berkeley Employee Salaries - 2011,2014-12-19,,1,0
+data.cityofberkeley.info,kw74-4a6x,City of Berkeley Employee Salaries - 2012,2014-12-19,,1,0
+data.cityofberkeley.info,ifen-52iq,City of Berkeley Employee Salaries - 2013,2014-12-19,,1,0
+data.cityofberkeley.info,rphs-8dfw,City of Berkeley Employee Salaries - 2014,2016-05-10,,1,0
+data.cityofberkeley.info,vutm-hns4,"City of Berkeley Salaries - 2011, 2012 and 2013",2014-12-19,,1,0
+data.cityofchicago.org,xzkq-xp2w,"Current Employee Names, Salaries, and Position Titles",2026-12-03,See Terms of Use,1,0
+data.cityofchicago.org,dawh-m56b,Employee Payroll Data (FMPS Payroll Costing),2026-10-23,See Terms of Use,0,0
+data.cityofnewyork.us,k397-673e,Citywide Payroll Data (Fiscal Year),2026-10-29,,1,0
+data.cityofnewyork.us,423i-ukqr,Local Law 18 Pay and Demographics Report - Agency Report Table,2026-01-06,,0,0
+data.colorado.gov,busm-qa5b,Employment Wages in Colorado,2026-08-18,Public Domain,0,0
+data.ct.gov,ajs4-6pgz,"State Employee Payroll Data, FY 2010-2014",2023-08-31,Public Domain,1,0
+data.edmonton.ca,q683-6mqe,City of Edmonton - Salary Ranges by Job Title,2025-08-01,See Terms of Use,0,0
+data.framinghamma.gov,fbpx-3qec,2019 Total Earnings by Job Classification,2020-01-15,,1,0
+data.framinghamma.gov,bw6j-5m3w,Payroll Earnings,2020-01-10,,1,0
+data.macoupincountyil.gov,mvgg-3mfu,Macoupin County - Payroll,2026-08-28,,1,1
+data.mo.gov,gapb-jve5,2007 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,uccy-42en,2008 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,j82q-875v,2009 State Employee Pay,2024-05-06,,1,0
+data.mo.gov,8ama-dpbv,2010 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,hj93-xter,2011 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,32yd-5xay,2012 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,a6nm-4wbm,2013 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,i6tz-nkqw,2014 State Employee Pay,2024-05-06,,1,0
+data.mo.gov,8yf2-bu4d,2015 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,qy64-qzrf,2016 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,mesr-3mki,2017 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,g8g2-6fyn,2018 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,wnyf-5ce9,2019 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,53ys-svak,2020 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,7j8x-y8ki,2021 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,7m33-xh7t,2022 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,d5qn-3gs9,2023 State Employee Pay,2024-09-26,,1,0
+data.mo.gov,nkgr-ek2r,2024 State Employee Pay,2025-01-02,,1,0
+data.mo.gov,przm-8aj2,2025 State Employee Pay,2026-01-05,,1,0
+data.montgomerycountymd.gov,48wg-fkab,Average Salary by Job Classification,2020-06-10,,0,0
+data.nj.gov,iqwc-r2w7,YourMoney Agency Payroll,2026-11-05,,1,1
+data.nj.gov,kiki-imre,YourMoney Authority Payroll,2026-10-28,,1,0
+data.norfolk.gov,4fsk-z8s8,Employee Salaries,2026-12-03,Public Domain,0,0
+data.ny.gov,jie5-3b37,Broome County Annual Employee Earnings: Beginning 2009,2026-04-27,,1,0
+data.ny.gov,kcjb-nf3e,MTA Employee Payroll: Beginning 2025,2026-11-13,,1,0
+data.ny.gov,9yx9-29p4,Salary Information for Industrial Development Agencies,2025-12-01,,1,0
+data.ny.gov,fx93-cifz,Salary Information for Local Authorities,2025-12-01,,1,0
+data.ny.gov,wryv-rizw,Salary Information for Local Development Corporations,2025-12-01,,1,0
+data.ny.gov,unag-2p27,Salary Information for State Authorities,2025-12-01,,1,0
+data.oregon.gov,a4i6-ntr6,Salaries of Lottery Employees - Multi-Year Report,2026-10-28,Public Domain U.S. Government,0,0
+data.oregon.gov,4cmg-5yp4,Salaries of State Agencies - Multi-Year Report,2026-09-22,Public Domain U.S. Government,0,0
+data.providenceri.gov,i8k3-9bzq,FY2013 City Employee Salary Schedule,2013-06-27,,0,0
+data.providenceri.gov,vwzg-zhtp,FY2014 City Employee Salary Schedule,2013-07-17,,0,0
+data.providenceri.gov,vu5b-74ea,FY2015 City Employee Salary Schedule,2014-09-30,,0,0
+data.ramseycountymn.gov,j6yb-2znn,Employee Compensation,2026-05-14,Public Domain,1,1
+data.vermont.gov,jgqy-2smf,State of Vermont Employee Salaries,2026-11-25,,1,0
+data.vermont.gov,69uf-6qeu,Total Compensation and Expenses FY2015-2019,2021-08-23,Open Data Commons Open Database License,1,0
+data.vermont.gov,2is8-zt8g,Total Compensation and Expenses FY2020 - 2024,2024-08-26,,1,0
+data.vermont.gov,g7qe-dtz3,Total Compensation and Expenses FY2025 - 2026,2026-09-15,Open Data Commons Open Database License,1,0
+data.vermont.gov,dbyi-rak2,Total Pay and Expenses FY2009-2014,2016-08-31,,1,0
+data.wa.gov,y3ds-rkew,Annual Salary 2010 thru 2013,2015-01-22,Public Domain,1,0
+datacatalog.cookcountyil.gov,q8p4-325d,Comptroller - Annual Salaries - 2011 - September 16,2014-10-09,Public Domain,1,0
+datacatalog.cookcountyil.gov,wb2w-sasu,Comptroller - Annual Salaries - 2011 - September 22,2014-10-09,Public Domain,1,0
+datacatalog.cookcountyil.gov,fxa5-tdd8,Comptroller - Annual Salaries - 2013,2014-10-09,Public Domain,1,0
+datacatalog.cookcountyil.gov,hdna-35se,Comptroller - Annual Salaries - 2014 - August 28,2016-01-21,Public Domain,1,0
+datacatalog.cookcountyil.gov,9tzu-m4zi,Comptroller - Annual Salaries - 2015 - November 24,2016-01-21,Public Domain,1,0
+datacatalog.cookcountyil.gov,xu6t-uvny,Employee Payroll,2018-06-25,Public Domain,1,1
+datahub.smcgov.org,29rh-6e32,Employee salary data,2026-02-12,Public Domain,1,0
+dedhamma.data.socrata.com,bhma-x87a,Payroll,2026-12-01,,1,1
+fiscalfocus.pittsburghpa.gov,ixmi-4g6b,2017-2019 Payroll Report 18feb2019,2019-02-18,,0,0
+fiscalfocus.pittsburghpa.gov,tjuk-45tm,FFP Payroll 2019,2022-08-19,,0,0
+illinois-edp.data.socrata.com,iu6r-a89d,State Employee Pay,2026-11-29,,1,0
+illinois-edp.data.socrata.com,2ke2-x724,State Employee Pay hired after 1.1.2011,2026-12-03,,1,0
+indio.data.socrata.com,264m-szbe,Payroll,2026-11-25,,1,1
+johnstonia.data.socrata.com,6maz-ry8d,Payroll,2024-02-10,,1,1
+opendata.fcgov.com,su29-rxw3,2010 Fort Collins City Employee Earnings,2018-11-16,Creative Commons Attribution 4.0 International,0,0
+opendata.fcgov.com,tz74-dg2u,2011 Fort Collins City Employee Earnings,2018-11-16,Creative Commons Attribution 4.0 International,0,0
+opendata.fcgov.com,kh5g-vj3i,2012 Fort Collins City Employee Earnings,2018-11-16,Creative Commons Attribution 4.0 International,0,0
+opendata.fcgov.com,w7rh-h2xg,2013 Fort Collins City Employee Earnings,2018-11-16,Creative Commons Attribution 4.0 International,0,0
+opendata.fcgov.com,qdtu-ajia,2014 Fort Collins City Employee Earnings,2018-11-16,Creative Commons Attribution 4.0 International,0,0
+opendata.fcgov.com,43rq-isph,2015 Fort Collins City Employee Earnings,2018-11-16,Creative Commons Attribution 4.0 International,0,0
+opendata.fcgov.com,xd7s-sc5s,2016 Fort Collins City Employee Earnings,2018-11-16,Creative Commons Attribution 4.0 International,0,0
+opendata.fcgov.com,ix3f-8s6j,2017 Fort Collins City Employee Earnings,2018-11-16,Creative Commons Attribution 4.0 International,0,0
+opendata.fcgov.com,q73q-23qk,2018 Fort Collins City Employee Earnings,2019-03-27,Open Data Commons Public Domain Dedication and License,0,0
+opendata.fcgov.com,fbnn-74xe,2019 Fort Collins City Employee Earnings,2020-02-11,Open Data Commons Public Domain Dedication and License,0,0
+opendata.fcgov.com,nit5-kfur,2020 Fort Collins City Employee Base Pay,2021-01-29,Open Data Commons Public Domain Dedication and License,0,0
+opendata.fcgov.com,8k7k-3hwc,2021 Fort Collins City Employee Base Pay,2022-03-22,Open Data Commons Public Domain Dedication and License,0,0
+opendata.fcgov.com,dap4-c2ia,2022 Fort Collins City Employee Base Pay,2023-03-27,Open Data Commons Public Domain Dedication and License,0,0
+opendata.fcgov.com,yney-zfys,2023 Fort Collins City Employee Base Pay,2024-03-04,Open Data Commons Public Domain Dedication and License,0,0
+opendata.fcgov.com,rgxe-nfe5,2024 Fort Collins City Employee Base Pay,2024-05-01,Open Data Commons Public Domain Dedication and License,0,0
+opendata.fcgov.com,3ahc-jpuf,2025 Fort Collins City Employee Base Pay,2025-02-21,Open Data Commons Public Domain Dedication and License,0,0
+opendata.fcgov.com,csfb-gdu2,2026 Fort Collins City Employee Base Pay,2026-03-24,Open Data Commons Public Domain Dedication and License,0,0
+performance.cityofdavenportiowa.com,bpfa-8zxt,City of Davenport Payroll,2019-01-09,,1,1
+performance.cityofdavenportiowa.com,9kfy-3qnx,Payroll 2015,2017-02-17,,1,1
+performance.cityofdavenportiowa.com,y2xh-npbe,Payroll 2016,2017-11-30,,1,1
+performance.cityofdavenportiowa.com,28y9-w79q,Payroll_2018,2021-05-13,,1,1
+sharefulton.fultoncountyga.gov,y3b5-dyn6,Payroll Public Dataset,2026-11-30,Creative Commons Attribution 4.0 International,0,1
+washoe.data.socrata.com,jymj-4btn,Washoe Open Payroll,2026-06-04,,0,1
+www.transparentrichmond.org,t582-ji8v,HCM Base Pay,2021-03-25,,0,0
+www.transparentrichmond.org,crbs-mam9,Payroll,2026-11-10,,1,1

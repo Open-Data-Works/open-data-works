@@ -1,0 +1,9 @@
+source_file: https://frontroyalva.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2091,plainText=false)
+sha256: 3fd0ce2314793a969b05940292bbb021c7d7aa8df8d3462f64cb10cc3d41817a
+bytes: 166008
+fetched_at: 2026-12-02T18:30:05Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+al commission nsvrc 13 business items a memorandum of understanding mou between the town of front royal and the american legion for the military tribute banner program b deed of easement and vacation of existing 5 foot storm drainage easement 4everhomes llc c proposed extension of moratorium on data center applications 14 adjourn

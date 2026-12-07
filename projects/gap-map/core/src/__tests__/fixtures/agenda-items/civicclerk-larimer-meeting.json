@@ -1,0 +1,381 @@
+{
+ "id": 9212,
+ "items": [
+  {
+   "id": 15819,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Call to Order",
+   "isSection": 1,
+   "sortOrder": 1,
+   "isDeleted": false,
+   "passFail": 0,
+   "agendaObjItemCategoryTypeDesc": null,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": []
+  },
+  {
+   "id": 15817,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Pledge of Allegiance",
+   "isSection": 1,
+   "sortOrder": 2,
+   "isDeleted": false,
+   "passFail": 0,
+   "agendaObjItemCategoryTypeDesc": null,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": []
+  },
+  {
+   "id": 15821,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Public Hearing Consent Items",
+   "isSection": 1,
+   "sortOrder": 3,
+   "isDeleted": false,
+   "passFail": 0,
+   "agendaObjItemCategoryTypeDesc": null,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 15822,
+     "agendaObjectItemNumber": "2026-2825",
+     "agendaObjectItemOutlineNumber": "1.",
+     "agendaObjectItemName": "Marviantiago LLC STR Special Review, File No. 25-ZONE3768",
+     "isSection": 0,
+     "sortOrder": 4,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 8473,
+       "fileName": "Marviantiago LLC STR Special Review Board of County Commissioners Memo",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8474,
+       "fileName": "Attachment A - Planning Commission Report & Attachments",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8475,
+       "fileName": "Attachment B - Planning Commission Draft Minutes",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    },
+    {
+     "id": 15823,
+     "agendaObjectItemNumber": "2026-2826",
+     "agendaObjectItemOutlineNumber": "2.",
+     "agendaObjectItemName": "Dry Gulch LLC Amended Special Review, File No. 25-ZONE3801",
+     "isSection": 0,
+     "sortOrder": 5,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 8476,
+       "fileName": "Dry Gulch Amended Special Review Board of County Commissioners Memo",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8477,
+       "fileName": "Attachment A - PC Staff Report and Attachments",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8478,
+       "fileName": "Attachment B - Planning Commission Draft Minutes",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    },
+    {
+     "id": 15824,
+     "agendaObjectItemNumber": "2026-2827",
+     "agendaObjectItemOutlineNumber": "3.",
+     "agendaObjectItemName": "Romero Easement Vacation, File No. 26-LAND4580",
+     "isSection": 0,
+     "sortOrder": 6,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 8481,
+       "fileName": "26-LAND4580 - Easement Vacation Staff Report FINAL",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8482,
+       "fileName": "Attachment A - Project Description",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8483,
+       "fileName": "Attachment B - Easement Description",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8484,
+       "fileName": "Attachment C - Utility Checklist",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8485,
+       "fileName": "Attachment D - Referral Comments",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    }
+   ]
+  },
+  {
+   "id": 15818,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Public Hearing Discussion Items",
+   "isSection": 1,
+   "sortOrder": 7,
+   "isDeleted": false,
+   "passFail": 0,
+   "agendaObjItemCategoryTypeDesc": null,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 15825,
+     "agendaObjectItemNumber": "2026-2828",
+     "agendaObjectItemOutlineNumber": "1.",
+     "agendaObjectItemName": "LifeQuest Campus and Retreat Center Rezone, File No. 25-ZONE3797",
+     "isSection": 0,
+     "sortOrder": 8,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 8512,
+       "fileName": "LIfeQuest Rural Planned Development Rezone Memo",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8513,
+       "fileName": "Attachment A-1 - September 28 BCC Staff Report & Attachments",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8507,
+       "fileName": "Attachment B-1 - September 28, 2026 Board of County Commissioners Minutes",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8508,
+       "fileName": "Attachment C-1 - Updated Application Materials",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8523,
+       "fileName": "Attachment D-1 -  Staff Response to Applicant's October 6, 2026 Cover Memo",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    }
+   ]
+  },
+  {
+   "id": 15993,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Addendums",
+   "isSection": 1,
+   "sortOrder": 9,
+   "isDeleted": false,
+   "passFail": 0,
+   "agendaObjItemCategoryTypeDesc": null,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 16000,
+     "agendaObjectItemNumber": "2026-2899",
+     "agendaObjectItemOutlineNumber": "1.",
+     "agendaObjectItemName": "LifeQuest Campus and Retreat Center Rezone, File No. 25-ZONE3797",
+     "isSection": 0,
+     "sortOrder": 11,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 8556,
+       "fileName": "LifeQuest Addendum Memorandum",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8544,
+       "fileName": "1. Applicant October 6, 2026 Cover Letter",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8545,
+       "fileName": "2. Larimer Engage Report November 10, 2026",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8546,
+       "fileName": "3. City of Loveland Utilities Updated Letter of Opposition",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8548,
+       "fileName": "4. Staff memo on applicant record request",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8549,
+       "fileName": "5. Neighbor and Community Member Comments",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 8554,
+       "fileName": "6. LifeQuest Colorado's Comprehensive Plan Alignment Analysis Letter",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 9570,
+       "fileName": "File No. 25-ZONE3797,  LifeQuest Campus Rezone Additional Information",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    },
+    {
+     "id": 17077,
+     "agendaObjectItemNumber": "2026-2943",
+     "agendaObjectItemOutlineNumber": "2.",
+     "agendaObjectItemName": "Dry Gulch LLC Amended Special Review, File No. 25-ZONE3801",
+     "isSection": 0,
+     "sortOrder": 12,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 9569,
+       "fileName": "25-ZONE3801 - Dry Gulch Amended SR Additional Information",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    }
+   ]
+  },
+  {
+   "id": 15820,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "",
+   "agendaObjectItemName": "Adjourn",
+   "isSection": 1,
+   "sortOrder": 10,
+   "isDeleted": false,
+   "passFail": 0,
+   "agendaObjItemCategoryTypeDesc": null,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": []
+  }
+ ]
+}

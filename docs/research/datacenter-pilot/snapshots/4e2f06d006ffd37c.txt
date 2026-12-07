@@ -1,0 +1,9 @@
+source_file: https://wycokck.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=13344,plainText=false)
+sha256: 4e2f06d006ffd37c8decd58a3c27cfdf8e5781fca99feac59febc2ce2f5b34ae
+bytes: 279336
+fetched_at: 2026-12-02T18:31:19Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ion application 3 3 a plat2026 010 jack gingrich with the colony at canaan lake homes association inc synopsis final plat to create one 1 lot at 12500 hollingsworth road tracking 21293 3 3 b plat2026 013 stephan steckel with hut 8 kansas dc corp synopsis final plat to replat one 1 industrial lot at 9870 leavenworth road tracking 21296 3 3 c plat2026 014 wendy green with the unified government of wycokck synopsis final plat to plat three 3 industrial lots at 3601 north 12th street tracking 21297 4 non consent ag

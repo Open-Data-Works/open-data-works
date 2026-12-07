@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/cincinnatioh/events/10725/eventitems?Attachments=1
+sha256: 34499fe2b4ba963aae755d8c42cc326ddc373d4cd9f5a4cd3b7232e5423ac089
+bytes: 272510
+fetched_at: 2026-12-03T15:04:35Z
+text_method: json
+source_snapshots id: 149717
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+m m long city manager on 3 11 2026 extending interim development control overlay district no 89 data centers as an interim development control district for an additional nine months pursuant to chapter 1431 interim development

@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/venice/matters/13525
+sha256: 0c087ac9945f88a0c74564fcb13ff6156e67916c3c76b1fab27b90ad6ec2e563
+bytes: 2039
+fetched_at: 2026-12-02T18:25:18Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+91134f7d 7086 499a 97cf 275845da531a 2026 10 27t16 05 22 69 aaaaaadoac4 ord no 2026 32 data center moratorium an ordinance of the city of venice florida imposing a temporary twelve 12 month moratorium on the acceptance review or approval of applications for amendments to the city of venice comprehensive plan rezoning or amendments to the land development regulations conditional uses design alternatives site and development plans and building permits related to facilities serving large load customers

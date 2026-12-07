@@ -1,0 +1,9 @@
+source_file: https://charlestonwv.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=9077,plainText=false)
+sha256: cd44f1f836f95d01d00da65a0bd2aae8606cfc795dad3147aab93e3d0cda5590
+bytes: 37343333
+fetched_at: 2026-12-02T18:23:40Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+l submit an application to the office of development services b the application shall include 1 a description of the project including the amount of electric power demand expected the amount of water usage expected any reports as required by this article and a description of how the data center complies with provisions of this code 2 a proposed community benefits agreement c no data center may submit an application if it is a party to a non disclosure agreement that restricts disclosure of information by any employee of the city of charleston on the date of the application s submission or 

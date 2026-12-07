@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/mecklenburg/events/1939/eventitems?Attachments=1
+sha256: 673e0c25bc6cecac9b30e7ef6b9edfe331fd5591e95784ee41968381639ef8fb
+bytes: 53576
+fetched_at: 2026-12-03T04:02:33Z
+text_method: json
+source_snapshots id: 90444
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+data centers 101 introduction and overview

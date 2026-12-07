@@ -1,0 +1,26 @@
+# Pre-commit gate (ADR 0003). Mirrors CI's check job verbatim
+# (.github/workflows/ci.yml → `turbo run lint type-check test`) so a commit that
+# would fail PR CI fails here first. Turbo caches per package, so only what you
+# changed re-runs. This is what makes pushing straight to `main` safe — no commit
+# lands code CI's check job would reject.
+#
+# Note: this gates code *validation* only. wrangler deploy failures surface
+# post-push in any flow (PR-merge or direct) — see .claude/rules/deploy-and-provision.md.
+
+pre-commit:
+  parallel: true
+  commands:
+    prettier:
+      glob: "*.{ts,tsx,js,json,md,yaml}"
+      run: pnpm prettier --check {staged_files}
+
+    # The CI check job, verbatim (lint + type-check + test). The core guarantee.
+    ci-check:
+      glob: "*.{ts,tsx}"
+      run: pnpm turbo lint type-check test
+
+    # Lockfile integrity — CI installs with --frozen-lockfile on a clean checkout;
+    # catch drift here before it fails that install. Only when a manifest is staged.
+    lockfile:
+      glob: "{pnpm-lock.yaml,**/package.json}"
+      run: pnpm install --frozen-lockfile

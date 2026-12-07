@@ -1,0 +1,72 @@
+[
+ {
+  "EventItemId": 79447,
+  "EventItemAgendaSequence": 45,
+  "EventItemAgendaNumber": null,
+  "EventItemTitle": "Annapolis Harbor Lines at Hawkins Cove  For the purpose of changing the City of Annapolis",
+  "EventItemMatterId": 7605,
+  "EventItemPassedFlag": 1,
+  "EventItemPassedFlagName": "Pass",
+  "EventItemActionName": "adopt on second reader",
+  "EventItemMatterFile": "O-3-26",
+  "EventItemMatterType": "Ordinance",
+  "EventItemMatterStatus": "Second Reader",
+  "EventItemMatterAttachments": []
+ },
+ {
+  "EventItemId": 79844,
+  "EventItemAgendaSequence": null,
+  "EventItemAgendaNumber": null,
+  "EventItemTitle": "Annapolis Harbor Lines at Hawkins Cove  For the purpose of changing the City of Annapolis",
+  "EventItemMatterId": 7605,
+  "EventItemPassedFlag": 1,
+  "EventItemPassedFlagName": "Pass",
+  "EventItemActionName": "amend",
+  "EventItemMatterFile": "O-3-26",
+  "EventItemMatterType": "Ordinance",
+  "EventItemMatterStatus": "Second Reader",
+  "EventItemMatterAttachments": []
+ },
+ {
+  "EventItemId": 79845,
+  "EventItemAgendaSequence": null,
+  "EventItemAgendaNumber": null,
+  "EventItemTitle": "Annapolis Harbor Lines at Hawkins Cove  For the purpose of changing the City of Annapolis",
+  "EventItemMatterId": 7605,
+  "EventItemPassedFlag": 1,
+  "EventItemPassedFlagName": "Pass",
+  "EventItemActionName": "adopt as amended",
+  "EventItemMatterFile": "O-3-26",
+  "EventItemMatterType": "Ordinance",
+  "EventItemMatterStatus": "Second Reader",
+  "EventItemMatterAttachments": []
+ },
+ {
+  "EventItemId": 79846,
+  "EventItemAgendaSequence": null,
+  "EventItemAgendaNumber": null,
+  "EventItemTitle": "Annapolis Harbor Lines at Hawkins Cove  For the purpose of changing the City of Annapolis",
+  "EventItemMatterId": 7605,
+  "EventItemPassedFlag": 1,
+  "EventItemPassedFlagName": "Pass",
+  "EventItemActionName": "adopt on third reader",
+  "EventItemMatterFile": "O-3-26",
+  "EventItemMatterType": "Ordinance",
+  "EventItemMatterStatus": "Second Reader",
+  "EventItemMatterAttachments": []
+ },
+ {
+  "EventItemId": 79847,
+  "EventItemAgendaSequence": null,
+  "EventItemAgendaNumber": null,
+  "EventItemTitle": "Annapolis Harbor Lines at Hawkins Cove  For the purpose of changing the City of Annapolis",
+  "EventItemMatterId": 7605,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": "Cosponsor added",
+  "EventItemMatterFile": "O-3-26",
+  "EventItemMatterType": "Ordinance",
+  "EventItemMatterStatus": "Second Reader",
+  "EventItemMatterAttachments": []
+ }
+]

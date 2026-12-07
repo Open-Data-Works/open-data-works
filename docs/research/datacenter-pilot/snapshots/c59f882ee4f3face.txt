@@ -1,0 +1,10 @@
+source_file: https://kingslandga.api.civicclerk.com/v1/Meetings/515
+sha256: c59f882ee4f3facedaa0d2d567ec81d9f5f1a110938d65985edeae80146dd0d3
+bytes: 137656
+fetched_at: 2026-12-03T13:14:44Z
+text_method: json
+source_snapshots id: 136947
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+approval of data center ordinance 2026 03

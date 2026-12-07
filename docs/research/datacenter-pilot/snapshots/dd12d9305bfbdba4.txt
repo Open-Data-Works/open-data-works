@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/louisville/events/12983/eventitems?Attachments=1
+sha256: dd12d9305bfbdba44ae21cdfe35d7449917abc93786d91724be61ce452a97e2f
+bytes: 17359
+fetched_at: 2026-12-02T09:23:14Z
+text_method: json
+source_snapshots id: 28509
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+discussion of the following draft amendment an ordinance amending the louisville metro land development code regarding data centers case no 25 ldc 0014 as amended

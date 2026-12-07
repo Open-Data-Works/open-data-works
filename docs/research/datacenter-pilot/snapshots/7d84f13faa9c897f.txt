@@ -1,0 +1,9 @@
+source_file: https://claytonnc.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=7607,plainText=false)
+sha256: 7d84f13faa9c897feb3e7d2c021238a17d14cb7d89b630a158a9895f22f28fd3
+bytes: 43227706
+fetched_at: 2026-12-02T18:28:27Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+institution not to exceed 30 000 square feet of gross floor area telecommunications facility minor or concealed any uses developed on the property will be required to adhere to use specific standards of the unified development ordinance o condition 11 further the prohibits any data center related uses that has been seen on other recently approved conditional zoning applications o condition 12 limits the industrial development to 275 000 square feet of gross floor area this was added to allow additional flexibility for development in the future if development proposed exceeds 249 000 squar

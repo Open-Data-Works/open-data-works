@@ -1,0 +1,9 @@
+source_file: https://arvadaco.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=6599,plainText=false)
+sha256: 22dad4b5c82c35737d9c9329a4d436c8114031a8b0cf4b80ff50b49650ffc99b
+bytes: 136920
+fetched_at: 2026-12-02T18:24:35Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+nerally located at 6809 sh 93 presenter rob smetana planning manager b cb26 028 an ordinance repealing and reenacting table 3 1 2 2 residential land use by zoning district ordinance no 4944 presenter rozalynne thompson principal planner c cb26 029 an ordinance authorizing a moratorium on the submittal and acceptance of applications for primary use data centers ordinance no 4945 presenter rozalynne thompson kelsy sargent 11 public comment five minute limit 12 reports from city council a council committee reports 13 reports from city manager a review of future workshops and p

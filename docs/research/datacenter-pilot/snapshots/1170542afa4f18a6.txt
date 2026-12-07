@@ -1,0 +1,10 @@
+source_file: https://winnebagocowi.api.civicclerk.com/v1/Meetings/1033
+sha256: 1170542afa4f18a645db45e69b437838ec1e162f0815259cd28bff373808e819
+bytes: 256131
+fetched_at: 2026-12-03T11:04:31Z
+text_method: json
+source_snapshots id: 118508
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+amend chapter 23 of the winnebago county general code to impose a 12 month moratorium on the receipt processing and approval of new data center zoning applications and establish data center definition

@@ -1,0 +1,10 @@
+source_file: https://deltacoco.api.civicclerk.com/v1/Meetings/691
+sha256: 72e71c53daa29b8b6ed8d1bcee6add80cbbcf31a115357f2e0acfd2b25c58acc
+bytes: 115158
+fetched_at: 2026-12-03T11:50:39Z
+text_method: json
+source_snapshots id: 122157
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+board s consideration of a resolution imposing a temporary moratorium on data center facilities in all unincorporated portions of delta county

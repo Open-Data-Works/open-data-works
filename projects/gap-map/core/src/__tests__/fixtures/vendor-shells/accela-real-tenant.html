@@ -1,0 +1,550 @@
+
+	<!DOCTYPE html>
+	<!--*** Language declaration end ***-->
+	
+		<!--[if lt IE 7]>      <html class="no-js lt-ie9 lt-ie8 lt-ie7"> <![endif]-->
+		<!--[if IE 7]>         <html class="no-js lt-ie9 lt-ie8"> <![endif]-->
+		<!--[if IE 8]>         <html class="no-js lt-ie9"> <![endif]-->
+		<!--[if gt IE 8]><!-->
+		<html lang="en">
+		<!--<![endif]-->
+
+		<head>
+			<meta charset="utf-8" />
+			<!-- <meta http-equiv="X-UA-Compatible" content="IE=edge"> -->
+			<title>Develop901</title>
+			<meta name="description" content="Develop901" />
+			<meta http-equiv="Cache-Control" content="max-age=31536000" />
+
+			<!-- INCLUDE REQUIRED PACKAGES -->
+			<!-- //Libraries -->
+
+			<link media="screen" rel="stylesheet"
+				href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta1/dist/css/bootstrap.min.css"
+				integrity="sha384-giJF6kkoqNQ00vy+HMDP7azOuL0xtbfIcaT9wjKHr8RbDVddVHyTfAAsrekwKmP1"
+				crossorigin="anonymous" />
+
+			<script defer src="https://code.jquery.com/jquery-3.5.1.js"
+				integrity="sha256-QWo7LDvxbWT2tbbQ97B53yJnYU3WhH/C8ycbRAkjPDc=" crossorigin="anonymous"></script>
+			<script defer
+				src='/SHELBYCO/customization/SHELBYCO/globalcustomscriptbefore.js'></script>
+			<link rel="stylesheet"
+				href='/SHELBYCO/customization/SHELBYCO/style_override.css' />
+			<script
+				src='/SHELBYCO/customization/common/js/ParentIframeCode.min.js'></script>
+			<script>
+				function openWizard(treeId, startNode) {
+					let apikey = "REDACTED-VENDOR-APIKEY";
+					var wizlink;
+					wizlink = `https://gqapi.grayquarter.com/api/gwiz?z=embed&tree_id=${treeId}&apikey=${apikey}&variables=publicUserID&values=none&start_node=${startNode}`;
+					$(".aca_wrapper")[0].insertAdjacentHTML("beforeEnd", "<iframe style='width: 90%;margin: 20px 5%; border-radius: 5px; box-shadow: 5px 5px 10px 2px black;' id='ACAFrameWizard'></iframe>");
+					$("#ACAFrameWizard").attr("src", wizlink);
+					$("#options-container").css("display", "none");
+					$("#login-page").css("display", "none");
+					$("#circle-layout").css("display", "none");
+
+					iFrameResize({ log: true, checkOrigin: ["https://gwiz.grayquarter.com", "https://aca.grayquarter.com", "https://aca-nonprod.accela.com", "https://aca-prod.accela.com"] }, "#ACAFrameWizard");
+				}
+
+
+				window.addEventListener('load', function () {
+					var loader = document.getElementById('coverScreen');
+					loader.style.display = 'none';
+					var body = document.getElementsByTagName('body')[0];
+					body.style.display = 'auto';
+					console.log("page is fully loaded");
+
+					var announcementModal = document.getElementById('announcementModal');
+				});
+
+				const handleVariableLink = (element, pageTarget) => {
+					if (!pageTarget) {
+						pageTarget = "_self";
+					}
+					var loggedin = ("False" == "True")
+					console.log(element);
+					if (loggedin) {
+						window.open(element.getAttribute("loggedInLink"), pageTarget);
+						console.log("logged in and navigating to " + element.getAttribute("loggedInLink") + " with target " + pageTarget);
+					} else {
+						window.open(element.getAttribute("loggedOutLink"), pageTarget);
+						console.log("logged out and navigating to " + element.getAttribute("loggedOutLink") + " with target " + pageTarget);
+					}
+				}
+			</script>
+
+		</head>
+		<div id="coverScreen" class="loaderBackground">
+			<div id="coverScreen" class="loader"></div>
+			<p id="coverScreen" class="loadingText">Loading...</p>
+		</div>
+
+		<body style="display: none;">
+			
+					<div id="LoggedOut"></div>
+					
+						<div class="aca_wrapper gq-aca-wrapper" id="ACAFrame">
+							
+									<span class="span-box">
+										<a type="button" target="_self"
+											href='/SHELBYCO/Login.aspx?ReturnUrl=%2fSHELBYCO%2fDefault.aspx'
+											class="action-button">Log In</a>
+										<a type="button" target="_self"
+											href='/SHELBYCO/CommunityView/account/new'
+											class="action-button">Register for an Account</a>
+										<p class="centered-text">
+											To access site features, you need to have an account.
+										</p>
+									</span>
+									
+										<section class="card-container" id="circle-layout">
+											<ul class="">
+												<li class=" circle_container">
+													<a href="#" style="cursor: pointer;"
+														class="card-link circle_color open-modal-btn"
+														data-modal-id="modal3" title="Apply For a Permit">
+														<div class="inside-circle">
+															<div class="icon_helper">
+																<i class="gq-fa gq-fa-file-signature"
+																	alt="Apply For a Permit"></i>
+															</div>
+															<div class="card__title">
+																<span>Apply For a Permit</span>
+															</div>
+														</div>
+													</a>
+												</li>
+												<li class="circle_container new-license">
+													<a href="#"
+														loggedInLink='/SHELBYCO/Cap/CapApplyDisclaimer.aspx?module=Licenses&TabName=Licenses&TabList=Home%7C0%7CPlanning%7C1%7CLicenses%7C2%7CBuilding%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CEnvHealth%7C7%7CCurrentTabIndex%7C2'
+														loggedOutLink='/SHELBYCO/Login.aspx?ReturnUrl=%2fSHELBYCO/Cap/CapApplyDisclaimer.aspx?module=Licenses&TabName=Licenses&TabList=Home%7C0%7CPlanning%7C1%7CLicenses%7C2%7CBuilding%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CEnvHealth%7C7%7CCurrentTabIndex%7C2'
+														class="card-link circle_color  renew-a-license"
+														title="Apply For/Renew a License"
+														onclick="handleVariableLink(this, '_self')">
+														<div class="inside-circle">
+															<div class="icon_helper">
+																<i class="gq-fas gq-fa-id-card"
+																	alt="Apply For/Renew a License"></i>
+															</div>
+															<div class="card__title">
+																<span>Apply For/Renew a License</span>
+															</div>
+														</div>
+													</a>
+												</li>
+												<!-- START MODAL 3 (Permit List) -->
+												<span class="gq-modal-overlay hide" data-modal-id="modal3" id="modal3"
+													style="background-color: rgba(0, 0, 0, 0.5);">
+													<span class="gq-modal-wrapper">
+														<span class="gq-close-btn-wrapper">
+															<button type="button" class="gq-close-modal-btn"
+																data-modal-id="modal3">Close</button>
+														</span>
+														<h1 class="gq-modal-title">Apply for a Permit</h1>
+														<div class="gq-modal-content">
+															<ul class="gq-navigation-list" style="display: flex;">
+																<li class="circle_container">
+																	
+																				<a href='/SHELBYCO/Login.aspx?ReturnUrl=%2fSHELBYCO%2fDefault.aspx'
+																					class="card-link circle_color"
+																					title="Apply Through Application Wizard">
+																					
+																						<div class="inside-circle">
+																							<div class="icon_helper">
+																								<i class="gq-fa gq-fa-wand-magic-sparkles"
+																									alt="Apply Through Application Wizard"></i>
+																							</div>
+																							<div class="card__title">
+																								<span>Apply Through
+																									Application
+																									Wizard</span>
+																							</div>
+																						</div>
+																				</a>
+																</li>
+																<li class="circle_container new-license">
+																	<a href="#" style="cursor: pointer;"
+																		class="card-link circle_color open-modal-btn"
+																		data-modal-id="modal13"
+																		title="Apply For a Permit">
+																		<div class="inside-circle">
+																			<div class="icon_helper">
+																				<i class="gq-fas gq-fa-folder-open"
+																					alt="Apply From Permit List"></i>
+																			</div>
+																			<div class="card__title">
+																				<span>Apply From Permit List</span>
+																			</div>
+																		</div>
+																	</a>
+																</li>
+															</ul>
+															<span class="gq-menu-item" style="align-items: center;">
+																<p class="gq-additional-assistance">
+																	Unsure where to start? Apply through the Application
+																	Wizard.
+																	Otherwise, find your application in the
+																	list.<br><br>
+																	For additional assistance with the application
+																	process, please
+																	contact the Develop901 Office at (901) 636-7384.
+																</p>
+															</span>
+														</div>
+													</span>
+												</span>
+
+												<!-- START MODAL 13 (Permit List) -->
+												<span class="gq-modal-overlay hide" data-modal-id="modal13" id="modal13"
+													style="background-color: rgba(0, 0, 0, 0.5);">
+													<span class="gq-modal-wrapper">
+														<span class="gq-close-btn-wrapper">
+															<button type="button" class="gq-close-modal-btn"
+																data-modal-id="modal13">Close</button>
+														</span>
+														<h1 class="gq-modal-title">Apply for a Permit</h1>
+														<div class="gq-modal-content">
+															<span class="gq-menu-item"
+																style="display: block; padding: 0px; font-family: Arial, sans-serif; background-color: #f9f9f9; border: 1px solid #ccc; border-radius: 8px;">
+																<div
+																	style="padding: 0px; background-color: #ffffff; border-radius: 8px;">
+																	<ul
+																		style="list-style-type: none; padding: 0; text-align: center;">
+																		<li
+																			style="margin-bottom: 20px; font-size: 1rem; color: #34495e;">
+																			<a href="#"
+																				loggedInLink='/SHELBYCO/Cap/CapApplyDisclaimer.aspx?module=Building&TabName=Building&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CCurrentTabIndex%7C2'
+																				loggedOutLink='/SHELBYCO/Login.aspx?ReturnUrl=%2fSHELBYCO/Cap/CapApplyDisclaimer.aspx?module=Building&TabName=Building&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CCurrentTabIndex%7C2'
+																				class="permitListLink"
+																				title="Apply From Permit List"
+																				onclick="handleVariableLink(this, '_self')"
+																				style="text-decoration: none; display: flex; align-items: center;">
+																				<div class="card__title"
+																					style="font-weight: bold; margin-right: 10px;">
+																					<span>Building/Construction
+																						Enforcement Permits</span>
+																				</div>
+
+																			</a>
+																			<span
+																				style="font-size: 0.9rem;padding: 10px;">Apply
+																				for permits for new construction,
+																				renovations, and repairs of both
+																				residential and commercial
+																				buildings.</span>
+																		</li>
+																		<li
+																			style="margin-bottom: 20px; font-size: 1rem; color: #34495e;">
+																			<a href="#"
+																				loggedInLink='/SHELBYCO/Cap/CapApplyDisclaimer.aspx?module=Planning&TabName=Planning&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CCurrentTabIndex%7C1'
+																				loggedOutLink='/SHELBYCO/Login.aspx?ReturnUrl=%2fSHELBYCO/Cap/CapApplyDisclaimer.aspx?module=Planning&TabName=Planning&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CCurrentTabIndex%7C1'
+																				class="permitListLink"
+																				title="Apply From Permit List"
+																				onclick="handleVariableLink(this, '_self')"
+																				style="text-decoration: none; display: flex; align-items: center;">
+																				<div class="card__title"
+																					style="font-weight: bold; margin-right: 10px;">
+																					<span>Planning & Zoning
+																						Applications</span>
+																				</div>
+
+																			</a>
+																			<span
+																				style="font-size: 0.9rem;padding: 10px;">Apply
+																				for approval of zoning changes, new
+																				developments, or adjustments to site
+																				plans.</span>
+																		</li>
+																		<li
+																			style="margin-bottom: 20px; font-size: 1rem; color: #34495e;">
+																			<a href="#"
+																				loggedInLink='/SHELBYCO/Cap/CapApplyDisclaimer.aspx?module=PublicWorks&TabName=PublicWorks&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CCurrentTabIndex%7C4'
+																				loggedOutLink='/SHELBYCO/Login.aspx?ReturnUrl=%2fSHELBYCO/Cap/CapApplyDisclaimer.aspx?module=PublicWorks&TabName=PublicWorks&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CCurrentTabIndex%7C4'
+																				class="permitListLink"
+																				title="Apply From Permit List"
+																				onclick="handleVariableLink(this, '_self')"
+																				style="text-decoration: none; display: flex; align-items: center;">
+																				<div class="card__title"
+																					style="font-weight: bold; margin-right: 10px;">
+																					<span>Engineering Permits</span>
+																				</div>
+
+																			</a>
+																			<span
+																				style="font-size: 0.9rem;padding: 10px;">
+																				Apply
+																				for permits related to sidewalks,
+																				street parking, curb cuts, and
+																				construction in public areas. This
+																				department handles permits
+																				concerning floodplain development,
+																				underground cables, dumpsters, and
+																				traffic control for your
+																				projects.</span>
+																		</li>
+																		<li
+																			style="margin-bottom: 20px; font-size: 1rem; color: #34495e;">
+																			<a href="#"
+																				loggedInLink='/SHELBYCO/Cap/CapApplyDisclaimer.aspx?module=Fire&TabName=Fire&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CCurrentTabIndex%7C5'
+																				loggedOutLink='/SHELBYCO/Login.aspx?ReturnUrl=%2fSHELBYCO/Cap/CapApplyDisclaimer.aspx?module=Fire&TabName=Fire&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CCurrentTabIndex%7C5'
+																				class="permitListLink"
+																				title="Apply From Permit List"
+																				onclick="handleVariableLink(this, '_self')"
+																				style="text-decoration: none; display: flex; align-items: center;">
+																				<div class="card__title"
+																					style="font-weight: bold; margin-right: 10px;">
+																					<span>Memphis Fire Permits</span>
+																				</div>
+
+																			</a>
+																			<span
+																				style="font-size: 0.9rem;padding: 10px;">Apply
+																				for permits related to fire safety
+																				systems and procedures. Reviewed by
+																				the Memphis Fire Department.</span>
+																		</li>
+																		<li
+																			style="margin-bottom: 20px; font-size: 1rem; color: #34495e;">
+																			<a href="#"
+																				loggedInLink='/SHELBYCO/Cap/CapApplyDisclaimer.aspx?module=Licenses&TabName=Licenses&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CCurrentTabIndex%7C3'
+																				loggedOutLink='/SHELBYCO/Login.aspx?ReturnUrl=%2fSHELBYCO/Cap/CapApplyDisclaimer.aspx?module=Licenses&TabName=Licenses&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CCurrentTabIndex%7C3'
+																				class="permitListLink"
+																				title="Apply From Permit List"
+																				onclick="handleVariableLink(this, '_self')"
+																				style="text-decoration: none; display: flex; align-items: center;">
+																				<div class="card__title"
+																					style="font-weight: bold; margin-right: 10px;">
+																					<span>Licensing</span>
+																				</div>
+
+																			</a>
+																			<span
+																				style="font-size: 0.9rem;padding: 10px;">Apply
+																				for or renew an Elevator, Sign,
+																				Short-term Rental, and Mobile Home
+																				Pad license. Register a contractor
+																				license.</span>
+																		</li>
+																		<li
+																			style="margin-bottom: 20px; font-size: 1rem; color: #34495e;">
+																			<a href="#" 
+																				loggedInLink='/SHELBYCO/Cap/CapApplyDisclaimer.aspx?module=MemphisLicenses&TabName=MemphisLicenses&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CMemphisLicenses%7C7%7CCurrentTabIndex%7C7'
+																				loggedOutLink='/SHELBYCO/Login.aspx?ReturnUrl=%2fSHELBYCO/Cap/CapApplyDisclaimer.aspx?module=MemphisLicenses&TabName=MemphisLicenses&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CMemphisLicenses%7C7%7CCurrentTabIndex%7C7'
+																				class="permitListLink"
+																				title="Apply From Permit List"
+																				onclick="handleVariableLink(this, '_self')"
+																				style="text-decoration: none; display: flex; align-items: center;">
+																				<div class="card__title"
+																					style="font-weight: bold; margin-right: 10px;">
+																					<span>Memphis Permits Office</span>
+																				</div>
+																				
+																			</a>
+																			<span style="font-size: 0.9rem;padding: 10px;">Apply for or renew Beer, Dance Hall, Special Events, Etc.</span>
+																		</li>
+																	</ul>
+																	<p
+																		style="font-style: italic; color: #7f8c8d; font-size: 1rem; text-align: center;">
+																		Not sure? Refer to your <a href="#"
+																			loggedInLink='/SHELBYCO/Cap/MyRecordsCap.aspx?TabName=Home&TabList=Home'
+																			loggedOutLink='/SHELBYCO/Login.aspx?ReturnUrl=%2fSHELBYCO/Cap/MyRecordsCap.aspx?TabName=Home&TabList=Home'
+																			onclick="handleVariableLink(this, '_self')"
+																			style="text-decoration: underline;">previous
+																			records</a> or use the <a href="#"
+																			type="button"
+																			style="text-decoration: underline; width: auto;"
+																			onclick="openWizard('173921822', '7')">Application
+																			Wizard</a>.
+																	</p>
+																</div>
+															</span>
+
+														</div>
+													</span>
+												</span>
+
+												<li class=" circle_container">
+													<a href="#" style="cursor: pointer;"
+														class="card-link circle_color open-modal-btn"
+														data-modal-id="modal4" title="Schedule An Inspection">
+														<div class="inside-circle">
+															<div class="icon_helper">
+																<i class="gq-fas gq-fa-calendar-days"
+																	alt="Schedule An Inspection"></i>
+															</div>
+															<div class="card__title">
+																<span>Schedule An Inspection</span>
+
+															</div>
+														</div>
+													</a>
+												</li>
+
+												<!-- START MODAL 4 (Schedule an Inspection) -->
+												<span class="gq-modal-overlay hide" data-modal-id="modal4" id="modal4"
+													style="background-color: rgba(0, 0, 0, 0.5);">
+													<span class="gq-modal-wrapper">
+														<a href="#" class="gq-close-btn-wrapper">
+															<button type="button" class="gq-close-modal-btn" data-modal-id="modal4">Close</button>
+														</a>
+														<h1 class="gq-modal-title">Schedule an Inspection</h1>
+														<div class="modal-content"
+															style="background-color: #f9f9f9; padding: 20px; border-radius: 5px; width: 90%; margin: auto; font-family: Arial, sans-serif; display: flex; align-items: center;">
+															<a class="permitListLink gq-close-modal-btn" data-modal-id="modal4" style="text-align: center; width: 70%; margin-left: -10px;" target="_self"
+																href="#" onclick="openWizard('514437794', '7')">Request a Fire Inspection</a>
+																<p style="margin-bottom: 10px; margin-top: 20px; text-align: center;">Use the Application Wizard to find the appropriate inspection. If you know and want to select from a list, choose it
+																	<a class=""
+																		href="https://aca-prod.accela.com/SHELBYCO/Cap/CapApplyDisclaimer.aspx?module=Fire&TabName=Fire&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CCurrentTabIndex%7C5"
+																		target="_self" style="color: #007bff; text-decoration: underline;">here.
+																</p>
+																<a class="permitListLink gq-close-modal-btn" style="text-align: center; width: 70%; margin-left: -10px;" target="_self"
+																href="/SHELBYCO/Cap/CapHome.aspx?IsToShowInspection=yes&module=Building&TabName=Building&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CCurrentTabIndex%7C2">Schedule a Building Inspection</a>
+															<p style="margin-bottom: 10px; margin-top: 20px; text-align: center;">If you are unsure of how to
+																schedule an inspection, please click this link:
+																<a class=""
+																	href="https://shelbycountytn.gov/DocumentCenter/View/40849/Accela-Citizen-Access-Instruction-Modules---Records-Management#page=5"
+																	target="_self" style="color: #007bff; text-decoration: underline;">How to
+																	Schedule an Inspection</a> for more information.
+															</p>
+														</div>
+													</span>
+												</span>
+
+
+												<li class="circle_container">
+													<a href="#"
+														loggedInLink='/SHELBYCO/Cap/MyRecordsCap.aspx?TabName=Home&TabList=Home'
+														loggedOutLink='/SHELBYCO/Login.aspx?ReturnUrl=%2fSHELBYCO/Cap/MyRecordsCap.aspx?TabName=Home&TabList=Home'
+														class="card-link circle_color" title="View/Amend Records"
+														onclick="handleVariableLink(this)">
+
+														<div class="inside-circle">
+															<div class="icon_helper">
+																<i class="gq-fas gq-fa-clipboard"
+																	alt="View/Amend Records"></i>
+															</div>
+															<div class="card__title">
+																<span>View/Amend Records</span>
+															</div>
+														</div>
+													</a>
+												</li>
+												<li class="circle_container">
+													<a href="#" style="cursor: pointer;"
+														class="card-link circle_color open-modal-btn"
+														data-modal-id="modal5" title="Fee Estimator">
+														<div class="inside-circle">
+															<div class="icon_helper">
+																<i class="gq-fas gq-fa-file-invoice-dollar"
+																	alt="Fee Estimator"></i>
+															</div>
+															<div class="card__title">
+																<span>Fee Estimator</span>
+															</div>
+														</div>
+													</a>
+												</li>
+
+												<!-- START MODAL 5 (Fee Estimator) -->
+												<span class="gq-modal-overlay hide" data-modal-id="modal5" id="modal5"
+													style="background-color: rgba(0, 0, 0, 0.5);">
+													<span class="gq-modal-wrapper">
+														<span class="gq-close-btn-wrapper">
+															<button type="button" class="gq-close-modal-btn"
+																data-modal-id="modal5">Close</button>
+														</span>
+														<h1 class="gq-modal-title">Fee Estimator</h1>
+														<div class="modal-content"
+															style="background-color: #f9f9f9; padding: 20px; border-radius: 5px; width: 90%; margin: auto; font-family: Arial, sans-serif; display: flex; align-items: center;">
+															<a href="#" class="action-button"
+																style="text-align: center;" target="_self"
+																loggedInLink='/SHELBYCO/Cap/CapHome.aspx?module=Building&TabName=Building&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CCurrentTabIndex%7C2'
+																loggedOutLink='/SHELBYCO/Login.aspx?ReturnUrl=%2fSHELBYCO/Cap/CapHome.aspx?module=Building&TabName=Building&TabList=Home%7C0%7CPlanning%7C1%7CBuilding%7C2%7CLicenses%7C3%7CPublicWorks%7C4%7CFire%7C5%7CEnforcement%7C6%7CCurrentTabIndex%7C2'
+																onclick="handleVariableLink(this)">Construction
+																Enforcement</a>
+															<p
+																style="margin-bottom: 10px; margin-top: 20px; text-align: center;">
+																To use the Fee Estimator, on the
+																Construction Enforcement page, click the "Obtain a Fee
+																Estimate" button.
+														</div>
+													</span>
+												</span>
+
+												<li class="circle_container">
+													<a href="#"
+														loggedInLink='/SHELBYCO/Account/AccountManager.aspx'
+														loggedOutLink='/SHELBYCO/Login.aspx?ReturnUrl=%2fSHELBYCO/Account/AccountManager.aspx'
+														class="card-link circle_color" title="My Account"
+														onclick="handleVariableLink(this)">
+														<div class="inside-circle">
+															<div class="icon_helper">
+																<i class="gq-fas gq-fa-user" alt="My Account"></i>
+															</div>
+															<div class="card__title">
+																<span>My Account</span>
+															</div>
+														</div>
+													</a>
+												</li>
+												<li class="circle_container">
+													<a href="#"
+														loggedInLink='/SHELBYCO/Cap/MyRecordsCap.aspx?TabName=Home&TabList=Home'
+														loggedOutLink='/SHELBYCO/Login.aspx?ReturnUrl=%2fSHELBYCO/Cap/MyRecordsCap.aspx?TabName=Home&TabList=Home'
+														class="card-link circle_color" title="Pay Fees"
+														onclick="handleVariableLink(this)">
+														<div class="inside-circle">
+															<div class="icon_helper">
+																<i class="gq-fas gq-fa-money-check-dollar"
+																	alt="Pay Fees"></i>
+															</div>
+															<div class="card__title">
+																<span>Pay Fees</span>
+															</div>
+														</div>
+													</a>
+												</li>
+												<li class=" circle_container">
+													<a href="#" style="cursor: pointer;"
+														class="card-link circle_color open-modal-btn"
+														data-modal-id="modal2" title="Develop901 Help">
+														<div class="inside-circle">
+															<div class="icon_helper">
+																<i class="gq-fas gq-fa-circle-info"
+																	alt="Develop901 Help"></i>
+															</div>
+															<div class="card__title">
+																<span>Develop901 Help</span>
+															</div>
+														</div>
+													</a>
+												</li>
+
+											</ul>
+										</section>
+
+						</div>
+						<script>
+							var interval1 = setInterval(() => {
+								try {
+									$(document).ready(function () {
+										if ("False" == "True") {
+											//LOGGED IN VALUES
+											$(".loggedin").show();
+											$(".loggedout").hide();
+										} else {
+											//LOGGED OUT
+											$(".loggedin").hide();
+											$(".loggedout").show();
+										}
+										clearInterval(interval1);
+									});
+								} catch (e) {
+									// console.log("oof");
+								}
+							}, 100);
+							handleNavLinksOnNonACAPage();
+						</script>
+		</body>
+
+		</html>

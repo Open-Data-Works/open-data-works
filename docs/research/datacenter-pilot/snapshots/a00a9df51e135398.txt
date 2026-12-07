@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/milwaukeecounty/events/6990/eventitems?Attachments=1
+sha256: a00a9df51e13539886be42e5769d4359026356281746decc66ed07fc81a152fe
+bytes: 47928
+fetched_at: 2026-12-03T13:37:16Z
+text_method: json
+source_snapshots id: 140716
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+from the city of milwaukee co chairperson providing an informational report regarding the city of milwaukee s ordinance regarding the regulation of data centers information only

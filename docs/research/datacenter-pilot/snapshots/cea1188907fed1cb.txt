@@ -1,0 +1,10 @@
+source_file: https://linncoia.api.civicclerk.com/v1/Meetings/7516
+sha256: cea1188907fed1cb6bcb7342400e701f29ac25d1879592251200e573c835e35c
+bytes: 68793
+fetched_at: 2026-12-03T13:54:25Z
+text_method: json
+source_snapshots id: 143391
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+update on public feedback regarding potential amendments to the eu 2 zoning district to allow for data centers accessory to nuclear power facilities

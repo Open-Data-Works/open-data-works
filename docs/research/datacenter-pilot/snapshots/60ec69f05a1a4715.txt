@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/brazoriacountytx/matters/4445
+sha256: 60ec69f05a1a471525d997b878bb481fb5ffaf3e1ca634ee4c461f564c6490b9
+bytes: 1404
+fetched_at: 2026-12-02T18:31:02Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+1793d356 1286 4c7e a1a0 af155ecac429 2026 03 11t16 23 17 447 aaaaaabl iu 18142 creation of brazoria county reinvestment zone no 26 01 discussion district attorney defeated commissioners court 2026 02 25t00 00 00 2026 03 10t00 00 00 2026 03 10t00 00 00 district attorney 1 dominique hansbrough

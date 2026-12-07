@@ -1,0 +1,10 @@
+source_file: https://citrusclerk.api.civicclerk.com/v1/Meetings/8653
+sha256: b9375abcbfbc1e380f9d959c1d2f7f8a12c60ced2bc1d1d206fb5beb01040206
+bytes: 739232
+fetched_at: 2026-12-03T12:34:21Z
+text_method: json
+source_snapshots id: 129753
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+1 25pm public hearing on an ordinance establishing a temporary moratorium pertaining to data centers

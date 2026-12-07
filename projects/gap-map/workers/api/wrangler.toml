@@ -1,0 +1,46 @@
+name = "gap-map-api"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "GAPMAP_DB"
+database_name = "civic-directory"
+database_id = "D1_ID_RESOLVED_IN_CI"
+migrations_dir = "../../migrations"
+
+# Raw source files, stored byte-for-byte (.claude/rules/sources.md). Bucket names are not
+# secret ids, so no CI substitution is needed.
+[[r2_buckets]]
+binding = "SOURCES"
+bucket_name = "civic-sources"
+
+# Workers AI: POST /admin/whisper-test (Whisper accuracy test, principal's decision 2026-12-06,
+# under $1) and POST /admin/ai-read/* (AI readers, .claude/rules/ai-readers.md; principal's
+# ruling 2026-12-06). Billed per use; each route estimates and returns each call's cost, and the
+# caller stops at its budget.
+[ai]
+binding = "AI"
+
+# Website verification job (core/src/website-verify.ts): each minute, check the next batch of
+# pending website candidates; every 10th minute, when nothing is pending, re-check verdicts
+# past their age (core RECHECK_AFTER_DAYS). WEBSITE_VERIFY_BATCH = "0" pauses it. 40 per tick
+# fits the Workers Paid plan (≤ 4 subrequests per candidate, ~2 ms CPU per page).
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+WEBSITE_VERIFY_BATCH = "40"
+
+# Admin keys: SHA-256 hashes of the accepted bearer tokens for /admin/*, comma-separated. The
+# only way in: a hash of a long random key is safe to commit; the key itself lives only as a
+# network secret of the agent environment — see the ops-admin skill, "Admin keys". No hash
+# listed means admin auth is off (first deploy only).
+ADMIN_KEY_SHA256 = "34e12b931ea0e98485331feb17ad46915778c16d891cbdd1e7f7d8c645a3b76a"
+
+# Trust pages (/status, /receipts/*, routes/trust.ts) stay closed while TRUST_PAGES is unset: they
+# need the admin key, and are 404 with no key listed. TRUST_PAGES = "public" opens them to everyone;
+# the principal decides when (ops-admin skill, "Trust pages").
+
+[observability]
+enabled = true

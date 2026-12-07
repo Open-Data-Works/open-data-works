@@ -1,0 +1,10 @@
+source_file: https://cleelumwa.api.civicclerk.com/v1/Meetings/567
+sha256: 78ce4648abf1ce97b2b44e17e7f533e919a0928ed1f8633153002a5c8461830b
+bytes: 53275
+fetched_at: 2026-12-02T06:54:16Z
+text_method: json
+source_snapshots id: 18515
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+data center definitions for city of cle elum municipal code

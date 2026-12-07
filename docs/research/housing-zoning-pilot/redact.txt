@@ -1,0 +1,2 @@
+# Names of private individuals are removed from quotes by build.py. The list itself is kept out of
+# the repository on purpose (it would republish the names); see README, "Privacy".

@@ -1,0 +1,445 @@
+agenda_item_id,query,platform,gov_id,date,snapshot_row,decision,cls_or_reason
+555830,1,legistar,161721,2026-04-22,108690,drop,other subject; keyword out of context
+558280,1,legistar,161104,2026-03-10,108914,drop,"""Sanctuary"" as a place or organization name"
+558447,2,legistar,161104,2026-05-05,108921,drop,general immigrant services or programs; title not tied to enforcement
+558506,1,legistar,161104,2026-05-19,108923,drop,"""Sanctuary"" as a place or organization name"
+558663,2,legistar,161104,2026-07-07,108927,drop,general Homeland Security grant
+558718,1,legistar,161104,2026-07-21,108928,drop,"""Sanctuary"" as a place or organization name"
+558790,1,legistar,161104,2026-09-01,108930,drop,"""Sanctuary"" as a place or organization name"
+558791,1,legistar,161104,2026-09-01,108930,drop,"""Sanctuary"" as a place or organization name"
+558852,1,legistar,161104,2026-09-15,108932,drop,"""Sanctuary"" as a place or organization name"
+558974,2,legistar,106897,2026-02-09,108947,keep,cooperation_policy
+558980,2,legistar,106897,2026-02-09,108947,keep,cooperation_policy
+559008,2,legistar,106897,2026-02-23,108952,keep,cooperation_policy
+559354,1,legistar,106897,2026-05-26,109000,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+560261,2,legistar,161279,2026-06-23,109147,drop,"proclamation, heritage month or Welcoming Week"
+560287,2,legistar,161279,2026-06-23,109147,keep,cooperation_policy
+564451,1,legistar,123130,2026-06-02,109518,keep,oversight_review
+564963,2,legistar,161122,2026-03-17,109567,keep,cooperation_policy
+565026,2,legistar,161122,2026-04-07,109573,keep,cooperation_policy
+565747,1,legistar,176840,2026-02-24,109658,keep,resolution_statement
+565817,1,legistar,176840,2026-03-17,109666,keep,resolution_statement
+565975,1,legistar,176840,2026-05-21,109689,drop,other subject; keyword out of context
+566190,1,legistar,176840,2026-09-10,109717,drop,other subject; keyword out of context
+569476,1,legistar,186665,2026-08-18,109939,drop,other subject; keyword out of context
+573611,1,legistar,193116,2026-02-02,110213,keep,cooperation_policy
+573635,2,legistar,193116,2026-02-04,110214,keep,resolution_statement
+573636,2,legistar,193116,2026-02-04,110214,keep,resolution_statement
+579879,2,legistar,211806,2026-06-10,110675,drop,"proclamation, heritage month or Welcoming Week"
+583235,1,legistar,124893,2026-06-01,111269,drop,service agreement between local governments
+584093,2,legistar,176884,2026-01-13,111365,drop,"proclamation, heritage month or Welcoming Week"
+584146,1,legistar,176884,2026-01-26,111373,keep,discussion
+584242,1,legistar,176884,2026-02-24,111390,keep,resolution_statement
+584249,2,legistar,176884,2026-02-24,111390,keep,cooperation_policy
+584386,1,legistar,176884,2026-03-18,111413,keep,discussion
+590382,1,civicclerk,113516,2026-02-10,112187,keep,agreement_287g
+591596,1,civicclerk,113516,2026-06-09,112333,keep,funding_enforcement
+593046,1,civicclerk,194809,2026-03-10,112542,drop,other subject; keyword out of context
+593843,1,civicclerk,194821,2026-03-26,112626,drop,other subject; keyword out of context
+594860,2,civicclerk,176220,2026-07-14,112772,drop,other subject; keyword out of context
+595067,2,civicclerk,176220,2026-07-28,112802,drop,other subject; keyword out of context
+603753,1,civicclerk,175858,2026-08-19,113875,drop,"""Sanctuary"" as a place or organization name"
+603754,1,civicclerk,175858,2026-08-19,113875,drop,"""Sanctuary"" as a place or organization name"
+603755,1,civicclerk,175858,2026-08-19,113875,drop,"""Sanctuary"" as a place or organization name"
+604123,1,civicclerk,175858,2026-09-02,113915,drop,"""Sanctuary"" as a place or organization name"
+605080,2,civicclerk,135078,2026-02-23,114047,keep,funding_enforcement
+611382,1,civicclerk,175919,2026-01-06,114762,keep,agreement_287g
+611722,1,civicclerk,175919,2026-02-03,114800,keep,detention_contract
+611723,1,civicclerk,175919,2026-02-03,114800,keep,detention_contract
+612221,1,civicclerk,175919,2026-03-17,114840,keep,detention_contract
+612933,1,civicclerk,175919,2026-05-05,114896,keep,detention_contract
+613149,1,civicclerk,175919,2026-05-19,114912,keep,detention_contract
+614743,1,civicclerk,175919,2026-08-04,115092,keep,detention_contract
+614997,1,civicclerk,175919,2026-08-18,115113,keep,detention_contract
+615526,1,civicclerk,175919,2026-09-15,115149,keep,detention_contract
+615527,1,civicclerk,175919,2026-09-15,115149,keep,detention_contract
+615715,1,civicclerk,175919,2026-09-29,115161,keep,detention_contract
+615974,1,civicclerk,135041,2026-05-26,115175,keep,agreement_287g
+616602,1,civicclerk,135041,2026-08-24,115250,keep,agreement_287g
+625892,1,civicclerk,177090,2026-03-18,116486,drop,other subject; keyword out of context
+627550,2,civicclerk,177187,2026-01-26,116680,keep,cooperation_policy
+630271,1,civicclerk,177090,2026-05-27,117008,drop,"""Sanctuary"" as a place or organization name"
+630469,1,civicclerk,177090,2026-06-02,117027,drop,"""Sanctuary"" as a place or organization name"
+632263,1,civicclerk,177079,2026-01-05,117248,keep,discussion
+635159,1,civicclerk,177079,2026-02-24,117615,keep,resolution_statement
+635306,1,civicclerk,177079,2026-03-03,117633,keep,discussion
+637536,1,civicclerk,177090,2026-09-28,117882,drop,other subject; keyword out of context
+637980,1,legistar,175848,2026-02-23,117917,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+638133,1,legistar,175848,2026-03-09,117940,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+639853,1,civicclerk,136569,2026-04-13,118115,drop,other subject; keyword out of context
+645611,1,civicclerk,166444,2026-02-12,118794,keep,resolution_statement
+645672,2,civicclerk,166444,2026-03-12,118806,keep,cooperation_policy
+645742,2,civicclerk,166444,2026-03-26,118811,keep,cooperation_policy
+645952,1,civicclerk,166444,2026-05-14,118859,drop,other subject; keyword out of context
+646013,1,civicclerk,194919,2026-01-12,118870,keep,discussion
+646017,2,civicclerk,194919,2026-01-12,118870,drop,general immigrant services or programs; title not tied to enforcement
+646442,1,civicclerk,185819,2026-01-20,118929,keep,resolution_statement
+647522,1,civicclerk,185819,2026-05-26,119156,keep,cooperation_policy
+648210,1,civicclerk,185819,2026-09-15,119318,keep,resolution_statement
+648628,2,civicclerk,194919,2026-02-17,119370,keep,discussion
+648960,1,civicclerk,166534,2026-01-26,119446,keep,discussion
+649745,2,civicclerk,194919,2026-03-09,119587,keep,discussion
+650816,2,civicclerk,166534,2026-02-10,119755,keep,resolution_statement
+651708,2,civicclerk,194919,2026-04-13,119956,keep,discussion
+651857,1,civicclerk,166534,2026-02-23,119990,keep,discussion
+652851,1,civicclerk,194919,2026-05-13,120185,keep,resolution_statement
+652852,2,civicclerk,194919,2026-05-13,120185,keep,discussion
+652853,2,civicclerk,194919,2026-05-13,120185,keep,discussion
+653089,2,civicclerk,194919,2026-05-18,120233,drop,general immigrant services or programs; title not tied to enforcement
+653653,2,civicclerk,166534,2026-03-09,120329,drop,general immigrant services or programs; title not tied to enforcement
+654463,2,civicclerk,194919,2026-06-16,120451,keep,discussion
+655602,2,civicclerk,194919,2026-07-13,120631,keep,discussion
+655711,2,civicclerk,166534,2026-03-24,120643,keep,cooperation_policy
+655712,2,civicclerk,166534,2026-03-24,120643,keep,cooperation_policy
+656222,2,civicclerk,194919,2026-07-28,120735,keep,discussion
+656353,1,civicclerk,166534,2026-03-30,120760,keep,discussion
+656439,2,civicclerk,166534,2026-03-31,120769,keep,cooperation_policy
+656440,2,civicclerk,166534,2026-03-31,120769,keep,cooperation_policy
+656567,2,civicclerk,194919,2026-08-10,120793,drop,general immigrant services or programs; title not tied to enforcement
+656570,2,civicclerk,194919,2026-08-10,120793,drop,general immigrant services or programs; title not tied to enforcement
+656578,2,civicclerk,194919,2026-08-10,120793,drop,general immigrant services or programs; title not tied to enforcement
+656579,2,civicclerk,194919,2026-08-10,120793,drop,general immigrant services or programs; title not tied to enforcement
+656696,2,civicclerk,166534,2026-04-06,120812,keep,cooperation_policy
+656697,2,civicclerk,166534,2026-04-06,120812,keep,cooperation_policy
+656814,2,civicclerk,166534,2026-04-07,120826,keep,cooperation_policy
+656815,2,civicclerk,166534,2026-04-07,120826,keep,cooperation_policy
+657292,2,civicclerk,194919,2026-09-09,120916,drop,general immigrant services or programs; title not tied to enforcement
+657318,2,civicclerk,166534,2026-04-14,120919,keep,cooperation_policy
+657321,2,civicclerk,166534,2026-04-14,120919,keep,cooperation_policy
+657605,2,civicclerk,194919,2026-09-14,120958,drop,general immigrant services or programs; title not tied to enforcement
+658074,2,civicclerk,166534,2026-04-22,121010,keep,cooperation_policy
+658075,2,civicclerk,166534,2026-04-22,121010,keep,cooperation_policy
+658104,2,civicclerk,194919,2026-09-30,121014,drop,general immigrant services or programs; title not tied to enforcement
+658106,2,civicclerk,194919,2026-09-30,121014,keep,discussion
+658193,1,civicclerk,166534,2026-04-27,121029,keep,discussion
+658391,2,civicclerk,166534,2026-04-30,121053,keep,cooperation_policy
+658439,2,civicclerk,166534,2026-04-30,121058,keep,cooperation_policy
+658440,2,civicclerk,166534,2026-04-30,121058,keep,cooperation_policy
+658778,2,civicclerk,166534,2026-05-12,121110,keep,cooperation_policy
+658875,2,civicclerk,166534,2026-05-12,121120,keep,cooperation_policy
+659016,1,civicclerk,166534,2026-05-18,121146,keep,discussion
+659056,2,civicclerk,166534,2026-05-19,121151,keep,cooperation_policy
+659093,1,legistar,134551,2026-09-08,121155,drop,"proclamation, heritage month or Welcoming Week"
+659270,2,civicclerk,166534,2026-05-26,121178,keep,cooperation_policy
+660032,1,legistar,107454,2026-03-25,121229,drop,other subject; keyword out of context
+661334,1,legistar,167620,2026-01-26,121304,keep,discussion
+661454,2,legistar,167620,2026-03-09,121329,drop,general immigrant services or programs; title not tied to enforcement
+662193,1,legistar,167620,2026-08-26,121432,drop,"proclamation, heritage month or Welcoming Week"
+662213,1,legistar,167620,2026-09-08,121436,drop,"proclamation, heritage month or Welcoming Week"
+662217,1,legistar,167620,2026-09-08,121436,drop,"proclamation, heritage month or Welcoming Week"
+662915,1,civicclerk,166534,2026-08-11,121526,drop,"""Sanctuary"" as a place or organization name"
+663130,2,civicclerk,166534,2026-08-19,121551,drop,general immigrant services or programs; title not tied to enforcement
+663279,1,civicclerk,166534,2026-08-25,121563,keep,resolution_statement
+663301,2,civicclerk,166534,2026-08-26,121565,drop,general immigrant services or programs; title not tied to enforcement
+670432,2,legistar,161503,2026-03-18,122520,drop,"proclamation, heritage month or Welcoming Week"
+672018,1,civicclerk,201505,2026-08-06,122751,drop,closed or executive session
+672801,2,legistar,161503,2026-05-27,122861,drop,"proclamation, heritage month or Welcoming Week"
+673531,2,legistar,161503,2026-06-17,122979,drop,"proclamation, heritage month or Welcoming Week"
+675694,2,civicclerk,161320,2026-02-17,123356,drop,other subject; keyword out of context
+677547,2,legistar,161191,2026-01-27,123602,keep,response_services
+680043,2,civicclerk,100617,2026-02-24,123958,drop,general immigrant services or programs; title not tied to enforcement
+683393,2,civicclerk,100741,2026-06-18,124375,drop,general immigrant services or programs; title not tied to enforcement
+683891,2,civicclerk,100741,2026-07-15,124444,drop,general immigrant services or programs; title not tied to enforcement
+687620,2,civicclerk,183824,2026-06-02,124921,drop,other subject; keyword out of context
+687955,1,civicclerk,161278,2026-06-24,124953,drop,closed or executive session
+691302,2,civicclerk,189638,2026-07-21,125319,keep,oversight_review
+693161,1,civicclerk,161249,2026-02-17,125545,drop,"""Sanctuary"" as a place or organization name"
+695168,1,civicclerk,166614,2026-01-21,125780,keep,cooperation_policy
+696607,1,civicclerk,161096,2026-05-12,125945,keep,oversight_review
+698311,2,civicclerk,166614,2026-03-04,126161,drop,general Homeland Security grant
+701502,1,legistar,161098,2026-05-19,126634,keep,oversight_review
+702839,2,legistar,100745,2026-01-13,126806,keep,cooperation_policy
+705795,2,civicclerk,166759,2026-03-23,127349,keep,discussion
+709433,1,legistar,100745,2026-04-28,127878,drop,"proclamation, heritage month or Welcoming Week"
+710450,1,civicclerk,208284,2026-02-16,128004,keep,cooperation_policy
+718636,1,civicclerk,194911,2026-06-10,129071,drop,other subject; keyword out of context
+720832,2,civicclerk,211663,2026-01-06,129284,drop,jail operator contract monitoring; no immigration tie in title
+720917,1,civicclerk,161677,2026-01-08,129288,drop,Florida Statutes 287.055 (procurement)
+721071,1,civicclerk,161677,2026-01-12,129299,drop,Florida Statutes 287.055 (procurement)
+721774,2,civicclerk,211663,2026-01-27,129357,drop,jail operator contract monitoring; no immigration tie in title
+722375,2,civicclerk,211663,2026-02-10,129426,drop,jail operator contract monitoring; no immigration tie in title
+723011,1,civicclerk,161677,2026-08-03,129477,keep,funding_enforcement
+723012,1,civicclerk,161677,2026-08-03,129477,keep,funding_enforcement
+723255,2,civicclerk,211663,2026-02-26,129498,drop,jail operator contract monitoring; no immigration tie in title
+724247,2,civicclerk,211663,2026-03-31,129588,drop,jail operator contract monitoring; no immigration tie in title
+724575,2,legistar,201614,2026-02-03,129612,drop,general immigrant services or programs; title not tied to enforcement
+724918,1,civicclerk,161549,2026-04-23,129644,drop,"""Sanctuary"" as a place or organization name"
+725316,2,civicclerk,211663,2026-04-28,129668,drop,jail operator contract monitoring; no immigration tie in title
+725317,2,civicclerk,211663,2026-04-28,129668,drop,jail operator contract monitoring; no immigration tie in title
+725577,2,legistar,201614,2026-02-17,129693,drop,general immigrant services or programs; title not tied to enforcement
+726379,2,civicclerk,211663,2026-05-26,129753,drop,jail operator contract monitoring; no immigration tie in title
+727346,2,civicclerk,211663,2026-06-22,129820,drop,jail operator contract monitoring; no immigration tie in title
+727802,2,civicclerk,161549,2026-07-14,129852,keep,funding_enforcement
+728117,2,civicclerk,211663,2026-07-14,129881,drop,jail operator contract monitoring; no immigration tie in title
+728118,2,civicclerk,211663,2026-07-14,129881,drop,jail operator contract monitoring; no immigration tie in title
+728897,2,civicclerk,211663,2026-07-28,129926,drop,jail operator contract monitoring; no immigration tie in title
+729225,1,civicclerk,161549,2026-08-20,129950,drop,"""Sanctuary"" as a place or organization name"
+729853,2,civicclerk,211663,2026-08-25,129992,drop,jail operator contract monitoring; no immigration tie in title
+730466,1,civicclerk,161549,2026-09-22,130049,drop,"""Sanctuary"" as a place or organization name"
+730705,2,civicclerk,176874,2026-02-05,130063,keep,resolution_statement
+731223,2,civicclerk,211663,2026-09-21,130134,drop,jail operator contract monitoring; no immigration tie in title
+733594,1,civicclerk,176874,2026-09-17,130385,drop,"proclamation, heritage month or Welcoming Week"
+736865,1,civicclerk,124994,2026-02-17,130788,drop,minutes or meeting notes
+736866,1,civicclerk,124994,2026-02-17,130788,drop,minutes or meeting notes
+736867,1,civicclerk,124994,2026-02-17,130788,drop,minutes or meeting notes
+736868,1,civicclerk,124994,2026-02-17,130788,drop,minutes or meeting notes
+736869,1,civicclerk,124994,2026-02-17,130788,drop,minutes or meeting notes
+736870,1,civicclerk,124994,2026-02-17,130788,drop,minutes or meeting notes
+736871,1,civicclerk,124994,2026-02-17,130788,drop,minutes or meeting notes
+736872,1,civicclerk,124994,2026-02-17,130788,drop,minutes or meeting notes
+736873,1,civicclerk,124994,2026-02-17,130788,drop,minutes or meeting notes
+736876,1,civicclerk,124994,2026-02-17,130788,drop,general immigrant services or programs; title not tied to enforcement
+739491,1,civicclerk,124994,2026-03-25,131115,keep,discussion
+740834,1,civicclerk,124994,2026-04-20,131288,drop,minutes or meeting notes
+740835,1,civicclerk,124994,2026-04-20,131288,drop,minutes or meeting notes
+740836,1,civicclerk,124994,2026-04-20,131288,drop,minutes or meeting notes
+740837,1,civicclerk,124994,2026-04-20,131288,drop,minutes or meeting notes
+740838,1,civicclerk,124994,2026-04-20,131288,drop,general immigrant services or programs; title not tied to enforcement
+741706,1,civicclerk,124994,2026-04-27,131393,drop,general immigrant services or programs; title not tied to enforcement
+742042,1,civicclerk,124994,2026-05-11,131438,drop,minutes or meeting notes
+742881,1,civicclerk,162279,2026-04-27,131535,drop,service agreement between local governments
+744661,2,civicclerk,124994,2026-06-11,131762,drop,general immigrant services or programs; title not tied to enforcement
+745692,1,civicclerk,162141,2026-07-09,131882,drop,service agreement between local governments
+746067,2,civicclerk,124994,2026-07-09,131930,drop,general immigrant services or programs; title not tied to enforcement
+746207,1,civicclerk,162141,2026-07-14,131950,drop,service agreement between local governments
+749500,2,civicclerk,124994,2026-09-10,132347,drop,general immigrant services or programs; title not tied to enforcement
+752539,2,civicclerk,176804,2026-04-28,132736,drop,general Homeland Security grant
+753274,2,civicclerk,176804,2026-05-19,132811,drop,general Homeland Security grant
+753400,2,civicclerk,176804,2026-05-26,132827,drop,other subject; keyword out of context
+753708,2,civicclerk,176804,2026-06-09,132871,drop,other subject; keyword out of context
+754449,2,civicclerk,176804,2026-07-14,132957,drop,general Homeland Security grant
+755473,1,legistar,100633,2026-01-27,133105,keep,oversight_review
+755856,1,legistar,100633,2026-02-09,133169,drop,omnibus legislative report; immigration is one sub-item
+755857,2,legistar,100633,2026-02-09,133169,drop,omnibus legislative report; immigration is one sub-item
+756399,1,civicclerk,208444,2026-01-07,133268,drop,closed or executive session
+756543,1,civicclerk,167389,2026-01-20,133295,drop,"""Sanctuary"" as a place or organization name"
+756865,2,civicclerk,167491,2026-01-27,133347,keep,cooperation_policy
+757327,1,civicclerk,167389,2026-03-02,133411,drop,"""Sanctuary"" as a place or organization name"
+757508,1,civicclerk,193555,2026-09-08,133446,drop,"proclamation, heritage month or Welcoming Week"
+757607,1,civicclerk,204761,2026-02-17,133457,keep,resolution_statement
+758222,2,civicclerk,167491,2026-03-16,133539,keep,response_services
+758683,1,civicclerk,167389,2026-05-19,133589,drop,"""Sanctuary"" as a place or organization name"
+759492,1,legistar,100633,2026-04-14,133667,keep,oversight_review
+759493,2,legistar,100633,2026-04-14,133667,keep,oversight_review
+759498,2,legistar,100633,2026-04-14,133667,keep,discussion
+759916,2,civicclerk,193549,2026-02-09,133723,keep,resolution_statement
+760132,1,civicclerk,167389,2026-08-17,133746,drop,"""Sanctuary"" as a place or organization name"
+762846,1,civicclerk,190532,2026-01-27,133995,keep,discussion
+763231,1,legistar,100633,2026-05-12,134014,drop,other subject; keyword out of context
+764264,2,legistar,100633,2026-05-19,134108,keep,resolution_statement
+767183,1,civicclerk,168316,2026-01-21,134362,keep,discussion
+767355,1,legistar,100633,2026-06-02,134379,drop,other subject; keyword out of context
+767598,1,civicclerk,168316,2026-02-02,134404,keep,discussion
+768798,1,legistar,100633,2026-06-08,134524,drop,omnibus legislative report; immigration is one sub-item
+768966,2,legistar,100633,2026-06-09,134554,drop,general immigrant services or programs; title not tied to enforcement
+768984,2,legistar,100633,2026-06-09,134554,drop,general immigrant services or programs; title not tied to enforcement
+770077,1,legistar,100633,2026-06-16,134638,drop,other subject; keyword out of context
+774993,2,civicclerk,128694,2026-01-20,135201,keep,discussion
+775148,2,civicclerk,106875,2026-01-13,135224,drop,closed or executive session
+775203,2,civicclerk,128694,2026-02-04,135241,keep,discussion
+775335,2,civicclerk,128694,2026-02-04,135259,keep,resolution_statement
+775479,2,civicclerk,106875,2026-01-27,135288,keep,discussion
+775597,2,civicclerk,106875,2026-02-03,135314,keep,discussion
+775986,2,civicclerk,128694,2026-02-17,135341,keep,discussion
+778227,1,civicclerk,131196,2026-01-15,135623,keep,discussion
+779628,2,civicclerk,131196,2026-02-19,135755,keep,discussion
+779629,1,civicclerk,131196,2026-02-19,135755,keep,discussion
+779630,2,civicclerk,131196,2026-02-19,135755,keep,discussion
+779631,1,civicclerk,131196,2026-02-19,135755,keep,discussion
+779632,2,civicclerk,131196,2026-02-19,135755,keep,discussion
+779633,1,civicclerk,131196,2026-02-19,135755,keep,discussion
+779717,1,legistar,100633,2026-09-14,135756,drop,omnibus legislative report; immigration is one sub-item
+780558,1,civicclerk,131196,2026-03-19,135861,keep,discussion
+780565,1,civicclerk,131196,2026-03-19,135861,drop,minutes or meeting notes
+780802,2,legistar,100633,2026-09-29,135888,keep,facility_siting
+780803,2,legistar,100633,2026-09-29,135888,keep,cooperation_policy
+780972,2,civicclerk,131196,2026-04-08,135901,keep,resolution_statement
+781401,2,civicclerk,131196,2026-04-16,135929,keep,discussion
+781611,2,legistar,113472,2026-03-24,135942,keep,funding_enforcement
+781757,2,legistar,113472,2026-04-28,135946,keep,funding_enforcement
+781958,2,civicclerk,131196,2026-05-13,135952,keep,resolution_statement
+782408,2,legistar,113472,2026-09-08,135973,keep,funding_enforcement
+782551,1,civicclerk,131196,2026-05-21,135978,keep,discussion
+782555,1,civicclerk,131196,2026-05-21,135978,keep,discussion
+782561,2,civicclerk,131196,2026-05-21,135978,drop,minutes or meeting notes
+782626,2,civicclerk,131196,2026-05-21,135978,keep,resolution_statement
+783293,1,civicclerk,131196,2026-06-18,136018,drop,public comment or communication by a named resident
+783619,1,legistar,124221,2026-03-02,136042,drop,other subject; keyword out of context
+784829,1,civicclerk,161496,2026-01-13,136160,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+786540,2,civicclerk,161440,2026-02-17,136374,drop,other subject; keyword out of context
+788290,2,civicclerk,204204,2026-05-05,136601,drop,general Homeland Security grant
+789405,2,legistar,175884,2026-02-02,136723,drop,general Homeland Security grant
+789493,1,legistar,175884,2026-02-16,136735,keep,funding_enforcement
+789526,1,civicclerk,102145,2026-03-09,136739,drop,"""Sanctuary"" as a place or organization name"
+789577,1,legistar,175884,2026-03-02,136744,keep,funding_enforcement
+789994,1,legistar,175884,2026-04-13,136771,keep,funding_enforcement
+790567,1,legistar,175884,2026-06-08,136814,keep,funding_enforcement
+790614,2,civicclerk,102163,2026-04-07,136819,drop,general Homeland Security grant
+790641,2,legistar,175884,2026-06-22,136823,keep,funding_enforcement
+790777,2,civicclerk,102163,2026-04-07,136833,drop,general Homeland Security grant
+791400,2,legistar,175884,2026-08-31,136873,keep,funding_enforcement
+791468,2,legistar,175884,2026-09-14,136881,drop,general Homeland Security grant
+791490,1,legistar,175884,2026-09-14,136881,keep,funding_enforcement
+792667,1,legistar,166151,2026-04-21,137022,keep,detention_contract
+799427,1,civicclerk,173707,2026-01-12,138027,keep,cooperation_policy
+799667,1,civicclerk,173707,2026-02-03,138087,drop,other subject; keyword out of context
+800153,2,civicclerk,161496,2026-07-09,138214,drop,minutes or meeting notes
+800963,1,civicclerk,161496,2026-07-27,138386,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+801105,1,civicclerk,161496,2026-07-27,138406,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+802213,1,civicclerk,161496,2026-08-10,138608,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+802299,1,civicclerk,211430,2026-03-11,138624,keep,resolution_statement
+803353,1,civicclerk,161496,2026-08-17,138797,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+803741,1,civicclerk,161496,2026-08-24,138851,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+810020,1,civicclerk,194502,2026-06-01,139618,drop,"""Sanctuary"" as a place or organization name"
+817406,2,legistar,136508,2026-05-22,140475,keep,resolution_statement
+817710,2,legistar,136508,2026-05-28,140509,keep,resolution_statement
+822583,1,civicclerk,172618,2026-06-01,141023,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+822692,1,civicclerk,172618,2026-06-15,141031,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+822896,1,civicclerk,172618,2026-06-29,141053,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+823044,1,civicclerk,172618,2026-07-13,141067,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+823981,1,civicclerk,172618,2026-09-14,141181,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+823990,1,civicclerk,172618,2026-09-14,141181,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+825856,1,legistar,165866,2026-06-01,141424,drop,"""Sanctuary"" as a place or organization name"
+826458,1,legistar,165866,2026-06-03,141505,drop,"""Sanctuary"" as a place or organization name"
+829082,1,civicclerk,174887,2026-05-21,141776,drop,other subject; keyword out of context
+832770,1,civicclerk,194912,2026-02-24,142235,drop,"""Sanctuary"" as a place or organization name"
+834906,1,civicclerk,194912,2026-07-14,142470,drop,"""Sanctuary"" as a place or organization name"
+835822,1,civicclerk,194912,2026-09-08,142547,drop,"proclamation, heritage month or Welcoming Week"
+839765,2,legistar,136562,2026-03-03,142968,keep,resolution_statement
+839769,2,legistar,136562,2026-03-03,142968,keep,resolution_statement
+840379,2,legistar,136562,2026-03-09,143048,keep,cooperation_policy
+841016,2,legistar,136562,2026-03-13,143119,drop,general immigrant services or programs; title not tied to enforcement
+841032,2,legistar,136562,2026-03-13,143119,drop,general immigrant services or programs; title not tied to enforcement
+841632,2,legistar,136562,2026-03-24,143199,keep,cooperation_policy
+841666,2,legistar,136562,2026-03-24,143199,keep,cooperation_policy
+842447,2,legistar,136562,2026-04-13,143313,drop,general immigrant services or programs; title not tied to enforcement
+842452,2,legistar,136562,2026-04-13,143313,drop,general immigrant services or programs; title not tied to enforcement
+842808,2,legistar,136562,2026-04-21,143360,drop,general immigrant services or programs; title not tied to enforcement
+844344,2,legistar,136562,2026-06-08,143528,drop,general immigrant services or programs; title not tied to enforcement
+845055,2,legistar,136562,2026-06-23,143599,drop,general immigrant services or programs; title not tied to enforcement
+845125,1,civicclerk,205577,2026-01-13,143608,drop,other subject; keyword out of context
+845394,1,civicclerk,205577,2026-01-29,143645,drop,other subject; keyword out of context
+845777,2,civicclerk,205577,2026-02-10,143693,drop,public comment or communication by a named resident
+845778,2,civicclerk,205577,2026-02-10,143693,drop,public comment or communication by a named resident
+845781,1,civicclerk,205577,2026-02-10,143693,drop,other subject; keyword out of context
+846234,2,legistar,136562,2026-07-08,143750,keep,resolution_statement
+846258,1,civicclerk,205577,2026-02-24,143755,drop,public comment or communication by a named resident
+846460,1,civicclerk,205577,2026-03-10,143787,drop,public comment or communication by a named resident
+846461,1,civicclerk,205577,2026-03-10,143787,drop,public comment or communication by a named resident
+846466,1,civicclerk,205577,2026-03-10,143787,drop,public comment or communication by a named resident
+848857,1,civicclerk,176787,2026-03-02,144074,drop,other subject; keyword out of context
+849929,1,civicclerk,176787,2026-06-01,144195,drop,other subject; keyword out of context
+852248,1,legistar,109593,2026-01-06,144429,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+852367,1,legistar,109593,2026-01-13,144436,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+852432,1,legistar,109593,2026-02-03,144447,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+852454,1,legistar,109593,2026-02-10,144448,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+852462,1,legistar,109593,2026-02-10,144449,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+852843,1,legistar,109593,2026-06-16,144483,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+852851,1,legistar,109593,2026-06-24,144484,drop,"""ICE"" not immigration (rink, snow and ice, ice storm)"
+857195,1,legistar,187646,2026-07-23,145034,drop,"""Sanctuary"" as a place or organization name"
+857706,1,legistar,187646,2026-08-27,145109,drop,"""Sanctuary"" as a place or organization name"
+863343,1,civicclerk,176546,2026-01-20,145950,drop,public comment or communication by a named resident
+864776,1,civicclerk,176546,2026-02-17,146150,keep,resolution_statement
+865753,2,civicclerk,176546,2026-03-23,146306,keep,discussion
+866018,1,legistar,161307,2026-05-07,146351,drop,"""Sanctuary"" as a place or organization name"
+866225,2,civicclerk,176546,2026-04-13,146384,drop,public comment or communication by a named resident
+866364,1,civicclerk,173764,2026-02-16,146401,drop,"""Sanctuary"" as a place or organization name"
+866747,1,civicclerk,174627,2026-02-10,146469,drop,other subject; keyword out of context
+866794,1,civicclerk,194885,2026-02-10,146477,keep,cooperation_policy
+867060,1,civicclerk,194885,2026-02-17,146508,keep,cooperation_policy
+867080,2,civicclerk,174627,2026-03-04,146509,drop,other subject; keyword out of context
+867105,1,civicclerk,194885,2026-02-18,146513,keep,cooperation_policy
+867178,1,civicclerk,176546,2026-04-28,146521,keep,discussion
+867344,2,civicclerk,174627,2026-04-13,146552,drop,other subject; keyword out of context
+867381,1,civicclerk,174627,2026-04-14,146559,drop,other subject; keyword out of context
+867405,1,civicclerk,194885,2026-03-10,146564,keep,cooperation_policy
+867581,1,civicclerk,194885,2026-03-17,146589,keep,cooperation_policy
+867619,1,civicclerk,194885,2026-03-18,146592,keep,cooperation_policy
+867967,1,civicclerk,174627,2026-06-11,146647,drop,"""Sanctuary"" as a place or organization name"
+868501,1,civicclerk,176546,2026-05-19,146715,keep,oversight_review
+872315,2,civicclerk,168586,2026-03-18,147090,drop,general Homeland Security grant
+873310,1,civicclerk,168586,2026-06-01,147155,keep,agreement_287g
+874576,2,civicclerk,168586,2026-08-19,147217,drop,general Homeland Security grant
+874674,2,civicclerk,168586,2026-09-08,147227,keep,funding_enforcement
+878121,1,civicclerk,176546,2026-09-17,147417,drop,other subject; keyword out of context
+878317,2,civicclerk,131031,2026-01-05,147437,drop,other subject; keyword out of context
+878936,2,civicclerk,131021,2026-09-15,147501,drop,general Homeland Security grant
+884741,1,legistar,186236,2026-05-21,148126,drop,general immigrant services or programs; title not tied to enforcement
+884749,1,legistar,186236,2026-05-21,148126,drop,general immigrant services or programs; title not tied to enforcement
+885176,1,legistar,186236,2026-06-09,148210,drop,general immigrant services or programs; title not tied to enforcement
+885290,1,legistar,186236,2026-06-11,148232,drop,general immigrant services or programs; title not tied to enforcement
+885564,2,civicclerk,184209,2026-03-09,148259,drop,general immigrant services or programs; title not tied to enforcement
+886356,2,legistar,186236,2026-07-02,148358,drop,"proclamation, heritage month or Welcoming Week"
+886946,2,civicclerk,184209,2026-04-27,148413,drop,general immigrant services or programs; title not tied to enforcement
+887934,2,civicclerk,184209,2026-06-08,148515,drop,"proclamation, heritage month or Welcoming Week"
+889744,1,civicclerk,184209,2026-09-22,148714,drop,"""Sanctuary"" as a place or organization name"
+889754,1,civicclerk,184209,2026-09-22,148714,drop,"""Sanctuary"" as a place or organization name"
+889851,2,legistar,186236,2026-08-13,148727,drop,"proclamation, heritage month or Welcoming Week"
+889858,2,legistar,186236,2026-08-13,148727,drop,"proclamation, heritage month or Welcoming Week"
+891492,1,legistar,186236,2026-09-24,148912,keep,resolution_statement
+892249,1,legistar,161568,2026-01-13,149004,drop,Florida Statutes 287.055 (procurement)
+892352,1,legistar,161568,2026-01-27,149015,drop,Florida Statutes 287.055 (procurement)
+892361,1,legistar,161568,2026-01-27,149015,drop,Florida Statutes 287.055 (procurement)
+892478,2,civicclerk,164655,2026-07-13,149031,keep,funding_enforcement
+892548,1,legistar,161568,2026-02-24,149041,drop,Florida Statutes 287.055 (procurement)
+893027,1,legistar,161568,2026-04-14,149087,drop,Florida Statutes 287.055 (procurement)
+893748,1,legistar,161568,2026-07-28,149168,drop,Florida Statutes 287.055 (procurement)
+893825,1,legistar,161568,2026-08-25,149184,drop,Florida Statutes 287.055 (procurement)
+893826,1,legistar,161568,2026-08-25,149184,drop,Florida Statutes 287.055 (procurement)
+893830,1,legistar,161568,2026-08-25,149184,drop,Florida Statutes 287.055 (procurement)
+893838,1,legistar,161568,2026-08-25,149184,drop,Florida Statutes 287.055 (procurement)
+893843,2,legistar,161568,2026-08-25,149184,keep,funding_enforcement
+894803,2,legistar,166586,2026-05-06,149290,drop,general Homeland Security grant
+894804,2,legistar,166586,2026-05-06,149290,drop,general Homeland Security grant
+894945,2,legistar,166586,2026-05-13,149304,drop,general Homeland Security grant
+894946,2,legistar,166586,2026-05-13,149304,drop,general Homeland Security grant
+896796,2,legistar,175918,2026-03-23,149459,drop,general Homeland Security grant
+896797,2,legistar,175918,2026-03-23,149459,drop,general Homeland Security grant
+897744,1,legistar,191166,2026-01-14,149533,keep,resolution_statement
+898112,2,legistar,191166,2026-02-11,149556,keep,response_services
+898115,2,legistar,191166,2026-02-11,149556,drop,general immigrant services or programs; title not tied to enforcement
+898166,2,legistar,191166,2026-02-17,149558,keep,response_services
+898168,2,legistar,191166,2026-02-17,149558,drop,general immigrant services or programs; title not tied to enforcement
+898351,2,legistar,191166,2026-02-19,149569,keep,cooperation_policy
+898353,2,legistar,191166,2026-02-19,149569,drop,general immigrant services or programs; title not tied to enforcement
+898516,2,civicclerk,213143,2026-02-24,149584,drop,closed or executive session
+898572,2,legistar,191166,2026-02-24,149589,keep,cooperation_policy
+898575,2,legistar,191166,2026-02-24,149589,keep,cooperation_policy
+898602,2,legistar,191166,2026-02-25,149594,keep,cooperation_policy
+898603,2,legistar,191166,2026-02-25,149594,keep,cooperation_policy
+898791,2,legistar,191166,2026-03-04,149614,drop,general immigrant services or programs; title not tied to enforcement
+898871,2,legistar,191166,2026-03-09,149629,drop,general immigrant services or programs; title not tied to enforcement
+899037,2,legistar,191166,2026-03-11,149644,drop,general immigrant services or programs; title not tied to enforcement
+899061,2,legistar,191166,2026-03-11,149644,drop,general immigrant services or programs; title not tied to enforcement
+899062,2,legistar,191166,2026-03-11,149644,drop,general immigrant services or programs; title not tied to enforcement
+899499,1,civicclerk,213143,2026-07-14,149690,drop,other subject; keyword out of context
+900710,1,legistar,191166,2026-05-06,149818,drop,general immigrant services or programs; title not tied to enforcement
+900784,1,legistar,191166,2026-05-12,149827,drop,general immigrant services or programs; title not tied to enforcement
+900889,1,legistar,191166,2026-05-13,149835,drop,general immigrant services or programs; title not tied to enforcement
+903989,2,legistar,130835,2026-06-17,150071,drop,"proclamation, heritage month or Welcoming Week"
+904578,2,legistar,176806,2026-01-13,150102,keep,resolution_statement
+904616,2,legistar,176806,2026-01-13,150104,keep,resolution_statement
+911144,1,legistar,161287,2026-01-28,150578,drop,general immigrant services or programs; title not tied to enforcement
+911145,1,legistar,161287,2026-01-28,150578,drop,general immigrant services or programs; title not tied to enforcement
+911146,1,legistar,161287,2026-01-28,150578,drop,general immigrant services or programs; title not tied to enforcement
+911147,1,legistar,161287,2026-01-28,150578,drop,general immigrant services or programs; title not tied to enforcement
+911311,2,legistar,161287,2026-02-10,150601,keep,discussion
+911312,2,legistar,161287,2026-02-10,150601,keep,resolution_statement
+911844,2,legistar,161287,2026-03-24,150660,keep,cooperation_policy
+912041,2,legistar,161287,2026-04-07,150677,keep,cooperation_policy
+912208,1,legistar,161287,2026-04-15,150695,drop,other subject; keyword out of context
+913140,1,legistar,161287,2026-06-03,150797,drop,other subject; keyword out of context
+913200,1,civicclerk,173561,2026-06-01,150806,drop,service agreement between local governments
+913868,1,legistar,161287,2026-07-22,150888,drop,other subject; keyword out of context
+914374,1,legistar,161287,2026-09-23,150953,drop,general immigrant services or programs; title not tied to enforcement
+914375,2,legistar,161287,2026-09-23,150953,drop,general immigrant services or programs; title not tied to enforcement
+915256,1,legistar,136056,2026-05-13,151067,drop,"""Sanctuary"" as a place or organization name"
+916440,1,legistar,161107,2026-06-02,151175,keep,oversight_review
+917013,1,legistar,161107,2026-09-15,151237,keep,oversight_review
+917107,1,legistar,161107,2026-09-29,151248,keep,oversight_review
+917549,1,legistar,161355,2026-05-11,151329,drop,other subject; keyword out of context
+920198,1,civicclerk,165994,2026-04-02,151962,drop,other subject; keyword out of context
+920393,1,civicclerk,165994,2026-04-16,151983,drop,other subject; keyword out of context
+920394,1,civicclerk,165994,2026-04-16,151983,drop,other subject; keyword out of context
+920395,1,civicclerk,165994,2026-04-16,151983,drop,other subject; keyword out of context
+922249,2,civicclerk,194809,2026-09-08,152368,drop,general immigrant services or programs; title not tied to enforcement

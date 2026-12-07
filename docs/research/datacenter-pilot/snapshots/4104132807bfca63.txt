@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/matanuska/matters/34736
+sha256: 4104132807bfca637f6d67842a57fdeed38d12a19c02d472f1161591a73e7733
+bytes: 1682
+fetched_at: 2026-12-02T18:23:57Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+7bc3fa19 dadf 44d3 9ed1 fe7dba3b42fc 2026 10 23t19 28 03 25 aaaaaacimsm rs 26 117 a resolution recommending a statewide moratorium on data centers exceeding 20 megawatts until the state or local governments have reviewed and considered the potential need for regulations governing data centers and directing the manager to prepare an ordinance imposing a 6 month moratorium on data centers exceeding 20 megawatts within the borough res

@@ -1,0 +1,9 @@
+source_file: https://stluciecofl.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=12390,plainText=true)
+sha256: 04e493498e0bd2138da67731d77a322a4e489891d3df862d40642e7a37bbdd7e
+bytes: 11367751
+fetched_at: 2026-12-02T18:42:33Z
+text_method: civicclerk_text
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+and anticipated uses a a hotel or motel b eating and drinking establishments c a convenience store and gas station d retail sale of tractors for use in agriculture landscaping or property maintenance e sale of heavy equipment construction equipment as a conditional use f a data center as a conditional use 20 page page 1911 of 2975 bocc regular meeting tuesday march 17 2026 6 00 pm g special contractor trades h indoor manufacturing prohibited uses o outdoor storage as a primary use is prohibited including parking or storage of recreational vehicles automobiles boats or trucks o o

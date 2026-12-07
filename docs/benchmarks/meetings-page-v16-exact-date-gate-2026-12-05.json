@@ -1,0 +1,398 @@
+{
+  "kind": "gate-measure",
+  "dataset": "meetings",
+  "checked_on": "2026-12-05",
+  "question": "What does page-v16's document gate (a document fits only on the row's exact date, no day's slack) cost in publishable page-v15 rows, and what does it catch?",
+  "population": "All 6,380 page-v15 rows (each location's latest stored copy) whose agenda or minutes link has a meetings_doc_text answer; no other row can publish under ruling B.",
+  "method": "Read-only from D1 civic-directory: the rows, their governments, the latest meetings_link_check and meetings_doc_text runs of their links and the 4,870 stored page-1 texts. core publishableMeeting + classifyDocText run locally as withPublishDecisions does (now = 2026-12-05T23:00Z). No document fetched; nothing written.",
+  "baseline_check": "The page-v15 gate run this way gives 4,011 rows / 1,443 governments / 20,115,190 people, the deployed api's own count.",
+  "result": {
+    "before": {
+      "publishable": 4011,
+      "governments": 1443,
+      "population": 20115190
+    },
+    "after": {
+      "publishable": 3990,
+      "governments": 1439,
+      "population": 20104401
+    },
+    "lost": 21,
+    "gained": 0,
+    "lost_by_judgement": {
+      "row_date_wrong": 18,
+      "unclear": 2,
+      "correct_lost": 1
+    }
+  },
+  "docgate_300_errors": [
+    {
+      "extraction_id_page_v14": 2026688,
+      "page_v15_id": 2501051,
+      "row": "Union City PA 2026-10-26",
+      "cause": "extractor",
+      "after": "Gate: still fits (the posted agenda names the date; the gate reads no document kind). page-v16 extractor: the link '... (Agenda)' fills the agenda slot. Takes effect only on a page-v16 re-extract."
+    },
+    {
+      "extraction_id_page_v14": 2245908,
+      "page_v15_id": 2296701,
+      "row": "Hiram GA 2023-04-24",
+      "cause": "extractor",
+      "after": "Gate: still fits (the agenda names 'Amended April 24, 2023' and the clerk's 24 April 2023). page-v16 extractor: the link's 'amended 04.24.23' no longer dates it; the file names April 25 2023 and 042423, so no row (ambiguous). Takes effect only on a page-v16 re-extract."
+    },
+    {
+      "extraction_id_page_v14": 2047069,
+      "page_v15_id": 2509817,
+      "row": "Cressona PA 2025-10-07",
+      "cause": "site",
+      "after": "Not caught: the 'Agenda' link serves that meeting's minutes, same date. Needs a document-kind check (proposed next)."
+    },
+    {
+      "extraction_id_page_v14": 2047440,
+      "page_v15_id": 2509985,
+      "row": "Wysox Township PA 2025-09-28",
+      "cause": "site",
+      "after": "Caught by the gate on deploy: the minutes read September 29, 2025, now other_date; the row is withheld."
+    }
+  ],
+  "rows": [
+    {
+      "extraction_id": 2322284,
+      "government": "VILLAGE OF OREANA",
+      "state": "IL",
+      "meeting_date": "2021-07-21",
+      "withheld": "links",
+      "doc_text": {
+        "agenda": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2021-07-20"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2021-07-20; the row says 2021-07-21 (Wednesday)."
+    },
+    {
+      "extraction_id": 2381269,
+      "government": "CHARTER TOWNSHIP OF CALUMET",
+      "state": "MI",
+      "meeting_date": "2022-12-30",
+      "withheld": "links",
+      "doc_text": {
+        "minutes": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2022-12-29"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2022-12-29; the row says 2022-12-30 (Friday)."
+    },
+    {
+      "extraction_id": 2428522,
+      "government": "VILLAGE OF DELHI",
+      "state": "NY",
+      "meeting_date": "2026-02-10",
+      "withheld": "no_document_fits",
+      "doc_text": {
+        "minutes": {
+          "verdict": "no_signal"
+        }
+      },
+      "judgement": "unclear",
+      "note": "Minutes read 'Monday, February 11, 2026' (February 11, 2026 is a Wednesday); the file name says 2026-02-10. The document's own date is wrong either way."
+    },
+    {
+      "extraction_id": 2429242,
+      "government": "TOWN OF SALEM",
+      "state": "NY",
+      "meeting_date": "2022-06-08",
+      "withheld": "no_document_fits",
+      "doc_text": {
+        "minutes": {
+          "verdict": "no_signal"
+        }
+      },
+      "judgement": "correct_lost",
+      "note": "Minutes head 'JUNE 08 , 202 2': the text layer splits the year, so no date is read. Under the day's slack another date near June 8 let it fit."
+    },
+    {
+      "extraction_id": 2442026,
+      "government": "TOWN OF OWEGO",
+      "state": "NY",
+      "meeting_date": "2024-01-04",
+      "withheld": "document_contradicts",
+      "doc_text": {
+        "agenda": {
+          "verdict": "fits"
+        },
+        "minutes": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2024-01-05"
+        }
+      },
+      "judgement": "unclear",
+      "note": "Agenda reads January 4, 2024 and fits; the minutes' head reads January 5, 2024. One of the two documents has the wrong date."
+    },
+    {
+      "extraction_id": 2470634,
+      "government": "CITY OF PORT CLINTON",
+      "state": "OH",
+      "meeting_date": "2024-10-09",
+      "withheld": "links",
+      "doc_text": {
+        "minutes": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2024-10-08"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2024-10-08; the row says 2024-10-09 (Wednesday)."
+    },
+    {
+      "extraction_id": 2470645,
+      "government": "CITY OF PORT CLINTON",
+      "state": "OH",
+      "meeting_date": "2024-05-29",
+      "withheld": "links",
+      "doc_text": {
+        "minutes": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2024-05-28"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2024-05-28; the row says 2024-05-29 (Wednesday)."
+    },
+    {
+      "extraction_id": 2470656,
+      "government": "CITY OF PORT CLINTON",
+      "state": "OH",
+      "meeting_date": "2023-12-13",
+      "withheld": "links",
+      "doc_text": {
+        "minutes": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2023-12-12"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2023-12-12; the row says 2023-12-13 (Wednesday)."
+    },
+    {
+      "extraction_id": 2470706,
+      "government": "CITY OF PORT CLINTON",
+      "state": "OH",
+      "meeting_date": "2022-03-23",
+      "withheld": "links",
+      "doc_text": {
+        "minutes": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2022-03-22"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2022-03-22; the row says 2022-03-23 (Wednesday)."
+    },
+    {
+      "extraction_id": 2470715,
+      "government": "CITY OF PORT CLINTON",
+      "state": "OH",
+      "meeting_date": "2021-12-29",
+      "withheld": "links",
+      "doc_text": {
+        "minutes": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2021-12-28"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2021-12-28; the row says 2021-12-29 (Wednesday)."
+    },
+    {
+      "extraction_id": 2470747,
+      "government": "CITY OF PORT CLINTON",
+      "state": "OH",
+      "meeting_date": "2020-10-14",
+      "withheld": "links",
+      "doc_text": {
+        "minutes": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2020-10-13"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2020-10-13; the row says 2020-10-14 (Wednesday)."
+    },
+    {
+      "extraction_id": 2491145,
+      "government": "TOWNSHIP OF LIGONIER",
+      "state": "PA",
+      "meeting_date": "2020-10-23",
+      "withheld": "links",
+      "doc_text": {
+        "minutes": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2020-10-22"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2020-10-22; the row says 2020-10-23 (Friday)."
+    },
+    {
+      "extraction_id": 2497095,
+      "government": "TOWNSHIP OF TINICUM",
+      "state": "PA",
+      "meeting_date": "2025-02-25",
+      "withheld": "links",
+      "doc_text": {
+        "agenda": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2025-02-24"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2025-02-24; the row says 2025-02-25 (Tuesday)."
+    },
+    {
+      "extraction_id": 2504524,
+      "government": "BOROUGH OF CAMBRIDGE SPRINGS",
+      "state": "PA",
+      "meeting_date": "2023-07-02",
+      "withheld": "links",
+      "doc_text": {
+        "agenda": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2023-07-03"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2023-07-03; the row says 2023-07-02 (Sunday)."
+    },
+    {
+      "extraction_id": 2506999,
+      "government": "TOWNSHIP OF FAIRFIELD",
+      "state": "PA",
+      "meeting_date": "2023-11-03",
+      "withheld": "links",
+      "doc_text": {
+        "minutes": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2023-11-02"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2023-11-02; the row says 2023-11-03 (Friday)."
+    },
+    {
+      "extraction_id": 2508821,
+      "government": "BOROUGH OF FREEPORT",
+      "state": "PA",
+      "meeting_date": "2025-10-13",
+      "withheld": "links",
+      "doc_text": {
+        "agenda": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2025-10-14"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2025-10-14; the row says 2025-10-13 (Monday)."
+    },
+    {
+      "extraction_id": 2509985,
+      "government": "TOWNSHIP OF WYSOX",
+      "state": "PA",
+      "meeting_date": "2025-09-28",
+      "withheld": "links",
+      "doc_text": {
+        "minutes": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2025-09-29"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2025-09-29; the row says 2025-09-28 (Sunday)."
+    },
+    {
+      "extraction_id": 2515703,
+      "government": "TOWNSHIP OF CATHARINE",
+      "state": "PA",
+      "meeting_date": "2015-01-06",
+      "withheld": "links",
+      "doc_text": {
+        "minutes": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2015-01-05"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2015-01-05; the row says 2015-01-06 (Tuesday)."
+    },
+    {
+      "extraction_id": 2518108,
+      "government": "TOWNSHIP OF JUNIATA",
+      "state": "PA",
+      "meeting_date": "2024-08-13",
+      "withheld": "links",
+      "doc_text": {
+        "agenda": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2024-08-12"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2024-08-12; the row says 2024-08-13 (Tuesday)."
+    },
+    {
+      "extraction_id": 2529281,
+      "government": "CITY OF ETOWAH",
+      "state": "TN",
+      "meeting_date": "2022-01-25",
+      "withheld": "document_contradicts",
+      "doc_text": {
+        "agenda": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2022-01-24"
+        },
+        "minutes": {
+          "verdict": "unreadable"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2022-01-24; the row says 2022-01-25 (Tuesday)."
+    },
+    {
+      "extraction_id": 2586572,
+      "government": "VILLAGE OF BOAZ",
+      "state": "WI",
+      "meeting_date": "2026-09-15",
+      "withheld": "links",
+      "doc_text": {
+        "minutes": {
+          "verdict": "contradicts",
+          "reason": "other_date",
+          "detail": "2026-09-16"
+        }
+      },
+      "judgement": "row_date_wrong",
+      "note": "The document's own head names 2026-09-16; the row says 2026-09-15 (Tuesday)."
+    }
+  ]
+}

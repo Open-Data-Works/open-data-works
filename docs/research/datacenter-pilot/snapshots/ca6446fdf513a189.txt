@@ -1,0 +1,10 @@
+source_file: https://washingtonmi.api.civicclerk.com/v1/Meetings/470
+sha256: ca6446fdf513a18933be4910c3c5d101fe2cc5a54261049067bd381654fd3e07
+bytes: 112773
+fetched_at: 2026-12-03T12:20:22Z
+text_method: json
+source_snapshots id: 127147
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+review of zoning ordinance data centers

@@ -1,0 +1,9 @@
+source_file: https://baldwinparkca.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=6845,plainText=false)
+sha256: 60024764d89dada3749b904a72ec8ca32a48dc22bd98833158840921dbe3e53b
+bytes: 218499
+fetched_at: 2026-12-02T18:24:11Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+units amending in its entirety chapter 153 section 153 135 objective design standards and finding the action to be statutorily exempt from ceqa under public resources code 21080 17 and approve zoning code text amendment application azc 25 01 13 public hearing and ordinance 1526 moratorium on the approval establishment or operation of data centers it is recommended that the city council 1 conduct a public hearing and 2 waive further reading and adopt ordinance no 1526 entitled an ordinance of the city council of the city of baldwin park california extending urgency ordinance no 1524 e

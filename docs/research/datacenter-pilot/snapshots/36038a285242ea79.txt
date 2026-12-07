@@ -1,0 +1,10 @@
+source_file: https://pub-fairfield.escribemeetings.com/Meeting.aspx?Id=318473c3-94c6-4ad2-948b-48dfdb1ef6cc&Agenda=Agenda&lang=English
+sha256: 36038a285242ea7901558af3177424a5fb220e682b60d60add8d87a610838b2c
+bytes: 102751
+fetched_at: 2026-12-02T06:07:05Z
+text_method: html
+source_snapshots id: 11198
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+interim urgency ordinance 2026 08 cm temporary moratorium for data centers

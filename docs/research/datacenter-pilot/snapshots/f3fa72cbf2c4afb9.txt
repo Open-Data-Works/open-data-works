@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/cityofnorthport/events/3746/eventitems?Attachments=1
+sha256: f3fa72cbf2c4afb90d8836dc94f946d67ba5782b681bfb13c58ae5013737eae0
+bytes: 227946
+fetched_at: 2026-12-03T08:48:11Z
+text_method: json
+source_snapshots id: 109275
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+discussion and possible action regarding enacting unified land development code land use regulations concerning data centers requested by commissioner stokes

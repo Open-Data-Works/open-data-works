@@ -1,0 +1,57 @@
+[
+  {
+    "EventItemId": 73811,
+    "EventItemAgendaSequence": 1,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "Roll Call: Chair Binder, Santos, Affa",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 73815,
+    "EventItemAgendaSequence": 5,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "Adjournment",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 73816,
+    "EventItemAgendaSequence": 2,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "Bill 76 Amending the 2026 General Fund budget to accommodate the upgrade of position 235-012, presently a Receptionist within the Human Resources Department and paygrade s05, to that of Constituent Services Specialist with a revised paygrade of s11. This will entail the transfer of funds from betwee",
+    "EventItemMatterId": 11724,
+    "EventItemMatterFile": "15-8723",
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 73817,
+    "EventItemAgendaSequence": 3,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "Bill 77 Amending City Code Chapter 75, Pensions and Retirement, Article III, Police Pension Fund, Section 75-30, Association membership; appointment and term, and Section 75-31, Association Officers, to authorize the Mayor, City Controller, and Finance Director to select designees to serve in their ",
+    "EventItemMatterId": 11721,
+    "EventItemMatterFile": "15-8720",
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 73818,
+    "EventItemAgendaSequence": 4,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "Bill 81 Amending Article V, City Controller, by removing language assigning responsibility for preparing and reconciling all City accounts to the City Controller in order to align the ordinance with the City’s current practice and maintain a separation between the preparation of bank reconciliations",
+    "EventItemMatterId": 11730,
+    "EventItemMatterFile": "15-8729",
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  }
+]

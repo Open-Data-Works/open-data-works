@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/douglascounty/matters/3639
+sha256: 4b00eac3b2d5b56587081e8b1afc81f1cb9b617447cba98031345b2673aa61ea
+bytes: 1461
+fetched_at: 2026-12-02T18:31:04Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+33148ee1 5eb2 42d8 82b9 479e6cb5dec0 2025 07 28t15 15 31 aaaaaabf9o8 3773 edgeconnex holdings inc economic development incentive request for a fee waiver in the amount of 99 886 46 project number ed2025 003 waiver adopted board of county commissioners business meeting 2025 07 15t00 00 00 2025 07 22t00 00 00 2025 07 22t00 00 00 1 lynne wilson

@@ -1,0 +1,9 @@
+source_file: https://jacksonmi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2086,plainText=false)
+sha256: fb8de6795142d415db9f02370a365890f311b763b31e9867af9dcb33b7054e69
+bytes: 344988
+fetched_at: 2026-12-02T18:27:19Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+n on the potential need for broader planning and zoning standards to guide appropriate locations for data centers such as encouraging brownfield redevelopment over greenfield development commissioner johnson mentioned that data centers are a growing topic of discussion and that additional standards may be needed particularly regarding potential impacts to aquifers commissioner kloos revised and distributed language from another city s data center moratorium the revisions included extending the proposed moratorium from six to 12 mo

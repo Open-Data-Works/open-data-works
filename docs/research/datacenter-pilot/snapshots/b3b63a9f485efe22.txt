@@ -1,0 +1,10 @@
+source_file: https://polkcotx.api.civicclerk.com/v1/Meetings/1741
+sha256: b3b63a9f485efe22b6a2bc82d3eb3e8dd9b82887017526ac50e7849728bce80d
+bytes: 186361
+fetched_at: 2026-12-03T10:18:06Z
+text_method: json
+source_snapshots id: 112257
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+discuss and consider approval of resolution of the polk county commissioners court regarding the establishment of additional data centers in the state of texas

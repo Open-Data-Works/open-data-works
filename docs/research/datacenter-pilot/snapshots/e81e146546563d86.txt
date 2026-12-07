@@ -1,0 +1,10 @@
+source_file: https://greencountywi.api.civicclerk.com/v1/Meetings/3260
+sha256: e81e146546563d860dc1ded786ea423c41234ae795be0a3218466e223fa1526a
+bytes: 44154
+fetched_at: 2026-12-02T06:33:42Z
+text_method: json
+source_snapshots id: 14895
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+discussion and possible action relative to proposed ordinance amendments regarding data centers

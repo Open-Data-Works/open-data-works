@@ -1,0 +1,100 @@
+{
+  "generated_at": "2026-12-07T05:29:21.062Z",
+  "release": "v1",
+  "tables": [
+    {
+      "table": "meetings",
+      "rows": 301296,
+      "governments": 2343,
+      "files": [
+        {
+          "name": "odw-meetings.csv",
+          "bytes": 99735219,
+          "sha256": "7943a76470edefdfbfdd1f47e1650f65d004407a07a561cb78b92437bb80560a"
+        },
+        {
+          "name": "odw-meetings.parquet",
+          "bytes": 12335794,
+          "sha256": "ceae8d7d6b2d8e197c60bc71b51ebc86c0ff2cb209fe28a5d4a101aee9a0b07d"
+        }
+      ]
+    },
+    {
+      "table": "meeting_pages",
+      "rows": 3955,
+      "governments": 1436,
+      "files": [
+        {
+          "name": "odw-meeting-pages.csv",
+          "bytes": 823144,
+          "sha256": "2194d7af2174a67bb08463f56c30c4297fa85aee02d8dcc73221cf7b793a8898"
+        },
+        {
+          "name": "odw-meeting-pages.parquet",
+          "bytes": 251910,
+          "sha256": "a34e4fa2ad3adbb0a3b9022ebda8d9e3d7de72c350f00e3db45896b726632b1b"
+        }
+      ]
+    },
+    {
+      "table": "agenda_items",
+      "rows": 459736,
+      "governments": 550,
+      "files": [
+        {
+          "name": "odw-agenda-items.csv",
+          "bytes": 151146693,
+          "sha256": "4294c81d4f0c18418d8644ada7558ea83bc8e0ac62784a10de4c7049f0b2ce28"
+        },
+        {
+          "name": "odw-agenda-items.parquet",
+          "bytes": 35774800,
+          "sha256": "012065968de73f7a4d5cd5b93807ccf020efe509f88023a16723be79bbe649d6"
+        }
+      ]
+    },
+    {
+      "table": "agenda_item_votes",
+      "rows": 795468,
+      "governments": 352,
+      "files": [
+        {
+          "name": "odw-votes.csv",
+          "bytes": 69630295,
+          "sha256": "98fc74dae70d8ac3c82c08f5d088e0ec752c8f2c1aec66e12ebdb9c29c0eef1e"
+        },
+        {
+          "name": "odw-votes.parquet",
+          "bytes": 6840813,
+          "sha256": "e002aca25fe1f73ea24270c2d5a8825345b74e2f706c6a151aac269417c97960"
+        }
+      ]
+    },
+    {
+      "table": "governments",
+      "rows": 38736,
+      "governments": 38736,
+      "generated_at": "2026-12-07T05:29:39.205Z",
+      "coverage": {
+        "active": 38627,
+        "resolved": 29415,
+        "resolved_share_by_count": 0.761514,
+        "population_active": 569731742,
+        "population_resolved": 564976107,
+        "resolved_share_by_population": 0.991653
+      },
+      "files": [
+        {
+          "name": "odw-governments.csv",
+          "bytes": 14184248,
+          "sha256": "f0f09b17ef905ff851cc3f4fe0888c0f79a06bab3a47ae236ef10078e94b7970"
+        },
+        {
+          "name": "odw-governments.parquet",
+          "bytes": 4755480,
+          "sha256": "39e3ff4a1f5fc7fc3f9189703a1b176a3ed6353a8495b819e55e2f4079530045"
+        }
+      ]
+    }
+  ]
+}

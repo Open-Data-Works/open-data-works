@@ -1,0 +1,66 @@
+name: Data problem
+description: Something is wrong with the data files themselves (duplicates, broken rows, wrong counts, bad encoding, a file that will not load).
+title: "Data problem: <short summary>"
+labels: ["data problem"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Use this form for problems with the release files as a whole. For one
+        government's wrong or missing website or page, use the Correction template instead.
+        Please do not include personal contact details (emails, phone numbers, home addresses)
+        of anyone; paste row identifiers, not people.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem?
+      options:
+        - Duplicate rows
+        - A row is missing (a government is not in the file)
+        - A row should not be there (dissolved, merged, not a government)
+        - Wrong value in a column other than a URL
+        - Counts or coverage do not match the data card or manifest.json
+        - File will not load, or bad encoding or delimiters
+        - Checksum does not match manifest.json
+        - Personal information appears in the data
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: release
+    attributes:
+      label: Release version
+      description: The `version` in manifest.json.
+    validations:
+      required: true
+  - type: dropdown
+    id: file
+    attributes:
+      label: Which file?
+      multiple: true
+      options:
+        - CSV
+        - Parquet
+        - JSON
+        - manifest.json
+        - Data card
+  - type: textarea
+    id: rows
+    attributes:
+      label: Rows involved
+      description: "`government_id` values, one per line, or a column name."
+      render: text
+  - type: textarea
+    id: what
+    attributes:
+      label: What you see and what you expected
+      description: How to reproduce it (the command or tool you used helps).
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: My report contains no one's personal contact details.
+          required: true

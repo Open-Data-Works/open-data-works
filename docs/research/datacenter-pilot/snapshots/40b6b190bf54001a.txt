@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/milwaukee/events/13429/eventitems?Attachments=1
+sha256: 40b6b190bf54001a80e6bea16038a45a0474b832c24e3987104335a1627e91c3
+bytes: 437666
+fetched_at: 2026-12-02T21:49:51Z
+text_method: json
+source_snapshots id: 83710
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+a substitute ordinance relating to a temporary pause in the establishment and development of data centers

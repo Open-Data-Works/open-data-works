@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "agenda_items",
+  "scope": "Agenda items, eScribe",
+  "measure": "Title, number, section, outcome, attachments",
+  "sample": "agenda-items-2026-12-seed20261205",
+  "checked_on": "2026-12-05",
+  "drawn": 100,
+  "judged": 100,
+  "correct": 100,
+  "bar": 0.95,
+  "method": "Seeded draw (seed 20261205, sample.sql), 100 publishable items per platform through the publishing gate (agendaItemPublishableSql); each item's title, item number, section, outcome and attachments read against the official source with check-fetch.mjs (robots read first, >= 2 s per host). A row is right only when every checked field is right and it is a real agenda item.",
+  "source": "docs/audits/agenda-items-2026-12.md (Results table) and agenda-items-2026-12/checks.csv",
+  "notes": "eScribe's agenda view records no outcomes or votes."
+}

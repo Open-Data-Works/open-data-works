@@ -1,0 +1,8 @@
+Survey,State,6-Digit,County,Census Place,FIPS Place,FIPS MCD,Pop,CSA,CBSA,Footnote,Central,Zip,Region,Division,Source,Place,,1-unit,,,2-units,,,3-4 units,,,5+ units,,Footnotes
+Date,Code,ID,Code,Code,Code,Code,  ,Code,Code,Code,City,Code,Code,Code,Code,Name,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value
+ 
+202610,01,001000,067,0020,00124 ,00000 ,2553 ,222,20020, , ,36310      ,3,6,5,Abbeville,3,3,888050,0,0,0,0,0,0,0,0,0 ,"  "
+202610,01,034000,003,    ,99990 ,00000 ,101388 ,380,19300,2, ,36567      ,3,6,3,Baldwin County Unincorporated Area,90,90,25036999,0,0,0,0,0,0,0,0,0 ,"Permit system also covers Elberta, Magnolia Springs and Perdido Beach towns. "
+202610,06,288700,077,    ,49582 ,  , ,488,44700, , ,95391      ,4,9,3,Mountain House,29,29,13839610,0,0,0,0,0,0,0,0,0 ,"  "
+202610,23,267000,000,    ,  ,  , ,999,99999,2, ,04333      ,1,1,5,Maine Unorganized Territory,8,8,1062402,0,0,0,0,0,0,0,0,0 ,"  "
+202610,42,001900,091,    ,00000 ,00156 ,55285 ,428,37980, , ,19001      ,1,2,5,Abington township,4,4,1326989,0,0,0,0,0,0,0,0,0 ,"  "

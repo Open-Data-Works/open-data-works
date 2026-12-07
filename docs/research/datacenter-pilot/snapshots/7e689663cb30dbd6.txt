@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/deltona/matters/13965
+sha256: 7e689663cb30dbd6a27311a16f4f2bbd4d3de4d390189a4ca182a79bae17551b
+bytes: 1393
+fetched_at: 2026-12-02T18:25:13Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+58e4bef8 1260 4ff5 91b6 32f11c6be7ed 2026 11 23t16 56 56 26 aaaaaadieuy 658 2015 public hearing ordinance no 19 2026 temporary moratorium for data centers at second reading ordinance agenda ready city commission 2026 09 23t00 00 00 2026 11 30t00 00 00 1 email

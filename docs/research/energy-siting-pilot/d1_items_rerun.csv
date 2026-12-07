@@ -1,0 +1,275 @@
+agenda_item_id,gov_id,date,body,item_number,matter_id,matter_file,action,outcome,outcome_raw,snapshot_id,meeting_id,vendor_event_id,vendor_item_id,platform,votes
+538730,161179,2026-01-28,Planning Commission,,12358,26-1055,,,,105087,13561,2793,51497,legistar,
+539228,161179,2026-07-20,City Council and Housing Authority,4.,12785,26-1482,,,,105895,13647,3125,53562,legistar,
+544583,168809,2026-02-09,City Council,,36439,TMP-32417,Filed,,,107799,14917,8969,201489,legistar,
+544586,168809,2026-02-09,City Council,,36439,TMP-32417,Filed,,,107799,14917,8969,204055,legistar,
+544621,168809,2026-02-09,Water and Light Advisory Board,,36472,TMP-32450,,,,107802,14920,9109,201647,legistar,
+545608,168809,2026-04-08,Water and Light Advisory Board,,36908,TMP-32886,,,,107874,15000,9042,203927,legistar,
+546032,168809,2026-05-04,City Council,,37037,B126-26,Read,,,107904,15031,8771,204954,legistar,
+546291,168809,2026-05-18,City Council,,37037,B126-26,Passed,passed,Pass,107925,15056,8772,205343,legistar,
+551355,122698,2026-02-03,ASSEMBLY REGULAR MEETING,,5829,RS 26-009,introduce the legislation,passed,Pass,108216,15501,1520,40144,legistar,
+551436,122698,2026-02-17,ASSEMBLY REGULAR MEETING,,5829,RS 26-009,adopt,passed,Pass,108218,15503,1521,40396,legistar,
+552745,168926,2026-01-06,City Council - Regular Session,6.A,10427,2025-7369,presented,,,108332,15672,4405,96641,legistar,
+557009,161243,2026-09-15,City Council,19.,3307,26-476,approved,passed,Pass,108784,16417,1986,57053,legistar,
+559407,106897,2026-06-09,Planning Commission.,,12977,PLSUP-2605-0007,approved,passed,action: approved,109009,16845,2908,76637,legistar,
+562588,131198,2026-05-21,Executive Committee,9.,10159,ID-8387,carried at Committee,passed,Pass,109356,17524,2559,41082,legistar,
+562618,131198,2026-05-21,County Legislature,30.,10159,ID-8387,adopted,passed,Pass,109357,17525,2579,41138,legistar,
+575626,161657,2026-05-05,City Council,15a.,10202,2026-1265,Approved,passed,Pass,110366,19199,3572,62762,legistar,
+580034,160739,2026-01-05,Planning Commission,E.1,31436,KPB-7388,approved,passed,Pass,110698,19749,7980,65542,legistar,
+588618,161242,2026-05-13,Airport Advisory Commission,6.2,,,,,,111938,290388,6b2803c0-187c-477c-9a6a-c248fc3e685d,14,escribe,
+593156,209545,2026-07-06,Planning & Zoning Commission,II.10,,2026-200,Approve,passed,passFail=1,112553,91245,1502,3968,civicclerk,
+593209,209545,2026-07-13,City Council,VII.6,,2026-231,,,,112561,91246,1514,4008,civicclerk,
+593421,209545,2026-08-10,City Council,VIII.6,,2026-231,,,,112581,91248,1515,4016,civicclerk,
+596964,113505,2026-06-23,Limestone County Commissioners Court,13.a,,2026-466,,,,113048,116253,92,5877,civicclerk,
+604141,194819,2026-01-20,City Council,6.F,,2026-10,,,,113916,152617,1268,4788,civicclerk,
+606532,102371,2026-09-08,Planning and Zoning Commission,D.4,,,,,,114210,290752,c7f5c0a4-9cde-4e8f-9c26-073883befd67,9,escribe,
+608611,102371,2026-03-09,Regular Board of County Commissioners' Meeting,8.1,,,,,,114440,290798,275de216-f331-4a8e-b83a-94af6fefd590,26,escribe,
+609343,102371,2026-03-23,Regular Board of County Commissioners' Meeting,7.4,,,,,,114520,290811,f94fdc9d-f884-4531-b426-be805ed1c5de,31,escribe,
+610184,194637,2026-09-22,City Council,7.a.,6378,RES 26-008,adopted,passed,Pass,114627,21634,2067,42340,legistar,
+612260,175919,2026-03-17,Commissioner’s Court,M.2,,2026-346,,,,114840,384658,2723,44080,civicclerk,
+613541,175919,2026-06-16,Commissioner’s Court,G.13,,2026-1148,,,,114951,384666,2793,45179,civicclerk,
+616450,135107,2026-05-20,City Commission,8.c,,2026-559,,,,115232,380906,655,8477,civicclerk,
+621732,191830,2026-02-19,Community Development Committee,9,,2026-167,Motion to provide comments,passed,passFail=1,115978,46877,737,6755,civicclerk,"abstain:1,yes:4"
+622356,177090,2026-01-27,Finance Committee,E.8,,2025-3988,approve as amended,passed,passFail=1,116052,40726,9606,111538,civicclerk,yes:4
+622736,177090,2026-02-03,Common Council,O.8,,2025-3988,To amend the motion,passed,passFail=1,116100,40731,9546,111563,civicclerk,
+624139,191830,2026-06-11,Community Development Committee,4,,2026-504,Motion to recommend approval,passed,passFail=1,116258,47097,741,7517,civicclerk,yes:4
+624482,191830,2026-07-07,County Board of Supervisors,1,,2026-600,Motion to Approve,passed,passFail=1,116304,47106,950,7769,civicclerk,"no:1,yes:18"
+635850,177068,2026-03-17,County Board,12.b,,2026-364,,,,117696,392424,293,7263,civicclerk,
+638568,177079,2026-04-28,County Board of Supervisors,N.4,,2026-5092,,,,117983,386673,1198,16838,civicclerk,
+638707,177068,2026-06-11,Land Services Committee,12,,2026-1164,,,,117998,392471,1804,9620,civicclerk,
+644849,161550,2026-01-27,Board of County Commissioners,16.,6576,26-1508,adopted,passed,Pass,118689,23250,3738,31464,legistar,
+644850,161550,2026-01-27,Board of County Commissioners,17.,6577,26-1509,adopted,passed,Pass,118689,23250,3738,31465,legistar,
+644851,161550,2026-01-27,Board of County Commissioners,18.,6578,26-1510,adopted,passed,Pass,118689,23250,3738,31466,legistar,
+644894,161550,2026-02-24,Board of County Commissioners,19.,6634,26-1566,adopted,passed,Pass,118695,23256,3741,32140,legistar,
+648999,166545,2026-03-17,Town Council,I.g,,2026-248,,,,119457,382178,5013,15856,civicclerk,
+651128,194919,2026-03-31,Developer Community Meeting,,,2026-1176,,,,119826,92182,9439,40862,civicclerk,
+662288,167620,2026-09-22,City Council,8.,15801,26-495,,,,121451,24486,3134,62434,legistar,
+667060,161311,2026-04-21,Board of County Commissioners,I.1,,2026-145,,,,122028,97636,1564,9849,civicclerk,
+668713,161311,2026-09-15,Board of County Commissioners,L.2,,2026-330,,,,122275,97679,1604,10529,civicclerk,
+676719,161320,2026-03-12,Board of County Commissioners Land Use,3,,2026-658,,,,123497,305512,324,14617,civicclerk,
+676720,161320,2026-03-12,Board of County Commissioners Land Use,4,,2026-659,Approve,passed,passFail=1,123497,305512,324,14618,civicclerk,yes:3
+677442,161320,2026-04-02,Board of County Commissioners,4.a,,2026-907,Approve,passed,passFail=1,123585,305802,6379,15046,civicclerk,yes:3
+677443,161320,2026-04-02,Board of County Commissioners,4.b,,2026-908,Approve,passed,passFail=1,123585,305802,6379,15047,civicclerk,yes:3
+677447,161320,2026-04-02,Board of County Commissioners,5.a,,2026-879,Approve,passed,passFail=1,123585,305802,6379,15007,civicclerk,yes:3
+678342,161320,2026-05-14,Board of County Commissioners Land Use,,,2026-1233,Approve,passed,passFail=1,123722,306163,8992,15624,civicclerk,yes:3
+678344,161320,2026-05-14,Board of County Commissioners Land Use,,,2026-1237,,,,123722,306163,8992,15634,civicclerk,
+680891,161320,2026-07-09,Board of County Commissioners Land Use,7,,2026-1721,Approve,passed,passFail=1,124068,307278,9147,17540,civicclerk,yes:3
+680893,161320,2026-07-09,Board of County Commissioners Land Use,9,,2026-1724,Approve,passed,passFail=1,124068,307278,9147,17549,civicclerk,yes:3
+682872,161320,2026-08-13,Board of County Commissioners,6,,2026-2023,Approve,passed,passFail=1,124304,307478,6417,18053,civicclerk,yes:2
+684006,161320,2026-09-01,Board of County Commissioners,3.a,,2026-2190,Approve,passed,passFail=1,124458,307700,6422,19297,civicclerk,yes:3
+684007,161320,2026-09-01,Board of County Commissioners,3.b,,2026-2191,Approve,passed,passFail=1,124458,307700,6422,19298,civicclerk,yes:3
+685719,161164,2026-06-03,City Council,12,,2026-196,,,,124679,59236,527,7999,civicclerk,
+686344,161164,2026-07-15,City Council,16,,2026-251,,,,124759,59248,529,8062,civicclerk,
+688450,161278,2026-08-26,City Council,2,,2026-290,Direct,passed,passFail=1,125007,73795,1341,13274,civicclerk,yes:5
+688705,161278,2026-09-16,City Council,12,,2026-318,Direct,passed,passFail=1,125030,73801,1353,13326,civicclerk,yes:5
+700684,161098,2026-01-06,Board of Supervisors,42.,76629,25-0952,Consent Agenda be approved,passed,Pass,126539,287849,10038,90798,legistar,
+709184,167217,2026-01-26,Township Board,10.8,,2026-8,,,,127846,388619,10691,90062,civicclerk,
+716481,128253,2026-05-19,Board of Commissioners,II,,2026-692,,,,128788,384838,2613,40599,civicclerk,
+721316,161549,2026-01-27,Board of County Commissioners,17.B,,2025-4722,,,,129321,378321,1507,13391,civicclerk,
+722288,161549,2026-02-24,Board of County Commissioners,17.C,,2026-176,,,,129418,378336,1508,14325,civicclerk,
+725203,161549,2026-04-28,Board of County Commissioners,16.A.16,,2026-16,,,,129658,378372,1510,14059,civicclerk,
+734853,124994,2026-01-12,City Council,7.H,,2025-621,Consent Agenda,passed,passFail=1,130551,50516,4099,4051,civicclerk,yes:9
+734854,124994,2026-01-12,City Council,7.I,,2025-794,Consent Agenda,passed,passFail=1,130551,50516,4099,8024,civicclerk,yes:9
+735135,201614,2026-08-04,Development Committee,7.F.,11504,26-2060,Approved,passed,Pass,130594,288983,11305,183481,legistar,
+735665,194179,2026-05-13,Adams County Commissioners,7.a,,2026-229,,,,130659,120850,598,2514,civicclerk,
+737809,124994,2026-02-23,City Council,7.I,,2026-162,Consent Agenda,passed,passFail=1,130901,50622,4113,8311,civicclerk,yes:9
+737815,201614,2026-09-01,Development Committee,6.A.,11747,DC-O-0034-26,Approved at committee,passed,Pass,130903,289022,11307,185982,legistar,
+738601,201614,2026-09-08,DuPage County Board,13.A.,11747,DC-O-0034-26,Approved,passed,Pass,130992,289035,11368,186537,legistar,
+740254,162139,2026-04-21,County Board,XXVIII,,2026-384,,,,131206,71026,1794,8530,civicclerk,
+741610,202759,2026-03-25,City Council,n.1,,ID-2026-94,,,,131383,147712,535,4310,civicclerk,
+743219,202759,2026-06-24,City Council,m.1,,ID-2026-204,,,,131581,147727,538,4468,civicclerk,
+743453,168741,2026-04-06,County Legislature,,19330,6074,assign to committee,,,131602,289209,10102,157887,legistar,
+744352,168741,2026-04-13,County Legislature,,19330,6074,,,,131724,289221,10114,157961,legistar,
+744519,202759,2026-09-09,City Council,j.2,,ID-2026-298,,,,131746,147739,643,5583,civicclerk,
+744688,168741,2026-04-20,County Legislature,,19330,6074,,,,131768,289225,10122,158061,legistar,
+744802,168741,2026-04-27,County Legislature,,19330,6074,,,,131781,289228,10125,158161,legistar,
+745189,168741,2026-04-29,County Legislature,,19330,6074,,,,131827,289232,10130,158284,legistar,
+745323,168741,2026-05-11,County Legislature,,19330,6074,discharge,passed,Pass,131839,289233,10131,158384,legistar,
+745428,162139,2026-09-15,Legislative and Public Safety Committee,XI,,2026-760,,,,131848,71163,1853,9460,civicclerk,
+745648,168741,2026-05-18,County Legislature,,19330,6074,,,,131873,289236,10134,158507,legistar,
+745811,168741,2026-05-21,County Legislature,,19330,6074,,,,131897,289238,10137,158593,legistar,
+745931,168741,2026-06-01,County Legislature,,19330,6074,,,,131909,289239,10139,158726,legistar,
+746555,168741,2026-06-08,County Legislature,,19330,6074,approve as amended,passed,Pass,131999,289247,10147,158812,legistar,
+746592,168741,2026-06-08,County Legislature,,19330,6074,perfect,passed,Pass,131999,289247,10147,158883,legistar,
+746939,168741,2026-06-15,County Legislature,,19330,6074,,,,132042,289252,10151,158976,legistar,
+747326,168741,2026-06-22,County Legislature,,19330,6074,Consent Agenda,,,132095,289257,10161,159151,legistar,
+747332,168741,2026-06-22,County Legislature,,19330,6074,adopt,passed,Pass,132095,289257,10161,159292,legistar,
+757045,208444,2026-04-07,Board of County Commissioners,5.B,,2026-181,,,,133370,100515,409,5225,civicclerk,
+757789,208444,2026-07-21,Board of County Commissioners,5.B,,2026-589,,,,133488,100528,515,5829,civicclerk,
+758648,106740,2026-08-04,County Board Meeting,V.A.2,,2026-409,Approve,other,passFail=-1,133586,34839,1643,2657,civicclerk,yes:4
+762173,171026,2026-02-03,Town Board,II.E,,4125,Adopted,passed,passFail=1,133935,38952,4229,5926,civicclerk,yes:5
+762515,171023,2026-01-29,Town Board,XVIII.31,,2026-117,Adopt,passed,passFail=1,133961,21664,4059,24039,civicclerk,yes:7
+763159,204761,2026-06-09,City Council,6.C,,2026-949,,,,134013,113151,1799,18932,civicclerk,
+763773,171026,2026-03-03,Town Board,III.B,,4318,Adopted,passed,passFail=1,134065,38961,4230,7133,civicclerk,yes:5
+765220,204999,2026-05-27,Town Board,1,,2026-298,set a public hearing,passed,passFail=1,134193,93710,1046,3888,civicclerk,yes:6
+765266,171026,2026-04-07,Town Board,III.A,,4449,Adopted,passed,passFail=1,134196,39063,4231,7276,civicclerk,yes:5
+765941,171026,2026-04-23,Town Board,II.A,,4520,Adopted,passed,passFail=1,134252,39067,4243,7347,civicclerk,yes:4
+766534,204999,2026-07-08,Town Board,1,,2026-362,adopt local law 2026-3,passed,passFail=1,134302,93719,1035,5028,civicclerk,yes:7
+767033,171026,2026-05-21,Town Board,IV.B.16,,4636,Adopted,passed,passFail=1,134348,39076,4244,7463,civicclerk,yes:4
+769923,131398,2026-02-02,Town Board,8.1,,2026-140,Motion Authorizing,passed,passFail=1,134632,117255,580,4177,civicclerk,yes:5
+771667,171023,2026-08-13,Town Board,XIII.1,,26-1601,,,,134807,23333,4072,27705,civicclerk,
+771688,171023,2026-08-13,Town Board,XVI.10,,2026-452,Adopt,passed,passFail=1,134807,23333,4072,27676,civicclerk,yes:7
+772429,168316,2026-06-25,Planning Commission,5.B,,2026-427,,,,134878,153515,4279,6216,civicclerk,
+773062,168316,2026-07-20,Town Board,7.B,,2026-498,,,,134946,153520,4216,6379,civicclerk,
+773571,131398,2026-08-13,Planning Board,2.2,,2026-721,,,,134999,117425,612,10021,civicclerk,
+777258,131269,2026-08-03,Planning and Development Committee,2,,2026-375,,,,135509,132131,1147,4079,civicclerk,
+777425,131269,2026-08-10,Common Council,,,2026-375,Approve,other,passFail=-1,135530,132133,1071,4080,civicclerk,yes:7
+777806,186686,2026-05-14,Planning Board Meeting,7,,2026-195,,,,135565,378838,1316,3943,civicclerk,
+777959,186686,2026-05-26,Planning Board Workshop Meeting,3,,2026-195,,,,135592,378841,1352,3975,civicclerk,
+778021,186686,2026-05-26,Town Board,6,,2026-226,to schedule a public hearing,passed,passFail=1,135602,378842,1389,3959,civicclerk,"abstain:1,yes:6"
+778151,186686,2026-05-28,Planning Board Meeting,2,,2026-195,,,,135611,378844,1328,3980,civicclerk,
+779121,186686,2026-06-29,Town Board,1,,2026-282,,,,135692,378854,1416,4113,civicclerk,
+780015,131196,2026-03-10,Ontario County Planning Board,11.a,,2026-494,,,,135791,387837,1955,20317,civicclerk,
+780349,131196,2026-03-11,Ontario County Planning Board,12.a,,2026-925,retain referral,passed,passFail=1,135838,387841,1967,22181,civicclerk,"abstain:1,no:1,yes:13"
+780372,186686,2026-09-24,Planning Board Meeting,5,,2026-391,,,,135841,378879,1332,5378,civicclerk,
+781817,131196,2026-05-12,Ontario County Planning Board,12.c,,2026-1346,,,,135948,387857,1957,22664,civicclerk,
+781818,131196,2026-05-12,Ontario County Planning Board,12.c.1,,2026-1403,,,,135948,387857,1957,22723,civicclerk,
+781824,131196,2026-05-12,Ontario County Planning Board,13.c,,2026-1386,,,,135948,387857,1957,22705,civicclerk,
+781825,131196,2026-05-12,Ontario County Planning Board,13.c.1,,2026-1412,,,,135948,387857,1957,22732,civicclerk,
+782257,131196,2026-05-13,Ontario County Planning Board,13.c,,2026-1533,retain referral,passed,passFail=1,135964,387861,1969,22890,civicclerk,yes:14
+782258,131196,2026-05-13,Ontario County Planning Board,13.c.1,,2026-1534,retain referral,passed,passFail=1,135964,387861,1969,22891,civicclerk,yes:14
+782264,131196,2026-05-13,Ontario County Planning Board,14.c,,2026-1540,retain referral,passed,passFail=1,135964,387861,1969,22897,civicclerk,yes:14
+782265,131196,2026-05-13,Ontario County Planning Board,14.c.1,,2026-1541,retain referral,passed,passFail=1,135964,387861,1969,22898,civicclerk,yes:14
+782886,131196,2026-06-09,Ontario County Planning Board,7.b,,2026-1736,,,,135992,387868,1958,23396,civicclerk,
+782887,131196,2026-06-09,Ontario County Planning Board,7.b.1,,2026-1737,,,,135992,387868,1958,23397,civicclerk,
+783110,131196,2026-06-10,Ontario County Planning Board,8.b,,2026-1895,retain referral,passed,passFail=1,136007,387872,1970,23713,civicclerk,yes:13
+783111,131196,2026-06-10,Ontario County Planning Board,8.b.1,,2026-1896,retain referral,passed,passFail=1,136007,387872,1970,23714,civicclerk,yes:13
+783451,131196,2026-07-07,Ontario County Planning Board,6.a,,2026-2039,,,,136030,387878,1959,23943,civicclerk,
+783452,131196,2026-07-07,Ontario County Planning Board,6.a.1,,2026-2045,,,,136030,387878,1959,23950,civicclerk,
+783462,131196,2026-07-07,Ontario County Planning Board,11.a,,2026-2091,,,,136030,387878,1959,24013,civicclerk,
+783463,131196,2026-07-07,Ontario County Planning Board,11.a.1,,2026-2092,,,,136030,387878,1959,24014,civicclerk,
+783590,131196,2026-07-08,Ontario County Planning Board,7.a,,2026-2165,retain referral,passed,passFail=1,136041,387882,1971,24124,civicclerk,yes:16
+783591,131196,2026-07-08,Ontario County Planning Board,7.a.1,,2026-2166,retain referral,passed,passFail=1,136041,387882,1971,24125,civicclerk,yes:16
+783601,131196,2026-07-08,Ontario County Planning Board,12.a,,2026-2176,,,,136041,387882,1971,24135,civicclerk,
+783602,131196,2026-07-08,Ontario County Planning Board,12.a.1,,2026-2177,retain referral,passed,passFail=1,136041,387882,1971,24136,civicclerk,yes:16
+785084,131196,2026-09-08,Ontario County Planning Board,8.a,,2026-2467,,,,136185,387905,1961,24703,civicclerk,
+785085,131196,2026-09-08,Ontario County Planning Board,8.b,,2026-2469,,,,136185,387905,1961,24705,civicclerk,
+785098,131196,2026-09-08,Ontario County Planning Board,14.a,,2026-2647,,,,136185,387905,1961,24999,civicclerk,
+785453,131196,2026-09-09,Ontario County Planning Board,9.a,,2026-2794,retain referral,passed,passFail=1,136223,387909,1973,25200,civicclerk,yes:12
+785454,131196,2026-09-09,Ontario County Planning Board,9.b,,2026-2795,Approve,passed,passFail=1,136223,387909,1973,25201,civicclerk,yes:12
+785467,131196,2026-09-09,Ontario County Planning Board,15.a,,2026-2807,Approve,passed,passFail=1,136223,387909,1973,25213,civicclerk,yes:12
+785979,124221,2026-06-22,Development Review Committee,6.9.,25482,2026-23390,,,,136286,290232,3528,191874,legistar,
+786114,124221,2026-07-07,Board of County Commissioners,7.5.7.,25500,2026-23408,,,,136311,290238,3484,193172,legistar,
+786250,124221,2026-07-13,Development Review Committee,5.4.,25709,2026-23617,,,,136335,290244,3538,193723,legistar,
+788691,204204,2026-06-02,Board of Commissioners,9.II,,2026-84,Approve,passed,passFail=1,136650,37875,833,1903,civicclerk,yes:7
+789220,204205,2026-01-06,Board of Commissioners,,,2025-718,,,,136707,107969,1146,6047,civicclerk,
+789268,204205,2026-01-20,Board of Commissioners,III.2,,2026-12,,,,136717,107972,1158,6072,civicclerk,
+789332,204204,2026-08-04,Board of Commissioners,11.IV,,2026-138,Approve,passed,passFail=1,136721,37885,835,2030,civicclerk,yes:7
+789454,204205,2026-01-22,Board of Commissioners,II.1,,2026-31,,,,136731,107973,1170,6100,civicclerk,
+789770,204205,2026-02-03,Board of Commissioners,,,2026-56,,,,136754,107976,1147,6143,civicclerk,
+790543,175884,2026-06-08,Commissioners Court,,94043,26-643,approved,passed,Pass,136814,290418,2780,129991,legistar,
+790562,175884,2026-06-08,Commissioners Court,,94062,26-662,approved,passed,Pass,136814,290418,2780,130010,legistar,
+790574,175884,2026-06-08,Commissioners Court,,94075,26-675,approved,passed,Pass,136814,290418,2780,130022,legistar,
+790935,175884,2026-07-20,Commissioners Court Special Meeting,,94247,26-847,approved,passed,Pass,136848,290422,2783,130414,legistar,
+790936,175884,2026-07-20,Commissioners Court Special Meeting,,94248,26-848,approved,passed,Pass,136848,290422,2783,130415,legistar,
+792372,204205,2026-08-06,General,,,2026-403,,,,136983,108076,1430,7656,civicclerk,
+792643,204205,2026-09-01,Board of Commissioners,III.1,,2026-458,,,,137019,108080,1154,8744,civicclerk,
+792801,204205,2026-09-15,Board of Commissioners,I.5,,2026-488,,,,137039,108084,1166,8792,civicclerk,
+792806,204205,2026-09-15,Board of Commissioners,,,2026-491,,,,137039,108084,1166,8795,civicclerk,
+809397,113269,2026-01-12,Comm Committees,1,,2026-17,,,,139533,378001,1207,3567,civicclerk,
+810217,113269,2026-02-24,Board of County Commissioners,10.4.1,,2026-156,,,,139636,378018,1209,6722,civicclerk,
+811229,113269,2026-04-13,Comm Committees,1,,2026-334,,,,139747,378033,2255,7986,civicclerk,
+811321,113269,2026-04-14,Comm Committees,7,,2026-307,,,,139757,378034,1129,7959,civicclerk,
+811407,171110,2026-08-03,Board of County Commissioners,20.2,,2026-403,,,,139762,62155,739,5536,civicclerk,
+811629,113269,2026-04-28,Board of County Commissioners,10.3.5.2,,2026-370,,,,139791,378038,16,8026,civicclerk,
+811630,113269,2026-04-28,Board of County Commissioners,10.3.5.2.1,,2026-371,,,,139791,378038,16,8027,civicclerk,
+811646,113269,2026-04-28,Board of County Commissioners,10.4.1,,2026-350,,,,139791,378038,16,8006,civicclerk,
+812541,113269,2026-06-08,Comm Committees,1,,2026-453,,,,139899,378053,2264,8228,civicclerk,
+812864,211409,2026-05-12,City Council,13.A,,2026-938,,,,139937,95459,3090,17403,civicclerk,
+812949,113269,2026-07-13,Comm Committees,3,,2026-503,,,,139950,378059,2265,9286,civicclerk,
+812950,113269,2026-07-13,Comm Committees,4,,2026-504,,,,139950,378059,2265,9287,civicclerk,
+813192,113269,2026-07-28,Board of County Commissioners,10.4.1,,2026-557,,,,139973,378064,1068,9353,civicclerk,
+813463,113269,2026-08-10,Comm Committees,4,,2026-603,,,,140007,378068,2266,9452,civicclerk,
+813464,113269,2026-08-10,Comm Committees,5,,2026-604,,,,140007,378068,2266,9453,civicclerk,
+813465,113269,2026-08-10,Comm Committees,5.A,,2026-608,,,,140007,378068,2266,9465,civicclerk,
+813881,113269,2026-08-25,Board of County Commissioners,8.1,,2026-629,,,,140062,378073,1069,10470,civicclerk,
+814967,211409,2026-07-14,City Council,6,,2026-1345,,,,140193,95543,3240,17877,civicclerk,
+818532,184266,2026-06-22,Finance Committee,5.A,,2026-894,,,,140598,35862,3059,16745,civicclerk,
+823854,134417,2026-01-20,County Council,11,,2025-1043,Approve,passed,passFail=1,141154,384329,1555,2470,civicclerk,yes:7
+824109,134417,2026-02-02,County Council,1,,2025-1043,Approve,passed,passFail=1,141190,384332,1556,2690,civicclerk,yes:6
+824568,134417,2026-02-09,Planning Commission,4,,2026-95,Approve,passed,passFail=1,141252,384337,28,2731,civicclerk,"no:1,yes:5"
+824947,134417,2026-02-16,,1,,2025-1043,Approve,passed,passFail=1,141290,384340,1557,2856,civicclerk,yes:4
+832221,164259,2026-01-05,Linn County Board of Supervisors,,,2025-1981,,,,142159,385151,8529,14363,civicclerk,
+832222,164259,2026-01-05,Linn County Board of Supervisors,,,2025-1982,,,,142159,385151,8529,14364,civicclerk,
+832368,164259,2026-01-07,Linn County Board of Supervisors,,,2025-1983,,,,142177,385153,8783,14365,civicclerk,
+832611,164259,2026-01-12,Linn County Board of Supervisors,,,2026-22,,,,142217,385158,8554,14465,civicclerk,
+832731,164259,2026-01-14,Linn County Board of Supervisors,,,2026-69,,,,142234,385162,8607,14529,civicclerk,
+832734,164259,2026-01-14,Linn County Board of Supervisors,,,2025-1984,,,,142234,385162,8607,14366,civicclerk,
+832936,164259,2026-01-20,Planning & Zoning Commission,,,2026-10,,,,142267,385168,8739,14400,civicclerk,
+832970,164259,2026-01-21,Linn County Board of Supervisors,,,2026-79,,,,142275,385169,8608,14574,civicclerk,
+834527,164259,2026-02-16,Planning & Zoning Commission,,,2026-205,,,,142443,385195,8727,14904,civicclerk,
+834696,164259,2026-02-18,Linn County Board of Supervisors,,,2026-262,,,,142457,385198,8612,15100,civicclerk,
+834989,164259,2026-02-23,Linn County Board of Supervisors,,,2026-287,,,,142478,385201,8560,15156,civicclerk,
+836348,164259,2026-03-09,Linn County Board of Supervisors,,,2026-363,,,,142591,385217,8562,17386,civicclerk,
+836349,164259,2026-03-09,Linn County Board of Supervisors,,,2026-364,,,,142591,385217,8562,17387,civicclerk,
+836551,164259,2026-03-11,Linn County Board of Supervisors,,,2026-365,,,,142617,385220,8615,17388,civicclerk,
+836785,164259,2026-03-18,Linn County Board of Supervisors,,,2026-366,,,,142642,385225,8616,17389,civicclerk,
+836975,164259,2026-03-23,Linn County Board of Supervisors,,,2026-425,,,,142669,385228,8564,17618,civicclerk,
+838441,164259,2026-04-13,Linn County Board of Supervisors,,,2026-520,,,,142829,385247,8567,17820,civicclerk,
+838714,164259,2026-04-15,Linn County Board of Supervisors,,,2026-521,,,,142855,385250,8620,17821,civicclerk,
+839301,114282,2026-03-12,Planning Commission,4,,2026-297,,,,142920,90788,1764,2094,civicclerk,
+842729,164259,2026-07-27,Linn County Board of Supervisors,,,2026-1091,,,,143354,385337,8582,19416,civicclerk,
+845997,194525,2026-01-28,Board of Supervisors,17.D,,2025-1054,,,,143714,24517,1968,32079,civicclerk,
+848173,194525,2026-04-21,Planning Commission,14.A,,2026-450,,,,144013,24968,1972,34101,civicclerk,
+848435,176703,2026-04-28,Board of Supervisors,D,,2026-366,,,,144035,87817,2958,12445,civicclerk,
+848577,194525,2026-04-22,Board of Supervisors,15.B.12.c,,2026-458,,,,144044,24971,2025,34110,civicclerk,
+849634,194525,2026-05-27,Board of Supervisors,19.B,,2026-543,,,,144166,25373,2026,34380,civicclerk,
+849679,202738,2026-03-10,Board of Supervisors,H.1,,2026-166,,,,144171,387986,1532,6544,civicclerk,
+849713,136010,2026-01-15,Board of Supervisors,14.C,,2025-276,,,,144174,391535,19,2883,civicclerk,
+849869,136010,2026-01-27,Planning Commission,9.B.1,,2025-74,motion to send,other,passFail=-1,144189,391536,420,3420,civicclerk,yes:8
+850042,136010,2026-02-24,Planning Commission,7.A,,2025-74,Table,other,passFail=-1,144207,391539,579,3653,civicclerk,yes:10
+850588,136010,2026-03-24,Planning Commission,8.A,,2025-74,recommend approval to the Board of Supervisors as presented,passed,passFail=1,144254,391544,580,6738,civicclerk,yes:10
+850866,194525,2026-06-24,Board of Supervisors,19.E,,2026-684,,,,144272,25446,2027,34744,civicclerk,
+851107,136010,2026-04-16,Board of Supervisors,13.B,,2025-74,,,,144294,391550,50,6791,civicclerk,
+851165,194525,2026-07-21,Planning Commission,15.I,,2026-731,,,,144305,25452,1975,34837,civicclerk,
+851230,136010,2026-04-30,Board of Supervisors,5.A,,2026-250,,,,144313,391553,51,6829,civicclerk,
+851578,136010,2026-05-21,Board of Supervisors,15.A,,2026-280,,,,144339,391558,28,6896,civicclerk,
+851662,136010,2026-06-04,Board of Supervisors,4.E,,2026-336,,,,144350,391561,448,7009,civicclerk,
+851688,136010,2026-06-18,Board of Supervisors,15.A,,2026-346,,,,144354,391562,449,7020,civicclerk,
+852184,136010,2026-09-17,Board of Supervisors,8.E,,2026-499,,,,144416,391578,518,9266,civicclerk,
+864658,161307,2026-01-13,Board of County Commissioners Business Meeting,6.c.,4981,25-688,approved,passed,Pass,146132,295343,2765,42615,legistar,
+866627,161307,2026-06-23,Board of County Commissioners Business Meeting,6.a.,5307,26-318,adopted,passed,Pass,146450,295503,2897,44476,legistar,
+866999,161307,2026-07-14,Board of County Commissioners Business Meeting,6.f.,5352,26-363,approved,passed,Pass,146504,295520,2964,44677,legistar,
+869459,207615,2026-04-06,Planning Commission Regular Meeting,3.a,4404,4540,accepted,passed,action: accepted,146828,295735,4098,46593,legistar,
+871011,176546,2026-07-13,Board of Finance,4.2,,2026-3492,,,,146991,76030,8622,42740,civicclerk,
+871052,176546,2026-07-13,City Council,7.3,,2026-3441,,,,146995,76031,8640,42655,civicclerk,
+871144,207615,2026-08-17,Planning Commission Regular Meeting,,4805,4941,,,,147008,295822,4117,52216,legistar,
+872028,129320,2026-02-17,Board of Aldermen and Mayor,H.3,,2026-152,,,,147071,392762,306,8395,civicclerk,
+872816,129320,2026-03-16,Board of Aldermen and Mayor,I.9,,2026-239,,,,147118,392769,332,9527,civicclerk,
+878641,131021,2026-07-09,County Commission Regular Meeting,17,,2026-438,,,,147472,60037,153,2242,civicclerk,
+878642,131021,2026-07-09,County Commission Regular Meeting,18,,2026-439,,,,147472,60037,153,2244,civicclerk,
+881035,170385,2026-03-24,City Council,4,,2026-706,,,,147727,96172,1106,5043,civicclerk,
+882498,170385,2026-04-28,City Council,12,,2026-978,,,,147880,96200,1050,5348,civicclerk,
+882499,170385,2026-04-28,City Council,13,,2026-972,,,,147880,96200,1050,5341,civicclerk,
+883125,170385,2026-05-21,Board of Water and Sewer Commissioners,3,,2026-1178,,,,147971,96235,1200,5569,civicclerk,
+883181,170385,2026-05-26,City Council,3,,2026-1195,,,,147979,96238,1188,5588,civicclerk,
+883678,170385,2026-06-23,City Council,8,,2026-1334,,,,148039,96255,1447,5743,civicclerk,
+884916,208242,2026-01-08,Planning Commission,1,,2026-5,,,,148164,122523,40,4906,civicclerk,
+884918,208242,2026-01-08,Planning Commission,3,,2026-7,,,,148164,122523,40,4908,civicclerk,
+884919,208242,2026-01-08,Planning Commission,4,,2026-8,,,,148164,122523,40,4909,civicclerk,
+885128,208242,2026-02-03,County Commissioners,J.2,,2026-65,,,,148203,122531,125,5840,civicclerk,
+885518,208242,2026-03-03,County Commissioners,L.1,,2026-240,,,,148255,122543,882,6118,civicclerk,
+885649,208242,2026-03-05,Planning Commission,5,,2026-261,,,,148275,122547,940,6145,civicclerk,
+885650,208242,2026-03-05,Planning Commission,6,,2026-262,,,,148275,122547,940,6146,civicclerk,
+885651,208242,2026-03-05,Planning Commission,7,,2026-279,,,,148275,122547,940,6174,civicclerk,
+886249,208242,2026-04-02,Planning Commission,2,,2026-414,,,,148351,122695,941,6414,civicclerk,
+886250,208242,2026-04-02,Planning Commission,3,,2026-415,,,,148351,122695,941,6415,civicclerk,
+887323,208242,2026-05-05,County Commissioners,G.2,,2026-576,,,,148452,122711,884,6674,civicclerk,
+887518,208242,2026-05-07,Planning Commission,1,,2026-595,,,,148474,122715,942,6701,civicclerk,
+887595,208242,2026-05-12,County Commissioners,K.1,,2026-564,,,,148480,122716,897,6662,civicclerk,
+888366,208242,2026-06-04,Planning Commission,3,,2026-724,,,,148556,122732,943,6905,civicclerk,
+889263,208242,2026-08-04,County Commissioners,N.4,,2026-927,,,,148646,122840,887,7520,civicclerk,
+889462,208242,2026-08-18,County Commissioners,K.1,,2026-956,,,,148671,122846,913,7650,civicclerk,
+889529,208242,2026-08-25,County Commissioners,J.1,,2026-1001,,,,148681,122848,926,7955,civicclerk,
+889636,208242,2026-09-03,Planning Commission,3,,2026-1036,,,,148699,122852,946,8002,civicclerk,
+889779,208242,2026-09-15,County Commissioners,K.1,,2026-1059,,,,148719,122857,914,8036,civicclerk,
+890853,164655,2026-03-12,Board of County Commissioners,9,,2026-293,Move to approve the Commercial Lease Agreement,other,passFail=-1,148842,56249,219,13317,civicclerk,
+890912,164655,2026-03-19,Board of County Commissioners,3,,2026-327,,,,148853,56251,221,13359,civicclerk,
+891031,164655,2026-03-30,Board of County Commissioners,1,,2026-373,Move to approve the Commercial Lease Agreement,passed,passFail=1,148869,56254,680,13439,civicclerk,yes:3
+891239,164655,2026-04-13,Board of County Commissioners,9,,2026-421,,,,148888,56258,684,13505,civicclerk,
+891557,164655,2026-05-04,Board of County Commissioners,6,,2026-520,,,,148925,56265,690,13646,civicclerk,
+891736,164655,2026-05-18,Board of County Commissioners,14,,2026-593,Move to,passed,passFail=1,148947,56269,694,13743,civicclerk,yes:3
+892122,164655,2026-06-22,Board of County Commissioners,8,,2026-679,,,,148990,56278,704,13864,civicclerk,
+892899,164655,2026-08-06,Board of County Commissioners,12,,2026-866,,,,149074,56429,717,15114,civicclerk,
+893210,164655,2026-08-31,Board of County Commissioners,3,,2026-935,,,,149107,56436,724,16208,civicclerk,
+895615,166586,2026-07-15,Board of County Commissioners,,6669,26-479,,,,149370,296889,3335,25421,legistar,

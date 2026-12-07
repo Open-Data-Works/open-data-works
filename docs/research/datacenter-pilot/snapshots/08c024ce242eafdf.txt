@@ -1,0 +1,9 @@
+source_file: https://westchesterpa.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=11952,plainText=false)
+sha256: 08c024ce242eafdfe52eab6065307bc0a3069185d9c22124a93d63c8f1944a3e
+bytes: 150299831
+fetched_at: 2026-12-02T18:29:08Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+building housing code enforcement sean metrick borough manager i call to order 6 03pm ii announcements a wcu master plan conditional use hearing to be continued june 22 2026 at 6pm in borough council chambers b hearing to be held on july 15 2026 at 6 30pm to consider approving the data center ordinance creating new regulations for data centers in the industrial district iii comments suggestions petitions by residents in attendance regarding items not on the agenda please be advised that all public comments have a 5 minute time limit none iv reports a director s report mr flook reviews the s

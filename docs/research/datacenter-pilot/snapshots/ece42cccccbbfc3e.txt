@@ -1,0 +1,9 @@
+source_file: https://chippewacowi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3756,plainText=false)
+sha256: ece42cccccbbfc3e6ec7f4fd647eea2f19503d9981ae43386c9b6cd2ad4ad88f
+bytes: 144144
+fetched_at: 2026-12-02T18:30:43Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ounty code of ordinances regarding acquisition management and sale of property acquired in the enforcement of delinquent tax liens 5 revisions to policy governing the allocation and use of county tax deeded land parcel sale and type b tax deeded land parcel timber harvest proceeds 6 data center moratorium discussion on wastewater stormwater management and septic systems 8 agenda items for future consideration 9 adjourn chippewa county planning zoning committee regular meeting november 19 2026 chippewa county courthouse room 302 5 00 pm chippewa county shall attempt to provide reasonable spec

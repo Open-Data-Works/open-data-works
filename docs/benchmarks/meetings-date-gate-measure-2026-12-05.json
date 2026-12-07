@@ -1,0 +1,3727 @@
+{
+  "kind": "gate-measure",
+  "dataset": "meetings",
+  "checked_on": "2026-12-05",
+  "question": "On the 400 hand-judged page-v14 rows (samples all23-page-v14-2026-12-seed20261206 and all23-page-v14-300-2026-12-seed20261207), what would a row-level document gate catch, and what would it withhold?",
+  "gate": "Withhold the row when (a) core classifyDocText on the agenda or minutes PDF's page-1 text (core/pdf-text pdfPageOneText) says contradicts, or (b) agenda and minutes files are byte-identical, or (c) the document's first 600 characters say the meeting was moved, changed, postponed or cancelled, or that no meeting was held.",
+  "documents_read": "Fetched with scripts/check-fetch.mjs (robots obeyed) into the session, not stored in R2: a measurement only.",
+  "doc_verdicts": {
+    "fits": 326,
+    "unreadable": 105,
+    "not_pdf": 34,
+    "contradicts": 5,
+    "not_fetched": 20,
+    "no_signal": 5
+  },
+  "result": {
+    "errors": 16,
+    "errors_caught": 7,
+    "correct_rows": 367,
+    "correct_withheld": 0,
+    "combined_if_withheld": {
+      "judged": 376,
+      "correct": 367,
+      "point": 0.9761,
+      "wilson95": [0.9551, 0.9874]
+    }
+  },
+  "caveat": "Applies only where the document's text is read. The live gate has page-1 text for about 2,000 documents (flow meetings_doc_text) against about 340,000 agenda and minutes links on publishable rows, and 139 of 470 documents here were scans or not PDFs (no text).",
+  "rows": [
+    {
+      "id": 2254686,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2263089,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2255360,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2262631,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2261010,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2259508,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2266375,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2266895,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2241799,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2249563,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2248458,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2253480,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2177294,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2172658,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2187907,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2183411,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2252096,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2247955,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2254113,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2248194,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2247961,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2242927,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2243081,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "not_pdf",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2244669,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2246158,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2147005,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2156658,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2154520,
+      "sample": "300",
+      "verdict": "wrong",
+      "links": {
+        "agenda": "contradicts:other_date:2026-06-22",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2172226,
+      "sample": "300",
+      "verdict": "wrong",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2175291,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2150508,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2175307,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2184605,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2182985,
+      "sample": "300",
+      "verdict": "unclear",
+      "links": {
+        "agenda": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2180511,
+      "sample": "300",
+      "verdict": "unclear",
+      "links": {
+        "agenda": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2182389,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "not_pdf",
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2162562,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2144255,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2182299,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2196611,
+      "sample": "300",
+      "verdict": "wrong",
+      "links": {
+        "agenda": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2186710,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2150220,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2172557,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2181000,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2172531,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2179182,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2143157,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "not_pdf",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2150078,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2173288,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2158725,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2155340,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2151167,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2174918,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2159106,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2219719,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2233344,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2218961,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2214820,
+      "sample": "300",
+      "verdict": "unclear",
+      "links": {
+        "agenda": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2227387,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2230336,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2230645,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2225520,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2267548,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2270307,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2270826,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2274028,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2004173,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2042030,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2046749,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2023483,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2011461,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2050038,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1990879,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2057545,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2017141,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1972291,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2054487,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1992041,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2051861,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2010743,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1995235,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1968446,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1992743,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2001976,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2048302,
+      "sample": "300",
+      "verdict": "unclear",
+      "links": {
+        "agenda": "not_fetched",
+        "minutes": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2025177,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1996549,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2017864,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2042251,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2026241,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 1998386,
+      "sample": "300",
+      "verdict": "wrong",
+      "links": {
+        "agenda": "not_pdf",
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 1986997,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2002137,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 1977789,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2043654,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1966270,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2121986,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2131107,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2141163,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2123286,
+      "sample": "300",
+      "verdict": "wrong",
+      "links": {
+        "agenda": "fits"
+      },
+      "notice": "agenda",
+      "identical": false
+    },
+    {
+      "id": 2077915,
+      "sample": "300",
+      "verdict": "unclear",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2128023,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2103752,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2134428,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2112942,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2121579,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2123409,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2081086,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2096557,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2152461,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2149680,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2163630,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2145085,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2143577,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "no_signal",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2137068,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1981174,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1990679,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 1989429,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1973882,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1975066,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1992815,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1975322,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2164052,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2109983,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2160855,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2148085,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2156837,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2173649,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2176247,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2170029,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2170142,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2105761,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2160319,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2104244,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2129391,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2159791,
+      "sample": "300",
+      "verdict": "wrong",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2145930,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2134524,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2127777,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2105634,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2153205,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2111561,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2105308,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2125266,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2111022,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2151483,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2167405,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2120906,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2167402,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2137989,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2157068,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2090856,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2090553,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2134468,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2095065,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2116617,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2115535,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2116943,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2127666,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2128906,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2135382,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2122578,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2111176,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2088739,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2103568,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2102126,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2100599,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2101758,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2082527,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2084732,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2106545,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2089393,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2080491,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2098611,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2104774,
+      "sample": "300",
+      "verdict": "unclear",
+      "links": {
+        "minutes": "contradicts:other_date:2021-07-06"
+      },
+      "identical": false
+    },
+    {
+      "id": 2101943,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2086925,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2095951,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2073740,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2112010,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2104461,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2205587,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2205526,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2207677,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2207899,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2087939,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2000649,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2054191,
+      "sample": "300",
+      "verdict": "wrong",
+      "links": {
+        "agenda": "contradicts:other_date:2023-06-06"
+      },
+      "identical": false
+    },
+    {
+      "id": 2009944,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2020458,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2072399,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1979296,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1962285,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2061305,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2050409,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2034187,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2069962,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2044853,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1999157,
+      "sample": "300",
+      "verdict": "unclear",
+      "links": {
+        "minutes": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2080539,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2079123,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2073258,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2046617,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1965009,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2071539,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2033239,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2035536,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 1988435,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2059799,
+      "sample": "300",
+      "verdict": "wrong",
+      "links": {
+        "agenda": "contradicts:other_date:2025-07-14"
+      },
+      "identical": false
+    },
+    {
+      "id": 1964440,
+      "sample": "300",
+      "verdict": "wrong",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2032066,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2010973,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2011859,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2016055,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2050008,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2024944,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 1995872,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2012478,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2021874,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 1972522,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1988352,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2049960,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2084533,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2018629,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2018610,
+      "sample": "300",
+      "verdict": "wrong",
+      "links": {
+        "minutes": "fits"
+      },
+      "notice": "minutes",
+      "identical": false
+    },
+    {
+      "id": 2064222,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1980619,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2035088,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2009170,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2023841,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2014755,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2039394,
+      "sample": "300",
+      "verdict": "wrong",
+      "links": {
+        "minutes": "contradicts:other_date:2025-09-17"
+      },
+      "identical": false
+    },
+    {
+      "id": 2045729,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2014671,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2065693,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2264724,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2264735,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2259214,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2262660,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2258299,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2189156,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2184363,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2213721,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2219261,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2184894,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2184788,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2212150,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2232189,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2233803,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2216759,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2183948,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2190377,
+      "sample": "300",
+      "verdict": "dead",
+      "links": {
+        "minutes": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2227006,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2235081,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2200678,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2201124,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2184814,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2236617,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2193227,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2217704,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2226543,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2202237,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2239396,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2210102,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "no_signal"
+      },
+      "identical": false
+    },
+    {
+      "id": 2228304,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2206355,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2227978,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2227500,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2222863,
+      "sample": "300",
+      "verdict": "wrong",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": true
+    },
+    {
+      "id": 2224922,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2199650,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2198068,
+      "sample": "300",
+      "verdict": "unclear",
+      "links": {
+        "agenda": "not_fetched",
+        "minutes": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2200539,
+      "sample": "300",
+      "verdict": "wrong",
+      "links": {
+        "minutes": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2200962,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 1970974,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1997537,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1995580,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2027969,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2020358,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2073032,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2055557,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 1970624,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2039783,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2020298,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2040312,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1974138,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2057226,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1975724,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1982270,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2001166,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2036805,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2057774,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2055886,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2046815,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2029093,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2030624,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1972469,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 1978832,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1973955,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2046807,
+      "sample": "300",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1965027,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 1965854,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2001720,
+      "sample": "100",
+      "verdict": "unclear",
+      "links": {
+        "minutes": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2003284,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2007624,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2018346,
+      "sample": "100",
+      "verdict": "unclear",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2018369,
+      "sample": "100",
+      "verdict": "unclear",
+      "links": {
+        "agenda": "not_fetched",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2019916,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2022883,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2026836,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2027928,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2028355,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2029345,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2029554,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2031358,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2033655,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2034034,
+      "sample": "100",
+      "verdict": "unclear",
+      "links": {
+        "agenda": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2038019,
+      "sample": "100",
+      "verdict": "unclear",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2039121,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2039637,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2041373,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2044524,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2048079,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2055296,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2057527,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2064212,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2067119,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2070268,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2071605,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2072865,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2075399,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2075964,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2077422,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2080039,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2080192,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2081901,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2085736,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2087563,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "no_signal"
+      },
+      "identical": false
+    },
+    {
+      "id": 2093620,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2094139,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2104931,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2105115,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2111485,
+      "sample": "100",
+      "verdict": "unclear",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2112515,
+      "sample": "100",
+      "verdict": "unclear",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2113497,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2120896,
+      "sample": "100",
+      "verdict": "wrong",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2124584,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2129205,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2134546,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2137818,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2144055,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2146130,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "no_signal"
+      },
+      "identical": false
+    },
+    {
+      "id": 2153582,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2157915,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2162981,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2163078,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2169519,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2169721,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2170518,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2178292,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2178438,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2179441,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2182807,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2183813,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2189184,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2190912,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2196335,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2196474,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2198934,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2199330,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2201148,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2202287,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2203424,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2207388,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2207650,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2207697,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2209740,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2210837,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2213450,
+      "sample": "100",
+      "verdict": "unclear",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2215492,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2216742,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "no_signal"
+      },
+      "identical": false
+    },
+    {
+      "id": 2217438,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2220845,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_pdf"
+      },
+      "identical": false
+    },
+    {
+      "id": 2225619,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2225977,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2226550,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2227114,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {},
+      "identical": false
+    },
+    {
+      "id": 2230469,
+      "sample": "100",
+      "verdict": "wrong",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2231961,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2232225,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2233626,
+      "sample": "100",
+      "verdict": "unclear",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2233646,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2236841,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2244136,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2248681,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2257663,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2259371,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "not_fetched"
+      },
+      "identical": false
+    },
+    {
+      "id": 2266194,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits"
+      },
+      "identical": false
+    },
+    {
+      "id": 2266301,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "agenda": "fits",
+        "minutes": "unreadable"
+      },
+      "identical": false
+    },
+    {
+      "id": 2270045,
+      "sample": "100",
+      "verdict": "correct",
+      "links": {
+        "minutes": "fits"
+      },
+      "identical": false
+    }
+  ]
+}

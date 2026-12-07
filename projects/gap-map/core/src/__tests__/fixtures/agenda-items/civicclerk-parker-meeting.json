@@ -1,0 +1,663 @@
+{
+ "id": 2227,
+ "items": [
+  {
+   "id": 21862,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "1.",
+   "agendaObjectItemName": "TOWN COUNCIL MEETING SCHEDULE",
+   "isSection": 1,
+   "sortOrder": 1,
+   "isDeleted": false,
+   "passFail": 0,
+   "agendaObjItemCategoryTypeDesc": null,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 21871,
+     "agendaObjectItemNumber": "2026-304",
+     "agendaObjectItemOutlineNumber": "A.",
+     "agendaObjectItemName": "5:00 P.M.  –  Call to Order Town Council Meeting and Roll Call",
+     "isSection": 0,
+     "sortOrder": 2,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [
+      {
+       "motionName": "Temporarily suspend the portion of Policy No. 07 of the Town of Parker Elected Officials Guidelines that prohibits Town Councilmembers from participating in Town Council meetings by virtual/telephonic methods and to allow remote participation",
+       "initiatedBy": "Erik Frandsen",
+       "secondedBy": "Todd Hendreks",
+       "passFail": 1,
+       "yesVotes": [
+        "Laura Hefta",
+        "Anne Barrington",
+        "Brandi Wilks",
+        "Todd Hendreks",
+        "Erik Frandsen"
+       ],
+       "noVotes": [],
+       "abstainVotes": []
+      }
+     ],
+     "attachmentsList": [],
+     "childItems": []
+    },
+    {
+     "id": 21872,
+     "agendaObjectItemNumber": "2026-305",
+     "agendaObjectItemOutlineNumber": "B.",
+     "agendaObjectItemName": "Executive Session – Immediately following Call to Order/Roll Call – (See Attached)",
+     "isSection": 0,
+     "sortOrder": 3,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [
+      {
+       "motionName": "Enter into Executive Session at 5:04 p.m.",
+       "initiatedBy": "Brandi Wilks",
+       "secondedBy": "Erik Frandsen",
+       "passFail": 1,
+       "yesVotes": [
+        "Laura Hefta",
+        "Anne Barrington",
+        "Brandi Wilks",
+        "Todd Hendreks",
+        "Erik Frandsen"
+       ],
+       "noVotes": [],
+       "abstainVotes": []
+      },
+      {
+       "motionName": "Come out of Executive Session at 6:00 p.m.",
+       "initiatedBy": "Erik Frandsen",
+       "secondedBy": "Brandi Wilks",
+       "passFail": 1,
+       "yesVotes": [
+        "Laura Hefta",
+        "Anne Barrington",
+        "Brandi Wilks",
+        "Todd Hendreks",
+        "Erik Frandsen"
+       ],
+       "noVotes": [],
+       "abstainVotes": []
+      }
+     ],
+     "attachmentsList": [],
+     "childItems": []
+    },
+    {
+     "id": 22214,
+     "agendaObjectItemNumber": "2026-413",
+     "agendaObjectItemOutlineNumber": "C.",
+     "agendaObjectItemName": "Council Updates/Work Session - Immediately following Executive Session, if time allows.",
+     "isSection": 0,
+     "sortOrder": 4,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [
+      {
+       "motionName": "Recess the regular meeting until 7:00 p.m.",
+       "initiatedBy": "Erik Frandsen",
+       "secondedBy": "Todd Hendreks",
+       "passFail": 1,
+       "yesVotes": [
+        "Laura Hefta",
+        "Anne Barrington",
+        "Brandi Wilks",
+        "Todd Hendreks",
+        "Erik Frandsen"
+       ],
+       "noVotes": [],
+       "abstainVotes": []
+      }
+     ],
+     "attachmentsList": [],
+     "childItems": []
+    },
+    {
+     "id": 21873,
+     "agendaObjectItemNumber": "2026-306",
+     "agendaObjectItemOutlineNumber": "D.",
+     "agendaObjectItemName": "Reconvene Town Council Meeting at 7:00 P.M. or as soon thereafter as the regular public meeting can be conducted.",
+     "isSection": 0,
+     "sortOrder": 5,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [],
+     "childItems": []
+    }
+   ]
+  },
+  {
+   "id": 21861,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "2.",
+   "agendaObjectItemName": "PUBLIC COMMENTS",
+   "isSection": 1,
+   "sortOrder": 6,
+   "isDeleted": false,
+   "passFail": 0,
+   "agendaObjItemCategoryTypeDesc": null,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": []
+  },
+  {
+   "id": 21869,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "3.",
+   "agendaObjectItemName": "REPORTS, ITEMS AND COMMENTS FROM MAYOR AND COUNCIL",
+   "isSection": 1,
+   "sortOrder": 7,
+   "isDeleted": false,
+   "passFail": 0,
+   "agendaObjItemCategoryTypeDesc": null,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": []
+  },
+  {
+   "id": 21864,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "4.",
+   "agendaObjectItemName": "CONSENT AGENDA",
+   "isSection": 1,
+   "sortOrder": 8,
+   "isDeleted": false,
+   "passFail": 0,
+   "agendaObjItemCategoryTypeDesc": null,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "minutesItemVotes": [
+    {
+     "motionName": "Approve Consent Agenda Items 4A through 4J",
+     "initiatedBy": "Brandi Wilks",
+     "secondedBy": "Todd Hendreks",
+     "passFail": 1,
+     "yesVotes": [
+      "Laura Hefta",
+      "Anne Barrington",
+      "Brandi Wilks",
+      "Todd Hendreks",
+      "Erik Frandsen"
+     ],
+     "noVotes": [],
+     "abstainVotes": []
+    }
+   ],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 21874,
+     "agendaObjectItemNumber": "2026-307",
+     "agendaObjectItemOutlineNumber": "A.",
+     "agendaObjectItemName": "APPROVAL OF MINUTES - October 19, 2026",
+     "isSection": 0,
+     "sortOrder": 9,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 11708,
+       "fileName": "Draft TC Minutes 10-19-26",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    },
+    {
+     "id": 21876,
+     "agendaObjectItemNumber": "2026-309",
+     "agendaObjectItemOutlineNumber": "B.",
+     "agendaObjectItemName": "ORDINANCE NO. 1.678 - First Reading<br>A Bill for an Ordinance to Levy General Property Taxes for the Year 2026 to Help Defray the Costs of Government for the Town of Parker, Colorado, for the 2027 Budget Year<table style=\"width: 100%;\"><colgroup><col style=\"width: 3.3319%;\"><col style=\"width: 17.468%;\"><col style=\"width: 79.2%;\"></colgroup><tbody><tr><td style=\"vertical-align: top;\"> </td><td style=\"vertical-align: top;\" valign=\"top\">Department:</td><td style=\"vertical-align: top;\">Finance, Chris Bever<br>Finance, Chris Fiandaca</td></tr><tr><td style=\"vertical-align: top;\"> </td><td valign=\"top\" style=\"vertical-align: top;\">Second Reading:</td><td style=\"vertical-align: top;\">November 16, 2026</td></tr></tbody></table><br>",
+     "isSection": 0,
+     "sortOrder": 10,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 11697,
+       "fileName": "Ordinance No. 1.678 ",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    },
+    {
+     "id": 21877,
+     "agendaObjectItemNumber": "2026-310",
+     "agendaObjectItemOutlineNumber": "C.",
+     "agendaObjectItemName": "ORDINANCE NO. 1.667.2 - First Reading<br>A Bill for an Ordinance to Adopt the 2026 Revised Budget for the Town of Parker and to Make Appropriations for the Same<table style=\"width: 100%;\"><colgroup><col style=\"width: 3.3319%;\"><col style=\"width: 17.3917%;\"><col style=\"width: 79.2764%;\"></colgroup><tbody><tr><td style=\"vertical-align: top;\"> </td><td style=\"vertical-align: top;\" valign=\"top\">Department:</td><td style=\"vertical-align: top;\">Finance, Chris Fiandaca<br>Finance, Chris Bever</td></tr><tr><td style=\"vertical-align: top;\"> </td><td valign=\"top\" style=\"vertical-align: top;\">Second Reading:</td><td style=\"vertical-align: top;\">November 16, 2026</td></tr></tbody></table>",
+     "isSection": 0,
+     "sortOrder": 11,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 11693,
+       "fileName": "Ordinance No. 1.667.2 ",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    },
+    {
+     "id": 22458,
+     "agendaObjectItemNumber": "2026-475",
+     "agendaObjectItemOutlineNumber": "D.",
+     "agendaObjectItemName": "ORDINANCE NO. 1.680 - First Reading <br>​A ​Bill for an Ordinance Establishing the Special ​Fund for the Town of Parker Risk Management Fund<table style=\"width: 100%;\"><colgroup><col style=\"width: 3.3319%;\"><col style=\"width: 17.2584%;\"><col style=\"width: 79.4097%;\"></colgroup><tbody><tr><td style=\"vertical-align: top;\"> </td><td style=\"vertical-align: top;\" valign=\"top\">Department:</td><td style=\"vertical-align: top;\">Finance, Chris Fiandaca<br>Finance, Chris Bever</td></tr><tr><td style=\"vertical-align: top;\"> </td><td valign=\"top\" style=\"vertical-align: top;\">Second Reading:</td><td style=\"vertical-align: top;\">November 16, 2026</td></tr></tbody></table>",
+     "isSection": 0,
+     "sortOrder": 12,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 11701,
+       "fileName": "Ordinance  No. 1.680 ",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    },
+    {
+     "id": 22547,
+     "agendaObjectItemNumber": "2026-506",
+     "agendaObjectItemOutlineNumber": "E.",
+     "agendaObjectItemName": "ORDINANCE NO. 1.681 - First Reading <br>A Bill for an Ordinance Establishing the Special Fund for the Town of Parker My Mainstreet General Improvement District <table style=\"width: 100%;\"><colgroup><col style=\"width: 3.3319%;\"><col style=\"width: 17.7361%;\"><col style=\"width: 78.9319%;\"></colgroup><tbody><tr><td style=\"vertical-align: top;\"> </td><td style=\"vertical-align: top;\" valign=\"top\">Department:</td><td style=\"vertical-align: top;\">Finance, Chris Fiandaca<br>Finance, Chris Bever</td></tr><tr><td style=\"vertical-align: top;\"> </td><td valign=\"top\" style=\"vertical-align: top;\">Second Reading:</td><td style=\"vertical-align: top;\">November 16, 2026</td></tr></tbody></table>",
+     "isSection": 0,
+     "sortOrder": 13,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 11691,
+       "fileName": "Ordinance  No. 1.681",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    },
+    {
+     "id": 22603,
+     "agendaObjectItemNumber": "2026-527",
+     "agendaObjectItemOutlineNumber": "F.",
+     "agendaObjectItemName": "ORDINANCE NO. 8.22.2 - First Reading <br>A Bill for An Ordinance to Amend Sections 4.08.070, 4.08.100, and 4.08.130 of the Parker Municipal Code Stormwater Management Program<table style=\"width: 100%;\"><colgroup><col style=\"width: 3.5197%;\"><col style=\"width: 18.53%;\"><col style=\"width: 77.9504%;\"></colgroup><tbody><tr><td style=\"vertical-align: top;\"> </td><td style=\"vertical-align: top;\" valign=\"top\">Department:</td><td style=\"vertical-align: top;\">Engineering and Public Works, Alex Mestdagh</td></tr><tr><td style=\"vertical-align: top;\"> </td><td valign=\"top\" style=\"vertical-align: top;\">Second Reading:</td><td style=\"vertical-align: top;\">November 16, 2026</td></tr></tbody></table>",
+     "isSection": 0,
+     "sortOrder": 14,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 11702,
+       "fileName": "Ordinance No. 8.22.2",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    },
+    {
+     "id": 22631,
+     "agendaObjectItemNumber": "2026-533",
+     "agendaObjectItemOutlineNumber": "G.",
+     "agendaObjectItemName": "ORDINANCE NO. 1.682 - First Reading<br>A Bill for an Ordinance Conveying Certain Real Property By Quit Claim Deed to University of Colorado Health for Tract D, Newlin Crossing Filing No. 3<table style=\"width: 100%;\"><colgroup><col style=\"width: 3.5197%;\"><col style=\"width: 18.2306%;\"><col style=\"width: 78.2497%;\"></colgroup><tbody><tr><td style=\"vertical-align: top;\"> </td><td style=\"vertical-align: top;\" valign=\"top\">Department:</td><td style=\"vertical-align: top;\">Engineering and Public Works, Alex Mestdagh</td></tr><tr><td style=\"vertical-align: top;\"> </td><td valign=\"top\" style=\"vertical-align: top;\">Second Reading:</td><td style=\"vertical-align: top;\"> November 16, 2026</td></tr></tbody></table>",
+     "isSection": 0,
+     "sortOrder": 15,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 11699,
+       "fileName": "Vicinity Map",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 11707,
+       "fileName": "Ordinance No. 1.682 ",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    },
+    {
+     "id": 22509,
+     "agendaObjectItemNumber": "2026-489",
+     "agendaObjectItemOutlineNumber": "H.",
+     "agendaObjectItemName": "RESOLUTION NO. 26-069<br>A Resolution Approving the First Amendment to the Intergovernmental Agreement Among the Town of Parker, Douglas County, and the Parker Area Historical Society, d/b/a Parker History, for the Renovation of the Parker Heritage Center <table style=\"width: 100%;\"><colgroup><col><col><col></colgroup><tbody><tr><td style=\"width: 0.25in; vertical-align: top;\"> </td><td style=\"width: 1.25in; vertical-align: top;\" valign=\"top\">Department:</td><td style=\"vertical-align: top;\">Cultural, Carrie Glassburn</td></tr></tbody></table>",
+     "isSection": 0,
+     "sortOrder": 16,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 11689,
+       "fileName": "Resolution No. 26-069",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    },
+    {
+     "id": 22557,
+     "agendaObjectItemNumber": "2026-514",
+     "agendaObjectItemOutlineNumber": "I.",
+     "agendaObjectItemName": "RESOLUTION NO. 26-072<br>A Resolution to Adopt the Town of Parker, Colorado, 2026 Three-Mile Area Plan<table style=\"width: 100%;\"><colgroup><col><col><col></colgroup><tbody><tr><td style=\"width: 0.25in; vertical-align: top;\"> </td><td style=\"width: 1.25in; vertical-align: top;\" valign=\"top\">Department:</td><td style=\"vertical-align: top;\">Community Development, Heather Bennett</td></tr></tbody></table>",
+     "isSection": 0,
+     "sortOrder": 17,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 11670,
+       "fileName": "Planning Commission Staff Report ",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      },
+      {
+       "id": 11704,
+       "fileName": "Resolution No. 26-072",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    },
+    {
+     "id": 22538,
+     "agendaObjectItemNumber": "2026-502",
+     "agendaObjectItemOutlineNumber": "J.",
+     "agendaObjectItemName": "CONTRACT OVER $500,000",
+     "isSection": 0,
+     "sortOrder": 18,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [],
+     "attachmentsList": [],
+     "childItems": [
+      {
+       "id": 22539,
+       "agendaObjectItemNumber": "2026-503",
+       "agendaObjectItemOutlineNumber": "1.",
+       "agendaObjectItemName": "2026 Townwide Concrete Replacement Program (CIP 26-003) Contract Modification Order #2<table style=\"width: 100%;\"><colgroup><col><col><col></colgroup><tbody><tr><td style=\"width: 0.25in; vertical-align: top;\"> </td><td style=\"width: 1.25in; vertical-align: top;\" valign=\"top\">Amount:</td><td style=\"vertical-align: top;\">$599,060.28 addition to the contract for a new contract total of $2,188,803.27</td></tr><tr><td style=\"vertical-align: top;\"> </td><td style=\"vertical-align: top;\" valign=\"top\">Contractor:</td><td style=\"vertical-align: top;\">Concrete Express, Inc.</td></tr><tr><td style=\"vertical-align: top;\"> </td><td style=\"vertical-align: top;\" valign=\"top\">Department:</td><td style=\"vertical-align: top;\">Engineering and Public Works, John Mounier</td></tr></tbody></table>",
+       "isSection": 0,
+       "sortOrder": 19,
+       "isDeleted": false,
+       "passFail": 0,
+       "agendaObjItemCategoryTypeDesc": null,
+       "resolutionFormattedNumber": "",
+       "ordinanceFormattedNumber": "",
+       "minutesItemVotes": [],
+       "attachmentsList": [],
+       "childItems": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 21866,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "5.",
+   "agendaObjectItemName": "PUBLIC HEARINGS",
+   "isSection": 1,
+   "sortOrder": 20,
+   "isDeleted": false,
+   "passFail": 0,
+   "agendaObjItemCategoryTypeDesc": null,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 21875,
+     "agendaObjectItemNumber": "2026-308",
+     "agendaObjectItemOutlineNumber": "",
+     "agendaObjectItemName": "ORDINANCE NO. 1.679 - First Reading<br>A Bill for an Ordinance to Adopt the 2027 Budget and to Make Appropriations for the Same<table style=\"width: 100%;\"><colgroup><col><col><col></colgroup><tbody><tr><td style=\"width: 0.25in; vertical-align: top;\"> </td><td style=\"width: 1.25in; vertical-align: top;\" valign=\"top\">Department:</td><td style=\"vertical-align: top;\">Finance, Chris Fiandaca<br>Finance, Chris Bever</td></tr><tr><td style=\"vertical-align: top;\"> </td><td valign=\"top\" style=\"vertical-align: top;\">Second Reading:</td><td style=\"vertical-align: top;\">November 16, 2026</td></tr></tbody></table>",
+     "isSection": 0,
+     "sortOrder": 21,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [
+      {
+       "motionName": "Introduce Ordinance No. 1.679 on first reading and to schedule second reading for November 16, 2026",
+       "initiatedBy": "Brandi Wilks",
+       "secondedBy": "Laura Hefta",
+       "passFail": 1,
+       "yesVotes": [
+        "Laura Hefta",
+        "Anne Barrington",
+        "Brandi Wilks",
+        "Todd Hendreks",
+        "Erik Frandsen"
+       ],
+       "noVotes": [],
+       "abstainVotes": []
+      }
+     ],
+     "attachmentsList": [
+      {
+       "id": 11694,
+       "fileName": "Ordinance No. 1.679 ",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    }
+   ]
+  },
+  {
+   "id": 21868,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "6.",
+   "agendaObjectItemName": "ORDINANCES",
+   "isSection": 1,
+   "sortOrder": 22,
+   "isDeleted": false,
+   "passFail": 0,
+   "agendaObjItemCategoryTypeDesc": null,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 22586,
+     "agendaObjectItemNumber": "2026-432",
+     "agendaObjectItemOutlineNumber": "A.",
+     "agendaObjectItemName": "ORDINANCE NO. 7.15 - Second Reading<br>A Bill for an Ordinance to Repeal and Readopt Chapter 5.09 of the Parker Municipal Code Concerning Pawnbrokers<table style=\"width: 100%;\"><colgroup><col style=\"width: 3.5197%;\"><col style=\"width: 18.7324%;\"><col style=\"width: 77.7479%;\"></colgroup><tbody><tr><td style=\"vertical-align: top;\"> </td><td style=\"vertical-align: top;\" valign=\"top\">Department:</td><td style=\"vertical-align: top;\">Town Attorney, Lindsay Jordan <br></td></tr></tbody></table>",
+     "isSection": 0,
+     "sortOrder": 23,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [
+      {
+       "motionName": "Approve Ordinance No. 7.15 on second reading",
+       "initiatedBy": "Todd Hendreks",
+       "secondedBy": "Erik Frandsen",
+       "passFail": 1,
+       "yesVotes": [
+        "Laura Hefta",
+        "Anne Barrington",
+        "Brandi Wilks",
+        "Todd Hendreks",
+        "Erik Frandsen"
+       ],
+       "noVotes": [],
+       "abstainVotes": []
+      }
+     ],
+     "attachmentsList": [
+      {
+       "id": 11710,
+       "fileName": "Ordinance 7.15 ",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    },
+    {
+     "id": 22587,
+     "agendaObjectItemNumber": "2026-468",
+     "agendaObjectItemOutlineNumber": "B.",
+     "agendaObjectItemName": "ORDINANCE NO. 5.42.4 - Second Reading <br>A Bill for an Ordinance to Repeal and Readopt Chapter 5.06 of the Parker Municipal Code Concerning Security Guards <br><table style=\"width: 100%;\"><colgroup><col style=\"width: 3.3319%;\"><col style=\"width: 17.7361%;\"><col style=\"width: 78.9319%;\"></colgroup><tbody><tr><td style=\"vertical-align: top;\"> </td><td style=\"vertical-align: top;\" valign=\"top\">Department:</td><td style=\"vertical-align: top;\">Town Attorney, Lindsay Jordan<br>Police, Jacob Schuster</td></tr></tbody></table>",
+     "isSection": 0,
+     "sortOrder": 24,
+     "isDeleted": false,
+     "passFail": 0,
+     "agendaObjItemCategoryTypeDesc": null,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "minutesItemVotes": [
+      {
+       "motionName": "Approve Ordinance No. 5.42.4 on second reading",
+       "initiatedBy": "Laura Hefta",
+       "secondedBy": "Todd Hendreks",
+       "passFail": 1,
+       "yesVotes": [
+        "Laura Hefta",
+        "Anne Barrington",
+        "Brandi Wilks",
+        "Todd Hendreks",
+        "Erik Frandsen"
+       ],
+       "noVotes": [],
+       "abstainVotes": []
+      }
+     ],
+     "attachmentsList": [
+      {
+       "id": 11709,
+       "fileName": "Ordinance No. 5.42.4 ",
+       "isPublished": true,
+       "isDeleted": false,
+       "pdfVersionFullPath": "https://civicclerk.blob.core.windows.net/stream/X/f.pdf?sig=EXPIRES"
+      }
+     ],
+     "childItems": []
+    }
+   ]
+  },
+  {
+   "id": 21870,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "7.",
+   "agendaObjectItemName": "PUBLIC COMMENTS CONTINUED IF NECESSARY",
+   "isSection": 1,
+   "sortOrder": 26,
+   "isDeleted": false,
+   "passFail": 0,
+   "agendaObjItemCategoryTypeDesc": null,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": []
+  },
+  {
+   "id": 21867,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "8.",
+   "agendaObjectItemName": "ADJOURNMENT",
+   "isSection": 1,
+   "sortOrder": 27,
+   "isDeleted": false,
+   "passFail": 0,
+   "agendaObjItemCategoryTypeDesc": null,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": []
+  }
+ ]
+}

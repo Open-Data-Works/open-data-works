@@ -1,0 +1,10 @@
+source_file: https://forestgroveor.api.civicclerk.com/v1/Meetings/1776
+sha256: 7b8670c582ef352c29e3313e8e6ee7aed678dcdcc33093a5e8e5f82c11fa5fc0
+bytes: 107467
+fetched_at: 2026-12-02T06:37:05Z
+text_method: json
+source_snapshots id: 15445
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+data center development code amendments

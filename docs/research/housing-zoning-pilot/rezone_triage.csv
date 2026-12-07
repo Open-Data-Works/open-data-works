@@ -1,0 +1,1172 @@
+agenda_item_id,keep,direction,units,acres,from_zone,to_zone,note
+2197,yes,res_to_denser,,,RS6,RD6,
+2410,yes,res_to_denser,,4.86,RS20,RM32,
+2420,yes,res_to_denser,,2.5,RS20,RS5.2,
+2429,no,,,,,,to commercial resort
+2431,no,,,,,,to manufacturing
+2439,yes,res_to_denser,,2.5,RS20,RS3.3,
+2443,yes,nonres_to_res,,0.50,PF,RS5.2,
+2445,no,,,,,,to commercial
+2449,no,,,,,,to public facility
+2481,yes,res_to_denser,,5.10,RS20,RS5.2,
+2486,yes,nonres_to_res,,15.20,PF,RM32,
+2490,yes,res_to_denser,,1.93,RS20,RM18,
+2496,no,,,,,,to commercial
+2499,no,,,,,,to agriculture
+2501,yes,res_to_res,,0.84,RS5.2,RS20,
+3219,no,,,,,,to commercial office retail
+3358,no,,,,,,to commercial office retail
+3997,yes,nonres_to_res,145,29.95,"A, CC",TR,
+4000,yes,nonres_to_res,406,224.63,A,SU,
+4001,yes,nonres_to_res,1000,204.3,"A, CC","CC, TR",townhouses by conditional use
+4222,yes,nonres_to_res,,21.06,A,R-3,
+4223,yes,res_to_denser,,7.66,R-1,MD-1,
+4682,yes,nonres_to_res,,17.78,A,"MD-1, R-3",
+4683,yes,res_to_denser,,9.07,R-3,MD-1,
+4684,yes,res_to_denser,,24.81,R-1,R-3,
+4941,no,,,,,,to manufacturing
+4979,yes,res_to_denser,,2.56,RS20,RS3.3,
+4983,no,,,,,,to industrial
+4987,no,,,,,,to commercial
+4989,no,,,,,,to industrial
+4992,no,,,,,,to commercial
+5165,yes,nonres_to_res,1,1.46,A,SC,
+5166,yes,res_to_res,2,10.04,SR,SR,
+5167,yes,res_to_denser,2,0.177,SU,TR,
+5169,yes,nonres_to_res,133,59.01,A,SU,
+5170,yes,nonres_to_res,110,14.16,"NB, CC",AR,
+5171,no,,,,,,to commercial
+5289,unclear,,,,,,residential rezoning but districts not named
+5633,yes,nonres_to_res,133,59.01,A,SU,
+5636,yes,res_to_denser,58,7.74,"SU, TR",TR,
+5637,yes,res_to_res,3,3.51,SU,SR,
+5639,yes,nonres_to_res,38,7.34,A,TR,
+5640,no,,,,,,school site
+5646,yes,res_to_res,2,0.5,SU,SU,
+5647,no,res_to_res,,0.42,SU,SU,dropped on review: accessory building adjustments
+5648,yes,res_to_res,1,0.13,SU,SU,
+5695,yes,nonres_to_res,,17.78,A,"MD-1, R-3",
+5696,yes,res_to_denser,,9.07,R-3,MD-1,
+5697,yes,res_to_denser,,24.81,R-1,R-3,
+5705,yes,nonres_to_res,,21.06,A,R-3,
+5875,yes,new_pd,,6.26,PD 339A,PD 339B,apartments
+5876,no,,,,,,to retail
+6501,yes,nonres_to_res,,21.06,A,R-3,
+6685,yes,res_to_denser,,5.31,RS80,RS20,
+6690,yes,res_to_denser,,5.31,RS80,RS20,
+6695,yes,res_to_denser,,5.29,RS80,RS10,
+6700,no,,,,,,to commercial
+6710,yes,nonres_to_res,,9.19,"CG, RS20",RS2,
+6939,yes,new_pd,,3.70,PD 339A,PD 339B,apartments
+8692,no,,,,,,to commercial resort
+8695,yes,res_to_denser,,0.26,RS80,RS5.2,
+8706,yes,res_to_denser,,1.93,RS20,RM18,
+8712,yes,res_to_denser,,4.86,RS20,RM32,
+8716,yes,res_to_denser,,2.5,RS20,RS5.2,
+9024,unclear,,,,RM,MU,mixed use; residential not stated
+9289,unclear,,,,RM,MU,mixed use; residential not stated
+9461,yes,res_to_res,,,"R-1, R-3",R-2A,
+9463,no,,,,,,to industrial
+9464,yes,nonres_to_res,,,O-1,R-6,
+9465,yes,res_to_denser,,,R-1,R-2A,
+9576,yes,res_to_res,,,"R-1, R-3",R-2A,
+9578,no,,,,,,to industrial
+9579,yes,nonres_to_res,,,O-1,R-6,
+9580,yes,res_to_denser,,,R-1,R-2A,
+9959,no,,,,,,to public institutional
+10239,no,,,,,,to business
+10245,yes,res_to_denser,,159.64,RN,MDR,postponed
+10484,yes,res_to_denser,,3.44,RS20,RM50,
+10604,no,,,,,,to business
+10606,yes,nonres_to_res,,5.82,GB,MDR,
+10754,yes,nonres_to_res,,,C-3,R-4,
+10755,yes,nonres_to_res,,,O-1,R-6,
+10759,no,,,,,,to industrial
+10796,yes,res_to_denser,,14.8,R-2,R-3,
+10820,no,,,,,,to commercial
+10823,no,,,,,,to industrial
+10826,no,,,,,,to industrial
+10832,no,,,,,,to commercial
+10836,no,,,,,,to commercial
+10895,yes,res_to_denser,,,SF-10,MF,
+10918,yes,res_to_denser,,159.64,RN,MDR,postponed
+10976,yes,nonres_to_res,,,C-3,R-4,
+10977,yes,nonres_to_res,,,O-1,R-6,
+10981,no,,,,,,to industrial
+11135,yes,res_to_denser,,0.30,RSF-4,RI-12,
+11137,yes,res_to_denser,,4.80,RSF-4,RI-12,
+11138,yes,res_to_denser,,1.98,R-A,RSF-2,
+11139,no,,,,,,to community services
+11140,yes,res_to_denser,,0.84,RSF-4,RI-U,
+11397,no,,,,,,to business
+11399,yes,nonres_to_res,,5.82,GB,MDR,
+11401,yes,res_to_denser,,159.64,RN,MDR,withdrawn
+11720,yes,res_to_denser,,,SF-10,MF,
+11738,no,,,,,,to community services
+11739,no,,,,,,to community services
+11752,yes,nonres_to_res,,76.5,H-A,"R-M, MU-H",
+11803,no,,,,,,to rural business
+11826,yes,res_to_denser,,,SF-10,TF,
+11912,yes,res_to_denser,,,SF-10,MF,
+12256,no,,,,,,to business
+12258,yes,nonres_to_res,,5.82,GB,MDR,
+12569,no,,,,,,to community services
+12570,no,,,,,,to community services
+12972,no,,,,,,to commercial
+12974,no,,,,,,to commercial
+13014,yes,res_to_denser,,5.31,RS80,RS20,
+13019,yes,res_to_denser,,5.31,RS80,RS20,
+13024,no,,,,,,to commercial
+13028,yes,res_to_denser,,5.29,RS80,RS10,
+13043,yes,res_to_denser,,14.8,R-2,R-3,
+13080,yes,res_to_denser,,0.61,NC,RSF-18,
+13081,yes,res_to_denser,,0.43,RSF-4,RSF-18,
+13082,yes,res_to_denser,,4.19,R-A,RI-12,
+13981,no,,,,,,mixed use for business storage
+13982,unclear,,,,Residential,Mixed Use,mixed use; residential not stated
+14020,yes,res_to_denser,,0.61,NC,RSF-18,
+14021,yes,res_to_denser,,0.43,RSF-4,RSF-18,
+14022,yes,res_to_denser,,4.19,R-A,RI-12,
+14234,yes,res_to_denser,,4.19,R-A,RI-12,
+14593,yes,res_to_denser,,4.19,R-A,RI-12,
+15440,yes,res_to_denser,,4.19,R-A,RI-12,
+15441,yes,new_pd,,74.63,"R-A, RPZD",RPZD,
+15442,yes,res_to_res,,0.13,RMF-40,UN,
+15680,yes,res_to_denser,,4.19,R-A,RI-12,
+15681,yes,new_pd,,74.63,"R-A, RPZD",RPZD,
+15682,yes,res_to_res,,0.13,RMF-40,UN,
+16660,unclear,,,,FR,DF,development flex; housing not stated
+16661,unclear,,,,R-1AA,DF,development flex; housing not stated
+16831,unclear,,,,FR,DF,development flex; housing not stated
+16834,unclear,,,,R-1AA,DF,development flex; housing not stated
+17356,yes,new_pd,104,5.22,,,districts not stated
+17629,yes,res_to_denser,13,,R-1,R-3,
+19019,no,,,,,,trucking use
+19478,no,,,,,,to business
+19583,no,,,,,,to institutional
+19584,no,,,,,,to commercial
+19587,yes,res_to_denser,,6.86,RSF-10,RM-H,
+19588,yes,nonres_to_res,,5.40,CC,RM-H,
+19589,yes,nonres_to_res,,6.78,CC,RM-H,
+19590,yes,nonres_to_res,,0.28,CC,RM-H,
+21680,yes,nonres_to_res,74,13.44,County,"R-L-5, R-M",prezone on annexation
+21984,yes,nonres_to_res,,,County,"R-L-5, R-M",prezone on annexation
+25459,no,,,,,,to institutional
+26080,unclear,,,,RM-4,S,Stoney district unknown
+26390,yes,res_to_denser,,,SR-2,DR-8,
+26768,unclear,,,,RM-4,S,Stoney district unknown
+26968,unclear,,,,R,Neighborhood Edge,form-based district; use unclear
+27005,yes,nonres_to_res,,,B-4,R,
+27743,yes,nonres_to_res,,,General Business,Neighborhood Residential,
+30477,yes,nonres_to_res,,,Regional Corridor Mixed-Use,RLD,
+30480,yes,res_to_denser,,,RMD,RHD,
+31058,no,,,,,,to commercial
+31059,yes,res_to_res,,2.78,PUD,R-R,
+31197,yes,res_to_denser,,0.37,R-1,R-2,
+31198,yes,nonres_to_res,,,C-2,R-1,
+31199,no,,,,,,to commercial
+31200,no,,,,,,to commercial
+31743,no,,,,,,to conditional commercial (event venue)
+31744,no,,,,,,to industrial
+31803,yes,res_to_denser,,0.37,R-1,R-2,
+31804,yes,nonres_to_res,,,C-2,R-1,
+31805,no,,,,,,to commercial
+31806,no,,,,,,to commercial
+35182,yes,nonres_to_res,,,Agriculture,R7,
+35191,yes,nonres_to_res,,,Agriculture,R7,
+35802,yes,nonres_to_res,,,Agriculture,R7,
+39216,yes,nonres_to_res,,,Industrial,Residential,
+41359,yes,res_to_denser,7,,R-R,CZ-14,
+42734,no,,,,,,to commercial
+42824,unclear,,,,,AR,from district not stated
+42877,no,,,,,,to business
+43092,yes,nonres_to_res,,1.3,B-1,R-2,
+43093,no,,,,,,to business
+44799,no,,,,,,to office/institutional
+45127,yes,new_pd,,13.53,PD-27R2,PD-27R3,apartments
+49492,no,,,,,,to commercial
+49960,no,,,,,,to commercial
+49961,no,,,,,,to commercial
+50236,yes,new_pd,,,,,townhomes; districts not stated
+52180,yes,res_to_denser,46,9.89,"R-1, R-3",RP-3,age-restricted lots
+52181,yes,res_to_denser,46,9.89,"R-1, R-3",RP-3,age-restricted lots
+52592,yes,res_to_denser,,,"R-B, C-B",R-C,
+52732,yes,res_to_denser,,,"R-B, C-B",R-C,
+53137,yes,nonres_to_res,32,,ROS,LI,housing project in LI zone
+55011,yes,res_to_res,,,PUD,MDU,
+55246,yes,nonres_to_res,,,P/SPL,SR,
+55247,yes,res_to_res,,,PUD,MDU,
+55453,yes,nonres_to_res,,,P/SPL,SR,
+57808,yes,res_to_res,,,R-2,R-4,
+57809,yes,res_to_denser,,,R-1,R-4,
+57811,yes,res_to_res,,,R-2,R-4,
+57812,yes,res_to_denser,,,R-1,R-4,
+57994,yes,res_to_res,,,R-2,R-4,
+57995,yes,res_to_res,,,R-2,R-4,
+58008,yes,res_to_res,,,R-2,R-4,
+58009,yes,res_to_res,,,R-2,R-4,
+58039,yes,nonres_to_res,,,Industrial,R-3,
+58160,yes,res_to_res,,,R-2,R-4,
+58161,yes,res_to_res,,,R-2,R-4,
+58188,yes,res_to_res,,,R-2,R-4,
+58189,yes,res_to_res,,,R-2,R-4,
+58912,yes,res_to_denser,,42.26,"OSR, DR-1, DR-2, BP",DR-4,
+59253,yes,res_to_denser,,3.8,R-1,R-2,
+59382,yes,res_to_denser,,42.26,"OSR, DR-1, DR-2, BP",DR-4,
+59523,yes,res_to_denser,,3.8,R-1,R-2,
+60476,yes,nonres_to_res,,,PO,R2,
+60699,yes,nonres_to_res,,,PO,R2,
+60700,yes,nonres_to_res,,,PO,R2,
+60858,yes,nonres_to_res,,,PO,R2,
+61868,unclear,,,,RR,MUR,mixed use rural; residential not stated
+61877,yes,res_to_res,,0.53,HR,SR2,
+62676,yes,nonres_to_res,,,BC,RR,withdrawn
+63824,yes,new_pd,3,6.18,R-10,P-1,
+63826,yes,res_to_denser,,,various,LUE-C,area-wide county rezoning for housing
+65668,yes,nonres_to_res,,,O-I,MR-1,
+65709,yes,nonres_to_res,,,O-I,MR-1,
+65834,yes,res_to_denser,,,R-75,MR-1,
+65881,yes,nonres_to_res,,,O-I,MR-1,
+65914,yes,res_to_denser,,,R-75,MR-1,
+65961,yes,nonres_to_res,,,O-I,MR-1,
+66002,yes,res_to_denser,,,R-75,MR-1,
+66003,yes,res_to_denser,,,R-75,MR-1,
+66034,yes,res_to_denser,,,R-75,MR-1,
+66097,yes,nonres_to_res,,,M,R-100,
+66102,yes,nonres_to_res,,,C-1,MR-2,
+66103,no,,,,,,to office (daycare)
+66107,yes,res_to_denser,,,R-100,RSM,
+66108,yes,res_to_denser,,,R-100,RSM,
+66111,no,,,,,,place of worship expansion
+66133,yes,res_to_denser,,,R-75,MR-1,
+66213,yes,res_to_denser,,,R-75,MR-1,
+66214,yes,res_to_denser,,,R-75,MR-1,
+66301,yes,nonres_to_res,,,O-I,MR-1,townhomes
+66312,yes,nonres_to_res,,,M,R-100,
+66317,yes,nonres_to_res,,,C-1,MR-2,
+66318,no,,,,,,to office (daycare)
+66322,yes,res_to_denser,,,R-100,RSM,
+66323,yes,res_to_denser,,,R-100,RSM,
+66326,no,,,,,,place of worship expansion
+66332,yes,nonres_to_res,,,M,R-100,
+66333,yes,nonres_to_res,,,M,R-100,
+68164,yes,res_to_denser,,,R-4,A-2,
+68537,yes,res_to_denser,,,R-4,A-3/O,
+69270,yes,nonres_to_res,1,,FP-35,RM-8,
+69271,no,res_to_res,,,RR-4,SFR-1,dropped on review: lot line shift
+69272,yes,nonres_to_res,3,,AT-35,"RM-16, RM-8, RR-1",
+69273,yes,nonres_to_res,4,,FP-35,"RR-4, RM-8, RM-16",withdrawn
+69431,yes,nonres_to_res,1,,FP-35,RR-2,
+69432,no,nonres_to_res,3,,FP-35,"RM-16, RR-4, RR-8, RR-2",dropped on review: reason is separating an existing residence or correcting the map
+69433,yes,nonres_to_res,1,,FP-35,"RR-2, FP-1",
+69434,no,nonres_to_res,1,,RM-16,"RR-2, FP-1",dropped on review: reason is separating an existing residence or correcting the map
+69812,no,nonres_to_res,,,FP-35,"RR-2, FP-1",dropped on review: reason is separating an existing residence or correcting the map
+69813,yes,nonres_to_res,1,,"FP-35, TFR-08",RR-1,
+69814,yes,res_to_denser,1,,RR-2,RR-1,
+69815,yes,nonres_to_res,1,,FP-35,RR-8,
+69816,no,nonres_to_res,,,FP-35,RR-2,dropped on review: reason is separating an existing residence or correcting the map
+69817,yes,nonres_to_res,,,FP-35,RM-16,expanding residential lot
+69818,no,res_to_res,,,RR-4,"RR-1, RM-16",dropped on review: lot line shift
+69819,yes,nonres_to_res,,,"RR-1, FP-35","NR-C, RR-2",relocate residential lot
+69820,yes,res_to_denser,1,,RR-8,RR-4,
+69821,no,res_to_res,,,RR-2,"RR-1, UTR",dropped on review: ROW compliance
+69822,yes,nonres_to_res,2,,FP-35,RR-2,
+69823,no,nonres_to_res,,,UTR,RR-2,dropped on review: lot line shift
+69824,no,nonres_to_res,,,FP-35,RR-2,dropped on review: reason is separating an existing residence or correcting the map
+69825,yes,res_to_denser,1,,RM-16,RM-8,
+70042,yes,nonres_to_res,1,,FP-35,RM-8,
+70043,no,res_to_res,,,RR-4,SFR-1,dropped on review: lot line shift
+70044,yes,nonres_to_res,3,,AT-35,"RM-16, RM-8, RR-1",
+70045,no,nonres_to_res,,,FP-35,"RR-2, FP-1",dropped on review: reason is separating an existing residence or correcting the map
+70046,yes,nonres_to_res,1,,"FP-35, TFR-08",RR-1,
+70047,yes,res_to_denser,1,,RR-2,RR-1,
+70048,yes,nonres_to_res,1,,FP-35,RR-8,
+70049,no,nonres_to_res,,,FP-35,RR-2,dropped on review: reason is separating an existing residence or correcting the map
+70050,yes,nonres_to_res,,,FP-35,RM-16,expanding residential lot
+70051,no,res_to_res,,,RR-4,"RR-1, RM-16",dropped on review: lot line shift
+70052,yes,nonres_to_res,,,"RR-1, FP-35","NR-C, RR-2",relocate residential lot
+70053,no,res_to_res,,,RR-2,"RR-1, UTR",dropped on review: ROW compliance
+70054,yes,nonres_to_res,2,,FP-35,RR-2,
+70055,no,nonres_to_res,,,UTR,RR-2,dropped on review: lot line shift
+70056,no,nonres_to_res,,,FP-35,RR-2,dropped on review: reason is separating an existing residence or correcting the map
+70057,yes,res_to_denser,1,,RM-16,RM-8,
+70540,no,,,,,,to limited commercial
+70543,no,res_to_res,,,SFR-08,SFR-1,dropped on review: lot line shift
+70544,no,nonres_to_res,,,"FP-1, RM-8, RM-16","RR-2, RM-8, FP-1",dropped on review: lot line shift
+70545,yes,nonres_to_res,1,,FP-1,RR-2,
+70546,no,nonres_to_res,,,AT-35,RR-2,dropped on review: reason is separating an existing residence or correcting the map
+70547,yes,nonres_to_res,,,"FP-35, RM-16","RR-4, HC, FP-35",lot line adjustment
+70549,yes,nonres_to_res,1,,FP-35,"FP-1, RR-2",
+70550,yes,nonres_to_res,36,,AT-5,"NR-C, SFR-08",
+70552,yes,nonres_to_res,4,,"FP-35, SFR-1","RR-2, RR-4, FP-35",
+70558,yes,nonres_to_res,10,,"RR-8, FP-35",SFR-08,
+70573,no,,,,,,to limited commercial
+70575,yes,nonres_to_res,1,,FP-1,RR-2,
+70848,yes,nonres_to_res,10,,"RR-8, FP-35",SFR-08,
+70850,no,res_to_res,,,SFR-08,SFR-1,dropped on review: lot line shift
+70851,no,nonres_to_res,,,"FP-1, RM-8, RM-16","RR-2, RM-8, FP-1",dropped on review: lot line shift
+70852,yes,nonres_to_res,1,,FP-1,RR-2,
+70853,no,nonres_to_res,,,AT-35,RR-2,dropped on review: reason is separating an existing residence or correcting the map
+70854,yes,nonres_to_res,,,"FP-35, RM-16","RR-4, HC, FP-35",lot line adjustment
+70855,yes,nonres_to_res,36,,AT-5,"NR-C, SFR-08",
+70857,yes,nonres_to_res,4,,"FP-35, SFR-1","RR-2, RR-4, FP-35",
+73099,yes,nonres_to_res,53,8.47,"RS-4, CC",RS-5,
+73413,yes,nonres_to_res,53,8.47,"RS-4, CC",RS-5,
+74051,yes,nonres_to_res,60,,C-2,DR-30,
+74052,yes,res_to_denser,,0.27,5-E-1,2-E-1,
+74102,yes,res_to_denser,,0.27,5-E-1,2-E-1,
+74128,yes,nonres_to_res,60,,C-2,DR-30,
+74141,yes,nonres_to_res,60,,C-2,DR-30,
+74862,no,,,,,,to commercial retail
+74990,yes,nonres_to_res,156,9.13,O,MU-U,
+77420,unclear,,,,"R-53, R-63",TOD-1,transit district; residential not stated
+77495,unclear,,,,"R-53, R-63",TOD-1,transit district; residential not stated
+78524,yes,new_pd,382,142.29,RM,RM-PD,
+79898,no,,,,,,to government use
+81138,yes,res_to_res,44,,PD,R3,
+81149,yes,res_to_res,44,,PD,R3,
+81150,yes,res_to_res,44,,PD,R3,
+81151,yes,res_to_res,44,,PD,R3,
+81291,yes,res_to_res,44,,PD,R3,
+81295,yes,res_to_res,44,,PD,R3,
+81296,yes,res_to_res,44,,PD,R3,
+81344,yes,new_pd,316,,,,districts not stated
+81355,yes,new_pd,316,,,,districts not stated
+81356,yes,new_pd,316,,,,districts not stated
+81384,yes,res_to_res,44,,PD,R3,
+81388,yes,new_pd,316,,,,districts not stated
+81631,unclear,,,,R4C,D1,downtown core; residential not stated
+81901,unclear,,,,R4C,D1,downtown core; residential not stated
+81905,unclear,,,,R4C,D1,downtown core; residential not stated
+82067,unclear,,,,R4C,D1,downtown core; residential not stated
+82148,unclear,,,,R-2,M-C,mixed use; residential not stated
+82233,yes,res_to_denser,,0.44,R-1,R-2,
+82463,unclear,,,,R-2,M-C,mixed use; residential not stated
+82483,yes,res_to_denser,,,R-2,R-MF,
+82609,yes,res_to_denser,,,R-2,R-MF,
+82636,yes,res_to_denser,,,R-1,R-2,
+82929,yes,res_to_denser,,,R-1,R-2,
+83062,yes,res_to_res,,13.26,PD,R-MF,
+83169,unclear,,,,R-7.5,OTMU-2,mixed use; residential not stated
+83933,yes,nonres_to_res,,143.87,AG,"RP-3, CP-1",
+84661,yes,res_to_denser,8,0.53,R-2,R-3L,
+84835,no,,,,,,to commercial
+85030,no,,,,,,to commercial
+88884,yes,nonres_to_res,,6.7,T-1,RN-4,
+89083,yes,nonres_to_res,,6.7,T-1,RN-4,
+89084,yes,nonres_to_res,,6.7,T-1,RN-4,
+89097,yes,nonres_to_res,,2.42,I,RN-4,
+89866,no,,,,,,to institutional
+89867,no,,,,,,to business
+89959,no,,,,,,to institutional
+89960,no,,,,,,to business
+90030,no,,,,,,to office
+92245,yes,nonres_to_res,,,GC,R-E,
+93787,yes,new_pd,,,,,mixed-use with residential; districts not stated
+99272,yes,new_pd,,,unassigned,RSF-3,from district not stated
+99977,yes,new_pd,,,Planned District,P-R-3,
+115670,unclear,,,,,"R-1, P",target not stated
+115844,no,,,,,,to cemetery
+115958,no,,,,,,to cemetery
+119682,yes,nonres_to_res,,942.2,"R-A, AE-20, others",various specific plan districts,specific plan with residential uses
+119696,yes,nonres_to_res,,942.2,"R-A, AE-20, others",various specific plan districts,specific plan with residential uses
+119697,yes,nonres_to_res,,942.2,"R-A, AE-20, others",various specific plan districts,specific plan with residential uses
+119929,yes,nonres_to_res,,12.8,AL-20,R-1-B(c),
+119992,yes,nonres_to_res,,12.8,AL-20,R-1-B(c),
+127357,yes,nonres_to_res,,7.70,AG,RR,
+127358,yes,nonres_to_res,,3.00,AG,RE,
+127626,yes,nonres_to_res,,7.70,AG,RR,
+127627,yes,nonres_to_res,,3.00,AG,RE,
+127640,yes,nonres_to_res,,17.72,AG,RR,
+127688,yes,nonres_to_res,,7.70,AG,RR,
+127689,yes,nonres_to_res,,3.00,AG,RE,
+127981,yes,nonres_to_res,,7.70,AG,RR,
+127982,yes,nonres_to_res,,3.00,AG,RE,
+127985,yes,nonres_to_res,,17.72,AG,RR,
+128068,yes,nonres_to_res,,7.70,AG,RR,
+128069,yes,nonres_to_res,,3.00,AG,RE,
+128071,yes,nonres_to_res,,17.72,AG,RR,
+128250,yes,nonres_to_res,,7.70,AG,RR,
+128251,yes,nonres_to_res,,3.00,AG,RE,
+128253,yes,nonres_to_res,,17.72,AG,RR,
+128284,yes,nonres_to_res,,7.70,AG,RR,
+128285,yes,nonres_to_res,,3.00,AG,RE,
+128350,yes,nonres_to_res,,7.70,AG,RR,
+128351,yes,nonres_to_res,,3.00,AG,RE,
+128353,yes,nonres_to_res,,17.72,AG,RR,
+128516,yes,nonres_to_res,,17.72,AG,RR,
+128560,yes,nonres_to_res,,17.72,AG,RR,
+128611,yes,nonres_to_res,,17.72,AG,RR,
+135278,no,,,,,,"buffer waiver, not a rezoning"
+136133,no,,,,,,"buffer waiver, not a rezoning"
+152744,yes,res_to_res,,,R-4,OR-1,office/residential
+155269,yes,res_to_denser,,,RS-60,TR1.8,
+155288,yes,res_to_denser,,,RS-60,TR1.8,
+155381,yes,res_to_denser,,,RS-60,TR1.8,
+155405,yes,res_to_denser,,,RS-60,TR1.8,
+156447,yes,res_to_denser,200,87,R-80,R-7.5,
+156467,yes,res_to_denser,200,87,R-80,R-7.5,
+156800,yes,nonres_to_res,70,11.97,A-1,R-3A,
+156808,yes,nonres_to_res,308,23.42,"A-1, PD",R-4,
+156822,yes,nonres_to_res,308,23.42,"A-1, PD",R-4,
+156823,yes,nonres_to_res,308,23.42,"A-1, PD",R-4,
+156864,no,,,,,,fire station
+156866,no,,,,,,to public lands
+156920,yes,nonres_to_res,54,6.70,A-1,,pre-application; target not named
+156950,no,,,,,,fire station
+156954,no,,,,,,to public lands
+158943,yes,nonres_to_res,,,M-3,R-9,
+158944,yes,res_to_denser,13,,R-13,R-9,
+158975,yes,res_to_denser,,1.94,R-11,R-8,
+158988,yes,res_to_denser,,4.03,R-9,MD-4,
+159988,yes,res_to_denser,2,6.0,RE-5,R3A,
+160023,yes,new_pd,,,,GX-C,residential-office mix; from not stated
+160285,yes,res_to_res,,,RM36,CM,mixed commercial-residential
+160287,no,,,,,,to regional commercial
+160290,yes,res_to_denser,,,RS6,RM36,
+220351,yes,nonres_to_res,,,B-1,R-6,
+220687,yes,nonres_to_res,,,B-1,R-6,
+221047,yes,nonres_to_res,30,1,"C-3, RMF-6",MPUD,workforce housing
+221166,yes,res_to_res,,,RM-5,AR-1,
+221172,no,,,,,,RV park
+221375,no,,,,,,RV park
+221421,yes,nonres_to_res,54,10.28,A,RPUD,
+222382,no,,,,,,to commercial
+222522,yes,nonres_to_res,,,AO,RP,
+222523,yes,res_to_denser,,6.56,RS,RP,
+222524,yes,res_to_denser,,7.91,RS,RP,
+222525,yes,res_to_denser,,2.00,RS,RP,
+222527,no,,,,,,to commercial
+222528,no,,,,,,to commercial
+222529,yes,nonres_to_res,,6.831,"RS, CG",RP,
+222623,yes,nonres_to_res,,37.803,GR,PD,
+222630,yes,nonres_to_res,,37.803,GR,PD,
+222693,yes,nonres_to_res,,0.91,AO,RU & Townhome,
+222694,yes,nonres_to_res,,16.71,AO,RP,
+222698,yes,nonres_to_res,,,AO,RP,
+222791,yes,nonres_to_res,,17.571,AO,RP,
+222792,yes,nonres_to_res,,,AO,RP,
+222840,no,,,,,,to commercial
+222841,yes,nonres_to_res,,6.831,"RS, CG",RP,
+222842,yes,res_to_denser,,2.00,RS,RP,
+222844,yes,res_to_denser,,6.56,RS,RP,
+222899,no,,,,,,to retail
+222900,yes,nonres_to_res,,18.7879,N,R-1,
+222904,no,,,,,,to retail
+222905,yes,nonres_to_res,,18.7879,N,R-1,
+222907,yes,nonres_to_res,,37.803,GR,PD,
+223047,no,,,,,,to retail
+223048,yes,nonres_to_res,,18.7879,N,R-1,
+223074,yes,res_to_denser,,50,D-5,D-18,
+223080,yes,nonres_to_res,,17.571,AO,RP,
+223081,yes,nonres_to_res,,,AO,RP,
+223719,yes,nonres_to_res,,,LI,M-2,
+223724,yes,nonres_to_res,,,LI,M-2,
+224153,no,,,,,,to industrial
+224698,yes,new_pd,,,,CDRO overlay,multifamily via residential overlay
+227364,yes,nonres_to_res,,68.45,AG,RR2,
+227365,yes,nonres_to_res,,68.45,AG,RR2,
+227619,yes,nonres_to_res,,68.45,AG,RR2,
+227909,yes,nonres_to_res,,68.45,AG,RR2,
+228036,yes,res_to_denser,,1.00,RE,R-1,
+228571,yes,nonres_to_res,,54.397,AG,R-1/PD,
+229099,yes,nonres_to_res,,54.397,AG,R-1/PD,
+229167,yes,nonres_to_res,,,B-2,R-1,
+229168,yes,nonres_to_res,,,"A-1, A-2",R-2,
+229897,yes,res_to_denser,,,R-1,R-3,duplexes
+229898,yes,res_to_denser,,0.84,RE,R-3,
+229900,no,,,,,,to industrial
+229901,yes,res_to_denser,,,R-1,R-2,
+229903,yes,res_to_denser,,,R-1,R-2,
+230171,yes,res_to_res,,14.76,RR-1C,RR-1,
+230172,yes,res_to_denser,,5,RR-1,RR-2,
+230186,yes,res_to_denser,,,R-1,R-3,duplexes
+230187,yes,res_to_denser,,0.84,RE,CC,CC zone to allow multifamily
+230189,no,,,,,,to regional center (warehouse)
+230190,yes,res_to_denser,,,R-1,R-2,
+230192,yes,res_to_denser,,,R-1,R-2,
+230401,yes,res_to_denser,,5,RR-1,RR-2,
+230472,yes,res_to_denser,,65,RR-1,RR-2,
+230954,yes,new_pd,32,10.45,Legends at Geist PUD,One Sixteen PUD,
+230955,no,,,,,,place of worship / commercial PUD
+230956,yes,res_to_res,,1.91,PUD,R2,
+231051,no,,,,,,place of worship PUD; pulled
+231052,yes,res_to_res,,1.91,PUD,R2,
+231509,yes,new_pd,26,10.45,Legends at Geist PUD,One Sixteen PUD,
+231617,yes,nonres_to_res,,,ROS,RM-2,
+231618,yes,nonres_to_res,,,MX,RM-2,
+231700,yes,new_pd,25,10.45,Legends at Geist PUD,One Sixteen PUD,
+232655,yes,new_pd,12,2.07,R-10,PDD,
+232882,no,,,,,,to highway commercial
+233054,yes,res_to_denser,,,NR,TOD-R CD,townhomes
+233055,yes,res_to_res,4,,NR-CD,NR-CD,additional townhome units
+233145,yes,res_to_denser,,1.55,R-2:D:MX:AIR,R-3:D:MX:AIR,
+233333,yes,nonres_to_res,,0.87,A-10,R-1:MX,
+233788,no,,,,,,to business
+234608,yes,nonres_to_res,317,150,RAC,C-PD-R,
+236866,unclear,,,,,,residential rezoning but districts not named
+237194,no,,,,,,to commercial
+237197,no,,,,,,to commercial
+237350,yes,new_pd,149,175,,,annex + conditional zoning; districts not stated
+404144,no,,,,,,to commercial
+438838,no,,,,,,text amendment (housing element)
+456901,yes,nonres_to_res,,,CR,CM,mixed commercial-residential
+457079,yes,nonres_to_res,,,CO,RD6,
+457081,yes,nonres_to_res,,,CS,CM,mixed commercial-residential
+457089,no,,,,,,to commercial
+457299,no,,,,,,to office
+457300,yes,nonres_to_res,,,CR,RD6,
+457310,no,,,,,,to commercial
+457581,yes,nonres_to_res,,,CR,RM36,
+457621,yes,nonres_to_res,,,CR,RD6,committee list item 2
+457831,yes,nonres_to_res,,,"CO, RS6",RS6,
+457832,yes,nonres_to_res,,,CR,RS6,
+457833,no,,,,,,to commercial
+458149,yes,nonres_to_res,,,CO,RD6,
+458434,yes,res_to_denser,,,RS6,RM36,
+458595,no,,,,,,to industrial
+458605,no,,,,,,to industrial
+458623,yes,nonres_to_res,,7.63,CR,RS80,
+458641,no,,,,,,to industrial
+458644,yes,res_to_denser,,5.00,RS20,RM50,
+458715,yes,res_to_denser,,2.50,RS20,RS3.3,
+458731,yes,res_to_denser,,0.12,RS20,RS3.3,
+458750,yes,nonres_to_res,,5.03,CG,RS2,
+458759,no,,,,,,to industrial
+458824,no,,,,,,to commercial
+458828,yes,res_to_denser,,4.71,RS20,RS3.3,
+458838,yes,res_to_denser,,1.12,RS20,RS3.3,
+458842,yes,res_to_denser,,4.70,"RS20, RS2",RM32,
+458856,no,,,,,,to industrial
+458859,no,,,,,,to commercial
+458875,no,,,,,,"waiver of conditions, not a rezoning"
+458884,no,,,,,,to industrial
+458971,no,,,,,,to commercial
+458975,yes,res_to_denser,,9.39,RS20,RS3.3,
+458997,yes,res_to_denser,,2.50,RS20,RS3.3,
+459000,no,,,,,,to commercial
+459017,no,,,,,,to industrial
+459094,no,,,,,,to commercial
+459098,yes,res_to_denser,,4.71,RS20,RS3.3,
+459102,yes,res_to_denser,,1.15,RS80,RS5.2,
+459106,yes,nonres_to_res,,1.3,H-2,CR,extension of time; residential condos
+459119,yes,res_to_denser,,1.12,RS20,RS3.3,
+459123,yes,res_to_denser,,4.70,"RS20, RS2",RM32,
+459127,yes,res_to_denser,,1.13,RS20,RS5.2,
+459131,no,,,,,,to industrial
+459224,no,,,,,,to commercial
+459228,yes,res_to_denser,,3.92,RS20,RM18,
+459236,yes,res_to_denser,,5.10,RS20,RS5.2,
+459251,no,,,,,,to commercial
+459255,yes,res_to_denser,,9.39,RS20,RS3.3,
+459259,yes,res_to_res,,0.1,RM18,RS3.3,
+459280,yes,res_to_denser,,1.62,RS20,RS10,
+459284,no,,,,,,to industrial
+459286,no,,,,,,to commercial
+459370,yes,nonres_to_res,,2.05,H-2,RS3.3,
+459385,no,,,,,,to industrial
+459387,yes,res_to_denser,,1.77,RS40,RS20,
+459407,yes,res_to_denser,,1.12,RS20,RS3.3,
+459411,yes,res_to_denser,,1.59,RS20,RM18,
+459415,no,,,,,,to industrial
+459425,no,,,,,,to industrial
+459429,no,,,,,,to commercial
+459524,yes,res_to_denser,,5.10,RS20,RS5.2,
+459529,no,,,,,,to commercial
+459534,no,,,,,,to industrial
+459539,yes,nonres_to_res,,2.64,CG,RS2,
+459543,yes,res_to_denser,,2.43,RS20,RS5.2,
+459570,yes,nonres_to_res,,2.99,CG,RS2,
+459575,no,,,,,,to commercial
+459579,yes,res_to_denser,,3.92,RS20,RM18,
+459587,no,,,,,,to industrial
+459588,no,,,,,,to industrial
+459678,yes,nonres_to_res,,2.05,H-2,RS3.3,
+459683,yes,nonres_to_res,,2.64,CG,RS2,
+459686,yes,res_to_denser,,1.75,RS20,RS2,
+459708,yes,res_to_denser,,1.12,RS20,RS3.3,
+459710,no,,,,,,to commercial
+459720,no,,,,,,to commercial
+459827,yes,nonres_to_res,,2.64,CG,RS2,
+459832,yes,res_to_denser,,8.46,RS20,RM32,
+459838,no,,,,,,to industrial
+459842,yes,res_to_denser,,4.21,RS20,RS2,
+459850,yes,res_to_denser,,5.10,RS20,RS5.2,
+459879,no,,,,,,to commercial resort
+459883,no,,,,,,to commercial
+459894,no,,,,,,to commercial
+459897,no,,,,,,to industrial
+459901,yes,res_to_denser,,2.43,RS20,RS5.2,
+459905,yes,res_to_denser,,1.62,RS20,RS10,
+459911,no,,,,,,to industrial
+459914,no,,,,,,to industrial
+459998,no,,,,,,to industrial
+460007,yes,res_to_denser,,2.0,RS5.2,RM32,extension of time
+460022,yes,nonres_to_res,,2.05,H-2,RS3.3,
+460027,yes,res_to_denser,,1.75,RS20,RS2,
+460030,no,,,,,,to commercial
+460125,yes,res_to_denser,,8.46,RS20,RM32,
+460129,no,,,,,,to commercial
+460139,yes,nonres_to_res,,2.64,CG,RS2,
+460143,yes,res_to_denser,,1.44,RS20,RM18,
+460148,no,,,,,,to industrial
+460151,yes,nonres_to_res,,15.20,PF,RM32,
+460155,yes,nonres_to_res,,29.46,CR,RS2,
+460160,yes,nonres_to_res,,4.51,CG,RM18,
+460170,yes,res_to_denser,,1.3,R-E,R-3,extension of time
+460175,no,,,,,,"waiver of conditions, not a rezoning"
+460187,no,,,,,,to industrial
+460190,yes,res_to_denser,,2.43,RS20,RS5.2,
+460194,yes,res_to_denser,,4.21,RS20,RS2,
+460203,yes,res_to_denser,,2.44,RS20,RS5.2,
+460215,no,,,,,,"waiver of conditions, commercial"
+460304,yes,res_to_denser,,5.10,RS20,RS5.2,
+460309,yes,nonres_to_res,,2.64,CG,RS2,
+460313,yes,res_to_denser,,1.44,RS20,RM18,
+460321,no,,,,,,to industrial
+460324,yes,nonres_to_res,,15.20,PF,RM32,
+460328,yes,nonres_to_res,,29.46,CR,RS2,
+460360,no,,,,,,to industrial
+460365,yes,res_to_denser,,15.05,"RS20, H-2",RM18,
+460452,yes,res_to_denser,,1.93,RS20,RM18,
+460468,yes,nonres_to_res,,13.61,CG,RM32,extension of time
+460475,no,,,,,,to commercial
+460494,yes,nonres_to_res,,2.64,CG,RS2,
+460498,yes,nonres_to_res,,4.51,CG,RM18,
+460502,yes,res_to_denser,,2.44,RS20,RS5.2,
+460583,no,,,,,,to public facility
+460602,yes,res_to_denser,,5.10,RS20,RS5.2,
+460607,yes,res_to_denser,,1.44,RS20,RM18,
+460612,no,,,,,,to industrial
+460615,yes,nonres_to_res,,15.20,PF,RM32,
+460619,yes,nonres_to_res,,29.46,CR,RS2,
+460623,yes,res_to_denser,,1.62,RS20,RS10,
+460688,no,,,,,,to industrial
+460691,yes,nonres_to_res,,50.03,"IL, RS40",RS80,
+460701,yes,res_to_denser,,1.93,RS20,RM18,
+460706,no,,,,,,to commercial
+460709,yes,res_to_denser,,14.92,RS20,"RS10, RS3.3",
+460714,no,,,,,,to commercial
+460724,no,,,,,,to commercial
+460737,no,,,,,,to industrial
+460767,yes,res_to_denser,,5.10,RS20,RS5.2,
+460772,yes,nonres_to_res,,15.20,PF,RM32,
+460777,no,,,,,,to commercial
+460842,no,,,,,,to public facility
+460855,no,,,,,,to agriculture
+460858,yes,nonres_to_res,,9.19,"CG, RS20",RS2,
+460874,yes,res_to_denser,,2.5,RS20,RS3.3,
+460882,no,,,,,,to commercial
+460901,yes,nonres_to_res,,15.20,PF,RM32,
+460904,no,,,,,,to industrial
+460907,no,,,,,,to commercial resort
+460993,no,,,,,,to industrial
+461002,yes,res_to_denser,,2.56,RS20,RS3.3,
+461007,no,,,,,,to commercial
+461013,yes,nonres_to_res,,9.19,"CG, RS20",RS2,
+461027,no,,,,,,to industrial
+461030,yes,nonres_to_res,,50.03,"IL, RS40",RS80,
+461035,no,,,,,,to commercial resort
+461037,no,,,,,,to public facility
+461054,yes,res_to_denser,,1.93,RS20,RM18,
+461058,no,,,,,,to commercial
+461061,yes,res_to_denser,,14.92,RS20,"RS10, RS3.3",
+461066,no,,,,,,to commercial
+461068,yes,res_to_denser,,1.62,RS20,RS10,
+461071,no,,,,,,to industrial
+471113,unclear,,,,,,authorizes hearing only; target not set
+471115,unclear,,,,,,authorizes hearing only; target not set
+474243,no,,,,,,to commercial
+477355,no,,,,,,to commercial
+481988,yes,nonres_to_res,149,,MU-1,RSM,
+481989,no,,,,,,to commercial
+481990,yes,res_to_res,,,R-85,RNC,
+481995,no,,,,,,daycare use
+482029,yes,nonres_to_res,,,C-2,HR-1,
+482072,yes,nonres_to_res,,,C-2,HR-1,
+482145,yes,nonres_to_res,,,C-2,HR-1,
+482224,yes,nonres_to_res,149,,MU-1,RSM,
+482225,no,,,,,,to commercial
+482226,yes,res_to_res,,,R-85,RNC,
+482231,no,,,,,,daycare use
+482256,yes,nonres_to_res,,,C-2,HR-1,
+482370,yes,nonres_to_res,,,C-2,HR-1,
+482409,yes,nonres_to_res,,,C-2,HR-1,
+482746,yes,res_to_denser,,,R-75,R-60,cottage homes
+482747,yes,nonres_to_res,,,O-I,MR-1,townhomes
+482751,yes,res_to_denser,,,R-75,MR-1,
+482752,yes,res_to_denser,,,R-85,RSM,senior housing
+482755,yes,res_to_denser,3,,R-100,RSM,triplex
+482759,yes,nonres_to_res,,,M,R-100,
+483129,yes,res_to_denser,,,R-75,R-60,cottage homes
+483130,yes,nonres_to_res,,,O-I,MR-1,townhomes
+483134,yes,res_to_denser,,,R-75,MR-1,
+483135,yes,res_to_denser,,,R-85,RSM,senior housing
+483138,yes,res_to_denser,3,,R-100,RSM,triplex
+483142,yes,nonres_to_res,,,M,R-100,
+483146,yes,res_to_denser,,,R-75,MR-1,
+483147,yes,res_to_denser,,,R-85,RSM,senior housing
+483504,yes,res_to_res,,,R-85,RNC,
+483506,yes,res_to_denser,,,R-75,RSM,
+483511,yes,nonres_to_res,1,,C-1,R-60,
+483512,no,,,,,,to commercial
+483514,yes,res_to_denser,12,,R-75,R-60,
+483518,no,,,,,,to office institutional
+483839,yes,res_to_res,,,R-85,RNC,
+483841,yes,res_to_denser,,,R-75,RSM,
+483846,yes,nonres_to_res,1,,C-1,R-60,
+483847,no,,,,,,to commercial
+483849,yes,res_to_denser,12,,R-75,R-60,
+483853,no,,,,,,to office institutional
+483862,yes,nonres_to_res,1,,C-1,R-60,
+484093,yes,res_to_denser,,,R-75,RSM,
+484094,yes,res_to_denser,12,,R-75,R-60,
+484230,yes,res_to_denser,,,R-75,RSM,
+484231,yes,res_to_denser,12,,R-75,R-60,
+484428,yes,nonres_to_res,,,O-I,MR-1,townhomes
+484429,yes,res_to_denser,,,R-75,MR-1,
+484431,yes,nonres_to_res,,,M,R-100,
+484433,no,,,,,,to commercial
+484440,yes,nonres_to_res,,,M,R-100,
+484442,yes,nonres_to_res,,,M,R-100,
+484499,yes,res_to_denser,,,R-75,RSM,
+484558,yes,res_to_denser,,,R-75,RSM,
+484559,yes,res_to_denser,,,R-75,RSM,
+484620,yes,nonres_to_res,,,O-I,MR-1,townhomes
+484621,yes,res_to_denser,,,R-75,MR-1,
+484623,yes,nonres_to_res,,,M,R-100,
+484627,no,,,,,,to commercial
+484634,yes,nonres_to_res,,,M,R-100,
+484636,yes,nonres_to_res,,,M,R-100,
+484637,yes,nonres_to_res,,,O-I,MR-1,townhomes
+484638,yes,nonres_to_res,,,O-I,MR-1,townhomes
+484639,no,,,,,,to commercial
+484842,yes,res_to_res,,,R-85,RNC,
+484845,yes,nonres_to_res,,,C-1,MR-2,
+484847,no,,,,,,to office (daycare)
+484849,yes,nonres_to_res,,,O-I,MR-1,
+485077,yes,res_to_res,,,R-85,RNC,
+485079,yes,nonres_to_res,,,C-1,MR-2,
+485080,yes,nonres_to_res,,,O-I,MR-1,
+485084,yes,res_to_denser,,,R-75,MR-1,
+485085,yes,nonres_to_res,,,O-I,MR-1,townhomes
+485088,no,,,,,,to office (daycare)
+485090,yes,res_to_res,,,R-85,RNC,
+485091,yes,res_to_res,,,R-85,RNC,
+492395,no,,,,,,to commercial
+492411,no,,,,,,to commercial
+492557,no,,,,,,to special development (restaurant)
+492558,yes,res_to_denser,,,R-4,A-2,
+492559,yes,nonres_to_res,,,R-F,R-3A,
+492591,no,,,,,,to commercial
+492666,yes,res_to_denser,,,R-4,A-2,
+492667,no,,,,,,to commercial (group residential facility)
+492763,no,,,,,,to commercial
+492920,no,,,,,,to commercial
+493118,no,,,,,,to commercial
+493119,no,,,,,,to commercial
+493834,no,,,,,,to apartment/office for offices and commercial
+494080,yes,res_to_denser,,,R-3,A-O,multifamily and self-storage
+494081,yes,res_to_denser,,,R-1,R-2,
+494148,yes,res_to_denser,,,R-1,R-2,
+496592,no,res_to_res,,,RM-8,SFR-08,dropped on review: lot line shift
+496917,no,,,,,,cemetery and church lot
+496918,no,nonres_to_res,,,FP-35,"FP-1, RR-4",dropped on review: reason is separating an existing residence or correcting the map
+496919,yes,nonres_to_res,1,,FP-35,RM-8,
+496920,no,nonres_to_res,,,FP-35,RR-8,dropped on review: reason is separating an existing residence or correcting the map
+496923,no,res_to_res,,,RR-8,"RR-4, RM-16",dropped on review: lot line shift
+496924,yes,res_to_res,,,"RR-1, FP-35",RR-2,
+496925,no,nonres_to_res,,,"FP-35, SFR-1",RR-1,dropped on review: lot line shift
+496926,yes,nonres_to_res,,,"FP-35, RR-4","RR-4, FP-1",
+496927,no,nonres_to_res,,,FP-35,RR-1,dropped on review: reason is separating an existing residence or correcting the map
+496929,yes,res_to_denser,1,,RR-8,RR-4,
+496930,no,nonres_to_res,,,FP-35,RR-8,dropped on review: reason is separating an existing residence or correcting the map
+496934,yes,nonres_to_res,1,,FP-35,SFR-08,
+496945,yes,nonres_to_res,1,,FP-35,SFR-08,
+497076,yes,nonres_to_res,1,,FP-35,SFR-08,
+497077,no,res_to_res,,,RM-8,SFR-08,dropped on review: lot line shift
+497078,no,,,,,,cemetery and church lot
+497079,no,nonres_to_res,,,FP-35,"FP-1, RR-4",dropped on review: reason is separating an existing residence or correcting the map
+497080,yes,nonres_to_res,1,,FP-35,RM-8,
+497081,no,nonres_to_res,,,FP-35,RR-8,dropped on review: reason is separating an existing residence or correcting the map
+497083,no,res_to_res,,,RR-8,"RR-4, RM-16",dropped on review: lot line shift
+497084,yes,res_to_res,,,"RR-1, FP-35",RR-2,
+497085,no,nonres_to_res,,,"FP-35, SFR-1",RR-1,dropped on review: lot line shift
+497086,no,nonres_to_res,,,FP-35,RR-1,dropped on review: reason is separating an existing residence or correcting the map
+497087,no,nonres_to_res,,,FP-35,RR-8,dropped on review: reason is separating an existing residence or correcting the map
+497254,yes,res_to_denser,1,,RR-8,RR-4,
+497364,yes,res_to_denser,1,,RR-8,RR-4,
+497484,yes,nonres_to_res,,3,FP-35,RR-2,
+497485,yes,nonres_to_res,3,,FP-35,"RR-8, RR-16",
+497486,no,,,,,,to commercial
+497487,no,nonres_to_res,,,RM-16,RR-2,dropped on review: reason is separating an existing residence or correcting the map
+497491,yes,nonres_to_res,,,"FP-35, RR-4","RR-4, FP-1",
+497673,yes,nonres_to_res,,,"FP-35, RR-4","RR-4, FP-1",
+497674,yes,nonres_to_res,,3,FP-35,RR-2,
+497675,no,nonres_to_res,,,RM-16,RR-2,dropped on review: reason is separating an existing residence or correcting the map
+498070,no,,,,,,to heavy commercial
+498074,no,,,,,,to commercial
+498558,no,,,,,,to commercial
+498746,yes,nonres_to_res,1,,FP-35,RR-4,
+498747,yes,res_to_denser,2,,RR-4,RR-2,
+498749,yes,res_to_denser,1,,RM-16,RM-8,withdrawn
+498751,no,res_to_res,,,SFR-08,RR-2,dropped on review: livestock use
+498753,yes,res_to_denser,1,,RR-4,RR-1,
+498756,no,nonres_to_res,,,AT-35,RR-16,dropped on review: lot line shift
+498757,yes,nonres_to_res,1,,FP-35,"RR-2, FP-1",withdrawn
+498778,yes,res_to_denser,1,,RR-4,RR-1,
+499061,yes,res_to_denser,2,,RR-4,RR-2,
+499063,no,res_to_res,,,SFR-08,RR-2,dropped on review: livestock use
+499099,yes,res_to_denser,1,,RR-4,RR-1,
+499294,yes,nonres_to_res,1,,"FP-35, SFR-1",RR-2,
+499295,yes,nonres_to_res,3,,FP-35,"RR-8, RR-4, RR-2",
+499297,no,res_to_res,,,"RR-1, RR-2","RR-2, RR-1",dropped on review: lot line shift
+499298,yes,nonres_to_res,1,,FP-35,RR-4,
+499299,yes,nonres_to_res,1,,RM-16,"RR-4, FP-1",
+499300,no,nonres_to_res,,,FP-35,RR-2,dropped on review: reason is separating an existing residence or correcting the map
+499301,yes,nonres_to_res,1,,"FP-35, SFR-1","RR-2, FP-1, HAM-R",
+499302,yes,nonres_to_res,1,,FP-35,RR-1,
+499303,yes,res_to_denser,,,SFR-1,SFR-08,withdrawn
+499306,no,,,,,,to natural resource conservation (parkland)
+499308,yes,nonres_to_res,,,"FP-35, RR-4",RR-8,expanding residential lot
+499309,no,res_to_res,,,TFR-08,RR-4,dropped on review: limited family business
+499310,no,nonres_to_res,,,"FP-1, RR-2",RM-16,dropped on review: reason is separating an existing residence or correcting the map
+499322,yes,nonres_to_res,1,,FP-35,RR-4,
+499324,no,nonres_to_res,,,AT-35,RR-16,dropped on review: lot line shift
+499830,yes,nonres_to_res,1,,FP-35,RR-4,
+499832,no,nonres_to_res,,,AT-35,RR-16,dropped on review: lot line shift
+499833,yes,nonres_to_res,1,,"FP-35, SFR-1",RR-2,
+499834,yes,nonres_to_res,3,,FP-35,"RR-8, RR-4, RR-2",
+499836,no,res_to_res,,,"RR-1, RR-2","RR-2, RR-1",dropped on review: lot line shift
+499837,yes,nonres_to_res,1,,FP-35,RR-4,
+499838,yes,nonres_to_res,1,,RM-16,"RR-4, FP-1",
+499839,no,nonres_to_res,,,FP-35,RR-2,dropped on review: reason is separating an existing residence or correcting the map
+499840,yes,nonres_to_res,1,,"FP-35, SFR-1","RR-2, FP-1, HAM-R",
+499841,yes,nonres_to_res,1,,FP-35,RR-1,
+499843,yes,nonres_to_res,,,"FP-35, RR-4",RR-8,expanding residential lot
+499844,no,res_to_res,,,TFR-08,RR-4,dropped on review: limited family business
+499845,no,nonres_to_res,,,"FP-1, RR-2",RM-16,dropped on review: reason is separating an existing residence or correcting the map
+500221,yes,nonres_to_res,2,,FP-35,"RR-4, RM-8",
+500222,yes,nonres_to_res,2,,FP-35,"RM-16, FP-1",
+500223,no,nonres_to_res,,,FP-35,RR-1,dropped on review: reason is separating an existing residence or correcting the map
+500224,yes,nonres_to_res,1,,FP-35,"RR-2, FP-1",
+500225,no,nonres_to_res,,,FP-35,RR-2,dropped on review: reason is separating an existing residence or correcting the map
+500226,yes,nonres_to_res,4,,AT-35,RR-2,
+500227,yes,nonres_to_res,1,,AT-35,RR-4,
+500228,yes,nonres_to_res,1,,FP-35,RR-4,
+500229,yes,nonres_to_res,1,,FP-35,"RR-4, FP-1",
+500230,yes,nonres_to_res,2,,RM-16,"RR-2, RR-4, FP-1",
+500231,yes,nonres_to_res,10,,"RR-8, FP-35",SFR-08,
+500568,yes,nonres_to_res,2,,FP-35,"RR-4, RM-8",
+500571,yes,nonres_to_res,3,,FP-35,"RR-8, RR-16",
+500652,yes,nonres_to_res,2,,FP-35,"RM-16, FP-1",
+500653,yes,nonres_to_res,1,,FP-35,"RR-2, FP-1",
+500654,no,nonres_to_res,,,FP-35,RR-2,dropped on review: reason is separating an existing residence or correcting the map
+500655,yes,nonres_to_res,4,,AT-35,RR-2,
+500656,yes,nonres_to_res,1,,AT-35,RR-4,
+500657,yes,nonres_to_res,1,,FP-35,RR-4,
+500658,yes,nonres_to_res,2,,RM-16,"RR-2, RR-4, FP-1",
+500836,yes,nonres_to_res,3,,FP-35,"RR-2, RR-8, FP-1",
+500837,yes,nonres_to_res,,,RE,SFR-08,
+500838,yes,nonres_to_res,,,FP-35,RR-2,expanding residential lot
+500839,yes,nonres_to_res,1,,FP-35,RR-4,
+500841,no,nonres_to_res,,,FP-35,RR-4,dropped on review: reason is separating an existing residence or correcting the map
+500842,yes,nonres_to_res,1,,FP-35,RR-2,
+500845,no,nonres_to_res,,,RM-16,"RR-4, RM-8",dropped on review: reason is separating an existing residence or correcting the map
+500846,no,nonres_to_res,,,FP-35,RM-8,dropped on review: reason is separating an existing residence or correcting the map
+500847,yes,nonres_to_res,1,,FP-35,"RR-2, FP-1",
+500848,no,,,,,,to natural resource conservation
+500863,yes,nonres_to_res,1,,FP-35,"RR-4, FP-1",
+500864,no,,,,,,to natural resource conservation
+501090,yes,nonres_to_res,3,,FP-35,"RR-8, RR-16",
+501091,yes,nonres_to_res,2,,FP-35,"RR-4, RM-8",
+501092,yes,nonres_to_res,1,,FP-35,"RR-4, FP-1",
+501093,yes,nonres_to_res,3,,FP-35,"RR-2, RR-8, FP-1",
+501094,yes,nonres_to_res,,,RE,SFR-08,
+501095,yes,nonres_to_res,,,FP-35,RR-2,expanding residential lot
+501096,yes,nonres_to_res,1,,FP-35,RR-4,
+501097,no,nonres_to_res,,,FP-35,RR-4,dropped on review: reason is separating an existing residence or correcting the map
+501098,yes,nonres_to_res,1,,FP-35,RR-2,
+501101,no,nonres_to_res,,,RM-16,"RR-4, RM-8",dropped on review: reason is separating an existing residence or correcting the map
+501102,no,nonres_to_res,,,FP-35,RM-8,dropped on review: reason is separating an existing residence or correcting the map
+501103,yes,nonres_to_res,1,,FP-35,"RR-2, FP-1",
+501104,no,,,,,,to natural resource conservation
+501273,yes,nonres_to_res,1,,FP-35,RR-2,
+501274,yes,nonres_to_res,3,,FP-35,"RR-2, RR-8",
+501275,yes,nonres_to_res,4,,"FP-35, SFR-1","RR-2, FP-35",withdrawn
+501276,yes,nonres_to_res,1,,FP-35,RR-4,
+501277,yes,nonres_to_res,1,,"GC, FP-35","FP-1, RR-4",
+501278,yes,nonres_to_res,3,,FP-35,RR-2,
+501279,no,nonres_to_res,,,FP-35,SFR-08,dropped on review: reason is separating an existing residence or correcting the map
+501280,no,nonres_to_res,,,FP-35,RR-2,dropped on review: reason is separating an existing residence or correcting the map
+501282,yes,nonres_to_res,1,,FP-35,RR-4,
+501283,no,nonres_to_res,,,FP-35,RM-8,dropped on review: reason is separating an existing residence or correcting the map
+501284,yes,nonres_to_res,1,,FP-35,RM-8,
+501285,no,res_to_res,,,"SFR-2, RR-4",RR-2,dropped on review: lot line shift
+501286,yes,nonres_to_res,,,RM-16,MFR-08,residential condominium
+501287,yes,nonres_to_res,7,,AT-5,SFR-08,
+501288,no,res_to_res,,,RR-4,SFR-1,dropped on review: lot line shift
+501289,no,nonres_to_res,,,"FP-35, RM-16, UTR","NR-C, RR-8",dropped on review: reason is separating an existing residence or correcting the map
+501290,yes,nonres_to_res,1,,FP-35,RR-2,
+501294,no,,,,,,to natural resource conservation (parkland)
+501295,no,nonres_to_res,,,FP-35,RR-1,dropped on review: reason is separating an existing residence or correcting the map
+501309,yes,nonres_to_res,1,,FP-35,RR-4,
+501310,no,nonres_to_res,,,"FP-35, RM-16, UTR","NR-C, RR-8",dropped on review: reason is separating an existing residence or correcting the map
+501497,yes,nonres_to_res,3,,FP-35,RR-2,
+501498,yes,nonres_to_res,1,,FP-35,RR-4,
+501499,yes,nonres_to_res,,,RM-16,MFR-08,residential condominium
+501508,yes,nonres_to_res,,,RM-16,MFR-08,residential condominium
+501585,no,,,,,,to natural resource conservation (parkland)
+501586,no,nonres_to_res,,,FP-35,RR-1,dropped on review: reason is separating an existing residence or correcting the map
+501589,yes,nonres_to_res,1,,FP-35,RR-2,
+501590,yes,nonres_to_res,3,,FP-35,"RR-2, RR-8",
+501591,yes,nonres_to_res,1,,FP-35,RR-4,
+501592,yes,nonres_to_res,1,,"GC, FP-35","FP-1, RR-4",
+501593,no,nonres_to_res,,,FP-35,SFR-08,dropped on review: reason is separating an existing residence or correcting the map
+501594,no,nonres_to_res,,,FP-35,RR-2,dropped on review: reason is separating an existing residence or correcting the map
+501596,no,nonres_to_res,,,FP-35,RM-8,dropped on review: reason is separating an existing residence or correcting the map
+501597,no,res_to_res,,,"SFR-2, RR-4",RR-2,dropped on review: lot line shift
+501598,yes,nonres_to_res,7,,AT-5,SFR-08,
+501599,no,nonres_to_res,,,"FP-35, RM-16, UTR","NR-C, RR-8",dropped on review: reason is separating an existing residence or correcting the map
+501600,yes,nonres_to_res,1,,FP-35,RR-2,
+501876,yes,nonres_to_res,1,,FP-35,RR-2,
+501877,no,nonres_to_res,3,,FP-35,"RM-16, RR-4, RR-8, RR-2",dropped on review: reason is separating an existing residence or correcting the map
+501878,yes,nonres_to_res,1,,FP-35,"RR-2, FP-1",
+501879,yes,nonres_to_res,3,,AT-35,"RM-16, RM-8, RR-1",
+501880,yes,nonres_to_res,4,,FP-35,"RR-4, RM-8, RM-16",withdrawn
+501881,no,nonres_to_res,1,,RM-16,"RR-2, FP-1",dropped on review: reason is separating an existing residence or correcting the map
+501983,yes,nonres_to_res,3,,FP-35,RR-2,
+501984,yes,nonres_to_res,1,,FP-35,RR-4,
+501985,yes,nonres_to_res,,,RM-16,MFR-08,residential condominium
+508751,yes,res_to_denser,,,various,"R3-MU, PC-HD, TS-MU",area-wide housing element rezoning
+508767,yes,res_to_denser,,,various,"R3-MU, PC-HD, TS-MU",area-wide housing element rezoning
+509948,yes,nonres_to_res,53,8.47,"RS-4, CC",RS-5,continued
+510069,yes,nonres_to_res,53,8.47,"RS-4, CC",RS-5,continued
+510160,yes,nonres_to_res,53,8.47,"RS-4, CC",RS-5,continued
+510609,yes,res_to_res,,3.30,RM-1/cz,RM-1,
+510611,yes,nonres_to_res,53,8.47,"RS-4, CC",RS-5,continued
+510736,yes,nonres_to_res,53,8.47,"RS-4, CC",RS-5,continued
+510823,yes,nonres_to_res,53,8.47,"RS-4, CC",RS-5,continued
+510931,yes,nonres_to_res,53,8.47,"RS-4, CC",RS-5,continued
+512129,yes,res_to_denser,,,various,various,area-wide housing element rezones (coastal certification)
+513504,yes,res_to_denser,117,2.72,R-1-7000,R-3-1500,
+513512,yes,res_to_denser,117,2.72,R-1-7000,R-3-1500,
+514015,no,,,,,,to commercial retail
+514112,no,,,,,,to industrial emphasis (removes housing emphasis)
+514157,no,,,,,,to industrial emphasis (removes housing emphasis)
+514277,no,,,,,,to industrial emphasis (removes housing emphasis)
+514301,no,,,,,,to industrial emphasis (removes housing emphasis)
+514527,yes,res_to_denser,117,2.72,R-1-7000,R-3-1500,
+514539,yes,res_to_denser,117,2.72,R-1-7000,R-3-1500,
+514597,no,,,,,,to commercial retail
+514693,yes,res_to_denser,,2.72,R-1-7000,R-3-1500,
+514729,yes,res_to_denser,,2.72,R-1-7000,R-3-1500,
+515023,yes,nonres_to_res,291,7.03,BMP-SP,MU-U-SP,
+515170,no,,,,,,to commercial retail
+515222,no,,,,,,to commercial retail
+515849,no,res_to_res,,,DSP-RES-SP-CR,DSP-RES-SP,dropped on review: historic overlay change only
+515896,no,res_to_res,,,DSP-RES-SP-CR,DSP-RES-SP,dropped on review: historic overlay change only
+516004,no,res_to_res,,,R-1-13000,R-1-13000-CR,dropped on review: historic overlay only
+516005,no,res_to_res,,,R-1-13000,R-1-13000-CR,dropped on review: historic overlay only
+516024,no,res_to_res,,,DSP-RES-SP-CR,DSP-RES-SP,dropped on review: historic overlay change only
+516047,no,res_to_res,,,R-1-13000,R-1-13000-CR,dropped on review: historic overlay only
+516048,no,res_to_res,,,R-1-13000,R-1-13000-CR,dropped on review: historic overlay only
+516055,no,res_to_res,,,DSP-RES-SP-CR,DSP-RES-SP,dropped on review: historic overlay change only
+516386,no,res_to_res,,,R-1-13000,R-1-13000-CR,dropped on review: historic overlay only
+516387,no,res_to_res,,,R-1-13000,R-1-13000-CR,dropped on review: historic overlay only
+516442,no,res_to_res,,,R-1-13000,R-1-13000-CR,dropped on review: historic overlay only
+516443,no,res_to_res,,,R-1-13000,R-1-13000-CR,dropped on review: historic overlay only
+517328,no,,,,,,to industrial
+517397,no,,,,,,to industrial
+517439,no,,,,,,to industrial
+518103,unclear,,,,H2,T1,traditional neighborhood; residential not stated
+518155,unclear,,,,H2,T1,traditional neighborhood; residential not stated
+518220,unclear,,,,H2,T1,traditional neighborhood; residential not stated
+527824,unclear,,,,"R-53, R-63",TOD-1,transit district; residential not stated
+530200,unclear,,,,,,direction to initiate; target not stated
+530421,yes,new_pd,3,0.21,RM-DC,RM-PD-DC,condo conversion
+530503,yes,new_pd,3,0.21,RM-DC,RM-PD-DC,condo conversion
+530650,yes,new_pd,382,142.29,RM,RM-PD,
+530719,yes,res_to_denser,2,7.94,RE-5,R1A,
+530916,yes,res_to_denser,2,7.94,RE-5,R1A,
+531158,yes,new_pd,3,0.21,RM-DC,RM-PD-DC,condo conversion
+531902,no,,,,,,to community business
+531955,no,,,,,,to community business
+532016,unclear,,,,RMM-25,NWRAC-MUw,mixed use; residential not stated
+532086,unclear,,,,RMM-25,NWRAC-MUw,mixed use; residential not stated
+535770,yes,new_pd,198,,,FH-2,mixed-use with 198 units
+535910,unclear,,,,DH-2,DH-3,mixed use; residential not stated
+540069,yes,nonres_to_res,,4.23,C-TR,R-3,
+540207,yes,new_pd,,2.02,R1-10,R1-10 PUD,
+540701,yes,res_to_res,,,TN,R6,citywide
+540844,yes,res_to_res,,,TN,R6,citywide
+540853,yes,res_to_res,,,TN,R6,citywide
+540956,yes,res_to_res,,,TN,R6,citywide
+540966,yes,res_to_res,,,TN,R6,citywide
+540967,yes,res_to_res,,,TN,R6,citywide
+540968,yes,res_to_res,,,TN,R6,citywide
+540969,yes,res_to_res,,,TN,R6,citywide
+541102,yes,res_to_res,,,TN,R6,citywide
+541189,yes,res_to_res,,,TN,R6,citywide
+541195,yes,res_to_res,,,TN,R6,citywide
+541196,yes,res_to_res,,,TN,R6,citywide
+541244,yes,new_pd,408,,,,prezone/annexation; districts not stated
+541258,yes,res_to_res,44,,PD,R3,
+541259,yes,new_pd,408,,,,prezone/annexation; districts not stated
+541265,yes,new_pd,408,,,,prezone/annexation; districts not stated
+541266,yes,new_pd,408,,,,prezone/annexation; districts not stated
+541267,yes,new_pd,408,,,,prezone/annexation; districts not stated
+541268,yes,new_pd,408,,,,prezone/annexation; districts not stated
+541352,yes,new_pd,408,,,,prezone/annexation; districts not stated
+541356,yes,new_pd,408,,,,prezone/annexation; districts not stated
+541357,yes,new_pd,408,,,,prezone/annexation; districts not stated
+541358,yes,new_pd,408,,,,prezone/annexation; districts not stated
+542084,unclear,,,,"R4C, M1",D1,downtown core; residential not stated
+542273,unclear,,,,"R4C, M1",D1,downtown core; residential not stated
+542274,unclear,,,,"R4C, M1",D1,downtown core; residential not stated
+542469,yes,res_to_denser,,0.28,R1D,R2A,
+542696,yes,res_to_denser,,0.28,R1D,R2A,
+542706,yes,res_to_denser,,0.28,R1D,R2A,
+543054,yes,res_to_denser,,0.28,R1D,R2A,
+543064,yes,res_to_denser,,1.2,R4C,R4E,
+543218,yes,nonres_to_res,,0.3,TWP,R1B,
+543363,yes,res_to_denser,,0.28,R1D,R2A,
+543365,yes,res_to_denser,,1.2,R4C,R4E,
+543369,yes,res_to_denser,,0.28,R1D,R2A,
+543371,yes,res_to_denser,,1.2,R4C,R4E,
+543501,yes,nonres_to_res,,0.3,TWP,R1B,
+543505,yes,nonres_to_res,,0.3,TWP,R1B,
+543904,no,,,,,,setback variance item
+544342,yes,new_pd,240,50.8,PD,PD,
+544525,yes,new_pd,240,50.8,PD,PD,
+544530,yes,new_pd,240,50.8,PD,PD,
+545063,yes,res_to_denser,,1.81,R-1,R-2,
+545422,yes,new_pd,34,3.5,PD,PD,
+545536,yes,res_to_denser,,,R-1,R-2,
+545822,yes,res_to_denser,,,R-1,R-2,
+545928,yes,new_pd,34,3.5,PD,PD,
+546139,yes,nonres_to_res,194,32.7,A,PD,
+546145,yes,nonres_to_res,194,32.7,A,PD,
+546427,unclear,,,,R-MF,M-N,mixed use; residential not stated
+546430,yes,new_pd,38,3.5,PD,PD,
+546612,yes,nonres_to_res,194,32.7,A,PD,
+546684,yes,nonres_to_res,194,32.7,A,PD,
+546685,yes,new_pd,320,2.91,R-MF,PD,
+546789,unclear,,,,R-MF,M-N,mixed use; residential not stated
+547070,unclear,,,,R-MF,M-N,mixed use; residential not stated
+547129,yes,new_pd,,,R-MF,PD,
+547203,yes,res_to_res,,75.51,R-S,R-1,annexation
+547204,yes,nonres_to_res,,1.98,A,R-1,
+547207,yes,nonres_to_res,,6.4,"A, PD",R-MF,
+547269,yes,new_pd,,,R-MF,PD,
+547322,yes,new_pd,,,R-MF,PD,
+547662,yes,nonres_to_res,,,A,R-1,
+547663,yes,nonres_to_res,,,"A, PD",R-MF,
+547751,yes,nonres_to_res,10,26.91,A,R-1,
+547752,no,,,,,,preliminary plat item
+548367,yes,nonres_to_res,,,A,R-1,
+548368,yes,nonres_to_res,,,"A, PD",R-MF,
+548768,no,,,,,,to mixed use corridor (vehicle storage)
+548771,yes,res_to_denser,15,1.1,R-2,R-MF,
+550743,yes,res_to_denser,15,1.1,R-2,R-MF,
+551056,no,,,,,,to planned general business
+551081,yes,nonres_to_res,,7.082,LI,PD-MF-3,
+551096,no,,,,,,to planned general business
+551123,yes,nonres_to_res,,7.082,LI,PD-MF-3,
+551202,yes,nonres_to_res,,2.730,OD,PD-MF2,
+551245,yes,nonres_to_res,,2.730,OD,PD-MF-2,
+551267,unclear,,,,R-7.5,OTMU-2,mixed use; residential not stated
+552210,yes,res_to_denser,,0.74,SF-2,MF-1,
+552267,yes,res_to_denser,,0.74,SF-2,MF-1,
+552270,yes,res_to_denser,,0.74,SF-2,MF-1,
+552732,no,,,,,,to agricultural
+552733,yes,nonres_to_res,,2.89,AG,R-1,
+552768,yes,nonres_to_res,,131,AG,"RP-1, RP-3, CP-2",
+552933,yes,nonres_to_res,,131,AG,"RP-1, RP-3, CP-2",
+553056,yes,nonres_to_res,,131,AG,"RP-1, RP-3, CP-2",
+553057,no,,,,,,to planned office
+553128,yes,nonres_to_res,,131,AG,"RP-1, RP-3, CP-2",
+553149,yes,nonres_to_res,,131,AG,"RP-1, RP-3, CP-2",
+553202,yes,nonres_to_res,,131,AG,"RP-1, RP-3, CP-2",
+553212,no,,,,,,to planned office
+553336,no,,,,,,to planned office
+553698,no,,,,,,to commercial
+553699,no,,,,,,to commercial
+553806,no,,,,,,to commercial
+553807,no,,,,,,to commercial
+553816,no,,,,,,to commercial
+553817,no,,,,,,to commercial
+553863,no,,,,,,to commercial
+554338,no,,,,,,to resort commercial
+554421,no,,,,,,to resort commercial
+554645,yes,nonres_to_res,,38,"R-1, APD",R-1A-6.6,
+554700,no,,,,,,to neighborhood business
+554702,no,res_to_res,,0.2,R-3,R-3 SUP,dropped on review: short-term rental SUP
+554802,no,,,,,,to neighborhood business
+554807,no,res_to_res,,0.2,R-3,R-3 SUP,dropped on review: short-term rental SUP
+554869,no,,,,,,to neighborhood business
+554870,no,res_to_res,,0.2,R-3,R-3 SUP,dropped on review: short-term rental SUP
+555580,unclear,,,,RE-1,MPUD,mixed-use PUD; residential not stated
+555619,unclear,,,,RE-1,MPUD,mixed-use PUD; residential not stated
+558322,yes,nonres_to_res,,160,R-L 160,U-R 40,
+559561,no,,,,,,to park/open space
+559562,no,,,,,,restricts rezoning (open space)
+559595,no,,,,,,to park/open space
+559596,no,,,,,,restricts rezoning (open space)
+559640,no,,,,,,restricts rezoning (open space)
+559641,no,,,,,,to park/open space
+563156,yes,res_to_denser,,,R-1,RS-7,
+563157,no,,,,,,to commercial
+563251,yes,res_to_denser,,,R-1,RS-6,
+563747,no,,,,,,to commercial
+563957,no,,,,,,to commercial
+564100,yes,res_to_denser,,,R-1,RM-12,
+569682,yes,nonres_to_res,,4.87,B-5,Rd-2 PUD,
+569685,yes,nonres_to_res,,4.87,B-5,Rd-2 PUD,
+570285,yes,nonres_to_res,,9.78,T-1,"I-1, Rs-3",partly residential (2.02 ac)
+570496,yes,nonres_to_res,,9.78,T-1,"I-1, Rs-3",partly residential (2.02 ac)
+570497,yes,nonres_to_res,,9.78,T-1,"I-1, Rs-3",partly residential (2.02 ac)
+570532,no,,,,,,to business
+571164,yes,new_pd,10,0.61,Rm-3,Rm-3 PUD,
+571501,yes,new_pd,10,0.61,Rm-3,Rm-3 PUD,
+571502,yes,new_pd,10,0.61,Rm-3,Rm-3 PUD,
+571529,no,,,,,,to business
+571530,no,,,,,,to business
+574557,yes,res_to_denser,,2.26,"RO, R-1",R-3,
+574559,yes,res_to_denser,,0.95,R-1A,R-3,postponed
+574783,yes,res_to_denser,,0.95,R-1A,R-3,
+574864,yes,res_to_denser,,2.26,"RO, R-1",R-3,
+575007,yes,res_to_denser,,2.26,"RO, R-1",R-3,
+576067,no,,,,,,to governmental use
+576068,no,,,,,,to institutional
+576426,no,,,,,,to governmental use
+576496,no,,,,,,to governmental use
+576498,no,,,,,,to institutional
+576616,no,,,,,,to institutional
+576618,no,,,,,,to governmental use
+576828,no,,,,,,to governmental use
+576907,no,,,,,,to governmental use
+577088,no,,,,,,to business
+577089,no,,,,,,to institutional
+578776,no,,,,,,to equestrian commercial recreation
+578777,yes,new_pd,,79.17,ER/EOZD,PUD/EOZD,polo and residences
+578799,yes,new_pd,,79.17,ER/EOZD,PUD/EOZD,polo and residences
+578804,no,,,,,,to equestrian commercial recreation
+578916,no,,,,,,to equestrian commercial recreation
+578935,no,,,,,,to equestrian commercial recreation
+578983,yes,new_pd,,79.17,ER/EOZD,PUD/EOZD,polo and residences
+578993,yes,new_pd,,79.17,ER/EOZD,PUD/EOZD,polo and residences
+579189,no,,,,,,to equestrian commercial recreation
+579203,no,,,,,,to equestrian commercial recreation
+579425,no,,,,,,to equestrian commercial recreation
+579456,no,,,,,,to equestrian commercial recreation
+581815,no,,,,,,consultant contract
+585212,yes,nonres_to_res,,90.5,G-C,I-B/PD,mixed-use incl residential
+585421,yes,new_pd,68,4.49,R-CHD,R-CHD/PD,
+585469,yes,new_pd,68,4.49,R-CHD,R-CHD/PD,
+585590,yes,nonres_to_res,,,GC,R-E,
+590087,no,,,,,,to office
+591663,no,,,,,,to office
+593388,no,,,,,,daycare SUP
+593389,yes,nonres_to_res,,4.11,"GR, R-3 SUP 2",MF-2,
+593390,yes,nonres_to_res,,27.48,A,R-3,

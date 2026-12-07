@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/nrhtx/events/2355/eventitems?Attachments=1
+sha256: 9dbdb07cc439cd613d6f383cc19f18b4009f045bfcb33ae31b1928706b4f4f63
+bytes: 35985
+fetched_at: 2026-12-03T14:18:32Z
+text_method: json
+source_snapshots id: 145689
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+plat26 0115 consideration of a request from 7200 mid cites llc for a minor plat of lots 1 and 2 block 1 tecnol commercial data center addition being 1 740 acres located at 7200 mid cities boulevard

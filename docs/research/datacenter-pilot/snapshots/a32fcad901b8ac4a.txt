@@ -1,0 +1,10 @@
+source_file: https://citrusclerk.api.civicclerk.com/v1/Meetings/8665
+sha256: a32fcad901b8ac4a292fabcb3c6e215323022d95c7466f1afe1d638b4aef153f
+bytes: 457749
+fetched_at: 2026-12-02T14:01:46Z
+text_method: json
+source_snapshots id: 37020
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+new administrative regulation 2 24 nondisclosure agreements related to data center development

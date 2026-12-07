@@ -1,0 +1,10 @@
+source_file: https://southportnc.api.civicclerk.com/v1/Meetings/2411
+sha256: 24cd8eb998d7113adeeb192164a257209dc7b36f2985b0aa36cfe8da078e96bd
+bytes: 76781
+fetched_at: 2026-12-03T13:34:46Z
+text_method: json
+source_snapshots id: 140373
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+zta 26 05 text amendment data centers

@@ -1,0 +1,103 @@
+import { describe, it, expect } from "vitest";
+import { app } from "../index.js";
+import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
+
+const base = {
+  GAPMAP_DB: {} as D1Database,
+  SOURCES: {} as R2Bucket,
+  ADMIN_KEY_SHA256: TEST_ADMIN_KEY_SHA256,
+};
+const post = (body: unknown, env: object) =>
+  app.request(
+    "/admin/ai-read/agenda-items",
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${TEST_ADMIN_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    env,
+  );
+const lines = [
+  { page: 1, text: "AGENDA" },
+  { page: 1, text: "1. Call to Order" },
+  { page: 1, text: "2. Approve claims" },
+];
+
+describe("POST /admin/ai-read/agenda-items", () => {
+  it("needs the admin key", async () => {
+    const res = await app.request("/admin/ai-read/agenda-items", { method: "POST" }, base);
+    expect(res.status).toBe(401);
+  });
+
+  it("503s without the AI binding", async () => {
+    expect((await post({ lines }, base)).status).toBe(503);
+  });
+
+  it("400s a bad body before any AI call", async () => {
+    const ai = { run: () => Promise.reject(new Error("must not run")) };
+    expect((await post({ lines: [] }, { ...base, AI: ai })).status).toBe(400);
+    expect((await post("nope", { ...base, AI: ai })).status).toBe(400);
+  });
+
+  it("answers the checked reading with its cost; invented items are dropped", async () => {
+    const ai = {
+      run: async () => ({
+        response: {
+          items: [
+            {
+              number: "1",
+              title: "Call to Order",
+              title_lines: [1],
+              section: "",
+              section_line: -1,
+            },
+            {
+              number: "3",
+              title: "Closed session",
+              title_lines: [2],
+              section: "",
+              section_line: -1,
+            },
+          ],
+        },
+        usage: { prompt_tokens: 100, completion_tokens: 50 },
+      }),
+    };
+    const res = await post(
+      { lines, rule_items: [{ number: "1", section: null, title: "Call to Order" }] },
+      { ...base, AI: ai },
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json<{ reader: string; costUsd: number; max_call_usd: number }>();
+    expect(body).toMatchObject({
+      items: [{ number: "1", title: "Call to Order", page: 1, lines: [1], evidence: "agreed" }],
+      rejected: { title_not_grounded: 1 },
+      usage: { prompt_tokens: 100, completion_tokens: 50 },
+    });
+    expect(body.reader).toMatch(/^ai:agenda-items\//);
+    expect(body.costUsd).toBeGreaterThan(0);
+    expect(body.max_call_usd).toBeGreaterThan(body.costUsd);
+  });
+
+  it("an empty answer where the rule reader found items is a priced 502 (ai_empty)", async () => {
+    const ai = {
+      run: async () => ({
+        response: '{"items": []}',
+        usage: { prompt_tokens: 1000, completion_tokens: 5 },
+      }),
+    };
+    const res = await post(
+      { lines, rule_items: [{ number: "1", section: null, title: "Call to Order" }] },
+      { ...base, AI: ai },
+    );
+    expect(res.status).toBe(502);
+    const body = await res.json<{ error: string; cost_usd: number | null }>();
+    expect(body.error).toMatch(/^ai_empty/);
+    expect(body.cost_usd).toBeGreaterThan(0);
+  });
+
+  it("502s when the model fails", async () => {
+    const ai = { run: () => Promise.reject(new Error("JSON Mode couldn't be met")) };
+    expect((await post({ lines }, { ...base, AI: ai })).status).toBe(502);
+  });
+});

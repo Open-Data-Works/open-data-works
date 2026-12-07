@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/unioncountync/matters/5690
+sha256: a45bbc79a5f0bb7e008e72b24ef4ada146ff06f180fe3b044d32f56ee814fd22
+bytes: 1482
+fetched_at: 2026-12-02T18:28:16Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+df6bee31 fd36 40eb 8295 409943451a27 2026 11 03t13 23 48 047 aaaaaabrjse 26 607 text amendment to sections 25 010 table of allowed uses section 25 020 i other use category 30 210 data centers and 30 220 cryptomining operations of the union county development ordinance business agenda ready board of commissioners 2026 10 14t00 00 00 2026 11 02t00 00 00 planning 1

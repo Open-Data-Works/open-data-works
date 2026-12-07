@@ -1,0 +1,9 @@
+source_file: https://wbtownshipmi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=21368,plainText=false)
+sha256: 6878680dc42521287e09af1d3268dddbb82c191913d792c069bd058b05fa58e3
+bytes: 12354785
+fetched_at: 2026-12-02T18:26:57Z
+text_method: keyword
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+data centers and she was aware of the moratorium

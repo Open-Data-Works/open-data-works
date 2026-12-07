@@ -1,0 +1,10 @@
+source_file: https://jodaviesscoil.api.civicclerk.com/v1/Meetings/11256
+sha256: c505dc551bbbb6214f6d28918e1801016b8be42f2799ec0a7abb464b4bc04baf
+bytes: 461230
+fetched_at: 2026-12-02T14:45:10Z
+text_method: json
+source_snapshots id: 46857
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+discussion and possible action to approve a policy statement regarding large scales data centers not a recommendation of the development planning committee prepared with input from the informal study group which was created and approved at the

@@ -1,0 +1,10 @@
+source_file: https://karnescotx.api.civicclerk.com/v1/Meetings/128
+sha256: 3ce1d3ecb098e5fb340c469dbfd6f847deadf94c3f27fe07564e3b9978070310
+bytes: 204717
+fetched_at: 2026-12-03T10:26:36Z
+text_method: json
+source_snapshots id: 113786
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+acknowledge resolution regarding the establishment of additional data centers in the state of texas

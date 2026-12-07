@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "meetings",
+  "scope": "Platform meetings, CivicClerk (odw-meetings)",
+  "measure": "Date, time, links and that it is a real meeting",
+  "sample": "vendor-handcheck-2026-12-seed20261203",
+  "checked_on": "2026-12-03",
+  "drawn": 50,
+  "judged": 50,
+  "correct": 48,
+  "bar": 0.95,
+  "method": "Seeded random draw (sample.sql, seed 20261203) of stored vendor-platform meetings, 50 per platform; each read against the official record (the platform's page and the posted agenda/minutes). Rows with no readable record are not judged; wrong and stale count against accuracy.",
+  "source": "docs/audits/2026-12-vendor-handcheck.md (Results and By field tables) and 2026-12-vendor-handcheck/checks.csv",
+  "notes": "Errors: a streaming-test event stored as a meeting; a 'Minutes' link that is the previous meeting's draft (site)."
+}

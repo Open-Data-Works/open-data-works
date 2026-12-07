@@ -1,0 +1,10 @@
+source_file: https://saginawmi.api.civicclerk.com/v1/Meetings/2873
+sha256: 9243c9ed3b57363992ece74b5ac284b0011dc30050787164aa227d94a2b060b2
+bytes: 144597
+fetched_at: 2026-12-03T12:16:43Z
+text_method: json
+source_snapshots id: 126313
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+adopt the resolution placing a temporary moratorium on the development of data centers

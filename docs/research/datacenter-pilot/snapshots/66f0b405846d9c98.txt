@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/nrhtx/events/2315/eventitems?Attachments=1
+sha256: 66f0b405846d9c98ec2776ebd6cefc2c3552fb1a81fcba495e60aaf981dc86b0
+bytes: 127402
+fetched_at: 2026-12-03T14:18:19Z
+text_method: json
+source_snapshots id: 145665
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+tr26 04 ordinance no 3965 public hearing to consider amendments to chapter 118 zoning sections 118 631 and 118 633 regarding data center facilities and additional regulations

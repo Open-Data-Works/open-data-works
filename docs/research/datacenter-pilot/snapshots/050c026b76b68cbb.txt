@@ -1,0 +1,10 @@
+source_file: https://cowetacoga.api.civicclerk.com/v1/Meetings/922
+sha256: 050c026b76b68cbb0b712d1a64be7889e1b6253ba336031f3ff134f64bc6c4f4
+bytes: 39597
+fetched_at: 2026-12-02T06:19:42Z
+text_method: json
+source_snapshots id: 12211
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+discussion regarding the coweta county data center ordinance

@@ -1,0 +1,10 @@
+source_file: https://pub-raleighnc.escribemeetings.com/Meeting.aspx?Id=d46e43d8-5d7a-4ab3-b227-1f222b7722ad&Agenda=Agenda&lang=English
+sha256: 0c725be7514e74f62700a05f879bb53956e2f8c294442add837399dd7687cbb1
+bytes: 357431
+fetched_at: 2026-12-02T06:07:49Z
+text_method: html
+source_snapshots id: 11318
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+ordinance temporary six month moratorium certain data centers within the planning jurisdiction of raleigh

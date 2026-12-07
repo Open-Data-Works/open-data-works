@@ -1,0 +1,2071 @@
+// End-to-end checks of the lane-B scripts' hang protection (scripts/essentials-verify.mjs,
+// scripts/essentials-wave.mjs) and the meetings loader's http fallback (scripts/meetings-load.mjs):
+// run as child processes against a local server or stub children,
+// no network and no admin key. The scripts import core's dist; turbo's `test` builds only the
+// packages core depends on (^build), not core itself, so this file builds core into a temporary
+// copy of the tree (never core/dist itself, which other packages' tests may be reading).
+import { spawn, spawnSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
+import { createServer } from "node:http";
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { detectCrawl } from "../essentials-crawl.js";
+import { checkPage } from "../essentials-verify.js";
+
+const CORE = resolve(__dirname, "../..");
+/** <tmp>/scripts (a copy of projects/gap-map/scripts) next to <tmp>/core/dist (built here). */
+const TREE = mkdtempSync(join(tmpdir(), "gapmap-scripts-"));
+const SCRIPTS = join(TREE, "scripts");
+
+beforeAll(() => {
+  cpSync(resolve(CORE, "../scripts"), SCRIPTS, { recursive: true });
+  cpSync(join(CORE, "package.json"), join(TREE, "core/package.json"));
+  symlinkSync(join(CORE, "node_modules"), join(TREE, "core/node_modules"), "dir");
+  const tsc = spawnSync(
+    join(CORE, "node_modules/.bin/tsc"),
+    ["--project", "tsconfig.json", "--outDir", join(TREE, "core/dist")],
+    { cwd: CORE, encoding: "utf8" },
+  );
+  if (tsc.status !== 0) throw new Error(`core build failed: ${tsc.stdout}${tsc.stderr}`);
+}, 120_000);
+
+afterAll(() => rmSync(TREE, { recursive: true, force: true }));
+
+/** The environment without the egress proxy, so fetches reach 127.0.0.1 directly. */
+function localEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  for (const k of ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NODE_USE_ENV_PROXY"])
+    delete env[k];
+  return env;
+}
+
+function runNode(
+  args: string[],
+  cwd: string,
+  env: NodeJS.ProcessEnv = {},
+): Promise<{ code: number | null; stdout: string; stderr: string; ms: number }> {
+  const t0 = Date.now();
+  return new Promise((done) => {
+    const child = spawn(process.execPath, args, { cwd, env: { ...localEnv(), ...env } });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d: Buffer) => (stdout += d.toString()));
+    child.stderr.on("data", (d: Buffer) => (stderr += d.toString()));
+    child.on("close", (code) => done({ code, stdout, stderr, ms: Date.now() - t0 }));
+  });
+}
+
+describe("essentials-verify.mjs dry run", () => {
+  let server: Server;
+  let port = 0;
+  const hits: string[] = [];
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      hits.push(req.url ?? "");
+      if (req.url === "/robots.txt") {
+        // The rule that froze verify for hours as a regex, plus a crawl delay longer than the
+        // per-location deadline the test passes.
+        res.end(
+          `User-agent: *\nDisallow: ${"*".repeat(88)}/life/outdoor-sports$\nCrawl-delay: 5\n`,
+        );
+        return;
+      }
+      if (req.url === "/never") return; // headers never come
+      res.setHeader("content-type", "text/html");
+      res.end(`<html><head><title>Agendas</title></head><body>${req.url}</body></html>`);
+    });
+    await new Promise<void>((r) => server.listen(0, "0.0.0.0", r)); // 127.0.0.x: many hosts
+    port = (server.address() as AddressInfo).port;
+  });
+
+  afterAll(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+
+  it("bounds every location: hostile robots rule, no answer, deadline, skipped id", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "verify-"));
+    const a = `http://127.0.0.1:${port}`;
+    const b = `http://localhost:${port}`;
+    const rows = [
+      [1, `${a}/weather-news/weather-reports.html`], // host a, first: fetched at once
+      [2, `${a}/second`], // host a, second: waits the 5 s crawl delay > 2 s deadline
+      [3, `${b}/never`], // host b: the request times out
+      [4, `${b}/skipped`], // skipped by id: never fetched, reported no_answer
+      [5, `${b}/held`], // held by id: never fetched, not reported
+    ];
+    writeFileSync(
+      join(dir, "locs.tsv"),
+      rows.map(([id, url]) => `${id}\tg${id}\t9\tmeetings\t${url}`).join("\n"),
+    );
+    const out = join(dir, "out.json");
+    const r = await runNode(
+      [
+        join(SCRIPTS, "essentials-verify.mjs"),
+        ...[
+          "--locations",
+          join(dir, "locs.tsv"),
+          "--out",
+          out,
+          "--skip-ids",
+          "4",
+          "--hold-ids",
+          "5",
+        ],
+        ...["--request-timeout", "1", "--location-deadline", "2"],
+      ],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.ms).toBeLessThan(15_000);
+    const { reports } = JSON.parse(readFileSync(out, "utf8")) as {
+      reports: { location_id: number; access: string; body: string }[];
+    };
+    const access = Object.fromEntries(reports.map((x) => [x.location_id, x.access]));
+    expect(access).toEqual({ 1: "ok", 2: "no_answer", 3: "no_answer", 4: "no_answer" });
+    expect(reports.find((x) => x.location_id === 1)?.body).toContain("/weather-news/");
+    expect(hits).not.toContain("/skipped");
+    expect(hits).not.toContain("/held");
+    expect(hits).not.toContain("/second");
+  }, 30_000);
+
+  it("skipped ids do not dilute the outage check", async () => {
+    // 12 hosts that never answer + 3 skipped: an outage (12 of 12 fetches), so the 12 are not
+    // charged an attempt; the skipped are reported all the same.
+    const dir = mkdtempSync(join(tmpdir(), "verify-"));
+    const rows = [
+      ...Array.from({ length: 12 }, (_, i) => [i + 1, `http://127.0.0.${i + 2}:${port}/never`]),
+      ...[13, 14, 15].map((id) => [id, `http://127.0.0.1:${port}/skipped${id}`]),
+    ];
+    writeFileSync(
+      join(dir, "locs.tsv"),
+      rows.map(([id, url]) => `${id}\tg${id}\t9\tmeetings\t${url}`).join("\n"),
+    );
+    const out = join(dir, "out.json");
+    const r = await runNode(
+      [
+        join(SCRIPTS, "essentials-verify.mjs"),
+        ...["--locations", join(dir, "locs.tsv"), "--out", out, "--skip-ids", "13,14,15"],
+        ...["--request-timeout", "1", "--location-deadline", "3", "--concurrency", "12"],
+      ],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stderr).toContain("treated as an outage");
+    const { reports } = JSON.parse(readFileSync(out, "utf8")) as {
+      reports: { location_id: number; access: string }[];
+    };
+    expect(reports.map((x) => [x.location_id, x.access])).toEqual([
+      [13, "no_answer"],
+      [14, "no_answer"],
+      [15, "no_answer"],
+    ]);
+  }, 30_000);
+});
+
+describe("essentials-wave.mjs watchdog", () => {
+  /**
+   * A stub verify pass over a queue kept in done.json: takes the ids not yet judged (minus
+   * --hold-ids, or only --only-ids), in chunks of --concurrency; a chunk holding a STUB_STUCK id
+   * reports the chunk in flight and blocks its event loop for good. A pass that ends marks what it
+   * checked (and --skip-ids, recorded no_answer) as done.
+   */
+  const STUB = `
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+const args = process.argv.slice(2);
+const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
+const ids = (name) => (opt(name) ?? "").split(",").filter(Boolean).map(Number);
+const done = existsSync("done.json") ? JSON.parse(readFileSync("done.json", "utf8")) : [];
+const skip = ids("--skip-ids"), hold = ids("--hold-ids"), only = ids("--only-ids");
+const stuck = JSON.parse(process.env.STUB_STUCK);
+const work = (only.length ? only : JSON.parse(process.env.STUB_IDS)).filter(
+  (id) => !done.includes(id) && !skip.includes(id) && !hold.includes(id));
+const conc = Number(opt("--concurrency"));
+for (let i = 0; i < work.length; i += conc) {
+  const chunk = work.slice(i, i + conc);
+  if (chunk.some((id) => stuck.includes(id))) {
+    process.send({ beat: Date.now(), inflight: chunk });
+    setTimeout(() => { for (;;) {} }, 100);
+    await new Promise(() => {});
+  }
+}
+writeFileSync("done.json", JSON.stringify([...done, ...work, ...skip]));
+process.stdout.write(JSON.stringify({ checked: work.length, skipped: skip.length }) + "\\n");
+`;
+
+  /** A stub stale sweep: records its argv, prints its totals. */
+  const STALE_STUB = `
+import { writeFileSync } from "node:fs";
+writeFileSync("stale-args.json", JSON.stringify(process.argv.slice(2)));
+process.stdout.write(JSON.stringify({ stale_governments: 2, stale_cells: 14, calls: 1 }) + "\\n");
+`;
+
+  async function wave(env: Record<string, string>, stub = STUB) {
+    const dir = mkdtempSync(join(tmpdir(), "wave-"));
+    writeFileSync(join(dir, "stub.mjs"), stub);
+    writeFileSync(join(dir, "stale.mjs"), STALE_STUB);
+    Object.assign(process.env, env);
+    try {
+      const r = await runNode(
+        [
+          join(SCRIPTS, "essentials-wave.mjs"),
+          ...["--verify-script", join(dir, "stub.mjs"), "--round-passes", "0"],
+          ...["--stale-script", join(dir, "stale.mjs")],
+          ...["--states", "AA,BB", "--stall-secs", "1", "--concurrency", "3"],
+        ],
+        dir,
+      );
+      const lines = r.stdout
+        .trim()
+        .split("\n")
+        .map((l) => JSON.parse(l) as Record<string, unknown>);
+      return { ...r, lines };
+    } finally {
+      for (const k of Object.keys(env)) delete process.env[k];
+    }
+  }
+
+  it("kills a blocked pass, then probes what was in flight one at a time", async () => {
+    const r = await wave({ STUB_IDS: "[1,2,3,4,5,6]", STUB_STUCK: "[2]" });
+    expect(r.code, r.stderr).toBe(0);
+    const passes = r.lines.filter(
+      (l) => l["unit"] === "AA" && String(l["step"]).startsWith("verify"),
+    );
+    expect(passes.map((l) => [l["step"], l["totals"]])).toEqual([
+      ["verify", { error: "stalled", inflight: [1, 2, 3] }], // 2 blocks; 1 and 3 are bystanders
+      ["verify", { checked: 3, skipped: 0 }], // rerun without them
+      ["verify-probe", { error: "stalled", inflight: [2] }], // alone, 2 is named exactly
+      ["verify-probe", { checked: 2, skipped: 1 }], // only 2 recorded no_answer; 1 and 3 checked
+      ["verify", { checked: 0, skipped: 0 }],
+    ]);
+    const done = r.lines.find((l) => l["unit"] === "AA" && l["step"] === "unit done");
+    expect(done?.["reasons"]).toMatchObject({ verify: "done" });
+    expect(r.lines.at(-1)).toMatchObject({ step: "all units done" });
+  }, 60_000);
+
+  it("runs the stale sweep once, before the first unit", async () => {
+    const r = await wave({ STUB_IDS: "[1]", STUB_STUCK: "[]" });
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.lines[0]).toMatchObject({
+      unit: "all",
+      step: "stale",
+      totals: { stale_governments: 2, stale_cells: 14, calls: 1 },
+    });
+    expect(r.lines.filter((l) => l["step"] === "stale")).toHaveLength(1);
+  }, 30_000);
+
+  it("leaves a slow pass alone while it keeps beating", async () => {
+    // Waits (asynchronously) 2.5 s, longer than --stall-secs 1, beating every 200 ms.
+    const dir = mkdtempSync(join(tmpdir(), "wave-"));
+    const retry = pathToFileURL(join(SCRIPTS, "lib/retry.mjs")).href;
+    writeFileSync(
+      join(dir, "stub.mjs"),
+      `import { startHeartbeat } from ${JSON.stringify(retry)};
+startHeartbeat(() => ({ inflight: [] }), 200);
+await new Promise((r) => setTimeout(r, 2500));
+process.stdout.write(JSON.stringify({ checked: 0 }) + "\\n");`,
+    );
+    writeFileSync(join(dir, "stale.mjs"), STALE_STUB);
+    const r = await runNode(
+      [
+        join(SCRIPTS, "essentials-wave.mjs"),
+        ...["--verify-script", join(dir, "stub.mjs"), "--round-passes", "0"],
+        ...["--stale-script", join(dir, "stale.mjs")],
+        ...["--states", "AA", "--stall-secs", "1"],
+      ],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const passes = r.stdout
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l) as Record<string, unknown>)
+      .filter((l) => l["step"] === "verify");
+    expect(passes.map((l) => l["totals"])).toEqual([{ checked: 0 }]);
+  }, 30_000);
+
+  it("ends the step as stalled when nothing new is in flight, and moves on", async () => {
+    // Blocks with 7 in flight whatever it is told: held after the first stall, and the second
+    // has nothing new to leave out — the step ends and the next unit runs.
+    const r = await wave(
+      {},
+      `process.send({ beat: Date.now(), inflight: [7] }); setTimeout(() => { for (;;) {} }, 100);`,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const units = r.lines.filter((l) => l["step"] === "unit done");
+    expect(
+      units.map((l) => [l["unit"], (l["reasons"] as Record<string, string>)["verify"]]),
+    ).toEqual([
+      ["AA", "stalled"],
+      ["BB", "stalled"],
+    ]);
+  }, 60_000);
+});
+
+describe("meetings-load.mjs dry run: AgendaCenter over http", () => {
+  const fixture = readFileSync(
+    resolve(__dirname, "fixtures/meetings/agendacenter-ankeny-update-category-list.html"),
+    "utf8",
+  );
+  let site: Server; // http only, like Green River WY: an https request to it fails the handshake
+  let moved: Server; // http redirects to https, which fails: Deerfield NH's expired certificate
+  let sitePort = 0;
+  let movedPort = 0;
+  const seen: { url: string; cookie: string | undefined; authorization: string | undefined }[] = [];
+
+  beforeAll(async () => {
+    site = createServer((req, res) => {
+      seen.push({
+        url: req.url ?? "",
+        cookie: req.headers.cookie,
+        authorization: req.headers.authorization,
+      });
+      if (req.url === "/robots.txt") {
+        res.setHeader("set-cookie", "session=1; Path=/");
+        res.statusCode = 404;
+        res.end("not found");
+        return;
+      }
+      res.setHeader("content-type", "text/html");
+      res.end(fixture);
+    });
+    moved = createServer((req, res) => {
+      if (req.url === "/robots.txt") {
+        res.statusCode = 404;
+        res.end();
+        return;
+      }
+      res.statusCode = 302;
+      res.setHeader("location", `https://127.0.0.1:${movedPort}/AgendaCenter`);
+      res.end();
+    });
+    await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+    await new Promise<void>((r) => moved.listen(0, "127.0.0.1", r));
+    sitePort = (site.address() as AddressInfo).port;
+    movedPort = (moved.address() as AddressInfo).port;
+  });
+
+  afterAll(() => {
+    for (const s of [site, moved]) {
+      s.closeAllConnections();
+      s.close();
+    }
+  });
+
+  it("reads a site whose https gives no answer over http, never into a broken https redirect", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "meetings-"));
+    writeFileSync(
+      join(dir, "sources.tsv"),
+      [
+        `1\tagendacenter\thttps://127.0.0.1:${sitePort}`,
+        `2\tagendacenter\thttps://127.0.0.1:${movedPort}`,
+      ].join("\n"),
+    );
+    const out = join(dir, "out");
+    const r = await runNode(
+      [join(SCRIPTS, "meetings-load.mjs"), "--sources", join(dir, "sources.tsv"), "--out", out],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const { totals, summary } = JSON.parse(readFileSync(join(out, "summary.json"), "utf8")) as {
+      totals: Record<string, number>;
+      summary: { id: number; url: string; outcome: string; meetings?: number; reason?: string }[];
+    };
+    expect(summary).toEqual([
+      expect.objectContaining({
+        id: 1,
+        url: `http://127.0.0.1:${sitePort}/AgendaCenter`,
+        outcome: "loaded",
+        meetings: 5,
+      }),
+      expect.objectContaining({
+        id: 2,
+        url: `http://127.0.0.1:${movedPort}/AgendaCenter`,
+        outcome: "fetch_failed",
+        reason: "no_answer",
+      }),
+    ]);
+    expect(totals).toMatchObject({ httpFallbacks: 2, responses: 1, noAnswer: 1 });
+    // Over http: robots.txt first, then the page, with no cookie (one was set) or credential.
+    expect(seen.map((s) => s.url)).toEqual(["/robots.txt", "/AgendaCenter"]);
+    for (const s of seen) {
+      expect(s.cookie).toBeUndefined();
+      expect(s.authorization).toBeUndefined();
+    }
+  }, 60_000);
+});
+
+describe("essentials-crawl.mjs dry run: challenge pages behind a 5xx or 3xx", () => {
+  let site: Server;
+  let port = 0;
+  // Bodies as served in Nov 2026 (trimmed): each was crawled as `partial` before the fix.
+  const walls: Record<string, [number, string]> = {
+    "/sucuri/": [
+      307,
+      `<html><title>You are being redirected...</title><noscript>Javascript is required.</noscript><script>var s={},sucuri_cloudproxy_js='';</script></html>`,
+    ],
+    "/wordfence/": [
+      503,
+      `<!DOCTYPE html><html><head><title>Your access to this site has been limited by the site owner</title></head><body>Wordfence</body></html>`,
+    ],
+    "/humans/": [
+      409,
+      `<script>document.cookie = "humans_21909=1"; document.location.reload(true)</script>`,
+    ],
+    // A real outage page is not a wall: it stays partial so a later crawl can retry it.
+    "/down/": [503, `<html><title>Maintenance</title><body>Back soon</body></html>`],
+  };
+
+  beforeAll(async () => {
+    site = createServer((req, res) => {
+      const page = walls[req.url ?? ""];
+      res.statusCode = page ? page[0] : 404;
+      res.setHeader("content-type", "text/html");
+      res.end(page ? page[1] : "not found");
+    });
+    await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+    port = (site.address() as AddressInfo).port;
+  });
+
+  afterAll(() => {
+    site.closeAllConnections();
+    site.close();
+  });
+
+  it("records Sucuri, Wordfence and cookie-reload walls as blocked_waf, an outage as partial", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "crawl-"));
+    const base = `http://127.0.0.1:${port}`;
+    const paths = Object.keys(walls);
+    writeFileSync(
+      join(dir, "sites.tsv"),
+      paths.map((p, i) => `g${i}\t${i + 1}\t${base}${p}\n`).join(""),
+    );
+    const out = join(dir, "crawl.json");
+    const r = await runNode(
+      [join(SCRIPTS, "essentials-crawl.mjs"), "--sites", join(dir, "sites.tsv"), "--out", out],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const { reports } = JSON.parse(readFileSync(out, "utf8")) as {
+      reports: { government_id: string; site_access: string }[];
+    };
+    const access = Object.fromEntries(reports.map((x) => [x.government_id, x.site_access]));
+    expect(access).toEqual({
+      g0: "blocked_waf",
+      g1: "blocked_waf",
+      g2: "blocked_waf",
+      g3: "partial",
+    });
+  }, 60_000);
+});
+
+describe("essentials-crawl.mjs dry run: false walls (tasks/odw-wall-vendors)", () => {
+  // One server per site: each case needs its own robots.txt. Bodies as served in Nov 2026
+  // (trimmed); the first five were all recorded blocked_waf before the fix.
+  const pad = "<p>County news, agendas, departments and services.</p>".repeat(300); // a real home
+  const home = (extra: string) =>
+    `<!DOCTYPE html><html><head><title>County - Home</title>${extra}</head><body>${pad}</body></html>`;
+  type Page = [number, string, string];
+  const sites: Record<string, Record<string, Page>> = {
+    revize: {
+      "/": [200, "text/html", home(`<script>RZ.webspace_config.form_captcha = "yes";</script>`)],
+    },
+    recaptcha: {
+      "/": [
+        200,
+        "text/html",
+        home(`<script src="https://www.google.com/recaptcha/api.js"></script>`),
+      ],
+    },
+    "robots-names-captcha": {
+      "/robots.txt": [
+        200,
+        "text/plain",
+        "User-agent: *\nDisallow: /DesktopModules/ImageChallenge.captcha.aspx\n",
+      ],
+      "/": [200, "text/html", home("")],
+    },
+    "robots-is-the-home-page": {
+      "/robots.txt": [
+        200,
+        "text/html",
+        home(`<script>RZ.webspace_config.form_captcha = "yes";</script>`),
+      ],
+      "/": [200, "text/html", home("")],
+    },
+    // RFC 9309: a 4xx robots.txt is "unavailable", the site may be crawled (S3's 403 for a missing key).
+    "robots-s3-403": {
+      "/robots.txt": [
+        403,
+        "application/xml",
+        '<?xml version="1.0"?><Error><Code>AccessDenied</Code></Error>',
+      ],
+      "/": [200, "text/html", home("")],
+    },
+    // Real walls stay walls.
+    "robots-cloudflare": {
+      "/robots.txt": [
+        403,
+        "text/html",
+        "<html><head><title>Attention Required! | Cloudflare</title></head></html>",
+      ],
+      "/": [200, "text/html", home("")],
+    },
+    siteground: {
+      "/": [
+        202,
+        "text/html",
+        `<html><head><meta http-equiv="refresh" content="0;/.well-known/sgcaptcha/?r=%2F"></head></html>`,
+      ],
+    },
+    "small-captcha": {
+      "/": [
+        200,
+        "text/html",
+        `<html><title>Security check</title><div class="g-recaptcha"></div></html>`,
+      ],
+    },
+    ddosnull: {
+      "/": [
+        200,
+        "text/html",
+        `<html><head><link rel="stylesheet" href="https://app.ddosnull.com/static/analyzer/altcha.css"><title>Verifying Your Browser</title></head></html>`,
+      ],
+    },
+    "home-403": { "/": [403, "text/html", "<html><title>Forbidden</title></html>"] },
+  };
+  const servers: Server[] = [];
+  const ports: Record<string, number> = {};
+
+  beforeAll(async () => {
+    for (const [name, pages] of Object.entries(sites)) {
+      const server = createServer((req, res) => {
+        const page = pages[req.url ?? ""];
+        res.statusCode = page ? page[0] : 404;
+        res.setHeader("content-type", page ? page[1] : "text/plain");
+        res.end(page ? page[2] : "not found");
+      });
+      await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+      servers.push(server);
+      ports[name] = (server.address() as AddressInfo).port;
+    }
+  });
+
+  afterAll(() => {
+    for (const server of servers) {
+      server.closeAllConnections();
+      server.close();
+    }
+  });
+
+  it("reads homes that only mention a captcha; keeps real challenge pages blocked_waf", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "crawl-"));
+    const names = Object.keys(sites);
+    writeFileSync(
+      join(dir, "sites.tsv"),
+      names.map((n, i) => `${n}\t${i + 1}\thttp://127.0.0.1:${ports[n]}/\n`).join(""),
+    );
+    const out = join(dir, "crawl.json");
+    const r = await runNode(
+      [join(SCRIPTS, "essentials-crawl.mjs"), "--sites", join(dir, "sites.tsv"), "--out", out],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const { reports } = JSON.parse(readFileSync(out, "utf8")) as {
+      reports: { government_id: string; site_access: string }[];
+    };
+    const access = Object.fromEntries(reports.map((x) => [x.government_id, x.site_access]));
+    expect(access).toEqual({
+      revize: "ok",
+      recaptcha: "ok",
+      "robots-names-captcha": "ok",
+      "robots-is-the-home-page": "ok",
+      "robots-s3-403": "ok",
+      "robots-cloudflare": "blocked_waf",
+      siteground: "blocked_waf",
+      "small-captcha": "blocked_waf",
+      ddosnull: "blocked_waf",
+      "home-403": "blocked_waf",
+    });
+  }, 90_000);
+});
+
+describe("essentials-crawl.mjs dry run: frames and a CDATA sitemap", () => {
+  let site: Server;
+  let port = 0;
+  const seen: string[] = [];
+  const pages: Record<string, [string, string]> = {
+    "/robots.txt": ["text/plain", "User-agent: *\nDisallow: /private/\nSitemap: /gone.xml\n"],
+    "/": [
+      "text/html",
+      `<frameset cols="20%,*"><frame src="/nav.html"><frame src="/main.html"></frameset>`,
+    ],
+    "/nav.html": [
+      "text/html",
+      `<a href="/government.html">Government</a><a href="/private/x">Private</a>`,
+    ],
+    "/main.html": ["text/html", "<p>Welcome</p>"],
+    "/government.html": ["text/html", `<a href="/agendas.html">Agendas &amp; Minutes</a>`],
+    // All in One SEO: an index whose locs are CDATA, pages second.
+    "/sitemap.xml": [
+      "application/xml",
+      `<sitemapindex><sitemap><loc><![CDATA[http://127.0.0.1:PORT/post-sitemap.xml]]></loc></sitemap><sitemap><loc><![CDATA[http://127.0.0.1:PORT/page-sitemap.xml]]></loc></sitemap></sitemapindex>`,
+    ],
+    "/page-sitemap.xml": [
+      "application/xml",
+      `<urlset><url><loc><![CDATA[http://127.0.0.1:PORT/budget/]]></loc></url></urlset>`,
+    ],
+    "/post-sitemap.xml": [
+      "application/xml",
+      `<urlset><url><loc><![CDATA[http://127.0.0.1:PORT/news/1]]></loc></url></urlset>`,
+    ],
+  };
+
+  beforeAll(async () => {
+    site = createServer((req, res) => {
+      const url = req.url ?? "";
+      seen.push(url);
+      const page = pages[url];
+      if (!page) {
+        res.statusCode = 404;
+        res.end("not found");
+        return;
+      }
+      res.setHeader("content-type", page[0]);
+      res.end(page[1].replaceAll("PORT", String(port)));
+    });
+    await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+    port = (site.address() as AddressInfo).port;
+  });
+
+  afterAll(() => {
+    site.closeAllConnections();
+    site.close();
+  });
+
+  it("reads a frameset's frames, finds hubs in them, and reads the usual sitemap behind a gone one", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "crawl-"));
+    writeFileSync(join(dir, "sites.tsv"), `g1\t7\thttp://127.0.0.1:${port}/\n`);
+    const out = join(dir, "crawl.json");
+    const r = await runNode(
+      [join(SCRIPTS, "essentials-crawl.mjs"), "--sites", join(dir, "sites.tsv"), "--out", out],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const { reports } = JSON.parse(readFileSync(out, "utf8")) as {
+      reports: { site_access: string; pages: { url: string }[]; sitemap_urls: string[] | null }[];
+    };
+    const base = `http://127.0.0.1:${port}`;
+    expect(reports[0]!.site_access).toBe("ok");
+    expect(reports[0]!.pages.map((p) => p.url)).toEqual([
+      `${base}/`,
+      `${base}/nav.html`,
+      `${base}/main.html`,
+      `${base}/government.html`,
+    ]);
+    // The page sitemap is read before the post sitemap; both fit in the fetch budget.
+    expect(reports[0]!.sitemap_urls).toEqual([`${base}/budget/`, `${base}/news/1`]);
+    expect(seen).not.toContain("/private/x");
+    expect(seen.indexOf("/page-sitemap.xml")).toBeLessThan(seen.indexOf("/post-sitemap.xml"));
+  }, 60_000);
+});
+
+describe("budget probes and homepage echoes (tasks/odw-build-budget-probes)", () => {
+  let site: Server;
+  let port = 0;
+  const seen: string[] = [];
+  const HOME_PAGE = `<html><head><title>Marlboro</title><script>RZ.a=1</script></head><body>
+    <a href="/agendas">Agendas &amp; Minutes</a><h1>Welcome to Marlboro</h1>
+    <p>Lunch specials and budget options downtown.</p></body></html>`;
+  const pages: Record<string, [string, string]> = {
+    "/robots.txt": ["text/plain", "User-agent: *\nDisallow: /finance\n"],
+    "/": ["text/html", HOME_PAGE],
+    // Oswego NY: the homepage again, other editor scripts.
+    "/budget": ["text/html", HOME_PAGE.replace("RZ.a=1", "RZ.b=2")],
+    "/transparency": [
+      "text/html",
+      "<title>Government Transparency</title><h1>Government Transparency</h1><p>Budgets</p>",
+    ],
+    "/agendas": ["text/html", "<title>Agendas</title><h1>Agendas and Minutes</h1>"],
+  };
+
+  /** Two more sites on other loopback hosts: one walls a hub, one links its budget. */
+  const walledSeen: string[] = [];
+  const linkedSeen: string[] = [];
+  const walled: Record<string, [string, string]> = {
+    "/robots.txt": ["text/plain", "User-agent: *\n"],
+    "/": ["text/html", `<a href="/government">Government</a><h1>Walled</h1>`],
+  };
+  const linked: Record<string, [string, string]> = {
+    "/robots.txt": ["text/plain", "User-agent: *\n"],
+    "/": ["text/html", `<a href="/annual-budget">Annual Budget</a><h1>Linked</h1>`],
+  };
+
+  beforeAll(async () => {
+    site = createServer((req, res) => {
+      const url = req.url ?? "";
+      const host = (req.headers.host ?? "").split(":")[0];
+      if (host === "127.0.0.2" && url === "/government") {
+        walledSeen.push(url);
+        res.statusCode = 429; // the wall comes down on the hub
+        res.end("slow down");
+        return;
+      }
+      const map = host === "127.0.0.2" ? walled : host === "127.0.0.3" ? linked : pages;
+      (host === "127.0.0.2" ? walledSeen : host === "127.0.0.3" ? linkedSeen : seen).push(url);
+      const page = map[url];
+      if (!page) {
+        res.statusCode = 404;
+        res.end("not found");
+        return;
+      }
+      res.setHeader("content-type", page[0]);
+      res.end(page[1]);
+    });
+    await new Promise<void>((r) => site.listen(0, "0.0.0.0", r)); // 127.0.0.x: three sites
+    port = (site.address() as AddressInfo).port;
+  });
+
+  afterAll(() => {
+    site.closeAllConnections();
+    site.close();
+  });
+
+  it("crawl probes /budget, /finance, /transparency when nothing names the budget, within robots.txt", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "crawl-"));
+    const base = `http://127.0.0.1:${port}`;
+    writeFileSync(join(dir, "sites.tsv"), `g1\t7\t${base}/\n`);
+    const out = join(dir, "crawl.json");
+    const r = await runNode(
+      [join(SCRIPTS, "essentials-crawl.mjs"), "--sites", join(dir, "sites.tsv"), "--out", out],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const { reports } = JSON.parse(readFileSync(out, "utf8")) as {
+      reports: {
+        site_access: string;
+        pages: { url: string; final_url: string; status: number; body: string }[];
+        sitemap_urls: string[] | null;
+      }[];
+    };
+    const report = reports[0]!;
+    expect(report.site_access).toBe("ok");
+    expect(report.pages.map((p) => p.url)).toEqual([
+      `${base}/`,
+      `${base}/budget`,
+      `${base}/transparency`,
+    ]);
+    expect(seen).not.toContain("/finance"); // robots.txt says no
+    // The api's detector: the echo is skipped, the transparency page is the budget's guess.
+    const best = detectCrawl(
+      `${base}/`,
+      report.pages.map((p) => ({ ...p, finalUrl: p.final_url })),
+      report.sitemap_urls,
+    );
+    expect(best.budget_finance).toMatchObject({ url: `${base}/transparency`, method: "url_path" });
+  }, 60_000);
+
+  it("crawl asks nothing more after a wall, and does not probe when a link names the budget", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "crawl-"));
+    writeFileSync(
+      join(dir, "sites.tsv"),
+      `g2\t8\thttp://127.0.0.2:${port}/\ng3\t9\thttp://127.0.0.3:${port}/\n`,
+    );
+    const out = join(dir, "crawl.json");
+    const r = await runNode(
+      [join(SCRIPTS, "essentials-crawl.mjs"), "--sites", join(dir, "sites.tsv"), "--out", out],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    expect(walledSeen).toEqual(["/robots.txt", "/", "/government"]);
+    expect(linkedSeen).not.toContain("/budget");
+    expect(linkedSeen).not.toContain("/finance");
+    expect(linkedSeen).not.toContain("/transparency");
+  }, 60_000);
+
+  it("verify reports whether an own-site page only served the homepage", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "verify-"));
+    const base = `http://127.0.0.1:${port}`;
+    writeFileSync(
+      join(dir, "locs.tsv"),
+      [
+        `1\tg1\t7\tbudget_finance\t${base}/budget\t${base}/`,
+        `2\tg1\t7\tmeetings\t${base}/agendas\t${base}/`,
+        `3\tg1\t7\tmeetings\t${base}/agendas?x=1`, // no website: nothing compared
+      ].join("\n"),
+    );
+    const out = join(dir, "out.json");
+    const r = await runNode(
+      [join(SCRIPTS, "essentials-verify.mjs"), "--locations", join(dir, "locs.tsv"), "--out", out],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const { reports } = JSON.parse(readFileSync(out, "utf8")) as {
+      reports: { location_id: number; home_echo?: boolean }[];
+    };
+    const echo = Object.fromEntries(reports.map((x) => [x.location_id, x.home_echo]));
+    expect(echo).toEqual({ 1: true, 2: false, 3: undefined });
+  }, 60_000);
+});
+
+/** Whether this machine has the headless browser the verify script renders with. */
+function hasBrowser(): boolean {
+  try {
+    const { chromium } = createRequire(__filename)("playwright") as {
+      chromium: { executablePath: () => string };
+    };
+    return existsSync(chromium.executablePath());
+  } catch {
+    return false;
+  }
+}
+
+describe("verify renders a budget page before a guard rejects it (tasks/odw-budget-rendered-check)", () => {
+  let site: Server;
+  let port = 0;
+  const seen: string[] = [];
+  const times: [string, number][] = [];
+  const office = (content: string) =>
+    `<html><head><title>Treasurer | City of Rome</title></head><body><h1>Treasurer</h1>
+    <p>${"The treasurer collects taxes and manages the city's budget and purchasing. ".repeat(4)}</p>
+    <div id="books"></div>${content}</body></html>`;
+  // Rome NY: the budget table is filled in by script. The second page's data call is disallowed.
+  const pages: Record<string, [string, string]> = {
+    "/robots.txt": ["text/plain", "User-agent: *\nDisallow: /api/\nDisallow: /private/\n"],
+    // A disallowed script: never fetched, so the link it would add never appears.
+    "/clerk": ["text/html", office(`<script src="/private/books.js"></script>`)],
+    "/private/books.js": [
+      "text/javascript",
+      `document.getElementById("books").innerHTML = '<a href="/files/budget-private.pdf">Budget 2026</a>';`,
+    ],
+    "/treasurer": [
+      "text/html",
+      office(`<script>document.getElementById("books").innerHTML =
+        '<a href="/files/FINAL-BUDGET-BOOK-2026.pdf">Budget 2026</a>';</script>`),
+    ],
+    "/auditor": [
+      "text/html",
+      office(`<script>fetch("/api/books").then(r => r.text()).then(t => {
+        document.getElementById("books").innerHTML = t; });</script>`),
+    ],
+    "/api/books": ["text/html", `<a href="/files/budget-2026.pdf">Budget 2026</a>`],
+    // A script on another origin whose robots.txt gives no answer (nothing listens on port 1):
+    // not fetched, and the view goes on. The page's own site silent is tested below.
+    "/vendor": [
+      "text/html",
+      office(`<script src="http://127.0.0.1:1/table.js"></script><script>
+        document.getElementById("books").innerHTML = '<a href="/files/budget-own.pdf">Budget 2026</a>';</script>`),
+    ],
+    // A script that navigates the page away (a challenge's reload): the view ends on the page.
+    "/moving": ["text/html", office(`<script>location.href = "/elsewhere";</script>`)],
+    "/elsewhere": ["text/html", `<title>Elsewhere</title><a href="/files/budget.pdf">Budget</a>`],
+    "/budget": [
+      "text/html",
+      `<title>Budget</title><h1>Budget</h1><p>${"Adopted budget. ".repeat(10)}</p>`,
+    ],
+  };
+
+  beforeAll(async () => {
+    site = createServer((req, res) => {
+      const url = req.url ?? "";
+      seen.push(url);
+      times.push([url, Date.now()]);
+      const page = pages[url];
+      if (!page) {
+        res.statusCode = 404;
+        res.end("not found");
+        return;
+      }
+      res.setHeader("content-type", page[0]);
+      res.end(page[1]);
+    });
+    await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+    port = (site.address() as AddressInfo).port;
+  });
+
+  afterAll(() => {
+    site.closeAllConnections();
+    site.close();
+  });
+
+  const run = async (extra: string[] = [], env: NodeJS.ProcessEnv = {}) => {
+    const dir = mkdtempSync(join(tmpdir(), "verify-render-"));
+    const base = `http://127.0.0.1:${port}`;
+    writeFileSync(
+      join(dir, "locs.tsv"),
+      [
+        `1\tg1\t7\tbudget_finance\t${base}/treasurer`,
+        `2\tg1\t7\tbudget_finance\t${base}/auditor`,
+        `3\tg1\t7\tbudget_finance\t${base}/budget`,
+        `4\tg1\t7\tbudget_finance\t${base}/clerk`,
+        `5\tg1\t7\tbudget_finance\t${base}/vendor`,
+        `6\tg1\t7\tbudget_finance\t${base}/moving`,
+      ].join("\n"),
+    );
+    const out = join(dir, "out.json");
+    const r = await runNode(
+      [
+        join(SCRIPTS, "essentials-verify.mjs"),
+        "--locations",
+        join(dir, "locs.tsv"),
+        "--out",
+        out,
+        ...extra,
+      ],
+      dir,
+      env,
+    );
+    const reports =
+      r.code === 0 || existsSync(out)
+        ? (
+            JSON.parse(readFileSync(out, "utf8")) as {
+              reports: { location_id: number; access: string; rendered_body?: string }[];
+            }
+          ).reports
+        : [];
+    return { ...r, byId: Object.fromEntries(reports.map((x) => [x.location_id, x])) };
+  };
+
+  it.runIf(hasBrowser())(
+    "renders only the would-be rejects, honours robots.txt in the browser, and the render confirms",
+    async () => {
+      seen.length = 0;
+      times.length = 0;
+      const r = await run();
+      expect(r.code, r.stderr).toBe(0);
+      // A page the guard does not touch is never rendered.
+      expect(r.byId[3]?.rendered_body).toBeUndefined();
+      const rome = r.byId[1]?.rendered_body ?? "";
+      expect(rome).toContain("FINAL-BUDGET-BOOK-2026.pdf");
+      expect(rome).not.toContain("<script"); // scripts stripped from the copy
+      // The disallowed data call was never made, so that page has no budget link rendered.
+      expect(seen).not.toContain("/api/books");
+      expect(r.byId[2]?.rendered_body ?? "").not.toContain("budget-2026.pdf");
+      // Nothing beyond the pages, their robots.txt and what the scripts asked for.
+      expect(seen.filter((u) => u.startsWith("/files/"))).toEqual([]);
+      expect(seen).not.toContain("/private/books.js");
+      // Another origin's silent robots.txt: that script is skipped, the page still renders.
+      expect(r.byId[5]?.rendered_body ?? "").toContain("budget-own.pdf");
+      // No navigation after the page itself.
+      expect(seen).not.toContain("/elsewhere");
+      expect(r.byId[6]?.access).toBe("ok");
+      expect(r.byId[6]?.rendered_body).toBeUndefined(); // judged on its HTML
+      expect(r.byId[4]?.rendered_body ?? "").not.toContain("budget-private.pdf");
+      // One render per host at a time, each after the host's delay: every render's page request
+      // comes at least 2 s after the previous request to the host.
+      const pageAsks = times.filter(([u]) =>
+        ["/treasurer", "/auditor", "/clerk", "/vendor", "/moving"].includes(u),
+      );
+      expect(pageAsks.length).toBe(10); // fetched once, rendered once
+      for (let i = 1; i < pageAsks.length; i++)
+        expect(pageAsks[i]![1] - pageAsks[i - 1]![1], pageAsks[i]![0]).toBeGreaterThanOrEqual(
+          1_900,
+        );
+      // The api would confirm Rome and still reject the auditor page.
+      const judge = (id: number, url: string) =>
+        checkPage({
+          category: "budget_finance",
+          url,
+          access: "ok",
+          status: 200,
+          contentType: "text/html",
+          body: pages[new URL(url).pathname]![1],
+          renderedBody: r.byId[id]?.rendered_body,
+        }).verdict;
+      expect(judge(1, `http://127.0.0.1:${port}/treasurer`)).toBe("confirmed");
+      expect(judge(2, `http://127.0.0.1:${port}/auditor`)).toBe("rejected");
+    },
+    240_000,
+  );
+
+  it("never asks analytics or tag hosts", async () => {
+    const hosts = [
+      "www.google-analytics.com",
+      "www.googletagmanager.com",
+      "stats.wp.com",
+      "c0.wp.com",
+      "romeny.gov",
+      "ajax.googleapis.com",
+      "notgoogle-analytics.com",
+    ];
+    const lib = pathToFileURL(join(SCRIPTS, "lib/render.mjs")).href;
+    const r = await runNode(
+      [
+        "--input-type=module",
+        "-e",
+        `import { TRACKER_HOST_RE as re } from ${JSON.stringify(lib)};
+         console.log(JSON.stringify(${JSON.stringify(hosts)}.map((h) => re.test(h))));`,
+      ],
+      TREE,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    expect(JSON.parse(r.stdout)).toEqual([true, true, true, false, false, false, false]);
+  });
+
+  it("holds a would-be reject in a dry run when no browser can start, and exits 1", async () => {
+    const r = await run([], { NODE_PATH: join(tmpdir(), "no-such-node-path") });
+    expect(r.code).toBe(1);
+    expect(r.stderr).toMatch(/held 5 that needed a browser/);
+    // Only the page the guards leave alone is reported; the others stay pending.
+    expect(Object.keys(r.byId)).toEqual(["3"]);
+  }, 60_000);
+
+  it("stops a posting pass before fetching anything when no browser can start", async () => {
+    seen.length = 0;
+    const dir = mkdtempSync(join(tmpdir(), "verify-post-"));
+    const r = await runNode(
+      [join(SCRIPTS, "essentials-verify.mjs"), "--api", "http://127.0.0.1:9", "--limit", "5"],
+      dir,
+      { NODE_PATH: join(tmpdir(), "no-such-node-path"), ADMIN_SECRET: "x" },
+    );
+    expect(r.code).toBe(1);
+    expect(r.stdout).toBe(""); // no totals line: the wave ends the step on the exit code
+    expect(r.stderr).toMatch(/playwright is not installed.*--no-render/);
+    expect(seen).toEqual([]);
+  }, 60_000);
+
+  it("judges on the HTML alone with --no-render", async () => {
+    const r = await run(["--no-render"], { NODE_PATH: join(tmpdir(), "no-such-node-path") });
+    expect(r.code, r.stderr).toBe(0);
+    expect(Object.keys(r.byId).sort()).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(r.byId[1]?.rendered_body).toBeUndefined();
+  }, 60_000);
+});
+
+describe("check-fetch.mjs: hand-check fetches obey robots.txt first", () => {
+  let site: Server;
+  let port = 0;
+  const seen: { url: string; cookie: string | undefined }[] = [];
+
+  beforeAll(async () => {
+    site = createServer((req, res) => {
+      seen.push({ url: req.url ?? "", cookie: req.headers.cookie });
+      if (req.url === "/robots.txt") {
+        res.setHeader("set-cookie", "s=1; Path=/");
+        res.end("User-agent: *\nDisallow: /meetings/\n");
+        return;
+      }
+      if (req.url === "/moved") {
+        res.statusCode = 302;
+        res.setHeader("location", "/meetings/agenda.pdf");
+        res.end();
+        return;
+      }
+      if (req.url === "/walled") {
+        res.statusCode = 403;
+        res.end("Access denied");
+        return;
+      }
+      if (req.url === "/video.mp4") {
+        res.setHeader("content-type", "video/mp4");
+        res.end(Buffer.alloc(200_000, 7));
+        return;
+      }
+      if (req.url === "/minutes.docx") {
+        res.setHeader(
+          "content-type",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        );
+        res.end(Buffer.from("PK\u0003\u0004 minutes"));
+        return;
+      }
+      res.setHeader("content-type", "text/html");
+      res.end("<html><body>Agenda 1. Call to order</body></html>");
+    });
+    await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+    port = (site.address() as AddressInfo).port;
+  });
+
+  afterAll(() => {
+    site.closeAllConnections();
+    site.close();
+  });
+
+  it("never requests a disallowed URL, directly or through a redirect", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "check-fetch-"));
+    const base = `http://127.0.0.1:${port}`;
+    const r = await runNode(
+      [
+        join(SCRIPTS, "check-fetch.mjs"),
+        "--out",
+        join(dir, "out"),
+        `${base}/agenda`,
+        `${base}/meetings/agenda.pdf`,
+        `${base}/moved`,
+        `${base}/walled`,
+      ],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const results = JSON.parse(readFileSync(join(dir, "out", "fetch.json"), "utf8")) as {
+      url: string;
+      outcome: string;
+      file?: string;
+    }[];
+    expect(results.map((x) => x.outcome)).toEqual(["fetched", "robots", "robots", "wall_403"]);
+    expect(readFileSync(join(dir, "out", results[0]!.file!), "utf8")).toContain("Call to order");
+    // robots.txt first, once; the disallowed path is never requested; no cookie is sent back.
+    expect(seen.map((s) => s.url)).toEqual(["/robots.txt", "/agenda", "/moved", "/walled"]);
+    expect(seen.every((s) => s.cookie === undefined)).toBe(true);
+  }, 60_000);
+
+  it("stops reading an answer past --max-bytes and saves a Word file as .docx", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "check-fetch-"));
+    const base = `http://127.0.0.1:${port}`;
+    const r = await runNode(
+      [
+        join(SCRIPTS, "check-fetch.mjs"),
+        "--out",
+        join(dir, "out"),
+        "--max-bytes",
+        "100000",
+        `${base}/video.mp4`,
+        `${base}/minutes.docx`,
+      ],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const results = JSON.parse(readFileSync(join(dir, "out", "fetch.json"), "utf8")) as {
+      outcome: string;
+      file?: string;
+    }[];
+    expect(results.map((x) => x.outcome)).toEqual(["too_large", "fetched"]);
+    expect(results[1]!.file).toMatch(/\.docx$/);
+    // The content type is kept, so an archive can store the file under the right extension.
+    expect((results[1] as { contentType?: string }).contentType).toMatch(/wordprocessingml/);
+  }, 60_000);
+});
+
+describe("check-fetch.mjs --min-delay-ms", () => {
+  it("spaces requests to one host by at least the asked delay", async () => {
+    const times: number[] = [];
+    const site = createServer((req, res) => {
+      if (req.url !== "/robots.txt") times.push(Date.now());
+      res.setHeader("content-type", "application/json");
+      res.end(req.url === "/robots.txt" ? "" : "{}");
+    });
+    await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+    const base = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
+    const dir = mkdtempSync(join(tmpdir(), "check-fetch-"));
+    const r = await runNode(
+      [
+        join(SCRIPTS, "check-fetch.mjs"),
+        "--out",
+        join(dir, "out"),
+        "--min-delay-ms",
+        "3500",
+        `${base}/a`,
+        `${base}/b`,
+      ],
+      dir,
+    );
+    site.closeAllConnections();
+    site.close();
+    expect(r.code, r.stderr).toBe(0);
+    expect(times).toHaveLength(2);
+    expect(times[1]! - times[0]!).toBeGreaterThanOrEqual(3400);
+  }, 60_000);
+});
+
+describe("agenda-items-load.mjs resume options (matcher-v2)", () => {
+  let api: Server;
+  let port = 0;
+  const asked: string[] = [];
+
+  beforeAll(async () => {
+    api = createServer((req, res) => {
+      asked.push(req.url ?? "");
+      res.setHeader("content-type", "application/json");
+      const afterId = Number(new URL(req.url ?? "/", "http://x").searchParams.get("after_id"));
+      // One page past --after-id: two meetings already re-read, one read before the cut.
+      const items =
+        afterId === 500
+          ? [
+              {
+                meetingId: 501,
+                platform: "legistar",
+                tenant: "t",
+                vendorEventId: "1",
+                itemsLoadedAt: "2026-12-02T16:00:00.000Z",
+              },
+              {
+                meetingId: 502,
+                platform: "legistar",
+                tenant: "t",
+                vendorEventId: "2",
+                itemsLoadedAt: "2026-12-02T15:45:00.000Z",
+              },
+              {
+                meetingId: 503,
+                platform: "legistar",
+                tenant: "t",
+                vendorEventId: "3",
+                itemsLoadedAt: "2026-12-02T09:00:00.000Z",
+              },
+            ]
+          : [];
+      res.end(JSON.stringify({ items, next_after_id: null }));
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    port = (api.address() as AddressInfo).port;
+  });
+
+  afterAll(() => {
+    api.closeAllConnections();
+    api.close();
+  });
+
+  it("starts past --after-id and skips meetings read since --not-read-since; --max-minutes stops before any fetch", async () => {
+    const r = await runNode(
+      [
+        join(SCRIPTS, "agenda-items-load.mjs"),
+        ...["--api", `http://127.0.0.1:${port}`, "--platform", "legistar"],
+        ...["--after-id", "500", "--not-read-since", "2026-12-02T15:45:00Z"],
+        // Any time is up at once: nothing is fetched from webapi.legistar.com in a test.
+        ...["--max-minutes", "0.0001"],
+      ],
+      TREE,
+      { ADMIN_SECRET: "test" },
+    );
+    expect(r.stderr).not.toMatch(/Error/);
+    expect(asked[0]).toMatch(/after_id=500/);
+    // 501 and 502 were read at or after the cut; only 503 is left, and it is not started.
+    expect(r.stdout).toMatch(/^meetings 1 on 1 hosts/m);
+    expect(r.stdout).toMatch(/stopped after .* with 1 meetings left/);
+    expect(r.stdout).toMatch(/"meetings":0/);
+  }, 60_000);
+
+  it("refuses a bad --not-read-since", async () => {
+    const r = await runNode(
+      [
+        join(SCRIPTS, "agenda-items-load.mjs"),
+        "--api",
+        "http://127.0.0.1:9",
+        "--not-read-since",
+        "yesterday",
+      ],
+      TREE,
+      { ADMIN_SECRET: "test" },
+    );
+    expect(r.code).toBe(2);
+    expect(r.stderr).toMatch(/--not-read-since/);
+  });
+});
+
+describe("verify-external.mjs: robots.txt first, on every hop; blocked pages never fetched", () => {
+  const servers: Server[] = [];
+  const hits: Record<string, { url: string; ua: string | undefined }[]> = {
+    a: [],
+    b: [],
+    c: [],
+    d: [],
+    e: [],
+    f: [],
+    g: [],
+  };
+  const reports: Record<string, unknown>[] = [];
+  let apiPort = 0;
+  const base: Record<string, string> = {};
+
+  const listen = async (
+    name: string,
+    handler: (url: string) => [number, string, string?] | "hang up",
+  ) => {
+    const srv = createServer((req, res) => {
+      hits[name]?.push({ url: req.url ?? "", ua: req.headers["user-agent"] });
+      const answer = handler(req.url ?? "");
+      if (answer === "hang up") {
+        req.socket.destroy();
+        return;
+      }
+      const [status, body, location] = answer;
+      res.statusCode = status;
+      if (location) res.setHeader("location", location);
+      res.end(body);
+    });
+    await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
+    servers.push(srv);
+    return `http://127.0.0.1:${(srv.address() as AddressInfo).port}`;
+  };
+
+  beforeAll(async () => {
+    base["b"] = await listen("b", (url) =>
+      url === "/robots.txt" ? [503, "down"] : [200, "<title>B</title>"],
+    );
+    base["c"] = await listen("c", (url) =>
+      url === "/robots.txt"
+        ? [200, "User-agent: *\nCrawl-delay: 120\n"]
+        : [200, "<title>C</title>"],
+    );
+    // e's robots.txt disallows everything; d's robots.txt redirects there (apex → www.).
+    base["e"] = await listen("e", (url) =>
+      url === "/robots.txt" ? [200, "User-agent: *\nDisallow: /\n"] : [200, "<title>E</title>"],
+    );
+    base["d"] = await listen("d", (url) =>
+      url === "/robots.txt" ? [301, "", `${base["e"]}/robots.txt`] : [200, "<title>D</title>"],
+    );
+    base["f"] = await listen("f", (url) =>
+      url === "/robots.txt" ? [429, "slow down"] : [200, "<title>F</title>"],
+    );
+    let gRobots = 0;
+    base["g"] = await listen("g", (url) =>
+      url === "/robots.txt" && gRobots++ === 0 ? "hang up" : [200, "<title>G</title>"],
+    );
+    base["a"] = await listen("a", (url) => {
+      if (url === "/robots.txt") return [200, "User-agent: *\nDisallow: /private/\n"];
+      if (url === "/moved") return [302, "", "/private/y"];
+      if (url === "/cross") return [301, "", `${base["b"]}/home`];
+      return [200, "<title>Township of A</title>"];
+    });
+    const items = [
+      { id: 1, url: `${base["a"]}/home` },
+      { id: 2, url: `${base["a"]}/private/x` },
+      { id: 3, url: `${base["a"]}/moved` },
+      { id: 4, url: `${base["a"]}/cross` },
+      { id: 5, url: "http://127.0.0.1:9/" }, // nothing listens: no answer
+      { id: 6, url: `${base["c"]}/` },
+      { id: 7, url: `${base["d"]}/` }, // robots.txt redirects to a file that disallows all
+      { id: 8, url: `${base["f"]}/` }, // robots.txt answers 429
+      { id: 9, url: `${base["g"]}/one` }, // robots.txt hangs up once: no answer
+      { id: 10, url: `${base["g"]}/two` }, // asked again, not taken from the first failure
+    ].map((i) => ({ ...i, fetch_url: i.url, source: "census", government: "X", state: "IN" }));
+    const api = createServer((req, res) => {
+      res.setHeader("content-type", "application/json");
+      if (req.url?.startsWith("/admin/websites/external-queue")) {
+        const after = Number(new URL(req.url, "http://x").searchParams.get("after"));
+        res.end(
+          JSON.stringify(after === 0 ? { items, next_after: 10 } : { items: [], next_after: null }),
+        );
+        return;
+      }
+      let body = "";
+      req.on("data", (d: Buffer) => (body += d.toString()));
+      req.on("end", () => {
+        const r = JSON.parse(body) as { pages: unknown[] };
+        reports.push(r);
+        res.end(JSON.stringify({ checked: r.pages.length, websitesFound: 0, verdicts: {} }));
+      });
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    servers.push(api);
+    apiPort = (api.address() as AddressInfo).port;
+  });
+
+  afterAll(() => {
+    for (const s of servers) {
+      s.closeAllConnections();
+      s.close();
+    }
+  });
+
+  it("reports disallowed, unreachable-robots and crawl-delay pages as blocked_by_robots", async () => {
+    const r = await runNode(
+      [
+        join(SCRIPTS, "verify-external.mjs"),
+        ...["--api", `http://127.0.0.1:${apiPort}`, "--concurrency", "1"],
+      ],
+      TREE,
+      { ADMIN_SECRET: "test" },
+    );
+    expect(r.code, r.stderr).toBe(0);
+    // Disallowed URLs, directly or as a redirect hop, are never requested; robots.txt comes first.
+    expect(hits["a"]!.map((h) => h.url)).toEqual(["/robots.txt", "/home", "/moved", "/cross"]);
+    expect(hits["b"]!.map((h) => h.url)).toEqual(["/robots.txt"]);
+    expect(hits["c"]!.map((h) => h.url)).toEqual(["/robots.txt"]);
+    expect(hits["d"]!.map((h) => h.url)).toEqual(["/robots.txt"]);
+    expect(hits["e"]!.map((h) => h.url)).toEqual(["/robots.txt"]);
+    expect(hits["f"]!.map((h) => h.url)).toEqual(["/robots.txt"]);
+    expect(hits["g"]!.map((h) => h.url)).toEqual(["/robots.txt", "/robots.txt", "/two"]);
+    // Our real User-Agent, never a browser's.
+    const uas = new Set(Object.values(hits).flatMap((h) => h.map((x) => x.ua)));
+    expect([...uas]).toEqual(["CivicLedger/1.0 opendataworks.org"]);
+    const all = <T>(k: string) => reports.flatMap((x) => (x[k] as T[] | undefined) ?? []);
+    expect(all<{ candidate_id: number; status: number }>("pages")).toEqual([
+      expect.objectContaining({ candidate_id: 1, status: 200, final_url: `${base["a"]}/home` }),
+      expect.objectContaining({ candidate_id: 10, status: 200, final_url: `${base["g"]}/two` }),
+    ]);
+    expect(all<number>("no_answer")).toEqual([5, 9]);
+    expect(all("blocked_by_robots")).toEqual([
+      { candidate_id: 2, reason: "disallowed", blocked_url: `${base["a"]}/private/x` },
+      { candidate_id: 3, reason: "disallowed", blocked_url: `${base["a"]}/private/y` },
+      { candidate_id: 4, reason: "robots_unreachable", blocked_url: `${base["b"]}/home` },
+      { candidate_id: 6, reason: "crawl_delay", blocked_url: `${base["c"]}/` },
+      { candidate_id: 7, reason: "disallowed", blocked_url: `${base["d"]}/` },
+      { candidate_id: 8, reason: "robots_unreachable", blocked_url: `${base["f"]}/` },
+    ]);
+    expect(r.stdout).toMatch(/"blockedByRobots":6/);
+  }, 60_000);
+});
+
+describe("verify-external.mjs --ids: only the listed candidates, walk stops past the last", () => {
+  const servers: Server[] = [];
+  const siteHits: string[] = [];
+  const queueAfters: number[] = [];
+  const reports: { pages: { candidate_id: number }[] }[] = [];
+  let apiPort = 0;
+
+  beforeAll(async () => {
+    const site = createServer((req, res) => {
+      siteHits.push(req.url ?? "");
+      res.statusCode = req.url === "/robots.txt" ? 404 : 200;
+      res.end("<title>Township</title>");
+    });
+    await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+    servers.push(site);
+    const siteBase = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
+    // Queue ids 3..14, served six per page in id order like GET /admin/websites/external-queue.
+    const queue = Array.from({ length: 12 }, (_, i) => i + 3).map((id) => ({
+      id,
+      url: `${siteBase}/c${id}`,
+      fetch_url: `${siteBase}/c${id}`,
+      source: "census",
+      government: "X",
+      state: "MN",
+    }));
+    const api = createServer((req, res) => {
+      res.setHeader("content-type", "application/json");
+      if (req.url?.startsWith("/admin/websites/external-queue")) {
+        const after = Number(new URL(req.url, "http://x").searchParams.get("after"));
+        queueAfters.push(after);
+        const items = queue.filter((q) => q.id > after).slice(0, 6);
+        res.end(JSON.stringify({ items, next_after: items.at(-1)?.id ?? null }));
+        return;
+      }
+      let body = "";
+      req.on("data", (d: Buffer) => (body += d.toString()));
+      req.on("end", () => {
+        const r = JSON.parse(body) as { pages: { candidate_id: number }[] };
+        reports.push(r);
+        res.end(JSON.stringify({ checked: r.pages.length, websitesFound: 0, verdicts: {} }));
+      });
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    servers.push(api);
+    apiPort = (api.address() as AddressInfo).port;
+  });
+
+  afterAll(() => {
+    for (const s of servers) {
+      s.closeAllConnections();
+      s.close();
+    }
+  });
+
+  const run = (ids: string) =>
+    runNode(
+      [
+        join(SCRIPTS, "verify-external.mjs"),
+        ...["--api", `http://127.0.0.1:${apiPort}`, "--ids", ids],
+      ],
+      TREE,
+      { ADMIN_SECRET: "test" },
+    );
+  const reset = () => {
+    siteHits.length = 0;
+    queueAfters.length = 0;
+    reports.length = 0;
+  };
+
+  it("fetches only the listed ids, starts just below the lowest and stops past the highest", async () => {
+    reset();
+    const r = await run("7, 5,5");
+    expect(r.code, r.stderr).toBe(0);
+    expect(queueAfters).toEqual([4]); // ids 5..10 come back: 7 is covered, no second page
+    expect(siteHits.filter((u) => u !== "/robots.txt")).toEqual(["/c5", "/c7"]);
+    expect(reports.flatMap((x) => x.pages.map((p) => p.candidate_id))).toEqual([5, 7]);
+    expect(r.stdout).not.toMatch(/not in the external queue/);
+  }, 30_000);
+
+  it("names listed ids the queue does not hold, and fetches nothing for them", async () => {
+    reset();
+    const r = await run("12,40");
+    expect(r.code, r.stderr).toBe(0);
+    expect(siteHits.filter((u) => u !== "/robots.txt")).toEqual(["/c12"]);
+    expect(r.stdout).toMatch(/not in the external queue: 40/);
+  }, 30_000);
+
+  it.each(["", "5,x", "0", "-3", "1.5"])("rejects --ids %j before any request", async (ids) => {
+    reset();
+    const r = await run(ids);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toMatch(/--ids/);
+    expect(queueAfters).toEqual([]);
+  });
+
+  // A narrowing option that fails must stop the run, never widen it to the whole queue.
+  it.each([[["--ids"]], [["--ids=5,7"]], [["--ids", "5", "--limit", "1"]]])(
+    "exits 2 on %j before any request",
+    async (extra) => {
+      reset();
+      const r = await runNode(
+        [join(SCRIPTS, "verify-external.mjs"), "--api", `http://127.0.0.1:${apiPort}`, ...extra],
+        TREE,
+        { ADMIN_SECRET: "test" },
+      );
+      expect(r.code).toBe(2);
+      expect(r.stderr).toMatch(/--ids/);
+      expect(queueAfters).toEqual([]);
+    },
+  );
+});
+
+describe("datacenter-snapshots.mjs: archive only files whose sha256 matches", () => {
+  let api: Server;
+  let port = 0;
+  const calls: string[] = [];
+  const parts = new Map<string, Buffer[]>();
+  const stored = new Map<string, Buffer>();
+  const begun: Record<string, unknown>[] = [];
+
+  beforeAll(async () => {
+    api = createServer((req, res) => {
+      const url = new URL(req.url ?? "/", "http://x");
+      calls.push(`${req.method} ${url.pathname}`);
+      const chunks: Buffer[] = [];
+      req.on("data", (c: Buffer) => chunks.push(c));
+      req.on("end", () => {
+        const body = Buffer.concat(chunks);
+        res.setHeader("content-type", "application/json");
+        if (url.pathname === "/admin/research-archive/begin") {
+          const b = JSON.parse(body.toString()) as Record<string, unknown>;
+          if (String(b.filename).startsWith("dddd")) {
+            res.statusCode = 409;
+            res.end(JSON.stringify({ error: "already stored" }));
+            return;
+          }
+          begun.push(b);
+          const key = `sources/${String(b.source)}/${String(b.fetched_at).slice(0, 10)}/${String(b.filename)}`;
+          parts.set(key, []);
+          res.end(JSON.stringify({ duplicate: false, r2Key: key, uploadId: "u1" }));
+        } else if (url.pathname === "/admin/research-archive/part") {
+          const key = url.searchParams.get("key")!;
+          parts.get(key)!.push(body);
+          const n = Number(url.searchParams.get("part"));
+          res.end(JSON.stringify({ partNumber: n, etag: `e${n}` }));
+        } else if (url.pathname === "/admin/research-archive/complete") {
+          const b = JSON.parse(body.toString()) as { key: string };
+          stored.set(b.key, Buffer.concat(parts.get(b.key)!));
+          res.end(JSON.stringify({ snapshotId: 40 + stored.size, r2Key: b.key, bytes: 0 }));
+        } else {
+          res.statusCode = 404;
+          res.end("{}");
+        }
+      });
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    port = (api.address() as AddressInfo).port;
+  });
+
+  afterAll(() => {
+    api.closeAllConnections();
+    api.close();
+  });
+
+  it("verifies, uploads matches in parts, lists mismatches, and skips stored files on a re-run", async () => {
+    const { createHash } = await import("node:crypto");
+    const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+    const dir = mkdtempSync(join(tmpdir(), "dc-snapshots-"));
+    const pdf = Buffer.from("%PDF-1.7 minutes, data center moratorium, 25 bytes+");
+    const json = Buffer.from('{"MatterId":1}');
+    const changed = Buffer.from("%PDF the agenda as it is now");
+    const refused = Buffer.from("%PDF the api refuses this one");
+    const id = (b: Buffer) => sha(b).slice(0, 16);
+    const csv = [
+      "snapshot_id,source_file,sha256,bytes,fetched_at,text_method",
+      `${id(pdf)},"https://a.example/v1/File(fileId=1,plainText=false)",${sha(pdf)},${pdf.length},2026-12-02T18:00:00Z,pdftotext`,
+      `${id(json)},https://webapi.example/v1/x/matters/1,${sha(json)},${json.length},2026-12-02T18:00:00Z,json`,
+      `aaaaaaaaaaaaaaaa,https://b.example/agenda.pdf,${"a".repeat(64)},9,2026-12-02T18:00:00Z,pdftotext`,
+      `bbbbbbbbbbbbbbbb,https://c.example/walled.pdf,${"b".repeat(64)},9,2026-12-02T18:00:00Z,pdftotext`,
+      `cccccccccccccccc,https://d.example/never.pdf,${"c".repeat(64)},9,2026-12-02T18:00:00Z,pdftotext`,
+      `dddddddddddddddd,https://e.example/refused.pdf,${sha(refused)},${refused.length},2026-12-02T18:00:00Z,pdftotext`,
+    ].join("\n");
+    writeFileSync(join(dir, "snapshots.csv"), `${csv}\n`);
+    const fetchDir = join(dir, "fetch");
+    cpSync(dir, fetchDir, { recursive: true, filter: () => false });
+    spawnSync("mkdir", ["-p", fetchDir]);
+    writeFileSync(join(fetchDir, "0.pdf"), pdf);
+    writeFileSync(join(fetchDir, "1.json"), json);
+    writeFileSync(join(fetchDir, "2.pdf"), changed);
+    writeFileSync(join(fetchDir, "3.pdf"), refused);
+    writeFileSync(
+      join(fetchDir, "fetch.json"),
+      JSON.stringify([
+        {
+          url: "https://a.example/v1/File(fileId=1,plainText=false)",
+          outcome: "fetched",
+          file: "0.pdf",
+          contentType: "application/pdf",
+        },
+        {
+          url: "https://webapi.example/v1/x/matters/1",
+          outcome: "fetched",
+          file: "1.json",
+          contentType: "application/json; charset=utf-8",
+        },
+        {
+          url: "https://b.example/agenda.pdf",
+          outcome: "fetched",
+          file: "2.pdf",
+          contentType: "application/pdf",
+        },
+        { url: "https://c.example/walled.pdf", outcome: "wall_403" },
+        {
+          url: "https://e.example/refused.pdf",
+          outcome: "fetched",
+          file: "3.pdf",
+          contentType: "application/pdf",
+          fetchedAt: "2026-12-01T10:00:00.000Z",
+        },
+      ]),
+    );
+    const script = join(SCRIPTS, "datacenter-snapshots.mjs");
+    const common = ["--pilot", dir, "--api", `http://127.0.0.1:${port}`];
+    const verify = await runNode([script, "verify", fetchDir, ...common], dir);
+    expect(verify.code, verify.stderr).toBe(0);
+    expect(calls).toEqual([]); // verify never calls the api
+    const small = await runNode(
+      [script, "upload", fetchDir, ...common, "--max-file-bytes", "1"],
+      dir,
+      { ADMIN_SECRET: "test-key" },
+    );
+    expect(small.code, small.stderr).toBe(0);
+    expect(calls).toEqual([]); // every file is over 1 byte: nothing is sent
+    expect(small.stdout).toContain("stored=0/6");
+    expect(readFileSync(join(dir, "archive.csv"), "utf8")).toContain(
+      `,${sha(json)},${json.length},`,
+    );
+    expect(
+      readFileSync(join(dir, "archive.csv"), "utf8").match(/,not stored: size\n/g),
+    ).toHaveLength(3); // the three matches, each kept with its sha and bytes
+    const named = await runNode(
+      [script, "verify", fetchDir, ...common, "--max-file-bytes", "1", "--include", id(json)],
+      dir,
+    );
+    expect(named.code, named.stderr).toBe(0);
+    expect(
+      readFileSync(join(dir, "archive.csv"), "utf8").match(/,not stored: size\n/g),
+    ).toHaveLength(2); // --include keeps the named file in
+    const up = await runNode([script, "upload", fetchDir, ...common, "--part-bytes", "8"], dir, {
+      ADMIN_SECRET: "test-key",
+    });
+    expect(up.code, up.stderr).toBe(0);
+    expect(up.stdout).toContain('{"match":3,"mismatch":1,"wall_403":1,"not_fetched":1} stored=2/6');
+
+    // Only the two matching files were sent, byte for byte, the PDF in 8-byte parts.
+    const day = new Date().toISOString().slice(0, 10);
+    expect([...stored.keys()].sort()).toEqual(
+      [
+        `sources/datacenter_research/${day}/${id(json)}.json`,
+        `sources/datacenter_research/${day}/${id(pdf)}.pdf`,
+      ].sort(),
+    );
+    expect(stored.get(`sources/datacenter_research/${day}/${id(pdf)}.pdf`)).toEqual(pdf);
+    expect(calls.filter((c) => c.endsWith("/part"))).toHaveLength(
+      Math.ceil(pdf.length / 8) + Math.ceil(json.length / 8),
+    );
+    expect(begun.map((b) => b.source_url)).toContain(
+      "https://a.example/v1/File(fileId=1,plainText=false)",
+    );
+    expect(begun.every((b) => b.source === "datacenter_research")).toBe(true);
+
+    const archive = readFileSync(join(dir, "archive.csv"), "utf8").trim().split("\n");
+    expect(archive[0]).toBe(
+      "snapshot_id,outcome,fetched_sha256,fetched_bytes,fetched_at,r2_key,snapshot_row,note",
+    );
+    const byId = new Map(archive.slice(1).map((l) => [l.split(",")[0], l.split(",")]));
+    expect(byId.get("aaaaaaaaaaaaaaaa")!.slice(1, 3)).toEqual(["mismatch", sha(changed)]);
+    expect(byId.get("aaaaaaaaaaaaaaaa")![5]).toBe(""); // a mismatch gets no key
+    expect(byId.get("bbbbbbbbbbbbbbbb")![1]).toBe("wall_403");
+    expect(byId.get("cccccccccccccccc")![1]).toBe("not_fetched");
+    expect(byId.get(id(pdf))![6]).toMatch(/^4[12]$/);
+    // A refused begin is reported and the run goes on; fetch.json's fetchedAt dates the key.
+    expect(up.stdout).toMatch(/failed\tdddddddddddddddd\t.*409/);
+    expect(byId.get("dddddddddddddddd")!.slice(4, 7)).toEqual([
+      "2026-12-01T10:00:00Z",
+      "sources/datacenter_research/2026-12-01/dddddddddddddddd.pdf",
+      "",
+    ]);
+
+    // A re-run stores nothing twice.
+    const before = calls.length;
+    const again = await runNode([script, "upload", fetchDir, ...common], dir, {
+      ADMIN_SECRET: "test-key",
+    });
+    expect(again.code, again.stderr).toBe(0);
+    // Only the refused file is tried again (one begin, refused again).
+    expect(calls.slice(before)).toEqual(["POST /admin/research-archive/begin"]);
+    expect(again.stdout).toContain("stored=2/6");
+
+    // A later run over only some URLs (the large files) keeps every other row as it was.
+    const partDir = join(dir, "part");
+    spawnSync("mkdir", ["-p", partDir]);
+    writeFileSync(join(partDir, "0.pdf"), refused);
+    writeFileSync(
+      join(partDir, "fetch.json"),
+      JSON.stringify([
+        {
+          url: "https://e.example/refused.pdf",
+          outcome: "fetched",
+          file: "0.pdf",
+          contentType: "application/pdf",
+          fetchedAt: "2026-12-03T10:00:00.000Z",
+        },
+      ]),
+    );
+    const partial = await runNode([script, "verify", partDir, ...common], dir);
+    expect(partial.code, partial.stderr).toBe(0);
+    expect(partial.stdout).toContain(
+      '{"match":3,"mismatch":1,"wall_403":1,"not_fetched":1} stored=2/6',
+    );
+    const kept = new Map(
+      readFileSync(join(dir, "archive.csv"), "utf8")
+        .trim()
+        .split("\n")
+        .slice(1)
+        .map((l) => [l.split(",")[0], l.split(",")]),
+    );
+    expect(kept.get("aaaaaaaaaaaaaaaa")!.slice(1, 3)).toEqual(["mismatch", sha(changed)]);
+    expect(kept.get("bbbbbbbbbbbbbbbb")![1]).toBe("wall_403");
+    expect(kept.get(id(pdf))).toEqual(byId.get(id(pdf)));
+    expect(kept.get("dddddddddddddddd")!.slice(4, 6)).toEqual([
+      "2026-12-03T10:00:00Z",
+      "sources/datacenter_research/2026-12-03/dddddddddddddddd.pdf",
+    ]);
+  }, 60_000);
+});
+
+describe("research-snapshots.mjs: one archive script for every research topic", () => {
+  let api: Server;
+  let port = 0;
+  const calls: string[] = [];
+  const begun: Record<string, unknown>[] = [];
+  const stored = new Map<string, Buffer>();
+
+  beforeAll(async () => {
+    const parts = new Map<string, Buffer[]>();
+    api = createServer((req, res) => {
+      const url = new URL(req.url ?? "/", "http://x");
+      calls.push(`${req.method} ${url.pathname}`);
+      const chunks: Buffer[] = [];
+      req.on("data", (c: Buffer) => chunks.push(c));
+      req.on("end", () => {
+        const body = Buffer.concat(chunks);
+        res.setHeader("content-type", "application/json");
+        if (url.pathname === "/admin/research-archive/begin") {
+          const b = JSON.parse(body.toString()) as Record<string, unknown>;
+          begun.push(b);
+          const key = `sources/${String(b.source)}/${String(b.fetched_at).slice(0, 10)}/${String(b.filename)}`;
+          parts.set(key, []);
+          res.end(JSON.stringify({ duplicate: false, r2Key: key, uploadId: "u1" }));
+        } else if (url.pathname === "/admin/research-archive/part") {
+          parts.get(url.searchParams.get("key")!)!.push(body);
+          const n = Number(url.searchParams.get("part"));
+          res.end(JSON.stringify({ partNumber: n, etag: `e${n}` }));
+        } else if (url.pathname === "/admin/research-archive/complete") {
+          const b = JSON.parse(body.toString()) as { key: string };
+          stored.set(b.key, Buffer.concat(parts.get(b.key)!));
+          res.end(JSON.stringify({ snapshotId: 70 + stored.size, r2Key: b.key, bytes: 0 }));
+        } else {
+          res.statusCode = 404;
+          res.end("{}");
+        }
+      });
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    port = (api.address() as AddressInfo).port;
+  });
+
+  afterAll(() => {
+    api.closeAllConnections();
+    api.close();
+  });
+
+  /** A pilot folder with one PDF and one Legistar record, both fetched and matching. */
+  async function pilot(prefix: string) {
+    const { createHash } = await import("node:crypto");
+    const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+    const dir = mkdtempSync(join(tmpdir(), prefix));
+    const pdf = Buffer.from(`%PDF-1.7 ${prefix} tax abatement agreement`);
+    const json = Buffer.from(`{"MatterId":2,"p":"${prefix}"}`);
+    writeFileSync(
+      join(dir, "snapshots.csv"),
+      [
+        "snapshot_id,source_file,sha256,bytes,fetched_at,text_method",
+        `${sha(pdf).slice(0, 16)},https://a.example/abatement.pdf,${sha(pdf)},${pdf.length},2026-12-02T18:00:00Z,pdftotext`,
+        `${sha(json).slice(0, 16)},https://webapi.example/v1/x/matters/2,${sha(json)},${json.length},2026-12-02T18:00:00Z,json`,
+      ].join("\n") + "\n",
+    );
+    const fetchDir = join(dir, "fetch");
+    spawnSync("mkdir", ["-p", fetchDir]);
+    writeFileSync(join(fetchDir, "0.pdf"), pdf);
+    writeFileSync(join(fetchDir, "1.json"), json);
+    writeFileSync(
+      join(fetchDir, "fetch.json"),
+      JSON.stringify([
+        {
+          url: "https://a.example/abatement.pdf",
+          outcome: "fetched",
+          file: "0.pdf",
+          contentType: "application/pdf",
+          fetchedAt: "2026-12-03T09:00:00.000Z",
+        },
+        {
+          url: "https://webapi.example/v1/x/matters/2",
+          outcome: "fetched",
+          file: "1.json",
+          contentType: "application/json",
+          fetchedAt: "2026-12-03T09:00:05.000Z",
+        },
+      ]),
+    );
+    return { dir, fetchDir, pdf, json, id: (b: Buffer) => sha(b).slice(0, 16) };
+  }
+
+  it("stores a tax-incentives pilot's files under tax_incentives_research", async () => {
+    const p = await pilot("ti-snapshots-");
+    const script = join(SCRIPTS, "research-snapshots.mjs");
+    const common = ["--pilot", p.dir, "--api", `http://127.0.0.1:${port}`];
+    const up = await runNode(
+      [script, "--topic", "tax_incentives", "upload", p.fetchDir, ...common],
+      p.dir,
+      { ADMIN_SECRET: "test-key" },
+    );
+    expect(up.code, up.stderr).toBe(0);
+    expect(up.stdout).toContain('{"match":2} stored=2/2');
+    const pdfKey = `sources/tax_incentives_research/2026-12-03/${p.id(p.pdf)}.pdf`;
+    const jsonKey = `sources/tax_incentives_research/2026-12-03/${p.id(p.json)}.json`;
+    expect(stored.get(pdfKey)).toEqual(p.pdf);
+    expect(stored.get(jsonKey)).toEqual(p.json);
+    expect(begun.map((b) => [b.topic, b.source])).toEqual([
+      ["tax_incentives", "tax_incentives_research"],
+      ["tax_incentives", "tax_incentives_research"],
+    ]);
+    expect(readFileSync(join(p.dir, "archive.csv"), "utf8")).toContain(`,${pdfKey},71,`);
+  }, 60_000);
+
+  it("datacenter-snapshots.mjs is the datacenter topic", async () => {
+    const p = await pilot("dc-wrapper-");
+    const before = begun.length;
+    const up = await runNode(
+      [
+        join(SCRIPTS, "datacenter-snapshots.mjs"),
+        "upload",
+        p.fetchDir,
+        "--pilot",
+        p.dir,
+        "--api",
+        `http://127.0.0.1:${port}`,
+      ],
+      p.dir,
+      { ADMIN_SECRET: "test-key" },
+    );
+    expect(up.code, up.stderr).toBe(0);
+    expect(begun.slice(before).map((b) => [b.topic, b.source])).toEqual([
+      ["datacenter", "datacenter_research"],
+      ["datacenter", "datacenter_research"],
+    ]);
+    const again = await runNode(
+      [
+        join(SCRIPTS, "datacenter-snapshots.mjs"),
+        "--topic",
+        "tax_incentives",
+        "verify",
+        p.fetchDir,
+      ],
+      p.dir,
+    );
+    expect(again.code).toBe(2);
+    expect(again.stderr).toMatch(/--topic datacenter only/);
+  }, 60_000);
+
+  it("datacenter-snapshots.mjs survives the proxy relaunch (cloud sessions set HTTPS_PROXY)", async () => {
+    // lib/proxy-relaunch.mjs re-runs the wrapper with the argv it was given, --topic included.
+    const p = await pilot("dc-relaunch-");
+    const r = await runNode(
+      [join(SCRIPTS, "datacenter-snapshots.mjs"), "verify", p.fetchDir, "--pilot", p.dir],
+      p.dir,
+      { HTTPS_PROXY: "http://127.0.0.1:9" }, // verify makes no request, so the proxy is never used
+    );
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stdout).toContain('{"match":2} stored=0/2');
+  }, 60_000);
+
+  it("refuses an unknown or missing topic, and a pilot with no snapshots.csv, before any call", async () => {
+    const p = await pilot("bad-topic-");
+    const script = join(SCRIPTS, "research-snapshots.mjs");
+    const before = calls.length;
+    const api_ = ["--api", `http://127.0.0.1:${port}`];
+    for (const topic of [["--topic", "zoning"], [], ["--topic", "datacenter_research"]]) {
+      const r = await runNode([script, ...topic, "upload", p.fetchDir, ...api_], p.dir, {
+        ADMIN_SECRET: "test-key",
+      });
+      expect(r.code).toBe(2);
+      expect(r.stderr).toMatch(/--topic must be one of: datacenter, tax_incentives/);
+    }
+    const empty = mkdtempSync(join(tmpdir(), "no-pilot-"));
+    const none = await runNode(
+      [script, "--topic", "energy_siting", "upload", p.fetchDir, "--pilot", empty, ...api_],
+      p.dir,
+      { ADMIN_SECRET: "test-key" },
+    );
+    expect(none.code).toBe(2);
+    expect(none.stderr).toMatch(/no snapshots\.csv .*topic energy_siting/);
+    expect(calls.length).toBe(before);
+  }, 60_000);
+});
+
+describe("officials-roster-pages.mjs --probe: robots.txt redirects and raw bytes", () => {
+  it("follows a robots.txt redirect and obeys the file it lands on; saves the bytes as sent", async () => {
+    const seen: string[] = [];
+    const page = Buffer.from([0x3c, 0x70, 0x3e, 0x4a, 0x6f, 0x73, 0xe9, 0x20, 0x4c, 0x65, 0x65]); // "<p>José Lee" in latin1
+    const site = createServer((req, res) => {
+      seen.push(req.url ?? "");
+      if (req.url === "/robots.txt") {
+        res.statusCode = 301;
+        res.setHeader("location", "/real-robots.txt");
+        return res.end();
+      }
+      if (req.url === "/real-robots.txt") return res.end("User-agent: *\nDisallow: /hidden\n");
+      res.setHeader("content-type", "text/html; charset=iso-8859-1");
+      res.end(page);
+    });
+    await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+    const base = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
+    const dir = mkdtempSync(join(tmpdir(), "roster-pages-"));
+    writeFileSync(
+      join(dir, "c.json"),
+      JSON.stringify([
+        { gid: "1", url: `${base}/hidden` },
+        { gid: "2", url: `${base}/council` },
+      ]),
+    );
+    writeFileSync(
+      join(dir, "o.json"),
+      JSON.stringify([{ gid: "2", id: 1, name_key: "josé lee", display_name: "José Lee" }]),
+    );
+    const r = await runNode(
+      [
+        join(SCRIPTS, "officials-roster-pages.mjs"),
+        "--probe",
+        join(dir, "c.json"),
+        "--officials",
+        join(dir, "o.json"),
+        "--save-dir",
+        join(dir, "pages"),
+        "--out",
+        join(dir, "out.json"),
+      ],
+      dir,
+    );
+    site.closeAllConnections();
+    site.close();
+    expect(r.code, r.stderr).toBe(0);
+    const out = JSON.parse(readFileSync(join(dir, "out.json"), "utf8")) as {
+      rows: { gid: string; failure?: string; listed?: string[] }[];
+    };
+    expect(out.rows.map((x) => x.failure ?? x.listed)).toEqual(["robots", ["José Lee"]]);
+    expect(seen).toEqual(["/robots.txt", "/real-robots.txt", "/council"]);
+    expect([...readFileSync(join(dir, "pages", "2.html"))]).toEqual([...page]);
+  }, 60_000);
+});
+
+describe("officials-roster-pages.mjs --probe: polite fetching, nothing stored", () => {
+  it("reads robots.txt first, skips disallowed, walled and redirected pages, stops at a 5xx", async () => {
+    const seen: { url: string; at: number }[] = [];
+    const site = createServer((req, res) => {
+      seen.push({ url: req.url ?? "", at: Date.now() });
+      if (req.url === "/robots.txt") return res.end("User-agent: *\nDisallow: /private/\n");
+      if (req.url === "/walled") {
+        res.statusCode = 403;
+        return res.end("Access denied");
+      }
+      if (req.url === "/moved") {
+        res.statusCode = 301;
+        res.setHeader("location", "/council-2");
+        return res.end();
+      }
+      if (req.url === "/down") {
+        res.statusCode = 503;
+        return res.end("busy");
+      }
+      res.setHeader("content-type", "text/html");
+      res.end("<ul><li>Mayor Jane Doe</li><li>Stanley T. Grot</li><li>Planning: Pat Roe</li></ul>");
+    });
+    await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+    const base = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
+    const dir = mkdtempSync(join(tmpdir(), "roster-pages-"));
+    const cands = [
+      { gid: "1", url: `${base}/council` },
+      { gid: "2", url: `${base}/private/council` },
+      { gid: "3", url: `${base}/walled` },
+      { gid: "4", url: `${base}/moved` },
+      { gid: "5", url: `${base}/down` },
+      { gid: "6", url: `${base}/never` },
+    ];
+    const officials = [
+      { gid: "1", id: 10, name_key: "jane doe", display_name: "Jane Doe" },
+      { gid: "1", id: 11, name_key: "stanley grot", display_name: "Stanley Grot" },
+      { gid: "1", id: 12, name_key: "sam other", display_name: "Sam Other" },
+    ];
+    writeFileSync(join(dir, "c.json"), JSON.stringify(cands));
+    writeFileSync(join(dir, "o.json"), JSON.stringify(officials));
+    const r = await runNode(
+      [
+        join(SCRIPTS, "officials-roster-pages.mjs"),
+        "--probe",
+        join(dir, "c.json"),
+        "--officials",
+        join(dir, "o.json"),
+        "--save-dir",
+        join(dir, "pages"),
+        "--out",
+        join(dir, "out.json"),
+      ],
+      dir,
+    );
+    site.closeAllConnections();
+    site.close();
+    expect(r.code, r.stderr).toBe(0);
+    const out = JSON.parse(readFileSync(join(dir, "out.json"), "utf8")) as {
+      rows: { gid: string; failure?: string; listed?: string[] }[];
+      stoppedAt: string | null;
+      requests: number;
+    };
+    expect(out.rows.map((x) => [x.gid, x.failure ?? x.listed])).toEqual([
+      ["1", ["Jane Doe", "Stanley Grot"]],
+      ["2", "robots"],
+      ["3", "wall_403"],
+      ["4", "redirect 301 -> /council-2"],
+      ["5", undefined],
+    ]);
+    expect(out.stoppedAt).toMatch(/\/down answered 503/);
+    // robots.txt once and first; never the disallowed path, the redirect target or a page after the stop.
+    expect(seen.map((s) => s.url)).toEqual([
+      "/robots.txt",
+      "/council",
+      "/walled",
+      "/moved",
+      "/down",
+    ]);
+    expect(out.requests).toBe(5);
+    // At least 2 s between two requests to the host.
+    for (let i = 1; i < seen.length; i++) {
+      expect(seen[i]!.at - seen[i - 1]!.at).toBeGreaterThanOrEqual(1_990);
+    }
+    expect(readFileSync(join(dir, "pages", "1.html"), "utf8")).toContain("Stanley T. Grot");
+  }, 60_000);
+});

@@ -1,0 +1,9 @@
+source_file: https://winklercotx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=302,plainText=false)
+sha256: f925409e4557917010b3b7cebfd0cb7fe82e4f1fa028654e9644b4aac3d1e73c
+bytes: 149689
+fetched_at: 2026-12-02T18:31:55Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ke necessary action on upgrade of fuel control systems for county barns winkler county commissioners court regular meeting agenda tuesday may 26 2026 page two 9 discuss and consider accepting the tax abatement application of cipher black pearl llc 10 receive monthly reports from county officials 11 approve winkler county construction claims 12 discuss and approve line item adjustments 13 discuss and approve budget amendments 14 adjourn

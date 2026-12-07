@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/arapahoe/events/3040/eventitems?Attachments=1
+sha256: 8a03cf4a3d45662feacf9d68115904e64967bddb26bf64594604987d84bb84a9
+bytes: 20077
+fetched_at: 2026-12-02T09:31:43Z
+text_method: json
+source_snapshots id: 28989
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+1 30 pm data center environmental regulatory follow up discussion for potential land development code updates

@@ -1,0 +1,9 @@
+source_file: https://woodlandparkco.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2785,plainText=false)
+sha256: 60e09768235e251091be174baef7bcbbea6ddee44b725ea6d504dde6d3352cc9
+bytes: 52432673
+fetched_at: 2026-12-02T18:24:39Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ of the city of woodland park colorado approving the haven at paradise filing no 2 subdivision preliminary and final plats nakai bryant motion carried 7 0 c ordinance no 1525 series 2026 an ordinance of the city council for the city of woodland park colorado imposing a temporary moratorium on the submission acceptance processing and approval of applications for the establishment of data centers in the city l presenter city attorney city attorney wilson presented the ordinance to city council regarding a temporary moratorium on data centers mayor jones opened the public comment porti

@@ -1,0 +1,9 @@
+source_file: https://jamescitycova.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3311,plainText=false)
+sha256: 83c2d0f9c11f468d807841a4a9953fa4c03dd06bbb3eb7e32da8748908bd9313
+bytes: 95855
+fetched_at: 2026-12-02T18:30:00Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ainst albertsons 2 minutes adoption h public hearing s 1 ordinance to amend county code section 15 40 drug blight 2 ordinance to add county code section 20 1 1 marijuana tax 3 ordinance to add county code section 15 42 prohibited acts in certain areas 4 ord 26 0009 amendments for data center siting site assessment 5 ord 26 0010 temporary support structure for wireless facilities 6 ord 26 0011 solar energy facilities and accessory battery energy storage facilities 7 sup 26 0019 8961 pocahontas trail battery energy storage facility 8 sup 26 0029 hw 26 0001 8961 pocahontas trail substation a

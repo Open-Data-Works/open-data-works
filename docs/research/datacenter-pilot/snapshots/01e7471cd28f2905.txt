@@ -1,0 +1,10 @@
+source_file: https://elcentroca.api.civicclerk.com/v1/Meetings/840
+sha256: 01e7471cd28f2905d1cbdd62cc728e2e3cd6c5e7a0d3924bc0a0962a64c3d07a
+bytes: 187715
+fetched_at: 2026-12-03T12:10:15Z
+text_method: json
+source_snapshots id: 124981
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+request for appointment imperial county data center advisory committee

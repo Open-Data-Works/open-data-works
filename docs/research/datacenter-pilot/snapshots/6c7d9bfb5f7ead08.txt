@@ -1,0 +1,9 @@
+source_file: https://stpetersmo.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1140,plainText=false)
+sha256: 6c7d9bfb5f7ead08b6745b373fa93eafda96f3b297540fa8aed3699e50ca826e
+bytes: 5395222
+fetched_at: 2026-12-02T18:28:08Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+as absent communications from board members aldermanic representatives committee reports were given during this time board of aldermen items for discussion unfinished business items alderman townsend moved and alderman kuppler seconded the motion to remove draft ordinance imposing data center moratorium from the agenda all in favor the motion was approved draft ordinance imposing data center moratorium powers sponsored by aldermen kuppler barclay and continued from 1 13 26 budget work session page 3 of 82 city of st peters board of aldermen work session minutes april 23 2026 page 2 of 7 

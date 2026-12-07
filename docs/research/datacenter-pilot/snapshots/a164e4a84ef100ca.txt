@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/tehamacounty/matters/31671
+sha256: a164e4a84ef100cae5f5c2283ef97ab0a7e8c6e57f044c2b1699ed8dfe4444c6
+bytes: 1354
+fetched_at: 2026-12-02T18:23:22Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+9cef2be7 724e 407f b9af 0642aeb0aa90 2026 10 16t15 38 08 66 aaaaaaci6 w 26 1809 rezone 26 03 m 1 light industrial data centers regular item comm agenda ready planning commission 2026 10 07t00 00 00 2026 10 15t00 00 00 1 melinda touvell

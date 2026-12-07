@@ -1,0 +1,9 @@
+source_file: https://saginawmi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=10145,plainText=false)
+sha256: f48dd99ed187edf56fa45350afbfe9ab18a0dceb33ff850826d57df1697080b7
+bytes: 4314031
+fetched_at: 2026-12-02T18:27:33Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+es city manager subject data center ordinance prepared by amy lusk city attorney date august 17 2026 manager s recommendation i recommend introduction and approval of amending 153 2 2 definitions 153 3 1 j 3 light industrial 153 3 1 k 3 general industrial and adding 153 4 34 data centers to chapter 153 zoning code title xv land usage of the city of saginaw code of ordinances o 204 justification on january 12 2026 city council voted to put in place a temporary moratorium on the development of data centers in the city of saginaw to allow city staff time to develop an ordinance r

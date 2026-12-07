@@ -1,0 +1,379 @@
+[
+ {
+  "EventItemId": 132275,
+  "EventItemAgendaSequence": 3,
+  "EventItemAgendaNumber": null,
+  "EventItemActionName": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemRollCallFlag": 0,
+  "EventItemTitle": "Language Access Instructions / Instrucciones de interpretación / Hướng dẫn diễn giải",
+  "EventItemTally": null,
+  "EventItemMover": null,
+  "EventItemMatterId": 15915,
+  "EventItemMatterFile": "26-602",
+  "EventItemMatterName": null,
+  "EventItemMatterType": "Consent Agenda",
+  "EventItemMatterStatus": "Agenda Ready",
+  "EventItemMatterAttachments": [
+   {
+    "MatterAttachmentId": 39088,
+    "MatterAttachmentName": "Language Access Page",
+    "MatterAttachmentHyperlink": "https://www.sanjoseca.gov/your-government/appointees/city-clerk/language-access-for-city-council-and-council-committee-meetings",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 39089,
+    "MatterAttachmentName": "How to Use Wordly illustration",
+    "MatterAttachmentHyperlink": "https://www.sanjoseca.gov/your-government/appointees/city-clerk/your-city-your-voice/language-access-wordly-instructions",
+    "MatterAttachmentShowOnInternetPage": true
+   }
+  ]
+ },
+ {
+  "EventItemId": 132295,
+  "EventItemAgendaSequence": 19,
+  "EventItemAgendaNumber": "•",
+  "EventItemActionName": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemRollCallFlag": 0,
+  "EventItemTitle": "Call to Order and Roll Call",
+  "EventItemTally": null,
+  "EventItemMover": null,
+  "EventItemMatterId": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterName": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": []
+ },
+ {
+  "EventItemId": 132296,
+  "EventItemAgendaSequence": 21,
+  "EventItemAgendaNumber": "9:30 a.m. -",
+  "EventItemActionName": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemRollCallFlag": 0,
+  "EventItemTitle": "Closed Session, Call to Order in Council Chambers \r\nOpen Session, Labor Negotiations Update (See Item 3.2) \r\nAdjourn to Closed Session in Council Chambers Conference Room, W133 \r\nSee Separate Agenda",
+  "EventItemTally": null,
+  "EventItemMover": null,
+  "EventItemMatterId": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterName": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": []
+ },
+ {
+  "EventItemId": 132306,
+  "EventItemAgendaSequence": 33,
+  "EventItemAgendaNumber": "1.",
+  "EventItemActionName": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemRollCallFlag": 0,
+  "EventItemTitle": "CEREMONIAL ITEMS",
+  "EventItemTally": null,
+  "EventItemMover": null,
+  "EventItemMatterId": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterName": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": []
+ },
+ {
+  "EventItemId": 132307,
+  "EventItemAgendaSequence": 38,
+  "EventItemAgendaNumber": "2.",
+  "EventItemActionName": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemRollCallFlag": 0,
+  "EventItemTitle": "CONSENT CALENDAR",
+  "EventItemTally": null,
+  "EventItemMover": null,
+  "EventItemMatterId": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterName": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": []
+ },
+ {
+  "EventItemId": 132309,
+  "EventItemAgendaSequence": 40,
+  "EventItemAgendaNumber": "2.1",
+  "EventItemActionName": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemRollCallFlag": 0,
+  "EventItemTitle": "Approval of City Council Minutes.",
+  "EventItemTally": null,
+  "EventItemMover": null,
+  "EventItemMatterId": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterName": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": []
+ },
+ {
+  "EventItemId": 132318,
+  "EventItemAgendaSequence": 55,
+  "EventItemAgendaNumber": "2.13",
+  "EventItemActionName": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemRollCallFlag": 0,
+  "EventItemTitle": "Fourth Quarter Financial Reports for Fiscal Year 2025-2026.",
+  "EventItemTally": null,
+  "EventItemMover": null,
+  "EventItemMatterId": 16232,
+  "EventItemMatterFile": "26-937",
+  "EventItemMatterName": null,
+  "EventItemMatterType": "Consent Agenda",
+  "EventItemMatterStatus": "Agenda Ready",
+  "EventItemMatterAttachments": [
+   {
+    "MatterAttachmentId": 39976,
+    "MatterAttachmentName": "Letter from the Public - 1 of 2",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/eab7dbfb-56d0-417a-8cb1-d2af19e360e1.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 39978,
+    "MatterAttachmentName": "Presentation, 8/20/26, PSFSS",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/b5b9287d-29d6-4774-8b24-6c2d594e8724.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 39979,
+    "MatterAttachmentName": "Memorandum",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/2a511ce6-c974-44e9-ab2f-2e94ed225213.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 40123,
+    "MatterAttachmentName": "Letter from the Public - 2 of 2",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/6a008ff5-2b7e-4500-b12f-a62e9e5215fc.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   }
+  ]
+ },
+ {
+  "EventItemId": 132324,
+  "EventItemAgendaSequence": 64,
+  "EventItemAgendaNumber": "4.",
+  "EventItemActionName": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemRollCallFlag": 0,
+  "EventItemTitle": "PUBLIC SAFETY SERVICES",
+  "EventItemTally": null,
+  "EventItemMover": null,
+  "EventItemMatterId": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterName": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": []
+ },
+ {
+  "EventItemId": 132332,
+  "EventItemAgendaSequence": 72,
+  "EventItemAgendaNumber": "10.",
+  "EventItemActionName": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemRollCallFlag": 0,
+  "EventItemTitle": "LAND USE",
+  "EventItemTally": null,
+  "EventItemMover": null,
+  "EventItemMatterId": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterName": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": []
+ },
+ {
+  "EventItemId": 132334,
+  "EventItemAgendaSequence": 74,
+  "EventItemAgendaNumber": "10.1",
+  "EventItemActionName": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemRollCallFlag": 0,
+  "EventItemTitle": "Land Use on Consent Calendar - TO BE HEARD IMMEDIATELY AFTER CONSENT",
+  "EventItemTally": null,
+  "EventItemMover": null,
+  "EventItemMatterId": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterName": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": []
+ },
+ {
+  "EventItemId": 132350,
+  "EventItemAgendaSequence": 34,
+  "EventItemAgendaNumber": "1.1",
+  "EventItemActionName": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemRollCallFlag": 0,
+  "EventItemTitle": "Presentation of a commendation recognizing Ivan the Angelfish for its inspiring youth-led work using thoughtfully designed aquatic environments, therapeutic aquariums, environmental education, and public outreach to promote healing, learning, and well-being in communities across California and Arizona. (Mulcahy)",
+  "EventItemTally": null,
+  "EventItemMover": null,
+  "EventItemMatterId": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterName": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": []
+ },
+ {
+  "EventItemId": 132365,
+  "EventItemAgendaSequence": 75,
+  "EventItemAgendaNumber": "(a)",
+  "EventItemActionName": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemRollCallFlag": 0,
+  "EventItemTitle": "PP25-008 - Title 20 Zoning Code Amendment Reasonable Accommodation.",
+  "EventItemTally": null,
+  "EventItemMover": null,
+  "EventItemMatterId": 16250,
+  "EventItemMatterFile": "26-951",
+  "EventItemMatterName": null,
+  "EventItemMatterType": "Land Use Consent Agenda",
+  "EventItemMatterStatus": "Agenda Ready",
+  "EventItemMatterAttachments": [
+   {
+    "MatterAttachmentId": 40041,
+    "MatterAttachmentName": "Memorandum",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/f32226a7-242b-454a-9be7-1ea7a96b65ff.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 40042,
+    "MatterAttachmentName": "Ordinance",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/c169b803-1978-434f-b690-5e587bcb12c8.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 40043,
+    "MatterAttachmentName": "Resolution",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/0ec982d1-fbb5-41d9-ace3-4338c832da3d.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 40057,
+    "MatterAttachmentName": "Letters from the Public",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/bd44294a-b399-4b4c-bef3-a4fcbff35de8.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   }
+  ]
+ },
+ {
+  "EventItemId": 132367,
+  "EventItemAgendaSequence": 79,
+  "EventItemAgendaNumber": "10.2",
+  "EventItemActionName": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemRollCallFlag": 0,
+  "EventItemTitle": "H23-028, T23-022 & ER23-230 - Site Development Permit and Vesting Tentative Map for Certain Real Property Located at Cozy Drive and Glider Drive.",
+  "EventItemTally": null,
+  "EventItemMover": null,
+  "EventItemMatterId": 16252,
+  "EventItemMatterFile": "26-953",
+  "EventItemMatterName": null,
+  "EventItemMatterType": "Land Use Regular Agenda",
+  "EventItemMatterStatus": "Agenda Ready",
+  "EventItemMatterAttachments": [
+   {
+    "MatterAttachmentId": 40045,
+    "MatterAttachmentName": "(a) Resolution",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/c7cf3e34-328f-4992-b146-d4038be2afe1.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 40046,
+    "MatterAttachmentName": "(b) Resolution",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/1fbcb620-e892-409f-be45-61e35a24d5c1.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 40047,
+    "MatterAttachmentName": "(c) Resolution",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/25b637c7-b09d-4f1b-8b9d-22f882cffb3d.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 40068,
+    "MatterAttachmentName": "Memorandum",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/922b9fc1-4b65-4ab3-803e-f4ec3b65cbb1.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 40069,
+    "MatterAttachmentName": "Attachments",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/e68376d6-3d88-4faf-a1c9-da8d48b48be1.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 40107,
+    "MatterAttachmentName": "Letters from the Public - 1 of 3",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/f12fd837-91e4-409f-a74d-0286b3486aba.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 40111,
+    "MatterAttachmentName": "Presentation - est. 10 minutes",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/87ca64f9-039a-4837-ba1f-19f2acc68792.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 40113,
+    "MatterAttachmentName": "Letters from the Public - 2 of 3",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/abdf0c40-3880-4ddb-b513-26a13d12e5a5.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 40127,
+    "MatterAttachmentName": "Letters from the Public - 3 of 3",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/255f0d9d-048f-42e7-ba17-faa3def72ccf.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   }
+  ]
+ },
+ {
+  "EventItemId": 132368,
+  "EventItemAgendaSequence": 43,
+  "EventItemAgendaNumber": null,
+  "EventItemActionName": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemRollCallFlag": 0,
+  "EventItemTitle": "Final Adoption of Ordinances.",
+  "EventItemTally": null,
+  "EventItemMover": null,
+  "EventItemMatterId": 16253,
+  "EventItemMatterFile": "26-954",
+  "EventItemMatterName": null,
+  "EventItemMatterType": "Final Adoption of Ordinance",
+  "EventItemMatterStatus": "Agenda Ready",
+  "EventItemMatterAttachments": [
+   {
+    "MatterAttachmentId": 40115,
+    "MatterAttachmentName": "Letter from the Public",
+    "MatterAttachmentHyperlink": "https://legistar.granicus.com/sanjose/attachments/b854c440-6bb1-4153-927f-1a4f13321c7c.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   }
+  ]
+ }
+]

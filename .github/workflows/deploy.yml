@@ -1,0 +1,124 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "projects/gap-map/**"
+      - "packages/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: gap-map-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+# Required GitHub secrets: CF_API_TOKEN, CF_ACCOUNT_ID
+# Required GitHub variables: MCP_OAUTH_KV_ID, CF_WORKERS_SUBDOMAIN
+#
+# The D1 database id is NOT a repository variable: each wrangler.toml names its database
+# (database_name) and the "Resolve D1 database id" step looks the id up by that name with
+# the deploy token. Renaming or recreating the database therefore needs no settings change,
+# and a missing database fails the deploy loudly instead of deploying against the wrong one.
+
+jobs:
+  changes:
+    name: Detect changed targets
+    runs-on: ubuntu-latest
+    outputs:
+      workers: ${{ steps.set.outputs.workers }}
+      migrations: ${{ steps.filter.outputs.migrations }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            shared:
+              - 'packages/**'
+              - 'projects/gap-map/core/**'
+              - '.github/workflows/deploy.yml'
+            api:
+              - 'projects/gap-map/workers/api/**'
+            mcp:
+              - 'projects/gap-map/workers/mcp/**'
+            migrations:
+              - 'projects/gap-map/migrations/**'
+      - id: set
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ steps.filter.outputs.shared }}" = "true" ]; then
+            echo 'workers=["api","mcp"]' >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          ws=()
+          [ "${{ steps.filter.outputs.api }}" = "true" ] && ws+=("\"api\"")
+          [ "${{ steps.filter.outputs.mcp }}" = "true" ] && ws+=("\"mcp\"")
+          IFS=,; echo "workers=[${ws[*]}]" >> "$GITHUB_OUTPUT"
+
+  # Migrations run BEFORE the api deploys, so new code never starts against an old schema.
+  run-migrations:
+    name: Apply D1 migrations
+    needs: changes
+    if: needs.changes.outputs.migrations == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Resolve D1 database id
+        run: node .github/scripts/resolve-d1-id.mjs projects/gap-map/workers/api/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      - name: Apply migrations
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CF_API_TOKEN }}
+          accountId: ${{ secrets.CF_ACCOUNT_ID }}
+          command: d1 migrations apply GAPMAP_DB --remote --config projects/gap-map/workers/api/wrangler.toml
+
+  deploy-workers:
+    name: Deploy ${{ matrix.worker }}
+    needs: [changes, run-migrations]
+    if: always() && needs.changes.outputs.workers != '[]' && needs.run-migrations.result != 'failure'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        worker: ${{ fromJSON(needs.changes.outputs.workers) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Build shared packages
+        run: pnpm turbo build --filter=./packages/* --filter=@gap-map/core
+      - name: Resolve D1 database id
+        if: matrix.worker == 'api'
+        run: node .github/scripts/resolve-d1-id.mjs projects/gap-map/workers/api/wrangler.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      - name: Substitute KV id
+        run: sed -i "s/MCP_OAUTH_KV_ID_PLACEHOLDER/${{ vars.MCP_OAUTH_KV_ID }}/g" projects/gap-map/workers/mcp/wrangler.toml
+      - name: Deploy ${{ matrix.worker }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CF_API_TOKEN }}
+          accountId: ${{ secrets.CF_ACCOUNT_ID }}
+          command: deploy --config projects/gap-map/workers/${{ matrix.worker }}/wrangler.toml
+
+  smoke-test:
+    name: Post-deploy smoke test
+    needs: [changes, deploy-workers]
+    if: always() && contains(fromJSON(needs.changes.outputs.workers), 'api') && needs.deploy-workers.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health
+        run: |
+          curl -sf --retry 3 --retry-delay 5 "https://gap-map-api.${{ vars.CF_WORKERS_SUBDOMAIN }}.workers.dev/health" \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s);console.log(d);if(d.status!=="ok")process.exit(1);});'

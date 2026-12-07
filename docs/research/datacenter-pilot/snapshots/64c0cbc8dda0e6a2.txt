@@ -1,0 +1,10 @@
+source_file: https://lancastercosc.api.civicclerk.com/v1/Meetings/732
+sha256: 64c0cbc8dda0e6a287d191786f8e83182725ae8a843cadd26f02f02052975baa
+bytes: 35885
+fetched_at: 2026-12-03T13:46:32Z
+text_method: json
+source_snapshots id: 142153
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+discussion of inclusion of potential data center regulations

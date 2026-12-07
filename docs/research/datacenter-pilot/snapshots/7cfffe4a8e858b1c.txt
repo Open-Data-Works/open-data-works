@@ -1,0 +1,10 @@
+source_file: https://fayettecotn.api.civicclerk.com/v1/Meetings/5130
+sha256: 7cfffe4a8e858b1cb466d0207f13c701a0297dbb9f2b18febfe38aae79d5d09c
+bytes: 368587
+fetched_at: 2026-12-02T15:02:12Z
+text_method: json
+source_snapshots id: 49685
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+data center regulations committee

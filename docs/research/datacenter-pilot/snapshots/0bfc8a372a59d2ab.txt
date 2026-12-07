@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/harriscountytx/events/1244/eventitems?Attachments=1
+sha256: 0bfc8a372a59d2ab1ec9cf4ca8985fb2732b9bc4176e829ccecd77e7b2777ab8
+bytes: 1440860
+fetched_at: 2026-12-02T06:23:10Z
+text_method: json
+source_snapshots id: 12877
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+request for discussion and possible action regarding data center development and operations in harris county including the county s existing authority and oversight

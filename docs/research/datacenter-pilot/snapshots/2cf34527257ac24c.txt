@@ -1,0 +1,10 @@
+source_file: https://spokanecowa.api.civicclerk.com/v1/Meetings/933
+sha256: 2cf34527257ac24cc28182cbcc9925a32815f84e38b53d9fd40ae47e3794fa28
+bytes: 87916
+fetched_at: 2026-12-02T14:05:04Z
+text_method: json
+source_snapshots id: 37522
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+in the matter of rescinding the pause on the acceptance of land use and permit applications for data centers adopted under resolution no 2026 0429

@@ -1,0 +1,9 @@
+source_file: https://ontariocony.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=7823,plainText=false)
+sha256: 439d486e3d5db102839222debe4adf2066cd933ec82f0d1beab587f74df4273d
+bytes: 795361
+fetched_at: 2026-12-02T18:28:44Z
+text_method: keyword
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+moratorium on hyperscale data centers

@@ -1,0 +1,10 @@
+source_file: https://faribaultmn.api.civicclerk.com/v1/Meetings/1218
+sha256: f9963673a9a813f4cc8d4285fee0efc8a7a3d7ef7ac140640ff4afcad7a4c2ee
+bytes: 231646
+fetched_at: 2026-12-03T12:59:01Z
+text_method: json
+source_snapshots id: 134227
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+resolution 2026 206 postponing the decision on the need for an environmental impact statement for the archer datacenters faribault campus project and directing the project proposer to provide additional information pursuant to minnesota rules

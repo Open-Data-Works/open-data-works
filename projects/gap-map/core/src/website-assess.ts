@@ -1,0 +1,1152 @@
+/**
+ * Decides, from one fetched homepage, whether a candidate URL is a government's official
+ * website. Pure and deterministic: the job (website-verify.ts) does the fetching and the
+ * writes; this module only reads a page and explains its verdict.
+ *
+ * The question is identity, not quality: "is this the site of the CITY OF X in state Y?".
+ * Census-listed URLs are self-reported leads, often years old, so the failure modes are a
+ * dead domain, a parked or resold domain, a hijacked domain serving spam, a WAF block that
+ * hides the page, and a URL that belongs to someone else (a chamber of commerce, a county
+ * page, a state agency). Every verdict carries machine-readable reasons so rejections can be
+ * reviewed and the rules tuned (ops query 08-rejections).
+ * @module
+ */
+
+/** Every verdict a website_candidates row can hold. Owned by code, not a CHECK constraint. */
+export const CANDIDATE_VERDICTS = [
+  "pending", // not yet checked
+  "checking", // claimed by a running job (reclaimed if the job dies)
+  "accepted", // verified: this is the government's website
+  "rejected", // reached, and it is not (parked, spam, someone else's site, no match)
+  "unreachable", // no usable answer: DNS/connection failure or an HTTP error page
+  "inconclusive", // reached, but blocked or ambiguous — needs another method (AI, a person)
+] as const;
+export type CandidateVerdict = (typeof CANDIDATE_VERDICTS)[number];
+
+/** The verdicts a check can produce (the other two are job states, not outcomes). */
+export type CheckVerdict = Exclude<CandidateVerdict, "pending" | "checking">;
+
+export interface GovernmentIdentity {
+  name: string; // Census UNIT_NAME, e.g. "CITY OF ST JOSEPH"
+  gov_type: string;
+  state: string; // USPS code
+}
+
+export interface FetchedPage {
+  /** HTTP status of the final response, or null when no response arrived. */
+  status: number | null;
+  /** URL after redirects (the listed URL when there was no response). */
+  finalUrl: string;
+  contentType: string | null;
+  /** Body text (possibly truncated); null when there was no response. */
+  body: string | null;
+  /** Why no response arrived (status null): dns | tls | timeout | connection | cf_routing. */
+  networkError?: string | null;
+  /**
+   * The site answers 200 with the same page for any address under it (a single-page app shell,
+   * a catch-all route): this address is no page of its own. Set by fetchCandidate.
+   */
+  soft404?: boolean;
+}
+
+export interface Assessment {
+  verdict: CheckVerdict;
+  /** 0..1 identity score (see SIGNALS); 0 for hard failures. */
+  score: number;
+  /** Stable, low-cardinality reason codes, most important first. */
+  reasons: string[];
+  title: string | null;
+}
+
+/** Score contributions. The acceptance rule is in assessHomepage; tests pin both. */
+export const SIGNALS = {
+  title_phrase: 0.5, // "City of Foo" / "Foo County" in the title or site name
+  title_name: 0.35, // the bare name in the title
+  host_name: 0.3, // the name in the hostname (cityoffoo.org, co.foo.ia.us)
+  text_phrase: 0.3, // "City of Foo" in the visible text
+  text_name: 0.1, // the bare name in the visible text
+  civic_words: 0.2, // 3+ civic words (agenda, minutes, council, clerk, ...)
+  civic_word: 0.1, // 1-2 civic words
+  state: 0.1, // the state's name appears
+  gov_domain: 0.15, // .gov, or a state-locality .us domain (ci.foo.mn.us)
+} as const;
+
+export const ACCEPT_SCORE = 0.6;
+export const REJECT_SCORE = 0.3;
+
+export const STATE_NAMES: Readonly<Record<string, string>> = {
+  AL: "alabama", AK: "alaska", AZ: "arizona", AR: "arkansas", CA: "california",
+  CO: "colorado", CT: "connecticut", DE: "delaware", DC: "district of columbia",
+  FL: "florida", GA: "georgia", HI: "hawaii", ID: "idaho", IL: "illinois", IN: "indiana",
+  IA: "iowa", KS: "kansas", KY: "kentucky", LA: "louisiana", ME: "maine", MD: "maryland",
+  MA: "massachusetts", MI: "michigan", MN: "minnesota", MS: "mississippi", MO: "missouri",
+  MT: "montana", NE: "nebraska", NV: "nevada", NH: "new hampshire", NJ: "new jersey",
+  NM: "new mexico", NY: "new york", NC: "north carolina", ND: "north dakota", OH: "ohio",
+  OK: "oklahoma", OR: "oregon", PA: "pennsylvania", RI: "rhode island",
+  SC: "south carolina", SD: "south dakota", TN: "tennessee", TX: "texas", UT: "utah",
+  VT: "vermont", VA: "virginia", WA: "washington", WV: "west virginia", WI: "wisconsin",
+  WY: "wyoming",
+}; // prettier-ignore
+
+/** Words a government homepage almost always carries somewhere in its navigation. */
+const CIVIC_WORDS = [
+  "agenda", "agendas", "minutes", "council", "mayor", "clerk", "ordinance", "ordinances",
+  "commissioners", "commission", "trustees", "supervisors", "selectboard", "select board",
+  "selectmen", "board of", "town hall", "city hall", "village hall", "township hall",
+  "municipal", "treasurer", "assessor", "zoning", "public notice", "public notices",
+  "permits", "departments", "government", "elected officials", "board meeting",
+]; // prettier-ignore
+
+/**
+ * Why a state directory's listing cannot vouch for a page that shows no government evidence
+ * (acceptOnSource). A directory lists a URL once; years later the domain serves the town's
+ * festival, tourism board, community club, a reference page about the place or a placeholder.
+ * In the 2026-11-28 audit 13 of 30 such acceptances were junk; every real one among them
+ * carried a municipal-service word (pay a bill, utilities, council, trustees, minutes, ...).
+ *
+ * - `place_org_title`: the title is a place-named organisation's, a reference page's or a
+ *   placeholder's ("Hartsburg Pumpkin Festival", "Visit Brownville", "mapsof.net", "Coming Soon").
+ * - `no_civic_service`: a page with enough text to judge (LISTING_TEXT_MIN) and not one
+ *   municipal-service word. Thinner pages (script-rendered builders) are not judged on it, nor a
+ *   county's page devoted to the place ("Pine Hill - Wilcox County Alabama").
+ */
+export const PLACE_ORG_TITLE = "place_org_title";
+export const NO_CIVIC_SERVICE = "no_civic_service";
+export const LISTING_TEXT_MIN = 1_000;
+const PLACE_ORG_TITLE_RE =
+  /\b(?:visit|cable|internet|historic|history|tourist|tourism|festival|days 20\d\d|handbook|ghost towns?|geographic facts|state directory|foundation|recreation center|park district|state park|community club|commercial club|coming soon|under construction|under development|small town america|leisure and sport)\b/;
+const CIVIC_SERVICE_RE =
+  /\b(?:pay (?:your |my |a )?(?:water |utility |utilities |sewer )?bills?|utilities|utility billing|sewer|trash|garbage|court fines|municipal court|permits?|elections?|elected officials|city officials|town officials|staff|council|trustees|aldermen|alderman|ordinances?|mayor|clerk|minutes|agendas?|city hall|town hall|village hall|township hall|village board|town board|board of trustees|fire department|police department|budget|property tax|zoning|public notices?)\b/;
+
+/** The listing doubt a page without government evidence raises, if any (see PLACE_ORG_TITLE). */
+function listingDoubt(titleNorm: string, textNorm: string): string | null {
+  if (PLACE_ORG_TITLE_RE.test(titleNorm)) return PLACE_ORG_TITLE;
+  if (textNorm.length < LISTING_TEXT_MIN || /\bcounty\b/.test(titleNorm)) return null;
+  return CIVIC_SERVICE_RE.test(textNorm) ? null : NO_CIVIC_SERVICE;
+}
+
+/**
+ * A listing doubt is not the last word: a small town's homepage is often history and events,
+ * with the clerk, the board and the water rates one click away (arrowrock.org's "Residents",
+ * claycenterne.com's "Government", 2026-11-28). The verifier follows one same-site link named
+ * like a government section (civicLinkFor) and clears the doubt when that page reads as the
+ * government's own (linkedCivicService): reason `linked_civic:<path>`.
+ */
+export const LISTING_DOUBTS: readonly string[] = [PLACE_ORG_TITLE, NO_CIVIC_SERVICE];
+export const LINKED_CIVIC = "linked_civic:";
+/** Distinct municipal-service words the linked page needs (a tourism blurb has one or two). */
+export const LINKED_SERVICE_MIN = 3;
+const CIVIC_LINK_TEXT_RE =
+  /^ (?:(?:(?:our|city|town|village|borough|township|local|municipal) )?(?:government|gov|govt|city hall|town hall|village hall|borough hall|township hall|residents?|council|departments?)(?: (?:info|information))?|(?:city|town|village|borough|township)(?: of [a-z0-9 ]{2,40}| (?:info|information|office|offices|officials))?) $/;
+const ANCHOR_RE = /<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi;
+const HREF_RE = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/i;
+
+const bareHostOf = (url: string) => hostOf(url)?.replace(/^www\./, "") ?? null;
+
+/** Absolute http(s) URLs of a page's links, with their visible text (normalized). */
+function anchors(html: string, baseUrl: string): { url: URL; text: string }[] {
+  const out: { url: URL; text: string }[] = [];
+  for (const m of html.slice(0, 300_000).matchAll(ANCHOR_RE)) {
+    const h = HREF_RE.exec(m[1] ?? "");
+    const href = decodeEntities((h?.[1] ?? h?.[2] ?? h?.[3] ?? "").trim());
+    if (!href) continue;
+    let url: URL;
+    try {
+      url = new URL(href, baseUrl);
+    } catch {
+      continue;
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:") continue;
+    out.push({ url, text: normalizeText(visibleText(m[2] ?? "")) });
+  }
+  return out;
+}
+
+/**
+ * A page that sells ads (Google AdSense, an "Advertise" link) is a private publisher's, however
+ * much of the town's government it lists: pawneerock.org, a resident's blog, has a "City" page
+ * with the mayor, council and clerk (2026-11-29). A government's own site does not sell ads.
+ */
+const AD_SCRIPT_RE = /googlesyndication\.com|adsbygoogle/i;
+const ADVERTISE_LINK_RE = /^ advertis(?:e|ing)(?: (?:with us|here|on [a-z0-9 ]{2,40}))? $/;
+
+export function carriesAds(html: string, pageUrl: string): boolean {
+  const h = html.slice(0, 300_000);
+  if (AD_SCRIPT_RE.test(h)) return true;
+  return anchors(h, pageUrl).some(({ text }) => ADVERTISE_LINK_RE.test(text));
+}
+
+/**
+ * An office's mailbox on the site's own domain (Clerk@lexingtonga.org, mayor@, cityhall@,
+ * citytreasurer@) is a government's: a festival, tourism board or content farm on a town's name
+ * lists contact@ / info@ or a personal address, never the town clerk's at its own domain
+ * (lexingtonga.org, 2026-11-29: a "historic village" homepage whose Contact page lists
+ * Clerk@ and Mayor@). Generic mailboxes (info, contact, admin, office, webmaster) never count.
+ *
+ * - bare offices: the local part, separators and digits removed, is exactly one of OFFICE_WORDS
+ *   (clerk, mayor, cityhall, recorder, selectboard, zoning, utilitybilling, ...). Whole words
+ *   only: dmayorga@, boardclerk@ and lodgeclerk@ are a person's, a district's or a lodge's.
+ *   A bare townhall@ is a venue's as often as a town's ("Lexington Town Hall Events");
+ * - typed offices: city|town|village|township|twp|borough|county + admin / administrator /
+ *   manager / office / hall / finance / utilities / water / treasurer / council / trustees /
+ *   supervisor / commissioners / board ("cityoffice", "townadmin", "villagetreasurer").
+ *   A bare treasurer@, council@, trustees@ or board@ is a club's, a foundation's or an arts
+ *   council's as often as a town's (hartsburgcommunityclub.org's treasurer@), so it needs the type.
+ *
+ * Own domain: the address's domain is the page's host (www. dropped) or a subdomain of it, so a
+ * shared host's mail domain (clerk@wixsite.com under town.wixsite.com) does not count.
+ */
+export const OFFICER_EMAIL = "officer_email";
+/** Titles of organisations that keep a clerk of their own (see judgeHomepage's officerEmail). */
+export function orgTitle(title: string): boolean {
+  return ORG_TITLE_RE.test(normalizeText(decodeEntities(title)));
+}
+const ORG_TITLE_RE =
+  /\b(?:cemetery|lodge|masonic|association|district|fire|church|club|society|museum|foundation|festival|chamber|events?|venue|theat(?:er|re)|company|inc|llc)\b/;
+const OFFICE_WORDS_RE =
+  /^(?:clerk|clerks|clerksoffice|clerkoffice|deputyclerk|mayor|mayors|mayorsoffice|mayoroffice|recorder|selectboard|selectmen|aldermen|assessor|zoning|zoningadmin|codeenforcement|publicworks|utilitybilling|waterbilling|cityhall|villagehall|townshiphall|boroughhall|municipalcourt)$/;
+const TYPED_OFFICE_RE =
+  /^(?:city|town|village|township|twp|borough|county)(?:clerk|clerks|clerksoffice|recorder|admin|administrator|manager|office|offices|finance|utilities|water|treasurer|council|trustees?|supervisor|commissioners?|board)$/;
+const EMAIL_RE =
+  /\b([a-z0-9][a-z0-9._%+-]{0,63})@([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)\b/gi;
+const CFEMAIL_RE =
+  /data-cfemail\s*=\s*["']([0-9a-f]+)["']|\/cdn-cgi\/l\/email-protection#([0-9a-f]+)/gi;
+
+/** Cloudflare's email obfuscation: the first byte is the XOR key for the rest. */
+function decodeCfEmail(hex: string): string {
+  if (hex.length < 4 || hex.length % 2 !== 0) return "";
+  const key = parseInt(hex.slice(0, 2), 16);
+  let out = "";
+  for (let i = 2; i < hex.length; i += 2)
+    out += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16) ^ key);
+  return out;
+}
+
+/** Whether a mailbox name is an office's (see OFFICER_EMAIL). */
+export function isOfficeMailbox(local: string): boolean {
+  const l = local.toLowerCase().replace(/[^a-z]/g, "");
+  return OFFICE_WORDS_RE.test(l) || TYPED_OFFICE_RE.test(l);
+}
+
+/**
+ * A site at its host's root: "/", an index file or a language root ("/en"). A page under a path
+ * of a shared host is someone's corner of it (cyberlodg.com/mlcity/, an ISP's page on Medicine
+ * Lodge KS with cityclerk@cyberlodg.com, 2026-11-29: the ISP's domain, not the city's).
+ */
+const SITE_ROOT_PATH_RE =
+  /^\/(?:(?:index|default|home)\.[a-z]{2,5}|(?:en|es|fr|de|it|pt|ru|zh|ja|ko|vi|ar|ht|tl|pl|so|hmn)(?:-[a-z]{2})?\/?)?$/i;
+export function atSiteRoot(url: string): boolean {
+  return SITE_ROOT_PATH_RE.test(pathOf(url));
+}
+
+/**
+ * The first office address on the site's own domain (OFFICER_EMAIL), lowercased, or null.
+ * `siteUrl` is the site's homepage (the page itself unless it is a page linked from there); only
+ * a site at its host's root (atSiteRoot) owns the host's mail domain.
+ */
+export function officerEmailOn(html: string, pageUrl: string, siteUrl = pageUrl): string | null {
+  // The mail domain must be the site's own (the homepage's host), not that of a page the
+  // contact link landed on (a subdomain site whose Contact link lands on its host's page).
+  const host = bareHostOf(siteUrl);
+  const pageHost = bareHostOf(pageUrl);
+  if (!host || !pageHost || !atSiteRoot(siteUrl)) return null;
+  if (pageHost !== host && !pageHost.endsWith(`.${host}`)) return null;
+  const h = decodeEntities(html.slice(0, 500_000)).replace(/%40/g, "@");
+  const decoded = [...h.matchAll(CFEMAIL_RE)].map((m) => decodeCfEmail(m[1] ?? m[2] ?? ""));
+  for (const source of [h, decoded.join(" ")]) {
+    for (const m of source.matchAll(EMAIL_RE)) {
+      const local = m[1] ?? "";
+      const domain = (m[2] ?? "").toLowerCase().replace(/^www\./, "");
+      if (domain !== host && !domain.endsWith(`.${host}`)) continue;
+      if (isOfficeMailbox(local)) return `${local}@${domain}`.toLowerCase();
+    }
+  }
+  return null;
+}
+
+/**
+ * A site's contact page, by its link text ("Contact Us", "City Directory": lexingtonga.org's
+ * /contact/) or its path (/contact, /contact-us.html). Never a "Business Directory".
+ */
+const CONTACT_LINK_TEXT_RE =
+  /^ (?:contacts?(?: us| info| information)?|(?:city|town|village|township|borough|staff) directory) $/;
+const CONTACT_PATH_RE = /^\/(?:[^/]+\/)?contact(?:-?us|s)?(?:\.(?:html?|php|aspx?))?\/?$/i;
+
+/**
+ * The page's first same-site link whose text names a government section ("Government",
+ * "City Hall", "Residents", "Council", "Departments"), or null. Never the page itself.
+ */
+export function civicLinkFor(html: string, pageUrl: string): string | null {
+  return (
+    sameSiteLinks(html, pageUrl)
+      .find(({ text }) => CIVIC_LINK_TEXT_RE.test(text))
+      ?.url.toString() ?? null
+  );
+}
+
+/**
+ * The page's first same-site contact link (CONTACT_LINK_TEXT_RE, CONTACT_PATH_RE), or null: where a small town lists
+ * its clerk's and mayor's addresses (lexingtonga.org/contact/). Followed only when the page has
+ * no government-section link, and it clears a doubt only with an office address (OFFICER_EMAIL).
+ */
+export function contactLinkFor(html: string, pageUrl: string): string | null {
+  return (
+    sameSiteLinks(html, pageUrl)
+      .find(
+        ({ url, text }) => CONTACT_LINK_TEXT_RE.test(text) || CONTACT_PATH_RE.test(url.pathname),
+      )
+      ?.url.toString() ?? null
+  );
+}
+
+/** The page's links to other pages of the same site (www. ignored, fragments dropped). */
+function sameSiteLinks(html: string, pageUrl: string): { url: URL; text: string }[] {
+  const host = bareHostOf(pageUrl);
+  if (!host) return [];
+  const here = new URL(pageUrl);
+  return anchors(html, pageUrl).filter(({ url }) => {
+    if (url.hostname.toLowerCase().replace(/^www\./, "") !== host) return false;
+    url.hash = "";
+    return !(url.pathname === here.pathname && url.search === here.search);
+  });
+}
+
+/**
+ * Whether the page a civic link led to reads as the government's own section: at least
+ * LINKED_SERVICE_MIN distinct municipal-service words, and no link handing the reader to another
+ * site that carries the place's name as a government's (amesvilleohio.org's Government page
+ * lists the council and then sends readers to amesvilleohiogov.weebly.com: a community site
+ * about the village, not the village's). A friends group or a state agency is no such site.
+ */
+export function linkedCivicService(
+  gov: GovernmentIdentity,
+  html: string,
+  pageUrl: string,
+  /**
+   * Where the link was found (its URL and title), and whether it was the contact-page fallback
+   * (contactLinkFor). An organisation's homepage (orgTitle) lends no office address its weight.
+   */
+  from: { homeUrl: string; homeTitle?: string | null; contactPage: boolean } = {
+    homeUrl: pageUrl,
+    contactPage: false,
+  },
+): { cleared: boolean; reason: string } {
+  const host = bareHostOf(pageUrl) ?? "";
+  const forms = nameForms(gov);
+  for (const { url } of anchors(html, pageUrl)) {
+    const other = url.hostname.toLowerCase().replace(/^www\./, "");
+    // The site's own subdomains, and the county or state the place sits in, are no rival.
+    if (other === host || other.endsWith(`.${host}`) || host.endsWith(`.${other}`)) continue;
+    const c = compact(other);
+    if (/county|parish|state/.test(c)) continue;
+    const named = forms.compacts.some((n) => c.includes(n));
+    const asGovernment =
+      /(?:^|\.)[a-z0-9-]*gov[a-z0-9-]*\./.test(other) ||
+      /\.gov$/.test(other) ||
+      /^(?:cityof|townof|villageof|townshipof|boroughof)/.test(c);
+    if (named && asGovernment) return { cleared: false, reason: `defers_to:${other}` };
+  }
+  // An office's address on the site's own domain is the government's (OFFICER_EMAIL); a contact
+  // page clears on nothing else (a tourism board's contact page names the city hall too).
+  if (!orgTitle(from.homeTitle ?? "") && officerEmailOn(html, pageUrl, from.homeUrl))
+    return { cleared: true, reason: "linked_officer_email" };
+  if (from.contactPage) return { cleared: false, reason: "linked_no_officer_email" };
+  const text = normalizeText(visibleText(html));
+  // One word per service: "permit" and "permits" count once. "staff" and a bare "minutes"
+  // ("five minutes from the museum") say nothing about a government on their own.
+  const words = new Set(
+    [...text.matchAll(new RegExp(CIVIC_SERVICE_RE.source, "g"))]
+      .map((m) => m[0].replace(/s$/, ""))
+      .filter((w) => w !== "staff" && w !== "minute"),
+  );
+  if (/\b(?:council|board|meeting) minutes\b/.test(text)) words.add("meeting minutes");
+  return words.size >= LINKED_SERVICE_MIN
+    ? { cleared: true, reason: "linked_service_words" }
+    : { cleared: false, reason: "linked_no_service" };
+}
+
+/** Hard negatives: the domain no longer belongs to a government. */
+const PARKED_RE =
+  /domain (?:name )?(?:is|may be) for sale|buy this domain|this domain (?:is parked|has expired|name has expired)|parked free|sedoparking|hugedomains|afternic|dan\.com\/buy|domain has expired|parkingcrew|bodis\.com|this webpage was generated by the domain owner|related searches|location(?:\.href)?\s*=\s*["']\/lander["']|parked domain name on|active domain connection for this domain not found|<title>\s*domain not valid\s*<\/title>/i;
+/** Title-only negatives: a parking or for-sale page, or the host's own error page. */
+const PARKED_TITLE_RE = /\bparking\b|\bparked domain\b|for sale|domain (?:name )?expired/i;
+const ERROR_TITLE_RE =
+  /\b(?:404|page not found|file not found|not found|website (?:has been )?stopped|page cannot be displayed|site (?:is )?(?:not available|unavailable|disabled))\b/i;
+const PLACEHOLDER_RE =
+  /welcome to nginx!|<title>\s*u\.s\.next new domain|apache2 (?:ubuntu|debian) default page|<title>\s*index of \/|iis windows server|account (?:has been )?suspended|this account has been suspended|default web site page|web server's default page|<title>\s*it works!\s*<\/title>/i;
+/**
+ * Cloudflare's own page for a host it fronts that no longer resolves (error 1001 "DNS resolution
+ * error", served as 409; 530 "Origin DNS error"). Its markup reads like a challenge page, so 18
+ * directory-listed sites with a dead www. or http host (www.ci.brule.ne.us, maconcountymo.gov)
+ * stayed accepted as "blocked" (Nov 2026). The host is gone: unreachable, re-checked later.
+ */
+const CF_DEAD_HOST_TITLE_RE =
+  /^\s*(?:dns resolution error|origin dns error)\s*\|[^|]*\|\s*cloudflare\b/i;
+/** Words a hijacked government domain serves; matched on visible text only (CSS says "slot"). */
+const SPAM_WORDS_RE =
+  /\b(?:casino|slot (?:gacor|online|machines?)|poker|viagra|cialis|porn|escorts?|togel|judi|bokep|payday loans?|sportsbook|baccarat|betting|gambling|bet\d+|soft2bet|1win|apostas|crypto betting|bitcoin sportsbooks?)\b/gi;
+/**
+ * Marks of a content farm on a lapsed government domain: SEO link selling and paid posts
+ * (poconotownship.org's "seo reseller melbourne" links, shermanct.com's "Write for us").
+ * A town's own site does not sell SEO or ask for guest posts.
+ */
+const CONTENT_FARM_RE =
+  /\b(?:seo (?:agency|agencies|company|companies|reseller|services|melbourne|brisbane)|guest posts?|write for us|sponsored posts?|soft2bet)\b/i;
+/**
+ * Blog and listicle furniture: what a lapsed domain republished as a content site shows instead
+ * of civic navigation ("Posted on", "Read More", "6 min read", "Travel Blog", "Things to Do",
+ * "Health & Wellness"). Counted, never decisive alone: see FARM_MARKS_NO_CIVIC.
+ */
+const BLOG_FURNITURE_RE =
+  /\b(?:posted (?:on|in|by)|read more|\d+ min(?:ute)? read|our blog|travel blog|recent posts|latest (?:posts|stories|articles)|archives|categories|tourist attractions|things to do|travel (?:guide|destination)|hidden (?:gem|treasures)|getaways?|health (?:&|and) wellness|fashion|beauty|lifestyle|business finance|leadership corner)\b/g;
+/** Blog marks that reject a page with no civic word at all; a page with one needs many more. */
+export const FARM_MARKS_NO_CIVIC = 4;
+export const FARM_MARKS_ONE_CIVIC = 12;
+/** Distinct kinds of blog mark a content site shows; one mark repeated is a news list. */
+export const FARM_KINDS_MIN = 3;
+/** Commercial titles that are never a government's, even when they carry its name. */
+const COMMERCIAL_TITLE_RE =
+  /\b(?:lawyers|law firm|hotels? (?:in|deals)|hotel deals|host (?:software )?reviews?|personal injury)\b/;
+/**
+ * A lapsed government domain resold to a commercial topic site that kept the place's name in its
+ * title: warrencountygov.com became "Warren County Gov - Substance Abuse Treatment Services"
+ * (rehab SEO), adamscounty.com a "Local Business Directory" for another state's Adams County
+ * (2026-11-28 audit). Matched on the title: a government's homepage is never titled with a
+ * rehab service or a business listing, though its pages may link one.
+ */
+const TOPIC_FARM_TITLE_RE =
+  /\b(?:substance abuse treatment|addiction treatment|drug (?:and alcohol )?rehab|alcohol rehab|rehab(?:ilitation)? (?:centers?|facilit(?:y|ies))|detox (?:centers?|programs?)|treatment services|local business directory|business directory|list your business)\b/;
+/**
+ * A web host's or registrar's page in place of a site: the domain resolves but nobody publishes
+ * on it. ci.dearborn-heights.mi.us served "Welcome ci.dearborn-heights.mi.us - BlueHost.com";
+ * seneca.ny.us a .us community registrar's page ("This is the community Internet domain for
+ * Seneca NY") (2026-11-28 audit).
+ */
+const HOST_PLACEHOLDER_RE =
+  /<title>\s*welcome [^<]{0,80}- bluehost\.com\s*<\/title>|web hosting - courtesy of|this is the community internet domain for|community (?:internet )?registrar/i;
+/**
+ * A short page saying the site has moved ("We are now hosted on a new server. Visit us @ CITY OF
+ * EMINENCE", eminencekentucky.com; "Mason County Website Has Moved. Please update your
+ * bookmarks", co.mason.wa.us): the government lives at the address it links. Only a page this
+ * short counts: a full homepage may announce "Welcome to our new website!".
+ */
+const MOVED_RE =
+  /\b(?:now\s+hosted\s+on\s+a\s+new\s+server|(?:web\s?site|site|page)\s+has\s+(?:been\s+)?moved|we(?:'ve|\s+have)\s+moved|please\s+update\s+your\s+bookmarks)\b/i;
+const MOVED_MAX_TEXT = 3_000;
+/**
+ * A site that says it is not the government's: "Unofficial Website" (rosstownship.org), "An
+ * independent history ... the official site is haslet.org" (haslet.net), "Independent guide"
+ * (santaannatex.org).
+ */
+const UNOFFICIAL_RE =
+  /\bunofficial (?:web ?site|site|guide|page)\b|\bindependent (?:history|guide|local guide|site|website)\b|\bthe official (?:web ?)?site (?:is|for city services)\b|\bnot affiliated with the (?:city|town|village|county|township|borough)\b/i;
+/** Soft negatives: something stands between us and the page. */
+const CHALLENGE_RE =
+  /sgcaptcha|cf-browser-verification|attention required! \| cloudflare|request unsuccessful\. incapsula|_incapsula_resource|sucuri website firewall|the requested url was rejected/i;
+/**
+ * Words a wall uses that a real homepage uses too, so they are a wall only on a page too small to
+ * be a site: a challenge page is a few KB. On a real homepage "captcha" is a form's spam guard:
+ * Weebly's `_W.recaptchaUrl` config line (jaytownship.com, yorktwp.com, villageofsidney.com,
+ * 15-19 KB), a CivicLive `RecaptchaSiteKey`; challenges.cloudflare.com is a contact form's
+ * Turnstile widget (crestonwa.gov, 11 KB); "access denied", "please enable cookies", "just a
+ * moment..." and "DDoS protection by" are a login notice, a cookie banner, a spinner, a footer.
+ * Read as walls, these left real sites inconclusive as `blocked:challenge_page` (2026-11-28;
+ * the crawler had the captcha flaw, scripts/lib/polite.mjs, #199; its own phrases are
+ * `<title>`-anchored). Vendor marks (CHALLENGE_RE) stay walls at any size under
+ * CHALLENGE_PAGE_CHARS, and Cloudflare's and Akamai's real pages are a few KB, often a 403.
+ *
+ * Between SMALL_PAGE_CHARS and CHALLENGE_PAGE_CHARS such a mark alone is ambiguous: such a page is
+ * judged as read, and that verdict stands only if it is `accepted`. Anything else stays the wall
+ * it was before (`blocked:challenge_page`), so a real wall of that size (an AWS WAF captcha on a
+ * 405, an Imunify splash on a CISA .gov, the ~10 KB proof-of-work gate on laurelpark.org that
+ * answers HTTP 511) is never withdrawn, rejected or denied the source rescue
+ * that `blocked:` reasons get (acceptOnSource).
+ */
+const SMALL_CHALLENGE_RE =
+  /captcha|challenges\.cloudflare\.com|access denied|please enable (?:javascript and )?cookies|just a moment\.\.\.|ddos protection by/i;
+const SMALL_PAGE_CHARS = 10_000;
+const CHALLENGE_PAGE_CHARS = 20_000;
+const BLOCKED_STATUSES = new Set([401, 403, 406, 429, 503]);
+const PROXY_ERROR_RE = /^upstream connect error or disconnect\/reset before headers/;
+
+/** Titles of organizations that share a town's name but are not its government. */
+const NON_GOVERNMENT_TITLE_RE =
+  /\b(?:librar(?:y|ies)|utilit(?:y|ies)|electric|chamber|tourism|visitors?|convention|schools?|school district|newspaper|news,|forum|blog|advocacy|consulting|attorneys?|law|realty|real estate|church|hospital|historical society|museum|your guide)\b/;
+/**
+ * An economic or industrial development organisation (an EDC, a development authority) that
+ * carries the county's or city's name in its title: "Rooks County Economic Development",
+ * "Lewis County Economic Development Authority". Not the government, even though it names it.
+ */
+const DEV_ORG_TITLE_RE =
+  /\b(?:(?:economic|industrial|community) development (?:corporation|corp|authority|district|partnership|council|commission|foundation|alliance|association|strategy)|development authority|edc|eda|ida)\b/;
+/**
+ * Organisations that carry a place's name but are not its government — economic development,
+ * tourism ("Rockcastle County Tourism"), visitors bureaus — unless the title says it is the
+ * government.
+ */
+const ECON_DEV_RE =
+  /\b(?:economic development|county tourism|tourism (?:board|bureau|commission|council|office|department|association)|visitors? (?:bureau|center|centre|guide)|convention and visitors)\b|^ visit\b/;
+const GOVERNMENT_TITLE_RE =
+  /\b(?:city|town|village|borough|township|county|parish) of\b|\bgovernment\b|\bofficial\b/;
+
+/** A typed government name in a title: "gallia county", "city of westhope". */
+const TYPED_NAME_RE =
+  /\b(?:(?:city|town|village|borough|township|county|parish) of ([a-z0-9]+)|([a-z0-9]+) (?:county|parish|township)\b)/g;
+const NOT_A_PLACE = new Set(["the", "our", "your", "a", "this", "charter", "civil", "metro"]);
+/** Type words by level: a title naming us at another level is another government. */
+const LEVEL_WORDS: Readonly<Record<string, readonly string[]>> = {
+  county: ["county", "parish"],
+  municipal: ["city", "village", "borough"],
+  township: ["township", "twp"],
+};
+
+/** Hosts that are never one government's own website. */
+const SOCIAL_HOSTS = /(?:^|\.)(?:facebook|fb|twitter|x|instagram|linkedin|youtube|nextdoor)\.com$/i;
+/**
+ * Reference and directory sites that describe a government but are not its website: encyclopedia
+ * articles, web-archive snapshots, place-lookup sites. A listing that links one (the Iowa and
+ * Tennessee directories linked Wikipedia articles) cannot vouch for it.
+ */
+const REFERENCE_HOSTS =
+  /(?:^|\.)(?:wikipedia\.org|wikimedia\.org|archive\.org|archive\.today|hometownlocator\.com)$/i;
+/**
+ * A state portal's directory entry for a county (portal.arkansas.gov/counties/drew/: contact
+ * numbers and state-wide links, no county-run site) is not the county's website.
+ */
+const STATE_PORTAL_ENTRY_RE = /^portal\.[a-z]+\.gov$/i;
+const STATE_PORTAL_PATH_RE = /^\/counties\/[^/]+\/?$/i;
+/**
+ * A page that lands on a search engine (a directory listed a Google search as a town's site; a
+ * site redirected us to google.com/sorry) or a marketplace for lapsed domains is not the
+ * government's site, whatever its source vouches for.
+ */
+// The search engines' own hosts only: Google Sites (sites.google.com) hosts real town sites.
+const SEARCH_HOSTS =
+  /^(?:www\.)?(?:google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})|bing\.com|duckduckgo\.com)$|^search\.yahoo\.com$/i;
+const DOMAIN_MARKET_HOSTS =
+  /(?:^|\.)(?:expireddomains\.(?:com|net)|hugedomains\.com|afternic\.com|sedo\.com|dan\.com|godaddy\.com|namecheap\.com|domainmarket\.com|undeveloped\.com)$/i;
+
+/** Census name prefixes and the words a site uses for that kind of government. */
+const TYPE_WORDS: readonly [RegExp, readonly string[]][] = [
+  [/^charter township of /, ["charter township", "township", "twp"]],
+  [/^(?:civil|metro) township of /, ["township", "twp"]],
+  [/^township of /, ["township", "twp", "town"]],
+  [/^city and county of /, ["city and county", "city", "county"]],
+  [/^city and borough of /, ["city and borough", "city", "borough"]],
+  [/^city of /, ["city"]],
+  [/^town of /, ["town", "township"]],
+  [/^village of /, ["village"]],
+  [/^borough of /, ["borough", "boro"]],
+  [/^county of /, ["county"]],
+  [/^parish of /, ["parish"]],
+  [/^plantation of /, ["plantation"]],
+];
+
+/** Lowercases, decodes common entities and folds spelling variants so names compare. */
+export function normalizeText(s: string): string {
+  return ` ${decodeEntities(s)
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/['’.]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\bsaint\b/g, "st")
+    .replace(/\bmount\b/g, "mt")
+    .replace(/\bfort\b/g, "ft")
+    .replace(/\s+/g, " ")
+    .trim()} `;
+}
+
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&#0*39;|&apos;|&#x0*27;|&rsquo;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#(\d+);/g, (_, d: string) => String.fromCharCode(Number(d)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCharCode(parseInt(h, 16)));
+}
+
+const compact = (s: string) => s.replace(/[^a-z0-9]/g, "");
+
+export interface NameForms {
+  /** Bare names, normalized and space-padded: " st joseph ". */
+  names: string[];
+  /** Type-qualified phrases: " city of st joseph ", " st joseph city ". */
+  phrases: string[];
+  /** Bare names with spaces removed, for hostnames and run-together titles. */
+  compacts: string[];
+  /** True when the bare name alone is too generic to identify the government. */
+  generic: boolean;
+  /**
+   * A name joined by "and" with the "and" dropped and the spaces removed ("peapackgladstone").
+   * Matched only as a whole hostname label, bare or typed, never as a substring: "towncountry"
+   * runs inside "downtowncountryclub".
+   */
+  joinedLabels: string[];
+}
+
+/** Splits a Census UNIT_NAME into the forms a website would use for it. */
+/** Articles and prepositions a Spanish place name drops in everyday use (El Paso de Robles). */
+const SPANISH_PARTICLES: ReadonlySet<string> = new Set(["el", "la", "los", "las", "de", "del"]);
+
+export function nameForms(gov: GovernmentIdentity): NameForms {
+  const lower = gov.name.toLowerCase().trim();
+  const typeEntry = TYPE_WORDS.find(([re]) => re.test(lower));
+  let words: readonly string[] = typeEntry ? typeEntry[1] : [];
+  const rest = lower.includes(" of ") ? lower.slice(lower.indexOf(" of ") + 4) : lower;
+  const core = normalizeText(rest).trim();
+  const variants = new Set<string>([core]);
+  // "ATHENS-CLARKE COUNTY", "BATON ROUGE-EAST BATON ROUGE": each part is a name the site may use.
+  const withoutSuffix = core.replace(/ (?:county|parish)$/, "");
+  variants.add(withoutSuffix);
+  // Massachusetts towns with a city government: "CITY OF METHUEN TOWN" is Methuen.
+  if (/^city of .+ town$/.test(lower)) variants.add(core.replace(/ town$/, ""));
+  // The Census repeats the type after the name: "CITY OF MT JULIET CITY" is Mt Juliet.
+  const repeated = /^(city|town|village|borough) of .+ (city|town|village|borough)$/.exec(lower);
+  if (repeated && repeated[1] === repeated[2]) variants.add(core.replace(/ \w+$/, ""));
+  // A different type after the name: "TOWN OF POST OAK BEND CITY" is the City of Post Oak Bend.
+  // The site names itself by the trailing type ("City of X", "X City"), so that word joins the
+  // type words, and the name without it is a variant. The full name stays a variant too.
+  const trailing = /^(?:town|village|borough|township) of (.+) (city|town|village|borough)$/.exec(
+    lower,
+  );
+  const trailingType = trailing?.[2];
+  if (trailing && trailingType && !lower.startsWith(`${trailingType} of `)) {
+    const inner = normalizeText(trailing[1] ?? "").trim();
+    if (inner.length > 0) {
+      variants.add(inner);
+      if (!words.includes(trailingType)) words = [...words, trailingType];
+    }
+  }
+  // Spanish long forms: "EL PASO DE ROBLES" is known as Paso Robles. Only names of three or more
+  // words lose their particles, so "LA PORTE" or "DE SOTO" keep their only distinctive word.
+  const coreWords = core.split(" ");
+  if (coreWords.length >= 3) {
+    const bare = coreWords.filter((w) => !SPANISH_PARTICLES.has(w));
+    if (bare.length >= 2 && bare.length < coreWords.length) variants.add(bare.join(" "));
+  }
+  // "PEAPACK AND GLADSTONE" (or "&", folded to "and") is "Peapack Gladstone" or
+  // "Peapack-Gladstone" on its own site. Only the whole name without the joining "and" is
+  // added, never one part alone: Gladstone OR is not Peapack and Gladstone.
+  const joined = new Set<string>();
+  for (const v of [...variants]) {
+    if (/^\S.* and .*\S$/.test(v)) joined.add(v.replace(/ and /g, " "));
+  }
+  for (const part of rest.split("-")) {
+    const p = normalizeText(part)
+      .trim()
+      .replace(/ (?:county|parish)$/, "");
+    if (p.length >= 4) variants.add(p);
+  }
+  const names = [...variants].filter((v) => v.length > 0);
+  const phrases: string[] = [];
+  for (const n of [...names, ...joined]) {
+    for (const w of words) {
+      phrases.push(` ${w} of ${n} `, ` ${n} ${w} `);
+    }
+  }
+  const stateName = STATE_NAMES[gov.state] ?? "";
+  const generic = names.every(
+    (n) =>
+      n.length < 4 ||
+      n === stateName ||
+      CIVIC_WORDS.includes(n) ||
+      /^(?:lake|union|center|centre|washington|jackson|franklin|lincoln|madison|clay|jefferson|grant|liberty|harrison|marion|monroe|green|greene|spring|pleasant|richland|salem|clinton|fairfield|perry|wayne|warren|hamilton)$/.test(
+        n,
+      ),
+  );
+  return {
+    names: [...names, ...joined].map((n) => ` ${n} `),
+    phrases,
+    compacts: names.map(compact).filter((c) => c.length >= 4),
+    generic,
+    joinedLabels: [...joined].map(compact),
+  };
+}
+
+const TITLE_RE = /<title[^>]*>([\s\S]*?)<\/title>/i;
+const META_RE =
+  /<meta\s[^>]*(?:property|name)\s*=\s*["'](?:og:site_name|og:title|application-name)["'][^>]*>/gi;
+const CONTENT_RE = /content\s*=\s*["']([^"']*)["']/i;
+
+/** The page's own name for itself: <title> plus og:site_name / og:title. */
+export function pageTitles(html: string): string[] {
+  const out: string[] = [];
+  const t = TITLE_RE.exec(html);
+  if (t?.[1]) out.push(t[1].replace(/\s+/g, " ").trim());
+  for (const m of html.matchAll(META_RE)) {
+    const c = CONTENT_RE.exec(m[0]);
+    if (c?.[1]) out.push(c[1].trim());
+  }
+  return out.filter((s) => s.length > 0);
+}
+
+/** Input bound for visibleText: the most a fetched body can hold (website-verify's MAX_BODY_BYTES). */
+export const VISIBLE_TEXT_INPUT_MAX = 2_000_000;
+
+/**
+ * Visible text: scripts, styles, comments and tags removed, then bounded to `maxChars`.
+ *
+ * The bound applies to the text, not the HTML. Cutting the HTML first broke 1-2 MB WordPress
+ * homepages (juneau.org, cityofmentor.com, fortpayne.org, 2026-11-28): the cut fell inside an
+ * inline <style> block, so the unclosed CSS survived as "text" ("categories", "recent posts"
+ * class names counted as blog marks) and the real navigation after it was never read: no civic
+ * words, and the content_site rule withdrew real government sites. An unclosed script or style
+ * at the end of a truncated body is dropped rather than kept as text.
+ */
+export function visibleText(html: string, maxChars = 300_000): string {
+  return html
+    .slice(0, VISIBLE_TEXT_INPUT_MAX)
+    .replace(/<script[\s\S]*?(?:<\/script>|$)/gi, " ")
+    .replace(/<style[\s\S]*?(?:<\/style>|$)/gi, " ")
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .slice(0, maxChars);
+}
+
+function hostOf(url: string): string | null {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+function pathOf(url: string): string {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return "";
+  }
+}
+
+/** True when most letters in a title are outside the Latin script (a resold domain). */
+function foreignScript(title: string): boolean {
+  const letters = title.match(/\p{L}/gu) ?? [];
+  if (letters.length < 6) return false;
+  const latin = letters.filter((c) => /\p{Script=Latin}/u.test(c)).length;
+  return latin / letters.length < 0.5;
+}
+
+/**
+ * True when the title names a government that is not this one: another place ("Gallia County"
+ * on a city's candidate), or this name at another level ("City of Westhope" for the township).
+ */
+function namesOtherGovernment(titleNorm: string, forms: NameForms, govType: string): boolean {
+  const mentionsUs =
+    has(titleNorm, forms.names) ||
+    forms.compacts.some((c) => c.length >= 6 && compact(titleNorm).includes(c));
+  if (!mentionsUs) {
+    // "City of Carmel" on Carmel-by-the-Sea's site is a short form of us, not another place.
+    const ourWords = new Set(forms.names.flatMap((n) => n.trim().split(" ")));
+    for (const m of titleNorm.matchAll(TYPED_NAME_RE)) {
+      const place = m[1] ?? m[2] ?? "";
+      if (!NOT_A_PLACE.has(place) && !ourWords.has(place)) return true;
+    }
+    return false;
+  }
+  const titleCompact = compact(titleNorm);
+  const levelHit = (words: readonly string[]) =>
+    forms.compacts.some((c) =>
+      words.some((w) => titleCompact.includes(`${w}of${c}`) || titleCompact.includes(`${c}${w}`)),
+    );
+  const own = LEVEL_WORDS[govType] ?? [];
+  if (levelHit(own)) return false;
+  return Object.entries(LEVEL_WORDS).some(([level, words]) => level !== govType && levelHit(words));
+}
+
+/**
+ * Where a page sends the browser without an HTTP redirect: a meta refresh or a
+ * `location = "..."` script on a near-empty page. The job follows one such hop.
+ */
+export function clientRedirectTarget(html: string, baseUrl: string): string | null {
+  if (html.length > 8_000) return null;
+  const meta =
+    /<meta[^>]+http-equiv\s*=\s*["']?refresh["']?[^>]*content\s*=\s*["']\s*\d+\s*;\s*(?:url\s*=\s*)?['"]?([^"'>]+)/i.exec(
+      html,
+    );
+  const js =
+    /(?:window\.|document\.)?location(?:\.href)?\s*(?:=|\.replace\(|\.assign\()\s*["']([^"']+)["']/i.exec(
+      html,
+    );
+  const target = meta?.[1] ?? js?.[1];
+  if (!target) return null;
+  try {
+    const u = new URL(target.trim(), baseUrl);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+const has = (haystack: string, needles: readonly string[]) =>
+  needles.some((n) => haystack.includes(n));
+
+/**
+ * Another county's government, not this one's: the page names a county where a government with
+ * this exact Census name also exists (Jackson Township, Franklin County OH) and never names the
+ * government's own county (Jackson Township, Pickaway County OH). Returns that other county, or
+ * null. Only for governments whose name is shared inside their state; a page that names both
+ * counties, or neither, is left to the ordinary checks.
+ */
+export function countyMismatch(
+  html: string,
+  ownCounty: string | null | undefined,
+  sameNameCounties: readonly string[],
+): string | null {
+  if (!ownCounty || sameNameCounties.length === 0) return null;
+  const text = normalizeText(visibleText(html));
+  const named = (county: string) => {
+    const c = normalizeText(county).trim();
+    return c !== "" && new RegExp(` ${c} (?:county|parish) `).test(text);
+  };
+  if (named(ownCounty)) return null;
+  return sameNameCounties.find((c) => named(c)) ?? null;
+}
+
+/**
+ * A same-named government of another kind in this government's county, when the page's title is
+ * its: "Town of Port Washington" stored for the City of Port Washington (Ozaukee WI), "Town of
+ * Lockport" for the City of Lockport (Niagara NY), "Galien Township" for the Village of Galien
+ * (2026-11-27). Returns that sibling's Census name, or null. The title must name the sibling
+ * typed ("town of x", "x township") and never use this government's own type word: a shared
+ * site ("Town & Village of Avon", "Village & Town of Somers") names both and is left alone, and
+ * so is a title with no type word at all ("Princeton, WI"). The Census type alone is no guide:
+ * many a "TOWN OF" calls itself a city, so only a sibling that exists is checked.
+ */
+export function siblingMismatch(
+  title: string | null,
+  gov: GovernmentIdentity,
+  siblingNames: readonly string[],
+): string | null {
+  if (!title || siblingNames.length === 0) return null;
+  const titleNorm = normalizeText(title);
+  const lower = gov.name.toLowerCase().trim();
+  const ownWords = TYPE_WORDS.find(([re]) => re.test(lower))?.[1] ?? [];
+  if (ownWords.some((w) => titleNorm.includes(` ${w} `))) return null;
+  // The own type word run into the name is still this government's: "CambriaTownship, Cambria
+  // County" is the Township of Cambria, not the county (2026-11-28); "St. ClairTownship" glues only
+  // the last word of a longer name.
+  const glued = nameForms(gov).names.flatMap((n) =>
+    ownWords
+      .map((w) => compact(w))
+      .flatMap((w) => [
+        ` ${compact(n)}${w} `,
+        ` ${n.trim()}${w} `,
+        ` ${w}of${compact(n)} `,
+        ` ${w}of ${n.trim()} `,
+      ]),
+  );
+  if (has(titleNorm, glued)) return null;
+  for (const sibling of siblingNames) {
+    const forms = nameForms({ name: sibling, gov_type: "", state: gov.state });
+    if (has(titleNorm, forms.phrases)) return sibling;
+  }
+  return null;
+}
+
+/** Assesses one fetched page as the website of `gov`. */
+export function assessHomepage(gov: GovernmentIdentity, page: FetchedPage): Assessment {
+  const read = judgeHomepage(gov, page, false);
+  if (read.verdict === "accepted" || !bareMarkOnly(page.body)) return read;
+  return judgeHomepage(gov, page, true);
+}
+
+/** A page short enough to be a challenge whose only wall mark may be a bare one. */
+function bareMarkOnly(body: string | null): boolean {
+  if (body === null) return false;
+  const html = body.slice(0, 300_000);
+  return html.length < CHALLENGE_PAGE_CHARS && SMALL_CHALLENGE_RE.test(html.slice(0, 200_000));
+}
+
+/**
+ * assessHomepage's rules. `bareMarkIsWall` reads a bare mark (SMALL_CHALLENGE_RE) as a wall on
+ * any page under CHALLENGE_PAGE_CHARS (the rule before Nov 2026); otherwise only under
+ * SMALL_PAGE_CHARS.
+ */
+function judgeHomepage(
+  gov: GovernmentIdentity,
+  page: FetchedPage,
+  bareMarkIsWall: boolean,
+): Assessment {
+  if (page.soft404) return { verdict: "rejected", score: 0, reasons: ["soft_404"], title: null };
+  if (page.status === null && page.networkError === "cf_routing") {
+    // Public DNS resolves but a Worker cannot reach it: live, just not from here.
+    return { verdict: "inconclusive", score: 0, reasons: ["blocked:cf_routing"], title: null };
+  }
+  if (page.status === null || page.body === null) {
+    return {
+      verdict: "unreachable",
+      score: 0,
+      reasons: [`network:${page.networkError ?? "error"}`],
+      title: null,
+    };
+  }
+  // An egress proxy's own error (Envoy) is no answer from the site, never a site blocking bots.
+  if (page.status >= 500 && PROXY_ERROR_RE.test(page.body)) {
+    return { verdict: "unreachable", score: 0, reasons: ["network:proxy_error"], title: null };
+  }
+  // Bounded: identity shows in the first few hundred KB, and CPU per check stays ~2 ms.
+  const html = page.body.slice(0, 300_000);
+  const titles = pageTitles(html);
+  const title = titles[0]?.slice(0, 300) ?? null;
+  const host = hostOf(page.finalUrl) ?? "";
+
+  if (SOCIAL_HOSTS.test(host)) {
+    return { verdict: "rejected", score: 0, reasons: ["social_media", `host:${host}`], title };
+  }
+  if (REFERENCE_HOSTS.test(host)) {
+    return { verdict: "rejected", score: 0, reasons: ["reference_site", `host:${host}`], title };
+  }
+  if (STATE_PORTAL_ENTRY_RE.test(host) && STATE_PORTAL_PATH_RE.test(pathOf(page.finalUrl))) {
+    return {
+      verdict: "rejected",
+      score: 0,
+      reasons: ["state_portal_entry", `host:${host}`],
+      title,
+    };
+  }
+  if (SEARCH_HOSTS.test(host)) {
+    return { verdict: "rejected", score: 0, reasons: ["search_engine", `host:${host}`], title };
+  }
+  if (DOMAIN_MARKET_HOSTS.test(host)) {
+    return { verdict: "rejected", score: 0, reasons: ["parked_domain", `host:${host}`], title };
+  }
+  const head = html.slice(0, 200_000);
+  const titleText = titles.join(" | ");
+  // Parking services bounce visitors to ww<N>.domain/?tkn=...
+  const parkingRedirect = /^ww\d+\./.test(host) || /[?&]tkn=/.test(page.finalUrl);
+  if (parkingRedirect || PARKED_RE.test(head) || PARKED_TITLE_RE.test(titleText))
+    return { verdict: "rejected", score: 0, reasons: ["parked_domain"], title };
+  if (PLACEHOLDER_RE.test(head) || HOST_PLACEHOLDER_RE.test(head))
+    return { verdict: "rejected", score: 0, reasons: ["placeholder_page"], title };
+  // Text comes from the whole body (visibleText bounds it), not the 300k cut above: on 1-2 MB
+  // WordPress and CivicPlus homepages that cut lands inside inline CSS or a script, before any
+  // of the page's own words.
+  const text = visibleText(page.body);
+  // A .gov or state-locality domain cannot be resold: mentonealabama.gov's title describes its
+  // own business directory.
+  const lockedDomain =
+    /\.gov$/.test(host) || new RegExp(`\\.${gov.state.toLowerCase()}\\.us$`).test(host);
+  if (!lockedDomain && TOPIC_FARM_TITLE_RE.test(titleText.toLowerCase()))
+    return { verdict: "rejected", score: 0, reasons: ["content_farm", "topic_title"], title };
+  if (text.length <= MOVED_MAX_TEXT && MOVED_RE.test(text))
+    return { verdict: "rejected", score: 0, reasons: ["moved_notice"], title };
+  // Injected spam mixes words (slots, togel, betting); one word repeated is more likely the
+  // town's own landmark (Lake Worth Beach's historic Casino building).
+  const spamWords = text.match(SPAM_WORDS_RE) ?? [];
+  const spamHits = spamWords.length;
+  const spamKinds = new Set(spamWords.map((w) => w.toLowerCase())).size;
+  if (
+    (spamHits >= 5 && spamKinds >= 2) ||
+    (new RegExp(SPAM_WORDS_RE.source, "i").test(titleText) && spamHits >= 1)
+  )
+    return { verdict: "rejected", score: 0, reasons: ["spam_content"], title };
+  if (CONTENT_FARM_RE.test(text))
+    return { verdict: "rejected", score: 0, reasons: ["content_farm"], title };
+  // A .gov page can link "resources that are not affiliated with the City of Tangent"
+  // (tangentor.gov); only a resellable domain can disown the government.
+  if (!lockedDomain && UNOFFICIAL_RE.test(text))
+    return { verdict: "rejected", score: 0, reasons: ["unofficial_site"], title };
+  if (foreignScript(titleText))
+    return { verdict: "rejected", score: 0, reasons: ["foreign_language_site"], title };
+
+  if (CF_DEAD_HOST_TITLE_RE.test(titleText))
+    return { verdict: "unreachable", score: 0, reasons: ["dead_host:cloudflare_dns"], title };
+  const blocked = BLOCKED_STATUSES.has(page.status);
+  const bareMarkLimit = bareMarkIsWall ? CHALLENGE_PAGE_CHARS : SMALL_PAGE_CHARS;
+  const challenge =
+    html.length < CHALLENGE_PAGE_CHARS &&
+    (CHALLENGE_RE.test(head) || (html.length < bareMarkLimit && SMALL_CHALLENGE_RE.test(head)));
+  if (blocked || challenge) {
+    return {
+      verdict: "inconclusive",
+      score: 0,
+      reasons: [blocked ? `blocked:http_${page.status}` : "blocked:challenge_page"],
+      title,
+    };
+  }
+  if (page.status >= 400) {
+    return { verdict: "unreachable", score: 0, reasons: [`http_${page.status}`], title };
+  }
+  if (ERROR_TITLE_RE.test(titleText) || /page cannot be displayed/i.test(head.slice(0, 2_000))) {
+    return { verdict: "unreachable", score: 0, reasons: ["soft_error_page"], title };
+  }
+  if (titles.length === 0 && text.replace(/\s+/g, "").length < 200) {
+    return { verdict: "inconclusive", score: 0, reasons: ["empty_page"], title };
+  }
+  if (page.contentType && !/html|xml|text\/plain/i.test(page.contentType)) {
+    return {
+      verdict: "inconclusive",
+      score: 0,
+      reasons: [`not_html:${page.contentType.split(";")[0]!.trim()}`],
+      title,
+    };
+  }
+
+  const forms = nameForms(gov);
+  const reasons: string[] = [];
+  let score = 0;
+  const add = (signal: keyof typeof SIGNALS) => {
+    score += SIGNALS[signal];
+    reasons.push(signal);
+  };
+
+  const titleNorm = normalizeText(titleText);
+  const titleCompact = compact(titleNorm);
+  const textNorm = normalizeText(text);
+  const hostCompact = compact(host.replace(/^www\./, "").replace(/\.[a-z]+$/, ""));
+
+  // A title that is just the domain name ("belgradetownship.com") is what parked and
+  // template sites show; it says nothing the hostname doesn't.
+  const titleIsDomain = /^(?:www\.)?[a-z0-9-]+\.(?:com|org|net|us|info|biz)\b/i.test(
+    titleText.trim(),
+  );
+  // "Fairfield, OH": the name with this government's state is specific even when the name
+  // alone is common; with "Official" in the title it reads like "City of Fairfield"
+  // (the CivicPlus "Name, ST | Official Website" title).
+  // The comma is required: two-letter codes are also words ("Lake in the Hills").
+  const titleWithCommas = normalizeText(titleText.replace(/,/g, " zcommaz "));
+  const stateWords = [gov.state.toLowerCase(), STATE_NAMES[gov.state] ?? ""].filter(Boolean);
+  const titlePlace = forms.names.some((n) =>
+    stateWords.some((st) => titleWithCommas.includes(`${n}zcommaz ${st} `)),
+  );
+  const titlePhrase =
+    has(titleNorm, forms.phrases) || (titlePlace && /\bofficial\b/.test(titleNorm));
+  const titleName =
+    !titlePhrase &&
+    !titleIsDomain &&
+    (has(titleNorm, forms.names) ||
+      forms.compacts.some((c) => c.length >= 6 && titleCompact.includes(c)));
+  // "peapackgladstone.org", "cityoftowncountry.org": the whole label, bare or typed.
+  const hostJoined = forms.joinedLabels.some((c) =>
+    new RegExp(
+      `^(?:cityof|townof|villageof|boroughof|countyof|townshipof)?${c}(?:city|town|village|borough|county|township|${gov.state.toLowerCase()})?$`,
+    ).test(hostCompact),
+  );
+  const hostName = hostJoined || forms.compacts.some((c) => hostCompact.includes(c));
+  // "monroechartertownship.org", "cityofmonroe.org": the name typed as a government in the
+  // hostname is specific even when the name alone is common.
+  // "clintontn.net", "salemor.gov": the whole hostname is the name plus this government's
+  // state code, the other common municipal pattern.
+  const st = gov.state.toLowerCase();
+  const hostTyped = forms.compacts.some(
+    (c) =>
+      new RegExp(
+        `${c}(?:charter)?(?:township|twp|city|village|town|county|parish|borough)|(?:cityof|townof|villageof|townshipof|countyof|boroughof)${c}`,
+      ).test(hostCompact) ||
+      new RegExp(`^(?:cityof|townof|villageof)?${c}${st}(?:gov)?$`).test(hostCompact),
+  );
+  const textPhrase = has(textNorm, forms.phrases);
+  const textName = !textPhrase && has(textNorm, forms.names);
+
+  // A resold domain often keeps the town's name in its host but sells bets in its title.
+  if (!titlePhrase && !titleName && /(?:bet|casino|slots?|togel|gacor)\b/i.test(titleText)) {
+    return { verdict: "rejected", score: 0, reasons: ["spam_content"], title };
+  }
+
+  if (titlePhrase) add("title_phrase");
+  // A generic bare name ("Lake", "Iowa", "Union") proves little on its own.
+  else if (titleName && (!forms.generic || titlePlace)) add("title_name");
+  if (hostName && (!forms.generic || hostTyped)) add("host_name");
+  if (textPhrase) add("text_phrase");
+  else if (textName && !forms.generic) add("text_name");
+
+  const civic = CIVIC_WORDS.filter((w) => textNorm.includes(` ${w} `)).length;
+  // A lapsed domain turned blog keeps the town's name in its title and host but has no civic
+  // navigation (cityofsaccity.org's "Main Tourist Attractions", townofbroadalbin.org's beauty
+  // posts). A .gov or state-locality domain cannot be resold.
+  const farmHits = textNorm.match(BLOG_FURNITURE_RE) ?? [];
+  const farmMarks = farmHits.length;
+  // A town's news list repeats one mark ("Read More" x4, townofcameron.us); a blog shows several
+  // kinds (posted on, recent posts, categories, archives).
+  const farmKinds = new Set(farmHits).size;
+  const govDomain =
+    /\.gov$/.test(host) || new RegExp(`\\.${gov.state.toLowerCase()}\\.us$`).test(host);
+  if (
+    !govDomain &&
+    farmKinds >= FARM_KINDS_MIN &&
+    ((civic === 0 && farmMarks >= FARM_MARKS_NO_CIVIC) ||
+      (civic <= 1 && farmMarks >= FARM_MARKS_ONE_CIVIC))
+  ) {
+    return {
+      verdict: "rejected",
+      score: 0,
+      reasons: ["content_site", `host:${host.replace(/^www\./, "")}`],
+      title,
+    };
+  }
+  if (civic >= 3) add("civic_words");
+  else if (civic >= 1) add("civic_word");
+  const stateName = STATE_NAMES[gov.state];
+  if (stateName && textNorm.includes(` ${stateName} `)) add("state");
+  if (/\.gov$/.test(host) || new RegExp(`\\.${gov.state.toLowerCase()}\\.us$`).test(host))
+    add("gov_domain");
+
+  const finalHost = host.replace(/^www\./, "");
+  score = Math.min(1, Math.round(score * 100) / 100);
+  const nameEvidence = titlePhrase || titleName || hostName || textPhrase;
+  // The name alone is not enough: a consulting firm, blog or forum can share it. Accept only
+  // with a sign that the page is a government's: civic navigation, a government domain,
+  // "City of X" wording, or a title that calls itself official.
+  // A cemetery association, lodge, district, society or venue has a clerk too: its own office
+  // address says nothing of the town's. A "historic village" title is still the town's
+  // (lexingtonga.org), so PLACE_ORG_TITLE alone does not bar it.
+  const officerEmail =
+    !ORG_TITLE_RE.test(titleNorm) && officerEmailOn(html, page.finalUrl) !== null;
+  if (officerEmail) reasons.push(OFFICER_EMAIL);
+  const governmentEvidence =
+    officerEmail ||
+    civic >= 3 ||
+    reasons.includes("gov_domain") ||
+    titlePhrase ||
+    (textPhrase && civic >= 1) ||
+    /\bofficial\b/.test(titleNorm);
+  const officialTitle = titlePhrase || /\bofficial\b/.test(titleNorm);
+  const devOrg =
+    DEV_ORG_TITLE_RE.test(titleNorm) ||
+    (ECON_DEV_RE.test(titleNorm) && !GOVERNMENT_TITLE_RE.test(titleNorm));
+  const nonGovernment =
+    devOrg ||
+    COMMERCIAL_TITLE_RE.test(titleNorm) ||
+    (!officialTitle && NON_GOVERNMENT_TITLE_RE.test(titleNorm));
+  const otherGovernment = !titlePhrase && namesOtherGovernment(titleNorm, forms, gov.gov_type);
+  // A chamber of commerce titled with the county's name ("Fleming County Chamber of Commerce",
+  // "Union County Chamber of Commerce - Marysville, Ohio" for Union County OR) is the chamber's
+  // site even though the title carries the government's phrase; ten county websites were
+  // chambers in the 2026-11-28 audit. A joint site that also names the government ("City of
+  // Elkader and the Elkader Area Chamber of Commerce") or calls itself official stays.
+  const chamberOfCommerce =
+    /\bchamber of commerce\b/.test(titleNorm) &&
+    !/\b(?:city|town|village|borough|township) of\b|\bofficial\b/.test(titleNorm);
+  if (/\bchamber\b/.test(titleNorm) && (!titlePhrase || chamberOfCommerce))
+    reasons.push("chamber_site");
+  if (titleIsDomain) reasons.push("title_is_domain");
+
+  let verdict: CheckVerdict;
+  if (reasons.includes("chamber_site")) verdict = "rejected";
+  else if (devOrg) {
+    // Before the other-government check: a listing may vouch for a county page about a town,
+    // never for a development or tourism organisation's page (Lohrville on Calhoun County EDC).
+    verdict = "inconclusive";
+    reasons.unshift("non_government_title");
+  } else if (otherGovernment) {
+    verdict = "inconclusive";
+    reasons.unshift("title_names_other_government");
+  } else if (nonGovernment) {
+    verdict = "inconclusive";
+    reasons.unshift("non_government_title");
+  } else if (score >= ACCEPT_SCORE && nameEvidence && governmentEvidence) verdict = "accepted";
+  else if (score < REJECT_SCORE) verdict = "rejected";
+  else {
+    verdict = "inconclusive";
+    if (nameEvidence && !governmentEvidence) {
+      reasons.unshift("no_government_evidence");
+      const doubt = listingDoubt(titleNorm, textNorm);
+      if (doubt) reasons.push(doubt);
+    }
+  }
+  if (verdict !== "accepted" && !nameEvidence) reasons.unshift("name_not_found");
+  if (finalHost) reasons.push(`host:${finalHost}`);
+  return { verdict, score, reasons, title };
+}

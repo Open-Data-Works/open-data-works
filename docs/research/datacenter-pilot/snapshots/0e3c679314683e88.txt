@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/gocolumbiamo/events/8772/eventitems?Attachments=1
+sha256: 0e3c679314683e88a246f1bcb933c5be7649ac21ea911bb942e3575217e837a7
+bytes: 264621
+fetched_at: 2026-12-03T07:56:45Z
+text_method: json
+source_snapshots id: 107925
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+delay on the acceptance or processing of applications relating to the establishment or expansion of a data center facility providing an exception for acceptance and processing of an application under certain circumstances

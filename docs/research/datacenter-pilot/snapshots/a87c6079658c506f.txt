@@ -1,0 +1,10 @@
+source_file: https://pagosaspringsco.api.civicclerk.com/v1/Meetings/284
+sha256: a87c6079658c506f03188fa3c4c5f3f77cc91bce894b60cc2a347e9ac8fc753a
+bytes: 244274
+fetched_at: 2026-12-03T11:56:04Z
+text_method: json
+source_snapshots id: 123074
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+data center use classification

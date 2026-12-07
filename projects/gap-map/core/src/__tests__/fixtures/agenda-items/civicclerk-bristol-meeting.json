@@ -1,0 +1,995 @@
+{
+ "id": 2947,
+ "items": [
+  {
+   "id": 31908,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "1.",
+   "agendaObjectItemName": "Call to Order",
+   "sortOrder": 1,
+   "isSection": 1,
+   "agendaObjectItemDescription": "Pledge of Allegiance",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 31909,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "2.",
+   "agendaObjectItemName": "Public Participation",
+   "sortOrder": 2,
+   "isSection": 1,
+   "agendaObjectItemDescription": null,
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 31910,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "3.",
+   "agendaObjectItemName": "Consent Agenda:",
+   "sortOrder": 3,
+   "isSection": 1,
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [
+    {
+     "id": 31938,
+     "agendaObjectItemNumber": "2026-2634",
+     "agendaObjectItemOutlineNumber": "a.",
+     "agendaObjectItemName": "Approval of Minutes: Regular Meeting – August 25, 2026",
+     "sortOrder": 4,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8718,
+       "fileName": "3a",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31939,
+     "agendaObjectItemNumber": "2026-2635",
+     "agendaObjectItemOutlineNumber": "b.",
+     "agendaObjectItemName": "Aging: Additional appropriation of $55,203 within the Aging’s operating budget ",
+     "sortOrder": 5,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8719,
+       "fileName": "3b",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31940,
+     "agendaObjectItemNumber": "2026-2636",
+     "agendaObjectItemOutlineNumber": "c.",
+     "agendaObjectItemName": "Probate: Transfer of $1,320 within the Probate’s operating budget ",
+     "sortOrder": 6,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8720,
+       "fileName": "3c.",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31941,
+     "agendaObjectItemNumber": "2026-2637",
+     "agendaObjectItemOutlineNumber": "d.",
+     "agendaObjectItemName": "Police: Additional appropriation of $6,800 within the Special Grants & Donations Fund ",
+     "sortOrder": 7,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8721,
+       "fileName": "3d",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31942,
+     "agendaObjectItemNumber": "2026-2638",
+     "agendaObjectItemOutlineNumber": "e.",
+     "agendaObjectItemName": "Cemetery Commission: Additional appropriation of $3,630 within the Special Grants & Donations Fund ",
+     "sortOrder": 8,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8722,
+       "fileName": "3e.",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31943,
+     "agendaObjectItemNumber": "2026-2639",
+     "agendaObjectItemOutlineNumber": "f.",
+     "agendaObjectItemName": "ECD: Transfer of $15,000 within the Community Development Block Grant Fund ",
+     "sortOrder": 9,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8723,
+       "fileName": "3f.",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31944,
+     "agendaObjectItemNumber": "2026-2640",
+     "agendaObjectItemOutlineNumber": "g.",
+     "agendaObjectItemName": "Public Works:",
+     "sortOrder": 10,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [
+      {
+       "id": 31945,
+       "agendaObjectItemNumber": "2026-2641",
+       "agendaObjectItemOutlineNumber": "i.",
+       "agendaObjectItemName": "Transfer totaling $32,500 within the Public Works operating budget",
+       "sortOrder": 11,
+       "isSection": 0,
+       "agendaObjectItemDescription": "",
+       "agendaObjectItemHtmlContent": "",
+       "passFail": 0,
+       "resolutionFormattedNumber": "",
+       "ordinanceFormattedNumber": "",
+       "isDeleted": false,
+       "agendaObjItemCategoryTypeDesc": null,
+       "childItems": [],
+       "attachmentsList": [
+        {
+         "id": 8724,
+         "fileName": "3g.i",
+         "isPublished": true,
+         "isDeleted": false
+        }
+       ],
+       "minutesItemVotes": []
+      },
+      {
+       "id": 31946,
+       "agendaObjectItemNumber": "2026-2642",
+       "agendaObjectItemOutlineNumber": "ii.",
+       "agendaObjectItemName": "Additional appropriation of $13,500 within the Transfer Station Fund",
+       "sortOrder": 12,
+       "isSection": 0,
+       "agendaObjectItemDescription": "",
+       "agendaObjectItemHtmlContent": "",
+       "passFail": 0,
+       "resolutionFormattedNumber": "",
+       "ordinanceFormattedNumber": "",
+       "isDeleted": false,
+       "agendaObjItemCategoryTypeDesc": null,
+       "childItems": [],
+       "attachmentsList": [
+        {
+         "id": 8725,
+         "fileName": "3g.ii",
+         "isPublished": true,
+         "isDeleted": false
+        }
+       ],
+       "minutesItemVotes": []
+      }
+     ],
+     "attachmentsList": [],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31947,
+     "agendaObjectItemNumber": "2026-2643",
+     "agendaObjectItemOutlineNumber": "h.",
+     "agendaObjectItemName": "Comptroller's Office:",
+     "sortOrder": 13,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [
+      {
+       "id": 31950,
+       "agendaObjectItemNumber": "2026-2646",
+       "agendaObjectItemOutlineNumber": "i.",
+       "agendaObjectItemName": "Additional appropriation of $158,034 within the Capital Projects Fund – Schools and transfer of $138,831 within the Capital Projects Fund",
+       "sortOrder": 14,
+       "isSection": 0,
+       "agendaObjectItemDescription": "",
+       "agendaObjectItemHtmlContent": "",
+       "passFail": 0,
+       "resolutionFormattedNumber": "",
+       "ordinanceFormattedNumber": "",
+       "isDeleted": false,
+       "agendaObjItemCategoryTypeDesc": null,
+       "childItems": [],
+       "attachmentsList": [
+        {
+         "id": 8726,
+         "fileName": "3h.i",
+         "isPublished": true,
+         "isDeleted": false
+        }
+       ],
+       "minutesItemVotes": []
+      },
+      {
+       "id": 31951,
+       "agendaObjectItemNumber": "2026-2647",
+       "agendaObjectItemOutlineNumber": "ii.",
+       "agendaObjectItemName": "Transfers totaling $7,618 within the General Fund as of June 30, 2026",
+       "sortOrder": 15,
+       "isSection": 0,
+       "agendaObjectItemDescription": "",
+       "agendaObjectItemHtmlContent": "",
+       "passFail": 0,
+       "resolutionFormattedNumber": "",
+       "ordinanceFormattedNumber": "",
+       "isDeleted": false,
+       "agendaObjItemCategoryTypeDesc": null,
+       "childItems": [],
+       "attachmentsList": [
+        {
+         "id": 8727,
+         "fileName": "3h.ii",
+         "isPublished": true,
+         "isDeleted": false
+        }
+       ],
+       "minutesItemVotes": []
+      }
+     ],
+     "attachmentsList": [],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31948,
+     "agendaObjectItemNumber": "2026-2644",
+     "agendaObjectItemOutlineNumber": "i.",
+     "agendaObjectItemName": "BOE:",
+     "sortOrder": 16,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [
+      {
+       "id": 31952,
+       "agendaObjectItemNumber": "2026-2648",
+       "agendaObjectItemOutlineNumber": "i.",
+       "agendaObjectItemName": " Additional appropriation totaling $20,125 within the Special Grants & Donations Fund",
+       "sortOrder": 17,
+       "isSection": 0,
+       "agendaObjectItemDescription": "",
+       "agendaObjectItemHtmlContent": "",
+       "passFail": 0,
+       "resolutionFormattedNumber": "",
+       "ordinanceFormattedNumber": "",
+       "isDeleted": false,
+       "agendaObjItemCategoryTypeDesc": null,
+       "childItems": [],
+       "attachmentsList": [
+        {
+         "id": 8728,
+         "fileName": "3i.i",
+         "isPublished": true,
+         "isDeleted": false
+        }
+       ],
+       "minutesItemVotes": []
+      },
+      {
+       "id": 31960,
+       "agendaObjectItemNumber": "2026-2649",
+       "agendaObjectItemOutlineNumber": "ii.",
+       "agendaObjectItemName": " Additional appropriation totaling $791,980 within the Special Education Grant Fund",
+       "sortOrder": 18,
+       "isSection": 0,
+       "agendaObjectItemDescription": "",
+       "agendaObjectItemHtmlContent": "",
+       "passFail": 0,
+       "resolutionFormattedNumber": "",
+       "ordinanceFormattedNumber": "",
+       "isDeleted": false,
+       "agendaObjItemCategoryTypeDesc": null,
+       "childItems": [],
+       "attachmentsList": [
+        {
+         "id": 8742,
+         "fileName": "3i.ii",
+         "isPublished": true,
+         "isDeleted": false
+        }
+       ],
+       "minutesItemVotes": []
+      }
+     ],
+     "attachmentsList": [],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31949,
+     "agendaObjectItemNumber": "2026-2645",
+     "agendaObjectItemOutlineNumber": "j.",
+     "agendaObjectItemName": "PRYCS:",
+     "sortOrder": 19,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [
+      {
+       "id": 31974,
+       "agendaObjectItemNumber": "2026-2650",
+       "agendaObjectItemOutlineNumber": "i.",
+       "agendaObjectItemName": "Additional appropriation of $15,750 within the Equipment Building Sinking Fund",
+       "sortOrder": 20,
+       "isSection": 0,
+       "agendaObjectItemDescription": "",
+       "agendaObjectItemHtmlContent": "",
+       "passFail": 0,
+       "resolutionFormattedNumber": "",
+       "ordinanceFormattedNumber": "",
+       "isDeleted": false,
+       "agendaObjItemCategoryTypeDesc": null,
+       "childItems": [],
+       "attachmentsList": [
+        {
+         "id": 8741,
+         "fileName": "3J.i",
+         "isPublished": true,
+         "isDeleted": false
+        }
+       ],
+       "minutesItemVotes": []
+      },
+      {
+       "id": 31975,
+       "agendaObjectItemNumber": "2026-2651",
+       "agendaObjectItemOutlineNumber": "ii.",
+       "agendaObjectItemName": "Additional appropriation of $208 and decrease of appropriation by $1,650 within the PRYCS operating budget",
+       "sortOrder": 21,
+       "isSection": 0,
+       "agendaObjectItemDescription": "",
+       "agendaObjectItemHtmlContent": "",
+       "passFail": 0,
+       "resolutionFormattedNumber": "",
+       "ordinanceFormattedNumber": "",
+       "isDeleted": false,
+       "agendaObjItemCategoryTypeDesc": null,
+       "childItems": [],
+       "attachmentsList": [
+        {
+         "id": 8729,
+         "fileName": "3j.ii",
+         "isPublished": true,
+         "isDeleted": false
+        }
+       ],
+       "minutesItemVotes": []
+      }
+     ],
+     "attachmentsList": [],
+     "minutesItemVotes": []
+    }
+   ],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 32081,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "4.",
+   "agendaObjectItemName": "Corporation Counsel:",
+   "sortOrder": 22,
+   "isSection": 1,
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [
+    {
+     "id": 32082,
+     "agendaObjectItemNumber": "2026-2715",
+     "agendaObjectItemOutlineNumber": "a.",
+     "agendaObjectItemName": "Disclosures by members of financial or personal interests (Reference Charter Section 6)",
+     "sortOrder": 47,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [],
+     "minutesItemVotes": []
+    }
+   ],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 31926,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "5.",
+   "agendaObjectItemName": "Police Department:",
+   "sortOrder": 23,
+   "isSection": 1,
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [
+    {
+     "id": 31976,
+     "agendaObjectItemNumber": "2026-2652",
+     "agendaObjectItemOutlineNumber": "a.",
+     "agendaObjectItemName": "Approval of a bid waiver to Axon",
+     "sortOrder": 24,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8730,
+       "fileName": "5a",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    }
+   ],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 31927,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "6.",
+   "agendaObjectItemName": "PRYCS Department:",
+   "sortOrder": 25,
+   "isSection": 1,
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [
+    {
+     "id": 31977,
+     "agendaObjectItemNumber": "2026-2653",
+     "agendaObjectItemOutlineNumber": "a.",
+     "agendaObjectItemName": "Approval of a bid waiver to Scoreboard Enterprises",
+     "sortOrder": 26,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8731,
+       "fileName": "6a",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31978,
+     "agendaObjectItemNumber": "2026-2654",
+     "agendaObjectItemOutlineNumber": "b.",
+     "agendaObjectItemName": "Transfer of $37,625 within the Arts & Culture Fund",
+     "sortOrder": 27,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8732,
+       "fileName": "6b",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    }
+   ],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 31928,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "7.",
+   "agendaObjectItemName": "Board of Education:",
+   "sortOrder": 28,
+   "isSection": 1,
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [
+    {
+     "id": 31979,
+     "agendaObjectItemNumber": "2026-2655",
+     "agendaObjectItemOutlineNumber": "a.",
+     "agendaObjectItemName": "Budget Update",
+     "sortOrder": 29,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8733,
+       "fileName": "7a",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31980,
+     "agendaObjectItemNumber": "2026-2656",
+     "agendaObjectItemOutlineNumber": "b.",
+     "agendaObjectItemName": "Additional Appropriation of $6,700,150 within the Capital Projects Fund – Schools ",
+     "sortOrder": 30,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8734,
+       "fileName": "7b",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31981,
+     "agendaObjectItemNumber": "2026-2657",
+     "agendaObjectItemOutlineNumber": "c.",
+     "agendaObjectItemName": "Resolution Appropriating an Additional $6,700,000 for the Edgewood School Project",
+     "sortOrder": 31,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8735,
+       "fileName": "7c",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31982,
+     "agendaObjectItemNumber": "2026-2658",
+     "agendaObjectItemOutlineNumber": "d.",
+     "agendaObjectItemName": "Resolution Authorizing the Issuance of Bonds or Notes in the Aggregate Amount Of $35,500,000 to Finance the Appropriation for the Edgewood School Renovate as New Project",
+     "sortOrder": 32,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8736,
+       "fileName": "7d",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 32080,
+     "agendaObjectItemNumber": "2026-2714",
+     "agendaObjectItemOutlineNumber": "e.",
+     "agendaObjectItemName": "IT: Approval of a bid waiver to PNC Equipment Financing ",
+     "sortOrder": 33,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8858,
+       "fileName": "7e",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    }
+   ],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 31929,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "8.",
+   "agendaObjectItemName": "Comptroller's Office:",
+   "sortOrder": 34,
+   "isSection": 1,
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [
+    {
+     "id": 31983,
+     "agendaObjectItemNumber": "2026-2659",
+     "agendaObjectItemOutlineNumber": "a.",
+     "agendaObjectItemName": "Approval of Assigned and Committed Fund Balance within the General Fund as of June 30, 2026",
+     "sortOrder": 35,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8835,
+       "fileName": "8a",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31986,
+     "agendaObjectItemNumber": "2026-2662",
+     "agendaObjectItemOutlineNumber": "b.",
+     "agendaObjectItemName": "Discussion of upcoming Bond Issue and Debt",
+     "sortOrder": 36,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [],
+     "minutesItemVotes": []
+    },
+    {
+     "id": 31984,
+     "agendaObjectItemNumber": "2026-2660",
+     "agendaObjectItemOutlineNumber": "c.",
+     "agendaObjectItemName": "c.    Resolution Appropriating $1,350,000 for School Security Upgrades District Wide<br data-pasted=\"true\">d.    Resolution Authorizing the Issuance of Bonds or Notes in the Aggregate Amount of $3,350,000 To Finance the Appropriation for School Security Upgrades District Wide<br>e.    Resolution Appropriating $3,328,000 for Bristol Eastern High School Roof and Mechanicals Replacement<br>f.    Resolution Authorizing the Issuance of Bonds or Notes in the Amount of $3,328,000 To Finance the Appropriation for Bristol Eastern High School Roof and Mechanicals Replacement<br>g.    Resolution Appropriating $2,210,000 for Bristol Central High School Roof and Mechanicals Replacement<br>h.    Resolution Authorizing the Issuance of Bonds or Notes in the Aggregate Amount of $11,010,000 To Finance the Appropriation for Bristol Central High School Roof and Mechanicals Replacement<br>i.    Resolution Appropriating $250,000 for Fire Headquarters Renovations<br>j.    Resolution Authorizing the Issuance of Bonds or Notes in the Amount of $250,000 to Finance the Appropriation for Fire Headquarters Renovations<br>k.    Resolution Appropriating $5,150,000 for the New Police and Fire Training Center Project<br>l.    Resolution Authorizing the Issuance of Bonds or Notes in the Amount of $5,150,000 to Finance the Appropriation for the New Police and Fire Training Center Project<br>m.    Resolution Appropriating $8,900,000 for the Revitalization of Page Park<br>n.    Resolution Authorizing the Issuance of Bonds or Notes in the Aggregate Amount of $19,550,000 to Finance the Appropriation for the Revitalization of Page Park<br>o.    Resolution Appropriating $250,000 for Hoppers-Birge Pond Nature Preserve and Robert’s Property Dam and Trail Improvements<br>p.    Resolution Authorizing the Issuance of Bonds or Notes in the Amount of $250,000 to Finance the Appropriation for the Hoppers-Birge Pond Nature Preserve and Robert’s Property Dam and Trail Improvements Project<br>q.    Resolution Appropriating $5,500,000 for the Acquisition of Chippanee Country Club<br>r.    Resolution Authorizing the Issuance of Bonds or Notes in the Amount of $5,500,000 to Finance the Appropriation for the Acquisition of Chippanee Country Club<br>s.    Resolution Appropriating $350,000 for Public Safety Communications System Upgrades<br>t.    Resolution Authorizing the Issuance of Bonds or Notes in the Amount of $350,000 to Finance the Appropriation for Public Safety Communications System Upgrades<br>u.    Resolution Appropriating $1,680,000 for Replacement of the Mellen Street Culvert<br>v.    Resolution Authorizing the Issuance of Bonds or Notes in the Amount of $1,680,000 to Finance the Appropriation for Replacement of the Mellen Street Culvert<br>w.    Resolution Appropriating $670,250 for Replacement of the Andrews Street Culvert<br>x.    Resolution Authorizing the Issuance of Bonds or Notes in the Amount of $1,750,000 to Finance the Appropriation for Replacement of the Andrews Street Culvert<br>y.    Resolution Appropriating $200,000 for Police Court Complex Parking Garage Renovations<br>z.    Resolution Authorizing the Issuance of Bonds or Notes in the Amount of $200,000 to Finance the Appropriation for Police Court Complex Parking Garage Renovations<br>aa.    Resolution Appropriating $575,000 for East Road Drainage Improvements<br>bb.    Resolution Authorizing the Issuance of Bonds or Notes in the Amount of $575,000 to Finance the Appropriation for East Road Drainage Improvements<br>cc.    Resolution Appropriating $250,000 for the Public Works Garage Master Plan Project<br>dd.    Resolution Authorizing the Issuance of Bonds or Notes in the Amount of $250,000 to Finance the Appropriation for the Public Works Garage Master Plan Project<br>ee.    Resolution Appropriating $310,000 for Collins Road Storm Drainage Improvements<br>ff.    Resolution Authorizing the Issuance of Bonds or Notes in the Amount of $310,000 to Finance the Appropriation for the Collins Road Storm Drainage Improvements<br>gg.    Resolution Appropriation $1,170,000 for the Replacement of the Field Street Culvert<br>hh.    Resolution Authorizing the Issuance of Bonds or Notes in the Aggregate Amount of $1,600,000 to Finance the Appropriation for the Replacement of the Field Street Culvert<br><br><br>",
+     "sortOrder": 37,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8737,
+       "fileName": "8c-hh.",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    }
+   ],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 31912,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "9.",
+   "agendaObjectItemName": "Liaison Reports",
+   "sortOrder": 38,
+   "isSection": 1,
+   "agendaObjectItemDescription": null,
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 31913,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "10.",
+   "agendaObjectItemName": "Chairman's Report",
+   "sortOrder": 39,
+   "isSection": 1,
+   "agendaObjectItemDescription": null,
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 31914,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "11.",
+   "agendaObjectItemName": "New Business",
+   "sortOrder": 40,
+   "isSection": 1,
+   "agendaObjectItemDescription": null,
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 31915,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "12.",
+   "agendaObjectItemName": "Old Business",
+   "sortOrder": 41,
+   "isSection": 1,
+   "agendaObjectItemDescription": null,
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  },
+  {
+   "id": 31917,
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemOutlineNumber": "13.",
+   "agendaObjectItemName": "Adjournment",
+   "sortOrder": 42,
+   "isSection": 1,
+   "agendaObjectItemDescription": null,
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "resolutionFormattedNumber": "",
+   "ordinanceFormattedNumber": "",
+   "isDeleted": false,
+   "agendaObjItemCategoryTypeDesc": null,
+   "childItems": [
+    {
+     "id": 31985,
+     "agendaObjectItemNumber": "2026-2661",
+     "agendaObjectItemOutlineNumber": "a.",
+     "agendaObjectItemName": "For Information Only",
+     "sortOrder": 43,
+     "isSection": 0,
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "resolutionFormattedNumber": "",
+     "ordinanceFormattedNumber": "",
+     "isDeleted": false,
+     "agendaObjItemCategoryTypeDesc": null,
+     "childItems": [],
+     "attachmentsList": [
+      {
+       "id": 8738,
+       "fileName": "FYI 1",
+       "isPublished": true,
+       "isDeleted": false
+      },
+      {
+       "id": 8739,
+       "fileName": "FYI 2",
+       "isPublished": true,
+       "isDeleted": false
+      },
+      {
+       "id": 8740,
+       "fileName": "FYI 3",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "minutesItemVotes": []
+    }
+   ],
+   "attachmentsList": [],
+   "minutesItemVotes": []
+  }
+ ]
+}

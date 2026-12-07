@@ -1,0 +1,321 @@
+// Meetings index v1 (lane B): meeting sources and the raw listing responses the loader posts.
+// Mounted under /admin by routes/admin.ts, so the admin key guards every route here. Writes only
+// meeting_sources, meetings and migration 0021's meeting_details / meeting_documents /
+// meeting_checks / page_meeting_extractions
+// (core/src/meetings.ts) plus the shared snapshot and run logs. GET /status is read-only.
+import { Hono } from "hono";
+import {
+  MAX_MEETING_SOURCES_PAGE,
+  MEETING_PLATFORMS,
+  MEETING_REFRESH_PAGE,
+  MeetingCheckError,
+  MeetingInputError,
+  isMeetingPlatform,
+  isStateCode,
+  listMeetingSources,
+  meetingsIndexStatus,
+  parseMeetingComplete,
+  extractStateMeetingPages,
+  listPageExtractions,
+  parseLinkChecks,
+  parseMeetingChecks,
+  parsePageExtract,
+  recordLinkChecks,
+  withPublishDecisions,
+  parseMeetingPost,
+  recordMeetingChecks,
+  recordMeetingListingComplete,
+  recordMeetingFetchFailure,
+  recordMeetingSnapshot,
+  refreshMeetingSources,
+  reshapeMeetings,
+  MAX_MEETING_RESHAPE_PAGE,
+  DocTextError,
+  MAX_MEETING_DOCUMENT_BYTES,
+  MeetingDocumentError,
+  parseDocTexts,
+  recordDocTexts,
+  storeMeetingDocument,
+} from "@gap-map/core";
+import { createLogger } from "@open-data-works/logger";
+import type { Env } from "../index.js";
+
+const log = createLogger({ service: "gap-map-api" });
+const meetings = new Hono<{ Bindings: Env }>();
+
+async function readBody(req: { json: () => Promise<unknown> }): Promise<unknown> {
+  try {
+    return await req.json();
+  } catch {
+    return null;
+  }
+}
+
+// POST /admin/meetings/sources/refresh {after_id?, limit?} — turn meetings locations (layer 2) on
+// supported platforms into meeting sources. Paged: repeat with the returned next_after_id until null.
+meetings.post("/sources/refresh", async (c) => {
+  const raw = await readBody(c.req);
+  const b = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  const afterId = b["after_id"] ?? 0;
+  const limit = b["limit"] ?? MEETING_REFRESH_PAGE;
+  if (!Number.isInteger(afterId) || !Number.isInteger(limit))
+    return c.json({ error: "after_id and limit must be integers" }, 400);
+  const out = await refreshMeetingSources(c.env.GAPMAP_DB, {
+    afterId: afterId as number,
+    limit: limit as number,
+  });
+  log.info("meeting sources refreshed", { ...out, count: out.changed });
+  return c.json(out);
+});
+
+// GET /admin/meetings/sources?platform=legistar&state=CO&limit=100&offset=0 — sources to load,
+// least recently fetched first (≤ MAX_MEETING_SOURCES_PAGE a page). Page on with offset =
+// next_offset until it is null; the order moves as sources load, so read every page first.
+meetings.get("/sources", async (c) => {
+  const platform = c.req.query("platform") ?? null;
+  if (platform !== null && !isMeetingPlatform(platform))
+    return c.json({ error: `platform must be one of ${MEETING_PLATFORMS.join(", ")}` }, 400);
+  const state = c.req.query("state")?.toUpperCase() ?? null;
+  if (state !== null && !isStateCode(state))
+    return c.json({ error: "state must be a two-letter USPS code" }, 400);
+  const rawOffset = c.req.query("offset") ?? "0";
+  if (!/^\d{1,7}$/.test(rawOffset))
+    return c.json({ error: "offset must be a non-negative integer" }, 400);
+  const offset = Number(rawOffset);
+  const limit = Math.min(
+    Math.max(Number.parseInt(c.req.query("limit") ?? "100", 10) || 100, 1),
+    MAX_MEETING_SOURCES_PAGE,
+  );
+  const items = await listMeetingSources(c.env.GAPMAP_DB, { platform, state, limit, offset });
+  return c.json({ items, next_offset: items.length === limit ? offset + limit : null });
+});
+
+// POST /admin/meetings/responses {meeting_source_id, url, content_type, body} — one raw listing
+// response: stored in R2 + source_snapshots, then parsed into meetings rows. Or
+// {meeting_source_id, url, failure} for a fetch the loader could not make (scripts/meetings-load.mjs).
+meetings.post("/responses", async (c) => {
+  const parsed = parseMeetingPost(await readBody(c.req));
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+  try {
+    if (parsed.kind === "failure") {
+      await recordMeetingFetchFailure(c.env.GAPMAP_DB, parsed.input);
+      log.warn("meetings fetch failed", {
+        meeting_source_id: parsed.input.meetingSourceId,
+        error_kind: "meetings_fetch",
+        reason: parsed.input.reason,
+      });
+      return c.json({ outcome: "fetch_failed" });
+    }
+    const out = await recordMeetingSnapshot(c.env.GAPMAP_DB, c.env.SOURCES, parsed.input);
+    log.info("meetings response recorded", {
+      meeting_source_id: parsed.input.meetingSourceId,
+      outcome: out.outcome,
+      snapshotId: out.snapshotId,
+      count: out.inserted + out.updated,
+    });
+    return c.json(out);
+  } catch (err) {
+    if (err instanceof MeetingInputError) return c.json({ error: err.message }, 400);
+    throw err;
+  }
+});
+
+// POST /admin/meetings/complete {meeting_source_id, since, until, loaded_from, snapshot_id} — the
+// loader read a source's whole listing: meetings in the window it no longer lists are marked
+// withdrawn (meeting_details.withdrawn_at; rows are kept). Legistar, CivicClerk, eScribe only.
+meetings.post("/complete", async (c) => {
+  const parsed = parseMeetingComplete(await readBody(c.req));
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+  try {
+    const out = await recordMeetingListingComplete(c.env.GAPMAP_DB, parsed.input);
+    log.info("meetings listing complete", {
+      meeting_source_id: parsed.input.meetingSourceId,
+      outcome: out.outcome,
+      reason: out.reason,
+      count: out.withdrawn,
+    });
+    return c.json(out);
+  } catch (err) {
+    if (err instanceof MeetingInputError) return c.json({ error: err.message }, 400);
+    throw err;
+  }
+});
+
+// POST /admin/meetings/checks {sample, checked_by?, checks: [{meeting_id | extraction_id,
+// checked_url, evidence_snapshot_id?, date_ok, time_ok, body_ok, agenda_ok, verdict, note?,
+// checked_by?, checked_at?}]} — hand checks of the index against official pages (ADR 0026), ≤
+// MAX_MEETING_CHECKS_POST per post. Every target must exist; a target the sample already checked
+// is skipped (a retried post is safe). Writes meeting_checks only.
+meetings.post("/checks", async (c) => {
+  const parsed = parseMeetingChecks(await readBody(c.req));
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+  try {
+    const out = await recordMeetingChecks(c.env.GAPMAP_DB, parsed.input);
+    log.info("meeting checks recorded", { ...out, count: out.inserted });
+    return c.json(out);
+  } catch (err) {
+    if (err instanceof MeetingCheckError) return c.json({ error: err.message }, 400);
+    throw err;
+  }
+});
+
+// POST /admin/meetings/extract {state, after_id?, limit?, dry_run?} — the self-hosted extractor
+// (ADR 0026 Trial B): one page (≤ MAX_PAGE_EXTRACT_BATCH) of a state's confirmed own-site meetings
+// locations, in id order; each page layer-2 verification stored in R2 is registered as a snapshot
+// and read into page_meeting_extractions (unpublished). No fetch. Repeat with after_id =
+// nextAfterId until null (scripts/meetings-extract.mjs). dry_run returns the rows, writes nothing.
+meetings.post("/extract", async (c) => {
+  const parsed = parsePageExtract(await readBody(c.req));
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+  const out = await extractStateMeetingPages(c.env.GAPMAP_DB, c.env.SOURCES, parsed.input);
+  log.info("meeting pages extracted", {
+    state: out.state,
+    dry_run: out.dryRun,
+    scanned: out.scanned,
+    ...out.byOutcome,
+    rows: out.rows,
+    count: out.inserted,
+  });
+  return c.json(out);
+});
+
+// GET /admin/meetings/extractions?state=CO&after_id=0&limit=500[&version=page-v1][&with_links=1]
+// — read-only: a state's self-hosted extraction rows (each location's latest stored copy), in id
+// order, for hand checks. Page on with after_id = the last id until fewer than limit come back.
+// with_links=1 adds each row's publish decision: its links' latest checks and whether the date +
+// links record may be published (core/src/meetings-links.ts publishableMeeting).
+meetings.get("/extractions", async (c) => {
+  const state = c.req.query("state")?.toUpperCase() ?? null;
+  if (!isStateCode(state)) return c.json({ error: "state must be a two-letter USPS code" }, 400);
+  const afterId = c.req.query("after_id") ?? "0";
+  const limit = c.req.query("limit") ?? "100";
+  if (!/^\d{1,10}$/.test(afterId) || !/^\d{1,4}$/.test(limit))
+    return c.json({ error: "after_id and limit must be non-negative integers" }, 400);
+  const version = c.req.query("version");
+  if (version !== undefined && !/^[a-z0-9.-]{1,40}$/.test(version))
+    return c.json({ error: "version must look like page-v1" }, 400);
+  const withLinks = c.req.query("with_links");
+  if (withLinks !== undefined && withLinks !== "1" && withLinks !== "0")
+    return c.json({ error: "with_links must be 1 or 0" }, 400);
+  const items = await listPageExtractions(c.env.GAPMAP_DB, {
+    state,
+    version,
+    afterId: Number(afterId),
+    limit: Number(limit),
+  });
+  if (withLinks === "1") {
+    return c.json({ items: await withPublishDecisions(c.env.GAPMAP_DB, items) });
+  }
+  return c.json({ items });
+});
+
+// POST /admin/meetings/link-checks {checks: [{url, status, reason, http_status?, final_url?,
+// content_type?, checked_at?}]} — the dead-link sweep's answers (scripts/meetings-link-sweep.mjs),
+// ≤ MAX_LINK_CHECKS_POST per post, each appended to flow_runs (flow meetings_link_check, subject =
+// the URL). The publish gate reads the latest per URL (GET /extractions?with_links=1).
+meetings.post("/link-checks", async (c) => {
+  const parsed = parseLinkChecks(await readBody(c.req));
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+  const out = await recordLinkChecks(c.env.GAPMAP_DB, parsed.checks);
+  log.info("meeting link checks recorded", { ...out.byStatus, count: out.inserted });
+  return c.json(out);
+});
+
+// PUT /admin/meetings/documents?url=<document URL> (body: the PDF's bytes) — the document-text
+// check (scripts/meetings-doc-text.mjs) stores each agenda or minutes PDF it read, byte for byte,
+// in R2 civic-sources + source_snapshots (source meeting_pdfs; an identical file is not stored
+// twice). 400: not a PDF or over 10 MB. 507: the source's storage budget is spent (the run stops).
+meetings.put("/documents", async (c) => {
+  // Refuse an oversize body before reading it.
+  const declared = Number(c.req.header("content-length") ?? "0");
+  if (declared > MAX_MEETING_DOCUMENT_BYTES) {
+    return c.json({ error: `body must be 1..${MAX_MEETING_DOCUMENT_BYTES} bytes` }, 400);
+  }
+  try {
+    const snap = await storeMeetingDocument(
+      c.env.GAPMAP_DB,
+      c.env.SOURCES,
+      c.req.query("url") ?? "",
+      await c.req.arrayBuffer(),
+    );
+    log.info("meeting document stored", {
+      snapshotId: snap.snapshotId,
+      duplicate: snap.duplicate,
+      bytes: snap.bytes,
+    });
+    return c.json(snap);
+  } catch (err) {
+    if (err instanceof MeetingDocumentError) {
+      if (err.status === 507)
+        log.warn("meeting documents budget reached", { error_kind: "budget" });
+      return c.json({ error: err.message }, err.status);
+    }
+    throw err;
+  }
+});
+
+// POST /admin/meetings/doc-texts {texts: [{url, status, reason, snapshot_id?, pages?, text?,
+// checked_at?}]} — the document-text check's answers (≤ MAX_DOC_TEXTS_POST), each appended to
+// flow_runs (flow meetings_doc_text, subject = the URL, detail = snapshot + page-1 text). The
+// publish gate judges the text against each row (GET /extractions?with_links=1).
+meetings.post("/doc-texts", async (c) => {
+  const parsed = parseDocTexts(await readBody(c.req));
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+  try {
+    const out = await recordDocTexts(c.env.GAPMAP_DB, parsed.texts);
+    log.info("meeting doc texts recorded", { ...out.byStatus, count: out.inserted });
+    return c.json(out);
+  } catch (err) {
+    if (err instanceof DocTextError) return c.json({ error: err.message }, 400);
+    throw err;
+  }
+});
+
+// POST /admin/meetings/reshape {platform, after_id?, limit?, dry_run?} — re-shapes one platform's
+// meetings' body and title from the stored listing answer each row was written from, with today's
+// parser (core reshapeMeetings): no request to the platform, same snapshot. dry_run defaults to
+// true: counts and sample rows, writes nothing. ≤ MAX_MEETING_RESHAPE_PAGE meetings a call, in id
+// order: repeat with after_id = nextAfterId until null (scripts/meetings-reshape.mjs).
+meetings.post("/reshape", async (c) => {
+  const raw = await readBody(c.req);
+  const b =
+    typeof raw === "object" && raw !== null && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  const platform = b["platform"];
+  const afterId = b["after_id"] ?? 0;
+  const limit = b["limit"] ?? MAX_MEETING_RESHAPE_PAGE;
+  const dryRun = b["dry_run"] ?? true;
+  if (!isMeetingPlatform(platform))
+    return c.json({ error: `platform must be one of ${MEETING_PLATFORMS.join(", ")}` }, 400);
+  if (
+    !Number.isInteger(afterId) ||
+    (afterId as number) < 0 ||
+    !Number.isInteger(limit) ||
+    (limit as number) < 1
+  )
+    return c.json({ error: "after_id ≥ 0 and limit ≥ 1 must be integers" }, 400);
+  if (typeof dryRun !== "boolean") return c.json({ error: "dry_run must be a boolean" }, 400);
+  const out = await reshapeMeetings(c.env.GAPMAP_DB, c.env.SOURCES, {
+    platform,
+    afterId: afterId as number,
+    limit: limit as number,
+    dryRun,
+  });
+  log.info("meetings reshape", {
+    platform,
+    dry_run: dryRun,
+    scanned: out.scanned,
+    unreadable: out.unreadable,
+    changed: out.changed,
+    count: out.written,
+  });
+  return c.json(out);
+});
+
+// GET /admin/meetings/status — read-only counts of the meetings index (sources by platform and
+// status, meetings and their links, details, withdrawn, documents by kind, recent loads,
+// self-hosted extractions, hand checks), so the depth trial (ADR 0026) is measured without D1.
+meetings.get("/status", async (c) => c.json(await meetingsIndexStatus(c.env.GAPMAP_DB)));
+
+export default meetings;

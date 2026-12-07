@@ -1,0 +1,21 @@
+company,group,settlement,source,source_detail
+Janssen (Johnson & Johnson),manufacturer,2021 national settlements,https://nationalopioidsettlement.com/,"fetched 2026-12-03 with check-fetch.mjs, sha256 b0ba4897c9c9d3c12ee886478a837dab0c9d84978afaca36d959fcef1fedab89"
+Cardinal Health,distributor,2021 national settlements,https://nationalopioidsettlement.com/,same fetch
+McKesson,distributor,2021 national settlements,https://nationalopioidsettlement.com/,same fetch
+AmerisourceBergen (now Cencora),distributor,2021 national settlements,https://nationalopioidsettlement.com/,same fetch
+Teva,manufacturer,2022 national settlements,https://nationalopioidsettlement.com/,same fetch
+Allergan,manufacturer,2022 national settlements,https://nationalopioidsettlement.com/,same fetch
+CVS,pharmacy,2022 national settlements,https://nationalopioidsettlement.com/,same fetch
+Walgreens,pharmacy,2022 national settlements,https://nationalopioidsettlement.com/,same fetch
+Walmart,pharmacy,2022 national settlements,https://nationalopioidsettlement.com/,same fetch
+Kroger Co.,pharmacy,national settlement,https://nationalopioidsettlement.com/,same fetch
+Purdue Pharma / Sackler family,manufacturer,national settlement,https://nationalopioidsettlement.com/,same fetch
+Generic manufacturers,manufacturer,national settlement,https://nationalopioidsettlement.com/,same fetch (named as a group on the page)
+Albertsons Companies,pharmacy,2026 national settlement,evidence.csv,"named in 34 rows (32 governments)' official text, e.g. os-0010 (Tolleson AZ), os-0147 (Washoe NV)"
+Associated Pharmacies / American Associated Pharmacies,regional distributor,2026 remnant-defendants settlement,evidence.csv,"listed in os-0002 (Baldwin AL), os-0020 (Sunnyvale CA), os-0139 (Clark NV), os-0168 (Oklahoma Co OK)"
+J M Smith Corporation,regional distributor,2026 remnant-defendants settlement,evidence.csv,same rows
+Louisiana Wholesale Drug Company,regional distributor,2026 remnant-defendants settlement,evidence.csv,same rows
+Morris and Dickson Co.,regional distributor,2026 remnant-defendants settlement,evidence.csv,same rows
+North Carolina Mutual Wholesale Drug Company,regional distributor,2026 remnant-defendants settlement,evidence.csv,same rows
+United Natural Foods (incl. SuperValu),regional distributor,2026 remnant-defendants settlement,evidence.csv,same rows
+Publix Super Markets,pharmacy,state settlements (AL; FL),evidence.csv,"os-0006 (Baldwin AL), os-0069 (Hernando FL)"

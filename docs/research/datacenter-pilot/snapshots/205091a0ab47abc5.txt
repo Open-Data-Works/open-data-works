@@ -1,0 +1,10 @@
+source_file: https://jacksoncoil.api.civicclerk.com/v1/Meetings/1645
+sha256: 205091a0ab47abc5986c06f80fc6d3499f0f9bc352dc48b14c58fd0149f8ac5f
+bytes: 137284
+fetched_at: 2026-12-02T06:28:17Z
+text_method: json
+source_snapshots id: 13880
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+discussion of data center ordinance regarding a commission to review for historical scenic or cultural significance

@@ -1,0 +1,8 @@
+Survey,State,6-Digit,County,Census Place,FIPS Place,FIPS MCD,Pop,CSA,CBSA,Footnote,Central,Zip,Region,Division,Number of,Place,,1-unit,,,2-units,,,3-4 units,,,5+ units,,,1-unit rep,,,2-units rep,,,3-4 units rep,,,5+ units rep
+Date,Code,ID,Code,Code,Code,Code,  ,Code,Code,Code,City,Code,Code,Code,Months Rep,Name,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value
+ 
+2025,23,267000,000,    ,  ,  , ,999,99999,2, ,04333      ,1,1,0,Maine Unorganized Territory,114,114,15139227,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2025,25,001000,023,    ,00000 ,00170 ,16752 ,148,14460, , ,02351      ,1,1,0,Abington town,3,3,1050000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2025,34,083000,007,    ,00000 ,12280 ,72037 ,428,37980, , ,08002      ,1,2,12,Cherry Hill township,16,16,4921850,0,0,0,7,28,2420215,2,14,2088126,16,16,4921850,0,0,0,7,28,2420215,2,14,2088126
+2025,50,597000,027,    ,00000 ,85975 ,2911 ,999,30150, , ,05091      ,1,1,0,Woodstock town,8,8,2641984,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2025,50,599000,027,1500,85900 ,85975 ,859 ,999,30150, , ,05091      ,1,1,0,Woodstock village,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0

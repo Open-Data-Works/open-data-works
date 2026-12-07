@@ -1,0 +1,9 @@
+source_file: https://freeborncomn.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=910,plainText=false)
+sha256: fa529a54b2873bc657669af06c7d02619c5419711dc309a9d72491cfe96e13df
+bytes: 5124531
+fetched_at: 2026-12-02T18:27:55Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+mitted by department trevor bordelon planning zoning administrator environmental services presented by estimated time needed trevor bordelon planning zoning administrator 1 5 minutes summary of issue topic on august 19 2025 the board adopted a 12 month interim ordinance to pause data center development while staff conducted land use and grid impact studies concurrently the board enacted a parallel moratorium on energy storage systems ess over the past year staff focused its regulatory capacity on the ess framework which serves as a necessary technical foundation for high load utility 

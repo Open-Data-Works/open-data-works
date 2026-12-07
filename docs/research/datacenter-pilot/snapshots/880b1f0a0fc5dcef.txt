@@ -1,0 +1,9 @@
+source_file: https://linolakesmn.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=966,plainText=false)
+sha256: 880b1f0a0fc5dcef9d47abefd625a238a280e070410cd2e4148fc9873c216795
+bytes: 8532403
+fetched_at: 2026-12-02T18:27:46Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+o discussed the council reviewed how this proposal ts within the current comprehensive plan and master plan for the area they discussed that the current zoning is r rural and this development project would require a rezone to pud planned unit development page 1 of 4 page 33 of 88 4 data centers review current land use regulations the community development director provided an overview of the de nition of a data center he report that a data center is a physical facility designed to house computer servers and associated equipment used to process store and distribute digital information data c

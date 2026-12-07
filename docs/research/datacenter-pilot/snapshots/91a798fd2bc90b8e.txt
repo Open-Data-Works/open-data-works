@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/wellington/matters/15449
+sha256: 91a798fd2bc90b8e0baa434c5c3cf157bc1a051ba8fe3d5a9e9abc7dc109cd25
+bytes: 2116
+fetched_at: 2026-12-02T18:25:49Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+c38b54ec b1fd 4a33 b8b9 83b3cc6f7422 2026 10 14t16 11 15 143 aaaaaadinyk 26 7904 resolution no r2026 51 zoning in progress for warehousing data centers a resolution of wellington florida s council in accordance with section 1 8 1 of wellington s land development regulations declaring a zoning in progress and imposing a morato resolution no r2026 51 zoning in progress for warehousing data centers a resolution of wellington florida s council in acc

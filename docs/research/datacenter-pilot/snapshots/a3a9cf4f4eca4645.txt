@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/elpasotexas/matters/11632
+sha256: a3a9cf4f4eca46453fde582aa505888f7aa272935aabe4b7f2c79f98b7689cdd
+bytes: 1899
+fetched_at: 2026-12-02T18:22:48Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+4 4206 bf26 c0b8b1e5faa5 2024 12 13t18 33 11 967 aaaaaacbr4q 24 1692 discussion and action on a resolution authorizing the city manager to execute a chapter 380 economic development agreement between the city of el paso and clop el paso tx llc for the development of a 60 000 square foot data center facility at north loop drive and via maria drive 79927 the agreement requires the applicant to make a minimum investment of 40 000 000 over the term of the agreement the city shall provide performance based incentives not to exceed 1 522 012 in the form of a property tax rebate a construction materia

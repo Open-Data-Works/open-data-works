@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/sanjose/events/8124/eventitems?Attachments=1
+sha256: 04451c6be4aefd69fef80eff35bba745ebbb59f43e5ec025a5cb6a78e30df24c
+bytes: 183003
+fetched_at: 2026-12-02T09:01:57Z
+text_method: json
+source_snapshots id: 24578
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+pause on data center and large energy use project approvals and develop urgency ordinances

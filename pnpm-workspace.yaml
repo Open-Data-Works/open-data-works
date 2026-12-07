@@ -1,0 +1,5 @@
+packages:
+  - "packages/*"
+  - "projects/gap-map"
+  - "projects/gap-map/core"
+  - "projects/gap-map/workers/*"

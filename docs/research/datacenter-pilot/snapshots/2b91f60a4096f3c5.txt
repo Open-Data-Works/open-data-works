@@ -1,0 +1,9 @@
+source_file: https://lincolncowi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3164,plainText=false)
+sha256: 2b91f60a4096f3c5aa2a0df08a4e1c24b5ed50386f3ae4f6546645cd5fae8487
+bytes: 129345
+fetched_at: 2026-12-02T18:30:49Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ c activity reports written discussion as needed 4 discussion action a approval of uw extension contract for 2027 b review of the employee benefits survey discussion and possible action 5 resolutions and ordinances a resolution to create a county interim control ordinance placing a moratorium on data centers not yet approved b an ordinance amending lincoln county code chapter 25 section 25 04 penalty provision 6 set next meeting date adjourn a wednesday november 4 2026 committee members d friske chair j boyd j depasse m lyskawa r detert a cummings g hartwig other county board supervisors 

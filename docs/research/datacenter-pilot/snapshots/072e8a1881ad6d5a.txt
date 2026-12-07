@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/kansascity/events/18913/eventitems?Attachments=1
+sha256: 072e8a1881ad6d5a6fb4885cb778f314cf0b165a4ecfb45a5b3eca58e961f1ef
+bytes: 390592
+fetched_at: 2026-12-03T14:38:33Z
+text_method: json
+source_snapshots id: 147355
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+78 of the code of ordinances as well as the city s economic incentive policies to evaluate the impact of data center infrastructure development on the city s environmental quality consumer water and electricity rates and local economic growth

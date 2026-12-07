@@ -1,0 +1,9 @@
+source_file: https://jacksoncoga.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1921,plainText=true)
+sha256: b8642fe411875aa379d343b8e90e1d52b1363ae4588c31e79ecfa6e2870b9004
+bytes: 1337681
+fetched_at: 2026-12-02T18:42:24Z
+text_method: civicclerk_text
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ctober 5th page 4 of 280 billie bennett 170 prime drive noted that she was opposed to any proposed data center that would be located off of highway 98 and highway 441 donna monge 136 trace lane noted concerns about rapid growth within jackson county and the regulations regarding data centers she would like to see the regulations in place first before growth catches up and another maysville like situation occurs she noted issues regarding project orchid and noted her support for the entire county being rezoned to not allow any data centers dee robinson commerce noted concerns about data cent

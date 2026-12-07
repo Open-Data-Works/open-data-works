@@ -1,0 +1,9 @@
+source_file: https://faribaultmn.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=7087,plainText=false)
+sha256: 76323659d11b9cc915b62f4b59356ec7f2de7348eb3f91956fdfb404152c220f
+bytes: 1616533
+fetched_at: 2026-12-02T18:27:43Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+alie halverson faribault resident brad carberry warsaw township resident susan winkelmann warsaw township resident shodo spring rice county resident and marco rivero owatonna resident approval of the monday august 24 2026 agenda addition to the monday august 24 2026 agenda includes data center moratorium under items for discussion as item 4 c there were no other additions to the monday august 24 2026 agenda motion by marthaler seconded by demars to approve the monday august 24 2026 agenda as amended and carried unanimously approval of the monday june 22 2026 environmental commission meeting 

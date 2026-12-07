@@ -1,0 +1,9 @@
+source_file: https://spokanecowa.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2555,plainText=false)
+sha256: 4c89bc02cf5dd8b5d2f497a4920cdccf8c3aed184d451d66701a1e3096cb6e2d
+bytes: 137904
+fetched_at: 2026-12-02T18:30:32Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ to 10 45 a m epf site selection criteria k jordan neal building and code enforcement director 10 45 a m to 11 00 a m affordable housing development fee deferral and permitting process l commissioner chris jordan and commissioner waldref 11 00 a m to 11 25 a m proposed large load data center moratorium and regional planning conversation m commissioner mary brooks and commissioner chris jordan 11 25 a m to 11 40 a m regional safe healthy spokane task force and facilities next steps discussion 3 miscellaneous matters a media press releases and proclamations jeff mcmorris acting ceo possible ex

@@ -1,0 +1,5 @@
+Survey,FIPS,FIPS,Region,Division,County,,1-unit,,,2-units,,,3-4 units,,,5+ units,,,1-unit rep,,,2-units rep,,,3-4 units rep,,, 5+units rep
+Date,State,County,Code,Code,Name,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value
+ 
+202610,01,001,3,6,Autauga County                                              ,5,5,2006513,0,0,0,0,0,0,0,0,0,5,5,2006513,0,0,0,0,0,0,0,0,0
+202610,01,003,3,6,Baldwin County                                              ,201,201,72545713,0,0,0,0,0,0,1,5,572917,144,144,53451329,0,0,0,0,0,0,0,0,0

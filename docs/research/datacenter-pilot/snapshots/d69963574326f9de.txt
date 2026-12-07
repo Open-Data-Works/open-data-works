@@ -1,0 +1,9 @@
+source_file: https://asburyparknj.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=4658,plainText=false)
+sha256: d69963574326f9de674f84c0ff1a2b29244990cc2aa0ab0115d9337bec0cdf43
+bytes: 16354221
+fetched_at: 2026-12-02T18:28:34Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+cil member angela ahbez anderson seconder council member eileen chapman ayes mayor john moor council member angela ahbez anderson council member eileen chapman council member yvonne clayton nays none 2026 264 resolution urging the governor and the new jersey state legislature to enact a moratorium on new data center construction and calling for a temporary pause on such applications within the city of page 15 of 162 asbury park result passed mover council member eileen chapman seconder council member angela ahbez anderson ayes mayor john moor council member angela ahbez anderson council member eil

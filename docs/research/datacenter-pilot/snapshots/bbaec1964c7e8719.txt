@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/coppell/events/2525/eventitems?Attachments=1
+sha256: bbaec1964c7e87198a14b91da5f2bfaee158540b3ffa2fad60fc017141a53435
+bytes: 94350
+fetched_at: 2026-12-02T08:40:15Z
+text_method: json
+source_snapshots id: 21413
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+a special use permit for a cryptocurrency mining facility use 4 to require a special use permit for a data center use 5 to amend article 42 special definitions to add a definition for cryptocurrency mining facility 6 add a definition

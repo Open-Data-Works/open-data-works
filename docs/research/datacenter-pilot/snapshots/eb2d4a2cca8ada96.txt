@@ -1,0 +1,9 @@
+source_file: https://linncoia.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=15425,plainText=false)
+sha256: eb2d4a2cca8ada967c64124aaca692b667eba310c7996145fd484e61a8dba73b
+bytes: 103091
+fetched_at: 2026-12-02T18:31:16Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+d during fiscal year 2026 funded in part by the linn county legacy community attraction fund discuss a vacancy form request for a full time deputy auditor for the election office discuss a memorandum of understanding between linn county and google llc for the funding of a water balance study discuss a contract with east central iowa council of governments for the creation of a fringe area agreement between linn county and the cities of fairfax and walford discuss the funding recomm

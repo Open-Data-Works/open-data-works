@@ -1,0 +1,13 @@
+{
+  "01001": { "state": "AL", "stateName": "Alabama", "county": "Autauga County" },
+  "01003": { "state": "AL", "stateName": "Alabama", "county": "Baldwin County" },
+  "01005": { "state": "AL", "stateName": "Alabama", "county": "Barbour County" },
+  "06037": { "state": "CA", "stateName": "California", "county": "Los Angeles County" },
+  "06073": { "state": "CA", "stateName": "California", "county": "San Diego County" },
+  "06075": { "state": "CA", "stateName": "California", "county": "San Francisco County" },
+  "17031": { "state": "IL", "stateName": "Illinois", "county": "Cook County" },
+  "36047": { "state": "NY", "stateName": "New York", "county": "Kings County" },
+  "36061": { "state": "NY", "stateName": "New York", "county": "New York County" },
+  "48201": { "state": "TX", "stateName": "Texas", "county": "Harris County" },
+  "53033": { "state": "WA", "stateName": "Washington", "county": "King County" }
+}

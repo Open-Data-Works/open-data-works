@@ -1,0 +1,1295 @@
+[
+  {
+    "government_id": "131678",
+    "name": "COUNTY OF CALDWELL",
+    "band": "a",
+    "pages": {
+      "https://www.caldwellcountync.org/": "ok",
+      "https://www.caldwellcountync.org/129/Agendas-Minutes": "ok",
+      "https://www.caldwellcountync.org/211/For-the-Media": "ok",
+      "https://www.caldwellcountync.org/479/Social-Media-Policy": "ok"
+    },
+    "hosts": {
+      "youtube": ["youtube.com/channel/UCOsX-YDt65IPLOO2t3Qxk7g/videos"]
+    }
+  },
+  {
+    "government_id": "207701",
+    "name": "COUNTY OF WALKER",
+    "band": "a",
+    "pages": {
+      "https://www.walkercountyga.gov/": "ok",
+      "https://www.walkercountyga.gov/government/board_of_commissioners/meeting_agendas.php": "ok",
+      "https://www.walkercountyga.gov/stay_informed/social_media/index.php": "ok",
+      "https://www.walkercountyga.gov/government/board_of_commissioners/stay_informed/social_media/index.php": "http_404",
+      "https://www.walkercountyga.gov/stay_informed/social_media/": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtu.be/L8VTPemueuI",
+        "youtu.be/O2f0lVSg6QM?si=dcdnXFCcT7-CbHDD",
+        "youtu.be/yVuISsNaxhk?si=TUPuWVqCNflDlRBD",
+        "youtube.com/c/WalkerCountyGA",
+        "youtube.com/channel/UCo2aYIBLuey7rZ7YFdw-YJA",
+        "youtube.com/embed/videoseries?si=AOckgCoFp6tUSdym&amp;list=PLOw0oZzpF4OBEUXf9MAo5bMTcCQp9HbxG",
+        "youtube.com/embed/videoseries?version=3&amp;rel=1&amp;showsearch=0&amp;showinfo=1&amp;iv_load_policy=1&amp;fs=1&amp;hl=en-US&amp;autohide=2&amp;wmode=transparen",
+        "youtube.com/live/2I2Nhb23DxM?si=QzBMG8Jljwn45EqW"
+      ],
+      "civicclerk_media": [
+        "walkercoga.portal.civicclerk.com/event/05/files/agenda/3179",
+        "walkercoga.portal.civicclerk.com/event/05/files/agenda/3179||Documents/Government/Meeting",
+        "walkercoga.portal.civicclerk.com/event/06/files/agenda/3184",
+        "walkercoga.portal.civicclerk.com/event/06/files/agenda/3184||Documents/Government/Meeting",
+        "walkercoga.portal.civicclerk.com/event/07/files/agenda/3192",
+        "walkercoga.portal.civicclerk.com/event/07/files/agenda/3192||Documents/Government/Meeting",
+        "walkercoga.portal.civicclerk.com/event/08/files/agenda/3248",
+        "walkercoga.portal.civicclerk.com/event/08/files/agenda/3248||Documents/Government/Meeting"
+      ]
+    }
+  },
+  {
+    "government_id": "108127",
+    "name": "CITY OF BILLINGS",
+    "band": "a",
+    "pages": {
+      "https://www.billingsmt.gov/": "ok",
+      "https://www.billingsmt.gov/Archive.aspx": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "106736",
+    "name": "COUNTY OF RAMSEY",
+    "band": "a",
+    "pages": {
+      "https://www.ramseycountymn.gov/": "ok",
+      "https://www.ramseycountymn.gov/your-government/leadership/board-commissioners/board-meetings-information": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtu.be/NR7cq7eNvSw",
+        "youtu.be/NR7cq7eNvSw\\",
+        "youtube.com/user/RamseyCountyMN"
+      ],
+      "granicus": [
+        "support.granicus.com/s/article/InSite-User-Guide",
+        "support.granicus.com/s/article/InSite-User-Guide\\"
+      ]
+    }
+  },
+  {
+    "government_id": "185079",
+    "name": "TOWNSHIP OF AURORA",
+    "band": "a",
+    "pages": {
+      "https://auroratownship.org/": "ok",
+      "https://auroratownship.org/agendas-minutes/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "134468",
+    "name": "CITY OF ROCK HILL",
+    "band": "a",
+    "pages": {
+      "https://www.cityofrockhill.com/": "robots",
+      "https://www.cityofrockhill.com/government/city-council/meetings/agendas-minutes": "robots"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "207534",
+    "name": "CITY OF AVONDALE",
+    "band": "a",
+    "pages": {
+      "https://avondaleaz.gov/": "http_403",
+      "https://avondaleaz.swagit.com/": "ok"
+    },
+    "hosts": {
+      "swagit": [
+        "avondaleaz.swagit.com/avondaleaz/views/Default",
+        "media.swagit.com/play/fp/?h=stream.swagit.com&amp;a=live-edge/avondaleaz&amp;s=smil:hd-16x9-1-a",
+        "www.swagit.com"
+      ]
+    }
+  },
+  {
+    "government_id": "162143",
+    "name": "COUNTY OF KENDALL",
+    "band": "a",
+    "pages": {
+      "https://www.kendallcountyil.gov/": "robots",
+      "https://www.kendallcountyil.gov/county-board/board-agendas-packets": "robots"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "177090",
+    "name": "CITY OF GREEN BAY",
+    "band": "a",
+    "pages": {
+      "https://www.greenbaywi.gov/": "ok",
+      "https://greenbaywi.portal.civicclerk.com/?category_id=67": "ok",
+      "https://www.greenbaywi.gov/youtube": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtube.com/@CityOfGreenBay",
+        "youtube.com/about/",
+        "youtube.com/about/copyright/",
+        "youtube.com/about/policies/",
+        "youtube.com/about/press/",
+        "youtube.com/ads/",
+        "youtube.com/channel/UCd0WTidHx2LPWIJY-xrH9eg",
+        "youtube.com/channel/UCd0WTidHx2LPWIJY-xrH9eg?feature=applinks"
+      ]
+    }
+  },
+  {
+    "government_id": "133449",
+    "name": "COUNTY OF CHESTER",
+    "band": "a",
+    "pages": {
+      "https://www.chesco.org/": "ok",
+      "https://www.chesco.org/2544/Commissioners-Minutes-1740-1803": "ok"
+    },
+    "hosts": {
+      "youtube": ["youtube.com/channel/UCAn2rBApE4xxoBr-OhJo1MA"]
+    }
+  },
+  {
+    "government_id": "184124",
+    "name": "COUNTY OF WELD",
+    "band": "a",
+    "pages": {
+      "https://www.weld.gov/Home": "ok",
+      "https://www.weld.gov/Government/County-Information/Public-Meetings": "ok",
+      "https://www.weld.gov/Subfooter-pages/Social-Media-Commenting-Policy": "robots"
+    },
+    "hosts": {
+      "youtube": ["youtube.com/user/WeldCountyCO"]
+    }
+  },
+  {
+    "government_id": "183861",
+    "name": "CITY OF GARDENA",
+    "band": "a",
+    "pages": {
+      "https://cityofgardena.org/": "ok",
+      "https://cityofgardena.org/cable-tv-franchise/": "ok",
+      "https://cityofgardena.org/rent-mediation/": "URLError",
+      "https://cityofgardena.org/social-media/": "ok"
+    },
+    "hosts": {
+      "youtube": ["youtube.com/cityofgardena", "youtube.com/user/CityofGardena"]
+    }
+  },
+  {
+    "government_id": "109689",
+    "name": "TOWN OF RAMAPO",
+    "band": "a",
+    "pages": {
+      "https://www.ramapo.gov/": "ok",
+      "https://www.ramapo.gov/page/watchtower-seqra-documents-160.html": "URLError",
+      "https://www.ramapo.gov/page/social-media-89.html": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "123159",
+    "name": "CITY OF PALO ALTO",
+    "band": "a",
+    "pages": {
+      "https://www.paloalto.gov/Home": "URLError",
+      "https://www.paloalto.gov/I-Want-To/Access-Council-Agendas-Minutes": "ok"
+    },
+    "hosts": {
+      "youtube": ["youtu.be/_bZYuTwFUj4", "youtube.com/@cityofpaloalto"]
+    }
+  },
+  {
+    "government_id": "106274",
+    "name": "COUNTY OF INGHAM",
+    "band": "a",
+    "pages": {
+      "https://www.ingham.org/": "URLError"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "174859",
+    "name": "COUNTY OF GREENWOOD",
+    "band": "a",
+    "pages": {
+      "https://www.greenwoodcounty-sc.gov/": "ok",
+      "https://www.greenwoodcounty-sc.gov/county-videos": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtu.be/TpbcHJ5_uX0",
+        "youtube.com/@greenwoodvideos",
+        "youtube.com/@greenwoodvideos/streams",
+        "youtube.com/playlist?list=PLKX_bvxwEpmk",
+        "youtube.com/playlist?list=PLV9fEPQwyeuw&amp;si=Mw1CSQaPCwn348bU",
+        "youtube.com/watch?v=oLGV2PEYy7E&amp;t=6s",
+        "youtube.com/watch?v=pEg9__x2kb4&amp;t=19s"
+      ],
+      "self_hosted_media": ["file.mp4"]
+    }
+  },
+  {
+    "government_id": "134854",
+    "name": "COUNTY OF HAMBLEN",
+    "band": "a",
+    "pages": {
+      "https://hamblencountytn.gov/": "ok",
+      "https://www.hamblencountytn.gov/meeting-recordings/": "URLError"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "161362",
+    "name": "CITY OF COLORADO SPRINGS",
+    "band": "a",
+    "pages": {
+      "https://coloradosprings.gov/": "URLError",
+      "https://coloradosprings.gov/parksboard": "ok",
+      "https://coloradosprings.gov/city-communications/page/social-media": "ok",
+      "https://coloradosprings.gov/city-communications/webform/social-media-blocked-user-review": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtube.com/c/SpringsTV",
+        "youtube.com/channel/UC6547e-x50KWl7FGnr9-fVg",
+        "youtube.com/channel/UChI-uURK_8ZkWDsDDvOlV6w",
+        "youtube.com/springstv",
+        "youtube.com/user/CSFDPIO",
+        "youtube.com/user/MountainMetroTransit?feature=watch"
+      ],
+      "granicus": ["coloradosprings.granicus.com/boards/w/70171be49a3e0c64"],
+      "vimeo": ["vimeo.com/coloradosprings"]
+    }
+  },
+  {
+    "government_id": "173610",
+    "name": "COUNTY OF CLACKAMAS",
+    "band": "a",
+    "pages": {
+      "https://www.clackamas.us/": "ok",
+      "https://www.clackamas.us/pga/media-contact-information": "ok"
+    },
+    "hosts": {
+      "youtube": ["youtube.com/user/ClackamasCounty"]
+    }
+  },
+  {
+    "government_id": "186634",
+    "name": "CITY OF BUFFALO",
+    "band": "a",
+    "pages": {
+      "https://www.buffalony.gov/": "http_403",
+      "https://buffalony.portal.civicclerk.com/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "167351",
+    "name": "COUNTY OF BLUE EARTH",
+    "band": "a",
+    "pages": {
+      "https://www.blueearthcountymn.gov/": "robots"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "183836",
+    "name": "CITY OF ANAHEIM",
+    "band": "a",
+    "pages": {
+      "https://www.anaheim.gov/": "robots",
+      "https://www.anaheim.net/AgendaCenter/": "robots"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "161473",
+    "name": "TOWN OF WEST HARTFORD",
+    "band": "a",
+    "pages": {
+      "https://www.westhartfordct.gov/": "http_403",
+      "https://www.westhartfordct.gov/government-services/meetings-agendas": "http_403"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "109165",
+    "name": "TOWNSHIP OF WAYNE",
+    "band": "a",
+    "pages": {
+      "https://waynetownship.com/": "ok",
+      "https://waynetownship.com/re-warding-agenda/": "ok",
+      "https://waynetownship.com/business-administrator/information-technologies/tv-radio/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "133845",
+    "name": "TOWNSHIP OF LOWER MERION",
+    "band": "a",
+    "pages": {
+      "https://www.lowermerion.org/": "robots",
+      "https://www.lowermerion.org/government/about-lower-merion/meeting-minutes": "robots"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "107446",
+    "name": "CITY OF FLOWOOD",
+    "band": "b",
+    "pages": {
+      "https://www.cityofflowood.com/": "ok",
+      "https://www.cityofflowood.com/board-meeting-minutes": "ok",
+      "https://www.cityofflowood.com/news-media": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "127554",
+    "name": "COUNTY OF HART",
+    "band": "b",
+    "pages": {
+      "https://hartcounty.ky.gov/Pages/default.aspx": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "202588",
+    "name": "COUNTY OF WARREN",
+    "band": "b",
+    "pages": {
+      "https://www.warrencountytn.gov/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "124983",
+    "name": "CITY OF PONTIAC",
+    "band": "b",
+    "pages": {
+      "https://www.pontiac.org/": "ok",
+      "https://www.pontiac.org/agendacenter": "ok",
+      "https://www.pontiac.org/youtube": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtube.com/@PontiacIllinois",
+        "youtube.com/@PontiacIllinois/streams",
+        "youtube.com/about/",
+        "youtube.com/about/copyright/",
+        "youtube.com/about/policies/",
+        "youtube.com/about/press/",
+        "youtube.com/ads/",
+        "youtube.com/channel/UC0m0tD9IvuGAPFw8rzfPJ2Q"
+      ],
+      "self_hosted_media": ["01_1-20250214134018.mp4", "01_1-20250220115251.mp4"]
+    }
+  },
+  {
+    "government_id": "166458",
+    "name": "TOWN OF BREWSTER",
+    "band": "b",
+    "pages": {
+      "https://www.brewster-ma.gov/": "ok",
+      "https://www.brewster-ma.gov/agendacenter": "ok"
+    },
+    "hosts": {
+      "cablecast": [
+        "reflect-brewster-ma.cablecast.tv/?channel=1",
+        "reflect-brewster-ma.cablecast.tv/internetchannel/show/8966?channel=1",
+        "reflect-brewster-ma.cablecast.tv/internetchannel/show/8978?channel=1",
+        "reflect-brewster-ma.cablecast.tv/internetchannel/show/8981?channel=1",
+        "reflect-brewster-ma.cablecast.tv/internetchannel/show/8982?channel=1",
+        "reflect-brewster-ma.cablecast.tv/internetchannel/show/8983?channel=1",
+        "reflect-brewster-ma.cablecast.tv/internetchannel/show/8984?channel=1",
+        "reflect-brewster-ma.cablecast.tv/internetchannel/show/8986?channel=1"
+      ]
+    }
+  },
+  {
+    "government_id": "184861",
+    "name": "CITY OF CHUBBUCK",
+    "band": "b",
+    "pages": {
+      "https://cityofchubbuck.us/": "ok",
+      "https://cityofchubbuck.us/city-council/": "ok",
+      "https://cityofchubbuck.us/social-media/": "ok"
+    },
+    "hosts": {
+      "youtube": ["youtube.com/@cityofchubbuck8409", "youtube.com/channel/UCgDWvsT6WW7u-BJzpvVkOrg"]
+    }
+  },
+  {
+    "government_id": "170930",
+    "name": "TOWN OF GOSHEN",
+    "band": "b",
+    "pages": {
+      "https://townofgoshenny.gov/": "ok",
+      "https://townofgoshenny.gov/meeting-minutes-agendas/": "ok"
+    },
+    "hosts": {
+      "youtube": ["youtube.com/channel/UC79Q37Pccoe6sSbMvS4CN8w"]
+    }
+  },
+  {
+    "government_id": "110902",
+    "name": "TOWNSHIP OF DELHI",
+    "band": "b",
+    "pages": {
+      "https://www.delhi.oh.us/": "ok",
+      "https://www.delhi.oh.us/AgendaCenter": "ok",
+      "https://www.delhi.oh.us/youtube": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtu.be/-8ctgdWL1f0",
+        "youtu.be/-Jzp5A7UxWQ",
+        "youtu.be/3HAI2R2zSFQ",
+        "youtu.be/6qq2FbePj8c",
+        "youtu.be/AzyRAbiMcqY",
+        "youtu.be/BMq-hb1BYuA",
+        "youtu.be/F_G7lY1G_Co",
+        "youtu.be/NfQo4ypmFDQ"
+      ]
+    }
+  },
+  {
+    "government_id": "164650",
+    "name": "COUNTY OF OSAGE",
+    "band": "b",
+    "pages": {
+      "https://www.osageco.org/": "ok",
+      "https://www.osageco.org/AgendaCenter": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtu.be/rIDaa4OsuuQ",
+        "youtube.com/channel/UC6A5KS3JxPLbQ9gu1pC4k5g/featured",
+        "youtube.com/live/1jeP5NLAAFI?si=HuFfcIxZ09AKTgcX",
+        "youtube.com/live/7YbqdtcDVd4?si=BKpLSF8E7UM6ULJM",
+        "youtube.com/live/GCapTolU8sc?si=-pfVJru6SMR_WWIk",
+        "youtube.com/live/GCapTolU8sc?si=8h975EY6vSoT4VSU",
+        "youtube.com/live/OdK0V6dzjGo?si=1zCMdhScEPUbtUVe",
+        "youtube.com/watch?v=-2EbLlZH8DU"
+      ]
+    }
+  },
+  {
+    "government_id": "193958",
+    "name": "CITY OF OREGON CITY",
+    "band": "b",
+    "pages": {
+      "https://www.orcity.org/": "ok",
+      "https://www.orcity.org/1709/Agendas-and-Minutes-from-July-2020-to-Cu": "URLError"
+    },
+    "hosts": {
+      "youtube": ["youtube.com/user/CityofOregonCity"]
+    }
+  },
+  {
+    "government_id": "194697",
+    "name": "VILLAGE OF LOMBARD",
+    "band": "b",
+    "pages": {
+      "https://www.villageoflombard.org/": "ok",
+      "https://www.villageoflombard.org/209/Agendas-Minutes": "ok",
+      "https://www.villageoflombard.org/youtube": "ok",
+      "https://villageoflombard.org/220/View-Meetings-Live": "ok",
+      "https://villageoflombard.org/youtube": "ok",
+      "https://villageoflombard.org/239/Video-Center": "ok"
+    },
+    "hosts": {
+      "granicus": [
+        "villageoflombard.granicus.com/ViewPublisher.php?view_id=3",
+        "villageoflombard.granicus.com/ViewPublisher.php?view_id=4",
+        "villageoflombard.granicus.com/running_events.php"
+      ],
+      "youtube": [
+        "youtube.com/@LilacVillage",
+        "youtube.com/about/",
+        "youtube.com/about/copyright/",
+        "youtube.com/about/policies/",
+        "youtube.com/about/press/",
+        "youtube.com/ads/",
+        "youtube.com/channel/UCXEw_IAsLUPgVE9RTs1Fkpw",
+        "youtube.com/channel/UCXEw_IAsLUPgVE9RTs1Fkpw?feature=applinks"
+      ]
+    }
+  },
+  {
+    "government_id": "161242",
+    "name": "CITY OF HOLLISTER",
+    "band": "b",
+    "pages": {
+      "https://hollister.ca.gov/": "ok",
+      "https://pub-hollister.escribemeetings.com/": "ok",
+      "https://hollister.ca.gov/news_detail_T3_R122.php": "ok",
+      "https://hollister.ca.gov/news_detail_T3_R119.php": "RemoteDisconnected",
+      "https://hollister.ca.gov/news_detail_T3_R120.php": "ok",
+      "https://hollister.ca.gov/community/connect_with_us.php": "ok"
+    },
+    "hosts": {
+      "youtube": ["youtube.com/@cityofhollistercalifornia1489", "youtube.com/watch?v=2vndvtw1njc"]
+    }
+  },
+  {
+    "government_id": "193718",
+    "name": "TOWN OF DERRY",
+    "band": "b",
+    "pages": {
+      "https://www.derrynh.gov/": "URLError",
+      "https://www.derrynh.gov/agendacenter": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "194104",
+    "name": "CITY OF COLUMBIA",
+    "band": "b",
+    "pages": {
+      "https://www.columbiatn.gov/": "ok",
+      "https://www.columbiatn.gov/725/Agendas-Minutes": "ok",
+      "https://www.columbiatn.gov/youtube": "ok",
+      "https://www.columbiatn.gov/79/Social-Networking": "ok",
+      "https://www.columbiatn.gov/DocumentCenter/View/4023": "URLError"
+    },
+    "hosts": {
+      "youtube": [
+        "youtube.com/@cityofcolumbiatn",
+        "youtube.com/about/",
+        "youtube.com/about/copyright/",
+        "youtube.com/about/policies/",
+        "youtube.com/about/press/",
+        "youtube.com/ads/",
+        "youtube.com/channel/UCjjZOwKcE8_lPi4KmbzoI0g",
+        "youtube.com/channel/UCjjZOwKcE8_lPi4KmbzoI0g/live"
+      ]
+    }
+  },
+  {
+    "government_id": "208272",
+    "name": "TOWN OF PEMBROKE",
+    "band": "b",
+    "pages": {
+      "https://www.pembroke-ma.gov/": "ok",
+      "https://www.pembroke-ma.gov/agendacenter": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "172278",
+    "name": "COUNTY OF WYANDOT",
+    "band": "b",
+    "pages": {
+      "https://www.co.wyandot.oh.us/": "ok",
+      "https://www.co.wyandot.oh.us/AgendaCenter": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "202736",
+    "name": "COUNTY OF GLOUCESTER",
+    "band": "b",
+    "pages": {
+      "https://gloucesterva.gov/": "ok",
+      "https://bm-public-gloucesterva.escribemeetings.com/": "ok",
+      "https://gloucesterva.gov/community-engagement-public-information/media-releases": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtube.com/@GloucesterCountyVirginia",
+        "youtube.com/embed/XN1nUENnPqQ?feature=oembed&quot;"
+      ],
+      "cablecast": ["gloucestercountyva.cablecast.tv/watch-live-embed?streamId=1"]
+    }
+  },
+  {
+    "government_id": "162407",
+    "name": "CITY OF ST CHARLES",
+    "band": "b",
+    "pages": {
+      "https://www.stcharlesil.gov/Home": "ok",
+      "https://www.stcharlesil.gov/Services/Police-Services/More-Police-Department-Information/Vacation-Watch-Request": "ok",
+      "https://www.stcharlesil.gov/Services/Police-Services/More-Police-Department-Information/Vacation-Watch-Request?oc_lang=en-US": "RemoteDisconnected",
+      "https://www.stcharlesil.gov/Services/Police-Services/More-Police-Department-Information/Vacation-Watch-Request?oc_lang=es": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtube.com/channel/UCzTtcCUQtE8dw2jRiMuRyTw",
+        "youtube.com/embed/3whcNpTxwxE?autoplay=1&mute=1&loop=1&playlist=3whcNpTxwxE&modestbranding=1&playsinline=1&rel=0&controls=1"
+      ],
+      "granicus": ["gxa.granicus.com/chatbot/app/1c39441a-9deb-3d31-9b3d-7a7ce4f98a8a"]
+    }
+  },
+  {
+    "government_id": "193885",
+    "name": "CITY OF CENTERVILLE",
+    "band": "b",
+    "pages": {
+      "https://www.centervilleohio.gov/": "URLError",
+      "https://www.centervilleohio.gov/AgendaCenter": "ok"
+    },
+    "hosts": {
+      "youtube": ["youtube.com/channel/UCXLOLKzXqOtD9BSlPGrDBHQ"]
+    }
+  },
+  {
+    "government_id": "201936",
+    "name": "TOWNSHIP OF LEONI",
+    "band": "b",
+    "pages": {
+      "https://leonitownship.com/": "ok",
+      "https://leonitownship.com/meeting-minutes/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "136368",
+    "name": "COUNTY OF BOONE",
+    "band": "b",
+    "pages": {
+      "http://www.boonecountywv.org/": "RemoteDisconnected"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "191717",
+    "name": "CITY OF ALPINE",
+    "band": "b",
+    "pages": {
+      "https://www.alpineut.gov/": "URLError",
+      "https://www.alpineut.gov/AgendaCenter": "ok",
+      "https://www.alpineut.gov/youtube": "ok",
+      "https://www.alpineut.gov/DocumentCenter/View/1409/Trails-Committee-Meeting-Recording-43026": "ok",
+      "https://www.alpineut.gov/DocumentCenter/View/1402/Trails-Committee-Meeting-Recording-4-2-26": "ok",
+      "https://www.alpineut.gov/DocumentCenter/View/1401/Trails-Committee-Meeting-Recording-2-19-26": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtube.com/@alpinecity6873",
+        "youtube.com/@alpinecity6873?referring_app=com.apple.mobilesafari-smartbanner,",
+        "youtube.com/about/",
+        "youtube.com/about/copyright/",
+        "youtube.com/about/policies/",
+        "youtube.com/about/press/",
+        "youtube.com/ads/",
+        "youtube.com/channel/UCLKeqRoO3xzAPbrwe9kp5KQ"
+      ]
+    }
+  },
+  {
+    "government_id": "125981",
+    "name": "COUNTY OF KNOX",
+    "band": "b",
+    "pages": {
+      "https://knoxcounty.in.gov/": "ok",
+      "https://knoxcounty.in.gov/meeting-documents": "URLError"
+    },
+    "hosts": {
+      "youtube": [
+        "youtube.com/@KnoxCountyCommissioners/streams",
+        "youtube.com/@knoxcountycouncil?streams",
+        "youtube.com/watch?v=KGg5cIjHQiw"
+      ]
+    }
+  },
+  {
+    "government_id": "162232",
+    "name": "CITY OF BLUE ISLAND",
+    "band": "b",
+    "pages": {
+      "https://www.blueisland.org/": "ok",
+      "https://www.blueisland.org/AgendaCenter": "URLError"
+    },
+    "hosts": {
+      "youtube": ["youtube.com/@blueislandtelevision"]
+    }
+  },
+  {
+    "government_id": "172385",
+    "name": "CITY OF POWELL",
+    "band": "b",
+    "pages": {
+      "https://www.cityofpowell.us/Home": "ok",
+      "https://www.cityofpowell.us/Government/Agendas-Minutes": "ok",
+      "https://www.cityofpowell.us/Residents/Vacation-House-Watch": "ok",
+      "https://www.cityofpowell.us/Residents/Vacation-House-Watch?oc_lang=en-US": "ok",
+      "https://www.cityofpowell.us/Residents/Vacation-House-Watch?oc_lang=es": "URLError",
+      "https://www.cityofpowell.us/Residents/Vacation-House-Watch?oc_lang=hi": "ok"
+    },
+    "hosts": {
+      "granicus": ["cityofpowell.granicus.com/ViewPublisher.php?view_id=2"],
+      "vimeo": ["vimeo.com/user22424514"]
+    }
+  },
+  {
+    "government_id": "209568",
+    "name": "CITY OF DUBLIN",
+    "band": "c",
+    "pages": {
+      "https://www.ci.dublin.tx.us/": "URLError",
+      "https://www.ci.dublin.tx.us/agendasandminutes": "URLError"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "211204",
+    "name": "COUNTY OF STOREY",
+    "band": "c",
+    "pages": {
+      "https://www.storeycounty.org/": "URLError"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "209223",
+    "name": "BOROUGH OF SEWICKLEY",
+    "band": "c",
+    "pages": {
+      "https://www.sewickleyborough.org/": "URLError",
+      "https://www.sewickleyborough.org/AgendaCenter": "ok",
+      "https://www.sewickleyborough.org/DocumentCenter/View/2903/October-Meeting-Recording": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "130875",
+    "name": "TOWNSHIP OF WEYMOUTH",
+    "band": "c",
+    "pages": {
+      "https://www.weymouthnj.org/": "ok",
+      "https://www.weymouthnj.org/government/township_committee/agendas_1.php": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "124259",
+    "name": "CITY OF WILLISTON",
+    "band": "c",
+    "pages": {
+      "https://www.willistonfl.org/": "http_403"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "114412",
+    "name": "TOWN OF ST JOHNSBURY",
+    "band": "c",
+    "pages": {
+      "https://www.stjvt.com/": "robots",
+      "https://www.stjvt.com/town-of-st-johnsbury-vt-public-meetings": "robots"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "194671",
+    "name": "CITY OF GARRETT",
+    "band": "c",
+    "pages": {
+      "https://www.garrettindiana.us/": "ok",
+      "https://www.garrettindiana.us/agendas-and-minutes": "ok"
+    },
+    "hosts": {
+      "youtube": ["youtube.com/@cityofgarrett7711/stream"],
+      "facebook": ["facebook.com/CityofGarrettIndiana/videos/1570743703713937"],
+      "self_hosted_media": ["file.mp4"]
+    }
+  },
+  {
+    "government_id": "191339",
+    "name": "BOROUGH OF MALVERN",
+    "band": "c",
+    "pages": {
+      "https://www.malvern.org/": "ok",
+      "https://www.malvern.org/agendacenter": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtu.be/M7Cly6Y9veU",
+        "youtube.com/live/BAwuW1ayK1I",
+        "youtube.com/live/LuhRRe_kqC0",
+        "youtube.com/live/UEbXlz1J45A?feature=share",
+        "youtube.com/live/bqODmbdM9Ik?si=9YF6z5IzadRNFS-d",
+        "youtube.com/live/fVdgEdTRHok",
+        "youtube.com/watch?v=66AXaeR5fZ8"
+      ]
+    }
+  },
+  {
+    "government_id": "174557",
+    "name": "TOWNSHIP OF SWATARA",
+    "band": "c",
+    "pages": {
+      "http://www.swataratownshiplebanon.org/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "113746",
+    "name": "CITY OF CRYSTAL CITY",
+    "band": "c",
+    "pages": {
+      "https://www.crystalcitytx.org/": "ok",
+      "https://www.crystalcitytx.org/page/agendas": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "170359",
+    "name": "TOWNSHIP OF KNOWLTON",
+    "band": "c",
+    "pages": {
+      "https://knowlton-nj.com/": "ok",
+      "https://knowlton-nj.com/government/2026-meeting-minutes-agendas/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "171030",
+    "name": "TOWN OF ROCKLAND",
+    "band": "c",
+    "pages": {
+      "https://www.townofrocklandny.gov/": "ok",
+      "https://www.townofrocklandny.gov/town-board/meeting-minutes/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "174817",
+    "name": "TOWNSHIP OF CHANCEFORD",
+    "band": "c",
+    "pages": {
+      "http://www.chancefordtwp.com/": "ok",
+      "http://www.chancefordtwp.com/Minutes.html": "RemoteDisconnected"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "129995",
+    "name": "COUNTY OF PONDERA",
+    "band": "c",
+    "pages": {
+      "https://www.ponderacountymt.gov/": "URLError",
+      "https://www.ponderacountymt.gov/minutes": "URLError"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "130846",
+    "name": "CITY OF SOUTH AMBOY",
+    "band": "c",
+    "pages": {
+      "https://www.southamboynj.gov/": "ok",
+      "https://www.southamboynj.gov/Meetings": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "135050",
+    "name": "COUNTY OF HUDSPETH",
+    "band": "c",
+    "pages": {
+      "https://www.co.hudspeth.tx.us/": "ok",
+      "https://www.co.hudspeth.tx.us/page/Agendas.2026": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "193901",
+    "name": "TOWNSHIP OF NOBLE",
+    "band": "c",
+    "pages": {
+      "https://defiance-county.com/townships/noble.php": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "208072",
+    "name": "CITY OF CARLISLE",
+    "band": "c",
+    "pages": {
+      "https://carlisleiowa.org/": "URLError",
+      "https://carlisleiowa.org/agendacenter": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "191392",
+    "name": "TOWNSHIP OF PLAINFIELD",
+    "band": "c",
+    "pages": {
+      "https://plainfieldtownship.org/": "ok",
+      "https://plainfieldtownship.org/bos-minutes.html": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "161581",
+    "name": "CITY OF INDIALANTIC",
+    "band": "c",
+    "pages": {
+      "https://www.indialantic.com/": "ok",
+      "https://www.indialantic.com/agendacenter": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtube.com/watch?v=2K-dNDNbBpI&t=2s",
+        "youtube.com/watch?v=2_8oEpjJCXw&t=360s",
+        "youtube.com/watch?v=6fs4S_GwG3Q&t=6877s",
+        "youtube.com/watch?v=CEEVVk4CkFs&t=7s",
+        "youtube.com/watch?v=FlEXhXaecE4&t=460s",
+        "youtube.com/watch?v=GWiCOyXQAz4&t=8s",
+        "youtube.com/watch?v=JggNgJRM1Mo",
+        "youtube.com/watch?v=PhurGocKTYk"
+      ],
+      "self_hosted_media": [
+        "https://townofindialantic-my.sharepoint.com/personal/mcarr_indialantic_com/_layouts/15/stream.aspx?id=%2Fpersonal%2Fmcarr_indialantic_com%2FDocuments%2FCode+Boa"
+      ]
+    }
+  },
+  {
+    "government_id": "110977",
+    "name": "TOWNSHIP OF HARRIS",
+    "band": "c",
+    "pages": {
+      "https://www.harristownshipohio.com/": "ok",
+      "https://www.harristownshipohio.com/cat_doc/agendas/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "193709",
+    "name": "TOWN OF SWANZEY",
+    "band": "c",
+    "pages": {
+      "https://www.swanzeynh.gov/": "ok",
+      "https://www.swanzeynh.gov/government/agendas_minutes.php": "ok",
+      "https://www.swanzeynh.gov/community/swanzey_now_videos.php": "ok",
+      "https://www.swanzeynh.gov/government/community/swanzey_now_videos.php": "http_404",
+      "https://www.swanzeynh.gov/community/community/swanzey_now_videos.php": "http_404"
+    },
+    "hosts": {
+      "youtube": [
+        "youtu.be/-2Sm4OGZBE8",
+        "youtu.be/-Z6pl6_tVPk?si=bJjeAnT94nolqx9Y",
+        "youtu.be/0ueHd32aJzc?si=wutLL_slnyZtwAay",
+        "youtu.be/2EuF4T-VdXY",
+        "youtu.be/A5ES1Xlc6Qs?si=CMybsOKA3qMMzBNS",
+        "youtu.be/DXCwIl4Ft6Q?si=NqsAqiDgK9NLDQ9l",
+        "youtu.be/DuWfrQ3wKJU",
+        "youtu.be/EBRyzsSNHcY"
+      ],
+      "facebook": ["facebook.com/townofswanzey/videos/1001957475202844"]
+    }
+  },
+  {
+    "government_id": "174914",
+    "name": "TOWN OF ANDREWS",
+    "band": "c",
+    "pages": {
+      "https://www.townofandrews.sc.gov/": "ok",
+      "https://www.townofandrews.sc.gov/page/council-meeting-dates/": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtu.be/P7X_XTQbhbU?si=wpO_qoCmIg2pN0kq",
+        "youtu.be/P7X_XTQbhbU?si=wpO_qoCmIg2pN0kq\\",
+        "youtube.com/@townofandrewsandrewssc8993",
+        "youtube.com/@townofandrewsandrewssc8993\\"
+      ]
+    }
+  },
+  {
+    "government_id": "161828",
+    "name": "UNIFIED GOVERNMENT OF CUSSETA-CHATTAHOOCHEE COUNTY",
+    "band": "c",
+    "pages": {
+      "https://ugoccc.com/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "193668",
+    "name": "COUNTY OF THURSTON",
+    "band": "c",
+    "pages": {
+      "https://thurstoncountyne.gov/": "ok",
+      "https://thurstoncountyne.gov/county-board/board-meetings/": "ok"
+    },
+    "hosts": {
+      "youtube": ["youtu.be/", "youtube.com/", "youtube.com/embed/$1$3?$2$4&autoplay=1"],
+      "vimeo": ["vimeo.com/", "vimeo.com/video/$1?$2&autoplay=1"]
+    }
+  },
+  {
+    "government_id": "209925",
+    "name": "TOWN OF KEWASKUM",
+    "band": "d",
+    "pages": {
+      "https://townofkewaskumwi.gov/": "ok",
+      "https://townofkewaskumwi.gov/agendas-minutes/": "ok",
+      "https://townofkewaskumwi.gov/agendas-minutes/agenda.video": "http_404"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "104723",
+    "name": "CITY OF WATERVILLE",
+    "band": "d",
+    "pages": {
+      "https://cityofwatervilleks.org/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "166868",
+    "name": "TOWNSHIP OF SPURR",
+    "band": "d",
+    "pages": {
+      "https://www.spurrtownship.com/": "ok",
+      "https://www.spurrtownship.com/township-board/meeting-agendas": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "205573",
+    "name": "TOWN OF JONESVILLE",
+    "band": "d",
+    "pages": {
+      "https://www.jonesvillevirginia.com/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "222210",
+    "name": "TOWN OF RICHLAND",
+    "band": "d",
+    "pages": {
+      "https://townofrichland.net/": "ok"
+    },
+    "hosts": {
+      "youtube": ["youtube.com/@townofrichlandindiana"]
+    }
+  },
+  {
+    "government_id": "160732",
+    "name": "CITY OF CAMDEN",
+    "band": "d",
+    "pages": {
+      "https://wilcoxcountyal.org/camden/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "193774",
+    "name": "VILLAGE OF SODUS",
+    "band": "d",
+    "pages": {
+      "https://villageofsodusny.gov/": "ok",
+      "https://villageofsodusny.gov/agendas": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "167517",
+    "name": "CITY OF HALLOCK",
+    "band": "d",
+    "pages": {
+      "https://hallockmn.org/": "ok",
+      "https://hallockmn.org/city-council-agenda-minutes/": "ok"
+    },
+    "hosts": {
+      "youtube": [
+        "youtube.com/embed/xgfytJNcHN4?feature=oembed&amp;autoplay=0&amp;loop=0&amp;rel=0&amp;controls=1&amp;showinfo=1&amp;mute=0&amp;wmode=opaque&amp;enablejsapi=1"
+      ]
+    }
+  },
+  {
+    "government_id": "172610",
+    "name": "VILLAGE OF ANNA",
+    "band": "d",
+    "pages": {
+      "https://villageofannaoh.com/": "ok",
+      "https://villageofannaoh.com/minutes": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "164424",
+    "name": "CITY OF MODALE",
+    "band": "d",
+    "pages": {
+      "https://www.modaleiowa.com/": "ConnectionResetError"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "174460",
+    "name": "TOWNSHIP OF UPPER TYRONE",
+    "band": "d",
+    "pages": {
+      "http://uppertyronetwp.org/": "ok",
+      "http://uppertyronetwp.org/?page_id=64": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "161384",
+    "name": "TOWN OF IGNACIO",
+    "band": "d",
+    "pages": {
+      "https://townofignacio.colorado.gov/": "robots"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "176352",
+    "name": "CITY OF WINTERS",
+    "band": "d",
+    "pages": {
+      "https://www.cityofwinters.net/": "ok"
+    },
+    "hosts": {
+      "self_hosted_media": ["file.mp4"]
+    }
+  },
+  {
+    "government_id": "168219",
+    "name": "TOWNSHIP OF BUTLER",
+    "band": "d",
+    "pages": {
+      "https://ottertailcounty.gov/township/butler/": "ok",
+      "https://ottertailcounty.gov/media/": "ok",
+      "https://ottertailcounty.gov/department/communications/": "ok"
+    },
+    "hosts": {
+      "youtube": ["youtube.com/OtterTailCountyMN"]
+    }
+  },
+  {
+    "government_id": "173372",
+    "name": "TOWN OF BOKCHITO",
+    "band": "d",
+    "pages": {
+      "https://www.townofbokchito.org/": "ok",
+      "https://www.townofbokchito.org/agenda.php": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "175125",
+    "name": "TOWN OF MISSION HILL",
+    "band": "d",
+    "pages": {
+      "https://missionhillsd.org/": "ok",
+      "https://missionhillsd.org/agenda-minutes": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "128472",
+    "name": "TOWNSHIP OF GARFIELD",
+    "band": "d",
+    "pages": {
+      "https://www.garfieldtwpmcmi.gov/": "ok",
+      "https://www.garfieldtwpmcmi.gov/boards-commissions/township-board/": "ok"
+    },
+    "hosts": {
+      "self_hosted_media": [".file-ext.mp3", ".file-ext.mp4"]
+    }
+  },
+  {
+    "government_id": "168959",
+    "name": "CITY OF WELLINGTON",
+    "band": "d",
+    "pages": {
+      "https://www.cityofwellingtonmo.com/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "112022",
+    "name": "BOROUGH OF SCHWENKSVILLE",
+    "band": "d",
+    "pages": {
+      "https://www.schwenksville-pa.org/": "ok",
+      "https://www.schwenksville-pa.org/government/council_minutes_and_agendas/index.php": "ok"
+    },
+    "hosts": {
+      "zoom_recording": [
+        "us02web.zoom.us/rec/share/-2maLOnOZkPuZQAz6_auaiZNgji2Hqedi-aKXoC4ROrmNL9KCyfv-zaag2GAIn0X.Af8g-2ycshjQE8Xk",
+        "us02web.zoom.us/rec/share/3_9HZCXf6rEyGD0mHWyPsVDokoIySgOc3kHir14QRWS-Lm9_7dUDcpZN-InyRg4y.lXgTGLB8Wpz6gOek"
+      ]
+    }
+  },
+  {
+    "government_id": "113536",
+    "name": "CITY OF BURKE",
+    "band": "d",
+    "pages": {
+      "https://burketexas.com/": "ok",
+      "https://burketexas.com/resources/streams.php": "ok",
+      "https://burketexas.com/life/radiotv.php": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "162725",
+    "name": "TOWNSHIP OF MENDON",
+    "band": "d",
+    "pages": {
+      "http://www.mendonillinois.com/": "ok",
+      "http://www.mendonillinois.com/agenda.html": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "167756",
+    "name": "TOWNSHIP OF SUGAR BUSH",
+    "band": "d",
+    "pages": {
+      "http://www.sugarbushtwp.us/": "ok",
+      "http://www.sugarbushtwp.us/minutes---resolutions.html": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "184093",
+    "name": "TOWN OF LIBERTY",
+    "band": "d",
+    "pages": {
+      "https://townoflibertyocwi.gov/": "ok",
+      "https://townoflibertyocwi.gov/document-category/agendas/": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "169730",
+    "name": "CITY OF BLUE HILL",
+    "band": "d",
+    "pages": {
+      "https://www.bluehillne.com/": "ok",
+      "https://meeting.sparqdata.com/Public/Organization/bluehill": "ok"
+    },
+    "hosts": {}
+  },
+  {
+    "government_id": "128303",
+    "name": "VILLAGE OF OTTER LAKE",
+    "band": "d",
+    "pages": {
+      "https://villageofotterlake.com/": "ok",
+      "https://villageofotterlake.com/government/": "ok"
+    },
+    "hosts": {}
+  }
+]

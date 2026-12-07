@@ -1,0 +1,10 @@
+source_file: https://muskegonmi.api.civicclerk.com/v1/Meetings/4979
+sha256: 7eb1e2570c8613d8620c71858367785ffc97debd9def433fe149016910659200
+bytes: 49116
+fetched_at: 2026-12-02T06:32:39Z
+text_method: json
+source_snapshots id: 14726
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+update on data center regulation framework

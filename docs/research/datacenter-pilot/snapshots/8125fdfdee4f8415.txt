@@ -1,0 +1,9 @@
+source_file: https://hoffmanestatesil.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3072,plainText=false)
+sha256: 8125fdfdee4f8415cf48491bfc6234c26859fc9106c8181790440c5ee4807605
+bytes: 10236550
+fetched_at: 2026-12-02T18:23:04Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ special use 2280 n barrington rd public meeting approved 10 19 26 transfer side yard deck variation 520 lafayette ln public meeting approved 10 19 26 jannah islamic center special use 990 1000 grand canyon public meeting 10 21 26 11 2 26 and parking lot improvements pkwy microsoft chi07 data center 3125 n barrington rd under review bell works apartments 1730 lohan way under review 635 lakeview lane plat of subdivision 635 lakeview ln under review red roof inn ev chargers staff level 2500 hassell rd under review amendment page 40 of 48 planning building and zoning committee 2 octob

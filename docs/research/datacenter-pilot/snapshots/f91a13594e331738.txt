@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/collinsville/matters/6422
+sha256: f91a13594e33173827194ca1785f2bd0a4b0b622bdae5c0fe6a18ab57cfb7d61
+bytes: 1448
+fetched_at: 2026-12-02T18:26:26Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+f636436f 5e6c 45f3 b093 8758eeb58660 2025 12 05t22 16 27 043 aaaaaabgfuq 5368 2025 data center moratorium a motion to open public hearing b staff report c public input d motion to close public hearing e motion to recommend approval public hearing agenda ready planning commission 2025 12 04t00 00 00 2025 12 11t00 00 00 1

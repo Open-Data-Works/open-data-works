@@ -1,0 +1,3902 @@
+{
+  "benchmark": "directory-v1",
+  "date": "2026-12-05",
+  "export_read_at": "2026-12-05T16:35:04.717Z",
+  "method": {
+    "definitions": "projects/gap-map/core/src/directory-benchmark.ts",
+    "script": "projects/gap-map/scripts/directory-benchmark.mjs --seed 20261205",
+    "fetch": "projects/gap-map/scripts/check-fetch.mjs (project user agent, robots.txt obeyed, >= 2 s per host)",
+    "prng": "mulberry32 Fisher-Yates over rows sorted by government_id"
+  },
+  "coverage": {
+    "rowsRead": 38736,
+    "inactive": 104,
+    "overall": {
+      "units": 38632,
+      "population": 569733740,
+      "byStatus": {
+        "unresolved": {
+          "units": 658,
+          "population": 790092
+        },
+        "found": {
+          "units": 25092,
+          "population": 557003550
+        },
+        "none_found": {
+          "units": 10150,
+          "population": 5572536
+        },
+        "confirmed_none": {
+          "units": 2732,
+          "population": 6367562
+        }
+      },
+      "resolved": {
+        "units": 27824,
+        "population": 563371112
+      },
+      "pct": {
+        "found": 65,
+        "resolved": 72,
+        "foundPop": 97.8,
+        "resolvedPop": 98.9
+      }
+    },
+    "byType": {
+      "county": {
+        "units": 3031,
+        "population": 299164655,
+        "byStatus": {
+          "unresolved": {
+            "units": 44,
+            "population": 450183
+          },
+          "found": {
+            "units": 2902,
+            "population": 297066609
+          },
+          "none_found": {
+            "units": 85,
+            "population": 1647863
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 2902,
+          "population": 297066609
+        },
+        "pct": {
+          "found": 95.7,
+          "resolved": 95.7,
+          "foundPop": 99.3,
+          "resolvedPop": 99.3
+        }
+      },
+      "municipal": {
+        "units": 19464,
+        "population": 209651194,
+        "byStatus": {
+          "unresolved": {
+            "units": 150,
+            "population": 262237
+          },
+          "found": {
+            "units": 14864,
+            "population": 207694481
+          },
+          "none_found": {
+            "units": 4173,
+            "population": 1490924
+          },
+          "confirmed_none": {
+            "units": 277,
+            "population": 203552
+          }
+        },
+        "resolved": {
+          "units": 15141,
+          "population": 207898033
+        },
+        "pct": {
+          "found": 76.4,
+          "resolved": 77.8,
+          "foundPop": 99.1,
+          "resolvedPop": 99.2
+        }
+      },
+      "township": {
+        "units": 16137,
+        "population": 60917891,
+        "byStatus": {
+          "unresolved": {
+            "units": 464,
+            "population": 77672
+          },
+          "found": {
+            "units": 7326,
+            "population": 52242460
+          },
+          "none_found": {
+            "units": 5892,
+            "population": 2433749
+          },
+          "confirmed_none": {
+            "units": 2455,
+            "population": 6164010
+          }
+        },
+        "resolved": {
+          "units": 9781,
+          "population": 58406470
+        },
+        "pct": {
+          "found": 45.4,
+          "resolved": 60.6,
+          "foundPop": 85.8,
+          "resolvedPop": 95.9
+        }
+      }
+    },
+    "byBand": {
+      "1: 100k+": {
+        "units": 928,
+        "population": 338773030,
+        "byStatus": {
+          "unresolved": {
+            "units": 0,
+            "population": 0
+          },
+          "found": {
+            "units": 927,
+            "population": 338604165
+          },
+          "none_found": {
+            "units": 1,
+            "population": 168865
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 927,
+          "population": 338604165
+        },
+        "pct": {
+          "found": 99.9,
+          "resolved": 99.9,
+          "foundPop": 100,
+          "resolvedPop": 100
+        }
+      },
+      "2: 25k-100k": {
+        "units": 2648,
+        "population": 125972983,
+        "byStatus": {
+          "unresolved": {
+            "units": 6,
+            "population": 243106
+          },
+          "found": {
+            "units": 2601,
+            "population": 123946940
+          },
+          "none_found": {
+            "units": 31,
+            "population": 1420321
+          },
+          "confirmed_none": {
+            "units": 10,
+            "population": 362616
+          }
+        },
+        "resolved": {
+          "units": 2611,
+          "population": 124309556
+        },
+        "pct": {
+          "found": 98.2,
+          "resolved": 98.6,
+          "foundPop": 98.4,
+          "resolvedPop": 98.7
+        }
+      },
+      "3: 5k-25k": {
+        "units": 6296,
+        "population": 72873909,
+        "byStatus": {
+          "unresolved": {
+            "units": 29,
+            "population": 342902
+          },
+          "found": {
+            "units": 5955,
+            "population": 69645771
+          },
+          "none_found": {
+            "units": 66,
+            "population": 680936
+          },
+          "confirmed_none": {
+            "units": 246,
+            "population": 2204300
+          }
+        },
+        "resolved": {
+          "units": 6201,
+          "population": 71850071
+        },
+        "pct": {
+          "found": 94.6,
+          "resolved": 98.5,
+          "foundPop": 95.6,
+          "resolvedPop": 98.6
+        }
+      },
+      "4: 1k-5k": {
+        "units": 11039,
+        "population": 25630340,
+        "byStatus": {
+          "unresolved": {
+            "units": 52,
+            "population": 101426
+          },
+          "found": {
+            "units": 8882,
+            "population": 21297368
+          },
+          "none_found": {
+            "units": 541,
+            "population": 843410
+          },
+          "confirmed_none": {
+            "units": 1564,
+            "population": 3388136
+          }
+        },
+        "resolved": {
+          "units": 10446,
+          "population": 24685504
+        },
+        "pct": {
+          "found": 80.5,
+          "resolved": 94.6,
+          "foundPop": 83.1,
+          "resolvedPop": 96.3
+        }
+      },
+      "5: <1k": {
+        "units": 17721,
+        "population": 6483478,
+        "byStatus": {
+          "unresolved": {
+            "units": 571,
+            "population": 102658
+          },
+          "found": {
+            "units": 6727,
+            "population": 3509306
+          },
+          "none_found": {
+            "units": 9511,
+            "population": 2459004
+          },
+          "confirmed_none": {
+            "units": 912,
+            "population": 412510
+          }
+        },
+        "resolved": {
+          "units": 7639,
+          "population": 3921816
+        },
+        "pct": {
+          "found": 38,
+          "resolved": 43.1,
+          "foundPop": 54.1,
+          "resolvedPop": 60.5
+        }
+      }
+    },
+    "byState": {
+      "AK": {
+        "units": 164,
+        "population": 820877,
+        "byStatus": {
+          "unresolved": {
+            "units": 41,
+            "population": 19514
+          },
+          "found": {
+            "units": 84,
+            "population": 788067
+          },
+          "none_found": {
+            "units": 39,
+            "population": 13296
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 84,
+          "population": 788067
+        },
+        "pct": {
+          "found": 51.2,
+          "resolved": 51.2,
+          "foundPop": 96,
+          "resolvedPop": 96
+        }
+      },
+      "AL": {
+        "units": 529,
+        "population": 8133658,
+        "byStatus": {
+          "unresolved": {
+            "units": 4,
+            "population": 13476
+          },
+          "found": {
+            "units": 418,
+            "population": 8058987
+          },
+          "none_found": {
+            "units": 103,
+            "population": 52566
+          },
+          "confirmed_none": {
+            "units": 4,
+            "population": 8629
+          }
+        },
+        "resolved": {
+          "units": 422,
+          "population": 8067616
+        },
+        "pct": {
+          "found": 79,
+          "resolved": 79.8,
+          "foundPop": 99.1,
+          "resolvedPop": 99.2
+        }
+      },
+      "AR": {
+        "units": 575,
+        "population": 5045295,
+        "byStatus": {
+          "unresolved": {
+            "units": 8,
+            "population": 94572
+          },
+          "found": {
+            "units": 325,
+            "population": 4701123
+          },
+          "none_found": {
+            "units": 182,
+            "population": 227378
+          },
+          "confirmed_none": {
+            "units": 60,
+            "population": 22222
+          }
+        },
+        "resolved": {
+          "units": 385,
+          "population": 4723345
+        },
+        "pct": {
+          "found": 56.5,
+          "resolved": 67,
+          "foundPop": 93.2,
+          "resolvedPop": 93.6
+        }
+      },
+      "AZ": {
+        "units": 106,
+        "population": 13105169,
+        "byStatus": {
+          "unresolved": {
+            "units": 0,
+            "population": 0
+          },
+          "found": {
+            "units": 106,
+            "population": 13105169
+          },
+          "none_found": {
+            "units": 0,
+            "population": 0
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 106,
+          "population": 13105169
+        },
+        "pct": {
+          "found": 100,
+          "resolved": 100,
+          "foundPop": 100,
+          "resolvedPop": 100
+        }
+      },
+      "CA": {
+        "units": 539,
+        "population": 71156540,
+        "byStatus": {
+          "unresolved": {
+            "units": 4,
+            "population": 17790
+          },
+          "found": {
+            "units": 531,
+            "population": 71099891
+          },
+          "none_found": {
+            "units": 4,
+            "population": 38859
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 531,
+          "population": 71099891
+        },
+        "pct": {
+          "found": 98.5,
+          "resolved": 98.5,
+          "foundPop": 99.9,
+          "resolvedPop": 99.9
+        }
+      },
+      "CO": {
+        "units": 332,
+        "population": 9354918,
+        "byStatus": {
+          "unresolved": {
+            "units": 8,
+            "population": 13336
+          },
+          "found": {
+            "units": 306,
+            "population": 9337415
+          },
+          "none_found": {
+            "units": 18,
+            "population": 4167
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 306,
+          "population": 9337415
+        },
+        "pct": {
+          "found": 92.2,
+          "resolved": 92.2,
+          "foundPop": 99.8,
+          "resolvedPop": 99.8
+        }
+      },
+      "CT": {
+        "units": 179,
+        "population": 3627928,
+        "byStatus": {
+          "unresolved": {
+            "units": 0,
+            "population": 0
+          },
+          "found": {
+            "units": 179,
+            "population": 3627928
+          },
+          "none_found": {
+            "units": 0,
+            "population": 0
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 179,
+          "population": 3627928
+        },
+        "pct": {
+          "found": 100,
+          "resolved": 100,
+          "foundPop": 100,
+          "resolvedPop": 100
+        }
+      },
+      "DC": {
+        "units": 1,
+        "population": 670050,
+        "byStatus": {
+          "unresolved": {
+            "units": 0,
+            "population": 0
+          },
+          "found": {
+            "units": 1,
+            "population": 670050
+          },
+          "none_found": {
+            "units": 0,
+            "population": 0
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 1,
+          "population": 670050
+        },
+        "pct": {
+          "found": 100,
+          "resolved": 100,
+          "foundPop": 100,
+          "resolvedPop": 100
+        }
+      },
+      "DE": {
+        "units": 60,
+        "population": 1288362,
+        "byStatus": {
+          "unresolved": {
+            "units": 0,
+            "population": 0
+          },
+          "found": {
+            "units": 60,
+            "population": 1288362
+          },
+          "none_found": {
+            "units": 0,
+            "population": 0
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 60,
+          "population": 1288362
+        },
+        "pct": {
+          "found": 100,
+          "resolved": 100,
+          "foundPop": 100,
+          "resolvedPop": 100
+        }
+      },
+      "FL": {
+        "units": 478,
+        "population": 31684329,
+        "byStatus": {
+          "unresolved": {
+            "units": 2,
+            "population": 8752
+          },
+          "found": {
+            "units": 458,
+            "population": 31663445
+          },
+          "none_found": {
+            "units": 18,
+            "population": 12132
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 458,
+          "population": 31663445
+        },
+        "pct": {
+          "found": 95.8,
+          "resolved": 95.8,
+          "foundPop": 99.9,
+          "resolvedPop": 99.9
+        }
+      },
+      "GA": {
+        "units": 689,
+        "population": 14871041,
+        "byStatus": {
+          "unresolved": {
+            "units": 5,
+            "population": 4641
+          },
+          "found": {
+            "units": 582,
+            "population": 14821008
+          },
+          "none_found": {
+            "units": 98,
+            "population": 37987
+          },
+          "confirmed_none": {
+            "units": 4,
+            "population": 7405
+          }
+        },
+        "resolved": {
+          "units": 586,
+          "population": 14828413
+        },
+        "pct": {
+          "found": 84.5,
+          "resolved": 85.1,
+          "foundPop": 99.7,
+          "resolvedPop": 99.7
+        }
+      },
+      "HI": {
+        "units": 4,
+        "population": 1404407,
+        "byStatus": {
+          "unresolved": {
+            "units": 0,
+            "population": 0
+          },
+          "found": {
+            "units": 4,
+            "population": 1404407
+          },
+          "none_found": {
+            "units": 0,
+            "population": 0
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 4,
+          "population": 1404407
+        },
+        "pct": {
+          "found": 100,
+          "resolved": 100,
+          "foundPop": 100,
+          "resolvedPop": 100
+        }
+      },
+      "IA": {
+        "units": 1039,
+        "population": 5760655,
+        "byStatus": {
+          "unresolved": {
+            "units": 0,
+            "population": 0
+          },
+          "found": {
+            "units": 727,
+            "population": 5695566
+          },
+          "none_found": {
+            "units": 312,
+            "population": 65089
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 727,
+          "population": 5695566
+        },
+        "pct": {
+          "found": 70,
+          "resolved": 70,
+          "foundPop": 98.9,
+          "resolvedPop": 98.9
+        }
+      },
+      "ID": {
+        "units": 242,
+        "population": 3245462,
+        "byStatus": {
+          "unresolved": {
+            "units": 2,
+            "population": 10748
+          },
+          "found": {
+            "units": 196,
+            "population": 3220141
+          },
+          "none_found": {
+            "units": 43,
+            "population": 12844
+          },
+          "confirmed_none": {
+            "units": 1,
+            "population": 1729
+          }
+        },
+        "resolved": {
+          "units": 197,
+          "population": 3221870
+        },
+        "pct": {
+          "found": 81,
+          "resolved": 81.4,
+          "foundPop": 99.2,
+          "resolvedPop": 99.3
+        }
+      },
+      "IL": {
+        "units": 2821,
+        "population": 33182989,
+        "byStatus": {
+          "unresolved": {
+            "units": 4,
+            "population": 3313
+          },
+          "found": {
+            "units": 1240,
+            "population": 30792655
+          },
+          "none_found": {
+            "units": 675,
+            "population": 601803
+          },
+          "confirmed_none": {
+            "units": 902,
+            "population": 1785218
+          }
+        },
+        "resolved": {
+          "units": 2142,
+          "population": 32577873
+        },
+        "pct": {
+          "found": 44,
+          "resolved": 75.9,
+          "foundPop": 92.8,
+          "resolvedPop": 98.2
+        }
+      },
+      "IN": {
+        "units": 1658,
+        "population": 17147917,
+        "byStatus": {
+          "unresolved": {
+            "units": 1,
+            "population": 1140
+          },
+          "found": {
+            "units": 715,
+            "population": 14596648
+          },
+          "none_found": {
+            "units": 444,
+            "population": 437457
+          },
+          "confirmed_none": {
+            "units": 498,
+            "population": 2112672
+          }
+        },
+        "resolved": {
+          "units": 1213,
+          "population": 16709320
+        },
+        "pct": {
+          "found": 43.1,
+          "resolved": 73.2,
+          "foundPop": 85.1,
+          "resolvedPop": 97.4
+        }
+      },
+      "KS": {
+        "units": 1948,
+        "population": 5967058,
+        "byStatus": {
+          "unresolved": {
+            "units": 92,
+            "population": 25615
+          },
+          "found": {
+            "units": 549,
+            "population": 5240599
+          },
+          "none_found": {
+            "units": 1141,
+            "population": 287492
+          },
+          "confirmed_none": {
+            "units": 166,
+            "population": 413352
+          }
+        },
+        "resolved": {
+          "units": 715,
+          "population": 5653951
+        },
+        "pct": {
+          "found": 28.2,
+          "resolved": 36.7,
+          "foundPop": 87.8,
+          "resolvedPop": 94.8
+        }
+      },
+      "KY": {
+        "units": 533,
+        "population": 6070618,
+        "byStatus": {
+          "unresolved": {
+            "units": 10,
+            "population": 92863
+          },
+          "found": {
+            "units": 426,
+            "population": 5831415
+          },
+          "none_found": {
+            "units": 94,
+            "population": 141309
+          },
+          "confirmed_none": {
+            "units": 3,
+            "population": 5031
+          }
+        },
+        "resolved": {
+          "units": 429,
+          "population": 5836446
+        },
+        "pct": {
+          "found": 79.9,
+          "resolved": 80.5,
+          "foundPop": 96.1,
+          "resolvedPop": 96.1
+        }
+      },
+      "LA": {
+        "units": 364,
+        "population": 5575135,
+        "byStatus": {
+          "unresolved": {
+            "units": 9,
+            "population": 111269
+          },
+          "found": {
+            "units": 252,
+            "population": 5272816
+          },
+          "none_found": {
+            "units": 97,
+            "population": 180836
+          },
+          "confirmed_none": {
+            "units": 6,
+            "population": 10214
+          }
+        },
+        "resolved": {
+          "units": 258,
+          "population": 5283030
+        },
+        "pct": {
+          "found": 69.2,
+          "resolved": 70.9,
+          "foundPop": 94.6,
+          "resolvedPop": 94.8
+        }
+      },
+      "MA": {
+        "units": 356,
+        "population": 9073710,
+        "byStatus": {
+          "unresolved": {
+            "units": 1,
+            "population": 116
+          },
+          "found": {
+            "units": 355,
+            "population": 9073594
+          },
+          "none_found": {
+            "units": 0,
+            "population": 0
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 355,
+          "population": 9073594
+        },
+        "pct": {
+          "found": 99.7,
+          "resolved": 99.7,
+          "foundPop": 100,
+          "resolvedPop": 100
+        }
+      },
+      "MD": {
+        "units": 180,
+        "population": 7134534,
+        "byStatus": {
+          "unresolved": {
+            "units": 0,
+            "population": 0
+          },
+          "found": {
+            "units": 167,
+            "population": 7131055
+          },
+          "none_found": {
+            "units": 13,
+            "population": 3479
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 167,
+          "population": 7131055
+        },
+        "pct": {
+          "found": 92.8,
+          "resolved": 92.8,
+          "foundPop": 100,
+          "resolvedPop": 100
+        }
+      },
+      "ME": {
+        "units": 500,
+        "population": 2734159,
+        "byStatus": {
+          "unresolved": {
+            "units": 4,
+            "population": 68535
+          },
+          "found": {
+            "units": 412,
+            "population": 2630887
+          },
+          "none_found": {
+            "units": 82,
+            "population": 32139
+          },
+          "confirmed_none": {
+            "units": 2,
+            "population": 2598
+          }
+        },
+        "resolved": {
+          "units": 414,
+          "population": 2633485
+        },
+        "pct": {
+          "found": 82.4,
+          "resolved": 82.8,
+          "foundPop": 96.2,
+          "resolvedPop": 96.3
+        }
+      },
+      "MI": {
+        "units": 1856,
+        "population": 20375528,
+        "byStatus": {
+          "unresolved": {
+            "units": 6,
+            "population": 11614
+          },
+          "found": {
+            "units": 1714,
+            "population": 20228303
+          },
+          "none_found": {
+            "units": 86,
+            "population": 79875
+          },
+          "confirmed_none": {
+            "units": 50,
+            "population": 55736
+          }
+        },
+        "resolved": {
+          "units": 1764,
+          "population": 20284039
+        },
+        "pct": {
+          "found": 92.3,
+          "resolved": 95,
+          "foundPop": 99.3,
+          "resolvedPop": 99.6
+        }
+      },
+      "MN": {
+        "units": 2716,
+        "population": 11367739,
+        "byStatus": {
+          "unresolved": {
+            "units": 1,
+            "population": 167
+          },
+          "found": {
+            "units": 1249,
+            "population": 10941403
+          },
+          "none_found": {
+            "units": 1370,
+            "population": 339551
+          },
+          "confirmed_none": {
+            "units": 96,
+            "population": 86618
+          }
+        },
+        "resolved": {
+          "units": 1345,
+          "population": 11028021
+        },
+        "pct": {
+          "found": 46,
+          "resolved": 49.5,
+          "foundPop": 96.2,
+          "resolvedPop": 97
+        }
+      },
+      "MO": {
+        "units": 1332,
+        "population": 10249575,
+        "byStatus": {
+          "unresolved": {
+            "units": 46,
+            "population": 70505
+          },
+          "found": {
+            "units": 633,
+            "population": 9739211
+          },
+          "none_found": {
+            "units": 615,
+            "population": 306553
+          },
+          "confirmed_none": {
+            "units": 38,
+            "population": 133306
+          }
+        },
+        "resolved": {
+          "units": 671,
+          "population": 9872517
+        },
+        "pct": {
+          "found": 47.5,
+          "resolved": 50.4,
+          "foundPop": 95,
+          "resolvedPop": 96.3
+        }
+      },
+      "MS": {
+        "units": 380,
+        "population": 4432587,
+        "byStatus": {
+          "unresolved": {
+            "units": 8,
+            "population": 63295
+          },
+          "found": {
+            "units": 249,
+            "population": 4237584
+          },
+          "none_found": {
+            "units": 116,
+            "population": 119204
+          },
+          "confirmed_none": {
+            "units": 7,
+            "population": 12504
+          }
+        },
+        "resolved": {
+          "units": 256,
+          "population": 4250088
+        },
+        "pct": {
+          "found": 65.5,
+          "resolved": 67.4,
+          "foundPop": 95.6,
+          "resolvedPop": 95.9
+        }
+      },
+      "MT": {
+        "units": 181,
+        "population": 1656790,
+        "byStatus": {
+          "unresolved": {
+            "units": 6,
+            "population": 5236
+          },
+          "found": {
+            "units": 140,
+            "population": 1628884
+          },
+          "none_found": {
+            "units": 34,
+            "population": 21002
+          },
+          "confirmed_none": {
+            "units": 1,
+            "population": 1668
+          }
+        },
+        "resolved": {
+          "units": 141,
+          "population": 1630552
+        },
+        "pct": {
+          "found": 77.3,
+          "resolved": 77.9,
+          "foundPop": 98.3,
+          "resolvedPop": 98.4
+        }
+      },
+      "NC": {
+        "units": 652,
+        "population": 16624824,
+        "byStatus": {
+          "unresolved": {
+            "units": 3,
+            "population": 4912
+          },
+          "found": {
+            "units": 587,
+            "population": 16600172
+          },
+          "none_found": {
+            "units": 62,
+            "population": 19740
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 587,
+          "population": 16600172
+        },
+        "pct": {
+          "found": 90,
+          "resolved": 90,
+          "foundPop": 99.9,
+          "resolvedPop": 99.9
+        }
+      },
+      "ND": {
+        "units": 1711,
+        "population": 1495877,
+        "byStatus": {
+          "unresolved": {
+            "units": 192,
+            "population": 11917
+          },
+          "found": {
+            "units": 257,
+            "population": 1363559
+          },
+          "none_found": {
+            "units": 1194,
+            "population": 83777
+          },
+          "confirmed_none": {
+            "units": 68,
+            "population": 36624
+          }
+        },
+        "resolved": {
+          "units": 325,
+          "population": 1400183
+        },
+        "pct": {
+          "found": 15,
+          "resolved": 19,
+          "foundPop": 91.2,
+          "resolvedPop": 93.6
+        }
+      },
+      "NE": {
+        "units": 954,
+        "population": 3623785,
+        "byStatus": {
+          "unresolved": {
+            "units": 12,
+            "population": 4549
+          },
+          "found": {
+            "units": 393,
+            "population": 3457943
+          },
+          "none_found": {
+            "units": 528,
+            "population": 118804
+          },
+          "confirmed_none": {
+            "units": 21,
+            "population": 42489
+          }
+        },
+        "resolved": {
+          "units": 414,
+          "population": 3500432
+        },
+        "pct": {
+          "found": 41.2,
+          "resolved": 43.4,
+          "foundPop": 95.4,
+          "resolvedPop": 96.6
+        }
+      },
+      "NH": {
+        "units": 244,
+        "population": 2777760,
+        "byStatus": {
+          "unresolved": {
+            "units": 4,
+            "population": 5755
+          },
+          "found": {
+            "units": 239,
+            "population": 2771912
+          },
+          "none_found": {
+            "units": 1,
+            "population": 93
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 239,
+          "population": 2771912
+        },
+        "pct": {
+          "found": 98,
+          "resolved": 98,
+          "foundPop": 99.8,
+          "resolvedPop": 99.8
+        }
+      },
+      "NJ": {
+        "units": 585,
+        "population": 18534247,
+        "byStatus": {
+          "unresolved": {
+            "units": 1,
+            "population": 691
+          },
+          "found": {
+            "units": 583,
+            "population": 18533326
+          },
+          "none_found": {
+            "units": 1,
+            "population": 230
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 583,
+          "population": 18533326
+        },
+        "pct": {
+          "found": 99.7,
+          "resolved": 99.7,
+          "foundPop": 100,
+          "resolvedPop": 100
+        }
+      },
+      "NM": {
+        "units": 138,
+        "population": 3544675,
+        "byStatus": {
+          "unresolved": {
+            "units": 2,
+            "population": 844
+          },
+          "found": {
+            "units": 109,
+            "population": 3529894
+          },
+          "none_found": {
+            "units": 27,
+            "population": 13937
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 109,
+          "population": 3529894
+        },
+        "pct": {
+          "found": 79,
+          "resolved": 79,
+          "foundPop": 99.6,
+          "resolvedPop": 99.6
+        }
+      },
+      "NV": {
+        "units": 35,
+        "population": 4881611,
+        "byStatus": {
+          "unresolved": {
+            "units": 0,
+            "population": 0
+          },
+          "found": {
+            "units": 35,
+            "population": 4881611
+          },
+          "none_found": {
+            "units": 0,
+            "population": 0
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 35,
+          "population": 4881611
+        },
+        "pct": {
+          "found": 100,
+          "resolved": 100,
+          "foundPop": 100,
+          "resolvedPop": 100
+        }
+      },
+      "NY": {
+        "units": 1581,
+        "population": 33089022,
+        "byStatus": {
+          "unresolved": {
+            "units": 3,
+            "population": 3148
+          },
+          "found": {
+            "units": 1500,
+            "population": 32972636
+          },
+          "none_found": {
+            "units": 70,
+            "population": 100721
+          },
+          "confirmed_none": {
+            "units": 8,
+            "population": 12517
+          }
+        },
+        "resolved": {
+          "units": 1508,
+          "population": 32985153
+        },
+        "pct": {
+          "found": 94.9,
+          "resolved": 95.4,
+          "foundPop": 99.6,
+          "resolvedPop": 99.7
+        }
+      },
+      "OH": {
+        "units": 2322,
+        "population": 25267661,
+        "byStatus": {
+          "unresolved": {
+            "units": 1,
+            "population": 1061
+          },
+          "found": {
+            "units": 1432,
+            "population": 23713450
+          },
+          "none_found": {
+            "units": 503,
+            "population": 402753
+          },
+          "confirmed_none": {
+            "units": 386,
+            "population": 1150397
+          }
+        },
+        "resolved": {
+          "units": 1818,
+          "population": 24863847
+        },
+        "pct": {
+          "found": 61.7,
+          "resolved": 78.3,
+          "foundPop": 93.8,
+          "resolvedPop": 98.4
+        }
+      },
+      "OK": {
+        "units": 664,
+        "population": 7064963,
+        "byStatus": {
+          "unresolved": {
+            "units": 3,
+            "population": 9375
+          },
+          "found": {
+            "units": 335,
+            "population": 6677427
+          },
+          "none_found": {
+            "units": 318,
+            "population": 361636
+          },
+          "confirmed_none": {
+            "units": 8,
+            "population": 16525
+          }
+        },
+        "resolved": {
+          "units": 343,
+          "population": 6693952
+        },
+        "pct": {
+          "found": 50.5,
+          "resolved": 51.7,
+          "foundPop": 94.5,
+          "resolvedPop": 94.7
+        }
+      },
+      "OR": {
+        "units": 276,
+        "population": 7241671,
+        "byStatus": {
+          "unresolved": {
+            "units": 1,
+            "population": 863
+          },
+          "found": {
+            "units": 244,
+            "population": 7200618
+          },
+          "none_found": {
+            "units": 30,
+            "population": 38971
+          },
+          "confirmed_none": {
+            "units": 1,
+            "population": 1219
+          }
+        },
+        "resolved": {
+          "units": 245,
+          "population": 7201837
+        },
+        "pct": {
+          "found": 88.4,
+          "resolved": 88.8,
+          "foundPop": 99.4,
+          "resolvedPop": 99.4
+        }
+      },
+      "PA": {
+        "units": 2624,
+        "population": 24340026,
+        "byStatus": {
+          "unresolved": {
+            "units": 1,
+            "population": 1012
+          },
+          "found": {
+            "units": 2022,
+            "population": 23703285
+          },
+          "none_found": {
+            "units": 278,
+            "population": 251012
+          },
+          "confirmed_none": {
+            "units": 323,
+            "population": 384717
+          }
+        },
+        "resolved": {
+          "units": 2345,
+          "population": 24088002
+        },
+        "pct": {
+          "found": 77.1,
+          "resolved": 89.4,
+          "foundPop": 97.4,
+          "resolvedPop": 99
+        }
+      },
+      "RI": {
+        "units": 39,
+        "population": 1095610,
+        "byStatus": {
+          "unresolved": {
+            "units": 0,
+            "population": 0
+          },
+          "found": {
+            "units": 39,
+            "population": 1095610
+          },
+          "none_found": {
+            "units": 0,
+            "population": 0
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 39,
+          "population": 1095610
+        },
+        "pct": {
+          "found": 100,
+          "resolved": 100,
+          "foundPop": 100,
+          "resolvedPop": 100
+        }
+      },
+      "SC": {
+        "units": 317,
+        "population": 7103393,
+        "byStatus": {
+          "unresolved": {
+            "units": 2,
+            "population": 199
+          },
+          "found": {
+            "units": 267,
+            "population": 7088357
+          },
+          "none_found": {
+            "units": 48,
+            "population": 14837
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 267,
+          "population": 7088357
+        },
+        "pct": {
+          "found": 84.2,
+          "resolved": 84.2,
+          "foundPop": 99.8,
+          "resolvedPop": 99.8
+        }
+      },
+      "SD": {
+        "units": 1272,
+        "population": 1672683,
+        "byStatus": {
+          "unresolved": {
+            "units": 137,
+            "population": 23208
+          },
+          "found": {
+            "units": 226,
+            "population": 1481499
+          },
+          "none_found": {
+            "units": 903,
+            "population": 154151
+          },
+          "confirmed_none": {
+            "units": 6,
+            "population": 13825
+          }
+        },
+        "resolved": {
+          "units": 232,
+          "population": 1495324
+        },
+        "pct": {
+          "found": 17.8,
+          "resolved": 18.2,
+          "foundPop": 88.6,
+          "resolvedPop": 89.4
+        }
+      },
+      "TN": {
+        "units": 437,
+        "population": 10486563,
+        "byStatus": {
+          "unresolved": {
+            "units": 0,
+            "population": 0
+          },
+          "found": {
+            "units": 370,
+            "population": 10440925
+          },
+          "none_found": {
+            "units": 51,
+            "population": 30411
+          },
+          "confirmed_none": {
+            "units": 16,
+            "population": 15227
+          }
+        },
+        "resolved": {
+          "units": 386,
+          "population": 10456152
+        },
+        "pct": {
+          "found": 84.7,
+          "resolved": 88.3,
+          "foundPop": 99.6,
+          "resolvedPop": 99.7
+        }
+      },
+      "TX": {
+        "units": 1477,
+        "population": 50856802,
+        "byStatus": {
+          "unresolved": {
+            "units": 3,
+            "population": 16543
+          },
+          "found": {
+            "units": 1295,
+            "population": 50702852
+          },
+          "none_found": {
+            "units": 130,
+            "population": 113504
+          },
+          "confirmed_none": {
+            "units": 49,
+            "population": 23903
+          }
+        },
+        "resolved": {
+          "units": 1344,
+          "population": 50726755
+        },
+        "pct": {
+          "found": 87.7,
+          "resolved": 91,
+          "foundPop": 99.7,
+          "resolvedPop": 99.7
+        }
+      },
+      "UT": {
+        "units": 283,
+        "population": 6462095,
+        "byStatus": {
+          "unresolved": {
+            "units": 8,
+            "population": 7685
+          },
+          "found": {
+            "units": 251,
+            "population": 6426256
+          },
+          "none_found": {
+            "units": 24,
+            "population": 28154
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 251,
+          "population": 6426256
+        },
+        "pct": {
+          "found": 88.7,
+          "resolved": 88.7,
+          "foundPop": 99.4,
+          "resolvedPop": 99.4
+        }
+      },
+      "VA": {
+        "units": 322,
+        "population": 9169498,
+        "byStatus": {
+          "unresolved": {
+            "units": 3,
+            "population": 11623
+          },
+          "found": {
+            "units": 295,
+            "population": 9148731
+          },
+          "none_found": {
+            "units": 23,
+            "population": 7943
+          },
+          "confirmed_none": {
+            "units": 1,
+            "population": 1201
+          }
+        },
+        "resolved": {
+          "units": 296,
+          "population": 9149932
+        },
+        "pct": {
+          "found": 91.6,
+          "resolved": 91.9,
+          "foundPop": 99.8,
+          "resolvedPop": 99.8
+        }
+      },
+      "VT": {
+        "units": 290,
+        "population": 1325571,
+        "byStatus": {
+          "unresolved": {
+            "units": 16,
+            "population": 8315
+          },
+          "found": {
+            "units": 248,
+            "population": 698374
+          },
+          "none_found": {
+            "units": 26,
+            "population": 618882
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 248,
+          "population": 698374
+        },
+        "pct": {
+          "found": 85.5,
+          "resolved": 85.5,
+          "foundPop": 52.7,
+          "resolvedPop": 52.7
+        }
+      },
+      "WA": {
+        "units": 320,
+        "population": 12791885,
+        "byStatus": {
+          "unresolved": {
+            "units": 3,
+            "population": 3397
+          },
+          "found": {
+            "units": 288,
+            "population": 12778394
+          },
+          "none_found": {
+            "units": 29,
+            "population": 10094
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 288,
+          "population": 12778394
+        },
+        "pct": {
+          "found": 90,
+          "resolved": 90,
+          "foundPop": 99.9,
+          "resolvedPop": 99.9
+        }
+      },
+      "WI": {
+        "units": 1920,
+        "population": 11778058,
+        "byStatus": {
+          "unresolved": {
+            "units": 0,
+            "population": 0
+          },
+          "found": {
+            "units": 1659,
+            "population": 11613612
+          },
+          "none_found": {
+            "units": 255,
+            "population": 155853
+          },
+          "confirmed_none": {
+            "units": 6,
+            "population": 8593
+          }
+        },
+        "resolved": {
+          "units": 1665,
+          "population": 11622205
+        },
+        "pct": {
+          "found": 86.4,
+          "resolved": 86.7,
+          "foundPop": 98.6,
+          "resolvedPop": 98.7
+        }
+      },
+      "WV": {
+        "units": 285,
+        "population": 2391254,
+        "byStatus": {
+          "unresolved": {
+            "units": 1,
+            "population": 38498
+          },
+          "found": {
+            "units": 244,
+            "population": 2331831
+          },
+          "none_found": {
+            "units": 39,
+            "population": 19502
+          },
+          "confirmed_none": {
+            "units": 1,
+            "population": 1423
+          }
+        },
+        "resolved": {
+          "units": 245,
+          "population": 2333254
+        },
+        "pct": {
+          "found": 85.6,
+          "resolved": 86,
+          "foundPop": 97.5,
+          "resolvedPop": 97.6
+        }
+      },
+      "WY": {
+        "units": 122,
+        "population": 977176,
+        "byStatus": {
+          "unresolved": {
+            "units": 0,
+            "population": 0
+          },
+          "found": {
+            "units": 96,
+            "population": 964663
+          },
+          "none_found": {
+            "units": 26,
+            "population": 12513
+          },
+          "confirmed_none": {
+            "units": 0,
+            "population": 0
+          }
+        },
+        "resolved": {
+          "units": 96,
+          "population": 964663
+        },
+        "pct": {
+          "found": 78.7,
+          "resolved": 78.7,
+          "foundPop": 98.7,
+          "resolvedPop": 98.7
+        }
+      }
+    }
+  },
+  "accuracy": {
+    "seed": 20261205,
+    "n": 100,
+    "strata": {
+      "county | 1: 100k+": {
+        "size": 557,
+        "population": 234228108,
+        "drawn": 3
+      },
+      "county | 2: 25k-100k": {
+        "size": 954,
+        "population": 46726664,
+        "drawn": 4
+      },
+      "county | 3: 5k-25k": {
+        "size": 1118,
+        "population": 15358363,
+        "drawn": 5
+      },
+      "county | 4: 1k-5k": {
+        "size": 244,
+        "population": 734574,
+        "drawn": 2
+      },
+      "county | 5: <1k": {
+        "size": 29,
+        "population": 18900,
+        "drawn": 1
+      },
+      "municipal | 1: 100k+": {
+        "size": 328,
+        "population": 97352137,
+        "drawn": 2
+      },
+      "municipal | 2: 25k-100k": {
+        "size": 1226,
+        "population": 58953760,
+        "drawn": 5
+      },
+      "municipal | 3: 5k-25k": {
+        "size": 3233,
+        "population": 36682206,
+        "drawn": 12
+      },
+      "municipal | 4: 1k-5k": {
+        "size": 5124,
+        "population": 12224099,
+        "drawn": 18
+      },
+      "municipal | 5: <1k": {
+        "size": 4953,
+        "population": 2482279,
+        "drawn": 18
+      },
+      "township | 1: 100k+": {
+        "size": 42,
+        "population": 7023920,
+        "drawn": 1
+      },
+      "township | 2: 25k-100k": {
+        "size": 421,
+        "population": 18266516,
+        "drawn": 2
+      },
+      "township | 3: 5k-25k": {
+        "size": 1604,
+        "population": 17605202,
+        "drawn": 7
+      },
+      "township | 4: 1k-5k": {
+        "size": 3514,
+        "population": 8338695,
+        "drawn": 13
+      },
+      "township | 5: <1k": {
+        "size": 1745,
+        "population": 1008127,
+        "drawn": 7
+      }
+    },
+    "summary": {
+      "judged": 88,
+      "pass": 87,
+      "fail": 1,
+      "unreadable": 12,
+      "accuracy_pct": 98.9,
+      "wilson95": [93.8, 99.8],
+      "worst_case_pct": 87.0,
+      "worst_case_wilson95": [79.0, 92.2],
+      "stratum_weighted_by_count_pct": 98.7,
+      "stratum_weighted_by_population_pct": 99.4
+    },
+    "rows": [
+      {
+        "government_id": "193207",
+        "name": "VILLAGE OF STRASBURG",
+        "gov_type": "municipal",
+        "state": "IL",
+        "county_name": "SHELBY",
+        "population": 525,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "http://www.strasburgil.com/",
+        "website_source": "census",
+        "candidate_id": 3023,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Strasburg Illinois home page\" names this municipal in IL; its own Pay on the page"
+      },
+      {
+        "government_id": "169108",
+        "name": "CITY OF FARMINGTON",
+        "gov_type": "municipal",
+        "state": "MO",
+        "county_name": "ST FRANCOIS",
+        "population": 18295,
+        "stratum": "municipal | 3: 5k-25k",
+        "website_url": "https://farmington-mo.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 18646,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Page (no HTML title; site-builder content) reads \"City of Farmington, Missouri\"; its own City Council, Ordinances, Pay on the page"
+      },
+      {
+        "government_id": "169115",
+        "name": "VILLAGE OF BELLERIVE",
+        "gov_type": "municipal",
+        "state": "MO",
+        "county_name": "ST LOUIS",
+        "population": 189,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://www.belleriveacresmo.gov/",
+        "website_source": "census",
+        "candidate_id": 7705,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Site of the City of Bellerive Acres, the current name of the Census 'Village of Bellerive' (St Louis Co)"
+      },
+      {
+        "government_id": "194845",
+        "name": "CITY OF VAN WERT",
+        "gov_type": "municipal",
+        "state": "OH",
+        "county_name": "VAN WERT",
+        "population": 11039,
+        "stratum": "municipal | 3: 5k-25k",
+        "website_url": "https://vanwert.org/",
+        "website_source": "wikidata",
+        "candidate_id": 34029,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"City of Van Wert, OH :: Helpful Resources and Information\" names this municipal in OH; its own Mayor, City Council, Council, Treasurer on the page"
+      },
+      {
+        "government_id": "106447",
+        "name": "TOWNSHIP OF KAWKAWLIN",
+        "gov_type": "township",
+        "state": "MI",
+        "county_name": "BAY",
+        "population": 4386,
+        "stratum": "township | 4: 1k-5k",
+        "website_url": "https://www.kawkawlintwp.org/",
+        "website_source": "census",
+        "candidate_id": 6017,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Kawkawlin Township, MI\" names this township in MI; its own Township Board, Clerk, Treasurer, Minutes on the page"
+      },
+      {
+        "government_id": "204424",
+        "name": "TOWN OF DARMSTADT",
+        "gov_type": "municipal",
+        "state": "IN",
+        "county_name": "VANDERBURGH",
+        "population": 1385,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://darmstadt-indiana.org/",
+        "website_source": "wikidata",
+        "candidate_id": 28534,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Home \u2022 Town Of Darmstadt\" names this municipal in IN; its own Town Council, Council, Permits, Meetings on the page"
+      },
+      {
+        "government_id": "160718",
+        "name": "TOWN OF OAK GROVE",
+        "gov_type": "municipal",
+        "state": "AL",
+        "county_name": "TALLADEGA",
+        "population": 553,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://townofoakgrove.org/",
+        "website_source": "census",
+        "candidate_id": 234,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Home / Town of Oak Grove\" names this municipal in AL; its own Pay on the page"
+      },
+      {
+        "government_id": "133835",
+        "name": "TOWNSHIP OF JEFFERSON",
+        "gov_type": "township",
+        "state": "PA",
+        "county_name": "MERCER",
+        "population": 1905,
+        "stratum": "township | 4: 1k-5k",
+        "website_url": "https://jeffersontwppa.com/",
+        "website_source": "directory",
+        "candidate_id": 77768,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Jefferson Township, Mercer County, Pennsylvania\" names this township in PA; its own Supervisors, Minutes, Ordinances, Pay on the page"
+      },
+      {
+        "government_id": "175710",
+        "name": "CITY OF PIKEVILLE",
+        "gov_type": "municipal",
+        "state": "TN",
+        "county_name": "BLEDSOE",
+        "population": 1855,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://pikevilletn.com/",
+        "website_source": "directory",
+        "candidate_id": 60054,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"City of Pikeville, TN |\" names this municipal in TN; its own Mayor, Agendas, Minutes, Ordinances on the page"
+      },
+      {
+        "government_id": "166582",
+        "name": "COUNTY OF CASS",
+        "gov_type": "county",
+        "state": "MI",
+        "county_name": "CASS",
+        "population": 51483,
+        "stratum": "county | 2: 25k-100k",
+        "website_url": "https://www.casscountymi.org/",
+        "website_source": "wikidata",
+        "candidate_id": 39071,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Cass County, MI | Official Website\" names this county in MI; its own Commissioners, Council, Clerk, Treasurer on the page"
+      },
+      {
+        "government_id": "161438",
+        "name": "CITY OF DANBURY",
+        "gov_type": "municipal",
+        "state": "CT",
+        "county_name": "WESTERN CONNECTICUT",
+        "population": 86759,
+        "stratum": "municipal | 2: 25k-100k",
+        "website_url": "https://danbury-ct.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 18158,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Danbury, CT | Official Website\" names this municipal in CT; its own Mayor, City Council, Council, Clerk on the page"
+      },
+      {
+        "government_id": "172602",
+        "name": "VILLAGE OF KINGSTON",
+        "gov_type": "municipal",
+        "state": "OH",
+        "county_name": "ROSS",
+        "population": 1262,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://villageofkingstonohio.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 23331,
+        "fetch_outcome": "wall_403",
+        "verdict": "unreadable",
+        "reason": "Not judged: the crawler got wall_403 (walls and robots are recorded, never worked around)"
+      },
+      {
+        "government_id": "177217",
+        "name": "VILLAGE OF STURTEVANT",
+        "gov_type": "municipal",
+        "state": "WI",
+        "county_name": "RACINE",
+        "population": 6995,
+        "stratum": "municipal | 3: 5k-25k",
+        "website_url": "https://sturtevant-wi.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 22163,
+        "fetch_outcome": "wall_403",
+        "verdict": "unreadable",
+        "reason": "Not judged: the crawler got wall_403 (walls and robots are recorded, never worked around)"
+      },
+      {
+        "government_id": "193573",
+        "name": "TOWNSHIP OF MONEY CREEK",
+        "gov_type": "township",
+        "state": "MN",
+        "county_name": "HOUSTON",
+        "population": 578,
+        "stratum": "township | 5: <1k",
+        "website_url": "https://moneycreektwpmn.com/",
+        "website_source": "directory",
+        "candidate_id": 79099,
+        "fetch_outcome": "no_answer",
+        "verdict": "unreadable",
+        "reason": "Not judged: the crawler got no_answer (walls and robots are recorded, never worked around)"
+      },
+      {
+        "government_id": "161900",
+        "name": "CITY OF HARTWELL",
+        "gov_type": "municipal",
+        "state": "GA",
+        "county_name": "HART",
+        "population": 4503,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://www.hartwellga.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 19194,
+        "fetch_outcome": "wall_403",
+        "verdict": "unreadable",
+        "reason": "Not judged: the crawler got wall_403 (walls and robots are recorded, never worked around)"
+      },
+      {
+        "government_id": "110221",
+        "name": "CITY OF GOLVA",
+        "gov_type": "municipal",
+        "state": "ND",
+        "county_name": "GOLDEN VALLEY",
+        "population": 86,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://www.beachnd.com/2150/Golva",
+        "website_source": "directory",
+        "candidate_id": 84759,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Page devoted to Golva (contact, form of government) on the neighbouring City of Beach's site; counts under the devoted-page rule"
+      },
+      {
+        "government_id": "184062",
+        "name": "CITY OF GAFFNEY",
+        "gov_type": "municipal",
+        "state": "SC",
+        "county_name": "CHEROKEE",
+        "population": 12424,
+        "stratum": "municipal | 3: 5k-25k",
+        "website_url": "https://cityofgaffney-sc.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 17427,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Gaffney, SC | Official Website\" names this municipal in SC; its own Mayor, City Council, Council, Agendas on the page"
+      },
+      {
+        "government_id": "170043",
+        "name": "TOWN OF ORANGE",
+        "gov_type": "township",
+        "state": "NH",
+        "county_name": "GRAFTON",
+        "population": 282,
+        "stratum": "township | 5: <1k",
+        "website_url": "https://www.orangenh.us/",
+        "website_source": "directory",
+        "candidate_id": 95756,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Orange New Hampshire\" names this township in NH; its own Minutes on the page"
+      },
+      {
+        "government_id": "172617",
+        "name": "VILLAGE OF BREWSTER",
+        "gov_type": "municipal",
+        "state": "OH",
+        "county_name": "STARK",
+        "population": 2109,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://www.brewsterohio.com/",
+        "website_source": "directory",
+        "candidate_id": 82197,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Village of Brewster, Ohio\" names this municipal in OH; its own Mayor, Council, Minutes, Ordinances on the page"
+      },
+      {
+        "government_id": "169565",
+        "name": "CITY OF SIDNEY",
+        "gov_type": "municipal",
+        "state": "NE",
+        "county_name": "CHEYENNE",
+        "population": 6439,
+        "stratum": "municipal | 3: 5k-25k",
+        "website_url": "https://cityofsidney.org/",
+        "website_source": "census",
+        "candidate_id": 7980,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Sidney, NE - Official Website | Official Website\" names this municipal in NE; its own City Council, Council, Assessor, Agendas on the page"
+      },
+      {
+        "government_id": "172555",
+        "name": "VILLAGE OF FRAZEYSBURG",
+        "gov_type": "municipal",
+        "state": "OH",
+        "county_name": "MUSKINGUM",
+        "population": 1353,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://frazeysburg.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 18780,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Village of Frazeysburg - Village of Frazeysburg, Muskingum County, Ohio, USA\" names this municipal in OH; its own Mayor, Ordinances, Meetings, Police on the page"
+      },
+      {
+        "government_id": "191252",
+        "name": "CITY OF PAULS VALLEY",
+        "gov_type": "municipal",
+        "state": "OK",
+        "county_name": "GARVIN",
+        "population": 6031,
+        "stratum": "municipal | 3: 5k-25k",
+        "website_url": "https://www.paulsvalley.com/",
+        "website_source": "wikidata",
+        "candidate_id": 34192,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Pauls Valley, Oklahoma | Explore & Connect Today\" names this municipal in OK; its own Mayor, City Council, Council, Agendas on the page"
+      },
+      {
+        "government_id": "173721",
+        "name": "COUNTY OF ELK",
+        "gov_type": "county",
+        "state": "PA",
+        "county_name": "ELK",
+        "population": 30783,
+        "stratum": "county | 2: 25k-100k",
+        "website_url": "https://countyofelkpa.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 24445,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"County of Elk - Elk County\" names this county in PA; its own Commissioners, Clerk, Treasurer, Agendas on the page"
+      },
+      {
+        "government_id": "122921",
+        "name": "CITY OF HAZEN",
+        "gov_type": "municipal",
+        "state": "AR",
+        "county_name": "PRAIRIE",
+        "population": 1443,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://cityofhazenar.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 17468,
+        "fetch_outcome": "wall_403",
+        "verdict": "unreadable",
+        "reason": "Not judged: the crawler got wall_403 (walls and robots are recorded, never worked around)"
+      },
+      {
+        "government_id": "115100",
+        "name": "VILLAGE OF LONE ROCK",
+        "gov_type": "municipal",
+        "state": "WI",
+        "county_name": "RICHLAND",
+        "population": 837,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://villageoflonerock-wi.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 23346,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Village of Lone Rock, Richland County, Wisconsin\" names this municipal in WI; its own Village Board, Clerk, Agendas, Minutes on the page"
+      },
+      {
+        "government_id": "186933",
+        "name": "VILLAGE OF NEWTOWN",
+        "gov_type": "municipal",
+        "state": "OH",
+        "county_name": "HAMILTON",
+        "population": 2671,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://newtownohio.gov/",
+        "website_source": "census",
+        "candidate_id": 10796,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Home - Village of Newtown\" names this municipal in OH; its own Mayor, Council, Minutes, Ordinances on the page"
+      },
+      {
+        "government_id": "126156",
+        "name": "TOWNSHIP OF VAN BUREN",
+        "gov_type": "township",
+        "state": "IN",
+        "county_name": "GRANT",
+        "population": 1773,
+        "stratum": "township | 4: 1k-5k",
+        "website_url": "https://www.in.gov/townships/vanburen27/",
+        "website_source": "directory",
+        "candidate_id": 60163,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Van Buren Township page on in.gov/townships (Grant Co, IN)"
+      },
+      {
+        "government_id": "194058",
+        "name": "CITY OF WALL",
+        "gov_type": "municipal",
+        "state": "SD",
+        "county_name": "PENNINGTON",
+        "population": 709,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://www.wallsd.us/",
+        "website_source": "census",
+        "candidate_id": 13177,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Home | City of Wall\" names this municipal in SD; its own Mayor, Council, Agendas, Minutes on the page"
+      },
+      {
+        "government_id": "161068",
+        "name": "CITY OF ASH FLAT",
+        "gov_type": "municipal",
+        "state": "AR",
+        "county_name": "SHARP",
+        "population": 1109,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://www.ash-flat.com/",
+        "website_source": "wikidata",
+        "candidate_id": 26098,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "ash-flat.com redirects to ashflatar.gov, the City of Ash Flat"
+      },
+      {
+        "government_id": "166648",
+        "name": "CITY OF DOWAGIAC",
+        "gov_type": "municipal",
+        "state": "MI",
+        "county_name": "CASS",
+        "population": 5663,
+        "stratum": "municipal | 3: 5k-25k",
+        "website_url": "https://www.cityofdowagiac.com/",
+        "website_source": "census",
+        "candidate_id": 5627,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Dowagiac, MI\" names this municipal in MI; its own City Council, Council, Clerk, Treasurer on the page"
+      },
+      {
+        "government_id": "131689",
+        "name": "COUNTY OF STOKES",
+        "gov_type": "county",
+        "state": "NC",
+        "county_name": "STOKES",
+        "population": 44553,
+        "stratum": "county | 2: 25k-100k",
+        "website_url": "https://www.co.stokes.nc.us/",
+        "website_source": "census",
+        "candidate_id": 10012,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Stokes County, NC\" names this county in NC; its own Commissioners, Council, Clerk, Agendas on the page"
+      },
+      {
+        "government_id": "174131",
+        "name": "BOROUGH OF DONORA",
+        "gov_type": "municipal",
+        "state": "PA",
+        "county_name": "WASHINGTON",
+        "population": 4526,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "http://donoraboro.org/",
+        "website_source": "directory",
+        "candidate_id": 47526,
+        "fetch_outcome": "wall_403",
+        "verdict": "unreadable",
+        "reason": "Not judged: the crawler got wall_403 (walls and robots are recorded, never worked around)"
+      },
+      {
+        "government_id": "167081",
+        "name": "CHARTER TOWNSHIP OF PLAINFIELD",
+        "gov_type": "township",
+        "state": "MI",
+        "county_name": "KENT",
+        "population": 33713,
+        "stratum": "township | 2: 25k-100k",
+        "website_url": "https://www.plainfieldmi.org/",
+        "website_source": "wikidata",
+        "candidate_id": 30501,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Plainfield Charter Township, MI. | Official Website\" names this township in MI; its own Board of Trustees, Trustees, Township Board, Agendas on the page"
+      },
+      {
+        "government_id": "101963",
+        "name": "CITY OF FRUITLAND PARK",
+        "gov_type": "municipal",
+        "state": "FL",
+        "county_name": "LAKE",
+        "population": 8605,
+        "stratum": "municipal | 3: 5k-25k",
+        "website_url": "https://www.fruitlandpark.org/",
+        "website_source": "census",
+        "candidate_id": 1668,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Home | City of Fruitland Park\" names this municipal in FL; its own Agendas, Minutes, Ordinances, Pay on the page"
+      },
+      {
+        "government_id": "133500",
+        "name": "BOROUGH OF RICHLANDTOWN",
+        "gov_type": "municipal",
+        "state": "PA",
+        "county_name": "BUCKS",
+        "population": 1335,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://www.richlandtownborough.org/",
+        "website_source": "census",
+        "candidate_id": 11899,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Richlandtown Borough, Bucks County, PA est. 1890\" names this municipal in PA; its own Mayor, Borough Council, Council, Agendas on the page"
+      },
+      {
+        "government_id": "132945",
+        "name": "CITY OF PIEDMONT",
+        "gov_type": "municipal",
+        "state": "OK",
+        "county_name": "CANADIAN",
+        "population": 7884,
+        "stratum": "municipal | 3: 5k-25k",
+        "website_url": "https://piedmont-ok.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 21127,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Piedmont, OK | Official Website\" names this municipal in OK; its own Agendas, Minutes, Pay, Meetings on the page"
+      },
+      {
+        "government_id": "126873",
+        "name": "CITY OF AUGUSTA",
+        "gov_type": "municipal",
+        "state": "KS",
+        "county_name": "BUTLER",
+        "population": 9267,
+        "stratum": "municipal | 3: 5k-25k",
+        "website_url": "http://www.augustagov.org/",
+        "website_source": "census",
+        "candidate_id": 4137,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Welcome to Augusta KS\" names this municipal in KS; its own Mayor, City Council, Council, Agendas on the page"
+      },
+      {
+        "government_id": "127599",
+        "name": "CITY OF INDIAN HILLS",
+        "gov_type": "municipal",
+        "state": "KY",
+        "county_name": "JEFFERSON",
+        "population": 2836,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://indianhillsky.org/",
+        "website_source": "wikidata",
+        "candidate_id": 29330,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"City of Indian Hills, KY | Home Rule City Of Jefferson County\" names this municipal in KY; its own Ordinances, Permits, Meetings, Police on the page"
+      },
+      {
+        "government_id": "171179",
+        "name": "TOWN OF RIVER BEND",
+        "gov_type": "municipal",
+        "state": "NC",
+        "county_name": "CRAVEN",
+        "population": 2881,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://www.riverbendnc.org/",
+        "website_source": "census",
+        "candidate_id": 10113,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Town of River Bend, NC\" names this municipal in NC; its own Mayor, Town Council, Council, Clerk on the page"
+      },
+      {
+        "government_id": "168792",
+        "name": "CITY OF WHEATON",
+        "gov_type": "municipal",
+        "state": "MO",
+        "county_name": "BARRY",
+        "population": 675,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "http://www.cityofwheaton.mo.citygovt.org/",
+        "website_source": "directory",
+        "candidate_id": 80255,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "City of Wheaton's own site on a municipal hosting platform (citygovt.org): news, court documents, bill pay"
+      },
+      {
+        "government_id": "176894",
+        "name": "TOWN OF COLTON",
+        "gov_type": "municipal",
+        "state": "WA",
+        "county_name": "WHITMAN",
+        "population": 397,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://www.coltonwashington.us/",
+        "website_source": "wikidata",
+        "candidate_id": 37085,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Colton, Washington\" names this municipal in WA; its own Minutes, Ordinances, Permits on the page"
+      },
+      {
+        "government_id": "106790",
+        "name": "CITY OF WELLS",
+        "gov_type": "municipal",
+        "state": "MN",
+        "county_name": "FARIBAULT",
+        "population": 2418,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://cityofwellsmn.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 17821,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"City of Wells Minnesota\" names this municipal in MN; its own City Council, Council, Agendas, Minutes on the page"
+      },
+      {
+        "government_id": "174140",
+        "name": "BOROUGH OF WEST BROWNSVILLE",
+        "gov_type": "municipal",
+        "state": "PA",
+        "county_name": "WASHINGTON",
+        "population": 970,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://westbrownsvillepa.com/",
+        "website_source": "directory",
+        "candidate_id": 84090,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"West Brownsville\" names this municipal in PA; its own Council, Agendas, Minutes, Ordinances on the page"
+      },
+      {
+        "government_id": "133744",
+        "name": "TOWNSHIP OF SADSBURY",
+        "gov_type": "township",
+        "state": "PA",
+        "county_name": "CRAWFORD",
+        "population": 2739,
+        "stratum": "township | 4: 1k-5k",
+        "website_url": "https://sadsburytownship.com/",
+        "website_source": "census",
+        "candidate_id": 12466,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"SADSBURY TOWNSHIP CRAWFORD COUNTY - Sadsbury Township\" names this township in PA; its own Board of Supervisors, Supervisors, Township Board, Agendas on the page"
+      },
+      {
+        "government_id": "170145",
+        "name": "BOROUGH OF BERLIN",
+        "gov_type": "municipal",
+        "state": "NJ",
+        "county_name": "CAMDEN",
+        "population": 7497,
+        "stratum": "municipal | 3: 5k-25k",
+        "website_url": "https://www.berlinnj.org/",
+        "website_source": "wikidata",
+        "candidate_id": 32034,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Borough of Berlin NJ \u2013 Keeping the Berlin Community Updated\" names this municipal in NJ; its own Mayor, Council, Clerk, Assessor on the page"
+      },
+      {
+        "government_id": "176672",
+        "name": "COUNTY OF BUCHANAN",
+        "gov_type": "county",
+        "state": "VA",
+        "county_name": "BUCHANAN",
+        "population": 19816,
+        "stratum": "county | 3: 5k-25k",
+        "website_url": "https://buchanancountyvirginia.gov/",
+        "website_source": "ai",
+        "candidate_id": 41394,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Buchanan County, Virginia\" names this county in VA; its own Board of Supervisors, Supervisors, Clerk, Treasurer on the page"
+      },
+      {
+        "government_id": "130913",
+        "name": "TOWNSHIP OF ALLAMUCHY",
+        "gov_type": "township",
+        "state": "NJ",
+        "county_name": "WARREN",
+        "population": 5423,
+        "stratum": "township | 3: 5k-25k",
+        "website_url": "https://allamuchynj.org/",
+        "website_source": "wikidata",
+        "candidate_id": 32488,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Allamuchy Township, NJ\" names this township in NJ; its own Mayor, Town Council, Council, Clerk on the page"
+      },
+      {
+        "government_id": "124260",
+        "name": "CITY OF BRISTOL",
+        "gov_type": "municipal",
+        "state": "FL",
+        "county_name": "LIBERTY",
+        "population": 911,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://cityofbristolfl.gov/",
+        "website_source": "census",
+        "candidate_id": 1690,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Official Web Site of City of Bristol\" names this municipal in FL; its own Mayor, City Council, Council, Agendas on the page"
+      },
+      {
+        "government_id": "130747",
+        "name": "TOWN OF HUDSON",
+        "gov_type": "township",
+        "state": "NH",
+        "county_name": "HILLSBOROUGH",
+        "population": 25468,
+        "stratum": "township | 2: 25k-100k",
+        "website_url": "https://www.hudsonnh.gov/",
+        "website_source": "census",
+        "candidate_id": 8250,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Hudson, NH | Official Website\" names this township in NH; its own Agendas, Minutes, Permits on the page"
+      },
+      {
+        "government_id": "173024",
+        "name": "TOWNSHIP OF LA GRANGE",
+        "gov_type": "township",
+        "state": "OH",
+        "county_name": "LORAIN",
+        "population": 6810,
+        "stratum": "township | 3: 5k-25k",
+        "website_url": "https://www.lagrangetownshipohio.net/",
+        "website_source": "directory",
+        "candidate_id": 45809,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"LaGrange Township | township minutes | LaGrange, Ohio 44050, USA\" names this township in OH; its own Trustees, Minutes, Meetings on the page"
+      },
+      {
+        "government_id": "204277",
+        "name": "VILLAGE OF OAK BROOK",
+        "gov_type": "municipal",
+        "state": "IL",
+        "county_name": "DUPAGE",
+        "population": 8086,
+        "stratum": "municipal | 3: 5k-25k",
+        "website_url": "https://oak-brook.org/",
+        "website_source": "census",
+        "candidate_id": 2713,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Oak Brook, IL - Official Website | Official Website\" names this municipal in IL; its own Village Board, Board of Trustees, Trustees, Agendas on the page"
+      },
+      {
+        "government_id": "174977",
+        "name": "TOWN OF FORT MILL",
+        "gov_type": "municipal",
+        "state": "SC",
+        "county_name": "YORK",
+        "population": 27991,
+        "stratum": "municipal | 2: 25k-100k",
+        "website_url": "https://www.fortmillsc.gov/",
+        "website_source": "census",
+        "candidate_id": 13070,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Fort Mill, SC | Official Website\" names this municipal in SC; its own Town Council, Council, Agendas, Minutes on the page"
+      },
+      {
+        "government_id": "162616",
+        "name": "VILLAGE OF GALATIA",
+        "gov_type": "municipal",
+        "state": "IL",
+        "county_name": "SALINE",
+        "population": 801,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://villageofgalatia.com/",
+        "website_source": "directory",
+        "candidate_id": 80141,
+        "fetch_outcome": "no_answer",
+        "verdict": "unreadable",
+        "reason": "Not judged: the crawler got no_answer (walls and robots are recorded, never worked around)"
+      },
+      {
+        "government_id": "109043",
+        "name": "COUNTY OF MORRIS",
+        "gov_type": "county",
+        "state": "NJ",
+        "county_name": "MORRIS",
+        "population": 510981,
+        "stratum": "county | 1: 100k+",
+        "website_url": "https://www.morriscountynj.gov/Home",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 25067,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Home \u2013 Morris County, NJ\" names this county in NJ; its own Commissioners, Clerk, Agendas, Minutes on the page"
+      },
+      {
+        "government_id": "107084",
+        "name": "TOWNSHIP OF LITTLE FALLS",
+        "gov_type": "township",
+        "state": "MN",
+        "county_name": "MORRISON",
+        "population": 1682,
+        "stratum": "township | 4: 1k-5k",
+        "website_url": "https://www.littlefallstwpmn.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 19937,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Little Falls Township - Home\" names this township in MN; its own Supervisors, Clerk, Agendas, Minutes on the page"
+      },
+      {
+        "government_id": "174670",
+        "name": "TOWNSHIP OF MILFORD",
+        "gov_type": "township",
+        "state": "PA",
+        "county_name": "PIKE",
+        "population": 1556,
+        "stratum": "township | 4: 1k-5k",
+        "website_url": "https://milfordtownshippike.com/",
+        "website_source": "directory",
+        "candidate_id": 47387,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Home - Milford Township Pike County\" names this township in PA; its own Board of Supervisors, Supervisors, Agendas, Minutes on the page"
+      },
+      {
+        "government_id": "209443",
+        "name": "TOWN OF RIDGEWAY",
+        "gov_type": "municipal",
+        "state": "SC",
+        "county_name": "FAIRFIELD",
+        "population": 267,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://townofridgeway.com/",
+        "website_source": "directory",
+        "candidate_id": 89976,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Ridgeway\" names this municipal in SC; its own Mayor, Town Council, Council, Ordinances on the page"
+      },
+      {
+        "government_id": "207956",
+        "name": "TOWN OF PENDLETON",
+        "gov_type": "municipal",
+        "state": "IN",
+        "county_name": "MADISON",
+        "population": 4840,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://www.pendleton.in.gov/",
+        "website_source": "census",
+        "candidate_id": 3447,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Pendleton, IN | Official Website\" names this municipal in IN; its own Agendas, Minutes, Permits on the page"
+      },
+      {
+        "government_id": "170847",
+        "name": "TOWN OF LITCHFIELD",
+        "gov_type": "township",
+        "state": "NY",
+        "county_name": "HERKIMER",
+        "population": 1442,
+        "stratum": "township | 4: 1k-5k",
+        "website_url": "http://www.townoflitchfield.com/",
+        "website_source": "census",
+        "candidate_id": 9578,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Home Page / Town of Litchfield, NY\" names this township in NY; its own Clerk, Pay on the page"
+      },
+      {
+        "government_id": "171005",
+        "name": "TOWN OF FAYETTE",
+        "gov_type": "township",
+        "state": "NY",
+        "county_name": "SENECA",
+        "population": 3602,
+        "stratum": "township | 4: 1k-5k",
+        "website_url": "https://townoffayetteny.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 22579,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Town of Fayette \u2013 New York\" names this township in NY; its own Town Board, Clerk, Ordinances, Meetings on the page"
+      },
+      {
+        "government_id": "174091",
+        "name": "BOROUGH OF MAHANOY CITY",
+        "gov_type": "municipal",
+        "state": "PA",
+        "county_name": "SCHUYLKILL",
+        "population": 3513,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://www.mahanoycity.org/",
+        "website_source": "wikidata",
+        "candidate_id": 34845,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Welcome To Mahanoy City Borough, PA\" names this municipal in PA; its own Police on the page"
+      },
+      {
+        "government_id": "126897",
+        "name": "CITY OF LANE",
+        "gov_type": "municipal",
+        "state": "KS",
+        "county_name": "FRANKLIN",
+        "population": 244,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "http://www.franklincoks.org/612/City-of-Lane",
+        "website_source": "directory",
+        "candidate_id": 82387,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Franklin County's page devoted to the City of Lane; counts under the devoted-page rule"
+      },
+      {
+        "government_id": "166787",
+        "name": "CITY OF ROGERS CITY",
+        "gov_type": "municipal",
+        "state": "MI",
+        "county_name": "PRESQUE ISLE",
+        "population": 2886,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "http://www.rogerscity.com/",
+        "website_source": "census",
+        "candidate_id": 5880,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Home / Rogers City, Michigan\" names this municipal in MI; its own Mayor, City Council, Council, Clerk on the page"
+      },
+      {
+        "government_id": "190270",
+        "name": "TOWNSHIP OF FAIRMOUNT",
+        "gov_type": "township",
+        "state": "KS",
+        "county_name": "LEAVENWORTH",
+        "population": 11590,
+        "stratum": "township | 3: 5k-25k",
+        "website_url": "https://www.fairmountfd.org/",
+        "website_source": "census",
+        "candidate_id": 4363,
+        "fetch_outcome": "fetched",
+        "verdict": "fail",
+        "reason": "Fire department's site (fairmountfd.org). The township board has its own site, linked from it: sites.google.com/fairmountfd.org/fairmounttownshipks/home",
+        "proposed": {
+          "action": "reject",
+          "candidate_id": 4363,
+          "replacement_url": "https://sites.google.com/fairmountfd.org/fairmounttownshipks/home"
+        }
+      },
+      {
+        "government_id": "175704",
+        "name": "COUNTY OF WILLIAMSON",
+        "gov_type": "county",
+        "state": "TN",
+        "county_name": "WILLIAMSON",
+        "population": 255735,
+        "stratum": "county | 1: 100k+",
+        "website_url": "http://www.williamsoncounty-tn.gov/",
+        "website_source": "census",
+        "candidate_id": 13259,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Williamson County, TN - Official Site | Official Website\" names this county in TN; its own Mayor, Clerk, Agendas, Minutes on the page"
+      },
+      {
+        "government_id": "135070",
+        "name": "COUNTY OF SHERMAN",
+        "gov_type": "county",
+        "state": "TX",
+        "county_name": "SHERMAN",
+        "population": 2798,
+        "stratum": "county | 4: 1k-5k",
+        "website_url": "https://www.shermancountytx.gov/",
+        "website_source": "census",
+        "candidate_id": 13583,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Sherman County, Texas\" names this county in TX; its own Commissioners, Clerk, Treasurer, Assessor on the page"
+      },
+      {
+        "government_id": "176319",
+        "name": "CITY OF EUREKA",
+        "gov_type": "municipal",
+        "state": "TX",
+        "county_name": "NAVARRO",
+        "population": 321,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://eurekatexas.com/",
+        "website_source": "directory",
+        "candidate_id": 50970,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Home | City of Eureka, Navarro Co. Texas\" names this municipal in TX; its own Mayor, City Council, Council, Agendas on the page"
+      },
+      {
+        "government_id": "211789",
+        "name": "VILLAGE OF LOWVILLE",
+        "gov_type": "municipal",
+        "state": "NY",
+        "county_name": "LEWIS",
+        "population": 3331,
+        "stratum": "municipal | 4: 1k-5k",
+        "website_url": "https://villageoflowville.gov/",
+        "website_source": "census",
+        "candidate_id": 9095,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Village of Lowville NY\" names this municipal in NY; its own Village Board, Board of Trustees, Trustees, Clerk on the page"
+      },
+      {
+        "government_id": "102760",
+        "name": "VILLAGE OF ARROWSMITH",
+        "gov_type": "municipal",
+        "state": "IL",
+        "county_name": "MCLEAN",
+        "population": 271,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://arrowsmithil.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 16376,
+        "fetch_outcome": "wall_403",
+        "verdict": "unreadable",
+        "reason": "Not judged: the crawler got wall_403 (walls and robots are recorded, never worked around)"
+      },
+      {
+        "government_id": "128912",
+        "name": "TOWNSHIP OF WABANA",
+        "gov_type": "township",
+        "state": "MN",
+        "county_name": "ITASCA",
+        "population": 505,
+        "stratum": "township | 5: <1k",
+        "website_url": "https://wabanatownship.com/",
+        "website_source": "directory",
+        "candidate_id": 79131,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Wabana Township \u2013 Welcome to Wabana, MN!\" names this township in MN; its own Supervisors, Township Board, Clerk, Treasurer on the page"
+      },
+      {
+        "government_id": "160538",
+        "name": "COUNTY OF RUSSELL",
+        "gov_type": "county",
+        "state": "AL",
+        "county_name": "RUSSELL",
+        "population": 58722,
+        "stratum": "county | 2: 25k-100k",
+        "website_url": "https://www.russellcountyal.gov/",
+        "website_source": "ai",
+        "candidate_id": 41057,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Russell County\" names this county in AL; its own Commissioners, Minutes, Pay, Meetings on the page"
+      },
+      {
+        "government_id": "130175",
+        "name": "COUNTY OF DEUEL",
+        "gov_type": "county",
+        "state": "NE",
+        "county_name": "DEUEL",
+        "population": 1865,
+        "stratum": "county | 4: 1k-5k",
+        "website_url": "https://deuelcountyne.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 24510,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Deuel County\" names this county in NE; its own Commissioners, Clerk, Treasurer, Assessor on the page"
+      },
+      {
+        "government_id": "184214",
+        "name": "TOWN OF UNION BRIDGE",
+        "gov_type": "municipal",
+        "state": "MD",
+        "county_name": "CARROLL",
+        "population": 939,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://www.townofub.org/",
+        "website_source": "census",
+        "candidate_id": 5090,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"HOME | Town Of Union Bridge\" names this municipal in MD; its own Council, Ordinances, Pay, Meetings on the page"
+      },
+      {
+        "government_id": "186677",
+        "name": "TOWN OF DOVER",
+        "gov_type": "township",
+        "state": "NY",
+        "county_name": "DUTCHESS",
+        "population": 8343,
+        "stratum": "township | 3: 5k-25k",
+        "website_url": "https://www.doverny.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 18299,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Dover, NY | Official Website\" names this township in NY; its own Town Board, Clerk, Agendas, Minutes on the page"
+      },
+      {
+        "government_id": "172244",
+        "name": "COUNTY OF BUTLER",
+        "gov_type": "county",
+        "state": "OH",
+        "county_name": "BUTLER",
+        "population": 390234,
+        "stratum": "county | 1: 100k+",
+        "website_url": "https://www.bcohio.gov/",
+        "website_source": "census",
+        "candidate_id": 10527,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Butler, OH\" names this county in OH; its own Commissioners, Clerk, Treasurer, Minutes on the page"
+      },
+      {
+        "government_id": "164901",
+        "name": "CITY OF WALLACE",
+        "gov_type": "municipal",
+        "state": "KS",
+        "county_name": "WALLACE",
+        "population": 45,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://www.wallacecounty.net/government/localgov.php",
+        "website_source": "directory",
+        "candidate_id": 82673,
+        "fetch_outcome": "wall_403",
+        "verdict": "unreadable",
+        "reason": "Not judged: the crawler got wall_403 (walls and robots are recorded, never worked around)"
+      },
+      {
+        "government_id": "135953",
+        "name": "TOWN OF WOLCOTT",
+        "gov_type": "township",
+        "state": "VT",
+        "county_name": "LAMOILLE",
+        "population": 1673,
+        "stratum": "township | 4: 1k-5k",
+        "website_url": "http://www.wolcottvt.org/",
+        "website_source": "directory",
+        "candidate_id": 95529,
+        "fetch_outcome": "wall_202",
+        "verdict": "unreadable",
+        "reason": "Not judged: the crawler got wall_202 (walls and robots are recorded, never worked around)"
+      },
+      {
+        "government_id": "166094",
+        "name": "CITY OF NEW ORLEANS",
+        "gov_type": "municipal",
+        "state": "LA",
+        "county_name": "ORLEANS",
+        "population": 376971,
+        "stratum": "municipal | 1: 100k+",
+        "website_url": "https://nola.gov/home/",
+        "website_source": "census",
+        "candidate_id": 4733,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Home - City of New Orleans\" names this municipal in LA; its own Mayor, City Council, Council, Clerk on the page"
+      },
+      {
+        "government_id": "136531",
+        "name": "VILLAGE OF REESEVILLE",
+        "gov_type": "municipal",
+        "state": "WI",
+        "county_name": "DODGE",
+        "population": 758,
+        "stratum": "municipal | 5: <1k",
+        "website_url": "https://www.vi.reeseville.wi.gov/",
+        "website_source": "census",
+        "candidate_id": 15406,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Village of Reeseville, Dodge, Wisconsin\" names this municipal in WI; its own Village Board, Clerk, Agendas, Minutes on the page"
+      },
+      {
+        "government_id": "161592",
+        "name": "CITY OF MARGATE",
+        "gov_type": "municipal",
+        "state": "FL",
+        "county_name": "BROWARD",
+        "population": 58001,
+        "stratum": "municipal | 2: 25k-100k",
+        "website_url": "https://www.margatefl.com/",
+        "website_source": "census",
+        "candidate_id": 1601,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Margate, FL | Official Website\" names this municipal in FL; its own Agendas, Minutes, Pay, Permits on the page"
+      },
+      {
+        "government_id": "192220",
+        "name": "TOWNSHIP OF SOUTH WOODBURY",
+        "gov_type": "township",
+        "state": "PA",
+        "county_name": "BEDFORD",
+        "population": 2069,
+        "stratum": "township | 4: 1k-5k",
+        "website_url": "https://southwoodburytownship.com/",
+        "website_source": "directory",
+        "candidate_id": 77167,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"South Woodbury Township\" names this township in PA; its own Ordinances on the page"
+      },
+      {
+        "government_id": "174445",
+        "name": "TOWNSHIP OF SPRINGFIELD",
+        "gov_type": "township",
+        "state": "PA",
+        "county_name": "ERIE",
+        "population": 3061,
+        "stratum": "township | 4: 1k-5k",
+        "website_url": "https://springfieldtownshippa.com/",
+        "website_source": "directory",
+        "candidate_id": 77514,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Springfield Township, Erie County - Home\" names this township in PA; its own Board of Supervisors, Supervisors, Meetings on the page"
+      },
+      {
+        "government_id": "133807",
+        "name": "TOWNSHIP OF WEST HEMPFIELD",
+        "gov_type": "township",
+        "state": "PA",
+        "county_name": "LANCASTER",
+        "population": 17182,
+        "stratum": "township | 3: 5k-25k",
+        "website_url": "https://www.westhempfield.org/",
+        "website_source": "wikidata",
+        "candidate_id": 35029,
+        "fetch_outcome": "wall_403",
+        "verdict": "unreadable",
+        "reason": "Not judged: the crawler got wall_403 (walls and robots are recorded, never worked around)"
+      },
+      {
+        "government_id": "209862",
+        "name": "TOWN OF CROSS PLAINS",
+        "gov_type": "township",
+        "state": "WI",
+        "county_name": "DANE",
+        "population": 1493,
+        "stratum": "township | 4: 1k-5k",
+        "website_url": "https://townofcrossplains.org/",
+        "website_source": "directory",
+        "candidate_id": 42887,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Town Of Cross Plains\" names this township in WI; its own Town Board, Clerk, Minutes, Ordinances on the page"
+      },
+      {
+        "government_id": "222204",
+        "name": "CITY OF MENIFEE",
+        "gov_type": "municipal",
+        "state": "CA",
+        "county_name": "RIVERSIDE",
+        "population": 106401,
+        "stratum": "municipal | 1: 100k+",
+        "website_url": "https://www.menifee.ca.gov/",
+        "website_source": "census",
+        "candidate_id": 889,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"City of Menifee | Official Website\" names this municipal in CA; its own Agendas, Minutes, Meetings, Police on the page"
+      },
+      {
+        "government_id": "185966",
+        "name": "TOWNSHIP OF BURNS",
+        "gov_type": "township",
+        "state": "MI",
+        "county_name": "SHIAWASSEE",
+        "population": 3254,
+        "stratum": "township | 4: 1k-5k",
+        "website_url": "https://burnstwpmi.gov/",
+        "website_source": "cisa_dotgov",
+        "candidate_id": 16955,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Burns, Township (Shiawassee, MI)\" names this township in MI; its own Township Board, Clerk, Treasurer, Minutes on the page"
+      },
+      {
+        "government_id": "209328",
+        "name": "TOWNSHIP OF EAST WHITELAND",
+        "gov_type": "township",
+        "state": "PA",
+        "county_name": "CHESTER",
+        "population": 14768,
+        "stratum": "township | 3: 5k-25k",
+        "website_url": "https://www.eastwhiteland.org/",
+        "website_source": "census",
+        "candidate_id": 12446,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"East Whiteland Township, PA\" names this township in PA; its own Board of Supervisors, Supervisors, Township Board, Council on the page"
+      },
+      {
+        "government_id": "193754",
+        "name": "TOWNSHIP OF GREENWICH",
+        "gov_type": "township",
+        "state": "NJ",
+        "county_name": "WARREN",
+        "population": 5472,
+        "stratum": "township | 3: 5k-25k",
+        "website_url": "https://www.greenwichtownship.org/",
+        "website_source": "ai",
+        "candidate_id": 114680,
+        "fetch_outcome": "robots_crawl_delay",
+        "verdict": "unreadable",
+        "reason": "Not judged: the crawler got robots_crawl_delay (walls and robots are recorded, never worked around)"
+      },
+      {
+        "government_id": "184191",
+        "name": "CITY OF GRAND ISLAND",
+        "gov_type": "municipal",
+        "state": "NE",
+        "county_name": "HALL",
+        "population": 52335,
+        "stratum": "municipal | 2: 25k-100k",
+        "website_url": "https://www.grand-island.com/",
+        "website_source": "census",
+        "candidate_id": 8025,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Home | City of Grand Island\" names this municipal in NE; its own Mayor, City Council, Council, Clerk on the page"
+      },
+      {
+        "government_id": "161076",
+        "name": "CITY OF FAYETTEVILLE",
+        "gov_type": "municipal",
+        "state": "AR",
+        "county_name": "WASHINGTON",
+        "population": 95230,
+        "stratum": "municipal | 2: 25k-100k",
+        "website_url": "https://www.fayetteville-ar.gov/",
+        "website_source": "census",
+        "candidate_id": 540,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Fayetteville, AR - Official Website | Official Website\" names this municipal in AR; its own Mayor, City Council, Board of Trustees, Trustees on the page"
+      },
+      {
+        "government_id": "204612",
+        "name": "TOWN OF WHITING",
+        "gov_type": "township",
+        "state": "ME",
+        "county_name": "WASHINGTON",
+        "population": 495,
+        "stratum": "township | 5: <1k",
+        "website_url": "https://www.whitingmaine.com/",
+        "website_source": "directory",
+        "candidate_id": 95375,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Town of Whiting, Maine \u2013 Big Community Spirit in a small Maine town.\" names this township in ME; its own Clerk, Agendas, Minutes, Ordinances on the page"
+      },
+      {
+        "government_id": "183934",
+        "name": "TOWN OF WESTPORT ISLAND",
+        "gov_type": "township",
+        "state": "ME",
+        "county_name": "LINCOLN",
+        "population": 733,
+        "stratum": "township | 5: <1k",
+        "website_url": "https://www.westportisland.gov/",
+        "website_source": "census",
+        "candidate_id": 4936,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Westport Island, Maine\" names this township in ME; its own Select Board, Clerk, Treasurer, Assessor on the page"
+      },
+      {
+        "government_id": "193504",
+        "name": "TOWNSHIP OF CORNELL",
+        "gov_type": "township",
+        "state": "MI",
+        "county_name": "DELTA",
+        "population": 564,
+        "stratum": "township | 5: <1k",
+        "website_url": "https://deltacountymi.gov/township-information/cornell-township/",
+        "website_source": "directory",
+        "candidate_id": 43815,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Delta County's page devoted to Cornell Township; counts under the devoted-page rule"
+      },
+      {
+        "government_id": "174995",
+        "name": "COUNTY OF LAKE",
+        "gov_type": "county",
+        "state": "SD",
+        "county_name": "LAKE",
+        "population": 10851,
+        "stratum": "county | 3: 5k-25k",
+        "website_url": "http://www.lake.sd.gov/",
+        "website_source": "wikidata",
+        "candidate_id": 40170,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Lake County\" names this county in SD; its own Treasurer, Agendas, Minutes, Permits on the page"
+      },
+      {
+        "government_id": "126851",
+        "name": "COUNTY OF KINGMAN",
+        "gov_type": "county",
+        "state": "KS",
+        "county_name": "KINGMAN",
+        "population": 7392,
+        "stratum": "county | 3: 5k-25k",
+        "website_url": "https://www.kingmancoks.org/",
+        "website_source": "census",
+        "candidate_id": 4083,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Kingman County, KS - Official Website | Official Website\" names this county in KS; its own Pay on the page"
+      },
+      {
+        "government_id": "177695",
+        "name": "TOWN OF CYLON",
+        "gov_type": "township",
+        "state": "WI",
+        "county_name": "ST CROIX",
+        "population": 705,
+        "stratum": "township | 5: <1k",
+        "website_url": "https://www.townofcylon.com/",
+        "website_source": "directory",
+        "candidate_id": 42890,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"HOME | Town Of Cylon\" names this township in WI; its own Agendas, Minutes, Ordinances, Meetings on the page"
+      },
+      {
+        "government_id": "126551",
+        "name": "COUNTY OF MONONA",
+        "gov_type": "county",
+        "state": "IA",
+        "county_name": "MONONA",
+        "population": 8574,
+        "stratum": "county | 3: 5k-25k",
+        "website_url": "https://mononacountyiowa.gov/",
+        "website_source": "wikidata",
+        "candidate_id": 38705,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Monona County, Iowa - County Government and Services\" names this county in IA; its own Board of Supervisors, Supervisors, Treasurer, Assessor on the page"
+      },
+      {
+        "government_id": "135806",
+        "name": "COUNTY OF SEVIER",
+        "gov_type": "county",
+        "state": "UT",
+        "county_name": "SEVIER",
+        "population": 21906,
+        "stratum": "county | 3: 5k-25k",
+        "website_url": "https://www.sevier.utah.gov/",
+        "website_source": "wikidata",
+        "candidate_id": 40558,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Sevier County, UT\" names this county in UT; its own Commissioners, Council, Clerk, Treasurer on the page"
+      },
+      {
+        "government_id": "130183",
+        "name": "COUNTY OF LOGAN",
+        "gov_type": "county",
+        "state": "NE",
+        "county_name": "LOGAN",
+        "population": 687,
+        "stratum": "county | 5: <1k",
+        "website_url": "https://logancounty.ne.gov/",
+        "website_source": "wikidata",
+        "candidate_id": 39526,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Title \"Logan County\" names this county in NE; its own Board of Supervisors, Supervisors, Commissioners, Clerk on the page"
+      },
+      {
+        "government_id": "212007",
+        "name": "TOWNSHIP OF CLAY",
+        "gov_type": "township",
+        "state": "IN",
+        "county_name": "HAMILTON",
+        "population": 100103,
+        "stratum": "township | 1: 100k+",
+        "website_url": "https://claytwp.org/",
+        "website_source": "census",
+        "candidate_id": 3552,
+        "fetch_outcome": "fetched",
+        "verdict": "pass",
+        "reason": "Clay Township Trustee office site (Hamilton Co, IN), the township's government"
+      }
+    ]
+  },
+  "confirmed_none": {
+    "seed": 20261206,
+    "n": 30,
+    "summary": {
+      "holds": 29,
+      "fails": 1,
+      "holds_pct": 96.7,
+      "wilson95": [83.3, 99.4]
+    },
+    "rows": [
+      {
+        "government_id": "185106",
+        "name": "TOWNSHIP OF KENT",
+        "gov_type": "township",
+        "state": "IL",
+        "county_name": "STEPHENSON",
+        "population": 632,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Kent Township Stephenson County Illinois': only Wikipedia and data aggregators; no township site"
+      },
+      {
+        "government_id": "131958",
+        "name": "TOWNSHIP OF WHITTERON",
+        "gov_type": "township",
+        "state": "ND",
+        "county_name": "BOTTINEAU",
+        "population": 515,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Whitteron Township Bottineau County North Dakota': only aggregators"
+      },
+      {
+        "government_id": "163099",
+        "name": "TOWNSHIP OF SUNBURY",
+        "gov_type": "township",
+        "state": "IL",
+        "county_name": "LIVINGSTON",
+        "population": 219,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Sunbury Township Livingston County Illinois': only Wikipedia, aggregators, gazetteers"
+      },
+      {
+        "government_id": "102986",
+        "name": "TOWNSHIP OF WADE",
+        "gov_type": "township",
+        "state": "IL",
+        "county_name": "JASPER",
+        "population": 4306,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Wade Township Jasper County Illinois': Wikipedia, aggregators, county highway page; no township site"
+      },
+      {
+        "government_id": "165310",
+        "name": "TOWNSHIP OF EMPIRE",
+        "gov_type": "township",
+        "state": "KS",
+        "county_name": "MCPHERSON",
+        "population": 1372,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Empire Township McPherson County Kansas': only aggregators"
+      },
+      {
+        "government_id": "164101",
+        "name": "TOWNSHIP OF MONROE",
+        "gov_type": "township",
+        "state": "IN",
+        "county_name": "PUTNAM",
+        "population": 1482,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Searches (trustee; in.gov/townships): only state audit reports and Wikipedia; no in.gov township page"
+      },
+      {
+        "government_id": "165546",
+        "name": "TOWNSHIP OF OGDEN",
+        "gov_type": "township",
+        "state": "KS",
+        "county_name": "RILEY",
+        "population": 2139,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Ogden Township Riley County Kansas': ogdentownship.com is Ogden Twp, Lenawee Co MI; KS only aggregators"
+      },
+      {
+        "government_id": "212088",
+        "name": "TOWNSHIP OF NORWALK",
+        "gov_type": "township",
+        "state": "OH",
+        "county_name": "HURON",
+        "population": 3457,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Searches (trustees; hall/zoning): Wikipedia, Ohio Auditor reports, City of Norwalk pages; no township site"
+      },
+      {
+        "government_id": "172741",
+        "name": "TOWNSHIP OF PEASE",
+        "gov_type": "township",
+        "state": "OH",
+        "county_name": "BELMONT",
+        "population": 12721,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Searches (trustees website; zoning meetings): Ohio Auditor reports, county engineer listing only"
+      },
+      {
+        "government_id": "103115",
+        "name": "TOWNSHIP OF HUME",
+        "gov_type": "township",
+        "state": "IL",
+        "county_name": "WHITESIDE",
+        "population": 359,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Hume Township Whiteside County Illinois': Wikipedia, aggregators, genealogy history only"
+      },
+      {
+        "government_id": "163779",
+        "name": "TOWNSHIP OF KIRKLIN",
+        "gov_type": "township",
+        "state": "IN",
+        "county_name": "CLINTON",
+        "population": 1223,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Searches (trustee; in.gov kirklin): audits, county trustee list, Town of Kirklin site (a different government); no township page"
+      },
+      {
+        "government_id": "207985",
+        "name": "TOWNSHIP OF CLEVELAND",
+        "gov_type": "township",
+        "state": "IN",
+        "county_name": "WHITLEY",
+        "population": 3328,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Searches (trustee; in.gov cleveland): county directory PDF, state audit and budget orders; no township page"
+      },
+      {
+        "government_id": "103091",
+        "name": "TOWNSHIP OF TOWER HILL",
+        "gov_type": "township",
+        "state": "IL",
+        "county_name": "SHELBY",
+        "population": 961,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Tower Hill Township Shelby County Illinois': only Wikipedia and aggregators"
+      },
+      {
+        "government_id": "163364",
+        "name": "TOWNSHIP OF NASHVILLE",
+        "gov_type": "township",
+        "state": "IL",
+        "county_name": "WASHINGTON",
+        "population": 3440,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Nashville Township Washington County Illinois township office': Wikipedia, county officials list; no own site"
+      },
+      {
+        "government_id": "104909",
+        "name": "TOWNSHIP OF MEADE CENTER",
+        "gov_type": "township",
+        "state": "KS",
+        "county_name": "MEADE",
+        "population": 1760,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Meade Center Township Meade County Kansas': Wikipedia, aggregators, state historical society page"
+      },
+      {
+        "government_id": "126174",
+        "name": "TOWNSHIP OF ROCK CREEK",
+        "gov_type": "township",
+        "state": "IN",
+        "county_name": "HUNTINGTON",
+        "population": 1253,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Searches (trustee; in.gov rockcreek): audits/budget docs; in.gov rockcreek08 is Carroll Co, not Huntington"
+      },
+      {
+        "government_id": "110484",
+        "name": "TOWNSHIP OF ROUND PRAIRIE",
+        "gov_type": "township",
+        "state": "ND",
+        "county_name": "WILLIAMS",
+        "population": 376,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Round Prairie Township Williams County ND': aggregators; a county-site event listing only"
+      },
+      {
+        "government_id": "172747",
+        "name": "TOWNSHIP OF EAGLE",
+        "gov_type": "township",
+        "state": "OH",
+        "county_name": "BROWN",
+        "population": 1309,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Eagle Township Brown County Ohio trustees': Ohio Auditor reports, Wikipedia only"
+      },
+      {
+        "government_id": "110848",
+        "name": "TOWNSHIP OF DOVER",
+        "gov_type": "township",
+        "state": "OH",
+        "county_name": "ATHENS",
+        "population": 3247,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Dover Township Athens County Ohio trustees website': audits, Wikipedia; dovertownshipunionoh.gov is Union Co"
+      },
+      {
+        "government_id": "163795",
+        "name": "TOWNSHIP OF CLAY",
+        "gov_type": "township",
+        "state": "IN",
+        "county_name": "DEARBORN",
+        "population": 2842,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Searches (trustee; in.gov clay): audits, budget orders, county page; no township page"
+      },
+      {
+        "government_id": "172926",
+        "name": "TOWNSHIP OF LIBERTY",
+        "gov_type": "township",
+        "state": "OH",
+        "county_name": "HENRY",
+        "population": 2464,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Liberty Township Henry County Ohio trustees': audits; libertytwp.org and liberty-township.com are other Liberty Twps"
+      },
+      {
+        "government_id": "112109",
+        "name": "TOWNSHIP OF NAPIER",
+        "gov_type": "township",
+        "state": "PA",
+        "county_name": "BEDFORD",
+        "population": 2024,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Searches (supervisors; website): Wikipedia, PA open-records listing, auditor report only"
+      },
+      {
+        "government_id": "172748",
+        "name": "TOWNSHIP OF FRANKLIN",
+        "gov_type": "township",
+        "state": "OH",
+        "county_name": "BROWN",
+        "population": 1700,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Searches: franklintownshipohio.us is Warren Co, franklintownshipoh.org is Clermont Co; none for Brown Co"
+      },
+      {
+        "government_id": "127199",
+        "name": "TOWNSHIP OF DOVER",
+        "gov_type": "township",
+        "state": "KS",
+        "county_name": "SHAWNEE",
+        "population": 1689,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Dover Township Shawnee County Kansas': Wikipedia; county townships page lists officers only"
+      },
+      {
+        "government_id": "161917",
+        "name": "CITY OF WRIGHTSVILLE",
+        "gov_type": "municipal",
+        "state": "GA",
+        "county_name": "JOHNSON",
+        "population": 3309,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'City of Wrightsville Georgia official website': state and league directories say no website"
+      },
+      {
+        "government_id": "112209",
+        "name": "TOWNSHIP OF LACK",
+        "gov_type": "township",
+        "state": "PA",
+        "county_name": "JUNIATA",
+        "population": 630,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Lack Township Juniata County PA supervisors': Wikipedia, auditor, open-records listing only"
+      },
+      {
+        "government_id": "191613",
+        "name": "TOWN OF MOUNT CALM",
+        "gov_type": "municipal",
+        "state": "TX",
+        "county_name": "HILL",
+        "population": 290,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Town of Mount Calm Texas city hall': a city directory says no website; Wikipedia only"
+      },
+      {
+        "government_id": "162810",
+        "name": "TOWNSHIP OF EAST OAKLAND",
+        "gov_type": "township",
+        "state": "IL",
+        "county_name": "COLES",
+        "population": 1223,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'East Oakland Township Coles County Illinois': Wikipedia, aggregators, county directory PDF only"
+      },
+      {
+        "government_id": "165675",
+        "name": "TOWNSHIP OF OXFORD",
+        "gov_type": "township",
+        "state": "KS",
+        "county_name": "SUMNER",
+        "population": 1255,
+        "verdict": "holds",
+        "url": null,
+        "reason": "Search 'Oxford Township Sumner County Kansas': only aggregators"
+      },
+      {
+        "government_id": "225536",
+        "name": "TOWNSHIP OF HAMPTON",
+        "gov_type": "township",
+        "state": "IL",
+        "county_name": "ROCK ISLAND",
+        "population": 21557,
+        "verdict": "fails",
+        "url": "http://www.hamptontownshipassessor.com/",
+        "reason": "Borderline, counted against: the county's Township Assessors page links the township assessor's office site (assessment only; no board, supervisor or meetings)"
+      }
+    ]
+  },
+  "proposed_for_chief": [
+    {
+      "action": "reject",
+      "candidate_id": 4363,
+      "government_id": "190270",
+      "government": "TOWNSHIP OF FAIRMOUNT (Leavenworth Co, KS)",
+      "current_url": "https://www.fairmountfd.org/",
+      "reason": "The township fire department's site, not the township's; the township board's own site is linked from it",
+      "replacement_url": "https://sites.google.com/fairmountfd.org/fairmounttownshipks/home"
+    },
+    {
+      "action": "review",
+      "government_id": "225536",
+      "government": "TOWNSHIP OF HAMPTON (Rock Island Co, IL)",
+      "current_status": "confirmed_none",
+      "url": "http://www.hamptontownshipassessor.com/",
+      "reason": "The township assessor's office has a site (linked from the county's Township Assessors page). Decide whether an assessor-only site is the township's website; if yes, add it as a candidate"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+source_file: https://greenecoga.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=5636,plainText=false)
+sha256: bb147d644eb29e70e7d52e29f5f7d7f904ae5a21191d0e33e8ae38c2ea1ea4b3
+bytes: 144057
+fetched_at: 2026-12-02T18:26:10Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+greene county board of commissioners regular monthly meeting march 10 2026 5 00 pm commissioner s meeting room tentative agenda a pledge of allegiance b invocation c call to order d roll call e public hearing 1 data centers moratorium extension f approval of minutes 1 minutes from the february 10th 2026 regular monthly meeting and february 27th 2026 called meeting g zoning subdivision item h business items 1 consideration of a resolution to extend the moratorium on data centers 2 consideration of a proposal for services wi

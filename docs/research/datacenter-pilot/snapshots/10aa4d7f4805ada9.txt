@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/a2gov/events/14160/eventitems?Attachments=1
+sha256: 10aa4d7f4805ada908419c928b867505c31d0c5d9dfa38c2e85efee27045dbe3
+bytes: 221449
+fetched_at: 2026-12-02T07:53:33Z
+text_method: json
+source_snapshots id: 20115
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+uofm los alamos data center in person

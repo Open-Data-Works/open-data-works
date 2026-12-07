@@ -1,0 +1,9 @@
+source_file: https://washingtonmi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=4880,plainText=false)
+sha256: 0cb57f9125e10bfc2874d9870ff9d71151a3a204e81fb6e8086417e349fe1cc7
+bytes: 581982
+fetched_at: 2026-12-02T18:25:45Z
+text_method: ocr
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ 009 24 04 01 200 043 044 ind industrial to irt industrial research technology parcel 24 04 01 100 008 location south side of 32 mile road east of m 53 motion by chaplin supported by thomas to accept the rezoning withdraw request from the applicant for the 32 mile road technical campus rezoning for a 1 agricultural residential to irt industrial research technology for parcels 24 04 01 100 009 24 04 01 200 043 044 and ind industrial to irt industrial research technology for parcel 2

@@ -1,0 +1,10 @@
+source_file: https://larimercoco.api.civicclerk.com/v1/Meetings/9227
+sha256: 7abf9eab320368b1ae617d428f71707d5e00528d5d0a38a6fd9461b92a6ee5bb
+bytes: 21042
+fetched_at: 2026-12-02T06:56:27Z
+text_method: json
+source_snapshots id: 18733
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+draft land use code regulations to address data center facilities

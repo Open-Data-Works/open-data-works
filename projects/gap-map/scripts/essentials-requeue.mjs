@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+// Re-judges or overrules essentials locations after a rule change or an audit
+// (POST /admin/essentials/requeue | /reject), logged in flow_runs. Never edit verdicts with SQL.
+//
+//   node projects/gap-map/scripts/essentials-requeue.mjs IDS_FILE --reason <slug>
+//       [--reject] [--api URL] [--secret-file PATH]
+//   node projects/gap-map/scripts/essentials-requeue.mjs --rejudge-walled --reason <slug>
+//       (one-time: confirm locations stuck unreadable behind a vendor wall, see checkPage; no fetch)
+//   node projects/gap-map/scripts/essentials-requeue.mjs --list-held [--out held.json]
+//       (read-only: locations the wrong-government guard held, GET /admin/essentials/held)
+//   node projects/gap-map/scripts/essentials-requeue.mjs IDS_FILE --reason <slug> --release
+//       (a person read each held page and found it the government's own: confirm it)
+//
+// Default: each location goes back to `pending` so the next essentials-verify.mjs re-judges it
+// (flow `essentials_requeue`). With --reject an audit found it wrong: it becomes `rejected` and
+// stops counting (flow `essentials_reject`). With --release a location the wrong-government guard
+// held (unreadable, other_government) is confirmed and never held again (flow `essentials_review`);
+// reject the held pages that really are another government's with --reject. IDS_FILE holds location ids separated by commas,
+// spaces or newlines; at most 200 per call (the script batches).
+import { readFileSync, writeFileSync } from "node:fs";
+import { adminClient, option } from "./lib/admin.mjs";
+import "./lib/polite.mjs"; // re-runs this script with the egress proxy flag when one is configured
+
+const args = process.argv.slice(2);
+if (args.includes("--list-held")) {
+  // Read-only: every held location, all pages.
+  const call = adminClient(args);
+  const items = [];
+  for (let after = 0; ; ) {
+    const r = await call("GET", `/admin/essentials/held?after_id=${after}&limit=200`);
+    items.push(...r.items);
+    if (r.next === null) break;
+    after = r.next;
+  }
+  const out = option(args, "out", undefined);
+  if (out) writeFileSync(out, JSON.stringify(items, null, 1));
+  else for (const i of items) process.stdout.write(`${JSON.stringify(i)}\n`);
+  process.stderr.write(`${items.length} held\n`);
+  process.exit(0);
+}
+const rejudgeWalled = args.includes("--rejudge-walled");
+const file = rejudgeWalled ? "-" : args[0];
+const reason = option(args, "reason", undefined);
+const reject = args.includes("--reject");
+const release = args.includes("--release");
+if (rejudgeWalled && reason) {
+  // One-time: confirm locations stuck unreadable behind a code/records vendor's wall (no fetch).
+  const call = adminClient(args);
+  const total = { confirmed: 0, skipped: 0 };
+  for (let after = 0; ; ) {
+    const r = await call("POST", "/admin/essentials/rejudge-walled", { reason, after_id: after });
+    total.confirmed += r.confirmed;
+    total.skipped += r.skipped;
+    if (r.next === null) break;
+    after = r.next;
+  }
+  process.stdout.write(`${JSON.stringify(total)}\n`);
+  process.exit(0);
+}
+if (!file || !reason || (reject && release)) {
+  process.stderr.write(
+    "usage: essentials-requeue.mjs IDS_FILE --reason <slug> [--reject | --release]\n",
+  );
+  process.exit(2);
+}
+const ids = readFileSync(file, "utf8")
+  .split(/[\s,]+/)
+  .filter(Boolean)
+  .map(Number);
+const call = adminClient(args);
+const total = {};
+for (let i = 0; i < ids.length; i += 200) {
+  const route = reject ? "reject" : release ? "release" : "requeue";
+  const r = await call("POST", `/admin/essentials/${route}`, {
+    reason,
+    location_ids: ids.slice(i, i + 200),
+  });
+  for (const [k, v] of Object.entries(r)) total[k] = (total[k] ?? 0) + v;
+}
+process.stdout.write(`${JSON.stringify(total)}\n`);

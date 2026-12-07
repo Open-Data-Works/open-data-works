@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/marionfl/matters/26357
+sha256: 19565bf6428d7a5b4c427490f9b9d55954b083bd57ebc33fb7eaa359689418c6
+bytes: 2285
+fetched_at: 2026-12-02T18:25:39Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+e7fc3e01 ff6d 4692 9931 ac78bb855506 2026 09 09t20 06 38 417 aaaaaafiat0 2026 24265 public hearing to consider an ordinance to impose a temporary moratorium on acceptance review or approval of applications for development permits development orders rezoning or site plans related to data centers data processing facilities data mining or cryptocurrency mining operations for a period up to 365 days unless extended or terminated zoning consideration agenda 

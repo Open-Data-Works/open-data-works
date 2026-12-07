@@ -1,0 +1,9 @@
+source_file: https://harrisburgnc.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1921,plainText=false)
+sha256: 4d83426044bb758de0cd9fa741a155cad28039d9dd70bab73c55821de28ae5ac
+bytes: 38137105
+fetched_at: 2026-12-02T18:28:31Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+h 2026 01 ta various sections pz staff report 2 attachment a section 142 02 01 and table 142 02 01 types of plats redline 3 attachment b sections 140 02 02 140 04 04 w and 148 02 distribution centers redline 4 attachment c sections 140 02 02 140 04 04 x 145 03 03 and 148 02 data centers redline page 52 of 76 planning and zoning department staff report planning and zoning board h 2026 01 ta various sections date november 17 2026 subject h 2026 01 ta various sections of the unified development ordinance udo request to amend various sections of the udo for the purpose of correction cla

@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/stpaul/events/7696/eventitems?Attachments=1
+sha256: 9e372d0eaa1e3ad748df83684efaea7e0424b35d67f53c9716513903886d527b
+bytes: 11169
+fetched_at: 2026-12-03T06:14:33Z
+text_method: json
+source_snapshots id: 93875
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+data centers discussion

@@ -1,0 +1,22 @@
+-- The read-only D1 queries behind the raw hits (civic-directory, 2026-12-03). Every query runs over
+-- agenda_items with superseded_at IS NULL and selects a.id, government, date, platform, outcome and
+-- the title; t = lower(a.title). Hit counts are those of 2026-12-03 ~10:30Z (the index grows daily).
+-- 1) ADUs, missing-middle housing, upzoning (211 rows).
+--    t LIKE '%accessory dwelling%' OR t GLOB '*[^a-z]adu[^a-z]*' OR t GLOB '*[^a-z]adus[^a-z]*'
+--    OR t GLOB '*[^a-z]adu' OR t GLOB '*[^a-z]adus' OR t LIKE '%missing middle%'
+--    OR t LIKE '%middle housing%' OR t LIKE '%upzon%'
+-- 2) Short-term rentals (323 rows).
+--    t LIKE '%short-term rental%' OR t LIKE '%short term rental%' OR t LIKE '%vacation rental%'
+-- 3) Inclusionary zoning and camping / encampments (151 rows).
+--    t LIKE '%inclusionary%' OR t LIKE '%camping%' OR t LIKE '%encampment%'
+-- 4) Minimum lot size and parking minimums, parcel relief left out in SQL (149 rows).
+--    (t LIKE '%minimum lot%' OR t LIKE '%lot size%' OR t LIKE '%parking minimum%'
+--     OR t LIKE '%parking requirement%' OR t LIKE '%off-street parking%')
+--    AND t NOT LIKE '%variance%' AND t NOT LIKE '%special exception%'
+--    AND t NOT LIKE '%accessory dwelling%' AND t NOT LIKE '%short-term rental%'
+-- 5) Rezonings that may allow housing (candidates; count in README).
+--    (t LIKE '%rezon%' OR t LIKE '%zoning map amendment%' OR t LIKE '%change of zoning%'
+--     OR t LIKE '%zone change%')
+--    AND (t LIKE '%residential%' OR t LIKE '%housing%' OR t LIKE '%dwelling%'
+--     OR t LIKE '%multi-family%' OR t LIKE '%multifamily%' OR t LIKE '%apartment%'
+--     OR t LIKE '%townho%' OR t LIKE '% units%')

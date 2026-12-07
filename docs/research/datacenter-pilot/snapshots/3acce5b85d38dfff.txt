@@ -1,0 +1,9 @@
+source_file: https://carrollcoga.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2980,plainText=false)
+sha256: 3acce5b85d38dfff0c6dcf0fb10290b80c59e43dc2ccfad746b0060dc16add7d
+bytes: 860088
+fetched_at: 2026-12-02T18:26:04Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+structed from building materials such as lumber brick or stone delivered to the site where the building is intended to be situated for the purposes of this definition conventional homes shall include industrialized dwellings and moved homes but exclude manufactured and mobile homes data center means any building structure or facility utilized to house operate or maintain computer systems information technology infrastructure servers telecommunications equipment or related equipment for data processing storing hosting transferring mining managing or related activities including but no

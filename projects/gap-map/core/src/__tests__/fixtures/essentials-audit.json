@@ -1,0 +1,348 @@
+{
+ "audited": "2026-10-15",
+ "note": "42 confirmed locations drawn at random (6 per category) from the 646-site run, each page read blind by two Opus agents. Grades: best = the category's main page; weak = serves it but is a single post, one year, one permit, a state portal, an overview or stale; wrong = does not serve it. 4 unreadable rows (ecode360, 403 to the auditor) are omitted.",
+ "rows": [
+  {
+   "id": 238,
+   "category": "budget_finance",
+   "url": "https://www.co.grayson.tx.us/page/aud.budgets",
+   "label": "Budget Information",
+   "site": "https://www.co.grayson.tx.us/",
+   "grade": "best",
+   "note": "auditor's proposed/adopted budgets FY2020-27 and archive"
+  },
+  {
+   "id": 832,
+   "category": "budget_finance",
+   "url": "https://sangervilleme.com/news/school-district-budget-meeting",
+   "label": null,
+   "site": "https://sangervilleme.com/",
+   "grade": "weak",
+   "note": "a single event post about a school district's budget meeting"
+  },
+  {
+   "id": 1105,
+   "category": "budget_finance",
+   "url": "https://cityofsolanabeach.ca.gov/en/finance",
+   "label": "Finance",
+   "site": "https://cityofsolanabeach.ca.gov/en",
+   "grade": "best",
+   "note": "finance page with adopted budgets, ACFRs, single audit"
+  },
+  {
+   "id": 1424,
+   "category": "budget_finance",
+   "url": "https://www.inverness-il.gov/254/Audits",
+   "label": "Audits",
+   "site": "https://www.inverness-il.gov/",
+   "grade": "weak",
+   "note": "audits only; the budget is on another page"
+  },
+  {
+   "id": 1736,
+   "category": "budget_finance",
+   "url": "https://www.southamptontownny.gov/2435/2027-Budgets",
+   "label": "2027 Budgets",
+   "site": "https://www.southamptontownny.gov/",
+   "grade": "weak",
+   "note": "one year's tentative budgets only"
+  },
+  {
+   "id": 1849,
+   "category": "budget_finance",
+   "url": "https://www.northamptontownship.com/information/budget-information/",
+   "label": "Budget Information",
+   "site": "https://www.northamptontownship.com/",
+   "grade": "best",
+   "note": "budgets 2023-2026"
+  },
+  {
+   "id": 625,
+   "category": "meetings",
+   "url": "https://daytonabeach.gov/577/Agendas-Minutes",
+   "label": "Agendas, Minutes & Archived videos",
+   "site": "https://daytonabeach.gov/",
+   "grade": "best",
+   "note": "hub linking the commission's portal"
+  },
+  {
+   "id": 638,
+   "category": "meetings",
+   "url": "http://www.crandalltexas.com/agendacenter",
+   "label": "Agendas & Minutes",
+   "site": "http://www.crandalltexas.com/",
+   "grade": "best",
+   "note": "Agenda Center with archive"
+  },
+  {
+   "id": 1168,
+   "category": "meetings",
+   "url": "https://www.city.waltham.ma.us/agendacenter",
+   "label": "Agendas & Minutes",
+   "site": "https://www.city.waltham.ma.us/",
+   "grade": "best",
+   "note": "Agenda Center, council agendas, minutes, videos"
+  },
+  {
+   "id": 1400,
+   "category": "meetings",
+   "url": "https://www.dkcoks.gov/Commission-Meeting-Viewing",
+   "label": "Commission Meeting Viewing",
+   "site": "https://www.dkcoks.gov/carlton",
+   "grade": "wrong",
+   "note": "the county's page; scope bug (fixed by crawlScope, not by the penalty)"
+  },
+  {
+   "id": 2300,
+   "category": "meetings",
+   "url": "http://www.cityofsafford.us/88/Agendas-Minutes",
+   "label": "Agendas & Minutes",
+   "site": "http://www.cityofsafford.us/",
+   "grade": "best",
+   "note": "agendas and minutes with archive"
+  },
+  {
+   "id": 65,
+   "category": "ordinances_code",
+   "url": "https://whitedeer.us/city-fees-ordinances/",
+   "label": "City Fees & Ordinances",
+   "site": "https://whitedeer.us/",
+   "grade": "best",
+   "note": "ordinance hub"
+  },
+  {
+   "id": 122,
+   "category": "ordinances_code",
+   "url": "https://alconatownship.com/ordinances/",
+   "label": "Ordinances",
+   "site": "https://alconatownship.com/",
+   "grade": "best",
+   "note": "downloadable ordinances"
+  },
+  {
+   "id": 1236,
+   "category": "ordinances_code",
+   "url": "https://townofclyde.wordpress.com/town-ordinances/",
+   "label": "Town Ordinances",
+   "site": "https://townofclyde.wordpress.com/",
+   "grade": "best",
+   "note": "list of the town's ordinances"
+  },
+  {
+   "id": 208,
+   "category": "elections",
+   "url": "https://www.sagaponackvillageny.gov/176/Village-Election",
+   "label": "Election",
+   "site": "https://www.sagaponackvillageny.gov/",
+   "grade": "best",
+   "note": "the village's own election page"
+  },
+  {
+   "id": 421,
+   "category": "elections",
+   "url": "http://www.michigan.gov/vote",
+   "label": "State of Michigan Voter Information",
+   "site": "https://portertwpvbco.gov/",
+   "grade": "weak",
+   "note": "the state's voter portal, not the township clerk"
+  },
+  {
+   "id": 721,
+   "category": "elections",
+   "url": "https://cityofnevismn.gov/news-and-notices/2026-state-general-election-sample-ballot",
+   "label": "2026 State General Election Sample Ballot",
+   "site": "https://cityofnevismn.gov/",
+   "grade": "weak",
+   "note": "a single news post with a sample ballot"
+  },
+  {
+   "id": 901,
+   "category": "elections",
+   "url": "https://cityoflacey.org/resources/voters-elections/",
+   "label": "Elections",
+   "site": "https://cityoflacey.org/",
+   "grade": "best",
+   "note": "redirects to the county auditor's elections page that runs its elections"
+  },
+  {
+   "id": 1996,
+   "category": "elections",
+   "url": "https://www.pavoterservices.pa.gov/Pages/PollingPlaceInfo.aspx",
+   "label": "Find Your Polling Place",
+   "site": "https://millersvilleborough.org/",
+   "grade": "weak",
+   "note": "the state's polling-place search"
+  },
+  {
+   "id": 2051,
+   "category": "elections",
+   "url": "https://cityofdufur.org/news/2026-city-council-election",
+   "label": "2026 CITY COUNCIL ELECTION",
+   "site": "https://cityofdufur.org/",
+   "grade": "weak",
+   "note": "a one-off news post about one election"
+  },
+  {
+   "id": 465,
+   "category": "permits_licensing",
+   "url": "http://edwardsvilleks.org/178/Burn-Permit",
+   "label": "Burn Permit",
+   "site": "http://edwardsvilleks.org/",
+   "grade": "weak",
+   "note": "one permit among many"
+  },
+  {
+   "id": 1003,
+   "category": "permits_licensing",
+   "url": "https://pikeroad.us/building-department/",
+   "label": "Building Department",
+   "site": "https://pikeroad.us/",
+   "grade": "best",
+   "note": "building department: applications, plan review, fees, inspections"
+  },
+  {
+   "id": 1191,
+   "category": "permits_licensing",
+   "url": "https://www.marionks.net/1234/Building-Inspections",
+   "label": "Building Inspections",
+   "site": "https://www.marionks.net/",
+   "grade": "best",
+   "note": "inspections with permit applications and fees"
+  },
+  {
+   "id": 2064,
+   "category": "permits_licensing",
+   "url": "https://www.coalinga.com/232/Permits-Applications",
+   "label": "Permits & Applications",
+   "site": "https://www.coalinga.com/",
+   "grade": "weak",
+   "note": "public-works permits only (water meters, encroachment)"
+  },
+  {
+   "id": 2076,
+   "category": "permits_licensing",
+   "url": "https://www.livermoremaine.org/code-enforcement",
+   "label": "Code Enforcement",
+   "site": "https://www.livermoremaine.org/",
+   "grade": "best",
+   "note": "the town's permit office"
+  },
+  {
+   "id": 2330,
+   "category": "permits_licensing",
+   "url": "https://www.bainbridgewa.gov/1287/Permitting",
+   "label": "Permitting",
+   "site": "https://www.bainbridgewa.gov/",
+   "grade": "best",
+   "note": "main permitting page with portal and fees"
+  },
+  {
+   "id": 716,
+   "category": "public_records",
+   "url": "https://www.cityofsebastopol.gov/your-government/records-request/",
+   "label": "Records Request",
+   "site": "https://www.cityofsebastopol.gov/",
+   "grade": "best",
+   "note": "CPRA process and online form"
+  },
+  {
+   "id": 1351,
+   "category": "public_records",
+   "url": "https://smackover.org/open-records",
+   "label": "Open Records",
+   "site": "https://smackover.org/",
+   "grade": "weak",
+   "note": "overview without the request steps"
+  },
+  {
+   "id": 1586,
+   "category": "public_records",
+   "url": "https://wheatlandtownship.com/foia-expenditure-docs/",
+   "label": "FOIA &#038; Expenditure Docs",
+   "site": "https://wheatlandtownship.com/",
+   "grade": "best",
+   "note": "FOIA policy, officers, request form"
+  },
+  {
+   "id": 1684,
+   "category": "public_records",
+   "url": "https://www.cityofsanbornmn.org/open-records",
+   "label": "Open Records",
+   "site": "https://www.cityofsanbornmn.org/",
+   "grade": "weak",
+   "note": "overview without the request steps"
+  },
+  {
+   "id": 1998,
+   "category": "public_records",
+   "url": "https://millersvilleborough.org/government/right-to-know/",
+   "label": "Right to Know",
+   "site": "https://millersvilleborough.org/",
+   "grade": "best",
+   "note": "officer, request form, how to submit"
+  },
+  {
+   "id": 2244,
+   "category": "public_records",
+   "url": "https://www.halifaxma.gov/2142/Public-Records",
+   "label": "Public Records",
+   "site": "https://www.halifaxma.gov/",
+   "grade": "best",
+   "note": "records access officers and how to start a request"
+  },
+  {
+   "id": 86,
+   "category": "notices_news",
+   "url": "https://ricetx.gov/news-and-alerts",
+   "label": "NEWS & ALERTS",
+   "site": "https://ricetx.gov/",
+   "grade": "best",
+   "note": "the city's news listing (thin)"
+  },
+  {
+   "id": 995,
+   "category": "notices_news",
+   "url": "https://www.pittsboronc.gov/31/News",
+   "label": "News",
+   "site": "https://www.pittsboronc.gov/",
+   "grade": "best",
+   "note": "news flash listing"
+  },
+  {
+   "id": 1499,
+   "category": "notices_news",
+   "url": "https://www.unioncitytn.gov/announcements/",
+   "label": "",
+   "site": "https://unioncitytn.gov/",
+   "grade": "weak",
+   "note": "one stale notice; news is on the homepage blog"
+  },
+  {
+   "id": 1898,
+   "category": "notices_news",
+   "url": "https://www.kossuthcounty.iowa.gov/public-notices/",
+   "label": "PUBLIC NOTICES",
+   "site": "https://www.kossuthcounty.iowa.gov/",
+   "grade": "best",
+   "note": "dated public notices 2024-2026"
+  },
+  {
+   "id": 1978,
+   "category": "notices_news",
+   "url": "https://www.baldwinmaine.org/news",
+   "label": "News",
+   "site": "https://www.baldwinmaine.org/",
+   "grade": "best",
+   "note": "news and events listing"
+  },
+  {
+   "id": 2222,
+   "category": "notices_news",
+   "url": "https://dorchester.municipalimpact.com/recent-news",
+   "label": "Recent News",
+   "site": "https://dorchester.municipalimpact.com/",
+   "grade": "best",
+   "note": "the main news page (stale posts)"
+  }
+ ]
+}

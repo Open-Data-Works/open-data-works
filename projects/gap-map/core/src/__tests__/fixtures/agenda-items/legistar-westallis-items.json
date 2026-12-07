@@ -1,0 +1,101 @@
+[
+  {
+    "EventItemId": 530962,
+    "EventItemAgendaSequence": 1,
+    "EventItemAgendaNumber": "A.",
+    "EventItemTitle": "CALL TO ORDER",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 530963,
+    "EventItemAgendaSequence": 2,
+    "EventItemAgendaNumber": "B.",
+    "EventItemTitle": "ROLL CALL",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 530964,
+    "EventItemAgendaSequence": 3,
+    "EventItemAgendaNumber": "C.",
+    "EventItemTitle": "APPROVAL OF MINUTES",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 530965,
+    "EventItemAgendaSequence": 5,
+    "EventItemAgendaNumber": "D.",
+    "EventItemTitle": "MATTERS FOR DISCUSSION/ACTION",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 530966,
+    "EventItemAgendaSequence": 6,
+    "EventItemAgendaNumber": "2.",
+    "EventItemTitle": "Appeal by Daniel Laack of the Dangerous Dog Order issued on September 14th, 2026 for Nick at 2048 S. 98th St. (AARB-45)",
+    "EventItemMatterId": 57723,
+    "EventItemMatterFile": "26-0464",
+    "EventItemPassedFlag": 1,
+    "EventItemPassedFlagName": "Pass",
+    "EventItemActionName": "Denied"
+  },
+  {
+    "EventItemId": 530967,
+    "EventItemAgendaSequence": 7,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": null,
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 530968,
+    "EventItemAgendaSequence": 8,
+    "EventItemAgendaNumber": "E.",
+    "EventItemTitle": "ADJOURNMENT",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 530969,
+    "EventItemAgendaSequence": 4,
+    "EventItemAgendaNumber": "1.",
+    "EventItemTitle": "July 2, 2026 AARB Minutes.",
+    "EventItemMatterId": 57722,
+    "EventItemMatterFile": "26-0463",
+    "EventItemPassedFlag": 1,
+    "EventItemPassedFlagName": "Pass",
+    "EventItemActionName": "Approved"
+  },
+  {
+    "EventItemId": 531419,
+    "EventItemAgendaSequence": null,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": null,
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  }
+]

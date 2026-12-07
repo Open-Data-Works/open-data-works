@@ -1,0 +1,1142 @@
+{
+  "att-0": {
+    "snapshot_id": "bfbd4a930257c9b7",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/ORANGEBEACHAL/98f922299111445f98aa6bacf6e21770.pdf",
+    "sha256": "bfbd4a930257c9b76e8da03c451b91caf984ddb03b04fe2ecea73459ecdb472f",
+    "text_method": "pdftotext"
+  },
+  "att-1": {
+    "snapshot_id": "56abf7222b3f718f",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/ORANGEBEACHAL/72f27e693c8f411a8893928fa4b6d3f4.pdf",
+    "sha256": "56abf7222b3f718f8e4a3ce7a7d63dfcc4cebbea9a6f97ec5133b5d6df68d2f7",
+    "text_method": "pdftotext"
+  },
+  "att-2": {
+    "snapshot_id": "a9bb2dec6ee22515",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/ORANGEBEACHAL/432afb96446340c8ae09906664630ac9.pdf",
+    "sha256": "a9bb2dec6ee22515eed0752337e3e27a6b4057ab18c4ef947956e055fb02fbc7",
+    "text_method": "pdftotext"
+  },
+  "att-3": {
+    "snapshot_id": "c6b29f5352b29fb3",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/BALDWINPARKCA/c57c9c2528cf4753b8d80e675631e780.pdf",
+    "sha256": "c6b29f5352b29fb3d44100399fe124352a9b2ce20ab65a525bed1c5459f7a678",
+    "text_method": "pdftotext"
+  },
+  "att-4": {
+    "snapshot_id": "bae3786b273e45e5",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/CARMELBYTHESEACA/fae5eca634074b6da711af776dc11ce5.pdf",
+    "sha256": "bae3786b273e45e54b9b266a1dcd900c7eb38f404f91415d680ae6ca958a7016",
+    "text_method": "pdftotext"
+  },
+  "att-5": {
+    "snapshot_id": "58432d493e3fb077",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/CARMELBYTHESEACA/bdeca67d10114d0ab5ddcc1c6d87419e.pdf",
+    "sha256": "58432d493e3fb077574536cc524378d628089b7e2ff26754a83437ff1eda9c01",
+    "text_method": "pdftotext"
+  },
+  "att-6": {
+    "snapshot_id": "15fa2c33aa785c5d",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/RANCHOCORDOVACA/f0f3c3ded8eb4ed681bb64b4a487c828.pdf",
+    "sha256": "15fa2c33aa785c5dddfb5bf98f67ddac11c39fbd5f3759e2b4add25fd8f1eff4",
+    "text_method": "pdftotext"
+  },
+  "att-7": {
+    "snapshot_id": "5bb28b63b789b6aa",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/VALLEJOCA/2ac164b03b5c4c7bbf89ef5cb0839812.pdf",
+    "sha256": "5bb28b63b789b6aad9c47ebd4c84efc1c1b0904e1c2273aa354ca0ad8abc764f",
+    "text_method": "pdftotext"
+  },
+  "att-8": {
+    "snapshot_id": "ad5cf57c034b8f3f",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/VALLEJOCA/2f74ff6a7144463f8b648b8439c685ab.pdf",
+    "sha256": "ad5cf57c034b8f3f27967c49849f6b5910a63a46ec77850c1447dd87b61b7b2c",
+    "text_method": "pdftotext"
+  },
+  "att-9": {
+    "snapshot_id": "52d25cc626215b3d",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/VALLEJOCA/8f87fecd556d41bc84387d6f3b9c5dd7.pdf",
+    "sha256": "52d25cc626215b3d4a3f3831dd8cf20dfc0fe3f5dd34928d6a142359062e7317",
+    "text_method": "pdftotext"
+  },
+  "att-10": {
+    "snapshot_id": "d775df30a0db60ea",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/VALLEJOCA/ec28167ecab644bc8fdecef389f6562e.pdf",
+    "sha256": "d775df30a0db60eac3b41228ea3a9bcaa70a32bcf1dbc4f9710c4539778b38e3",
+    "text_method": "pdftotext"
+  },
+  "att-11": {
+    "snapshot_id": "28b8e2ed66085e45",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/VALLEJOCA/af02a3723eee45e18e5843bd9233d99e.pdf",
+    "sha256": "28b8e2ed66085e450e7acbd4878e87b8e99b604dd448236820e83d4a4dba90c4",
+    "text_method": "pdftotext"
+  },
+  "att-12": {
+    "snapshot_id": "3309170b69030104",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/MODOCCOCA/3ac77ffb7b904d9ea2acfda5be53615a.pdf",
+    "sha256": "3309170b69030104edd353c6fde41ad5875f7f5aacbd4548d3d007c9572b6e38",
+    "text_method": "pdftotext"
+  },
+  "att-13": {
+    "snapshot_id": "13bcf0b1bdc934ba",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/MODOCCOCA/45c8e58dd1b24a178d977bd41e2f35b0.pdf",
+    "sha256": "13bcf0b1bdc934ba7c01f728c58eb2ab0b36fe18cc2e37b8d06c49af1029a71f",
+    "text_method": "pdftotext"
+  },
+  "att-14": {
+    "snapshot_id": "c4f1962fbe92d49e",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/MODOCCOCA/fdc0972e13674646bebc462a92ae23df.pdf",
+    "sha256": "c4f1962fbe92d49e82e3a26dcd1ac61afb65c6976f34ea2c83b492aec6b759f8",
+    "text_method": "pdftotext"
+  },
+  "att-15": {
+    "snapshot_id": "7cee759f0268a065",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/CHAFFEECOCO/e674231fc1384391bcdce106276b63a8.pdf",
+    "sha256": "7cee759f0268a0655bdfb97fb8fb2a1770e6b0f24e95742c792440b64133977e",
+    "text_method": "pdftotext"
+  },
+  "att-16": {
+    "snapshot_id": "7cee759f0268a065",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/CHAFFEECOCO/b62ecc5f-1b92-489d-ad5c-d876809bd675.pdf",
+    "sha256": "7cee759f0268a0655bdfb97fb8fb2a1770e6b0f24e95742c792440b64133977e",
+    "text_method": "pdftotext"
+  },
+  "att-17": {
+    "snapshot_id": "42420ea630e560d9",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/HUERFANOCO/a7ae4b24e69b4efbb1c5b9848ce160e7.pdf",
+    "sha256": "42420ea630e560d914f3c04ace9d6fee80a8214887a1fb7777fa9410b76cd567",
+    "text_method": "pdftotext"
+  },
+  "att-18": {
+    "snapshot_id": "12af13e921165446",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/BRISTOLCT/0f9beb16040f47aeb95453812f2cf61f.pdf",
+    "sha256": "12af13e9211654463b3e0eb4c8c6d79425e0530e39d3c9a97da7efc7881ca3c0",
+    "text_method": "pdftotext"
+  },
+  "att-19": {
+    "snapshot_id": "ff4717251b306fca",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/WINTERPARKFL/aa03240ad84840858a4f29228990a4e0.pdf",
+    "sha256": "ff4717251b306fca8dcf9391fe133b83a6cdbbe3a00bc79cfd0ded649a1e3f97",
+    "text_method": "pdftotext"
+  },
+  "att-20": {
+    "snapshot_id": "18f86d3a7910a59d",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/PEMBROKEPARKFL/8e0e3d2002bb463fb0d4315a50ea49b5.pdf",
+    "sha256": "18f86d3a7910a59d9a5a60ea2367d2e1981bfed3a18cf5921c477094a1890b8c",
+    "text_method": "pdftotext"
+  },
+  "att-21": {
+    "snapshot_id": "0c4d39eae56174af",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/PEMBROKEPARKFL/f4e453eefc824cf184fe65e71dcc77d7.pdf",
+    "sha256": "0c4d39eae56174af72b52b2abc6197e7ee5797fe99abd59fba87bf036ace2f6e",
+    "text_method": "pdftotext"
+  },
+  "att-22": {
+    "snapshot_id": "18f86d3a7910a59d",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/PEMBROKEPARKFL/a48fe524-945e-4ad9-aa73-f00f992851b5.pdf",
+    "sha256": "18f86d3a7910a59d9a5a60ea2367d2e1981bfed3a18cf5921c477094a1890b8c",
+    "text_method": "pdftotext"
+  },
+  "att-23": {
+    "snapshot_id": "d6e37c2c7915227c",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/ISLAMORADAFL/dee9d7761b2245278d7d7e9e70902ea4.pdf",
+    "sha256": "d6e37c2c7915227c4cfba76fada3d06cf1e04267e3988e900e0a75f90e821e41",
+    "text_method": "pdftotext"
+  },
+  "att-24": {
+    "snapshot_id": "f07c34e4e5c2c641",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/WASHINGTONMI/537c0292c96942d184794b493d4f25cc.pdf",
+    "sha256": "f07c34e4e5c2c6412ab9558701ab0561ae23446c7a5ca27e31bec7861586fc3d",
+    "text_method": "pdftotext"
+  },
+  "att-25": {
+    "snapshot_id": "64c183123e2b6d80",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/WASHINGTONMI/bf5646022b794ebd82c1c6fb0e95e9cd.pdf",
+    "sha256": "64c183123e2b6d80a21b739aed95ed453ba29075c55b5608ce46eaf3dca7acd6",
+    "text_method": "pdftotext"
+  },
+  "att-26": {
+    "snapshot_id": "229f5eac751f4069",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/WASHINGTONMI/9ad421352abf481b98e5de5675de3568.pdf",
+    "sha256": "229f5eac751f40695b1c45646213dc82d88f2f131369d6d14adfe9cd6faee19c",
+    "text_method": "pdftotext"
+  },
+  "att-27": {
+    "snapshot_id": "8fc2fbddab01357d",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/WASHINGTONMI/03fae7a840954b27816a82b9d6d389cc.pdf",
+    "sha256": "8fc2fbddab01357ddee5f5a75a563340c6f933e98edb265f21191e0bdf67d934",
+    "text_method": "pdftotext"
+  },
+  "att-28": {
+    "snapshot_id": "f25a366f2b236bd3",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/WASHTENAWCOMI/6021c6a6310847518d4f8f8124408507.pdf",
+    "sha256": "f25a366f2b236bd34b323019b22ef9a5d772e2e37b57e1d34fcd975d4475eae3",
+    "text_method": "pdftotext"
+  },
+  "att-29": {
+    "snapshot_id": "a9da09fb7970426b",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/WASHTENAWCOMI/77301a2d360b4af8a7af0b02da73fe96.pdf",
+    "sha256": "a9da09fb7970426b0166cc90d4ea009cf112c8ac5e20bba09f9da6df2c4a56a2",
+    "text_method": "pdftotext"
+  },
+  "att-30": {
+    "snapshot_id": "42bf5aca9b250c21",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/WASHTENAWCOMI/9cb29e4d87204fa7a49054f7942663fd.pdf",
+    "sha256": "42bf5aca9b250c21204a044d09e1284e67ee2a03087cc424e3bc228005093cf3",
+    "text_method": "pdftotext"
+  },
+  "att-31": {
+    "snapshot_id": "ce1eb5220cfdb201",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/BEMIDJIMN/7c252892056b48b787e37afc974ce9b0.pdf",
+    "sha256": "ce1eb5220cfdb201bcb9335f76e3553fec5d662df2e4e0a82f84b2266a7a2bde",
+    "text_method": "pdftotext"
+  },
+  "att-32": {
+    "snapshot_id": "764219344cc15a8d",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/BEMIDJIMN/e12fa95c5de34fecbb344bca0fae0a54.pdf",
+    "sha256": "764219344cc15a8dde36db8a942563d75a9d2ba5e71dedfec4a67484747004d0",
+    "text_method": "pdftotext"
+  },
+  "att-33": {
+    "snapshot_id": "b4627e550082071e",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/SAINTFRANCISMN/b91a75e66bcf48e281725c48bf96ae79.pdf",
+    "sha256": "b4627e550082071e93e8c4463260704cf736be31817de3f2eadffeabc5cfed9f",
+    "text_method": "pdftotext"
+  },
+  "att-34": {
+    "snapshot_id": "6ad70a022b073819",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/FAYETTECOTN/b2654c4d47c3446c9d73c28af7cd11c3.pdf",
+    "sha256": "6ad70a022b07381900efd83280e05183ded44be9ec585508d0f8322486b984f2",
+    "text_method": "pdftotext"
+  },
+  "att-35": {
+    "snapshot_id": "2df14a5db83940a8",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/AMARILLOTX/705f14ce-2046-4e9a-9132-afda33d3bb27.pdf",
+    "sha256": "2df14a5db83940a807e8adf2d89eac17b8de38fb7427885319ad7f01390bfa4e",
+    "text_method": "pdftotext"
+  },
+  "att-36": {
+    "snapshot_id": "90a02dd769ef8c91",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/CROWLEYTX/b07f023379224e8aa1121a1a07fe91cd.pdf",
+    "sha256": "90a02dd769ef8c916e8ca04e5d5af6e61d1308a074b0a4fad1dd7bb9636b2948",
+    "text_method": "pdftotext"
+  },
+  "att-37": {
+    "snapshot_id": "90a02dd769ef8c91",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/CROWLEYTX/d3476b3f-3d6c-4c84-babe-08e89963d3b4.pdf",
+    "sha256": "90a02dd769ef8c916e8ca04e5d5af6e61d1308a074b0a4fad1dd7bb9636b2948",
+    "text_method": "pdftotext"
+  },
+  "att-38": {
+    "snapshot_id": "c6a48097cfa88e33",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/GALVESTONTX/4938c953-f609-4a88-b1d4-7333b4179c9c.pdf",
+    "sha256": "c6a48097cfa88e33add0e34d44ab0829ac4d31ca9a4bd2234f1c924e6d5e9275",
+    "text_method": "ocr"
+  },
+  "att-39": {
+    "snapshot_id": "5b89910ab4b251c7",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/GALVESTONTX/b533a17c-411d-4fa9-8c7f-ed97e067294a.pdf",
+    "sha256": "5b89910ab4b251c7b7b0bb761774bd9398b2119aa4afe555fc67065a9b22fffe",
+    "text_method": "pdftotext"
+  },
+  "att-40": {
+    "snapshot_id": "334a64344091b64a",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/GALVESTONTX/b7fa1421-f056-4db5-9114-f139a587223a.pdf",
+    "sha256": "334a64344091b64a6194d7bd0e09b414706e86898613d55d0e233429465ecffc",
+    "text_method": "pdftotext"
+  },
+  "att-41": {
+    "snapshot_id": "ac64ffdfc2fbbae9",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/GALVESTONTX/09ab04778be84452b919f9029ec4d27f.pdf",
+    "sha256": "ac64ffdfc2fbbae907f0ec5a5094faa9212e5b90458b54ea1e588d99cfa8a762",
+    "text_method": "pdftotext"
+  },
+  "att-42": {
+    "snapshot_id": "847b7404d1935646",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/GALVESTONTX/6b1a05a13c9545d4bbe7b5697c538a37.pdf",
+    "sha256": "847b7404d1935646a7f9453d15fd16bdb3aebba995f2f092881ffcdb571d3938",
+    "text_method": "pdftotext"
+  },
+  "att-43": {
+    "snapshot_id": "32e35537e3c54469",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/GALVESTONTX/6e6c9ccf25324f36a3b94c745e183f71.pdf",
+    "sha256": "32e35537e3c54469c776aeccff59f8067563c38e5bba64e9611b4201c4d69f47",
+    "text_method": "pdftotext"
+  },
+  "att-44": {
+    "snapshot_id": "84fa90aba713cd5b",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/INGLESIDETX/de10394a-c984-4e8a-acfb-ad0f1f839ede.pdf",
+    "sha256": "84fa90aba713cd5b5342f61a83b2072fcde342b72309cfd325975b2932cc760e",
+    "text_method": "pdftotext"
+  },
+  "att-45": {
+    "snapshot_id": "67ca938692a3f221",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/INGLESIDETX/25937072-216a-4081-aeb9-4a4d976ebaa5.pdf",
+    "sha256": "67ca938692a3f221d9ff2224fe3d0c231be7e5ddac1c810034d6da96ad1d1e2d",
+    "text_method": "pdftotext"
+  },
+  "att-46": {
+    "snapshot_id": "76695d5d0f9aadee",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/TEXARKANATX/acec95f017ef42708d3f88b0f202e953.pdf",
+    "sha256": "76695d5d0f9aadee2acd81025d79622a99af00c7bb03c89d22f1cdf20843d72a",
+    "text_method": "pdftotext"
+  },
+  "att-47": {
+    "snapshot_id": "29e6a6d553aae4db",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/TEXARKANATX/25ac9aaa-036f-4ef9-85af-495749e39668.pdf",
+    "sha256": "29e6a6d553aae4db6c94699328a5870b77d9b8dd49a884bf68c018bf57b5bac4",
+    "text_method": "pdftotext"
+  },
+  "att-48": {
+    "snapshot_id": "f7d7a6a05559363a",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/TEXARKANATX/b608eb60-f340-4f2e-ab94-46d14b1ef65c.pdf",
+    "sha256": "f7d7a6a05559363ab36ac15f2068423e61ee1b21841d7cc3d6dcfbbdd751bb21",
+    "text_method": "pdftotext"
+  },
+  "att-49": {
+    "snapshot_id": "9cdbb77d36104958",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/TEXARKANATX/4e346a29-5c0f-4b7b-8278-58485a59806a.pdf",
+    "sha256": "9cdbb77d36104958b6bb2bd0a5e68cf38e412b7daddadf3cd44020f1c0b1cad6",
+    "text_method": "pdftotext"
+  },
+  "att-50": {
+    "snapshot_id": "888e7f43043a7fcc",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/TEXARKANATX/458ce6ffc3b341339686f6e395b3f572.pdf",
+    "sha256": "888e7f43043a7fccce13dc10d6e8ab4b2888e02839d4044fb9cfe3afd8eac390",
+    "text_method": "pdftotext"
+  },
+  "att-51": {
+    "snapshot_id": "1eea9e065b496986",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/WATAUGATX/06a835175b1545f5b8eb993f27e49864.pdf",
+    "sha256": "1eea9e065b496986386a082d6927416f715e403617625248a3cf93fd39b58867",
+    "text_method": "pdftotext"
+  },
+  "att-52": {
+    "snapshot_id": "33f2b74dda456807",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/WATAUGATX/57d11abccc124bf39efb5ca4b91f8a85.pdf",
+    "sha256": "33f2b74dda456807e476e4f2ad94b31ec5435411a334b8d7557786645feab20a",
+    "text_method": "pdftotext"
+  },
+  "att-53": {
+    "snapshot_id": "5e26758d5b551d0c",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/WATAUGATX/66303e0913124293be1256bf59ed4f00.pdf",
+    "sha256": "5e26758d5b551d0c6665d77009e24b9786feb321c7b2f0661ba17801f6f9bf72",
+    "text_method": "pdftotext"
+  },
+  "att-54": {
+    "snapshot_id": "d20d64d9fbd330be",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/KARNESCOTX/c86c7371-4bf8-442d-acc4-b20d2787be5f.pdf",
+    "sha256": "d20d64d9fbd330be9628a5cc5a9bd88892540ab9e62edbd7f4e3aede44ca6555",
+    "text_method": "ocr"
+  },
+  "att-55": {
+    "snapshot_id": "0f9ee9a0adbb2e3f",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/LIMESTONECOTX/32f00b95-ead9-4145-a843-9884d2444fb2.pdf",
+    "sha256": "0f9ee9a0adbb2e3f0196e48d897567c9c7785dc5ab177140196048b1f75848d2",
+    "text_method": "ocr"
+  },
+  "att-56": {
+    "snapshot_id": "59efddbff4d57588",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/POLKCOTX/e67a36af-5e4d-48cd-a246-e7ca802597b1.pdf",
+    "sha256": "59efddbff4d57588edf6044837f61dfb6ca5b1be0caebcedb31e232b1724ac00",
+    "text_method": "pdftotext"
+  },
+  "att-57": {
+    "snapshot_id": "cddf2994b5e69ae4",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/CHELANWA/89d61a22107147d795a15ecdfe16f6c2.pdf",
+    "sha256": "cddf2994b5e69ae4a83c0a87a496c2958069d03502e32a22f36e8d4777060243",
+    "text_method": "pdftotext"
+  },
+  "att-58": {
+    "snapshot_id": "a767a27aa6500494",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/CHELANWA/8fc76e2186e24d1a9ccd4579251f1ef2.pdf",
+    "sha256": "a767a27aa65004947b15894bbfad8ab286b37abf8994ee6227353d92490f83d2",
+    "text_method": "pdftotext"
+  },
+  "att-59": {
+    "snapshot_id": "f98e21a4ddc453e6",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/NEWBERLINWI/b844e30277f94c95af8c19105578a0a7.pdf",
+    "sha256": "f98e21a4ddc453e66748531db72fd0372f63dc6e07f9bbb8cfd8044d76c60062",
+    "text_method": "ocr"
+  },
+  "att-60": {
+    "snapshot_id": "22152794fdada43f",
+    "source_file": "https://civicclerk.blob.core.windows.net/stream/WINNEBAGOCOWI/59070f2caace4201bdd0fc8bb1bda370.pdf",
+    "sha256": "22152794fdada43fb35d5f365970eda6ecdb38fbbcaf249574b012cdec4314da",
+    "text_method": "pdftotext"
+  },
+  "min-0": {
+    "snapshot_id": "52c1c2422e13a9a2",
+    "source_file": "https://modoccoca.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=4542,plainText=false)",
+    "sha256": "52c1c2422e13a9a2ccfe9a5e47c7d21fe46a1909d9140d3aa3a965735e7b07f9",
+    "text_method": "pdftotext"
+  },
+  "min-1": {
+    "snapshot_id": "79cd57d72f010280",
+    "source_file": "https://chaffeecoco.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=7609,plainText=false)",
+    "sha256": "79cd57d72f010280f3875ec48c4f0d97437b95f1e81d4c15f76d8273090572de",
+    "text_method": "pdftotext"
+  },
+  "min-2": {
+    "snapshot_id": "23ea8e9b023d7ad3",
+    "source_file": "https://washingtonmi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=4988,plainText=false)",
+    "sha256": "23ea8e9b023d7ad361b22fe5f9e8a9c755c13fa9b5acac9ea34428d9b654b37c",
+    "text_method": "pdftotext"
+  },
+  "min-3": {
+    "snapshot_id": "0f83c767413ee9fb",
+    "source_file": "https://amarillotx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=7714,plainText=false)",
+    "sha256": "0f83c767413ee9fbe931d93e554f4c9c312eb46ef0844a7392ebc096d1dbcb6d",
+    "text_method": "pdftotext"
+  },
+  "min-4": {
+    "snapshot_id": "d8a5edba9b342e28",
+    "source_file": "https://galvestontx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=13720,plainText=false)",
+    "sha256": "d8a5edba9b342e28a27fe029027d70d536b9b597f9511658aa42228690ebd76c",
+    "text_method": "pdftotext"
+  },
+  "min-5": {
+    "snapshot_id": "28209bdd9d88128f",
+    "source_file": "https://galvestontx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=14765,plainText=false)",
+    "sha256": "28209bdd9d88128f4c696f16394e73cef24c9a9cde91f35063a6a9ad6768dff7",
+    "text_method": "pdftotext"
+  },
+  "min-6": {
+    "snapshot_id": "ed6b2fc77e4d2f1f",
+    "source_file": "https://galvestontx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=14997,plainText=false)",
+    "sha256": "ed6b2fc77e4d2f1f0b55a87cc655c69a749dc6a029ab1616da3a9de7a6c33560",
+    "text_method": "pdftotext"
+  },
+  "min-7": {
+    "snapshot_id": "0462ffcd202e8313",
+    "source_file": "https://inglesidetx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1452,plainText=false)",
+    "sha256": "0462ffcd202e8313200e4986bd7293ffc5e3a1fc657726c6058312806631e6ab",
+    "text_method": "ocr"
+  },
+  "min-8": {
+    "snapshot_id": "f7c2c2749d4a2232",
+    "source_file": "https://hutchinsoncotx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=309,plainText=false)",
+    "sha256": "f7c2c2749d4a2232fa536befdb2f6901fc33bd8bcd3abadd47a333320cad5240",
+    "text_method": "ocr"
+  },
+  "min-9": {
+    "snapshot_id": "5c35330bac74177e",
+    "source_file": "https://karnescotx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=382,plainText=false)",
+    "sha256": "5c35330bac74177e2d0311f744683f3224b9116a6d989a4ed67e25ed67832cd4",
+    "text_method": "ocr"
+  },
+  "min-10": {
+    "snapshot_id": "6884d4c77e89d33c",
+    "source_file": "https://limestonecotx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=272,plainText=false)",
+    "sha256": "6884d4c77e89d33c4c2ea5fd1ae53e099aae43c6ca131a5e1773c8edd5757065",
+    "text_method": "pdftotext"
+  },
+  "min-12": {
+    "snapshot_id": "55afbf14ee377aa9",
+    "source_file": "https://winklercotx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=372,plainText=false)",
+    "sha256": "55afbf14ee377aa96d8ab98b5579ab6b24fd39be7bbd12b5ad5cee83aba6384c",
+    "text_method": "ocr"
+  },
+  "min-13": {
+    "snapshot_id": "37455f9e1129c793",
+    "source_file": "https://burlingtonvt.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=21568,plainText=false)",
+    "sha256": "37455f9e1129c793bb2b8741233a3d7cba5f884fc944beed269f5ed760346742",
+    "text_method": "pdftotext"
+  },
+  "min-14": {
+    "snapshot_id": "e702bdf8316951c0",
+    "source_file": "https://burlingtonvt.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=21565,plainText=false)",
+    "sha256": "e702bdf8316951c0662be03e331fc5b0f4368cb8d41f58eb4827909cde7cb5df",
+    "text_method": "pdftotext"
+  },
+  "min-15": {
+    "snapshot_id": "f863050151176e62",
+    "source_file": "https://chelanwa.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=4582,plainText=false)",
+    "sha256": "f863050151176e620acabe8a4ebdb21ebd01f6084f44d0acd766809d7df19ff4",
+    "text_method": "pdftotext"
+  },
+  "min-16": {
+    "snapshot_id": "e214e76e98f60904",
+    "source_file": "https://chelanwa.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=4585,plainText=false)",
+    "sha256": "e214e76e98f609048cc51f1dba28bc9acc1ebb40ab4106ea1c8001bf2e316525",
+    "text_method": "pdftotext"
+  },
+  "min-17": {
+    "snapshot_id": "9dfae7e9599f781b",
+    "source_file": "https://glendalewi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2981,plainText=false)",
+    "sha256": "9dfae7e9599f781b7de759032426132b090e9e39e96feec466844c7cc4881062",
+    "text_method": "pdftotext"
+  },
+  "min-18": {
+    "snapshot_id": "7417aa180df21ef5",
+    "source_file": "https://greenbaywi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=31555,plainText=false)",
+    "sha256": "7417aa180df21ef5aeeacf49834f28a757a142d89b73c5034311772834e73aea",
+    "text_method": "pdftotext"
+  },
+  "min-19": {
+    "snapshot_id": "d9e3ff9e1db470a8",
+    "source_file": "https://greenbaywi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=31589,plainText=false)",
+    "sha256": "d9e3ff9e1db470a80582b236daae4b25666ab44b7c125b019a63c9db668602fe",
+    "text_method": "pdftotext"
+  },
+  "min-20": {
+    "snapshot_id": "9b74ad55890c4a86",
+    "source_file": "https://pub-townofmammothlakes.escribemeetings.com/Meeting.aspx?Id=0239f757-d6b4-44cb-91ea-c1c17915e6f5&Agenda=PostMinutes&lang=English",
+    "sha256": "9b74ad55890c4a86cde40c3f5354f3ff01c94148972ed1bef7e63349765f7f40",
+    "text_method": "html"
+  },
+  "lg-0": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/cityofdallas/matters/26409/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-1": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/countyofkane/matters/7492/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-2": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/cupertino/matters/15992/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-3": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/dane/matters/32802/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-4": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/deltona/matters/13974/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-5": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/desotobocc/matters/7151/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-6": {
+    "snapshot_id": "03ee288b99195366",
+    "source_file": "https://webapi.legistar.com/v1/fresno/matters/21647/histories",
+    "sha256": "03ee288b991953661f629cbffe4e74df1b629ff1a951618a125b66eead74ce1f",
+    "text_method": "json"
+  },
+  "lg-7": {
+    "snapshot_id": "3d6d5a7e83687efb",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/42390/histories",
+    "sha256": "3d6d5a7e83687efba16b2247201f990531905e12cdeca56c697efbd8f1cdfaf8",
+    "text_method": "json"
+  },
+  "lg-8": {
+    "snapshot_id": "010ff5c163b3eb13",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/43489/histories",
+    "sha256": "010ff5c163b3eb1375252c77d0104d194d6ded2490abdd4ea2bd2d938461e533",
+    "text_method": "json"
+  },
+  "lg-9": {
+    "snapshot_id": "132a66a8b2159b97",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/49683/histories",
+    "sha256": "132a66a8b2159b977dad96a751a51a17993c50ff96d1cf5b13d23e47ac42e0e4",
+    "text_method": "json"
+  },
+  "lg-10": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/hernandocountyfl/matters/8119/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-11": {
+    "snapshot_id": "436c1e06105faa0c",
+    "source_file": "https://webapi.legistar.com/v1/madison/matters/103406/histories",
+    "sha256": "436c1e06105faa0c8c8c4a30ae88197c2cd844b30ff4c664ca25f3e483deb87b",
+    "text_method": "json"
+  },
+  "lg-12": {
+    "snapshot_id": "d2f6f0eadc38185a",
+    "source_file": "https://webapi.legistar.com/v1/orlandpark/matters/34803/histories",
+    "sha256": "d2f6f0eadc38185a3d2dd33bf3d37b2b069599b8784825c67e15e55101649ec0",
+    "text_method": "json"
+  },
+  "lg-13": {
+    "snapshot_id": "86fe3eb132a95b1d",
+    "source_file": "https://webapi.legistar.com/v1/orlandpark/matters/34909/histories",
+    "sha256": "86fe3eb132a95b1d0fdd57109d992125fd49e79d76ea43294d53900163f23b70",
+    "text_method": "json"
+  },
+  "lg-14": {
+    "snapshot_id": "e098c698455f83a2",
+    "source_file": "https://webapi.legistar.com/v1/orlandpark/matters/35907/histories",
+    "sha256": "e098c698455f83a2ca43ca495c8bfeaca36b701056635cf98650fe028f2dacfd",
+    "text_method": "json"
+  },
+  "lg-15": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/pflugerville/matters/17933/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-16": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/pomona/matters/12863/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-17": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/riversideca/matters/53298/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-18": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/riversideca/matters/54420/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-19": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/riversideca/matters/55018/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-20": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/salinas/matters/8647/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-21": {
+    "snapshot_id": "fecb4c4d7c39fa11",
+    "source_file": "https://webapi.legistar.com/v1/salinas/matters/8663/histories",
+    "sha256": "fecb4c4d7c39fa11c80c89caff5c018864b1b82ce68eba89ce79178c99dcd3aa",
+    "text_method": "json"
+  },
+  "lg-22": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/salinas/matters/9199/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-23": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/toledo/matters/43700/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lg-24": {
+    "snapshot_id": "e0513c6d708c414f",
+    "source_file": "https://webapi.legistar.com/v1/waukesha/matters/22628/histories",
+    "sha256": "e0513c6d708c414faac0fb61229b5bbbc8ca98960c70a2cef402182934a95bc0",
+    "text_method": "json"
+  },
+  "lh-0": {
+    "snapshot_id": "0bda77e919f13f1e",
+    "source_file": "https://webapi.legistar.com/v1/boston/matters/43229/histories",
+    "sha256": "0bda77e919f13f1e0d682b2ec5cc387911e59728ce7dc6d8ff50fb57db37e339",
+    "text_method": "json"
+  },
+  "lh-1": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/cityofappleton/matters/27827/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-2": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/contra-costa/matters/21486/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-3": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/cupertino/matters/16480/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-4": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/cupertino/matters/16653/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-5": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/denver/matters/57512/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-6": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/fontana/matters/5740/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-7": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/fontana/matters/5848/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-8": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/fresno/matters/22280/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-9": {
+    "snapshot_id": "51ef091ff6364175",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/48176/histories",
+    "sha256": "51ef091ff6364175ca27975b2d04b83673fb4c050b426e93ebc69a8b7f3c0005",
+    "text_method": "json"
+  },
+  "lh-10": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/huntingtonbeach/matters/10158/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-11": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/madison/matters/102521/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-12": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/mecklenburg/matters/13122/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-13": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/oklahomacounty/matters/41911/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-14": {
+    "snapshot_id": "78981aed9a243a34",
+    "source_file": "https://webapi.legistar.com/v1/orlandpark/matters/34801/histories",
+    "sha256": "78981aed9a243a34f6ee5f87e89eacfa802b89dd82f8ef37d23e8dda069a9d35",
+    "text_method": "json"
+  },
+  "lh-15": {
+    "snapshot_id": "da0f0df1221bb290",
+    "source_file": "https://webapi.legistar.com/v1/orlandpark/matters/35190/histories",
+    "sha256": "da0f0df1221bb29090fc3a0fd4e7239a3cf0bb7d55acd724cd3613dce63a5afb",
+    "text_method": "json"
+  },
+  "lh-16": {
+    "snapshot_id": "e69c4a06f78994ea",
+    "source_file": "https://webapi.legistar.com/v1/orlandpark/matters/35640/histories",
+    "sha256": "e69c4a06f78994ea21dbaeb97991ab34c4af43d4cc8f736bfcb9f5c71ef113ed",
+    "text_method": "json"
+  },
+  "lh-17": {
+    "snapshot_id": "0bedace9b40d6aba",
+    "source_file": "https://webapi.legistar.com/v1/orlandpark/matters/35858/histories",
+    "sha256": "0bedace9b40d6aba39a584edf46152d9d5defec434ce1fd58ba052c683893e00",
+    "text_method": "json"
+  },
+  "lh-18": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/riversideca/matters/55306/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-19": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/salinas/matters/9074/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-20": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/toledo/matters/43795/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lh-21": {
+    "snapshot_id": "4f53cda18c2baa0c",
+    "source_file": "https://webapi.legistar.com/v1/toledo/matters/44480/histories",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "text_method": "json"
+  },
+  "lt-0": {
+    "snapshot_id": "51cbd881c18a1c4e",
+    "source_file": "https://webapi.legistar.com/v1/baldwincountyal/matters/29499/texts/17085",
+    "sha256": "51cbd881c18a1c4eedf94248674d9500be9aa61c32194a2a278e78b664e58cdf",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-1": {
+    "snapshot_id": "979726ab419ec6c1",
+    "source_file": "https://webapi.legistar.com/v1/boerne/matters/10729/texts/10820",
+    "sha256": "979726ab419ec6c1f3d300196071672ea738eb263e5a9a87131e439294b013a1",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-2": {
+    "snapshot_id": "1b286b17edb16fb7",
+    "source_file": "https://webapi.legistar.com/v1/boston/matters/42891/texts/16391",
+    "sha256": "1b286b17edb16fb7ef356ef9900a9044b975860a17e14d437c590bfec8994a7c",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-3": {
+    "snapshot_id": "6219883d5c8d3ee3",
+    "source_file": "https://webapi.legistar.com/v1/cityofnorthport/matters/21026/texts/21439",
+    "sha256": "6219883d5c8d3ee36c3308e4ba2bd70533d7c5589b9dac7df849881504540910",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-4": {
+    "snapshot_id": "86c78e8e5e8e727c",
+    "source_file": "https://webapi.legistar.com/v1/clark/matters/111395/texts/24365",
+    "sha256": "86c78e8e5e8e727c1911e66130c7e14e6f0bc3832db26d9d86a804dbbd342ea4",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-5": {
+    "snapshot_id": "d9696390de095fe8",
+    "source_file": "https://webapi.legistar.com/v1/contra-costa/matters/16181/texts/16967",
+    "sha256": "d9696390de095fe8b9cf55f35e9b0efa6cd0f0523814c0007a5de7be0450bf44",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-6": {
+    "snapshot_id": "4bc641229dc0ca4c",
+    "source_file": "https://webapi.legistar.com/v1/contra-costa/matters/18485/texts/19319",
+    "sha256": "4bc641229dc0ca4ccbe8b2be051a587c2ed05855acefb98830a1d6ba65b68e6c",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-7": {
+    "snapshot_id": "df88f73659d0417a",
+    "source_file": "https://webapi.legistar.com/v1/contra-costa/matters/19474/texts/20311",
+    "sha256": "df88f73659d0417af7b6bd1d8c5fcff72f530960f4ecec0a273be50ab6c35495",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-8": {
+    "snapshot_id": "9a3b1669c861658f",
+    "source_file": "https://webapi.legistar.com/v1/contra-costa/matters/19809/texts/20658",
+    "sha256": "9a3b1669c861658f92f705b8d65c618e6cad6dfac4f420d48ebd7f5a2671ca7e",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-9": {
+    "snapshot_id": "a5a1617888434489",
+    "source_file": "https://webapi.legistar.com/v1/contra-costa/matters/20487/texts/21346",
+    "sha256": "a5a1617888434489423e1ed019a68099b5ad5634b1cdbdb3be5069db9a99a134",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-10": {
+    "snapshot_id": "1ad1956faae82c9f",
+    "source_file": "https://webapi.legistar.com/v1/countyofkane/matters/7492/texts/7499",
+    "sha256": "1ad1956faae82c9f94cc44aa6e5516ea1c431aa10db9cbc1a5a7cbae1981e051",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-11": {
+    "snapshot_id": "c60786f142326d18",
+    "source_file": "https://webapi.legistar.com/v1/cupertino/matters/16480/texts/16930",
+    "sha256": "c60786f142326d18cc5d8dd4e1f7c433084daba4d52bdc71c1abf04ddbf12ad6",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-12": {
+    "snapshot_id": "e996eb3cc30a7ddd",
+    "source_file": "https://webapi.legistar.com/v1/dane/matters/32014/texts/34074",
+    "sha256": "e996eb3cc30a7dddca74093b231d151121235f3585b86bbc8e03a6667afa00f2",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-13": {
+    "snapshot_id": "619f0912a6be38da",
+    "source_file": "https://webapi.legistar.com/v1/denver/matters/56297/texts/21508",
+    "sha256": "619f0912a6be38da9f1c558c0947dda2a63792dfaea8b719f95f6ea434d34f17",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-14": {
+    "snapshot_id": "0d0b9f67f6412899",
+    "source_file": "https://webapi.legistar.com/v1/denver/matters/57385/texts/22605",
+    "sha256": "0d0b9f67f6412899fb55f7d1ecb3b237a9a7037e66a27e856125eaabc9c47e55",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-15": {
+    "snapshot_id": "b95a8d883e417a0d",
+    "source_file": "https://webapi.legistar.com/v1/denver/matters/57512/texts/22736",
+    "sha256": "b95a8d883e417a0da65d19fb31f5447255fc3b90eb1e21c79090decc3069f8f0",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-16": {
+    "snapshot_id": "7ffb187550300bda",
+    "source_file": "https://webapi.legistar.com/v1/denver/matters/57525/texts/22749",
+    "sha256": "7ffb187550300bda398df2b0de2cf89a66d31fc9e4115e79c6bef25fb509a0b1",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-17": {
+    "snapshot_id": "b2d0f0803537389e",
+    "source_file": "https://webapi.legistar.com/v1/eldorado/matters/39813/texts/48033",
+    "sha256": "b2d0f0803537389e3cb98daa9b25d0ac37c09a3ba6b972cf66ad5bd56d198c2d",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-18": {
+    "snapshot_id": "13934a643debe439",
+    "source_file": "https://webapi.legistar.com/v1/fontana/matters/5740/texts/5751",
+    "sha256": "13934a643debe439ce62988222f01c37bbe21fcc07a00d0518e5bb70b287fd0a",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-19": {
+    "snapshot_id": "bc72c046a98aef3a",
+    "source_file": "https://webapi.legistar.com/v1/fontana/matters/5848/texts/5859",
+    "sha256": "bc72c046a98aef3a852922e64a6b457b1e40f73cbb9d8d9f2443b5d20ea1f473",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-20": {
+    "snapshot_id": "dcedf0573e60e426",
+    "source_file": "https://webapi.legistar.com/v1/fresno/matters/22280/texts/22981",
+    "sha256": "dcedf0573e60e4269acbfa88a24a2fcc2998843a829211040477acd7de5c8d9d",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-21": {
+    "snapshot_id": "fcbdf21c0cc67da2",
+    "source_file": "https://webapi.legistar.com/v1/fresnocounty/matters/77350/texts/59861",
+    "sha256": "fcbdf21c0cc67da2dcb606ec54df349ecadaa3b9043c1f9c7ea5fc5315f497ae",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-22": {
+    "snapshot_id": "5d5b14c78ea301ed",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/43311/texts/43317",
+    "sha256": "5d5b14c78ea301ed2ff82e19d637ff97f0c643aa33def07f41a516f774a21cdf",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-23": {
+    "snapshot_id": "e2aa552c314c6d7c",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/43489/texts/43495",
+    "sha256": "e2aa552c314c6d7c91bae42bc8fb428ac5c130b9ed43f367ba7e60cffd4c1b7b",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-24": {
+    "snapshot_id": "aaceff0911351852",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/43961/texts/43967",
+    "sha256": "aaceff09113518523cbdb05ae1ab58973d8dd4255bf14c55bf3cddd97623cc09",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-25": {
+    "snapshot_id": "19b153b3bc2189b3",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/44029/texts/44035",
+    "sha256": "19b153b3bc2189b397d83d6a82569453633271c9d80954304c7082b05e1e9fd0",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-26": {
+    "snapshot_id": "4da0522ab57eb056",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/47185/texts/47183",
+    "sha256": "4da0522ab57eb0565263be9880f178cc3ed5afdc2141d1f7b36f934b1ed45972",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-27": {
+    "snapshot_id": "c688b51adad63890",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/47306/texts/47304",
+    "sha256": "c688b51adad638904e7579d90849b4ea544229e548cb45df4f7ef15b646f179b",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-28": {
+    "snapshot_id": "a95c1de655766149",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/47359/texts/47357",
+    "sha256": "a95c1de655766149b334ee61be5a25b2341608607f11c3c60ea41601d8a2cd82",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-29": {
+    "snapshot_id": "76309d144bced2df",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/48176/texts/48173",
+    "sha256": "76309d144bced2df7ef4bd097dba88e17dc8c18752b35a566d745751920e0904",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-30": {
+    "snapshot_id": "86e022a3f4341b21",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/48840/texts/48837",
+    "sha256": "86e022a3f4341b2165b996b22571e6ac0afba5ddab63e8d74a5378c9c443be6f",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-31": {
+    "snapshot_id": "b462816de43295ab",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/49544/texts/49541",
+    "sha256": "b462816de43295abee9d12ba019d0e854ab28f87678411467b07d43fdacb323a",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-32": {
+    "snapshot_id": "3378729b11d39c8a",
+    "source_file": "https://webapi.legistar.com/v1/harriscountytx/matters/49683/texts/49680",
+    "sha256": "3378729b11d39c8ae9dd9ab35e011a0fdb349a28d68205e5ca0c5e750aaa70eb",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-33": {
+    "snapshot_id": "78bdab554bf42c1f",
+    "source_file": "https://webapi.legistar.com/v1/hernandocountyfl/matters/8119/texts/8130",
+    "sha256": "78bdab554bf42c1f64ba97c54aeef16f234576bf1e5b04149ecb4322e1534a9d",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-34": {
+    "snapshot_id": "1a683b95efb26d33",
+    "source_file": "https://webapi.legistar.com/v1/madison/matters/102521/texts/104379",
+    "sha256": "1a683b95efb26d33a770b24b1a90bd254ec0a4a675e2b109a1c5db8358a0b958",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-35": {
+    "snapshot_id": "f216269005644b2f",
+    "source_file": "https://webapi.legistar.com/v1/milwaukee/matters/75214/texts/89108",
+    "sha256": "f216269005644b2fb15c0faee8bdd53c56473e1df4c4bf065ddea5619d2fe3fd",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-36": {
+    "snapshot_id": "391523e0ef029d46",
+    "source_file": "https://webapi.legistar.com/v1/mountvernonny/matters/3421/texts/3444",
+    "sha256": "391523e0ef029d46de91582ab5777e6d07f5e012bb2ca5f33d34e87e1a37574f",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-37": {
+    "snapshot_id": "d50ba5e78ee1df7e",
+    "source_file": "https://webapi.legistar.com/v1/ocala/matters/9927/texts/9927",
+    "sha256": "d50ba5e78ee1df7ed74f63dc074e21e1ee7b8331c6f2f8af797c1eeb758b2a34",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-38": {
+    "snapshot_id": "b293b682e31f7d86",
+    "source_file": "https://webapi.legistar.com/v1/oklahomacounty/matters/41911/texts/42181",
+    "sha256": "b293b682e31f7d861c4ff3fb61349414f0d7caa09d0682775ad20c65f39e6883",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-39": {
+    "snapshot_id": "5ab6b4b10458fb69",
+    "source_file": "https://webapi.legistar.com/v1/oklahomacounty/matters/42461/texts/42737",
+    "sha256": "5ab6b4b10458fb69adf3a99c148d1f47a61279f2b67195a59e25f7510a68dc2b",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-40": {
+    "snapshot_id": "7236fb4861de7da2",
+    "source_file": "https://webapi.legistar.com/v1/oklahomacounty/matters/45484/texts/45766",
+    "sha256": "7236fb4861de7da278b9334e36a2f8114782384f15cada4719d77d70a256916b",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-41": {
+    "snapshot_id": "691373488433cf66",
+    "source_file": "https://webapi.legistar.com/v1/orlandpark/matters/35023/texts/49903",
+    "sha256": "691373488433cf669be778ac76cbd5bfcd1c4cdef269cfc817e409ce36a0718a",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-42": {
+    "snapshot_id": "499ee910803b27d3",
+    "source_file": "https://webapi.legistar.com/v1/orlandpark/matters/35190/texts/50095",
+    "sha256": "499ee910803b27d3dd48b17eb7ad83cc6a2c0a8915033d4246aad474b61dad5a",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-43": {
+    "snapshot_id": "251fd8e565ceae4d",
+    "source_file": "https://webapi.legistar.com/v1/orlandpark/matters/35859/texts/50897",
+    "sha256": "251fd8e565ceae4d0684f86c8224ef2c341a7f34ea20c98bf00651faf435431a",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-44": {
+    "snapshot_id": "ec195baa87ffa1d9",
+    "source_file": "https://webapi.legistar.com/v1/orlandpark/matters/35906/texts/50946",
+    "sha256": "ec195baa87ffa1d9b72aaada98e16791b64c1c5d6be0a4b39a29fb2f12bfbb23",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-45": {
+    "snapshot_id": "f4842c0a5f0df4fb",
+    "source_file": "https://webapi.legistar.com/v1/pflugerville/matters/17933/texts/19969",
+    "sha256": "f4842c0a5f0df4fbc24746bc1ded5330e624667e977a13f56fc90a9d85e4c930",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-46": {
+    "snapshot_id": "9aacb5a755ef0f1a",
+    "source_file": "https://webapi.legistar.com/v1/pomona/matters/12863/texts/13615",
+    "sha256": "9aacb5a755ef0f1a6e109b270f5c5ae55ef3915191a80d30cd05a6d12e5e3aa1",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-47": {
+    "snapshot_id": "080d6167ac99423d",
+    "source_file": "https://webapi.legistar.com/v1/richmondva/matters/40319/texts/37140",
+    "sha256": "080d6167ac99423d46317328cec46933910c61c87819cce7575b55e2a4fad7b9",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-48": {
+    "snapshot_id": "eaf2ef881706ec4e",
+    "source_file": "https://webapi.legistar.com/v1/riversideca/matters/53298/texts/53352",
+    "sha256": "eaf2ef881706ec4e8d12f5358c0c9ff5227850272b2154977d72d2f4f7c709fe",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-49": {
+    "snapshot_id": "bc4aaa308aca56f4",
+    "source_file": "https://webapi.legistar.com/v1/salinas/matters/9199/texts/9918",
+    "sha256": "bc4aaa308aca56f4f0b2c40760e3b66c025199144d6f73596f085b220840cf57",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-50": {
+    "snapshot_id": "556cd77f2bc0d2b4",
+    "source_file": "https://webapi.legistar.com/v1/sanbernardino/matters/81221/texts/16486",
+    "sha256": "556cd77f2bc0d2b4489f7d40e19c65cb793ec9acf0c53a5eb09e31f984926834",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-51": {
+    "snapshot_id": "030c847f169099c5",
+    "source_file": "https://webapi.legistar.com/v1/sanmateocounty/matters/94695/texts/16368",
+    "sha256": "030c847f169099c564ba34262f7c583570bae0890f3d8f0169a05a92981c79b3",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-52": {
+    "snapshot_id": "cd70db6c1f7f20e6",
+    "source_file": "https://webapi.legistar.com/v1/sanmateocounty/matters/95181/texts/16865",
+    "sha256": "cd70db6c1f7f20e673690949c4f102379d12a75d361cadd16aa4d974aab3131e",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-53": {
+    "snapshot_id": "e150edab72d9138e",
+    "source_file": "https://webapi.legistar.com/v1/sanmateocounty/matters/95233/texts/16917",
+    "sha256": "e150edab72d9138e6e403baf5f4bfbd5a574febb5d3beb7f8ab4d4111986e5ce",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-54": {
+    "snapshot_id": "a77e1a18166e92fb",
+    "source_file": "https://webapi.legistar.com/v1/sanmateocounty/matters/95235/texts/16919",
+    "sha256": "a77e1a18166e92fb36e1f98d41c67a759ecb38f11ca676ed4a6cde12bac95dee",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-55": {
+    "snapshot_id": "23e8be1a866b25e8",
+    "source_file": "https://webapi.legistar.com/v1/santabarbara/matters/28545/texts/32635",
+    "sha256": "23e8be1a866b25e8365932a66b45b04382e5948f2f16c874d22a9ef4a23d5f58",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-56": {
+    "snapshot_id": "8c4f4bfd3974e392",
+    "source_file": "https://webapi.legistar.com/v1/santabarbara/matters/28948/texts/33056",
+    "sha256": "8c4f4bfd3974e3928c19ea34992275f2b2c30a053e8e1383fc0d17bfc42ceeba",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-57": {
+    "snapshot_id": "309b2de3898e7e17",
+    "source_file": "https://webapi.legistar.com/v1/santabarbara/matters/29348/texts/33478",
+    "sha256": "309b2de3898e7e173ff7f5463a2d27d025b04a316ba4d3466a9ea2952e171989",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-58": {
+    "snapshot_id": "74a1cb939289fa78",
+    "source_file": "https://webapi.legistar.com/v1/stpaul/matters/52868/texts/72705",
+    "sha256": "74a1cb939289fa78616d6fe2aadc2c041bf9fdb293b139b625d39bf94f227ee0",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-59": {
+    "snapshot_id": "220e536dd65a4eec",
+    "source_file": "https://webapi.legistar.com/v1/waukesha/matters/22628/texts/23346",
+    "sha256": "220e536dd65a4eec00070c6dcd6ad0363fce31a40cce167b29068074c4c58fbe",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-60": {
+    "snapshot_id": "99a1dfccf4a9884b",
+    "source_file": "https://webapi.legistar.com/v1/waukesha/matters/22909/texts/23627",
+    "sha256": "99a1dfccf4a9884b892b362160bf3adf06ac205ff252078582e67247b9088f8f",
+    "text_method": "json:MatterTextPlain"
+  },
+  "lt-61": {
+    "snapshot_id": "884130d2a2934f16",
+    "source_file": "https://webapi.legistar.com/v1/waukesha/matters/23642/texts/24363",
+    "sha256": "884130d2a2934f16ee88f366bafa07f04a38680111e15bf9a781e8b2ae96236f",
+    "text_method": "json:MatterTextPlain"
+  }
+}

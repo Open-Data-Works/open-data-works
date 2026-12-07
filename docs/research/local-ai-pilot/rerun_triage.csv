@@ -1,0 +1,304 @@
+agenda_item_id,query,decision,kind,cls_or_reason
+606702,2,keep,governance,policy_rules
+606775,1,keep,governance,policy_rules
+607334,2,keep,governance,policy_rules
+612594,2,keep,governance,policy_rules
+612637,1,drop,,string collision (Analysis of Impediments)
+613152,1,keep,other_software,contract_new
+613368,1,keep,other_software,contract_new
+617512,1,keep,governance,discussion
+621155,2,drop,,"string collision (regenerative, open air)"
+621477,2,drop,,"string collision (regenerative, open air)"
+622085,1,drop,,omnibus staff report; title does not say what the AI line is
+623201,2,keep,traffic_infrastructure,funding_grant
+626360,1,drop,,omnibus staff report; title does not say what the AI line is
+627414,1,keep,chatbot,discussion
+627565,2,drop,,"string collision (regenerative, open air)"
+630105,1,drop,,omnibus staff report; title does not say what the AI line is
+632891,1,keep,governance,discussion
+633304,2,keep,governance,discussion
+634283,1,keep,governance,policy_rules
+635099,1,keep,governance,training
+635210,1,keep,governance,policy_rules
+639823,1,keep,chatbot,contract_new
+639923,1,keep,chatbot,contract_new
+640396,1,keep,governance,training
+641236,2,drop,,AI as a topic for residents (recognition of private authors)
+641810,2,keep,permitting_planning,discussion
+642709,2,keep,chatbot,contract_new
+645506,1,keep,transcription_translation,oversight_review
+648837,2,drop,,other subject (keyword out of context)
+649971,1,keep,chatbot,contract_new
+650251,2,drop,,other subject (keyword out of context)
+659942,1,drop,,title gives no subject or action
+661680,2,drop,,"string collision (regenerative, open air)"
+662252,1,keep,governance,policy_rules
+662357,2,drop,,"string collision (regenerative, open air)"
+666599,1,keep,transcription_translation,ai_use_disclosure
+666856,1,drop,,AI only in the vendor's name (title does not say what is AI)
+666884,1,keep,transcription_translation,ai_use_disclosure
+667039,2,keep,facial_recognition,discussion
+667055,1,keep,governance,funding_grant
+667207,1,drop,,AI only in the vendor's name (title does not say what is AI)
+667239,2,drop,,"plain transcription service, no AI in the title"
+667262,1,keep,transcription_translation,ai_use_disclosure
+667978,2,keep,governance,discussion
+672022,1,drop,,name collision (person's name)
+672608,1,keep,governance,discussion
+674164,1,drop,,AI only in the vendor's name (Placer.ai or CityData.ai foot-traffic analytics)
+675288,1,drop,,AI only in the company's name; title is a water service agreement
+675612,1,keep,governance,discussion
+675648,2,drop,,"name collision (Clearview library, plat, estates or company)"
+675713,1,keep,governance,discussion
+676576,2,drop,,"name collision (Clearview library, plat, estates or company)"
+676582,2,drop,,"name collision (Clearview library, plat, estates or company)"
+678773,1,drop,,AI as a topic for residents (private mural design)
+680330,2,keep,gunshot_detection,oversight_review
+680819,1,keep,governance,policy_rules
+680990,2,drop,,"name collision (Clearview library, plat, estates or company)"
+681746,1,keep,governance,discussion
+681929,1,keep,public_safety,contract_renewal
+682621,2,keep,gunshot_detection,oversight_review
+684047,2,drop,,"string collision (regenerative, open air)"
+684222,2,keep,facial_recognition,discussion
+684223,2,keep,gunshot_detection,oversight_review
+685575,1,keep,public_safety,discussion
+685576,2,keep,facial_recognition,discussion
+685578,2,keep,gunshot_detection,oversight_review
+686352,1,keep,governance,policy_rules
+686911,1,keep,governance,other_resolution
+687308,1,keep,public_safety,discussion
+687309,2,keep,facial_recognition,discussion
+687312,2,keep,gunshot_detection,oversight_review
+687588,1,keep,governance,discussion
+689150,2,keep,gunshot_detection,oversight_review
+689156,2,keep,facial_recognition,task_force
+690221,1,drop,,name collision (Al Zampa bridge)
+690476,2,keep,gunshot_detection,oversight_review
+690479,2,keep,facial_recognition,task_force
+691491,1,keep,chatbot,contract_renewal
+691857,1,keep,governance,other_resolution
+692196,2,keep,gunshot_detection,oversight_review
+692199,2,keep,facial_recognition,task_force
+696797,2,drop,,"string collision (regenerative, open air)"
+697586,2,keep,governance,policy_rules
+697697,1,keep,public_safety,contract_new
+697883,1,keep,public_safety,contract_new
+698173,1,drop,,AI data centers (data-center pilot)
+700467,1,keep,public_safety,contract_new
+700631,1,keep,public_safety,contract_new
+701456,1,keep,public_safety,contract_new
+702173,2,drop,,other subject; AI only as a state reporting form attached to an unrelated agreement
+702588,1,drop,,AI only in the vendor's name (Placer.ai or CityData.ai foot-traffic analytics)
+704737,1,keep,governance,discussion
+705119,1,drop,,AI data centers (data-center pilot)
+706940,2,drop,,Polimorphic (title does not say AI)
+707559,2,keep,governance,task_force
+711091,1,keep,chatbot,contract_renewal
+713176,1,drop,,AI data centers (data-center pilot)
+714004,2,drop,,"plain transcription service, no AI in the title"
+717862,2,keep,public_safety,contract_new
+718976,1,drop,,AI data centers (data-center pilot)
+719329,1,drop,,AI data centers (data-center pilot)
+719431,1,drop,,AI data centers (data-center pilot)
+720055,1,drop,,AI data centers (data-center pilot)
+720056,1,drop,,AI data centers (data-center pilot)
+720321,1,keep,governance,policy_rules
+720408,1,drop,,AI data centers (data-center pilot)
+720409,1,drop,,AI data centers (data-center pilot)
+721523,2,drop,,"string collision (regenerative, open air)"
+722328,2,drop,,"string collision (regenerative, open air)"
+722899,1,keep,public_safety,contract_new
+723534,2,drop,,"string collision (regenerative, open air)"
+726037,1,drop,,"AI as a topic, not a government action (federal agency's AI use in a report list)"
+728708,1,keep,public_safety,contract_new
+729016,2,drop,,"name collision (Clearview library, plat, estates or company)"
+730348,2,drop,,"name collision (Clearview library, plat, estates or company)"
+732834,1,keep,governance,discussion
+736155,1,keep,public_safety,contract_new
+736799,1,keep,genai_productivity,discussion
+737933,2,keep,governance,policy_rules
+739273,2,keep,governance,policy_rules
+740396,2,keep,governance,policy_rules
+740765,2,keep,governance,policy_rules
+742227,2,drop,,"string collision (regenerative, open air)"
+744135,1,keep,genai_productivity,contract_new
+744943,2,keep,governance,policy_rules
+746204,1,keep,genai_productivity,contract_new
+747329,2,drop,,AI data centers (data-center pilot)
+747814,2,drop,,AI data centers (data-center pilot)
+747928,2,drop,,AI data centers (data-center pilot)
+748114,2,drop,,AI data centers (data-center pilot)
+748263,2,drop,,AI data centers (data-center pilot)
+748496,2,drop,,AI data centers (data-center pilot)
+748659,2,drop,,AI data centers (data-center pilot)
+748715,2,drop,,AI data centers (data-center pilot)
+748897,2,drop,,AI data centers (data-center pilot)
+749063,2,drop,,AI data centers (data-center pilot)
+749326,2,drop,,AI data centers (data-center pilot)
+749552,2,drop,,AI data centers (data-center pilot)
+749882,2,drop,,AI data centers (data-center pilot)
+750139,2,drop,,AI data centers (data-center pilot)
+750216,2,drop,,AI data centers (data-center pilot)
+750530,2,drop,,AI data centers (data-center pilot)
+750791,2,drop,,AI data centers (data-center pilot)
+751103,2,drop,,AI data centers (data-center pilot)
+751540,2,drop,,AI data centers (data-center pilot)
+751902,2,drop,,AI data centers (data-center pilot)
+752630,2,drop,,AI data centers (data-center pilot)
+753053,2,drop,,AI data centers (data-center pilot)
+753205,2,drop,,AI data centers (data-center pilot)
+753723,2,drop,,"plain transcription service, no AI in the title"
+755230,2,drop,,"name collision (Clearview library, plat, estates or company)"
+755626,2,drop,,"name collision (Clearview library, plat, estates or company)"
+759313,2,keep,governance,discussion
+762882,1,keep,governance,policy_rules
+765410,1,drop,,AI data centers (data-center pilot)
+766583,1,drop,,AI data centers (data-center pilot)
+767776,2,keep,governance,policy_rules
+768331,1,drop,,AI data centers (data-center pilot)
+768687,2,drop,,AI data centers (data-center pilot)
+770558,2,drop,,"string collision (place name containing ""ai-"")"
+771723,2,keep,governance,policy_rules
+772106,2,drop,,"string collision (place name containing ""ai-"")"
+772107,2,drop,,"string collision (place name containing ""ai-"")"
+772108,2,drop,,"string collision (place name containing ""ai-"")"
+772821,2,drop,,"string collision (place name containing ""ai-"")"
+772822,2,drop,,"string collision (place name containing ""ai-"")"
+772823,2,drop,,"string collision (place name containing ""ai-"")"
+772982,2,drop,,"string collision (place name containing ""ai-"")"
+772983,2,drop,,"string collision (place name containing ""ai-"")"
+772984,2,drop,,"string collision (place name containing ""ai-"")"
+772985,2,drop,,"string collision (place name containing ""ai-"")"
+776884,1,keep,governance,discussion
+777412,1,drop,,title gives no subject or action
+781351,1,keep,governance,policy_rules
+783622,2,drop,,"string collision (regenerative, open air)"
+786289,1,keep,governance,policy_rules
+792770,2,keep,gunshot_detection,contract_new
+792888,2,keep,gunshot_detection,contract_new
+793710,2,keep,governance,policy_rules
+797201,1,keep,governance,policy_rules
+798063,1,drop,,"AI as a topic for residents (workforce, business or school programs)"
+798363,1,keep,governance,policy_rules
+798379,1,drop,,AI only in the vendor's name (Placer.ai or CityData.ai foot-traffic analytics)
+798512,1,drop,,AI only in the vendor's name (Placer.ai or CityData.ai foot-traffic analytics)
+799209,1,keep,governance,discussion
+799697,1,keep,governance,policy_rules
+801669,1,keep,governance,policy_rules
+804182,2,drop,,"plain transcription service, no AI in the title"
+809318,1,keep,governance,oversight_review
+809338,1,keep,other_software,contract_new
+812945,1,drop,,AI data centers (data-center pilot)
+813319,1,keep,governance,policy_rules
+813429,1,keep,governance,oversight_review
+813457,1,keep,governance,oversight_review
+813462,1,drop,,AI data centers (data-center pilot)
+813598,1,keep,governance,policy_rules
+813963,1,keep,governance,oversight_review
+814093,1,keep,governance,task_force
+815510,2,keep,governance,policy_rules
+816507,1,keep,governance,discussion
+817054,2,keep,facial_recognition,policy_rules
+818638,1,drop,,AI only in the vendor's name (Placer.ai or CityData.ai foot-traffic analytics)
+819115,1,drop,,public comment by named residents
+819943,1,drop,,public comment by named residents
+821113,1,keep,traffic_infrastructure,discussion
+824884,2,drop,,"string collision (regenerative, open air)"
+826663,2,drop,,"string collision (regenerative, open air)"
+827171,2,drop,,"name collision (Clearview library, plat, estates or company)"
+828740,2,keep,governance,discussion
+834950,2,keep,gunshot_detection,funding_grant
+835561,2,keep,facial_recognition,discussion
+835777,2,keep,governance,policy_rules
+835913,2,keep,gunshot_detection,funding_grant
+836218,1,keep,governance,policy_rules
+836276,2,keep,governance,policy_rules
+837537,2,keep,governance,oversight_review
+837790,2,keep,facial_recognition,discussion
+837791,2,keep,facial_recognition,discussion
+837870,2,keep,governance,oversight_review
+838236,2,keep,facial_recognition,discussion
+838501,1,keep,governance,policy_rules
+842490,1,keep,governance,policy_rules
+845285,2,keep,traffic_infrastructure,contract_renewal
+846042,1,keep,chatbot,discussion
+849314,2,drop,,public comment by named residents
+849327,2,keep,gunshot_detection,other_resolution
+849346,2,drop,,public comment by named residents
+849785,2,drop,,public comment by named residents
+849896,1,keep,governance,discussion
+850145,2,keep,gunshot_detection,other_resolution
+850146,2,drop,,public comment by named residents
+850456,2,drop,,name collision (company name)
+856896,1,drop,,"string collision (amendment code, ward or file number)"
+857245,1,drop,,"string collision (amendment code, ward or file number)"
+858201,2,drop,,other subject (keyword out of context)
+858386,2,drop,,"string collision (amendment code, ward or file number)"
+858387,2,drop,,"string collision (amendment code, ward or file number)"
+858601,1,drop,,"string collision (amendment code, ward or file number)"
+858784,2,drop,,"string collision (amendment code, ward or file number)"
+858785,2,drop,,"string collision (amendment code, ward or file number)"
+859365,2,drop,,"string collision (amendment code, ward or file number)"
+859366,2,drop,,"string collision (amendment code, ward or file number)"
+859537,2,drop,,"string collision (amendment code, ward or file number)"
+859795,2,drop,,"string collision (amendment code, ward or file number)"
+859899,2,drop,,"string collision (amendment code, ward or file number)"
+860171,2,drop,,"string collision (amendment code, ward or file number)"
+860172,2,drop,,"string collision (amendment code, ward or file number)"
+860205,2,keep,facial_recognition,policy_rules
+860216,2,keep,facial_recognition,policy_rules
+861240,2,keep,gunshot_detection,contract_renewal
+861329,2,keep,gunshot_detection,contract_renewal
+862835,1,drop,,AI only in the vendor's name (Placer.ai or CityData.ai foot-traffic analytics)
+863260,1,keep,traffic_infrastructure,discussion
+863804,1,keep,traffic_infrastructure,funding_grant
+867095,1,keep,governance,discussion
+867956,2,drop,,"string collision (regenerative, open air)"
+868173,2,drop,,"string collision (regenerative, open air)"
+868193,2,drop,,"string collision (regenerative, open air)"
+868268,2,drop,,"string collision (regenerative, open air)"
+868284,2,drop,,"string collision (regenerative, open air)"
+868417,2,keep,governance,funding_grant
+869449,2,keep,governance,discussion
+869531,1,keep,public_safety,contract_new
+869681,1,keep,public_safety,contract_new
+871084,1,keep,genai_productivity,contract_new
+873108,2,drop,,"string collision (regenerative, open air)"
+873634,2,keep,governance,discussion
+873664,2,drop,,"string collision (regenerative, open air)"
+874904,1,keep,governance,task_force
+875482,1,keep,other_software,contract_new
+876321,1,drop,,"GovWell ""AI Support"" (title gives no action)"
+876814,2,keep,governance,discussion
+879790,1,drop,,AI only in the vendor's name (Placer.ai or CityData.ai foot-traffic analytics)
+879998,1,drop,,AI only in the vendor's name (Placer.ai or CityData.ai foot-traffic analytics)
+883437,1,drop,,AI only in the vendor's name (Placer.ai or CityData.ai foot-traffic analytics)
+886129,1,keep,governance,policy_rules
+886142,1,keep,governance,policy_rules
+888616,1,keep,governance,policy_rules
+892541,1,keep,governance,task_force
+893174,2,keep,governance,policy_rules
+893417,2,keep,governance,policy_rules
+893543,2,keep,governance,policy_rules
+894265,2,drop,,"plain transcription service, no AI in the title"
+894349,2,drop,,"plain transcription service, no AI in the title"
+895250,1,keep,public_safety,contract_new
+895367,1,keep,public_safety,contract_new
+895427,1,keep,facial_recognition,contract_new
+895514,1,keep,facial_recognition,contract_new
+897456,2,drop,,SoundThinking named but title gives no product
+897697,1,drop,,string collision (demographic code)
+897788,1,drop,,string collision (demographic code)
+898232,2,drop,,"string collision (amendment code, ward or file number)"
+899471,1,drop,,"AI as a topic for residents (workforce, business or school programs)"
+900611,1,keep,governance,discussion
+903911,2,drop,,"name collision (Clearview library, plat, estates or company)"
+904176,2,keep,gunshot_detection,contract_new
+904520,2,drop,,"name collision (Clearview library, plat, estates or company)"
+907656,1,keep,governance,discussion
+909457,1,drop,,AI only in the vendor's name (Placer.ai or CityData.ai foot-traffic analytics)
+910074,1,drop,,AI data centers (data-center pilot)
+913285,1,keep,governance,discussion
+915512,2,drop,,AI as a topic for residents (tour of a university program)
+916881,1,keep,public_safety,discussion

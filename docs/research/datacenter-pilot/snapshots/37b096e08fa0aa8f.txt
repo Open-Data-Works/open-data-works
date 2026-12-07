@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/cityofkeller/events/2475/eventitems?Attachments=1
+sha256: 37b096e08fa0aa8f0f3386bda71eae6db8c1835d3d8b23b1c8e0bcffa644d2bd
+bytes: 161734
+fetched_at: 2026-12-02T17:29:44Z
+text_method: json
+source_snapshots id: 58862
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+discuss legal action relating to the westlake data center development

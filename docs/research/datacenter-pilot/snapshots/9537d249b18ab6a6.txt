@@ -1,0 +1,12 @@
+source_file: https://webapi.legistar.com/v1/elpasotexas/events/2504/eventitems?Attachments=1
+sha256: 9537d249b18ab6a6cbe92ec6ae61313ee2e9c4543ef415ac089ba8a86825a71d
+bytes: 281000
+fetched_at: 2026-12-03T05:09:33Z
+text_method: json
+source_snapshots id: 92194
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+negotiate and draft a community benefits agreement cba between the city of el paso and meta platforms inc
+...
+the additional 300 operational jobs associated with the data center located in northeast el paso

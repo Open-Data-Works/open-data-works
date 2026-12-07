@@ -1,0 +1,101 @@
+government_id,name,gov_type,state,population,band,website_status,acfr_own,acfr_year,acfr_how,budget_own,budget_year,budget_how
+183836,CITY OF ANAHEIM,municipal,CA,345940,a50k+,found,unreadable,,robots/403,unreadable,,robots/403
+207534,CITY OF AVONDALE,municipal,AZ,90564,a50k+,found,current,2025,search: avondaleaz.gov finance-budget/financials lists FY25 ACFR,unreadable,,robots/403
+108127,CITY OF BILLINGS,municipal,MT,117445,a50k+,found,none_seen,,"scan: only a utility billing audit, not the city's financial report",none_seen,,scan
+186634,CITY OF BUFFALO,municipal,NY,276807,a50k+,found,stale,2017,search: buffalony.gov Archive AMID=46 lists CAFRs to FY2017,unreadable,,robots/403
+161362,CITY OF COLORADO SPRINGS,municipal,CO,483956,a50k+,found,current,2025,search: news release points to the 2025 ACFR at coloradosprings.gov/ACFR,adopted,2026,scan
+183861,CITY OF GARDENA,municipal,CA,59702,a50k+,found,current,2025,scan,adopted,2028,scan
+177090,CITY OF GREEN BAY,municipal,WI,107015,a50k+,found,none_seen,,scan,older_or_proposed,,scan
+123159,CITY OF PALO ALTO,municipal,CA,66680,a50k+,found,index_only,,"scan: Financial Reporting page found, only quarterly reports read",adopted,2027,scan
+134468,CITY OF ROCK HILL,municipal,SC,74102,a50k+,found,current,2025,search: cityofrockhill.com/departments/finance/financial-reports lists FY2024-25 ACFR,unreadable,,robots/403
+167351,COUNTY OF BLUE EARTH,county,MN,69280,a50k+,found,current,2025,search: blueearthcountymn.gov Archive AMID=39 lists ACFR 2020-2025,unreadable,,robots/403
+131678,COUNTY OF CALDWELL,county,NC,80463,a50k+,found,current,2025,scan,unlabeled,2027,scan
+133449,COUNTY OF CHESTER,county,PA,538649,a50k+,found,none_seen,,"scan: audit forms for vendors, not the county's report",none_seen,,scan
+173610,COUNTY OF CLACKAMAS,county,OR,422537,a50k+,found,none_seen,,scan: internal audit page only,adopted,2027,scan
+174859,COUNTY OF GREENWOOD,county,SC,69241,a50k+,found,index_only,,scan,older_or_proposed,,scan
+134854,COUNTY OF HAMBLEN,county,TN,64468,a50k+,found,current,2025,scan,older_or_proposed,,scan
+106274,COUNTY OF INGHAM,county,MI,284034,a50k+,found,stale,2022,search: fs.ingham.org lists ACFRs to 2022,unreadable,,robots/403
+162143,COUNTY OF KENDALL,county,IL,134867,a50k+,found,current,2025,search: kendallcountyil.gov county-annual-audits lists 2025,unreadable,,robots/403
+106736,COUNTY OF RAMSEY,county,MN,543257,a50k+,found,current,2025,scan,adopted,2027,scan
+207701,COUNTY OF WALKER,county,GA,68510,a50k+,found,current,2025,scan,unlabeled,2027,scan
+184124,COUNTY OF WELD,county,CO,340036,a50k+,found,current,2025,search: weld.gov Accounting-Department/Annual-Report/2025-Annual-Report,older_or_proposed,,scan
+109689,TOWN OF RAMAPO,township,NY,150344,a50k+,found,current,2025,scan,adopted,2027,scan
+161473,TOWN OF WEST HARTFORD,township,CT,63973,a50k+,found,unreadable,,robots/403,unreadable,,robots/403
+185079,TOWNSHIP OF AURORA,township,IL,126586,a50k+,found,current,2026,scan: 26-...-Final-Audit-Aurora-Township.pdf (FY ends March 2026),unlabeled,2027,scan
+133845,TOWNSHIP OF LOWER MERION,township,PA,64148,a50k+,found,unreadable,,robots/403,unreadable,,robots/403
+109165,TOWNSHIP OF WAYNE,township,NJ,54306,a50k+,found,stale,2022,search: waynetownship.com posts 2022 audit PDF; 2024-25 audits only in resolutions,older_or_proposed,,scan
+191717,CITY OF ALPINE,municipal,UT,10359,b10-50k,found,index_only,,scan,adopted,2026,scan
+162232,CITY OF BLUE ISLAND,municipal,IL,22005,b10-50k,found,index_only,,scan,none_seen,,scan
+193885,CITY OF CENTERVILLE,municipal,OH,24729,b10-50k,found,index_only,,scan,older_or_proposed,,scan
+184861,CITY OF CHUBBUCK,municipal,ID,15842,b10-50k,found,none_seen,,"search: no city audit on cityofchubbuck.us, only urban-renewal agency",none_seen,,scan
+194104,CITY OF COLUMBIA,municipal,TN,43340,b10-50k,found,index_only,,scan,adopted,2027,scan
+107446,CITY OF FLOWOOD,municipal,MS,10373,b10-50k,found,none_seen,,search: nothing on cityofflowood.com,none_seen,,scan
+161242,CITY OF HOLLISTER,municipal,CA,43346,b10-50k,found,index_only,,scan,older_or_proposed,,scan
+193958,CITY OF OREGON CITY,municipal,OR,37411,b10-50k,found,stale,2022,search: orcity.org Archive/44 lists FY2022 CAFR,none_seen,,scan
+124983,CITY OF PONTIAC,municipal,IL,11359,b10-50k,found,current,2024,scan,adopted,2027,scan
+172385,CITY OF POWELL,municipal,OH,14286,b10-50k,found,current,2025,scan,unlabeled,2027,scan
+162407,CITY OF ST CHARLES,municipal,IL,33009,b10-50k,found,none_seen,,scan,older_or_proposed,,scan
+136368,COUNTY OF BOONE,county,WV,21312,b10-50k,found,none_seen,,scan,none_seen,,scan
+202736,COUNTY OF GLOUCESTER,county,VA,39069,b10-50k,found,current,2025,search: gloucesterva.gov/financial-services lists FY2025 ACFR,adopted,2027,search: gloucesterva.gov/financial-services lists FY27 adopted budget book
+127554,COUNTY OF HART,county,KY,19460,b10-50k,found,none_seen,,scan,none_seen,,scan
+125981,COUNTY OF KNOX,county,IN,35956,b10-50k,found,none_seen,,scan,older_or_proposed,,scan
+164650,COUNTY OF OSAGE,county,KS,15768,b10-50k,found,none_seen,,scan,adopted,2027,scan
+202588,COUNTY OF WARREN,county,TN,41523,b10-50k,found,none_seen,,search: nothing on warrencountytn.gov (TN Comptroller posts county audits),unlabeled,2027,scan
+172278,COUNTY OF WYANDOT,county,OH,21708,b10-50k,found,none_seen,,search: nothing on co.wyandot.oh.us (Ohio Auditor of State posts county audits),none_seen,,scan
+166458,TOWN OF BREWSTER,township,MA,10456,b10-50k,found,index_only,,search: Accounting Department page links 'Financial Statements (Annual Audits)',unlabeled,2027,scan
+193718,TOWN OF DERRY,township,NH,34354,b10-50k,found,current,2025,scan,adopted,2027,scan
+170930,TOWN OF GOSHEN,township,NY,14415,b10-50k,found,current,2024,scan,adopted,2027,scan
+208272,TOWN OF PEMBROKE,township,MA,18410,b10-50k,found,none_seen,,scan,older_or_proposed,,scan
+110902,TOWNSHIP OF DELHI,township,OH,28610,b10-50k,found,current,2024,scan,older_or_proposed,,scan
+201936,TOWNSHIP OF LEONI,township,MI,13913,b10-50k,found,none_seen,,scan,older_or_proposed,,scan
+194697,VILLAGE OF LOMBARD,municipal,IL,43891,b10-50k,found,current,2025,scan,unlabeled,2026,scan
+191339,BOROUGH OF MALVERN,municipal,PA,3416,c2.5-10k,found,current,2025,scan,adopted,2026,scan
+209223,BOROUGH OF SEWICKLEY,municipal,PA,3854,c2.5-10k,found,current,2025,scan,unlabeled,2026,scan
+208072,CITY OF CARLISLE,municipal,IA,4201,c2.5-10k,found,current,2025,scan,unlabeled,2026,scan
+113746,CITY OF CRYSTAL CITY,municipal,TX,6335,c2.5-10k,found,current,2025,scan,older_or_proposed,,scan
+209568,CITY OF DUBLIN,municipal,TX,3433,c2.5-10k,found,none_seen,,scan,none_seen,,scan
+194671,CITY OF GARRETT,municipal,IN,6546,c2.5-10k,found,none_seen,,scan,older_or_proposed,,scan
+161581,CITY OF INDIALANTIC,municipal,FL,3048,c2.5-10k,found,current,2025,scan,adopted,2027,scan
+130846,CITY OF SOUTH AMBOY,municipal,NJ,9327,c2.5-10k,found,current,2024,search: southamboynj.gov/_Content/pdf/budgets/2024-Audit.pdf,none_seen,,scan
+124259,CITY OF WILLISTON,municipal,FL,3064,c2.5-10k,found,unreadable,,robots/403,unreadable,,robots/403
+135050,COUNTY OF HUDSPETH,county,TX,3287,c2.5-10k,found,current,2025,scan,adopted,2026,scan
+129995,COUNTY OF PONDERA,county,MT,5994,c2.5-10k,found,none_seen,,scan,none_seen,,scan
+211204,COUNTY OF STOREY,county,NV,4143,c2.5-10k,found,stale,2023,search: storeycounty.org/258 posts audits to FY2023; FY2025 audit in Dec 2025 minutes only,none_seen,,scan
+131779,TOWN OF PLYMOUTH,municipal,NC,3230,c2.5-10k,none_found,no_site,,,no_site,,
+171030,TOWN OF ROCKLAND,township,NY,3352,c2.5-10k,found,none_seen,,scan,older_or_proposed,,scan
+114412,TOWN OF ST JOHNSBURY,township,VT,7380,c2.5-10k,found,none_seen,,scan,older_or_proposed,,scan
+193709,TOWN OF SWANZEY,township,NH,7386,c2.5-10k,found,current,2025,search: 2025 Annual Town Report with financial statements on swanzeynh.gov,none_seen,,scan
+173078,TOWNSHIP OF CENTER,township,OH,3463,c2.5-10k,confirmed_none,no_site,,,no_site,,
+174817,TOWNSHIP OF CHANCEFORD,township,PA,5914,c2.5-10k,found,none_seen,,scan,none_seen,,scan
+110977,TOWNSHIP OF HARRIS,township,OH,2921,c2.5-10k,found,none_seen,,scan,older_or_proposed,,scan
+170359,TOWNSHIP OF KNOWLTON,township,NJ,2904,c2.5-10k,found,stale,2019,scan,unlabeled,2026,scan
+164220,TOWNSHIP OF LANCASTER,township,IN,6058,c2.5-10k,confirmed_none,no_site,,,no_site,,
+193901,TOWNSHIP OF NOBLE,township,OH,5936,c2.5-10k,found,none_seen,,scan,none_seen,,scan
+191392,TOWNSHIP OF PLAINFIELD,township,PA,6257,c2.5-10k,found,none_seen,,scan,adopted,2026,scan
+174557,TOWNSHIP OF SWATARA,township,PA,5033,c2.5-10k,found,none_seen,,scan,none_seen,,scan
+130875,TOWNSHIP OF WEYMOUTH,township,NJ,2640,c2.5-10k,found,none_seen,,scan,older_or_proposed,,scan
+160732,CITY OF CAMDEN,municipal,AL,1832,d<2.5k,found,none_seen,,scan,none_seen,,scan
+167517,CITY OF HALLOCK,municipal,MN,886,d<2.5k,found,none_seen,,"search: 2025 audit presented to council (Aug 2026 agenda), report not posted",none_seen,,scan
+164424,CITY OF MODALE,municipal,IA,279,d<2.5k,found,none_seen,,scan,none_seen,,scan
+104723,CITY OF WATERVILLE,municipal,KS,656,d<2.5k,found,none_seen,,scan,older_or_proposed,,scan
+176352,CITY OF WINTERS,municipal,TX,2365,d<2.5k,found,index_only,,scan,unlabeled,2026,scan
+173372,TOWN OF BOKCHITO,municipal,OK,585,d<2.5k,found,none_seen,,scan,none_seen,,scan
+174881,TOWN OF EHRHARDT,municipal,SC,452,d<2.5k,none_found,no_site,,,no_site,,
+161384,TOWN OF IGNACIO,municipal,CO,857,d<2.5k,found,unreadable,,robots/403,unreadable,,robots/403
+205573,TOWN OF JONESVILLE,municipal,VA,867,d<2.5k,found,index_only,,scan,none_seen,,scan
+209925,TOWN OF KEWASKUM,township,WI,1124,d<2.5k,found,stale,2021,scan,older_or_proposed,,scan
+175125,TOWN OF MISSION HILL,municipal,SD,187,d<2.5k,found,none_seen,,scan,none_seen,,scan
+222210,TOWN OF RICHLAND,municipal,IN,404,d<2.5k,found,none_seen,,scan,none_seen,,scan
+136641,TOWN OF YORK,township,WI,833,d<2.5k,none_found,no_site,,,no_site,,
+168219,TOWNSHIP OF BUTLER,township,MN,254,d<2.5k,found,none_seen,,scan,unlabeled,2026,scan
+171804,TOWNSHIP OF CROWN HILL,township,ND,12,d<2.5k,unresolved,no_site,,,no_site,,
+165110,TOWNSHIP OF ELLSWORTH,township,KS,683,d<2.5k,none_found,no_site,,,no_site,,
+128472,TOWNSHIP OF GARFIELD,township,MI,1171,d<2.5k,found,none_seen,,scan,none_seen,,scan
+128888,TOWNSHIP OF MANSFIELD,township,MN,224,d<2.5k,none_found,no_site,,,no_site,,
+137909,TOWNSHIP OF ROUNTREE,township,IL,228,d<2.5k,confirmed_none,no_site,,,no_site,,
+166868,TOWNSHIP OF SPURR,township,MI,261,d<2.5k,found,none_seen,,scan,none_seen,,scan
+174460,TOWNSHIP OF UPPER TYRONE,township,PA,1741,d<2.5k,found,none_seen,,scan,none_seen,,scan
+162908,TOWNSHIP OF VERMONT,township,IL,805,d<2.5k,confirmed_none,no_site,,,no_site,,
+186879,TOWNSHIP OF VERNON,township,ND,73,d<2.5k,none_found,no_site,,,no_site,,
+172610,VILLAGE OF ANNA,municipal,OH,1467,d<2.5k,found,stale,2023,scan,none_seen,,scan
+193774,VILLAGE OF SODUS,municipal,NY,1726,d<2.5k,found,none_seen,,scan,unlabeled,2027,scan

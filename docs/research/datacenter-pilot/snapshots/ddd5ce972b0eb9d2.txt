@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/cityofappleton/matters/28398
+sha256: ddd5ce972b0eb9d26dcf93b0e96e6a0c73495d34d09156df0ce181f7b40a921d
+bytes: 1383
+fetched_at: 2026-12-02T18:30:32Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+4dc8dd75 b2f1 4edd 8dcf 84541814e340 2026 11 25t19 21 28 577 aaaaaaethss 26 1496 ordinances 114 26 to 126 26 127 26 data center moratorium 128 26 and 129 26 report action item passed common council 2026 11 11t00 00 00 2026 11 18t00 00 00 2026 11 18t00 00 00 1

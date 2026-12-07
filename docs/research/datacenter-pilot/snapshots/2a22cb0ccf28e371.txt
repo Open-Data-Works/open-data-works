@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/lubbockcounty/events/1186/eventitems?Attachments=1
+sha256: 2a22cb0ccf28e371d00f9c147af2288bdf578082e156f0743692215ce58eeed6
+bytes: 54129
+fetched_at: 2026-12-03T15:01:32Z
+text_method: json
+source_snapshots id: 149473
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+a quorum of the commissioners court may attend the following events the chamber of commerce conversation on data centers community panel on friday may 22 from 11 30am to 1 30pm at the texas tech club in lubbock texas the pray lubbock county

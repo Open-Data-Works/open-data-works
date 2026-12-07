@@ -1,0 +1,9 @@
+source_file: https://harlingentx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2690,plainText=false)
+sha256: 6238b2d8954ca191384b63fc5090de433ab617bed81463cfb846fef74de5de40
+bytes: 71884271
+fetched_at: 2026-12-02T18:29:29Z
+text_method: keyword
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+moratorium on data center

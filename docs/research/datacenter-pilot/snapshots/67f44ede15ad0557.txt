@@ -1,0 +1,9 @@
+source_file: https://flaglercofl.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2069,plainText=false)
+sha256: 67f44ede15ad055783f4fbadee795f9d2e777c06471f9ab9f98fd22139f0ced8
+bytes: 95364226
+fetched_at: 2026-12-02T18:25:35Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+letions and modifications to the agenda chair pennington announced the following item 7m was added on july 29 2026 emergency proclamations extending the state of local emergency due to severe coastal erosion and vulnerability item 9b was added on july 31 2026 second reading 1 yr moratorium on the siting of data centers within unincorporated flagler county item 3 announcements by the chair none item 4a recognitions lifesaving award e911 genice caccavale emergency communications manager recognized crystal long for two lifesaving incidents involving telecommunicator cpr ms caccavale shared th

@@ -1,0 +1,709 @@
+/**
+ * Dead-link sweep for self-hosted meeting rows (ADR 0026 Trial B, tasks/odw-meetings-page-v4).
+ * The extractor reads a stored copy of a meetings page, so a row's agenda, minutes or video link
+ * may have been removed from the site since (4 of 100 page-v3 hand checks). Before any row is
+ * published, every link it carries is fetched again and its answer recorded here; the publish
+ * gate (`publishableMeeting`) keeps only rows whose links were all checked recently, drops links
+ * found dead, and holds a row while any link is unchecked or could not be judged.
+ *
+ * The fetch runs in the container (scripts/meetings-link-sweep.mjs: our User-Agent, robots.txt,
+ * crawl delay). Each answer is one `flow_runs` row (flow MEETINGS_LINK_CHECK_FLOW, subject = the
+ * URL, status = LINK_CHECK_STATUSES, failure_reason = LINK_CHECK_REASONS): the generic run ledger,
+ * so no migration; its (flow, subject_id, id) index serves "the latest check of these URLs".
+ * @module
+ */
+import {
+  classifyDocText,
+  latestDocTexts,
+  type DocTextGovernment,
+  type DocTextRow,
+  type DocTextVerdict,
+} from "./meetings-doc-text.js";
+import type { PageExtractionRow } from "./meetings-page.js";
+
+export const MEETINGS_LINK_CHECK_FLOW = "meetings_link_check";
+/** live: the document answered. dead: the site says it is gone. unknown: no judgement (retry). */
+export const LINK_CHECK_STATUSES = ["live", "dead", "unknown"] as const;
+export type LinkCheckStatus = (typeof LINK_CHECK_STATUSES)[number];
+/** Why a link got its status (`flow_runs.failure_reason`). */
+export const LINK_CHECK_REASONS = [
+  "ok",
+  "not_found",
+  "gone",
+  "soft_404",
+  "home_redirect",
+  "home_page",
+  "html_for_document",
+  "video_host",
+  "blocked_robots",
+  "blocked_waf",
+  "server_error",
+  "no_answer",
+  "other_status",
+] as const;
+export type LinkCheckReason = (typeof LINK_CHECK_REASONS)[number];
+
+/** The status each reason goes with (classifyLinkCheck's pairs; a post must keep them). */
+export const LINK_CHECK_REASON_STATUS: Record<LinkCheckReason, LinkCheckStatus> = {
+  ok: "live",
+  not_found: "dead",
+  gone: "dead",
+  soft_404: "dead",
+  home_redirect: "dead",
+  home_page: "dead",
+  html_for_document: "unknown",
+  video_host: "unknown",
+  blocked_robots: "unknown",
+  blocked_waf: "unknown",
+  server_error: "unknown",
+  no_answer: "unknown",
+  other_status: "unknown",
+};
+
+/** A check older than this no longer clears a link for publishing. */
+export const LINK_CHECK_MAX_AGE_DAYS = 30;
+/** Most checks one POST /admin/meetings/link-checks may carry. */
+export const MAX_LINK_CHECKS_POST = 100;
+const MAX_URL = 2000;
+/** URLs per `IN (...)` lookup (D1 binds at most 100 parameters). */
+const LOOKUP_CHUNK = 90;
+
+/** What the sweep saw for one link. `httpStatus` null: no answer (timeout, connection refused). */
+export interface LinkResponse {
+  url: string;
+  httpStatus: number | null;
+  finalUrl: string | null;
+  contentType: string | null;
+  /** The start of the body when the answer was HTML (a few KB), else "". */
+  bodyStart: string;
+  /** A bot wall or challenge answered (the script's isWall). */
+  wall?: boolean;
+  /** robots.txt disallows the URL for our User-Agent: not fetched. */
+  robotsBlocked?: boolean;
+  /** A WAF's own verdict header (`cf-mitigated`, `x-amzn-waf-action`): "challenge", "captcha" ... */
+  wafAction?: string | null;
+}
+
+/**
+ * Bot-challenge interstitials served in place of the document, often with a 200 (tasks/odw-
+ * meetings-selfhosted-v10): Cloudflare (a challenge's own script, not the `scripts/jsd` beacon
+ * real pages carry), Imperva/Incapsula and Distil, Akamai Bot Manager, AWS WAF, DataDome,
+ * PerimeterX, Vercel, DDoS-Guard, Radware, Sucuri, SiteGround, Wordfence, DDoSNull. A challenge
+ * is a wall: recorded unknown/blocked_waf, never live, never worked around.
+ */
+const CHALLENGE_PAGE_RE =
+  /<title>\s*(?:just a moment|attention required|checking your browser|pardon our interruption|access to this page has been denied|vercel security checkpoint|ddos-guard|you are being redirected|your access to this site has been limited|verifying your browser)|_cf_chl_opt|cf-chl-|\/cdn-cgi\/challenge-platform\/h\/|_incapsula_resource|sec-if-cpt|\bbm-verify\b|\bgokuprops\b|awswafcookiedomainlist|captcha-delivery\.com|\bpx-captcha\b|perfdrive\.com|sucuri_cloudproxy_js|sgcaptcha|app\.ddosnull\.com|errors\.edgesuite\.net/i;
+/**
+ * Words that are a wall only on a page too small to be a document: a challenge page is a few KB,
+ * while a real agenda page may carry a contact form's reCAPTCHA.
+ */
+const SMALL_CHALLENGE_RE =
+  /captcha|verify (?:that )?you are (?:a )?human|are you a robot|enable javascript and cookies to continue/i;
+const SMALL_PAGE_CHARS = 10_000;
+const WAF_ACTION_RE = /challenge|captcha|block/i;
+
+/** Whether an answer is a bot challenge, by the WAF's header or the page's own markers. */
+function isChallenge(r: LinkResponse): boolean {
+  if (r.wafAction && WAF_ACTION_RE.test(r.wafAction)) return true;
+  const body = r.bodyStart.slice(0, 32_000);
+  return (
+    CHALLENGE_PAGE_RE.test(body) ||
+    (body.length < SMALL_PAGE_CHARS && SMALL_CHALLENGE_RE.test(body))
+  );
+}
+
+/**
+ * Video platforms answer 200 with a normal page for a removed or private video ("<title> -
+ * YouTube</title>"): an answer proves nothing, so their links are held (only a 404/410 counts).
+ */
+const VIDEO_PLATFORM_RE =
+  /(?:^|\.)(?:youtube\.com|youtube-nocookie\.com|youtu\.be|vimeo\.com|facebook\.com|fb\.watch)$/i;
+/** An error page's name: "/error-file-not-found.htm", "/404.html", "/error.aspx" (never a bare id). */
+const ERROR_PAGE_PATH_RE =
+  /(?:^|\/)(?:[\w-]*not[-_]?found[\w-]*(?:\.\w{2,5})?|(?:404|error|error[-_]?404)\.\w{2,5})$/i;
+const DOCUMENT_PATH_RE = /\.(?:pdf|docx?|xlsx?|pptx?|mp4|mp3|m4a|wav)$/i;
+const NOT_FOUND_RE =
+  /<title>[^<]{0,200}(?:\b404\b[^<]{0,40}\b(?:error|not\s+found|page)\b|\berror\s{0,3}404\b|\bnot\s+found\b|\bpage\s+(?:cannot|can't|could\s+not)\s+be\s+found\b|\bno\s+longer\s+available\b|\bdoes\s+not\s+exist\b)/i;
+
+/** A home page's path: the root, or /index, /default, /home with any extension. */
+const HOME_PATH_RE = /^(?:|\/(?:index|default|home)(?:\.\w{2,5})?)$/;
+const CANONICAL_TAG_RE = /<link\b[^>]*\brel\s*=\s*["']?canonical\b[^>]*>/i;
+
+/** The value of one attribute in a tag ("href", "content"), quoted or not. */
+function attrOf(tag: string, name: string): string | null {
+  const m = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i").exec(tag);
+  return m ? (m[1] ?? m[2] ?? m[3] ?? null) : null;
+}
+
+/**
+ * The URL a page names as its own (rel=canonical), resolved against where it was served; null
+ * when it names none. og:url is not read: themes copy the site root into it on every page.
+ */
+function canonicalOf(html: string, base: string): URL | null {
+  const canonical = CANONICAL_TAG_RE.exec(html);
+  const href = canonical ? attrOf(canonical[0], "href") : null;
+  if (!href) return null;
+  try {
+    return new URL(href.trim(), base);
+  } catch {
+    return null;
+  }
+}
+
+const bareHost = (u: URL): string => u.hostname.toLowerCase().replace(/^www\./, "");
+const isHomePath = (u: URL): boolean =>
+  HOME_PATH_RE.test(u.pathname.replace(/\/+$/, "").toLowerCase());
+
+/**
+ * Whether an HTML answer is the site's home page standing in for the document asked for: the
+ * page names its site's root as its own URL while the link (as asked, before any redirect) named
+ * something else (a path, or a query on the root). Asking for the root itself proves nothing; a
+ * canonical URL on another host than the page's says nothing about it.
+ */
+function servesHomePage(r: LinkResponse): boolean {
+  let asked: URL;
+  let served: URL;
+  try {
+    asked = new URL(r.url);
+    served = new URL(r.finalUrl ?? r.url);
+  } catch {
+    return false;
+  }
+  // Asking for the root itself proves nothing, wherever it redirects ("/en/", "?lang=en").
+  if (isHomePath(asked) && asked.search === "") return false;
+  const canonical = canonicalOf(r.bodyStart.slice(0, 20_000), served.href);
+  if (!canonical || bareHost(canonical) !== bareHost(served)) return false;
+  return isHomePath(canonical) && canonical.search === "";
+}
+
+/** The path a URL names, without a trailing slash ("" for the site root). */
+function pathOf(url: string): string | null {
+  try {
+    return new URL(url).pathname.replace(/\/+$/, "").toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Pure: whether a fetched link is live, dead or could not be judged. Dead needs the site to say so:
+ * a 404/410, a "not found" page served with 200 (soft 404), or a document link redirected to the
+ * site's home page. A wall or bot challenge (whatever its status), robots.txt, a 5xx, no answer or
+ * an odd status is `unknown`: the row is held, never published on a guess and never condemned on
+ * one.
+ */
+export function classifyLinkCheck(r: LinkResponse): {
+  status: LinkCheckStatus;
+  reason: LinkCheckReason;
+} {
+  if (r.robotsBlocked) return { status: "unknown", reason: "blocked_robots" };
+  if (r.httpStatus === null) return { status: "unknown", reason: "no_answer" };
+  if (r.wall || [401, 403, 429].includes(r.httpStatus) || isChallenge(r)) {
+    return { status: "unknown", reason: "blocked_waf" };
+  }
+  if (r.httpStatus === 404) return { status: "dead", reason: "not_found" };
+  if (r.httpStatus === 410) return { status: "dead", reason: "gone" };
+  if (r.httpStatus >= 500) return { status: "unknown", reason: "server_error" };
+  // 202 Accepted (AWS WAF's challenge) and 204 No Content deliver no document.
+  if (r.httpStatus < 200 || r.httpStatus >= 300 || r.httpStatus === 202 || r.httpStatus === 204) {
+    return { status: "unknown", reason: "other_status" };
+  }
+  const hostOf = (u: string | null): string => {
+    try {
+      return u ? new URL(u).hostname : "";
+    } catch {
+      return "";
+    }
+  };
+  if (VIDEO_PLATFORM_RE.test(hostOf(r.url)) || VIDEO_PLATFORM_RE.test(hostOf(r.finalUrl))) {
+    return { status: "unknown", reason: "video_host" };
+  }
+  const html = /html/i.test(r.contentType ?? "");
+  if (html && NOT_FOUND_RE.test(r.bodyStart.slice(0, 20_000))) {
+    return { status: "dead", reason: "soft_404" };
+  }
+  const asked = pathOf(r.url);
+  const ended = r.finalUrl ? pathOf(r.finalUrl) : asked;
+  // Redirected to an error page ("/error-file-not-found.htm", "/404.html": Dunbar).
+  if (html && ended !== null && ended !== asked && ERROR_PAGE_PATH_RE.test(ended)) {
+    return { status: "dead", reason: "soft_404" };
+  }
+  if (asked && ended !== null && ended !== asked && HOME_PATH_RE.test(ended)) {
+    return { status: "dead", reason: "home_redirect" };
+  }
+  // Served the home page in place, no redirect (Rogers: "/?dlp_document=sep-29th-2026-...-agenda"
+  // answered 200 with its home page).
+  if (html && servesHomePage(r)) return { status: "dead", reason: "home_page" };
+  // A .pdf answered by a web page: a viewer wrapper or an error page we cannot tell apart.
+  if (html && asked !== null && DOCUMENT_PATH_RE.test(asked)) {
+    return { status: "unknown", reason: "html_for_document" };
+  }
+  return { status: "live", reason: "ok" };
+}
+
+export interface LinkCheckInput {
+  url: string;
+  status: LinkCheckStatus;
+  reason: LinkCheckReason;
+  httpStatus: number | null;
+  finalUrl: string | null;
+  contentType: string | null;
+  checkedAt: string;
+}
+
+export class LinkCheckError extends Error {}
+
+const isOneOf = <T extends string>(list: readonly T[], v: unknown): v is T =>
+  typeof v === "string" && (list as readonly string[]).includes(v);
+
+function httpUrl(v: unknown): string | null {
+  if (typeof v !== "string" || v.length === 0 || v.length > MAX_URL) return null;
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" || u.protocol === "http:" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** POST /admin/meetings/link-checks {checks: [{url, status, reason, http_status?, final_url?, content_type?, checked_at?}]}. */
+export function parseLinkChecks(
+  body: unknown,
+  now: Date = new Date(),
+): { ok: true; checks: LinkCheckInput[] } | { ok: false; error: string } {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return { ok: false, error: "body must be a JSON object" };
+  }
+  const list = (body as Record<string, unknown>).checks;
+  if (!Array.isArray(list) || list.length === 0) {
+    return { ok: false, error: "checks must be a non-empty array" };
+  }
+  if (list.length > MAX_LINK_CHECKS_POST) {
+    return { ok: false, error: `at most ${MAX_LINK_CHECKS_POST} checks per post` };
+  }
+  const checks: LinkCheckInput[] = [];
+  for (const [i, raw] of list.entries()) {
+    if (typeof raw !== "object" || raw === null) {
+      return { ok: false, error: `checks[${i}] must be an object` };
+    }
+    const c = raw as Record<string, unknown>;
+    const url = httpUrl(c.url);
+    if (!url) return { ok: false, error: `checks[${i}].url must be an http(s) URL` };
+    if (!isOneOf(LINK_CHECK_STATUSES, c.status)) {
+      return {
+        ok: false,
+        error: `checks[${i}].status must be one of ${LINK_CHECK_STATUSES.join(", ")}`,
+      };
+    }
+    if (!isOneOf(LINK_CHECK_REASONS, c.reason)) {
+      return {
+        ok: false,
+        error: `checks[${i}].reason must be one of ${LINK_CHECK_REASONS.join(", ")}`,
+      };
+    }
+    if (LINK_CHECK_REASON_STATUS[c.reason] !== c.status) {
+      return {
+        ok: false,
+        error: `checks[${i}]: reason ${c.reason} goes with status ${LINK_CHECK_REASON_STATUS[c.reason]}`,
+      };
+    }
+    const httpStatus = c.http_status ?? null;
+    if (
+      httpStatus !== null &&
+      !(
+        Number.isInteger(httpStatus) &&
+        (httpStatus as number) >= 100 &&
+        (httpStatus as number) < 600
+      )
+    ) {
+      return { ok: false, error: `checks[${i}].http_status must be an HTTP status or null` };
+    }
+    // A redirect chain may end on a login URL longer than we store: keep the check, not the URL.
+    const tooLong = typeof c.final_url === "string" && c.final_url.length > MAX_URL;
+    const finalUrl =
+      c.final_url === undefined || c.final_url === null || tooLong ? null : httpUrl(c.final_url);
+    if (finalUrl === null && c.final_url !== undefined && c.final_url !== null && !tooLong) {
+      return { ok: false, error: `checks[${i}].final_url must be an http(s) URL` };
+    }
+    const contentType = typeof c.content_type === "string" ? c.content_type.slice(0, 200) : null;
+    let checkedAt = now.toISOString();
+    if (c.checked_at !== undefined) {
+      const t = typeof c.checked_at === "string" ? Date.parse(c.checked_at) : NaN;
+      if (!Number.isFinite(t) || t > now.getTime() + 5 * 60_000) {
+        return {
+          ok: false,
+          error: `checks[${i}].checked_at must be an ISO time, not in the future`,
+        };
+      }
+      checkedAt = new Date(t).toISOString();
+    }
+    checks.push({
+      url,
+      status: c.status,
+      reason: c.reason,
+      httpStatus: httpStatus as number | null,
+      finalUrl,
+      contentType,
+      checkedAt,
+    });
+  }
+  return { ok: true, checks };
+}
+
+/** Columns bound per flow_runs row; multi-row inserts stay under D1's 100 bound parameters. */
+const RUN_PARAMS = 6;
+const RUNS_PER_STATEMENT = Math.floor(96 / RUN_PARAMS);
+
+/** One flow_runs row per check (append-only: the latest row per URL is its status). */
+export async function recordLinkChecks(
+  db: D1Database,
+  checks: LinkCheckInput[],
+): Promise<{ inserted: number; byStatus: Record<LinkCheckStatus, number> }> {
+  const byStatus: Record<LinkCheckStatus, number> = { live: 0, dead: 0, unknown: 0 };
+  const statements: D1PreparedStatement[] = [];
+  for (let i = 0; i < checks.length; i += RUNS_PER_STATEMENT) {
+    const chunk = checks.slice(i, i + RUNS_PER_STATEMENT);
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO flow_runs (flow, subject_id, status, failure_reason, detail, ran_at)
+           VALUES ${chunk.map(() => `(${Array(RUN_PARAMS).fill("?").join(", ")})`).join(", ")}`,
+        )
+        .bind(
+          ...chunk.flatMap((c) => [
+            MEETINGS_LINK_CHECK_FLOW,
+            c.url,
+            c.status,
+            c.reason,
+            JSON.stringify({
+              http_status: c.httpStatus,
+              final_url: c.finalUrl,
+              content_type: c.contentType,
+            }),
+            c.checkedAt,
+          ]),
+        ),
+    );
+  }
+  let inserted = 0;
+  if (statements.length > 0) {
+    for (const r of await db.batch(statements)) inserted += r.meta?.changes ?? 0;
+  }
+  for (const c of checks) byStatus[c.status]++;
+  return { inserted, byStatus };
+}
+
+export interface LatestLinkCheck {
+  status: LinkCheckStatus;
+  reason: string | null;
+  checkedAt: string;
+}
+
+/** The latest recorded check of each URL (URLs never checked are absent). */
+export async function latestLinkChecks(
+  db: D1Database,
+  urls: Iterable<string>,
+): Promise<Map<string, LatestLinkCheck>> {
+  const unique = [...new Set(urls)];
+  const out = new Map<string, LatestLinkCheck & { id: number }>();
+  for (let i = 0; i < unique.length; i += LOOKUP_CHUNK) {
+    const chunk = unique.slice(i, i + LOOKUP_CHUNK);
+    const { results } = await db
+      .prepare(
+        `SELECT id, subject_id, status, failure_reason, ran_at FROM flow_runs
+         WHERE flow = ? AND subject_id IN (${chunk.map(() => "?").join(", ")})`,
+      )
+      .bind(MEETINGS_LINK_CHECK_FLOW, ...chunk)
+      .all<{
+        id: number;
+        subject_id: string;
+        status: string;
+        failure_reason: string | null;
+        ran_at: string;
+      }>();
+    for (const r of results) {
+      if (!isOneOf(LINK_CHECK_STATUSES, r.status)) continue;
+      const prev = out.get(r.subject_id);
+      // Latest by check time; the row id breaks ties (a re-post of the same answer).
+      if (prev && (prev.checkedAt > r.ran_at || (prev.checkedAt === r.ran_at && prev.id > r.id))) {
+        continue;
+      }
+      out.set(r.subject_id, {
+        id: r.id,
+        status: r.status,
+        reason: r.failure_reason,
+        checkedAt: r.ran_at,
+      });
+    }
+  }
+  return new Map(
+    [...out].map(([url, { status, reason, checkedAt }]) => [url, { status, reason, checkedAt }]),
+  );
+}
+
+/**
+ * How a row's link stands at the gate: its latest check's status, or unchecked / stale, or `page`
+ * (page-v8): an agenda or minutes link that is a page and no document (isPageNotDocument), or
+ * `contradicts`: a document whose page-1 text contradicts the row (meetings-doc-text.ts: another
+ * government, date or meeting type). Both are dropped from the record like a dead link. Videos are
+ * exempt from both: a player is a page, and it has no text.
+ */
+export type LinkStanding = LinkCheckStatus | "unchecked" | "stale" | "page" | "contradicts";
+export const LINK_KINDS = ["agenda", "minutes", "video"] as const;
+export type MeetingLinkKind = (typeof LINK_KINDS)[number];
+
+/**
+ * Why a row is not published (tasks/odw-meetings-pages-date-gate, the chief's ruling B):
+ *   - links: a link is unchecked, unknown or stale, or none is live (the link gate).
+ *   - document_contradicts: an agenda or minutes document's page-1 text contradicts the row
+ *     (another government, date or meeting type, or a moved / cancelled / no-meeting notice).
+ *   - same_document: the agenda and minutes links serve the same stored file (Stephens City VA:
+ *     the "agenda" is the minutes), so one of them is the wrong document.
+ *   - no_document_fits: no kept agenda or minutes document's text was read and names the row's
+ *     date (never read, a scan, not a PDF, or no date found). A site's own label is not enough:
+ *     the 400-row check found 10 of 16 errors were the site's labels (posting dates, another
+ *     meeting's file), which only the document shows.
+ */
+export const WITHHELD_REASONS = [
+  "links",
+  "document_contradicts",
+  "same_document",
+  "no_document_fits",
+] as const;
+export type WithheldReason = (typeof WITHHELD_REASONS)[number];
+
+export interface PublishDecision {
+  /**
+   * The link gate passed (linksOk) and a kept agenda or minutes document was read and fits the
+   * row, none contradicts it, and agenda and minutes are not the same file. Withheld rows stay in
+   * D1, unpublished.
+   */
+  publishable: boolean;
+  /** Every link was checked within the window, none is unknown, and at least one is live. */
+  linksOk: boolean;
+  /** Why the row is not published; absent when it is. */
+  withheld?: WithheldReason;
+  /** Each link the row carries, by kind. */
+  links: Partial<Record<MeetingLinkKind, LinkStanding>>;
+  /** The row's links as they would be published: dead ones dropped. */
+  agendaUrl: string | null;
+  minutesUrl: string | null;
+  videoUrl: string | null;
+  /** The page-1 text verdict of each document link that was read (absent when none was). */
+  docText?: Partial<Record<MeetingLinkKind, DocTextVerdict>>;
+}
+
+/**
+ * Index pages that list documents rather than being one: WordPress categories and tags, and a
+ * theme's document taxonomies (Phoenix OR and Ainsworth WI tag every row "Agenda, Minutes" with
+ * links to /document-type/agenda/ and /document-type/minutes/, the same two listings for every date).
+ */
+const LISTING_PATH_RE =
+  /\/(?:document-category|document-type|document-year|category|tag)\/[^/]+\/?$/i;
+/** A document file's own path ("/document-year/2026-04-28-agenda.pdf"): never a listing. */
+const DOCUMENT_FILE_RE = /\.(?:pdf|docx?|xlsx?|pptx?|rtf|txt)$/i;
+/** CivicPlus AgendaCenter's "Previous Versions" page of an agenda: a list of versions. */
+const PREVIOUS_VERSIONS_RE = /\/agendacenter\/previousversions\//i;
+
+/** A URL with its scheme, "www.", fragment and trailing slashes dropped, for comparing pages. */
+function samePage(a: string, b: string): boolean {
+  const key = (u: string): string | null => {
+    try {
+      const x = new URL(u);
+      return `${x.hostname.toLowerCase().replace(/^www\./, "")}${x.pathname.replace(/\/+$/, "")}${x.search}`;
+    } catch {
+      return null;
+    }
+  };
+  const ka = key(a);
+  return ka !== null && ka === key(b);
+}
+
+/**
+ * Whether a row's agenda or minutes link is a page and no document (page-v8): the meetings page
+ * the row was read from (Monroe County's "05-04-26 County Board Meeting Minutes", Perry Township's
+ * "Copy agenda link" anchor), a category or tag index (Addison's /document-category/agendas/),
+ * AgendaCenter's "Previous Versions" (DeKalb), or a .pdf that answered with HTML. A link that
+ * answers with an HTML page is otherwise kept: many sites publish an agenda as its own page
+ * (andersontx.gov/agendas/agenda-051512/).
+ */
+function isPageNotDocument(
+  url: string,
+  pageUrl: string | null,
+  c: LatestLinkCheck | undefined,
+): boolean {
+  if (pageUrl && samePage(url, pageUrl)) return true;
+  let path = "";
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    return false;
+  }
+  if (
+    (LISTING_PATH_RE.test(path) && !DOCUMENT_FILE_RE.test(path)) ||
+    PREVIOUS_VERSIONS_RE.test(path)
+  )
+    return true;
+  return c?.status === "unknown" && c.reason === "html_for_document";
+}
+
+/**
+ * The publish gate for one extraction row. Body is not part of it (body stays unpublished): this
+ * decides the date + links record only. `docText` holds the verdict of each agenda or minutes
+ * document whose text was read (withPublishDecisions); `sameDocument` says the agenda and minutes
+ * links serve one stored file. A row publishes only when its links pass and a kept document fits
+ * (WITHHELD_REASONS, ruling B, 2026-12-05).
+ */
+export function publishableMeeting(
+  row: Pick<PageExtractionRow, "agenda_url" | "minutes_url" | "video_url"> & {
+    page_url?: string | null;
+  },
+  checks: Map<string, LatestLinkCheck>,
+  now: Date = new Date(),
+  maxAgeDays: number = LINK_CHECK_MAX_AGE_DAYS,
+  docText: Partial<Record<MeetingLinkKind, DocTextVerdict>> = {},
+  sameDocument = false,
+): PublishDecision {
+  const oldest = new Date(now.getTime() - maxAgeDays * 86_400_000).toISOString();
+  const urls: Record<MeetingLinkKind, string | null> = {
+    agenda: row.agenda_url,
+    minutes: row.minutes_url,
+    video: row.video_url,
+  };
+  const links: Partial<Record<MeetingLinkKind, LinkStanding>> = {};
+  const kept: Record<MeetingLinkKind, string | null> = { agenda: null, minutes: null, video: null };
+  for (const kind of LINK_KINDS) {
+    const url = urls[kind];
+    if (!url) continue;
+    const c = checks.get(url);
+    // A page is no document whatever its check says; otherwise the check decides.
+    const standing: LinkStanding =
+      kind !== "video" && isPageNotDocument(url, row.page_url ?? null, c)
+        ? "page"
+        : kind !== "video" && docText[kind]?.verdict === "contradicts"
+          ? "contradicts"
+          : !c
+            ? "unchecked"
+            : c.checkedAt < oldest
+              ? "stale"
+              : c.status;
+    links[kind] = standing;
+    if (standing !== "dead" && standing !== "page" && standing !== "contradicts") kept[kind] = url;
+  }
+  const standings = Object.values(links);
+  const dropped = (s: LinkStanding) => s === "dead" || s === "page" || s === "contradicts";
+  const verdicts = Object.fromEntries(
+    (["agenda", "minutes"] as const).flatMap((k) =>
+      urls[k] && docText[k] ? [[k, docText[k]]] : [],
+    ),
+  ) as Partial<Record<MeetingLinkKind, DocTextVerdict>>;
+  const linksOk = standings.includes("live") && standings.every((s) => s === "live" || dropped(s));
+  const fits = (["agenda", "minutes"] as const).some(
+    (k) => kept[k] !== null && docText[k]?.verdict === "fits",
+  );
+  const withheld: WithheldReason | null = !linksOk
+    ? "links"
+    : standings.includes("contradicts")
+      ? "document_contradicts"
+      : sameDocument
+        ? "same_document"
+        : !fits
+          ? "no_document_fits"
+          : null;
+  return {
+    publishable: withheld === null,
+    linksOk,
+    ...(withheld ? { withheld } : {}),
+    links,
+    agendaUrl: kept.agenda,
+    minutesUrl: kept.minutes,
+    videoUrl: kept.video,
+    ...(Object.keys(verdicts).length > 0 ? { docText: verdicts } : {}),
+  };
+}
+
+/** The row fields the document-text verdict needs; rows without them are judged by links only. */
+type DocTextFields = Partial<DocTextRow> & { government_id?: string };
+
+/**
+ * Extraction rows with their publish decision (GET /admin/meetings/extractions?with_links=1): each
+ * link's latest check, and the page-1 text verdict of each agenda or minutes document that was
+ * read (meetings-doc-text.ts), judged against the row and its government.
+ */
+export async function withPublishDecisions<
+  T extends Pick<PageExtractionRow, "agenda_url" | "minutes_url" | "video_url"> & {
+    page_url?: string | null;
+  } & DocTextFields,
+>(
+  db: D1Database,
+  rows: T[],
+  now: Date = new Date(),
+): Promise<(T & { publish: PublishDecision })[]> {
+  const urls = rows.flatMap((r) =>
+    [r.agenda_url, r.minutes_url, r.video_url].filter((u): u is string => u !== null),
+  );
+  const checks = await latestLinkChecks(db, urls);
+  const docUrls = rows.flatMap((r) =>
+    [r.agenda_url, r.minutes_url].filter((u): u is string => u !== null),
+  );
+  const texts = await latestDocTexts(db, docUrls);
+  const govIds = new Set<string>();
+  for (const r of rows) {
+    if (!r.government_id || !r.meeting_date) continue;
+    for (const u of [r.agenda_url, r.minutes_url]) {
+      if (u && texts.get(u)?.status === "read") govIds.add(r.government_id);
+    }
+  }
+  const govs = await governmentsById(db, govIds);
+  return rows.map((r) => {
+    const docText: Partial<Record<MeetingLinkKind, DocTextVerdict>> = {};
+    for (const kind of ["agenda", "minutes"] as const) {
+      const url = kind === "agenda" ? r.agenda_url : r.minutes_url;
+      const t = url ? texts.get(url) : undefined;
+      if (!t || t.status === "not_read") continue;
+      if (t.status === "unreadable") {
+        docText[kind] = { verdict: "unreadable" };
+        continue;
+      }
+      const gov = r.government_id ? govs.get(r.government_id) : undefined;
+      if (!gov || !r.meeting_date) continue;
+      docText[kind] = classifyDocText(
+        { meeting_date: r.meeting_date, title: r.title ?? null, body: r.body ?? null },
+        gov,
+        t.text,
+        kind,
+      );
+    }
+    // The same stored file under both links: two URLs, one sha256, one snapshot (or one URL).
+    // Read even when one of the two is now dead: the page served one file as both, so its labels
+    // are not to be trusted for this row (deliberately strict; review 2026-12-05).
+    const a = r.agenda_url ? texts.get(r.agenda_url) : undefined;
+    const m = r.minutes_url ? texts.get(r.minutes_url) : undefined;
+    const sameDocument =
+      (r.agenda_url !== null && r.agenda_url === r.minutes_url) ||
+      (a?.snapshotId != null && a.snapshotId === m?.snapshotId);
+    return {
+      ...r,
+      publish: publishableMeeting(r, checks, now, LINK_CHECK_MAX_AGE_DAYS, docText, sameDocument),
+    };
+  });
+}
+
+async function governmentsById(
+  db: D1Database,
+  ids: Set<string>,
+): Promise<Map<string, DocTextGovernment>> {
+  const out = new Map<string, DocTextGovernment>();
+  const list = [...ids];
+  for (let i = 0; i < list.length; i += LOOKUP_CHUNK) {
+    const chunk = list.slice(i, i + LOOKUP_CHUNK);
+    const { results } = await db
+      .prepare(
+        `SELECT id, name, gov_type, state FROM governments WHERE id IN (${chunk.map(() => "?").join(", ")})`,
+      )
+      .bind(...chunk)
+      .all<{ id: string; name: string; gov_type: string; state: string }>();
+    for (const g of results) out.set(g.id, { name: g.name, gov_type: g.gov_type, state: g.state });
+  }
+  return out;
+}

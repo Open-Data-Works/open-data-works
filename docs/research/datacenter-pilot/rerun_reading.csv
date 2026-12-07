@@ -1,0 +1,1854 @@
+agenda_item_id,reading,note
+64,AO,
+287,M,
+1408,M,
+2507,RU,
+2740,RU,
+2744,RU,
+2745,M,
+3030,RU,
+3031,RU,
+3032,M,
+3039,IP,
+3111,RU,
+3118,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+3120,RU,
+3124,RU,
+3339,RU,
+3477,RU,
+3478,RU,
+3479,MA,
+3680,repeat,dc-0074
+3681,repeat,dc-0074
+3685,repeat,dc-0074
+3687,repeat,dc-0074
+3697,repeat,dc-0182
+5219,repeat,dc-0191
+5230,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+5288,AO,
+6240,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+6273,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+7221,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+7229,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+7230,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+7231,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+7232,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+7233,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+7355,RU,
+7572,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+7611,drop,not_confirmable: company grant that never says data center (as Riot Platforms in the consolidation)
+8350,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+8351,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+8556,repeat,dc-0067
+8621,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+8723,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+10789,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+10801,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+10894,M,
+11494,AO,
+11828,repeat,dc-0001
+13099,AO,
+13361,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+13395,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+13398,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+13423,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+13476,AO,
+13534,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+13563,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+13568,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+13590,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+15476,RU,
+16187,MA,
+16468,RU,
+16534,AO,
+16980,repeat,dc-0079
+17119,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+17177,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+18238,RU,
+18239,RU,
+18244,RU,
+18245,RU,
+18270,repeat,dc-0171
+18308,RU,
+18443,AO,
+18995,AO,
+19628,M,
+20283,repeat,dc-0201
+20887,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+20928,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+21449,AO,
+21900,RU,
+23020,IP,
+23131,MA,
+23664,repeat,dc-0094
+23950,repeat,dc-0040
+24142,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+24280,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+25359,RU,
+27172,drop,out_of_scope: IT vendor or service
+27352,repeat,dc-0200
+27606,RU,
+27783,RU,
+27970,RU,
+28053,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+29268,RU,
+30203,AO,
+32324,RU,
+32812,RU,
+33576,M,
+34041,M,
+34204,RU,
+34555,repeat,dc-0146
+35178,AO,
+35190,RU,
+35786,RU,
+35847,M,
+36126,repeat,dc-0045
+36296,RU,
+36637,RU,
+37140,RU,
+37270,RU,
+37393,RU,
+37488,AO,
+37648,RU,
+37851,RU,
+38268,AO,
+38547,RU,
+38722,RU,
+39375,M,
+39826,MA,
+39938,RU,
+40501,repeat,dc-0063
+41486,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+41788,AO,
+41791,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+42396,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+42434,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+42435,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+43792,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+43793,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+44399,repeat,dc-0170
+45049,IP,
+45150,RU,
+45210,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+45667,RU,
+49098,AO,
+49440,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+49509,AO,
+49606,repeat,dc-0119
+49913,AO,
+49937,repeat,dc-0042
+52380,drop,out_of_scope: IT vendor or service
+52758,drop,out_of_scope: IT vendor or service
+54894,repeat,dc-0178
+54895,repeat,dc-0178
+54896,repeat,dc-0178
+54897,repeat,dc-0178
+54950,RU,
+54951,RU,
+55468,RU,
+55786,RU,
+55788,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+55957,repeat,dc-0008
+56034,RU,
+56039,RU,
+56600,drop,out_of_scope: own IT facility
+56741,AO,
+59191,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+59702,AO,
+60419,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+60477,RU,
+60702,RU,
+61264,AO,
+61365,RU,
+61537,repeat,dc-0078
+61777,repeat,dc-0027
+61969,AO,
+62329,AO,
+62334,AO,
+62335,AO,
+62336,RU,
+62998,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+63584,RU,
+63655,RU,
+65662,repeat,dc-0068
+65682,RU,
+65695,drop,out_of_scope: IT vendor or service
+65733,repeat,dc-0068
+65738,RU,
+65770,drop,out_of_scope: IT vendor or service
+65788,repeat,dc-0068
+66023,repeat,dc-0068
+66074,RU,
+66183,repeat,dc-0068
+66184,RU,
+66219,repeat,dc-0068
+66220,repeat,dc-0068
+66572,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+66693,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+66865,drop,out_of_scope: own IT facility
+66986,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+67524,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+67671,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+67722,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+68175,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+68324,AO,
+68516,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+68645,RU,
+68667,RU,
+69333,AO,
+70257,AO,
+70634,drop,out_of_scope: own IT facility
+70635,drop,out_of_scope: own IT facility
+71936,AO,
+72201,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+72202,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+72215,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+72402,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+72686,drop,out_of_scope: not a data-center item on its face
+72938,RU,
+73053,repeat,dc-0023
+73534,repeat,dc-0011
+74189,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+74234,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+74273,AO,
+74276,AO,
+74368,drop,out_of_scope: item removed from the agenda
+74419,drop,out_of_scope: item removed from the agenda
+74580,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+74588,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+74620,repeat,dc-0016
+74718,repeat,dc-0016
+74882,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+75940,AO,
+75941,M,
+76117,M,
+76497,AO,
+76623,repeat,dc-0199
+76706,repeat,dc-0199
+77004,repeat,dc-0006
+77222,repeat,dc-0129
+77236,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+77251,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+77276,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+77277,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+77913,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+77970,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+77971,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+78297,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+78298,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+78311,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+78502,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+79291,M,
+79321,AO,
+79332,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+79368,repeat,dc-0013
+80573,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+80675,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+81124,AO,
+81125,AO,
+81126,ND,
+81132,AO,
+81133,AO,
+81139,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+81208,AO,
+81209,ND,
+81215,AO,
+81216,ND,
+81312,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+81351,AO,
+81687,AO,
+82221,repeat,dc-0120
+82626,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+82751,AO,
+82920,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+82968,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+83405,repeat,dc-0003
+83627,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+84313,RU,
+84430,RU,
+84452,RU,
+84516,RU,
+84563,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+84866,M,
+84873,M,
+85013,repeat,dc-0043
+85374,repeat,dc-0022
+85896,AO,
+86138,AO,
+86303,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+86324,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+86997,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+88095,M,
+88098,M,
+88099,M,
+88229,M,
+88250,repeat,dc-0196
+88455,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+88469,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+88477,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+90285,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+90286,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+90302,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+90303,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+90335,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+90357,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+90377,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+90503,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+90564,repeat,dc-0058
+90579,repeat,dc-0058
+95700,AO,
+95735,AO,
+95808,AO,
+95842,AO,
+95950,AO,
+95951,AO,
+96060,AO,
+96067,AO,
+96198,RU,
+96232,RU,
+96745,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+96790,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+96791,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+96792,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+96794,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+97424,RU,
+97426,RU,
+97440,RU,
+97466,RU,
+97471,RU,
+97792,repeat,dc-0124
+97797,repeat,dc-0124
+98314,repeat,dc-0046
+98798,repeat,dc-0046
+102645,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+102646,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+102648,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+102649,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+102907,repeat,dc-0144
+102908,RU,
+105268,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+105790,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+106678,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+106680,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+109699,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+110382,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+113902,RU,
+114310,RU,
+115669,repeat,dc-0004
+119672,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+119688,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+120800,repeat,dc-0018
+122434,M,
+127277,RU,
+127375,RU,
+127659,RU,
+128274,RU,
+128531,RU,
+128616,RU,
+128830,RU,
+128889,RU,
+128907,repeat,dc-0123
+129105,RU,
+129123,repeat,dc-0123
+134777,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+146742,RU,
+146743,AO,
+146744,AO,
+148419,RU,
+148421,AO,
+149323,AO,
+149324,RU,
+149866,AO,
+149869,RU,
+151399,AO,
+151404,RU,
+152304,RU,
+153209,M,
+153215,M,
+153479,M,
+154150,AO,
+154354,AO,
+155243,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+155244,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+155245,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+155246,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+155910,AO,
+156177,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+156295,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+156448,drop,out_of_scope: not a data-center item on its face
+156468,drop,out_of_scope: not a data-center item on its face
+156504,IP,
+156570,drop,out_of_scope: not a data-center item on its face
+156571,drop,out_of_scope: not a data-center item on its face
+156593,drop,out_of_scope: not a data-center item on its face
+156594,drop,out_of_scope: not a data-center item on its face
+156615,drop,out_of_scope: not a data-center item on its face
+156616,drop,out_of_scope: not a data-center item on its face
+156656,drop,out_of_scope: not a data-center item on its face
+156695,IP,
+156707,drop,out_of_scope: not a data-center item on its face
+156737,IP,
+156751,IP,
+157342,drop,out_of_scope: own IT facility
+157474,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157475,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157493,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157494,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157509,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157535,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157536,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157546,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157552,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157553,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157554,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157555,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157571,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157572,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157589,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157596,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157609,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157613,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157627,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157628,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157632,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157646,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157672,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157677,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157681,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157682,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157688,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157718,AO,
+157896,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+157898,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+158007,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+158008,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+158010,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+158053,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+158054,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+158112,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+158193,repeat,dc-0136
+158246,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+158325,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+158810,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+158855,MA,
+158877,repeat,dc-0020
+158888,drop,out_of_scope: not about a data center (keyword in another context)
+159034,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+159850,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+160071,AO,
+160082,AO,
+160108,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+160115,AO,
+220353,repeat,dc-0154
+220747,RU,
+221548,repeat,dc-0140
+223573,ND,
+223716,repeat,dc-0167
+223862,RU,
+224083,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+224194,repeat,dc-0062
+224407,RU,
+225162,RU,
+225510,AO,
+225600,M,
+225984,M,
+225985,MA,
+226200,drop,out_of_scope: travel approval for a conference
+226289,AO,
+227057,AO,
+228010,repeat,dc-0076
+228263,repeat,dc-0077
+228634,AO,
+229342,AO,
+230864,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+231249,RU,
+231325,RU,
+231621,AO,
+231664,AO,
+231711,repeat,dc-0184
+231824,AO,
+231975,RU,
+231982,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+232252,repeat,dc-0138
+232260,repeat,dc-0138
+232996,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+234404,AO,
+234480,RU,
+234563,AO,
+234565,AO,
+234612,RU,
+235625,IP,
+235626,AO,
+235878,repeat,dc-0204
+235982,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+236013,M,
+236125,repeat,dc-0115
+236730,repeat,dc-0197
+236732,repeat,dc-0197
+236948,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+237050,repeat,dc-0060
+320804,repeat,dc-0013
+377445,RU,
+378914,AO,
+427860,RU,
+456708,AO,
+456748,AO,
+456779,AO,
+456780,AO,
+458615,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+458963,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+459088,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+459091,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+459382,IP,
+459431,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+459453,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+460218,IP,
+460280,AO,
+460588,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+460645,drop,out_of_scope: IT or security contract
+460670,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+460728,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+460906,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+462140,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+462148,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+462510,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+462738,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+462746,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+462789,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+462807,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+463047,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+463418,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+463552,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+463989,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+464480,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+464481,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+464483,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+465364,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+465887,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+465986,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+466065,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+466139,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+466980,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+467197,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+467732,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+467865,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+467894,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+467935,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+467979,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+468099,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+468239,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+468409,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+468467,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+468544,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+468547,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+468602,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+468649,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+468668,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+468772,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+468800,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+468856,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+468959,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+468970,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469192,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469251,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469370,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469371,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469418,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469451,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469525,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469595,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469633,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469739,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469792,drop,out_of_scope: IT vendor or service
+469805,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469848,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469851,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469972,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+469987,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+470061,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+470129,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+470130,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+470176,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+470178,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+470210,drop,out_of_scope: not a data-center item on its face
+470278,drop,out_of_scope: not a data-center item on its face
+470358,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+470400,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+470458,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+470459,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+470460,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+470473,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+470510,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+470524,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+471054,AO,
+471056,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+471340,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+471612,AO,
+472089,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+472508,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+473559,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+475226,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+477689,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+477847,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+478237,drop,out_of_scope: IT vendor or service
+480337,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+480844,AO,
+482146,RU,
+482211,AO,
+482212,repeat,dc-0068
+482257,RU,
+482284,AO,
+482285,repeat,dc-0068
+482479,RU,
+482505,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+482623,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+482661,RU,
+482726,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+482786,repeat,dc-0068
+482787,AO,
+482822,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+482904,RU,
+482920,repeat,dc-0068
+482921,AO,
+482979,AO,
+483021,repeat,dc-0068
+483022,RU,
+483046,repeat,dc-0068
+483047,RU,
+483048,RU,
+483259,AO,
+483264,repeat,dc-0068
+483265,AO,
+483266,RU,
+483360,AO,
+483361,RU,
+483410,repeat,dc-0068
+483471,repeat,dc-0068
+483472,AO,
+483497,RU,
+483544,RU,
+483609,repeat,dc-0068
+483610,AO,
+483611,RU,
+483621,RU,
+483672,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+483798,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+483869,AO,
+483901,RU,
+483922,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+483981,RU,
+484030,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+484073,RU,
+484091,RU,
+484101,repeat,dc-0068
+484102,AO,
+484103,RU,
+484156,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+484190,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+484229,RU,
+484285,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+484301,repeat,dc-0068
+484302,AO,
+484303,RU,
+484325,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+484348,repeat,dc-0068
+484349,AO,
+484350,RU,
+484351,RU,
+484352,RU,
+484368,RU,
+484376,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+484381,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+484411,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+484423,MA,
+484518,repeat,dc-0068
+484519,AO,
+484533,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+484550,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+484557,AO,
+484681,repeat,dc-0068
+484772,repeat,dc-0068
+484865,repeat,dc-0068
+484971,repeat,dc-0068
+485065,repeat,dc-0068
+485126,RU,
+485368,drop,out_of_scope: own IT facility
+485552,drop,"out_of_scope: room booking for a forum, not an action on data centers"
+486715,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+486860,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+487117,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+487438,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+487499,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+487652,drop,out_of_scope: IT vendor or service
+488217,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+488334,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+488397,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+488782,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+488783,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+489736,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+489827,M,
+489850,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+489874,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+489959,M,
+490037,M,
+490193,M,
+490359,M,
+490456,M,
+490527,M,
+490628,M,
+491475,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+491476,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+491477,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+491478,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+491479,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+491480,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+491510,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+491511,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+491512,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+491513,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+491514,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+491515,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+491867,repeat,dc-0026
+492564,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+492575,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+492698,AO,
+492705,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+492715,AO,
+492716,AO,
+492717,AO,
+492718,AO,
+492863,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+493005,repeat,dc-0164
+493102,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+493198,AO,
+493242,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+493406,RU,
+493490,repeat,dc-0165
+493609,AO,
+493619,IP,
+493621,IP,
+493622,IP,
+493623,IP,
+493761,RU,
+493769,SE,
+493794,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+493901,repeat,dc-0166
+493943,AO,
+494088,drop,company-name triage: no deal term next to the name (triage2.py rule)
+494186,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+495067,repeat,dc-0093
+495183,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+495209,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+496174,RU,
+496245,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+496651,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+497248,AO,
+497850,AO,
+498466,AO,
+498468,AO,
+498469,AO,
+498510,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+499025,AO,
+499327,repeat,dc-0202
+499394,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+499882,repeat,dc-0202
+500000,repeat,dc-0202
+500001,AO,
+500002,AO,
+500601,AO,
+500602,AO,
+500935,AO,
+500937,AO,
+501516,AO,
+504157,AO,
+505077,repeat,dc-0084
+506796,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+507072,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+507601,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+507658,drop,out_of_scope: not a data-center item on its face
+507659,drop,out_of_scope: not a data-center item on its face
+507828,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+508027,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+508028,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+508186,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+508214,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+508866,drop,out_of_scope: own IT facility
+509877,drop,out_of_scope: own IT facility (city hall data center)
+510568,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+510965,RU,
+512119,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+512145,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+512288,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+512506,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+512522,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+513105,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+513146,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+513349,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+513357,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+513386,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+513445,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+513457,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+513667,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+514112,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+514157,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+514277,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+514301,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+514368,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+514515,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+514561,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+515022,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+515487,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+515508,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+515613,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+515652,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+515730,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+515978,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+516040,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+516069,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+516118,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+516121,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+516201,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+516500,RU,
+516503,RU,
+516793,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+517137,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+517433,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+517623,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+518132,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+518360,AO,
+518559,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+519139,M,
+519294,M,
+521606,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+521836,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+522158,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+522414,M,
+522577,M,
+524283,M,
+525879,RU,
+525965,RU,
+526126,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+526127,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+526128,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+526133,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+526322,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+526326,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+526381,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+526382,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+526434,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+526505,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+527795,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+527904,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+528007,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+528100,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+528107,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+528381,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+528439,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+528511,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+528512,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+528668,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+529445,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+529620,M,
+529734,repeat,dc-0051
+529819,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+531482,drop,out_of_scope: own IT facility
+531536,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+531960,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+532008,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+534009,RU,
+534794,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+534797,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+534829,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+535796,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+535835,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+536146,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+536186,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+536782,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+536830,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+537153,AO,
+537404,repeat,dc-0082
+540453,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+540457,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+540465,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+540667,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+540745,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+541192,AO,
+541198,AO,
+541408,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+541483,RU,
+541549,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+541573,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+541582,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+541620,RU,
+541650,RU,
+541655,RU,
+541659,RU,
+541679,RU,
+541700,RU,
+541704,RU,
+541744,RU,
+541755,RU,
+541765,RU,
+541798,repeat,dc-0148
+541849,drop,out_of_scope: IT services agreement
+542460,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+542508,AO,
+543347,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+543825,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+544331,RU,
+544585,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+544622,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+544894,RU,
+544898,RU,
+545314,RU,
+545318,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+545507,RU,
+545512,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+545547,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+546032,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+546042,M,
+546128,RU,
+546291,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+546301,M,
+546329,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+546528,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+546602,RU,
+546672,RU,
+547132,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+547272,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+547444,RU,
+548755,RU,
+551027,RU,
+551063,RU,
+551471,repeat,dc-0002
+551476,repeat,dc-0002
+551484,repeat,dc-0002
+551485,repeat,dc-0002
+551486,repeat,dc-0002
+551487,repeat,dc-0002
+551530,repeat,dc-0002
+551542,repeat,dc-0002
+551676,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+551704,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+552130,AO,
+552399,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+552428,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+552494,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+552640,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+553565,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+554192,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+554252,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+554294,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+555310,RU,
+555475,AO,
+555480,AO,
+556129,AO,
+556216,M,
+556217,M,
+557894,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+558207,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+558219,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+558526,drop,out_of_scope: company named The Data Center (print and mail vendor)
+558657,M,
+558703,M,
+558758,M,
+559407,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+559896,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+560281,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+560284,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+561628,M,
+561629,M,
+561630,M,
+561631,M,
+561696,repeat,dc-0044
+561698,repeat,dc-0044
+561769,M,
+561771,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+561772,RU,
+561773,M,
+561774,M,
+561775,M,
+561776,M,
+561785,AO,
+561827,RU,
+561829,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+561836,RU,
+561837,RU,
+561838,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+561839,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+561981,M,
+562647,AO,
+562998,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+563035,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+564527,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+564546,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+564906,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+564907,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+564908,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+564950,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+565153,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+565154,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+565226,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+565227,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+565228,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+565454,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+565455,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+568280,M,
+568346,M,
+568637,M,
+572097,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+572171,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+573857,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+573861,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+573898,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+575260,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+575479,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+577326,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+577533,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+577684,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+577685,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+577704,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+577705,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+577726,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+577825,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+577842,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+577879,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578095,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578221,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578222,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578234,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578235,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578281,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578370,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578531,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578583,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578590,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578644,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578675,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578735,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578737,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578738,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+578749,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+579131,repeat,dc-0057
+579141,repeat,dc-0057
+579744,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+579751,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+579855,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+579859,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+581654,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+585234,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+585412,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+585709,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+586183,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+590963,AO,
+592465,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+592843,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+594536,drop,not_confirmable: large-load tariff case; the record does not mention data centers
+594975,drop,out_of_scope: own IT facility
+595493,repeat,dc-0198
+595745,repeat,dc-0198
+596235,repeat,dc-0198
+596861,drop,out_of_scope: own IT facility
+597083,repeat,dc-0176
+598052,drop,out_of_scope: own IT facility
+599047,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+600373,RU,
+600496,RU,
+600895,AO,
+601384,IP,
+601634,IP,
+601636,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+602929,AO,
+603336,repeat,dc-0169
+603764,IP,
+604621,AO,
+605605,repeat,dc-0177
+611466,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+612620,RU,
+612835,RU,
+614630,M,
+616022,AO,
+617258,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+618980,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+619132,RU,
+619513,M,
+619784,AO,
+623485,repeat,dc-0206
+624141,AO,
+625553,M,
+625575,M,
+625576,M,
+626006,M,
+627188,AO,
+628768,RU,
+630041,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+630170,RU,
+630614,AO,
+630763,AO,
+630767,AO,
+630906,AO,
+630932,AO,
+631191,AO,
+631222,AO,
+631432,RU,
+632187,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+632316,RU,
+632362,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+632796,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+632950,M,
+633345,M,
+634248,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+634400,RU,
+635276,RU,
+635277,RU,
+635832,repeat,dc-0203
+636491,RU,
+636745,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+636989,RU,
+637572,AO,
+638706,AO,
+639045,RU,
+639765,AO,
+640007,M,
+640175,AO,
+640549,drop,out_of_scope: not a data-center item on its face
+640664,M,
+640795,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+641220,M,
+641608,M,
+641744,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+641931,M,
+642071,drop,out_of_scope: IT vendor or service
+642090,M,
+642261,M,
+642469,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+642503,M,
+642657,M,
+643539,drop,out_of_scope: company named Data Center Warehouse (IT vendor)
+644870,IP,
+644882,IP,
+644884,IP,
+644894,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+645160,M,
+645197,repeat,dc-0049
+646227,RU,
+646349,RU,
+646350,RU,
+647115,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+647123,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+647124,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+647207,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+647491,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+649735,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+651986,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+652056,RU,
+653252,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+653253,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+653271,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+653350,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+653351,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+654209,M,
+654217,M,
+654323,RU,
+654441,M,
+654489,RU,
+654934,RU,
+655778,AO,
+657132,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+657133,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+658350,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+658351,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+659486,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+659550,RU,
+659551,RU,
+659676,drop,company-name triage: no deal term next to the name (triage2.py rule); the AWS data center has its own row
+659779,repeat,dc-0126
+662733,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+663105,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+663174,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+663962,drop,out_of_scope: own IT facility (disaster recovery site)
+664019,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+664078,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+664284,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+664333,drop,out_of_scope: own IT facility (disaster recovery site)
+664591,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+665587,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+667922,M,
+670598,AO,
+670972,M,
+671092,AO,
+671494,M,
+671799,M,
+674061,RU,
+674204,M,
+674364,M,
+674601,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+675288,repeat,dc-0028
+677396,M,
+677746,AO,
+677899,M,
+678397,M,
+678731,AO,
+678735,AO,
+678785,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+678795,AO,
+678802,RU,
+678879,AO,
+678986,M,
+679001,MA,
+679017,RU,
+679031,repeat,dc-0010
+681574,AO,
+682847,RU,
+683955,MA,
+683961,MA,
+684061,M,
+684724,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+684821,repeat,dc-0009
+685156,AO,
+686310,AO,
+687492,AO,
+688239,AO,
+688417,RU,
+688450,M,
+688609,repeat,dc-0034
+688705,M,
+689976,AO,
+693713,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+695408,repeat,dc-0096
+695881,AO,
+698173,AO,
+698221,AO,
+698849,AO,
+699011,AO,
+699210,AO,
+699357,M,
+699775,AO,
+699925,AO,
+700032,AO,
+701914,AO,
+702083,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+702321,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+702344,RU,
+702702,repeat,dc-0025
+703081,RU,
+703542,RU,
+703904,AO,
+703964,drop,not_confirmable: large-load customer report; the record does not mention data centers
+704026,RU,
+704163,AO,
+704467,RU,
+704526,AO,
+704609,repeat,dc-0109
+704655,RU,
+704797,AO,
+704961,RU,
+705119,AO,
+705214,RU,
+705297,RU,
+705527,M,
+705706,repeat,dc-0098
+705845,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+705987,RU,
+706156,RU,
+706652,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+706995,repeat,dc-0107
+707096,RU,
+707215,repeat,dc-0105
+707368,RU,
+707658,RU,
+708253,RU,
+708369,RU,
+708709,AO,
+708816,AO,
+708956,RU,
+709236,RU,
+709331,AO,
+709739,AO,
+709920,AO,
+710034,AO,
+710948,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+711024,AO,
+712679,AO,
+713176,AO,
+713995,AO,
+714077,AO,
+715566,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+716481,AO,
+717107,AO,
+717399,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+717415,AO,
+718530,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+718976,RU,
+719324,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+719329,RU,
+719431,RU,
+719949,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+720055,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+720056,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+720408,repeat,dc-0056
+720409,repeat,dc-0056
+721526,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+722193,drop,out_of_scope: own IT facility
+722418,RU,
+725804,M,
+726448,M,
+727894,AO,
+728174,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+728341,AO,
+735102,IP,
+736799,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+739711,AO,
+741088,AO,
+741263,RU,
+742611,AO,
+743195,AO,
+743404,M,
+743453,M,
+744086,AO,
+744175,RU,
+744233,M,
+744352,M,
+744518,repeat,dc-0193
+744688,M,
+744763,AO,
+744802,M,
+745189,M,
+745323,M,
+745426,RU,
+745648,M,
+745655,M,
+745793,M,
+745811,M,
+745893,M,
+745931,M,
+746555,M,
+746558,M,
+746592,M,
+746939,M,
+747326,M,
+747329,RU,
+747332,M,
+747814,RU,
+747928,RU,
+748114,RU,
+748263,RU,
+748496,RU,
+748659,RU,
+748715,RU,
+748897,RU,
+749063,RU,
+749326,RU,
+749552,RU,
+749882,RU,
+750139,RU,
+750216,RU,
+750431,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+750530,RU,
+750791,RU,
+751103,RU,
+751540,RU,
+751902,RU,
+752630,RU,
+753053,RU,
+753205,RU,
+754136,M,
+754180,M,
+754207,drop,out_of_scope: company named Data Center Warehouse (IT vendor)
+754289,drop,out_of_scope: company named Data Center Warehouse (IT vendor)
+754573,repeat,dc-0195
+754783,AO,
+754957,AO,
+754985,RU,
+755021,M,
+755046,M,
+755075,M,
+755107,RU,
+755228,M,
+755405,RU,
+755436,M,
+755898,drop,out_of_scope: company named The Data Center (vendor)
+758103,M,
+758186,repeat,dc-0117
+758500,M,
+759095,RU,
+759416,RU,
+759487,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+759887,RU,
+760083,RU,
+760286,M,
+760593,RU,
+761020,RU,
+762342,AO,
+762582,RU,
+764018,RU,
+764291,SE,
+764812,IP,
+765410,AO,
+765637,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+765672,IP,
+765673,RU,
+766355,RU,
+766583,AO,
+767068,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+768128,RU,
+768331,drop,out_of_scope: cancelled
+768624,M,
+768687,AO,
+768904,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+769767,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+770055,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+770895,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+770896,MA,
+771089,RU,
+771618,repeat,dc-0113
+771728,repeat,dc-0139
+771729,repeat,dc-0139
+773075,AO,
+773246,AO,
+774045,M,
+774628,repeat,dc-0112
+774741,AO,
+777677,M,
+778002,M,
+778003,M,
+778209,M,
+778470,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+780448,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+781330,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+781331,repeat,dc-0173
+781529,repeat,dc-0173
+781530,repeat,dc-0173
+781531,repeat,dc-0173
+781532,repeat,dc-0173
+781533,repeat,dc-0173
+781534,repeat,dc-0173
+781566,repeat,dc-0173
+781567,repeat,dc-0173
+782015,AO,
+785979,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+786114,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+786250,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+786493,AO,
+786968,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+787095,PC,
+787312,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+787489,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+787742,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+788186,IP,
+788213,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+788214,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+788215,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+788372,repeat,dc-0053
+788515,AO,
+788691,MA,
+789256,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+789257,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+789258,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+789332,MA,
+789435,repeat,dc-0065
+789625,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+789626,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+790464,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+790520,M,
+790710,M,
+790784,M,
+790906,repeat,dc-0069
+791151,MA,
+791340,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+791550,repeat,dc-0070
+791552,repeat,dc-0070
+791702,RU,
+791703,M,
+791769,RU,
+791882,M,
+791961,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+791962,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+791963,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+791964,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+792075,RU,
+792077,RU,
+792156,RU,
+792211,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+792212,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+792377,RU,
+792831,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+793132,repeat,dc-0061
+793400,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+793401,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+793402,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+793403,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+793404,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+793566,IP,
+793609,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+793610,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+793611,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+793612,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+793613,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+795637,AO,
+795962,M,
+800428,RU,
+801539,AO,
+802494,AO,
+803987,AO,
+804591,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+804743,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+809030,RU,
+811382,drop,out_of_scope: own IT facility
+812572,AO,
+812945,AO,
+813175,M,
+813462,M,
+814796,AO,
+815946,RU,
+816406,RU,
+816506,M,
+816604,M,
+818496,RU,
+818710,repeat,dc-0128
+819115,AO,
+819588,AO,
+819943,AO,
+820640,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+820886,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+822677,RU,
+822785,M,
+822884,RU,
+823032,RU,
+823109,IP,
+823115,RU,
+823133,RU,
+823228,AO,
+824478,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+824481,RU,
+824915,drop,not_confirmable: Columbia SC Project Cardinal is not a data center on its face (decided in the company-names pass)
+825283,RU,
+825432,drop,not_confirmable: Columbia SC Project Cardinal is not a data center on its face (decided in the company-names pass)
+825842,RU,
+825917,repeat,dc-0092
+825921,repeat,dc-0092
+827458,RU,
+827503,AO,
+827508,repeat,dc-0092
+827509,repeat,dc-0092
+828455,RU,
+829552,M,
+829726,M,
+829792,M,
+830071,repeat,dc-0092
+830357,M,
+830667,RU,
+831128,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+831138,repeat,dc-0092
+831139,repeat,dc-0092
+831141,repeat,dc-0092
+831342,RU,
+831515,RU,
+831580,RU,
+831774,repeat,dc-0092
+831807,repeat,dc-0092
+831808,repeat,dc-0092
+831809,repeat,dc-0092
+831960,RU,
+832160,RU,
+832180,AO,
+832356,RU,
+832552,RU,
+832559,RU,
+832560,RU,
+832935,RU,
+832971,RU,
+833895,RU,
+833896,RU,
+834444,RU,
+834695,RU,
+835192,M,
+835463,RU,
+835558,RU,
+835792,M,
+835832,M,
+835833,RU,
+836034,M,
+836035,M,
+836169,RU,
+836181,AO,
+836409,M,
+836792,RU,
+841441,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+841442,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+841651,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+841652,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+842245,M,
+842467,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+842601,M,
+842633,RU,
+842831,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+843106,RU,
+843243,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+843396,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+843501,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+843569,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+843570,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+843900,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+844098,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+844274,AO,
+844275,AO,
+844724,RU,
+845171,RU,
+845946,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+846536,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+847750,AO,
+848006,M,
+848011,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+848013,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+848014,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+848050,RU,
+848210,AO,
+848261,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+848262,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+848263,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+848431,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+848483,repeat,dc-0181
+848753,RU,
+848754,IP,
+848772,M,
+849389,RU,
+849553,RU,
+849722,IP,
+849765,AO,
+849878,RU,
+849954,repeat,dc-0189
+850295,RU,
+850448,RU,
+850897,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+850918,AO,
+851042,AO,
+851078,AO,
+851512,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+851811,M,
+851814,M,
+851920,RU,
+852014,AO,
+852034,AO,
+852166,RU,
+852339,AO,
+852354,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+853199,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+854394,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+855410,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+855622,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+856270,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+856324,drop,out_of_scope: own IT facility
+856577,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+859037,RU,
+859212,RU,
+859423,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+859561,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+859691,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+859706,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+859784,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+860004,RU,
+860170,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+860256,repeat,dc-0007
+861467,RU,
+861516,RU,
+861526,RU,
+861588,AO,
+861599,RU,
+861730,IP,
+861774,AO,
+861934,AO,
+862101,AO,
+862379,AO,
+862952,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+862986,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+862987,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+863096,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+863225,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+863672,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+863878,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+867504,RU,
+867604,RU,
+867632,RU,
+867948,AO,
+868476,RU,
+868518,RU,
+868683,RU,
+868866,RU,
+868920,RU,
+869059,RU,
+869118,RU,
+869303,RU,
+869366,RU,
+869410,RU,
+869658,RU,
+869797,RU,
+869885,RU,
+870746,drop,excluded: the consolidation excluded Riot Platforms ED2026-003 (never says data center)
+871088,repeat,dc-0032
+871099,repeat,dc-0032
+871144,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+874682,drop,out_of_scope: travel approval for a conference
+874801,RU,
+874905,AO,
+874907,IP,
+875366,RU,
+875392,RU,
+875398,RU,
+875556,AO,
+876033,repeat,dc-0125
+876643,RU,
+877109,RU,
+879060,repeat,dc-0092
+879551,RU,
+880635,M,
+881122,AO,
+882910,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+882915,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+883098,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+883414,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+883425,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+885321,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+886246,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+886326,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+887533,AO,
+887534,AO,
+887860,AO,
+889174,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+889178,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+889538,AO,
+889579,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+890019,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+890036,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+890275,drop,out_of_scope: not a data-center item on its face
+891019,AO,
+891219,drop,out_of_scope: not a data-center item on its face
+891239,AO,
+891426,IP,
+891497,AO,
+891557,AO,
+891736,M,
+891794,IP,
+891801,drop,out_of_scope: not a data-center item on its face
+891914,AO,
+892122,AO,
+892739,repeat,dc-0091
+892820,AO,
+893210,AO,
+896973,AO,
+897903,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+897921,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+898003,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+898032,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+898033,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+898060,M,
+898061,AO,
+898124,M,
+898133,M,
+898134,M,
+898292,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+898446,AO,
+898456,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+898592,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+898611,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+898612,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+898774,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+898877,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+899023,MA,
+899033,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+899053,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+899054,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+899646,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+899735,MA,
+899736,AO,
+899807,MA,
+899836,MA,
+899997,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+900108,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+900182,drop,not_confirmable: rule or discussion on NDAs; the record does not tie it to a data center
+900251,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+900328,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+900347,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+900348,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+900865,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+900941,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+901043,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+901055,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+901084,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+901085,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+901176,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+901272,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+901288,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+901289,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+901498,AO,
+901563,AO,
+901654,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+901831,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902007,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902053,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902217,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902223,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902228,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902230,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902416,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902417,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902447,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902449,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902484,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902485,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902486,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902487,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902533,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902534,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902537,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902538,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+902875,RU,
+902877,RU,
+903165,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903203,RU,
+903223,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903297,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903328,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903587,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903611,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903645,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903648,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903714,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903750,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903754,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903854,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903926,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903942,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903982,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+903985,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+904034,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+904043,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+904095,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+904098,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+904268,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+904414,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+904431,SW,
+904831,RU,
+905045,RU,
+905256,RU,
+905260,RU,
+905300,RU,
+909755,AO,
+909977,M,
+910017,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+910074,SW,
+910220,repeat,dc-0135
+910267,repeat,dc-0135
+913638,repeat,dc-0145
+914914,M,
+914940,M,
+915061,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+915218,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+915251,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+915378,AO,
+915757,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+915950,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+916215,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
+920882,RU,
+921834,drop,not_confirmable: large-load tariff case; the record does not mention data centers

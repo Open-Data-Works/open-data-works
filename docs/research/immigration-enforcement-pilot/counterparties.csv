@@ -1,0 +1,7 @@
+counterparty,pattern
+U.S. Immigration and Customs Enforcement (ICE),immigration (and )?customs enforcement|\bice\b|enforcement and removal operations|\bero\b|287 ?\(?g\)?
+U.S. Department of Homeland Security,homeland security|\bdhs\b
+U.S. Department of Justice,department of justice|\bdoj\b|bureau of justice assistance|\bbja\b|cops office
+CoreCivic,corecivic
+The GEO Group,geo group
+Texas Comptroller (state program),texas comptroller

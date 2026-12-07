@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/toledo/events/3994/eventitems?Attachments=1
+sha256: 70c4dcc5dfaf7c06a96a1a7f3d1164321f0a314585a5ed035c5c0c437205632f
+bytes: 151751
+fetched_at: 2026-12-03T03:39:39Z
+text_method: json
+source_snapshots id: 89821
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+submitting to the toledo city plan commission a request to conduct a study of data centers their use of public resources and potential positive or negative effects on the city of toledo and declaring an emergency

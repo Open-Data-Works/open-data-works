@@ -1,0 +1,449 @@
+agenda_item_id,platform,gov_id,date,snapshot_row,item_found_in_stored_answer,quote_check,decision_group,decision,category
+539912,legistar,161220,2026-04-28,107236,True,exact,539912,keep,allocation
+541684,legistar,174015,2026-06-17,107542,True,exact,541684,drop,opioid item; record does not say the money is settlement money
+541697,legistar,174015,2026-06-24,107546,True,exact,541684,drop,opioid item; record does not say the money is settlement money
+541712,legistar,174015,2026-07-15,107557,True,exact,541684,drop,opioid item; record does not say the money is settlement money
+542459,legistar,190480,2026-04-06,107656,True,exact,542459,keep,participation
+543710,legistar,190480,2026-09-08,107739,True,exact,543710,keep,allocation
+550967,legistar,202617,2026-04-20,108136,True,exact,550967,keep,participation
+555848,legistar,161721,2026-05-04,108693,True,exact,555848,drop,opioid item; record does not say the money is settlement money
+558246,legistar,161104,2026-02-24,108913,True,exact,558246,drop,"other opioid funding (state/federal grant, donation, event)"
+558410,legistar,161104,2026-04-21,108918,True,exact,558410,keep,litigation
+560032,legistar,161279,2026-04-14,109109,True,exact,560032,keep,participation
+561071,legistar,161711,2026-04-21,109225,True,exact,561071,keep,participation
+562394,legistar,131198,2026-03-19,109331,True,exact,562394,keep,participation
+562408,legistar,131198,2026-03-19,109332,True,exact,562394,keep,participation
+562510,legistar,131198,2026-04-23,109343,True,exact,562510,drop,"other opioid funding (state/federal grant, donation, event)"
+562519,legistar,131198,2026-04-23,109345,True,exact,562510,drop,"other opioid funding (state/federal grant, donation, event)"
+562926,legistar,131198,2026-08-20,109396,True,exact,562926,keep,plan
+562949,legistar,131198,2026-08-20,109397,True,exact,562926,keep,plan
+563021,legistar,131198,2026-09-17,109407,True,exact,563021,keep,plan
+563055,legistar,131198,2026-09-17,109408,True,exact,563021,keep,plan
+563022,legistar,131198,2026-09-17,109407,True,exact,563022,keep,plan
+563056,legistar,131198,2026-09-17,109408,True,exact,563022,keep,plan
+564376,legistar,123130,2026-04-21,109511,True,exact,564376,keep,litigation
+565818,legistar,176840,2026-03-17,109667,True,exact,565818,keep,participation
+565845,legistar,176840,2026-04-07,109672,True,exact,565845,keep,participation
+569202,legistar,186665,2026-05-26,109922,True,exact,569202,keep,allocation
+569226,legistar,186665,2026-05-27,109923,True,exact,569202,keep,allocation
+569253,legistar,186665,2026-06-02,109924,True,exact,569202,keep,allocation
+577831,legistar,205488,2026-04-14,110494,True,exact,577831,keep,participation
+579808,legistar,211806,2026-04-29,110663,True,exact,579808,keep,participation
+580163,legistar,160739,2026-02-03,110710,True,exact,580163,keep,allocation
+580178,legistar,160739,2026-02-03,110711,True,exact,580163,keep,allocation
+580245,legistar,160739,2026-02-17,110716,True,exact,580163,keep,allocation
+580278,legistar,160739,2026-02-17,110718,True,exact,580163,keep,allocation
+584296,legistar,176884,2026-03-03,111398,True,exact,584296,keep,committee
+584563,legistar,176884,2026-05-05,111444,True,exact,584563,keep,allocation
+589009,escribe,161247,2026-04-27,111989,True,exact,589009,keep,allocation
+589861,escribe,183825,2026-04-22,112117,True,exact,589861,keep,participation
+590153,civicclerk,175898,2026-01-12,112158,True,exact,590153,drop,opioid item; record does not say the money is settlement money
+591168,civicclerk,175898,2026-04-13,112286,True,exact,591168,drop,"other opioid funding (state/federal grant, donation, event)"
+591491,civicclerk,176081,2026-04-07,112308,True,exact,591491,keep,participation
+591595,civicclerk,113516,2026-06-09,112333,True,exact,591595,keep,plan
+594894,civicclerk,194821,2026-04-23,112775,True,exact,594894,keep,litigation
+594993,civicclerk,194821,2026-04-23,112787,True,exact,594993,keep,participation
+596841,civicclerk,194821,2026-05-28,113034,True,exact,596841,keep,allocation
+598041,civicclerk,194821,2026-06-25,113197,True,exact,598041,keep,allocation
+598431,civicclerk,175900,2026-04-13,113231,True,exact,598431,keep,allocation
+604412,civicclerk,175920,2026-04-28,113953,True,exact,604412,keep,participation
+605313,civicclerk,135078,2026-04-13,114079,True,exact,605313,drop,opioid item; record does not say the money is settlement money
+607490,legistar,194637,2026-04-28,114320,True,exact,607490,keep,participation
+610147,escribe,164657,2026-01-06,114622,True,exact,610147,keep,allocation
+610187,legistar,194637,2026-09-22,114627,True,exact,610187,first_pass_row,same decision as os-0203 (same matter); that row unchanged
+612874,escribe,164657,2026-01-20,114894,True,exact,612874,keep,allocation
+614552,civicclerk,113634,2026-07-21,115085,True,exact,614552,drop,opioid item; record does not say the money is settlement money
+614955,civicclerk,135041,2026-03-23,115110,True,exact,614955,keep,participation
+615588,civicclerk,175919,2026-09-15,115149,True,exact,615588,drop,"other opioid funding (state/federal grant, donation, event)"
+615893,legistar,194771,2026-03-10,115170,True,exact,615893,keep,allocation
+620459,legistar,225872,2026-04-14,115832,True,exact,620459,keep,participation
+620729,legistar,225872,2026-04-28,115867,True,exact,620729,keep,participation
+621745,civicclerk,136511,2026-02-02,115980,True,exact,621745,keep,funds_in
+622567,civicclerk,136511,2026-02-16,116081,True,exact,621745,keep,funds_in
+621746,civicclerk,136511,2026-02-02,115980,True,exact,621746,keep,allocation
+622568,civicclerk,136511,2026-02-16,116081,True,exact,621746,keep,allocation
+623664,civicclerk,184231,2026-05-18,116202,True,exact,623664,drop,opioid item; record does not say the money is settlement money
+623855,civicclerk,184231,2026-05-21,116223,True,exact,623855,drop,opioid item; record does not say the money is settlement money
+623856,civicclerk,184231,2026-05-21,116223,True,exact,623856,keep,report
+623857,civicclerk,184231,2026-05-21,116223,True,exact,623857,keep,report
+624105,civicclerk,184231,2026-06-02,116254,True,exact,624105,drop,opioid item; record does not say the money is settlement money
+626037,civicclerk,191830,2026-09-09,116501,True,exact,626037,keep,report
+627343,civicclerk,136511,2026-07-06,116663,True,exact,627343,drop,opioid item; record does not say the money is settlement money
+631169,civicclerk,177181,2026-03-24,117115,True,exact,631169,keep,participation
+631932,civicclerk,177181,2026-04-14,117207,True,exact,631169,keep,participation
+632023,civicclerk,177181,2026-04-14,117216,True,exact,632023,keep,participation
+633171,civicclerk,194208,2026-07-14,117352,True,exact,633171,keep,report
+634054,civicclerk,177068,2026-01-21,117466,True,exact,634054,drop,opioid item; record does not say the money is settlement money
+634057,civicclerk,177068,2026-01-21,117466,True,exact,634057,drop,"other opioid funding (state/federal grant, donation, event)"
+634910,civicclerk,177068,2026-02-17,117587,True,exact,634910,drop,"other opioid funding (state/federal grant, donation, event)"
+637521,civicclerk,177068,2026-05-13,117881,True,exact,637521,keep,allocation
+638013,civicclerk,177068,2026-05-19,117921,True,exact,638013,keep,allocation
+638268,legistar,175848,2026-03-23,117953,True,exact,638268,keep,funds_in
+638367,legistar,175848,2026-04-13,117967,True,exact,638268,keep,funds_in
+638269,legistar,175848,2026-03-23,117953,True,exact,638269,keep,funds_in
+640211,civicclerk,177079,2026-06-01,118163,True,exact,640211,keep,allocation
+640278,civicclerk,177079,2026-06-01,118170,True,exact,640211,keep,allocation
+641121,civicclerk,177079,2026-06-16,118266,True,exact,640211,keep,allocation
+645036,legistar,161550,2026-04-28,118708,True,exact,645036,keep,participation
+645902,legistar,176168,2026-04-07,118842,True,exact,645902,keep,participation
+650347,legistar,131675,2026-04-20,119686,True,exact,650347,keep,participation
+657294,civicclerk,166534,2026-04-14,120919,True,exact,657294,keep,litigation
+666377,legistar,105850,2026-06-11,121929,True,exact,666377,drop,opioid item; record does not say the money is settlement money
+667691,legistar,161503,2026-01-07,122115,True,exact,667691,first_pass_row,same decision as os-0062 (same matter); that row unchanged
+668076,legistar,161503,2026-01-21,122186,True,exact,667691,first_pass_row,same decision as os-0062 (same matter); that row unchanged
+668527,legistar,161503,2026-02-04,122252,True,exact,667691,first_pass_row,same decision as os-0062 (same matter); that row unchanged
+669478,legistar,161503,2026-03-04,122404,True,exact,667691,first_pass_row,same decision as os-0062 (same matter); that row unchanged
+670376,legistar,161503,2026-03-18,122514,True,exact,667691,first_pass_row,same decision as os-0062 (same matter); that row unchanged
+670718,legistar,161503,2026-04-01,122558,True,exact,667691,first_pass_row,same decision as os-0062 (same matter); that row unchanged
+671923,legistar,161503,2026-05-06,122737,True,exact,667691,first_pass_row,same decision as os-0062 (same matter); that row unchanged
+672523,legistar,161503,2026-05-20,122823,True,exact,667691,first_pass_row,same decision as os-0062 (same matter); that row unchanged
+673774,legistar,161503,2026-07-01,123021,True,exact,667691,first_pass_row,same decision as os-0062 (same matter); that row unchanged
+675357,legistar,161503,2026-09-02,123301,True,exact,667691,first_pass_row,same decision as os-0062 (same matter); that row unchanged
+675370,legistar,161503,2026-09-02,123301,True,exact,667691,first_pass_row,same decision as os-0062 (same matter); that row unchanged
+675536,legistar,161503,2026-09-09,123325,True,exact,667691,first_pass_row,same decision as os-0062 (same matter); that row unchanged
+675546,legistar,161503,2026-09-09,123325,True,exact,667691,first_pass_row,same decision as os-0062 (same matter); that row unchanged
+675787,legistar,161503,2026-09-16,123374,True,exact,667691,first_pass_row,same decision as os-0062 (same matter); that row unchanged
+668701,civicclerk,161311,2026-09-15,122275,True,exact,668701,drop,opioid item; record does not say the money is settlement money
+671451,civicclerk,211983,2026-01-13,122658,True,exact,671451,keep,funds_in
+671893,civicclerk,123710,2026-03-17,122733,True,exact,671893,keep,participation
+673357,civicclerk,123710,2026-06-23,122950,True,exact,673357,keep,funds_in
+674985,civicclerk,211983,2026-08-04,123228,True,exact,674985,keep,allocation
+674986,civicclerk,211983,2026-08-04,123228,True,exact,674986,keep,allocation
+676537,civicclerk,184122,2026-03-24,123479,True,exact,676537,keep,litigation
+676992,civicclerk,161320,2026-03-19,123529,True,exact,676992,keep,litigation
+677503,civicclerk,161320,2026-04-07,123596,True,exact,677503,keep,participation
+677716,civicclerk,184122,2026-04-14,123630,True,exact,677716,keep,allocation
+677717,civicclerk,184122,2026-04-14,123630,True,exact,677716,keep,allocation
+677824,civicclerk,184122,2026-04-16,123647,True,exact,677824,keep,report
+677934,civicclerk,161320,2026-04-23,123664,True,exact,677934,drop,"other opioid funding (state/federal grant, donation, event)"
+678870,civicclerk,161320,2026-06-09,123800,True,exact,678870,keep,committee
+683088,civicclerk,184122,2026-06-30,124336,True,exact,683088,keep,allocation
+684322,civicclerk,161320,2026-09-08,124496,True,exact,684322,drop,"other opioid funding (state/federal grant, donation, event)"
+684484,civicclerk,207608,2026-03-24,124521,True,exact,684484,keep,allocation
+685372,civicclerk,207608,2026-04-14,124635,True,exact,685372,keep,allocation
+687973,civicclerk,193099,2026-04-14,124954,True,exact,687973,drop,opioid item; record does not say the money is settlement money
+688037,civicclerk,183824,2026-07-07,124962,True,exact,688037,keep,allocation
+688471,civicclerk,193099,2026-06-23,125010,True,exact,688471,keep,plan
+691139,civicclerk,161119,2026-08-18,125303,True,exact,691139,keep,allocation
+691140,civicclerk,161119,2026-08-18,125303,True,exact,691140,keep,allocation
+691141,civicclerk,161119,2026-08-18,125303,True,exact,691141,keep,allocation
+691143,civicclerk,161119,2026-08-18,125303,True,exact,691143,keep,allocation
+692883,civicclerk,213624,2026-04-06,125521,True,exact,692883,keep,litigation
+692912,civicclerk,213624,2026-04-06,125521,True,exact,692883,keep,litigation
+693690,legistar,177192,2026-03-24,125604,True,exact,693690,keep,participation
+694542,civicclerk,166601,2026-01-13,125700,True,exact,694542,drop,opioid item; record does not say the money is settlement money
+694543,civicclerk,166601,2026-01-13,125700,True,exact,694543,drop,opioid item; record does not say the money is settlement money
+694544,civicclerk,166601,2026-01-13,125700,True,exact,694544,drop,opioid item; record does not say the money is settlement money
+694545,civicclerk,166601,2026-01-13,125700,True,exact,694545,drop,opioid item; record does not say the money is settlement money
+694546,civicclerk,166601,2026-01-13,125700,True,exact,694546,drop,opioid item; record does not say the money is settlement money
+694547,civicclerk,166601,2026-01-13,125700,True,exact,694547,drop,opioid item; record does not say the money is settlement money
+694669,civicclerk,166601,2026-01-20,125717,True,exact,694669,drop,opioid item; record does not say the money is settlement money
+694670,civicclerk,166601,2026-01-20,125717,True,exact,694670,drop,opioid item; record does not say the money is settlement money
+694671,civicclerk,166601,2026-01-20,125717,True,exact,694671,drop,opioid item; record does not say the money is settlement money
+694672,civicclerk,166601,2026-01-20,125717,True,exact,694672,drop,opioid item; record does not say the money is settlement money
+694673,civicclerk,166601,2026-01-20,125717,True,exact,694673,drop,opioid item; record does not say the money is settlement money
+694674,civicclerk,166601,2026-01-20,125717,True,exact,694674,drop,opioid item; record does not say the money is settlement money
+695898,civicclerk,166614,2026-02-04,125857,True,exact,695898,keep,committee
+695995,civicclerk,106600,2026-03-24,125871,True,exact,695995,keep,participation
+696910,civicclerk,166603,2026-04-21,125981,True,exact,696910,keep,funds_in
+697685,civicclerk,161096,2026-06-23,126075,True,exact,697685,keep,allocation
+698413,civicclerk,184432,2026-03-24,126168,True,exact,698413,drop,opioid item; record does not say the money is settlement money
+698538,civicclerk,106296,2026-09-03,126194,True,exact,698538,keep,allocation
+699209,civicclerk,166582,2026-02-05,126285,True,exact,699209,keep,allocation
+701145,civicclerk,166582,2026-04-16,126595,True,exact,701145,keep,participation
+703013,civicclerk,208299,2026-01-13,126845,True,exact,703013,drop,opioid item; record does not say the money is settlement money
+703094,civicclerk,184432,2026-09-22,126864,True,exact,703094,keep,allocation
+703247,civicclerk,166582,2026-07-16,126895,True,exact,703247,keep,plan
+704106,civicclerk,166582,2026-09-17,127054,True,exact,704106,keep,report
+704110,civicclerk,166582,2026-09-17,127054,True,exact,704110,keep,allocation
+704545,civicclerk,166614,2026-08-05,127135,True,exact,704545,keep,committee
+705204,civicclerk,194783,2026-05-27,127243,True,exact,705204,keep,allocation
+706210,civicclerk,166759,2026-04-25,127408,True,exact,706210,keep,report
+708204,civicclerk,211747,2026-03-23,127700,True,exact,708204,keep,participation
+708766,civicclerk,161552,2026-08-17,127788,True,exact,708766,drop,no opioid mention (matched another abatement or settlement)
+709707,civicclerk,167217,2026-02-09,127918,True,exact,709707,keep,allocation
+711217,civicclerk,208284,2026-05-11,128088,True,exact,711217,keep,allocation
+711858,civicclerk,128253,2026-03-03,128183,True,exact,711858,keep,report
+712028,civicclerk,189818,2026-01-19,128198,True,exact,712028,keep,allocation
+712056,civicclerk,208284,2026-07-20,128200,True,exact,712056,keep,allocation
+712057,civicclerk,208284,2026-07-20,128200,True,exact,712057,keep,allocation
+712491,civicclerk,161696,2026-09-23,128268,True,exact,712491,keep,allocation
+713182,civicclerk,128253,2026-03-17,128365,True,exact,713182,keep,allocation
+713199,civicclerk,128253,2026-03-17,128365,True,exact,713199,keep,allocation
+713877,civicclerk,128253,2026-04-07,128460,True,exact,713877,keep,participation
+720544,civicclerk,161549,2026-01-13,129259,True,exact,720544,keep,allocation
+720879,civicclerk,211663,2026-01-06,129284,True,exact,720879,keep,allocation
+721483,civicclerk,101904,2026-01-22,129333,True,exact,721483,keep,committee
+721666,civicclerk,101904,2026-01-27,129349,True,exact,721666,keep,participation
+722100,legistar,201614,2026-01-06,129398,True,exact,722100,drop,"other opioid funding (state/federal grant, donation, event)"
+722563,legistar,201614,2026-01-13,129438,True,exact,722100,drop,"other opioid funding (state/federal grant, donation, event)"
+722684,legistar,201614,2026-01-13,129445,True,exact,722100,drop,"other opioid funding (state/federal grant, donation, event)"
+722101,legistar,201614,2026-01-06,129398,True,exact,722101,drop,"other opioid funding (state/federal grant, donation, event)"
+722682,legistar,201614,2026-01-13,129445,True,exact,722101,drop,"other opioid funding (state/federal grant, donation, event)"
+722299,civicclerk,101904,2026-02-17,129419,True,exact,722299,keep,committee
+723152,civicclerk,101904,2026-03-03,129488,True,exact,723152,keep,committee
+723169,civicclerk,101904,2026-03-03,129488,True,exact,723169,keep,plan
+723566,civicclerk,101904,2026-03-17,129532,True,exact,723566,keep,allocation
+723673,civicclerk,128253,2026-09-01,129534,True,exact,723673,keep,allocation
+723719,civicclerk,161549,2026-03-24,129537,True,exact,723719,keep,participation
+724297,civicclerk,211663,2026-03-31,129588,True,exact,724297,keep,participation
+724333,civicclerk,207651,2026-04-07,129590,True,exact,724333,keep,participation
+724474,civicclerk,161549,2026-04-14,129602,True,exact,724474,drop,opioid item; record does not say the money is settlement money
+724655,civicclerk,101904,2026-04-21,129615,True,exact,724655,keep,participation
+724907,civicclerk,101904,2026-04-23,129640,True,exact,724907,keep,committee
+725151,legistar,201614,2026-02-10,129655,True,exact,725151,keep,report
+726086,civicclerk,161549,2026-05-26,129729,True,exact,726086,keep,funds_in
+726165,legistar,201614,2026-02-24,129734,True,exact,726165,keep,allocation
+726638,civicclerk,161549,2026-06-09,129775,True,exact,726638,drop,opioid item; record does not say the money is settlement money
+726711,civicclerk,101904,2026-07-07,129782,True,exact,726711,drop,opioid item; record does not say the money is settlement money
+727937,civicclerk,207651,2026-07-08,129868,True,exact,727937,drop,"list of the county's budget funds; the opioid settlement fund is one line, no decision on it"
+729296,civicclerk,211663,2026-08-11,129956,True,exact,729296,keep,funds_in
+730505,civicclerk,161549,2026-09-22,130049,True,exact,730505,drop,opioid item; record does not say the money is settlement money
+738577,civicclerk,176816,2026-08-03,130990,True,exact,738577,drop,opioid item; record does not say the money is settlement money
+739575,civicclerk,162139,2026-04-13,131127,True,exact,739575,keep,allocation
+740233,civicclerk,162139,2026-04-21,131206,True,exact,739575,keep,allocation
+741600,civicclerk,202759,2026-03-25,131383,True,exact,741600,keep,participation
+741903,civicclerk,162139,2026-06-09,131410,True,exact,741903,drop,opioid item; record does not say the money is settlement money
+742398,civicclerk,162139,2026-06-16,131466,True,exact,742398,drop,opioid item; record does not say the money is settlement money
+747116,civicclerk,176793,2026-06-22,132065,True,exact,747116,keep,allocation
+747748,civicclerk,176793,2026-06-30,132141,True,exact,747116,keep,allocation
+748511,civicclerk,162141,2026-08-31,132224,True,exact,748511,keep,participation
+749228,civicclerk,162141,2026-09-08,132316,True,exact,749228,keep,participation
+751165,civicclerk,176793,2026-08-11,132557,True,exact,751165,keep,allocation
+751288,civicclerk,176804,2026-03-17,132573,True,exact,751288,drop,opioid item; record does not say the money is settlement money
+752052,civicclerk,176804,2026-04-14,132674,True,exact,752052,keep,report
+752163,civicclerk,176804,2026-04-14,132684,True,exact,752163,keep,participation
+752297,civicclerk,176793,2026-08-25,132697,True,exact,752297,keep,allocation
+753001,civicclerk,176804,2026-05-12,132782,True,exact,753001,keep,allocation
+753183,civicclerk,176804,2026-05-19,132806,True,exact,753183,keep,report
+756907,civicclerk,208444,2026-03-10,133351,True,exact,756907,keep,report
+757271,civicclerk,208444,2026-05-12,133405,True,exact,757271,drop,opioid item; record does not say the money is settlement money
+758298,civicclerk,106740,2026-06-16,133550,True,exact,758298,keep,allocation
+758299,civicclerk,106740,2026-06-16,133550,True,exact,758299,keep,plan
+758397,civicclerk,106740,2026-06-30,133561,True,exact,758397,keep,committee
+758417,civicclerk,208444,2026-09-08,133562,True,exact,758417,keep,report
+758658,civicclerk,106740,2026-08-04,133586,True,exact,758658,keep,committee
+758659,civicclerk,106740,2026-08-04,133586,True,exact,758659,keep,allocation
+760520,legistar,100633,2026-04-28,133791,True,exact,760520,drop,opioid item; record does not say the money is settlement money
+767249,civicclerk,171026,2026-06-09,134371,True,exact,767249,keep,participation
+769327,civicclerk,171026,2026-09-08,134573,True,exact,769327,drop,opioid item; record does not say the money is settlement money
+780125,civicclerk,128694,2026-07-13,135808,True,exact,780125,drop,no opioid mention (matched another abatement or settlement)
+780129,civicclerk,128694,2026-07-13,135808,True,exact,780129,drop,opioid item; record does not say the money is settlement money
+780456,legistar,100633,2026-09-22,135852,True,exact,780456,drop,opioid item; record does not say the money is settlement money
+780658,civicclerk,128694,2026-08-10,135864,True,exact,780658,drop,opioid item; record does not say the money is settlement money
+781606,legistar,113472,2026-03-24,135942,True,exact,781606,keep,participation
+783039,legistar,124221,2026-02-03,136005,True,exact,783039,keep,allocation
+783213,legistar,124221,2026-02-17,136017,True,exact,783213,keep,allocation
+783921,civicclerk,131196,2026-08-10,136056,True,exact,783921,keep,allocation
+784280,civicclerk,131196,2026-08-12,136098,True,exact,783921,keep,allocation
+784750,civicclerk,131196,2026-08-20,136151,True,exact,783921,keep,allocation
+783922,civicclerk,131196,2026-08-10,136056,True,exact,783922,keep,allocation
+784281,civicclerk,131196,2026-08-12,136098,True,exact,783922,keep,allocation
+784751,civicclerk,131196,2026-08-20,136151,True,exact,783922,keep,allocation
+783923,civicclerk,131196,2026-08-10,136056,True,exact,783923,keep,allocation
+784282,civicclerk,131196,2026-08-12,136098,True,exact,783923,keep,allocation
+784752,civicclerk,131196,2026-08-20,136151,True,exact,783923,keep,allocation
+785826,legistar,124221,2026-06-16,136264,True,exact,785826,keep,plan
+785827,legistar,124221,2026-06-16,136264,True,exact,785827,keep,plan
+786509,legistar,124221,2026-07-21,136372,True,exact,786509,keep,committee
+786746,legistar,124221,2026-08-04,136401,True,exact,786746,keep,committee
+787430,civicclerk,124402,2026-04-13,136491,True,exact,787430,keep,report
+787628,legistar,124221,2026-09-01,136514,True,exact,787628,keep,report
+787832,civicclerk,204204,2026-04-14,136542,True,exact,787832,keep,participation
+788100,civicclerk,102145,2026-02-03,136578,True,exact,788100,keep,plan
+788747,civicclerk,102145,2026-02-17,136654,True,exact,788100,keep,plan
+788896,civicclerk,102145,2026-02-17,136671,True,exact,788100,keep,plan
+789650,civicclerk,102163,2026-03-18,136750,True,exact,789650,keep,participation
+789904,civicclerk,102163,2026-03-18,136765,True,exact,789650,keep,participation
+791015,civicclerk,102145,2026-04-07,136850,True,exact,791015,keep,participation
+791749,civicclerk,102145,2026-04-21,136904,True,exact,791015,keep,participation
+791903,civicclerk,102145,2026-04-21,136918,True,exact,791015,keep,participation
+792679,legistar,166151,2026-04-21,137022,True,exact,792679,drop,"other opioid funding (state/federal grant, donation, event)"
+793072,civicclerk,102145,2026-06-02,137079,True,exact,793072,keep,plan
+793528,civicclerk,102145,2026-06-16,137144,True,exact,793072,keep,plan
+793684,civicclerk,102145,2026-06-16,137158,True,exact,793072,keep,plan
+793345,legistar,166151,2026-07-20,137122,True,exact,793345,keep,report
+793346,legistar,166151,2026-07-20,137122,True,exact,793346,keep,allocation
+796611,civicclerk,161824,2026-04-07,137596,True,exact,796611,keep,participation
+796691,civicclerk,161824,2026-04-14,137610,True,exact,796691,keep,participation
+806525,civicclerk,171110,2026-01-05,139206,True,exact,806525,keep,allocation
+807676,civicclerk,171097,2026-04-20,139345,True,exact,807676,keep,participation
+807975,civicclerk,171115,2026-05-11,139380,True,exact,807975,keep,plan
+808561,civicclerk,171097,2026-06-15,139448,True,exact,808561,keep,allocation
+808797,civicclerk,194502,2026-04-06,139471,True,exact,808797,keep,participation
+809002,civicclerk,171110,2026-04-20,139496,True,exact,809002,drop,no opioid mention (matched another abatement or settlement)
+810026,civicclerk,194502,2026-06-01,139618,True,exact,810026,keep,allocation
+810286,civicclerk,171110,2026-06-01,139645,True,exact,810286,keep,participation
+810507,civicclerk,194502,2026-06-15,139665,True,exact,810507,keep,allocation
+811567,civicclerk,194502,2026-08-17,139788,True,exact,811567,drop,opioid item; record does not say the money is settlement money
+811649,civicclerk,113269,2026-04-28,139791,True,exact,811649,keep,participation
+811775,civicclerk,171110,2026-08-17,139803,True,exact,811775,drop,no opioid mention (matched another abatement or settlement)
+816870,civicclerk,212079,2026-01-05,140413,True,exact,816870,drop,opioid item; record does not say the money is settlement money
+817851,civicclerk,212079,2026-04-20,140524,True,exact,817851,keep,participation
+818412,civicclerk,212079,2026-07-06,140587,True,exact,818412,keep,plan
+818425,civicclerk,212079,2026-07-06,140587,True,exact,818425,keep,allocation
+818481,civicclerk,212079,2026-08-03,140596,True,exact,818481,keep,report
+818551,civicclerk,131677,2026-07-21,140600,True,exact,818551,keep,allocation
+818709,civicclerk,212079,2026-09-15,140618,True,exact,818709,keep,report
+819108,legistar,136508,2026-06-16,140659,True,exact,819108,keep,allocation
+819204,legistar,136508,2026-06-18,140665,True,exact,819108,keep,allocation
+819490,legistar,136508,2026-06-25,140701,True,exact,819108,keep,allocation
+819992,legistar,136508,2026-07-21,140759,True,exact,819992,keep,report
+820030,legistar,136508,2026-07-23,140763,True,exact,819992,keep,report
+820134,legistar,136508,2026-07-30,140773,True,exact,819992,keep,report
+819993,legistar,136508,2026-07-21,140759,True,exact,819993,keep,allocation
+820031,legistar,136508,2026-07-23,140763,True,exact,819993,keep,allocation
+820128,legistar,136508,2026-07-30,140773,True,exact,819993,keep,allocation
+820745,civicclerk,172316,2026-03-23,140835,True,exact,820745,keep,participation
+821097,civicclerk,172618,2026-02-24,140867,True,exact,821097,keep,allocation
+824445,civicclerk,172618,2026-09-29,141238,True,exact,824445,keep,allocation
+825157,civicclerk,134417,2026-03-02,141329,True,exact,825157,drop,opioid item; record does not say the money is settlement money
+825309,civicclerk,112887,2026-04-06,141355,True,exact,825309,drop,opioid item; record does not say the money is settlement money
+825454,civicclerk,202328,2026-09-08,141368,True,exact,825454,keep,allocation
+825556,civicclerk,112887,2026-04-20,141388,True,exact,825556,drop,opioid item; record does not say the money is settlement money
+825726,civicclerk,174959,2026-04-21,141409,True,exact,825726,drop,opioid item; record does not say the money is settlement money
+825875,civicclerk,202328,2026-09-21,141425,True,exact,825875,keep,allocation
+827303,civicclerk,134417,2026-05-04,141593,True,exact,827303,drop,opioid item; record does not say the money is settlement money
+827304,civicclerk,134417,2026-05-04,141593,True,exact,827304,keep,funds_in
+827305,civicclerk,134417,2026-05-04,141593,True,exact,827305,drop,opioid item; record does not say the money is settlement money
+830353,civicclerk,134417,2026-07-13,141923,True,exact,827305,drop,opioid item; record does not say the money is settlement money
+828929,civicclerk,174959,2026-08-04,141752,True,exact,828929,drop,opioid item; record does not say the money is settlement money
+828930,civicclerk,174959,2026-08-04,141752,True,exact,828930,drop,opioid item; record does not say the money is settlement money
+829890,civicclerk,194853,2026-07-09,141875,True,exact,829890,keep,allocation
+830352,civicclerk,134417,2026-07-13,141923,True,exact,830352,keep,funds_in
+831492,civicclerk,134417,2026-09-08,142046,True,exact,831492,drop,"other opioid funding (state/federal grant, donation, event)"
+831535,civicclerk,174861,2026-05-11,142052,True,exact,831535,keep,participation
+832973,civicclerk,164259,2026-01-21,142275,True,exact,832973,keep,allocation
+839058,civicclerk,164259,2026-04-22,142897,True,exact,839058,keep,participation
+842357,legistar,136562,2026-04-10,143302,True,exact,842357,keep,allocation
+842360,legistar,136562,2026-04-10,143302,True,exact,842357,keep,allocation
+842826,legistar,136562,2026-04-21,143360,True,exact,842357,keep,allocation
+843138,legistar,136562,2026-04-30,143394,True,exact,843138,keep,allocation
+843492,legistar,136562,2026-05-12,143431,True,exact,843138,keep,allocation
+845284,civicclerk,163588,2026-08-03,143628,True,exact,845284,drop,opioid item; record does not say the money is settlement money
+845514,civicclerk,204413,2026-03-23,143659,True,exact,845514,drop,opioid item; record does not say the money is settlement money
+846024,civicclerk,204413,2026-04-13,143719,True,exact,845514,drop,opioid item; record does not say the money is settlement money
+845515,civicclerk,204413,2026-03-23,143659,True,exact,845515,keep,participation
+846557,civicclerk,103799,2026-04-28,143790,True,exact,846557,keep,participation
+846710,civicclerk,194525,2026-02-25,143804,True,exact,846710,keep,funds_in
+847051,civicclerk,205577,2026-04-28,143858,True,exact,847051,keep,participation
+847144,civicclerk,205577,2026-04-28,143876,True,exact,847144,keep,participation
+848554,civicclerk,194525,2026-04-22,144044,True,exact,848554,keep,participation
+849141,civicclerk,176787,2026-04-06,144114,True,exact,849141,keep,litigation
+849175,civicclerk,176787,2026-04-06,144114,True,exact,849175,keep,allocation
+849209,civicclerk,205577,2026-09-22,144118,True,exact,849209,keep,funds_in
+849326,civicclerk,176787,2026-04-20,144137,True,exact,849326,keep,participation
+849382,civicclerk,205577,2026-09-22,144140,True,exact,849382,keep,allocation
+850391,civicclerk,176787,2026-07-20,144237,True,exact,850391,keep,plan
+850392,civicclerk,176787,2026-07-20,144237,True,exact,850392,keep,allocation
+850959,civicclerk,202738,2026-04-28,144281,True,exact,850959,keep,participation
+851099,civicclerk,136010,2026-04-16,144294,True,exact,851099,keep,participation
+852002,civicclerk,194525,2026-08-26,144391,True,exact,852002,keep,allocation
+852104,civicclerk,202738,2026-07-28,144398,True,exact,852104,keep,allocation
+853988,civicclerk,100208,2026-02-11,144619,True,exact,853988,keep,report
+855400,legistar,187646,2026-04-21,144805,True,exact,855400,keep,participation
+855503,civicclerk,100208,2026-04-09,144819,True,exact,855503,keep,participation
+856928,civicclerk,100208,2026-06-10,144999,True,exact,856928,keep,plan
+861708,civicclerk,166156,2026-03-18,145688,True,exact,861708,drop,opioid item; record does not say the money is settlement money
+861806,civicclerk,166156,2026-04-16,145703,True,exact,861806,drop,opioid item; record does not say the money is settlement money
+861853,civicclerk,166156,2026-05-07,145708,True,exact,861853,drop,opioid item; record does not say the money is settlement money
+861891,civicclerk,166156,2026-05-21,145716,True,exact,861891,drop,opioid item; record does not say the money is settlement money
+861987,civicclerk,166156,2026-06-04,145723,True,exact,861987,drop,opioid item; record does not say the money is settlement money
+862016,civicclerk,166156,2026-06-18,145729,True,exact,862016,drop,opioid item; record does not say the money is settlement money
+862049,civicclerk,166156,2026-07-02,145734,True,exact,862049,drop,opioid item; record does not say the money is settlement money
+862079,civicclerk,166156,2026-07-16,145745,True,exact,862079,drop,opioid item; record does not say the money is settlement money
+862204,civicclerk,166156,2026-08-20,145767,True,exact,862204,keep,report
+862232,civicclerk,166156,2026-09-03,145777,True,exact,862232,keep,allocation
+865722,legistar,161307,2026-04-14,146301,True,exact,865722,keep,participation
+866063,legistar,161307,2026-05-14,146362,True,exact,866063,drop,"other opioid funding (state/federal grant, donation, event)"
+868022,legistar,161307,2026-09-29,146655,True,exact,868022,drop,"other opioid funding (state/federal grant, donation, event)"
+868425,legistar,207615,2026-01-27,146701,True,exact,868425,drop,opioid item; record does not say the money is settlement money
+868431,legistar,207615,2026-01-27,146701,True,exact,868431,keep,allocation
+869277,legistar,207615,2026-03-24,146806,True,exact,869277,keep,allocation
+869554,legistar,207615,2026-04-14,146841,True,exact,869554,keep,participation
+869876,legistar,207615,2026-05-12,146873,True,exact,869876,keep,allocation
+869925,legistar,207615,2026-05-14,146878,True,exact,869925,drop,opioid item; record does not say the money is settlement money
+870763,legistar,207615,2026-07-14,146964,True,exact,870763,drop,opioid item; record does not say the money is settlement money
+873972,civicclerk,168568,2026-03-16,147189,True,exact,873972,keep,participation
+873973,civicclerk,168568,2026-03-16,147189,True,exact,873973,keep,participation
+885111,civicclerk,208242,2026-02-03,148203,True,exact,885111,drop,opioid item; record does not say the money is settlement money
+885507,civicclerk,208242,2026-03-03,148255,True,exact,885507,drop,opioid item; record does not say the money is settlement money
+885508,civicclerk,208242,2026-03-03,148255,True,exact,885508,drop,opioid item; record does not say the money is settlement money
+885998,civicclerk,184209,2026-03-23,148316,True,exact,885998,keep,allocation
+886729,civicclerk,208242,2026-04-14,148389,True,exact,886729,drop,opioid item; record does not say the money is settlement money
+889257,civicclerk,208242,2026-08-04,148646,True,exact,889257,keep,plan
+889461,civicclerk,208242,2026-08-18,148671,True,exact,889461,drop,opioid item; record does not say the money is settlement money
+892703,civicclerk,164655,2026-07-27,149056,True,exact,892703,keep,allocation
+893177,legistar,161568,2026-05-12,149106,True,exact,893177,keep,participation
+894110,legistar,166586,2026-01-21,149218,True,exact,894110,keep,committee
+894183,legistar,166586,2026-01-28,149226,True,exact,894110,keep,committee
+894133,legistar,166586,2026-01-21,149220,True,exact,894133,drop,opioid item; record does not say the money is settlement money
+894186,legistar,166586,2026-01-28,149226,True,exact,894133,drop,opioid item; record does not say the money is settlement money
+894199,legistar,166586,2026-01-28,149226,True,exact,894199,keep,committee
+894200,legistar,166586,2026-01-28,149226,True,exact,894200,keep,committee
+894201,legistar,166586,2026-01-28,149226,True,exact,894201,keep,committee
+894202,legistar,166586,2026-01-28,149226,True,exact,894202,keep,committee
+894203,legistar,166586,2026-01-28,149226,True,exact,894203,keep,committee
+894204,legistar,166586,2026-01-28,149226,True,exact,894204,keep,committee
+894205,legistar,166586,2026-01-28,149226,True,exact,894205,keep,committee
+894206,legistar,166586,2026-01-28,149226,True,exact,894206,keep,committee
+894228,legistar,166586,2026-01-28,149226,True,exact,894228,keep,committee
+894229,legistar,166586,2026-01-28,149226,True,exact,894229,keep,committee
+894254,legistar,166586,2026-02-04,149229,True,exact,894254,keep,committee
+894255,legistar,166586,2026-02-04,149229,True,exact,894255,keep,committee
+894699,legistar,166586,2026-04-15,149276,True,exact,894699,keep,committee
+894748,civicclerk,164911,2026-07-13,149282,True,exact,894748,keep,report
+894987,legistar,166586,2026-05-13,149304,True,exact,894987,keep,committee
+895444,civicclerk,122519,2026-06-01,149351,True,exact,895444,keep,report
+895568,civicclerk,122519,2026-07-13,149364,True,exact,895444,keep,report
+895741,civicclerk,160550,2026-04-07,149380,True,exact,895741,keep,allocation
+895811,civicclerk,160550,2026-04-07,149387,True,exact,895811,keep,participation
+895901,civicclerk,160550,2026-04-21,149397,True,exact,895901,keep,participation
+895973,legistar,166586,2026-08-19,149401,True,exact,895973,keep,committee
+896079,legistar,166586,2026-09-16,149415,True,exact,896079,keep,allocation
+896347,legistar,166586,2026-09-23,149432,True,exact,896079,keep,allocation
+896093,legistar,166586,2026-09-16,149415,True,exact,896093,keep,allocation
+896510,legistar,166586,2026-09-23,149432,True,exact,896093,keep,allocation
+896094,legistar,166586,2026-09-16,149415,True,exact,896094,keep,allocation
+896511,legistar,166586,2026-09-23,149432,True,exact,896094,keep,allocation
+896095,legistar,166586,2026-09-16,149415,True,exact,896095,keep,allocation
+896512,legistar,166586,2026-09-23,149432,True,exact,896095,keep,allocation
+896096,legistar,166586,2026-09-16,149415,True,exact,896096,keep,allocation
+896513,legistar,166586,2026-09-23,149432,True,exact,896096,keep,allocation
+896097,legistar,166586,2026-09-16,149415,True,exact,896097,keep,allocation
+896514,legistar,166586,2026-09-23,149432,True,exact,896097,keep,allocation
+896565,legistar,166586,2026-09-30,149436,True,exact,896565,drop,opioid item; record does not say the money is settlement money
+897506,legistar,175918,2026-09-14,149517,True,exact,897506,drop,opioid item; record does not say the money is settlement money
+899716,civicclerk,122740,2026-05-13,149710,True,exact,899716,keep,allocation
+903998,legistar,130835,2026-06-17,150071,True,exact,903998,drop,opioid item; record does not say the money is settlement money
+905193,legistar,176806,2026-03-24,150181,True,exact,905193,keep,litigation
+905261,legistar,176806,2026-03-24,150188,True,exact,905193,keep,litigation
+907395,legistar,176806,2026-06-09,150361,True,exact,907395,drop,opioid item; record does not say the money is settlement money
+907675,legistar,176806,2026-06-09,150383,True,exact,907395,drop,opioid item; record does not say the money is settlement money
+907727,civicclerk,184045,2026-07-07,150384,True,exact,907727,keep,funds_in
+908190,civicclerk,184045,2026-08-05,150408,True,exact,907727,keep,funds_in
+908360,civicclerk,184045,2026-08-18,150416,True,exact,907727,keep,funds_in
+908278,civicclerk,225827,2026-04-21,150412,True,exact,908278,keep,participation
+909874,civicclerk,101811,2026-07-28,150500,True,exact,909874,keep,allocation
+910106,civicclerk,101811,2026-08-25,150515,True,exact,909874,keep,allocation
+910185,civicclerk,101811,2026-08-25,150519,True,exact,909874,keep,allocation
+909875,civicclerk,101811,2026-07-28,150500,True,exact,909875,keep,allocation
+910107,civicclerk,101811,2026-08-25,150515,True,exact,909875,keep,allocation
+910186,civicclerk,101811,2026-08-25,150519,True,exact,909875,keep,allocation
+909877,civicclerk,101811,2026-07-28,150500,True,exact,909877,drop,opioid item; record does not say the money is settlement money
+910109,civicclerk,101811,2026-08-25,150515,True,exact,909877,drop,opioid item; record does not say the money is settlement money
+910188,civicclerk,101811,2026-08-25,150519,True,exact,909877,drop,opioid item; record does not say the money is settlement money
+909882,civicclerk,101811,2026-07-28,150500,True,exact,909882,keep,allocation
+910114,civicclerk,101811,2026-08-25,150515,True,exact,909882,keep,allocation
+910193,civicclerk,101811,2026-08-25,150519,True,exact,909882,keep,allocation
+910172,civicclerk,101811,2026-08-25,150519,True,exact,910172,keep,allocation
+910531,civicclerk,101811,2026-09-08,150533,True,exact,910172,keep,allocation
+910321,civicclerk,101811,2026-09-08,150523,True,exact,910321,keep,allocation
+912552,civicclerk,173561,2026-03-16,150734,True,exact,912552,keep,funds_in
+913754,civicclerk,209154,2026-04-06,150876,True,exact,913754,drop,opioid item; record does not say the money is settlement money
+915157,legistar,136056,2026-04-08,151051,True,exact,915157,keep,participation
+915935,legistar,161107,2026-03-24,151124,True,exact,915935,keep,participation
+918247,legistar,171113,2026-06-01,151457,True,exact,918247,keep,report
+918268,legistar,171113,2026-06-04,151462,True,exact,918268,keep,report
+921047,civicclerk,165994,2026-09-08,152085,True,exact,921047,keep,allocation
+921167,civicclerk,165994,2026-09-17,152100,True,exact,921047,keep,allocation

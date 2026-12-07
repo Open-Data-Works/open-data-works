@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/newbraunfels/events/6378/eventitems?Attachments=1
+sha256: dad8ed53e2fec4db4465d910cbe3dbace06254084b1d64a0986c135a6c08ef70
+bytes: 79902
+fetched_at: 2026-12-02T08:02:57Z
+text_method: json
+source_snapshots id: 20328
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+approval of the second and final reading of an ordinance to amend chapter 144 of the city s code of ordinances related to data centers

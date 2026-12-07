@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/boston/events/14268/eventitems?Attachments=1
+sha256: d510dbc127e8da10b0eccd9b0dfc20ef3cc1f7669153d70dd467e69e6a8796e4
+bytes: 219140
+fetched_at: 2026-12-02T07:16:30Z
+text_method: json
+source_snapshots id: 19178
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+order regarding a text amendment to the boston zoning code to prohibit data centers in all zoning districts

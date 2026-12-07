@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/elpasotexas/events/2542/eventitems?Attachments=1
+sha256: 34f50ff6bf8ae2d68bd53abe7a3e9444d8371e5fb6705bcb6e66131e91813594
+bytes: 50755
+fetched_at: 2026-12-03T05:10:26Z
+text_method: json
+source_snapshots id: 92214
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+discussion and action to approve a resolution for the adoption of the data center policy framework

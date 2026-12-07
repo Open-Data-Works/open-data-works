@@ -1,0 +1,10 @@
+source_file: https://brookhavenny.api.civicclerk.com/v1/Meetings/1255
+sha256: 812158394c744ffa248277448c88c14f32e46cd784093d1b8276f0523aaebe20
+bytes: 870352
+fetched_at: 2026-12-03T13:00:47Z
+text_method: json
+source_snapshots id: 134720
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+resolution of adoption adding chapter 17 of the code of the town of brookhaven entitled moratorium and creating a new article i entitled data centers

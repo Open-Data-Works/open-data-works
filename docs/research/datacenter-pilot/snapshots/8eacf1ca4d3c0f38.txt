@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/naperville/matters/14634
+sha256: 8eacf1ca4d3c0f38e5a64d323ea27e809062d789d69d3cfc0ceff6b255cd5313
+bytes: 1634
+fetched_at: 2026-12-02T18:22:45Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+589ca127 0991 4656 ad3a b54bdb7b738b 2026 09 18t14 22 34 343 aaaaaadkq4y 25 1103f consider the request for approval of a conditional use for a data center variances for parking and equipment screening wall height and an owner s acknowledgement and acceptance agreement for the property located at 1960 lucent lane karis critical data center dev 0057 2025 ordinance agenda ready city council 2025 11 20t00 00 00 2026 01 20t00 00 00 transportation engineering 

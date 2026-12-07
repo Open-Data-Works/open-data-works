@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+.wrangler/
+
+# Rust / WASM build artifacts
+target/
+packages/classifier-core/pkg/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+projects/gap-map/data/raw/
+projects/gap-map/data/processed/
+
+# Turborepo
+.turbo/
+
+# Generated seed data (regenerate via build:census-seed; never commit — see
+# projects/data-source-sync/docs/DEPLOY_CENSUS_SEED.md)
+projects/data-source-sync/core/scripts/seed-output/
+seed-output/
+
+# Local export output (scripts/export-directory.mjs, export-release.mjs): never commit
+/export/
+
+# Misc
+.DS_Store
+*.local
+
+# Claude Code agent worktrees (harness-managed, never commit)
+.claude/worktrees/

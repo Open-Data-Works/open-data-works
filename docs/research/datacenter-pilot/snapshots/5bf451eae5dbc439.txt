@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/newark/matters/1612681
+sha256: 5bf451eae5dbc43950cf50e30cab1000268aa262e34ff46bb3463a5bdac0f7ca
+bytes: 1663
+fetched_at: 2026-12-02T18:28:37Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+c3dad10e bfbc 41ad a8e8 e23e9afcd161 2026 12 01t20 00 07 44 aaaaaaqr7m8 26 1689 an ordinance amending title 41 zoning and land use regulations revised general ordinances of the city of newark new jersey 2000 as amended and supplemented to establish a one year moratorium on the development of data centers in the city of newark and to amend the definition of data center as set forth therein ordinance communication to be introduced municipal council and city clerk 2026 12 01t00 00 00 2026 12 02t00 00 00 1 email

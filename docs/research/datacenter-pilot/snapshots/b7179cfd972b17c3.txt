@@ -1,0 +1,10 @@
+source_file: https://redbanknj.api.civicclerk.com/v1/Meetings/151
+sha256: b7179cfd972b17c304c87012bac1d4406cc9a8c3c106d1d10ebaf53c1aac6f0b
+bytes: 159834
+fetched_at: 2026-12-03T15:13:18Z
+text_method: json
+source_snapshots id: 150510
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+26 128 ai accountability resolution in support of a statewide moratorium on new large scale data centers until comprehensive public interest standards are adopted

@@ -1,0 +1,10 @@
+source_file: https://carrollcoga.api.civicclerk.com/v1/Meetings/678
+sha256: 58461d4d55a0bbbbd000bb1a140952817a3d76d456455373017f1306999a6e11
+bytes: 135736
+fetched_at: 2026-12-03T13:13:45Z
+text_method: json
+source_snapshots id: 136721
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+resolution extending a moratorium for an additional one hundred days of the establishment of acceptance of applications

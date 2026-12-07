@@ -1,0 +1,12 @@
+step,count
+stored CivicClerk/eScribe answers read,849
+items whose title says claim/settle/judgment/litigation/lawsuit,1212
+  of which bill-paying 'claims' (accounts payable),294
+liability-type items after removing off-topic and repeats,542
+  closed-session listings,296
+"items with 1-10 attachments, read",142
+CivicClerk attachment files fetched and read,198
+"  scanned, read by OCR",55
+"eScribe attachment files: walled (403), not read",24
+"findings with a police, sheriff or jail record",8
+  of which settlements,0

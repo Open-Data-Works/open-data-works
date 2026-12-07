@@ -1,0 +1,10 @@
+source_file: https://hanfordca.api.civicclerk.com/v1/Meetings/2934
+sha256: a9f848fa1bda27cbbb61f7f21e66bafdc2c07dfe23d0c5518c811b748f701536
+bytes: 186410
+fetched_at: 2026-12-03T12:09:49Z
+text_method: json
+source_snapshots id: 124904
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+land use regulations and city authority for data center facilities

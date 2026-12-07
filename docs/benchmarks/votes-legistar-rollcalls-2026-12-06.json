@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "votes",
+  "scope": "Roll-call votes, Legistar, 2026 import (60 direct + 60 inherited)",
+  "measure": "Member, vote value, whose roll call",
+  "sample": "rollcalls-2026-12-seed20261206",
+  "checked_on": "2026-12-06",
+  "drawn": 120,
+  "judged": 120,
+  "correct": 120,
+  "bar": 0.95,
+  "method": "Seeded draw stratified by attribution (direct, inherited), one vote per government and attribution, from the 494,351 votes of the 2026 Legistar import; each vote read against Legistar's live roll call with check-fetch.mjs (robots first, 2 s per host). Right when the member appears once with the stored value, on the vote-event item stored as the source; inherited votes also confirm the stored item's own roll call points to that source item.",
+  "source": "docs/audits/2026-12-rollcalls-audit.md (Results table) and rollcalls-2026-12/checks.csv",
+  "notes": "One reader. Checks that we stored what Legistar says now, not what a clerk printed (Legistar PDFs are closed by robots.txt). One value is Legistar's \"None \" with a trailing space, stored as \"None\" and counted right; read strictly, 119 / 120."
+}

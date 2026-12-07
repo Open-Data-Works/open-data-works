@@ -1,0 +1,9 @@
+source_file: https://sawyercowi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=11349,plainText=false)
+sha256: 247cc53b0c5dcf88a1e3f3c931b41acdd65f9fea6677a71a5ec6d4cd627578b7
+bytes: 2641151
+fetched_at: 2026-12-02T18:31:01Z
+text_method: keyword
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+moratorium ordinance disapproval of data center

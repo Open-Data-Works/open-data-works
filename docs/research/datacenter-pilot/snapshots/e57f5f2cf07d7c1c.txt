@@ -1,0 +1,9 @@
+source_file: https://clallamcowa.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=7673,plainText=false)
+sha256: e57f5f2cf07d7c1c39726a4ee894feb3f6b0422a8b9a451295bb9a90287f19cd
+bytes: 114635072
+fetched_at: 2026-12-02T18:30:29Z
+text_method: keyword
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+moratorium on data center

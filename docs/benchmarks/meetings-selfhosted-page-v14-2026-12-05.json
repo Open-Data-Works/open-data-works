@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "meetings",
+  "scope": "Meetings read from governments' own pages, extractor page-v14, 23 states",
+  "measure": "Meeting date and every published link right",
+  "sample": "all23-page-v14-2026-12-seed20261206",
+  "checked_on": "2026-12-05",
+  "drawn": 100,
+  "judged": 91,
+  "correct": 89,
+  "bar": 0.95,
+  "method": "Seeded random draw of 100 publishable rows (publishableMeeting gate) across the 23 loaded states; each row read against the government's meetings page and the linked documents; verdict per row recorded in D1 meeting_checks (correct / wrong / dead / unclear). Unclear rows (the checker could not tell from the official page) are not judged.",
+  "source": "D1 civic-directory meeting_checks WHERE sample = 'all23-page-v14-2026-12-seed20261206': 89 correct, 2 wrong, 0 dead, 9 unclear (queried 2026-12-05).",
+  "notes": "Earlier checks of the same extractor family are in meeting_checks (page-v6 to page-v13); the self-hosted extractor passed the bar only from page-v14. A per-row checks file is not in the repository yet."
+}

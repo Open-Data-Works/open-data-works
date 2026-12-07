@@ -1,0 +1,10 @@
+source_file: https://ontariocony.api.civicclerk.com/v1/Meetings/1891
+sha256: 3cd1c81a94e293890c8bb2b2e96f20f99961f85a2c383dae5472fefe96e30eb5
+bytes: 271350
+fetched_at: 2026-12-02T14:10:34Z
+text_method: json
+source_snapshots id: 38315
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+185 2026 class 2 local law amending chapter 170 zoning of the code of the town of south bristol regarding artificial intelligence computing facilities data centers

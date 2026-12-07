@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/elpasotexas/matters/15621
+sha256: 01737c334b2e33e6a15c0d3f90b0cf4cdd5a48f7d0999d63c6158823feedb0bc
+bytes: 1869
+fetched_at: 2026-12-02T18:31:46Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+c8ed7d76 e49c 4935 86ea 8942f0dbcc86 2026 06 09t17 39 16 317 aaaaaadq6xk 26 0728 discussion and action to direct the city manager and city attorney to initiate negotiations to terminate the chapter 380 economic development program agreement and any related incentive agreements with wurldwide llc and meta platforms inc in light of significant public concern regarding utility affordability water resources environmental impacts infrastructure burdens transparency concerns questions regarding contractual enforceab

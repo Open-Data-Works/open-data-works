@@ -1,0 +1,2695 @@
+agenda_item_id,topic,cls,direction,units,acres,from_zone,to_zone
+55,adu_middle,ordinance_rules,,,,,
+78,adu_middle,ordinance_rules,,,,,
+173,adu_middle,ordinance_rules,,,,,
+350,adu_middle,ordinance_rules,,,,,
+395,adu_middle,ordinance_rules,,,,,
+454,adu_middle,ordinance_rules,,,,,
+473,adu_middle,ordinance_rules,,,,,
+1632,adu_middle,ordinance_rules,,,,,
+2197,rezoning,rezoning,res_to_denser,,,RS6,RD6
+2279,short_term_rental,ordinance_rules,,,,,
+2281,short_term_rental,tax_fee,,,,,
+2302,short_term_rental,ordinance_rules,,,,,
+2304,short_term_rental,tax_fee,,,,,
+2410,rezoning,rezoning,res_to_denser,,4.86,RS20,RM32
+2420,rezoning,rezoning,res_to_denser,,2.5,RS20,RS5.2
+2439,rezoning,rezoning,res_to_denser,,2.5,RS20,RS3.3
+2443,rezoning,rezoning,nonres_to_res,,0.50,PF,RS5.2
+2481,rezoning,rezoning,res_to_denser,,5.10,RS20,RS5.2
+2486,rezoning,rezoning,nonres_to_res,,15.20,PF,RM32
+2490,rezoning,rezoning,res_to_denser,,1.93,RS20,RM18
+2501,rezoning,rezoning,res_to_res,,0.84,RS5.2,RS20
+2971,short_term_rental,ordinance_rules,,,,,
+2979,short_term_rental,ordinance_rules,,,,,
+3997,rezoning,rezoning,nonres_to_res,145,29.95,"A, CC",TR
+4000,rezoning,rezoning,nonres_to_res,406,224.63,A,SU
+4001,rezoning,rezoning,nonres_to_res,1000,204.3,"A, CC","CC, TR"
+4222,rezoning,rezoning,nonres_to_res,,21.06,A,R-3
+4223,rezoning,rezoning,res_to_denser,,7.66,R-1,MD-1
+4491,short_term_rental,ordinance_rules,,,,,
+4682,rezoning,rezoning,nonres_to_res,,17.78,A,"MD-1, R-3"
+4683,rezoning,rezoning,res_to_denser,,9.07,R-3,MD-1
+4684,rezoning,rezoning,res_to_denser,,24.81,R-1,R-3
+4979,rezoning,rezoning,res_to_denser,,2.56,RS20,RS3.3
+5165,rezoning,rezoning,nonres_to_res,1,1.46,A,SC
+5166,rezoning,rezoning,res_to_res,2,10.04,SR,SR
+5167,rezoning,rezoning,res_to_denser,2,0.177,SU,TR
+5169,rezoning,rezoning,nonres_to_res,133,59.01,A,SU
+5170,rezoning,rezoning,nonres_to_res,110,14.16,"NB, CC",AR
+5633,rezoning,rezoning,nonres_to_res,133,59.01,A,SU
+5636,rezoning,rezoning,res_to_denser,58,7.74,"SU, TR",TR
+5637,rezoning,rezoning,res_to_res,3,3.51,SU,SR
+5639,rezoning,rezoning,nonres_to_res,38,7.34,A,TR
+5646,rezoning,rezoning,res_to_res,2,0.5,SU,SU
+5648,rezoning,rezoning,res_to_res,1,0.13,SU,SU
+5695,rezoning,rezoning,nonres_to_res,,17.78,A,"MD-1, R-3"
+5696,rezoning,rezoning,res_to_denser,,9.07,R-3,MD-1
+5697,rezoning,rezoning,res_to_denser,,24.81,R-1,R-3
+5705,rezoning,rezoning,nonres_to_res,,21.06,A,R-3
+5875,rezoning,rezoning,new_pd,,6.26,PD 339A,PD 339B
+6277,short_term_rental,ordinance_rules,,,,,
+6501,rezoning,rezoning,nonres_to_res,,21.06,A,R-3
+6685,rezoning,rezoning,res_to_denser,,5.31,RS80,RS20
+6690,rezoning,rezoning,res_to_denser,,5.31,RS80,RS20
+6695,rezoning,rezoning,res_to_denser,,5.29,RS80,RS10
+6710,rezoning,rezoning,nonres_to_res,,9.19,"CG, RS20",RS2
+6884,short_term_rental,program_contract,,,,,
+6939,rezoning,rezoning,new_pd,,3.70,PD 339A,PD 339B
+8695,rezoning,rezoning,res_to_denser,,0.26,RS80,RS5.2
+8706,rezoning,rezoning,res_to_denser,,1.93,RS20,RM18
+8712,rezoning,rezoning,res_to_denser,,4.86,RS20,RM32
+8716,rezoning,rezoning,res_to_denser,,2.5,RS20,RS5.2
+9461,rezoning,rezoning,res_to_res,,,"R-1, R-3",R-2A
+9464,rezoning,rezoning,nonres_to_res,,,O-1,R-6
+9465,rezoning,rezoning,res_to_denser,,,R-1,R-2A
+9576,rezoning,rezoning,res_to_res,,,"R-1, R-3",R-2A
+9579,rezoning,rezoning,nonres_to_res,,,O-1,R-6
+9580,rezoning,rezoning,res_to_denser,,,R-1,R-2A
+10245,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+10484,rezoning,rezoning,res_to_denser,,3.44,RS20,RM50
+10606,rezoning,rezoning,nonres_to_res,,5.82,GB,MDR
+10754,rezoning,rezoning,nonres_to_res,,,C-3,R-4
+10755,rezoning,rezoning,nonres_to_res,,,O-1,R-6
+10796,rezoning,rezoning,res_to_denser,,14.8,R-2,R-3
+10895,rezoning,rezoning,res_to_denser,,,SF-10,MF
+10918,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+10976,rezoning,rezoning,nonres_to_res,,,C-3,R-4
+10977,rezoning,rezoning,nonres_to_res,,,O-1,R-6
+11135,rezoning,rezoning,res_to_denser,,0.30,RSF-4,RI-12
+11137,rezoning,rezoning,res_to_denser,,4.80,RSF-4,RI-12
+11138,rezoning,rezoning,res_to_denser,,1.98,R-A,RSF-2
+11140,rezoning,rezoning,res_to_denser,,0.84,RSF-4,RI-U
+11399,rezoning,rezoning,nonres_to_res,,5.82,GB,MDR
+11401,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+11720,rezoning,rezoning,res_to_denser,,,SF-10,MF
+11752,rezoning,rezoning,nonres_to_res,,76.5,H-A,"R-M, MU-H"
+11826,rezoning,rezoning,res_to_denser,,,SF-10,TF
+11912,rezoning,rezoning,res_to_denser,,,SF-10,MF
+11919,short_term_rental,ordinance_rules,,,,,
+12258,rezoning,rezoning,nonres_to_res,,5.82,GB,MDR
+13014,rezoning,rezoning,res_to_denser,,5.31,RS80,RS20
+13019,rezoning,rezoning,res_to_denser,,5.31,RS80,RS20
+13028,rezoning,rezoning,res_to_denser,,5.29,RS80,RS10
+13043,rezoning,rezoning,res_to_denser,,14.8,R-2,R-3
+13080,rezoning,rezoning,res_to_denser,,0.61,NC,RSF-18
+13081,rezoning,rezoning,res_to_denser,,0.43,RSF-4,RSF-18
+13082,rezoning,rezoning,res_to_denser,,4.19,R-A,RI-12
+14020,rezoning,rezoning,res_to_denser,,0.61,NC,RSF-18
+14021,rezoning,rezoning,res_to_denser,,0.43,RSF-4,RSF-18
+14022,rezoning,rezoning,res_to_denser,,4.19,R-A,RI-12
+14185,short_term_rental,ordinance_rules,,,,,
+14234,rezoning,rezoning,res_to_denser,,4.19,R-A,RI-12
+14315,short_term_rental,ordinance_rules,,,,,
+14547,short_term_rental,moratorium,restrict,,,,
+14593,rezoning,rezoning,res_to_denser,,4.19,R-A,RI-12
+14723,short_term_rental,ordinance_rules,,,,,
+15440,rezoning,rezoning,res_to_denser,,4.19,R-A,RI-12
+15441,rezoning,rezoning,new_pd,,74.63,"R-A, RPZD",RPZD
+15442,rezoning,rezoning,res_to_res,,0.13,RMF-40,UN
+15680,rezoning,rezoning,res_to_denser,,4.19,R-A,RI-12
+15681,rezoning,rezoning,new_pd,,74.63,"R-A, RPZD",RPZD
+15682,rezoning,rezoning,res_to_res,,0.13,RMF-40,UN
+16276,short_term_rental,ordinance_rules,,,,,
+16532,short_term_rental,ordinance_rules,,,,,
+16815,inclusionary,program_funding,,,,,
+17356,rezoning,rezoning,new_pd,104,5.22,,
+17629,rezoning,rezoning,res_to_denser,13,,R-1,R-3
+19480,adu_middle,ordinance_rules,expand,,,,
+19587,rezoning,rezoning,res_to_denser,,6.86,RSF-10,RM-H
+19588,rezoning,rezoning,nonres_to_res,,5.40,CC,RM-H
+19589,rezoning,rezoning,nonres_to_res,,6.78,CC,RM-H
+19590,rezoning,rezoning,nonres_to_res,,0.28,CC,RM-H
+21680,rezoning,rezoning,nonres_to_res,74,13.44,County,"R-L-5, R-M"
+21984,rezoning,rezoning,nonres_to_res,,,County,"R-L-5, R-M"
+22093,rezoning,rezoning,new_pd,1146,,,
+22576,rezoning,rezoning,new_pd,1146,,,
+23658,short_term_rental,tax_fee,,,,,
+23836,camping_encampment,ordinance_rules,,,,,
+23998,short_term_rental,ordinance_rules,,,,,
+24044,adu_middle,ordinance_rules,state_compliance,,,,
+24138,short_term_rental,program_contract,,,,,
+24757,short_term_rental,ordinance_rules,,,,,
+26390,rezoning,rezoning,res_to_denser,,,SR-2,DR-8
+26994,adu_middle,discussion,,,,,
+27005,rezoning,rezoning,nonres_to_res,,,B-4,R
+27743,rezoning,rezoning,nonres_to_res,,,General Business,Neighborhood Residential
+28229,short_term_rental,ordinance_rules,,,,,
+28580,inclusionary,discussion,,,,,
+30477,rezoning,rezoning,nonres_to_res,,,Regional Corridor Mixed-Use,RLD
+30480,rezoning,rezoning,res_to_denser,,,RMD,RHD
+31059,rezoning,rezoning,res_to_res,,2.78,PUD,R-R
+31197,rezoning,rezoning,res_to_denser,,0.37,R-1,R-2
+31198,rezoning,rezoning,nonres_to_res,,,C-2,R-1
+31803,rezoning,rezoning,res_to_denser,,0.37,R-1,R-2
+31804,rezoning,rezoning,nonres_to_res,,,C-2,R-1
+35182,rezoning,rezoning,nonres_to_res,,,Agriculture,R7
+35191,rezoning,rezoning,nonres_to_res,,,Agriculture,R7
+35802,rezoning,rezoning,nonres_to_res,,,Agriculture,R7
+37409,adu_middle,discussion,,,,,
+38117,short_term_rental,discussion,,,,,
+38542,adu_middle,position_resolution,,,,,
+39216,rezoning,rezoning,nonres_to_res,,,Industrial,Residential
+40554,short_term_rental,program_contract,,,,,
+41000,short_term_rental,ordinance_rules,,,,,
+41359,rezoning,rezoning,res_to_denser,7,,R-R,CZ-14
+41537,short_term_rental,ordinance_rules,,,,,
+41538,short_term_rental,ordinance_rules,,,,,
+41642,short_term_rental,discussion,,,,,
+43092,rezoning,rezoning,nonres_to_res,,1.3,B-1,R-2
+44437,lot_parking,ordinance_rules,,,,,
+44675,lot_parking,ordinance_rules,,,,,
+45127,rezoning,rezoning,new_pd,,13.53,PD-27R2,PD-27R3
+45954,short_term_rental,discussion,,,,,
+47108,adu_middle,ordinance_rules,,,,,
+47109,adu_middle,program_funding,,,,,
+48225,short_term_rental,tax_fee,,,,,
+49510,short_term_rental,discussion,,,,,
+49912,short_term_rental,discussion,,,,,
+50236,rezoning,rezoning,new_pd,,,,
+51359,lot_parking,ordinance_rules,expand,,,,
+52180,rezoning,rezoning,res_to_denser,46,9.89,"R-1, R-3",RP-3
+52181,rezoning,rezoning,res_to_denser,46,9.89,"R-1, R-3",RP-3
+52592,rezoning,rezoning,res_to_denser,,,"R-B, C-B",R-C
+52732,rezoning,rezoning,res_to_denser,,,"R-B, C-B",R-C
+53137,rezoning,rezoning,nonres_to_res,32,,ROS,LI
+53564,lot_parking,ordinance_rules,,,,,
+53595,lot_parking,ordinance_rules,,,,,
+53755,lot_parking,ordinance_rules,expand,,,,
+53819,short_term_rental,ordinance_rules,,,,,
+54663,short_term_rental,discussion,,,,,
+54909,short_term_rental,discussion,,,,,
+54972,short_term_rental,discussion,,,,,
+55011,rezoning,rezoning,res_to_res,,,PUD,MDU
+55246,rezoning,rezoning,nonres_to_res,,,P/SPL,SR
+55247,rezoning,rezoning,res_to_res,,,PUD,MDU
+55301,short_term_rental,discussion,,,,,
+55453,rezoning,rezoning,nonres_to_res,,,P/SPL,SR
+57808,rezoning,rezoning,res_to_res,,,R-2,R-4
+57809,rezoning,rezoning,res_to_denser,,,R-1,R-4
+57811,rezoning,rezoning,res_to_res,,,R-2,R-4
+57812,rezoning,rezoning,res_to_denser,,,R-1,R-4
+57994,rezoning,rezoning,res_to_res,,,R-2,R-4
+57995,rezoning,rezoning,res_to_res,,,R-2,R-4
+58008,rezoning,rezoning,res_to_res,,,R-2,R-4
+58009,rezoning,rezoning,res_to_res,,,R-2,R-4
+58039,rezoning,rezoning,nonres_to_res,,,Industrial,R-3
+58160,rezoning,rezoning,res_to_res,,,R-2,R-4
+58161,rezoning,rezoning,res_to_res,,,R-2,R-4
+58188,rezoning,rezoning,res_to_res,,,R-2,R-4
+58189,rezoning,rezoning,res_to_res,,,R-2,R-4
+58912,rezoning,rezoning,res_to_denser,,42.26,"OSR, DR-1, DR-2, BP",DR-4
+59253,rezoning,rezoning,res_to_denser,,3.8,R-1,R-2
+59353,adu_middle,program_funding,,,,,
+59382,rezoning,rezoning,res_to_denser,,42.26,"OSR, DR-1, DR-2, BP",DR-4
+59523,rezoning,rezoning,res_to_denser,,3.8,R-1,R-2
+59792,adu_middle,discussion,,,,,
+60098,adu_middle,discussion,,,,,
+60119,adu_middle,ordinance_rules,,,,,
+60120,adu_middle,ordinance_rules,,,,,
+60476,rezoning,rezoning,nonres_to_res,,,PO,R2
+60699,rezoning,rezoning,nonres_to_res,,,PO,R2
+60700,rezoning,rezoning,nonres_to_res,,,PO,R2
+60806,camping_encampment,discussion,,,,,
+60857,short_term_rental,ordinance_rules,,,,,
+60858,rezoning,rezoning,nonres_to_res,,,PO,R2
+61011,short_term_rental,discussion,,,,,
+61877,rezoning,rezoning,res_to_res,,0.53,HR,SR2
+62079,camping_encampment,discussion,,,,,
+62676,rezoning,rezoning,nonres_to_res,,,BC,RR
+63492,camping_encampment,program_funding,,,,,
+63824,rezoning,rezoning,new_pd,3,6.18,R-10,P-1
+63826,rezoning,rezoning,res_to_denser,,,various,LUE-C
+65663,camping_encampment,ordinance_rules,,,,,
+65668,rezoning,rezoning,nonres_to_res,,,O-I,MR-1
+65709,rezoning,rezoning,nonres_to_res,,,O-I,MR-1
+65730,camping_encampment,ordinance_rules,,,,,
+65833,camping_encampment,ordinance_rules,,,,,
+65834,rezoning,rezoning,res_to_denser,,,R-75,MR-1
+65881,rezoning,rezoning,nonres_to_res,,,O-I,MR-1
+65914,rezoning,rezoning,res_to_denser,,,R-75,MR-1
+65961,rezoning,rezoning,nonres_to_res,,,O-I,MR-1
+65976,camping_encampment,ordinance_rules,,,,,
+66002,rezoning,rezoning,res_to_denser,,,R-75,MR-1
+66003,rezoning,rezoning,res_to_denser,,,R-75,MR-1
+66034,rezoning,rezoning,res_to_denser,,,R-75,MR-1
+66097,rezoning,rezoning,nonres_to_res,,,M,R-100
+66102,rezoning,rezoning,nonres_to_res,,,C-1,MR-2
+66107,rezoning,rezoning,res_to_denser,,,R-100,RSM
+66108,rezoning,rezoning,res_to_denser,,,R-100,RSM
+66133,rezoning,rezoning,res_to_denser,,,R-75,MR-1
+66213,rezoning,rezoning,res_to_denser,,,R-75,MR-1
+66214,rezoning,rezoning,res_to_denser,,,R-75,MR-1
+66301,rezoning,rezoning,nonres_to_res,,,O-I,MR-1
+66312,rezoning,rezoning,nonres_to_res,,,M,R-100
+66317,rezoning,rezoning,nonres_to_res,,,C-1,MR-2
+66322,rezoning,rezoning,res_to_denser,,,R-100,RSM
+66323,rezoning,rezoning,res_to_denser,,,R-100,RSM
+66332,rezoning,rezoning,nonres_to_res,,,M,R-100
+66333,rezoning,rezoning,nonres_to_res,,,M,R-100
+67768,short_term_rental,program_contract,,,,,
+67916,adu_middle,program_funding,,,,,
+67932,short_term_rental,program_contract,,,,,
+67992,short_term_rental,program_contract,,,,,
+68087,adu_middle,program_funding,,,,,
+68164,rezoning,rezoning,res_to_denser,,,R-4,A-2
+68507,adu_middle,ordinance_rules,,,,,
+68537,rezoning,rezoning,res_to_denser,,,R-4,A-3/O
+68926,lot_parking,ordinance_rules,,,,,
+69270,rezoning,rezoning,nonres_to_res,1,,FP-35,RM-8
+69272,rezoning,rezoning,nonres_to_res,3,,AT-35,"RM-16, RM-8, RR-1"
+69273,rezoning,rezoning,nonres_to_res,4,,FP-35,"RR-4, RM-8, RM-16"
+69431,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-2
+69433,rezoning,rezoning,nonres_to_res,1,,FP-35,"RR-2, FP-1"
+69813,rezoning,rezoning,nonres_to_res,1,,"FP-35, TFR-08",RR-1
+69814,rezoning,rezoning,res_to_denser,1,,RR-2,RR-1
+69815,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-8
+69817,rezoning,rezoning,nonres_to_res,,,FP-35,RM-16
+69819,rezoning,rezoning,nonres_to_res,,,"RR-1, FP-35","NR-C, RR-2"
+69820,rezoning,rezoning,res_to_denser,1,,RR-8,RR-4
+69822,rezoning,rezoning,nonres_to_res,2,,FP-35,RR-2
+69825,rezoning,rezoning,res_to_denser,1,,RM-16,RM-8
+70042,rezoning,rezoning,nonres_to_res,1,,FP-35,RM-8
+70044,rezoning,rezoning,nonres_to_res,3,,AT-35,"RM-16, RM-8, RR-1"
+70046,rezoning,rezoning,nonres_to_res,1,,"FP-35, TFR-08",RR-1
+70047,rezoning,rezoning,res_to_denser,1,,RR-2,RR-1
+70048,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-8
+70050,rezoning,rezoning,nonres_to_res,,,FP-35,RM-16
+70052,rezoning,rezoning,nonres_to_res,,,"RR-1, FP-35","NR-C, RR-2"
+70054,rezoning,rezoning,nonres_to_res,2,,FP-35,RR-2
+70057,rezoning,rezoning,res_to_denser,1,,RM-16,RM-8
+70545,rezoning,rezoning,nonres_to_res,1,,FP-1,RR-2
+70547,rezoning,rezoning,nonres_to_res,,,"FP-35, RM-16","RR-4, HC, FP-35"
+70549,rezoning,rezoning,nonres_to_res,1,,FP-35,"FP-1, RR-2"
+70550,rezoning,rezoning,nonres_to_res,36,,AT-5,"NR-C, SFR-08"
+70552,rezoning,rezoning,nonres_to_res,4,,"FP-35, SFR-1","RR-2, RR-4, FP-35"
+70558,rezoning,rezoning,nonres_to_res,10,,"RR-8, FP-35",SFR-08
+70575,rezoning,rezoning,nonres_to_res,1,,FP-1,RR-2
+70848,rezoning,rezoning,nonres_to_res,10,,"RR-8, FP-35",SFR-08
+70852,rezoning,rezoning,nonres_to_res,1,,FP-1,RR-2
+70854,rezoning,rezoning,nonres_to_res,,,"FP-35, RM-16","RR-4, HC, FP-35"
+70855,rezoning,rezoning,nonres_to_res,36,,AT-5,"NR-C, SFR-08"
+70857,rezoning,rezoning,nonres_to_res,4,,"FP-35, SFR-1","RR-2, RR-4, FP-35"
+72905,inclusionary,ordinance_rules,,,,,
+73099,rezoning,rezoning,nonres_to_res,53,8.47,"RS-4, CC",RS-5
+73413,rezoning,rezoning,nonres_to_res,53,8.47,"RS-4, CC",RS-5
+73644,adu_middle,ordinance_rules,expand,,,,
+74048,inclusionary,ordinance_rules,,,,,
+74051,rezoning,rezoning,nonres_to_res,60,,C-2,DR-30
+74052,rezoning,rezoning,res_to_denser,,0.27,5-E-1,2-E-1
+74098,inclusionary,ordinance_rules,,,,,
+74102,rezoning,rezoning,res_to_denser,,0.27,5-E-1,2-E-1
+74128,rezoning,rezoning,nonres_to_res,60,,C-2,DR-30
+74141,rezoning,rezoning,nonres_to_res,60,,C-2,DR-30
+74642,short_term_rental,discussion,,,,,
+74688,short_term_rental,discussion,,,,,
+74803,camping_encampment,program_contract,,,,,
+74827,camping_encampment,program_contract,,,,,
+74990,rezoning,rezoning,nonres_to_res,156,9.13,O,MU-U
+76904,lot_parking,ordinance_rules,expand,,,,
+77547,adu_middle,discussion,,,,,
+77911,adu_middle,ordinance_rules,,,,,
+78524,rezoning,rezoning,new_pd,382,142.29,RM,RM-PD
+79177,inclusionary,discussion,,,,,
+80106,inclusionary,ordinance_rules,,,,,
+80119,lot_parking,ordinance_rules,,,,,
+80140,inclusionary,ordinance_rules,,,,,
+80156,lot_parking,ordinance_rules,,,,,
+80166,lot_parking,ordinance_rules,,,,,
+80167,inclusionary,ordinance_rules,,,,,
+80198,inclusionary,ordinance_rules,,,,,
+80219,adu_middle,discussion,,,,,
+80231,lot_parking,ordinance_rules,,,,,
+80234,adu_middle,discussion,,,,,
+81129,lot_parking,discussion,,,,,
+81138,rezoning,rezoning,res_to_res,44,,PD,R3
+81149,rezoning,rezoning,res_to_res,44,,PD,R3
+81150,rezoning,rezoning,res_to_res,44,,PD,R3
+81151,rezoning,rezoning,res_to_res,44,,PD,R3
+81212,lot_parking,discussion,,,,,
+81291,rezoning,rezoning,res_to_res,44,,PD,R3
+81295,rezoning,rezoning,res_to_res,44,,PD,R3
+81296,rezoning,rezoning,res_to_res,44,,PD,R3
+81344,rezoning,rezoning,new_pd,316,,,
+81355,rezoning,rezoning,new_pd,316,,,
+81356,rezoning,rezoning,new_pd,316,,,
+81384,rezoning,rezoning,res_to_res,44,,PD,R3
+81388,rezoning,rezoning,new_pd,316,,,
+81427,camping_encampment,ordinance_rules,,,,,
+81441,camping_encampment,ordinance_rules,,,,,
+81471,camping_encampment,ordinance_rules,,,,,
+82233,rezoning,rezoning,res_to_denser,,0.44,R-1,R-2
+82483,rezoning,rezoning,res_to_denser,,,R-2,R-MF
+82609,rezoning,rezoning,res_to_denser,,,R-2,R-MF
+82636,rezoning,rezoning,res_to_denser,,,R-1,R-2
+82929,rezoning,rezoning,res_to_denser,,,R-1,R-2
+83062,rezoning,rezoning,res_to_res,,13.26,PD,R-MF
+83752,adu_middle,ordinance_rules,,,,,
+83779,adu_middle,ordinance_rules,,,,,
+83869,lot_parking,discussion,,,,,
+83933,rezoning,rezoning,nonres_to_res,,143.87,AG,"RP-3, CP-1"
+83988,adu_middle,ordinance_rules,,,,,
+84661,rezoning,rezoning,res_to_denser,8,0.53,R-2,R-3L
+85563,short_term_rental,discussion,,,,,
+85570,short_term_rental,tax_fee,,,,,
+86749,camping_encampment,ordinance_rules,restrict,,,,
+86828,camping_encampment,ordinance_rules,restrict,,,,
+86909,camping_encampment,program_funding,,,,,
+86992,short_term_rental,ordinance_rules,,,,,
+86993,adu_middle,ordinance_rules,,,,,
+87523,adu_middle,ordinance_rules,,,,,
+88884,rezoning,rezoning,nonres_to_res,,6.7,T-1,RN-4
+89083,rezoning,rezoning,nonres_to_res,,6.7,T-1,RN-4
+89084,rezoning,rezoning,nonres_to_res,,6.7,T-1,RN-4
+89097,rezoning,rezoning,nonres_to_res,,2.42,I,RN-4
+89534,adu_middle,ordinance_rules,expand,,,,
+89657,adu_middle,ordinance_rules,expand,,,,
+89658,adu_middle,ordinance_rules,expand,,,,
+91964,lot_parking,ordinance_rules,,,,,
+92030,lot_parking,ordinance_rules,,,,,
+92109,adu_middle,discussion,,,,,
+92199,lot_parking,discussion,,,,,
+92209,lot_parking,ordinance_rules,,,,,
+92245,rezoning,rezoning,nonres_to_res,,,GC,R-E
+92485,short_term_rental,tax_fee,,,,,
+92499,short_term_rental,discussion,,,,,
+93068,lot_parking,ordinance_rules,expand,,,,
+93123,lot_parking,ordinance_rules,expand,,,,
+93787,rezoning,rezoning,new_pd,,,,
+95838,short_term_rental,discussion,,,,,
+95954,short_term_rental,discussion,,,,,
+96441,inclusionary,position_resolution,,,,,
+97404,short_term_rental,ordinance_rules,restrict,,,,
+97490,short_term_rental,moratorium,restrict,,,,
+99272,rezoning,rezoning,new_pd,,,unassigned,RSF-3
+99977,rezoning,rezoning,new_pd,,,Planned District,P-R-3
+115593,adu_middle,ordinance_rules,expand,,,,
+116170,adu_middle,ordinance_rules,,,,,
+119682,rezoning,rezoning,nonres_to_res,,942.2,"R-A, AE-20, others",various specific plan districts
+119696,rezoning,rezoning,nonres_to_res,,942.2,"R-A, AE-20, others",various specific plan districts
+119697,rezoning,rezoning,nonres_to_res,,942.2,"R-A, AE-20, others",various specific plan districts
+119929,rezoning,rezoning,nonres_to_res,,12.8,AL-20,R-1-B(c)
+119992,rezoning,rezoning,nonres_to_res,,12.8,AL-20,R-1-B(c)
+127357,rezoning,rezoning,nonres_to_res,,7.70,AG,RR
+127358,rezoning,rezoning,nonres_to_res,,3.00,AG,RE
+127626,rezoning,rezoning,nonres_to_res,,7.70,AG,RR
+127627,rezoning,rezoning,nonres_to_res,,3.00,AG,RE
+127640,rezoning,rezoning,nonres_to_res,,17.72,AG,RR
+127688,rezoning,rezoning,nonres_to_res,,7.70,AG,RR
+127689,rezoning,rezoning,nonres_to_res,,3.00,AG,RE
+127981,rezoning,rezoning,nonres_to_res,,7.70,AG,RR
+127982,rezoning,rezoning,nonres_to_res,,3.00,AG,RE
+127985,rezoning,rezoning,nonres_to_res,,17.72,AG,RR
+127997,short_term_rental,position_resolution,,,,,
+128068,rezoning,rezoning,nonres_to_res,,7.70,AG,RR
+128069,rezoning,rezoning,nonres_to_res,,3.00,AG,RE
+128071,rezoning,rezoning,nonres_to_res,,17.72,AG,RR
+128250,rezoning,rezoning,nonres_to_res,,7.70,AG,RR
+128251,rezoning,rezoning,nonres_to_res,,3.00,AG,RE
+128253,rezoning,rezoning,nonres_to_res,,17.72,AG,RR
+128257,short_term_rental,position_resolution,,,,,
+128284,rezoning,rezoning,nonres_to_res,,7.70,AG,RR
+128285,rezoning,rezoning,nonres_to_res,,3.00,AG,RE
+128350,rezoning,rezoning,nonres_to_res,,7.70,AG,RR
+128351,rezoning,rezoning,nonres_to_res,,3.00,AG,RE
+128353,rezoning,rezoning,nonres_to_res,,17.72,AG,RR
+128516,rezoning,rezoning,nonres_to_res,,17.72,AG,RR
+128558,short_term_rental,position_resolution,,,,,
+128560,rezoning,rezoning,nonres_to_res,,17.72,AG,RR
+128564,short_term_rental,position_resolution,,,,,
+128611,rezoning,rezoning,nonres_to_res,,17.72,AG,RR
+129864,inclusionary,discussion,,,,,
+130299,camping_encampment,program_funding,,,,,
+130827,short_term_rental,discussion,,,,,
+152744,rezoning,rezoning,res_to_res,,,R-4,OR-1
+154135,adu_middle,program_funding,,,,,
+154366,adu_middle,program_funding,,,,,
+154646,adu_middle,ordinance_rules,,,,,
+154747,adu_middle,ordinance_rules,,,,,
+154849,adu_middle,ordinance_rules,,,,,
+154892,adu_middle,ordinance_rules,,,,,
+155157,camping_encampment,ordinance_rules,restrict,,,,
+155269,rezoning,rezoning,res_to_denser,,,RS-60,TR1.8
+155288,rezoning,rezoning,res_to_denser,,,RS-60,TR1.8
+155381,rezoning,rezoning,res_to_denser,,,RS-60,TR1.8
+155405,rezoning,rezoning,res_to_denser,,,RS-60,TR1.8
+156447,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5
+156467,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5
+156800,rezoning,rezoning,nonres_to_res,70,11.97,A-1,R-3A
+156808,rezoning,rezoning,nonres_to_res,308,23.42,"A-1, PD",R-4
+156822,rezoning,rezoning,nonres_to_res,308,23.42,"A-1, PD",R-4
+156823,rezoning,rezoning,nonres_to_res,308,23.42,"A-1, PD",R-4
+156920,rezoning,rezoning,nonres_to_res,54,6.70,A-1,
+157346,short_term_rental,discussion,,,,,
+157395,short_term_rental,discussion,,,,,
+158943,rezoning,rezoning,nonres_to_res,,,M-3,R-9
+158944,rezoning,rezoning,res_to_denser,13,,R-13,R-9
+158950,short_term_rental,ordinance_rules,,,,,
+158975,rezoning,rezoning,res_to_denser,,1.94,R-11,R-8
+158988,rezoning,rezoning,res_to_denser,,4.03,R-9,MD-4
+159741,short_term_rental,ordinance_rules,,,,,
+159781,short_term_rental,ordinance_rules,,,,,
+159903,inclusionary,ordinance_rules,,,,,
+159927,lot_parking,discussion,,,,,
+159988,rezoning,rezoning,res_to_denser,2,6.0,RE-5,R3A
+160023,rezoning,rezoning,new_pd,,,,GX-C
+160285,rezoning,rezoning,res_to_res,,,RM36,CM
+160290,rezoning,rezoning,res_to_denser,,,RS6,RM36
+220205,adu_middle,ordinance_rules,,,,,
+220351,rezoning,rezoning,nonres_to_res,,,B-1,R-6
+220687,rezoning,rezoning,nonres_to_res,,,B-1,R-6
+221047,rezoning,rezoning,nonres_to_res,30,1,"C-3, RMF-6",MPUD
+221166,rezoning,rezoning,res_to_res,,,RM-5,AR-1
+221421,rezoning,rezoning,nonres_to_res,54,10.28,A,RPUD
+222522,rezoning,rezoning,nonres_to_res,,,AO,RP
+222523,rezoning,rezoning,res_to_denser,,6.56,RS,RP
+222524,rezoning,rezoning,res_to_denser,,7.91,RS,RP
+222525,rezoning,rezoning,res_to_denser,,2.00,RS,RP
+222529,rezoning,rezoning,nonres_to_res,,6.831,"RS, CG",RP
+222623,rezoning,rezoning,nonres_to_res,,37.803,GR,PD
+222630,rezoning,rezoning,nonres_to_res,,37.803,GR,PD
+222693,rezoning,rezoning,nonres_to_res,,0.91,AO,RU & Townhome
+222694,rezoning,rezoning,nonres_to_res,,16.71,AO,RP
+222698,rezoning,rezoning,nonres_to_res,,,AO,RP
+222791,rezoning,rezoning,nonres_to_res,,17.571,AO,RP
+222792,rezoning,rezoning,nonres_to_res,,,AO,RP
+222841,rezoning,rezoning,nonres_to_res,,6.831,"RS, CG",RP
+222842,rezoning,rezoning,res_to_denser,,2.00,RS,RP
+222844,rezoning,rezoning,res_to_denser,,6.56,RS,RP
+222900,rezoning,rezoning,nonres_to_res,,18.7879,N,R-1
+222905,rezoning,rezoning,nonres_to_res,,18.7879,N,R-1
+222907,rezoning,rezoning,nonres_to_res,,37.803,GR,PD
+223048,rezoning,rezoning,nonres_to_res,,18.7879,N,R-1
+223074,rezoning,rezoning,res_to_denser,,50,D-5,D-18
+223080,rezoning,rezoning,nonres_to_res,,17.571,AO,RP
+223081,rezoning,rezoning,nonres_to_res,,,AO,RP
+223120,short_term_rental,ordinance_rules,,,,,
+223719,rezoning,rezoning,nonres_to_res,,,LI,M-2
+223724,rezoning,rezoning,nonres_to_res,,,LI,M-2
+223996,short_term_rental,discussion,,,,,
+224418,short_term_rental,discussion,,,,,
+224603,adu_middle,ordinance_rules,state_compliance,,,,
+224698,rezoning,rezoning,new_pd,,,,CDRO overlay
+225017,lot_parking,ordinance_rules,,,,,
+225018,lot_parking,ordinance_rules,,,,,
+225367,short_term_rental,discussion,,,,,
+225526,adu_middle,ordinance_rules,,,,,
+225944,inclusionary,discussion,,,,,
+226985,inclusionary,discussion,,,,,
+227364,rezoning,rezoning,nonres_to_res,,68.45,AG,RR2
+227365,rezoning,rezoning,nonres_to_res,,68.45,AG,RR2
+227619,rezoning,rezoning,nonres_to_res,,68.45,AG,RR2
+227703,camping_encampment,discussion,,,,,
+227909,rezoning,rezoning,nonres_to_res,,68.45,AG,RR2
+228003,inclusionary,discussion,,,,,
+228036,rezoning,rezoning,res_to_denser,,1.00,RE,R-1
+228571,rezoning,rezoning,nonres_to_res,,54.397,AG,R-1/PD
+228857,inclusionary,discussion,,,,,
+229099,rezoning,rezoning,nonres_to_res,,54.397,AG,R-1/PD
+229167,rezoning,rezoning,nonres_to_res,,,B-2,R-1
+229168,rezoning,rezoning,nonres_to_res,,,"A-1, A-2",R-2
+229675,inclusionary,discussion,,,,,
+229897,rezoning,rezoning,res_to_denser,,,R-1,R-3
+229898,rezoning,rezoning,res_to_denser,,0.84,RE,R-3
+229901,rezoning,rezoning,res_to_denser,,,R-1,R-2
+229903,rezoning,rezoning,res_to_denser,,,R-1,R-2
+230171,rezoning,rezoning,res_to_res,,14.76,RR-1C,RR-1
+230172,rezoning,rezoning,res_to_denser,,5,RR-1,RR-2
+230186,rezoning,rezoning,res_to_denser,,,R-1,R-3
+230187,rezoning,rezoning,res_to_denser,,0.84,RE,CC
+230190,rezoning,rezoning,res_to_denser,,,R-1,R-2
+230192,rezoning,rezoning,res_to_denser,,,R-1,R-2
+230401,rezoning,rezoning,res_to_denser,,5,RR-1,RR-2
+230472,rezoning,rezoning,res_to_denser,,65,RR-1,RR-2
+230954,rezoning,rezoning,new_pd,32,10.45,Legends at Geist PUD,One Sixteen PUD
+230956,rezoning,rezoning,res_to_res,,1.91,PUD,R2
+231052,rezoning,rezoning,res_to_res,,1.91,PUD,R2
+231252,short_term_rental,moratorium,restrict,,,,
+231328,short_term_rental,moratorium,restrict,,,,
+231509,rezoning,rezoning,new_pd,26,10.45,Legends at Geist PUD,One Sixteen PUD
+231617,rezoning,rezoning,nonres_to_res,,,ROS,RM-2
+231618,rezoning,rezoning,nonres_to_res,,,MX,RM-2
+231700,rezoning,rezoning,new_pd,25,10.45,Legends at Geist PUD,One Sixteen PUD
+232655,rezoning,rezoning,new_pd,12,2.07,R-10,PDD
+233054,rezoning,rezoning,res_to_denser,,,NR,TOD-R CD
+233055,rezoning,rezoning,res_to_res,4,,NR-CD,NR-CD
+233058,lot_parking,ordinance_rules,expand,,,,
+233145,rezoning,rezoning,res_to_denser,,1.55,R-2:D:MX:AIR,R-3:D:MX:AIR
+233150,adu_middle,ordinance_rules,,,,,
+233313,adu_middle,ordinance_rules,,,,,
+233333,rezoning,rezoning,nonres_to_res,,0.87,A-10,R-1:MX
+233993,inclusionary,ordinance_rules,,,,,
+234128,inclusionary,program_contract,,,,,
+234232,short_term_rental,discussion,,,,,
+234571,lot_parking,ordinance_rules,expand,,,,
+234608,rezoning,rezoning,nonres_to_res,317,150,RAC,C-PD-R
+235918,lot_parking,ordinance_rules,,,,,
+235919,inclusionary,ordinance_rules,,,,,
+236801,inclusionary,discussion,,,,,
+237350,rezoning,rezoning,new_pd,149,175,,
+238088,inclusionary,discussion,,,,,
+360662,short_term_rental,program_contract,,,,,
+456901,rezoning,rezoning,nonres_to_res,,,CR,CM
+457079,rezoning,rezoning,nonres_to_res,,,CO,RD6
+457081,rezoning,rezoning,nonres_to_res,,,CS,CM
+457300,rezoning,rezoning,nonres_to_res,,,CR,RD6
+457581,rezoning,rezoning,nonres_to_res,,,CR,RM36
+457621,rezoning,rezoning,nonres_to_res,,,CR,RD6
+457831,rezoning,rezoning,nonres_to_res,,,"CO, RS6",RS6
+457832,rezoning,rezoning,nonres_to_res,,,CR,RS6
+458149,rezoning,rezoning,nonres_to_res,,,CO,RD6
+458434,rezoning,rezoning,res_to_denser,,,RS6,RM36
+458571,short_term_rental,litigation,,,,,
+458623,rezoning,rezoning,nonres_to_res,,7.63,CR,RS80
+458644,rezoning,rezoning,res_to_denser,,5.00,RS20,RM50
+458715,rezoning,rezoning,res_to_denser,,2.50,RS20,RS3.3
+458731,rezoning,rezoning,res_to_denser,,0.12,RS20,RS3.3
+458750,rezoning,rezoning,nonres_to_res,,5.03,CG,RS2
+458828,rezoning,rezoning,res_to_denser,,4.71,RS20,RS3.3
+458838,rezoning,rezoning,res_to_denser,,1.12,RS20,RS3.3
+458842,rezoning,rezoning,res_to_denser,,4.70,"RS20, RS2",RM32
+458975,rezoning,rezoning,res_to_denser,,9.39,RS20,RS3.3
+458997,rezoning,rezoning,res_to_denser,,2.50,RS20,RS3.3
+459098,rezoning,rezoning,res_to_denser,,4.71,RS20,RS3.3
+459102,rezoning,rezoning,res_to_denser,,1.15,RS80,RS5.2
+459106,rezoning,rezoning,nonres_to_res,,1.3,H-2,CR
+459119,rezoning,rezoning,res_to_denser,,1.12,RS20,RS3.3
+459123,rezoning,rezoning,res_to_denser,,4.70,"RS20, RS2",RM32
+459127,rezoning,rezoning,res_to_denser,,1.13,RS20,RS5.2
+459228,rezoning,rezoning,res_to_denser,,3.92,RS20,RM18
+459236,rezoning,rezoning,res_to_denser,,5.10,RS20,RS5.2
+459255,rezoning,rezoning,res_to_denser,,9.39,RS20,RS3.3
+459259,rezoning,rezoning,res_to_res,,0.1,RM18,RS3.3
+459280,rezoning,rezoning,res_to_denser,,1.62,RS20,RS10
+459370,rezoning,rezoning,nonres_to_res,,2.05,H-2,RS3.3
+459387,rezoning,rezoning,res_to_denser,,1.77,RS40,RS20
+459407,rezoning,rezoning,res_to_denser,,1.12,RS20,RS3.3
+459411,rezoning,rezoning,res_to_denser,,1.59,RS20,RM18
+459524,rezoning,rezoning,res_to_denser,,5.10,RS20,RS5.2
+459539,rezoning,rezoning,nonres_to_res,,2.64,CG,RS2
+459543,rezoning,rezoning,res_to_denser,,2.43,RS20,RS5.2
+459570,rezoning,rezoning,nonres_to_res,,2.99,CG,RS2
+459579,rezoning,rezoning,res_to_denser,,3.92,RS20,RM18
+459678,rezoning,rezoning,nonres_to_res,,2.05,H-2,RS3.3
+459683,rezoning,rezoning,nonres_to_res,,2.64,CG,RS2
+459686,rezoning,rezoning,res_to_denser,,1.75,RS20,RS2
+459708,rezoning,rezoning,res_to_denser,,1.12,RS20,RS3.3
+459827,rezoning,rezoning,nonres_to_res,,2.64,CG,RS2
+459832,rezoning,rezoning,res_to_denser,,8.46,RS20,RM32
+459842,rezoning,rezoning,res_to_denser,,4.21,RS20,RS2
+459850,rezoning,rezoning,res_to_denser,,5.10,RS20,RS5.2
+459901,rezoning,rezoning,res_to_denser,,2.43,RS20,RS5.2
+459905,rezoning,rezoning,res_to_denser,,1.62,RS20,RS10
+460007,rezoning,rezoning,res_to_denser,,2.0,RS5.2,RM32
+460022,rezoning,rezoning,nonres_to_res,,2.05,H-2,RS3.3
+460027,rezoning,rezoning,res_to_denser,,1.75,RS20,RS2
+460125,rezoning,rezoning,res_to_denser,,8.46,RS20,RM32
+460139,rezoning,rezoning,nonres_to_res,,2.64,CG,RS2
+460143,rezoning,rezoning,res_to_denser,,1.44,RS20,RM18
+460151,rezoning,rezoning,nonres_to_res,,15.20,PF,RM32
+460155,rezoning,rezoning,nonres_to_res,,29.46,CR,RS2
+460160,rezoning,rezoning,nonres_to_res,,4.51,CG,RM18
+460170,rezoning,rezoning,res_to_denser,,1.3,R-E,R-3
+460190,rezoning,rezoning,res_to_denser,,2.43,RS20,RS5.2
+460194,rezoning,rezoning,res_to_denser,,4.21,RS20,RS2
+460203,rezoning,rezoning,res_to_denser,,2.44,RS20,RS5.2
+460304,rezoning,rezoning,res_to_denser,,5.10,RS20,RS5.2
+460309,rezoning,rezoning,nonres_to_res,,2.64,CG,RS2
+460313,rezoning,rezoning,res_to_denser,,1.44,RS20,RM18
+460324,rezoning,rezoning,nonres_to_res,,15.20,PF,RM32
+460328,rezoning,rezoning,nonres_to_res,,29.46,CR,RS2
+460365,rezoning,rezoning,res_to_denser,,15.05,"RS20, H-2",RM18
+460452,rezoning,rezoning,res_to_denser,,1.93,RS20,RM18
+460468,rezoning,rezoning,nonres_to_res,,13.61,CG,RM32
+460494,rezoning,rezoning,nonres_to_res,,2.64,CG,RS2
+460498,rezoning,rezoning,nonres_to_res,,4.51,CG,RM18
+460502,rezoning,rezoning,res_to_denser,,2.44,RS20,RS5.2
+460545,short_term_rental,ordinance_rules,,,,,
+460554,short_term_rental,ordinance_rules,,,,,
+460602,rezoning,rezoning,res_to_denser,,5.10,RS20,RS5.2
+460607,rezoning,rezoning,res_to_denser,,1.44,RS20,RM18
+460615,rezoning,rezoning,nonres_to_res,,15.20,PF,RM32
+460619,rezoning,rezoning,nonres_to_res,,29.46,CR,RS2
+460623,rezoning,rezoning,res_to_denser,,1.62,RS20,RS10
+460660,short_term_rental,ordinance_rules,,,,,
+460691,rezoning,rezoning,nonres_to_res,,50.03,"IL, RS40",RS80
+460701,rezoning,rezoning,res_to_denser,,1.93,RS20,RM18
+460709,rezoning,rezoning,res_to_denser,,14.92,RS20,"RS10, RS3.3"
+460767,rezoning,rezoning,res_to_denser,,5.10,RS20,RS5.2
+460772,rezoning,rezoning,nonres_to_res,,15.20,PF,RM32
+460858,rezoning,rezoning,nonres_to_res,,9.19,"CG, RS20",RS2
+460874,rezoning,rezoning,res_to_denser,,2.5,RS20,RS3.3
+460901,rezoning,rezoning,nonres_to_res,,15.20,PF,RM32
+461002,rezoning,rezoning,res_to_denser,,2.56,RS20,RS3.3
+461013,rezoning,rezoning,nonres_to_res,,9.19,"CG, RS20",RS2
+461030,rezoning,rezoning,nonres_to_res,,50.03,"IL, RS40",RS80
+461054,rezoning,rezoning,res_to_denser,,1.93,RS20,RM18
+461061,rezoning,rezoning,res_to_denser,,14.92,RS20,"RS10, RS3.3"
+461068,rezoning,rezoning,res_to_denser,,1.62,RS20,RS10
+462104,camping_encampment,program_contract,,,,,
+464761,camping_encampment,program_contract,,,,,
+467153,adu_middle,ordinance_rules,,,,,
+468068,camping_encampment,program_funding,,,,,
+468921,camping_encampment,discussion,,,,,
+469235,short_term_rental,litigation,,,,,
+469752,short_term_rental,program_contract,,,,,
+470108,short_term_rental,discussion,,,,,
+470121,camping_encampment,program_contract,,,,,
+472551,camping_encampment,program_funding,,,,,
+474136,short_term_rental,discussion,,,,,
+474388,inclusionary,program_contract,,,,,
+474426,camping_encampment,program_funding,,,,,
+474777,inclusionary,program_contract,,,,,
+475476,inclusionary,program_funding,,,,,
+481988,rezoning,rezoning,nonres_to_res,149,,MU-1,RSM
+481990,rezoning,rezoning,res_to_res,,,R-85,RNC
+482029,rezoning,rezoning,nonres_to_res,,,C-2,HR-1
+482053,short_term_rental,ordinance_rules,,,,,
+482072,rezoning,rezoning,nonres_to_res,,,C-2,HR-1
+482074,short_term_rental,ordinance_rules,,,,,
+482145,rezoning,rezoning,nonres_to_res,,,C-2,HR-1
+482224,rezoning,rezoning,nonres_to_res,149,,MU-1,RSM
+482226,rezoning,rezoning,res_to_res,,,R-85,RNC
+482256,rezoning,rezoning,nonres_to_res,,,C-2,HR-1
+482370,rezoning,rezoning,nonres_to_res,,,C-2,HR-1
+482409,rezoning,rezoning,nonres_to_res,,,C-2,HR-1
+482746,rezoning,rezoning,res_to_denser,,,R-75,R-60
+482747,rezoning,rezoning,nonres_to_res,,,O-I,MR-1
+482751,rezoning,rezoning,res_to_denser,,,R-75,MR-1
+482752,rezoning,rezoning,res_to_denser,,,R-85,RSM
+482755,rezoning,rezoning,res_to_denser,3,,R-100,RSM
+482759,rezoning,rezoning,nonres_to_res,,,M,R-100
+482882,short_term_rental,program_contract,,,,,
+482924,camping_encampment,ordinance_rules,,,,,
+482974,camping_encampment,ordinance_rules,,,,,
+483009,short_term_rental,program_contract,,,,,
+483116,short_term_rental,program_contract,,,,,
+483129,rezoning,rezoning,res_to_denser,,,R-75,R-60
+483130,rezoning,rezoning,nonres_to_res,,,O-I,MR-1
+483134,rezoning,rezoning,res_to_denser,,,R-75,MR-1
+483135,rezoning,rezoning,res_to_denser,,,R-85,RSM
+483138,rezoning,rezoning,res_to_denser,3,,R-100,RSM
+483142,rezoning,rezoning,nonres_to_res,,,M,R-100
+483146,rezoning,rezoning,res_to_denser,,,R-75,MR-1
+483147,rezoning,rezoning,res_to_denser,,,R-85,RSM
+483200,short_term_rental,program_contract,,,,,
+483312,camping_encampment,ordinance_rules,,,,,
+483359,camping_encampment,ordinance_rules,,,,,
+483473,camping_encampment,ordinance_rules,,,,,
+483504,rezoning,rezoning,res_to_res,,,R-85,RNC
+483506,rezoning,rezoning,res_to_denser,,,R-75,RSM
+483511,rezoning,rezoning,nonres_to_res,1,,C-1,R-60
+483514,rezoning,rezoning,res_to_denser,12,,R-75,R-60
+483519,short_term_rental,tax_fee,,,,,
+483578,camping_encampment,ordinance_rules,,,,,
+483839,rezoning,rezoning,res_to_res,,,R-85,RNC
+483841,rezoning,rezoning,res_to_denser,,,R-75,RSM
+483846,rezoning,rezoning,nonres_to_res,1,,C-1,R-60
+483849,rezoning,rezoning,res_to_denser,12,,R-75,R-60
+483854,short_term_rental,tax_fee,,,,,
+483858,short_term_rental,tax_fee,,,,,
+483862,rezoning,rezoning,nonres_to_res,1,,C-1,R-60
+483877,camping_encampment,ordinance_rules,,,,,
+484003,camping_encampment,ordinance_rules,,,,,
+484093,rezoning,rezoning,res_to_denser,,,R-75,RSM
+484094,rezoning,rezoning,res_to_denser,12,,R-75,R-60
+484095,short_term_rental,tax_fee,,,,,
+484166,camping_encampment,ordinance_rules,,,,,
+484230,rezoning,rezoning,res_to_denser,,,R-75,RSM
+484231,rezoning,rezoning,res_to_denser,12,,R-75,R-60
+484232,short_term_rental,tax_fee,,,,,
+484300,camping_encampment,ordinance_rules,,,,,
+484428,rezoning,rezoning,nonres_to_res,,,O-I,MR-1
+484429,rezoning,rezoning,res_to_denser,,,R-75,MR-1
+484431,rezoning,rezoning,nonres_to_res,,,M,R-100
+484440,rezoning,rezoning,nonres_to_res,,,M,R-100
+484442,rezoning,rezoning,nonres_to_res,,,M,R-100
+484478,camping_encampment,ordinance_rules,,,,,
+484499,rezoning,rezoning,res_to_denser,,,R-75,RSM
+484558,rezoning,rezoning,res_to_denser,,,R-75,RSM
+484559,rezoning,rezoning,res_to_denser,,,R-75,RSM
+484620,rezoning,rezoning,nonres_to_res,,,O-I,MR-1
+484621,rezoning,rezoning,res_to_denser,,,R-75,MR-1
+484623,rezoning,rezoning,nonres_to_res,,,M,R-100
+484634,rezoning,rezoning,nonres_to_res,,,M,R-100
+484636,rezoning,rezoning,nonres_to_res,,,M,R-100
+484637,rezoning,rezoning,nonres_to_res,,,O-I,MR-1
+484638,rezoning,rezoning,nonres_to_res,,,O-I,MR-1
+484653,camping_encampment,ordinance_rules,,,,,
+484767,camping_encampment,ordinance_rules,,,,,
+484842,rezoning,rezoning,res_to_res,,,R-85,RNC
+484845,rezoning,rezoning,nonres_to_res,,,C-1,MR-2
+484849,rezoning,rezoning,nonres_to_res,,,O-I,MR-1
+485077,rezoning,rezoning,res_to_res,,,R-85,RNC
+485079,rezoning,rezoning,nonres_to_res,,,C-1,MR-2
+485080,rezoning,rezoning,nonres_to_res,,,O-I,MR-1
+485084,rezoning,rezoning,res_to_denser,,,R-75,MR-1
+485085,rezoning,rezoning,nonres_to_res,,,O-I,MR-1
+485090,rezoning,rezoning,res_to_res,,,R-85,RNC
+485091,rezoning,rezoning,res_to_res,,,R-85,RNC
+485130,camping_encampment,ordinance_rules,,,,,
+485142,camping_encampment,ordinance_rules,,,,,
+492394,short_term_rental,ordinance_rules,,,,,
+492558,rezoning,rezoning,res_to_denser,,,R-4,A-2
+492559,rezoning,rezoning,nonres_to_res,,,R-F,R-3A
+492590,short_term_rental,ordinance_rules,,,,,
+492666,rezoning,rezoning,res_to_denser,,,R-4,A-2
+493488,short_term_rental,tax_fee,,,,,
+493924,short_term_rental,tax_fee,,,,,
+494017,short_term_rental,tax_fee,,,,,
+494080,rezoning,rezoning,res_to_denser,,,R-3,A-O
+494081,rezoning,rezoning,res_to_denser,,,R-1,R-2
+494148,rezoning,rezoning,res_to_denser,,,R-1,R-2
+494364,inclusionary,position_resolution,lower_requirement,,,,
+494374,adu_middle,discussion,,,,,
+494433,inclusionary,position_resolution,lower_requirement,,,,
+494467,inclusionary,position_resolution,,,,,
+494904,lot_parking,ordinance_rules,,,,,
+495281,inclusionary,program_funding,,,,,
+495503,lot_parking,discussion,,,,,
+495596,lot_parking,ordinance_rules,,,,,
+495789,inclusionary,program_funding,,,,,
+495813,inclusionary,program_funding,,,,,
+496173,inclusionary,discussion,,,,,
+496919,rezoning,rezoning,nonres_to_res,1,,FP-35,RM-8
+496924,rezoning,rezoning,res_to_res,,,"RR-1, FP-35",RR-2
+496926,rezoning,rezoning,nonres_to_res,,,"FP-35, RR-4","RR-4, FP-1"
+496929,rezoning,rezoning,res_to_denser,1,,RR-8,RR-4
+496934,rezoning,rezoning,nonres_to_res,1,,FP-35,SFR-08
+496945,rezoning,rezoning,nonres_to_res,1,,FP-35,SFR-08
+497076,rezoning,rezoning,nonres_to_res,1,,FP-35,SFR-08
+497080,rezoning,rezoning,nonres_to_res,1,,FP-35,RM-8
+497084,rezoning,rezoning,res_to_res,,,"RR-1, FP-35",RR-2
+497254,rezoning,rezoning,res_to_denser,1,,RR-8,RR-4
+497364,rezoning,rezoning,res_to_denser,1,,RR-8,RR-4
+497484,rezoning,rezoning,nonres_to_res,,3,FP-35,RR-2
+497485,rezoning,rezoning,nonres_to_res,3,,FP-35,"RR-8, RR-16"
+497491,rezoning,rezoning,nonres_to_res,,,"FP-35, RR-4","RR-4, FP-1"
+497673,rezoning,rezoning,nonres_to_res,,,"FP-35, RR-4","RR-4, FP-1"
+497674,rezoning,rezoning,nonres_to_res,,3,FP-35,RR-2
+498746,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+498747,rezoning,rezoning,res_to_denser,2,,RR-4,RR-2
+498749,rezoning,rezoning,res_to_denser,1,,RM-16,RM-8
+498753,rezoning,rezoning,res_to_denser,1,,RR-4,RR-1
+498757,rezoning,rezoning,nonres_to_res,1,,FP-35,"RR-2, FP-1"
+498778,rezoning,rezoning,res_to_denser,1,,RR-4,RR-1
+499061,rezoning,rezoning,res_to_denser,2,,RR-4,RR-2
+499099,rezoning,rezoning,res_to_denser,1,,RR-4,RR-1
+499294,rezoning,rezoning,nonres_to_res,1,,"FP-35, SFR-1",RR-2
+499295,rezoning,rezoning,nonres_to_res,3,,FP-35,"RR-8, RR-4, RR-2"
+499298,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+499299,rezoning,rezoning,nonres_to_res,1,,RM-16,"RR-4, FP-1"
+499301,rezoning,rezoning,nonres_to_res,1,,"FP-35, SFR-1","RR-2, FP-1, HAM-R"
+499302,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-1
+499303,rezoning,rezoning,res_to_denser,,,SFR-1,SFR-08
+499308,rezoning,rezoning,nonres_to_res,,,"FP-35, RR-4",RR-8
+499322,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+499830,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+499833,rezoning,rezoning,nonres_to_res,1,,"FP-35, SFR-1",RR-2
+499834,rezoning,rezoning,nonres_to_res,3,,FP-35,"RR-8, RR-4, RR-2"
+499837,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+499838,rezoning,rezoning,nonres_to_res,1,,RM-16,"RR-4, FP-1"
+499840,rezoning,rezoning,nonres_to_res,1,,"FP-35, SFR-1","RR-2, FP-1, HAM-R"
+499841,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-1
+499843,rezoning,rezoning,nonres_to_res,,,"FP-35, RR-4",RR-8
+500221,rezoning,rezoning,nonres_to_res,2,,FP-35,"RR-4, RM-8"
+500222,rezoning,rezoning,nonres_to_res,2,,FP-35,"RM-16, FP-1"
+500224,rezoning,rezoning,nonres_to_res,1,,FP-35,"RR-2, FP-1"
+500226,rezoning,rezoning,nonres_to_res,4,,AT-35,RR-2
+500227,rezoning,rezoning,nonres_to_res,1,,AT-35,RR-4
+500228,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+500229,rezoning,rezoning,nonres_to_res,1,,FP-35,"RR-4, FP-1"
+500230,rezoning,rezoning,nonres_to_res,2,,RM-16,"RR-2, RR-4, FP-1"
+500231,rezoning,rezoning,nonres_to_res,10,,"RR-8, FP-35",SFR-08
+500568,rezoning,rezoning,nonres_to_res,2,,FP-35,"RR-4, RM-8"
+500571,rezoning,rezoning,nonres_to_res,3,,FP-35,"RR-8, RR-16"
+500652,rezoning,rezoning,nonres_to_res,2,,FP-35,"RM-16, FP-1"
+500653,rezoning,rezoning,nonres_to_res,1,,FP-35,"RR-2, FP-1"
+500655,rezoning,rezoning,nonres_to_res,4,,AT-35,RR-2
+500656,rezoning,rezoning,nonres_to_res,1,,AT-35,RR-4
+500657,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+500658,rezoning,rezoning,nonres_to_res,2,,RM-16,"RR-2, RR-4, FP-1"
+500836,rezoning,rezoning,nonres_to_res,3,,FP-35,"RR-2, RR-8, FP-1"
+500837,rezoning,rezoning,nonres_to_res,,,RE,SFR-08
+500838,rezoning,rezoning,nonres_to_res,,,FP-35,RR-2
+500839,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+500842,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-2
+500847,rezoning,rezoning,nonres_to_res,1,,FP-35,"RR-2, FP-1"
+500863,rezoning,rezoning,nonres_to_res,1,,FP-35,"RR-4, FP-1"
+501090,rezoning,rezoning,nonres_to_res,3,,FP-35,"RR-8, RR-16"
+501091,rezoning,rezoning,nonres_to_res,2,,FP-35,"RR-4, RM-8"
+501092,rezoning,rezoning,nonres_to_res,1,,FP-35,"RR-4, FP-1"
+501093,rezoning,rezoning,nonres_to_res,3,,FP-35,"RR-2, RR-8, FP-1"
+501094,rezoning,rezoning,nonres_to_res,,,RE,SFR-08
+501095,rezoning,rezoning,nonres_to_res,,,FP-35,RR-2
+501096,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+501098,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-2
+501103,rezoning,rezoning,nonres_to_res,1,,FP-35,"RR-2, FP-1"
+501273,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-2
+501274,rezoning,rezoning,nonres_to_res,3,,FP-35,"RR-2, RR-8"
+501275,rezoning,rezoning,nonres_to_res,4,,"FP-35, SFR-1","RR-2, FP-35"
+501276,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+501277,rezoning,rezoning,nonres_to_res,1,,"GC, FP-35","FP-1, RR-4"
+501278,rezoning,rezoning,nonres_to_res,3,,FP-35,RR-2
+501282,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+501284,rezoning,rezoning,nonres_to_res,1,,FP-35,RM-8
+501286,rezoning,rezoning,nonres_to_res,,,RM-16,MFR-08
+501287,rezoning,rezoning,nonres_to_res,7,,AT-5,SFR-08
+501290,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-2
+501309,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+501497,rezoning,rezoning,nonres_to_res,3,,FP-35,RR-2
+501498,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+501499,rezoning,rezoning,nonres_to_res,,,RM-16,MFR-08
+501508,rezoning,rezoning,nonres_to_res,,,RM-16,MFR-08
+501589,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-2
+501590,rezoning,rezoning,nonres_to_res,3,,FP-35,"RR-2, RR-8"
+501591,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+501592,rezoning,rezoning,nonres_to_res,1,,"GC, FP-35","FP-1, RR-4"
+501598,rezoning,rezoning,nonres_to_res,7,,AT-5,SFR-08
+501600,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-2
+501876,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-2
+501878,rezoning,rezoning,nonres_to_res,1,,FP-35,"RR-2, FP-1"
+501879,rezoning,rezoning,nonres_to_res,3,,AT-35,"RM-16, RM-8, RR-1"
+501880,rezoning,rezoning,nonres_to_res,4,,FP-35,"RR-4, RM-8, RM-16"
+501983,rezoning,rezoning,nonres_to_res,3,,FP-35,RR-2
+501984,rezoning,rezoning,nonres_to_res,1,,FP-35,RR-4
+501985,rezoning,rezoning,nonres_to_res,,,RM-16,MFR-08
+502074,short_term_rental,ordinance_rules,,,,,
+502167,short_term_rental,ordinance_rules,,,,,
+506010,adu_middle,ordinance_rules,expand,,,,
+507141,adu_middle,discussion,,,,,
+508751,rezoning,rezoning,res_to_denser,,,various,"R3-MU, PC-HD, TS-MU"
+508767,rezoning,rezoning,res_to_denser,,,various,"R3-MU, PC-HD, TS-MU"
+509196,camping_encampment,program_funding,,,,,
+509948,rezoning,rezoning,nonres_to_res,53,8.47,"RS-4, CC",RS-5
+510069,rezoning,rezoning,nonres_to_res,53,8.47,"RS-4, CC",RS-5
+510160,rezoning,rezoning,nonres_to_res,53,8.47,"RS-4, CC",RS-5
+510175,camping_encampment,program_funding,,,,,
+510181,camping_encampment,program_funding,,,,,
+510609,rezoning,rezoning,res_to_res,,3.30,RM-1/cz,RM-1
+510611,rezoning,rezoning,nonres_to_res,53,8.47,"RS-4, CC",RS-5
+510671,camping_encampment,program_funding,,,,,
+510736,rezoning,rezoning,nonres_to_res,53,8.47,"RS-4, CC",RS-5
+510762,camping_encampment,program_funding,,,,,
+510823,rezoning,rezoning,nonres_to_res,53,8.47,"RS-4, CC",RS-5
+510931,rezoning,rezoning,nonres_to_res,53,8.47,"RS-4, CC",RS-5
+510999,camping_encampment,program_funding,,,,,
+511344,adu_middle,rezoning,expand,,,,
+511479,camping_encampment,program_funding,,,,,
+512129,rezoning,rezoning,res_to_denser,,,various,various
+512365,inclusionary,ordinance_rules,,,,,
+512451,inclusionary,ordinance_rules,,,,,
+512481,inclusionary,ordinance_rules,,,,,
+512520,camping_encampment,program_funding,,,,,
+512810,camping_encampment,program_contract,,,,,
+512838,camping_encampment,discussion,,,,,
+512912,inclusionary,tax_fee,,,,,
+513504,rezoning,rezoning,res_to_denser,117,2.72,R-1-7000,R-3-1500
+513512,rezoning,rezoning,res_to_denser,117,2.72,R-1-7000,R-3-1500
+514527,rezoning,rezoning,res_to_denser,117,2.72,R-1-7000,R-3-1500
+514539,rezoning,rezoning,res_to_denser,117,2.72,R-1-7000,R-3-1500
+514693,rezoning,rezoning,res_to_denser,,2.72,R-1-7000,R-3-1500
+514729,rezoning,rezoning,res_to_denser,,2.72,R-1-7000,R-3-1500
+515023,rezoning,rezoning,nonres_to_res,291,7.03,BMP-SP,MU-U-SP
+515314,camping_encampment,program_funding,,,,,
+515322,adu_middle,program_funding,,,,,
+515346,camping_encampment,program_funding,,,,,
+515359,adu_middle,program_funding,,,,,
+518429,camping_encampment,discussion,,,,,
+518468,camping_encampment,discussion,,,,,
+518488,camping_encampment,discussion,,,,,
+518766,camping_encampment,discussion,,,,,
+528099,adu_middle,ordinance_rules,,,,,
+528138,adu_middle,ordinance_rules,,,,,
+528193,adu_middle,ordinance_rules,,,,,
+529079,short_term_rental,ordinance_rules,,,,,
+529880,short_term_rental,ordinance_rules,,,,,
+530421,rezoning,rezoning,new_pd,3,0.21,RM-DC,RM-PD-DC
+530503,rezoning,rezoning,new_pd,3,0.21,RM-DC,RM-PD-DC
+530650,rezoning,rezoning,new_pd,382,142.29,RM,RM-PD
+530719,rezoning,rezoning,res_to_denser,2,7.94,RE-5,R1A
+530916,rezoning,rezoning,res_to_denser,2,7.94,RE-5,R1A
+531158,rezoning,rezoning,new_pd,3,0.21,RM-DC,RM-PD-DC
+531922,short_term_rental,discussion,,,,,
+532138,short_term_rental,ordinance_rules,,,,,
+532192,short_term_rental,ordinance_rules,,,,,
+532258,short_term_rental,ordinance_rules,,,,,
+533229,adu_middle,ordinance_rules,,,,,
+535770,rezoning,rezoning,new_pd,198,,,FH-2
+536766,lot_parking,ordinance_rules,,,,,
+537192,adu_middle,ordinance_rules,state_compliance,,,,
+537202,inclusionary,ordinance_rules,raise_requirement,,,,
+538671,adu_middle,ordinance_rules,,,,,
+538714,adu_middle,ordinance_rules,,,,,
+538725,camping_encampment,discussion,,,,,
+538741,adu_middle,ordinance_rules,,,,,
+539008,camping_encampment,ordinance_rules,,,,,
+539034,camping_encampment,ordinance_rules,,,,,
+539222,camping_encampment,discussion,,,,,
+540069,rezoning,rezoning,nonres_to_res,,4.23,C-TR,R-3
+540207,rezoning,rezoning,new_pd,,2.02,R1-10,R1-10 PUD
+540701,rezoning,rezoning,res_to_res,,,TN,R6
+540844,rezoning,rezoning,res_to_res,,,TN,R6
+540853,rezoning,rezoning,res_to_res,,,TN,R6
+540956,rezoning,rezoning,res_to_res,,,TN,R6
+540966,rezoning,rezoning,res_to_res,,,TN,R6
+540967,rezoning,rezoning,res_to_res,,,TN,R6
+540968,rezoning,rezoning,res_to_res,,,TN,R6
+540969,rezoning,rezoning,res_to_res,,,TN,R6
+541004,camping_encampment,program_contract,,,,,
+541102,rezoning,rezoning,res_to_res,,,TN,R6
+541189,rezoning,rezoning,res_to_res,,,TN,R6
+541195,rezoning,rezoning,res_to_res,,,TN,R6
+541196,rezoning,rezoning,res_to_res,,,TN,R6
+541244,rezoning,rezoning,new_pd,408,,,
+541258,rezoning,rezoning,res_to_res,44,,PD,R3
+541259,rezoning,rezoning,new_pd,408,,,
+541265,rezoning,rezoning,new_pd,408,,,
+541266,rezoning,rezoning,new_pd,408,,,
+541267,rezoning,rezoning,new_pd,408,,,
+541268,rezoning,rezoning,new_pd,408,,,
+541352,rezoning,rezoning,new_pd,408,,,
+541355,lot_parking,discussion,,,,,
+541356,rezoning,rezoning,new_pd,408,,,
+541357,rezoning,rezoning,new_pd,408,,,
+541358,rezoning,rezoning,new_pd,408,,,
+541425,camping_encampment,ordinance_rules,,,,,
+541577,camping_encampment,position_resolution,,,,,
+541579,camping_encampment,position_resolution,,,,,
+541580,camping_encampment,position_resolution,,,,,
+541667,camping_encampment,discussion,,,,,
+541701,camping_encampment,discussion,,,,,
+541840,camping_encampment,discussion,,,,,
+542469,rezoning,rezoning,res_to_denser,,0.28,R1D,R2A
+542696,rezoning,rezoning,res_to_denser,,0.28,R1D,R2A
+542706,rezoning,rezoning,res_to_denser,,0.28,R1D,R2A
+543054,rezoning,rezoning,res_to_denser,,0.28,R1D,R2A
+543064,rezoning,rezoning,res_to_denser,,1.2,R4C,R4E
+543218,rezoning,rezoning,nonres_to_res,,0.3,TWP,R1B
+543363,rezoning,rezoning,res_to_denser,,0.28,R1D,R2A
+543365,rezoning,rezoning,res_to_denser,,1.2,R4C,R4E
+543369,rezoning,rezoning,res_to_denser,,0.28,R1D,R2A
+543371,rezoning,rezoning,res_to_denser,,1.2,R4C,R4E
+543392,short_term_rental,moratorium,restrict,,,,
+543427,short_term_rental,moratorium,restrict,,,,
+543428,short_term_rental,moratorium,restrict,,,,
+543501,rezoning,rezoning,nonres_to_res,,0.3,TWP,R1B
+543505,rezoning,rezoning,nonres_to_res,,0.3,TWP,R1B
+544330,adu_middle,ordinance_rules,,,,,
+544342,rezoning,rezoning,new_pd,240,50.8,PD,PD
+544525,rezoning,rezoning,new_pd,240,50.8,PD,PD
+544530,rezoning,rezoning,new_pd,240,50.8,PD,PD
+544546,adu_middle,ordinance_rules,,,,,
+544881,adu_middle,ordinance_rules,,,,,
+545063,rezoning,rezoning,res_to_denser,,1.81,R-1,R-2
+545329,short_term_rental,discussion,,,,,
+545422,rezoning,rezoning,new_pd,34,3.5,PD,PD
+545536,rezoning,rezoning,res_to_denser,,,R-1,R-2
+545822,rezoning,rezoning,res_to_denser,,,R-1,R-2
+545915,adu_middle,ordinance_rules,,,,,
+545928,rezoning,rezoning,new_pd,34,3.5,PD,PD
+546139,rezoning,rezoning,nonres_to_res,194,32.7,A,PD
+546141,adu_middle,ordinance_rules,,,,,
+546145,rezoning,rezoning,nonres_to_res,194,32.7,A,PD
+546430,rezoning,rezoning,new_pd,38,3.5,PD,PD
+546546,adu_middle,ordinance_rules,,,,,
+546612,rezoning,rezoning,nonres_to_res,194,32.7,A,PD
+546684,rezoning,rezoning,nonres_to_res,194,32.7,A,PD
+546685,rezoning,rezoning,new_pd,320,2.91,R-MF,PD
+546771,adu_middle,ordinance_rules,,,,,
+547129,rezoning,rezoning,new_pd,,,R-MF,PD
+547203,rezoning,rezoning,res_to_res,,75.51,R-S,R-1
+547204,rezoning,rezoning,nonres_to_res,,1.98,A,R-1
+547207,rezoning,rezoning,nonres_to_res,,6.4,"A, PD",R-MF
+547269,rezoning,rezoning,new_pd,,,R-MF,PD
+547322,rezoning,rezoning,new_pd,,,R-MF,PD
+547469,short_term_rental,discussion,,,,,
+547662,rezoning,rezoning,nonres_to_res,,,A,R-1
+547663,rezoning,rezoning,nonres_to_res,,,"A, PD",R-MF
+547751,rezoning,rezoning,nonres_to_res,10,26.91,A,R-1
+548367,rezoning,rezoning,nonres_to_res,,,A,R-1
+548368,rezoning,rezoning,nonres_to_res,,,"A, PD",R-MF
+548771,rezoning,rezoning,res_to_denser,15,1.1,R-2,R-MF
+550743,rezoning,rezoning,res_to_denser,15,1.1,R-2,R-MF
+551081,rezoning,rezoning,nonres_to_res,,7.082,LI,PD-MF-3
+551123,rezoning,rezoning,nonres_to_res,,7.082,LI,PD-MF-3
+551202,rezoning,rezoning,nonres_to_res,,2.730,OD,PD-MF2
+551245,rezoning,rezoning,nonres_to_res,,2.730,OD,PD-MF-2
+552210,rezoning,rezoning,res_to_denser,,0.74,SF-2,MF-1
+552267,rezoning,rezoning,res_to_denser,,0.74,SF-2,MF-1
+552270,rezoning,rezoning,res_to_denser,,0.74,SF-2,MF-1
+552369,lot_parking,ordinance_rules,expand,,,,
+552467,lot_parking,ordinance_rules,expand,,,,
+552469,lot_parking,ordinance_rules,expand,,,,
+552733,rezoning,rezoning,nonres_to_res,,2.89,AG,R-1
+552768,rezoning,rezoning,nonres_to_res,,131,AG,"RP-1, RP-3, CP-2"
+552933,rezoning,rezoning,nonres_to_res,,131,AG,"RP-1, RP-3, CP-2"
+553056,rezoning,rezoning,nonres_to_res,,131,AG,"RP-1, RP-3, CP-2"
+553128,rezoning,rezoning,nonres_to_res,,131,AG,"RP-1, RP-3, CP-2"
+553149,rezoning,rezoning,nonres_to_res,,131,AG,"RP-1, RP-3, CP-2"
+553202,rezoning,rezoning,nonres_to_res,,131,AG,"RP-1, RP-3, CP-2"
+553825,adu_middle,discussion,,,,,
+553996,adu_middle,discussion,,,,,
+554306,adu_middle,ordinance_rules,,,,,
+554645,rezoning,rezoning,nonres_to_res,,38,"R-1, APD",R-1A-6.6
+556499,short_term_rental,discussion,,,,,
+557310,adu_middle,discussion,,,,,
+557372,adu_middle,discussion,,,,,
+557456,adu_middle,discussion,,,,,
+557470,adu_middle,ordinance_rules,,,,,
+557479,adu_middle,ordinance_rules,,,,,
+557494,adu_middle,ordinance_rules,,,,,
+558208,short_term_rental,ordinance_rules,,,,,
+558218,short_term_rental,ordinance_rules,,,,,
+558322,rezoning,rezoning,nonres_to_res,,160,R-L 160,U-R 40
+558797,short_term_rental,program_contract,,,,,
+558854,adu_middle,program_funding,,,,,
+559698,short_term_rental,ordinance_rules,,,,,
+559762,short_term_rental,ordinance_rules,,,,,
+559784,short_term_rental,moratorium,restrict,,,,
+563156,rezoning,rezoning,res_to_denser,,,R-1,RS-7
+563251,rezoning,rezoning,res_to_denser,,,R-1,RS-6
+564100,rezoning,rezoning,res_to_denser,,,R-1,RM-12
+564116,camping_encampment,ordinance_rules,restrict,,,,
+564522,short_term_rental,discussion,,,,,
+564545,short_term_rental,discussion,,,,,
+564572,camping_encampment,program_funding,,,,,
+565044,inclusionary,ordinance_rules,,,,,
+565076,short_term_rental,discussion,,,,,
+565150,short_term_rental,discussion,,,,,
+565165,adu_middle,discussion,,,,,
+565213,inclusionary,ordinance_rules,,,,,
+565273,inclusionary,ordinance_rules,,,,,
+565343,adu_middle,ordinance_rules,,,,,
+565405,short_term_rental,ordinance_rules,,,,,
+565579,short_term_rental,ordinance_rules,,,,,
+565580,adu_middle,ordinance_rules,,,,,
+568344,adu_middle,ordinance_rules,,,,,
+568640,adu_middle,ordinance_rules,,,,,
+568641,adu_middle,ordinance_rules,,,,,
+569682,rezoning,rezoning,nonres_to_res,,4.87,B-5,Rd-2 PUD
+569685,rezoning,rezoning,nonres_to_res,,4.87,B-5,Rd-2 PUD
+570285,rezoning,rezoning,nonres_to_res,,9.78,T-1,"I-1, Rs-3"
+570496,rezoning,rezoning,nonres_to_res,,9.78,T-1,"I-1, Rs-3"
+570497,rezoning,rezoning,nonres_to_res,,9.78,T-1,"I-1, Rs-3"
+571164,rezoning,rezoning,new_pd,10,0.61,Rm-3,Rm-3 PUD
+571501,rezoning,rezoning,new_pd,10,0.61,Rm-3,Rm-3 PUD
+571502,rezoning,rezoning,new_pd,10,0.61,Rm-3,Rm-3 PUD
+573597,adu_middle,program_funding,,,,,
+573598,adu_middle,program_funding,,,,,
+574011,adu_middle,ordinance_rules,,,,,
+574015,adu_middle,ordinance_rules,,,,,
+574187,adu_middle,ordinance_rules,,,,,
+574191,adu_middle,ordinance_rules,,,,,
+574310,adu_middle,ordinance_rules,,,,,
+574311,adu_middle,ordinance_rules,,,,,
+574363,adu_middle,ordinance_rules,,,,,
+574364,adu_middle,ordinance_rules,,,,,
+574557,rezoning,rezoning,res_to_denser,,2.26,"RO, R-1",R-3
+574559,rezoning,rezoning,res_to_denser,,0.95,R-1A,R-3
+574783,rezoning,rezoning,res_to_denser,,0.95,R-1A,R-3
+574864,rezoning,rezoning,res_to_denser,,2.26,"RO, R-1",R-3
+575007,rezoning,rezoning,res_to_denser,,2.26,"RO, R-1",R-3
+578777,rezoning,rezoning,new_pd,,79.17,ER/EOZD,PUD/EOZD
+578799,rezoning,rezoning,new_pd,,79.17,ER/EOZD,PUD/EOZD
+578983,rezoning,rezoning,new_pd,,79.17,ER/EOZD,PUD/EOZD
+578993,rezoning,rezoning,new_pd,,79.17,ER/EOZD,PUD/EOZD
+581797,adu_middle,position_resolution,,,,,
+582025,adu_middle,position_resolution,,,,,
+584682,camping_encampment,program_funding,,,,,
+584912,short_term_rental,discussion,,,,,
+585035,camping_encampment,discussion,,,,,
+585145,adu_middle,discussion,,,,,
+585212,rezoning,rezoning,nonres_to_res,,90.5,G-C,I-B/PD
+585421,rezoning,rezoning,new_pd,68,4.49,R-CHD,R-CHD/PD
+585469,rezoning,rezoning,new_pd,68,4.49,R-CHD,R-CHD/PD
+585590,rezoning,rezoning,nonres_to_res,,,GC,R-E
+586198,inclusionary,discussion,,,,,
+586216,inclusionary,discussion,,,,,
+593389,rezoning,rezoning,nonres_to_res,,4.11,"GR, R-3 SUP 2",MF-2
+593390,rezoning,rezoning,nonres_to_res,,27.48,A,R-3
+588095,adu_middle,discussion,,,,,
+588241,adu_middle,ordinance_rules,,,,,
+588527,adu_middle,ordinance_rules,,,,,
+588564,adu_middle,ordinance_rules,expand,,,,
+588854,adu_middle,ordinance_rules,,,,,
+588879,adu_middle,ordinance_rules,,,,,
+589300,adu_middle,ordinance_rules,state_compliance,,,,
+589827,short_term_rental,discussion,,,,,
+590025,adu_middle,program_funding,,,,,
+590079,short_term_rental,discussion,,,,,
+590795,short_term_rental,ordinance_rules,,,,,
+590868,adu_middle,program_funding,,,,,
+591790,short_term_rental,ordinance_rules,,,,,
+592410,short_term_rental,ordinance_rules,,,,,
+592565,short_term_rental,discussion,,,,,
+592769,lot_parking,discussion,,,,,
+593292,short_term_rental,discussion,,,,,
+593458,short_term_rental,ordinance_rules,,,,,
+594374,lot_parking,discussion,,,,,
+594683,rezoning,rezoning,nonres_to_res,,4.11,"GR, R-3/SUP-2",MF-2
+594684,rezoning,rezoning,nonres_to_res,,27.48,A,R-3
+594774,lot_parking,discussion,,,,,
+594888,lot_parking,discussion,restrict,,,,
+595162,rezoning,rezoning,nonres_to_res,,27.48,A,R-3
+595286,adu_middle,discussion,,,,,
+595405,rezoning,rezoning,nonres_to_res,,5.5,A-E,MF
+595577,short_term_rental,program_contract,,,,,
+595590,lot_parking,discussion,,,,,
+595851,rezoning,rezoning,res_to_res,,2.39,MH,R-2
+595852,rezoning,rezoning,res_to_res,,7.56,MH,R-2
+596731,rezoning,rezoning,res_to_res,,2.39,MH,R-2
+596732,rezoning,rezoning,res_to_res,,7.56,MH,R-2
+597002,lot_parking,ordinance_rules,,,,,
+597661,rezoning,rezoning,res_to_res,,2.39,MH,R-2
+597662,rezoning,rezoning,res_to_res,,7.56,MH,R-2
+598400,lot_parking,ordinance_rules,,,,,
+598667,lot_parking,ordinance_rules,,,,,
+598840,rezoning,rezoning,nonres_to_res,,13.38,A,R-3
+598948,lot_parking,ordinance_rules,,,,,
+599021,lot_parking,ordinance_rules,,,,,
+599499,rezoning,rezoning,res_to_denser,,0.31,R-2,R-6
+599668,rezoning,rezoning,nonres_to_res,,13.38,A,R-3
+599991,rezoning,rezoning,nonres_to_res,,,B-1,R-1
+599993,rezoning,rezoning,nonres_to_res,,,B-1,R-1
+600048,rezoning,rezoning,nonres_to_res,,,B-1,R-1
+600575,rezoning,rezoning,nonres_to_res,,13.38,A,R-3
+601851,rezoning,rezoning,nonres_to_res,,17.78,A,"MD-1, R-3"
+601852,rezoning,rezoning,res_to_denser,,9.07,R-3,MD-1
+601853,rezoning,rezoning,res_to_denser,,24.81,R-1,R-3
+601918,short_term_rental,discussion,,,,,
+602867,short_term_rental,discussion,,,,,
+604690,rezoning,rezoning,nonres_to_res,,74.1259,S-2,"R-3A, B-2"
+605484,short_term_rental,discussion,,,,,
+606485,rezoning,rezoning,new_pd,,,,
+606581,short_term_rental,ordinance_rules,,,,,
+606755,rezoning,rezoning,nonres_to_res,,0.90,C2,R1
+607170,rezoning,rezoning,new_pd,,,,
+607398,rezoning,rezoning,res_to_denser,,,,R-2
+607400,rezoning,rezoning,res_to_denser,,,,R-2
+607489,rezoning,rezoning,new_pd,,,,
+607519,rezoning,rezoning,res_to_denser,,,,R-2
+607543,rezoning,rezoning,res_to_denser,,,,R-2
+607814,rezoning,rezoning,res_to_denser,,,,R-2
+607844,rezoning,rezoning,res_to_denser,,,,R-2
+608485,short_term_rental,moratorium,,,,,
+608762,short_term_rental,moratorium,,,,,
+608874,short_term_rental,moratorium,restrict,,,,
+608902,rezoning,rezoning,new_pd,,,,
+608903,lot_parking,ordinance_rules,,,,,
+609158,rezoning,rezoning,res_to_denser,,2.0,R-2,R-4
+609160,rezoning,rezoning,res_to_denser,,2.0,R-2,R-4
+609292,rezoning,rezoning,res_to_denser,,2.0,R-2,R-4
+609314,rezoning,rezoning,res_to_denser,,2.0,R-2,R-4
+609535,rezoning,rezoning,res_to_denser,,2.0,R-2,R-4
+609560,rezoning,rezoning,res_to_denser,,2.0,R-2,R-4
+609584,short_term_rental,moratorium,,,,,
+609702,rezoning,rezoning,new_pd,,,,
+609799,short_term_rental,ordinance_rules,,,,,
+609897,lot_parking,ordinance_rules,expand,,,,
+609944,short_term_rental,ordinance_rules,,,,,
+609946,short_term_rental,moratorium,restrict,,,,
+610114,short_term_rental,ordinance_rules,,,,,
+610178,rezoning,rezoning,new_pd,,,,
+610252,short_term_rental,ordinance_rules,,,,,
+610422,rezoning,rezoning,res_to_denser,,,,R-2
+610425,rezoning,rezoning,res_to_denser,,,,R-2
+610561,short_term_rental,ordinance_rules,,,,,
+610576,rezoning,rezoning,nonres_to_res,,1.17,CG,RP
+610579,rezoning,rezoning,res_to_denser,,0.5,RS,RU
+610580,rezoning,rezoning,res_to_denser,,,RP,RM
+610651,short_term_rental,ordinance_rules,,,,,
+610652,short_term_rental,moratorium,expand,,,,
+610977,rezoning,rezoning,nonres_to_res,,,AO,RP
+610978,rezoning,rezoning,res_to_res,,21.575,RM,RP
+611072,rezoning,rezoning,res_to_denser,,,R-1,R-2
+611097,short_term_rental,discussion,,,,,
+611177,short_term_rental,ordinance_rules,,,,,
+611966,rezoning,rezoning,nonres_to_res,,16.277,AO,RP
+611967,rezoning,rezoning,res_to_denser,,22.63,RP,RU
+612020,rezoning,rezoning,res_to_denser,,2.82,R-1,R-3
+612323,rezoning,rezoning,res_to_denser,,1.200,RP,RM
+612326,rezoning,rezoning,res_to_res,,3.78,RM,RU
+612331,rezoning,rezoning,nonres_to_res,,,CN,RM
+612332,rezoning,rezoning,nonres_to_res,,0.8809,CG,RU
+612333,rezoning,rezoning,nonres_to_res,,12.44,CG,RU
+612334,rezoning,rezoning,res_to_res,,5.99,RM,RU
+612336,rezoning,rezoning,nonres_to_res,,10.11,AO,RP
+613316,rezoning,rezoning,nonres_to_res,,8.350,AO,RP
+613317,rezoning,rezoning,res_to_denser,,8.80,RU,RM
+613318,rezoning,rezoning,nonres_to_res,,11.14,AO,RP
+613668,rezoning,rezoning,res_to_denser,,2.82,R-1,R-3
+613818,rezoning,rezoning,nonres_to_res,,2.397,CG,RU
+613819,rezoning,rezoning,nonres_to_res,,9.54,CG,RU
+614195,rezoning,rezoning,nonres_to_res,,30.52,GR,PD
+614202,rezoning,rezoning,nonres_to_res,,30.52,GR,PD
+614229,rezoning,rezoning,nonres_to_res,,59.41,AO,RP
+614231,rezoning,rezoning,nonres_to_res,,0.40,CG,RU
+614232,rezoning,rezoning,res_to_res,,21.398,RM,RU
+614367,lot_parking,ordinance_rules,,,,,
+614368,lot_parking,ordinance_rules,,,,,
+614387,rezoning,rezoning,nonres_to_res,,3.056,CG,RU
+614392,rezoning,rezoning,nonres_to_res,,1.56,AO,RP
+614488,rezoning,rezoning,res_to_denser,,17.843,RS,RP
+614489,rezoning,rezoning,res_to_denser,,,RP,RM
+614610,rezoning,rezoning,nonres_to_res,,30.52,GR,PD
+614670,rezoning,rezoning,res_to_denser,,0.167,R-1,R-2
+614673,rezoning,rezoning,res_to_denser,,23.40,R-1,R-3
+614837,rezoning,rezoning,nonres_to_res,,1.68,CG,RU
+614838,rezoning,rezoning,res_to_denser,,0.44,RS,RP
+615178,rezoning,rezoning,nonres_to_res,,1.029,CG,RM
+615180,rezoning,rezoning,nonres_to_res,,0.91,AO,RU
+615181,rezoning,rezoning,nonres_to_res,,16.71,AO,RP
+615182,rezoning,rezoning,res_to_denser,,5.00,RS,RU
+615401,rezoning,rezoning,res_to_denser,,,RP,RM
+615403,rezoning,rezoning,res_to_denser,,17.843,RS,RP
+615406,rezoning,rezoning,nonres_to_res,,1.68,CG,RU
+615407,rezoning,rezoning,res_to_denser,,0.44,RS,RP
+615480,rezoning,rezoning,res_to_denser,,0.167,R-1,R-2
+615482,rezoning,rezoning,res_to_denser,,23.40,R-1,R-3
+615853,rezoning,rezoning,nonres_to_res,,1.029,CG,RM
+615854,rezoning,rezoning,res_to_denser,,5.00,RS,RU
+616078,rezoning,rezoning,nonres_to_res,,0.91,AO,RU
+616079,rezoning,rezoning,nonres_to_res,,16.71,AO,RP
+616314,rezoning,rezoning,res_to_denser,,,R-1,R-2
+616316,rezoning,rezoning,res_to_denser,,35.17,R-1,"R-2, CC"
+616317,rezoning,rezoning,res_to_denser,,9.59,R-2,R-3
+616318,rezoning,rezoning,res_to_denser,,7.5,R-1,R-3
+616709,rezoning,rezoning,res_to_denser,,,R-1,R-2
+616711,rezoning,rezoning,res_to_denser,,35.17,R-1,"R-2, CC"
+616712,rezoning,rezoning,res_to_denser,,9.59,R-2,R-3
+616713,rezoning,rezoning,res_to_denser,,7.5,R-1,R-3
+616814,rezoning,rezoning,nonres_to_res,,41.72,N,R-1
+616817,rezoning,rezoning,nonres_to_res,,6.143,N,MH
+616819,rezoning,rezoning,nonres_to_res,,41.72,N,R-1
+616822,rezoning,rezoning,nonres_to_res,,6.143,N,MH
+617007,rezoning,rezoning,nonres_to_res,,41.72,N,R-1
+617010,rezoning,rezoning,nonres_to_res,,6.143,N,MH
+617016,rezoning,rezoning,nonres_to_res,,,NS,RPH
+617020,rezoning,rezoning,nonres_to_res,,,NS,RPH
+617158,rezoning,rezoning,nonres_to_res,,,NS,RPH
+617231,rezoning,rezoning,res_to_denser,,0.87,R-1,R-3
+617232,rezoning,rezoning,res_to_denser,,,R-1,R-3
+617582,rezoning,rezoning,res_to_denser,,,R-1,R-3
+617586,rezoning,rezoning,res_to_denser,,0.87,R-1,R-3
+617645,rezoning,rezoning,res_to_denser,,5.06,R-1,PD
+617655,rezoning,rezoning,res_to_denser,,5.06,R-1,PD
+617829,rezoning,rezoning,res_to_denser,,5.06,R-1,PD
+617840,rezoning,rezoning,nonres_to_res,,1.121,N,M2
+617844,rezoning,rezoning,nonres_to_res,,1.121,N,M2
+618053,rezoning,rezoning,nonres_to_res,,1.121,N,M2
+618293,rezoning,rezoning,res_to_denser,,0.87,R-1,R-2
+618297,rezoning,rezoning,res_to_denser,,0.501,R-1,R-2
+618597,rezoning,rezoning,res_to_denser,,0.501,R-1,R-2
+618601,rezoning,rezoning,nonres_to_res,,2.64,CC,RE
+618602,rezoning,rezoning,res_to_denser,,,R-1,R-2
+618869,rezoning,rezoning,nonres_to_res,,2.64,CC,RE
+618870,rezoning,rezoning,res_to_denser,,,R-1,R-2
+619046,rezoning,rezoning,nonres_to_res,,105.29,AG,"R-1, CC"
+619047,rezoning,rezoning,res_to_denser,,2.00,"R-1, TNC",TNC
+619143,rezoning,rezoning,nonres_to_res,,105.29,AG,"R-1, CC"
+619144,rezoning,rezoning,res_to_denser,,2.00,"R-1, TNC",TNC
+619343,rezoning,rezoning,nonres_to_res,,,AG,R-1
+619345,rezoning,rezoning,res_to_denser,,,R-1,R-2
+619346,rezoning,rezoning,nonres_to_res,,2.09,CC,R-3
+619347,rezoning,rezoning,res_to_denser,,3.205,R-1,R-3
+619498,rezoning,rezoning,res_to_denser,,3.205,R-1,R-3
+619499,rezoning,rezoning,nonres_to_res,,,AG,R-1
+619502,rezoning,rezoning,res_to_denser,,,R-1,R-2
+619503,rezoning,rezoning,nonres_to_res,,2.09,CC,R-3
+619779,rezoning,rezoning,res_to_denser,,1.00,RE,R-1
+623368,short_term_rental,discussion,,,,,
+624005,short_term_rental,ordinance_rules,,,,,
+624006,short_term_rental,ordinance_rules,,,,,
+624650,rezoning,rezoning,res_to_denser,,6.14,R1,R2
+624849,short_term_rental,ordinance_rules,,,,,
+624884,short_term_rental,ordinance_rules,,,,,
+625021,short_term_rental,discussion,,,,,
+625754,short_term_rental,ordinance_rules,,,,,
+626090,rezoning,rezoning,res_to_res,,,R3,R1
+626091,rezoning,rezoning,res_to_res,,,R3,R1
+627268,lot_parking,ordinance_rules,,,,,
+627381,rezoning,rezoning,res_to_res,,,R3,R1
+627404,rezoning,rezoning,res_to_res,,,R3,R1
+628335,rezoning,rezoning,res_to_res,,,R3,R1
+628517,rezoning,rezoning,nonres_to_res,55,39.38,"C, PD 1406",PD-SF15000
+628522,rezoning,rezoning,nonres_to_res,55,39.38,"C, PD 1406",PD-SF15000
+628745,rezoning,rezoning,nonres_to_res,55,39.38,"C, PD 1406",PD-SF15000
+628748,short_term_rental,discussion,,,,,
+628764,rezoning,rezoning,nonres_to_res,55,39.38,"C, PD 1406",PD-SF15000
+628767,short_term_rental,discussion,,,,,
+629706,lot_parking,ordinance_rules,,,,,
+629948,rezoning,rezoning,nonres_to_res,55,39.38,"C, PD 1406",PD-SF15000
+629964,rezoning,rezoning,nonres_to_res,55,39.38,"C, PD 1406",PD-SF15000
+630099,rezoning,rezoning,res_to_res,,,PUD,R-6
+630169,short_term_rental,discussion,,,,,
+630324,rezoning,rezoning,res_to_res,,,PUD,R-6
+630342,rezoning,rezoning,res_to_res,,,PUD,R-6
+630721,rezoning,rezoning,res_to_denser,,,R1,R3
+630722,rezoning,rezoning,res_to_denser,,,R1,R3
+630909,short_term_rental,discussion,,,,,
+630964,rezoning,rezoning,nonres_to_res,,0.986,A3,"R2, C4"
+631432,short_term_rental,discussion,,,,,
+631533,rezoning,rezoning,res_to_denser,,,R1,R3
+631555,rezoning,rezoning,res_to_denser,,,R1,R3
+631859,short_term_rental,tax_fee,,,,,
+632055,rezoning,rezoning,nonres_to_res,,,NC,R1
+632056,rezoning,rezoning,nonres_to_res,,,NC,R1
+632312,rezoning,rezoning,nonres_to_res,,,NMU,TF-10
+632313,rezoning,rezoning,nonres_to_res,,,NMU,TF-10
+632446,rezoning,rezoning,res_to_denser,,,R1,R3
+632457,rezoning,rezoning,nonres_to_res,,,NC,R1
+632484,rezoning,rezoning,nonres_to_res,,,NC,R1
+632951,short_term_rental,ordinance_rules,,,,,
+633346,short_term_rental,ordinance_rules,,,,,
+633410,rezoning,rezoning,nonres_to_res,,,A-2,R-1
+633411,rezoning,rezoning,nonres_to_res,,,A-2,R-1
+633427,rezoning,rezoning,nonres_to_res,,,A-2,R-1
+633503,rezoning,rezoning,nonres_to_res,,,NMU,TF-10
+633891,rezoning,rezoning,nonres_to_res,,,NC,R1
+634247,short_term_rental,ordinance_rules,,,,,
+634375,rezoning,rezoning,nonres_to_res,,,C1,R1
+634376,rezoning,rezoning,nonres_to_res,,,C1,R1
+634674,adu_middle,program_contract,,,,,
+635013,rezoning,rezoning,res_to_denser,,,R1,R3
+635045,rezoning,rezoning,nonres_to_res,,,"C1, C2",R1
+635085,rezoning,rezoning,nonres_to_res,,,"C1, C2",OR
+635147,rezoning,rezoning,nonres_to_res,,,A-2,R-1
+635148,rezoning,rezoning,nonres_to_res,,,A-2,R-1
+635685,rezoning,rezoning,nonres_to_res,,,RL-2,RR1
+635831,short_term_rental,ordinance_rules,,,,,
+636186,rezoning,rezoning,nonres_to_res,,,A-2,R-R
+636373,rezoning,rezoning,nonres_to_res,,,RL-2,RR1
+636599,rezoning,rezoning,nonres_to_res,,,"C1, C2",OR
+637259,rezoning,rezoning,nonres_to_res,,,O,R1-45
+637445,lot_parking,ordinance_rules,,,,,
+637811,rezoning,rezoning,nonres_to_res,,,O,R1-45
+637814,rezoning,rezoning,nonres_to_res,,,O,R1-45
+638549,rezoning,rezoning,res_to_res,,,R-8,R-2
+638710,rezoning,rezoning,nonres_to_res,,,RL-4,RR-3
+639662,rezoning,rezoning,nonres_to_res,,,"R-2, A-2",R-1
+639664,rezoning,rezoning,nonres_to_res,,,A-2,R-1
+639677,rezoning,rezoning,res_to_res,,,R-8,R-2
+639678,rezoning,rezoning,nonres_to_res,,,A-2,R-4
+640269,rezoning,rezoning,res_to_denser,,,SR-2,DR-8
+640270,rezoning,rezoning,res_to_denser,,,SR-2,DR-8
+640524,rezoning,rezoning,nonres_to_res,,35.5,A-1,"A-2, R-3"
+640525,rezoning,rezoning,nonres_to_res,112,185,"A-1, A-2",R-3
+640585,rezoning,rezoning,nonres_to_res,,35.5,A-1,"A-2, R-3"
+640586,rezoning,rezoning,nonres_to_res,112,185,"A-1, A-2",R-3
+640830,camping_encampment,ordinance_rules,,,,,
+641088,rezoning,rezoning,nonres_to_res,,35.5,A-1,"A-2, R-3"
+641107,rezoning,rezoning,nonres_to_res,,,"R-2, A-2",R-1
+641109,rezoning,rezoning,nonres_to_res,,,A-2,R-1
+641215,rezoning,rezoning,nonres_to_res,,,"O PDD, C",RM-2
+641440,lot_parking,ordinance_rules,,,,,
+641483,rezoning,rezoning,nonres_to_res,,,"O PDD, C",RM-2
+641586,rezoning,rezoning,nonres_to_res,,35.5,A-1,"A-2, R-3"
+641587,rezoning,rezoning,nonres_to_res,112,,"A-1, A-2",R-3
+641600,camping_encampment,ordinance_rules,,,,,
+641709,rezoning,rezoning,nonres_to_res,87,107,"B-5, R-1, R-2B, C-2, OA","R-4, PUD, C-2"
+641834,camping_encampment,ordinance_rules,,,,,
+642089,rezoning,rezoning,nonres_to_res,,,A-2,R-2
+642102,rezoning,rezoning,res_to_res,,,R-3,R-2
+642103,rezoning,rezoning,nonres_to_res,,,A-2,R-1
+642636,rezoning,rezoning,nonres_to_res,,,A-2,R-1
+642646,rezoning,rezoning,nonres_to_res,,,A-2,R-2
+643252,rezoning,rezoning,nonres_to_res,,,A-2,R-1
+643253,rezoning,rezoning,nonres_to_res,,,A-2,R-R
+643254,rezoning,rezoning,nonres_to_res,,,A-2,R-R
+643255,rezoning,rezoning,nonres_to_res,,,A-2,R-R
+643256,rezoning,rezoning,nonres_to_res,,,A-2,R-1A
+643295,short_term_rental,ordinance_rules,,,,,
+643302,short_term_rental,ordinance_rules,,,,,
+645729,camping_encampment,discussion,,,,,
+646034,short_term_rental,tax_fee,,,,,
+646284,camping_encampment,discussion,,,,,
+646345,camping_encampment,discussion,,,,,
+646351,lot_parking,ordinance_rules,,,,,
+646863,inclusionary,ordinance_rules,,,,,
+646929,short_term_rental,discussion,,,,,
+646947,short_term_rental,moratorium,restrict,,,,
+646957,short_term_rental,moratorium,restrict,,,,
+647073,short_term_rental,moratorium,restrict,,,,
+647119,short_term_rental,discussion,,,,,
+647307,short_term_rental,moratorium,restrict,,,,
+647337,short_term_rental,moratorium,restrict,,,,
+647357,short_term_rental,moratorium,restrict,,,,
+647358,short_term_rental,moratorium,restrict,,,,
+647359,short_term_rental,moratorium,restrict,,,,
+647360,short_term_rental,moratorium,restrict,,,,
+647361,short_term_rental,moratorium,restrict,,,,
+647362,short_term_rental,moratorium,restrict,,,,
+647363,short_term_rental,moratorium,restrict,,,,
+647364,short_term_rental,moratorium,restrict,,,,
+647365,short_term_rental,moratorium,restrict,,,,
+647366,short_term_rental,moratorium,restrict,,,,
+647367,short_term_rental,moratorium,restrict,,,,
+647368,short_term_rental,moratorium,restrict,,,,
+647369,short_term_rental,moratorium,restrict,,,,
+647370,short_term_rental,moratorium,restrict,,,,
+647371,short_term_rental,moratorium,restrict,,,,
+647524,inclusionary,ordinance_rules,,,,,
+648181,adu_middle,discussion,,,,,
+648291,inclusionary,ordinance_rules,,,,,
+649027,short_term_rental,discussion,,,,,
+649166,short_term_rental,discussion,,,,,
+649167,short_term_rental,tax_fee,,,,,
+649197,short_term_rental,tax_fee,,,,,
+649261,short_term_rental,tax_fee,,,,,
+649289,short_term_rental,tax_fee,,,,,
+649305,short_term_rental,tax_fee,,,,,
+649306,short_term_rental,tax_fee,,,,,
+649307,short_term_rental,tax_fee,,,,,
+649419,rezoning,rezoning,nonres_to_res,,,C-2,R-1
+649509,rezoning,rezoning,nonres_to_res,,,C-2,R-1
+649598,rezoning,rezoning,nonres_to_res,,,C-2,R-1
+651006,inclusionary,discussion,,,,,
+651508,adu_middle,discussion,,,,,
+651594,adu_middle,discussion,,,,,
+652526,rezoning,rezoning,nonres_to_res,,,OUR,RSF-3
+652529,rezoning,rezoning,res_to_denser,,7.3,OUE-1,RMF-3
+652543,rezoning,rezoning,nonres_to_res,,,OUR,RSF-3
+652545,rezoning,rezoning,res_to_denser,,7.3,OUE-1,RMF-3
+652731,rezoning,rezoning,nonres_to_res,,,OUR,RSF-3
+652732,rezoning,rezoning,res_to_denser,,7.3,OUE-1,RMF-3
+652900,rezoning,rezoning,nonres_to_res,,,OUR,RSF-3
+652914,rezoning,rezoning,nonres_to_res,,,OUR,RSF-3
+653061,inclusionary,discussion,,,,,
+653063,adu_middle,discussion,,,,,
+654043,lot_parking,ordinance_rules,,,,,
+654201,lot_parking,ordinance_rules,,,,,
+654508,adu_middle,ordinance_rules,state_compliance,,,,
+654531,adu_middle,ordinance_rules,,,,,
+654563,rezoning,rezoning,res_to_res,,,R-2,P-R-2
+654647,rezoning,rezoning,res_to_res,,,R-3,P-R-3
+654768,rezoning,rezoning,res_to_res,,,R-2,P-R-2
+654808,rezoning,rezoning,res_to_res,,,R-2,P-R-2
+654937,rezoning,rezoning,res_to_res,,,R-3,R-1
+655004,rezoning,rezoning,res_to_res,,,R-3,R-1
+655484,rezoning,rezoning,res_to_res,,,R-3,P-R-1
+656974,adu_middle,ordinance_rules,state_compliance,,,,
+656975,inclusionary,ordinance_rules,lower_requirement,,,,
+657431,rezoning,rezoning,res_to_denser,,,R-1A,"R-3, B-3"
+657816,adu_middle,discussion,,,,,
+657817,adu_middle,ordinance_rules,,,,,
+657916,inclusionary,ordinance_rules,lower_requirement,,,,
+657943,adu_middle,ordinance_rules,state_compliance,,,,
+658051,adu_middle,ordinance_rules,state_compliance,,,,
+658282,inclusionary,ordinance_rules,lower_requirement,,,,
+659719,rezoning,rezoning,nonres_to_res,,,C-4,MX-1
+660027,rezoning,rezoning,nonres_to_res,,,C-4,MX-2
+660531,adu_middle,discussion,,,,,
+661401,adu_middle,discussion,,,,,
+661586,adu_middle,discussion,,,,,
+662479,inclusionary,discussion,,,,,
+663461,inclusionary,tax_fee,,,,,
+663537,inclusionary,tax_fee,,,,,
+664375,inclusionary,tax_fee,,,,,
+665414,rezoning,rezoning,nonres_to_res,,,F,RL
+665461,rezoning,rezoning,nonres_to_res,,,F,RL
+665491,rezoning,rezoning,nonres_to_res,,,F,RL
+665540,adu_middle,ordinance_rules,state_compliance,,,,
+666052,short_term_rental,discussion,,,,,
+666311,short_term_rental,discussion,,,,,
+666442,short_term_rental,discussion,,,,,
+667394,short_term_rental,discussion,,,,,
+667704,short_term_rental,discussion,,,,,
+668048,short_term_rental,discussion,,,,,
+668105,short_term_rental,ordinance_rules,,,,,
+668226,short_term_rental,ordinance_rules,,,,,
+668586,short_term_rental,ordinance_rules,,,,,
+668749,short_term_rental,program_contract,,,,,
+669291,rezoning,rezoning,nonres_to_res,,,CBD,UR
+670323,short_term_rental,tax_fee,,,,,
+670465,short_term_rental,tax_fee,,,,,
+671167,lot_parking,ordinance_rules,,,,,
+671344,camping_encampment,ordinance_rules,,,,,
+671784,camping_encampment,ordinance_rules,,,,,
+672213,lot_parking,ordinance_rules,,,,,
+672214,lot_parking,ordinance_rules,,,,,
+672652,short_term_rental,program_contract,,,,,
+673308,lot_parking,ordinance_rules,,,,,
+673309,lot_parking,ordinance_rules,,,,,
+673714,lot_parking,ordinance_rules,,,,,
+673715,lot_parking,ordinance_rules,,,,,
+673955,camping_encampment,ordinance_rules,,,,,
+674035,lot_parking,ordinance_rules,,,,,
+674458,camping_encampment,ordinance_rules,,,,,
+674995,short_term_rental,discussion,,,,,
+675419,short_term_rental,ordinance_rules,,,,,
+675465,rezoning,rezoning,res_to_res,,,PUD,R-24
+675468,rezoning,rezoning,nonres_to_res,,,PUD-BP,R-13
+675470,rezoning,rezoning,nonres_to_res,,,PUD-BP,R6
+675471,short_term_rental,ordinance_rules,,,,,
+675778,short_term_rental,ordinance_rules,,,,,
+675779,short_term_rental,ordinance_rules,,,,,
+676284,rezoning,rezoning,res_to_res,,,PUD,"R-24, CG"
+676285,rezoning,rezoning,res_to_res,,26.68,PUD,R-13
+676286,rezoning,rezoning,res_to_res,,35.33,PUD,R-6
+677114,rezoning,rezoning,res_to_res,,,PUD,"R-24, CG"
+677115,rezoning,rezoning,res_to_res,,26.68,PUD,R-13
+677116,rezoning,rezoning,res_to_res,,35.33,PUD,R-6
+677585,camping_encampment,discussion,,,,,
+677640,rezoning,rezoning,res_to_res,,,PUD,"R-24, CG"
+677642,rezoning,rezoning,res_to_res,,26.68,PUD,R-13
+677644,rezoning,rezoning,res_to_res,,35.33,PUD,R-6
+678516,rezoning,rezoning,res_to_res,18,,"MR, UR-2, UR-3",PD
+679743,inclusionary,tax_fee,,,,,
+679808,short_term_rental,discussion,,,,,
+679886,camping_encampment,discussion,,,,,
+680080,inclusionary,tax_fee,,,,,
+680449,short_term_rental,discussion,,,,,
+680557,camping_encampment,ordinance_rules,,,,,
+680624,adu_middle,discussion,,,,,
+681962,adu_middle,discussion,,,,,
+682073,adu_middle,discussion,,,,,
+682199,adu_middle,ordinance_rules,,,,,
+682261,rezoning,rezoning,new_pd,,,,CRMU
+682346,rezoning,rezoning,new_pd,,,,CRMU
+682425,adu_middle,ordinance_rules,expand,,,,
+682497,rezoning,rezoning,new_pd,,,,CRMU
+682734,short_term_rental,program_contract,,,,,
+683043,adu_middle,program_funding,,,,,
+683172,adu_middle,ordinance_rules,,,,,
+683304,camping_encampment,position_resolution,,,,,
+683305,camping_encampment,program_funding,,,,,
+683424,adu_middle,ordinance_rules,,,,,
+683872,inclusionary,tax_fee,,,,,
+684269,camping_encampment,ordinance_rules,restrict,,,,
+684414,camping_encampment,ordinance_rules,restrict,,,,
+684705,short_term_rental,ordinance_rules,,,,,
+684820,adu_middle,ordinance_rules,state_compliance,,,,
+684940,rezoning,rezoning,nonres_to_res,650,141.85,County,"R-M, MX-N"
+685073,rezoning,rezoning,nonres_to_res,,78.16,County,"R-M, MX-N, R-L-5, C-N"
+685182,adu_middle,ordinance_rules,state_compliance,,,,
+685187,adu_middle,program_funding,,,,,
+685696,adu_middle,ordinance_rules,,,,,
+686089,short_term_rental,ordinance_rules,,,,,
+686100,short_term_rental,ordinance_rules,,,,,
+686101,short_term_rental,ordinance_rules,,,,,
+686102,short_term_rental,ordinance_rules,,,,,
+686103,short_term_rental,ordinance_rules,,,,,
+686104,short_term_rental,ordinance_rules,,,,,
+686105,short_term_rental,ordinance_rules,,,,,
+686213,short_term_rental,discussion,,,,,
+686404,rezoning,rezoning,new_pd,104,5.22,,
+686449,adu_middle,ordinance_rules,,,,,
+686459,adu_middle,ordinance_rules,,,,,
+686460,adu_middle,ordinance_rules,,,,,
+687120,rezoning,rezoning,nonres_to_res,,86.4,County,"R-M, MX-N"
+687182,rezoning,rezoning,nonres_to_res,,86.4,County,"R-M, MX-N"
+687354,rezoning,rezoning,res_to_denser,,,R-1,High Density Multi-Family
+687475,adu_middle,ordinance_rules,,,,,
+687491,rezoning,rezoning,nonres_to_res,,86.4,County,"R-M, MX-N"
+687515,rezoning,rezoning,nonres_to_res,74,13.44,County,"R-L-5, R-M"
+687678,rezoning,rezoning,nonres_to_res,74,13.44,County,"R-L-5, R-M"
+688475,camping_encampment,program_contract,,,,,
+688571,short_term_rental,discussion,,,,,
+688607,rezoning,rezoning,res_to_res,,,,MHP-P
+688923,rezoning,rezoning,new_pd,,,,
+689064,rezoning,rezoning,new_pd,,,,"H50, H80 overlay"
+689065,inclusionary,ordinance_rules,,,,,
+689180,rezoning,rezoning,new_pd,,,,"H50, H80 overlay"
+689181,inclusionary,ordinance_rules,,,,,
+689480,rezoning,rezoning,new_pd,,,,R3-40
+689513,adu_middle,ordinance_rules,expand,,,,
+689636,adu_middle,ordinance_rules,state_compliance,,,,
+689871,rezoning,rezoning,new_pd,,,,R3-40
+689924,adu_middle,ordinance_rules,,,,,
+690237,rezoning,rezoning,new_pd,,97.1,,R3-40
+690357,adu_middle,ordinance_rules,state_compliance,,,,
+690721,adu_middle,ordinance_rules,state_compliance,,,,
+691400,adu_middle,ordinance_rules,,,,,
+691737,adu_middle,ordinance_rules,state_compliance,,,,
+691780,adu_middle,ordinance_rules,,,,,
+691946,short_term_rental,ordinance_rules,,,,,
+692629,rezoning,rezoning,res_to_res,,,R-R (County),R-R
+692778,short_term_rental,discussion,,,,,
+692835,short_term_rental,discussion,,,,,
+692949,adu_middle,ordinance_rules,,,,,
+692956,adu_middle,ordinance_rules,,,,,
+694621,adu_middle,ordinance_rules,,,,,
+694974,rezoning,rezoning,res_to_denser,,54,various,"HDR, VHDR"
+695040,adu_middle,ordinance_rules,,,,,
+695313,rezoning,rezoning,res_to_denser,,54,various,"HDR, VHDR"
+695450,lot_parking,ordinance_rules,,,,,
+695452,rezoning,rezoning,res_to_denser,,,various,"R-3, R-4"
+695876,adu_middle,discussion,,,,,
+696531,short_term_rental,ordinance_rules,,,,,
+696834,short_term_rental,ordinance_rules,,,,,
+698364,short_term_rental,ordinance_rules,,,,,
+698406,camping_encampment,discussion,,,,,
+698771,adu_middle,discussion,,,,,
+700934,camping_encampment,program_contract,,,,,
+701710,camping_encampment,program_funding,,,,,
+702231,camping_encampment,ordinance_rules,,,,,
+702548,camping_encampment,discussion,,,,,
+702935,camping_encampment,ordinance_rules,,,,,
+702937,camping_encampment,ordinance_rules,,,,,
+703094,camping_encampment,program_funding,,,,,
+703453,inclusionary,ordinance_rules,,,,,
+704960,rezoning,rezoning,nonres_to_res,,36.6,A-1,R1-D
+705212,rezoning,rezoning,nonres_to_res,,36.6,A-1,R1-D
+706257,short_term_rental,ordinance_rules,,,,,
+706408,short_term_rental,discussion,,,,,
+706639,short_term_rental,discussion,,,,,
+706834,rezoning,rezoning,res_to_denser,,,R,Neighborhood Edge
+706835,rezoning,rezoning,res_to_res,,,Urban Residential,R
+706951,rezoning,rezoning,res_to_denser,,,R,Neighborhood Edge
+706952,rezoning,rezoning,res_to_res,,,Urban Residential,R
+706989,short_term_rental,discussion,,,,,
+707062,short_term_rental,discussion,,,,,
+707186,short_term_rental,discussion,,,,,
+707356,short_term_rental,discussion,,,,,
+707369,lot_parking,ordinance_rules,,,,,
+707528,short_term_rental,discussion,,,,,
+707557,short_term_rental,discussion,,,,,
+707659,lot_parking,ordinance_rules,,,,,
+707880,short_term_rental,discussion,,,,,
+707999,short_term_rental,discussion,,,,,
+708117,short_term_rental,discussion,,,,,
+709465,short_term_rental,discussion,,,,,
+709512,adu_middle,tax_fee,,,,,
+709884,camping_encampment,program_contract,,,,,
+710367,rezoning,rezoning,res_to_res,1,0.516,R2M,R2C
+710368,rezoning,rezoning,nonres_to_res,,15,A10C,RR5C
+710369,rezoning,rezoning,res_to_res,,0.449,R2C,R2M
+710818,rezoning,rezoning,nonres_to_res,,,A10C,RR5C
+711834,rezoning,rezoning,res_to_denser,,2.02,PD,R-16
+711843,rezoning,rezoning,new_pd,,2.89,,
+712108,rezoning,rezoning,res_to_res,,0.19,RM,MX-8
+712658,rezoning,rezoning,res_to_res,,0.19,RM,MX-8
+712746,rezoning,rezoning,res_to_res,,0.19,RM,MX-8
+713025,rezoning,rezoning,nonres_to_res,,24.34,AG-1,RS-3
+713136,rezoning,rezoning,res_to_denser,84,45.86,R-12.5,PDD
+713316,rezoning,rezoning,nonres_to_res,,24.34,AG-1,RS-3
+713505,rezoning,rezoning,nonres_to_res,,24.34,AG-1,RS-3
+713674,adu_middle,ordinance_rules,,,,,
+713824,adu_middle,ordinance_rules,,,,,
+714283,adu_middle,ordinance_rules,,,,,
+715396,short_term_rental,ordinance_rules,,,,,
+717538,rezoning,rezoning,nonres_to_res,,9.03,"COM, C-1","RL, R-1"
+718139,rezoning,rezoning,nonres_to_res,,0.17,"COM, C-2","RH, Multiple-Family Residential"
+720500,rezoning,rezoning,nonres_to_res,423,169,A,RPUD
+721072,short_term_rental,discussion,,,,,
+723444,rezoning,rezoning,nonres_to_res,,6.86,A,RSF-2
+724089,rezoning,rezoning,res_to_denser,36,4.18,E,RPUD
+724310,short_term_rental,ordinance_rules,,,,,
+725717,rezoning,rezoning,nonres_to_res,,6.86,A,RSF-2
+726122,rezoning,rezoning,nonres_to_res,12,4.04,A,RPUD
+726665,rezoning,rezoning,nonres_to_res,,71.46,"RSF-3, A",RPUD
+727174,rezoning,rezoning,res_to_denser,36,4.18,E,RPUD
+727743,rezoning,rezoning,res_to_denser,36,4.18,E,RPUD
+727818,rezoning,rezoning,nonres_to_res,16,1.35,C-4-GTMUD-MXD,MPUD
+728469,rezoning,rezoning,res_to_denser,,10.4,RS-3,RM-3
+728922,short_term_rental,ordinance_rules,,,,,
+729302,short_term_rental,ordinance_rules,,,,,
+731756,short_term_rental,ordinance_rules,,,,,
+732896,short_term_rental,ordinance_rules,,,,,
+734257,camping_encampment,program_contract,,,,,
+734466,short_term_rental,discussion,,,,,
+734704,rezoning,rezoning,new_pd,,,,R-7
+736962,inclusionary,discussion,,,,,
+737039,inclusionary,discussion,,,,,
+737951,short_term_rental,discussion,,,,,
+737989,lot_parking,ordinance_rules,,,,,
+737990,lot_parking,ordinance_rules,,,,,
+737991,lot_parking,ordinance_rules,,,,,
+737992,lot_parking,ordinance_rules,,,,,
+737993,lot_parking,ordinance_rules,,,,,
+738216,short_term_rental,ordinance_rules,restrict,,,,
+738451,inclusionary,ordinance_rules,,,,,
+739337,inclusionary,discussion,,,,,
+739835,inclusionary,ordinance_rules,,,,,
+740160,camping_encampment,ordinance_rules,restrict,,,,
+740528,camping_encampment,ordinance_rules,restrict,,,,
+740637,rezoning,rezoning,nonres_to_res,,19.48,AG,RE
+740638,rezoning,rezoning,nonres_to_res,,20.00,AG,RR
+740639,rezoning,rezoning,nonres_to_res,,70.00,AG,RR
+740885,rezoning,rezoning,nonres_to_res,,19.48,AG,RE
+740886,rezoning,rezoning,nonres_to_res,,20.00,AG,RR
+740887,rezoning,rezoning,nonres_to_res,,70.00,AG,RR
+740968,rezoning,rezoning,nonres_to_res,,,AG,RE
+741139,rezoning,rezoning,nonres_to_res,,19.48,AG,RE
+741140,rezoning,rezoning,nonres_to_res,,20.00,AG,RR
+741141,rezoning,rezoning,nonres_to_res,,70.00,AG,RR
+741158,rezoning,rezoning,nonres_to_res,,4.87,AG,RE
+741159,rezoning,rezoning,nonres_to_res,,10.00,AG,RR
+741207,inclusionary,discussion,,,,,
+741318,rezoning,rezoning,nonres_to_res,,19.48,AG,RE
+741319,rezoning,rezoning,nonres_to_res,,20.00,AG,RR
+741320,rezoning,rezoning,nonres_to_res,,70.00,AG,RR
+741325,rezoning,rezoning,nonres_to_res,,4.87,AG,RE
+741326,rezoning,rezoning,nonres_to_res,,10.00,AG,RR
+741365,rezoning,rezoning,nonres_to_res,,19.48,AG,RE
+741366,rezoning,rezoning,nonres_to_res,,20.00,AG,RR
+741367,rezoning,rezoning,nonres_to_res,,70.00,AG,RR
+741392,rezoning,rezoning,nonres_to_res,,,AG,RE
+741436,rezoning,rezoning,nonres_to_res,,19.48,AG,RE
+741437,rezoning,rezoning,nonres_to_res,,20.00,AG,RR
+741438,rezoning,rezoning,nonres_to_res,,70.00,AG,RR
+741440,rezoning,rezoning,nonres_to_res,,4.87,AG,RE
+741441,rezoning,rezoning,nonres_to_res,,10.00,AG,RR
+741620,rezoning,rezoning,new_pd,,,,R-3
+741760,rezoning,rezoning,nonres_to_res,,4.87,AG,RE
+741761,rezoning,rezoning,nonres_to_res,,10.00,AG,RR
+741951,lot_parking,ordinance_rules,,,,,
+742175,rezoning,rezoning,nonres_to_res,,4.87,AG,RE
+742176,rezoning,rezoning,nonres_to_res,,10.00,AG,RR
+742342,rezoning,rezoning,nonres_to_res,,4.87,AG,RE
+742343,rezoning,rezoning,nonres_to_res,,10.00,AG,RR
+742977,rezoning,rezoning,nonres_to_res,,4.87,AG,RE
+742978,rezoning,rezoning,nonres_to_res,,10.00,AG,RR
+743016,rezoning,rezoning,nonres_to_res,,4.87,AG,RE
+743017,rezoning,rezoning,nonres_to_res,,10.00,AG,RR
+743149,rezoning,rezoning,nonres_to_res,,4.87,AG,RE
+743150,rezoning,rezoning,nonres_to_res,,10.00,AG,RR
+743405,lot_parking,ordinance_rules,,,,,
+743454,rezoning,rezoning,nonres_to_res,,126,AG,RE
+744297,adu_middle,ordinance_rules,,,,,
+744353,rezoning,rezoning,nonres_to_res,,126,AG,RE
+744475,short_term_rental,discussion,,,,,
+744689,rezoning,rezoning,nonres_to_res,,126,AG,RE
+744762,short_term_rental,ordinance_rules,,,,,
+744803,rezoning,rezoning,nonres_to_res,,126,AG,RE
+745190,rezoning,rezoning,nonres_to_res,,126,AG,RE
+745324,rezoning,rezoning,nonres_to_res,,126,AG,RE
+745342,rezoning,rezoning,nonres_to_res,,5.00,AG,RE
+745431,inclusionary,discussion,,,,,
+745436,rezoning,rezoning,nonres_to_res,,126,AG,RE
+745491,rezoning,rezoning,nonres_to_res,,126,AG,RE
+745492,rezoning,rezoning,nonres_to_res,,5.00,AG,RE
+745624,rezoning,rezoning,nonres_to_res,,126,AG,RE
+745626,rezoning,rezoning,nonres_to_res,,5.00,AG,RE
+745656,rezoning,rezoning,nonres_to_res,,126,AG,RE
+745657,rezoning,rezoning,nonres_to_res,,126,AG,RE
+745789,rezoning,rezoning,nonres_to_res,,5.00,AG,RE
+745887,rezoning,rezoning,nonres_to_res,,126,AG,RE
+745889,rezoning,rezoning,nonres_to_res,,5.00,AG,RE
+746054,short_term_rental,discussion,,,,,
+746218,lot_parking,ordinance_rules,expand,,,,
+746221,adu_middle,ordinance_rules,expand,,,,
+746290,short_term_rental,discussion,,,,,
+746327,rezoning,rezoning,nonres_to_res,,5.00,AG,RE
+746557,rezoning,rezoning,nonres_to_res,,5.00,AG,RE
+746903,rezoning,rezoning,nonres_to_res,,5.00,AG,RE
+747294,rezoning,rezoning,nonres_to_res,,5.00,AG,RE
+747310,rezoning,rezoning,nonres_to_res,,5.00,AG,RR
+747312,rezoning,rezoning,nonres_to_res,,10.05,AG,RE
+747313,rezoning,rezoning,nonres_to_res,,25.00,AG,RR
+747330,rezoning,rezoning,nonres_to_res,,5.00,AG,RE
+747384,rezoning,rezoning,nonres_to_res,,5.00,AG,RE
+747625,short_term_rental,discussion,,,,,
+747799,rezoning,rezoning,nonres_to_res,,5.00,AG,RR
+747801,rezoning,rezoning,nonres_to_res,,10.05,AG,RE
+747802,rezoning,rezoning,nonres_to_res,,25.00,AG,RR
+747913,rezoning,rezoning,nonres_to_res,,5.00,AG,RR
+747915,rezoning,rezoning,nonres_to_res,,10.05,AG,RE
+747916,rezoning,rezoning,nonres_to_res,,25.00,AG,RR
+748016,lot_parking,ordinance_rules,,,,,
+748099,rezoning,rezoning,nonres_to_res,,5.00,AG,RR
+748101,rezoning,rezoning,nonres_to_res,,10.05,AG,RE
+748102,rezoning,rezoning,nonres_to_res,,25.00,AG,RR
+748248,rezoning,rezoning,nonres_to_res,,5.00,AG,RR
+748250,rezoning,rezoning,nonres_to_res,,10.05,AG,RE
+748251,rezoning,rezoning,nonres_to_res,,25.00,AG,RR
+748647,rezoning,rezoning,nonres_to_res,,5.00,AG,RR
+748649,rezoning,rezoning,nonres_to_res,,10.05,AG,RE
+748650,rezoning,rezoning,nonres_to_res,,25.00,AG,RR
+748886,rezoning,rezoning,nonres_to_res,,5.00,AG,RR
+748888,rezoning,rezoning,nonres_to_res,,10.05,AG,RE
+748889,rezoning,rezoning,nonres_to_res,,25.00,AG,RR
+748960,lot_parking,ordinance_rules,,,,,
+749054,rezoning,rezoning,nonres_to_res,,5.00,AG,RR
+749056,rezoning,rezoning,nonres_to_res,,10.05,AG,RE
+749057,rezoning,rezoning,nonres_to_res,,25.00,AG,RR
+749203,lot_parking,discussion,,,,,
+749204,lot_parking,ordinance_rules,expand,,,,
+749205,lot_parking,ordinance_rules,expand,,,,
+749317,rezoning,rezoning,nonres_to_res,,5.00,AG,RR
+749319,rezoning,rezoning,nonres_to_res,,10.05,AG,RE
+749320,rezoning,rezoning,nonres_to_res,,25.00,AG,RR
+749458,rezoning,rezoning,nonres_to_res,,5.00,AG,RR
+749460,rezoning,rezoning,nonres_to_res,,10.05,AG,RE
+749461,rezoning,rezoning,nonres_to_res,,25.00,AG,RR
+749542,rezoning,rezoning,nonres_to_res,,5.00,AG,RR
+749544,rezoning,rezoning,nonres_to_res,,10.05,AG,RE
+749545,rezoning,rezoning,nonres_to_res,,25.00,AG,RR
+749579,rezoning,rezoning,nonres_to_res,,5.00,AG,RR
+749581,rezoning,rezoning,nonres_to_res,,10.05,AG,RE
+749582,rezoning,rezoning,nonres_to_res,,25.00,AG,RR
+750385,rezoning,rezoning,nonres_to_res,,,I,"RM1, R7"
+750796,rezoning,rezoning,nonres_to_res,,11.52,AG,RR
+750797,rezoning,rezoning,nonres_to_res,,66.00,AG,RR
+750798,rezoning,rezoning,nonres_to_res,,0.32,AG,RE
+750799,rezoning,rezoning,nonres_to_res,,3.00,AG,RS
+750800,rezoning,rezoning,nonres_to_res,,4.00,AG,RE
+750801,rezoning,rezoning,nonres_to_res,,2.07,AG,RE
+750891,short_term_rental,discussion,,,,,
+750906,inclusionary,discussion,,,,,
+751094,rezoning,rezoning,nonres_to_res,,11.52,AG,RR
+751095,rezoning,rezoning,nonres_to_res,,66.00,AG,RR
+751096,rezoning,rezoning,nonres_to_res,,0.32,AG,RE
+751097,rezoning,rezoning,nonres_to_res,,3.00,AG,RS
+751098,rezoning,rezoning,nonres_to_res,,4.00,AG,RE
+751099,rezoning,rezoning,nonres_to_res,,2.07,AG,RE
+751527,rezoning,rezoning,nonres_to_res,,11.52,AG,RR
+751528,rezoning,rezoning,nonres_to_res,,66.00,AG,RR
+751529,rezoning,rezoning,nonres_to_res,,0.32,AG,RE
+751530,rezoning,rezoning,nonres_to_res,,3.00,AG,RS
+751531,rezoning,rezoning,nonres_to_res,,4.00,AG,RE
+751532,rezoning,rezoning,nonres_to_res,,2.07,AG,RE
+751549,rezoning,rezoning,nonres_to_res,,12.00,AG,RE
+751833,inclusionary,discussion,,,,,
+751890,rezoning,rezoning,nonres_to_res,,11.52,AG,RR
+751891,rezoning,rezoning,nonres_to_res,,66.00,AG,RR
+751892,rezoning,rezoning,nonres_to_res,,0.32,AG,RE
+751893,rezoning,rezoning,nonres_to_res,,3.00,AG,RS
+751894,rezoning,rezoning,nonres_to_res,,4.00,AG,RE
+751895,rezoning,rezoning,nonres_to_res,,2.07,AG,RE
+751899,rezoning,rezoning,nonres_to_res,,12.00,AG,RE
+751975,rezoning,rezoning,nonres_to_res,,11.52,AG,RR
+751976,rezoning,rezoning,nonres_to_res,,66.00,AG,RR
+751977,rezoning,rezoning,nonres_to_res,,0.32,AG,RE
+751978,rezoning,rezoning,nonres_to_res,,3.00,AG,RS
+751979,rezoning,rezoning,nonres_to_res,,4.00,AG,RE
+751980,rezoning,rezoning,nonres_to_res,,2.07,AG,RE
+751981,rezoning,rezoning,nonres_to_res,,12.00,AG,RE
+752342,rezoning,rezoning,nonres_to_res,,11.52,AG,RR
+752343,rezoning,rezoning,nonres_to_res,,66.00,AG,RR
+752344,rezoning,rezoning,nonres_to_res,,0.32,AG,RE
+752345,rezoning,rezoning,nonres_to_res,,3.00,AG,RS
+752346,rezoning,rezoning,nonres_to_res,,4.00,AG,RE
+752347,rezoning,rezoning,nonres_to_res,,2.07,AG,RE
+752348,rezoning,rezoning,nonres_to_res,,12.00,AG,RE
+752477,camping_encampment,ordinance_rules,,,,,
+752532,camping_encampment,ordinance_rules,,,,,
+752616,rezoning,rezoning,nonres_to_res,,11.52,AG,RR
+752617,rezoning,rezoning,nonres_to_res,,66.00,AG,RR
+752618,rezoning,rezoning,nonres_to_res,,0.32,AG,RE
+752619,rezoning,rezoning,nonres_to_res,,3.00,AG,RS
+752620,rezoning,rezoning,nonres_to_res,,4.00,AG,RE
+752621,rezoning,rezoning,nonres_to_res,,2.07,AG,RE
+752625,rezoning,rezoning,nonres_to_res,,12.00,AG,RE
+752659,rezoning,rezoning,nonres_to_res,,11.52,AG,RR
+752660,rezoning,rezoning,nonres_to_res,,66.00,AG,RR
+752661,rezoning,rezoning,nonres_to_res,,0.32,AG,RE
+752662,rezoning,rezoning,nonres_to_res,,4.00,AG,RE
+752663,rezoning,rezoning,nonres_to_res,,2.07,AG,RE
+752666,rezoning,rezoning,nonres_to_res,,3.00,AG,RS
+752812,lot_parking,ordinance_rules,,,,,
+752969,lot_parking,ordinance_rules,,,,,
+753002,camping_encampment,ordinance_rules,,,,,
+753044,rezoning,rezoning,nonres_to_res,,12.00,AG,RE
+753131,camping_encampment,ordinance_rules,,,,,
+753196,rezoning,rezoning,nonres_to_res,,12.00,AG,RE
+753223,rezoning,rezoning,nonres_to_res,,12.00,AG,RE
+753258,rezoning,rezoning,nonres_to_res,,12.00,AG,RE
+753691,camping_encampment,ordinance_rules,,,,,
+753736,short_term_rental,litigation,,,,,
+753743,short_term_rental,discussion,,,,,
+753925,lot_parking,ordinance_rules,,,,,
+754081,lot_parking,ordinance_rules,,,,,
+754633,camping_encampment,ordinance_rules,,,,,
+754718,rezoning,rezoning,res_to_denser,,,R1,R6
+755562,rezoning,rezoning,nonres_to_res,,,LC,LDR/1
+755714,adu_middle,ordinance_rules,,,,,
+755962,short_term_rental,ordinance_rules,,,,,
+756078,rezoning,rezoning,nonres_to_res,,4.47,LC,LDR/1
+756083,camping_encampment,program_funding,,,,,
+756289,adu_middle,discussion,,,,,
+756641,short_term_rental,litigation,,,,,
+756698,adu_middle,program_contract,,,,,
+756823,short_term_rental,discussion,,,,,
+756993,adu_middle,ordinance_rules,,,,,
+757083,camping_encampment,program_funding,,,,,
+757325,adu_middle,ordinance_rules,,,,,
+757566,adu_middle,ordinance_rules,,,,,
+757606,short_term_rental,ordinance_rules,,,,,
+757733,adu_middle,moratorium,expand,,,,
+758004,short_term_rental,ordinance_rules,,,,,
+758198,short_term_rental,tax_fee,,,,,
+758302,rezoning,rezoning,nonres_to_res,,,AG,R2a
+758303,rezoning,rezoning,nonres_to_res,,,AG,R2
+758357,short_term_rental,ordinance_rules,,,,,
+759960,adu_middle,discussion,,,,,
+760526,inclusionary,program_contract,,,,,
+760528,rezoning,rezoning,nonres_to_res,,4.47,LC,LDR/1
+760655,rezoning,rezoning,new_pd,,,,
+761748,rezoning,rezoning,res_to_denser,63,,RNA,RND
+763255,rezoning,rezoning,res_to_denser,63,,RNA,RND
+763973,inclusionary,ordinance_rules,,,,,
+764088,inclusionary,ordinance_rules,,,,,
+764834,rezoning,rezoning,res_to_denser,63,,RNA,RND
+765173,rezoning,rezoning,res_to_denser,63,,RNA,RND
+766157,inclusionary,ordinance_rules,,,,,
+766205,inclusionary,ordinance_rules,,,,,
+766604,short_term_rental,discussion,,,,,
+766832,rezoning,rezoning,new_pd,,,,
+768216,rezoning,rezoning,res_to_denser,77,,RNA,RC3
+768252,adu_middle,ordinance_rules,,,,,
+768309,short_term_rental,ordinance_rules,,,,,
+768385,short_term_rental,ordinance_rules,expand,,,,
+768389,adu_middle,ordinance_rules,,,,,
+768462,short_term_rental,ordinance_rules,,,,,
+768693,adu_middle,discussion,,,,,
+769715,adu_middle,discussion,,,,,
+769735,rezoning,rezoning,res_to_denser,77,,RNA,RC3
+770063,short_term_rental,litigation,,,,,
+770574,short_term_rental,ordinance_rules,,,,,
+770576,short_term_rental,ordinance_rules,expand,,,,
+770597,adu_middle,discussion,,,,,
+771391,adu_middle,discussion,,,,,
+771772,short_term_rental,tax_fee,,,,,
+771809,rezoning,rezoning,res_to_denser,,0.93,AR,R-1
+771894,short_term_rental,ordinance_rules,,,,,
+771946,adu_middle,discussion,,,,,
+772070,short_term_rental,program_contract,,,,,
+772213,adu_middle,discussion,,,,,
+772289,short_term_rental,program_contract,,,,,
+772747,adu_middle,ordinance_rules,,,,,
+772877,short_term_rental,discussion,,,,,
+773307,rezoning,rezoning,res_to_denser,3,24.31,RR-1,RR-2
+774547,rezoning,rezoning,res_to_denser,3,24.31,RR-1,RR-2
+776715,rezoning,rezoning,res_to_denser,14,65.05,RR-1,RR-2
+777435,adu_middle,ordinance_rules,,,,,
+777624,inclusionary,discussion,,,,,
+777782,inclusionary,discussion,,,,,
+778014,inclusionary,discussion,,,,,
+778195,rezoning,rezoning,new_pd,,,,
+778390,inclusionary,discussion,,,,,
+778412,short_term_rental,ordinance_rules,,,,,
+778413,short_term_rental,position_resolution,,,,,
+778471,short_term_rental,litigation,,,,,
+778517,lot_parking,ordinance_rules,,,,,
+778556,short_term_rental,tax_fee,,,,,
+778557,short_term_rental,tax_fee,,,,,
+778902,short_term_rental,discussion,,,,,
+778946,adu_middle,ordinance_rules,,,,,
+779331,short_term_rental,discussion,,,,,
+779421,short_term_rental,discussion,,,,,
+779505,inclusionary,ordinance_rules,,,,,
+779603,short_term_rental,discussion,,,,,
+779732,short_term_rental,ordinance_rules,,,,,
+779821,lot_parking,ordinance_rules,,,,,
+779886,short_term_rental,discussion,,,,,
+780148,short_term_rental,ordinance_rules,,,,,
+780319,short_term_rental,ordinance_rules,,,,,
+780370,short_term_rental,ordinance_rules,,,,,
+780415,short_term_rental,discussion,,,,,
+780476,camping_encampment,program_contract,,,,,
+780573,short_term_rental,ordinance_rules,,,,,
+781397,short_term_rental,ordinance_rules,,,,,
+781979,short_term_rental,ordinance_rules,,,,,
+782564,short_term_rental,ordinance_rules,,,,,
+784083,short_term_rental,moratorium,restrict,,,,
+784349,short_term_rental,moratorium,restrict,,,,
+785071,short_term_rental,ordinance_rules,,,,,
+785422,rezoning,rezoning,res_to_res,321,82.05,PUD,PUD
+785425,rezoning,rezoning,res_to_res,321,82.05,PUD,PUD
+785440,short_term_rental,ordinance_rules,,,,,
+791826,camping_encampment,program_contract,,,,,
+792047,camping_encampment,program_contract,,,,,
+795455,rezoning,rezoning,res_to_denser,,8.33,R-II,PUD
+795463,adu_middle,discussion,state_compliance,,,,
+795464,adu_middle,discussion,state_compliance,,,,
+795465,adu_middle,discussion,state_compliance,,,,
+795466,lot_parking,discussion,,,,,
+795694,rezoning,rezoning,res_to_res,,4.547,"PUD, R-II",PUD
+795789,rezoning,rezoning,res_to_denser,,19.9,R-40,TND
+796123,rezoning,rezoning,res_to_denser,,19.9,R-40,TND
+796246,rezoning,rezoning,res_to_res,,4.547,"PUD, R-II",PUD
+796455,rezoning,rezoning,res_to_res,,,R-75,RM-75
+796536,rezoning,rezoning,res_to_denser,,0.62,R-I,R-II
+797213,rezoning,rezoning,res_to_denser,,0.62,R-I,R-II
+797296,rezoning,rezoning,res_to_res,,23.68,R-40 (County),R-40
+797349,rezoning,rezoning,res_to_res,,23.68,R-40 (County),R-40
+797786,rezoning,rezoning,res_to_res,,23.68,R-40 (County),R-40
+797889,rezoning,rezoning,res_to_denser,,7.22,"R-40, PDR",TND
+797899,rezoning,rezoning,res_to_denser,,0.62,R-I,R-II
+799609,adu_middle,ordinance_rules,,,,,
+799611,adu_middle,ordinance_rules,,,,,
+799864,rezoning,rezoning,new_pd,,46.7,,MDR
+800871,adu_middle,ordinance_rules,,,,,
+801287,adu_middle,ordinance_rules,,,,,
+801659,inclusionary,ordinance_rules,,,,,
+801728,short_term_rental,ordinance_rules,,,,,
+802045,short_term_rental,discussion,,,,,
+802141,short_term_rental,ordinance_rules,,,,,
+802144,short_term_rental,ordinance_rules,,,,,
+802145,short_term_rental,ordinance_rules,,,,,
+802230,short_term_rental,discussion,,,,,
+802772,short_term_rental,discussion,,,,,
+803358,short_term_rental,ordinance_rules,,,,,
+803582,short_term_rental,ordinance_rules,,,,,
+803693,inclusionary,ordinance_rules,,,,,
+803947,inclusionary,ordinance_rules,,,,,
+804014,short_term_rental,ordinance_rules,,,,,
+804067,rezoning,rezoning,nonres_to_res,,,AI,SFR
+805326,adu_middle,discussion,,,,,
+805327,adu_middle,discussion,,,,,
+805671,camping_encampment,position_resolution,,,,,
+806309,rezoning,rezoning,res_to_denser,,,RS-18,RS-15
+806310,rezoning,rezoning,res_to_denser,,,RS-18,RS-15
+806359,rezoning,rezoning,res_to_denser,,,R-2,R-3
+806360,rezoning,rezoning,nonres_to_res,,,AG,R-5
+806362,rezoning,rezoning,nonres_to_res,,,"AG, R-2",R-3
+806363,rezoning,rezoning,res_to_res,,,R-5,R-2A
+806364,rezoning,rezoning,res_to_denser,,,R-1,R-2A
+806365,rezoning,rezoning,res_to_denser,,,R-1,R-3
+806645,rezoning,rezoning,nonres_to_res,,9.79,GB,RP
+806660,rezoning,rezoning,res_to_denser,,,R-2,R-3
+806661,rezoning,rezoning,nonres_to_res,,,AG,R-5
+806663,rezoning,rezoning,nonres_to_res,,,"AG, R-2",R-3
+806664,rezoning,rezoning,res_to_res,,,R-5,R-2A
+806665,rezoning,rezoning,res_to_denser,,,R-1,R-2A
+806666,rezoning,rezoning,res_to_denser,,,R-1,R-3
+807284,rezoning,rezoning,nonres_to_res,,9.79,GB,RP
+807723,rezoning,rezoning,new_pd,104,19,,
+807900,lot_parking,ordinance_rules,,,,,
+807973,rezoning,rezoning,new_pd,,,,R20
+807987,rezoning,rezoning,nonres_to_res,,,"AG, R-2",R-3
+807988,rezoning,rezoning,res_to_res,,,R-5,R-2A
+807989,rezoning,rezoning,res_to_denser,,,R-1,R-2A
+808046,lot_parking,ordinance_rules,expand,,,,
+808129,lot_parking,ordinance_rules,expand,,,,
+808143,short_term_rental,program_contract,,,,,
+808278,rezoning,rezoning,nonres_to_res,,,"AG, R-2",R-3
+808279,rezoning,rezoning,res_to_res,,,R-5,R-2A
+808280,rezoning,rezoning,res_to_denser,,,R-1,R-2A
+808319,rezoning,rezoning,res_to_denser,,2.0,R-1,R-2
+808405,lot_parking,ordinance_rules,expand,,,,
+808410,lot_parking,ordinance_rules,expand,,,,
+809013,rezoning,rezoning,new_pd,104,19,,
+809876,rezoning,rezoning,res_to_res,,,RMD,Conditional Residential
+810359,rezoning,rezoning,res_to_res,,,RMD,Conditional Residential
+810608,rezoning,rezoning,nonres_to_res,,,B-3,R-1
+811029,rezoning,rezoning,res_to_denser,,,R-1,R-2A
+811031,rezoning,rezoning,res_to_denser,,,R-1,R-5
+811032,rezoning,rezoning,nonres_to_res,,,M-2,R-2A
+811033,rezoning,rezoning,res_to_res,,,R-2D,R-1
+811034,rezoning,rezoning,res_to_denser,,,R-1,R-5
+811035,rezoning,rezoning,nonres_to_res,,,O-1,R-2A
+811132,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD
+811197,rezoning,rezoning,res_to_denser,,,R-1,R-2A
+811199,rezoning,rezoning,res_to_denser,,,R-1,R-5
+811200,rezoning,rezoning,nonres_to_res,,,M-2,R-2A
+811201,rezoning,rezoning,res_to_res,,,R-2D,R-1
+811202,rezoning,rezoning,res_to_denser,,,R-1,R-5
+811203,rezoning,rezoning,nonres_to_res,,,O-1,R-2A
+811999,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD
+812252,rezoning,rezoning,res_to_res,,,RMD,Conditional Residential
+813260,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD
+813287,rezoning,rezoning,res_to_denser,,,R-1,R-2A
+813290,rezoning,rezoning,nonres_to_res,,,O-1,R-2A
+813291,rezoning,rezoning,res_to_denser,,,R-1,R-5
+813292,rezoning,rezoning,nonres_to_res,,,M-2,R-2A
+813293,rezoning,rezoning,res_to_res,,,R-2D,R-1
+813294,rezoning,rezoning,res_to_denser,,,R-1,R-5
+813665,rezoning,rezoning,res_to_denser,,,R-1,R-2A
+813668,rezoning,rezoning,nonres_to_res,,,O-1,R-2A
+813669,rezoning,rezoning,res_to_denser,,,R-1,R-5
+813670,rezoning,rezoning,nonres_to_res,,,M-2,R-2A
+813671,rezoning,rezoning,res_to_res,,,R-2D,R-1
+813672,rezoning,rezoning,res_to_denser,,,R-1,R-5
+814439,rezoning,rezoning,new_pd,,,,CD
+815131,rezoning,rezoning,nonres_to_res,,,M-2,PUD
+815132,rezoning,rezoning,nonres_to_res,,,M-2,PUD
+815196,rezoning,rezoning,res_to_denser,,,R-1,R-3
+815198,rezoning,rezoning,res_to_denser,,,RM-1,R-4
+815199,rezoning,rezoning,res_to_res,,,R-3,R-6
+815200,rezoning,rezoning,res_to_denser,,,R-1,R-1A
+815202,rezoning,rezoning,nonres_to_res,,,M-2,PUD
+815419,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD
+815420,rezoning,rezoning,res_to_res,,,RHD,RMD
+815667,rezoning,rezoning,res_to_denser,,,R-1,R-3
+815669,rezoning,rezoning,res_to_denser,,,RM-1,R-4
+815670,rezoning,rezoning,res_to_res,,,R-3,R-6
+815671,rezoning,rezoning,res_to_denser,,,R-1,R-1A
+815673,rezoning,rezoning,nonres_to_res,,,M-2,PUD
+815724,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD
+815725,rezoning,rezoning,res_to_res,,,RHD,RMD
+816114,adu_middle,discussion,,,,,
+816192,adu_middle,discussion,,,,,
+816394,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD
+816395,rezoning,rezoning,res_to_denser,,,RMD,RHD
+816666,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD
+816667,rezoning,rezoning,res_to_denser,,,RMD,RHD
+816748,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD
+816751,rezoning,rezoning,res_to_res,,,RHD,RMD
+816932,rezoning,rezoning,res_to_denser,,,R-1,R-3
+817129,rezoning,rezoning,nonres_to_res,,44,CB-CD,"HC-CD, TOD-R-CD"
+817141,rezoning,rezoning,res_to_denser,,,R-1,R-3
+817145,rezoning,rezoning,res_to_denser,,,RM-1,R-4
+817146,rezoning,rezoning,res_to_denser,,,R-1,R-1A
+817465,rezoning,rezoning,res_to_denser,,,R-1,R-3
+817469,rezoning,rezoning,res_to_denser,,,RM-1,R-4
+817470,rezoning,rezoning,res_to_denser,,,R-1,R-1A
+817646,rezoning,rezoning,res_to_res,4,1.066,GR,NR-CD
+817650,rezoning,rezoning,nonres_to_res,,44,CB-CD,"HC-CD, TOD-R-CD"
+817900,rezoning,rezoning,nonres_to_res,,,NB,GR5
+818043,rezoning,rezoning,res_to_res,,,TR,NR-CD
+818138,rezoning,rezoning,nonres_to_res,,44,CB-CD,"HC-CD, TOD-R-CD"
+818158,short_term_rental,discussion,,,,,
+818162,adu_middle,discussion,,,,,
+818163,adu_middle,discussion,,,,,
+818213,rezoning,rezoning,res_to_res,4,1.066,GR,NR-CD
+818317,adu_middle,ordinance_rules,,,,,
+818379,rezoning,rezoning,nonres_to_res,,44,CB-CD,"HC-CD, TOD-R-CD"
+818476,rezoning,rezoning,res_to_res,3,,GR,NR-CD
+818737,rezoning,rezoning,nonres_to_res,,44,CB-CD,"HC-CD, TOD-R-CD"
+818740,rezoning,rezoning,res_to_res,3,,GR,NR-CD
+819033,rezoning,rezoning,nonres_to_res,,44,CB-CD,"HC-CD, TOD-R-CD"
+819184,rezoning,rezoning,new_pd,149,175,,
+819435,rezoning,rezoning,res_to_denser,,,NR,NR-CD
+819439,rezoning,rezoning,res_to_res,3,1.066,GR,NR-CD
+819531,rezoning,rezoning,res_to_denser,,,NR,NR-CD
+819649,rezoning,rezoning,res_to_denser,,,NR,TOD-R-CD
+819650,rezoning,rezoning,res_to_denser,4,,NR-CD,NR-CD
+819729,rezoning,rezoning,res_to_denser,,,NR,TOD-R-CD
+819730,rezoning,rezoning,res_to_denser,4,,NR-CD,NR-CD
+819850,rezoning,rezoning,res_to_denser,,,NR,TOD-R-CD
+819852,rezoning,rezoning,res_to_denser,4,,NR-CD,NR-CD
+819868,rezoning,rezoning,res_to_denser,,,RM-1,R-3
+819870,rezoning,rezoning,nonres_to_res,,,AG,R-5
+819944,rezoning,rezoning,res_to_denser,,,RM-1,R-3
+819946,rezoning,rezoning,nonres_to_res,,,AG,R-5
+820207,rezoning,rezoning,res_to_res,,,RM-1,R-2A
+820208,rezoning,rezoning,res_to_res,,,RM-1,R-2A
+820210,rezoning,rezoning,res_to_denser,,,RM-1,R-3
+820330,rezoning,rezoning,res_to_res,,,RM-1,R-2A
+820331,rezoning,rezoning,res_to_res,,,RM-1,R-2A
+820333,rezoning,rezoning,res_to_denser,,,RM-1,R-3
+820340,rezoning,rezoning,res_to_denser,,,RM-1,R-3
+820627,rezoning,rezoning,res_to_res,,,SF-1,PUD-R
+821527,rezoning,rezoning,res_to_res,,,SF-1,PUD-R
+823780,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+824210,short_term_rental,ordinance_rules,,,,,
+824211,short_term_rental,moratorium,expand,,,,
+824279,short_term_rental,tax_fee,,,,,
+824498,short_term_rental,ordinance_rules,,,,,
+824499,short_term_rental,moratorium,expand,,,,
+824826,adu_middle,discussion,,,,,
+825501,adu_middle,ordinance_rules,,,,,
+825635,rezoning,rezoning,nonres_to_res,,0.71,OP,RM-4
+825762,rezoning,rezoning,res_to_denser,,604.56,RN,MDR-CSO
+825775,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+826724,adu_middle,ordinance_rules,,,,,
+826844,rezoning,rezoning,res_to_denser,,604.56,RN,MDR-CSO
+826858,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+827003,lot_parking,ordinance_rules,,,,,
+827143,adu_middle,ordinance_rules,,,,,
+827234,adu_middle,ordinance_rules,,,,,
+827448,adu_middle,ordinance_rules,,,,,
+827715,adu_middle,ordinance_rules,,,,,
+827886,adu_middle,ordinance_rules,,,,,
+827902,adu_middle,discussion,,,,,
+828002,rezoning,rezoning,res_to_denser,,604.56,RN,MDR-CSO
+828003,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+828492,adu_middle,ordinance_rules,,,,,
+828598,lot_parking,ordinance_rules,,,,,
+828698,adu_middle,ordinance_rules,,,,,
+829119,rezoning,rezoning,res_to_denser,,604.56,RN,MDR-CSO
+829128,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+829486,rezoning,rezoning,res_to_denser,,0.61,LDR,MDR
+830117,rezoning,rezoning,res_to_denser,,604.56,RN,MDR-CSO
+830130,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+830661,rezoning,rezoning,res_to_denser,,0.61,LDR,MDR
+830937,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+831532,rezoning,rezoning,res_to_denser,,0.61,LDR,MDR
+831540,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+831619,rezoning,rezoning,nonres_to_res,1,8.001,INS,RR
+831842,rezoning,rezoning,res_to_denser,,0.61,LDR,MDR
+831852,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+831893,rezoning,rezoning,res_to_res,,,RM-4,RSF-4
+831894,rezoning,rezoning,res_to_res,,,RM-8,RSF-8
+831938,rezoning,rezoning,res_to_denser,,0.61,LDR,MDR
+831944,rezoning,rezoning,nonres_to_res,,8.001,INS,RR
+831951,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+831973,rezoning,rezoning,res_to_res,,8.53,RN,AR
+831974,rezoning,rezoning,nonres_to_res,,4.8,IND,R-15
+831988,rezoning,rezoning,nonres_to_res,,8.001,INS,RR
+832001,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+832386,rezoning,rezoning,nonres_to_res,,8.001,INS,RR
+832399,rezoning,rezoning,res_to_res,,8.53,RN,AR
+832403,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+832465,rezoning,rezoning,res_to_denser,,3,RR3,USR-MF
+832907,rezoning,rezoning,res_to_res,,8.53,RN,AR
+832920,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+832933,rezoning,rezoning,res_to_denser,,3,RR3,USR-MF
+832972,rezoning,rezoning,res_to_denser,,11.68,RR3,USR-MF
+833099,inclusionary,ordinance_rules,,,,,
+833275,rezoning,rezoning,res_to_res,,8.53,RN,AR
+833291,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+833913,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+833987,rezoning,rezoning,res_to_denser,,11.68,RR3,USR-MF
+833988,rezoning,rezoning,res_to_denser,,11.68,RR3,USR-MF
+834249,rezoning,rezoning,res_to_denser,,11.68,RR3,USR-MF
+834470,rezoning,rezoning,res_to_denser,,159.64,RN,MDR
+834694,rezoning,rezoning,res_to_denser,,3,RR3,USR-MF
+839367,rezoning,rezoning,res_to_denser,18,,Estate,GC
+840637,lot_parking,ordinance_rules,,,,,
+840643,adu_middle,discussion,,,,,
+840860,adu_middle,discussion,,,,,
+840962,adu_middle,ordinance_rules,state_compliance,,,,
+841083,adu_middle,ordinance_rules,,,,,
+841454,adu_middle,discussion,,,,,
+841506,adu_middle,ordinance_rules,,,,,
+841721,rezoning,rezoning,nonres_to_res,,,AG,RR2
+841757,adu_middle,discussion,,,,,
+841775,rezoning,rezoning,nonres_to_res,,9.29,AG,RR2
+841839,adu_middle,ordinance_rules,,,,,
+841915,adu_middle,discussion,,,,,
+842096,rezoning,rezoning,nonres_to_res,164,10,ROS,RD-M
+842103,adu_middle,ordinance_rules,,,,,
+842134,lot_parking,discussion,,,,,
+842293,rezoning,rezoning,nonres_to_res,,9.29,AG,RR2
+842294,rezoning,rezoning,nonres_to_res,,9.29,AG,RR2
+842387,rezoning,rezoning,nonres_to_res,,9.29,AG,RR2
+842553,rezoning,rezoning,nonres_to_res,,9.29,AG,RR2
+843054,rezoning,rezoning,nonres_to_res,,,AG,RR2
+843398,rezoning,rezoning,nonres_to_res,,24.33,AG,RR2
+843676,rezoning,rezoning,nonres_to_res,,,AG,RR2
+843808,rezoning,rezoning,nonres_to_res,,23.23,AG,RR2
+843809,rezoning,rezoning,nonres_to_res,,23.23,AG,RR2
+843870,rezoning,rezoning,nonres_to_res,,23.23,AG,RR2
+843971,rezoning,rezoning,nonres_to_res,,,AG,RR2
+844132,rezoning,rezoning,nonres_to_res,,2,AG,RR2
+844216,rezoning,rezoning,nonres_to_res,,68.45,AG,RR2
+844691,short_term_rental,position_resolution,,,,,
+845634,rezoning,rezoning,nonres_to_res,677,116.16,A,C-3
+845635,rezoning,rezoning,nonres_to_res,50,336.5,A,RC
+846336,rezoning,rezoning,nonres_to_res,380,35.84,"C-5, I-1",R-MF
+846337,rezoning,rezoning,nonres_to_res,50,336.5,A,RC
+846338,rezoning,rezoning,nonres_to_res,677,116.16,A,C-3
+846339,rezoning,rezoning,nonres_to_res,333,12.16,A,R-12
+846394,rezoning,rezoning,new_pd,,,,
+847092,rezoning,rezoning,nonres_to_res,,42.26,"OSR, DR-1, DR-2, BP",DR-4
+847123,rezoning,rezoning,nonres_to_res,50,336.5,A,RC
+847124,rezoning,rezoning,nonres_to_res,11,7.45,A,SC
+847126,rezoning,rezoning,nonres_to_res,380,35.84,"C-5, I-1",R-MF
+847127,rezoning,rezoning,nonres_to_res,3,4.08,A,SR
+847132,rezoning,rezoning,nonres_to_res,27,3.45,A,TR
+847338,rezoning,rezoning,res_to_denser,23,11.54,R2,PUD-R
+847383,rezoning,rezoning,nonres_to_res,,42.26,"OSR, DR-1, DR-2, BP",DR-4
+847846,short_term_rental,ordinance_rules,,,,,
+847848,short_term_rental,ordinance_rules,,,,,
+847912,rezoning,rezoning,nonres_to_res,,42.26,"OSR, DR-1, DR-2, BP",DR-4
+848162,rezoning,rezoning,res_to_denser,302,209.9,SC,SU
+848163,rezoning,rezoning,nonres_to_res,12,7.45,A,SC
+848164,rezoning,rezoning,nonres_to_res,50,336.5,A,RC
+848165,rezoning,rezoning,nonres_to_res,,130.97,A,"CC, TR, AR"
+848171,rezoning,rezoning,nonres_to_res,157,39.93,"SC, A, NB",TR
+848248,short_term_rental,ordinance_rules,,,,,
+848583,rezoning,rezoning,nonres_to_res,380,35.84,"C-5, I-1",R-MF
+848926,short_term_rental,discussion,,,,,
+848943,rezoning,rezoning,new_pd,32,10.45,Legends at Geist PUD,One Sixteen PUD
+849118,rezoning,rezoning,nonres_to_res,12,7.45,A,SC
+849126,rezoning,rezoning,res_to_denser,302,212.99,SC,"SU, SR"
+849387,adu_middle,discussion,,,,,
+849452,rezoning,rezoning,res_to_denser,23,11.54,R2,PUD-R
+849453,adu_middle,ordinance_rules,,,,,
+849676,short_term_rental,discussion,,,,,
+849958,rezoning,rezoning,nonres_to_res,65,548.88,A,RC
+849960,rezoning,rezoning,nonres_to_res,12,7.45,A,SC
+849961,rezoning,rezoning,nonres_to_res,1,0.68,"A, TR",SU
+850017,rezoning,rezoning,res_to_denser,23,11.54,R2,PUD-R
+850097,rezoning,rezoning,res_to_denser,,,R-5,RMF
+850529,rezoning,rezoning,new_pd,32,10.45,Legends at Geist PUD,One Sixteen PUD
+850587,rezoning,rezoning,nonres_to_res,317,150,RAC,C-PD-R
+850861,rezoning,rezoning,res_to_denser,302,,SC,SU
+850988,rezoning,rezoning,res_to_res,,1.91,Legends at Geist PUD,R2
+851076,rezoning,rezoning,nonres_to_res,,,"MX, R-7","RMF, CN"
+851093,short_term_rental,ordinance_rules,,,,,
+851161,rezoning,rezoning,res_to_denser,93,60.2,SC,SU
+851162,rezoning,rezoning,nonres_to_res,1,0.68,"A, TR",SU
+851163,rezoning,rezoning,nonres_to_res,12,7.45,A,SC
+851164,rezoning,rezoning,nonres_to_res,222,61.45,"A, SU, CC",SU
+851166,rezoning,rezoning,nonres_to_res,65,548.88,A,RC
+851168,rezoning,rezoning,nonres_to_res,199,102.4,A,SU
+851685,rezoning,rezoning,nonres_to_res,1,52,RAC,C-RR
+851715,rezoning,rezoning,nonres_to_res,18,37.2,A,SR
+851718,rezoning,rezoning,nonres_to_res,32,19.52,A,SC
+851915,lot_parking,ordinance_rules,expand,,,,
+852070,lot_parking,ordinance_rules,expand,,,,
+852795,rezoning,rezoning,res_to_denser,,7.67,R-A,"RI-12, CCR"
+852799,rezoning,rezoning,res_to_denser,,0.26,R-A,RI-12
+853097,rezoning,rezoning,res_to_denser,,2.58,"R-A, RMF-24",RI-U
+853098,rezoning,rezoning,res_to_denser,,7.67,R-A,"RI-12, CCR"
+853588,rezoning,rezoning,res_to_denser,,2.58,"R-A, RMF-24",RI-U
+853589,rezoning,rezoning,res_to_denser,,7.67,R-A,"RI-12, CCR"
+853898,rezoning,rezoning,res_to_denser,,7.67,R-A,"RI-12, CCR"
+853901,rezoning,rezoning,res_to_denser,,1.18,R-A,RI-12
+853902,rezoning,rezoning,res_to_denser,,0.40,NC,RI-U
+853903,rezoning,rezoning,res_to_denser,,0.40,RSF-4,RI-U
+853905,rezoning,rezoning,res_to_denser,,0.33,RSF-4,RSF-18
+854205,short_term_rental,discussion,,,,,
+854212,rezoning,rezoning,res_to_denser,,7.67,R-A,"RI-12, CCR"
+854215,rezoning,rezoning,res_to_denser,,1.18,R-A,RI-12
+854216,rezoning,rezoning,res_to_denser,,0.40,NC,RI-U
+854217,rezoning,rezoning,res_to_denser,,0.40,RSF-4,RI-U
+854219,rezoning,rezoning,res_to_denser,,0.33,RSF-4,RSF-18
+854252,short_term_rental,ordinance_rules,,,,,
+854542,rezoning,rezoning,res_to_denser,,7.67,R-A,"RI-12, CCR"
+854546,rezoning,rezoning,res_to_denser,,1.80,NC,"UN, RI-U"
+854548,rezoning,rezoning,res_to_res,,0.30,RMF-24,RI-U
+854827,rezoning,rezoning,res_to_denser,,7.67,R-A,"RI-12, CCR"
+854831,rezoning,rezoning,res_to_denser,,1.80,NC,"UN, RI-U"
+854833,rezoning,rezoning,res_to_res,,0.30,RMF-24,RI-U
+854980,short_term_rental,discussion,,,,,
+855207,rezoning,rezoning,nonres_to_res,,,AG,R5
+855248,rezoning,rezoning,res_to_denser,,1.80,NC,"UN, RI-U"
+855250,rezoning,rezoning,res_to_denser,,42.31,R-A,"UN, NC"
+855251,rezoning,rezoning,res_to_res,,0.34,RSF-4,NC
+855545,rezoning,rezoning,res_to_denser,,,PD,"PD, MF36, R5"
+855547,rezoning,rezoning,res_to_denser,,,PD,"PD, MF36, R5"
+855649,rezoning,rezoning,res_to_denser,,1.80,NC,"UN, RI-U"
+855651,rezoning,rezoning,res_to_denser,,42.31,R-A,"UN, NC"
+855652,rezoning,rezoning,res_to_res,,0.34,RSF-4,NC
+855752,rezoning,rezoning,nonres_to_res,,,AG,R5
+855815,rezoning,rezoning,res_to_denser,,1.80,NC,"UN, RI-U"
+855816,rezoning,rezoning,res_to_denser,,42.31,R-A,"UN, NC"
+855817,rezoning,rezoning,res_to_res,,0.34,RSF-4,NC
+855852,rezoning,rezoning,nonres_to_res,,,BN,TR1.8
+855854,rezoning,rezoning,res_to_denser,,,PD,MF36
+856009,rezoning,rezoning,res_to_denser,,,PD,"PD, MF36, R5"
+856078,short_term_rental,discussion,,,,,
+856102,rezoning,rezoning,nonres_to_res,,,LI,TF
+856155,rezoning,rezoning,nonres_to_res,,,BN,TR1.8
+856200,rezoning,rezoning,res_to_denser,,1.80,NC,"UN, RI-U"
+856201,rezoning,rezoning,res_to_denser,,42.31,R-A,"UN, NC"
+856202,rezoning,rezoning,res_to_res,,0.34,RSF-4,NC
+856317,rezoning,rezoning,nonres_to_res,,,BN,TR1.8
+856325,rezoning,rezoning,res_to_denser,,,PD,MF36
+856326,rezoning,rezoning,nonres_to_res,,,BN,TR1.8
+856327,rezoning,rezoning,res_to_denser,,,PD,MF36
+856329,rezoning,rezoning,nonres_to_res,,,BN,TR1.8
+856330,rezoning,rezoning,res_to_denser,,,PD,MF36
+856601,rezoning,rezoning,res_to_res,,0.50,RMF-24,RI-U
+856854,rezoning,rezoning,res_to_denser,,2.5,SF-10,TF
+856878,rezoning,rezoning,res_to_res,,0.50,RMF-24,RI-U
+856944,rezoning,rezoning,nonres_to_res,,,"AG, RS-60, SF5",MR
+856947,rezoning,rezoning,nonres_to_res,,,"AG, RS-60, SF5",MR
+857240,rezoning,rezoning,res_to_denser,,0.30,NC,RI-U
+857330,rezoning,rezoning,nonres_to_res,,,LI,TF
+857347,rezoning,rezoning,nonres_to_res,,,"AG, RS-60, SF5",MR
+857522,rezoning,rezoning,res_to_denser,,0.30,NC,RI-U
+857787,rezoning,rezoning,nonres_to_res,,,LI,TF
+857788,rezoning,rezoning,res_to_denser,,,SF-10,TF
+857858,rezoning,rezoning,res_to_denser,,0.38,RSF-4,RSF-8
+857859,rezoning,rezoning,res_to_denser,,2.10,RSF-4,RI-U
+857993,rezoning,rezoning,nonres_to_res,,,LI,TF
+857994,rezoning,rezoning,res_to_denser,,,SF-10,TF
+858036,short_term_rental,discussion,,,,,
+858052,rezoning,rezoning,res_to_denser,,,TF,MF
+858102,rezoning,rezoning,res_to_denser,,0.38,RSF-4,RSF-8
+858103,rezoning,rezoning,res_to_denser,,2.10,RSF-4,RI-U
+858107,rezoning,rezoning,res_to_denser,,,RS-60,TR1.8
+858124,rezoning,rezoning,nonres_to_res,,,LI,TF
+858125,rezoning,rezoning,res_to_denser,,,SF-10,TF
+858235,short_term_rental,discussion,,,,,
+858315,rezoning,rezoning,res_to_denser,,0.40,RSF-4,UN
+858316,rezoning,rezoning,nonres_to_res,,0.31,"RSF-4, P-1",UN
+858526,rezoning,rezoning,res_to_denser,,0.40,RSF-4,UN
+858527,rezoning,rezoning,nonres_to_res,,0.31,"RSF-4, P-1",UN
+858652,rezoning,rezoning,res_to_denser,,,TF,MF
+858728,rezoning,rezoning,res_to_denser,,0.40,RSF-4,UN
+858729,rezoning,rezoning,nonres_to_res,,0.31,"RSF-4, P-1",UN
+858732,rezoning,rezoning,res_to_res,,0.21,RSF-4,NC
+858733,rezoning,rezoning,res_to_denser,,0.70,RSF-4,RI-U
+858734,rezoning,rezoning,res_to_denser,,0.40,RSF-4,RI-U
+858781,rezoning,rezoning,res_to_denser,,,TF,MF
+858851,rezoning,rezoning,res_to_denser,,,SF-10,MF
+858862,lot_parking,ordinance_rules,,,,,
+858893,rezoning,rezoning,res_to_denser,,,TF,MF
+858922,rezoning,rezoning,res_to_denser,,0.40,RSF-4,UN
+858923,rezoning,rezoning,nonres_to_res,,0.31,"RSF-4, P-1",UN
+858926,rezoning,rezoning,res_to_res,,0.21,RSF-4,NC
+858927,rezoning,rezoning,res_to_denser,,0.70,RSF-4,RI-U
+858928,rezoning,rezoning,res_to_denser,,0.40,RSF-4,RI-U
+859394,adu_middle,ordinance_rules,,,,,
+859419,rezoning,rezoning,nonres_to_res,,36.2,"RSF-4, CPZD","RMF-12, RSF-8"
+859518,adu_middle,ordinance_rules,,,,,
+859557,rezoning,rezoning,nonres_to_res,,36.2,"RSF-4, CPZD","RMF-12, RSF-8"
+859690,rezoning,rezoning,nonres_to_res,,36.2,"RSF-4, CPZD","RMF-12, RSF-8"
+859693,lot_parking,ordinance_rules,expand,,,,
+859694,lot_parking,ordinance_rules,expand,,,,
+859697,rezoning,rezoning,res_to_denser,,0.20,RSF-4,RI-12
+859698,rezoning,rezoning,nonres_to_res,,3.78,"R-A, NS-G",RSF-8
+859699,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U
+859783,rezoning,rezoning,nonres_to_res,,36.2,"RSF-4, CPZD","RMF-12, RSF-8"
+859786,lot_parking,ordinance_rules,expand,,,,
+859787,lot_parking,ordinance_rules,expand,,,,
+859790,rezoning,rezoning,res_to_denser,,0.20,RSF-4,RI-12
+859791,rezoning,rezoning,nonres_to_res,,3.78,"R-A, NS-G",RSF-8
+859792,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U
+859945,lot_parking,ordinance_rules,expand,,,,
+859946,lot_parking,ordinance_rules,expand,,,,
+859948,rezoning,rezoning,nonres_to_res,,3.78,"R-A, NS-G",RSF-8
+859949,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U
+860040,lot_parking,ordinance_rules,expand,,,,
+860041,lot_parking,ordinance_rules,expand,,,,
+860043,rezoning,rezoning,nonres_to_res,,3.78,"R-A, NS-G",RSF-8
+860044,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U
+860161,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U
+860166,rezoning,rezoning,nonres_to_res,,13.59,"UT, CS, NC","UT, CS, RI-U, CCR"
+860247,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U
+860252,rezoning,rezoning,nonres_to_res,,13.59,"UT, CS, NC","UT, CS, RI-U, CCR"
+860431,rezoning,rezoning,nonres_to_res,,36.2,"RSF-4, CPZD","RMF-12, RSF-8"
+860432,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U
+860435,rezoning,rezoning,res_to_res,,0.40,RMF-40,UN
+860436,rezoning,rezoning,res_to_denser,,0.56,RI-U,UN
+860476,lot_parking,ordinance_rules,,,,,
+860529,rezoning,rezoning,nonres_to_res,,36.2,"RSF-4, CPZD","RMF-12, RSF-8"
+860530,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U
+860534,rezoning,rezoning,res_to_res,,0.40,RMF-40,UN
+860535,rezoning,rezoning,res_to_denser,,0.56,RI-U,UN
+860635,short_term_rental,ordinance_rules,,,,,
+860683,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U
+860687,rezoning,rezoning,res_to_denser,,0.20,RSF-4,RI-U
+860688,rezoning,rezoning,nonres_to_res,,0.66,"I-1, RMF-24",RMF-24
+860689,rezoning,rezoning,res_to_denser,,0.30,RSF-4,RI-12
+860726,short_term_rental,ordinance_rules,,,,,
+860750,short_term_rental,ordinance_rules,,,,,
+860922,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U
+860926,rezoning,rezoning,res_to_denser,,0.20,RSF-4,RI-U
+860927,rezoning,rezoning,nonres_to_res,,0.66,"I-1, RMF-24",RMF-24
+860928,rezoning,rezoning,res_to_denser,,0.30,RSF-4,RI-12
+861170,rezoning,rezoning,res_to_denser,,0.30,RSF-4,RI-12
+861172,rezoning,rezoning,res_to_denser,,4.80,RSF-4,RI-12
+861173,rezoning,rezoning,res_to_denser,,1.98,R-A,RSF-2
+861175,rezoning,rezoning,res_to_denser,,0.84,RSF-4,RI-U
+861238,short_term_rental,litigation,,,,,
+861239,short_term_rental,discussion,,,,,
+863200,adu_middle,ordinance_rules,state_compliance,,,,
+863746,adu_middle,ordinance_rules,state_compliance,,,,
+863797,adu_middle,ordinance_rules,state_compliance,,,,
+863881,adu_middle,ordinance_rules,state_compliance,,,,
+864137,inclusionary,ordinance_rules,,,,,
+864777,inclusionary,discussion,,,,,
+864936,rezoning,rezoning,new_pd,,,,R-MF
+865102,rezoning,rezoning,new_pd,,,,R-MF
+865203,inclusionary,ordinance_rules,,,,,
+865348,inclusionary,discussion,,,,,
+865511,rezoning,rezoning,new_pd,,,,R-1-C
+865515,short_term_rental,ordinance_rules,,,,,
+865629,inclusionary,discussion,,,,,
+865687,short_term_rental,discussion,,,,,
+865921,short_term_rental,ordinance_rules,,,,,
+865922,short_term_rental,ordinance_rules,,,,,
+866049,short_term_rental,ordinance_rules,,,,,
+866050,short_term_rental,ordinance_rules,,,,,
+866933,inclusionary,program_contract,,,,,
+867210,short_term_rental,tax_fee,,,,,
+867796,inclusionary,program_contract,,,,,
+869645,inclusionary,ordinance_rules,,,,,
+871130,inclusionary,ordinance_rules,,,,,
+871955,short_term_rental,moratorium,restrict,,,,
+874241,short_term_rental,discussion,,,,,
+874394,short_term_rental,ordinance_rules,,,,,
+874620,short_term_rental,discussion,,,,,
+875253,short_term_rental,ordinance_rules,,,,,
+875571,short_term_rental,ordinance_rules,,,,,
+876335,short_term_rental,discussion,,,,,
+876646,short_term_rental,ordinance_rules,,,,,
+876647,short_term_rental,ordinance_rules,,,,,
+876660,short_term_rental,moratorium,restrict,,,,
+876946,short_term_rental,ordinance_rules,,,,,
+876947,short_term_rental,ordinance_rules,,,,,
+876997,short_term_rental,discussion,,,,,
+877117,rezoning,rezoning,nonres_to_res,,4.33,DC-15,UR
+877246,rezoning,rezoning,nonres_to_res,,4.33,DC-15,UR
+877385,short_term_rental,moratorium,restrict,,,,
+877629,rezoning,rezoning,nonres_to_res,,4.33,DC-15,UR
+877735,rezoning,rezoning,nonres_to_res,,99,AG-R,R-80
+877954,rezoning,rezoning,nonres_to_res,,99,AG-R,R-80
+877970,lot_parking,ordinance_rules,,,,,
+878153,lot_parking,ordinance_rules,,,,,
+878486,rezoning,rezoning,nonres_to_res,,0.35,C-2,R-1
+878495,rezoning,rezoning,res_to_denser,,34.94,R-R,R-1
+878496,rezoning,rezoning,nonres_to_res,,19.879,C-2,R-2
+879085,adu_middle,ordinance_rules,,,,,
+879182,rezoning,rezoning,nonres_to_res,,1.23,C-2,R-2
+879865,rezoning,rezoning,new_pd,,,,
+879941,lot_parking,ordinance_rules,,,,,
+880082,short_term_rental,ordinance_rules,,,,,
+880141,short_term_rental,ordinance_rules,,,,,
+880363,rezoning,rezoning,nonres_to_res,,1.23,C-2,R-2
+880529,rezoning,rezoning,res_to_denser,16,,R-2,R-3
+880530,rezoning,rezoning,nonres_to_res,,,C-2,R-3
+880658,rezoning,rezoning,res_to_denser,,,R-2,R-3
+880659,rezoning,rezoning,nonres_to_res,,,C-2,R-3
+880737,rezoning,rezoning,new_pd,,,,
+881452,rezoning,rezoning,res_to_denser,,,RS-2,RS-3
+881454,rezoning,rezoning,res_to_denser,,,RS-1,RS-3
+881456,rezoning,rezoning,res_to_denser,,,RS-2,RS-3
+881458,rezoning,rezoning,res_to_denser,,,RS-1,RS-3
+881859,rezoning,rezoning,nonres_to_res,,,C-O,R-3
+881936,rezoning,rezoning,nonres_to_res,,0.28,C-2,R-1
+882080,lot_parking,ordinance_rules,,,,,
+882256,rezoning,rezoning,res_to_denser,,,RS-1,RS-2
+882265,rezoning,rezoning,res_to_denser,,,RS-1,RS-2
+882669,rezoning,rezoning,res_to_denser,,,RS-1,RS-2
+882670,rezoning,rezoning,res_to_denser,,,RS-2,RS-3
+882677,rezoning,rezoning,res_to_denser,,,RS-1,RS-2
+882678,rezoning,rezoning,res_to_denser,,,RS-2,RS-3
+882714,lot_parking,ordinance_rules,,,,,
+882855,rezoning,rezoning,nonres_to_res,,0.28,C-2,R-1
+882867,rezoning,rezoning,res_to_denser,,,RS-1,RS-2
+882868,rezoning,rezoning,res_to_denser,,,RS-2,RS-3
+882898,lot_parking,ordinance_rules,,,,,
+883079,rezoning,rezoning,res_to_denser,15,5.28,R-1,RP-3
+883080,rezoning,rezoning,res_to_denser,15,5.28,R-1,RP-3
+883137,rezoning,rezoning,res_to_denser,15,5.28,R-1,RP-3
+883138,rezoning,rezoning,res_to_denser,15,5.28,R-1,RP-3
+883209,rezoning,rezoning,res_to_denser,,14,RS-1,RS-3
+883382,rezoning,rezoning,res_to_denser,15,5.28,R-1,RP-3
+883475,rezoning,rezoning,nonres_to_res,,0.092,C-2,R-2
+883477,rezoning,rezoning,res_to_denser,,0.21,R-1,R-2
+884029,rezoning,rezoning,nonres_to_res,,0.092,C-2,R-2
+884030,rezoning,rezoning,res_to_denser,,0.21,R-1,R-2
+884046,rezoning,rezoning,res_to_res,,,RS-2,RS-1
+884053,rezoning,rezoning,res_to_res,,,RS-2,RS-1
+884220,rezoning,rezoning,res_to_res,,,RS-2,RS-1
+884641,rezoning,rezoning,res_to_res,,2.79,PUD,R-R
+884888,rezoning,rezoning,res_to_res,,2.78,PUD,R-R
+885319,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5
+885367,adu_middle,program_funding,,,,,
+886190,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5
+886571,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5
+887307,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5
+887622,adu_middle,ordinance_rules,state_compliance,,,,
+888032,adu_middle,ordinance_rules,,,,,
+888136,adu_middle,ordinance_rules,,,,,
+888567,adu_middle,ordinance_rules,,,,,
+889540,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5
+890146,short_term_rental,tax_fee,,,,,
+890148,short_term_rental,ordinance_rules,,,,,
+890302,rezoning,rezoning,nonres_to_res,,0.25,M3-5,DX-10
+890454,short_term_rental,ordinance_rules,,,,,
+890656,short_term_rental,ordinance_rules,,,,,
+890839,short_term_rental,ordinance_rules,,,,,
+891029,short_term_rental,ordinance_rules,,,,,
+891030,short_term_rental,ordinance_rules,,,,,
+891217,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5
+891226,rezoning,rezoning,nonres_to_res,,0.25,M3-5,DX-10
+891455,rezoning,rezoning,nonres_to_res,,0.25,M3-5,DX-10
+891800,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5
+892154,rezoning,rezoning,nonres_to_res,12,6.13,A-1,R-1B
+892278,rezoning,rezoning,nonres_to_res,308,23.4,"PD, A-1",R-4
+892396,rezoning,rezoning,nonres_to_res,2,1.19,A-1,
+892397,rezoning,rezoning,res_to_denser,4,1.13,R-1AA,R-1
+892603,rezoning,rezoning,nonres_to_res,,19.98,"A-1, PD",PD
+892604,rezoning,rezoning,nonres_to_res,24,7.54,"A-1, R-1AA",MM
+892764,rezoning,rezoning,nonres_to_res,10,10.39,A-1,
+892911,rezoning,rezoning,nonres_to_res,24,7.54,"A-1, R-1AA",MM
+892959,rezoning,rezoning,nonres_to_res,,,"PD, A-1",R-4
+893032,rezoning,rezoning,nonres_to_res,,1.07,"A-1, PD",PD
+893191,rezoning,rezoning,nonres_to_res,24,7.54,"A-1, R-1AA",MM
+893369,rezoning,rezoning,res_to_denser,3,1.14,R-1AA,R-1
+893579,rezoning,rezoning,nonres_to_res,70,11.97,A-1,R-3A
+893685,rezoning,rezoning,res_to_denser,3,1.14,R-1AA,R-1
+893768,rezoning,rezoning,nonres_to_res,70,11.97,A-1,R-3A
+893850,rezoning,rezoning,nonres_to_res,308,23.42,"A-1, PD",R-4
+893980,rezoning,rezoning,nonres_to_res,70,11.97,A-1,R-3A
+896586,short_term_rental,tax_fee,,,,,
+896730,short_term_rental,tax_fee,,,,,
+896757,short_term_rental,tax_fee,,,,,
+896839,short_term_rental,tax_fee,,,,,
+896937,short_term_rental,tax_fee,,,,,
+897005,short_term_rental,tax_fee,,,,,
+897201,short_term_rental,tax_fee,,,,,
+897356,adu_middle,ordinance_rules,,,,,
+897364,short_term_rental,tax_fee,,,,,
+897496,short_term_rental,tax_fee,,,,,
+897950,rezoning,rezoning,nonres_to_res,,,"RM, A",RM
+898013,lot_parking,discussion,,,,,
+898196,lot_parking,discussion,,,,,
+898362,lot_parking,discussion,,,,,
+898445,short_term_rental,discussion,,,,,
+898474,lot_parking,ordinance_rules,,,,,
+898694,rezoning,rezoning,nonres_to_res,323,,I-1,PAD
+900363,lot_parking,ordinance_rules,,,,,
+900387,rezoning,rezoning,res_to_res,,,RH,RMH
+900642,lot_parking,ordinance_rules,,,,,
+901163,rezoning,rezoning,nonres_to_res,,,"A, CA","R7, R3.2, CA, CC"
+901239,camping_encampment,discussion,,,,,
+901341,short_term_rental,ordinance_rules,,,,,
+901614,camping_encampment,discussion,,,,,
+901928,rezoning,rezoning,nonres_to_res,,,"A, CA","R7, R3.2, CA, CC"
+902322,rezoning,rezoning,nonres_to_res,,,CGA-MH,PD 106
+902324,rezoning,rezoning,nonres_to_res,,,CGA-MH,PD 106
+902862,rezoning,rezoning,nonres_to_res,,,CGA-MH,PD 106
+902872,rezoning,rezoning,nonres_to_res,,,CGA-MH,PD 106
+902925,rezoning,rezoning,nonres_to_res,,,CGA-MH,PD 106
+902965,rezoning,rezoning,nonres_to_res,,,CGA-MH,PD 106
+902966,rezoning,rezoning,nonres_to_res,,,CGA-MH,PD 106
+903933,rezoning,rezoning,nonres_to_res,,,A,R7
+904054,adu_middle,program_funding,,,,,
+904059,adu_middle,program_funding,,,,,
+904102,adu_middle,program_funding,,,,,
+906634,rezoning,rezoning,res_to_denser,124,16.01,S,ST
+906951,rezoning,rezoning,res_to_denser,124,16.01,S,ST
+908915,short_term_rental,discussion,,,,,
+910018,lot_parking,ordinance_rules,,,,,
+910268,lot_parking,ordinance_rules,,,,,
+911839,inclusionary,discussion,,,,,
+911857,inclusionary,discussion,,,,,
+911859,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR
+911860,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR
+911861,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR
+911862,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR
+911863,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR
+912710,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR
+912723,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR
+912724,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR
+913083,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR
+914754,camping_encampment,program_funding,,,,,
+914817,rezoning,rezoning,nonres_to_res,,78.11,County,R-1
+914886,rezoning,rezoning,nonres_to_res,,78.11,County,R-1
+914997,rezoning,rezoning,nonres_to_res,1,0.15,C-2,R-9
+915072,camping_encampment,discussion,,,,,
+915084,rezoning,rezoning,nonres_to_res,,1.69,C-3,MD-4
+915106,camping_encampment,discussion,,,,,
+915116,camping_encampment,ordinance_rules,restrict,,,,
+915117,rezoning,rezoning,nonres_to_res,,1.69,C-3,MD-4
+915158,camping_encampment,ordinance_rules,restrict,,,,
+915262,rezoning,rezoning,nonres_to_res,,0.09,C-1,MD-4
+915297,rezoning,rezoning,res_to_denser,,14.0,R-11,"R-4, MD-4"
+915370,lot_parking,ordinance_rules,expand,,,,
+915385,lot_parking,ordinance_rules,expand,,,,
+915400,rezoning,rezoning,res_to_denser,,1.94,R-11,R-8
+915401,rezoning,rezoning,res_to_denser,,5.5,"MD-4, R-13",MD-4
+915420,rezoning,rezoning,res_to_denser,,14.0,R-11,"R-4, MD-4"
+915429,rezoning,rezoning,res_to_denser,,5.5,"MD-4, R-13",MD-4
+915490,rezoning,rezoning,res_to_denser,,1.94,R-11,R-8
+915500,short_term_rental,discussion,,,,,
+915780,adu_middle,program_funding,,,,,
+916047,short_term_rental,program_contract,,,,,
+917929,adu_middle,ordinance_rules,,,,,
+918612,short_term_rental,ordinance_rules,,,,,
+918678,short_term_rental,ordinance_rules,,,,,
+919393,rezoning,rezoning,res_to_denser,,,R,RM
+919945,rezoning,rezoning,res_to_denser,,,R,RM
+922282,lot_parking,discussion,,,,,

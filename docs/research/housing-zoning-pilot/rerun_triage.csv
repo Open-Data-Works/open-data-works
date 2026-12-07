@@ -1,0 +1,2576 @@
+agenda_item_id,query,decision,topic,cls,direction,units,acres,from_zone,to_zone,reason
+588095,1,keep,adu_middle,discussion,,,,,,
+588241,1,keep,adu_middle,ordinance_rules,,,,,,
+588389,1,drop,,,,,,,,"permit, variance or appeal for one property"
+588527,1,keep,adu_middle,ordinance_rules,,,,,,
+588564,1,keep,adu_middle,ordinance_rules,expand,,,,,
+588854,1,keep,adu_middle,ordinance_rules,,,,,,
+588879,1,keep,adu_middle,ordinance_rules,,,,,,
+589300,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+589494,4,drop,,,,,,,,"permit, variance or appeal for one property"
+589774,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+589827,2,keep,short_term_rental,discussion,,,,,,
+590025,1,keep,adu_middle,program_funding,,,,,,
+590079,2,keep,short_term_rental,discussion,,,,,,
+590795,2,keep,short_term_rental,ordinance_rules,,,,,,
+590868,1,keep,adu_middle,program_funding,,,,,,
+591765,4,drop,,,,,,,,"permit, variance or appeal for one property"
+591790,2,keep,short_term_rental,ordinance_rules,,,,,,
+592410,2,keep,short_term_rental,ordinance_rules,,,,,,
+592565,2,keep,short_term_rental,discussion,,,,,,
+592769,4,keep,lot_parking,discussion,,,,,,
+593292,2,keep,short_term_rental,discussion,,,,,,
+593458,2,keep,short_term_rental,ordinance_rules,,,,,,
+594374,4,keep,lot_parking,discussion,,,,,,
+594682,5,drop,,,,,,,,daycare use
+594683,5,keep,rezoning,rezoning,nonres_to_res,,4.11,"GR, R-3/SUP-2",MF-2,
+594684,5,keep,rezoning,rezoning,nonres_to_res,,27.48,A,R-3,
+594774,4,keep,lot_parking,discussion,,,,,,
+594888,4,keep,lot_parking,discussion,restrict,,,,,
+595162,5,keep,rezoning,rezoning,nonres_to_res,,27.48,A,R-3,
+595180,5,drop,,,,,,,,daycare use
+595286,1,keep,adu_middle,discussion,,,,,,
+595405,5,keep,rezoning,rezoning,nonres_to_res,,5.5,A-E,MF,
+595577,2,keep,short_term_rental,program_contract,,,,,,
+595590,4,keep,lot_parking,discussion,,,,,,
+595851,5,keep,rezoning,rezoning,res_to_res,,2.39,MH,R-2,
+595852,5,keep,rezoning,rezoning,res_to_res,,7.56,MH,R-2,
+596406,4,drop,,,,,,,,"permit, variance or appeal for one property"
+596731,5,keep,rezoning,rezoning,res_to_res,,2.39,MH,R-2,
+596732,5,keep,rezoning,rezoning,res_to_res,,7.56,MH,R-2,
+596792,3,drop,,,,,,,,recreational camping
+596841,2,drop,,,,,,,,term in passing
+597002,4,keep,lot_parking,ordinance_rules,,,,,,
+597661,5,keep,rezoning,rezoning,res_to_res,,2.39,MH,R-2,
+597662,5,keep,rezoning,rezoning,res_to_res,,7.56,MH,R-2,
+598400,4,keep,lot_parking,ordinance_rules,,,,,,
+598667,4,keep,lot_parking,ordinance_rules,,,,,,
+598838,5,drop,,,,,,,,RV park
+598839,4,drop,,,,,,,,"permit, variance or appeal for one property"
+598840,5,keep,rezoning,rezoning,nonres_to_res,,13.38,A,R-3,
+598841,5,drop,,,,,,,,"to commercial, office or business"
+598948,4,keep,lot_parking,ordinance_rules,,,,,,
+599021,4,keep,lot_parking,ordinance_rules,,,,,,
+599499,5,keep,rezoning,rezoning,res_to_denser,,0.31,R-2,R-6,
+599666,5,drop,,,,,,,,RV park
+599667,4,drop,,,,,,,,"permit, variance or appeal for one property"
+599668,5,keep,rezoning,rezoning,nonres_to_res,,13.38,A,R-3,
+599669,5,drop,,,,,,,,"to commercial, office or business"
+599717,1,drop,,,,,,,,"permit, variance or appeal for one property"
+599718,1,drop,,,,,,,,"permit, variance or appeal for one property"
+599808,3,drop,,,,,,,,recreational camping
+599880,1,drop,,,,,,,,"permit, variance or appeal for one property"
+599991,5,keep,rezoning,rezoning,nonres_to_res,,,B-1,R-1,
+599993,5,keep,rezoning,rezoning,nonres_to_res,,,B-1,R-1,
+600048,5,keep,rezoning,rezoning,nonres_to_res,,,B-1,R-1,
+600573,5,drop,,,,,,,,RV park
+600574,4,drop,,,,,,,,"permit, variance or appeal for one property"
+600575,5,keep,rezoning,rezoning,nonres_to_res,,13.38,A,R-3,
+600576,5,drop,,,,,,,,"to commercial, office or business"
+600671,5,drop,,,,,,,,planned development; residential not stated
+600672,5,drop,,,,,,,,planned development; residential not stated
+600791,5,drop,,,,,,,,planned development; residential not stated
+601114,1,drop,,,,,,,,"permit, variance or appeal for one property"
+601116,1,drop,,,,,,,,"permit, variance or appeal for one property"
+601225,1,drop,,,,,,,,"permit, variance or appeal for one property"
+601851,5,keep,rezoning,rezoning,nonres_to_res,,17.78,A,"MD-1, R-3",
+601852,5,keep,rezoning,rezoning,res_to_denser,,9.07,R-3,MD-1,
+601853,5,keep,rezoning,rezoning,res_to_denser,,24.81,R-1,R-3,
+601918,2,keep,short_term_rental,discussion,,,,,,
+602816,4,drop,,,,,,,,"permit, variance or appeal for one property"
+602867,2,keep,short_term_rental,discussion,,,,,,
+603041,4,drop,,,,,,,,"permit, variance or appeal for one property"
+603464,4,drop,,,,,,,,"permit, variance or appeal for one property"
+604302,4,drop,,,,,,,,term in passing
+604384,5,drop,,,,,,,,"to commercial, office or business"
+604590,5,drop,,,,,,,,reason is an existing use or correcting the map
+604633,5,drop,,,,,,,,reason is an existing use or correcting the map
+604635,5,drop,,,,,,,,"to commercial, office or business"
+604637,5,drop,,,,,,,,"to commercial, office or business"
+604690,5,keep,rezoning,rezoning,nonres_to_res,,74.1259,S-2,"R-3A, B-2",
+604835,5,drop,,,,,,,,"to commercial, office or business"
+605484,2,keep,short_term_rental,discussion,,,,,,
+606164,5,drop,,,,,,,,"to commercial, office or business"
+606180,2,drop,,,,,,,,"permit, variance or appeal for one property"
+606199,2,drop,,,,,,,,"permit, variance or appeal for one property"
+606448,2,drop,,,,,,,,"permit, variance or appeal for one property"
+606460,2,drop,,,,,,,,"permit, variance or appeal for one property"
+606485,5,keep,rezoning,rezoning,new_pd,,,,,
+606517,5,drop,,,,,,,,"to commercial, office or business"
+606581,2,keep,short_term_rental,ordinance_rules,,,,,,
+606755,5,keep,rezoning,rezoning,nonres_to_res,,0.90,C2,R1,
+607170,5,keep,rezoning,rezoning,new_pd,,,,,
+607365,3,drop,,,,,,,,recreational camping
+607398,5,keep,rezoning,rezoning,res_to_denser,,,,R-2,
+607400,5,keep,rezoning,rezoning,res_to_denser,,,,R-2,
+607489,5,keep,rezoning,rezoning,new_pd,,,,,
+607519,5,keep,rezoning,rezoning,res_to_denser,,,,R-2,
+607543,5,keep,rezoning,rezoning,res_to_denser,,,,R-2,
+607601,3,drop,,,,,,,,recreational camping
+607814,5,keep,rezoning,rezoning,res_to_denser,,,,R-2,
+607815,2,drop,,,,,,,,"permit, variance or appeal for one property"
+607844,5,keep,rezoning,rezoning,res_to_denser,,,,R-2,
+607910,5,drop,,,,,,,,"to commercial, office or business"
+607915,5,drop,,,,,,,,"to commercial, office or business"
+608152,5,drop,,,,,,,,"to commercial, office or business"
+608187,5,drop,,,,,,,,"to commercial, office or business"
+608485,2,keep,short_term_rental,moratorium,,,,,,
+608693,5,drop,,,,,,,,"to commercial, office or business"
+608713,5,drop,,,,,,,,"to commercial, office or business"
+608743,2,drop,,,,,,,,"permit, variance or appeal for one property"
+608762,2,keep,short_term_rental,moratorium,,,,,,
+608830,2,drop,,,,,,,,"permit, variance or appeal for one property"
+608831,2,drop,,,,,,,,"permit, variance or appeal for one property"
+608844,2,drop,,,,,,,,"permit, variance or appeal for one property"
+608845,2,drop,,,,,,,,"permit, variance or appeal for one property"
+608874,2,keep,short_term_rental,moratorium,restrict,,,,,
+608902,5,keep,rezoning,rezoning,new_pd,,,,,
+608903,4,keep,lot_parking,ordinance_rules,,,,,,
+608979,2,drop,,,,,,,,"permit, variance or appeal for one property"
+609158,5,keep,rezoning,rezoning,res_to_denser,,2.0,R-2,R-4,
+609160,5,keep,rezoning,rezoning,res_to_denser,,2.0,R-2,R-4,
+609292,5,keep,rezoning,rezoning,res_to_denser,,2.0,R-2,R-4,
+609310,2,drop,,,,,,,,"permit, variance or appeal for one property"
+609314,5,keep,rezoning,rezoning,res_to_denser,,2.0,R-2,R-4,
+609535,5,keep,rezoning,rezoning,res_to_denser,,2.0,R-2,R-4,
+609536,2,drop,,,,,,,,"permit, variance or appeal for one property"
+609560,5,keep,rezoning,rezoning,res_to_denser,,2.0,R-2,R-4,
+609584,2,keep,short_term_rental,moratorium,,,,,,
+609702,5,keep,rezoning,rezoning,new_pd,,,,,
+609799,2,keep,short_term_rental,ordinance_rules,,,,,,
+609897,4,keep,lot_parking,ordinance_rules,expand,,,,,
+609899,4,drop,,,,,,,,"permit, variance or appeal for one property"
+609912,4,drop,,,,,,,,"permit, variance or appeal for one property"
+609944,2,keep,short_term_rental,ordinance_rules,,,,,,
+609946,2,keep,short_term_rental,moratorium,restrict,,,,,
+610114,2,keep,short_term_rental,ordinance_rules,,,,,,
+610178,5,keep,rezoning,rezoning,new_pd,,,,,
+610252,2,keep,short_term_rental,ordinance_rules,,,,,,
+610422,5,keep,rezoning,rezoning,res_to_denser,,,,R-2,
+610425,5,keep,rezoning,rezoning,res_to_denser,,,,R-2,
+610561,2,keep,short_term_rental,ordinance_rules,,,,,,
+610576,5,keep,rezoning,rezoning,nonres_to_res,,1.17,CG,RP,
+610577,5,drop,,,,,,,,"to commercial, office or business"
+610579,5,keep,rezoning,rezoning,res_to_denser,,0.5,RS,RU,
+610580,5,keep,rezoning,rezoning,res_to_denser,,,RP,RM,
+610651,2,keep,short_term_rental,ordinance_rules,,,,,,
+610652,2,keep,short_term_rental,moratorium,expand,,,,,
+610974,5,drop,,,,,,,,"to commercial, office or business"
+610975,5,drop,,,,,,,,"to commercial, office or business"
+610976,5,drop,,,,,,,,to agricultural or rural
+610977,5,keep,rezoning,rezoning,nonres_to_res,,,AO,RP,
+610978,5,keep,rezoning,rezoning,res_to_res,,21.575,RM,RP,
+611071,4,drop,,,,,,,,"permit, variance or appeal for one property"
+611072,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2,
+611097,2,keep,short_term_rental,discussion,,,,,,
+611177,2,keep,short_term_rental,ordinance_rules,,,,,,
+611965,5,drop,,,,,,,,"to commercial, office or business"
+611966,5,keep,rezoning,rezoning,nonres_to_res,,16.277,AO,RP,
+611967,5,keep,rezoning,rezoning,res_to_denser,,22.63,RP,RU,
+612020,5,keep,rezoning,rezoning,res_to_denser,,2.82,R-1,R-3,
+612021,5,drop,,,,,,,,"to commercial, office or business"
+612024,5,drop,,,,,,,,to industrial
+612161,5,drop,,,,,,,,"to commercial, office or business"
+612164,5,drop,,,,,,,,"to commercial, office or business"
+612323,5,keep,rezoning,rezoning,res_to_denser,,1.200,RP,RM,
+612325,5,drop,,,,,,,,"to commercial, office or business"
+612326,5,keep,rezoning,rezoning,res_to_res,,3.78,RM,RU,
+612327,5,drop,,,,,,,,"to commercial, office or business"
+612328,5,drop,,,,,,,,"to commercial, office or business"
+612330,5,drop,,,,,,,,"to commercial, office or business"
+612331,5,keep,rezoning,rezoning,nonres_to_res,,,CN,RM,
+612332,5,keep,rezoning,rezoning,nonres_to_res,,0.8809,CG,RU,
+612333,5,keep,rezoning,rezoning,nonres_to_res,,12.44,CG,RU,
+612334,5,keep,rezoning,rezoning,res_to_res,,5.99,RM,RU,
+612335,5,drop,,,,,,,,"to commercial, office or business"
+612336,5,keep,rezoning,rezoning,nonres_to_res,,10.11,AO,RP,
+612405,5,drop,,,,,,,,"to commercial, office or business"
+613315,5,drop,,,,,,,,"to commercial, office or business"
+613316,5,keep,rezoning,rezoning,nonres_to_res,,8.350,AO,RP,
+613317,5,keep,rezoning,rezoning,res_to_denser,,8.80,RU,RM,
+613318,5,keep,rezoning,rezoning,nonres_to_res,,11.14,AO,RP,
+613319,5,drop,,,,,,,,"to commercial, office or business"
+613668,5,keep,rezoning,rezoning,res_to_denser,,2.82,R-1,R-3,
+613669,5,drop,,,,,,,,"to commercial, office or business"
+613818,5,keep,rezoning,rezoning,nonres_to_res,,2.397,CG,RU,
+613819,5,keep,rezoning,rezoning,nonres_to_res,,9.54,CG,RU,
+613820,5,drop,,,,,,,,"to commercial, office or business"
+613823,5,drop,,,,,,,,"to commercial, office or business"
+613824,5,drop,,,,,,,,"to commercial, office or business"
+614195,5,keep,rezoning,rezoning,nonres_to_res,,30.52,GR,PD,
+614202,5,keep,rezoning,rezoning,nonres_to_res,,30.52,GR,PD,
+614229,5,keep,rezoning,rezoning,nonres_to_res,,59.41,AO,RP,
+614231,5,keep,rezoning,rezoning,nonres_to_res,,0.40,CG,RU,
+614232,5,keep,rezoning,rezoning,res_to_res,,21.398,RM,RU,
+614367,4,keep,lot_parking,ordinance_rules,,,,,,
+614368,4,keep,lot_parking,ordinance_rules,,,,,,
+614387,5,keep,rezoning,rezoning,nonres_to_res,,3.056,CG,RU,
+614392,5,keep,rezoning,rezoning,nonres_to_res,,1.56,AO,RP,
+614488,5,keep,rezoning,rezoning,res_to_denser,,17.843,RS,RP,
+614489,5,keep,rezoning,rezoning,res_to_denser,,,RP,RM,
+614610,5,keep,rezoning,rezoning,nonres_to_res,,30.52,GR,PD,
+614670,5,keep,rezoning,rezoning,res_to_denser,,0.167,R-1,R-2,
+614673,5,keep,rezoning,rezoning,res_to_denser,,23.40,R-1,R-3,
+614836,5,drop,,,,,,,,"to commercial, office or business"
+614837,5,keep,rezoning,rezoning,nonres_to_res,,1.68,CG,RU,
+614838,5,keep,rezoning,rezoning,res_to_denser,,0.44,RS,RP,
+614839,5,drop,,,,,,,,"to commercial, office or business"
+615178,5,keep,rezoning,rezoning,nonres_to_res,,1.029,CG,RM,
+615180,5,keep,rezoning,rezoning,nonres_to_res,,0.91,AO,RU,
+615181,5,keep,rezoning,rezoning,nonres_to_res,,16.71,AO,RP,
+615182,5,keep,rezoning,rezoning,res_to_denser,,5.00,RS,RU,
+615401,5,keep,rezoning,rezoning,res_to_denser,,,RP,RM,
+615402,5,drop,,,,,,,,"to commercial, office or business"
+615403,5,keep,rezoning,rezoning,res_to_denser,,17.843,RS,RP,
+615406,5,keep,rezoning,rezoning,nonres_to_res,,1.68,CG,RU,
+615407,5,keep,rezoning,rezoning,res_to_denser,,0.44,RS,RP,
+615408,5,drop,,,,,,,,"to commercial, office or business"
+615480,5,keep,rezoning,rezoning,res_to_denser,,0.167,R-1,R-2,
+615482,5,keep,rezoning,rezoning,res_to_denser,,23.40,R-1,R-3,
+615853,5,keep,rezoning,rezoning,nonres_to_res,,1.029,CG,RM,
+615854,5,keep,rezoning,rezoning,res_to_denser,,5.00,RS,RU,
+615987,5,drop,,,,,,,,"to commercial, office or business"
+615989,5,drop,,,,,,,,to industrial
+616078,5,keep,rezoning,rezoning,nonres_to_res,,0.91,AO,RU,
+616079,5,keep,rezoning,rezoning,nonres_to_res,,16.71,AO,RP,
+616314,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2,
+616316,5,keep,rezoning,rezoning,res_to_denser,,35.17,R-1,"R-2, CC",
+616317,5,keep,rezoning,rezoning,res_to_denser,,9.59,R-2,R-3,
+616318,5,keep,rezoning,rezoning,res_to_denser,,7.5,R-1,R-3,
+616709,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2,
+616711,5,keep,rezoning,rezoning,res_to_denser,,35.17,R-1,"R-2, CC",
+616712,5,keep,rezoning,rezoning,res_to_denser,,9.59,R-2,R-3,
+616713,5,keep,rezoning,rezoning,res_to_denser,,7.5,R-1,R-3,
+616814,5,keep,rezoning,rezoning,nonres_to_res,,41.72,N,R-1,
+616817,5,keep,rezoning,rezoning,nonres_to_res,,6.143,N,MH,
+616819,5,keep,rezoning,rezoning,nonres_to_res,,41.72,N,R-1,
+616822,5,keep,rezoning,rezoning,nonres_to_res,,6.143,N,MH,
+617007,5,keep,rezoning,rezoning,nonres_to_res,,41.72,N,R-1,
+617010,5,keep,rezoning,rezoning,nonres_to_res,,6.143,N,MH,
+617016,5,keep,rezoning,rezoning,nonres_to_res,,,NS,RPH,
+617020,5,keep,rezoning,rezoning,nonres_to_res,,,NS,RPH,
+617158,5,keep,rezoning,rezoning,nonres_to_res,,,NS,RPH,
+617231,5,keep,rezoning,rezoning,res_to_denser,,0.87,R-1,R-3,
+617232,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-3,
+617233,5,drop,,,,,,,,"to commercial, office or business"
+617582,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-3,
+617583,5,drop,,,,,,,,"to commercial, office or business"
+617586,5,keep,rezoning,rezoning,res_to_denser,,0.87,R-1,R-3,
+617645,45,keep,rezoning,rezoning,res_to_denser,,5.06,R-1,PD,
+617655,45,keep,rezoning,rezoning,res_to_denser,,5.06,R-1,PD,
+617829,45,keep,rezoning,rezoning,res_to_denser,,5.06,R-1,PD,
+617840,5,keep,rezoning,rezoning,nonres_to_res,,1.121,N,M2,
+617844,5,keep,rezoning,rezoning,nonres_to_res,,1.121,N,M2,
+618053,5,keep,rezoning,rezoning,nonres_to_res,,1.121,N,M2,
+618293,5,keep,rezoning,rezoning,res_to_denser,,0.87,R-1,R-2,
+618297,5,keep,rezoning,rezoning,res_to_denser,,0.501,R-1,R-2,
+618597,5,keep,rezoning,rezoning,res_to_denser,,0.501,R-1,R-2,
+618601,5,keep,rezoning,rezoning,nonres_to_res,,2.64,CC,RE,
+618602,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2,
+618869,5,keep,rezoning,rezoning,nonres_to_res,,2.64,CC,RE,
+618870,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2,
+619012,2,drop,,,,,,,,"permit, variance or appeal for one property"
+619013,2,drop,,,,,,,,"permit, variance or appeal for one property"
+619046,5,keep,rezoning,rezoning,nonres_to_res,,105.29,AG,"R-1, CC",
+619047,5,keep,rezoning,rezoning,res_to_denser,,2.00,"R-1, TNC",TNC,
+619143,5,keep,rezoning,rezoning,nonres_to_res,,105.29,AG,"R-1, CC",
+619144,5,keep,rezoning,rezoning,res_to_denser,,2.00,"R-1, TNC",TNC,
+619343,5,keep,rezoning,rezoning,nonres_to_res,,,AG,R-1,
+619345,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2,
+619346,5,keep,rezoning,rezoning,nonres_to_res,,2.09,CC,R-3,
+619347,5,keep,rezoning,rezoning,res_to_denser,,3.205,R-1,R-3,
+619498,5,keep,rezoning,rezoning,res_to_denser,,3.205,R-1,R-3,
+619499,5,keep,rezoning,rezoning,nonres_to_res,,,AG,R-1,
+619502,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2,
+619503,5,keep,rezoning,rezoning,nonres_to_res,,2.09,CC,R-3,
+619653,1,drop,,,,,,,,"permit, variance or appeal for one property"
+619779,5,keep,rezoning,rezoning,res_to_denser,,1.00,RE,R-1,
+621463,5,drop,,,,,,,,"to commercial, office or business"
+623368,2,keep,short_term_rental,discussion,,,,,,
+624005,2,keep,short_term_rental,ordinance_rules,,,,,,
+624006,2,keep,short_term_rental,ordinance_rules,,,,,,
+624650,5,keep,rezoning,rezoning,res_to_denser,,6.14,R1,R2,
+624849,2,keep,short_term_rental,ordinance_rules,,,,,,
+624884,2,keep,short_term_rental,ordinance_rules,,,,,,
+624924,5,drop,,,,,,,,"to commercial, office or business"
+625021,2,keep,short_term_rental,discussion,,,,,,
+625344,5,drop,,,,,,,,"to commercial, office or business"
+625754,2,keep,short_term_rental,ordinance_rules,,,,,,
+626090,5,keep,rezoning,rezoning,res_to_res,,,R3,R1,
+626091,5,keep,rezoning,rezoning,res_to_res,,,R3,R1,
+626419,1,drop,,,,,,,,"permit, variance or appeal for one property"
+626420,1,drop,,,,,,,,"permit, variance or appeal for one property"
+626936,5,drop,,,,,,,,"to commercial, office or business"
+626985,1,drop,,,,,,,,"permit, variance or appeal for one property"
+627001,1,drop,,,,,,,,"permit, variance or appeal for one property"
+627035,5,drop,,,,,,,,"to commercial, office or business"
+627122,4,drop,,,,,,,,"permit, variance or appeal for one property"
+627123,4,drop,,,,,,,,"permit, variance or appeal for one property"
+627268,4,keep,lot_parking,ordinance_rules,,,,,,
+627296,4,drop,,,,,,,,"permit, variance or appeal for one property"
+627305,4,drop,,,,,,,,"permit, variance or appeal for one property"
+627306,4,drop,,,,,,,,"permit, variance or appeal for one property"
+627381,5,keep,rezoning,rezoning,res_to_res,,,R3,R1,
+627384,1,drop,,,,,,,,"permit, variance or appeal for one property"
+627404,5,keep,rezoning,rezoning,res_to_res,,,R3,R1,
+627504,4,drop,,,,,,,,"permit, variance or appeal for one property"
+627515,4,drop,,,,,,,,"permit, variance or appeal for one property"
+627659,4,drop,,,,,,,,"permit, variance or appeal for one property"
+627671,4,drop,,,,,,,,"permit, variance or appeal for one property"
+627696,4,drop,,,,,,,,"permit, variance or appeal for one property"
+627701,4,drop,,,,,,,,"permit, variance or appeal for one property"
+627870,4,drop,,,,,,,,"permit, variance or appeal for one property"
+627874,4,drop,,,,,,,,"permit, variance or appeal for one property"
+628022,4,drop,,,,,,,,"permit, variance or appeal for one property"
+628030,4,drop,,,,,,,,"permit, variance or appeal for one property"
+628031,4,drop,,,,,,,,"permit, variance or appeal for one property"
+628231,5,drop,,,,,,,,"to commercial, office or business"
+628335,5,keep,rezoning,rezoning,res_to_res,,,R3,R1,
+628517,4,keep,rezoning,rezoning,nonres_to_res,55,39.38,"C, PD 1406",PD-SF15000,
+628522,4,keep,rezoning,rezoning,nonres_to_res,55,39.38,"C, PD 1406",PD-SF15000,
+628632,1,drop,,,,,,,,"permit, variance or appeal for one property"
+628637,1,drop,,,,,,,,"permit, variance or appeal for one property"
+628745,4,keep,rezoning,rezoning,nonres_to_res,55,39.38,"C, PD 1406",PD-SF15000,
+628748,2,keep,short_term_rental,discussion,,,,,,
+628764,4,keep,rezoning,rezoning,nonres_to_res,55,39.38,"C, PD 1406",PD-SF15000,
+628767,2,keep,short_term_rental,discussion,,,,,,
+629003,1,drop,,,,,,,,"permit, variance or appeal for one property"
+629017,1,drop,,,,,,,,"permit, variance or appeal for one property"
+629125,1,drop,,,,,,,,"permit, variance or appeal for one property"
+629129,1,drop,,,,,,,,"permit, variance or appeal for one property"
+629434,4,drop,,,,,,,,"permit, variance or appeal for one property"
+629438,4,drop,,,,,,,,"permit, variance or appeal for one property"
+629706,4,keep,lot_parking,ordinance_rules,,,,,,
+629948,4,keep,rezoning,rezoning,nonres_to_res,55,39.38,"C, PD 1406",PD-SF15000,
+629953,4,drop,,,,,,,,"permit, variance or appeal for one property"
+629964,4,keep,rezoning,rezoning,nonres_to_res,55,39.38,"C, PD 1406",PD-SF15000,
+629966,4,drop,,,,,,,,"permit, variance or appeal for one property"
+630099,5,keep,rezoning,rezoning,res_to_res,,,PUD,R-6,
+630144,4,drop,,,,,,,,"permit, variance or appeal for one property"
+630150,4,drop,,,,,,,,"permit, variance or appeal for one property"
+630169,2,keep,short_term_rental,discussion,,,,,,
+630177,4,drop,,,,,,,,"permit, variance or appeal for one property"
+630180,4,drop,,,,,,,,"permit, variance or appeal for one property"
+630324,5,keep,rezoning,rezoning,res_to_res,,,PUD,R-6,
+630342,5,keep,rezoning,rezoning,res_to_res,,,PUD,R-6,
+630404,4,drop,,,,,,,,"permit, variance or appeal for one property"
+630408,1,drop,,,,,,,,"permit, variance or appeal for one property"
+630422,4,drop,,,,,,,,"permit, variance or appeal for one property"
+630423,1,drop,,,,,,,,"permit, variance or appeal for one property"
+630505,4,drop,,,,,,,,"permit, variance or appeal for one property"
+630506,4,drop,,,,,,,,"permit, variance or appeal for one property"
+630721,5,keep,rezoning,rezoning,res_to_denser,,,R1,R3,
+630722,5,keep,rezoning,rezoning,res_to_denser,,,R1,R3,
+630752,4,drop,,,,,,,,"permit, variance or appeal for one property"
+630769,4,drop,,,,,,,,"permit, variance or appeal for one property"
+630909,2,keep,short_term_rental,discussion,,,,,,
+630924,4,drop,,,,,,,,"permit, variance or appeal for one property"
+630944,4,drop,,,,,,,,"permit, variance or appeal for one property"
+630964,5,keep,rezoning,rezoning,nonres_to_res,,0.986,A3,"R2, C4",
+631432,2,keep,short_term_rental,discussion,,,,,,
+631533,5,keep,rezoning,rezoning,res_to_denser,,,R1,R3,
+631555,5,keep,rezoning,rezoning,res_to_denser,,,R1,R3,
+631859,2,keep,short_term_rental,tax_fee,,,,,,
+632055,5,keep,rezoning,rezoning,nonres_to_res,,,NC,R1,
+632056,5,keep,rezoning,rezoning,nonres_to_res,,,NC,R1,
+632192,2,drop,,,,,,,,"permit, variance or appeal for one property"
+632252,2,drop,,,,,,,,"permit, variance or appeal for one property"
+632253,2,drop,,,,,,,,"permit, variance or appeal for one property"
+632254,2,drop,,,,,,,,"permit, variance or appeal for one property"
+632255,2,drop,,,,,,,,"permit, variance or appeal for one property"
+632256,2,drop,,,,,,,,"permit, variance or appeal for one property"
+632257,2,drop,,,,,,,,"permit, variance or appeal for one property"
+632312,5,keep,rezoning,rezoning,nonres_to_res,,,NMU,TF-10,
+632313,5,keep,rezoning,rezoning,nonres_to_res,,,NMU,TF-10,
+632355,2,drop,,,,,,,,"permit, variance or appeal for one property"
+632360,2,drop,,,,,,,,"permit, variance or appeal for one property"
+632446,5,keep,rezoning,rezoning,res_to_denser,,,R1,R3,
+632457,5,keep,rezoning,rezoning,nonres_to_res,,,NC,R1,
+632484,5,keep,rezoning,rezoning,nonres_to_res,,,NC,R1,
+632951,2,keep,short_term_rental,ordinance_rules,,,,,,
+633346,2,keep,short_term_rental,ordinance_rules,,,,,,
+633410,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-1,
+633411,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-1,
+633427,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-1,
+633428,5,drop,,,,,,,,to agricultural or rural
+633430,5,drop,,,,,,,,to agricultural or rural
+633455,2,drop,,,,,,,,"permit, variance or appeal for one property"
+633503,5,keep,rezoning,rezoning,nonres_to_res,,,NMU,TF-10,
+633891,5,keep,rezoning,rezoning,nonres_to_res,,,NC,R1,
+634247,2,keep,short_term_rental,ordinance_rules,,,,,,
+634375,5,keep,rezoning,rezoning,nonres_to_res,,,C1,R1,
+634376,5,keep,rezoning,rezoning,nonres_to_res,,,C1,R1,
+634405,3,drop,,,,,,,,term in passing
+634657,4,drop,,,,,,,,"permit, variance or appeal for one property"
+634674,1,keep,adu_middle,program_contract,,,,,,
+635013,5,keep,rezoning,rezoning,res_to_denser,,,R1,R3,
+635045,5,keep,rezoning,rezoning,nonres_to_res,,,"C1, C2",R1,
+635085,5,keep,rezoning,rezoning,nonres_to_res,,,"C1, C2",OR,
+635146,5,drop,,,,,,,,to agricultural or rural
+635147,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-1,
+635148,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-1,
+635274,5,drop,,,,,,,,"to commercial, office or business"
+635275,5,drop,,,,,,,,"to commercial, office or business"
+635276,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+635277,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+635685,5,keep,rezoning,rezoning,nonres_to_res,,,RL-2,RR1,
+635721,5,drop,,,,,,,,to institutional or care facility
+635722,5,drop,,,,,,,,to institutional or care facility
+635831,2,keep,short_term_rental,ordinance_rules,,,,,,
+636186,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-R,
+636187,5,drop,,,,,,,,lot line shift
+636373,5,keep,rezoning,rezoning,nonres_to_res,,,RL-2,RR1,
+636599,5,keep,rezoning,rezoning,nonres_to_res,,,"C1, C2",OR,
+636629,5,drop,,,,,,,,to institutional or care facility
+636660,5,drop,,,,,,,,"to commercial, office or business"
+636989,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+636994,5,drop,,,,,,,,"to commercial, office or business"
+637259,5,keep,rezoning,rezoning,nonres_to_res,,,O,R1-45,
+637445,4,keep,lot_parking,ordinance_rules,,,,,,
+637468,5,drop,,,,,,,,"to commercial, office or business"
+637740,5,drop,,,,,,,,recreational camping
+637811,5,keep,rezoning,rezoning,nonres_to_res,,,O,R1-45,
+637814,5,keep,rezoning,rezoning,nonres_to_res,,,O,R1-45,
+637952,5,drop,,,,,,,,"to commercial, office or business"
+638549,5,keep,rezoning,rezoning,res_to_res,,,R-8,R-2,
+638710,5,keep,rezoning,rezoning,nonres_to_res,,,RL-4,RR-3,
+639208,5,drop,,,,,,,,"to commercial, office or business"
+639392,5,drop,,,,,,,,"to commercial, office or business"
+639447,5,drop,,,,,,,,"to commercial, office or business"
+639487,5,drop,,,,,,,,"to commercial, office or business"
+639662,5,keep,rezoning,rezoning,nonres_to_res,,,"R-2, A-2",R-1,
+639663,5,drop,,,,,,,,to agricultural or rural
+639664,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-1,
+639665,5,drop,,,,,,,,to agricultural or rural
+639677,5,keep,rezoning,rezoning,res_to_res,,,R-8,R-2,
+639678,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-4,
+639782,5,drop,,,,,,,,"to commercial, office or business"
+640269,5,keep,rezoning,rezoning,res_to_denser,,,SR-2,DR-8,
+640270,5,keep,rezoning,rezoning,res_to_denser,,,SR-2,DR-8,
+640351,5,drop,,,,,,,,"to commercial, office or business"
+640524,5,keep,rezoning,rezoning,nonres_to_res,,35.5,A-1,"A-2, R-3",
+640525,5,keep,rezoning,rezoning,nonres_to_res,112,185,"A-1, A-2",R-3,
+640585,5,keep,rezoning,rezoning,nonres_to_res,,35.5,A-1,"A-2, R-3",
+640586,5,keep,rezoning,rezoning,nonres_to_res,112,185,"A-1, A-2",R-3,
+640830,3,keep,camping_encampment,ordinance_rules,,,,,,
+641088,5,keep,rezoning,rezoning,nonres_to_res,,35.5,A-1,"A-2, R-3",
+641107,5,keep,rezoning,rezoning,nonres_to_res,,,"R-2, A-2",R-1,
+641108,5,drop,,,,,,,,to agricultural or rural
+641109,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-1,
+641110,5,drop,,,,,,,,to agricultural or rural
+641215,5,keep,rezoning,rezoning,nonres_to_res,,,"O PDD, C",RM-2,
+641440,4,keep,lot_parking,ordinance_rules,,,,,,
+641483,5,keep,rezoning,rezoning,nonres_to_res,,,"O PDD, C",RM-2,
+641586,5,keep,rezoning,rezoning,nonres_to_res,,35.5,A-1,"A-2, R-3",
+641587,45,keep,rezoning,rezoning,nonres_to_res,112,,"A-1, A-2",R-3,
+641600,3,keep,camping_encampment,ordinance_rules,,,,,,
+641709,5,keep,rezoning,rezoning,nonres_to_res,87,107,"B-5, R-1, R-2B, C-2, OA","R-4, PUD, C-2",
+641834,3,keep,camping_encampment,ordinance_rules,,,,,,
+642089,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-2,
+642102,5,keep,rezoning,rezoning,res_to_res,,,R-3,R-2,
+642103,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-1,
+642636,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-1,
+642646,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-2,
+643252,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-1,
+643253,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-R,
+643254,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-R,
+643255,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-R,
+643256,5,keep,rezoning,rezoning,nonres_to_res,,,A-2,R-1A,
+643295,2,keep,short_term_rental,ordinance_rules,,,,,,
+643302,2,keep,short_term_rental,ordinance_rules,,,,,,
+644552,1,drop,,,,,,,,"permit, variance or appeal for one property"
+644555,1,drop,,,,,,,,"permit, variance or appeal for one property"
+645729,3,keep,camping_encampment,discussion,,,,,,
+645735,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+645796,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+646034,2,keep,short_term_rental,tax_fee,,,,,,
+646284,3,keep,camping_encampment,discussion,,,,,,
+646345,3,keep,camping_encampment,discussion,,,,,,
+646351,4,keep,lot_parking,ordinance_rules,,,,,,
+646863,3,keep,inclusionary,ordinance_rules,,,,,,
+646929,2,keep,short_term_rental,discussion,,,,,,
+646947,2,keep,short_term_rental,moratorium,restrict,,,,,
+646957,2,keep,short_term_rental,moratorium,restrict,,,,,
+647073,2,keep,short_term_rental,moratorium,restrict,,,,,
+647119,2,keep,short_term_rental,discussion,,,,,,
+647307,2,keep,short_term_rental,moratorium,restrict,,,,,
+647337,2,keep,short_term_rental,moratorium,restrict,,,,,
+647357,2,keep,short_term_rental,moratorium,restrict,,,,,
+647358,2,keep,short_term_rental,moratorium,restrict,,,,,
+647359,2,keep,short_term_rental,moratorium,restrict,,,,,
+647360,2,keep,short_term_rental,moratorium,restrict,,,,,
+647361,2,keep,short_term_rental,moratorium,restrict,,,,,
+647362,2,keep,short_term_rental,moratorium,restrict,,,,,
+647363,2,keep,short_term_rental,moratorium,restrict,,,,,
+647364,2,keep,short_term_rental,moratorium,restrict,,,,,
+647365,2,keep,short_term_rental,moratorium,restrict,,,,,
+647366,2,keep,short_term_rental,moratorium,restrict,,,,,
+647367,2,keep,short_term_rental,moratorium,restrict,,,,,
+647368,2,keep,short_term_rental,moratorium,restrict,,,,,
+647369,2,keep,short_term_rental,moratorium,restrict,,,,,
+647370,2,keep,short_term_rental,moratorium,restrict,,,,,
+647371,2,keep,short_term_rental,moratorium,restrict,,,,,
+647524,3,keep,inclusionary,ordinance_rules,,,,,,
+648137,1,drop,,,,,,,,"permit, variance or appeal for one property"
+648181,1,keep,adu_middle,discussion,,,,,,
+648291,3,keep,inclusionary,ordinance_rules,,,,,,
+649027,2,keep,short_term_rental,discussion,,,,,,
+649166,2,keep,short_term_rental,discussion,,,,,,
+649167,2,keep,short_term_rental,tax_fee,,,,,,
+649197,2,keep,short_term_rental,tax_fee,,,,,,
+649261,2,keep,short_term_rental,tax_fee,,,,,,
+649289,2,keep,short_term_rental,tax_fee,,,,,,
+649305,2,keep,short_term_rental,tax_fee,,,,,,
+649306,2,keep,short_term_rental,tax_fee,,,,,,
+649307,2,keep,short_term_rental,tax_fee,,,,,,
+649419,5,keep,rezoning,rezoning,nonres_to_res,,,C-2,R-1,
+649509,5,keep,rezoning,rezoning,nonres_to_res,,,C-2,R-1,
+649598,5,keep,rezoning,rezoning,nonres_to_res,,,C-2,R-1,
+649946,1,drop,,,,,,,,"permit, variance or appeal for one property"
+649947,1,drop,,,,,,,,"permit, variance or appeal for one property"
+651006,3,keep,inclusionary,discussion,,,,,,
+651023,1,drop,,,,,,,,minutes approval
+651274,1,drop,,,,,,,,"permit, variance or appeal for one property"
+651480,1,drop,,,,,,,,"permit, variance or appeal for one property"
+651508,1,keep,adu_middle,discussion,,,,,,
+651594,1,keep,adu_middle,discussion,,,,,,
+652526,5,keep,rezoning,rezoning,nonres_to_res,,,OUR,RSF-3,
+652529,5,keep,rezoning,rezoning,res_to_denser,,7.3,OUE-1,RMF-3,
+652543,5,keep,rezoning,rezoning,nonres_to_res,,,OUR,RSF-3,
+652545,5,keep,rezoning,rezoning,res_to_denser,,7.3,OUE-1,RMF-3,
+652731,5,keep,rezoning,rezoning,nonres_to_res,,,OUR,RSF-3,
+652732,5,keep,rezoning,rezoning,res_to_denser,,7.3,OUE-1,RMF-3,
+652900,5,keep,rezoning,rezoning,nonres_to_res,,,OUR,RSF-3,
+652914,5,keep,rezoning,rezoning,nonres_to_res,,,OUR,RSF-3,
+653061,3,keep,inclusionary,discussion,,,,,,
+653063,1,keep,adu_middle,discussion,,,,,,
+653253,5,drop,,,,,,,,to industrial
+653351,5,drop,,,,,,,,to industrial
+654043,4,keep,lot_parking,ordinance_rules,,,,,,
+654201,4,keep,lot_parking,ordinance_rules,,,,,,
+654464,1,drop,,,,,,,,"permit, variance or appeal for one property"
+654508,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+654531,1,keep,adu_middle,ordinance_rules,,,,,,
+654563,5,keep,rezoning,rezoning,res_to_res,,,R-2,P-R-2,
+654647,5,keep,rezoning,rezoning,res_to_res,,,R-3,P-R-3,
+654768,5,keep,rezoning,rezoning,res_to_res,,,R-2,P-R-2,
+654808,5,keep,rezoning,rezoning,res_to_res,,,R-2,P-R-2,
+654937,5,keep,rezoning,rezoning,res_to_res,,,R-3,R-1,
+655004,5,keep,rezoning,rezoning,res_to_res,,,R-3,R-1,
+655440,5,drop,,,,,,,,storage use
+655484,5,keep,rezoning,rezoning,res_to_res,,,R-3,P-R-1,
+656112,1,drop,,,,,,,,"permit, variance or appeal for one property"
+656113,1,drop,,,,,,,,"permit, variance or appeal for one property"
+656211,5,drop,,,,,,,,"to commercial, office or business"
+656974,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+656975,3,keep,inclusionary,ordinance_rules,lower_requirement,,,,,
+657431,5,keep,rezoning,rezoning,res_to_denser,,,R-1A,"R-3, B-3",
+657816,1,keep,adu_middle,discussion,,,,,,
+657817,1,keep,adu_middle,ordinance_rules,,,,,,
+657916,3,keep,inclusionary,ordinance_rules,lower_requirement,,,,,
+657943,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+658051,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+658282,3,keep,inclusionary,ordinance_rules,lower_requirement,,,,,
+658521,4,drop,,,,,,,,"permit, variance or appeal for one property"
+658696,4,drop,,,,,,,,"permit, variance or appeal for one property"
+658797,4,drop,,,,,,,,"permit, variance or appeal for one property"
+659719,5,keep,rezoning,rezoning,nonres_to_res,,,C-4,MX-1,
+660027,5,keep,rezoning,rezoning,nonres_to_res,,,C-4,MX-2,
+660531,1,keep,adu_middle,discussion,,,,,,
+661346,5,drop,,,,,,,,"to commercial, office or business"
+661377,5,drop,,,,,,,,"to commercial, office or business"
+661378,5,drop,,,,,,,,"to commercial, office or business"
+661401,13,keep,adu_middle,discussion,,,,,,
+661586,13,keep,adu_middle,discussion,,,,,,
+661878,4,drop,,,,,,,,"permit, variance or appeal for one property"
+661879,4,drop,,,,,,,,"permit, variance or appeal for one property"
+661946,4,drop,,,,,,,,"permit, variance or appeal for one property"
+662355,2,drop,,,,,,,,"permit, variance or appeal for one property"
+662479,3,keep,inclusionary,discussion,,,,,,
+663461,3,keep,inclusionary,tax_fee,,,,,,
+663535,1,drop,,,,,,,,"permit, variance or appeal for one property"
+663537,3,keep,inclusionary,tax_fee,,,,,,
+663952,1,drop,,,,,,,,"permit, variance or appeal for one property"
+664375,3,keep,inclusionary,tax_fee,,,,,,
+664421,1,drop,,,,,,,,"permit, variance or appeal for one property"
+664762,1,drop,,,,,,,,"permit, variance or appeal for one property"
+664914,5,drop,,,,,,,,"process item, no map change"
+665414,5,keep,rezoning,rezoning,nonres_to_res,,,F,RL,
+665461,5,keep,rezoning,rezoning,nonres_to_res,,,F,RL,
+665491,5,keep,rezoning,rezoning,nonres_to_res,,,F,RL,
+665540,14,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+665691,5,drop,,,,,,,,"to commercial, office or business"
+666052,2,keep,short_term_rental,discussion,,,,,,
+666311,2,keep,short_term_rental,discussion,,,,,,
+666442,2,keep,short_term_rental,discussion,,,,,,
+667394,2,keep,short_term_rental,discussion,,,,,,
+667704,2,keep,short_term_rental,discussion,,,,,,
+668048,2,keep,short_term_rental,discussion,,,,,,
+668105,2,keep,short_term_rental,ordinance_rules,,,,,,
+668226,2,keep,short_term_rental,ordinance_rules,,,,,,
+668586,2,keep,short_term_rental,ordinance_rules,,,,,,
+668749,2,keep,short_term_rental,program_contract,,,,,,
+669291,5,keep,rezoning,rezoning,nonres_to_res,,,CBD,UR,
+670147,5,drop,,,,,,,,to institutional or care facility
+670148,5,drop,,,,,,,,to institutional or care facility
+670323,2,keep,short_term_rental,tax_fee,,,,,,
+670465,2,keep,short_term_rental,tax_fee,,,,,,
+671167,4,keep,lot_parking,ordinance_rules,,,,,,
+671344,3,keep,camping_encampment,ordinance_rules,,,,,,
+671784,3,keep,camping_encampment,ordinance_rules,,,,,,
+671797,3,drop,,,,,,,,recreational camping
+672213,4,keep,lot_parking,ordinance_rules,,,,,,
+672214,4,keep,lot_parking,ordinance_rules,,,,,,
+672652,2,keep,short_term_rental,program_contract,,,,,,
+673011,3,drop,,,,,,,,recreational camping
+673308,4,keep,lot_parking,ordinance_rules,,,,,,
+673309,4,keep,lot_parking,ordinance_rules,,,,,,
+673714,4,keep,lot_parking,ordinance_rules,,,,,,
+673715,4,keep,lot_parking,ordinance_rules,,,,,,
+673955,3,keep,camping_encampment,ordinance_rules,,,,,,
+674035,4,keep,lot_parking,ordinance_rules,,,,,,
+674210,5,drop,,,,,,,,mixed use; residential not stated
+674458,3,keep,camping_encampment,ordinance_rules,,,,,,
+674499,5,drop,,,,,,,,mixed use; residential not stated
+674761,5,drop,,,,,,,,mixed use; residential not stated
+674995,2,keep,short_term_rental,discussion,,,,,,
+675131,5,drop,,,,,,,,mixed use; residential not stated
+675419,2,keep,short_term_rental,ordinance_rules,,,,,,
+675465,5,keep,rezoning,rezoning,res_to_res,,,PUD,R-24,
+675468,5,keep,rezoning,rezoning,nonres_to_res,,,PUD-BP,R-13,
+675470,5,keep,rezoning,rezoning,nonres_to_res,,,PUD-BP,R6,
+675471,2,keep,short_term_rental,ordinance_rules,,,,,,
+675778,2,keep,short_term_rental,ordinance_rules,,,,,,
+675779,2,keep,short_term_rental,ordinance_rules,,,,,,
+675960,2,drop,,,,,,,,"permit, variance or appeal for one property"
+676284,5,keep,rezoning,rezoning,res_to_res,,,PUD,"R-24, CG",
+676285,5,keep,rezoning,rezoning,res_to_res,,26.68,PUD,R-13,
+676286,5,keep,rezoning,rezoning,res_to_res,,35.33,PUD,R-6,
+676361,1,drop,,,,,,,,"permit, variance or appeal for one property"
+676412,2,drop,,,,,,,,"permit, variance or appeal for one property"
+676414,2,drop,,,,,,,,"permit, variance or appeal for one property"
+677114,5,keep,rezoning,rezoning,res_to_res,,,PUD,"R-24, CG",
+677115,5,keep,rezoning,rezoning,res_to_res,,26.68,PUD,R-13,
+677116,5,keep,rezoning,rezoning,res_to_res,,35.33,PUD,R-6,
+677223,2,drop,,,,,,,,"permit, variance or appeal for one property"
+677397,2,drop,,,,,,,,"permit, variance or appeal for one property"
+677542,1,drop,,,,,,,,"permit, variance or appeal for one property"
+677585,3,keep,camping_encampment,discussion,,,,,,
+677640,5,keep,rezoning,rezoning,res_to_res,,,PUD,"R-24, CG",
+677642,5,keep,rezoning,rezoning,res_to_res,,26.68,PUD,R-13,
+677644,5,keep,rezoning,rezoning,res_to_res,,35.33,PUD,R-6,
+677758,1,drop,,,,,,,,"permit, variance or appeal for one property"
+677767,2,drop,,,,,,,,"permit, variance or appeal for one property"
+678516,5,keep,rezoning,rezoning,res_to_res,18,,"MR, UR-2, UR-3",PD,
+678877,2,drop,,,,,,,,"permit, variance or appeal for one property"
+678878,2,drop,,,,,,,,"permit, variance or appeal for one property"
+678888,5,drop,,,,,,,,reason is an existing use or correcting the map
+678926,2,drop,,,,,,,,"permit, variance or appeal for one property"
+679743,3,keep,inclusionary,tax_fee,,,,,,
+679808,2,keep,short_term_rental,discussion,,,,,,
+679820,2,drop,,,,,,,,"permit, variance or appeal for one property"
+679866,2,drop,,,,,,,,"permit, variance or appeal for one property"
+679886,3,keep,camping_encampment,discussion,,,,,,
+680080,3,keep,inclusionary,tax_fee,,,,,,
+680221,3,drop,,,,,,,,term in passing
+680445,2,drop,,,,,,,,"permit, variance or appeal for one property"
+680446,12,drop,,,,,,,,"permit, variance or appeal for one property"
+680449,2,keep,short_term_rental,discussion,,,,,,
+680557,3,keep,camping_encampment,ordinance_rules,,,,,,
+680624,1,keep,adu_middle,discussion,,,,,,
+680983,2,drop,,,,,,,,"permit, variance or appeal for one property"
+681149,2,drop,,,,,,,,"permit, variance or appeal for one property"
+681240,1,drop,,,,,,,,"permit, variance or appeal for one property"
+681327,4,drop,,,,,,,,term in passing
+681501,2,drop,,,,,,,,"permit, variance or appeal for one property"
+681553,5,drop,,,,,,,,reason is an existing use or correcting the map
+681962,1,keep,adu_middle,discussion,,,,,,
+682073,1,keep,adu_middle,discussion,,,,,,
+682199,1,keep,adu_middle,ordinance_rules,,,,,,
+682261,5,keep,rezoning,rezoning,new_pd,,,,CRMU,
+682346,5,keep,rezoning,rezoning,new_pd,,,,CRMU,
+682425,1,keep,adu_middle,ordinance_rules,expand,,,,,
+682497,5,keep,rezoning,rezoning,new_pd,,,,CRMU,
+682734,2,keep,short_term_rental,program_contract,,,,,,
+682867,5,drop,,,,,,,,reason is an existing use or correcting the map
+683043,1,keep,adu_middle,program_funding,,,,,,
+683172,1,keep,adu_middle,ordinance_rules,,,,,,
+683304,3,keep,camping_encampment,position_resolution,,,,,,
+683305,3,keep,camping_encampment,program_funding,,,,,,
+683424,1,keep,adu_middle,ordinance_rules,,,,,,
+683872,3,keep,inclusionary,tax_fee,,,,,,
+684269,3,keep,camping_encampment,ordinance_rules,restrict,,,,,
+684354,1,drop,,,,,,,,"permit, variance or appeal for one property"
+684414,3,keep,camping_encampment,ordinance_rules,restrict,,,,,
+684679,1,drop,,,,,,,,"permit, variance or appeal for one property"
+684705,23,keep,short_term_rental,ordinance_rules,,,,,,
+684820,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+684940,5,keep,rezoning,rezoning,nonres_to_res,650,141.85,County,"R-M, MX-N",
+685073,5,keep,rezoning,rezoning,nonres_to_res,,78.16,County,"R-M, MX-N, R-L-5, C-N",
+685182,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+685187,1,keep,adu_middle,program_funding,,,,,,
+685696,1,keep,adu_middle,ordinance_rules,,,,,,
+685850,4,drop,,,,,,,,"permit, variance or appeal for one property"
+685955,4,drop,,,,,,,,"permit, variance or appeal for one property"
+686064,4,drop,,,,,,,,"permit, variance or appeal for one property"
+686089,23,keep,short_term_rental,ordinance_rules,,,,,,
+686100,23,keep,short_term_rental,ordinance_rules,,,,,,
+686101,23,keep,short_term_rental,ordinance_rules,,,,,,
+686102,23,keep,short_term_rental,ordinance_rules,,,,,,
+686103,23,keep,short_term_rental,ordinance_rules,,,,,,
+686104,23,keep,short_term_rental,ordinance_rules,,,,,,
+686105,23,keep,short_term_rental,ordinance_rules,,,,,,
+686213,2,keep,short_term_rental,discussion,,,,,,
+686404,5,keep,rezoning,rezoning,new_pd,104,5.22,,,
+686449,1,keep,adu_middle,ordinance_rules,,,,,,
+686459,1,keep,adu_middle,ordinance_rules,,,,,,
+686460,1,keep,adu_middle,ordinance_rules,,,,,,
+686754,2,drop,,,,,,,,"permit, variance or appeal for one property"
+687120,5,keep,rezoning,rezoning,nonres_to_res,,86.4,County,"R-M, MX-N",
+687182,5,keep,rezoning,rezoning,nonres_to_res,,86.4,County,"R-M, MX-N",
+687354,5,keep,rezoning,rezoning,res_to_denser,,,R-1,High Density Multi-Family,
+687475,1,keep,adu_middle,ordinance_rules,,,,,,
+687491,5,keep,rezoning,rezoning,nonres_to_res,,86.4,County,"R-M, MX-N",
+687515,5,keep,rezoning,rezoning,nonres_to_res,74,13.44,County,"R-L-5, R-M",
+687678,45,keep,rezoning,rezoning,nonres_to_res,74,13.44,County,"R-L-5, R-M",
+688475,3,keep,camping_encampment,program_contract,,,,,,
+688571,2,keep,short_term_rental,discussion,,,,,,
+688607,5,keep,rezoning,rezoning,res_to_res,,,,MHP-P,
+688923,5,keep,rezoning,rezoning,new_pd,,,,,
+689064,5,keep,rezoning,rezoning,new_pd,,,,"H50, H80 overlay",
+689065,3,keep,inclusionary,ordinance_rules,,,,,,
+689180,5,keep,rezoning,rezoning,new_pd,,,,"H50, H80 overlay",
+689181,3,keep,inclusionary,ordinance_rules,,,,,,
+689480,5,keep,rezoning,rezoning,new_pd,,,,R3-40,
+689513,1,keep,adu_middle,ordinance_rules,expand,,,,,
+689636,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+689871,5,keep,rezoning,rezoning,new_pd,,,,R3-40,
+689924,1,keep,adu_middle,ordinance_rules,,,,,,
+690126,2,drop,,,,,,,,"permit, variance or appeal for one property"
+690237,5,keep,rezoning,rezoning,new_pd,,97.1,,R3-40,
+690357,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+690415,2,drop,,,,,,,,"permit, variance or appeal for one property"
+690721,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+691012,2,drop,,,,,,,,"permit, variance or appeal for one property"
+691400,1,keep,adu_middle,ordinance_rules,,,,,,
+691737,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+691780,1,keep,adu_middle,ordinance_rules,,,,,,
+691946,2,keep,short_term_rental,ordinance_rules,,,,,,
+692629,5,keep,rezoning,rezoning,res_to_res,,,R-R (County),R-R,
+692778,2,keep,short_term_rental,discussion,,,,,,
+692835,2,keep,short_term_rental,discussion,,,,,,
+692859,1,drop,,,,,,,,"permit, variance or appeal for one property"
+692860,1,drop,,,,,,,,"permit, variance or appeal for one property"
+692949,1,keep,adu_middle,ordinance_rules,,,,,,
+692956,1,keep,adu_middle,ordinance_rules,,,,,,
+694210,1,drop,,,,,,,,"permit, variance or appeal for one property"
+694211,1,drop,,,,,,,,"permit, variance or appeal for one property"
+694621,1,keep,adu_middle,ordinance_rules,,,,,,
+694974,5,keep,rezoning,rezoning,res_to_denser,,54,various,"HDR, VHDR",
+695040,1,keep,adu_middle,ordinance_rules,,,,,,
+695313,5,keep,rezoning,rezoning,res_to_denser,,54,various,"HDR, VHDR",
+695418,1,drop,,,,,,,,"permit, variance or appeal for one property"
+695450,4,keep,lot_parking,ordinance_rules,,,,,,
+695452,5,keep,rezoning,rezoning,res_to_denser,,,various,"R-3, R-4",
+695761,1,drop,,,,,,,,"permit, variance or appeal for one property"
+695876,1,keep,adu_middle,discussion,,,,,,
+696382,1,drop,,,,,,,,"permit, variance or appeal for one property"
+696531,2,keep,short_term_rental,ordinance_rules,,,,,,
+696834,2,keep,short_term_rental,ordinance_rules,,,,,,
+696929,1,drop,,,,,,,,"permit, variance or appeal for one property"
+696930,1,drop,,,,,,,,"permit, variance or appeal for one property"
+697626,1,drop,,,,,,,,"permit, variance or appeal for one property"
+698186,1,drop,,,,,,,,"permit, variance or appeal for one property"
+698364,2,keep,short_term_rental,ordinance_rules,,,,,,
+698406,3,keep,camping_encampment,discussion,,,,,,
+698771,1,keep,adu_middle,discussion,,,,,,
+699073,1,drop,,,,,,,,"permit, variance or appeal for one property"
+699074,1,drop,,,,,,,,"permit, variance or appeal for one property"
+699075,1,drop,,,,,,,,"permit, variance or appeal for one property"
+699861,1,drop,,,,,,,,"permit, variance or appeal for one property"
+700934,3,keep,camping_encampment,program_contract,,,,,,
+701488,5,drop,,,,,,,,"to commercial, office or business"
+701710,3,keep,camping_encampment,program_funding,,,,,,
+702231,3,keep,camping_encampment,ordinance_rules,,,,,,
+702548,3,keep,camping_encampment,discussion,,,,,,
+702665,5,drop,,,,,,,,"to commercial, office or business"
+702753,2,drop,,,,,,,,term in passing
+702935,3,keep,camping_encampment,ordinance_rules,,,,,,
+702937,3,keep,camping_encampment,ordinance_rules,,,,,,
+703094,3,keep,camping_encampment,program_funding,,,,,,
+703309,2,drop,,,,,,,,term in passing
+703453,3,keep,inclusionary,ordinance_rules,,,,,,
+704364,5,drop,,,,,,,,to industrial
+704486,4,drop,,,,,,,,"permit, variance or appeal for one property"
+704960,5,keep,rezoning,rezoning,nonres_to_res,,36.6,A-1,R1-D,
+705212,5,keep,rezoning,rezoning,nonres_to_res,,36.6,A-1,R1-D,
+705705,5,drop,,,,,,,,to industrial
+706257,2,keep,short_term_rental,ordinance_rules,,,,,,
+706260,2,drop,,,,,,,,public comment or communications
+706384,4,drop,,,,,,,,"permit, variance or appeal for one property"
+706385,4,drop,,,,,,,,"permit, variance or appeal for one property"
+706396,2,drop,,,,,,,,public comment or communications
+706408,2,keep,short_term_rental,discussion,,,,,,
+706623,2,drop,,,,,,,,public comment or communications
+706639,2,keep,short_term_rental,discussion,,,,,,
+706834,5,keep,rezoning,rezoning,res_to_denser,,,R,Neighborhood Edge,
+706835,5,keep,rezoning,rezoning,res_to_res,,,Urban Residential,R,
+706951,5,keep,rezoning,rezoning,res_to_denser,,,R,Neighborhood Edge,
+706952,5,keep,rezoning,rezoning,res_to_res,,,Urban Residential,R,
+706982,2,drop,,,,,,,,public comment or communications
+706989,2,keep,short_term_rental,discussion,,,,,,
+707062,2,keep,short_term_rental,discussion,,,,,,
+707174,2,drop,,,,,,,,public comment or communications
+707186,2,keep,short_term_rental,discussion,,,,,,
+707356,2,keep,short_term_rental,discussion,,,,,,
+707369,4,keep,lot_parking,ordinance_rules,,,,,,
+707528,2,keep,short_term_rental,discussion,,,,,,
+707557,2,keep,short_term_rental,discussion,,,,,,
+707659,4,keep,lot_parking,ordinance_rules,,,,,,
+707880,2,keep,short_term_rental,discussion,,,,,,
+707999,2,keep,short_term_rental,discussion,,,,,,
+708117,2,keep,short_term_rental,discussion,,,,,,
+709138,1,drop,,,,,,,,"permit, variance or appeal for one property"
+709465,2,keep,short_term_rental,discussion,,,,,,
+709512,1,keep,adu_middle,tax_fee,,,,,,
+709884,3,keep,camping_encampment,program_contract,,,,,,
+710230,2,drop,,,,,,,,"permit, variance or appeal for one property"
+710367,5,keep,rezoning,rezoning,res_to_res,1,0.516,R2M,R2C,
+710368,5,keep,rezoning,rezoning,nonres_to_res,,15,A10C,RR5C,
+710369,5,keep,rezoning,rezoning,res_to_res,,0.449,R2C,R2M,
+710816,5,drop,,,,,,,,to agricultural or rural
+710817,5,drop,,,,,,,,"to commercial, office or business"
+710818,5,keep,rezoning,rezoning,nonres_to_res,,,A10C,RR5C,
+711834,5,keep,rezoning,rezoning,res_to_denser,,2.02,PD,R-16,
+711843,5,keep,rezoning,rezoning,new_pd,,2.89,,,
+712108,5,keep,rezoning,rezoning,res_to_res,,0.19,RM,MX-8,
+712658,5,keep,rezoning,rezoning,res_to_res,,0.19,RM,MX-8,
+712746,5,keep,rezoning,rezoning,res_to_res,,0.19,RM,MX-8,
+713025,5,keep,rezoning,rezoning,nonres_to_res,,24.34,AG-1,RS-3,
+713136,5,keep,rezoning,rezoning,res_to_denser,84,45.86,R-12.5,PDD,
+713316,5,keep,rezoning,rezoning,nonres_to_res,,24.34,AG-1,RS-3,
+713342,4,drop,,,,,,,,term in passing
+713365,4,drop,,,,,,,,"permit, variance or appeal for one property"
+713429,1,drop,,,,,,,,"permit, variance or appeal for one property"
+713505,5,keep,rezoning,rezoning,nonres_to_res,,24.34,AG-1,RS-3,
+713590,1,drop,,,,,,,,"permit, variance or appeal for one property"
+713627,5,drop,,,,,,,,"to commercial, office or business"
+713674,1,keep,adu_middle,ordinance_rules,,,,,,
+713824,1,keep,adu_middle,ordinance_rules,,,,,,
+713944,5,drop,,,,,,,,"to commercial, office or business"
+714283,1,keep,adu_middle,ordinance_rules,,,,,,
+714533,5,drop,,,,,,,,woodland overlay
+714563,4,drop,,,,,,,,"permit, variance or appeal for one property"
+714565,4,drop,,,,,,,,"permit, variance or appeal for one property"
+714895,5,drop,,,,,,,,"to commercial, office or business"
+715396,2,keep,short_term_rental,ordinance_rules,,,,,,
+715777,1,drop,,,,,,,,"permit, variance or appeal for one property"
+715913,5,drop,,,,,,,,target not residential
+716396,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+716397,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+716535,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+716536,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+716563,2,drop,,,,,,,,"permit, variance or appeal for one property"
+716564,2,drop,,,,,,,,"permit, variance or appeal for one property"
+717355,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+717360,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+717468,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+717474,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+717538,5,keep,rezoning,rezoning,nonres_to_res,,9.03,"COM, C-1","RL, R-1",
+717610,2,drop,,,,,,,,"permit, variance or appeal for one property"
+717966,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+718139,5,keep,rezoning,rezoning,nonres_to_res,,0.17,"COM, C-2","RH, Multiple-Family Residential",
+720500,5,keep,rezoning,rezoning,nonres_to_res,423,169,A,RPUD,
+721072,2,keep,short_term_rental,discussion,,,,,,
+721756,5,drop,,,,,,,,"to commercial, office or business"
+723444,5,keep,rezoning,rezoning,nonres_to_res,,6.86,A,RSF-2,
+724089,5,keep,rezoning,rezoning,res_to_denser,36,4.18,E,RPUD,
+724310,2,keep,short_term_rental,ordinance_rules,,,,,,
+725511,4,drop,,,,,,,,"permit, variance or appeal for one property"
+725513,4,drop,,,,,,,,"permit, variance or appeal for one property"
+725717,5,keep,rezoning,rezoning,nonres_to_res,,6.86,A,RSF-2,
+726122,5,keep,rezoning,rezoning,nonres_to_res,12,4.04,A,RPUD,
+726665,5,keep,rezoning,rezoning,nonres_to_res,,71.46,"RSF-3, A",RPUD,
+727174,5,keep,rezoning,rezoning,res_to_denser,36,4.18,E,RPUD,
+727743,5,keep,rezoning,rezoning,res_to_denser,36,4.18,E,RPUD,
+727818,5,keep,rezoning,rezoning,nonres_to_res,16,1.35,C-4-GTMUD-MXD,MPUD,
+728297,5,drop,,,,,,,,to nonresidential planned development
+728469,5,keep,rezoning,rezoning,res_to_denser,,10.4,RS-3,RM-3,
+728922,2,keep,short_term_rental,ordinance_rules,,,,,,
+729148,5,drop,,,,,,,,to nonresidential planned development
+729302,2,keep,short_term_rental,ordinance_rules,,,,,,
+730464,5,drop,,,,,,,,"to commercial, office or business"
+730921,1,drop,,,,,,,,"permit, variance or appeal for one property"
+730922,1,drop,,,,,,,,"permit, variance or appeal for one property"
+731756,2,keep,short_term_rental,ordinance_rules,,,,,,
+732896,2,keep,short_term_rental,ordinance_rules,,,,,,
+734257,3,keep,camping_encampment,program_contract,,,,,,
+734466,2,keep,short_term_rental,discussion,,,,,,
+734700,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+734704,5,keep,rezoning,rezoning,new_pd,,,,R-7,
+735130,1,drop,,,,,,,,"permit, variance or appeal for one property"
+735950,1,drop,,,,,,,,"permit, variance or appeal for one property"
+736454,4,drop,,,,,,,,"permit, variance or appeal for one property"
+736456,1,drop,,,,,,,,"permit, variance or appeal for one property"
+736962,3,keep,inclusionary,discussion,,,,,,
+737039,3,keep,inclusionary,discussion,,,,,,
+737389,1,drop,,,,,,,,"permit, variance or appeal for one property"
+737407,4,drop,,,,,,,,"permit, variance or appeal for one property"
+737951,2,keep,short_term_rental,discussion,,,,,,
+737989,4,keep,lot_parking,ordinance_rules,,,,,,
+737990,4,keep,lot_parking,ordinance_rules,,,,,,
+737991,4,keep,lot_parking,ordinance_rules,,,,,,
+737992,4,keep,lot_parking,ordinance_rules,,,,,,
+737993,4,keep,lot_parking,ordinance_rules,,,,,,
+738216,2,keep,short_term_rental,ordinance_rules,restrict,,,,,
+738451,3,keep,inclusionary,ordinance_rules,,,,,,
+739337,3,keep,inclusionary,discussion,,,,,,
+739372,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+739835,3,keep,inclusionary,ordinance_rules,,,,,,
+740160,3,keep,camping_encampment,ordinance_rules,restrict,,,,,
+740528,3,keep,camping_encampment,ordinance_rules,restrict,,,,,
+740637,5,keep,rezoning,rezoning,nonres_to_res,,19.48,AG,RE,
+740638,5,keep,rezoning,rezoning,nonres_to_res,,20.00,AG,RR,
+740639,5,keep,rezoning,rezoning,nonres_to_res,,70.00,AG,RR,
+740885,5,keep,rezoning,rezoning,nonres_to_res,,19.48,AG,RE,
+740886,5,keep,rezoning,rezoning,nonres_to_res,,20.00,AG,RR,
+740887,5,keep,rezoning,rezoning,nonres_to_res,,70.00,AG,RR,
+740968,5,keep,rezoning,rezoning,nonres_to_res,,,AG,RE,
+741139,5,keep,rezoning,rezoning,nonres_to_res,,19.48,AG,RE,
+741140,5,keep,rezoning,rezoning,nonres_to_res,,20.00,AG,RR,
+741141,5,keep,rezoning,rezoning,nonres_to_res,,70.00,AG,RR,
+741158,5,keep,rezoning,rezoning,nonres_to_res,,4.87,AG,RE,
+741159,5,keep,rezoning,rezoning,nonres_to_res,,10.00,AG,RR,
+741207,3,keep,inclusionary,discussion,,,,,,
+741318,5,keep,rezoning,rezoning,nonres_to_res,,19.48,AG,RE,
+741319,5,keep,rezoning,rezoning,nonres_to_res,,20.00,AG,RR,
+741320,5,keep,rezoning,rezoning,nonres_to_res,,70.00,AG,RR,
+741325,5,keep,rezoning,rezoning,nonres_to_res,,4.87,AG,RE,
+741326,5,keep,rezoning,rezoning,nonres_to_res,,10.00,AG,RR,
+741365,5,keep,rezoning,rezoning,nonres_to_res,,19.48,AG,RE,
+741366,5,keep,rezoning,rezoning,nonres_to_res,,20.00,AG,RR,
+741367,5,keep,rezoning,rezoning,nonres_to_res,,70.00,AG,RR,
+741392,5,keep,rezoning,rezoning,nonres_to_res,,,AG,RE,
+741436,5,keep,rezoning,rezoning,nonres_to_res,,19.48,AG,RE,
+741437,5,keep,rezoning,rezoning,nonres_to_res,,20.00,AG,RR,
+741438,5,keep,rezoning,rezoning,nonres_to_res,,70.00,AG,RR,
+741440,5,keep,rezoning,rezoning,nonres_to_res,,4.87,AG,RE,
+741441,5,keep,rezoning,rezoning,nonres_to_res,,10.00,AG,RR,
+741620,5,keep,rezoning,rezoning,new_pd,,,,R-3,
+741760,5,keep,rezoning,rezoning,nonres_to_res,,4.87,AG,RE,
+741761,5,keep,rezoning,rezoning,nonres_to_res,,10.00,AG,RR,
+741951,4,keep,lot_parking,ordinance_rules,,,,,,
+742175,5,keep,rezoning,rezoning,nonres_to_res,,4.87,AG,RE,
+742176,5,keep,rezoning,rezoning,nonres_to_res,,10.00,AG,RR,
+742342,5,keep,rezoning,rezoning,nonres_to_res,,4.87,AG,RE,
+742343,5,keep,rezoning,rezoning,nonres_to_res,,10.00,AG,RR,
+742977,5,keep,rezoning,rezoning,nonres_to_res,,4.87,AG,RE,
+742978,5,keep,rezoning,rezoning,nonres_to_res,,10.00,AG,RR,
+743016,5,keep,rezoning,rezoning,nonres_to_res,,4.87,AG,RE,
+743017,5,keep,rezoning,rezoning,nonres_to_res,,10.00,AG,RR,
+743149,5,keep,rezoning,rezoning,nonres_to_res,,4.87,AG,RE,
+743150,5,keep,rezoning,rezoning,nonres_to_res,,10.00,AG,RR,
+743405,4,keep,lot_parking,ordinance_rules,,,,,,
+743454,5,keep,rezoning,rezoning,nonres_to_res,,126,AG,RE,
+744297,1,keep,adu_middle,ordinance_rules,,,,,,
+744353,5,keep,rezoning,rezoning,nonres_to_res,,126,AG,RE,
+744475,2,keep,short_term_rental,discussion,,,,,,
+744689,5,keep,rezoning,rezoning,nonres_to_res,,126,AG,RE,
+744762,2,keep,short_term_rental,ordinance_rules,,,,,,
+744803,5,keep,rezoning,rezoning,nonres_to_res,,126,AG,RE,
+745190,5,keep,rezoning,rezoning,nonres_to_res,,126,AG,RE,
+745324,5,keep,rezoning,rezoning,nonres_to_res,,126,AG,RE,
+745342,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RE,
+745431,3,keep,inclusionary,discussion,,,,,,
+745436,5,keep,rezoning,rezoning,nonres_to_res,,126,AG,RE,
+745491,5,keep,rezoning,rezoning,nonres_to_res,,126,AG,RE,
+745492,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RE,
+745624,5,keep,rezoning,rezoning,nonres_to_res,,126,AG,RE,
+745626,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RE,
+745636,2,drop,,,,,,,,"permit, variance or appeal for one property"
+745656,5,keep,rezoning,rezoning,nonres_to_res,,126,AG,RE,
+745657,5,keep,rezoning,rezoning,nonres_to_res,,126,AG,RE,
+745789,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RE,
+745791,2,drop,,,,,,,,"permit, variance or appeal for one property"
+745887,5,keep,rezoning,rezoning,nonres_to_res,,126,AG,RE,
+745889,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RE,
+745891,2,drop,,,,,,,,"permit, variance or appeal for one property"
+745935,2,drop,,,,,,,,"permit, variance or appeal for one property"
+746054,2,keep,short_term_rental,discussion,,,,,,
+746218,4,keep,lot_parking,ordinance_rules,expand,,,,,
+746221,1,keep,adu_middle,ordinance_rules,expand,,,,,
+746290,2,keep,short_term_rental,discussion,,,,,,
+746327,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RE,
+746328,2,drop,,,,,,,,"permit, variance or appeal for one property"
+746557,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RE,
+746800,4,drop,,,,,,,,"permit, variance or appeal for one property"
+746903,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RE,
+747294,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RE,
+747310,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RR,
+747312,5,keep,rezoning,rezoning,nonres_to_res,,10.05,AG,RE,
+747313,5,keep,rezoning,rezoning,nonres_to_res,,25.00,AG,RR,
+747330,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RE,
+747384,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RE,
+747625,2,keep,short_term_rental,discussion,,,,,,
+747799,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RR,
+747801,5,keep,rezoning,rezoning,nonres_to_res,,10.05,AG,RE,
+747802,5,keep,rezoning,rezoning,nonres_to_res,,25.00,AG,RR,
+747896,4,drop,,,,,,,,"permit, variance or appeal for one property"
+747913,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RR,
+747915,5,keep,rezoning,rezoning,nonres_to_res,,10.05,AG,RE,
+747916,5,keep,rezoning,rezoning,nonres_to_res,,25.00,AG,RR,
+748016,4,keep,lot_parking,ordinance_rules,,,,,,
+748099,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RR,
+748101,5,keep,rezoning,rezoning,nonres_to_res,,10.05,AG,RE,
+748102,5,keep,rezoning,rezoning,nonres_to_res,,25.00,AG,RR,
+748248,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RR,
+748250,5,keep,rezoning,rezoning,nonres_to_res,,10.05,AG,RE,
+748251,5,keep,rezoning,rezoning,nonres_to_res,,25.00,AG,RR,
+748647,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RR,
+748649,5,keep,rezoning,rezoning,nonres_to_res,,10.05,AG,RE,
+748650,5,keep,rezoning,rezoning,nonres_to_res,,25.00,AG,RR,
+748886,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RR,
+748888,5,keep,rezoning,rezoning,nonres_to_res,,10.05,AG,RE,
+748889,5,keep,rezoning,rezoning,nonres_to_res,,25.00,AG,RR,
+748960,4,keep,lot_parking,ordinance_rules,,,,,,
+749054,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RR,
+749056,5,keep,rezoning,rezoning,nonres_to_res,,10.05,AG,RE,
+749057,5,keep,rezoning,rezoning,nonres_to_res,,25.00,AG,RR,
+749203,4,keep,lot_parking,discussion,,,,,,
+749204,4,keep,lot_parking,ordinance_rules,expand,,,,,
+749205,4,keep,lot_parking,ordinance_rules,expand,,,,,
+749317,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RR,
+749319,5,keep,rezoning,rezoning,nonres_to_res,,10.05,AG,RE,
+749320,5,keep,rezoning,rezoning,nonres_to_res,,25.00,AG,RR,
+749370,4,drop,,,,,,,,"permit, variance or appeal for one property"
+749458,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RR,
+749460,5,keep,rezoning,rezoning,nonres_to_res,,10.05,AG,RE,
+749461,5,keep,rezoning,rezoning,nonres_to_res,,25.00,AG,RR,
+749542,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RR,
+749544,5,keep,rezoning,rezoning,nonres_to_res,,10.05,AG,RE,
+749545,5,keep,rezoning,rezoning,nonres_to_res,,25.00,AG,RR,
+749579,5,keep,rezoning,rezoning,nonres_to_res,,5.00,AG,RR,
+749581,5,keep,rezoning,rezoning,nonres_to_res,,10.05,AG,RE,
+749582,5,keep,rezoning,rezoning,nonres_to_res,,25.00,AG,RR,
+750385,5,keep,rezoning,rezoning,nonres_to_res,,,I,"RM1, R7",
+750387,4,drop,,,,,,,,"permit, variance or appeal for one property"
+750796,5,keep,rezoning,rezoning,nonres_to_res,,11.52,AG,RR,
+750797,5,keep,rezoning,rezoning,nonres_to_res,,66.00,AG,RR,
+750798,5,keep,rezoning,rezoning,nonres_to_res,,0.32,AG,RE,
+750799,5,keep,rezoning,rezoning,nonres_to_res,,3.00,AG,RS,
+750800,5,keep,rezoning,rezoning,nonres_to_res,,4.00,AG,RE,
+750801,5,keep,rezoning,rezoning,nonres_to_res,,2.07,AG,RE,
+750891,2,keep,short_term_rental,discussion,,,,,,
+750906,3,keep,inclusionary,discussion,,,,,,
+751094,5,keep,rezoning,rezoning,nonres_to_res,,11.52,AG,RR,
+751095,5,keep,rezoning,rezoning,nonres_to_res,,66.00,AG,RR,
+751096,5,keep,rezoning,rezoning,nonres_to_res,,0.32,AG,RE,
+751097,5,keep,rezoning,rezoning,nonres_to_res,,3.00,AG,RS,
+751098,5,keep,rezoning,rezoning,nonres_to_res,,4.00,AG,RE,
+751099,5,keep,rezoning,rezoning,nonres_to_res,,2.07,AG,RE,
+751527,5,keep,rezoning,rezoning,nonres_to_res,,11.52,AG,RR,
+751528,5,keep,rezoning,rezoning,nonres_to_res,,66.00,AG,RR,
+751529,5,keep,rezoning,rezoning,nonres_to_res,,0.32,AG,RE,
+751530,5,keep,rezoning,rezoning,nonres_to_res,,3.00,AG,RS,
+751531,5,keep,rezoning,rezoning,nonres_to_res,,4.00,AG,RE,
+751532,5,keep,rezoning,rezoning,nonres_to_res,,2.07,AG,RE,
+751549,5,keep,rezoning,rezoning,nonres_to_res,,12.00,AG,RE,
+751833,3,keep,inclusionary,discussion,,,,,,
+751890,5,keep,rezoning,rezoning,nonres_to_res,,11.52,AG,RR,
+751891,5,keep,rezoning,rezoning,nonres_to_res,,66.00,AG,RR,
+751892,5,keep,rezoning,rezoning,nonres_to_res,,0.32,AG,RE,
+751893,5,keep,rezoning,rezoning,nonres_to_res,,3.00,AG,RS,
+751894,5,keep,rezoning,rezoning,nonres_to_res,,4.00,AG,RE,
+751895,5,keep,rezoning,rezoning,nonres_to_res,,2.07,AG,RE,
+751899,5,keep,rezoning,rezoning,nonres_to_res,,12.00,AG,RE,
+751975,5,keep,rezoning,rezoning,nonres_to_res,,11.52,AG,RR,
+751976,5,keep,rezoning,rezoning,nonres_to_res,,66.00,AG,RR,
+751977,5,keep,rezoning,rezoning,nonres_to_res,,0.32,AG,RE,
+751978,5,keep,rezoning,rezoning,nonres_to_res,,3.00,AG,RS,
+751979,5,keep,rezoning,rezoning,nonres_to_res,,4.00,AG,RE,
+751980,5,keep,rezoning,rezoning,nonres_to_res,,2.07,AG,RE,
+751981,5,keep,rezoning,rezoning,nonres_to_res,,12.00,AG,RE,
+752342,5,keep,rezoning,rezoning,nonres_to_res,,11.52,AG,RR,
+752343,5,keep,rezoning,rezoning,nonres_to_res,,66.00,AG,RR,
+752344,5,keep,rezoning,rezoning,nonres_to_res,,0.32,AG,RE,
+752345,5,keep,rezoning,rezoning,nonres_to_res,,3.00,AG,RS,
+752346,5,keep,rezoning,rezoning,nonres_to_res,,4.00,AG,RE,
+752347,5,keep,rezoning,rezoning,nonres_to_res,,2.07,AG,RE,
+752348,5,keep,rezoning,rezoning,nonres_to_res,,12.00,AG,RE,
+752477,3,keep,camping_encampment,ordinance_rules,,,,,,
+752532,3,keep,camping_encampment,ordinance_rules,,,,,,
+752616,5,keep,rezoning,rezoning,nonres_to_res,,11.52,AG,RR,
+752617,5,keep,rezoning,rezoning,nonres_to_res,,66.00,AG,RR,
+752618,5,keep,rezoning,rezoning,nonres_to_res,,0.32,AG,RE,
+752619,5,keep,rezoning,rezoning,nonres_to_res,,3.00,AG,RS,
+752620,5,keep,rezoning,rezoning,nonres_to_res,,4.00,AG,RE,
+752621,5,keep,rezoning,rezoning,nonres_to_res,,2.07,AG,RE,
+752625,5,keep,rezoning,rezoning,nonres_to_res,,12.00,AG,RE,
+752659,5,keep,rezoning,rezoning,nonres_to_res,,11.52,AG,RR,
+752660,5,keep,rezoning,rezoning,nonres_to_res,,66.00,AG,RR,
+752661,5,keep,rezoning,rezoning,nonres_to_res,,0.32,AG,RE,
+752662,5,keep,rezoning,rezoning,nonres_to_res,,4.00,AG,RE,
+752663,5,keep,rezoning,rezoning,nonres_to_res,,2.07,AG,RE,
+752666,5,keep,rezoning,rezoning,nonres_to_res,,3.00,AG,RS,
+752812,4,keep,lot_parking,ordinance_rules,,,,,,
+752969,4,keep,lot_parking,ordinance_rules,,,,,,
+753002,3,keep,camping_encampment,ordinance_rules,,,,,,
+753044,5,keep,rezoning,rezoning,nonres_to_res,,12.00,AG,RE,
+753131,3,keep,camping_encampment,ordinance_rules,,,,,,
+753196,5,keep,rezoning,rezoning,nonres_to_res,,12.00,AG,RE,
+753223,5,keep,rezoning,rezoning,nonres_to_res,,12.00,AG,RE,
+753258,5,keep,rezoning,rezoning,nonres_to_res,,12.00,AG,RE,
+753691,3,keep,camping_encampment,ordinance_rules,,,,,,
+753736,2,keep,short_term_rental,litigation,,,,,,
+753743,2,keep,short_term_rental,discussion,,,,,,
+753790,4,drop,,,,,,,,"permit, variance or appeal for one property"
+753925,4,keep,lot_parking,ordinance_rules,,,,,,
+754081,4,keep,lot_parking,ordinance_rules,,,,,,
+754112,3,drop,,,,,,,,"permit, variance or appeal for one property"
+754278,4,drop,,,,,,,,"permit, variance or appeal for one property"
+754633,3,keep,camping_encampment,ordinance_rules,,,,,,
+754718,5,keep,rezoning,rezoning,res_to_denser,,,R1,R6,
+754914,3,drop,,,,,,,,"permit, variance or appeal for one property"
+754922,1,drop,,,,,,,,"permit, variance or appeal for one property"
+754959,1,drop,,,,,,,,"permit, variance or appeal for one property"
+754983,2,drop,,,,,,,,"permit, variance or appeal for one property"
+755562,5,keep,rezoning,rezoning,nonres_to_res,,,LC,LDR/1,
+755631,1,drop,,,,,,,,"permit, variance or appeal for one property"
+755714,1,keep,adu_middle,ordinance_rules,,,,,,
+755786,1,drop,,,,,,,,"permit, variance or appeal for one property"
+755791,1,drop,,,,,,,,"permit, variance or appeal for one property"
+755962,2,keep,short_term_rental,ordinance_rules,,,,,,
+755966,12,drop,,,,,,,,"permit, variance or appeal for one property"
+755967,2,drop,,,,,,,,"permit, variance or appeal for one property"
+755968,2,drop,,,,,,,,"permit, variance or appeal for one property"
+756006,3,drop,,,,,,,,"permit, variance or appeal for one property"
+756031,1,drop,,,,,,,,"permit, variance or appeal for one property"
+756078,5,keep,rezoning,rezoning,nonres_to_res,,4.47,LC,LDR/1,
+756083,3,keep,camping_encampment,program_funding,,,,,,
+756116,2,drop,,,,,,,,"permit, variance or appeal for one property"
+756117,2,drop,,,,,,,,"permit, variance or appeal for one property"
+756118,2,drop,,,,,,,,"permit, variance or appeal for one property"
+756119,2,drop,,,,,,,,"permit, variance or appeal for one property"
+756120,2,drop,,,,,,,,"permit, variance or appeal for one property"
+756289,1,keep,adu_middle,discussion,,,,,,
+756641,2,keep,short_term_rental,litigation,,,,,,
+756698,1,keep,adu_middle,program_contract,,,,,,
+756813,2,drop,,,,,,,,"permit, variance or appeal for one property"
+756814,2,drop,,,,,,,,"permit, variance or appeal for one property"
+756815,2,drop,,,,,,,,"permit, variance or appeal for one property"
+756816,2,drop,,,,,,,,"permit, variance or appeal for one property"
+756823,2,keep,short_term_rental,discussion,,,,,,
+756856,5,drop,,,,,,,,development flex; housing not stated
+756857,5,drop,,,,,,,,development flex; housing not stated
+756993,1,keep,adu_middle,ordinance_rules,,,,,,
+757082,3,drop,,,,,,,,"permit, variance or appeal for one property"
+757083,3,keep,camping_encampment,program_funding,,,,,,
+757109,1,drop,,,,,,,,"permit, variance or appeal for one property"
+757174,5,drop,,,,,,,,development flex; housing not stated
+757324,5,drop,,,,,,,,development flex; housing not stated
+757325,1,keep,adu_middle,ordinance_rules,,,,,,
+757566,1,keep,adu_middle,ordinance_rules,,,,,,
+757606,2,keep,short_term_rental,ordinance_rules,,,,,,
+757733,1,keep,adu_middle,moratorium,expand,,,,,
+757746,5,drop,,,,,,,,development flex; housing not stated
+757798,2,drop,,,,,,,,"permit, variance or appeal for one property"
+757799,2,drop,,,,,,,,"permit, variance or appeal for one property"
+757800,2,drop,,,,,,,,"permit, variance or appeal for one property"
+757801,2,drop,,,,,,,,"permit, variance or appeal for one property"
+757802,2,drop,,,,,,,,"permit, variance or appeal for one property"
+757804,1,drop,,,,,,,,"permit, variance or appeal for one property"
+758004,2,keep,short_term_rental,ordinance_rules,,,,,,
+758198,2,keep,short_term_rental,tax_fee,,,,,,
+758302,5,keep,rezoning,rezoning,nonres_to_res,,,AG,R2a,
+758303,5,keep,rezoning,rezoning,nonres_to_res,,,AG,R2,
+758357,2,keep,short_term_rental,ordinance_rules,,,,,,
+758822,5,drop,,,,,,,,development flex; housing not stated
+759118,5,drop,,,,,,,,development flex; housing not stated
+759186,2,drop,,,,,,,,"permit, variance or appeal for one property"
+759188,2,drop,,,,,,,,"permit, variance or appeal for one property"
+759189,2,drop,,,,,,,,"permit, variance or appeal for one property"
+759191,1,drop,,,,,,,,"permit, variance or appeal for one property"
+759192,2,drop,,,,,,,,"permit, variance or appeal for one property"
+759194,2,drop,,,,,,,,"permit, variance or appeal for one property"
+759699,1,drop,,,,,,,,"permit, variance or appeal for one property"
+759960,1,keep,adu_middle,discussion,,,,,,
+760526,3,keep,inclusionary,program_contract,,,,,,
+760528,5,keep,rezoning,rezoning,nonres_to_res,,4.47,LC,LDR/1,
+760655,5,keep,rezoning,rezoning,new_pd,,,,,
+761081,2,drop,,,,,,,,"permit, variance or appeal for one property"
+761082,2,drop,,,,,,,,"permit, variance or appeal for one property"
+761083,2,drop,,,,,,,,"permit, variance or appeal for one property"
+761084,2,drop,,,,,,,,"permit, variance or appeal for one property"
+761085,2,drop,,,,,,,,"permit, variance or appeal for one property"
+761086,2,drop,,,,,,,,"permit, variance or appeal for one property"
+761087,2,drop,,,,,,,,"permit, variance or appeal for one property"
+761460,1,drop,,,,,,,,"permit, variance or appeal for one property"
+761666,1,drop,,,,,,,,"permit, variance or appeal for one property"
+761694,5,drop,,,,,,,,to agricultural or rural
+761748,5,keep,rezoning,rezoning,res_to_denser,63,,RNA,RND,
+762049,1,drop,,,,,,,,"permit, variance or appeal for one property"
+762050,1,drop,,,,,,,,"permit, variance or appeal for one property"
+763222,3,drop,,,,,,,,"permit, variance or appeal for one property"
+763247,4,drop,,,,,,,,"permit, variance or appeal for one property"
+763248,4,drop,,,,,,,,"permit, variance or appeal for one property"
+763249,4,drop,,,,,,,,"permit, variance or appeal for one property"
+763255,5,keep,rezoning,rezoning,res_to_denser,63,,RNA,RND,
+763445,2,drop,,,,,,,,"permit, variance or appeal for one property"
+763446,2,drop,,,,,,,,"permit, variance or appeal for one property"
+763447,2,drop,,,,,,,,"permit, variance or appeal for one property"
+763448,2,drop,,,,,,,,"permit, variance or appeal for one property"
+763644,4,drop,,,,,,,,"permit, variance or appeal for one property"
+763973,3,keep,inclusionary,ordinance_rules,,,,,,
+764088,3,keep,inclusionary,ordinance_rules,,,,,,
+764425,4,drop,,,,,,,,"permit, variance or appeal for one property"
+764477,2,drop,,,,,,,,"permit, variance or appeal for one property"
+764478,2,drop,,,,,,,,"permit, variance or appeal for one property"
+764494,1,drop,,,,,,,,"permit, variance or appeal for one property"
+764496,1,drop,,,,,,,,"permit, variance or appeal for one property"
+764833,4,drop,,,,,,,,"permit, variance or appeal for one property"
+764834,5,keep,rezoning,rezoning,res_to_denser,63,,RNA,RND,
+764835,4,drop,,,,,,,,"permit, variance or appeal for one property"
+764836,4,drop,,,,,,,,"permit, variance or appeal for one property"
+764939,1,drop,,,,,,,,"permit, variance or appeal for one property"
+764975,2,drop,,,,,,,,"permit, variance or appeal for one property"
+764977,2,drop,,,,,,,,"permit, variance or appeal for one property"
+765066,4,drop,,,,,,,,"permit, variance or appeal for one property"
+765173,5,keep,rezoning,rezoning,res_to_denser,63,,RNA,RND,
+765718,3,drop,,,,,,,,recreational camping
+765761,3,drop,,,,,,,,term in passing
+766157,3,keep,inclusionary,ordinance_rules,,,,,,
+766205,3,keep,inclusionary,ordinance_rules,,,,,,
+766604,2,keep,short_term_rental,discussion,,,,,,
+766832,5,keep,rezoning,rezoning,new_pd,,,,,
+766890,4,drop,,,,,,,,"permit, variance or appeal for one property"
+766915,2,drop,,,,,,,,"permit, variance or appeal for one property"
+766916,2,drop,,,,,,,,"permit, variance or appeal for one property"
+766917,2,drop,,,,,,,,"permit, variance or appeal for one property"
+766918,2,drop,,,,,,,,"permit, variance or appeal for one property"
+766919,2,drop,,,,,,,,"permit, variance or appeal for one property"
+767765,1,drop,,,,,,,,"permit, variance or appeal for one property"
+767766,1,drop,,,,,,,,"permit, variance or appeal for one property"
+768000,1,drop,,,,,,,,"permit, variance or appeal for one property"
+768002,1,drop,,,,,,,,"permit, variance or appeal for one property"
+768065,1,drop,,,,,,,,"permit, variance or appeal for one property"
+768066,1,drop,,,,,,,,"permit, variance or appeal for one property"
+768067,1,drop,,,,,,,,"permit, variance or appeal for one property"
+768216,5,keep,rezoning,rezoning,res_to_denser,77,,RNA,RC3,
+768252,1,keep,adu_middle,ordinance_rules,,,,,,
+768309,2,keep,short_term_rental,ordinance_rules,,,,,,
+768385,2,keep,short_term_rental,ordinance_rules,expand,,,,,
+768389,1,keep,adu_middle,ordinance_rules,,,,,,
+768462,2,keep,short_term_rental,ordinance_rules,,,,,,
+768693,1,keep,adu_middle,discussion,,,,,,
+769181,1,drop,,,,,,,,"permit, variance or appeal for one property"
+769183,1,drop,,,,,,,,"permit, variance or appeal for one property"
+769207,1,drop,,,,,,,,"permit, variance or appeal for one property"
+769425,2,drop,,,,,,,,"permit, variance or appeal for one property"
+769426,2,drop,,,,,,,,"permit, variance or appeal for one property"
+769427,2,drop,,,,,,,,"permit, variance or appeal for one property"
+769475,3,drop,,,,,,,,recreational camping
+769715,1,keep,adu_middle,discussion,,,,,,
+769732,1,drop,,,,,,,,"permit, variance or appeal for one property"
+769735,5,keep,rezoning,rezoning,res_to_denser,77,,RNA,RC3,
+769740,4,drop,,,,,,,,"permit, variance or appeal for one property"
+769741,4,drop,,,,,,,,"permit, variance or appeal for one property"
+769834,3,drop,,,,,,,,recreational camping
+770063,2,keep,short_term_rental,litigation,,,,,,
+770387,5,drop,,,,,,,,to agricultural or rural
+770574,2,keep,short_term_rental,ordinance_rules,,,,,,
+770576,2,keep,short_term_rental,ordinance_rules,expand,,,,,
+770597,1,keep,adu_middle,discussion,,,,,,
+770642,2,drop,,,,,,,,"permit, variance or appeal for one property"
+770788,1,drop,,,,,,,,"permit, variance or appeal for one property"
+770790,1,drop,,,,,,,,"permit, variance or appeal for one property"
+771178,1,drop,,,,,,,,"permit, variance or appeal for one property"
+771256,4,drop,,,,,,,,"permit, variance or appeal for one property"
+771267,4,drop,,,,,,,,"permit, variance or appeal for one property"
+771391,1,keep,adu_middle,discussion,,,,,,
+771772,2,keep,short_term_rental,tax_fee,,,,,,
+771809,5,keep,rezoning,rezoning,res_to_denser,,0.93,AR,R-1,
+771894,2,keep,short_term_rental,ordinance_rules,,,,,,
+771946,1,keep,adu_middle,discussion,,,,,,
+772070,2,keep,short_term_rental,program_contract,,,,,,
+772160,4,drop,,,,,,,,"permit, variance or appeal for one property"
+772166,4,drop,,,,,,,,"permit, variance or appeal for one property"
+772213,1,keep,adu_middle,discussion,,,,,,
+772289,2,keep,short_term_rental,program_contract,,,,,,
+772615,2,drop,,,,,,,,"permit, variance or appeal for one property"
+772616,2,drop,,,,,,,,"permit, variance or appeal for one property"
+772617,2,drop,,,,,,,,"permit, variance or appeal for one property"
+772618,1,drop,,,,,,,,"permit, variance or appeal for one property"
+772619,1,drop,,,,,,,,"permit, variance or appeal for one property"
+772620,1,drop,,,,,,,,"permit, variance or appeal for one property"
+772747,1,keep,adu_middle,ordinance_rules,,,,,,
+772877,2,keep,short_term_rental,discussion,,,,,,
+772998,4,drop,,,,,,,,"permit, variance or appeal for one property"
+773176,1,drop,,,,,,,,"permit, variance or appeal for one property"
+773261,1,drop,,,,,,,,"permit, variance or appeal for one property"
+773307,5,keep,rezoning,rezoning,res_to_denser,3,24.31,RR-1,RR-2,
+773325,2,drop,,,,,,,,"permit, variance or appeal for one property"
+773523,5,drop,,,,,,,,to agricultural or rural
+773742,1,drop,,,,,,,,"permit, variance or appeal for one property"
+773847,2,drop,,,,,,,,"permit, variance or appeal for one property"
+773923,2,drop,,,,,,,,"permit, variance or appeal for one property"
+773924,2,drop,,,,,,,,"permit, variance or appeal for one property"
+774030,5,drop,,,,,,,,to agricultural or rural
+774278,2,drop,,,,,,,,"permit, variance or appeal for one property"
+774374,3,drop,,,,,,,,"permit, variance or appeal for one property"
+774379,1,drop,,,,,,,,"permit, variance or appeal for one property"
+774417,2,drop,,,,,,,,"permit, variance or appeal for one property"
+774418,2,drop,,,,,,,,"permit, variance or appeal for one property"
+774419,2,drop,,,,,,,,"permit, variance or appeal for one property"
+774420,1,drop,,,,,,,,"permit, variance or appeal for one property"
+774547,5,keep,rezoning,rezoning,res_to_denser,3,24.31,RR-1,RR-2,
+774697,1,drop,,,,,,,,"permit, variance or appeal for one property"
+774772,1,drop,,,,,,,,"permit, variance or appeal for one property"
+775283,1,drop,,,,,,,,"permit, variance or appeal for one property"
+775579,2,drop,,,,,,,,"permit, variance or appeal for one property"
+775580,2,drop,,,,,,,,"permit, variance or appeal for one property"
+775633,1,drop,,,,,,,,"permit, variance or appeal for one property"
+775949,1,drop,,,,,,,,"permit, variance or appeal for one property"
+776214,1,drop,,,,,,,,"permit, variance or appeal for one property"
+776215,1,drop,,,,,,,,"permit, variance or appeal for one property"
+776309,1,drop,,,,,,,,"permit, variance or appeal for one property"
+776715,5,keep,rezoning,rezoning,res_to_denser,14,65.05,RR-1,RR-2,
+777091,1,drop,,,,,,,,"permit, variance or appeal for one property"
+777144,2,drop,,,,,,,,"permit, variance or appeal for one property"
+777188,2,drop,,,,,,,,"permit, variance or appeal for one property"
+777189,2,drop,,,,,,,,"permit, variance or appeal for one property"
+777190,2,drop,,,,,,,,"permit, variance or appeal for one property"
+777191,2,drop,,,,,,,,"permit, variance or appeal for one property"
+777192,2,drop,,,,,,,,"permit, variance or appeal for one property"
+777193,2,drop,,,,,,,,"permit, variance or appeal for one property"
+777246,1,drop,,,,,,,,"permit, variance or appeal for one property"
+777435,1,keep,adu_middle,ordinance_rules,,,,,,
+777449,2,drop,,,,,,,,"permit, variance or appeal for one property"
+777624,3,keep,inclusionary,discussion,,,,,,
+777750,2,drop,,,,,,,,"permit, variance or appeal for one property"
+777782,3,keep,inclusionary,discussion,,,,,,
+777868,1,drop,,,,,,,,"permit, variance or appeal for one property"
+777869,1,drop,,,,,,,,"permit, variance or appeal for one property"
+778005,2,drop,,,,,,,,"permit, variance or appeal for one property"
+778014,3,keep,inclusionary,discussion,,,,,,
+778066,1,drop,,,,,,,,"permit, variance or appeal for one property"
+778195,5,keep,rezoning,rezoning,new_pd,,,,,
+778229,2,drop,,,,,,,,minutes approval
+778367,2,drop,,,,,,,,"permit, variance or appeal for one property"
+778374,2,drop,,,,,,,,"permit, variance or appeal for one property"
+778390,3,keep,inclusionary,discussion,,,,,,
+778412,2,keep,short_term_rental,ordinance_rules,,,,,,
+778413,2,keep,short_term_rental,position_resolution,,,,,,
+778446,2,drop,,,,,,,,"permit, variance or appeal for one property"
+778471,2,keep,short_term_rental,litigation,,,,,,
+778517,4,keep,lot_parking,ordinance_rules,,,,,,
+778556,2,keep,short_term_rental,tax_fee,,,,,,
+778557,2,keep,short_term_rental,tax_fee,,,,,,
+778714,2,drop,,,,,,,,"permit, variance or appeal for one property"
+778715,2,drop,,,,,,,,"permit, variance or appeal for one property"
+778716,2,drop,,,,,,,,"permit, variance or appeal for one property"
+778718,2,drop,,,,,,,,"permit, variance or appeal for one property"
+778720,1,drop,,,,,,,,"permit, variance or appeal for one property"
+778722,2,drop,,,,,,,,"permit, variance or appeal for one property"
+778902,2,keep,short_term_rental,discussion,,,,,,
+778946,1,keep,adu_middle,ordinance_rules,,,,,,
+778996,3,drop,,,,,,,,recreational camping
+779227,1,drop,,,,,,,,"permit, variance or appeal for one property"
+779294,2,drop,,,,,,,,"permit, variance or appeal for one property"
+779301,1,drop,,,,,,,,"permit, variance or appeal for one property"
+779331,2,keep,short_term_rental,discussion,,,,,,
+779421,2,keep,short_term_rental,discussion,,,,,,
+779505,3,keep,inclusionary,ordinance_rules,,,,,,
+779546,2,drop,,,,,,,,"permit, variance or appeal for one property"
+779547,2,drop,,,,,,,,"permit, variance or appeal for one property"
+779548,2,drop,,,,,,,,"permit, variance or appeal for one property"
+779549,1,drop,,,,,,,,"permit, variance or appeal for one property"
+779551,2,drop,,,,,,,,"permit, variance or appeal for one property"
+779603,2,keep,short_term_rental,discussion,,,,,,
+779696,3,drop,,,,,,,,recreational camping
+779732,2,keep,short_term_rental,ordinance_rules,,,,,,
+779821,4,keep,lot_parking,ordinance_rules,,,,,,
+779886,2,keep,short_term_rental,discussion,,,,,,
+780148,2,keep,short_term_rental,ordinance_rules,,,,,,
+780319,2,keep,short_term_rental,ordinance_rules,,,,,,
+780321,1,drop,,,,,,,,"permit, variance or appeal for one property"
+780322,1,drop,,,,,,,,"permit, variance or appeal for one property"
+780370,2,keep,short_term_rental,ordinance_rules,,,,,,
+780415,2,keep,short_term_rental,discussion,,,,,,
+780476,3,keep,camping_encampment,program_contract,,,,,,
+780565,2,drop,,,,,,,,minutes approval
+780573,2,keep,short_term_rental,ordinance_rules,,,,,,
+780665,2,drop,,,,,,,,"permit, variance or appeal for one property"
+780666,2,drop,,,,,,,,"permit, variance or appeal for one property"
+780806,1,drop,,,,,,,,"permit, variance or appeal for one property"
+780935,2,drop,,,,,,,,"permit, variance or appeal for one property"
+780938,1,drop,,,,,,,,"permit, variance or appeal for one property"
+781397,2,keep,short_term_rental,ordinance_rules,,,,,,
+781979,2,keep,short_term_rental,ordinance_rules,,,,,,
+782564,2,keep,short_term_rental,ordinance_rules,,,,,,
+783295,2,drop,,,,,,,,minutes approval
+783450,1,drop,,,,,,,,"permit, variance or appeal for one property"
+783589,1,drop,,,,,,,,"permit, variance or appeal for one property"
+784078,1,drop,,,,,,,,"permit, variance or appeal for one property"
+784083,2,keep,short_term_rental,moratorium,restrict,,,,,
+784344,1,drop,,,,,,,,"permit, variance or appeal for one property"
+784349,2,keep,short_term_rental,moratorium,restrict,,,,,
+785071,2,keep,short_term_rental,ordinance_rules,,,,,,
+785422,4,keep,rezoning,rezoning,res_to_res,321,82.05,PUD,PUD,
+785425,4,keep,rezoning,rezoning,res_to_res,321,82.05,PUD,PUD,
+785440,2,keep,short_term_rental,ordinance_rules,,,,,,
+785643,2,drop,,,,,,,,minutes approval
+785708,4,drop,,,,,,,,"permit, variance or appeal for one property"
+786593,1,drop,,,,,,,,"permit, variance or appeal for one property"
+787829,5,drop,,,,,,,,reason is an existing use or correcting the map
+788291,5,drop,,,,,,,,"to rural district, housing not stated"
+788672,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+788994,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+791826,3,keep,camping_encampment,program_contract,,,,,,
+792047,3,keep,camping_encampment,program_contract,,,,,,
+795087,3,drop,,,,,,,,recreational camping
+795455,5,keep,rezoning,rezoning,res_to_denser,,8.33,R-II,PUD,
+795463,1,keep,adu_middle,discussion,state_compliance,,,,,
+795464,1,keep,adu_middle,discussion,state_compliance,,,,,
+795465,1,keep,adu_middle,discussion,state_compliance,,,,,
+795466,4,keep,lot_parking,discussion,,,,,,
+795602,1,drop,,,,,,,,"permit, variance or appeal for one property"
+795694,5,keep,rezoning,rezoning,res_to_res,,4.547,"PUD, R-II",PUD,
+795789,5,keep,rezoning,rezoning,res_to_denser,,19.9,R-40,TND,
+795823,5,drop,,,,,,,,"to commercial, office or business"
+796118,5,drop,,,,,,,,"to commercial, office or business"
+796123,5,keep,rezoning,rezoning,res_to_denser,,19.9,R-40,TND,
+796221,5,drop,,,,,,,,"to commercial, office or business"
+796246,5,keep,rezoning,rezoning,res_to_res,,4.547,"PUD, R-II",PUD,
+796334,5,drop,,,,,,,,"to commercial, office or business"
+796455,5,keep,rezoning,rezoning,res_to_res,,,R-75,RM-75,
+796536,5,keep,rezoning,rezoning,res_to_denser,,0.62,R-I,R-II,
+796597,5,drop,,,,,,,,"to commercial, office or business"
+796665,1,drop,,,,,,,,"permit, variance or appeal for one property"
+796700,5,drop,,,,,,,,"to commercial, office or business"
+796726,1,drop,,,,,,,,"permit, variance or appeal for one property"
+796796,5,drop,,,,,,,,"to commercial, office or business"
+797082,5,drop,,,,,,,,"to commercial, office or business"
+797125,5,drop,,,,,,,,"to commercial, office or business"
+797207,5,drop,,,,,,,,map change is not a zoning district
+797213,5,keep,rezoning,rezoning,res_to_denser,,0.62,R-I,R-II,
+797293,5,drop,,,,,,,,"to commercial, office or business"
+797296,5,keep,rezoning,rezoning,res_to_res,,23.68,R-40 (County),R-40,
+797307,5,drop,,,,,,,,"text amendment, not a map change"
+797346,5,drop,,,,,,,,"to commercial, office or business"
+797349,5,keep,rezoning,rezoning,res_to_res,,23.68,R-40 (County),R-40,
+797534,1,drop,,,,,,,,"permit, variance or appeal for one property"
+797602,5,drop,,,,,,,,"to commercial, office or business"
+797605,5,drop,,,,,,,,"to commercial, office or business"
+797786,5,keep,rezoning,rezoning,res_to_res,,23.68,R-40 (County),R-40,
+797889,5,keep,rezoning,rezoning,res_to_denser,,7.22,"R-40, PDR",TND,
+797893,5,drop,,,,,,,,"to commercial, office or business"
+797899,5,keep,rezoning,rezoning,res_to_denser,,0.62,R-I,R-II,
+798007,5,drop,,,,,,,,"to commercial, office or business"
+798088,5,drop,,,,,,,,"to commercial, office or business"
+798474,1,drop,,,,,,,,"permit, variance or appeal for one property"
+798877,5,drop,,,,,,,,"text amendment, not a map change"
+799042,1,drop,,,,,,,,"permit, variance or appeal for one property"
+799044,1,drop,,,,,,,,"permit, variance or appeal for one property"
+799189,1,drop,,,,,,,,"permit, variance or appeal for one property"
+799609,1,keep,adu_middle,ordinance_rules,,,,,,
+799611,1,keep,adu_middle,ordinance_rules,,,,,,
+799864,5,keep,rezoning,rezoning,new_pd,,46.7,,MDR,
+800871,1,keep,adu_middle,ordinance_rules,,,,,,
+801287,1,keep,adu_middle,ordinance_rules,,,,,,
+801659,3,keep,inclusionary,ordinance_rules,,,,,,
+801728,2,keep,short_term_rental,ordinance_rules,,,,,,
+802045,2,keep,short_term_rental,discussion,,,,,,
+802141,2,keep,short_term_rental,ordinance_rules,,,,,,
+802144,2,keep,short_term_rental,ordinance_rules,,,,,,
+802145,2,keep,short_term_rental,ordinance_rules,,,,,,
+802230,2,keep,short_term_rental,discussion,,,,,,
+802772,2,keep,short_term_rental,discussion,,,,,,
+803358,2,keep,short_term_rental,ordinance_rules,,,,,,
+803582,2,keep,short_term_rental,ordinance_rules,,,,,,
+803693,3,keep,inclusionary,ordinance_rules,,,,,,
+803947,3,keep,inclusionary,ordinance_rules,,,,,,
+804014,2,keep,short_term_rental,ordinance_rules,,,,,,
+804067,5,keep,rezoning,rezoning,nonres_to_res,,,AI,SFR,
+805326,1,keep,adu_middle,discussion,,,,,,
+805327,1,keep,adu_middle,discussion,,,,,,
+805671,3,keep,camping_encampment,position_resolution,,,,,,
+806309,5,keep,rezoning,rezoning,res_to_denser,,,RS-18,RS-15,
+806310,5,keep,rezoning,rezoning,res_to_denser,,,RS-18,RS-15,
+806359,5,keep,rezoning,rezoning,res_to_denser,,,R-2,R-3,
+806360,5,keep,rezoning,rezoning,nonres_to_res,,,AG,R-5,
+806361,5,drop,,,,,,,,"to commercial, office or business"
+806362,5,keep,rezoning,rezoning,nonres_to_res,,,"AG, R-2",R-3,
+806363,5,keep,rezoning,rezoning,res_to_res,,,R-5,R-2A,
+806364,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2A,
+806365,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-3,
+806645,5,keep,rezoning,rezoning,nonres_to_res,,9.79,GB,RP,
+806660,5,keep,rezoning,rezoning,res_to_denser,,,R-2,R-3,
+806661,5,keep,rezoning,rezoning,nonres_to_res,,,AG,R-5,
+806662,5,drop,,,,,,,,"to commercial, office or business"
+806663,5,keep,rezoning,rezoning,nonres_to_res,,,"AG, R-2",R-3,
+806664,5,keep,rezoning,rezoning,res_to_res,,,R-5,R-2A,
+806665,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2A,
+806666,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-3,
+807284,5,keep,rezoning,rezoning,nonres_to_res,,9.79,GB,RP,
+807723,5,keep,rezoning,rezoning,new_pd,104,19,,,
+807725,5,drop,,,,,,,,"to commercial, office or business"
+807900,4,keep,lot_parking,ordinance_rules,,,,,,
+807973,5,keep,rezoning,rezoning,new_pd,,,,R20,
+807987,5,keep,rezoning,rezoning,nonres_to_res,,,"AG, R-2",R-3,
+807988,5,keep,rezoning,rezoning,res_to_res,,,R-5,R-2A,
+807989,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2A,
+808046,4,keep,lot_parking,ordinance_rules,expand,,,,,
+808129,4,keep,lot_parking,ordinance_rules,expand,,,,,
+808143,2,keep,short_term_rental,program_contract,,,,,,
+808278,5,keep,rezoning,rezoning,nonres_to_res,,,"AG, R-2",R-3,
+808279,5,keep,rezoning,rezoning,res_to_res,,,R-5,R-2A,
+808280,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2A,
+808319,5,keep,rezoning,rezoning,res_to_denser,,2.0,R-1,R-2,
+808320,5,drop,,,,,,,,"to commercial, office or business"
+808405,4,keep,lot_parking,ordinance_rules,expand,,,,,
+808410,4,keep,lot_parking,ordinance_rules,expand,,,,,
+809013,5,keep,rezoning,rezoning,new_pd,104,19,,,
+809015,5,drop,,,,,,,,"to commercial, office or business"
+809528,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+809729,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+809858,5,drop,,,,,,,,"to commercial, office or business"
+809876,5,keep,rezoning,rezoning,res_to_res,,,RMD,Conditional Residential,
+810001,5,drop,,,,,,,,"to commercial, office or business"
+810359,5,keep,rezoning,rezoning,res_to_res,,,RMD,Conditional Residential,
+810413,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+810451,5,drop,,,,,,,,"to commercial, office or business"
+810606,5,drop,,,,,,,,"to commercial, office or business"
+810607,5,drop,,,,,,,,"to commercial, office or business"
+810608,5,keep,rezoning,rezoning,nonres_to_res,,,B-3,R-1,
+810791,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+810819,5,drop,,,,,,,,"to commercial, office or business"
+811029,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2A,
+811030,5,drop,,,,,,,,"to commercial, office or business"
+811031,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-5,
+811032,5,keep,rezoning,rezoning,nonres_to_res,,,M-2,R-2A,
+811033,5,keep,rezoning,rezoning,res_to_res,,,R-2D,R-1,
+811034,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-5,
+811035,5,keep,rezoning,rezoning,nonres_to_res,,,O-1,R-2A,
+811132,5,keep,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD,
+811133,5,drop,,,,,,,,to industrial
+811197,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2A,
+811198,5,drop,,,,,,,,"to commercial, office or business"
+811199,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-5,
+811200,5,keep,rezoning,rezoning,nonres_to_res,,,M-2,R-2A,
+811201,5,keep,rezoning,rezoning,res_to_res,,,R-2D,R-1,
+811202,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-5,
+811203,5,keep,rezoning,rezoning,nonres_to_res,,,O-1,R-2A,
+811782,5,drop,,,,,,,,"to commercial, office or business"
+811999,5,keep,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD,
+812000,5,drop,,,,,,,,to industrial
+812252,5,keep,rezoning,rezoning,res_to_res,,,RMD,Conditional Residential,
+812316,5,drop,,,,,,,,"to commercial, office or business"
+812465,5,drop,,,,,,,,"to commercial, office or business"
+812560,5,drop,,,,,,,,"to commercial, office or business"
+813130,5,drop,,,,,,,,"to commercial, office or business"
+813260,5,keep,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD,
+813263,5,drop,,,,,,,,to industrial
+813276,5,drop,,,,,,,,"to commercial, office or business"
+813287,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2A,
+813288,5,drop,,,,,,,,"to commercial, office or business"
+813290,5,keep,rezoning,rezoning,nonres_to_res,,,O-1,R-2A,
+813291,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-5,
+813292,5,keep,rezoning,rezoning,nonres_to_res,,,M-2,R-2A,
+813293,5,keep,rezoning,rezoning,res_to_res,,,R-2D,R-1,
+813294,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-5,
+813364,5,drop,,,,,,,,"to commercial, office or business"
+813665,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-2A,
+813666,5,drop,,,,,,,,"to commercial, office or business"
+813668,5,keep,rezoning,rezoning,nonres_to_res,,,O-1,R-2A,
+813669,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-5,
+813670,5,keep,rezoning,rezoning,nonres_to_res,,,M-2,R-2A,
+813671,5,keep,rezoning,rezoning,res_to_res,,,R-2D,R-1,
+813672,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-5,
+814439,5,keep,rezoning,rezoning,new_pd,,,,CD,
+815037,1,drop,,,,,,,,"permit, variance or appeal for one property"
+815038,1,drop,,,,,,,,"permit, variance or appeal for one property"
+815131,5,keep,rezoning,rezoning,nonres_to_res,,,M-2,PUD,
+815132,5,keep,rezoning,rezoning,nonres_to_res,,,M-2,PUD,
+815153,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+815195,5,drop,,,,,,,,"to commercial, office or business"
+815196,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-3,
+815197,5,drop,,,,,,,,"to commercial, office or business"
+815198,5,keep,rezoning,rezoning,res_to_denser,,,RM-1,R-4,
+815199,5,keep,rezoning,rezoning,res_to_res,,,R-3,R-6,
+815200,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-1A,
+815202,5,keep,rezoning,rezoning,nonres_to_res,,,M-2,PUD,
+815255,5,drop,,,,,,,,"to commercial, office or business"
+815256,5,drop,,,,,,,,"to commercial, office or business"
+815257,5,drop,,,,,,,,"to commercial, office or business"
+815358,1,drop,,,,,,,,"permit, variance or appeal for one property"
+815359,1,drop,,,,,,,,"permit, variance or appeal for one property"
+815419,5,keep,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD,
+815420,5,keep,rezoning,rezoning,res_to_res,,,RHD,RMD,
+815633,1,drop,,,,,,,,"permit, variance or appeal for one property"
+815666,5,drop,,,,,,,,"to commercial, office or business"
+815667,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-3,
+815668,5,drop,,,,,,,,"to commercial, office or business"
+815669,5,keep,rezoning,rezoning,res_to_denser,,,RM-1,R-4,
+815670,5,keep,rezoning,rezoning,res_to_res,,,R-3,R-6,
+815671,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-1A,
+815673,5,keep,rezoning,rezoning,nonres_to_res,,,M-2,PUD,
+815724,5,keep,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD,
+815725,5,keep,rezoning,rezoning,res_to_res,,,RHD,RMD,
+816114,1,keep,adu_middle,discussion,,,,,,
+816192,1,keep,adu_middle,discussion,,,,,,
+816394,5,keep,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD,
+816395,5,keep,rezoning,rezoning,res_to_denser,,,RMD,RHD,
+816396,5,drop,,,,,,,,planned development; residential not stated
+816563,5,drop,,,,,,,,to agricultural or rural
+816564,5,drop,,,,,,,,to agricultural or rural
+816565,5,drop,,,,,,,,to agricultural or rural
+816656,5,drop,,,,,,,,planned development; residential not stated
+816666,5,keep,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD,
+816667,5,keep,rezoning,rezoning,res_to_denser,,,RMD,RHD,
+816748,5,keep,rezoning,rezoning,nonres_to_res,,,RC-MX,RLD,
+816751,5,keep,rezoning,rezoning,res_to_res,,,RHD,RMD,
+816787,1,drop,,,,,,,,"permit, variance or appeal for one property"
+816932,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-3,
+817128,5,drop,,,,,,,,mixed use; residential not stated
+817129,5,keep,rezoning,rezoning,nonres_to_res,,44,CB-CD,"HC-CD, TOD-R-CD",
+817131,5,drop,,,,,,,,site plan or permit filed as rezoning
+817138,5,drop,,,,,,,,"to commercial, office or business"
+817140,5,drop,,,,,,,,"to commercial, office or business"
+817141,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-3,
+817144,5,drop,,,,,,,,"to commercial, office or business"
+817145,5,keep,rezoning,rezoning,res_to_denser,,,RM-1,R-4,
+817146,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-1A,
+817462,5,drop,,,,,,,,"to commercial, office or business"
+817464,5,drop,,,,,,,,"to commercial, office or business"
+817465,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-3,
+817468,5,drop,,,,,,,,"to commercial, office or business"
+817469,5,keep,rezoning,rezoning,res_to_denser,,,RM-1,R-4,
+817470,5,keep,rezoning,rezoning,res_to_denser,,,R-1,R-1A,
+817485,5,drop,,,,,,,,site plan or permit filed as rezoning
+817646,5,keep,rezoning,rezoning,res_to_res,4,1.066,GR,NR-CD,
+817649,5,drop,,,,,,,,mixed use; residential not stated
+817650,5,keep,rezoning,rezoning,nonres_to_res,,44,CB-CD,"HC-CD, TOD-R-CD",
+817900,5,keep,rezoning,rezoning,nonres_to_res,,,NB,GR5,
+817995,5,drop,,,,,,,,mixed use; residential not stated
+818043,5,keep,rezoning,rezoning,res_to_res,,,TR,NR-CD,
+818138,5,keep,rezoning,rezoning,nonres_to_res,,44,CB-CD,"HC-CD, TOD-R-CD",
+818158,2,keep,short_term_rental,discussion,,,,,,
+818162,1,keep,adu_middle,discussion,,,,,,
+818163,1,keep,adu_middle,discussion,,,,,,
+818213,5,keep,rezoning,rezoning,res_to_res,4,1.066,GR,NR-CD,
+818215,5,drop,,,,,,,,mixed use; residential not stated
+818317,1,keep,adu_middle,ordinance_rules,,,,,,
+818377,5,drop,,,,,,,,site plan or permit filed as rezoning
+818379,5,keep,rezoning,rezoning,nonres_to_res,,44,CB-CD,"HC-CD, TOD-R-CD",
+818475,5,drop,,,,,,,,mixed use; residential not stated
+818476,5,keep,rezoning,rezoning,res_to_res,3,,GR,NR-CD,
+818737,5,keep,rezoning,rezoning,nonres_to_res,,44,CB-CD,"HC-CD, TOD-R-CD",
+818738,5,drop,,,,,,,,mixed use; residential not stated
+818739,5,drop,,,,,,,,site plan or permit filed as rezoning
+818740,5,keep,rezoning,rezoning,res_to_res,3,,GR,NR-CD,
+818846,5,drop,,,,,,,,"to commercial, office or business"
+818850,5,drop,,,,,,,,"to commercial, office or business"
+818890,5,drop,,,,,,,,condition change only
+818930,5,drop,,,,,,,,"to commercial, office or business"
+819033,5,keep,rezoning,rezoning,nonres_to_res,,44,CB-CD,"HC-CD, TOD-R-CD",
+819117,5,drop,,,,,,,,"to commercial, office or business"
+819121,5,drop,,,,,,,,"to commercial, office or business"
+819184,5,keep,rezoning,rezoning,new_pd,149,175,,,
+819323,5,drop,,,,,,,,condition change only
+819435,5,keep,rezoning,rezoning,res_to_denser,,,NR,NR-CD,
+819439,5,keep,rezoning,rezoning,res_to_res,3,1.066,GR,NR-CD,
+819531,5,keep,rezoning,rezoning,res_to_denser,,,NR,NR-CD,
+819649,5,keep,rezoning,rezoning,res_to_denser,,,NR,TOD-R-CD,
+819650,5,keep,rezoning,rezoning,res_to_denser,4,,NR-CD,NR-CD,
+819729,5,keep,rezoning,rezoning,res_to_denser,,,NR,TOD-R-CD,
+819730,5,keep,rezoning,rezoning,res_to_denser,4,,NR-CD,NR-CD,
+819850,5,keep,rezoning,rezoning,res_to_denser,,,NR,TOD-R-CD,
+819852,5,keep,rezoning,rezoning,res_to_denser,4,,NR-CD,NR-CD,
+819868,5,keep,rezoning,rezoning,res_to_denser,,,RM-1,R-3,
+819869,5,drop,,,,,,,,"to commercial, office or business"
+819870,5,keep,rezoning,rezoning,nonres_to_res,,,AG,R-5,
+819879,5,drop,,,,,,,,"to commercial, office or business"
+819944,5,keep,rezoning,rezoning,res_to_denser,,,RM-1,R-3,
+819945,5,drop,,,,,,,,"to commercial, office or business"
+819946,5,keep,rezoning,rezoning,nonres_to_res,,,AG,R-5,
+819954,5,drop,,,,,,,,"to commercial, office or business"
+820207,5,keep,rezoning,rezoning,res_to_res,,,RM-1,R-2A,
+820208,5,keep,rezoning,rezoning,res_to_res,,,RM-1,R-2A,
+820210,5,keep,rezoning,rezoning,res_to_denser,,,RM-1,R-3,
+820330,5,keep,rezoning,rezoning,res_to_res,,,RM-1,R-2A,
+820331,5,keep,rezoning,rezoning,res_to_res,,,RM-1,R-2A,
+820333,5,keep,rezoning,rezoning,res_to_denser,,,RM-1,R-3,
+820340,5,keep,rezoning,rezoning,res_to_denser,,,RM-1,R-3,
+820627,5,keep,rezoning,rezoning,res_to_res,,,SF-1,PUD-R,
+820777,1,drop,,,,,,,,"permit, variance or appeal for one property"
+821527,5,keep,rezoning,rezoning,res_to_res,,,SF-1,PUD-R,
+821870,5,drop,,,,,,,,to institutional or care facility
+822526,5,drop,,,,,,,,to institutional or care facility
+823413,5,drop,,,,,,,,"to commercial, office or business"
+823534,5,drop,,,,,,,,"to commercial, office or business"
+823780,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+823914,2,drop,,,,,,,,"permit, variance or appeal for one property"
+823915,2,drop,,,,,,,,"permit, variance or appeal for one property"
+824210,2,keep,short_term_rental,ordinance_rules,,,,,,
+824211,2,keep,short_term_rental,moratorium,expand,,,,,
+824279,2,keep,short_term_rental,tax_fee,,,,,,
+824485,5,drop,,,,,,,,"to commercial, office or business"
+824498,2,keep,short_term_rental,ordinance_rules,,,,,,
+824499,2,keep,short_term_rental,moratorium,expand,,,,,
+824826,1,keep,adu_middle,discussion,,,,,,
+825083,2,drop,,,,,,,,"permit, variance or appeal for one property"
+825084,2,drop,,,,,,,,"permit, variance or appeal for one property"
+825085,2,drop,,,,,,,,"permit, variance or appeal for one property"
+825086,2,drop,,,,,,,,"permit, variance or appeal for one property"
+825087,2,drop,,,,,,,,"permit, variance or appeal for one property"
+825168,5,drop,,,,,,,,reason is an existing use or correcting the map
+825463,5,drop,,,,,,,,"to commercial, office or business"
+825501,1,keep,adu_middle,ordinance_rules,,,,,,
+825635,5,keep,rezoning,rezoning,nonres_to_res,,0.71,OP,RM-4,
+825760,5,drop,,,,,,,,"to commercial, office or business"
+825762,5,keep,rezoning,rezoning,res_to_denser,,604.56,RN,MDR-CSO,
+825768,5,drop,,,,,,,,"to commercial, office or business"
+825775,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+825856,4,drop,,,,,,,,"permit, variance or appeal for one property"
+825858,2,drop,,,,,,,,"permit, variance or appeal for one property"
+825859,2,drop,,,,,,,,"permit, variance or appeal for one property"
+825860,2,drop,,,,,,,,"permit, variance or appeal for one property"
+825861,2,drop,,,,,,,,"permit, variance or appeal for one property"
+826363,5,drop,,,,,,,,reason is an existing use or correcting the map
+826724,1,keep,adu_middle,ordinance_rules,,,,,,
+826840,5,drop,,,,,,,,to institutional or care facility
+826842,5,drop,,,,,,,,"to commercial, office or business"
+826844,5,keep,rezoning,rezoning,res_to_denser,,604.56,RN,MDR-CSO,
+826858,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+827003,4,keep,lot_parking,ordinance_rules,,,,,,
+827143,1,keep,adu_middle,ordinance_rules,,,,,,
+827234,1,keep,adu_middle,ordinance_rules,,,,,,
+827321,2,drop,,,,,,,,"permit, variance or appeal for one property"
+827322,2,drop,,,,,,,,"permit, variance or appeal for one property"
+827323,2,drop,,,,,,,,"permit, variance or appeal for one property"
+827448,1,keep,adu_middle,ordinance_rules,,,,,,
+827609,5,drop,,,,,,,,reason is an existing use or correcting the map
+827610,5,drop,,,,,,,,"to commercial, office or business"
+827715,1,keep,adu_middle,ordinance_rules,,,,,,
+827886,1,keep,adu_middle,ordinance_rules,,,,,,
+827902,1,keep,adu_middle,discussion,,,,,,
+827989,5,drop,,,,,,,,to institutional or care facility
+827991,5,drop,,,,,,,,"to commercial, office or business"
+828002,5,keep,rezoning,rezoning,res_to_denser,,604.56,RN,MDR-CSO,
+828003,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+828452,5,drop,,,,,,,,reason is an existing use or correcting the map
+828492,1,keep,adu_middle,ordinance_rules,,,,,,
+828598,4,keep,lot_parking,ordinance_rules,,,,,,
+828644,5,drop,,,,,,,,reason is an existing use or correcting the map
+828645,5,drop,,,,,,,,"to commercial, office or business"
+828698,1,keep,adu_middle,ordinance_rules,,,,,,
+829084,1,drop,,,,,,,,"permit, variance or appeal for one property"
+829088,1,drop,,,,,,,,"permit, variance or appeal for one property"
+829092,1,drop,,,,,,,,"permit, variance or appeal for one property"
+829093,2,drop,,,,,,,,"permit, variance or appeal for one property"
+829094,2,drop,,,,,,,,"permit, variance or appeal for one property"
+829119,5,keep,rezoning,rezoning,res_to_denser,,604.56,RN,MDR-CSO,
+829127,5,drop,,,,,,,,"to commercial, office or business"
+829128,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+829486,5,keep,rezoning,rezoning,res_to_denser,,0.61,LDR,MDR,
+829487,5,drop,,,,,,,,"to commercial, office or business"
+829488,5,drop,,,,,,,,"to commercial, office or business"
+829541,5,drop,,,,,,,,reason is an existing use or correcting the map
+829562,5,drop,,,,,,,,"to commercial, office or business"
+829713,4,drop,,,,,,,,"permit, variance or appeal for one property"
+829714,2,drop,,,,,,,,"permit, variance or appeal for one property"
+829715,2,drop,,,,,,,,"permit, variance or appeal for one property"
+829716,2,drop,,,,,,,,"permit, variance or appeal for one property"
+830117,5,keep,rezoning,rezoning,res_to_denser,,604.56,RN,MDR-CSO,
+830123,5,drop,,,,,,,,reason is an existing use or correcting the map
+830129,5,drop,,,,,,,,"to commercial, office or business"
+830130,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+830430,5,drop,,,,,,,,reason is an existing use or correcting the map
+830659,5,drop,,,,,,,,"to commercial, office or business"
+830660,5,drop,,,,,,,,"to commercial, office or business"
+830661,5,keep,rezoning,rezoning,res_to_denser,,0.61,LDR,MDR,
+830666,5,drop,,,,,,,,planned development; residential not stated
+830927,5,drop,,,,,,,,reason is an existing use or correcting the map
+830936,5,drop,,,,,,,,"to commercial, office or business"
+830937,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+831525,5,drop,,,,,,,,reason is an existing use or correcting the map
+831526,5,drop,,,,,,,,"to commercial, office or business"
+831532,5,keep,rezoning,rezoning,res_to_denser,,0.61,LDR,MDR,
+831540,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+831547,5,drop,,,,,,,,"to commercial, office or business"
+831618,5,drop,,,,,,,,"to commercial, office or business"
+831619,5,keep,rezoning,rezoning,nonres_to_res,1,8.001,INS,RR,
+831827,2,drop,,,,,,,,"permit, variance or appeal for one property"
+831842,5,keep,rezoning,rezoning,res_to_denser,,0.61,LDR,MDR,
+831851,5,drop,,,,,,,,"to commercial, office or business"
+831852,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+831893,5,keep,rezoning,rezoning,res_to_res,,,RM-4,RSF-4,
+831894,5,keep,rezoning,rezoning,res_to_res,,,RM-8,RSF-8,
+831938,5,keep,rezoning,rezoning,res_to_denser,,0.61,LDR,MDR,
+831943,5,drop,,,,,,,,"to commercial, office or business"
+831944,5,keep,rezoning,rezoning,nonres_to_res,,8.001,INS,RR,
+831950,5,drop,,,,,,,,"to commercial, office or business"
+831951,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+831973,5,keep,rezoning,rezoning,res_to_res,,8.53,RN,AR,
+831974,5,keep,rezoning,rezoning,nonres_to_res,,4.8,IND,R-15,
+831988,5,keep,rezoning,rezoning,nonres_to_res,,8.001,INS,RR,
+831995,5,drop,,,,,,,,"to commercial, office or business"
+832000,5,drop,,,,,,,,"to commercial, office or business"
+832001,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+832069,2,drop,,,,,,,,"permit, variance or appeal for one property"
+832071,1,drop,,,,,,,,"permit, variance or appeal for one property"
+832073,2,drop,,,,,,,,"permit, variance or appeal for one property"
+832074,2,drop,,,,,,,,"permit, variance or appeal for one property"
+832165,5,drop,,,,,,,,"to commercial, office or business"
+832168,5,drop,,,,,,,,"to commercial, office or business"
+832386,5,keep,rezoning,rezoning,nonres_to_res,,8.001,INS,RR,
+832396,5,drop,,,,,,,,"to commercial, office or business"
+832397,5,drop,,,,,,,,"to commercial, office or business"
+832399,5,keep,rezoning,rezoning,res_to_res,,8.53,RN,AR,
+832403,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+832465,5,keep,rezoning,rezoning,res_to_denser,,3,RR3,USR-MF,
+832499,1,drop,,,,,,,,"permit, variance or appeal for one property"
+832506,2,drop,,,,,,,,"permit, variance or appeal for one property"
+832508,2,drop,,,,,,,,"permit, variance or appeal for one property"
+832509,2,drop,,,,,,,,"permit, variance or appeal for one property"
+832907,5,keep,rezoning,rezoning,res_to_res,,8.53,RN,AR,
+832910,5,drop,,,,,,,,"to commercial, office or business"
+832920,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+832933,5,keep,rezoning,rezoning,res_to_denser,,3,RR3,USR-MF,
+832972,5,keep,rezoning,rezoning,res_to_denser,,11.68,RR3,USR-MF,
+833099,3,keep,inclusionary,ordinance_rules,,,,,,
+833109,5,drop,,,,,,,,"to commercial, office or business"
+833110,5,drop,,,,,,,,"to commercial, office or business"
+833174,3,drop,,,,,,,,recreational camping
+833275,5,keep,rezoning,rezoning,res_to_res,,8.53,RN,AR,
+833291,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+833487,3,drop,,,,,,,,recreational camping
+833766,3,drop,,,,,,,,recreational camping
+833848,2,drop,,,,,,,,"permit, variance or appeal for one property"
+833850,2,drop,,,,,,,,"permit, variance or appeal for one property"
+833908,5,drop,,,,,,,,"to commercial, office or business"
+833909,5,drop,,,,,,,,"to commercial, office or business"
+833913,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+833987,5,keep,rezoning,rezoning,res_to_denser,,11.68,RR3,USR-MF,
+833988,5,keep,rezoning,rezoning,res_to_denser,,11.68,RR3,USR-MF,
+834073,5,drop,,,,,,,,"to commercial, office or business"
+834165,3,drop,,,,,,,,recreational camping
+834249,5,keep,rezoning,rezoning,res_to_denser,,11.68,RR3,USR-MF,
+834465,5,drop,,,,,,,,"to commercial, office or business"
+834470,5,keep,rezoning,rezoning,res_to_denser,,159.64,RN,MDR,
+834474,5,drop,,,,,,,,"to commercial, office or business"
+834694,5,keep,rezoning,rezoning,res_to_denser,,3,RR3,USR-MF,
+834747,5,drop,,,,,,,,"to commercial, office or business"
+834748,5,drop,,,,,,,,"to commercial, office or business"
+835008,5,drop,,,,,,,,"to commercial, office or business"
+835010,5,drop,,,,,,,,"to commercial, office or business"
+835425,5,drop,,,,,,,,"to commercial, office or business"
+835620,5,drop,,,,,,,,"to commercial, office or business"
+836893,5,drop,,,,,,,,to agricultural or rural
+837057,5,drop,,,,,,,,to agricultural or rural
+838285,5,drop,,,,,,,,to institutional or care facility
+839158,5,drop,,,,,,,,to institutional or care facility
+839367,5,keep,rezoning,rezoning,res_to_denser,18,,Estate,GC,
+839391,5,drop,,,,,,,,to institutional or care facility
+840637,4,keep,lot_parking,ordinance_rules,,,,,,
+840643,1,keep,adu_middle,discussion,,,,,,
+840860,1,keep,adu_middle,discussion,,,,,,
+840962,15,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+841083,1,keep,adu_middle,ordinance_rules,,,,,,
+841454,1,keep,adu_middle,discussion,,,,,,
+841455,4,drop,,,,,,,,term in passing
+841506,1,keep,adu_middle,ordinance_rules,,,,,,
+841721,5,keep,rezoning,rezoning,nonres_to_res,,,AG,RR2,
+841757,1,keep,adu_middle,discussion,,,,,,
+841775,5,keep,rezoning,rezoning,nonres_to_res,,9.29,AG,RR2,
+841839,1,keep,adu_middle,ordinance_rules,,,,,,
+841915,1,keep,adu_middle,discussion,,,,,,
+842096,5,keep,rezoning,rezoning,nonres_to_res,164,10,ROS,RD-M,
+842103,1,keep,adu_middle,ordinance_rules,,,,,,
+842132,4,drop,,,,,,,,term in passing
+842134,4,keep,lot_parking,discussion,,,,,,
+842293,5,keep,rezoning,rezoning,nonres_to_res,,9.29,AG,RR2,
+842294,5,keep,rezoning,rezoning,nonres_to_res,,9.29,AG,RR2,
+842387,5,keep,rezoning,rezoning,nonres_to_res,,9.29,AG,RR2,
+842553,5,keep,rezoning,rezoning,nonres_to_res,,9.29,AG,RR2,
+843054,5,keep,rezoning,rezoning,nonres_to_res,,,AG,RR2,
+843398,5,keep,rezoning,rezoning,nonres_to_res,,24.33,AG,RR2,
+843676,5,keep,rezoning,rezoning,nonres_to_res,,,AG,RR2,
+843808,5,keep,rezoning,rezoning,nonres_to_res,,23.23,AG,RR2,
+843809,5,keep,rezoning,rezoning,nonres_to_res,,23.23,AG,RR2,
+843870,5,keep,rezoning,rezoning,nonres_to_res,,23.23,AG,RR2,
+843971,5,keep,rezoning,rezoning,nonres_to_res,,,AG,RR2,
+844132,5,keep,rezoning,rezoning,nonres_to_res,,2,AG,RR2,
+844216,5,keep,rezoning,rezoning,nonres_to_res,,68.45,AG,RR2,
+844440,5,drop,,,,,,,,to institutional or care facility
+844691,2,keep,short_term_rental,position_resolution,,,,,,
+844745,5,drop,,,,,,,,to institutional or care facility
+844845,5,drop,,,,,,,,to institutional or care facility
+845425,1,drop,,,,,,,,"permit, variance or appeal for one property"
+845445,1,drop,,,,,,,,"permit, variance or appeal for one property"
+845634,5,keep,rezoning,rezoning,nonres_to_res,677,116.16,A,C-3,
+845635,5,keep,rezoning,rezoning,nonres_to_res,50,336.5,A,RC,
+845637,15,drop,,,,,,,,"permit, variance or appeal for one property"
+845840,5,drop,,,,,,,,"to commercial, office or business"
+846150,1,drop,,,,,,,,"permit, variance or appeal for one property"
+846336,5,keep,rezoning,rezoning,nonres_to_res,380,35.84,"C-5, I-1",R-MF,
+846337,5,keep,rezoning,rezoning,nonres_to_res,50,336.5,A,RC,
+846338,5,keep,rezoning,rezoning,nonres_to_res,677,116.16,A,C-3,
+846339,5,keep,rezoning,rezoning,nonres_to_res,333,12.16,A,R-12,
+846341,1,drop,,,,,,,,"permit, variance or appeal for one property"
+846371,1,drop,,,,,,,,"permit, variance or appeal for one property"
+846394,5,keep,rezoning,rezoning,new_pd,,,,,
+846716,1,drop,,,,,,,,"permit, variance or appeal for one property"
+847092,5,keep,rezoning,rezoning,nonres_to_res,,42.26,"OSR, DR-1, DR-2, BP",DR-4,
+847123,5,keep,rezoning,rezoning,nonres_to_res,50,336.5,A,RC,
+847124,5,keep,rezoning,rezoning,nonres_to_res,11,7.45,A,SC,
+847126,5,keep,rezoning,rezoning,nonres_to_res,380,35.84,"C-5, I-1",R-MF,
+847127,5,keep,rezoning,rezoning,nonres_to_res,3,4.08,A,SR,
+847128,5,drop,,,,,,,,"same district, adjustments only"
+847132,5,keep,rezoning,rezoning,nonres_to_res,27,3.45,A,TR,
+847156,1,drop,,,,,,,,"permit, variance or appeal for one property"
+847338,5,keep,rezoning,rezoning,res_to_denser,23,11.54,R2,PUD-R,
+847383,5,keep,rezoning,rezoning,nonres_to_res,,42.26,"OSR, DR-1, DR-2, BP",DR-4,
+847638,1,drop,,,,,,,,"permit, variance or appeal for one property"
+847775,5,drop,,,,,,,,"to commercial, office or business"
+847846,2,keep,short_term_rental,ordinance_rules,,,,,,
+847848,2,keep,short_term_rental,ordinance_rules,,,,,,
+847912,5,keep,rezoning,rezoning,nonres_to_res,,42.26,"OSR, DR-1, DR-2, BP",DR-4,
+848162,5,keep,rezoning,rezoning,res_to_denser,302,209.9,SC,SU,
+848163,5,keep,rezoning,rezoning,nonres_to_res,12,7.45,A,SC,
+848164,5,keep,rezoning,rezoning,nonres_to_res,50,336.5,A,RC,
+848165,5,keep,rezoning,rezoning,nonres_to_res,,130.97,A,"CC, TR, AR",
+848168,1,drop,,,,,,,,"permit, variance or appeal for one property"
+848171,5,keep,rezoning,rezoning,nonres_to_res,157,39.93,"SC, A, NB",TR,
+848172,15,drop,,,,,,,,"permit, variance or appeal for one property"
+848248,2,keep,short_term_rental,ordinance_rules,,,,,,
+848469,2,drop,,,,,,,,"permit, variance or appeal for one property"
+848583,5,keep,rezoning,rezoning,nonres_to_res,380,35.84,"C-5, I-1",R-MF,
+848751,5,drop,,,,,,,,"to commercial, office or business"
+848908,5,drop,,,,,,,,"to commercial, office or business"
+848926,2,keep,short_term_rental,discussion,,,,,,
+848943,5,keep,rezoning,rezoning,new_pd,32,10.45,Legends at Geist PUD,One Sixteen PUD,
+849025,2,drop,,,,,,,,"permit, variance or appeal for one property"
+849118,5,keep,rezoning,rezoning,nonres_to_res,12,7.45,A,SC,
+849123,1,drop,,,,,,,,"permit, variance or appeal for one property"
+849126,5,keep,rezoning,rezoning,res_to_denser,302,212.99,SC,"SU, SR",
+849387,1,keep,adu_middle,discussion,,,,,,
+849405,2,drop,,,,,,,,"permit, variance or appeal for one property"
+849452,5,keep,rezoning,rezoning,res_to_denser,23,11.54,R2,PUD-R,
+849453,1,keep,adu_middle,ordinance_rules,,,,,,
+849627,1,drop,,,,,,,,"permit, variance or appeal for one property"
+849632,15,drop,,,,,,,,"permit, variance or appeal for one property"
+849659,5,drop,,,,,,,,"to commercial, office or business"
+849676,2,keep,short_term_rental,discussion,,,,,,
+849836,2,drop,,,,,,,,"permit, variance or appeal for one property"
+849874,3,drop,,,,,,,,"permit, variance or appeal for one property"
+849958,5,keep,rezoning,rezoning,nonres_to_res,65,548.88,A,RC,
+849960,5,keep,rezoning,rezoning,nonres_to_res,12,7.45,A,SC,
+849961,5,keep,rezoning,rezoning,nonres_to_res,1,0.68,"A, TR",SU,
+850017,5,keep,rezoning,rezoning,res_to_denser,23,11.54,R2,PUD-R,
+850021,5,drop,,,,,,,,to institutional or care facility
+850097,5,keep,rezoning,rezoning,res_to_denser,,,R-5,RMF,
+850098,5,drop,,,,,,,,"to commercial, office or business"
+850322,2,drop,,,,,,,,"permit, variance or appeal for one property"
+850529,5,keep,rezoning,rezoning,new_pd,32,10.45,Legends at Geist PUD,One Sixteen PUD,
+850587,5,keep,rezoning,rezoning,nonres_to_res,317,150,RAC,C-PD-R,
+850594,3,drop,,,,,,,,"permit, variance or appeal for one property"
+850795,3,drop,,,,,,,,"permit, variance or appeal for one property"
+850859,1,drop,,,,,,,,"permit, variance or appeal for one property"
+850861,5,keep,rezoning,rezoning,res_to_denser,302,,SC,SU,
+850988,5,keep,rezoning,rezoning,res_to_res,,1.91,Legends at Geist PUD,R2,
+851042,3,drop,,,,,,,,public comment or communications
+851060,3,drop,,,,,,,,public comment or communications
+851076,5,keep,rezoning,rezoning,nonres_to_res,,,"MX, R-7","RMF, CN",
+851093,2,keep,short_term_rental,ordinance_rules,,,,,,
+851136,2,drop,,,,,,,,"permit, variance or appeal for one property"
+851145,3,drop,,,,,,,,"permit, variance or appeal for one property"
+851161,5,keep,rezoning,rezoning,res_to_denser,93,60.2,SC,SU,
+851162,5,keep,rezoning,rezoning,nonres_to_res,1,0.68,"A, TR",SU,
+851163,5,keep,rezoning,rezoning,nonres_to_res,12,7.45,A,SC,
+851164,5,keep,rezoning,rezoning,nonres_to_res,222,61.45,"A, SU, CC",SU,
+851165,5,drop,,,,,,,,utility use
+851166,5,keep,rezoning,rezoning,nonres_to_res,65,548.88,A,RC,
+851168,5,keep,rezoning,rezoning,nonres_to_res,199,102.4,A,SU,
+851169,1,drop,,,,,,,,"permit, variance or appeal for one property"
+851171,5,drop,,,,,,,,"to commercial, office or business"
+851209,2,drop,,,,,,,,"permit, variance or appeal for one property"
+851241,3,drop,,,,,,,,"permit, variance or appeal for one property"
+851551,2,drop,,,,,,,,"permit, variance or appeal for one property"
+851552,1,drop,,,,,,,,"permit, variance or appeal for one property"
+851605,2,drop,,,,,,,,"permit, variance or appeal for one property"
+851685,4,keep,rezoning,rezoning,nonres_to_res,1,52,RAC,C-RR,
+851714,5,drop,,,,,,,,"to commercial, office or business"
+851715,5,keep,rezoning,rezoning,nonres_to_res,18,37.2,A,SR,
+851716,5,drop,,,,,,,,"same district, adjustments only"
+851718,5,keep,rezoning,rezoning,nonres_to_res,32,19.52,A,SC,
+851801,2,drop,,,,,,,,"permit, variance or appeal for one property"
+851898,2,drop,,,,,,,,"permit, variance or appeal for one property"
+851899,1,drop,,,,,,,,"permit, variance or appeal for one property"
+851900,2,drop,,,,,,,,"permit, variance or appeal for one property"
+851915,4,keep,lot_parking,ordinance_rules,expand,,,,,
+852029,1,drop,,,,,,,,"permit, variance or appeal for one property"
+852070,4,keep,lot_parking,ordinance_rules,expand,,,,,
+852157,2,drop,,,,,,,,"permit, variance or appeal for one property"
+852158,2,drop,,,,,,,,"permit, variance or appeal for one property"
+852179,5,drop,,,,,,,,to agricultural or rural
+852269,2,drop,,,,,,,,"permit, variance or appeal for one property"
+852795,5,keep,rezoning,rezoning,res_to_denser,,7.67,R-A,"RI-12, CCR",
+852796,5,drop,,,,,,,,"to commercial, office or business"
+852797,5,drop,,,,,,,,"to commercial, office or business"
+852798,5,drop,,,,,,,,"to commercial, office or business"
+852799,5,keep,rezoning,rezoning,res_to_denser,,0.26,R-A,RI-12,
+853097,5,keep,rezoning,rezoning,res_to_denser,,2.58,"R-A, RMF-24",RI-U,
+853098,5,keep,rezoning,rezoning,res_to_denser,,7.67,R-A,"RI-12, CCR",
+853099,5,drop,,,,,,,,"to commercial, office or business"
+853100,5,drop,,,,,,,,"to commercial, office or business"
+853588,5,keep,rezoning,rezoning,res_to_denser,,2.58,"R-A, RMF-24",RI-U,
+853589,5,keep,rezoning,rezoning,res_to_denser,,7.67,R-A,"RI-12, CCR",
+853590,5,drop,,,,,,,,"to commercial, office or business"
+853591,5,drop,,,,,,,,"to commercial, office or business"
+853898,5,keep,rezoning,rezoning,res_to_denser,,7.67,R-A,"RI-12, CCR",
+853901,5,keep,rezoning,rezoning,res_to_denser,,1.18,R-A,RI-12,
+853902,5,keep,rezoning,rezoning,res_to_denser,,0.40,NC,RI-U,
+853903,5,keep,rezoning,rezoning,res_to_denser,,0.40,RSF-4,RI-U,
+853904,5,drop,,,,,,,,"to commercial, office or business"
+853905,5,keep,rezoning,rezoning,res_to_denser,,0.33,RSF-4,RSF-18,
+853906,5,drop,,,,,,,,"to commercial, office or business"
+854205,2,keep,short_term_rental,discussion,,,,,,
+854212,5,keep,rezoning,rezoning,res_to_denser,,7.67,R-A,"RI-12, CCR",
+854215,5,keep,rezoning,rezoning,res_to_denser,,1.18,R-A,RI-12,
+854216,5,keep,rezoning,rezoning,res_to_denser,,0.40,NC,RI-U,
+854217,5,keep,rezoning,rezoning,res_to_denser,,0.40,RSF-4,RI-U,
+854218,5,drop,,,,,,,,"to commercial, office or business"
+854219,5,keep,rezoning,rezoning,res_to_denser,,0.33,RSF-4,RSF-18,
+854220,5,drop,,,,,,,,"to commercial, office or business"
+854252,2,keep,short_term_rental,ordinance_rules,,,,,,
+854542,5,keep,rezoning,rezoning,res_to_denser,,7.67,R-A,"RI-12, CCR",
+854546,5,keep,rezoning,rezoning,res_to_denser,,1.80,NC,"UN, RI-U",
+854547,5,drop,,,,,,,,"to commercial, office or business"
+854548,5,keep,rezoning,rezoning,res_to_res,,0.30,RMF-24,RI-U,
+854827,5,keep,rezoning,rezoning,res_to_denser,,7.67,R-A,"RI-12, CCR",
+854831,5,keep,rezoning,rezoning,res_to_denser,,1.80,NC,"UN, RI-U",
+854832,5,drop,,,,,,,,"to commercial, office or business"
+854833,5,keep,rezoning,rezoning,res_to_res,,0.30,RMF-24,RI-U,
+854980,2,keep,short_term_rental,discussion,,,,,,
+855207,5,keep,rezoning,rezoning,nonres_to_res,,,AG,R5,
+855248,5,keep,rezoning,rezoning,res_to_denser,,1.80,NC,"UN, RI-U",
+855250,5,keep,rezoning,rezoning,res_to_denser,,42.31,R-A,"UN, NC",
+855251,5,keep,rezoning,rezoning,res_to_res,,0.34,RSF-4,NC,
+855545,5,keep,rezoning,rezoning,res_to_denser,,,PD,"PD, MF36, R5",
+855547,5,keep,rezoning,rezoning,res_to_denser,,,PD,"PD, MF36, R5",
+855649,5,keep,rezoning,rezoning,res_to_denser,,1.80,NC,"UN, RI-U",
+855651,5,keep,rezoning,rezoning,res_to_denser,,42.31,R-A,"UN, NC",
+855652,5,keep,rezoning,rezoning,res_to_res,,0.34,RSF-4,NC,
+855752,5,keep,rezoning,rezoning,nonres_to_res,,,AG,R5,
+855815,5,keep,rezoning,rezoning,res_to_denser,,1.80,NC,"UN, RI-U",
+855816,5,keep,rezoning,rezoning,res_to_denser,,42.31,R-A,"UN, NC",
+855817,5,keep,rezoning,rezoning,res_to_res,,0.34,RSF-4,NC,
+855852,5,keep,rezoning,rezoning,nonres_to_res,,,BN,TR1.8,
+855854,5,keep,rezoning,rezoning,res_to_denser,,,PD,MF36,
+856009,5,keep,rezoning,rezoning,res_to_denser,,,PD,"PD, MF36, R5",
+856078,2,keep,short_term_rental,discussion,,,,,,
+856102,5,keep,rezoning,rezoning,nonres_to_res,,,LI,TF,
+856155,5,keep,rezoning,rezoning,nonres_to_res,,,BN,TR1.8,
+856200,5,keep,rezoning,rezoning,res_to_denser,,1.80,NC,"UN, RI-U",
+856201,5,keep,rezoning,rezoning,res_to_denser,,42.31,R-A,"UN, NC",
+856202,5,keep,rezoning,rezoning,res_to_res,,0.34,RSF-4,NC,
+856317,5,keep,rezoning,rezoning,nonres_to_res,,,BN,TR1.8,
+856325,5,keep,rezoning,rezoning,res_to_denser,,,PD,MF36,
+856326,5,keep,rezoning,rezoning,nonres_to_res,,,BN,TR1.8,
+856327,5,keep,rezoning,rezoning,res_to_denser,,,PD,MF36,
+856329,5,keep,rezoning,rezoning,nonres_to_res,,,BN,TR1.8,
+856330,5,keep,rezoning,rezoning,res_to_denser,,,PD,MF36,
+856601,5,keep,rezoning,rezoning,res_to_res,,0.50,RMF-24,RI-U,
+856854,5,keep,rezoning,rezoning,res_to_denser,,2.5,SF-10,TF,
+856878,5,keep,rezoning,rezoning,res_to_res,,0.50,RMF-24,RI-U,
+856944,5,keep,rezoning,rezoning,nonres_to_res,,,"AG, RS-60, SF5",MR,
+856947,5,keep,rezoning,rezoning,nonres_to_res,,,"AG, RS-60, SF5",MR,
+857239,5,drop,,,,,,,,"to commercial, office or business"
+857240,5,keep,rezoning,rezoning,res_to_denser,,0.30,NC,RI-U,
+857330,5,keep,rezoning,rezoning,nonres_to_res,,,LI,TF,
+857347,5,keep,rezoning,rezoning,nonres_to_res,,,"AG, RS-60, SF5",MR,
+857521,5,drop,,,,,,,,"to commercial, office or business"
+857522,5,keep,rezoning,rezoning,res_to_denser,,0.30,NC,RI-U,
+857787,5,keep,rezoning,rezoning,nonres_to_res,,,LI,TF,
+857788,5,keep,rezoning,rezoning,res_to_denser,,,SF-10,TF,
+857858,5,keep,rezoning,rezoning,res_to_denser,,0.38,RSF-4,RSF-8,
+857859,5,keep,rezoning,rezoning,res_to_denser,,2.10,RSF-4,RI-U,
+857993,5,keep,rezoning,rezoning,nonres_to_res,,,LI,TF,
+857994,5,keep,rezoning,rezoning,res_to_denser,,,SF-10,TF,
+858036,2,keep,short_term_rental,discussion,,,,,,
+858052,5,keep,rezoning,rezoning,res_to_denser,,,TF,MF,
+858102,5,keep,rezoning,rezoning,res_to_denser,,0.38,RSF-4,RSF-8,
+858103,5,keep,rezoning,rezoning,res_to_denser,,2.10,RSF-4,RI-U,
+858107,5,keep,rezoning,rezoning,res_to_denser,,,RS-60,TR1.8,
+858124,5,keep,rezoning,rezoning,nonres_to_res,,,LI,TF,
+858125,5,keep,rezoning,rezoning,res_to_denser,,,SF-10,TF,
+858235,2,keep,short_term_rental,discussion,,,,,,
+858315,5,keep,rezoning,rezoning,res_to_denser,,0.40,RSF-4,UN,
+858316,5,keep,rezoning,rezoning,nonres_to_res,,0.31,"RSF-4, P-1",UN,
+858526,5,keep,rezoning,rezoning,res_to_denser,,0.40,RSF-4,UN,
+858527,5,keep,rezoning,rezoning,nonres_to_res,,0.31,"RSF-4, P-1",UN,
+858652,5,keep,rezoning,rezoning,res_to_denser,,,TF,MF,
+858728,5,keep,rezoning,rezoning,res_to_denser,,0.40,RSF-4,UN,
+858729,5,keep,rezoning,rezoning,nonres_to_res,,0.31,"RSF-4, P-1",UN,
+858732,5,keep,rezoning,rezoning,res_to_res,,0.21,RSF-4,NC,
+858733,5,keep,rezoning,rezoning,res_to_denser,,0.70,RSF-4,RI-U,
+858734,5,keep,rezoning,rezoning,res_to_denser,,0.40,RSF-4,RI-U,
+858781,5,keep,rezoning,rezoning,res_to_denser,,,TF,MF,
+858851,5,keep,rezoning,rezoning,res_to_denser,,,SF-10,MF,
+858862,4,keep,lot_parking,ordinance_rules,,,,,,
+858893,5,keep,rezoning,rezoning,res_to_denser,,,TF,MF,
+858922,5,keep,rezoning,rezoning,res_to_denser,,0.40,RSF-4,UN,
+858923,5,keep,rezoning,rezoning,nonres_to_res,,0.31,"RSF-4, P-1",UN,
+858926,5,keep,rezoning,rezoning,res_to_res,,0.21,RSF-4,NC,
+858927,5,keep,rezoning,rezoning,res_to_denser,,0.70,RSF-4,RI-U,
+858928,5,keep,rezoning,rezoning,res_to_denser,,0.40,RSF-4,RI-U,
+859394,1,keep,adu_middle,ordinance_rules,,,,,,
+859419,5,keep,rezoning,rezoning,nonres_to_res,,36.2,"RSF-4, CPZD","RMF-12, RSF-8",
+859420,5,drop,,,,,,,,"to commercial, office or business"
+859421,5,drop,,,,,,,,"to commercial, office or business"
+859518,1,keep,adu_middle,ordinance_rules,,,,,,
+859557,5,keep,rezoning,rezoning,nonres_to_res,,36.2,"RSF-4, CPZD","RMF-12, RSF-8",
+859558,5,drop,,,,,,,,"to commercial, office or business"
+859559,5,drop,,,,,,,,"to commercial, office or business"
+859690,5,keep,rezoning,rezoning,nonres_to_res,,36.2,"RSF-4, CPZD","RMF-12, RSF-8",
+859693,4,keep,lot_parking,ordinance_rules,expand,,,,,
+859694,4,keep,lot_parking,ordinance_rules,expand,,,,,
+859697,5,keep,rezoning,rezoning,res_to_denser,,0.20,RSF-4,RI-12,
+859698,5,keep,rezoning,rezoning,nonres_to_res,,3.78,"R-A, NS-G",RSF-8,
+859699,5,keep,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U,
+859783,5,keep,rezoning,rezoning,nonres_to_res,,36.2,"RSF-4, CPZD","RMF-12, RSF-8",
+859786,4,keep,lot_parking,ordinance_rules,expand,,,,,
+859787,4,keep,lot_parking,ordinance_rules,expand,,,,,
+859790,5,keep,rezoning,rezoning,res_to_denser,,0.20,RSF-4,RI-12,
+859791,5,keep,rezoning,rezoning,nonres_to_res,,3.78,"R-A, NS-G",RSF-8,
+859792,5,keep,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U,
+859945,4,keep,lot_parking,ordinance_rules,expand,,,,,
+859946,4,keep,lot_parking,ordinance_rules,expand,,,,,
+859948,5,keep,rezoning,rezoning,nonres_to_res,,3.78,"R-A, NS-G",RSF-8,
+859949,5,keep,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U,
+860040,4,keep,lot_parking,ordinance_rules,expand,,,,,
+860041,4,keep,lot_parking,ordinance_rules,expand,,,,,
+860043,5,keep,rezoning,rezoning,nonres_to_res,,3.78,"R-A, NS-G",RSF-8,
+860044,5,keep,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U,
+860161,5,keep,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U,
+860166,5,keep,rezoning,rezoning,nonres_to_res,,13.59,"UT, CS, NC","UT, CS, RI-U, CCR",
+860247,5,keep,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U,
+860252,5,keep,rezoning,rezoning,nonres_to_res,,13.59,"UT, CS, NC","UT, CS, RI-U, CCR",
+860431,5,keep,rezoning,rezoning,nonres_to_res,,36.2,"RSF-4, CPZD","RMF-12, RSF-8",
+860432,5,keep,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U,
+860435,5,keep,rezoning,rezoning,res_to_res,,0.40,RMF-40,UN,
+860436,5,keep,rezoning,rezoning,res_to_denser,,0.56,RI-U,UN,
+860476,4,keep,lot_parking,ordinance_rules,,,,,,
+860529,5,keep,rezoning,rezoning,nonres_to_res,,36.2,"RSF-4, CPZD","RMF-12, RSF-8",
+860530,5,keep,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U,
+860534,5,keep,rezoning,rezoning,res_to_res,,0.40,RMF-40,UN,
+860535,5,keep,rezoning,rezoning,res_to_denser,,0.56,RI-U,UN,
+860635,2,keep,short_term_rental,ordinance_rules,,,,,,
+860683,5,keep,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U,
+860687,5,keep,rezoning,rezoning,res_to_denser,,0.20,RSF-4,RI-U,
+860688,5,keep,rezoning,rezoning,nonres_to_res,,0.66,"I-1, RMF-24",RMF-24,
+860689,5,keep,rezoning,rezoning,res_to_denser,,0.30,RSF-4,RI-12,
+860726,2,keep,short_term_rental,ordinance_rules,,,,,,
+860750,2,keep,short_term_rental,ordinance_rules,,,,,,
+860922,5,keep,rezoning,rezoning,res_to_denser,,0.55,RSF-4,RI-U,
+860926,5,keep,rezoning,rezoning,res_to_denser,,0.20,RSF-4,RI-U,
+860927,5,keep,rezoning,rezoning,nonres_to_res,,0.66,"I-1, RMF-24",RMF-24,
+860928,5,keep,rezoning,rezoning,res_to_denser,,0.30,RSF-4,RI-12,
+861069,4,drop,,,,,,,,"permit, variance or appeal for one property"
+861170,5,keep,rezoning,rezoning,res_to_denser,,0.30,RSF-4,RI-12,
+861172,5,keep,rezoning,rezoning,res_to_denser,,4.80,RSF-4,RI-12,
+861173,5,keep,rezoning,rezoning,res_to_denser,,1.98,R-A,RSF-2,
+861174,5,drop,,,,,,,,"to commercial, office or business"
+861175,5,keep,rezoning,rezoning,res_to_denser,,0.84,RSF-4,RI-U,
+861232,4,drop,,,,,,,,"permit, variance or appeal for one property"
+861238,2,keep,short_term_rental,litigation,,,,,,
+861239,2,keep,short_term_rental,discussion,,,,,,
+862859,5,drop,,,,,,,,"text amendment, not a map change"
+863082,5,drop,,,,,,,,"text amendment, not a map change"
+863145,5,drop,,,,,,,,"text amendment, not a map change"
+863200,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+863746,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+863797,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+863881,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+864111,4,drop,,,,,,,,"permit, variance or appeal for one property"
+864137,3,keep,inclusionary,ordinance_rules,,,,,,
+864166,4,drop,,,,,,,,"permit, variance or appeal for one property"
+864777,3,keep,inclusionary,discussion,,,,,,
+864936,5,keep,rezoning,rezoning,new_pd,,,,R-MF,
+865102,5,keep,rezoning,rezoning,new_pd,,,,R-MF,
+865203,3,keep,inclusionary,ordinance_rules,,,,,,
+865348,3,keep,inclusionary,discussion,,,,,,
+865511,5,keep,rezoning,rezoning,new_pd,,,,R-1-C,
+865515,2,keep,short_term_rental,ordinance_rules,,,,,,
+865543,1,drop,,,,,,,,"permit, variance or appeal for one property"
+865629,23,keep,inclusionary,discussion,,,,,,
+865687,2,keep,short_term_rental,discussion,,,,,,
+865921,2,keep,short_term_rental,ordinance_rules,,,,,,
+865922,2,keep,short_term_rental,ordinance_rules,,,,,,
+866049,2,keep,short_term_rental,ordinance_rules,,,,,,
+866050,2,keep,short_term_rental,ordinance_rules,,,,,,
+866074,1,drop,,,,,,,,"permit, variance or appeal for one property"
+866933,3,keep,inclusionary,program_contract,,,,,,
+867210,2,keep,short_term_rental,tax_fee,,,,,,
+867227,1,drop,,,,,,,,"permit, variance or appeal for one property"
+867714,1,drop,,,,,,,,"permit, variance or appeal for one property"
+867718,1,drop,,,,,,,,"permit, variance or appeal for one property"
+867796,3,keep,inclusionary,program_contract,,,,,,
+868381,1,drop,,,,,,,,"permit, variance or appeal for one property"
+868385,1,drop,,,,,,,,"permit, variance or appeal for one property"
+868388,1,drop,,,,,,,,"permit, variance or appeal for one property"
+868835,1,drop,,,,,,,,"permit, variance or appeal for one property"
+869062,3,drop,,,,,,,,term in passing
+869645,3,keep,inclusionary,ordinance_rules,,,,,,
+870651,3,drop,,,,,,,,term in passing
+871114,1,drop,,,,,,,,"permit, variance or appeal for one property"
+871129,3,drop,,,,,,,,procedural line
+871130,3,keep,inclusionary,ordinance_rules,,,,,,
+871357,2,drop,,,,,,,,"permit, variance or appeal for one property"
+871394,3,drop,,,,,,,,recreational camping
+871482,2,drop,,,,,,,,"permit, variance or appeal for one property"
+871955,2,keep,short_term_rental,moratorium,restrict,,,,,
+871986,2,drop,,,,,,,,"permit, variance or appeal for one property"
+872270,2,drop,,,,,,,,"permit, variance or appeal for one property"
+872271,2,drop,,,,,,,,"permit, variance or appeal for one property"
+872272,2,drop,,,,,,,,"permit, variance or appeal for one property"
+872553,2,drop,,,,,,,,"permit, variance or appeal for one property"
+872707,2,drop,,,,,,,,"permit, variance or appeal for one property"
+872708,2,drop,,,,,,,,"permit, variance or appeal for one property"
+872709,2,drop,,,,,,,,"permit, variance or appeal for one property"
+872884,2,drop,,,,,,,,"permit, variance or appeal for one property"
+873335,1,drop,,,,,,,,"permit, variance or appeal for one property"
+873519,2,drop,,,,,,,,"permit, variance or appeal for one property"
+873641,2,drop,,,,,,,,"permit, variance or appeal for one property"
+873642,2,drop,,,,,,,,"permit, variance or appeal for one property"
+873643,2,drop,,,,,,,,"permit, variance or appeal for one property"
+873644,2,drop,,,,,,,,"permit, variance or appeal for one property"
+873673,2,drop,,,,,,,,"permit, variance or appeal for one property"
+873861,2,drop,,,,,,,,"permit, variance or appeal for one property"
+874241,2,keep,short_term_rental,discussion,,,,,,
+874278,2,drop,,,,,,,,"permit, variance or appeal for one property"
+874279,2,drop,,,,,,,,"permit, variance or appeal for one property"
+874280,2,drop,,,,,,,,"permit, variance or appeal for one property"
+874281,2,drop,,,,,,,,"permit, variance or appeal for one property"
+874394,2,keep,short_term_rental,ordinance_rules,,,,,,
+874604,2,drop,,,,,,,,"permit, variance or appeal for one property"
+874605,2,drop,,,,,,,,"permit, variance or appeal for one property"
+874620,2,keep,short_term_rental,discussion,,,,,,
+875138,2,drop,,,,,,,,"permit, variance or appeal for one property"
+875139,2,drop,,,,,,,,"permit, variance or appeal for one property"
+875253,2,keep,short_term_rental,ordinance_rules,,,,,,
+875375,5,drop,,,,,,,,mixed use; residential not stated
+875571,2,keep,short_term_rental,ordinance_rules,,,,,,
+875642,5,drop,,,,,,,,"to commercial, office or business"
+875656,1,drop,,,,,,,,"permit, variance or appeal for one property"
+875956,5,drop,,,,,,,,"to commercial, office or business"
+876158,2,drop,,,,,,,,"permit, variance or appeal for one property"
+876159,5,drop,,,,,,,,"to commercial, office or business"
+876335,2,keep,short_term_rental,discussion,,,,,,
+876634,5,drop,,,,,,,,mixed use; residential not stated
+876644,5,drop,,,,,,,,"to commercial, office or business"
+876646,2,keep,short_term_rental,ordinance_rules,,,,,,
+876647,2,keep,short_term_rental,ordinance_rules,,,,,,
+876660,2,keep,short_term_rental,moratorium,restrict,,,,,
+876681,2,drop,,,,,,,,"permit, variance or appeal for one property"
+876802,2,drop,,,,,,,,"permit, variance or appeal for one property"
+876946,2,keep,short_term_rental,ordinance_rules,,,,,,
+876947,2,keep,short_term_rental,ordinance_rules,,,,,,
+876997,2,keep,short_term_rental,discussion,,,,,,
+877021,2,drop,,,,,,,,"permit, variance or appeal for one property"
+877105,5,drop,,,,,,,,mixed use; residential not stated
+877117,5,keep,rezoning,rezoning,nonres_to_res,,4.33,DC-15,UR,
+877226,1,drop,,,,,,,,"permit, variance or appeal for one property"
+877246,5,keep,rezoning,rezoning,nonres_to_res,,4.33,DC-15,UR,
+877385,2,keep,short_term_rental,moratorium,restrict,,,,,
+877607,5,drop,,,,,,,,mixed use; residential not stated
+877629,5,keep,rezoning,rezoning,nonres_to_res,,4.33,DC-15,UR,
+877735,5,keep,rezoning,rezoning,nonres_to_res,,99,AG-R,R-80,
+877954,5,keep,rezoning,rezoning,nonres_to_res,,99,AG-R,R-80,
+877970,4,keep,lot_parking,ordinance_rules,,,,,,
+878153,4,keep,lot_parking,ordinance_rules,,,,,,
+878165,1,drop,,,,,,,,"permit, variance or appeal for one property"
+878486,5,keep,rezoning,rezoning,nonres_to_res,,0.35,C-2,R-1,
+878495,5,keep,rezoning,rezoning,res_to_denser,,34.94,R-R,R-1,
+878496,5,keep,rezoning,rezoning,nonres_to_res,,19.879,C-2,R-2,
+878497,5,drop,,,,,,,,"to commercial, office or business"
+878499,5,drop,,,,,,,,"to commercial, office or business"
+879085,1,keep,adu_middle,ordinance_rules,,,,,,
+879182,5,keep,rezoning,rezoning,nonres_to_res,,1.23,C-2,R-2,
+879183,5,drop,,,,,,,,"to commercial, office or business"
+879184,5,drop,,,,,,,,"to commercial, office or business"
+879186,5,drop,,,,,,,,"to commercial, office or business"
+879187,5,drop,,,,,,,,"to commercial, office or business"
+879188,5,drop,,,,,,,,"to commercial, office or business"
+879490,5,drop,,,,,,,,to institutional or care facility
+879521,5,drop,,,,,,,,"to commercial, office or business"
+879524,5,drop,,,,,,,,"to commercial, office or business"
+879526,5,drop,,,,,,,,"to commercial, office or business"
+879530,5,drop,,,,,,,,"to commercial, office or business"
+879865,5,keep,rezoning,rezoning,new_pd,,,,,
+879941,4,keep,lot_parking,ordinance_rules,,,,,,
+880082,2,keep,short_term_rental,ordinance_rules,,,,,,
+880110,5,drop,,,,,,,,to institutional or care facility
+880141,2,keep,short_term_rental,ordinance_rules,,,,,,
+880204,5,drop,,,,,,,,"to commercial, office or business"
+880206,5,drop,,,,,,,,"to commercial, office or business"
+880217,5,drop,,,,,,,,"to commercial, office or business"
+880218,5,drop,,,,,,,,"to commercial, office or business"
+880360,5,drop,,,,,,,,"to commercial, office or business"
+880363,5,keep,rezoning,rezoning,nonres_to_res,,1.23,C-2,R-2,
+880364,5,drop,,,,,,,,"to commercial, office or business"
+880366,5,drop,,,,,,,,"to commercial, office or business"
+880367,5,drop,,,,,,,,"to commercial, office or business"
+880368,5,drop,,,,,,,,"to commercial, office or business"
+880418,5,drop,,,,,,,,to institutional or care facility
+880529,5,keep,rezoning,rezoning,res_to_denser,16,,R-2,R-3,
+880530,5,keep,rezoning,rezoning,nonres_to_res,,,C-2,R-3,
+880551,5,drop,,,,,,,,"to commercial, office or business"
+880552,5,drop,,,,,,,,"to commercial, office or business"
+880658,5,keep,rezoning,rezoning,res_to_denser,,,R-2,R-3,
+880659,5,keep,rezoning,rezoning,nonres_to_res,,,C-2,R-3,
+880737,5,keep,rezoning,rezoning,new_pd,,,,,
+880788,5,drop,,,,,,,,to institutional or care facility
+881446,2,drop,,,,,,,,"permit, variance or appeal for one property"
+881452,5,keep,rezoning,rezoning,res_to_denser,,,RS-2,RS-3,
+881454,5,keep,rezoning,rezoning,res_to_denser,,,RS-1,RS-3,
+881456,5,keep,rezoning,rezoning,res_to_denser,,,RS-2,RS-3,
+881458,5,keep,rezoning,rezoning,res_to_denser,,,RS-1,RS-3,
+881681,2,drop,,,,,,,,"permit, variance or appeal for one property"
+881859,5,keep,rezoning,rezoning,nonres_to_res,,,C-O,R-3,
+881936,5,keep,rezoning,rezoning,nonres_to_res,,0.28,C-2,R-1,
+881945,5,drop,,,,,,,,"to commercial, office or business"
+881946,5,drop,,,,,,,,"to commercial, office or business"
+881947,5,drop,,,,,,,,"to commercial, office or business"
+882080,4,keep,lot_parking,ordinance_rules,,,,,,
+882256,5,keep,rezoning,rezoning,res_to_denser,,,RS-1,RS-2,
+882265,5,keep,rezoning,rezoning,res_to_denser,,,RS-1,RS-2,
+882669,5,keep,rezoning,rezoning,res_to_denser,,,RS-1,RS-2,
+882670,5,keep,rezoning,rezoning,res_to_denser,,,RS-2,RS-3,
+882677,5,keep,rezoning,rezoning,res_to_denser,,,RS-1,RS-2,
+882678,5,keep,rezoning,rezoning,res_to_denser,,,RS-2,RS-3,
+882714,4,keep,lot_parking,ordinance_rules,,,,,,
+882855,5,keep,rezoning,rezoning,nonres_to_res,,0.28,C-2,R-1,
+882867,5,keep,rezoning,rezoning,res_to_denser,,,RS-1,RS-2,
+882868,5,keep,rezoning,rezoning,res_to_denser,,,RS-2,RS-3,
+882898,4,keep,lot_parking,ordinance_rules,,,,,,
+883079,5,keep,rezoning,rezoning,res_to_denser,15,5.28,R-1,RP-3,
+883080,5,keep,rezoning,rezoning,res_to_denser,15,5.28,R-1,RP-3,
+883137,5,keep,rezoning,rezoning,res_to_denser,15,5.28,R-1,RP-3,
+883138,5,keep,rezoning,rezoning,res_to_denser,15,5.28,R-1,RP-3,
+883208,5,drop,,,,,,,,"to commercial, office or business"
+883209,5,keep,rezoning,rezoning,res_to_denser,,14,RS-1,RS-3,
+883221,5,drop,,,,,,,,to industrial
+883332,5,drop,,,,,,,,to industrial
+883382,5,keep,rezoning,rezoning,res_to_denser,15,5.28,R-1,RP-3,
+883475,5,keep,rezoning,rezoning,nonres_to_res,,0.092,C-2,R-2,
+883476,5,drop,,,,,,,,"to commercial, office or business"
+883477,5,keep,rezoning,rezoning,res_to_denser,,0.21,R-1,R-2,
+883931,5,drop,,,,,,,,"to commercial, office or business"
+884021,5,drop,,,,,,,,"to commercial, office or business"
+884028,5,drop,,,,,,,,"to commercial, office or business"
+884029,5,keep,rezoning,rezoning,nonres_to_res,,0.092,C-2,R-2,
+884030,5,keep,rezoning,rezoning,res_to_denser,,0.21,R-1,R-2,
+884045,2,drop,,,,,,,,"permit, variance or appeal for one property"
+884046,5,keep,rezoning,rezoning,res_to_res,,,RS-2,RS-1,
+884052,2,drop,,,,,,,,"permit, variance or appeal for one property"
+884053,5,keep,rezoning,rezoning,res_to_res,,,RS-2,RS-1,
+884220,5,keep,rezoning,rezoning,res_to_res,,,RS-2,RS-1,
+884285,2,drop,,,,,,,,"permit, variance or appeal for one property"
+884291,2,drop,,,,,,,,"permit, variance or appeal for one property"
+884516,5,drop,,,,,,,,"to commercial, office or business"
+884641,5,keep,rezoning,rezoning,res_to_res,,2.79,PUD,R-R,
+884642,5,drop,,,,,,,,"to commercial, office or business"
+884887,5,drop,,,,,,,,"to commercial, office or business"
+884888,5,keep,rezoning,rezoning,res_to_res,,2.78,PUD,R-R,
+885319,5,keep,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5,
+885367,1,keep,adu_middle,program_funding,,,,,,
+885795,5,drop,,,,,,,,"to commercial, office or business"
+885796,5,drop,,,,,,,,"to commercial, office or business"
+886107,5,drop,,,,,,,,"to commercial, office or business"
+886109,5,drop,,,,,,,,"to commercial, office or business"
+886190,5,keep,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5,
+886571,5,keep,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5,
+887307,5,keep,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5,
+887622,1,keep,adu_middle,ordinance_rules,state_compliance,,,,,
+888032,1,keep,adu_middle,ordinance_rules,,,,,,
+888136,1,keep,adu_middle,ordinance_rules,,,,,,
+888567,1,keep,adu_middle,ordinance_rules,,,,,,
+888742,5,drop,,,,,,,,"to commercial, office or business"
+888864,5,drop,,,,,,,,"to commercial, office or business"
+889540,5,keep,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5,
+890146,2,keep,short_term_rental,tax_fee,,,,,,
+890148,2,keep,short_term_rental,ordinance_rules,,,,,,
+890302,5,keep,rezoning,rezoning,nonres_to_res,,0.25,M3-5,DX-10,
+890454,2,keep,short_term_rental,ordinance_rules,,,,,,
+890656,2,keep,short_term_rental,ordinance_rules,,,,,,
+890839,2,keep,short_term_rental,ordinance_rules,,,,,,
+891029,2,keep,short_term_rental,ordinance_rules,,,,,,
+891030,2,keep,short_term_rental,ordinance_rules,,,,,,
+891217,5,keep,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5,
+891226,5,keep,rezoning,rezoning,nonres_to_res,,0.25,M3-5,DX-10,
+891425,5,drop,,,,,,,,site plan or permit filed as rezoning
+891455,5,keep,rezoning,rezoning,nonres_to_res,,0.25,M3-5,DX-10,
+891793,5,drop,,,,,,,,site plan or permit filed as rezoning
+891800,5,keep,rezoning,rezoning,res_to_denser,200,87,R-80,R-7.5,
+892003,5,drop,,,,,,,,site plan or permit filed as rezoning
+892154,5,keep,rezoning,rezoning,nonres_to_res,12,6.13,A-1,R-1B,
+892278,5,keep,rezoning,rezoning,nonres_to_res,308,23.4,"PD, A-1",R-4,
+892396,5,keep,rezoning,rezoning,nonres_to_res,2,1.19,A-1,,
+892397,5,keep,rezoning,rezoning,res_to_denser,4,1.13,R-1AA,R-1,
+892603,5,keep,rezoning,rezoning,nonres_to_res,,19.98,"A-1, PD",PD,
+892604,15,keep,rezoning,rezoning,nonres_to_res,24,7.54,"A-1, R-1AA",MM,
+892764,5,keep,rezoning,rezoning,nonres_to_res,10,10.39,A-1,,
+892911,15,keep,rezoning,rezoning,nonres_to_res,24,7.54,"A-1, R-1AA",MM,
+892912,5,drop,,,,,,,,to institutional or care facility
+892959,5,keep,rezoning,rezoning,nonres_to_res,,,"PD, A-1",R-4,
+893032,5,keep,rezoning,rezoning,nonres_to_res,,1.07,"A-1, PD",PD,
+893185,5,drop,,,,,,,,to institutional or care facility
+893191,15,keep,rezoning,rezoning,nonres_to_res,24,7.54,"A-1, R-1AA",MM,
+893346,5,drop,,,,,,,,planned development; residential not stated
+893369,5,keep,rezoning,rezoning,res_to_denser,3,1.14,R-1AA,R-1,
+893551,5,drop,,,,,,,,to institutional or care facility
+893579,5,keep,rezoning,rezoning,nonres_to_res,70,11.97,A-1,R-3A,
+893685,5,keep,rezoning,rezoning,res_to_denser,3,1.14,R-1AA,R-1,
+893768,5,keep,rezoning,rezoning,nonres_to_res,70,11.97,A-1,R-3A,
+893850,5,keep,rezoning,rezoning,nonres_to_res,308,23.42,"A-1, PD",R-4,
+893980,5,keep,rezoning,rezoning,nonres_to_res,70,11.97,A-1,R-3A,
+896586,2,keep,short_term_rental,tax_fee,,,,,,
+896730,2,keep,short_term_rental,tax_fee,,,,,,
+896757,2,keep,short_term_rental,tax_fee,,,,,,
+896839,2,keep,short_term_rental,tax_fee,,,,,,
+896937,2,keep,short_term_rental,tax_fee,,,,,,
+897005,2,keep,short_term_rental,tax_fee,,,,,,
+897201,2,keep,short_term_rental,tax_fee,,,,,,
+897356,1,keep,adu_middle,ordinance_rules,,,,,,
+897364,2,keep,short_term_rental,tax_fee,,,,,,
+897496,2,keep,short_term_rental,tax_fee,,,,,,
+897638,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+897683,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+897737,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+897762,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+897950,5,keep,rezoning,rezoning,nonres_to_res,,,"RM, A",RM,
+898013,14,keep,lot_parking,discussion,,,,,,
+898196,14,keep,lot_parking,discussion,,,,,,
+898362,14,keep,lot_parking,discussion,,,,,,
+898445,2,keep,short_term_rental,discussion,,,,,,
+898474,4,keep,lot_parking,ordinance_rules,,,,,,
+898694,5,keep,rezoning,rezoning,nonres_to_res,323,,I-1,PAD,
+900362,45,drop,,,,,,,,target not residential
+900363,4,keep,lot_parking,ordinance_rules,,,,,,
+900387,5,keep,rezoning,rezoning,res_to_res,,,RH,RMH,
+900642,4,keep,lot_parking,ordinance_rules,,,,,,
+900643,45,drop,,,,,,,,target not residential
+901163,5,keep,rezoning,rezoning,nonres_to_res,,,"A, CA","R7, R3.2, CA, CC",
+901239,3,keep,camping_encampment,discussion,,,,,,
+901341,2,keep,short_term_rental,ordinance_rules,,,,,,
+901614,3,keep,camping_encampment,discussion,,,,,,
+901928,5,keep,rezoning,rezoning,nonres_to_res,,,"A, CA","R7, R3.2, CA, CC",
+902322,15,keep,rezoning,rezoning,nonres_to_res,,,CGA-MH,PD 106,
+902324,15,keep,rezoning,rezoning,nonres_to_res,,,CGA-MH,PD 106,
+902862,15,keep,rezoning,rezoning,nonres_to_res,,,CGA-MH,PD 106,
+902872,15,keep,rezoning,rezoning,nonres_to_res,,,CGA-MH,PD 106,
+902925,15,keep,rezoning,rezoning,nonres_to_res,,,CGA-MH,PD 106,
+902965,15,keep,rezoning,rezoning,nonres_to_res,,,CGA-MH,PD 106,
+902966,15,keep,rezoning,rezoning,nonres_to_res,,,CGA-MH,PD 106,
+903379,4,drop,,,,,,,,term in passing
+903713,4,drop,,,,,,,,term in passing
+903933,5,keep,rezoning,rezoning,nonres_to_res,,,A,R7,
+904054,1,keep,adu_middle,program_funding,,,,,,
+904059,1,keep,adu_middle,program_funding,,,,,,
+904102,1,keep,adu_middle,program_funding,,,,,,
+905150,5,drop,,,,,,,,"to commercial, office or business"
+906634,5,keep,rezoning,rezoning,res_to_denser,124,16.01,S,ST,
+906951,5,keep,rezoning,rezoning,res_to_denser,124,16.01,S,ST,
+907065,4,drop,,,,,,,,"permit, variance or appeal for one property"
+907620,4,drop,,,,,,,,"permit, variance or appeal for one property"
+907810,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+908814,3,drop,,,,,,,,"permit, variance or appeal for one property"
+908915,2,keep,short_term_rental,discussion,,,,,,
+910018,4,keep,lot_parking,ordinance_rules,,,,,,
+910268,4,keep,lot_parking,ordinance_rules,,,,,,
+911385,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+911553,1,drop,,,,,,,,"permit, variance or appeal for one property"
+911676,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+911831,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+911839,3,keep,inclusionary,discussion,,,,,,
+911857,3,keep,inclusionary,discussion,,,,,,
+911859,5,keep,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR,
+911860,5,keep,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR,
+911861,5,keep,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR,
+911862,5,keep,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR,
+911863,5,keep,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR,
+912065,1,drop,,,,,,,,"permit, variance or appeal for one property"
+912296,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+912708,1,drop,,,,,,,,"permit, variance or appeal for one property"
+912710,5,keep,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR,
+912723,5,keep,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR,
+912724,5,keep,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR,
+913083,5,keep,rezoning,rezoning,res_to_denser,32,7.28,RR-40-SR,PD-0308-SR,
+913672,4,drop,,,,,,,,"parking or lot rule not about housing (meters, schools, restaurants, EV, data centers)"
+914754,3,keep,camping_encampment,program_funding,,,,,,
+914817,5,keep,rezoning,rezoning,nonres_to_res,,78.11,County,R-1,
+914886,5,keep,rezoning,rezoning,nonres_to_res,,78.11,County,R-1,
+914997,5,keep,rezoning,rezoning,nonres_to_res,1,0.15,C-2,R-9,
+915072,3,keep,camping_encampment,discussion,,,,,,
+915084,5,keep,rezoning,rezoning,nonres_to_res,,1.69,C-3,MD-4,
+915085,5,drop,,,,,,,,use permit
+915106,3,keep,camping_encampment,discussion,,,,,,
+915116,3,keep,camping_encampment,ordinance_rules,restrict,,,,,
+915117,5,keep,rezoning,rezoning,nonres_to_res,,1.69,C-3,MD-4,
+915118,5,drop,,,,,,,,use permit
+915158,3,keep,camping_encampment,ordinance_rules,restrict,,,,,
+915262,5,keep,rezoning,rezoning,nonres_to_res,,0.09,C-1,MD-4,
+915297,5,keep,rezoning,rezoning,res_to_denser,,14.0,R-11,"R-4, MD-4",
+915323,2,drop,,,,,,,,"permit, variance or appeal for one property"
+915366,5,drop,,,,,,,,"to commercial, office or business"
+915370,4,keep,lot_parking,ordinance_rules,expand,,,,,
+915385,4,keep,lot_parking,ordinance_rules,expand,,,,,
+915400,5,keep,rezoning,rezoning,res_to_denser,,1.94,R-11,R-8,
+915401,5,keep,rezoning,rezoning,res_to_denser,,5.5,"MD-4, R-13",MD-4,
+915420,5,keep,rezoning,rezoning,res_to_denser,,14.0,R-11,"R-4, MD-4",
+915428,5,drop,,,,,,,,"to commercial, office or business"
+915429,5,keep,rezoning,rezoning,res_to_denser,,5.5,"MD-4, R-13",MD-4,
+915490,5,keep,rezoning,rezoning,res_to_denser,,1.94,R-11,R-8,
+915500,2,keep,short_term_rental,discussion,,,,,,
+915504,2,drop,,,,,,,,"permit, variance or appeal for one property"
+915646,1,drop,,,,,,,,"permit, variance or appeal for one property"
+915756,1,drop,,,,,,,,"permit, variance or appeal for one property"
+915780,1,keep,adu_middle,program_funding,,,,,,
+916047,2,keep,short_term_rental,program_contract,,,,,,
+916223,1,drop,,,,,,,,"permit, variance or appeal for one property"
+916824,1,drop,,,,,,,,"permit, variance or appeal for one property"
+917929,1,keep,adu_middle,ordinance_rules,,,,,,
+918485,2,drop,,,,,,,,"permit, variance or appeal for one property"
+918500,2,drop,,,,,,,,"permit, variance or appeal for one property"
+918612,2,keep,short_term_rental,ordinance_rules,,,,,,
+918678,2,keep,short_term_rental,ordinance_rules,,,,,,
+919393,5,keep,rezoning,rezoning,res_to_denser,,,R,RM,
+919578,2,drop,,,,,,,,"permit, variance or appeal for one property"
+919580,2,drop,,,,,,,,"permit, variance or appeal for one property"
+919581,2,drop,,,,,,,,"permit, variance or appeal for one property"
+919582,4,drop,,,,,,,,"permit, variance or appeal for one property"
+919583,4,drop,,,,,,,,"permit, variance or appeal for one property"
+919584,4,drop,,,,,,,,"permit, variance or appeal for one property"
+919588,2,drop,,,,,,,,"permit, variance or appeal for one property"
+919607,2,drop,,,,,,,,"permit, variance or appeal for one property"
+919642,2,drop,,,,,,,,"permit, variance or appeal for one property"
+919690,2,drop,,,,,,,,"permit, variance or appeal for one property"
+919692,4,drop,,,,,,,,"permit, variance or appeal for one property"
+919693,4,drop,,,,,,,,"permit, variance or appeal for one property"
+919694,5,drop,,,,,,,,storage use
+919866,2,drop,,,,,,,,"permit, variance or appeal for one property"
+919868,4,drop,,,,,,,,"permit, variance or appeal for one property"
+919945,5,keep,rezoning,rezoning,res_to_denser,,,R,RM,
+920000,2,drop,,,,,,,,"permit, variance or appeal for one property"
+920001,4,drop,,,,,,,,"permit, variance or appeal for one property"
+920002,4,drop,,,,,,,,"permit, variance or appeal for one property"
+920003,4,drop,,,,,,,,"permit, variance or appeal for one property"
+920005,5,drop,,,,,,,,storage use
+920374,5,drop,,,,,,,,"to commercial, office or business"
+920377,5,drop,,,,,,,,mixed use; residential not stated
+921306,1,drop,,,,,,,,"permit, variance or appeal for one property"
+921307,1,drop,,,,,,,,"permit, variance or appeal for one property"
+921699,5,drop,,,,,,,,"to commercial, office or business"
+922282,4,keep,lot_parking,discussion,,,,,,

@@ -1,0 +1,747 @@
+/**
+ * Trust pages (receipts and status): the reads behind GET /receipts/* and GET /status on the api
+ * worker. Every value shown on those pages comes from these queries or from the pilots' evidence
+ * files (trust-evidence.ts), never from hand-typed numbers. Read-only.
+ * @module
+ */
+import { agendaCrosscheckStatus, type AgendaCrosscheckStatus } from "./agenda-crosscheck.js";
+import { AGENDA_CROSSCHECK_FLOW, AGENDA_CROSSCHECK_VERDICTS } from "./agenda-crosscheck.js";
+import { agendaItemPublishableSql, treeKeySql } from "./agenda-crosscheck.js";
+import { RESOLVED_STATUSES, WEBSITE_JOIN, WEBSITE_STATUS_SQL } from "./website-absence.js";
+
+/** Receipt kinds served from D1; pilot rows (`evidence`) come from the bundled evidence files. */
+export const RECEIPT_KINDS = ["meeting", "agenda-item", "vote", "evidence"] as const;
+export type ReceiptKind = (typeof RECEIPT_KINDS)[number];
+
+/** The stable URL path of one receipt: what a CSV row carries. */
+export function receiptPath(kind: ReceiptKind, id: string | number): string {
+  return `/receipts/${kind}/${encodeURIComponent(String(id))}`;
+}
+
+/** The path that serves a stored copy's bytes (optionally one byte range). */
+export function snapshotPath(id: number, bytes?: string): string {
+  return `/receipts/snapshot/${id}${bytes ? `?bytes=${encodeURIComponent(bytes)}` : ""}`;
+}
+
+/** Most rows any receipt lists (documents, votes, checks): pages stay short. */
+export const RECEIPT_LIST_LIMIT = 50;
+/** Months of history the status page shows. */
+export const STATUS_MONTHS = 24;
+/** Hand-check samples the status page lists (newest first). */
+export const STATUS_CHECK_SAMPLES = 30;
+/** States (plus DC and territories) the per-state table can list. */
+export const STATUS_STATE_LIMIT = 60;
+
+export const RECEIPT_ID_RE = /^\d{1,10}$/;
+
+export interface StoredSnapshot {
+  id: number;
+  source: string;
+  sourceUrl: string;
+  r2Key: string;
+  sha256: string;
+  bytes: number;
+  fetchedAt: string;
+}
+
+type Row = Record<string, unknown>;
+const str = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
+/** A column as text: strings as they are, numbers printed, anything else empty. */
+const text = (v: unknown): string =>
+  typeof v === "string" ? v : typeof v === "number" ? String(v) : "";
+const num = (v: unknown): number => (typeof v === "number" ? v : Number(v ?? 0) || 0);
+const rows = (r: unknown): Row[] => (r as { results?: Row[] } | undefined)?.results ?? [];
+
+function snapshotOf(r: Row | null): StoredSnapshot | null {
+  if (!r || r["id"] === null || r["id"] === undefined) return null;
+  return {
+    id: num(r["id"]),
+    source: text(r["source"]),
+    sourceUrl: text(r["source_url"]),
+    r2Key: text(r["r2_key"]),
+    sha256: text(r["sha256"]),
+    bytes: num(r["bytes"]),
+    fetchedAt: text(r["fetched_at"]),
+  };
+}
+
+const SNAPSHOT_COLUMNS = "id, source, source_url, r2_key, sha256, bytes, fetched_at";
+
+export async function getSnapshot(db: D1Database, id: number): Promise<StoredSnapshot | null> {
+  const r = await db
+    .prepare(`SELECT ${SNAPSHOT_COLUMNS} FROM source_snapshots WHERE id = ?1`)
+    .bind(id)
+    .first<Row>();
+  return snapshotOf(r);
+}
+
+/** Several snapshots by id, in one query (pilot rows point at up to two). */
+export async function getSnapshots(
+  db: D1Database,
+  ids: number[],
+): Promise<Map<number, StoredSnapshot>> {
+  const unique = [...new Set(ids)].slice(0, RECEIPT_LIST_LIMIT);
+  const out = new Map<number, StoredSnapshot>();
+  if (unique.length === 0) return out;
+  const marks = unique.map((_, i) => `?${i + 1}`).join(", ");
+  const res = await db
+    .prepare(`SELECT ${SNAPSHOT_COLUMNS} FROM source_snapshots WHERE id IN (${marks})`)
+    .bind(...unique)
+    .all<Row>();
+  for (const r of res.results ?? []) {
+    const s = snapshotOf(r);
+    if (s) out.set(s.id, s);
+  }
+  return out;
+}
+
+export interface ReceiptGovernment {
+  id: string;
+  name: string;
+  state: string;
+  population: number | null;
+}
+
+export interface ReceiptMeeting {
+  id: number;
+  platform: string;
+  body: string | null;
+  title: string | null;
+  date: string;
+  time: string | null;
+  cancelled: boolean;
+  agendaUrl: string | null;
+  minutesUrl: string | null;
+  videoUrl: string | null;
+  detailUrl: string | null;
+  portalUrl: string | null;
+  firstSeenAt: string;
+  updatedAt: string;
+}
+
+export interface ReceiptHandCheck {
+  sample: string;
+  verdict: string;
+  checkedUrl: string;
+  note: string | null;
+  checkedAt: string;
+  evidenceSnapshotId: number | null;
+}
+
+export interface MeetingReceipt {
+  meeting: ReceiptMeeting;
+  government: ReceiptGovernment;
+  snapshot: StoredSnapshot | null;
+  documents: { kind: string; label: string | null; url: string }[];
+  handChecks: ReceiptHandCheck[];
+}
+
+const MEETING_COLUMNS = `m.id m_id, m.platform m_platform, m.body m_body, m.title m_title,
+  m.meeting_date m_date, m.meeting_time m_time, m.cancelled m_cancelled, m.agenda_url m_agenda,
+  m.minutes_url m_minutes, m.video_url m_video, m.detail_url m_detail, s.portal_url m_portal,
+  m.first_seen_at m_first_seen, m.updated_at m_updated,
+  g.id g_id, g.name g_name, g.state g_state, g.population g_population`;
+const MEETING_JOINS = `JOIN governments g ON g.id = m.government_id
+  LEFT JOIN meeting_sources s ON s.id = m.meeting_source_id`;
+
+function meetingOf(r: Row): ReceiptMeeting {
+  return {
+    id: num(r["m_id"]),
+    platform: text(r["m_platform"]),
+    body: str(r["m_body"]),
+    title: str(r["m_title"]),
+    date: text(r["m_date"]),
+    time: str(r["m_time"]),
+    cancelled: num(r["m_cancelled"]) === 1,
+    agendaUrl: str(r["m_agenda"]),
+    minutesUrl: str(r["m_minutes"]),
+    videoUrl: str(r["m_video"]),
+    detailUrl: str(r["m_detail"]),
+    portalUrl: str(r["m_portal"]),
+    firstSeenAt: text(r["m_first_seen"]),
+    updatedAt: text(r["m_updated"]),
+  };
+}
+
+function governmentOf(r: Row): ReceiptGovernment {
+  return {
+    id: text(r["g_id"]),
+    name: text(r["g_name"]),
+    state: text(r["g_state"]),
+    population: r["g_population"] === null ? null : num(r["g_population"]),
+  };
+}
+
+function snapshotFromPrefixed(r: Row): StoredSnapshot | null {
+  return snapshotOf({
+    id: r["s_id"],
+    source: r["s_source"],
+    source_url: r["s_source_url"],
+    r2_key: r["s_r2_key"],
+    sha256: r["s_sha256"],
+    bytes: r["s_bytes"],
+    fetched_at: r["s_fetched_at"],
+  });
+}
+
+const SNAP_PREFIXED = (alias: string) =>
+  `${alias}.id s_id, ${alias}.source s_source, ${alias}.source_url s_source_url,
+   ${alias}.r2_key s_r2_key, ${alias}.sha256 s_sha256, ${alias}.bytes s_bytes,
+   ${alias}.fetched_at s_fetched_at`;
+
+export async function meetingReceipt(db: D1Database, id: number): Promise<MeetingReceipt | null> {
+  const [main, docs, checks] = await db.batch([
+    db
+      .prepare(
+        `SELECT ${MEETING_COLUMNS}, ${SNAP_PREFIXED("ss")}
+         FROM meetings m ${MEETING_JOINS}
+         LEFT JOIN source_snapshots ss ON ss.id = m.snapshot_id
+         WHERE m.id = ?1`,
+      )
+      .bind(id),
+    db
+      .prepare(
+        `SELECT kind, label, url FROM meeting_documents WHERE meeting_id = ?1
+         ORDER BY kind, id LIMIT ${RECEIPT_LIST_LIMIT}`,
+      )
+      .bind(id),
+    db
+      .prepare(
+        `SELECT sample, verdict, checked_url, note, checked_at, evidence_snapshot_id
+         FROM meeting_checks WHERE meeting_id = ?1 ORDER BY checked_at DESC
+         LIMIT ${RECEIPT_LIST_LIMIT}`,
+      )
+      .bind(id),
+  ]);
+  const r = rows(main)[0];
+  if (!r) return null;
+  return {
+    meeting: meetingOf(r),
+    government: governmentOf(r),
+    snapshot: snapshotFromPrefixed(r),
+    documents: rows(docs).map((d) => ({
+      kind: text(d["kind"]),
+      label: str(d["label"]),
+      url: text(d["url"]),
+    })),
+    handChecks: rows(checks).map((c) => ({
+      sample: text(c["sample"]),
+      verdict: text(c["verdict"]),
+      checkedUrl: text(c["checked_url"]),
+      note: str(c["note"]),
+      checkedAt: text(c["checked_at"]),
+      evidenceSnapshotId:
+        c["evidence_snapshot_id"] === null || c["evidence_snapshot_id"] === undefined
+          ? null
+          : num(c["evidence_snapshot_id"]),
+    })),
+  };
+}
+
+export interface ReceiptAgendaItem {
+  id: number;
+  platform: string;
+  itemNumber: string | null;
+  section: string | null;
+  title: string;
+  matterFile: string | null;
+  matterType: string | null;
+  action: string | null;
+  outcome: string | null;
+  outcomeRaw: string | null;
+  supersededAt: string | null;
+  firstSeenAt: string;
+  updatedAt: string;
+}
+
+export interface AgendaItemReceipt {
+  item: ReceiptAgendaItem;
+  meeting: ReceiptMeeting;
+  government: ReceiptGovernment;
+  snapshot: StoredSnapshot | null;
+  /** Whether the publishing gate (agendaItemPublishableSql) lets the item through today. */
+  publishable: boolean;
+  /**
+   * CivicClerk only: the meeting's latest cross-check of the items against the agenda PDF; verdict
+   * `stale` when it judged an older item tree or another agenda URL.
+   */
+  crosscheck: { verdict: string; ranAt: string } | null;
+  votes: {
+    id: number;
+    person: string;
+    vote: string;
+    motionSeq: number;
+    attribution: string | null;
+  }[];
+}
+
+function itemOf(r: Row): ReceiptAgendaItem {
+  return {
+    id: num(r["i_id"]),
+    platform: text(r["i_platform"]),
+    itemNumber: str(r["i_number"]),
+    section: str(r["i_section"]),
+    title: text(r["i_title"]),
+    matterFile: str(r["i_matter_file"]),
+    matterType: str(r["i_matter_type"]),
+    action: str(r["i_action"]),
+    outcome: str(r["i_outcome"]),
+    outcomeRaw: str(r["i_outcome_raw"]),
+    supersededAt: str(r["i_superseded_at"]),
+    firstSeenAt: text(r["i_first_seen"]),
+    updatedAt: text(r["i_updated"]),
+  };
+}
+
+const ITEM_COLUMNS = `i.id i_id, i.platform i_platform, i.item_number i_number,
+  i.section i_section, i.title i_title, i.matter_file i_matter_file,
+  i.matter_type i_matter_type, i.action i_action, i.outcome i_outcome,
+  i.outcome_raw i_outcome_raw, i.superseded_at i_superseded_at,
+  i.first_seen_at i_first_seen, i.updated_at i_updated`;
+
+export async function agendaItemReceipt(
+  db: D1Database,
+  id: number,
+): Promise<AgendaItemReceipt | null> {
+  const verdicts = AGENDA_CROSSCHECK_VERDICTS.map((v) => `'${v}'`).join(", ");
+  const [main, votes] = await db.batch([
+    db
+      .prepare(
+        `SELECT ${ITEM_COLUMNS}, ${MEETING_COLUMNS}, ${SNAP_PREFIXED("ss")},
+                ${agendaItemPublishableSql("i")} publishable,
+                -- A verdict for an older item tree or another agenda URL is stale, exactly as
+                -- agendaCrosscheckStatus and the publishing gate read it.
+                (SELECT CASE WHEN json_extract(f.detail, '$.treeKey') IS NOT ${treeKeySql("i.meeting_id")}
+                              OR json_extract(f.detail, '$.url') IS NOT m.agenda_url
+                             THEN 'stale' ELSE f.status END || '|' || f.ran_at
+                 FROM flow_runs f
+                 WHERE f.flow = '${AGENDA_CROSSCHECK_FLOW}'
+                   AND f.subject_id = 'meeting:' || i.meeting_id AND f.status IN (${verdicts})
+                 ORDER BY f.id DESC LIMIT 1) crosscheck
+         FROM agenda_items i JOIN meetings m ON m.id = i.meeting_id ${MEETING_JOINS}
+         LEFT JOIN source_snapshots ss ON ss.id = i.snapshot_id
+         WHERE i.id = ?1`,
+      )
+      .bind(id),
+    db
+      .prepare(
+        `SELECT id, person_name, vote, motion_seq, attribution FROM agenda_item_votes
+         WHERE agenda_item_id = ?1 ORDER BY motion_seq, person_name
+         LIMIT ${RECEIPT_LIST_LIMIT}`,
+      )
+      .bind(id),
+  ]);
+  const r = rows(main)[0];
+  if (!r) return null;
+  const cc = str(r["crosscheck"]);
+  const [verdict, ranAt] = cc ? cc.split("|") : [];
+  return {
+    item: itemOf(r),
+    meeting: meetingOf(r),
+    government: governmentOf(r),
+    snapshot: snapshotFromPrefixed(r),
+    publishable: num(r["publishable"]) === 1,
+    crosscheck: verdict ? { verdict, ranAt: ranAt ?? "" } : null,
+    votes: rows(votes).map((v) => ({
+      id: num(v["id"]),
+      person: text(v["person_name"]),
+      vote: text(v["vote"]),
+      motionSeq: num(v["motion_seq"]),
+      attribution: str(v["attribution"]),
+    })),
+  };
+}
+
+export interface VoteReceipt {
+  vote: {
+    id: number;
+    person: string;
+    vote: string;
+    voteRaw: string | null;
+    motionSeq: number;
+    motion: string | null;
+    attribution: string | null;
+    sourceVendorItemId: string | null;
+    updatedAt: string;
+  };
+  item: ReceiptAgendaItem;
+  meeting: ReceiptMeeting;
+  government: ReceiptGovernment;
+  snapshot: StoredSnapshot | null;
+}
+
+export async function voteReceipt(db: D1Database, id: number): Promise<VoteReceipt | null> {
+  const r = await db
+    .prepare(
+      `SELECT v.id v_id, v.person_name v_person, v.vote v_vote, v.vote_raw v_raw,
+              v.motion_seq v_seq, v.motion v_motion, v.attribution v_attr,
+              v.source_vendor_item_id v_source_item, v.updated_at v_updated,
+              ${ITEM_COLUMNS}, ${MEETING_COLUMNS}, ${SNAP_PREFIXED("ss")}
+       FROM agenda_item_votes v JOIN agenda_items i ON i.id = v.agenda_item_id
+       JOIN meetings m ON m.id = i.meeting_id ${MEETING_JOINS}
+       LEFT JOIN source_snapshots ss ON ss.id = v.snapshot_id
+       WHERE v.id = ?1`,
+    )
+    .bind(id)
+    .first<Row>();
+  if (!r) return null;
+  return {
+    vote: {
+      id: num(r["v_id"]),
+      person: text(r["v_person"]),
+      vote: text(r["v_vote"]),
+      voteRaw: str(r["v_raw"]),
+      motionSeq: num(r["v_seq"]),
+      motion: str(r["v_motion"]),
+      attribution: str(r["v_attr"]),
+      sourceVendorItemId: str(r["v_source_item"]),
+      updatedAt: text(r["v_updated"]),
+    },
+    item: itemOf(r),
+    meeting: meetingOf(r),
+    government: governmentOf(r),
+    snapshot: snapshotFromPrefixed(r),
+  };
+}
+
+/** Wilson score interval (95%) for k successes of n, as percentages with one decimal. */
+export function wilson(k: number, n: number, z = 1.96): { low: number; high: number } | null {
+  if (n <= 0 || k < 0 || k > n) return null;
+  const p = k / n;
+  const d = 1 + (z * z) / n;
+  const centre = p + (z * z) / (2 * n);
+  const spread = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n));
+  // Clamped, and + 0 turns a rounding -0 into 0 (it would print as "-0%").
+  const r1 = (x: number) => Math.min(100, Math.max(0, Math.round(x * 1000) / 10)) + 0;
+  return { low: r1((centre - spread) / d), high: r1((centre + spread) / d) };
+}
+
+export interface StatusDataset {
+  key: "websites" | "meetings" | "agenda_items" | "votes";
+  rows: number;
+  governments: number;
+  population: number;
+  /** Rows a reader may rely on today (websites resolved; agenda items through the gate). */
+  publishable: number | null;
+  updatedAt: string | null;
+}
+
+export interface StatusStateRow {
+  state: string;
+  governments: number;
+  websites: number;
+  meetingGovernments: number;
+  meetings: number;
+  agendaItems: number;
+  votes: number;
+}
+
+export interface StatusHandCheck {
+  sample: string;
+  target: string;
+  n: number;
+  correct: number;
+  wrong: number;
+  dead: number;
+  unclear: number;
+  firstAt: string;
+  lastAt: string;
+  ci: { low: number; high: number } | null;
+}
+
+export interface TrustStatus {
+  generatedAt: string;
+  totals: { governments: number; population: number };
+  datasets: StatusDataset[];
+  states: StatusStateRow[];
+  /** Rows first collected per month (UTC), oldest first; cumulative sums are the reader's. */
+  months: { month: string; meetings: number; agendaItems: number }[];
+  handChecks: StatusHandCheck[];
+  crosscheck: AgendaCrosscheckStatus;
+  lastSnapshotAt: string | null;
+}
+
+/**
+ * Everything the status page shows, in one batch plus the cross-check counts. Reads about two
+ * million rows (meetings, agenda items, votes and the governments scan), so callers cache it.
+ */
+export async function trustStatus(db: D1Database, now: Date = new Date()): Promise<TrustStatus> {
+  const resolvedIn = RESOLVED_STATUSES.map((s) => `'${s}'`).join(", ");
+  const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (STATUS_MONTHS - 1), 1))
+    .toISOString()
+    .slice(0, 7);
+  const [govs, meetingGovs, itemGovs, voteRows, meetingMonths, itemMonths, checks, latest] =
+    await db.batch([
+      db.prepare(
+        `SELECT g.state, COUNT(*) n, COALESCE(SUM(g.population), 0) pop,
+                SUM(${WEBSITE_STATUS_SQL} = 'found') found,
+                SUM(${WEBSITE_STATUS_SQL} IN (${resolvedIn})) resolved,
+                COALESCE(SUM(CASE WHEN ${WEBSITE_STATUS_SQL} = 'found' THEN g.population END), 0)
+                  found_pop,
+                MAX(w.updated_at) updated
+         FROM governments g ${WEBSITE_JOIN} WHERE g.is_active = 1
+         GROUP BY g.state ORDER BY g.state LIMIT ${STATUS_STATE_LIMIT}`,
+      ),
+      db.prepare(
+        `SELECT g.state, COUNT(*) govs, COALESCE(SUM(g.population), 0) pop,
+                SUM(x.n) meetings, MAX(x.updated) updated
+         FROM (SELECT government_id, COUNT(*) n, MAX(updated_at) updated FROM meetings
+               GROUP BY government_id) x
+         JOIN governments g ON g.id = x.government_id
+         GROUP BY g.state ORDER BY g.state LIMIT ${STATUS_STATE_LIMIT}`,
+      ),
+      db.prepare(
+        `SELECT g.state, COUNT(*) govs, COALESCE(SUM(g.population), 0) pop,
+                SUM(x.n) items, MAX(x.updated) updated
+         FROM (SELECT government_id, COUNT(*) n, MAX(updated_at) updated FROM agenda_items
+               WHERE superseded_at IS NULL GROUP BY government_id) x
+         JOIN governments g ON g.id = x.government_id
+         GROUP BY g.state ORDER BY g.state LIMIT ${STATUS_STATE_LIMIT}`,
+      ),
+      db.prepare(
+        `SELECT g.state, COUNT(*) votes, COUNT(DISTINCT i.government_id) govs,
+                MAX(v.updated_at) updated
+         FROM agenda_item_votes v JOIN agenda_items i ON i.id = v.agenda_item_id
+         JOIN governments g ON g.id = i.government_id
+         WHERE i.superseded_at IS NULL AND COALESCE(v.attribution, '') <> 'misattributed'
+         GROUP BY g.state ORDER BY g.state LIMIT ${STATUS_STATE_LIMIT}`,
+      ),
+      db
+        .prepare(
+          `SELECT substr(first_seen_at, 1, 7) month, COUNT(*) n FROM meetings
+           GROUP BY 1 HAVING month >= ?1 ORDER BY 1`,
+        )
+        .bind(since),
+      db
+        .prepare(
+          `SELECT substr(first_seen_at, 1, 7) month, COUNT(*) n FROM agenda_items
+           WHERE superseded_at IS NULL GROUP BY 1 HAVING month >= ?1 ORDER BY 1`,
+        )
+        .bind(since),
+      db.prepare(
+        `SELECT c.sample, CASE WHEN c.meeting_id IS NOT NULL THEN 'meetings'
+                               ELSE 'meeting_pages' END target,
+                COUNT(*) n, SUM(c.verdict = 'correct') correct, SUM(c.verdict = 'wrong') wrong,
+                SUM(c.verdict = 'dead') dead, SUM(c.verdict = 'unclear') unclear,
+                MIN(c.checked_at) first_at, MAX(c.checked_at) last_at
+         FROM meeting_checks c GROUP BY 1, 2 ORDER BY last_at DESC
+         LIMIT ${STATUS_CHECK_SAMPLES}`,
+      ),
+      db.prepare(
+        `SELECT fetched_at FROM source_snapshots
+         WHERE id = (SELECT MAX(id) FROM source_snapshots)`,
+      ),
+    ]);
+  const crosscheck = await agendaCrosscheckStatus(db, now);
+
+  const states = new Map<string, StatusStateRow>();
+  const state = (s: unknown): StatusStateRow => {
+    const k = text(s);
+    let row = states.get(k);
+    if (!row) {
+      row = {
+        state: k,
+        governments: 0,
+        websites: 0,
+        meetingGovernments: 0,
+        meetings: 0,
+        agendaItems: 0,
+        votes: 0,
+      };
+      states.set(k, row);
+    }
+    return row;
+  };
+  const maxOf = (a: string | null, b: unknown) => {
+    const t = str(b);
+    return t && (!a || t > a) ? t : a;
+  };
+  const totals = { governments: 0, population: 0 };
+  const sites: StatusDataset = {
+    key: "websites",
+    rows: 0,
+    governments: 0,
+    population: 0,
+    publishable: 0,
+    updatedAt: null,
+  };
+  for (const r of rows(govs)) {
+    const s = state(r["state"]);
+    s.governments = num(r["n"]);
+    s.websites = num(r["found"]);
+    totals.governments += num(r["n"]);
+    totals.population += num(r["pop"]);
+    sites.rows += num(r["found"]);
+    sites.governments += num(r["found"]);
+    sites.population += num(r["found_pop"]);
+    sites.publishable = (sites.publishable ?? 0) + num(r["resolved"]);
+    sites.updatedAt = maxOf(sites.updatedAt, r["updated"]);
+  }
+  const meetings: StatusDataset = {
+    key: "meetings",
+    rows: 0,
+    governments: 0,
+    population: 0,
+    publishable: null,
+    updatedAt: null,
+  };
+  for (const r of rows(meetingGovs)) {
+    const s = state(r["state"]);
+    s.meetingGovernments = num(r["govs"]);
+    s.meetings = num(r["meetings"]);
+    meetings.rows += num(r["meetings"]);
+    meetings.governments += num(r["govs"]);
+    meetings.population += num(r["pop"]);
+    meetings.updatedAt = maxOf(meetings.updatedAt, r["updated"]);
+  }
+  const items: StatusDataset = {
+    key: "agenda_items",
+    rows: 0,
+    governments: 0,
+    population: 0,
+    publishable: Object.values(crosscheck.publishableItems).reduce((a, b) => a + b, 0),
+    updatedAt: null,
+  };
+  for (const r of rows(itemGovs)) {
+    const s = state(r["state"]);
+    s.agendaItems = num(r["items"]);
+    items.rows += num(r["items"]);
+    items.governments += num(r["govs"]);
+    items.population += num(r["pop"]);
+    items.updatedAt = maxOf(items.updatedAt, r["updated"]);
+  }
+  const votes: StatusDataset = {
+    key: "votes",
+    rows: 0,
+    governments: 0,
+    population: 0,
+    publishable: null,
+    updatedAt: null,
+  };
+  for (const r of rows(voteRows)) {
+    state(r["state"]).votes = num(r["votes"]);
+    votes.rows += num(r["votes"]);
+    votes.governments += num(r["govs"]);
+    votes.updatedAt = maxOf(votes.updatedAt, r["updated"]);
+  }
+  const months = new Map<string, { month: string; meetings: number; agendaItems: number }>();
+  const month = (m: unknown) => {
+    const k = text(m);
+    let row = months.get(k);
+    if (!row) {
+      row = { month: k, meetings: 0, agendaItems: 0 };
+      months.set(k, row);
+    }
+    return row;
+  };
+  for (const r of rows(meetingMonths)) month(r["month"]).meetings = num(r["n"]);
+  for (const r of rows(itemMonths)) month(r["month"]).agendaItems = num(r["n"]);
+
+  return {
+    generatedAt: now.toISOString(),
+    totals,
+    datasets: [sites, meetings, items, votes],
+    states: [...states.values()].sort((a, b) => a.state.localeCompare(b.state)),
+    months: [...months.values()].sort((a, b) => a.month.localeCompare(b.month)),
+    handChecks: rows(checks).map((r) => {
+      const n = num(r["n"]);
+      const correct = num(r["correct"]);
+      return {
+        sample: text(r["sample"]),
+        target: text(r["target"]),
+        n,
+        correct,
+        wrong: num(r["wrong"]),
+        dead: num(r["dead"]),
+        unclear: num(r["unclear"]),
+        firstAt: text(r["first_at"]),
+        lastAt: text(r["last_at"]),
+        ci: wilson(correct, n),
+      };
+    }),
+    crosscheck,
+    lastSnapshotAt: str(rows(latest)[0]?.["fetched_at"]),
+  };
+}
+
+/**
+ * What a hand-check sample's name says (meetings-checks naming: `<states>-page-v<N>[-<kind>]-...`,
+ * e.g. `il-oh-pa-tx-page-v8-2026-12-seed20261204`). `dropAudit` marks a sample of rows a newer
+ * extractor version removed (`...-page-v6-dropped-...`): there "wrong" means the removal was right,
+ * so it is not a precision measure. Names that do not follow the pattern give null.
+ */
+export interface CheckSample {
+  states: string[];
+  version: number;
+  dropAudit: boolean;
+}
+
+const SAMPLE_RE = /^((?:[a-z]{2}-)*[a-z]{2})-page-v(\d+)(?:-([a-z]+))?(?:-|$)/;
+
+export function parseCheckSample(sample: string): CheckSample | null {
+  const m = SAMPLE_RE.exec(sample);
+  if (!m) return null;
+  return {
+    states: m[1]!.split("-").map((s) => s.toUpperCase()),
+    version: Number(m[2]),
+    dropAudit: m[3] === "dropped",
+  };
+}
+
+export interface EarlierHandCheck {
+  check: StatusHandCheck;
+  /** The current sample that covers the same states with a newer extractor version. */
+  replacedBy: string | null;
+  dropAudit: boolean;
+}
+
+export interface HandCheckGroups {
+  /** The newest precision sample for each state set: what the page leads with. */
+  current: StatusHandCheck[];
+  /** Superseded runs and drop audits, newest first. */
+  earlier: EarlierHandCheck[];
+}
+
+/**
+ * Splits hand-check samples into the latest per dataset and the earlier runs. For each state, the
+ * precision sample with the highest extractor version (then the latest date) is current; a sample
+ * current for none of its states is earlier, replaced by the current sample sharing a state with
+ * the highest version. Samples whose names do not parse are always current.
+ */
+export function groupHandChecks(checks: StatusHandCheck[]): HandCheckGroups {
+  const parsed = checks.map((c) => ({ c, p: parseCheckSample(c.sample) }));
+  const best = new Map<string, { c: StatusHandCheck; version: number }>();
+  for (const { c, p } of parsed) {
+    if (!p || p.dropAudit) continue;
+    for (const st of p.states) {
+      const key = `${c.target}:${st}`;
+      const b = best.get(key);
+      if (!b || p.version > b.version || (p.version === b.version && c.lastAt > b.c.lastAt)) {
+        best.set(key, { c, version: p.version });
+      }
+    }
+  }
+  const currentSet = new Set([...best.values()].map((b) => b.c));
+  const current: StatusHandCheck[] = [];
+  const earlier: EarlierHandCheck[] = [];
+  for (const { c, p } of parsed) {
+    if (!p) {
+      current.push(c);
+      continue;
+    }
+    if (!p.dropAudit && currentSet.has(c)) {
+      current.push(c);
+      continue;
+    }
+    let replacedBy: { c: StatusHandCheck; version: number } | null = null;
+    for (const st of p.states) {
+      const b = best.get(`${c.target}:${st}`);
+      if (b && b.c !== c && (!replacedBy || b.version > replacedBy.version)) replacedBy = b;
+    }
+    earlier.push({ check: c, replacedBy: replacedBy?.c.sample ?? null, dropAudit: p.dropAudit });
+  }
+  const newest = (a: StatusHandCheck, b: StatusHandCheck) => b.lastAt.localeCompare(a.lastAt);
+  current.sort(newest);
+  earlier.sort((a, b) => newest(a.check, b.check));
+  return { current, earlier };
+}

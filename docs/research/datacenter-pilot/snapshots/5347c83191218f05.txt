@@ -1,0 +1,9 @@
+source_file: https://sccwi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3241,plainText=false)
+sha256: 5347c83191218f05fb4a03a7baa82f939a37585f284cd87c231007aba67ad2bd
+bytes: 133418
+fetched_at: 2026-12-02T18:30:55Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ady for a contractor storage yard 3 conditional use permit request for borntreger in section 2 of the town of eau galle for a major home occupation 4 conditional use permit request for jay in section 18 of the town of richmond for a major home occupation 5 consideration of creating moratorium on data centers 6 discussion on lake mallalieu draw down request 7 consideration of forwarding proposed chapter 18 floodplain ordinance to dnr and fema for review 8 financial report for march 2026 9 set regular meeting schedule request for future agenda items announcements date of next meeting 1 date o

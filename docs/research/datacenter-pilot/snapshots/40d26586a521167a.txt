@@ -1,0 +1,10 @@
+source_file: https://bloomingtonil.api.civicclerk.com/v1/Meetings/4196
+sha256: 40d26586a521167ae92e155d59e1aa68c0b6958bfdd77b7406ff1ae0f314eb62
+bytes: 52076
+fetched_at: 2026-12-02T06:25:07Z
+text_method: json
+source_snapshots id: 13252
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+standards and development standards for business and manufacturing districts 2 performance standards 3 data center use provisions 4 definitions 5 administrative procedures and enforcement and 6 the possibility of an additional section

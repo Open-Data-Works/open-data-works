@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/louisville/matters/64969
+sha256: cebaddf4eb820dcdbb0158903db1bf283da229a8fe012fceb241af46713a2987
+bytes: 1989
+fetched_at: 2026-12-02T18:26:39Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+776564f0 310a 4430 9e4f d600c04c4ebe 2026 08 25t20 51 16 67 aaaaaail6he o 135 26 an ordinance imposing a temporary moratorium on rezoning conditional use permits and plan certain category 2b and 3 development plan applications relating to telecommunication hotels and data centers pending a review and recommended changes by the planning commission as amended ordinance passed metro council 2026 05 08t00 00 00 2026 08 13t00 0

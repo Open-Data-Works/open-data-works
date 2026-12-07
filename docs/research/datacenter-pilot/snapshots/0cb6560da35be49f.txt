@@ -1,0 +1,9 @@
+source_file: https://rowletttx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=6470,plainText=false)
+sha256: 0cb6560da35be49feb80bfa0f997d091fd82a5ceac9a873887ce81fb69f1163f
+bytes: 143233
+fetched_at: 2026-12-02T18:29:41Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+site 11 and scs dam site 12 3 e receive a presentation regarding proposed after hours construction regulations 3 f receive a presentation regarding proposed amendments to the rowlett development code rdc and form based code fbc regarding requirements for a special use permit for data centers 4 discuss consent agenda items for october 20 2026 city council meeting 5 executive session 5 a the city council shall convene into closed executive session pursuant to texas government code 551 074 personnel matters to deliberate the appointment employment evaluation reassignment duties discipline

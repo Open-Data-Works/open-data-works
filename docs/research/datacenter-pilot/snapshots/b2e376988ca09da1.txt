@@ -1,0 +1,10 @@
+source_file: https://citrusclerk.api.civicclerk.com/v1/Meetings/8640
+sha256: b2e376988ca09da1c56b7a49723f2e390515931b4a9b044c789c31dfd567fff9
+bytes: 466512
+fetched_at: 2026-12-03T12:32:03Z
+text_method: json
+source_snapshots id: 129426
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+board discussion and direction to staff to begin drafting a chapter for our land development code regarding data centers

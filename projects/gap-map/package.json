@@ -1,0 +1,11 @@
+{
+  "name": "@gap-map/root",
+  "version": "0.1.0",
+  "private": true,
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260101.0",
+    "hyparquet": "1.33.2",
+    "hyparquet-writer": "0.18.1",
+    "typescript": "*"
+  }
+}

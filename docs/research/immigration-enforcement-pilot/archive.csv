@@ -1,0 +1,2 @@
+snapshot_id,outcome,fetched_sha256,fetched_bytes,fetched_at,r2_key,snapshot_row,note
+ice_287g_participating_agencies,match,0aac855cabaa5a98a1bc59951211968e4ab57b828184ddb9c5045c3bf90568d1,316503,2026-12-03T08:22:48Z,sources/immigration_enforcement_research/2026-12-03/ice_287g_participating_agencies.bin,109041,

@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/desotobocc/matters/6974
+sha256: d77f8de0969e9671ef19416a6287773cf96e31a676b2f7b6b9ab0d3178cece85
+bytes: 1400
+fetched_at: 2026-12-02T18:25:30Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+a8e66cd1 5a7e 496b bad7 d76a4bc532f8 2026 08 04t14 12 41 33 aaaaaab0nsa 26 1906 ordinance data center moratorium ordinance passed board of county commissioners 2026 07 13t00 00 00 2026 07 28t00 00 00 2026 07 28t00 00 00 2026 07 28t15 00 00 2026 016 planning zoning 1 email

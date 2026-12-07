@@ -1,0 +1,389 @@
+{
+ "id": 2776,
+ "items": [
+  {
+   "id": 104223,
+   "sortOrder": 11,
+   "isSection": 1,
+   "agendaObjectItemOutlineNumber": "9.",
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemName": "APPROVAL OF MINUTES",
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "isDeleted": false,
+   "minutesItemVotes": [
+    {
+     "motionName": "Approve",
+     "passFail": 1
+    }
+   ],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 109943,
+     "sortOrder": 12,
+     "isSection": 0,
+     "agendaObjectItemOutlineNumber": "A.",
+     "agendaObjectItemNumber": "2026-1384",
+     "agendaObjectItemName": "Board of County Commissioners minutes for the BOCC Regular Meeting of September 15, 2026.",
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "isDeleted": false,
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 86175,
+       "fileName": "file.pdf",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "childItems": []
+    }
+   ]
+  },
+  {
+   "id": 104227,
+   "sortOrder": 14,
+   "isSection": 1,
+   "agendaObjectItemOutlineNumber": "10.",
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemName": "CONSENT AGENDA",
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "isDeleted": false,
+   "minutesItemVotes": [
+    {
+     "motionName": "Approve",
+     "passFail": 1
+    }
+   ],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 104236,
+     "sortOrder": 15,
+     "isSection": 0,
+     "agendaObjectItemOutlineNumber": "A.",
+     "agendaObjectItemNumber": "2025-7108",
+     "agendaObjectItemName": "WARRANTS",
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "isDeleted": false,
+     "minutesItemVotes": [],
+     "attachmentsList": [],
+     "childItems": [
+      {
+       "id": 109892,
+       "sortOrder": 16,
+       "isSection": 0,
+       "agendaObjectItemOutlineNumber": "1.",
+       "agendaObjectItemNumber": "2026-1335",
+       "agendaObjectItemName": "Warrant Lists <br>Old Year: 55 - 57<br>New Year: 3 - 5",
+       "agendaObjectItemDescription": "",
+       "agendaObjectItemHtmlContent": "",
+       "passFail": 0,
+       "isDeleted": false,
+       "minutesItemVotes": [
+        {
+         "motionName": "Approve",
+         "passFail": 1
+        }
+       ],
+       "attachmentsList": [
+        {
+         "id": 85708,
+         "fileName": "file.pdf",
+         "isPublished": true,
+         "isDeleted": false
+        },
+        {
+         "id": 85709,
+         "fileName": "file.pdf",
+         "isPublished": true,
+         "isDeleted": false
+        }
+       ],
+       "childItems": []
+      }
+     ]
+    },
+    {
+     "id": 109984,
+     "sortOrder": 20,
+     "isSection": 0,
+     "agendaObjectItemOutlineNumber": "C.",
+     "agendaObjectItemNumber": "2026-1423",
+     "agendaObjectItemName": "AIRPORT",
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "isDeleted": false,
+     "minutesItemVotes": [],
+     "attachmentsList": [],
+     "childItems": [
+      {
+       "id": 109895,
+       "sortOrder": 165,
+       "isSection": 0,
+       "agendaObjectItemOutlineNumber": "1.",
+       "agendaObjectItemNumber": "2026-1338",
+       "agendaObjectItemName": "Ft. Pierce FBO LLC &amp; C&amp;C Otter Properties LLC Ground Sublease - <strong><span",
+       "agendaObjectItemDescription": "<p>Summary.</p>",
+       "agendaObjectItemHtmlContent": "",
+       "passFail": 0,
+       "isDeleted": false,
+       "minutesItemVotes": [
+        {
+         "motionName": "Approve",
+         "passFail": 1
+        }
+       ],
+       "attachmentsList": [
+        {
+         "id": 85715,
+         "fileName": "file.pdf",
+         "isPublished": true,
+         "isDeleted": false
+        },
+        {
+         "id": 86475,
+         "fileName": "file.pdf",
+         "isPublished": true,
+         "isDeleted": false
+        }
+       ],
+       "childItems": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 104228,
+   "sortOrder": 69,
+   "isSection": 1,
+   "agendaObjectItemOutlineNumber": "11.",
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemName": "PUBLIC HEARINGS",
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "isDeleted": false,
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 104280,
+     "sortOrder": 70,
+     "isSection": 0,
+     "agendaObjectItemOutlineNumber": "A.",
+     "agendaObjectItemNumber": "2025-7152",
+     "agendaObjectItemName": "PLANNING &amp; DEVELOPMENT SERVICES",
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "isDeleted": false,
+     "minutesItemVotes": [],
+     "attachmentsList": [],
+     "childItems": [
+      {
+       "id": 109912,
+       "sortOrder": 71,
+       "isSection": 0,
+       "agendaObjectItemOutlineNumber": "1.",
+       "agendaObjectItemNumber": "2026-1354",
+       "agendaObjectItemName": "Request of the Chobee Land Enterprises Company for Certification of an Agricultural",
+       "agendaObjectItemDescription": "<p>Summary.</p>",
+       "agendaObjectItemHtmlContent": "",
+       "passFail": 0,
+       "isDeleted": false,
+       "minutesItemVotes": [
+        {
+         "motionName": "Continue",
+         "passFail": 1
+        }
+       ],
+       "attachmentsList": [
+        {
+         "id": 86282,
+         "fileName": "file.pdf",
+         "isPublished": true,
+         "isDeleted": false
+        },
+        {
+         "id": 86287,
+         "fileName": "file.pdf",
+         "isPublished": true,
+         "isDeleted": false
+        }
+       ],
+       "childItems": []
+      },
+      {
+       "id": 109913,
+       "sortOrder": 72,
+       "isSection": 0,
+       "agendaObjectItemOutlineNumber": "2.",
+       "agendaObjectItemNumber": "2026-1355",
+       "agendaObjectItemName": "First Reading of a County Initiated Land Development Code Text Amendment Establishing a",
+       "agendaObjectItemDescription": "<p>Summary.</p>",
+       "agendaObjectItemHtmlContent": "",
+       "passFail": 0,
+       "isDeleted": false,
+       "minutesItemVotes": [
+        {
+         "motionName": "Approve 1st Reading",
+         "passFail": 1
+        }
+       ],
+       "attachmentsList": [
+        {
+         "id": 86156,
+         "fileName": "file.pdf",
+         "isPublished": true,
+         "isDeleted": false
+        },
+        {
+         "id": 86158,
+         "fileName": "file.pdf",
+         "isPublished": true,
+         "isDeleted": false
+        }
+       ],
+       "childItems": []
+      }
+     ]
+    },
+    {
+     "id": 104283,
+     "sortOrder": 79,
+     "isSection": 0,
+     "agendaObjectItemOutlineNumber": "B.",
+     "agendaObjectItemNumber": "2025-7155",
+     "agendaObjectItemName": "PUBLIC SAFETY",
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "isDeleted": false,
+     "minutesItemVotes": [],
+     "attachmentsList": [],
+     "childItems": [
+      {
+       "id": 109924,
+       "sortOrder": 80,
+       "isSection": 0,
+       "agendaObjectItemOutlineNumber": "1.",
+       "agendaObjectItemNumber": "2026-1366",
+       "agendaObjectItemName": "Ordinance No. 2026-21 - Chapter 12 Vehicles for Hire Update",
+       "agendaObjectItemDescription": "<p>Summary.</p>",
+       "agendaObjectItemHtmlContent": "",
+       "passFail": 0,
+       "isDeleted": false,
+       "minutesItemVotes": [
+        {
+         "motionName": "Approve",
+         "passFail": 1
+        }
+       ],
+       "attachmentsList": [
+        {
+         "id": 85925,
+         "fileName": "file.pdf",
+         "isPublished": true,
+         "isDeleted": false
+        },
+        {
+         "id": 85926,
+         "fileName": "file.pdf",
+         "isPublished": true,
+         "isDeleted": false
+        }
+       ],
+       "childItems": []
+      }
+     ]
+    },
+    {
+     "id": 109970,
+     "sortOrder": 82,
+     "isSection": 0,
+     "agendaObjectItemOutlineNumber": "C.",
+     "agendaObjectItemNumber": "2026-1410",
+     "agendaObjectItemName": "PUBLIC WORKS",
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "isDeleted": false,
+     "minutesItemVotes": [],
+     "attachmentsList": [],
+     "childItems": [
+      {
+       "id": 109555,
+       "sortOrder": 83,
+       "isSection": 0,
+       "agendaObjectItemOutlineNumber": "1.",
+       "agendaObjectItemNumber": "2026-1076",
+       "agendaObjectItemName": "Alco Groves Mine - Class II Mining Permit - <strong><span style=\"color: rgb(255, 0,",
+       "agendaObjectItemDescription": "<p>Summary.</p>",
+       "agendaObjectItemHtmlContent": "",
+       "passFail": 0,
+       "isDeleted": false,
+       "minutesItemVotes": [],
+       "attachmentsList": [
+        {
+         "id": 83566,
+         "fileName": "file.pdf",
+         "isPublished": true,
+         "isDeleted": false
+        },
+        {
+         "id": 83567,
+         "fileName": "file.pdf",
+         "isPublished": true,
+         "isDeleted": false
+        }
+       ],
+       "childItems": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 104234,
+   "sortOrder": 90,
+   "isSection": 1,
+   "agendaObjectItemOutlineNumber": "14.",
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemName": "UPCOMING MEETINGS",
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "isDeleted": false,
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 109951,
+     "sortOrder": 91,
+     "isSection": 0,
+     "agendaObjectItemOutlineNumber": "A.",
+     "agendaObjectItemNumber": "2026-1391",
+     "agendaObjectItemName": "The Board of County Commissioners will hold their annual Reorganization meeting on",
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "isDeleted": false,
+     "minutesItemVotes": [],
+     "attachmentsList": [],
+     "childItems": []
+    }
+   ]
+  }
+ ]
+}

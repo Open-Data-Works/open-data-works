@@ -1,0 +1,305 @@
+#!/usr/bin/env node
+// Dead-link sweep for self-hosted meeting rows (core/src/meetings-links.ts, tasks/odw-meetings-
+// page-v4): before any row is published, fetch every agenda, minutes and video link it carries
+// again and record the answer (POST /admin/meetings/link-checks). The publish gate then keeps only
+// rows whose links all answered within LINK_CHECK_MAX_AGE_DAYS, drops dead links, and holds rows
+// with a link it could not judge.
+//
+//   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/meetings-link-sweep.mjs --state WI
+//       [--version page-v6] [--ids FILE] [--recheck] [--limit N] [--concurrency 6]
+//       [--host-deadline 900] [--dry-run] [--out FILE] [--api URL] [--secret-file PATH]
+//
+// Only links with no fresh check (unchecked, stale or unknown) are fetched, unless --recheck.
+// --ids FILE limits the sweep to those extraction ids (a JSON array, e.g. a hand-check sample).
+// --dry-run fetches and classifies but posts nothing; --out writes every answer as JSON.
+//
+// Etiquette, never relaxed (scripts/lib/polite.mjs): our real User-Agent; robots.txt honoured
+// on every redirect hop (a link it disallows is recorded unknown/blocked_robots, not fetched); at
+// least 2 s, or the site's Crawl-delay, between any two requests to one host (robots.txt included); a bot wall is recorded unknown/blocked_waf and
+// never worked around; so is a bot challenge served with a 200 (core classifyLinkCheck reads its
+// markers and the WAF's cf-mitigated / x-amzn-waf-action header). Only the headers and, for an
+// HTML, plain-text or untyped answer, the first 32 KB are read.
+import { readFileSync, writeFileSync } from "node:fs";
+import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
+import { logUncaught, startHeartbeat, withDeadline, withRetry } from "./lib/retry.mjs";
+import {
+  USER_AGENT,
+  allowed,
+  get,
+  isWall,
+  parseRobots,
+  robotsAnswer,
+  sleep,
+  MAX_CRAWL_DELAY_MS,
+  MIN_DELAY_MS,
+} from "./lib/polite.mjs";
+import { LINK_KINDS, MAX_LINK_CHECKS_POST, classifyLinkCheck } from "../core/dist/index.js";
+
+logUncaught();
+const args = process.argv.slice(2);
+const state = option(args, "state", "")?.toUpperCase();
+const version = option(args, "version", undefined);
+const idsFile = option(args, "ids", undefined);
+const outFile = option(args, "out", undefined);
+const limit = Number(option(args, "limit", "0"));
+const concurrency = Number(option(args, "concurrency", "6"));
+const HOST_DEADLINE_MS = Number(option(args, "host-deadline", "900")) * 1000;
+const REQUEST_TIMEOUT_MS = 20_000;
+const HTML_BYTES = 32_000;
+const recheck = args.includes("--recheck");
+const dryRun = args.includes("--dry-run");
+if (!/^[A-Z]{2}$/.test(state)) {
+  process.stderr.write("--state must be a two-letter USPS code\n");
+  process.exit(2);
+}
+if (!Number.isInteger(concurrency) || concurrency < 1 || !Number.isInteger(limit) || limit < 0) {
+  process.stderr.write("--concurrency must be ≥ 1 and --limit ≥ 0\n");
+  process.exit(2);
+}
+const onlyIds = idsFile ? new Set(JSON.parse(readFileSync(idsFile, "utf8")).map(Number)) : null;
+const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
+const answers = [];
+const heartbeat = startHeartbeat(() => ({ checked: answers.length }));
+
+// ── Which links need a check ────────────────────────────────────────────────────────────────
+const urls = new Set();
+let rows = 0;
+let afterId = 0;
+for (;;) {
+  const q = new URLSearchParams({
+    state,
+    after_id: String(afterId),
+    limit: "500",
+    with_links: "1",
+  });
+  if (version) q.set("version", version);
+  const { items } = await withRetry("GET /admin/meetings/extractions", () =>
+    call("GET", `/admin/meetings/extractions?${q}`),
+  );
+  for (const r of items) {
+    if (onlyIds && !onlyIds.has(r.id)) continue;
+    rows++;
+    for (const kind of LINK_KINDS) {
+      const url = r[`${kind}_url`];
+      // An api without the gate (before deploy) sends no `publish`: every link counts as unchecked.
+      // A fresh answer that was a web page ("page", page-v8) is settled like live and dead.
+      const standing = r.publish?.links[kind];
+      const settled = standing === "live" || standing === "dead" || standing === "page";
+      if (url && (recheck || !settled)) urls.add(url);
+    }
+  }
+  if (items.length < 500) break;
+  afterId = items[items.length - 1].id;
+}
+let todo = [...urls];
+if (limit > 0) todo = todo.slice(0, limit);
+process.stdout.write(`${rows} rows, ${urls.size} links to check, sweeping ${todo.length}\n`);
+
+// ── Polite fetching ─────────────────────────────────────────────────────────────────────────
+const robotsByOrigin = new Map();
+function robotsFor(origin) {
+  if (!robotsByOrigin.has(origin)) {
+    robotsByOrigin.set(
+      origin,
+      (async () => {
+        const page = await get(`${origin}/robots.txt`, { timeoutMs: REQUEST_TIMEOUT_MS });
+        if (page === null) return { unreachable: true };
+        const kind = robotsAnswer(page);
+        if (kind === "wall") return { wall: true };
+        return kind === "file" ? parseRobots(page.body) : { rules: [], delayMs: MIN_DELAY_MS };
+      })(),
+    );
+  }
+  return robotsByOrigin.get(origin);
+}
+
+const PROXY_ERROR_RE = /^upstream connect error or disconnect\/reset before headers/;
+
+const MAX_REDIRECTS = 5;
+
+/** One request, no redirects followed: headers, plus the start of an HTML body; null when nothing answered. */
+async function fetchOnce(url) {
+  try {
+    return await withDeadline(
+      (async () => {
+        const res = await fetch(url, {
+          redirect: "manual",
+          headers: { "User-Agent": USER_AGENT, Accept: "*/*" },
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+        const contentType = res.headers.get("content-type") ?? "";
+        let body = "";
+        // A challenge may come with no content type at all: read those bodies too.
+        if ((contentType === "" || /html|text\/plain/i.test(contentType)) && res.body) {
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          while (body.length < HTML_BYTES) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            body += decoder.decode(value, { stream: true });
+          }
+          await reader.cancel().catch(() => {});
+        } else {
+          await res.body?.cancel().catch(() => {});
+        }
+        if (res.status >= 500 && PROXY_ERROR_RE.test(body)) return null;
+        const wafAction = res.headers.get("cf-mitigated") ?? res.headers.get("x-amzn-waf-action");
+        return {
+          status: res.status,
+          location: res.headers.get("location"),
+          contentType,
+          body,
+          wafAction,
+        };
+      })(),
+      REQUEST_TIMEOUT_MS + 5_000,
+      "link",
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Robots for the URL's origin, or why it may not be fetched. Requests to one host (robots.txt and
+ * http/https alike) are spaced by its delay: the next slot is claimed before sleeping, so two
+ * workers whose links redirect to one host never fetch together.
+ */
+const nextSlot = new Map();
+function claimSlot(host, delayMs) {
+  const slot = Math.max(Date.now(), nextSlot.get(host) ?? 0);
+  nextSlot.set(host, slot + delayMs);
+  return slot - Date.now();
+}
+async function politeTurn(url) {
+  const { origin, hostname } = new URL(url);
+  if (!robotsByOrigin.has(origin)) {
+    // robots.txt is a request to the host too: it takes a slot.
+    const wait = claimSlot(hostname, MIN_DELAY_MS);
+    if (wait > 0) await sleep(wait);
+  }
+  const robots = await robotsFor(origin);
+  if (robots.unreachable) return { stop: "no_answer" };
+  if (robots.wall) return { stop: "wall" };
+  if (!allowed(robots, url) || robots.delayMs > MAX_CRAWL_DELAY_MS) return { stop: "robots" };
+  const wait = claimSlot(hostname, Math.max(robots.delayMs, MIN_DELAY_MS));
+  if (wait > 0) await sleep(wait);
+  return {};
+}
+
+async function check(url) {
+  const base = { url, httpStatus: null, finalUrl: null, contentType: null, bodyStart: "" };
+  let at = url;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    // Each hop, on any host, honours that host's robots.txt and delay.
+    const turn = await politeTurn(at);
+    if (turn.stop === "no_answer") return { ...base, finalUrl: at };
+    if (turn.stop === "wall") return { ...base, finalUrl: at, wall: true };
+    if (turn.stop === "robots") return { ...base, finalUrl: at, robotsBlocked: true };
+    const r = await fetchOnce(at);
+    if (r === null) return { ...base, finalUrl: at };
+    if (r.status >= 300 && r.status < 400 && r.location) {
+      let next;
+      try {
+        next = new URL(r.location, at);
+      } catch {
+        next = null;
+      }
+      if (next && (next.protocol === "https:" || next.protocol === "http:")) {
+        next.hash = "";
+        at = next.toString();
+        continue;
+      }
+    }
+    return {
+      url,
+      httpStatus: r.status,
+      finalUrl: at,
+      contentType: r.contentType,
+      bodyStart: r.body,
+      wall: isWall({ status: r.status, body: r.body }),
+      wafAction: r.wafAction,
+    };
+  }
+  return { ...base, finalUrl: at }; // too many redirects: no judgement
+}
+
+// ── Sweep: hosts in parallel, one host's links one at a time ────────────────────────────────
+const byHost = new Map();
+for (const url of todo) {
+  const host = new URL(url).hostname;
+  byHost.set(host, [...(byHost.get(host) ?? []), url]);
+}
+const hosts = [...byHost.values()];
+const buffer = [];
+const totals = {
+  live: 0,
+  dead: 0,
+  unknown: 0,
+  notReached: 0,
+  tooLong: 0,
+  posted: 0,
+  failedPosts: 0,
+};
+let postChain = Promise.resolve();
+
+function flush(all = false) {
+  while (buffer.length >= MAX_LINK_CHECKS_POST || (all && buffer.length > 0)) {
+    const batch = buffer.splice(0, MAX_LINK_CHECKS_POST);
+    if (dryRun) continue;
+    postChain = postChain.then(async () => {
+      try {
+        const r = await withRetry("POST /admin/meetings/link-checks", () =>
+          call("POST", "/admin/meetings/link-checks", { checks: batch }),
+        );
+        totals.posted += r.inserted;
+      } catch {
+        totals.failedPosts += batch.length; // not recorded: the next sweep checks them again
+      }
+    });
+  }
+}
+
+await Promise.all(
+  Array.from({ length: Math.min(concurrency, hosts.length) }, async () => {
+    while (hosts.length > 0) {
+      const group = hosts.shift();
+      const deadline = Date.now() + HOST_DEADLINE_MS;
+      for (const [i, url] of group.entries()) {
+        if (url.length > 2000) {
+          totals.tooLong++; // longer than the api stores: never checked, stays held
+          continue;
+        }
+        if (Date.now() > deadline) {
+          totals.notReached += group.length - i; // left unchecked: still held
+          break;
+        }
+        const seen = await check(url);
+        const { status, reason } = classifyLinkCheck(seen);
+        totals[status]++;
+        const answer = {
+          url,
+          status,
+          reason,
+          http_status: seen.httpStatus,
+          final_url: seen.finalUrl,
+          content_type: seen.contentType ? seen.contentType.slice(0, 200) : null,
+          checked_at: new Date().toISOString(),
+        };
+        answers.push(answer);
+        buffer.push(answer);
+        flush();
+        heartbeat.notify();
+      }
+    }
+  }),
+);
+flush(true);
+await postChain;
+heartbeat.stop();
+if (outFile) writeFileSync(outFile, JSON.stringify(answers, null, 1));
+const reasons = {};
+for (const a of answers)
+  reasons[`${a.status}/${a.reason}`] = (reasons[`${a.status}/${a.reason}`] ?? 0) + 1;
+process.stdout.write(`done ${JSON.stringify({ state, dryRun, rows, ...totals, reasons })}\n`);
+process.exit(totals.failedPosts > 0 ? 1 : 0);

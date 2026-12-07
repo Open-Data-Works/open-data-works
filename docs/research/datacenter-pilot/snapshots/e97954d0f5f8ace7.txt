@@ -1,0 +1,9 @@
+source_file: https://birminghammi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=5650,plainText=false)
+sha256: e97954d0f5f8ace7a2e03f3b158bb23d843614bf07b668554a037e1b562883df
+bytes: 112942945
+fetched_at: 2026-12-02T18:27:06Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+sidential notice newspaper notice and first class mail to affected applicant atja investment llc requirements property owners 10 days prior publish 2 8 2026 2 22 2026 the 2026 tentative ratio for all classes of property is 50 00 percent with 4 text amendment case no prsa 26 01 03 data center corresponding estimated multipliers of 1 00 approved city clerk s of ce or moratorium public hearing minutes may www bhamgov org commissionagendas requesting requesting text amendment to define and place be reviewed at if you wish to appear before the board of review an application to a moratorium o

@@ -1,0 +1,37 @@
+{
+  "name": "@gap-map/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./pdf-text": {
+      "types": "./dist/pdf-text.d.ts",
+      "import": "./dist/pdf-text.js"
+    },
+    "./agenda-pdf": {
+      "types": "./dist/agenda-pdf.d.ts",
+      "import": "./dist/agenda-pdf.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc --project tsconfig.json",
+    "lint": "eslint src/",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@open-data-works/robots": "workspace:*",
+    "unpdf": "2.2.3"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260101.0",
+    "typescript": "*",
+    "vitest": "*"
+  }
+}

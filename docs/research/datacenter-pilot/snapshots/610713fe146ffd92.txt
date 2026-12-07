@@ -1,0 +1,9 @@
+source_file: https://colliercofl.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3572,plainText=true)
+sha256: 610713fe146ffd92a0f01791b8bd0cbc8fa17ddf43eea8adbad79d41b567705c
+bytes: 9404152
+fetched_at: 2026-12-02T18:42:30Z
+text_method: civicclerk_text
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ng commissioners my name is korrin wagar and i m a retired combat veteran since my military vaccine injury i do not trust the government to conduct themselves with integrity as human beings we have a duty to be good stewards of our land and its resources we the people want a permanent moratorium on all ai data centers erin brockovich has created a website to track and keep communities informed about ai data centers brockovichdatacenter com at the fence line located in communities that are mostly impoverished and of color 24 7 noise pollution 96 to 105 decibels low frequency cellular breakdown in

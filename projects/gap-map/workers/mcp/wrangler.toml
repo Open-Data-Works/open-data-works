@@ -1,0 +1,27 @@
+name = "gap-map-mcp"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Calls API worker internally — no URL or CORS needed
+[[services]]
+binding = "API_SVC"
+service = "gap-map-api"
+
+# OAuth state store — managed by @cloudflare/workers-oauth-provider
+# ID substituted by CI from vars.MCP_OAUTH_KV_ID
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+id = "MCP_OAUTH_KV_ID_PLACEHOLDER"
+
+# GitHub OAuth app — client ID is not sensitive; secret is set via wrangler secret
+# Create at: https://github.com/settings/applications/new
+# Authorization callback URL: https://gap-map-mcp.<subdomain>.workers.dev/callback
+[vars]
+GITHUB_CLIENT_ID = "Ov23ligWhqGBUHrkAc7B"
+
+# Secrets — set via: wrangler secret put <NAME>
+# GITHUB_CLIENT_SECRET
+
+[observability]
+enabled = true

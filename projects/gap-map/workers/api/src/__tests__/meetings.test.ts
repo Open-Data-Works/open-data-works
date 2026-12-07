@@ -1,0 +1,447 @@
+import { describe, expect, it } from "vitest";
+import {
+  MAX_MEETING_RESHAPE_PAGE,
+  MAX_MEETING_SOURCES_PAGE,
+  MEETING_PLATFORMS,
+  MEETING_REFRESH_PAGE,
+  MEETINGS_DOC_TEXT_FLOW,
+  MEETINGS_LINK_CHECK_FLOW,
+  PAGE_EXTRACTOR_VERSION,
+} from "@gap-map/core";
+import { app, type Env } from "../index.js";
+import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
+
+const AUTH = { Authorization: `Bearer ${TEST_ADMIN_KEY}`, "Content-Type": "application/json" };
+
+/** A D1 stand-in that records the SQL it was asked to run and returns no rows. */
+function env() {
+  const sql: { text: string; binds: unknown[] }[] = [];
+  const stmt = (text: string) => ({
+    bind: (...binds: unknown[]) => {
+      sql.push({ text, binds });
+      return {
+        all: () => Promise.resolve({ results: [] }),
+        first: () => Promise.resolve(null),
+        run: () => Promise.resolve({ meta: { changes: 0 } }),
+      };
+    },
+  });
+  const db = { prepare: stmt, batch: () => Promise.resolve([]) } as unknown as D1Database;
+  const e: Env = {
+    ADMIN_KEY_SHA256: TEST_ADMIN_KEY_SHA256,
+    GAPMAP_DB: db,
+    SOURCES: {} as R2Bucket,
+  };
+  return { env: e, sql };
+}
+
+describe("GET /admin/meetings/sources", () => {
+  it("requires the admin key", async () => {
+    const res = await app.request("/admin/meetings/sources", {}, env().env);
+    expect(res.status).toBe(401);
+  });
+
+  it("caps the page and checks the platform", async () => {
+    const e = env();
+    const res = await app.request(
+      "/admin/meetings/sources?platform=legistar&limit=99999",
+      { headers: AUTH },
+      e.env,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ items: [], next_offset: null });
+    expect(e.sql[0]!.binds).toEqual(["legistar", null, MAX_MEETING_SOURCES_PAGE, 0]);
+    const bad = await app.request(
+      "/admin/meetings/sources?platform=boarddocs",
+      { headers: AUTH },
+      e.env,
+    );
+    expect(bad.status).toBe(400);
+  });
+});
+
+describe("GET /admin/meetings/sources: state and offset", () => {
+  it("passes the state and offset, and refuses bad ones", async () => {
+    const e = env();
+    const ok = await app.request(
+      "/admin/meetings/sources?state=co&offset=500&limit=10",
+      { headers: AUTH },
+      e.env,
+    );
+    expect(ok.status).toBe(200);
+    expect(e.sql[0]!.text).toContain("g.state = ?2");
+    expect(e.sql[0]!.binds).toEqual([null, "CO", 10, 500]);
+    for (const q of ["state=Colorado", "state=C1", "offset=-1", "offset=1e3", "offset=x"]) {
+      const bad = await app.request(`/admin/meetings/sources?${q}`, { headers: AUTH }, e.env);
+      expect(bad.status, q).toBe(400);
+    }
+  });
+});
+
+describe("POST /admin/meetings/sources/refresh", () => {
+  it("pages from after_id and refuses non-integers", async () => {
+    const e = env();
+    const res = await app.request(
+      "/admin/meetings/sources/refresh",
+      { method: "POST", headers: AUTH, body: JSON.stringify({ after_id: 7, limit: 10 }) },
+      e.env,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      scanned: 0,
+      changed: 0,
+      noTenant: 0,
+      offSite: 0,
+      shared: 0,
+      nextAfterId: null,
+    });
+    expect(e.sql[0]!.binds).toEqual([7, 10]);
+    const deflt = env();
+    await app.request(
+      "/admin/meetings/sources/refresh",
+      { method: "POST", headers: AUTH, body: JSON.stringify({ after_id: 7, limit: 500 }) },
+      deflt.env,
+    );
+    // A 500-location page failed in production: the page is capped at MEETING_REFRESH_PAGE.
+    expect(deflt.sql[0]!.binds).toEqual([7, MEETING_REFRESH_PAGE]);
+    const bad = await app.request(
+      "/admin/meetings/sources/refresh",
+      { method: "POST", headers: AUTH, body: JSON.stringify({ after_id: "x" }) },
+      e.env,
+    );
+    expect(bad.status).toBe(400);
+  });
+});
+
+describe("POST /admin/meetings/responses", () => {
+  it("refuses a malformed body or an unknown source with 400", async () => {
+    const e = env();
+    const post = (body: unknown) =>
+      app.request(
+        "/admin/meetings/responses",
+        { method: "POST", headers: AUTH, body: JSON.stringify(body) },
+        e.env,
+      );
+    expect((await post({ url: "https://x" })).status).toBe(400);
+    const unknown = await post({
+      meeting_source_id: 5,
+      url: "https://webapi.legistar.com/v1/x/events",
+      body: "[]",
+    });
+    expect(unknown.status).toBe(400);
+    expect(await unknown.json()).toEqual({ error: "unknown meeting_source_id 5" });
+    const failure = await post({ meeting_source_id: 5, url: "https://x", failure: "http_404" });
+    expect(failure.status).toBe(400);
+  });
+});
+
+describe("POST /admin/meetings/complete", () => {
+  it("requires the admin key, and refuses a malformed body or an unknown source with 400", async () => {
+    const e = env();
+    const post = (body: unknown, headers: Record<string, string> = AUTH) =>
+      app.request(
+        "/admin/meetings/complete",
+        { method: "POST", headers, body: JSON.stringify(body) },
+        e.env,
+      );
+    const ok = {
+      meeting_source_id: 5,
+      since: "2025-12-01",
+      until: null,
+      loaded_from: "2026-11-27T10:00:00.000Z",
+      snapshot_id: 9,
+    };
+    expect((await post(ok, { "Content-Type": "application/json" })).status).toBe(401);
+    expect((await post({ ...ok, snapshot_id: "9" })).status).toBe(400);
+    const unknown = await post(ok);
+    expect(unknown.status).toBe(400);
+    expect(await unknown.json()).toEqual({ error: "unknown meeting_source_id 5" });
+    // Nothing was written: the only statement read the source.
+    expect(e.sql.map((s) => s.text.trim().split(/\s+/)[0])).toEqual(["SELECT"]);
+  });
+});
+
+describe("GET /admin/meetings/status", () => {
+  it("requires the admin key", async () => {
+    const res = await app.request("/admin/meetings/status", {}, env().env);
+    expect(res.status).toBe(401);
+  });
+
+  it("answers with every platform and only reads", async () => {
+    const e = env();
+    const res = await app.request("/admin/meetings/status", { headers: AUTH }, e.env);
+    expect(res.status).toBe(200);
+    const body: { platforms: { platform: string }[]; checks: unknown[] } = await res.json();
+    expect(body.platforms.map((p) => p.platform)).toEqual([...MEETING_PLATFORMS]);
+    expect(body.checks).toEqual([]);
+    for (const s of e.sql) expect(s.text.trim()).toMatch(/^SELECT/);
+  });
+});
+
+describe("POST /admin/meetings/checks", () => {
+  const post = (e: Env, body: unknown, headers: Record<string, string> = AUTH) =>
+    app.request(
+      "/admin/meetings/checks",
+      { method: "POST", headers, body: JSON.stringify(body) },
+      e,
+    );
+
+  it("requires the admin key and refuses a bad body", async () => {
+    expect((await post(env().env, {}, { "Content-Type": "application/json" })).status).toBe(401);
+    const bad = await post(env().env, { sample: "s", checks: [] });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toEqual({ error: "checks must be a non-empty array" });
+  });
+
+  it("answers 400 naming targets that do not exist", async () => {
+    const e = env();
+    const res = await post(e.env, {
+      sample: "trial",
+      checked_by: "session_x",
+      checks: [{ meeting_id: 4, checked_url: "https://x.gov/m", verdict: "correct" }],
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "unknown meeting 4" });
+    expect(e.sql[0]!.text).toContain("FROM meetings WHERE id IN");
+  });
+});
+
+describe("POST /admin/meetings/extract", () => {
+  const post = (e: Env, body: unknown, headers: Record<string, string> = AUTH) =>
+    app.request(
+      "/admin/meetings/extract",
+      { method: "POST", headers, body: JSON.stringify(body) },
+      e,
+    );
+
+  it("requires the admin key and a state", async () => {
+    expect(
+      (await post(env().env, { state: "CO" }, { "Content-Type": "application/json" })).status,
+    ).toBe(401);
+    const bad = await post(env().env, { state: "Colorado" });
+    expect(bad.status).toBe(400);
+    expect((await post(env().env, { state: "CO", limit: 1000 })).status).toBe(400);
+  });
+
+  it("reads one state's own-site meetings locations from after_id", async () => {
+    const e = env();
+    const res = await post(e.env, { state: "co", after_id: 7, limit: 5, dry_run: true });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      state: "CO",
+      dryRun: true,
+      scanned: 0,
+      locations: [],
+      nextAfterId: null,
+    });
+    expect(e.sql[0]!.text).toContain("el.host_kind = 'own_site'");
+    expect(e.sql[0]!.binds).toEqual(["CO", 7, 5]);
+  });
+});
+
+describe("POST /admin/meetings/reshape", () => {
+  const post = (e: Env, body: unknown, headers: Record<string, string> = AUTH) =>
+    app.request(
+      "/admin/meetings/reshape",
+      { method: "POST", headers, body: JSON.stringify(body) },
+      e,
+    );
+
+  it("requires the admin key, a platform and sane paging", async () => {
+    expect(
+      (await post(env().env, { platform: "civicclerk" }, { "Content-Type": "application/json" }))
+        .status,
+    ).toBe(401);
+    expect((await post(env().env, {})).status).toBe(400);
+    expect((await post(env().env, { platform: "granicus" })).status).toBe(400);
+    expect((await post(env().env, { platform: "escribe", after_id: -1 })).status).toBe(400);
+    expect((await post(env().env, { platform: "escribe", limit: 0 })).status).toBe(400);
+    expect((await post(env().env, { platform: "escribe", dry_run: "no" })).status).toBe(400);
+  });
+
+  it("is a dry run unless told otherwise, and caps the page", async () => {
+    const e = env();
+    const res = await post(e.env, { platform: "escribe", after_id: 7, limit: 99999 });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      platform: "escribe",
+      dryRun: true,
+      scanned: 0,
+      written: 0,
+      nextAfterId: null,
+    });
+    expect(e.sql[0]!.binds).toEqual([7, MAX_MEETING_RESHAPE_PAGE, "meetings_escribe", "escribe"]);
+  });
+});
+
+describe("GET /admin/meetings/extractions", () => {
+  it("reads one state's rows from after_id and refuses bad input", async () => {
+    const e = env();
+    const res = await app.request(
+      "/admin/meetings/extractions?state=co&after_id=12&limit=9999",
+      { headers: AUTH },
+      e.env,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ items: [] });
+    expect(e.sql[0]!.binds).toEqual(["CO", PAGE_EXTRACTOR_VERSION, 12, 500]);
+    for (const q of ["state=x", "state=CO&after_id=-1", "state=CO&version=DROP%20TABLE"]) {
+      const bad = await app.request(`/admin/meetings/extractions?${q}`, { headers: AUTH }, e.env);
+      expect(bad.status, q).toBe(400);
+    }
+  });
+});
+
+describe("POST /admin/meetings/link-checks", () => {
+  const post = (e: Env, body: unknown, headers: Record<string, string> = AUTH) =>
+    app.request(
+      "/admin/meetings/link-checks",
+      { method: "POST", headers, body: JSON.stringify(body) },
+      e,
+    );
+  const check = {
+    url: "https://t.gov/a.pdf",
+    status: "dead",
+    reason: "not_found",
+    http_status: 404,
+  };
+
+  it("requires the admin key and refuses a bad body", async () => {
+    expect(
+      (await post(env().env, { checks: [check] }, { "Content-Type": "application/json" })).status,
+    ).toBe(401);
+    const bad = await post(env().env, { checks: [{ ...check, status: "fine" }] });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toEqual({
+      error: "checks[0].status must be one of live, dead, unknown",
+    });
+  });
+
+  it("appends each check to flow_runs under the link-check flow", async () => {
+    const e = env();
+    const res = await post(e.env, { checks: [check] });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ inserted: 0, byStatus: { live: 0, dead: 1, unknown: 0 } });
+    expect(e.sql[0]!.text).toContain("INSERT INTO flow_runs");
+    expect(e.sql[0]!.binds.slice(0, 4)).toEqual([
+      MEETINGS_LINK_CHECK_FLOW,
+      "https://t.gov/a.pdf",
+      "dead",
+      "not_found",
+    ]);
+  });
+});
+
+describe("PUT /admin/meetings/documents", () => {
+  const put = (e: Env, body: BodyInit, url = "https://t.gov/a.pdf", auth = true) =>
+    app.request(
+      `/admin/meetings/documents?url=${encodeURIComponent(url)}`,
+      {
+        method: "PUT",
+        headers: auth ? { Authorization: AUTH.Authorization } : {},
+        body,
+      },
+      e,
+    );
+
+  it("requires the admin key and refuses what is not a PDF", async () => {
+    expect((await put(env().env, "%PDF-1.4", undefined, false)).status).toBe(401);
+    const html = await put(env().env, "<html></html>");
+    expect(html.status).toBe(400);
+    expect(await html.json()).toEqual({ error: "body must be a PDF" });
+    expect((await put(env().env, "%PDF-1.4", "ftp://t.gov/a.pdf")).status).toBe(400);
+    const big = await app.request(
+      "/admin/meetings/documents?url=https%3A%2F%2Ft.gov%2Fa.pdf",
+      {
+        method: "PUT",
+        headers: { Authorization: AUTH.Authorization, "Content-Length": String(11 * 1024 * 1024) },
+        body: "%PDF-1.4",
+      },
+      env().env,
+    );
+    expect(big.status).toBe(400);
+  });
+
+  it("stores a PDF in R2 and registers it", async () => {
+    const e = env();
+    const keys: string[] = [];
+    e.env.SOURCES = {
+      put: (k: string) => (keys.push(k), Promise.resolve(null)),
+    } as unknown as R2Bucket;
+    // The stand-in D1 answers no rows; the snapshot INSERT ... RETURNING answers its new id.
+    const prepare = e.env.GAPMAP_DB.prepare.bind(e.env.GAPMAP_DB);
+    e.env.GAPMAP_DB = {
+      ...e.env.GAPMAP_DB,
+      prepare: (text: string) => {
+        const s = prepare(text);
+        if (!text.includes("RETURNING id")) return s;
+        return {
+          bind: (...b: unknown[]) => ({ ...s.bind(...b), first: () => Promise.resolve({ id: 7 }) }),
+        };
+      },
+    } as unknown as D1Database;
+    const res = await put(e.env, "%PDF-1.4\n%%EOF", "https://t.gov/Agenda%202-3-25.pdf");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ snapshotId: 7, duplicate: false, bytes: 14 });
+    expect(keys).toEqual([
+      expect.stringMatching(
+        /^sources\/meeting_pdfs\/\d{4}-\d\d-\d\d\/[0-9a-f]{12}-Agenda-2-3-25\.pdf$/,
+      ),
+    ]);
+  });
+});
+
+describe("POST /admin/meetings/doc-texts", () => {
+  const post = (e: Env, body: unknown) =>
+    app.request(
+      "/admin/meetings/doc-texts",
+      { method: "POST", headers: AUTH, body: JSON.stringify(body) },
+      e,
+    );
+
+  it("refuses a bad body, records a good one under the doc-text flow", async () => {
+    const bad = await post(env().env, { texts: [{ url: "https://t.gov/a.pdf", status: "read" }] });
+    expect(bad.status).toBe(400);
+    const e = env();
+    const ok = await post(e.env, {
+      texts: [{ url: "https://t.gov/a.pdf", status: "not_read", reason: "blocked_robots" }],
+    });
+    expect(ok.status).toBe(200);
+    expect(e.sql[0]!.text).toContain("INSERT INTO flow_runs");
+    expect(e.sql[0]!.binds.slice(0, 4)).toEqual([
+      MEETINGS_DOC_TEXT_FLOW,
+      "https://t.gov/a.pdf",
+      "not_read",
+      "blocked_robots",
+    ]);
+  });
+
+  it("refuses a snapshot that is no stored meeting document", async () => {
+    const res = await post(env().env, {
+      texts: [
+        { url: "https://t.gov/a.pdf", status: "read", reason: "ok", snapshot_id: 4, text: "x" },
+      ],
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "snapshot 4 is not a stored meeting document" });
+  });
+});
+
+describe("GET /admin/meetings/extractions?with_links=1", () => {
+  it("accepts with_links=1|0 only", async () => {
+    const e = env();
+    const ok = await app.request(
+      "/admin/meetings/extractions?state=WI&with_links=1",
+      { headers: AUTH },
+      e.env,
+    );
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ items: [] });
+    const bad = await app.request(
+      "/admin/meetings/extractions?state=WI&with_links=yes",
+      { headers: AUTH },
+      e.env,
+    );
+    expect(bad.status).toBe(400);
+  });
+});

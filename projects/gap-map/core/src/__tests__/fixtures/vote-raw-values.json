@@ -1,0 +1,316 @@
+{
+  "source": "civic-directory, read-only: SELECT vote_raw, vote, COUNT(*) n FROM agenda_item_votes GROUP BY vote_raw, vote ORDER BY n DESC (ops query vote-raw-values)",
+  "queriedAt": "2026-12-03",
+  "rows": [
+    {
+      "vote_raw": "yesVotes",
+      "vote": "yes",
+      "n": 340771
+    },
+    {
+      "vote_raw": "Aye",
+      "vote": "yes",
+      "n": 50167
+    },
+    {
+      "vote_raw": "Yes",
+      "vote": "yes",
+      "n": 18093
+    },
+    {
+      "vote_raw": "Yea",
+      "vote": "yes",
+      "n": 17483
+    },
+    {
+      "vote_raw": "AYES",
+      "vote": "yes",
+      "n": 8425
+    },
+    {
+      "vote_raw": "AYE",
+      "vote": "yes",
+      "n": 6491
+    },
+    {
+      "vote_raw": "Absent",
+      "vote": "absent",
+      "n": 5971
+    },
+    {
+      "vote_raw": "noVotes",
+      "vote": "no",
+      "n": 5356
+    },
+    {
+      "vote_raw": "Ayes",
+      "vote": "yes",
+      "n": 2897
+    },
+    {
+      "vote_raw": "Voting Aye",
+      "vote": "other",
+      "n": 2493
+    },
+    {
+      "vote_raw": "Excused",
+      "vote": "absent",
+      "n": 2458
+    },
+    {
+      "vote_raw": "abstainVotes",
+      "vote": "abstain",
+      "n": 1757
+    },
+    {
+      "vote_raw": "ABSENT",
+      "vote": "absent",
+      "n": 1394
+    },
+    {
+      "vote_raw": "Nay",
+      "vote": "no",
+      "n": 1094
+    },
+    {
+      "vote_raw": "In Favor",
+      "vote": "yes",
+      "n": 640
+    },
+    {
+      "vote_raw": "No",
+      "vote": "no",
+      "n": 574
+    },
+    {
+      "vote_raw": "NO VOTE",
+      "vote": "other",
+      "n": 354
+    },
+    {
+      "vote_raw": "For",
+      "vote": "yes",
+      "n": 341
+    },
+    {
+      "vote_raw": "Yay",
+      "vote": "other",
+      "n": 219
+    },
+    {
+      "vote_raw": "Yeah",
+      "vote": "other",
+      "n": 202
+    },
+    {
+      "vote_raw": "Abstain",
+      "vote": "abstain",
+      "n": 196
+    },
+    {
+      "vote_raw": "NON VOTING",
+      "vote": "other",
+      "n": 176
+    },
+    {
+      "vote_raw": "Non Voting",
+      "vote": "other",
+      "n": 169
+    },
+    {
+      "vote_raw": "Noes",
+      "vote": "no",
+      "n": 157
+    },
+    {
+      "vote_raw": "Non-Voting",
+      "vote": "other",
+      "n": 155
+    },
+    {
+      "vote_raw": "AWAY",
+      "vote": "other",
+      "n": 144
+    },
+    {
+      "vote_raw": "EXCUSED",
+      "vote": "absent",
+      "n": 132
+    },
+    {
+      "vote_raw": "NAY",
+      "vote": "no",
+      "n": 123
+    },
+    {
+      "vote_raw": "Abstained",
+      "vote": "abstain",
+      "n": 105
+    },
+    {
+      "vote_raw": "Non-voting",
+      "vote": "other",
+      "n": 90
+    },
+    {
+      "vote_raw": "Out",
+      "vote": "other",
+      "n": 53
+    },
+    {
+      "vote_raw": "Recused",
+      "vote": "recused",
+      "n": 43
+    },
+    {
+      "vote_raw": "Not Present",
+      "vote": "absent",
+      "n": 36
+    },
+    {
+      "vote_raw": "Temp Absent",
+      "vote": "other",
+      "n": 28
+    },
+    {
+      "vote_raw": "Voting Nay",
+      "vote": "other",
+      "n": 24
+    },
+    {
+      "vote_raw": "Opposed",
+      "vote": "no",
+      "n": 20
+    },
+    {
+      "vote_raw": "NON-VOTING",
+      "vote": "other",
+      "n": 18
+    },
+    {
+      "vote_raw": "ABSTAIN",
+      "vote": "abstain",
+      "n": 17
+    },
+    {
+      "vote_raw": "Chair",
+      "vote": "other",
+      "n": 17
+    },
+    {
+      "vote_raw": "Against",
+      "vote": "no",
+      "n": 12
+    },
+    {
+      "vote_raw": "NAYS",
+      "vote": "no",
+      "n": 12
+    },
+    {
+      "vote_raw": "Nonvoting",
+      "vote": "other",
+      "n": 9
+    },
+    {
+      "vote_raw": "LATE",
+      "vote": "other",
+      "n": 6
+    },
+    {
+      "vote_raw": "REMOTE",
+      "vote": "other",
+      "n": 6
+    },
+    {
+      "vote_raw": "Late",
+      "vote": "other",
+      "n": 5
+    },
+    {
+      "vote_raw": "Recuse",
+      "vote": "recused",
+      "n": 5
+    },
+    {
+      "vote_raw": "Present",
+      "vote": "other",
+      "n": 4
+    },
+    {
+      "vote_raw": "By Phone",
+      "vote": "other",
+      "n": 2
+    },
+    {
+      "vote_raw": "NOES",
+      "vote": "no",
+      "n": 2
+    },
+    {
+      "vote_raw": "RECUSED",
+      "vote": "recused",
+      "n": 2
+    },
+    {
+      "vote_raw": "Unexcused",
+      "vote": "other",
+      "n": 2
+    },
+    {
+      "vote_raw": "No Vote",
+      "vote": "other",
+      "n": 1
+    },
+    {
+      "vote_raw": "PRESENT",
+      "vote": "other",
+      "n": 1
+    },
+    {
+      "vote_raw": "Voting Yes",
+      "vote": "other",
+      "n": 175
+    },
+    {
+      "vote_raw": "None",
+      "vote": "other",
+      "n": 130
+    },
+    {
+      "vote_raw": "Out of Room",
+      "vote": "other",
+      "n": 9
+    },
+    {
+      "vote_raw": "NonVoter",
+      "vote": "other",
+      "n": 8
+    },
+    {
+      "vote_raw": "NAYES",
+      "vote": "other",
+      "n": 4
+    },
+    {
+      "vote_raw": "Not Voting",
+      "vote": "other",
+      "n": 3
+    },
+    {
+      "vote_raw": "Presided",
+      "vote": "other",
+      "n": 1
+    },
+    {
+      "vote_raw": "VoteViaPhone",
+      "vote": "other",
+      "n": 1
+    },
+    {
+      "vote_raw": "Abstain, COI",
+      "vote": "other",
+      "n": 4
+    }
+  ]
+}

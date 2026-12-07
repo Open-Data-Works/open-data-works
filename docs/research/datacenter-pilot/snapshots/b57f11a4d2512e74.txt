@@ -1,0 +1,10 @@
+source_file: https://erathcotx.api.civicclerk.com/v1/Meetings/426
+sha256: b57f11a4d2512e74018a1e276c9553aadf240df19e5f0ed7d20243d835f1f50b
+bytes: 109193
+fetched_at: 2026-12-02T14:13:02Z
+text_method: json
+source_snapshots id: 38672
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+land development discussion and action to approve the resolution for erath county enhanced regulation of the data centers in the state of texas

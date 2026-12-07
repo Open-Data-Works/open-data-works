@@ -1,0 +1,9 @@
+source_file: https://northridgevilleoh.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3617,plainText=false)
+sha256: a70198651d15cdcd7351c580757d9eaa5e412a45ff18fd6080cddeaa7ad4a0e0
+bytes: 4717028
+fetched_at: 2026-12-02T18:28:56Z
+text_method: keyword
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+moratorium on data centers

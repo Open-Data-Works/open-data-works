@@ -1,0 +1,15 @@
+term,sql_pattern_on_lower_title,source
+AI (the word),"GLOB *[^a-z0-9]ai[^a-z0-9]* on ' '||title||' '",task brief
+artificial intelligence; A.I.,%artificial intelligence% ; %a.i.%,task brief
+generative AI,%generative%,common term
+ChatGPT / OpenAI,%chatgpt% ; %openai% ; %open ai%,vendor
+Copilot,%copilot% ; %co-pilot%,vendor (Microsoft 365 Copilot)
+chatbot / virtual assistant,%chatbot% ; %chat bot% ; %virtual assistant%,task brief
+machine learning / LLM,%machine learning% ; %large language% ; GLOB *[^a-z]llm*,common terms
+algorithm / automated decision,%algorithm% ; %automated decision%,"task brief (automated decision tools)"
+predictive,%predictive%,common term (predictive analytics)
+transcription / speech-to-text,%transcription% ; %speech-to-text% ; %speech to text% ; %otter.ai%,task brief
+computer vision / natural language,%computer vision% ; %natural language%,common terms
+AI vendors and modifiers,%draft one% ; %truleo% ; %polimorphic% ; %govai% ; %citydetect% ; %ai-%,vendors (Axon Draft One; Truleo; Polimorphic; GovAI Coalition; CityDetect) and 'AI-powered/-based/-driven'
+gunshot detection,%shotspotter% ; %soundthinking% ; %gunshot%,task brief
+facial recognition,%facial recognition% ; %face recognition% ; %clearview%,task brief; overlaps the surveillance-tech pilot

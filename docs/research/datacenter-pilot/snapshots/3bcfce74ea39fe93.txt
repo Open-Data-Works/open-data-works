@@ -1,0 +1,9 @@
+source_file: https://yorkcosc.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=5205,plainText=false)
+sha256: 3bcfce74ea39fe93cdb5a6f868accfa23824171f4c35de5f2dd34c1b6a61211e
+bytes: 205882
+fetched_at: 2026-12-02T18:31:36Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ashley schemine board of zoning appeals district 7 absent appearances public forum session limited to thirty 30 minutes two 2 minutes per person keyur patel addressed council regarding his opposition to qts operating in york county brandon langford fort mill resident addressed the council regarding his opposition to silfab solar operating in fort mill carol herring rock hill south carolina addressed the council and state

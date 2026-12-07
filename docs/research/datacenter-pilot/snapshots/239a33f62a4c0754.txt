@@ -1,0 +1,9 @@
+source_file: https://adaok.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=5424,plainText=false)
+sha256: 239a33f62a4c0754c06f72cff1a2cd3ca62f6d4881a6ddc8c72c23506b04eb31
+bytes: 123891
+fetched_at: 2026-12-02T18:28:59Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ term expiring may 2029 8 d discussion of and action on an ordinance amending section 2 64 titled salaries generally of the code of ordinances of the city of ada oklahoma and declaring an emergency 8 e discussion of and action on an ordinance establishing a temporary twelve 12 month moratorium on new data center development within the city of ada oklahoma directing a review of the city s zoning and development regulations providing for severability and declaring an emergency 9 reports by city manager and or city staff 10 persons to be heard on any matter not on the agenda 11 adjournment

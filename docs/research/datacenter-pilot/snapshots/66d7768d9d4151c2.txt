@@ -1,0 +1,10 @@
+source_file: https://southelmonteca.api.civicclerk.com/v1/Meetings/486
+sha256: 66d7768d9d4151c25767e14dcb7d400efc43c01f2e88ce13927fe778f081d70b
+bytes: 84441
+fetched_at: 2026-12-02T06:40:39Z
+text_method: json
+source_snapshots id: 16056
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+consideration of resolution no 26 11 whereby the planning commission recommends the city council consider a zone text amendment no zta 26 03 to amend title 17 zoning to define and prohibit data centers in all zoning districts citywide

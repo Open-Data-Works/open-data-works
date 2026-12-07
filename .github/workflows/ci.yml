@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - ".claude/**"
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - ".claude/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint · Type-check · Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history so Turbo can diff against the base ref for --affected.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # Turbo's local cache — unchanged packages skip lint/type-check/test entirely.
+      - uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Base ref for affected detection: the PR base on PRs, the previous commit on push.
+      - name: Resolve affected base
+        id: base
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "ref=origin/${{ github.base_ref }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=HEAD^1" >> "$GITHUB_OUTPUT"
+          fi
+
+      # One install, one Turbo run. lint/type-check/test run only for packages
+      # affected since the base ref and their dependents; Turbo parallelizes and
+      # caches internally, and the log reports exactly which task/package failed.
+      - name: Lint, type-check, test (affected)
+        run: pnpm turbo run lint type-check test --affected --cache-dir=.turbo
+        env:
+          TURBO_SCM_BASE: ${{ steps.base.outputs.ref }}
+          TURBO_RUN_SUMMARY: "false"
+
+  # No CI-blocking dependency audit (2026-07-15): `pnpm audit` broke when npm
+  # retired its legacy audit endpoint, and the replacement,
+  # actions/dependency-review-action, requires GitHub Advanced Security on
+  # private repos — a paid feature this repo doesn't have. Vulnerability
+  # visibility now comes from GitHub's free Dependabot alerts (Settings →
+  # Security → Code security) instead of a hard PR gate. Revisit with
+  # osv-scanner-action (free, no GHAS needed) if a blocking gate is wanted
+  # again later.

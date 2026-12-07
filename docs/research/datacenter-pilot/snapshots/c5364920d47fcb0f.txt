@@ -1,0 +1,10 @@
+source_file: https://newcastlecode.api.civicclerk.com/v1/Meetings/2987
+sha256: c5364920d47fcb0fa54b8c339915682b7a2a06d9413b42eeac7a2f62f461e6d2
+bytes: 166249
+fetched_at: 2026-12-03T15:10:36Z
+text_method: json
+source_snapshots id: 150196
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+and article 33 definitions to establish standards for the review siting and operations of data centers prime sponsor s mr carter co sponsor s mr caneco ms durham mr cartier mr tackett

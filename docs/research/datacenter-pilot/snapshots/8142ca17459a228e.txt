@@ -1,0 +1,10 @@
+source_file: https://alvintx.api.civicclerk.com/v1/Meetings/1342
+sha256: 8142ca17459a228e5be91341105fecdd5fbb7b437b76c4acd6b17e53372fb2e9
+bytes: 173137
+fetched_at: 2026-12-03T10:35:05Z
+text_method: json
+source_snapshots id: 115179
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+resolution 26 r 25 of the alvin city council expressing opposition to the construction and development of data centers within the city limits of the city of alvin until additional information impact analysis and regulatory considerations can

@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/dekalbcountyga/events/4479/eventitems?Attachments=1
+sha256: 373806ada4bec3dd0b97631d732eda123219ea21d73c630a76c28f8ea2993dea
+bytes: 561416
+fetched_at: 2026-12-03T04:38:42Z
+text_method: json
+source_snapshots id: 91423
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+to amend chapter 27 to establish a definition regulatory guidelines and development standards for data centers in m industrial m 2 heavy industrial o i office institutional and o d office distribution zoning districts this

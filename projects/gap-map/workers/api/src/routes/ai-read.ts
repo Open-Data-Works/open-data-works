@@ -1,0 +1,48 @@
+import { Hono } from "hono";
+import {
+  AGENDA_AI_MAX_CALL_USD,
+  AiReaderError,
+  parseAgendaAiRequest,
+  readAgendaWithAi,
+} from "@gap-map/core";
+import { createLogger } from "@open-data-works/logger";
+import type { Env } from "../index.js";
+
+const log = createLogger({ service: "gap-map-api" });
+
+/**
+ * AI readers (.claude/rules/ai-readers.md). Stateless like /admin/whisper-test: each call reads one
+ * document with Workers AI and returns the checked reading with its cost; the caller keeps the
+ * spend ledger and stores the reading through the source's own route.
+ *
+ * POST /admin/ai-read/agenda-items — body { lines: [{page, text}], rule_items?: [{number,
+ * section, title}] }: one AgendaCenter agenda's text lines (read from the PDF by the loader) and
+ * the rule reader's items for agreement. Answers the AgendaAiReading (items with page, lines,
+ * evidence and confidence; rejected counts; usage; cost_usd) and max_call_usd, the most one call
+ * can cost.
+ */
+const route = new Hono<{ Bindings: Env }>();
+
+route.post("/agenda-items", async (c) => {
+  if (!c.env.AI) return c.json({ error: "Workers AI binding not configured" }, 503);
+  try {
+    const req = parseAgendaAiRequest(await c.req.json().catch(() => null));
+    const reading = await readAgendaWithAi(c.env.AI, req.lines, req.ruleItems);
+    log.info("ai read", {
+      reader: reading.reader,
+      count: reading.items.length,
+      rejected: Object.values(reading.rejected).reduce((s, n) => s + (n ?? 0), 0),
+      cost_usd: reading.costUsd,
+    });
+    return c.json({ ...reading, max_call_usd: AGENDA_AI_MAX_CALL_USD });
+  } catch (err) {
+    if (err instanceof AiReaderError) {
+      if (err.status === 502) log.warn("ai read failed", { error: err, error_kind: "ai_read" });
+      // cost_usd: what the failed call cost when the model ran (the caller's ledger charges it).
+      return c.json({ error: err.message, cost_usd: err.costUsd }, err.status);
+    }
+    throw err;
+  }
+});
+
+export default route;

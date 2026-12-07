@@ -1,0 +1,9 @@
+source_file: https://blackmountainnc.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1542,plainText=false)
+sha256: 580a71be6e7c0948854cea618c26bb429e77b62d042fc38048ff2f34b0ea6396
+bytes: 43662332
+fetched_at: 2026-12-02T18:28:20Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ is to have the ordinance in place before an application for a date processing center comes in council member alice berry discussed the proposed text around signage offering some suggested amendments additionally council member hay asked staff to draft possible language for a moratorium on data centers town council member alice berry made a motion to approve the following ordinance text amendments and that the proposed changes are consistent with current state regulations and find that the recommendation promotes general welfare and in keeping with good zoning practice a vote of 5 0

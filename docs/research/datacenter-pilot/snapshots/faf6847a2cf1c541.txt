@@ -1,0 +1,9 @@
+source_file: https://munsterin.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2192,plainText=false)
+sha256: faf6847a2cf1c541aaeb72653a81e43e84de6b3c6e55d652f9dcca62fe73f081
+bytes: 118149
+fetched_at: 2026-12-02T18:23:16Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+sterin portal civicclerk com chuck gardiner joseph hofferth david b nellans jonathan petersen george shinkan vice president president councilor councilor councilor 01 01 24 12 31 27 01 01 24 12 31 27 01 01 24 12 31 27 01 01 24 12 31 27 01 01 24 12 31 27 b water truck purchase c saxon partners development d investigations software change 9 reports announcements 10 adjournment live stream and archived meetings can be viewed at https munsterin portal civicclerk com chuck gardiner jo

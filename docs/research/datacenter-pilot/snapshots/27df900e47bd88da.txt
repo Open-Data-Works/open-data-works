@@ -1,0 +1,10 @@
+source_file: https://kalamazoocomi.api.civicclerk.com/v1/Meetings/2378
+sha256: 27df900e47bd88dab46d0e5d9bcde54f82b9d5f2ee795690e81c51b2fa942563
+bytes: 416767
+fetched_at: 2026-12-03T12:28:17Z
+text_method: json
+source_snapshots id: 128788
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+request for a funding allocation through a budget adjustment for a public forum about data center and battery energy storage sites

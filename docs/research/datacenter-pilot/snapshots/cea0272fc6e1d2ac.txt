@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/madison/matters/103409
+sha256: cea0272fc6e1d2ac1302b1af7ffe951ade616c871ba6d589aee4815270cd184f
+bytes: 1858
+fetched_at: 2026-12-02T18:30:37Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+81407877 2404 4b83 92cb 14271e1154bc 2026 12 01t15 32 07 64 aaaaaase2ok 95701 data center ordinance amending several sections of chapter 28 of the madison general ordinances related to the definition of data centers and the regulation of data centers under 75 000 square feet in floor area to be an allowable use in a limited number of non residential zoning districts and repealing section 28 140 of the madison general ordinances the temporary data center moratorium ordinance council public hearing plan commission

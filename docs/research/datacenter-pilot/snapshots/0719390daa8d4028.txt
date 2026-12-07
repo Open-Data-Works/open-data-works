@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/douglascounty/matters/4789
+sha256: 0719390daa8d4028a6e5e65e240586e4c6a4bafb32c879e9469363f35314ea9f
+bytes: 1614
+fetched_at: 2026-12-02T18:31:08Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+581a2691 13ab 41f3 bcad 81b467ecad0e 2026 08 12t19 39 02 93 aaaaaab7abe 4925 business personal property tax incentive agreement between douglas county and flexential corp project file ed2025 002 agreement adopted board of county commissioners business meeting 2026 07 30t00 00 00 2026 08 11t00 00 00 2026 08 11t00 00 00 rtf1 ansi ansicpg1252 deff0 deflang1033 fontt

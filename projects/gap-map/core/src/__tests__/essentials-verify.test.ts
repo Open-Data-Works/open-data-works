@@ -1,0 +1,1912 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
+import {
+  MAX_VERIFY_REPORTS,
+  VERIFY_ACCESS,
+  VERIFY_REASONS,
+  checkPage,
+  clearGovAnswer,
+  judgeFeatures,
+  pageFeatures,
+  MAX_REQUEUE_LOCATIONS,
+  isVendorEmptyShell,
+  isVendorPage,
+  locationsOnHost,
+  MAX_HOST_LOCATIONS,
+  parseHostQuery,
+  parseRequeue,
+  tenantProbeUrl,
+  parseVerifyReports,
+  recordVerifications,
+  renderedKey,
+  rejectLocations,
+  rejudgeWalledVendorLocations,
+  requeueLocations,
+  verifyQueue,
+  heldLocations,
+  releaseHeldLocations,
+} from "../essentials-verify.js";
+import type { VerifyPage } from "../essentials-verify.js";
+import type { VendorCategory } from "../vendors.js";
+import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+
+const AGENDAS = `<html><head><title>Agendas &amp; Minutes | Union Township</title></head><body>
+  <nav><a href="/budget">Budget</a></nav>
+  <h1>Agendas &amp; Minutes</h1><p>${"Trustee meeting agenda and minutes archive. ".repeat(10)}</p>
+  <footer>Elections</footer></body></html>`;
+
+const page = (over: Partial<VerifyPage> = {}): VerifyPage => ({
+  category: "meetings",
+  url: "https://union.gov/agendas",
+  access: "ok",
+  status: 200,
+  body: AGENDAS,
+  ...over,
+});
+
+describe("pageFeatures", () => {
+  it("reads title and headings, and drops scripts, styles and site chrome", () => {
+    const f = pageFeatures(
+      `<title>Budget</title><style>.a{}</style><script>var election=1</script>
+       <header>Elections</header><h2>Adopted &amp; proposed</h2><p>Text</p><footer>Permits</footer>`,
+    );
+    expect(f.title).toBe("Budget");
+    expect(f.headings).toEqual(["Adopted & proposed"]);
+    expect(f.text).not.toMatch(/election|permits|\.a/i);
+  });
+
+  it("drops a style or script cut off by the page size limit", () => {
+    expect(pageFeatures("<title>T</title><p>Hello</p><style>.x{color:red").text).toBe("T Hello");
+  });
+});
+
+describe("checkPage: Tyler/Munis (2026-11-26)", () => {
+  it("rejects a Tyler host for the budget whatever it shows, and judges an own page by content", () => {
+    for (const url of [
+      "https://cityx.munisselfservice.com/ess/",
+      "https://itax.tylertech.com/DivideND/",
+      "https://empower.tylertech.com/Bristol-Vermont.html",
+    ])
+      expect(checkPage(page({ category: "budget_finance", url, ownSiteLink: true })), url).toEqual({
+        verdict: "rejected",
+        reason: "vendor_not_portal",
+      });
+    const finance = `<title>Finance Department Invoices</title><h1>Finance Department</h1>
+      <p>${"Annual budget and financial reports. ".repeat(6)}</p>
+      <a href="/finance/fy2026-adopted-budget.pdf">FY2026 Adopted Budget</a>`;
+    expect(
+      checkPage(
+        page({
+          category: "budget_finance",
+          url: "https://www.como.gov/finance/munis-css-payments/",
+          body: finance,
+        }),
+      ).verdict,
+    ).toBe("confirmed");
+  });
+});
+
+describe("checkPage: gWorks (2026-11-30)", () => {
+  it("rejects a gWorks host for the budget whatever it shows", () => {
+    for (const url of [
+      "https://dodge.gworks.com/",
+      "https://otoe.gworks.com/",
+      "https://ubi.gworks.com/oiltonok/",
+      "https://ops.gworks.com/HWDOTNET/redirect.aspx?tp=HWCRM/request_menu.aspx",
+      "https://portal.gworks.com/index.html",
+      "https://www.gworks.com/legal/msatos",
+    ])
+      expect(checkPage(page({ category: "budget_finance", url, ownSiteLink: true })), url).toEqual({
+        verdict: "rejected",
+        reason: "vendor_not_portal",
+      });
+  });
+});
+
+describe("checkPage: sign-in pages and private addresses (2026-11-26)", () => {
+  const form = `<html><head><title>Log In - Tyler Munis Self Service</title></head><body>
+    <h1>Employee Self Service</h1><form><input name="u"><input type="password" name="p"></form>
+    </body></html>`;
+
+  it("rejects a sign-in address, even a vendor portal or one walled to us", () => {
+    const login = { verdict: "rejected", reason: "login_page" };
+    expect(
+      checkPage(
+        page({ category: "permits_licensing", url: "https://us.cloudpermit.com/gov/login" }),
+      ),
+    ).toEqual(login);
+    expect(
+      checkPage(
+        page({
+          category: "permits_licensing",
+          url: "https://aca-prod.accela.com/PALMDALE/Login.aspx",
+          access: "blocked_waf",
+          status: 403,
+          body: "",
+          ownSiteLink: true,
+        }),
+      ),
+    ).toEqual(login);
+    expect(
+      checkPage(
+        page({
+          url: "https://cpauthentication.civicplus.com/Identity/Account/Login?ReturnUrl=%2Fconnect%2Fauthorize%2Fcallback%3Fclient_id%3Dabc",
+        }),
+      ),
+    ).toEqual(login);
+  });
+
+  it("rejects an address carrying an email or a token, before any fetch result", () => {
+    const priv = { verdict: "rejected", reason: "private_url" };
+    expect(
+      checkPage(
+        page({
+          category: "ordinances_code",
+          url: "https://ecode360.com/login/confirmed/jane.doe@example.net/LA3343",
+          access: "blocked_waf",
+          status: 403,
+          body: "",
+          ownSiteLink: true,
+        }),
+      ),
+    ).toEqual(priv);
+    expect(
+      checkPage(page({ url: "https://union.gov/agendas/?preview_nonce=0de147730f&preview=true" })),
+    ).toEqual(priv);
+  });
+
+  it("rejects a page that sent us to a sign-in form", () => {
+    expect(
+      checkPage(page({ finalUrl: "https://union.gov/account/login?returnUrl=%2Fagendas" })),
+    ).toEqual({ verdict: "rejected", reason: "login_page" });
+  });
+
+  it("rejects a password form titled as a sign-in, even on a vendor portal address", () => {
+    expect(
+      checkPage(
+        page({
+          category: "budget_finance",
+          url: "https://cityx.munisselfservice.com/ess/default.aspx",
+          body: form,
+          ownSiteLink: true,
+        }),
+      ),
+    ).toEqual({ verdict: "rejected", reason: "login_page" });
+    // A member-login widget on a real agendas page does not.
+    const widget = AGENDAS.replace("</body>", `<form><input type="password"></form></body>`);
+    expect(checkPage(page({ body: widget }))).toEqual({
+      verdict: "confirmed",
+      reason: "heading_match",
+    });
+  });
+});
+
+describe("checkPage", () => {
+  it("confirms a page whose title or heading names the category, ignoring the nav", () => {
+    expect(checkPage(page())).toEqual({ verdict: "confirmed", reason: "heading_match" });
+    // The nav names Budget; the page does not.
+    expect(checkPage(page({ category: "budget_finance" })).verdict).toBe("rejected");
+  });
+
+  it("confirms by body mentions, or by address plus a mention", () => {
+    const filler = "Residents may find information here about the township. ".repeat(6);
+    const body = (text: string) => `<title>Documents</title><h1>Documents</h1><p>${text}</p>`;
+    expect(
+      checkPage(page({ body: body(`${filler} agenda minutes agendas. Minutes. ${filler}`) })),
+    ).toMatchObject({ verdict: "confirmed", reason: "body_match" });
+    expect(
+      checkPage(page({ url: "https://union.gov/page/Agendas", body: body(`${filler} agenda`) })),
+    ).toMatchObject({ verdict: "confirmed", reason: "url_and_body" });
+    expect(checkPage(page({ body: body(filler) }))).toMatchObject({
+      verdict: "rejected",
+      reason: "no_category_content",
+    });
+  });
+
+  it("trusts a category vendor's portal, but not a state page", () => {
+    const vendor = page({
+      category: "ordinances_code",
+      url: "https://library.municode.com/oh/union",
+      body: "<html></html>",
+    });
+    expect(checkPage(vendor)).toEqual({ verdict: "confirmed", reason: "vendor_page" });
+    const state = page({
+      category: "elections",
+      url: "https://sos.state.oh.us/elections/",
+      body: "<title>Home</title><p>Welcome to the secretary of state website for businesses.</p>",
+    });
+    expect(checkPage(state).reason).not.toBe("vendor_page");
+  });
+
+  // Real answers of 2026-11-29 to our User-Agent (fixtures/vendor-shells): a vendor that hosts no
+  // such tenant must not confirm one (tasks/odw-vendor-shell-guard).
+  const shell = (name: string) =>
+    readFileSync(resolve(__dirname, `fixtures/vendor-shells/${name}.html`), "utf8");
+
+  // The shells are copies of third-party pages: a key a vendor embeds in its page (Accela's
+  // Grayquarter wizard apikey) is not ours to publish, so a fixture keeps a placeholder instead.
+  it("vendor-shell fixtures carry no embedded api keys", () => {
+    const keyed =
+      /(?:api[_-]?key|access[_-]?token)["']?\s*[:=]\s*["'][0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}["']/i;
+    expect(keyed.test('let apikey = "00000000-0000-4000-8000-000000000000";')).toBe(true);
+    const files = readdirSync(resolve(__dirname, "fixtures/vendor-shells"));
+    expect(files.length).toBeGreaterThan(0);
+    expect(files.filter((f) => keyed.test(shell(f.replace(/\.html$/, ""))))).toEqual([]);
+  });
+
+  it("rejects a Legistar tenant that does not exist, on any path, but keeps a real one", () => {
+    const empty = shell("legistar-unknown-tenant");
+    for (const url of [
+      "https://zzqxnotreal.legistar.com/Calendar.aspx",
+      "https://zzqxnotreal.legistar.com/",
+      "https://zzqxnotreal.legistar.com/Legislation.aspx",
+    ])
+      expect(checkPage(page({ url, body: empty }))).toEqual({
+        verdict: "rejected",
+        reason: "soft_404",
+      });
+    // With the trailing newline or bare, and whatever category it was proposed for.
+    expect(
+      checkPage(
+        page({
+          category: "ordinances_code",
+          url: "https://x.legistar.com/Legislation.aspx",
+          body: "Invalid parameters!\n",
+        }),
+      ).reason,
+    ).toBe("soft_404");
+    // Where the fetch ended up decides: a government's own link that lands on the shell.
+    expect(
+      checkPage(
+        page({
+          url: "https://union.gov/agendas",
+          finalUrl: "https://zzqxnotreal.legistar.com/Calendar.aspx",
+          body: empty,
+        }),
+      ).reason,
+    ).toBe("soft_404");
+    const real = shell("legistar-real-tenant-head");
+    expect(
+      checkPage(page({ url: "https://sanantonio.legistar.com/Calendar.aspx", body: real })),
+    ).toEqual({ verdict: "confirmed", reason: "vendor_page" });
+    // The text alone on another host is not Legistar's shell, and a page that only quotes it is
+    // not the shell.
+    expect(isVendorEmptyShell("https://union.gov/agendas", empty)).toBe(false);
+    expect(isVendorEmptyShell("https://notlegistar.com/", empty)).toBe(false);
+    expect(
+      isVendorEmptyShell("https://x.legistar.com/Calendar.aspx", `<p>${empty}</p><p>Agenda</p>`),
+    ).toBe(false);
+    expect(isVendorEmptyShell("not a url", empty)).toBe(false);
+  });
+
+  it("rejects Legistar's other nothing-here answers and an empty legistar1 root", () => {
+    // A real tenant's detail link with a wrong id gets the same bare text.
+    expect(
+      checkPage(
+        page({
+          url: "https://sanantonio.legistar.com/LegislationDetail.aspx?ID=abc&GUID=x",
+          body: shell("legistar-unknown-tenant"),
+        }),
+      ).reason,
+    ).toBe("soft_404");
+    const feed = `<?xml version="1.0" encoding="utf-8"?><rss version="2.0"><channel><title /><link>https://x.legistar.com/</link><item><title>Invalid feed</title><description>This feed is no longer valid</description></item></channel></rss>`;
+    expect(
+      checkPage(
+        page({
+          url: "https://x.legistar.com/Feed.ashx?M=Calendar",
+          contentType: "text/xml; charset=utf-8",
+          body: feed,
+        }),
+      ),
+    ).toEqual({ verdict: "rejected", reason: "soft_404" });
+    // A gone record redirects to a full page saying so.
+    expect(
+      checkPage(
+        page({
+          url: "https://sanantonio.legistar.com/View.ashx?M=A&ID=1&GUID=0",
+          finalUrl: "https://sanantonio.legistar.com/Confirmation.aspx?M1=Gone",
+          body: "<title></title><p>This record no longer exists. It might have been deleted.</p>",
+        }),
+      ).reason,
+    ).toBe("soft_404");
+    expect(
+      isVendorEmptyShell("https://sanantonio.legistar.com/Confirmation.aspx?M1=Saved", ""),
+    ).toBe(false);
+    // legistar1.com answers its root with 200 and no body, real tenant or not: nothing to judge.
+    for (const body of ["", " \n"])
+      expect(checkPage(page({ url: "https://zzqxnotreal.legistar1.com/", body }))).toEqual({
+        verdict: "unreadable",
+        reason: "empty_page",
+      });
+    // A real feed is not the shell.
+    expect(
+      isVendorEmptyShell(
+        "https://x.legistar.com/Feed.ashx?M=Calendar",
+        "<rss><channel><title>City Council - Calendar</title></channel></rss>",
+      ),
+    ).toBe(false);
+  });
+
+  it("rejects Accela's unconfigured 'City of Metropolis' demo tenant, but keeps a real one", () => {
+    // aca-prod.accela.com/MONTGOMERY (and DOUGLAS, YONKERS, JOHNSONCO, RENO), 2026-11-30.
+    const demo = shell("accela-unconfigured-tenant");
+    expect(
+      checkPage(
+        page({
+          category: "permits_licensing",
+          url: "https://aca-prod.accela.com/MONTGOMERY/Default.aspx",
+          body: demo,
+        }),
+      ),
+    ).toEqual({ verdict: "rejected", reason: "soft_404" });
+    // A self-hosted CitizenAccess serving the demo, reached through a redirect.
+    expect(
+      checkPage(
+        page({
+          category: "permits_licensing",
+          url: "https://permits.example.gov/",
+          finalUrl: "https://permits.example.gov/CitizenAccess/Default.aspx",
+          body: demo,
+        }),
+      ).reason,
+    ).toBe("soft_404");
+    // A configured tenant (Shelby County TN's Develop901) is still Accela's portal.
+    expect(
+      checkPage(
+        page({
+          category: "permits_licensing",
+          url: "https://aca-prod.accela.com/SHELBYCO/Default.aspx",
+          body: shell("accela-real-tenant"),
+        }),
+      ),
+    ).toEqual({ verdict: "confirmed", reason: "vendor_page" });
+    // Only the demo itself: a page that names Metropolis without its welcome line is not it, and
+    // the demo text elsewhere than Accela or a CitizenAccess path is not Accela's answer.
+    expect(
+      isVendorEmptyShell(
+        "https://aca-prod.accela.com/METRO/Default.aspx",
+        "<title>City of Metropolis - Citizen Portal</title><h2>Welcome</h2>",
+      ),
+    ).toBe(false);
+    expect(isVendorEmptyShell("https://metropolisil.gov/permits", demo)).toBe(false);
+  });
+
+  it("rejects the homepage served again as a soft 404 (Oswego NY's /budget)", () => {
+    // The homepage's dining blurb says "budget options": url_and_body would confirm it.
+    const echo = page({
+      category: "budget_finance",
+      url: "https://www.oswegony.gov/budget",
+      body: `<title>City of Oswego, NY</title><h1>Welcome to the City of Oswego</h1><p>${"Downtown dining with lunch specials. ".repeat(5)}Budget options along the river.</p><a href="/finance/2026-budget.pdf">Budget</a>`,
+    });
+    expect(checkPage(echo)).toEqual({ verdict: "confirmed", reason: "url_and_body" });
+    expect(checkPage({ ...echo, homeEcho: true })).toEqual({
+      verdict: "rejected",
+      reason: "soft_404",
+    });
+    expect(checkPage({ ...echo, homeEcho: false }).verdict).toBe("confirmed");
+  });
+
+  it("rejects a CivicClerk tenant its API does not know; its page alone still confirms", () => {
+    // The same 2.8 KB "Public Portal • CivicClerk" script shell for real and nonexistent tenants.
+    const spa = `<!doctype html><html><head><title>Public Portal • CivicClerk</title></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>`;
+    const fake = page({ url: "https://zzqxnotreal.portal.civicclerk.com/", body: spa });
+    expect(checkPage({ ...fake, tenantFound: false })).toEqual({
+      verdict: "rejected",
+      reason: "not_found",
+    });
+    expect(checkPage({ ...fake, tenantFound: true })).toEqual({
+      verdict: "confirmed",
+      reason: "vendor_page",
+    });
+    expect(checkPage(fake).reason).toBe("vendor_page"); // not probed: as before
+    expect(tenantProbeUrl("https://brownsvilletx.portal.civicclerk.com/")).toBe(
+      "https://brownsvilletx.api.civicclerk.com/v1/Events?$top=1",
+    );
+    expect(tenantProbeUrl("https://BrownsvilleTX.civicclerk.com/event/1")).toBe(
+      "https://brownsvilletx.api.civicclerk.com/v1/Events?$top=1",
+    );
+    for (const url of [
+      "https://www.civicclerk.com/",
+      "https://portal.civicclerk.com/",
+      "https://x.api.civicclerk.com/v1/Events",
+      "https://civicclerk.com/",
+      "https://x.legistar.com/",
+      "not a url",
+    ])
+      expect(tenantProbeUrl(url)).toBeNull();
+  });
+
+  it("rejects a ClearGov page whose app shell names no government; keeps every real tenant", () => {
+    // ClearGov answers 200 with one app shell for any path or subdomain; its inline settings name
+    // the tenant (fixtures trimmed from real answers of 2026-11-29 to our User-Agent).
+    const budget = (url: string, body: string, finalUrl?: string) =>
+      checkPage(page({ category: "budget_finance", url, body, finalUrl }));
+    const confirmed = { verdict: "confirmed", reason: "vendor_page" };
+    const gone = { verdict: "rejected", reason: "soft_404" };
+    expect(
+      budget("https://cleargov.com/texas/williamson/city/georgetown", shell("cleargov-path-real")),
+    ).toEqual(confirmed);
+    expect(
+      budget(
+        "https://cleargov.com/texas/williamson/city/zzqnotreal",
+        shell("cleargov-path-unknown"),
+      ),
+    ).toEqual(gone);
+    expect(budget("https://georgetown-tx.cleargov.com/", shell("cleargov-subdomain-real"))).toEqual(
+      confirmed,
+    );
+    expect(
+      budget("https://zzqnotreal-tx.cleargov.com/", shell("cleargov-subdomain-unknown")),
+    ).toEqual(gone);
+    expect(
+      budget(
+        "https://county-wilson-tn-budget-book.cleargov.com/11462",
+        shell("cleargov-budget-book-real"),
+      ),
+    ).toEqual(confirmed);
+    // A budget book ClearGov no longer hosts, and one whose shell names nobody.
+    expect(
+      budget(
+        "https://county-chatham-ga-budget-book.cleargov.com/6146",
+        shell("cleargov-budget-book-gone"),
+      ),
+    ).toEqual(gone);
+    expect(
+      budget(
+        "http://village-pleasant-prairie-wi-budget-book.cleargov.com/2022/2022/introduction/transmittal-letter",
+        shell("cleargov-budget-book-no-tenant"),
+      ),
+    ).toEqual(gone);
+    // www redirects to the apex: where the fetch ended up decides.
+    expect(
+      budget(
+        "https://www.cleargov.com/texas/williamson/city/zzqnotreal",
+        shell("cleargov-path-unknown"),
+        "https://cleargov.com/texas/williamson/city/zzqnotreal",
+      ),
+    ).toEqual(gone);
+    // ClearGov's own site is not a government's page, whatever it says about budgets.
+    expect(
+      budget(
+        "https://cleargov.com/about",
+        "<title>Learn More About Our Mission and Leadership at ClearGov</title><p>Budget software</p>",
+      ),
+    ).toEqual({ verdict: "rejected", reason: "vendor_not_portal" });
+    // The document and project viewers serve one shell for real and made-up ids: not judged here.
+    const viewer = shell("cleargov-cleardoc-shell");
+    expect(budget("https://county-zzqnotreal-ga-cleardoc.cleargov.com/11081", viewer)).toEqual(
+      confirmed,
+    );
+    expect(clearGovAnswer("https://cleargov.com/app/tr/313202/capital-project/10393", viewer)).toBe(
+      null,
+    );
+    // Not ClearGov or not an address: no answer.
+    expect(clearGovAnswer("https://notcleargov.com/about", "")).toBeNull();
+    expect(clearGovAnswer("https://union.gov/budget", shell("cleargov-path-unknown"))).toBeNull();
+    expect(clearGovAnswer("not a url", "")).toBeNull();
+    // A changed shape of the app shell is never a rejection: settings it cannot read, or none.
+    const app = '<script src="https://cleargov.com/assets/js/main.client.min.js"></script>';
+    const apexUrl = "https://cleargov.com/texas/williamson/city/georgetown";
+    for (const body of [
+      `<script>var settings = {broken};\n</script>${app}`,
+      `<script>var other = 1;</script>${app}`,
+    ]) {
+      expect(clearGovAnswer(apexUrl, body)).toBeNull();
+      expect(budget(apexUrl, body)).toEqual(confirmed);
+    }
+    // Minified (no spaces, no newline before </script>): still read.
+    const minify = (name: string) =>
+      shell(name)
+        .replace("var settings = ", "var settings=")
+        .replace(/;\s*\n\s*<\/script>/, ";</script>");
+    expect(budget(apexUrl, minify("cleargov-path-real"))).toEqual(confirmed);
+    expect(budget(apexUrl, minify("cleargov-path-unknown"))).toEqual(gone);
+    // An empty or non-HTML answer on the apex is judged as before, not as the marketing site.
+    expect(budget(apexUrl, "")).toEqual({ verdict: "unreadable", reason: "empty_page" });
+    expect(
+      checkPage(
+        page({
+          category: "budget_finance",
+          url: apexUrl,
+          contentType: "application/json",
+          body: '{"ok":true}',
+        }),
+      ).reason,
+    ).not.toBe("vendor_not_portal");
+    expect(budget("https://www.cleargov.com/about", "<title>About ClearGov</title>")).toEqual({
+      verdict: "rejected",
+      reason: "vendor_not_portal",
+    });
+    // A ClearGov subdomain with no app shell is not judged by this guard.
+    expect(clearGovAnswer("https://help.cleargov.com/", "<title>Help</title>")).toBeNull();
+    // Whatever category it was proposed for, a ClearGov shell naming nobody is nothing.
+    expect(
+      checkPage(
+        page({
+          category: "meetings",
+          url: "https://zzqnotreal-tx.cleargov.com/",
+          body: shell("cleargov-subdomain-unknown"),
+        }),
+      ),
+    ).toEqual(gone);
+  });
+
+  it("rejects Swagit and Granicus tenants that do not exist by their 404", () => {
+    expect(
+      checkPage(
+        page({
+          url: "https://zzqxnotreal.swagit.com/live",
+          finalUrl: "https://zzqxnotreal.new.swagit.com/views/default/live",
+          status: 404,
+          body: shell("swagit-unknown-tenant"),
+        }),
+      ),
+    ).toEqual({ verdict: "rejected", reason: "not_found" });
+    expect(
+      checkPage(
+        page({
+          url: "https://zzqxnotreal.granicus.com/ViewPublisher.php?view_id=1",
+          status: 404,
+          body: shell("granicus-unknown-tenant"),
+        }),
+      ),
+    ).toEqual({ verdict: "rejected", reason: "not_found" });
+    // eScribe: a tenant that does not exist has no DNS name.
+    expect(
+      checkPage(
+        page({ url: "https://pub-zzqxnotreal.escribemeetings.com/", access: "unreachable" }),
+      ).verdict,
+    ).toBe("unreadable");
+  });
+
+  it("rejects a vendor's bare homepage and a tax lookup whatever the page says", () => {
+    const marketing = `<title>gWorks | Software for municipalities</title><h1>Budget software</h1><p>${"Budget and budgets and financial reports for every city. ".repeat(8)}</p>`;
+    expect(
+      checkPage(page({ category: "budget_finance", url: "https://gworks.com/", body: marketing })),
+    ).toEqual({ verdict: "rejected", reason: "vendor_not_portal" });
+    expect(
+      checkPage(
+        page({
+          category: "permits_licensing",
+          url: "https://bsaonline.com/?uid=136",
+          body: marketing,
+        }),
+      ).reason,
+    ).toBe("vendor_not_portal");
+  });
+
+  it("confirms a portal that names the government when its vendor walls us, if the government's site linked it", () => {
+    const wall = (over: Partial<VerifyPage>) =>
+      page({
+        category: "ordinances_code",
+        url: "https://library.municode.com/oh/union/codes/code_of_ordinances",
+        ownSiteLink: true,
+        ...over,
+      });
+    const confirmed = { verdict: "confirmed", reason: "vendor_page_blocked" };
+    expect(checkPage(wall({ status: 403, body: "" }))).toEqual(confirmed);
+    expect(checkPage(wall({ access: "blocked_waf", status: 0, body: "" }))).toEqual(confirmed);
+    expect(checkPage(wall({ access: "blocked_robots", status: 0, body: "" }))).toEqual(confirmed);
+    // Not without the government's own link, not for a bare vendor homepage, not for a 404 or a
+    // timeout, and a tax lookup never.
+    expect(checkPage(wall({ ownSiteLink: false, status: 403, body: "" })).verdict).toBe(
+      "unreadable",
+    );
+    expect(checkPage(wall({ url: "https://library.municode.com/", status: 403 })).verdict).not.toBe(
+      "confirmed",
+    );
+    expect(checkPage(wall({ status: 404 })).verdict).toBe("rejected");
+    expect(checkPage(wall({ access: "no_answer", status: 0, body: "" })).verdict).toBe(
+      "unreadable",
+    );
+    expect(
+      checkPage(
+        wall({ category: "budget_finance", url: "https://bsaonline.com/?uid=1", status: 403 }),
+      ).verdict,
+    ).not.toBe("confirmed");
+  });
+
+  it("rejects a missing page and a soft 404", () => {
+    expect(checkPage(page({ status: 404 }))).toEqual({ verdict: "rejected", reason: "not_found" });
+    expect(
+      checkPage(
+        page({ body: `<title>Page not found</title><h1>404</h1><p>${"x ".repeat(80)}</p>` }),
+      ),
+    ).toEqual({ verdict: "rejected", reason: "soft_404" });
+  });
+
+  it("never judges what it could not read", () => {
+    expect(checkPage(page({ access: "blocked_waf", status: 0, body: "" }))).toEqual({
+      verdict: "unreadable",
+      reason: "blocked",
+    });
+    expect(checkPage(page({ access: "blocked_robots", body: "" })).reason).toBe("blocked_robots");
+    expect(checkPage(page({ access: "unreachable", body: "" })).reason).toBe("unreachable");
+    expect(checkPage(page({ status: 403 })).reason).toBe("blocked");
+    expect(checkPage(page({ status: 503 })).reason).toBe("server_error");
+    expect(checkPage(page({ contentType: "application/pdf" })).reason).toBe("not_html");
+    // A scripted shell with a neutral title: nothing to read.
+    expect(
+      checkPage(page({ body: "<title>Documents</title><div id=app>Loading…</div>" })).reason,
+    ).toBe("empty_page");
+  });
+});
+
+describe("isVendorPage", () => {
+  it("trusts a portal that names one government, not a bare vendor homepage or a tax lookup", () => {
+    expect(isVendorPage("meetings", "https://toledo.legistar.com/Calendar.aspx")).toBe(true);
+    expect(isVendorPage("public_records", "https://niles.nextrequest.com/")).toBe(true);
+    expect(isVendorPage("ordinances_code", "http://ecode360.com/PO2986")).toBe(true);
+    // A state voter portal is not this government's election office.
+    expect(isVendorPage("elections", "https://myvote.wi.gov/en-us/")).toBe(false);
+    expect(isVendorPage("permits_licensing", "https://us.cloudpermit.com/")).toBe(false);
+    expect(isVendorPage("budget_finance", "https://gworks.com/")).toBe(false);
+    expect(isVendorPage("ordinances_code", "https://library.municode.com/")).toBe(false);
+    // BS&A Online is a tax and utility lookup: a Girard MI "Tax Information" link is no budget.
+    expect(isVendorPage("budget_finance", "https://bsaonline.com/?uid=985")).toBe(false);
+    expect(isVendorPage("permits_licensing", "https://bsaonline.com/?uid=985")).toBe(false);
+  });
+});
+
+describe("parseVerifyReports", () => {
+  const report = (over: Record<string, unknown> = {}) => ({
+    location_id: 1,
+    access: "ok",
+    fetched_at: "2026-10-14T05:00:00Z",
+    status: 200,
+    final_url: "https://union.gov/agendas",
+    content_type: "text/html",
+    body: AGENDAS,
+    ...over,
+  });
+
+  it("accepts a well-formed request and refuses bad ones", () => {
+    expect(parseVerifyReports({ via: "container", reports: [report()] }).ok).toBe(true);
+    for (const bad of [
+      { via: "container", reports: [] },
+      { reports: [report()] },
+      { via: "c", reports: [report({ access: "great" })] },
+      { via: "c", reports: [report({ location_id: "1" })] },
+      { via: "c", reports: [report({ fetched_at: "yesterday" })] },
+      { via: "c", reports: Array.from({ length: MAX_VERIFY_REPORTS + 1 }, () => report()) },
+      { via: "c", reports: [report({ tenant_found: "no" })] },
+      { via: "c", reports: [report({ home_echo: "yes" })] },
+    ])
+      expect(parseVerifyReports(bad)).toMatchObject({ ok: false });
+  });
+
+  it("carries the vendor API's tenant answer when the script probed it", () => {
+    const tenants = (r: Record<string, unknown>) => {
+      const p = parseVerifyReports({ via: "c", reports: [report(r)] });
+      return p.ok ? p.reports[0]?.tenantFound : "refused";
+    };
+    expect(tenants({ tenant_found: false })).toBe(false);
+    expect(tenants({ tenant_found: true })).toBe(true);
+    expect(tenants({})).toBeNull();
+    expect(tenants({ tenant_found: null })).toBeNull();
+  });
+
+  it("carries the homepage-echo answer when the script compared the two", () => {
+    const echo = (r: Record<string, unknown>) => {
+      const p = parseVerifyReports({ via: "c", reports: [report(r)] });
+      return p.ok ? p.reports[0]?.homeEcho : "refused";
+    };
+    expect(echo({ home_echo: true })).toBe(true);
+    expect(echo({ home_echo: false })).toBe(false);
+    expect(echo({})).toBeNull();
+  });
+});
+
+function mockBucket() {
+  const puts: { key: string; meta: Record<string, string> | undefined }[] = [];
+  const bucket = {
+    put: (key: string, _body: string, opts?: { customMetadata?: Record<string, string> }) => {
+      puts.push({ key, meta: opts?.customMetadata });
+      return Promise.resolve(null);
+    },
+  } as unknown as R2Bucket;
+  return { bucket, puts };
+}
+
+async function withPending() {
+  const { db, sqlite } = await migratedD1();
+  seedGovernments(sqlite, [
+    { id: "1", name: "Union Township", status: "found", population: 5000 },
+    { id: "2", name: "Sharon Township", status: "found", population: 700, state: "OH" },
+  ]);
+  const site = (gid: string, cid: number, url: string) => {
+    sqlite
+      .prepare(
+        `INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+         VALUES (?, ?, ?, 'manual', '2026-10-01', 'accepted')`,
+      )
+      .all(cid, gid, url);
+    sqlite
+      .prepare(
+        `UPDATE government_websites SET website_url = ?, candidate_id = ? WHERE government_id = ?`,
+      )
+      .all(url, cid, gid);
+  };
+  site("1", 11, "https://union.gov/");
+  site("2", 22, "https://sharon.gov/");
+  sqlite
+    .prepare(
+      `INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+       VALUES (99, '2', 'https://sharon.org/', 'manual', '2026-10-02', 'accepted')`,
+    )
+    .all();
+  const loc = (gid: string, cid: number, category: string, url: string) =>
+    Number(
+      sqlite
+        .prepare(
+          `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
+             host_kind, method, found_at) VALUES (?, ?, ?, ?, 'own_site', 'strong_label', '2026-10-14')
+           RETURNING id`,
+        )
+        .get(gid, cid, category, url)?.id,
+    );
+  const meetings = loc("1", 11, "meetings", "https://union.gov/agendas");
+  const budget = loc("1", 11, "budget_finance", "https://union.gov/budget");
+  const other = loc("2", 22, "meetings", "https://sharon.gov/agendas");
+  return { db, sqlite, meetings, budget, other };
+}
+
+const rep = (locationId: number, over: Record<string, unknown> = {}) => ({
+  locationId,
+  access: "ok" as const,
+  fetchedAt: "2026-10-14T05:00:00.000Z",
+  status: 200,
+  finalUrl: "https://union.gov/agendas",
+  contentType: "text/html",
+  body: AGENDAS,
+  ...over,
+});
+
+describe("verifyQueue", () => {
+  it("lists pending locations of current websites, most populous first, with filters", async () => {
+    const { db, sqlite, meetings } = await withPending();
+    expect((await verifyQueue(db)).map((l) => l.government_id)).toEqual(["1", "1", "2"]);
+    expect((await verifyQueue(db, { state: "OH" })).map((l) => l.government_id)).toEqual(["2"]);
+    expect((await verifyQueue(db, { category: "budget_finance" })).map((l) => l.url)).toEqual([
+      "https://union.gov/budget",
+    ]);
+    sqlite
+      .prepare(`UPDATE essential_locations SET verdict = 'confirmed' WHERE id = ?`)
+      .all(meetings);
+    expect(await verifyQueue(db)).toHaveLength(2);
+    // Lane A withdraws a website: its locations leave the queue.
+    sqlite
+      .prepare(`UPDATE government_websites SET candidate_id = 99 WHERE government_id = '2'`)
+      .all();
+    expect((await verifyQueue(db)).map((l) => l.government_id)).toEqual(["1"]);
+  });
+});
+
+describe("recordVerifications: a vendor tenant that does not exist", () => {
+  it("rejects it as not_found and logs the API's answer", async () => {
+    const { db, sqlite } = await withPending();
+    const id = Number(
+      sqlite
+        .prepare(
+          `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
+             host_kind, method, found_at) VALUES ('1', 11, 'meetings',
+             'https://zzqxnotreal.portal.civicclerk.com/', 'vendor', 'research', '2026-11-29')
+           RETURNING id`,
+        )
+        .get()?.id,
+    );
+    const spa = '<title>Public Portal • CivicClerk</title><div id="root"></div>';
+    const r = rep(id, {
+      finalUrl: "https://zzqxnotreal.portal.civicclerk.com/",
+      body: spa,
+      tenantFound: false,
+    });
+    const { bucket, puts } = mockBucket();
+    expect(await recordVerifications(db, bucket, [r], "test")).toMatchObject({ rejected: 1 });
+    // The stored evidence carries the API's answer the verdict rests on.
+    expect(puts[0]?.meta).toMatchObject({ tenant_found: "false" });
+    expect(sqlite.prepare(`SELECT verdict FROM essential_locations WHERE id = ?`).get(id)).toEqual({
+      verdict: "rejected",
+    });
+    const run = sqlite
+      .prepare(`SELECT detail FROM flow_runs WHERE flow = 'essentials_verify' ORDER BY id DESC`)
+      .get() as { detail: string };
+    expect(JSON.parse(run.detail)).toMatchObject({ reason: "not_found", tenant_found: false });
+  });
+
+  it("rejects a homepage echo and keeps the comparison beside the evidence", async () => {
+    const { db, sqlite, meetings } = await withPending();
+    const r = rep(meetings, { body: `<title>Union</title><h1>Agendas</h1>`, homeEcho: true });
+    const { bucket, puts } = mockBucket();
+    expect(await recordVerifications(db, bucket, [r], "test")).toMatchObject({ rejected: 1 });
+    expect(puts[0]?.meta).toMatchObject({ home_echo: "true" });
+    const run = sqlite
+      .prepare(`SELECT detail FROM flow_runs WHERE flow = 'essentials_verify' ORDER BY id DESC`)
+      .get() as { detail: string };
+    expect(JSON.parse(run.detail)).toMatchObject({ reason: "soft_404", home_echo: true });
+  });
+});
+
+describe("recordVerifications: a rendered budget page (tasks/odw-budget-rendered-check)", () => {
+  const office = (content: string) =>
+    `<title>Treasurer | Union</title><h1>Treasurer</h1><p>${"The treasurer manages the township budget and taxes. ".repeat(4)}</p>${content}`;
+
+  it("confirms on the rendered copy's budget link and keeps the copy beside the raw page", async () => {
+    const { db, sqlite, budget } = await withPending();
+    const r = rep(budget, {
+      finalUrl: "https://union.gov/budget",
+      body: office(`<div id="books"></div>`),
+      renderedBody: office(`<a href="/files/2026-adopted-budget.pdf">2026 Adopted Budget</a>`),
+    });
+    const { bucket, puts } = mockBucket();
+    expect(await recordVerifications(db, bucket, [r], "test")).toMatchObject({ confirmed: 1 });
+    expect(puts).toHaveLength(2);
+    expect(puts[1]?.key).toBe(renderedKey(puts[0]!.key));
+    expect(puts[1]?.key).toMatch(/-rendered\.html$/);
+    expect(puts[0]?.meta).toMatchObject({ rendered_r2_key: puts[1]?.key });
+    expect(puts[1]?.meta).toMatchObject({
+      rendered_from: puts[0]?.key,
+      location_id: String(budget),
+    });
+    const row = sqlite
+      .prepare(`SELECT verdict, evidence_r2_key FROM essential_locations WHERE id = ?`)
+      .get(budget) as { verdict: string; evidence_r2_key: string };
+    expect(row).toEqual({ verdict: "confirmed", evidence_r2_key: puts[0]?.key });
+    const run = sqlite
+      .prepare(`SELECT detail FROM flow_runs WHERE flow = 'essentials_verify' ORDER BY id DESC`)
+      .get() as { detail: string };
+    expect(JSON.parse(run.detail)).toMatchObject({ rendered_documents: 1 });
+  });
+
+  it("rejects when the rendered copy links nothing either, and logs that it looked", async () => {
+    const { db, sqlite, budget } = await withPending();
+    const body = office(`<a href="/tax-bills.pdf">2026 Tax Bills</a>`);
+    const r = rep(budget, { finalUrl: "https://union.gov/budget", body, renderedBody: body });
+    const { bucket } = mockBucket();
+    expect(await recordVerifications(db, bucket, [r], "test")).toMatchObject({ rejected: 1 });
+    const run = sqlite
+      .prepare(`SELECT detail FROM flow_runs WHERE flow = 'essentials_verify' ORDER BY id DESC`)
+      .get() as { detail: string };
+    expect(JSON.parse(run.detail)).toMatchObject({
+      reason: "budget_office_no_documents",
+      rendered_documents: 0,
+    });
+  });
+
+  it("logs nothing about rendering when no rendered copy was sent", async () => {
+    const { db, sqlite, budget } = await withPending();
+    const r = rep(budget, { finalUrl: "https://union.gov/budget", body: office("") });
+    const { bucket, puts } = mockBucket();
+    await recordVerifications(db, bucket, [r], "test");
+    expect(puts).toHaveLength(1);
+    const run = sqlite
+      .prepare(`SELECT detail FROM flow_runs WHERE flow = 'essentials_verify' ORDER BY id DESC`)
+      .get() as { detail: string };
+    expect(JSON.parse(run.detail)).not.toHaveProperty("rendered_documents");
+  });
+});
+
+describe("locationsOnHost", () => {
+  it("lists a host's locations and its subdomains', in id order, paged, nothing else", async () => {
+    const { db, sqlite, meetings } = await withPending();
+    const add = (url: string, verdict: string) =>
+      Number(
+        sqlite
+          .prepare(
+            `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
+               host_kind, method, found_at, verdict)
+             VALUES ('1', 11, 'meetings', ?, 'vendor', 'research', '2026-11-01', ?) RETURNING id`,
+          )
+          .get(url, verdict)?.id,
+      );
+    const a = add("https://union.legistar.com/Calendar.aspx", "confirmed");
+    add("https://notlegistar.com/Calendar.aspx", "confirmed");
+    add("https://union.gov/go?to=legistar.com", "confirmed");
+    const c = add("https://Sharon.Legistar.com/", "confirmed");
+    const pend = add("https://legistar.com/x", "pending");
+    const all = await locationsOnHost(db, { host: "legistar.com" });
+    expect(all.next).toBeNull();
+    expect(all.items.map((l) => l.location_id)).toEqual([a, c, pend]);
+    expect(all.items[0]).toMatchObject({ government_id: "1", current: 1, method: "research" });
+    const confirmed = await locationsOnHost(db, { host: "legistar.com", verdict: "confirmed" });
+    expect(confirmed.items.map((l) => l.location_id)).toEqual([a, c]);
+    // One per page: the cursor resumes after the last row read, skipping non-matching rows.
+    const p1 = await locationsOnHost(db, { host: "legistar.com", verdict: "confirmed", limit: 1 });
+    expect(p1).toEqual({ items: [expect.objectContaining({ location_id: a })], next: a });
+    const p2 = await locationsOnHost(db, {
+      host: "legistar.com",
+      verdict: "confirmed",
+      limit: 1,
+      afterId: a,
+    });
+    expect(p2.items.map((l) => l.location_id)).toEqual([c]);
+    const p3 = await locationsOnHost(db, {
+      host: "legistar.com",
+      verdict: "confirmed",
+      limit: 1,
+      afterId: p2.next ?? 0,
+    });
+    expect(p3).toEqual({ items: [], next: null });
+    // A withdrawn website: still listed, marked not current.
+    sqlite
+      .prepare(`UPDATE government_websites SET candidate_id = 99 WHERE government_id = '1'`)
+      .all();
+    expect((await locationsOnHost(db, { host: "union.gov" })).items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ location_id: meetings, current: 0 })]),
+    );
+  });
+
+  it("hands a long scan of other hosts' rows back to the caller", async () => {
+    const { db, sqlite } = await withPending();
+    const ins = sqlite.prepare(
+      `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
+         host_kind, method, found_at, verdict)
+       VALUES ('1', 11, 'meetings', ?, 'vendor', 'research', '2026-11-01', 'confirmed') RETURNING id`,
+    );
+    for (let i = 0; i < 25; i++) ins.get(`https://notlegistar.com/${i}`);
+    const real = Number(ins.get("https://x.legistar.com/Calendar.aspx")?.id);
+    const first = await locationsOnHost(db, { host: "legistar.com", limit: 1 });
+    expect(first.items).toEqual([]);
+    expect(first.next).not.toBeNull();
+    const rest = await locationsOnHost(db, {
+      host: "legistar.com",
+      limit: 1,
+      afterId: first.next ?? 0,
+    });
+    expect(rest.items.map((l) => l.location_id)).toEqual([real]);
+  });
+
+  it("parses the query and caps the page", () => {
+    expect(parseHostQuery({ host: "Legistar.com", verdict: "confirmed", limit: "9999" })).toEqual({
+      ok: true,
+      host: "legistar.com",
+      verdict: "confirmed",
+      afterId: 0,
+      limit: MAX_HOST_LOCATIONS,
+    });
+    for (const bad of [
+      {},
+      { host: "legistar" },
+      { host: "%" },
+      { host: "a.com/x" },
+      { host: "a.com", verdict: "found" },
+      { host: "a.com", after_id: "-1" },
+      { host: "a.com", limit: "0" },
+      { host: "a.com", limit: "x" },
+    ])
+      expect(parseHostQuery(bad).ok).toBe(false);
+  });
+});
+
+describe("recordVerifications", () => {
+  it("stores the page raw, judges the location and re-derives the government's essentials", async () => {
+    const { db, sqlite, meetings, budget } = await withPending();
+    const { bucket, puts } = mockBucket();
+    const summary = await recordVerifications(
+      db,
+      bucket,
+      [rep(meetings), rep(budget, { finalUrl: "https://union.gov/budget" })],
+      "container",
+    );
+    // The budget page's text is about meetings: rejected.
+    expect(summary).toEqual({
+      checked: 2,
+      skipped: 0,
+      confirmed: 1,
+      rejected: 1,
+      unreadable: 0,
+      noAnswer: 0,
+    });
+    expect(puts[0]!.key).toMatch(
+      new RegExp(`^essentials/1/11/verify/20261014T050000Z/${meetings}-[0-9a-f]{24}\\.html$`),
+    );
+    expect(puts[0]!.meta).toMatchObject({ location_id: String(meetings), http_status: "200" });
+    const rows = sqlite
+      .prepare(
+        `SELECT id, verdict, verified_at, evidence_r2_key FROM essential_locations ORDER BY id`,
+      )
+      .all();
+    expect(rows[0]).toMatchObject({
+      verdict: "confirmed",
+      verified_at: "2026-10-14T05:00:00.000Z",
+    });
+    expect(rows[0]!.evidence_r2_key).toBe(puts[0]!.key);
+    expect(rows[1]).toMatchObject({ verdict: "rejected" });
+    const status = sqlite
+      .prepare(`SELECT category, status, location_id FROM government_essentials ORDER BY category`)
+      .all();
+    expect(status).toContainEqual({ category: "meetings", status: "found", location_id: meetings });
+    expect(status).toContainEqual({
+      category: "budget_finance",
+      status: "unresolved",
+      location_id: null,
+    });
+    expect(
+      sqlite.prepare(`SELECT status, detail FROM flow_runs WHERE flow = 'essentials_verify'`).all(),
+    ).toHaveLength(2);
+  });
+
+  it("records an unreadable page without judging it, and skips judged or stale locations", async () => {
+    const { db, sqlite, meetings, other } = await withPending();
+    const { bucket, puts } = mockBucket();
+    const blocked = rep(meetings, { access: "blocked_waf", status: 0, body: "" });
+    expect(await recordVerifications(db, bucket, [blocked], "c")).toMatchObject({
+      checked: 1,
+      unreadable: 1,
+    });
+    expect(puts).toHaveLength(0);
+    // Already judged: a second report changes nothing.
+    expect(await recordVerifications(db, bucket, [rep(meetings)], "c")).toMatchObject({
+      checked: 0,
+      skipped: 1,
+    });
+    // Stale: lane A's website changed.
+    sqlite
+      .prepare(`UPDATE government_websites SET candidate_id = 99 WHERE government_id = '2'`)
+      .all();
+    expect(await recordVerifications(db, bucket, [rep(other)], "c")).toMatchObject({ skipped: 1 });
+    expect(await recordVerifications(db, bucket, [rep(9999)], "c")).toMatchObject({ skipped: 1 });
+  });
+});
+
+describe("recordVerifications: the wrong-government guard", () => {
+  const BUDGET = `<html><head><title>Finance | Adams County</title></head><body>
+    <h1>Annual Budget</h1><p>${"The adopted budget and audited financial statements. ".repeat(8)}</p>
+    <a href="/finance/2026-adopted-budget.pdf">2026 Adopted Budget</a>
+    </body></html>`;
+
+  /** Union Township (IN) with a budget page on Adams County's host, and the county itself. */
+  async function seeded() {
+    const s = await withPending();
+    s.sqlite
+      .prepare(
+        `INSERT INTO governments (id, name, gov_type, state, county_name, snapshot_id, population,
+           updated_at) VALUES ('9', 'COUNTY OF ADAMS', 'county', 'IN', 'ADAMS', 1, 30000, '2026-10-01')`,
+      )
+      .all();
+    const add = (category: string, url: string, label: string | null = null) =>
+      Number(
+        s.sqlite
+          .prepare(
+            `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
+               host_kind, method, label, found_at)
+             VALUES ('1', 11, ?, ?, 'other_site', 'strong_label', ?, '2026-12-01') RETURNING id`,
+          )
+          .get(category, url, label)?.id,
+      );
+    return { ...s, add };
+  }
+  const verdictOf = (sqlite: Awaited<ReturnType<typeof seeded>>["sqlite"], id: number) =>
+    sqlite.prepare(`SELECT verdict FROM essential_locations WHERE id = ?`).get(id)?.verdict;
+  const lastVerify = (sqlite: Awaited<ReturnType<typeof seeded>>["sqlite"]) =>
+    JSON.parse(
+      String(
+        sqlite
+          .prepare(`SELECT detail FROM flow_runs WHERE flow = 'essentials_verify' ORDER BY id DESC`)
+          .get()?.detail,
+      ),
+    ) as Record<string, unknown>;
+
+  it("holds a county's budget page credited to a town as unreadable, with the signal logged", async () => {
+    const { db, sqlite, add } = await seeded();
+    const id = add("budget_finance", "https://co.adams.in.us/finance");
+    const { bucket, puts } = mockBucket();
+    const r = rep(id, { finalUrl: "https://co.adams.in.us/finance", body: BUDGET });
+    expect(await recordVerifications(db, bucket, [r], "test")).toMatchObject({
+      checked: 1,
+      confirmed: 0,
+      unreadable: 1,
+    });
+    expect(verdictOf(sqlite, id)).toBe("unreadable");
+    expect(puts).toHaveLength(1);
+    expect(lastVerify(sqlite)).toMatchObject({
+      reason: "other_government",
+      other_government: "county_site:co.adams.in.us",
+    });
+    const status = sqlite
+      .prepare(`SELECT status FROM government_essentials WHERE category = 'budget_finance'`)
+      .get();
+    expect(status?.status).not.toBe("found");
+  });
+
+  it("holds by our link's label alone when the vendor walls us", async () => {
+    const { db, sqlite } = await seeded();
+    sqlite
+      .prepare(
+        `INSERT INTO governments (id, name, gov_type, state, county_name, snapshot_id, population,
+           updated_at) VALUES ('8', 'CITY OF UNION', 'municipal', 'IN', 'ADAMS', 1, 900, '2026-10-01')`,
+      )
+      .all();
+    const id = Number(
+      sqlite
+        .prepare(
+          `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
+             host_kind, method, label, found_at) VALUES ('1', 11, 'ordinances_code',
+             'https://ecode360.com/UN1234', 'vendor', 'vendor_link', 'City of Union Code', '2026-12-01')
+           RETURNING id`,
+        )
+        .get()?.id,
+    );
+    const { bucket } = mockBucket();
+    const walled = rep(id, {
+      access: "blocked_waf",
+      status: 0,
+      body: "",
+      finalUrl: "https://ecode360.com/UN1234",
+    });
+    expect(await recordVerifications(db, bucket, [walled], "test")).toMatchObject({
+      unreadable: 1,
+    });
+    expect(lastVerify(sqlite)).toMatchObject({
+      reason: "other_government",
+      other_government: "title_other:CITY OF UNION",
+    });
+  });
+
+  it("leaves the government's own page, and other categories, alone", async () => {
+    const { db, sqlite, add } = await seeded();
+    const own = add("budget_finance", "https://co.adams.in.us/townships/union/budget");
+    // A county's elections page legitimately serves its towns: not guarded.
+    const meetings = add("meetings", "https://co.adams.in.us/agendas");
+    const { bucket } = mockBucket();
+    const summary = await recordVerifications(
+      db,
+      bucket,
+      [
+        rep(own, { finalUrl: "https://co.adams.in.us/townships/union/budget", body: BUDGET }),
+        rep(meetings, { finalUrl: "https://co.adams.in.us/agendas" }),
+      ],
+      "test",
+    );
+    expect(summary).toMatchObject({ confirmed: 2, unreadable: 0 });
+    expect(verdictOf(sqlite, own)).toBe("confirmed");
+    expect(verdictOf(sqlite, meetings)).toBe("confirmed");
+  });
+
+  it("lists held locations; a person's release confirms one and it is never held again", async () => {
+    const { db, sqlite, add, budget } = await seeded();
+    const id = add("budget_finance", "https://co.adams.in.us/finance");
+    const { bucket } = mockBucket();
+    const r = rep(id, { finalUrl: "https://co.adams.in.us/finance", body: BUDGET });
+    await recordVerifications(db, bucket, [r], "test");
+    expect(await heldLocations(db)).toEqual({
+      items: [
+        {
+          location_id: id,
+          government_id: "1",
+          name: "Union Township",
+          state: "IN",
+          category: "budget_finance",
+          url: "https://co.adams.in.us/finance",
+          label: null,
+          signal: "county_site:co.adams.in.us",
+        },
+      ],
+      next: null,
+    });
+    expect((await heldLocations(db, { afterId: id })).items).toEqual([]);
+    expect((await heldLocations(db, { limit: 1 })).next).toBe(id);
+    // Only held locations are released: a pending one is skipped.
+    expect(await releaseHeldLocations(db, [id, budget, 9999], "hand_check")).toEqual({
+      released: 1,
+      skipped: 2,
+    });
+    expect(verdictOf(sqlite, id)).toBe("confirmed");
+    expect(verdictOf(sqlite, budget)).toBe("pending");
+    expect(
+      sqlite.prepare(`SELECT method, detail FROM flow_runs WHERE flow = 'essentials_review'`).get(),
+    ).toMatchObject({ method: "hand_check" });
+    expect((await heldLocations(db)).items).toEqual([]);
+    // An unreadable location held for another reason (a wall) is not released.
+    const walledId = add("budget_finance", "https://union.gov/budget-walled");
+    await recordVerifications(
+      db,
+      bucket,
+      [rep(walledId, { access: "blocked_waf", status: 0, body: "" })],
+      "test",
+    );
+    expect(verdictOf(sqlite, walledId)).toBe("unreadable");
+    expect(await releaseHeldLocations(db, [walledId], "hand_check")).toEqual({
+      released: 0,
+      skipped: 1,
+    });
+    // Released twice: nothing to do.
+    expect(await releaseHeldLocations(db, [id], "hand_check")).toEqual({ released: 0, skipped: 1 });
+    // Re-judged later (a rule change): the review stands.
+    await requeueLocations(db, [id], "rule_change");
+    expect(await recordVerifications(db, bucket, [r], "test")).toMatchObject({ confirmed: 1 });
+    expect(verdictOf(sqlite, id)).toBe("confirmed");
+  });
+});
+
+describe("vendor walls", () => {
+  const walled = (id: number) => ({
+    locationId: id,
+    access: "blocked_waf" as const,
+    fetchedAt: "2026-10-14T05:00:00.000Z",
+    status: 0,
+    finalUrl: "https://library.municode.com/oh/union/codes/code_of_ordinances",
+    contentType: null,
+    body: "",
+  });
+
+  async function seededVendor() {
+    const s = await withPending();
+    const insert = (method: string, url: string) =>
+      Number(
+        s.sqlite
+          .prepare(
+            `INSERT INTO essential_locations (government_id, website_candidate_id, category, url, host_kind,
+               vendor, method, found_at) VALUES ('1', 11, 'ordinances_code', ?, 'vendor', 'municode', ?, '2026-10-14')
+             RETURNING id`,
+          )
+          .get(url, method)?.id,
+      );
+    const linked = insert(
+      "vendor_link",
+      "https://library.municode.com/oh/union/codes/code_of_ordinances",
+    );
+    return { ...s, linked, bare: insert("vendor_link", "https://library.municode.com/") };
+  }
+
+  it("confirms a vendor_link portal by address when the vendor walls us, and logs why", async () => {
+    const { db, sqlite, linked } = await seededVendor();
+    expect(await recordVerifications(db, mockBucket().bucket, [walled(linked)], "c")).toMatchObject(
+      {
+        checked: 1,
+        confirmed: 1,
+      },
+    );
+    expect(
+      sqlite.prepare(`SELECT verdict FROM essential_locations WHERE id = ?`).get(linked),
+    ).toEqual({ verdict: "confirmed" });
+    expect(
+      sqlite
+        .prepare(
+          `SELECT json_extract(detail, '$.reason') reason FROM flow_runs WHERE flow = 'essentials_verify'`,
+        )
+        .get(),
+    ).toEqual({ reason: "vendor_page_blocked" });
+  });
+
+  it("rejudges locations already stuck unreadable behind a wall, only the qualifying ones, paged", async () => {
+    const { db, sqlite, linked, bare, meetings } = await seededVendor();
+    // Verified before the rule existed: unreadable with the reason 'blocked'.
+    for (const id of [linked, bare, meetings]) {
+      sqlite.prepare(`UPDATE essential_locations SET verdict = 'unreadable' WHERE id = ?`).all(id);
+      sqlite
+        .prepare(
+          `INSERT INTO flow_runs (flow, subject_id, status, detail, ran_at)
+           VALUES ('essentials_verify', '1', 'unreadable', json_object('location_id', ?, 'reason', 'blocked'), '2026-10-14')`,
+        )
+        .all(id);
+    }
+    // Paged one row at a time: the portal naming the government qualifies; the bare vendor homepage
+    // is offered once and stays; the meetings location is not a vendor_link and is never offered.
+    const first = await rejudgeWalledVendorLocations(db, { reason: "vendor_wall_rule", limit: 1 });
+    expect(first).toEqual({ confirmed: 1, skipped: 0, next: linked });
+    const second = await rejudgeWalledVendorLocations(db, {
+      reason: "vendor_wall_rule",
+      afterId: linked,
+      limit: 1,
+    });
+    expect(second).toEqual({ confirmed: 0, skipped: 1, next: bare });
+    expect(
+      await rejudgeWalledVendorLocations(db, {
+        reason: "vendor_wall_rule",
+        afterId: bare,
+        limit: 1,
+      }),
+    ).toEqual({ confirmed: 0, skipped: 0, next: null });
+    const verdicts = sqlite
+      .prepare(`SELECT id, verdict FROM essential_locations WHERE id IN (?, ?, ?) ORDER BY id`)
+      .all(meetings, linked, bare);
+    expect(Object.fromEntries(verdicts.map((v) => [v.id, v.verdict]))).toEqual({
+      [meetings]: "unreadable",
+      [linked]: "confirmed",
+      [bare]: "unreadable",
+    });
+    expect(
+      sqlite
+        .prepare(
+          `SELECT status FROM government_essentials WHERE government_id = '1' AND category = 'ordinances_code'`,
+        )
+        .get(),
+    ).toEqual({ status: "found" });
+  });
+
+  it("does not rejudge a walled neighbour's tenant into confirmed (the wrong-government guard)", async () => {
+    const { db, sqlite } = await seededVendor();
+    sqlite
+      .prepare(
+        `INSERT INTO governments (id, name, gov_type, state, county_name, snapshot_id, population,
+           updated_at) VALUES ('9', 'COUNTY OF ADAMS', 'county', 'IN', 'ADAMS', 1, 30000, '2026-10-01')`,
+      )
+      .all();
+    const id = Number(
+      sqlite
+        .prepare(
+          `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
+             host_kind, vendor, method, found_at, verdict) VALUES ('1', 11, 'ordinances_code',
+             'https://library.municode.com/in/adams_county/codes/code', 'vendor', 'municode',
+             'vendor_link', '2026-10-14', 'unreadable') RETURNING id`,
+        )
+        .get()?.id,
+    );
+    sqlite
+      .prepare(
+        `INSERT INTO flow_runs (flow, subject_id, status, detail, ran_at)
+         VALUES ('essentials_verify', '1', 'unreadable', json_object('location_id', ?, 'reason', 'blocked'), '2026-10-14')`,
+      )
+      .all(id);
+    expect(await rejudgeWalledVendorLocations(db, { reason: "r" })).toMatchObject({
+      confirmed: 0,
+      skipped: 1,
+    });
+    expect(sqlite.prepare(`SELECT verdict FROM essential_locations WHERE id = ?`).get(id)).toEqual({
+      verdict: "unreadable",
+    });
+  });
+
+  it("never confirms a walled sign-in link, and keeps no copy of a page at a private address", async () => {
+    const { db, sqlite } = await seededVendor();
+    const insert = (url: string) =>
+      Number(
+        sqlite
+          .prepare(
+            `INSERT INTO essential_locations (government_id, website_candidate_id, category, url, host_kind,
+               vendor, method, found_at) VALUES ('1', 11, 'ordinances_code', ?, 'vendor', 'ecode360', 'vendor_link', '2026-10-14')
+             RETURNING id`,
+          )
+          .get(url)?.id,
+      );
+    const login = insert("https://ecode360.com/login/confirmed/jane.doe@example.net/UN1234");
+    sqlite.prepare(`UPDATE essential_locations SET verdict = 'unreadable' WHERE id = ?`).all(login);
+    sqlite
+      .prepare(
+        `INSERT INTO flow_runs (flow, subject_id, status, detail, ran_at)
+         VALUES ('essentials_verify', '1', 'unreadable', json_object('location_id', ?, 'reason', 'blocked'), '2026-10-14')`,
+      )
+      .all(login);
+    await rejudgeWalledVendorLocations(db, { reason: "vendor_wall_rule" });
+    expect(
+      sqlite.prepare(`SELECT verdict FROM essential_locations WHERE id = ?`).get(login),
+    ).toEqual({ verdict: "unreadable" });
+
+    const pending = insert("https://ecode360.com/UN1234?token=abc");
+    const { bucket, puts } = mockBucket();
+    const r = await recordVerifications(
+      db,
+      bucket,
+      [{ ...walled(pending), access: "ok", status: 200, body: "<title>Code</title>" }],
+      "c",
+    );
+    expect(r).toMatchObject({ checked: 1, rejected: 1 });
+    expect(puts).toEqual([]);
+    expect(
+      sqlite.prepare(`SELECT verdict FROM essential_locations WHERE id = ?`).get(pending),
+    ).toEqual({ verdict: "rejected" });
+
+    // A sign-in redirect that carries an email: rejected, and nothing kept.
+    const redirected = insert("https://library.municode.com/oh/union/codes/code");
+    const second = await recordVerifications(
+      db,
+      bucket,
+      [
+        {
+          ...walled(redirected),
+          access: "ok",
+          status: 200,
+          finalUrl: "https://idp.example.net/authorize?login_hint=jane.doe@example.net",
+          body: "<title>Sign in</title>",
+        },
+      ],
+      "c",
+    );
+    expect(second).toMatchObject({ checked: 1, rejected: 1 });
+    expect(puts).toEqual([]);
+  });
+
+  it("never hands a refused address out for fetching, nor requeues one", async () => {
+    const { db, sqlite } = await seededVendor();
+    const insert = (url: string, verdict: string) =>
+      Number(
+        sqlite
+          .prepare(
+            `INSERT INTO essential_locations (government_id, website_candidate_id, category, url, host_kind,
+               method, verdict, found_at) VALUES ('1', 11, 'permits_licensing', ?, 'vendor', 'vendor_link', ?, '2026-10-14')
+             RETURNING id`,
+          )
+          .get(url, verdict)?.id,
+      );
+    const login = insert("https://us.cloudpermit.com/gov/login", "pending");
+    const queued = (await verifyQueue(db, { limit: 200 })).map((q) => q.location_id);
+    expect(queued).not.toContain(login);
+    // Refused rows at the top of the order do not starve the queue: the next page is read.
+    const refused = [2, 3, 4].map((n) => insert(`https://x.gov/login${n}`, "pending"));
+    const fresh = insert("https://x.gov/permits", "pending");
+    const one = (await verifyQueue(db, { limit: 1, category: "permits_licensing" })).map(
+      (q) => q.location_id,
+    );
+    expect(one).toEqual([fresh]);
+    expect(refused.some((id) => one.includes(id))).toBe(false);
+    const judged = insert("https://aca-prod.accela.com/UNION/Login.aspx", "confirmed");
+    expect(await requeueLocations(db, [judged], "x")).toEqual({ requeued: 0, skipped: 1 });
+    expect(await rejectLocations(db, [judged], "x")).toEqual({ rejected: 1, skipped: 0 });
+  });
+});
+
+describe("no-answer attempts", () => {
+  const noAnswer = (id: number, at = "2026-10-14T05:00:00.000Z") => ({
+    locationId: id,
+    access: "no_answer" as const,
+    fetchedAt: at,
+    status: 0,
+    finalUrl: "https://union.gov/agendas",
+    contentType: null,
+    body: "",
+  });
+
+  it("logs an attempt and leaves the location pending, giving up on the third", async () => {
+    const { db, sqlite, meetings } = await withPending();
+    const { bucket, puts } = mockBucket();
+    for (const attempt of [1, 2]) {
+      expect(await recordVerifications(db, bucket, [noAnswer(meetings)], "c")).toMatchObject({
+        checked: 0,
+        noAnswer: 1,
+        unreadable: 0,
+      });
+      expect(
+        sqlite.prepare(`SELECT verdict FROM essential_locations WHERE id = ?`).get(meetings),
+      ).toEqual({ verdict: "pending" });
+      expect(
+        sqlite
+          .prepare(
+            `SELECT COUNT(*) n FROM flow_runs WHERE flow = 'essentials_verify' AND status = 'no_answer'`,
+          )
+          .get(),
+      ).toEqual({ n: attempt });
+    }
+    expect(await recordVerifications(db, bucket, [noAnswer(meetings)], "c")).toMatchObject({
+      noAnswer: 1,
+      unreadable: 1,
+    });
+    expect(
+      sqlite
+        .prepare(`SELECT verdict, verified_at FROM essential_locations WHERE id = ?`)
+        .get(meetings),
+    ).toEqual({ verdict: "unreadable", verified_at: "2026-10-14T05:00:00.000Z" });
+    expect(puts).toHaveLength(0);
+    const reasons = sqlite
+      .prepare(
+        `SELECT json_extract(detail, '$.reason') reason FROM flow_runs WHERE status = 'unreadable'`,
+      )
+      .all();
+    expect(reasons).toEqual([{ reason: "no_answer" }]);
+    // A judged location takes no more attempts.
+    expect(await recordVerifications(db, bucket, [noAnswer(meetings)], "c")).toMatchObject({
+      skipped: 1,
+      noAnswer: 0,
+    });
+  });
+
+  it("sorts locations that had no answer after every fresh one", async () => {
+    const { db, budget, meetings, other } = await withPending();
+    const { bucket } = mockBucket();
+    expect((await verifyQueue(db)).map((l) => l.location_id)).toEqual([meetings, budget, other]);
+    await recordVerifications(db, bucket, [noAnswer(meetings)], "c");
+    // meetings (the most populous government's first location) had no answer: it sinks.
+    expect((await verifyQueue(db)).map((l) => l.location_id)).toEqual([budget, other, meetings]);
+  });
+
+  it("is accepted by the request parser", () => {
+    expect(
+      parseVerifyReports({
+        via: "c",
+        reports: [
+          {
+            location_id: 1,
+            access: "no_answer",
+            fetched_at: "2026-10-14T05:00:00Z",
+            status: 0,
+            final_url: "https://x.gov/",
+            body: "",
+          },
+        ],
+      }).ok,
+    ).toBe(true);
+  });
+});
+
+describe("requeueLocations", () => {
+  it("sends judged locations back to pending, re-derives, logs, and leaves pending ones alone", async () => {
+    const { db, sqlite, meetings, budget, other } = await withPending();
+    const { bucket } = mockBucket();
+    await recordVerifications(db, bucket, [rep(meetings)], "c");
+    expect(
+      sqlite.prepare(`SELECT verdict FROM essential_locations WHERE id = ?`).get(meetings),
+    ).toEqual({ verdict: "confirmed" });
+    const out = await requeueLocations(db, [meetings, budget, 9999], "vendor_rule");
+    // budget was already pending, 9999 does not exist.
+    expect(out).toEqual({ requeued: 1, skipped: 2 });
+    expect(
+      sqlite
+        .prepare(
+          `SELECT verdict, verified_at, evidence_r2_key FROM essential_locations WHERE id = ?`,
+        )
+        .get(meetings),
+    ).toEqual({ verdict: "pending", verified_at: null, evidence_r2_key: null });
+    expect(
+      sqlite
+        .prepare(
+          `SELECT status FROM government_essentials WHERE government_id = '1' AND category = 'meetings'`,
+        )
+        .get(),
+    ).toEqual({ status: "unresolved" });
+    expect(
+      sqlite.prepare(`SELECT method FROM flow_runs WHERE flow = 'essentials_requeue'`).all(),
+    ).toEqual([{ method: "vendor_rule" }]);
+    expect((await verifyQueue(db)).map((l) => l.location_id)).toContain(meetings);
+    // A location of a website lane A has changed is not touched.
+    await recordVerifications(db, bucket, [rep(other)], "c");
+    sqlite
+      .prepare(`UPDATE government_websites SET candidate_id = 99 WHERE government_id = '2'`)
+      .all();
+    expect((await requeueLocations(db, [other], "x")).requeued).toBe(0);
+  });
+
+  it("rejects a judged location an audit found wrong, keeping the row, and logs it", async () => {
+    const { db, sqlite, meetings, other } = await withPending();
+    await recordVerifications(db, mockBucket().bucket, [rep(meetings)], "c");
+    expect(await rejectLocations(db, [meetings, meetings, 9999], "audit_wrong")).toEqual({
+      rejected: 1,
+      skipped: 2,
+    });
+    expect(
+      sqlite.prepare(`SELECT verdict FROM essential_locations WHERE id = ?`).get(meetings),
+    ).toEqual({ verdict: "rejected" });
+    expect(
+      sqlite
+        .prepare(
+          `SELECT status FROM government_essentials WHERE government_id = '1' AND category = 'meetings'`,
+        )
+        .get(),
+    ).toEqual({ status: "unresolved" });
+    expect(
+      sqlite.prepare(`SELECT method, status FROM flow_runs WHERE flow = 'essentials_reject'`).all(),
+    ).toEqual([{ method: "audit_wrong", status: "rejected" }]);
+    sqlite
+      .prepare(`UPDATE government_websites SET candidate_id = 99 WHERE government_id = '2'`)
+      .all();
+    expect((await rejectLocations(db, [other], "x")).rejected).toBe(0);
+  });
+
+  it("validates the request", () => {
+    expect(parseRequeue({ reason: "vendor_rule", location_ids: [1, 1, 2] })).toEqual({
+      ok: true,
+      reason: "vendor_rule",
+      locationIds: [1, 2],
+    });
+    for (const bad of [
+      { reason: "Bad Reason", location_ids: [1] },
+      { reason: "ok", location_ids: [] },
+      { reason: "ok", location_ids: ["1"] },
+      {
+        reason: "ok",
+        location_ids: Array.from({ length: MAX_REQUEUE_LOCATIONS + 1 }, (_, i) => i),
+      },
+    ])
+      expect(parseRequeue(bad)).toMatchObject({ ok: false });
+  });
+});
+
+describe("vocabularies", () => {
+  it("lists every access and reason the verifier can report", () => {
+    expect(VERIFY_ACCESS).toEqual([
+      "ok",
+      "blocked_waf",
+      "blocked_robots",
+      "unreachable",
+      "no_answer",
+    ]);
+    // checkPage only ever emits reasons the registry names: run it across the inputs it handles.
+    const seen = new Set<string>();
+    const statuses = [200, 404, 403, 503, 301];
+    for (const category of ESSENTIAL_CATEGORIES)
+      for (const access of VERIFY_ACCESS)
+        for (const status of statuses)
+          for (const body of [AGENDAS, "", "<title>Not found</title>", "<p>x</p>"])
+            for (const contentType of ["text/html", "application/pdf"])
+              seen.add(
+                checkPage({
+                  category,
+                  url: ["https://x.gov/agendas", "https://x.gov/login", "https://x.gov/a?token=1"][
+                    status % 3
+                  ]!,
+                  access,
+                  status,
+                  contentType,
+                  body,
+                }).reason,
+              );
+    for (const reason of seen) expect(VERIFY_REASONS).toContain(reason);
+  });
+});
+
+// The content check against pages fetched live from the pilot's 50 governments (2026-10-14):
+// "pos" = the hand-checked page (or one judged to serve the category), "neg" = a detector pick
+// the pilot judged wrong.
+interface FixturePage {
+  kind: "pos" | "neg";
+  category: VendorCategory;
+  url: string;
+  final_url: string;
+  title: string;
+  headings: string[];
+  text: string;
+}
+const readText = readFileSync as unknown as (path: URL, encoding: "utf8") => string;
+const fixture = JSON.parse(
+  readText(new URL("./fixtures/essentials-verify-pilot.json", import.meta.url), "utf8"),
+) as { pages: FixturePage[] };
+
+describe("content check on the pilot pages", () => {
+  const verdicts = fixture.pages.map((p) => ({
+    ...p,
+    ...judgeFeatures(p.category, p.final_url, p),
+  }));
+
+  it("confirms nearly every readable page the pilot found, and rejects some of its wrong picks", () => {
+    const pos = verdicts.filter((v) => v.kind === "pos");
+    const neg = verdicts.filter((v) => v.kind === "neg");
+    const recall = pos.filter((v) => v.verdict === "confirmed").length / pos.length;
+    const falseConfirm = neg.filter((v) => v.verdict === "confirmed").length / neg.length;
+    // Measured 2026-10-14 on the readable, non-vendor pages: 0.85 and 0.50. A wrong pick that is still a real page about the
+    // category (BZA minutes for "meetings") passes by design: verification confirms that a page
+    // serves the category, not that it is the best page. Raise the floor, never lower it.
+    expect(recall).toBeGreaterThanOrEqual(0.82);
+    expect(falseConfirm).toBeLessThanOrEqual(0.55);
+  });
+
+  it("holds every category's recall", () => {
+    for (const category of ESSENTIAL_CATEGORIES) {
+      const pos = verdicts.filter((v) => v.kind === "pos" && v.category === category);
+      if (pos.length < 5) continue;
+      const hit = pos.filter((v) => v.verdict === "confirmed").length / pos.length;
+      expect(hit, category).toBeGreaterThanOrEqual(0.75);
+    }
+  });
+});
+
+// A PDF linked from the government's own site under a label naming the whole thing: production had
+// 1,169 public-records and 595 ordinance locations stuck `unreadable` (not_html) on 2026-11-25,
+// most of them a FOIA form or a zoning ordinance — often all a small township publishes.
+describe("documents confirmed by their own government's label", () => {
+  const pdf = (over: Partial<VerifyPage>): VerifyPage => ({
+    category: "public_records",
+    url: "https://twp.gov/wp-content/uploads/2023/05/foia.pdf",
+    access: "ok",
+    status: 200,
+    contentType: "application/pdf",
+    body: "%PDF-1.7 ...",
+    method: "strong_label",
+    label: "FOIA Request Form",
+    hostKind: "own_site",
+    ...over,
+  });
+
+  it("confirms a records request form or policy, and a code or zoning ordinance", () => {
+    for (const label of [
+      "FOIA Request Form",
+      "Right-to-Know Request Form",
+      "OPRA Request Form (PDF)",
+      "Public Records Policy",
+      "GRAMA Request For Records",
+    ])
+      expect(checkPage(pdf({ label })), label).toEqual({
+        verdict: "confirmed",
+        reason: "document_label",
+      });
+    for (const label of [
+      "Zoning Ordinance",
+      "Code of Ordinances",
+      "Town Charter",
+      "Zoning Resolution",
+    ])
+      expect(checkPage(pdf({ category: "ordinances_code", label })).reason, label).toBe(
+        "document_label",
+      );
+  });
+
+  it("keeps fees, other offices' records, one topic's ordinance and drafts unreadable", () => {
+    for (const label of [
+      "FOIA Fee Itemization Form",
+      "Vital Records Request Form",
+      "Official Public Records (Land Records)",
+      "Download",
+      "FOIA Log",
+      "FOIA Annual Report 2023",
+      "Public Records Retention Schedule",
+      "Public Records Training Certificate",
+    ])
+      expect(checkPage(pdf({ label })).reason, label).toBe("not_html");
+    for (const label of [
+      "Adopted Zoning Ordinance",
+      "Zoning Ordinance (as amended through 2023)",
+      "Code of Ordinances, as amended",
+      "Zoning Bylaw",
+      "Home Rule Charter",
+    ])
+      expect(checkPage(pdf({ category: "ordinances_code", label })).reason, label).toBe(
+        "document_label",
+      );
+    for (const label of ["FOIA Policy 2021", "FOIA Request Form (rev. 2019)"])
+      expect(checkPage(pdf({ label })).reason, label).toBe("document_label");
+    for (const label of [
+      "Zoning Ordinance No. 12",
+      "Charter Township of Canton Newsletter",
+      "Ordinance No. 2023-14 Amending Zoning Regulations",
+      "Ordinance 2024-05 Adopting the Zoning Code",
+      "Ordinances 2023",
+      "Charter School Agreement",
+      "Planning Board Bylaws",
+    ])
+      expect(checkPage(pdf({ category: "ordinances_code", label })).reason, label).toBe("not_html");
+    for (const label of [
+      "Dog Ordinance",
+      "Zoning Code Maps - Draft",
+      "Public Hearing Notice - Ordinances",
+    ])
+      expect(checkPage(pdf({ category: "ordinances_code", label })).reason, label).toBe("not_html");
+  });
+
+  it("needs a label link on the government's own site, a 200, and a category documents serve", () => {
+    expect(checkPage(pdf({ hostKind: "other_site" })).reason).toBe("not_html");
+    expect(checkPage(pdf({ method: "url_path" })).reason).toBe("not_html");
+    expect(checkPage(pdf({ method: "sitemap_path", label: null })).reason).toBe("not_html");
+    expect(checkPage(pdf({ status: 404 })).verdict).toBe("rejected");
+    // An election PDF is a precinct list or a ballot application, not the election office.
+    expect(
+      checkPage(pdf({ category: "elections", label: "Voter Registration and Elections" })).reason,
+    ).toBe("not_html");
+    // An HTML page is still judged by its content.
+    expect(
+      checkPage(pdf({ contentType: "text/html", body: "<title>Parks</title><p>Swings</p>" }))
+        .verdict,
+    ).not.toBe("confirmed");
+  });
+
+  it("records the label as the evidence when the report comes in", async () => {
+    const { db, sqlite, budget } = await withPending();
+    sqlite
+      .prepare(
+        `UPDATE essential_locations SET category = 'public_records', label = 'FOIA Request Form',
+           url = 'https://union.gov/foia.pdf' WHERE id = ?`,
+      )
+      .all(budget);
+    const { bucket } = mockBucket();
+    const summary = await recordVerifications(
+      db,
+      bucket,
+      [
+        rep(budget, {
+          contentType: "application/pdf",
+          body: "%PDF-1.7",
+          finalUrl: "https://union.gov/foia.pdf",
+        }),
+      ],
+      "test",
+    );
+    expect(summary.confirmed).toBe(1);
+    const run = sqlite
+      .prepare(
+        `SELECT json_extract(detail, '$.reason') r FROM flow_runs WHERE flow = 'essentials_verify'`,
+      )
+      .get();
+    expect(run?.r).toBe("document_label");
+    expect(
+      sqlite
+        .prepare(
+          `SELECT status, location_id FROM government_essentials WHERE category = 'public_records'`,
+        )
+        .get(),
+    ).toEqual({ status: "found", location_id: budget });
+  });
+});
+
+// Round 2 (2026-11-26): 584 budget and 652 permit locations on governments' own sites were stuck
+// `unreadable` (not_html), most of them the budget itself or a building permit application.
+describe("budget and permit documents confirmed by their own government's label", () => {
+  const pdf = (over: Partial<VerifyPage>): VerifyPage => ({
+    category: "budget_finance",
+    url: "https://twp.gov/wp-content/uploads/2026/01/budget.pdf",
+    access: "ok",
+    status: 200,
+    contentType: "application/pdf",
+    body: "%PDF-1.7 ...",
+    method: "strong_label",
+    label: "2026 Adopted Budget",
+    hostKind: "own_site",
+    ...over,
+  });
+  const reason = (category: VerifyPage["category"], label: string) =>
+    checkPage(pdf({ category, label })).reason;
+
+  it("confirms the budget, the audit or the financial report itself", () => {
+    for (const label of [
+      "2026 Adopted Budget",
+      "Budget",
+      "FY 2026-2027 Budget Ordinance",
+      "2027 Proposed Budget",
+      "2024 Audit",
+      "Annual Financial Report 2025",
+      "Comprehensive Annual Financial Report (CAFR)",
+      "November 2025 Financial Statements",
+    ])
+      expect(reason("budget_finance", label), label).toBe("document_label");
+  });
+
+  it("keeps hearings, minutes, drafts, forms, other funds' and old budgets unreadable", () => {
+    for (const label of [
+      "Budget Public Hearing",
+      "Notice of Budget Hearing",
+      "12/29/22 Budget Meeting Minutes",
+      "Budget Workshop 11-5-26",
+      "2027 DRAFT BUDGET",
+      "Budget Amendment 2023-2024",
+      "Budget Request Form FY 27-28",
+      "Budget Billing Enrollment Form",
+      "Water Dept. Budget",
+      "Fire Department Annual Report",
+      "2024-2025 MS4 Annual Report",
+      "Annual Report",
+      "2018 Approved Budget",
+      "FY 2016 Budget",
+      "FY19 Budget",
+      "FY 18 Audit",
+      "August 31 – Budget",
+      "Budget Adoption and Tax Levy Resolution",
+      "RFQ 26-01 for Audit Services",
+      "Download",
+    ])
+      expect(reason("budget_finance", label), label).toBe("not_html");
+  });
+
+  it("confirms a building, zoning or business license application", () => {
+    for (const label of [
+      "Building Permit Application",
+      "Application for Building Permit",
+      "Zoning Permit Application",
+      "Business License Application",
+      "Building Permit",
+    ])
+      expect(reason("permits_licensing", label), label).toBe("document_label");
+  });
+
+  it("keeps one kind of permit, fees, rules and hearings unreadable", () => {
+    for (const label of [
+      "Burn Permit",
+      "Sign Permit Application",
+      "Driveway Permit Application",
+      "Building Permit Fee Schedule",
+      "Emergency Moratorium On Issuing Building Permits",
+      "Special Use Permit Application",
+      "Floodplain Development Permit Application",
+      "Business License Renewal Information",
+      "Demolition Permit",
+      "Zoning Map",
+      "Permit Application",
+    ])
+      expect(reason("permits_licensing", label), label).toBe("not_html");
+  });
+
+  it("needs the government's own label: another site's or a path-only link stays unreadable", () => {
+    expect(checkPage(pdf({ hostKind: "other_site" })).reason).toBe("not_html");
+    expect(checkPage(pdf({ method: "url_path" })).reason).toBe("not_html");
+    expect(checkPage(pdf({ category: "notices_news", label: "Public Notice" })).reason).toBe(
+      "not_html",
+    );
+  });
+});

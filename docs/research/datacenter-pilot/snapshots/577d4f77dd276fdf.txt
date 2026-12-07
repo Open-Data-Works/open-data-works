@@ -1,0 +1,9 @@
+source_file: https://cowetacoga.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3332,plainText=false)
+sha256: 577d4f77dd276fdfc402d46cabe9e6732109e95a9f01a87c8b6080fd9c0b6564
+bytes: 174258
+fetched_at: 2026-12-02T18:24:38Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ that is currently on the floor and commissioner smith confirmed again that his motion to approve the rezoning request includes the required decommissioning plan condition 15 15 motion to approve the board voted to rezone 829 41 acres located off welcome to sargent road and wagers mill road newnan parcels 034 4041 001 034 4042 001 034 4042 010 034 4023 010 and 034 4024 001 from rc rural conservation and m industrial to m industrial as requested by atlas development llc for a data center campus subject to the following conditions 1 the subject property shall be conditionally zoned for a data center operation 2 the development shall not exceed nine 9 data center buildings nor more than 4 340 000 square feet the developed area of the site shall be limited to those as shown on the site plan submitted with the rezoning application 3 all coweta county code of or

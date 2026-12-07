@@ -1,0 +1,9 @@
+source_file: https://harrisonvillemo.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3541,plainText=false)
+sha256: d403e51b1a43d8c6c45987abaa645920e3dd01385dd494971e3006dae7810b6b
+bytes: 22321312
+fetched_at: 2026-12-02T18:28:05Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+propriate august 19 2024 the board of aldermen approved ordinance 3702 which added several definitions to chapter 405 and amended appendix a land use table to include the newly defined uses 1 page 57 of 77 august 17 2026 staff presented electric and water demand concerns related to data centers to the board of aldermen in work session november 2 2026 staff brought the proposed code amendments to the board of aldermen for discussion in work session in the form of a powerpoint key issues staff has received several inquiries regarding the possibility of data centers speculators inquiring what t

@@ -1,0 +1,10 @@
+source_file: https://bridgewaterma.api.civicclerk.com/v1/Meetings/3733
+sha256: 345b75902bac2b4781b8b8e816287a9e3033b701c350168ed1cd810ecc789a8d
+bytes: 236199
+fetched_at: 2026-12-02T14:04:01Z
+text_method: json
+source_snapshots id: 37365
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+ordinance d fy26 016 proposed zoning ordinance amendment high intensity data centers

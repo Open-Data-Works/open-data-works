@@ -1,0 +1,10 @@
+source_file: https://madisoncotx.api.civicclerk.com/v1/Meetings/96
+sha256: f79e186888ba6e67a65ce794fac02de861dbff37672e7436da5de3e9b2b05e41
+bytes: 206102
+fetched_at: 2026-12-03T10:27:39Z
+text_method: json
+source_snapshots id: 113982
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+discuss and take action on a resolution of the madison county commissioners court regarding the establishment of additional data centers in the state of texas

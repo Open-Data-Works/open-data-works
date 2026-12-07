@@ -1,0 +1,9 @@
+source_file: https://casscomi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2736,plainText=false)
+sha256: f80746b5f7c6c81e2274a70d004cbc0756aa52516ef389d9c7ba52477b8ebe4d
+bytes: 11142431
+fetched_at: 2026-12-02T18:27:36Z
+text_method: keyword
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+moratorium on township consideration and decision making on applications for data centers

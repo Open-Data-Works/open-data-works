@@ -1,0 +1,10 @@
+source_file: https://greenecoga.api.civicclerk.com/v1/Meetings/1357
+sha256: b550f89f0c8c0247aa53f8b7d025d8258aae1290cb1684f42800b94e819b00ec
+bytes: 152428
+fetched_at: 2026-12-03T13:14:43Z
+text_method: json
+source_snapshots id: 136940
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+number 26 01 to amend appendix b zoning article vii use requirements by district creating section 9 28 data centers appendix ix special provisions repealing any conflicting ordinances and establishing an effective date

@@ -1,0 +1,16 @@
+term,match,instrument,why
+tax abatement / abatement agreement / abatement of real property or ad valorem tax,LIKE (any case),abatement,"Property-tax abatements (TX Ch. 312, MO Ch. 353, MN, IL, NJ long-term). Bare ""abatement"" excluded: nuisance, weed, summary and code-case abatements"
+tax phase-in / phase-in agreement,LIKE,abatement,Phase-in abatements (Kansas City and others)
+PILOT,GLOB (upper case only),pilot,"Payment in lieu of taxes; upper case so ""pilot program"" is not hit"
+payment(s) in lieu of tax,LIKE,pilot,Spelled-out PILOT
+fee in lieu of (ad valorem) tax / fee-in-lieu,LIKE,pilot,South Carolina FILOT agreements
+tax increment / TIF / TIRZ / reinvestment zone / tax incremental,LIKE; TIF and TIRZ by GLOB (upper case),tif,TIF districts and agreements; TX TIRZ; WI TIDs. Also catches TX Ch. 312 reinvestment zones
+chapter 380 / chapter 381 / 380 agreement / 381 agreement / chapter 312,LIKE,ch380_381,Texas city (380) and county (381) economic development agreements; Ch. 312 abatements
+enterprise zone,LIKE,enterprise_zone,"State enterprise zones (TX, VA, MD, MI NEZ)"
+economic development agreement / incentive / incentive agreement / performance agreement / development incentive / business incentive / economic incentive,LIKE,grant_or_agreement,Cash grants and incentive agreements (NC 158-7.1; VA performance agreements; FL job grants)
+community reinvestment area / tax exemption agreement / industrial facilities exemption / LERTA,LIKE,cra_exemption,"Ohio CRA, Michigan PA 198 IFT, Pennsylvania LERTA"
+industrial development revenue / industrial revenue bond,LIKE,revenue_bond,"IRBs (KS, MO Ch. 100, NM, AL)"
+brownfield ... plan,LIKE,tif,Michigan Act 381 brownfield TIF plans
+job creation / economic development grant / job ... grant,LIKE,grant_or_agreement,Job-creation grants
+sales tax rebate / sales tax sharing / revenue sharing agreement / tax credit ... agreement,LIKE,grant_or_agreement,Sales-tax sharing deals
+nondisclosure / non-disclosure,LIKE,(secrecy),NDA rules and NDA requests

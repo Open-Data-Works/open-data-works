@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/sullivancountyny/events/2580/eventitems?Attachments=1
+sha256: f04dda20fde25f97809f54ae236408c6c3603a1c1e0704eb02953bc1d0d0aaaa
+bytes: 13840
+fetched_at: 2026-12-03T08:51:25Z
+text_method: json
+source_snapshots id: 109362
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+support new york state assembly bill a10141a to protect ratepayers safeguard electric grid reliability and ensure responsible data center development

@@ -1,0 +1,10 @@
+source_file: https://pigeonforgetn.api.civicclerk.com/v1/Meetings/2101
+sha256: 0c1d8c56671e823a69ddbc71c3269ea3db4fff012aa68deada4341c3e7d164f4
+bytes: 100218
+fetched_at: 2026-12-02T06:50:11Z
+text_method: json
+source_snapshots id: 17799
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+an ordinance to amend the zoning text of pigeon forge by amending article iii definitions with the addition of sections 311 a and 328 a to define data centers and recreational substance sales second reading

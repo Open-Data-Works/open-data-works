@@ -1,0 +1,9 @@
+source_file: https://linncoia.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=13173,plainText=false)
+sha256: ea75bee7ccd1d0f86b45bec1be88f5a9073845d0992b14d766bca3359e26a49d
+bytes: 3756042
+fetched_at: 2026-12-02T18:31:14Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+to request accommodations to attend or to participate in a meeting due to a disability please contact the board of supervisors office at phone or at email ptu25 0011 temporary use permit construction laydown campus owner qts cedar rapids 1 llc applicant layton construction company 18 5 acres 6004 76th ave sw fairfax ia location map ptu25 0011 prepared by and to be returned to mike tertinger linn county planning development 935 2nd stre

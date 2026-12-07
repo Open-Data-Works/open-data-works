@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/mendocino/matters/15177
+sha256: f3ed84ac45b679909b361073e5119cae8a49f2cedc17629f4054ea40946a0d85
+bytes: 1849
+fetched_at: 2026-12-02T18:24:26Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+7b75129 f919 41c6 8b6b ccb14c67a191 2026 11 23t20 25 09 22 aaaaaaef1nu 26 0912 noticed public hearing discussion and possible action including adoption of an urgency ordinance of the mendocino county board of supervisors extending by twenty two months and fifteen days a temporary moratorium prohibiting the processing and approval of new data center uses within the unincorporated county to allow for evaluation of the public health environmental and fiscal impacts and the enactment of further and appropriate regulations concerning such uses sponsor county counsel vote requirement 4 5ths appro

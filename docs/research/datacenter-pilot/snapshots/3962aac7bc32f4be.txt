@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/matanuska/matters/5876
+sha256: 3962aac7bc32f4bef1435c90642b3195bb1c329e8cd7f38030c1b243fa014530
+bytes: 1668
+fetched_at: 2026-12-02T18:23:01Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+6 2026 04 07t18 25 21 68 aaaaaab8w4y rs 26 019 a resolution supporting a joint marketing effort between the borough and terra energy center corporation for the promotion and development of designated borough lands to solicit expressions of interest from large power consumers for data center energy infrastructure advanced manufacturing and industrial development opportunities resolution passed assembly regular meeting 2026 02 18t00 00 00 2026 03 17t00 00 00 2026 03 17t00 00 00 borough clerk 1 email

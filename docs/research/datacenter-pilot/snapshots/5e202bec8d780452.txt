@@ -1,0 +1,9 @@
+source_file: https://yorkcosc.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=5518,plainText=false)
+sha256: 5e202bec8d780452e5751379b621d3b4be556c323254e53668ac199943fdd1f3
+bytes: 123501
+fetched_at: 2026-12-02T18:29:11Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+zoning committee agenda october 1 2026 regular meeting york county council chambers 6 00 pm 6 south congress street york sc 29745 call to order chairwoman debi cloninger order of business 1 committee to approve the minutes from the may 26 2026 planning zoning committee meeting 2 data center moratorium update subject matter expert scoping and solicitation task scheduling 3 proposed public information session with county staff executive session matters for consideration actions following executive session adjourn york county is committed to assuring accessibility with reasonable accomm

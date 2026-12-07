@@ -1,0 +1,45 @@
+name,kind,tech,found_in,source_url,note
+Cenergy Power,developer,solar,es-0003,https://buttecoca.portal.civicclerk.com/event/1081/files,named in a verified item
+Planted Solar,developer,solar,es-0004,https://contra-costa.legistar.com/gateway.aspx?M=L&ID=22498,named in a verified item
+"Heartland Solar 1, LLC",project company,solar;bess,es-0005,https://fresnocounty.legistar.com/gateway.aspx?M=L&ID=78346,named in a verified item
+Sienna Solar Project,project,solar,es-0006,https://sanbernardino.legistar.com/gateway.aspx?M=L&ID=80013,project name in a verified item
+Bear Valley Solar Project,project,solar,es-0007,https://sanbernardino.legistar.com/gateway.aspx?M=L&ID=80838,project name in a verified item
+"Boone Hill Solar, LLC",project company,solar,es-0009,https://pueblococo.portal.civicclerk.com/event/9149/files,named in a verified item
+"R.L.R. Investments, L.L.C.",applicant,generation,es-0010,https://marionfl.legistar.com/gateway.aspx?M=L&ID=27171,named in a verified item
+"Kimmel Street Solar 1, LLC",project company,solar,es-0017,https://jacksoncoil.portal.civicclerk.com/event/1801/files,named in a verified item
+Douglas Family Butterfly Garden and Solar Farm LLC,project company,solar,es-0018,https://countyofkane.legistar.com/gateway.aspx?M=L&ID=7386,named in a verified item
+"BPU Energy Resource, Inc.",utility affiliate,bess,es-0020,https://wycokck.portal.civicclerk.com/event/3558/files,named in a verified item
+"Chestertown Road Solar 1, LLC",project company,solar,es-0022,https://kentcountymd.portal.civicclerk.com/event/889/files,named in a verified item (minutes name New Leaf Energy Inc. with it)
+New Leaf Energy Inc.,developer,solar,es-0022,https://kentcountymd.portal.civicclerk.com/event/889/files,named in the minutes of a verified item
+"Chestertown Community Energy Initiative, LLC",project company,solar,es-0024,https://kentcountymd.portal.civicclerk.com/event/948/files,named in a verified item
+TPE MD KE77 / TPE MD KE65,project companies,solar,es-0025;es-0026,https://kentcountymd.portal.civicclerk.com/event/949/files,project names in verified items; parent not stated in the agenda
+"Lisbon Falls Solar, LLC",project company,solar,es-0027,https://lisbonme.portal.civicclerk.com/event/1278/files,named in a verified item
+Viking Community Solar 28 LLC,project company,solar,es-0030,https://ricecountymn.portal.civicclerk.com/event/1535/files,named in a verified item
+Union Parkwood BESS (NCEMC),project / cooperative utility,bess,es-0033,https://unioncountync.legistar.com/gateway.aspx?M=L&ID=5249,"project name in a verified item; NCEMC appears in an attachment name"
+Enterprise Field Services,pipeline operator,pipeline,es-0034,https://carlsbadnm.portal.civicclerk.com/event/1451/files,named in a verified item
+"Kinetic NM Gas Gathering, LLC",pipeline operator,pipeline,es-0035,https://carlsbadnm.portal.civicclerk.com/event/2486/files,"named in a verified item (agenda spelling; attachment spells Kinetik)"
+"Four Suns Energy Storage, LLC",project company,bess,es-0036,https://oterocountynm.portal.civicclerk.com/event/139/files,named in a verified item
+Bureau of Land Management,federal applicant,transmission,es-0037,https://clark.legistar.com/gateway.aspx?M=L&ID=108909,named in a verified item
+"Pioneer Americas, LLC",industrial applicant,generation,es-0042,https://clark.legistar.com/gateway.aspx?M=L&ID=110915,named in a verified item
+"REV Renewables Development Holdings, LLC",developer,bess,es-0041,https://clark.legistar.com/gateway.aspx?M=L&ID=110843,named in a verified item
+Rock Springs Solar,project,solar,es-0044,https://washoe-nv.legistar.com/MeetingDetail.aspx?LEGID=2065&GID=601&G=84249440-C071-40A3-8231-F8E59BEF9FE7,project name in a verified item
+"Turquoise Solar, LLC",project company,solar,es-0045,https://washoe-nv.legistar.com/gateway.aspx?M=L&ID=13082,named in a verified item
+NV Energy,utility,transmission,es-0046,https://washoe-nv.legistar.com/gateway.aspx?M=L&ID=13269,named in a verified item
+NVSolarWRX,project company,solar;bess,es-0047;es-0049;es-0050,https://washoe-nv.legistar.com/gateway.aspx?M=L&ID=13404,named in verified items
+"Fish Springs Ranch Energy Storage, LLC",project company,bess,es-0048,https://washoe-nv.legistar.com/gateway.aspx?M=L&ID=13601,named in a verified item
+Dodge Flat Solar II,project,solar,es-0051,https://washoe-nv.legistar.com/MeetingDetail.aspx?LEGID=2245&GID=601&G=84249440-C071-40A3-8231-F8E59BEF9FE7,project name in a verified item
+El Paso Electric Company,utility,solar;bess;transmission,es-0068;es-0069;es-0070;es-0071;es-0072,https://elpasotexas.legistar.com/gateway.aspx?M=L&ID=14738,named in verified items
+"Carver Solar 1, LLC",project company,solar,es-0075,https://isleofwightcova.portal.civicclerk.com/event/588/files,named in a verified item
+Pivot Energy,developer,solar,es-0076,https://isleofwightcova.portal.civicclerk.com/event/547/files,named in a verified item
+Fall River Electric,cooperative utility,substation,es-0013,https://pub-tetoncounty.escribemeetings.com/Meeting.aspx?Id=c6bb2368-e862-4551-8721-49816ab2e559&Agenda=Agenda&lang=English,named in a verified item
+Midcontinent Grid Solutions,transmission developer,transmission,es-0081,https://dane.legistar.com/gateway.aspx?M=L&ID=33029,named in a verified item
+NextEra Energy Resources,developer,solar;wind;bess;transmission,,https://www.nexteraenergyresources.com/,well-known utility-scale developer (seed for a name sweep; site not fetched in this pilot)
+Invenergy,developer,solar;wind;bess;gas;transmission,,https://invenergy.com/,well-known utility-scale developer (seed; not fetched)
+AES Clean Energy,developer,solar;wind;bess,,https://www.aes.com/,well-known utility-scale developer (seed; not fetched)
+Lightsource bp,developer,solar;bess,,https://www.lightsourcebp.com/,well-known utility-scale developer (seed; not fetched)
+Pine Gate Renewables,developer,solar;bess,,https://pinegaterenewables.com/,well-known utility-scale developer (seed; not fetched)
+Intersect Power,developer,solar;bess,,https://www.intersectpower.com/,well-known utility-scale developer (seed; not fetched)
+Arevon Energy,developer,solar;bess,,https://arevonenergy.com/,well-known utility-scale developer (seed; not fetched)
+Silicon Ranch,developer,solar,,https://www.siliconranch.com/,well-known utility-scale developer (seed; not fetched)
+Savion,developer,solar;bess,,https://savionenergy.com/,well-known utility-scale developer (seed; not fetched)
+Orsted (US onshore),developer,solar;wind;bess,,https://us.orsted.com/,well-known utility-scale developer (seed; not fetched)

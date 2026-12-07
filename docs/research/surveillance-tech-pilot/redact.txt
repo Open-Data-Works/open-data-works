@@ -1,0 +1,5 @@
+# Names of private individuals (people named in agenda titles who are not officials acting in
+# office) are replaced by [name removed] in evidence.csv by build.py. The list itself is kept out
+# of the repository on purpose: committing it would republish the names. To rebuild, put the
+# list (one name per line) in a file outside the repository and run build.py with
+# REDACT_FILE=<that file>. evidence.csv as committed is already redacted.

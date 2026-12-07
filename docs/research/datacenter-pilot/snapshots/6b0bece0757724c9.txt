@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/pinellas/events/10150/eventitems?Attachments=1
+sha256: 6b0bece0757724c9a52da1895c9aeb678e9dbe7287bd542b18fa9a4152ea241d
+bytes: 426631
+fetched_at: 2026-12-03T04:28:30Z
+text_method: json
+source_snapshots id: 91144
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+county commission new business pertinent and timely committee board updates policy considerations administrative procedural considerations and other new business data center resolution

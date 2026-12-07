@@ -1,0 +1,9 @@
+source_file: https://frontroyalva.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1850,plainText=false)
+sha256: 0b2bba2419c3691e8dc12830d5e010152a5012655ba5cce5c15add5c1862d88b
+bytes: 18600739
+fetched_at: 2026-12-02T18:31:59Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ amendments to town code 158 6 and 158 6 1 for the re adoption by reference of the state vehicular laws and for revision of penalties for violations of laws adopted pursuant to 158 6 g sonnett d deed of easement from rushmark rockland road llc to the town for waterline easement and rights of way acquisition for town water facilities serving tax map 12a 116 a3 george sonnett 3 unfinished business a special use permit submitted by divinum auxulium academy for private school at 16 n royal ave l kopishke b request for water and sewer in the rt 522 corridor

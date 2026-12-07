@@ -1,0 +1,9 @@
+source_file: https://romulusmi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=5582,plainText=false)
+sha256: d8966a7a32406647a2467d208bbb66fea34984e6d50128fcc4346b929462f4f5
+bytes: 10919635
+fetched_at: 2026-12-02T18:27:30Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+lliam wadsworth seconded by david jones to approve the amended agenda as presented roll call vote ayes abdo bullock jones roscoe talley wadsworth wilhide nays none motion carried unanimously 2 public comment for agenda items only resident 1 expressed support for expanding the moratorium to all data centers though advocated for a permanent ban rather than a temporary moratorium cited existing surrounding landfills neighboring municipal data centers and the desire to prioritize residential rooftops for sustainable tax revenue resident 2 commended council for expanding the moratori

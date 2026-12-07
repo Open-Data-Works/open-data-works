@@ -1,0 +1,9 @@
+source_file: https://bloomingtonil.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=15295,plainText=false)
+sha256: 8a68806132484d922c0f3fc1d1b406df903fa498f23efab54d2a483eff2ca8f7
+bytes: 162592
+fetched_at: 2026-12-02T18:26:26Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+e police department recommended motion none presentation only presentation by ryan bertrand commission for safe communities chair 10 minutes and city council discussion 15 minutes c consideration and action on an ordinance approving a 12 month extension of the may 26 2026 temporary moratorium on data center facilities in the city of bloomington illinois as requested by the administration department recommended motion the proposed ordinance be approved presentation by kelly pfeifer development services department director 10 minutes and city council discussion 20 minutes d considerati

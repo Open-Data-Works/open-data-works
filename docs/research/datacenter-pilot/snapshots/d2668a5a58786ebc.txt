@@ -1,0 +1,10 @@
+source_file: https://ascensionparishla.api.civicclerk.com/v1/Meetings/1698
+sha256: d2668a5a58786ebc6af0be5e69330206c4638c3b0c91b4b6372c459b210080e9
+bytes: 130032
+fetched_at: 2026-12-03T15:45:43Z
+text_method: json
+source_snapshots id: 152058
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+commission of an ordinance guiding the placement and development of high impact development facilities data centers in ascension parish louisiana councilman blaine petite councilman oliver joseph councilwoman jenn defrances

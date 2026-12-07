@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/cityoflewisville/events/1735/eventitems?Attachments=1
+sha256: beb6697649122e5fcc9de4c48917ac11ed3eec07a90750112e00ca2a057d7dc4
+bytes: 57179
+fetched_at: 2026-12-03T08:06:28Z
+text_method: json
+source_snapshots id: 108180
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+volume ii of the lewisville city code known as the unified development code by adding a new definition of data center to section ii 2 1 adding data center to exhibit vii 2 3 4 non residential zoning districts as a new use in the accessory

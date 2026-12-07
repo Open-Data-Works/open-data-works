@@ -1,0 +1,9 @@
+source_file: https://gradycoga.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=6391,plainText=false)
+sha256: d8ba0a2aecb848a5e8c556dbe83aa6cad5cbd980e69288e0c243e72e021dd8bf
+bytes: 112652
+fetched_at: 2026-12-02T18:26:07Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+www gradycounty ga grady county board of commissioners data center moratorium public hearing tuesday april 21 2026 5 30 pm phillip drew sam kines yancey maxwell district 5 vice chair district 3 district 1 ray prince celeste tyler lafaye copeland opportunity awaits district 2 county administrator chair district 4 i executive duties 1 call to order 5 30 pm ii presentatio

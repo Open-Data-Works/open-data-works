@@ -1,0 +1,9 @@
+source_file: https://cantonchartertwpmi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1884,plainText=false)
+sha256: ca9634d54c8f75e2ef745338620fdd76262634b86c0a84b2107e977ffdb31487
+bytes: 148132
+fetched_at: 2026-12-02T18:26:50Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+nge in the hours of operation for carnival activities at the liberty festival prcs 11 consider approval of the tentative collective bargaining agreement with the technical professional office workers association of michigan tpoam legal 12 approve resolution to enact a temporary moratorium on the establishment and use of data centers in canton township legal additional public comments administrative comments board comment adjourn access to public meetings in accordance with the americans with disabilities act individuals with disabilities who require special accommodations auxilia

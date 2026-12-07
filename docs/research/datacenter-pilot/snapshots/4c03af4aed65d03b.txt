@@ -1,0 +1,9 @@
+source_file: https://citrusclerk.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=11262,plainText=true)
+sha256: 4c03af4aed65d03bc9d5aaf17d8841b82f2a1fd356f6be0da150138c7fc0f6d0
+bytes: 1646641
+fetched_at: 2026-12-02T18:42:27Z
+text_method: civicclerk_text
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ april 21 may 12 original application pdc continuance to county releases deltona files revised deemed complete complete the record apr20 draft to application proposed redline feb11 staff markup for a defensible deltona and another same day as bocc votes for decision landowner one year moratorium deltona recommended new policies 17 36 14 17 36 17 copied directly from county apr20 draft page 201 of 3779realistic scale for the 777 acre data center use area project scale in acres mw per mw without acre onsite power la meta 2000 2250 1 1 hyperion tx msb 3000 1677 1 8 global tx stargate 2100 605 3 

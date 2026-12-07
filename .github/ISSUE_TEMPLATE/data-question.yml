@@ -1,0 +1,32 @@
+name: Data question
+description: Ask how the data was made, what a column means, or whether it fits your use.
+title: "Question: <short summary>"
+labels: ["data question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please read the data card (`docs/data-card.md`) and the release's `manifest.json` first;
+        they describe every column, the coverage and the known limits. For a wrong or missing
+        website or page, use the Correction template instead.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: input
+    id: columns
+    attributes:
+      label: Columns or rows involved
+      description: Column names, or `government_id` values.
+  - type: input
+    id: release
+    attributes:
+      label: Release version
+      description: The `version` in manifest.json.
+  - type: textarea
+    id: use
+    attributes:
+      label: What are you using the data for? (optional)
+      description: It helps us decide what to improve next. Journalism, research and civic-tech uses all welcome.

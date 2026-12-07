@@ -1,0 +1,9 @@
+source_file: https://brookhavenny.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=8380,plainText=false)
+sha256: c9ab50a2b6d0b66f79b695cd16d03eacf7cd1254d667660260c5c5ce9ed50a5b
+bytes: 326604
+fetched_at: 2026-12-02T18:28:47Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+he eminent domain procedure law concerning the proposed acquisition of real property in mastic beach in furtherance of the neighborhood road redevelopment area project 3 introductory local law number 11 of 2026 to add chapter 17 of the town code of the town of brookhaven entitled moratorium and creating a new article i entitled data centers resolution of adoption to add chapter 17 of the town code of the town of brookhaven entitled moratorium and creating a new article i entitled data centers xxi adjournment 8 page

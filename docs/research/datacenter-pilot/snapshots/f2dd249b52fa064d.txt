@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/cityofnorthport/events/3747/eventitems?Attachments=1
+sha256: f2dd249b52fa064dfee7bae2bdea2920ec09deded7b7d48805633d80c560c640
+bytes: 283938
+fetched_at: 2026-12-03T08:48:37Z
+text_method: json
+source_snapshots id: 109286
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+amendments or other city approvals for the construction establishment expansion or intensification of data centers data center facilities large scale data centers and large load customer facilities within the municipal limits of the city

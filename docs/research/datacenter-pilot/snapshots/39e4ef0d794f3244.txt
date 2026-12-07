@@ -1,0 +1,9 @@
+source_file: https://deperewi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=8312,plainText=false)
+sha256: 39e4ef0d794f324448b2b6460953473760ed33f1fae97e81297059c45e13e0ec
+bytes: 172029
+fetched_at: 2026-12-02T18:30:35Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ce of public hearing ii recommendation from plan commission iii ordinance 26 27 adopting amendment of the 2010 update to the city of de pere comprehensive plan c for consideration and possible action on amending chapter 14 zoning of the de pere municipal code creating a temporary moratorium for data center developments i notice of public hearing ii ordinance 26 28 amending chapter 14 zoning of the de pere municipal code creating article xvii temporary moratoriums including new section 14 170 3 a medium and large scale data centers and new definitions section 14 163 4 data center 

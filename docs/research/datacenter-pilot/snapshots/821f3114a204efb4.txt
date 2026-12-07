@@ -1,0 +1,9 @@
+source_file: https://bemidjimn.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=888,plainText=false)
+sha256: 821f3114a204efb4a70e4c66cc85189c241838447b94d904c812c182c7b68851
+bytes: 114493
+fetched_at: 2026-12-02T18:27:39Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+itive irrelevant or overly argumentative the chair may also limit the number of individual presentations on any issue to accommodate the scheduled agenda items comments will be taken under advisement by the planning board business 2 interim ordinance authorizing a study imposing a moratorium on data centers 3 discussion on development code update staff reports 4 director s report 5 site analyst and enforcement report upcoming meetings 6 tuesday october 13 2026 planning board meeting adjourn

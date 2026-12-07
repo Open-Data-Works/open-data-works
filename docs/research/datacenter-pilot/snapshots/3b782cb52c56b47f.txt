@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/allentownpa/events/5054/eventitems?Attachments=1
+sha256: 3b782cb52c56b47f76223ba638d9934bca4da5ad36fb2ad407d8acd79eaa2931
+bytes: 99111
+fetched_at: 2026-12-03T07:43:42Z
+text_method: json
+source_snapshots id: 107570
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+june 24 2026 special meeting introducing bill 52 data center use minutes

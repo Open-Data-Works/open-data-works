@@ -1,0 +1,9 @@
+source_file: https://morganhillca.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3041,plainText=false)
+sha256: e2a4981c0832c666a927376380fb04206609a575c7d54996a6da71cd5cf0fa74
+bytes: 6087110
+fetched_at: 2026-12-02T18:24:20Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+an seconder council member iwanaga ayes mayor turner mayor pro tem librers council member iwanaga council member martinez beltran council member vega october 21 2026 7 page 15 of 56 nays none abstain none absent none public hearings 10 adoption of an interim ordinance extending a moratorium to prohibit processing and approval of new land use applications for free standing data centers and grid scale battery energy storage systems bess within city limits for 22 months and 15 days recommendation 1 determine the adoption of this interim ordinance is exempt from california environmental qualit

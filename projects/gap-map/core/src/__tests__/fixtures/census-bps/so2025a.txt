@@ -1,0 +1,7 @@
+Survey,State,6-Digit,County,Census Place,FIPS Place,FIPS MCD,Pop,CSA,CBSA,Footnote,Central,Zip,Region,Division,Number of,Place,,1-unit,,,2-units,,,3-4 units,,,5+ units,,,1-unit rep,,,2-units rep,,,3-4 units rep,,,5+ units rep
+Date,Code,ID,Code,Code,Code,Code,  ,Code,Code,Code,City,Code,Code,Code,Months Rep,Name,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value,Bldgs,Units,Value
+ 
+2025,01,001000,067,0020,00124 ,00000 ,2553 ,222,20020, , ,36310      ,3,6,12,Abbeville,40,40,11840668,0,0,0,0,0,0,0,0,0,40,40,11840668,0,0,0,0,0,0,0,0,0
+2025,01,002000,073,0030,00460 ,00000 ,4211 ,142,13820, , ,35005      ,3,6,0,Adamsville,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+2025,01,034000,003,    ,99990 ,00000 ,101388 ,380,19300,2, ,36567      ,3,6,12,Baldwin County Unincorporated Area,929,929,301215043,4,8,1128000,0,0,0,0,0,0,929,929,301215043,4,8,1128000,0,0,0,0,0,0
+2025,10,225000,005,    ,00000 ,00000 ,183104 ,999,42580, , ,19947      ,3,5,12,Sussex County,3264,3264,443162275,64,128,20577579,0,0,0,28,493,45374000,3264,3264,443162275,64,128,20577579,0,0,0,28,493,45374000

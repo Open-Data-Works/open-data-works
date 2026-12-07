@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/cityofcommerce/matters/7289
+sha256: 17a17bb1374dcc3944679e8697c5a4a1f73fbedbdeacbd532ec365c3ba4616db
+bytes: 1389
+fetched_at: 2026-12-02T18:24:12Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+cafab1b1 f21d 49fd 8fc5 f4fc60b8260c 2026 10 29t16 46 29 35 aaaaaacajq8 14 6261 extension of urgency ordinance no 834 temporary moratorium on data center development ordinance passed city council 2026 09 17t00 00 00 2026 09 22t00 00 00 2026 09 22t00 00 00 2026 09 22t17 00 00 1

@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/milwaukee/events/13877/eventitems?Attachments=1
+sha256: 7def2e451ecedb75339fd65f7bd28808ccd3f94baf688a408bd2d69785fc9387
+bytes: 18846
+fetched_at: 2026-12-03T13:56:48Z
+text_method: json
+source_snapshots id: 143566
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+a substitute ordinance relating to the building of data centers

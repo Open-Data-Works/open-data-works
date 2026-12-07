@@ -1,0 +1,82 @@
+[
+ {
+  "VoteId": 68592,
+  "VotePersonId": 213,
+  "VotePersonName": "Craig Morgan",
+  "VoteValueId": 16,
+  "VoteValueName": "Aye",
+  "VoteSort": 1,
+  "VoteResult": 1,
+  "VoteEventItemId": 57091
+ },
+ {
+  "VoteId": 68593,
+  "VotePersonId": 444,
+  "VotePersonName": "Hilda Montgomery",
+  "VoteValueId": 16,
+  "VoteValueName": "Aye",
+  "VoteSort": 2,
+  "VoteResult": 1,
+  "VoteEventItemId": 57091
+ },
+ {
+  "VoteId": 68594,
+  "VotePersonId": 457,
+  "VotePersonName": "Michelle Ly",
+  "VoteValueId": 16,
+  "VoteValueName": "Aye",
+  "VoteSort": 3,
+  "VoteResult": 1,
+  "VoteEventItemId": 57091
+ },
+ {
+  "VoteId": 68595,
+  "VotePersonId": 294,
+  "VotePersonName": "Rene Flores",
+  "VoteValueId": 16,
+  "VoteValueName": "Aye",
+  "VoteSort": 4,
+  "VoteResult": 1,
+  "VoteEventItemId": 57091
+ },
+ {
+  "VoteId": 68596,
+  "VotePersonId": 536,
+  "VotePersonName": "Melissa Fleming",
+  "VoteValueId": 16,
+  "VoteValueName": "Aye",
+  "VoteSort": 5,
+  "VoteResult": 1,
+  "VoteEventItemId": 57091
+ },
+ {
+  "VoteId": 68597,
+  "VotePersonId": 491,
+  "VotePersonName": "Frank Ortega",
+  "VoteValueId": 16,
+  "VoteValueName": "Aye",
+  "VoteSort": 6,
+  "VoteResult": 1,
+  "VoteEventItemId": 57091
+ },
+ {
+  "VoteId": 68598,
+  "VotePersonId": 393,
+  "VotePersonName": "Kristin Stevens",
+  "VoteValueId": 16,
+  "VoteValueName": "Aye",
+  "VoteSort": 7,
+  "VoteResult": 1,
+  "VoteEventItemId": 57091
+ },
+ {
+  "VoteId": 1,
+  "VotePersonId": 213,
+  "VotePersonName": "Vacant Seat",
+  "VoteValueId": 16,
+  "VoteValueName": null,
+  "VoteSort": 1,
+  "VoteResult": 1,
+  "VoteEventItemId": 57091
+ }
+]

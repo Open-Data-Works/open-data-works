@@ -1,0 +1,9 @@
+source_file: https://hollyspringsga.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2228,plainText=false)
+sha256: 2455254004bc0592343b9e3b0d8b887076d88161b852e657cbddfe89a11155fd
+bytes: 124990
+fetched_at: 2026-12-02T18:25:55Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+eting minutes ix old business x new business a payment processing and license agreement between the city of holly springs and i3 verticals llc b ord 6 2026 text amendment to article 2 interpretations and definitions of the holly springs zoning ordinance to provide for definitions of data centers and disclaimer documents included in this packet may be considered drafts and subject to change until approved by the governing authority page 1 of 2 related ancillary uses and article 5 district uses and regulations of the holly springs zoning ordinance to provide for the allowance of data centers a

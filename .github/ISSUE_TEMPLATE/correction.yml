@@ -1,0 +1,63 @@
+name: Correction
+description: A government's website or one of its civic pages is wrong, missing or out of date.
+title: "Correction: <government name>, <state>"
+labels: ["correction"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. A correction does not change the data directly: we record the URL you give
+        as a candidate, check it like any other source, and the result lands in the next
+        release. Please do not include personal contact details (emails, phone numbers) of
+        officials or staff; we only publish organization websites and page addresses.
+  - type: input
+    id: government
+    attributes:
+      label: Government
+      description: Name and state, as in the data (for example "Union Township, OH").
+    validations:
+      required: true
+  - type: input
+    id: government_id
+    attributes:
+      label: government_id
+      description: The `government_id` column from the CSV or Parquet file, if you have it.
+  - type: dropdown
+    id: field
+    attributes:
+      label: What is wrong?
+      options:
+        - Official website
+        - Meetings (agendas, minutes)
+        - Budget and finance
+        - Ordinances and code
+        - Elections
+        - Permits and licensing
+        - Public records requests
+        - Notices and news
+        - The government itself (name, type, dissolved or merged)
+    validations:
+      required: true
+  - type: input
+    id: current
+    attributes:
+      label: What the data says now
+      description: The value in the file (a URL, or a status such as none_found).
+  - type: input
+    id: correct
+    attributes:
+      label: The correct URL or fact
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How do you know?
+      description: >-
+        For example: "I work for the township", "linked from the county's site", or a link to a
+        page that shows it. Anything that helps us check.
+  - type: input
+    id: release
+    attributes:
+      label: Release version
+      description: The `version` in manifest.json (for example 2026.12).

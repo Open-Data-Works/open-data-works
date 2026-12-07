@@ -1,0 +1,9 @@
+source_file: https://alachuafl.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2429,plainText=false)
+sha256: 2a3343abb7b584cc308bcf9510682402826198d0f0cbd448e019bf1ff54a6582
+bytes: 127265263
+fetched_at: 2026-12-02T18:25:12Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+at city commission pass and adopt ordinance 26 17 upon second and final reading recommended motion i move that the city commission pass and adopt ordinance 26 17 upon second and final reading summary on september 14 2026 the city commission voted to establish a temporary 12 month moratorium on the acceptance processing reviewing and approval of applications for new data centers and development within the city of alachua and directed the city manager and city attorney to draft an ordinance to implement such temporary moratorium ordinance 26 17 proposes the establishment of the temporary mor

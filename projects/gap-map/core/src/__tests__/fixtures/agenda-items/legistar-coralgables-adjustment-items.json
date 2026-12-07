@@ -1,0 +1,335 @@
+[
+ {
+  "EventItemId": 150681,
+  "EventItemAgendaSequence": 3,
+  "EventItemAgendaNumber": "A.",
+  "EventItemTitle": "CALL TO ORDER",
+  "EventItemMatterId": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": [],
+  "EventItemMatterName": null
+ },
+ {
+  "EventItemId": 150682,
+  "EventItemAgendaSequence": 4,
+  "EventItemAgendaNumber": "B.",
+  "EventItemTitle": "ROLL CALL",
+  "EventItemMatterId": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": [],
+  "EventItemMatterName": null
+ },
+ {
+  "EventItemId": 150683,
+  "EventItemAgendaSequence": 5,
+  "EventItemAgendaNumber": "C.",
+  "EventItemTitle": "APPROVAL OF THE MINUTES",
+  "EventItemMatterId": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": [],
+  "EventItemMatterName": null
+ },
+ {
+  "EventItemId": 150684,
+  "EventItemAgendaSequence": 7,
+  "EventItemAgendaNumber": "D.",
+  "EventItemTitle": "CHANGES TO THE AGENDA",
+  "EventItemMatterId": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": [],
+  "EventItemMatterName": null
+ },
+ {
+  "EventItemId": 150685,
+  "EventItemAgendaSequence": 8,
+  "EventItemAgendaNumber": "E.",
+  "EventItemTitle": "PUBLIC HEARING",
+  "EventItemMatterId": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": [],
+  "EventItemMatterName": null
+ },
+ {
+  "EventItemId": 150687,
+  "EventItemAgendaSequence": 10,
+  "EventItemAgendaNumber": null,
+  "EventItemTitle": "NEW BUSINESS",
+  "EventItemMatterId": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": [],
+  "EventItemMatterName": null
+ },
+ {
+  "EventItemId": 150690,
+  "EventItemAgendaSequence": 13,
+  "EventItemAgendaNumber": "F.",
+  "EventItemTitle": "ADJOURNMENT",
+  "EventItemMatterId": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": [],
+  "EventItemMatterName": null
+ },
+ {
+  "EventItemId": 150691,
+  "EventItemAgendaSequence": 14,
+  "EventItemAgendaNumber": null,
+  "EventItemTitle": "NOTE",
+  "EventItemMatterId": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": [],
+  "EventItemMatterName": null
+ },
+ {
+  "EventItemId": 150694,
+  "EventItemAgendaSequence": 2,
+  "EventItemAgendaNumber": null,
+  "EventItemTitle": "page break",
+  "EventItemMatterId": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": [],
+  "EventItemMatterName": null
+ },
+ {
+  "EventItemId": 150695,
+  "EventItemAgendaSequence": 11,
+  "EventItemAgendaNumber": "F.-1.",
+  "EventItemTitle": "VARI-26-03-0030 (Deferred from last meeting)\nVariances for freestanding carport and chain link fence at 8800 Old Culter Rd.\n1.\tVariance to allow a freestanding carport canopy to have reduced interior side setbacks of nine-feet and four- inches (9’-4”) from both the north and south side where 20 feet",
+  "EventItemMatterId": 29285,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": null,
+  "EventItemMatterFile": "26-1422",
+  "EventItemMatterType": "Agenda Item",
+  "EventItemMatterStatus": "Passed",
+  "EventItemMatterAttachments": [
+   {
+    "MatterAttachmentId": 101961,
+    "MatterAttachmentName": "Attachment A Applicant Submittal",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/fff2ca10-8d2d-45f7-be3d-ad1f5a211a6a.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 101962,
+    "MatterAttachmentName": "Attachment B A-56 Hammock Lakes",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/b2687b2b-d04c-40de-af9b-da3bd7800ede.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 101963,
+    "MatterAttachmentName": "Attachment C Property Appraiser Summary Report",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/ad959be1-160b-44f0-9352-cbb8fccb235f.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 101964,
+    "MatterAttachmentName": "Attachment D Legal Ad and mailed notice",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/41e70b2d-0030-492b-b998-8fd78b98e857.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 101965,
+    "MatterAttachmentName": "Staff Report 8800 Old Cutler",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/c0200b1f-43ad-4e94-a4f6-03534f51ed74.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   }
+  ],
+  "EventItemMatterName": null
+ },
+ {
+  "EventItemId": 150696,
+  "EventItemAgendaSequence": 6,
+  "EventItemAgendaNumber": "C.-1.",
+  "EventItemTitle": "Approval of Board of Adjustment Action Minutes of May 4, 2026.",
+  "EventItemMatterId": 29508,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": null,
+  "EventItemMatterFile": "26-1642",
+  "EventItemMatterType": "Minutes",
+  "EventItemMatterStatus": "Agenda Ready",
+  "EventItemMatterAttachments": [
+   {
+    "MatterAttachmentId": 103002,
+    "MatterAttachmentName": "05 04 26 Action Minutes",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/ff13e106-1480-4e5d-b6da-5af85009601a.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   }
+  ],
+  "EventItemMatterName": null
+ },
+ {
+  "EventItemId": 150697,
+  "EventItemAgendaSequence": 1,
+  "EventItemAgendaNumber": null,
+  "EventItemTitle": "The Board of Adjustment will be holding its regular board meeting on Monday, June 1, 2026 commencing at 9 a.m.\r\n\r\nPursuant to Resolution No. 2021-118, the City of Coral Gables has returned to traditional in-person meetings.  \r\nMembers of the public may join the meeting in person or via Zoom at (http",
+  "EventItemMatterId": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": [],
+  "EventItemMatterName": null
+ },
+ {
+  "EventItemId": 150704,
+  "EventItemAgendaSequence": 9,
+  "EventItemAgendaNumber": null,
+  "EventItemTitle": "page break",
+  "EventItemMatterId": null,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": null,
+  "EventItemMatterFile": null,
+  "EventItemMatterType": null,
+  "EventItemMatterStatus": null,
+  "EventItemMatterAttachments": [],
+  "EventItemMatterName": null
+ },
+ {
+  "EventItemId": 150707,
+  "EventItemAgendaSequence": 12,
+  "EventItemAgendaNumber": "F.-2.",
+  "EventItemTitle": "VARI-26-02-0029 (Deferred from last meeting)\nVariance request at 240 Edgewater Drive\n1.\tVariance to allow a proposed dock to extend 11 feet and 3 inches into the waterway from the seawall, where five feet (5’) is the maximum allowed per Section 3-702(A) of the Coral Gables Zoning Code.",
+  "EventItemMatterId": 29511,
+  "EventItemPassedFlag": null,
+  "EventItemPassedFlagName": null,
+  "EventItemActionName": null,
+  "EventItemMatterFile": "26-1645",
+  "EventItemMatterType": "Agenda Item",
+  "EventItemMatterStatus": "Agenda Ready",
+  "EventItemMatterAttachments": [
+   {
+    "MatterAttachmentId": 103013,
+    "MatterAttachmentName": "Staff Report 240 Edgewater DOCK",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/3c43be7a-082d-48b9-b9d9-4b65c5946c83.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 103014,
+    "MatterAttachmentName": "Attachment A Applicant Submittal",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/27d10ff3-6659-443b-a96a-b075742ffb34.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 103015,
+    "MatterAttachmentName": "Attachment B Property Appraiser Summary",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/6d185aaf-24da-48b8-b151-e59a06f3ff0e.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 103016,
+    "MatterAttachmentName": "Attachment C Legal Ad",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/75b3f700-960d-4da0-9534-e3da03900da1.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 103017,
+    "MatterAttachmentName": "Attachment D Mailed Notice",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/41fc5974-218f-4452-87a8-09aeffd36857.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 103025,
+    "MatterAttachmentName": "Comments from Neighbor Juan Galan",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/519977f6-89e0-4c23-b520-f5659a6138bf.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 103026,
+    "MatterAttachmentName": "Comments from Waterway Advisory Board Levi Meyer",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/787e6528-31ea-41c9-b839-a3e2098e527d.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 103028,
+    "MatterAttachmentName": "Comments from Waterway Advisory Board Manuel Portuondo",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/b3bd8ef3-4a02-4e2e-b079-73bc23688780.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 103675,
+    "MatterAttachmentName": "07-01-26 - Glen Larson Letter",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/374bc06c-b0de-4d8e-91f5-b4d41f1910ac.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 103676,
+    "MatterAttachmentName": "07-01-26 - Roberto Rivero Letter",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/fa2ada08-dd57-43c6-98aa-c6eccf8752e6.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 103677,
+    "MatterAttachmentName": "07-01-26 - Troy Wilson Letter",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/71d7771f-be6c-4f9f-a0b7-21c2e2f5630d.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 103678,
+    "MatterAttachmentName": "240 Edgewater - Declaration of Restrictive Covenant (Revised 6-30-26)",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/0bc53048-ee53-4463-ae58-0a7f8d839fd2.docx",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 103679,
+    "MatterAttachmentName": "New Comments from Neighbors - Combined",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/691a6178-e09a-4fdf-a05e-1d40b64c9f04.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   },
+   {
+    "MatterAttachmentId": 103680,
+    "MatterAttachmentName": "07-01-26 - Moffatt  Nichol Letter",
+    "MatterAttachmentHyperlink": "https://coralgables.legistar1.com/coralgables/attachments/7405a6dd-1913-4081-8366-48a91d388b26.pdf",
+    "MatterAttachmentShowOnInternetPage": true
+   }
+  ],
+  "EventItemMatterName": null
+ }
+]

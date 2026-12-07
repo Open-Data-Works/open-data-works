@@ -1,0 +1,10 @@
+source_file: https://winterparkfl.api.civicclerk.com/v1/Meetings/1636
+sha256: ddaee15a774d08ad0ddb3a33f2cd76c759036babac3b349c02f76a9a6901c261
+bytes: 70745
+fetched_at: 2026-12-02T19:56:57Z
+text_method: json
+source_snapshots id: 69474
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+data centers google virtual power plant

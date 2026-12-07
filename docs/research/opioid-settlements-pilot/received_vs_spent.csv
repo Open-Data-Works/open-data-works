@@ -1,0 +1,873 @@
+state,government,gov_id,population,received_in_loaded_files,received_payments,last_received_round,projected_not_received,payment_sources,received_covers,decisions_2026,spending_decisions_2026,spending_decisions_with_amount,spending_amount_stated_2026,decision_rows,limited_by
+AK,BOROUGH OF FAIRBANKS NORTH STAR,100208,95593,,,,,,,3,0,0,,os-0247 os-0248 os-0249,no_payment_file_for_state
+AK,BOROUGH OF KENAI PENINSULA,160739,59767,,,,,,,1,1,0,,os-0250,no_payment_file_for_state
+AK,BOROUGH OF MATANUSKA-SUSITNA,122698,110686,,,,,,,1,0,0,,os-0001,no_payment_file_for_state
+AL,CITY OF MUSCLE SHOALS,122519,16618,,,,,,,1,0,0,,os-0251,no_payment_file_for_state
+AL,CITY OF ORANGE BEACH,160550,8347,,,,,,,3,1,0,,os-0252 os-0253 os-0254,no_payment_file_for_state
+AL,COUNTY OF BALDWIN,160514,239294,,,,,,,7,2,0,,os-0002 os-0003 os-0004 os-0005 os-0006 os-0007 os-0008,no_payment_file_for_state
+AZ,CITY OF PAGE,160826,7375,,,,,,,1,0,0,,os-0009,no_payment_file_for_state
+AZ,CITY OF TOLLESON,213143,7295,,,,,,,1,0,0,,os-0010,no_payment_file_for_state
+AZ,COUNTY OF SANTA CRUZ,122740,47883,,,,,,,4,3,3,116941.00,os-0011 os-0012 os-0013 os-0255,no_payment_file_for_state
+CA,CITY OF BAKERSFIELD,183825,407615,,,,,,,1,0,0,,os-0256,no_payment_file_for_state
+CA,CITY OF EL CENTRO,183824,44158,,,,,,,1,1,0,,os-0257,no_payment_file_for_state
+CA,CITY OF HAYWARD,161123,159827,,,,,,,2,0,0,,os-0014 os-0015,no_payment_file_for_state
+CA,CITY OF MOUNTAIN VIEW,161279,81516,,,,,,,1,0,0,,os-0258,no_payment_file_for_state
+CA,CITY OF NAPA,123130,78818,,,,,,,1,0,0,,os-0259,no_payment_file_for_state
+CA,CITY OF ORANGE,161220,137264,,,,,,,3,3,3,42000.00,os-0016 os-0017 os-0260,no_payment_file_for_state
+CA,CITY OF OXNARD,161299,201879,,,,,,,1,1,1,100000.00,os-0018,no_payment_file_for_state
+CA,CITY OF RANCHO CORDOVA,213624,80413,,,,,,,1,0,0,,os-0261,no_payment_file_for_state
+CA,CITY OF SALINAS,161212,162791,,,,,,,1,1,0,,os-0019,no_payment_file_for_state
+CA,CITY OF SUNNYVALE,161281,152258,,,,,,,1,0,0,,os-0020,no_payment_file_for_state
+CA,CITY OF UPLAND,161247,79274,,,,,,,1,1,0,,os-0262,no_payment_file_for_state
+CA,CITY OF VALLEJO,207608,124886,,,,,,,2,2,2,65551.76,os-0263 os-0264,no_payment_file_for_state
+CA,CITY OF YUCCA VALLEY,161249,21821,,,,,,,1,0,0,,os-0021,no_payment_file_for_state
+CA,COUNTY OF BUTTE,161096,208309,,,,,,,1,1,0,,os-0265,no_payment_file_for_state
+CA,COUNTY OF CONTRA COSTA,161097,1161413,,,,,,,25,25,25,28676661.00,os-0022 os-0023 os-0024 os-0025 os-0026 os-0027 os-0028 os-0029 os-0030 os-0031 os-0032 os-0033 os-0034 os-0035 os-0036 os-0037 os-0038 os-0039 os-0040 os-0041 os-0042 os-0043 os-0044 os-0045 os-0046,no_payment_file_for_state
+CA,COUNTY OF DEL NORTE,193099,28100,,,,,,,1,0,0,,os-0266,no_payment_file_for_state
+CA,COUNTY OF EL DORADO,183752,193221,,,,,,,4,3,3,2243418.00,os-0047 os-0048 os-0049 os-0050,no_payment_file_for_state
+CA,COUNTY OF MENDOCINO,161104,91305,,,,,,,1,0,0,,os-0267,no_payment_file_for_state
+CA,COUNTY OF NAPA,161107,136207,,,,,,,1,0,0,,os-0268,no_payment_file_for_state
+CA,COUNTY OF SAN BERNARDINO,161110,2194710,,,,,,,2,0,0,,os-0051 os-0052,no_payment_file_for_state
+CA,COUNTY OF SAN MATEO,123088,737888,,,,,,,1,1,1,2500000.00,os-0053,no_payment_file_for_state
+CA,COUNTY OF SANTA BARBARA,161114,446475,,,,,,,3,3,3,1120050.00,os-0054 os-0055 os-0056,no_payment_file_for_state
+CA,COUNTY OF TRINITY,161119,16060,,,,,,,4,4,0,,os-0269 os-0270 os-0271 os-0272,no_payment_file_for_state
+CA,COUNTY OF TUOLUMNE,184432,55810,,,,,,,1,1,0,,os-0273,no_payment_file_for_state
+CO,COUNTY OF ARAPAHOE,161307,654900,,,,,,,3,0,0,,os-0057 os-0058 os-0274,no_payment_file_for_state
+CO,COUNTY OF CHAFFEE,211983,20074,,,,,,,3,2,0,,os-0275 os-0276 os-0277,no_payment_file_for_state
+CO,COUNTY OF DOUGLAS,207615,368990,,,,,,,5,4,3,2294537.37,os-0059 os-0278 os-0279 os-0280 os-0281,no_payment_file_for_state
+CO,COUNTY OF HUERFANO,123710,6920,,,,,,,4,0,0,,os-0060 os-0061 os-0282 os-0283,no_payment_file_for_state
+CO,COUNTY OF LARIMER,184122,362533,,,,,,,4,2,2,1015989.17,os-0284 os-0285 os-0286 os-0287,no_payment_file_for_state
+CO,COUNTY OF PUEBLO,161320,169622,,,,,,,3,0,0,,os-0288 os-0289 os-0290,no_payment_file_for_state
+CT,TOWN OF LEDYARD,161503,15336,,,,,,,1,0,0,,os-0062,no_payment_file_for_state
+DE,COUNTY OF NEW CASTLE,101811,571708,,,,,,,5,5,0,,os-0291 os-0292 os-0293 os-0294 os-0295,no_payment_file_for_state
+FL,CITY OF CORAL GABLES,194771,48375,,,,,,,1,1,1,103340.00,os-0296,no_payment_file_for_state
+FL,CITY OF LONGWOOD,189818,15110,,,,,,,1,1,0,,os-0297,no_payment_file_for_state
+FL,CITY OF NORTH PORT,161711,80021,,,,,,,1,0,0,,os-0298,no_payment_file_for_state
+FL,CITY OF SEMINOLE,161696,19316,,,,,,,1,1,0,,os-0299,no_payment_file_for_state
+FL,COUNTY OF CITRUS,211663,158083,,,,,,,5,2,0,,os-0063 os-0064 os-0300 os-0301 os-0302,no_payment_file_for_state
+FL,COUNTY OF COLLIER,161549,385980,,,,,,,4,2,1,100000.00,os-0065 os-0303 os-0304 os-0305,no_payment_file_for_state
+FL,COUNTY OF DE SOTO,161550,34408,,,,,,,1,0,0,,os-0306,no_payment_file_for_state
+FL,COUNTY OF HERNANDO,184710,200638,,,,,,,5,3,0,,os-0066 os-0067 os-0068 os-0069 os-0070,no_payment_file_for_state
+FL,COUNTY OF INDIAN RIVER,207651,163662,,,,,,,2,0,0,,os-0071 os-0307,no_payment_file_for_state
+FL,COUNTY OF MARION,124221,385915,,,,,,,15,9,8,1666118.94,os-0072 os-0073 os-0074 os-0075 os-0076 os-0077 os-0078 os-0079 os-0308 os-0309 os-0310 os-0311 os-0312 os-0313 os-0314,no_payment_file_for_state
+FL,COUNTY OF PINELLAS,161563,956615,,,,,,,6,1,0,,os-0080 os-0081 os-0082 os-0083 os-0084 os-0085,no_payment_file_for_state
+FL,COUNTY OF SEMINOLE,161568,470093,,,,,,,1,0,0,,os-0315,no_payment_file_for_state
+FL,COUNTY OF ST LUCIE,101904,343579,,,,,,,9,1,0,,os-0086 os-0316 os-0317 os-0318 os-0319 os-0320 os-0321 os-0322 os-0323,no_payment_file_for_state
+GA,CITY OF VILLA RICA,161824,17830,,,,,,,2,0,0,,os-0324 os-0325,no_payment_file_for_state
+GA,COUNTY OF BUTTS,124402,25781,,,,,,,1,0,0,,os-0326,no_payment_file_for_state
+GA,COUNTY OF CARROLL,204204,121968,,,,,,,1,0,0,,os-0327,no_payment_file_for_state
+GA,COUNTY OF DEKALB,161744,757718,,,,,,,1,1,1,69680.00,os-0087,no_payment_file_for_state
+GA,COUNTY OF LUMPKIN,102145,34278,,,,,,,3,0,0,,os-0328 os-0329 os-0330,no_payment_file_for_state
+GA,COUNTY OF MACON-BIBB,102163,156762,,,,,,,1,0,0,,os-0331,no_payment_file_for_state
+IA,COUNTY OF LINN,164259,228939,,,,,,,6,2,0,,os-0088 os-0089 os-0090 os-0091 os-0332 os-0333,no_payment_file_for_state
+IL,COUNTY OF DUPAGE,201614,924885,,,,,,,2,1,0,,os-0334 os-0335,no_payment_file_for_state
+IL,COUNTY OF JACKSON,162139,52565,,,,,,,1,1,1,10000.00,os-0336,no_payment_file_for_state
+IL,COUNTY OF JO DAVIESS,162141,21939,,,,,,,2,0,0,,os-0337 os-0338,no_payment_file_for_state
+IL,COUNTY OF KANE,102550,515588,,,,,,,4,4,0,,os-0092 os-0093 os-0094 os-0095,no_payment_file_for_state
+IN,CITY OF WESTFIELD,204413,50630,,,,,,,1,0,0,,os-0339,no_payment_file_for_state
+IN,TOWN OF FISHERS,103799,101171,,,,,,,2,0,0,,os-0096 os-0340,no_payment_file_for_state
+KS,COUNTY OF RILEY,164655,72208,,,,,,,1,1,0,,os-0341,no_payment_file_for_state
+KS,COUNTY OF SALINE,164657,53888,,,,,,,3,3,0,,os-0097 os-0342 os-0343,no_payment_file_for_state
+KS,UNIFIED GOVERNMENT OF WYANDOTTE COUNTY AND KANSAS CITY,164911,154545,,,,,,,1,0,0,,os-0344,no_payment_file_for_state
+LA,PARISH OF ASCENSION,165994,128369,,,,,,,1,1,1,134000.00,os-0345,no_payment_file_for_state
+MA,TOWN OF BROOKLINE,166534,62726,,,,,,,2,0,0,,os-0098 os-0346,no_payment_file_for_state
+MD,CITY OF CUMBERLAND,193455,18736,,,,,,,1,0,0,,os-0099,no_payment_file_for_state
+MD,CITY OF HYATTSVILLE,184209,20873,,,,,,,1,1,0,,os-0347,no_payment_file_for_state
+MD,COUNTY OF KENT,208242,19270,,,,,,,1,0,0,,os-0348,no_payment_file_for_state
+ME,COUNTY OF CUMBERLAND,166151,305231,,,,,,,2,1,0,,os-0349 os-0350,no_payment_file_for_state
+ME,COUNTY OF WALDO,166156,39912,,,,,,,2,1,0,,os-0351 os-0352,no_payment_file_for_state
+MI,CHARTER TOWNSHIP OF CANTON,106600,98620,,,,,,,1,0,0,,os-0353,no_payment_file_for_state
+MI,CHARTER TOWNSHIP OF HARRISON,211747,24101,,,,,,,1,0,0,,os-0354,no_payment_file_for_state
+MI,CHARTER TOWNSHIP OF WEST BLOOMFIELD,167217,65560,,,,,,,3,3,2,15100.00,os-0100 os-0101 os-0355,no_payment_file_for_state
+MI,CITY OF ANN ARBOR,190480,121536,,,,,,,2,1,0,,os-0356 os-0357,no_payment_file_for_state
+MI,CITY OF BAY CITY,208284,32404,,,,,,,3,3,0,,os-0358 os-0359 os-0360,no_payment_file_for_state
+MI,CITY OF BIRMINGHAM,166759,21755,,,,,,,1,0,0,,os-0361,no_payment_file_for_state
+MI,CITY OF MUSKEGON,194783,37552,,,,,,,1,1,0,,os-0362,no_payment_file_for_state
+MI,COUNTY OF CASS,166582,51483,,,,,,,7,2,1,50000.00,os-0102 os-0103 os-0363 os-0364 os-0365 os-0366 os-0367,no_payment_file_for_state
+MI,COUNTY OF GENESEE,166586,404208,,,,,,,24,7,3,256218.51,os-0104 os-0105 os-0368 os-0369 os-0370 os-0371 os-0372 os-0373 os-0374 os-0375 os-0376 os-0377 os-0378 os-0379 os-0380 os-0381 os-0382 os-0383 os-0384 os-0385 os-0386 os-0387 os-0388 os-0389,no_payment_file_for_state
+MI,COUNTY OF KALAMAZOO,128253,261108,,,,,,,5,3,1,2000000.00,os-0390 os-0391 os-0392 os-0393 os-0394,no_payment_file_for_state
+MI,COUNTY OF MONROE,166603,155274,,,,,,,1,0,0,,os-0395,no_payment_file_for_state
+MI,COUNTY OF MUSKEGON,106296,176511,,,,,,,1,1,1,388400.00,os-0396,no_payment_file_for_state
+MI,COUNTY OF WASHTENAW,166614,369390,,,,,,,2,0,0,,os-0397 os-0398,no_payment_file_for_state
+MN,CITY OF ANDOVER,128651,32926,193785.07,24,2026-03,323898.74,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF APPLE VALLEY,128678,55638,424622.70,24,2026-03,709728.29,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF BLAINE,167389,70935,603327.14,24,2026-03,1008420.86,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_decision_in_agendas
+MN,CITY OF BLOOMINGTON,204747,89298,695707.55,24,2026-03,1162828.49,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF BROOKLYN CENTER,167483,32880,200732.58,24,2026-03,335511.02,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF BROOKLYN PARK,167484,84526,398118.54,24,2026-03,665428.42,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF BURNSVILLE,167455,63943,729095.31,24,2026-03,1218633.80,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF COON RAPIDS,185998,63385,819573.60,24,2026-03,1369862.26,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF COTTAGE GROVE,167681,39926,399092.28,24,2026-03,667056.00,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF DULUTH,106897,86372,1633018.18,24,2026-03,2729480.34,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_decision_in_agendas
+MN,CITY OF EAGAN,106783,68642,519339.37,24,2026-03,868040.89,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF EDEN PRAIRIE,167495,63161,362345.76,24,2026-03,605636.71,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF EDINA,128694,53318,280125.37,24,2026-03,468210.77,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_decision_in_agendas
+MN,CITY OF INVER GROVE HEIGHTS,167454,35541,311409.03,24,2026-03,520499.24,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF LAKEVILLE,193548,72812,400690.19,24,2026-03,669726.67,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF MANKATO,208452,44693,525108.23,24,2026-03,877683.09,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF MAPLE GROVE,167488,70726,257546.21,24,2026-03,430471.22,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF MAPLEWOOD,194660,40940,266218.44,24,2026-03,444966.25,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF MINNEAPOLIS,193551,425336,6925225.21,24,2026-03,11575049.01,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF MINNETONKA,208476,53266,279298.56,24,2026-03,466828.76,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF MOORHEAD,194662,44668,615801.10,24,2026-03,1029270.27,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF NORTH ST PAUL,106877,12608,81755.75,24,2026-03,136649.24,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF PLYMOUTH,208477,79828,250237.63,24,2026-03,418255.46,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF PROCTOR,128765,3095,30435.86,24,2026-03,50871.50,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF RICHFIELD,167491,36527,359768.45,24,2026-03,601328.78,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_decision_in_agendas
+MN,CITY OF ROCHESTER,167574,121465,1045377.12,24,2026-03,1747277.63,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF ROSEVILLE,128753,35874,244468.32,24,2026-03,408612.37,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF SAVAGE,128768,32983,267421.66,24,2026-03,446977.37,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF SHAKOPEE,167641,44547,408871.38,24,2026-03,683401.00,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF ST CLOUD,194666,68818,1040692.84,24,2026-03,1739448.21,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF ST LOUIS PARK,208478,49158,209600.46,24,2026-03,350333.08,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,CITY OF ST PAUL,167605,307193,5320560.01,24,2026-03,8892958.87,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_decision_in_agendas
+MN,CITY OF WOODBURY,128787,76990,664057.60,24,2026-03,1109927.71,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF AITKIN,106721,15887,817860.82,24,2026-03,1366999.40,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF ANOKA,167348,367018,7153647.53,24,2026-03,11956841.62,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF BECKER,193539,35219,939782.56,24,2026-03,1570783.48,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF BELTRAMI,167349,46380,1084804.33,24,2026-03,1813177.59,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF BENTON,167350,41459,914456.60,24,2026-03,1528452.84,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF BIG STONE,128636,5145,169642.04,24,2026-03,283545.27,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF BLUE EARTH,167351,69280,942066.96,24,2026-03,1574601.59,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF BROWN,184141,25819,472114.66,24,2026-03,789107.98,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF CARLTON,190529,36409,1396980.62,24,2026-03,2334959.34,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF CARVER,167352,108626,1626020.83,24,2026-03,2717784.70,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF CASS,208442,30639,1262968.53,24,2026-03,2110967.14,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF CHIPPEWA,167353,12357,297099.56,24,2026-03,496581.99,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF CHISAGO,204731,57469,1412683.39,24,2026-03,2361205.47,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF CLAY,106723,65574,1338612.18,24,2026-03,2237400.43,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF CLEARWATER,167354,8576,263874.48,24,2026-03,441048.48,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF COOK,128637,5617,152566.15,24,2026-03,255004.02,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF COTTONWOOD,208443,11569,246904.61,24,2026-03,412684.51,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF CROW WING,167355,67270,1617790.45,24,2026-03,2704028.19,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF DAKOTA,106725,442038,6276329.45,24,2026-03,10490463.36,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF DODGE,204732,20935,314328.46,24,2026-03,525378.97,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF DOUGLAS,193540,39238,854944.94,24,2026-03,1428983.06,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF FARIBAULT,167356,13909,308002.90,24,2026-03,514806.21,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF FILLMORE,167357,21271,330744.80,24,2026-03,552817.71,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF FREEBORN,208444,30749,497932.03,24,2026-03,832259.94,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",3,0,0,,os-0106 os-0399 os-0400,none
+MN,COUNTY OF GOODHUE,184128,47968,797411.21,24,2026-03,1332819.34,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF GRANT,201992,6153,108548.28,24,2026-03,181431.21,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF HENNEPIN,167358,1267416,27064019.80,24,2026-03,45235692.28,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF HOUSTON,167359,18778,439984.70,24,2026-03,735404.88,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF HUBBARD,128638,21715,650583.97,24,2026-03,1087407.38,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF ISANTI,167360,41906,1095055.71,24,2026-03,1830312.17,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF ITASCA,167361,45070,1619430.10,24,2026-03,2706768.70,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF JACKSON,106729,9990,200036.43,24,2026-03,334347.53,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF KANABEC,128639,16159,437137.73,24,2026-03,730646.35,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF KANDIYOHI,167362,43767,224486.98,24,2026-03,375214.90,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF KITTSON,167363,4146,115402.56,24,2026-03,192887.62,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF KOOCHICHING,193541,11941,370922.52,24,2026-03,619972.08,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF LAC QUI PARLE,106731,6684,139940.27,24,2026-03,233900.69,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF LAKE,204733,10986,259495.71,24,2026-03,433729.67,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF LAKE OF THE WOODS,167364,3823,159453.36,24,2026-03,266515.60,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF LE SUEUR,128640,28841,457970.74,24,2026-03,765467.34,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF LINCOLN,167365,5567,155025.87,24,2026-03,259115.33,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF LYON,167366,25231,416714.76,24,2026-03,696510.68,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF MAHNOMEN,106732,5414,201096.57,24,2026-03,336119.41,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF MARSHALL,190530,8988,184050.21,24,2026-03,307627.51,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF MARTIN,167368,19915,361052.70,24,2026-03,603475.40,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF MCLEOD,167367,36735,177058.27,24,2026-03,295940.99,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF MEEKER,167369,23376,531560.63,24,2026-03,888467.90,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF MILLE LACS,167370,26867,1320585.74,24,2026-03,2207270.42,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF MORRISON,184140,33992,1019239.25,24,2026-03,1703589.99,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF MOWER,184129,40158,823708.90,24,2026-03,1376774.11,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF MURRAY,167371,8144,191493.02,24,2026-03,320067.75,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF NICOLLET,167372,34332,223239.51,24,2026-03,373129.81,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF NOBLES,193542,21991,221766.43,24,2026-03,370667.71,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF NORMAN,128641,6416,154412.01,24,2026-03,258089.36,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF OLMSTED,167373,163436,2731141.59,24,2026-03,4564919.82,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF OTTER TAIL,167374,60046,1183532.41,24,2026-03,1978194.90,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF PENNINGTON,106735,13780,437650.23,24,2026-03,731502.99,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF PINE,128642,29302,805174.47,24,2026-03,1345795.02,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF PIPESTONE,184132,9313,217954.27,24,2026-03,364296.02,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF POLK,167375,30757,1228697.05,24,2026-03,2053684.56,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF POPE,128643,11403,265512.55,24,2026-03,443786.35,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF RAMSEY,106736,543257,10091818.40,24,2026-03,16867797.00,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF RED LAKE,167376,3933,75623.10,24,2026-03,126398.96,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF REDWOOD,208445,15366,398928.70,24,2026-03,666782.49,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF RENVILLE,184134,14608,384311.82,24,2026-03,642351.41,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF RICE,167377,67262,379750.94,24,2026-03,634728.17,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_decision_in_agendas
+MN,COUNTY OF ROCK,208446,9680,290117.95,24,2026-03,484912.65,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF ROSEAU,106737,15258,357476.16,24,2026-03,597497.40,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF SCOTT,167378,153268,1884625.18,24,2026-03,3150024.47,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_decision_in_agendas
+MN,COUNTY OF SHERBURNE,184135,99074,1780862.10,24,2026-03,2976591.50,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF SIBLEY,167379,14917,339815.54,24,2026-03,567978.85,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF ST LOUIS,204734,199182,6730739.89,24,2026-03,11249979.91,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF STEARNS,193543,158947,3429855.43,24,2026-03,5732773.24,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF STEELE,184136,37349,563639.11,24,2026-03,942084.85,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF STEVENS,106738,9700,204370.06,24,2026-03,341590.85,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF SWIFT,167380,9749,190838.82,24,2026-03,318974.18,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF TODD,167381,25237,593586.60,24,2026-03,992140.18,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF TRAVERSE,128644,3286,128340.72,24,2026-03,214512.98,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF WABASHA,208447,21509,440555.39,24,2026-03,736358.73,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF WADENA,185997,14177,375396.56,24,2026-03,627450.19,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF WASECA,204735,19000,405753.39,24,2026-03,678189.53,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF WASHINGTON,167382,272256,4380349.55,24,2026-03,7321460.26,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF WATONWAN,167383,11135,209502.77,24,2026-03,350169.66,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF WILKIN,167384,6395,133167.67,24,2026-03,222580.87,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF WINONA,128645,49630,1101057.72,24,2026-03,1840344.11,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MN,COUNTY OF WRIGHT,106740,144845,2411491.59,24,2026-03,4030646.35,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",5,2,2,125000.00,os-0401 os-0402 os-0403 os-0404 os-0405,none
+MN,COUNTY OF YELLOW MEDICINE,167385,9411,247358.85,24,2026-03,413443.75,opioid_mn_ag_payments,"MN AG: every round of 9 settlements the AG marks received, through March 2026",0,0,0,,,no_agenda_data
+MS,COUNTY OF HANCOCK,168568,46055,,,,,,,2,0,0,,os-0406 os-0407,no_payment_file_for_state
+NC,CITY OF WINSTON-SALEM,194744,250320,,,,,,,2,2,0,,os-0107 os-0108,no_payment_file_for_state
+NC,COUNTY OF ASHE,131675,26711,,,,,,,1,0,0,,os-0408,no_payment_file_for_state
+NC,COUNTY OF BRUNSWICK,194502,144215,,,,,,,3,2,0,,os-0409 os-0410 os-0411,no_payment_file_for_state
+NC,COUNTY OF BUNCOMBE,131677,271534,,,,,,,2,1,0,,os-0109 os-0412,no_payment_file_for_state
+NC,COUNTY OF GASTON,171096,230856,,,,,,,10,9,9,4392396.09,os-0110 os-0111 os-0112 os-0113 os-0114 os-0115 os-0116 os-0117 os-0118 os-0119,no_payment_file_for_state
+NC,COUNTY OF GRANVILLE,212079,61986,,,,,,,6,1,0,,os-0120 os-0413 os-0414 os-0415 os-0416 os-0417,no_payment_file_for_state
+NC,COUNTY OF GREENE,171097,20417,,,,,,,2,1,0,,os-0418 os-0419,no_payment_file_for_state
+NC,COUNTY OF MECKLENBURG,171107,1122276,,,,,,,2,0,0,,os-0121 os-0122,no_payment_file_for_state
+NC,COUNTY OF PENDER,171110,62815,,,,,,,5,4,3,487567.70,os-0123 os-0124 os-0125 os-0420 os-0421,no_payment_file_for_state
+NC,COUNTY OF RUTHERFORD,171113,64586,,,,,,,2,0,0,,os-0422 os-0423,no_payment_file_for_state
+NC,COUNTY OF STANLY,171115,63425,,,,,,,1,0,0,,os-0424,no_payment_file_for_state
+NC,COUNTY OF UNION,110024,243648,,,,,,,5,0,0,,os-0126 os-0127 os-0128 os-0129 os-0130,no_payment_file_for_state
+NC,TOWN OF CHAPEL HILL,211806,61128,,,,,,,1,0,0,,os-0425,no_payment_file_for_state
+NJ,CITY OF CLIFTON,225827,89367,,,,,,,1,0,0,,os-0426,no_payment_file_for_state
+NJ,COUNTY OF BERGEN,170097,953819,,,,,,,7,7,6,3627614.20,os-0131 os-0132 os-0133 os-0134 os-0135 os-0136 os-0137,no_payment_file_for_state
+NJ,TOWNSHIP OF MOUNT OLIVE,184045,28895,,,,,,,2,0,0,,os-0138 os-0427,no_payment_file_for_state
+NV,COUNTY OF CLARK,169979,2292476,,,,,,,3,1,1,126367487.00,os-0139 os-0140 os-0141,no_payment_file_for_state
+NV,COUNTY OF WASHOE,193706,493392,,,,,,,7,4,4,5470681.62,os-0142 os-0143 os-0144 os-0145 os-0146 os-0147 os-0148,no_payment_file_for_state
+NY,CITY OF ALBANY,170440,98617,23474.67,1,2022-04,92802.89,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,CITY OF BUFFALO,186634,276807,117583.25,1,2022-04,464844.14,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_decision_in_agendas
+NY,CITY OF MOUNT VERNON,186665,72581,,,,,,,2,2,0,,os-0149 os-0428,no_linked_payment_record
+NY,CITY OF NEW YORK,194805,8467513,11544971.12,1,2022-04,77398486.45,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,CITY OF ROCHESTER,131239,210606,78920.42,1,2022-04,311997.63,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_decision_in_agendas
+NY,CITY OF SYRACUSE,170582,146103,53181.02,1,2022-04,210241.56,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,CITY OF YONKERS,109593,209530,77435.78,1,2022-04,306128.37,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_decision_in_agendas
+NY,COUNTY OF ALBANY,109457,313743,259805.47,1,2022-04,1405192.09,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF ALLEGANY,170415,46106,45853.21,1,2022-04,248003.11,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF BROOME,131191,197240,259740.19,1,2022-04,1404839.03,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF CATTARAUGUS,194482,76426,82445.66,1,2022-04,445918.20,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF CAYUGA,208802,75880,84094.89,1,2022-04,454838.27,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF CHAUTAUQUA,170416,126807,159412.61,1,2022-04,862203.78,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF CHEMUNG,131192,83045,114662.01,1,2022-04,620164.55,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_decision_in_agendas
+NY,COUNTY OF CHENANGO,202189,46537,48070.61,1,2022-04,259996.21,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF CLINTON,193763,79596,77392.57,1,2022-04,418587.91,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF COLUMBIA,170417,61778,61130.35,1,2022-04,330631.53,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF CORTLAND,208803,46311,50356.61,1,2022-04,272360.34,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF DELAWARE,213195,44378,51131.73,1,2022-04,276552.68,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF DUTCHESS,170418,297112,407768.51,1,2022-04,2205469.67,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF ERIE,170419,950683,1301350.18,1,2022-04,7038523.77,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF ESSEX,109463,37268,34185.59,1,2022-04,184897.23,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF FRANKLIN,131193,47456,42567.85,1,2022-04,230233.79,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF FULTON,139354,53116,43006.92,1,2022-04,232608.56,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF GENESEE,170420,57853,66141.44,1,2022-04,292332.58,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF GREENE,190952,48499,73832.88,1,2022-04,399334.88,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF HAMILTON,170421,5119,2817.33,1,2022-04,15237.88,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF HERKIMER,170422,59937,61271.61,1,2022-04,331395.54,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF JEFFERSON,170423,116295,118547.59,1,2022-04,641180.25,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF LEWIS,131194,26573,23373.22,1,2022-04,126417.17,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF LIVINGSTON,194483,61578,63178.61,1,2022-04,341709.81,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF MADISON,170424,67658,75445.62,1,2022-04,408057.59,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF MONROE,186625,755160,873450.13,1,2022-04,4724170.05,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF MONTGOMERY,131195,49558,42199.54,1,2022-04,228241.77,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF NASSAU,170425,1390907,2854020.35,1,2022-04,17607118.34,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF NIAGARA,170427,211653,318023.66,1,2022-04,1720072.83,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF ONEIDA,170428,230274,263096.39,1,2022-04,1422835.92,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF ONONDAGA,202191,473236,588579.82,1,2022-04,3183411.48,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF ONTARIO,131196,112508,121922.27,1,2022-04,659432.65,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),3,3,0,,os-0429 os-0430 os-0431,partial_payment_record
+NY,COUNTY OF ORANGE,170429,404525,482844.27,1,2022-04,2611526.78,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF ORLEANS,170430,40191,38426.36,1,2022-04,207834.04,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF OSWEGO,170431,117387,144218.27,1,2022-04,780023.51,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF OTSEGO,194484,58123,62449.37,1,2022-04,337765.66,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF PUTNAM,194485,97936,110282.58,1,2022-04,596477.87,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF RENSSELAER,170432,160232,118272.85,1,2022-04,639694.26,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF ROCKLAND,131197,339227,286838.14,1,2022-04,1551401.86,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF SARATOGA,190953,237359,156301.37,1,2022-04,845376.52,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF SCHENECTADY,109473,158089,113308.53,1,2022-04,612844.07,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF SCHOHARIE,170434,29863,25853.25,1,2022-04,139830.68,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF SCHUYLER,170435,17752,19382.62,1,2022-04,104833.44,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF SENECA,170436,33688,36005.54,1,2022-04,194740.71,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF ST LAWRENCE,170433,108051,114878.17,1,2022-04,621333.70,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF STEUBEN,204948,92948,105838.47,1,2022-04,572441.28,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF SUFFOLK,170437,1526344,3687155.04,1,2022-04,22752399.47,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF SULLIVAN,131198,79806,175782.72,1,2022-04,950743.96,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),5,1,0,,os-0150 os-0432 os-0433 os-0434 os-0435,partial_payment_record
+NY,COUNTY OF TIOGA,202192,47980,50478.68,1,2022-04,273020.59,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF TOMPKINS,208804,105162,109603.14,1,2022-04,592802.99,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF ULSTER,170438,182951,229241.79,1,2022-04,1239884.39,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF WARREN,131199,65618,56976.67,1,2022-04,308165.79,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF WASHINGTON,170439,60956,44666.72,1,2022-04,241585.81,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF WAYNE,208805,90923,92524.22,1,2022-04,500429.43,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF WESTCHESTER,194486,997895,857018.88,1,2022-04,4635299.36,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_decision_in_agendas
+NY,COUNTY OF WYOMING,186628,40491,38314.72,1,2022-04,207230.24,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,COUNTY OF YATES,131200,24613,23074.00,1,2022-04,124798.76,opioid_ny_ag_initial_payments,NY AG: Distributors year 1 only (April 2022),0,0,0,,,no_agenda_data
+NY,TOWN OF SMITHTOWN,171026,116305,,,,,,,2,0,0,,os-0151 os-0436,no_linked_payment_record
+OH,CITY OF AKRON,209096,189347,76157.92,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF ALLIANCE,110810,21801,7687.37,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF ASHLAND,132388,19282,5859.23,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF ASHTABULA,194856,17933,8046.54,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF ATHENS,110697,24311,6057.25,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF AURORA,172581,17390,2545.41,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF AVON,209073,25266,6306.89,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF AVON LAKE,193882,25588,5731.16,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BARBERTON,172625,24983,10061.48,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BAY VILLAGE,172350,15973,2550.41,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BEACHWOOD,172351,13928,4953.99,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BEAVERCREEK,132440,46636,7291.27,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BEDFORD,110719,12935,3714.47,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BEDFORD HEIGHTS,172352,10858,3341.93,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BELLBROOK,205126,7328,2056.47,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BELLEFONTAINE,110768,14076,6303.80,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BELPRE,132541,6673,859.31,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BEREA,132413,18682,2535.73,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BEXLEY,172400,13681,3964.02,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BLUE ASH,172430,13344,7362.47,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BOWLING GREEN,191188,30677,6505.53,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BRECKSVILLE,172354,13539,2082.94,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_decision_in_agendas
+OH,CITY OF BROADVIEW HEIGHTS,205122,19686,1960.02,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BROOK PARK,172356,18318,3366.86,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BROOKLYN,110720,11177,1835.72,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BROOKVILLE,172542,5968,1872.37,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BRUNSWICK,132483,35340,10348.58,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BRYAN,194840,8638,2466.56,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF BUCYRUS,172346,11625,4037.15,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF CAMBRIDGE,193877,10014,5774.89,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF CAMPBELL,132479,7731,1787.73,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF CANTON,172618,70426,42400.66,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),6,6,2,389260.00,os-0152 os-0153 os-0154 os-0155 os-0437 os-0438,partial_payment_record
+OH,CITY OF CELINA,191176,10898,1431.84,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF CENTERVILLE,193885,24729,5112.45,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF CHARDON,191165,5206,4143.24,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),1,0,0,,os-0156,partial_payment_record
+OH,CITY OF CHEVIOT,209056,8661,1530.66,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF CHILLICOTHE,172600,22009,26936.33,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF CINCINNATI,191166,308935,166157.75,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_decision_in_agendas
+OH,CITY OF CIRCLEVILLE,172576,14106,29834.17,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF CLAYTON,132491,13249,3242.20,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF CLEVELAND,172358,367991,155619.43,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF CLEVELAND HEIGHTS,212239,44652,7444.64,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF CLYDE,212236,6321,1900.59,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF COLUMBUS,209050,906528,348798.31,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF CONNEAUT,191156,12181,4328.69,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF CORTLAND,172633,7088,3022.26,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF COSHOCTON,172345,11043,1532.63,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF CUYAHOGA FALLS,172627,50810,15657.40,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF DAYTON,172543,137571,115403.35,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF DEER PARK,110747,5354,928.79,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF DEFIANCE,172382,16971,5693.36,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF DELAWARE,194846,42814,9950.70,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF DOVER,110817,13023,3601.38,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF DUBLIN,110737,49085,8209.57,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF EAST CLEVELAND,172359,13586,4823.21,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF EAST LIVERPOOL,209042,9857,3187.87,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF EASTLAKE,191172,17499,6056.53,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF EATON,110796,8358,5320.33,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF ELYRIA,194850,52816,22800.07,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF ENGLEWOOD,172544,13396,5427.50,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF EUCLID,205123,48928,8096.16,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF FAIRBORN,172422,34620,13346.52,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF FAIRFIELD,172316,44562,25009.17,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),1,0,0,,os-0439,partial_payment_record
+OH,CITY OF FAIRLAWN,172632,7688,5836.64,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF FAIRVIEW PARK,172360,17026,1892.41,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF FINDLAY,172441,39942,10043.94,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF FOREST PARK,194851,19971,7444.74,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF FOSTORIA,194852,13053,4426.71,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF FRANKLIN,172658,11636,4623.73,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF FREMONT,172603,15821,6264.43,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF GAHANNA,172402,35440,6257.55,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_decision_in_agendas
+OH,CITY OF GALION,132412,10390,3803.10,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF GARFIELD HEIGHTS,172361,29369,4428.82,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF GERMANTOWN,132492,5791,1436.14,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF GIRARD,209100,9553,6041.56,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF GRANDVIEW HEIGHTS,172403,8253,3143.63,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF GREEN,132530,27337,7325.17,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF GREENVILLE,110728,12715,4761.07,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF GROVE,202328,41787,,,,,,,2,2,2,40000.00,os-0440 os-0441,no_linked_payment_record
+OH,CITY OF GROVEPORT,194860,5910,1085.06,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF HAMILTON,172315,62947,58459.45,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF HEATH,110765,10538,3716.14,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF HILLIARD,209051,36892,4322.40,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF HUBBARD,194842,7610,2500.62,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF HUBER HEIGHTS,172548,43272,10824.57,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF HUDSON,172628,22983,5705.87,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF HURON,172388,6860,2616.39,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF INDEPENDENCE,209044,7523,2692.80,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF IRONTON,172491,10434,7679.44,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF KENT,132510,27751,4436.04,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_decision_in_agendas
+OH,CITY OF KENTON,110752,7951,2650.28,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF KETTERING,172545,57377,29247.73,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF KIRTLAND,172488,6917,1935.31,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF LAKEWOOD,132415,50104,8712.51,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF LANCASTER,132431,40763,13525.78,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF LEBANON,132540,21191,7550.02,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF LIMA,186920,35868,14929.44,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF LONDON,132477,10514,3734.25,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF LORAIN,209074,65430,24486.01,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF LOUISVILLE,172622,9500,1470.17,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF LOVELAND,172438,13191,4115.10,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF LYNDHURST,110723,13841,2927.73,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MACEDONIA,132531,12203,4554.70,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MADEIRA,110748,9444,1151.06,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MANSFIELD,110801,47669,18498.35,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MAPLE HEIGHTS,132416,23322,3417.05,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MARIETTA,186953,13417,7371.29,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MARION,172523,35868,21575.92,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MARTINS FERRY,172309,6216,3001.52,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MARYSVILLE,172647,26223,3339.63,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MASON,209101,35089,13054.66,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MASSILLON,132525,32231,10327.13,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MAUMEE,191174,13810,7173.73,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MAYFIELD HEIGHTS,205124,20044,3976.37,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MEDINA,132482,25934,7354.23,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MENTOR,194858,47221,21565.18,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MENTOR ON THE LAKE,172482,7092,1693.70,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MIAMISBURG,132493,19790,14350.04,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MIDDLEBURG HEIGHTS,172365,15830,3260.32,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MIDDLETOWN,110707,50998,50355.63,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MONROE,132400,15448,10357.03,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MONTGOMERY,172435,10804,4250.63,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MORAINE,194853,6464,7696.73,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),2,2,1,50000.00,os-0157 os-0442,partial_payment_record
+OH,CITY OF MOUNT HEALTHY,132444,6928,1300.45,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MOUNT VERNON,172478,16894,7917.75,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF MUNROE FALLS,110814,5023,1251.13,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF NAPOLEON,132457,8794,1730.75,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF NELSONVILLE,132394,4571,1327.64,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF NEW ALBANY,209052,10854,3076.58,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF NEW FRANKLIN,209098,13798,2539.74,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF NEW PHILADELPHIA,172641,17585,6696.07,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF NEWARK,209070,50383,15364.31,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF NORTH CANTON,132526,17891,4536.24,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF NORTH OLMSTED,132418,31991,3455.98,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF NORTH RIDGEVILLE,193883,36240,9504.52,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_decision_in_agendas
+OH,CITY OF NORTH ROYALTON,132419,30965,4237.94,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF NORTHWOOD,172689,5179,1331.27,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_decision_in_agendas
+OH,CITY OF NORTON,110815,11571,3235.46,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF NORWALK,209065,17015,5807.13,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF NORWOOD,132445,18790,9796.65,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF OAKWOOD,194865,9471,5749.75,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF OBERLIN,172504,8249,4522.47,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF OLMSTED FALLS,172366,8628,1005.28,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF OREGON,110774,19865,8095.31,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF ORRVILLE,172668,8471,774.49,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF OXFORD,172318,22625,6867.40,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF PAINESVILLE,205130,20591,7161.37,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF PARMA,194867,79982,13336.30,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF PARMA HEIGHTS,172367,20543,2818.46,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF PATASKALA,110766,18105,1504.07,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF PICKERINGTON,110734,23971,3026.54,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF PIQUA,172535,20442,7514.44,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF PORT CLINTON,191180,5978,1256.31,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF PORTSMOUTH,172605,18014,19304.31,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF RAVENNA,172584,11313,1888.87,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF READING,172436,10467,3952.58,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF REYNOLDSBURG,172406,41050,6024.92,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF RICHMOND HEIGHTS,172369,10667,1889.67,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF RITTMAN,110822,6153,515.52,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF RIVERSIDE,225835,24350,7067.77,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF ROCKY RIVER,209046,21510,4352.67,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF SALEM,194844,11825,3310.88,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF SANDUSKY,193875,24758,10901.04,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF SEVEN HILLS,132421,11604,1802.26,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF SHAKER HEIGHTS,172370,28970,9060.80,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF SHARONVILLE,205129,13987,11098.88,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF SHEFFIELD LAKE,186940,8973,978.90,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF SHELBY,209091,9286,2605.06,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF SIDNEY,172615,20421,6638.49,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF SOLON,110725,23929,4975.16,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF SOUTH EUCLID,194854,21608,3597.00,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF SPRINGBORO,205144,19263,2591.78,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF SPRINGDALE,172439,10910,5981.91,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF SPRINGFIELD,172329,58763,40929.66,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF ST CLAIRSVILLE,172310,5048,1621.06,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF ST MARYS,191157,8411,2429.78,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF STEUBENVILLE,132467,17962,11817.15,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF STOW,172631,34342,12755.32,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF STREETSBORO,172585,17640,1780.74,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF STRONGSVILLE,172371,46042,6390.20,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF STRUTHERS,110776,9917,2183.70,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF SYLVANIA,194855,19034,4551.30,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF TALLMADGE,132529,18305,5019.00,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF TIFFIN,132521,17841,6082.58,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF TIPP CITY,202336,10331,3253.71,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF TOLEDO,205133,268508,88133.14,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_decision_in_agendas
+OH,CITY OF TRENTON,172319,13305,3598.47,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF TROTWOOD,132494,22968,7014.93,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_decision_in_agendas
+OH,CITY OF TROY,209082,26432,7777.49,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF TWINSBURG,194843,19328,7203.55,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF UHRICHSVILLE,186952,5217,879.69,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF UNIVERSITY HEIGHTS,213199,13852,2652.51,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF UPPER ARLINGTON,194847,36295,10357.53,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_decision_in_agendas
+OH,CITY OF UPPER SANDUSKY,110835,6619,938.15,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF URBANA,205118,11125,4970.41,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF VAN WERT,194845,11039,4570.20,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF VANDALIA,132495,15090,8359.89,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF VERMILION,172390,10688,3735.23,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WADSWORTH,110778,24261,6576.55,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WARREN,172636,39020,30422.96,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WARRENSVILLE HEIGHTS,172372,13562,3121.34,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WASHINGTON COURT HOUSE,172399,14496,3249.70,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WATERVILLE,172511,6019,1078.85,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WAUSEON,132437,7525,2395.06,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_decision_in_agendas
+OH,CITY OF WELLSTON,209066,5405,3509.73,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WEST CARROLLTON CITY,110785,13012,5216.12,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WESTERVILLE,110739,38862,18343.75,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WESTLAKE,194959,33986,4067.54,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WHITEHALL,209054,20101,6120.27,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_decision_in_agendas
+OH,CITY OF WICKLIFFE,186937,12646,4694.53,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WILLARD,212982,6183,2925.51,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WILLOUGHBY,172486,23898,11722.40,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WILLOUGHBY HILLS,172487,9970,4566.76,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WILLOWICK,132472,14145,4669.14,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WILMINGTON,202327,12502,11047.02,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WOOSTER,212237,26751,34970.82,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WORTHINGTON,205125,14564,7085.86,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF WYOMING,132446,8692,1903.76,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF XENIA,194848,25463,10961.88,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF YOUNGSTOWN,172520,60270,49710.42,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,CITY OF ZANESVILLE,132501,24721,11850.76,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF ADAMS,172239,27542,30019.93,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF ALLEN,172240,101670,35373.53,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF ASHLAND,132366,52316,17841.29,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF ASHTABULA,211414,97337,64339.81,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF ATHENS,172241,62056,39952.12,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF AUGLAIZE,172242,46141,14350.15,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF BELMONT,132367,65849,42848.82,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF BROWN,172243,43662,40216.96,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF BUTLER,172244,390234,232669.03,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF CARROLL,194516,26691,11239.08,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF CHAMPAIGN,192191,38699,19613.89,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF CLARK,172245,135633,105180.49,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF CLERMONT,110675,209642,165799.12,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF CLINTON,172246,42004,34598.31,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF COLUMBIANA,172247,101310,59588.52,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF COSHOCTON,191152,36618,16559.33,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF CRAWFORD,139553,41754,22629.68,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF DARKE,132368,51597,23212.08,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF DEFIANCE,172249,38144,14843.74,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF DELAWARE,194517,220740,42208.12,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF ERIE,186915,74852,39510.75,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF FAIRFIELD,132369,161064,54634.55,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF FAYETTE,194521,28906,22079.91,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF FRANKLIN,172250,1321414,500565.21,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF FULTON,110680,42450,15816.24,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF GALLIA,172251,29158,28280.51,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF GEAUGA,132370,95565,35234.46,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF GREENE,172252,168412,78703.09,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF GUERNSEY,172253,38287,25328.90,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF HAMILTON,172254,826139,506615.60,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF HANCOCK,132371,74656,24689.16,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF HARDIN,194518,30621,19322.73,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF HARRISON,172255,14477,6698.17,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF HENRY,172256,27538,9533.48,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF HIGHLAND,132372,43354,33557.33,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF HOCKING,172257,28097,22121.13,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF HOLMES,172258,44271,11555.24,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF HURON,132373,58367,31712.02,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF JACKSON,186916,32511,41818.32,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF JEFFERSON,172259,64789,57495.36,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF KNOX,172260,62897,26924.64,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF LAKE,194515,232023,111181.35,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF LAWRENCE,172261,57445,46235.93,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF LICKING,191153,180401,61703.35,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF LOGAN,194519,46035,23358.21,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF LORAIN,172262,315595,115627.38,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF LUCAS,132374,429191,276317.11,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF MADISON,110683,44386,22147.61,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF MAHONING,172263,226762,138573.33,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF MARION,172264,65291,29161.64,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF MEDINA,132375,183092,68912.97,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF MEIGS,172265,22049,17168.84,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF MERCER,132376,42309,14702.09,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF MIAMI,186917,109264,49940.23,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF MONROE,132377,13329,6646.87,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF MONTGOMERY,132378,535840,446337.01,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF MORGAN,172266,13682,7561.80,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF MORROW,172267,35151,18950.57,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF MUSKINGUM,172268,86408,45490.15,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF NOBLE,132379,14176,8688.86,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF OTTAWA,110686,40104,20990.87,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF PAULDING,172269,18871,7396.54,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF PERRY,172270,35460,20926.53,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF PICKAWAY,191154,59333,8109.34,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF PIKE,193867,27089,26796.29,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF PORTAGE,110687,162382,81102.16,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF PREBLE,132380,40867,26506.86,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF PUTNAM,172271,34318,11986.71,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF RICHLAND,172272,125195,64570.75,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF ROSS,172273,76891,87371.54,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF SANDUSKY,194940,58715,26699.35,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF SENECA,132381,54906,24216.80,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF SHELBY,132382,47977,22883.48,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF STARK,172274,373834,133224.80,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF TRUMBULL,193868,201335,175006.41,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF TUSCARAWAS,209032,92500,32432.02,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF UNION,110690,64971,26067.55,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF VAN WERT,172275,28732,9701.50,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF VINTON,172276,12696,9717.31,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF WARREN,194520,246553,91192.54,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF WASHINGTON,172277,59423,28792.66,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF WAYNE,110691,116710,20035.51,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF WILLIAMS,132384,36716,13179.52,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF WOOD,110692,132472,52569.62,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,COUNTY OF WYANDOT,172278,21708,8289.38,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF AMERICAN,172701,14262,1675.78,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF ANDERSON,172895,43707,6575.85,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF ASHTABULA,172711,19561,1510.88,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF AUSTINTOWN,132682,35647,7692.33,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF BAINBRIDGE,132625,12961,3512.11,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF BEAVERCREEK,202343,56132,11656.58,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF BETHEL,172775,17931,1193.82,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF BLOOM,172847,10506,1024.57,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF BOARDMAN,173040,39698,12174.38,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF BRACEVILLE,173233,2475,325.66,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF BRIMFIELD,132731,11417,967.61,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF BRUNSWICK HILLS,110950,11254,1733.95,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF BUTLER,183977,8242,2661.94,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF CANTON,193923,12353,2059.44,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF CHAMPION,111013,9367,2451.99,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF CHESTER,172875,10007,2184.53,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF CLAY,173199,3501,560.26,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF CLEAR CREEK,173274,36858,7556.05,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF COITSVILLE,191207,1246,415.08,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF COLERAIN,110901,58819,12082.90,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF COLUMBIA,172896,4234,788.78,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF CONCORD,172837,11567,1141.36,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF CONCORD,172987,19200,2844.40,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF COPLEY,173225,18307,5573.42,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF COVENTRY,173226,10170,973.75,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF DEERFIELD,111024,41439,9951.39,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF DELAWARE,172838,2678,648.74,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF DELHI,110902,28610,5448.60,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF FAIRFIELD,139557,22651,6923.25,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF FOWLER,173235,2351,411.12,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF FRANKLIN,172857,11298,3810.24,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF GENOA,132606,25684,4243.20,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF GOSHEN,172779,16192,4765.98,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF GRANVILLE,183980,10069,1089.21,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF GREEN,172898,59844,8243.62,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF GREEN,173188,5215,910.55,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF GREENVILLE,191195,17067,1216.32,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF GUILFORD,132688,3097,523.55,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF HAMBDEN,110894,4717,340.79,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF HAMILTON,173275,31298,3895.68,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF HANOVER,132577,8126,849.00,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF HARLEM,225664,4713,425.60,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF HARRISON,110960,21727,2841.20,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF HARRISVILLE,225677,1728,580.70,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF HINCKLEY,173055,8088,1428.80,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF HOWLAND,173237,19027,4344.03,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF HUBBARD,173238,12929,1323.25,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF HUNTINGTON,132744,6130,571.32,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF JACKSON,132683,2105,509.57,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF JACKSON,172858,47131,5715.68,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF JACKSON,173217,43029,11856.31,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF JEFFERSON,205149,14199,2260.53,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF LAFAYETTE,132689,6097,637.86,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF LAKE,173218,30208,3174.68,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF LAKE,191225,11211,1219.09,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF LAWRENCE,186989,13506,1214.45,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF LEROY,191205,3118,464.37,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF LIBERTY,132763,21461,5954.62,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF LIBERTY,172755,44099,9933.85,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF LIBERTY,183974,33554,5589.87,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF LIVERPOOL,173057,5751,468.44,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF MADISON,110889,26039,5605.46,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF MADISON,172988,18454,1603.61,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF MADISON,191216,11104,1403.91,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF MADISON,191218,3889,781.41,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF MARION,173048,43783,4549.83,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF MEDINA,132690,9246,1562.49,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF MIAMI,172899,15840,1921.80,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF MIAMI,173086,51977,11707.78,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF MIAMI,191193,44133,18907.48,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF MIFFLIN,132619,38044,7914.18,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF MONCLOVA,173028,14876,934.95,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF MONTVILLE,183978,13245,1753.34,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF MOOREFIELD,209114,12563,784.51,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF NILE,111000,2343,452.14,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF NIMISHILLEN,173220,9291,1059.65,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF NORWICH,205150,37669,7621.13,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF OLMSTED,172818,14499,1280.50,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF ORANGE,193902,38701,4593.95,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF OXFORD,186961,25056,9520.52,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF PAINESVILLE,172989,20375,2888.63,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF PERKINS,132611,12175,4425.60,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF PERRY,110868,16201,422.21,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF PERRY,111007,28224,4644.00,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF PERRYSBURG,173309,13626,2957.25,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF PIERCE,172780,15199,6237.93,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF PLAIN,132620,12734,3357.47,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF PLAIN,139569,53419,4010.26,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF POLAND,173044,14437,1281.35,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF PORTER,173202,9741,3418.06,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF PRAIRIE,211817,17187,2977.96,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF RAVENNA,110987,9059,515.40,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF ROSS,172758,8784,2262.14,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF RUSH,132753,2887,410.36,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF RUSSELL,193905,5433,1605.51,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SAGAMORE HILLS,173231,10794,1954.99,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SAYBROOK,132561,9704,1399.27,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SCIOTO,173147,11846,543.73,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SHARON,172860,16930,464.65,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SHARON,173058,6012,502.12,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SHAWNEE,209108,12319,2504.84,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SPRINGFIELD,110945,27055,3738.23,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SPRINGFIELD,172777,12247,908.01,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SPRINGFIELD,172900,35537,9108.90,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SPRINGFIELD,202348,14076,4059.08,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SPRINGFIELD,209137,11105,1531.12,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF ST CLAIR,172795,7739,1451.86,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SUGARCREEK,209123,9553,4062.10,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SYCAMORE,202344,19487,5049.52,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SYLVANIA,209128,50828,10785.36,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF SYMMES,172901,15529,2637.70,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF TATE,110862,9223,2309.24,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF TRURO,183979,30248,4263.66,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF TURTLECREEK,173278,18084,616.43,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF UNION,111025,6399,690.84,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF UNION,183976,49913,27529.15,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF VERNON,186988,1934,336.65,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF VIENNA,173244,3970,363.97,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF VIOLET,209121,47116,5374.26,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF WASHINGTON,172861,43250,10589.86,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF WASHINGTON,173087,62008,11376.20,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF WASHINGTON,173204,5257,980.45,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF WEATHERSFIELD,173245,24560,2160.23,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF WEST CHESTER,172760,64939,32298.27,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF WHITEWATER,110903,6335,627.85,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,TOWNSHIP OF XENIA,172884,6808,652.79,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF AMBERLEY,132442,3820,1660.56,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF BATAVIA,110713,1898,412.68,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF BELOIT,172515,891,324.85,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF BETHEL,205119,2635,497.60,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF BLANCHESTER,209040,4230,990.78,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF BLUFFTON,132386,4268,456.64,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF BOSTON HEIGHTS,132527,1396,667.21,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF BREWSTER,172617,2109,508.87,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF BRIDGEPORT,110702,1569,436.25,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF BROOKLYN HEIGHTS,172355,1499,872.10,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF BUCKEYE LAKE,110767,2551,350.56,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF CADIZ,172450,3042,363.69,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF CAREY,209105,3546,416.89,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF CARLISLE,172662,5569,705.73,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF CARROLLTON,172321,3092,530.04,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF CENTERBURG,172475,1689,357.30,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF CHAGRIN FALLS,172357,4129,1081.76,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF COLDWATER,172531,4721,471.82,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF COVINGTON,186943,2565,667.43,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF CRESTLINE,172348,4488,1438.98,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF CRIDERSVILLE,172304,1764,393.93,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF CUYAHOGA HEIGHTS,211416,563,1674.89,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF DENNISON,132535,2676,540.76,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF EDGERTON,172671,1869,366.04,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF ELMWOOD PLACE,209057,2066,388.98,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF FAIRPORT HARBOR,172479,3092,787.06,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF GARRETTSVILLE,172582,2469,353.99,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF GATES MILLS,172362,2245,568.54,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF GENEVA ON THE LAKE,172295,914,449.51,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF GEORGETOWN,209038,4453,2275.07,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF GOLF MANOR,209058,3776,1294.67,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF GRAND RIVER,110762,394,384.11,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF GREENFIELD,110754,4335,1286.31,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF GREENHILLS,172433,3693,710.84,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF HARTVILLE,132524,3327,856.10,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF HEBRON,172495,2355,1299.85,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF HICKSVILLE,172383,3419,667.56,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF JEFFERSON,110696,3212,341.95,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF JOHNSTOWN,186938,5250,796.89,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF KIRTLAND HILLS,172480,687,837.02,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF LAGRANGE,172503,2797,468.83,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF LAKEMORE,191184,2906,722.19,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF LINCOLN HEIGHTS,172434,3118,720.95,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF LODI,186942,2754,594.99,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF LORDSTOWN,110816,3335,1797.73,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF LOUDONVILLE,110695,2782,552.78,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF LOWELLVILLE,110775,980,345.02,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF MARIEMONT,194864,3479,1329.31,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF MCCONNELSVILLE,132497,1644,331.39,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF MCDONALD,172634,3156,741.20,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF MIDDLEFIELD,110742,2732,956.19,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF MIDDLEPORT,172528,2181,578.92,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF MILAN,172389,1361,352.79,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF MINERVA,193889,3680,1021.67,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF MOGADORE,209097,3795,930.08,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF MONROEVILLE,172462,1292,497.08,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF MOUNT ORAB,132397,4345,7417.41,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF NEW BREMEN,110698,2987,664.00,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF NEW CONCORD,132500,2285,634.58,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF NEW LEXINGTON,205137,4434,1123.12,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF NEW RICHMOND,172334,2748,2858.99,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF NEWBURGH HEIGHTS,110724,1831,369.81,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF NEWCOMERSTOWN,194861,3668,663.39,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF NEWTON FALLS,202339,4543,3154.87,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF NEWTOWN,186933,2671,495.06,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF NORTHFIELD,132528,3522,1770.90,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF OAKWOOD,132420,3531,1386.35,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF OTTAWA HILLS,172510,4814,1158.27,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF PENINSULA,172629,530,435.65,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF PERRY,172484,1598,469.29,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF PLAIN CITY,202334,4425,885.86,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF PLYMOUTH,172598,1705,562.28,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF POLAND,172519,2420,532.92,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF POMEROY,172529,1556,811.37,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF REMINDERVILLE,172630,5415,1308.60,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF RICHFIELD,209099,3709,3456.01,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF SEBRING,132480,4177,680.48,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF SEVILLE,209076,2328,478.65,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF SHEFFIELD,132475,4312,3313.79,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF SILVER LAKE,202338,2498,753.01,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF SILVERTON,110749,4866,1015.39,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF SOUTH LEBANON,172660,6541,506.82,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF SOUTH RUSSELL,172419,3972,581.49,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF SUNBURY,172386,7344,711.48,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF UTICA,209071,2095,388.79,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF VALLEY VIEW,110726,1871,1372.69,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF VERSAILLES,172381,2693,864.39,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF WAYNESVILLE,172661,2728,400.23,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF WELLINGTON,132476,4824,1425.85,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF WELLSVILLE,186926,3085,1086.02,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF WEST ALEXANDRIA,172589,1320,862.91,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF WEST JEFFERSON,172514,4253,1375.49,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF WINTERSVILLE,132468,3745,1465.61,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF WOODLAWN,209062,3888,2081.29,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OH,VILLAGE OF YELLOW SPRINGS,172424,3702,1229.78,1,2022-06,0.00,opioid_oh_distributor_payment1,OH: Distributors payment 1 only (June 2022),0,0,0,,,no_agenda_data
+OK,CITY OF ADA,173561,16842,,,,,,,1,0,0,,os-0443,no_payment_file_for_state
+OK,COUNTY OF OKLAHOMA,193931,798575,,,,,,,32,22,22,8326782.97,os-0158 os-0159 os-0160 os-0161 os-0162 os-0163 os-0164 os-0165 os-0166 os-0167 os-0168 os-0169 os-0170 os-0171 os-0172 os-0173 os-0174 os-0175 os-0176 os-0177 os-0178 os-0179 os-0180 os-0181 os-0182 os-0183 os-0184 os-0185 os-0186 os-0187 os-0188 os-0189,no_payment_file_for_state
+SC,COUNTY OF LANCASTER,174861,100336,,,,,,,1,0,0,,os-0444,no_payment_file_for_state
+SC,COUNTY OF YORK,134417,288595,,,,,,,2,0,0,,os-0445 os-0446,no_payment_file_for_state
+TN,CITY OF MT JULIET CITY,175848,40766,,,,,,,2,0,0,,os-0447 os-0448,no_payment_file_for_state
+TN,COUNTY OF FAYETTE,113269,42832,,,,,,,1,0,0,,os-0449,no_payment_file_for_state
+TX,CITY OF CROWLEY,176373,19333,,,,,,,1,0,0,,os-0190,no_payment_file_for_state
+TX,CITY OF DEER PARK,176168,33676,,,,,,,1,0,0,,os-0450,no_payment_file_for_state
+TX,CITY OF EL PASO,176118,678415,,,,,,,1,0,0,,os-0191,no_payment_file_for_state
+TX,CITY OF GALVESTON,194821,53219,,,,,,,4,2,2,2413700.00,os-0451 os-0452 os-0453 os-0454,no_payment_file_for_state
+TX,CITY OF LEWISVILLE,202617,112944,,,,,,,1,0,0,,os-0455,no_payment_file_for_state
+TX,CITY OF MARSHALL,176180,22662,,,,,,,1,0,0,,os-0192,no_payment_file_for_state
+TX,CITY OF MCKINNEY,187646,202690,,,,,,,2,0,0,,os-0193 os-0456,no_payment_file_for_state
+TX,CITY OF PFLUGERVILLE,205488,66884,,,,,,,1,0,0,,os-0457,no_payment_file_for_state
+TX,CITY OF ROWLETT,176081,63671,,,,,,,2,0,0,,os-0194 os-0458,no_payment_file_for_state
+TX,COUNTY OF BRAZORIA,113472,379689,,,,,,,2,0,0,,os-0195 os-0459,no_payment_file_for_state
+TX,COUNTY OF ERATH,135041,43378,,,,,,,1,0,0,,os-0460,no_payment_file_for_state
+TX,COUNTY OF GALVESTON,175884,355062,,,,,,,2,0,0,,os-0196 os-0197,no_payment_file_for_state
+TX,COUNTY OF HARRIS,175891,4728030,,,,,,,3,0,0,,os-0198 os-0199 os-0200,no_payment_file_for_state
+TX,COUNTY OF HUTCHINSON,175900,20495,,,,,,,2,1,1,5764.58,os-0201 os-0461,no_payment_file_for_state
+TX,COUNTY OF MADISON,175920,13718,,,,,,,1,0,0,,os-0462,no_payment_file_for_state
+TX,COUNTY OF POLK,113516,51899,,,,,,,1,0,0,,os-0463,no_payment_file_for_state
+TX,VILLAGE OF SPRING VALLEY,135179,4217,,,,,,,1,0,0,,os-0202,no_payment_file_for_state
+VA,CITY OF HAMPTON,136056,137746,,,,,,,1,0,0,,os-0464,no_payment_file_for_state
+VA,CITY OF HARRISONBURG,194637,51430,,,,,,,3,1,0,,os-0203 os-0204 os-0465,no_payment_file_for_state
+VA,CITY OF LYNCHBURG,205577,79009,,,,,,,6,2,0,,os-0205 os-0206 os-0466 os-0467 os-0468 os-0469,no_payment_file_for_state
+VA,CITY OF RICHMOND,194178,226604,,,,,,,17,16,13,3942456.55,os-0207 os-0208 os-0209 os-0210 os-0211 os-0212 os-0213 os-0214 os-0215 os-0216 os-0217 os-0218 os-0219 os-0220 os-0221 os-0222 os-0223,no_payment_file_for_state
+VA,CITY OF ROANOKE,176787,98865,,,,,,,5,2,0,,os-0470 os-0471 os-0472 os-0473 os-0474,no_payment_file_for_state
+VA,COUNTY OF CHESTERFIELD,194525,370688,,,,,,,4,1,0,,os-0224 os-0475 os-0476 os-0477,no_payment_file_for_state
+VA,COUNTY OF ISLE OF WIGHT,136010,39278,,,,,,,2,0,0,,os-0225 os-0478,no_payment_file_for_state
+VA,COUNTY OF JAMES CITY,202738,79882,,,,,,,3,1,1,47957.00,os-0226 os-0479 os-0480,no_payment_file_for_state
+VA,COUNTY OF YORK,136019,70915,,,,,,,1,0,0,,os-0227,no_payment_file_for_state
+WA,CITY OF OLYMPIA,176884,55919,,,,,,,2,1,0,,os-0481 os-0482,no_payment_file_for_state
+WA,CITY OF REDMOND,176840,76354,,,,,,,2,0,0,,os-0483 os-0484,no_payment_file_for_state
+WA,CITY OF SEDRO WOOLLEY,202759,12509,,,,,,,1,0,0,,os-0485,no_payment_file_for_state
+WA,COUNTY OF CLALLAM,176793,78209,,,,,,,3,3,2,37512.00,os-0486 os-0487 os-0488,no_payment_file_for_state
+WA,COUNTY OF SPOKANE,176804,546040,,,,,,,4,1,1,311833.52,os-0489 os-0490 os-0491 os-0492,no_payment_file_for_state
+WA,COUNTY OF WHATCOM,176806,228831,,,,,,,1,0,0,,os-0493,no_payment_file_for_state
+WI,CITY OF MADISON,209777,269196,,,,,,,1,0,0,,os-0228,no_payment_file_for_state
+WI,CITY OF MILWAUKEE,136562,569330,,,,,,,2,2,0,,os-0494 os-0495,no_payment_file_for_state
+WI,CITY OF WAUSAU,177181,39575,,,,,,,2,0,0,,os-0496 os-0497,no_payment_file_for_state
+WI,CITY OF WAUWATOSA,225872,47752,,,,,,,4,0,0,,os-0229 os-0230 os-0498 os-0499,no_payment_file_for_state
+WI,CITY OF WEST ALLIS,177192,59484,,,,,,,1,0,0,,os-0500,no_payment_file_for_state
+WI,COUNTY OF CHIPPEWA,184231,66865,,,,,,,3,0,0,,os-0231 os-0501 os-0502,no_payment_file_for_state
+WI,COUNTY OF DANE,177056,563951,,,,,,,9,4,0,,os-0232 os-0233 os-0234 os-0235 os-0236 os-0237 os-0238 os-0239 os-0240,no_payment_file_for_state
+WI,COUNTY OF GREEN,194208,36988,,,,,,,1,0,0,,os-0503,no_payment_file_for_state
+WI,COUNTY OF LINCOLN,177068,28541,,,,,,,4,3,1,20000.00,os-0241 os-0242 os-0504 os-0505,no_payment_file_for_state
+WI,COUNTY OF MILWAUKEE,136508,928059,,,,,,,3,2,2,8870093.00,os-0506 os-0507 os-0508,no_payment_file_for_state
+WI,COUNTY OF PORTAGE,136511,70468,,,,,,,5,2,0,,os-0243 os-0244 os-0245 os-0509 os-0510,no_payment_file_for_state
+WI,COUNTY OF ST CROIX,191830,95044,,,,,,,1,0,0,,os-0511,no_payment_file_for_state
+WI,COUNTY OF WINNEBAGO,177079,171623,,,,,,,2,1,1,160000.00,os-0246 os-0512,no_payment_file_for_state

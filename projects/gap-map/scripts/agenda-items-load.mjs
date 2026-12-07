@@ -1,0 +1,725 @@
+#!/usr/bin/env node
+// Agenda items loader (migration 0024; .claude/skills/civic-essentials/SKILL.md, "Agenda items"):
+// for meetings already in the meetings index on Legistar, CivicClerk, eScribe and AgendaCenter,
+// fetch each meeting's agenda items politely from this container and post every raw response to
+// the api, which stores it in R2 + source_snapshots and shapes it into agenda_items,
+// agenda_item_votes and agenda_item_attachments. Runs here, not in a Worker: CivicClerk refuses
+// Cloudflare Worker IPs. AgendaCenter's agenda is a PDF (meetings.agenda_url): it is read HERE
+// (@gap-map/core/agenda-pdf, pdf.js; the api never reads a PDF) and the reading (an AgendaPdfPost:
+// items, the PDF's sha256 and size, the parser version) is what is posted and stored; the PDF
+// itself is not stored (Desk ruling odw-agendacenter-gate). A PDF over MAX_AGENDA_PDF_BYTES (a
+// whole packet) is not downloaded past the cap: recorded too_large.
+//
+//   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-items-load.mjs
+//       [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--platform legistar] [--state CO]
+//       [--pending] [--limit 500] [--max-votes 60] [--hosts 6]
+//       [--after-id 0] [--not-read-since 2026-12-02T15:45:00Z] [--max-minutes 110]
+//       [--ids meeting-ids.txt]   (only these meetings: one id per line, e.g. a pilot sample)
+//   AgendaCenter is read only with --platform agendacenter (its agendas are PDFs, packets to 20 MB).
+//       [--reader ai --budget-usd 1.5]  read the PDFs with the AI reader (core/src/agenda-ai.ts,
+//       .claude/rules/ai-readers.md) instead of the rule reader: needs the admin key even in a dry
+//       run (the model runs in the api, POST /admin/ai-read/agenda-items). The run stops starting
+//       AI calls before --budget-usd (required) could be crossed, counting each call at its cost
+//       and a failed call at the worst case; a failed AI call is not posted (retried next run).
+//   node projects/gap-map/scripts/agenda-items-load.mjs --tenants tenants.tsv --out DIR
+//       [--since ...] [--until ...] [--per-tenant 3]
+//       (dry run, no admin key, nothing posted: meetings come from each tenant's own listing,
+//        tab-separated platform and tenant per line; raw responses and a summary.json of parsed
+//        counts are written to DIR)
+//
+// --since/--until default to 60 days back and 30 days ahead. --pending skips meetings whose items
+// were read after the meeting was held (a resumed run). A re-read that cannot finish in one go
+// (background jobs stop at 2 h) is resumed: --not-read-since skips meetings whose items were
+// loaded at or after that time (the re-read's own start), --after-id starts past a meeting id
+// (the "last" a progress line printed), and --max-minutes stops starting new meetings after that
+// long, so a chunk ends cleanly. --not-read-since is the safe resume; the "last" id a progress line
+// prints (one host only) is a starting point for --after-id. Legistar roll calls are one request per
+// item with a recorded result: at most --max-votes per meeting (0 turns them off); the ones the cap
+// leaves out are counted in votesSkipped. CivicClerk's item tree is keyed by the
+// event's agendaId, which the index does not store: the loader reads the tenant's event listing for
+// the window first (one request per 15 events).
+//
+// Etiquette, never relaxed (as scripts/meetings-load.mjs): our real User-Agent; robots.txt honoured
+// per host (Crawl-delay, at least 2 s between requests to one host); a wall (401/403/429 or a
+// challenge page) is recorded as a fetch failure and never worked around; no cookie or credential
+// is ever sent. Different hosts are read side by side (--hosts at a time), one request at a time
+// per host; every Legistar tenant is on webapi.legistar.com, so Legistar is read one request at a
+// time overall.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { adminClient, option } from "./lib/admin.mjs";
+import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
+import {
+  allowed,
+  isWall,
+  parseRobots,
+  sleep,
+  MAX_CRAWL_DELAY_MS,
+  USER_AGENT,
+} from "./lib/polite.mjs";
+import {
+  AGENDA_ITEM_PLATFORMS,
+  MAX_AGENDA_MEETINGS_PAGE,
+  MAX_AGENDA_PDF_BYTES,
+  MAX_LISTING_PAGES,
+  MAX_MEETING_RESPONSE_BYTES,
+  agendaItemsUrl,
+  isAgendaItemPlatform,
+  legistarVotesUrl,
+  meetingFetchRequest,
+  meetingListingUrl,
+  nextListingUrl,
+  parseAgendaItems,
+  parseLegistarVotes,
+  parseMeetingListing,
+  tagAgendaItem,
+  urlMatchesTenant,
+} from "../core/dist/index.js";
+import { lineText, pdfTextLines, readAgendaPdf } from "../core/dist/agenda-pdf.js";
+import {
+  AGENDA_AI_MAX_CALL_USD,
+  AiSpendLedger,
+  agendaAiPost,
+  fitSourceLines,
+} from "../core/dist/index.js";
+
+const TIMEOUT_MS = 30_000;
+const PROXY_ERROR_RE = /^upstream connect error or disconnect\/reset before headers/;
+const DAY = 86_400_000;
+
+logUncaught();
+const args = process.argv.slice(2);
+const tenantsFile = option(args, "tenants", undefined);
+const outDir = option(args, "out", undefined);
+const platform = option(args, "platform", undefined);
+const state = option(args, "state", undefined)?.toUpperCase();
+const since = option(args, "since", new Date(Date.now() - 60 * DAY).toISOString().slice(0, 10));
+const until = option(args, "until", new Date(Date.now() + 30 * DAY).toISOString().slice(0, 10));
+const limit = Number(option(args, "limit", "100000"));
+const maxVotes = Number(option(args, "max-votes", "60"));
+const hostSlots = Number(option(args, "hosts", "6"));
+const perTenant = Number(option(args, "per-tenant", "3"));
+const pending = args.includes("--pending");
+const startAfterId = Number(option(args, "after-id", "0"));
+const notReadSince = option(args, "not-read-since", undefined);
+const maxMinutes = Number(option(args, "max-minutes", "0"));
+const idsFile = option(args, "ids", undefined);
+const reader = option(args, "reader", "rule");
+const budgetUsd = option(args, "budget-usd", undefined);
+const startedAt = Date.now();
+const dryRun = outDir !== undefined;
+
+const fail = (msg) => {
+  process.stderr.write(`${msg}\n`);
+  process.exit(2);
+};
+if (platform !== undefined && !isAgendaItemPlatform(platform))
+  fail(`--platform must be one of ${AGENDA_ITEM_PLATFORMS.join(", ")}`);
+if (state !== undefined && !/^[A-Z]{2}$/.test(state)) fail("--state must be a two-letter code");
+if (!/^\d{4}-\d{2}-\d{2}$/.test(since) || !/^\d{4}-\d{2}-\d{2}$/.test(until) || since > until)
+  fail("--since and --until must be YYYY-MM-DD, since ≤ until");
+for (const [name, v, min] of [
+  ["limit", limit, 1],
+  ["max-votes", maxVotes, 0],
+  ["hosts", hostSlots, 1],
+  ["per-tenant", perTenant, 1],
+  ["after-id", startAfterId, 0],
+]) {
+  if (!Number.isInteger(v) || v < min) fail(`--${name} must be an integer ≥ ${min}`);
+}
+if (dryRun !== (tenantsFile !== undefined)) fail("--out and --tenants go together (dry run)");
+if (reader !== "rule" && reader !== "ai") fail("--reader must be rule or ai");
+if (reader === "ai" && platform !== "agendacenter")
+  fail("--reader ai reads AgendaCenter PDFs only: add --platform agendacenter");
+if (reader === "ai" && !(Number(budgetUsd) > 0))
+  fail("--reader ai needs --budget-usd (a positive number): AI calls are billed");
+if (reader !== "ai" && budgetUsd !== undefined) fail("--budget-usd goes with --reader ai");
+const ledger = reader === "ai" ? new AiSpendLedger(Number(budgetUsd)) : null;
+if (!Number.isFinite(maxMinutes) || maxMinutes < 0) fail("--max-minutes must be a number ≥ 0");
+if (notReadSince !== undefined && Number.isNaN(Date.parse(notReadSince)))
+  fail("--not-read-since must be an ISO time (2026-12-02T15:45:00Z)");
+if (dryRun && (startAfterId > 0 || notReadSince !== undefined || idsFile !== undefined))
+  fail("--after-id, --not-read-since and --ids read the index: not with a dry run");
+const onlyIds =
+  idsFile === undefined
+    ? null
+    : new Set(
+        readFileSync(idsFile, "utf8")
+          .split("\n")
+          .map((l) => l.trim())
+          .filter((l) => /^\d+$/.test(l))
+          .map(Number),
+      );
+
+const admin = dryRun && reader !== "ai" ? null : adminClient(args);
+const api = (method, path, body) => withRetry(`${method} ${path}`, () => admin(method, path, body));
+
+// ── Polite fetching (the same rules as meetings-load.mjs) ──────────────────────────────────
+
+const robotsByHost = new Map();
+const lastHitByHost = new Map();
+const requestsByHost = new Map();
+
+/** A response body as bytes, or null once it passes `cap` (the rest is never downloaded). */
+async function readCapped(res, cap) {
+  if (Number(res.headers.get("content-length") ?? "0") > cap) {
+    await res.body?.cancel();
+    return null;
+  }
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of res.body ?? []) {
+    size += chunk.byteLength;
+    if (size > cap) {
+      await res.body.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+async function fetchRaw(url, accept, post, binary = false) {
+  try {
+    return await withDeadline(
+      (async () => {
+        const headers = { "User-Agent": USER_AGENT, Accept: accept };
+        if (post) headers["Content-Type"] = post.contentType;
+        const res = await fetch(url, {
+          method: post ? "POST" : "GET",
+          body: post ? post.body : undefined,
+          redirect: "follow",
+          headers,
+          signal: AbortSignal.timeout(binary ? TIMEOUT_MS * 4 : TIMEOUT_MS),
+        });
+        if (binary) {
+          // The agent proxy's own failure page is no answer from the site, as below.
+          if (res.status >= 500 && !/pdf/i.test(res.headers.get("content-type") ?? "")) {
+            const text = await res.text();
+            if (PROXY_ERROR_RE.test(text)) return null;
+            return {
+              status: res.status,
+              finalUrl: res.url || url,
+              contentType: res.headers.get("content-type") ?? "",
+              body: text.slice(0, 20_000),
+              bytes: null,
+              tooLarge: false,
+            };
+          }
+          const bytes = await readCapped(res, MAX_AGENDA_PDF_BYTES);
+          const pdf = bytes !== null && bytes.subarray(0, 5).toString("latin1") === "%PDF-";
+          return {
+            status: res.status,
+            finalUrl: res.url || url,
+            contentType: res.headers.get("content-type") ?? "",
+            // Text for the wall and error checks; the bytes only when they are a PDF.
+            body: bytes === null || pdf ? "" : bytes.subarray(0, 20_000).toString("utf8"),
+            bytes: pdf ? bytes : null,
+            tooLarge: bytes === null,
+          };
+        }
+        const body = await res.text();
+        if (res.status >= 500 && PROXY_ERROR_RE.test(body)) return null;
+        return {
+          status: res.status,
+          finalUrl: res.url || url,
+          contentType: res.headers.get("content-type") ?? "",
+          body,
+        };
+      })(),
+      (binary ? TIMEOUT_MS * 4 : TIMEOUT_MS) + 5_000,
+      "fetch",
+    );
+  } catch {
+    return null;
+  }
+}
+
+async function robotsFor(origin) {
+  if (robotsByHost.get(origin)?.until < Date.now()) robotsByHost.delete(origin);
+  if (!robotsByHost.has(origin)) {
+    const r = await fetchRaw(`${origin}/robots.txt`, "text/plain,*/*;q=0.5");
+    if (!r) return null;
+    lastHitByHost.set(origin, Date.now());
+    if (r.status >= 500) {
+      robotsByHost.set(origin, { unreachable: true, until: Date.now() + 300_000 });
+    } else {
+      if (r.status === 429) return null;
+      const text = r.status === 200 && !/<html/i.test(r.body.slice(0, 500)) ? r.body : "";
+      robotsByHost.set(origin, parseRobots(text));
+    }
+  }
+  return robotsByHost.get(origin);
+}
+
+/** {page} or {failure}. `req` is {method, url, contentType?, body?} (core meetingFetchRequest). */
+async function politeFetch(req, accept, binary = false) {
+  const origin = new URL(req.url).origin;
+  const robots = await robotsFor(origin);
+  if (!robots) return { failure: "no_answer" };
+  if (robots.unreachable) return { failure: "robots_unreachable" };
+  if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { failure: "robots_crawl_delay" };
+  if (!allowed(robots, req.url)) return { failure: "robots" };
+  const wait = (lastHitByHost.get(origin) ?? 0) + robots.delayMs - Date.now();
+  if (wait > 0) await sleep(wait);
+  lastHitByHost.set(origin, Date.now());
+  requestsByHost.set(origin, (requestsByHost.get(origin) ?? 0) + 1);
+  const page = await fetchRaw(req.url, accept, req.method === "POST" ? req : undefined, binary);
+  lastHitByHost.set(origin, Date.now());
+  if (!page) return { failure: "no_answer" };
+  if (isWall(page)) return { failure: `wall_${page.status}` };
+  if (page.status !== 200) return { failure: `http_${page.status}` };
+  if (binary && page.tooLarge) return { failure: "too_large" };
+  // AgendaCenter answers a removed file with its HTML page: not an agenda.
+  if (binary && !page.bytes) return { failure: "not_pdf" };
+  if (page.body.length > MAX_MEETING_RESPONSE_BYTES) return { failure: "too_large" };
+  // AgendaCenter: www and the bare domain are one site, and an http tenant may upgrade to https
+  // (urlMatchesTenant, as the meetings index reads it); other platforms stay on their origin.
+  const onTenant = binary
+    ? urlMatchesTenant("agendacenter", origin, page.finalUrl)
+    : new URL(page.finalUrl).origin === origin;
+  if (!onTenant) return { failure: "redirected_off_tenant" };
+  return { page };
+}
+
+const JSON_ACCEPT = "application/json,*/*;q=0.5";
+const acceptFor = (p) =>
+  p === "escribe"
+    ? "text/html,*/*;q=0.8"
+    : p === "agendacenter"
+      ? "application/pdf,*/*;q=0.5"
+      : JSON_ACCEPT;
+
+// ── Totals ─────────────────────────────────────────────────────────────────────────────────
+
+const totals = {
+  meetings: 0,
+  itemResponses: 0,
+  items: 0,
+  inserted: 0,
+  updated: 0,
+  dropped: 0,
+  parseFailed: 0,
+  noAgenda: 0,
+  voteResponses: 0,
+  votesSkipped: 0,
+  votes: 0,
+  attachments: 0,
+  failures: {},
+  noAnswer: 0,
+  // --reader ai only
+  aiReads: 0,
+  aiFailed: 0,
+  aiEmpty: 0,
+  aiBudgetStopped: 0,
+  aiCostUsd: 0,
+};
+const countFailure = (reason) => {
+  if (reason === "no_answer") totals.noAnswer++;
+  else totals.failures[reason] = (totals.failures[reason] ?? 0) + 1;
+};
+const summary = [];
+
+// ── Listings (CivicClerk agendaIds; every platform in a dry run) ───────────────────────────
+
+/** [{vendorEventId, meetingDate, agendaRef}] for a tenant's meetings in the window. */
+async function listingMeetings(p, tenant) {
+  const out = [];
+  let url = meetingListingUrl(p, tenant, since);
+  for (let page = 0; url && page < MAX_LISTING_PAGES[p]; page++) {
+    const r = await politeFetch(meetingFetchRequest(p, url), JSON_ACCEPT);
+    if (!r.page) {
+      countFailure(r.failure);
+      return { meetings: out, failure: r.failure };
+    }
+    if (p === "civicclerk") {
+      let data;
+      try {
+        data = JSON.parse(r.page.body);
+      } catch {
+        return { meetings: out, failure: "listing_not_json" };
+      }
+      for (const e of Array.isArray(data?.value) ? data.value : []) {
+        const date = String(e.startDateTime ?? e.eventDate ?? "").slice(0, 10);
+        if (typeof e.id !== "number" || date > until || e.isDeleted === true) continue;
+        out.push({
+          vendorEventId: String(e.id),
+          meetingDate: date,
+          agendaRef: Number.isInteger(e.agendaId) && e.agendaId > 0 ? String(e.agendaId) : null,
+        });
+      }
+    } else {
+      const parsed = parseMeetingListing(p, tenant, r.page.body);
+      for (const m of parsed.meetings) {
+        if (m.meetingDate > until || m.cancelled) continue;
+        out.push({
+          vendorEventId: m.vendorEventId,
+          meetingDate: m.meetingDate,
+          // AgendaCenter: the agenda PDF itself is the items answer.
+          agendaRef: p === "agendacenter" ? m.agendaUrl : m.vendorEventId,
+        });
+      }
+    }
+    url = nextListingUrl(p, tenant, since, page, r.page.body);
+    if (url && !urlMatchesTenant(p, tenant, url)) url = null;
+  }
+  return { meetings: out };
+}
+
+// ── The AI reader (--reader ai) ────────────────────────────────────────────────────────────
+
+/**
+ * Reads one AgendaCenter PDF with the AI reader. Returns {post, lines} (the AgendaPdfPost to store
+ * and the numbered lines the model saw), null to post the rule reading instead (no text to read:
+ * a scan or a damaged PDF, which the rule reading already records as a parse failure), or "skip"
+ * (budget reached or the AI call failed: nothing posted, the meeting is read again next run).
+ * Never retried: every call is billed.
+ */
+async function readWithAi(bytes, rule) {
+  if (rule.error !== null && /not a readable PDF|unreadable PDF page/.test(rule.error)) return null;
+  let lines;
+  try {
+    const raw = (await pdfTextLines(bytes)).lines.map((l) => ({ page: l.page, text: lineText(l) }));
+    // Fitted here exactly as the api fits them (whole pages, under the size caps), so the line ids
+    // saved for the hand check are the ones the model cited.
+    lines = fitSourceLines(raw).lines;
+  } catch {
+    return null;
+  }
+  if (lines.length === 0) return null;
+  const ruleItems = rule.items.map((i) => ({
+    number: i.number,
+    section: i.section,
+    title: i.title,
+  }));
+  // Reserved before the call and settled after: host queues run side by side, and a check-then-add
+  // would let several calls pass the last affordable slot at once.
+  if (!ledger.reserve(AGENDA_AI_MAX_CALL_USD)) {
+    totals.aiBudgetStopped++;
+    return "skip";
+  }
+  let reading;
+  try {
+    reading = await admin("POST", "/admin/ai-read/agenda-items", {
+      lines: lines.map((l) => ({ page: l.page, text: l.text })),
+      rule_items: ruleItems,
+    });
+  } catch (err) {
+    // A 4xx was refused before any model call; anything else (5xx, network) may have been
+    // billed: count it at its worst case.
+    // A failure the api priced (the model ran: ai_empty, no JSON) is charged at that price.
+    const status = Number(/→ (\d{3}) /.exec(String(err.message))?.[1] ?? 0);
+    const priced = Number(/"cost_usd":([0-9.eE+-]+)/.exec(String(err.message))?.[1]);
+    const billed = !(status >= 400 && status < 500 && status !== 429);
+    ledger.settle(
+      AGENDA_AI_MAX_CALL_USD,
+      Number.isFinite(priced) && priced >= 0 ? priced : billed ? AGENDA_AI_MAX_CALL_USD : 0,
+    );
+    if (String(err.message).includes("ai_empty")) totals.aiEmpty++;
+    totals.aiFailed++;
+    totals.aiCostUsd = Math.round(ledger.spentUsd * 1e4) / 1e4;
+    process.stderr.write(`ai read failed: ${String(err.message).slice(0, 200)}\n`);
+    return "skip";
+  }
+  ledger.settle(AGENDA_AI_MAX_CALL_USD, reading.costUsd);
+  totals.aiReads++;
+  totals.aiCostUsd = Math.round(ledger.spentUsd * 1e4) / 1e4;
+  return { post: agendaAiPost(rule, reading), lines };
+}
+
+// ── One meeting ────────────────────────────────────────────────────────────────────────────
+
+async function loadMeeting(m) {
+  totals.meetings++;
+  if (!m.agendaRef) {
+    totals.noAgenda++;
+    return;
+  }
+  const pdf = m.platform === "agendacenter";
+  const url = pdf ? m.agendaRef : agendaItemsUrl(m.platform, m.tenant, m.agendaRef);
+  const r = await politeFetch({ method: "GET", url }, acceptFor(m.platform), pdf);
+  if (!r.page) {
+    countFailure(r.failure);
+    if (dryRun) summary.push({ ...m, url, outcome: "fetch_failed", reason: r.failure });
+    // No answer at all says nothing about the site: not posted, retried next run.
+    else if (r.failure !== "no_answer")
+      await api("POST", "/admin/agenda-items/responses", {
+        meeting_id: m.meetingId,
+        kind: "items",
+        url,
+        failure: r.failure,
+      });
+    return;
+  }
+  totals.itemResponses++;
+  // AgendaCenter: read the PDF here; its reading is the answer posted (and parsed) from now on.
+  let answer;
+  let aiLines = null;
+  if (pdf) {
+    const bytes = new Uint8Array(r.page.bytes);
+    let reading = await readAgendaPdf(bytes);
+    if (ledger) {
+      const ai = await readWithAi(bytes, reading);
+      if (ai === "skip") return;
+      if (ai) ({ post: reading, lines: aiLines } = ai);
+    }
+    answer = { contentType: "application/json", body: JSON.stringify(reading) };
+  } else answer = { contentType: r.page.contentType, body: r.page.body };
+  let voteItemIds = [];
+  if (dryRun) {
+    const base = `${m.platform}-${m.tenant}-${m.vendorEventId}`.replace(/[^\w.-]+/g, "_");
+    writeFileSync(
+      join(outDir, `${base}.${pdf ? "pdf" : m.platform === "escribe" ? "html" : "json"}`),
+      pdf ? r.page.bytes : r.page.body,
+    );
+    // An AI reading keeps its post and the numbered lines the model saw: the hand check's input.
+    if (aiLines) {
+      writeFileSync(join(outDir, `${base}.ai.json`), answer.body);
+      writeFileSync(join(outDir, `${base}.lines.json`), JSON.stringify(aiLines));
+    }
+    let parsed;
+    try {
+      parsed = parseAgendaItems(m.platform, m.tenant, answer.body);
+    } catch (err) {
+      totals.parseFailed++;
+      summary.push({ ...m, url, outcome: "parse_failed", error: String(err.message) });
+      return;
+    }
+    if (!parsed.recognized) {
+      totals.parseFailed++;
+      summary.push({
+        ...m,
+        url,
+        outcome: "parse_failed",
+        error: pdf ? "no numbered items" : "no item markup",
+      });
+      return;
+    }
+    totals.items += parsed.items.length;
+    totals.dropped += parsed.dropped;
+    totals.attachments += parsed.items.reduce((n, i) => n + i.attachments.length, 0);
+    totals.votes += parsed.items.reduce((n, i) => n + i.votes.length, 0);
+    voteItemIds =
+      m.platform === "legistar"
+        ? parsed.items.filter((i) => i.outcome !== null).map((i) => i.vendorItemId)
+        : [];
+    summary.push({
+      ...m,
+      url,
+      outcome: "loaded",
+      items: parsed.items.length,
+      dropped: parsed.dropped,
+      withOutcome: parsed.items.filter((i) => i.outcome !== null).length,
+      matterLinked: parsed.items.filter((i) => i.matterId || i.matterFile).length,
+      sample: parsed.items.slice(0, 3).map((i) => ({
+        number: i.itemNumber,
+        section: i.section,
+        title: i.title.slice(0, 120),
+        matter: i.matterFile,
+        outcome: i.outcome,
+        ...tagAgendaItem(i.title, i.matterType),
+      })),
+    });
+  } else {
+    const out = await api("POST", "/admin/agenda-items/responses", {
+      meeting_id: m.meetingId,
+      kind: "items",
+      url,
+      content_type: answer.contentType,
+      body: answer.body,
+    });
+    if (out.outcome !== "loaded") {
+      totals.parseFailed++;
+      return;
+    }
+    totals.items += out.items ?? 0;
+    totals.inserted += out.inserted ?? 0;
+    totals.updated += out.updated ?? 0;
+    totals.dropped += out.dropped ?? 0;
+    totals.votes += out.votes ?? 0;
+    totals.attachments += out.attachments ?? 0;
+    voteItemIds = out.voteItemIds ?? [];
+  }
+  totals.votesSkipped += Math.max(0, voteItemIds.length - maxVotes);
+  for (const itemId of voteItemIds.slice(0, maxVotes)) {
+    const vurl = legistarVotesUrl(m.tenant, itemId);
+    const v = await politeFetch({ method: "GET", url: vurl }, JSON_ACCEPT);
+    if (!v.page) {
+      countFailure(v.failure);
+      if (!dryRun && v.failure !== "no_answer")
+        await api("POST", "/admin/agenda-items/responses", {
+          meeting_id: m.meetingId,
+          kind: "votes",
+          url: vurl,
+          vendor_item_id: itemId,
+          failure: v.failure,
+        });
+      continue;
+    }
+    totals.voteResponses++;
+    if (dryRun) {
+      try {
+        totals.votes += parseLegistarVotes(v.page.body).length;
+      } catch {
+        totals.parseFailed++;
+      }
+      continue;
+    }
+    const out = await api("POST", "/admin/agenda-items/responses", {
+      meeting_id: m.meetingId,
+      kind: "votes",
+      url: vurl,
+      vendor_item_id: itemId,
+      content_type: v.page.contentType,
+      body: v.page.body,
+    });
+    totals.votes += out.votes ?? 0;
+  }
+}
+
+// ── Main ───────────────────────────────────────────────────────────────────────────────────
+
+/** The meetings to read, each {meetingId, platform, tenant, vendorEventId, meetingDate, agendaRef?}. */
+async function meetingsToLoad() {
+  if (dryRun) {
+    mkdirSync(outDir, { recursive: true });
+    const tenants = readFileSync(tenantsFile, "utf8")
+      .split("\n")
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith("#"))
+      .map((l) => {
+        const [p, tenant] = l.split("\t");
+        if (!isAgendaItemPlatform(p) || !tenant) throw new Error(`bad tenants line: ${l}`);
+        return { platform: p, tenant };
+      })
+      .filter((t) => !platform || t.platform === platform);
+    const all = [];
+    for (const t of tenants) {
+      const { meetings, failure } = await listingMeetings(t.platform, t.tenant);
+      if (failure) summary.push({ ...t, outcome: "listing_failed", reason: failure });
+      // The most recent meetings already held (their agendas are out), with an agenda key.
+      const today = new Date().toISOString().slice(0, 10);
+      const pick = meetings
+        .filter((m) => m.agendaRef && m.meetingDate <= today)
+        .sort((a, b) => b.meetingDate.localeCompare(a.meetingDate))
+        .slice(0, perTenant);
+      all.push(...pick.map((m) => ({ ...m, ...t, meetingId: null })));
+    }
+    return all.slice(0, limit);
+  }
+  const rows = [];
+  let afterId = startAfterId;
+  // Meetings read at or after this time are done (a resumed re-read).
+  const doneSince = notReadSince === undefined ? null : Date.parse(notReadSince);
+  while (afterId !== null && rows.length < limit) {
+    const q = new URLSearchParams({
+      since,
+      until,
+      after_id: String(afterId),
+      limit: String(Math.min(MAX_AGENDA_MEETINGS_PAGE, limit - rows.length)),
+    });
+    if (platform) q.set("platform", platform);
+    if (state) q.set("state", state);
+    if (pending) q.set("pending", "1");
+    const page = await api("GET", `/admin/agenda-items/meetings?${q.toString()}`);
+    rows.push(
+      ...page.items.filter(
+        (m) =>
+          // AgendaCenter PDFs (up to MAX_AGENDA_PDF_BYTES each, 1,779 governments) are read only
+          // when asked for: --platform agendacenter.
+          (platform === "agendacenter" || m.platform !== "agendacenter") &&
+          (onlyIds === null || onlyIds.has(m.meetingId)) &&
+          (doneSince === null ||
+            m.itemsLoadedAt === null ||
+            Date.parse(m.itemsLoadedAt) < doneSince),
+      ),
+    );
+    afterId = page.next_after_id ?? null;
+  }
+  rows.splice(limit);
+  // CivicClerk: the agendaId each event's item tree is keyed by, from the tenant's listing.
+  const byTenant = new Map();
+  for (const m of rows) {
+    if (m.platform === "agendacenter") m.agendaRef = m.agendaUrl;
+    else if (m.platform !== "civicclerk") m.agendaRef = m.vendorEventId;
+    else byTenant.set(m.tenant, [...(byTenant.get(m.tenant) ?? []), m]);
+  }
+  await inParallel([...byTenant.keys()], async (tenant) => {
+    const { meetings } = await listingMeetings("civicclerk", tenant);
+    const refs = new Map(meetings.map((x) => [x.vendorEventId, x.agendaRef]));
+    for (const m of byTenant.get(tenant)) m.agendaRef = refs.get(m.vendorEventId) ?? null;
+  });
+  return rows;
+}
+
+/** Runs fn over items, at most hostSlots at a time. */
+async function inParallel(items, fn) {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const item = items[next++];
+      try {
+        await fn(item);
+      } catch (err) {
+        countFailure("script_error");
+        process.stderr.write(`${JSON.stringify(item).slice(0, 200)}: ${err.message}\n`);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(hostSlots, items.length) }, worker));
+}
+
+const meetings = await meetingsToLoad();
+const hostOf = (m) =>
+  m.platform === "legistar"
+    ? "webapi.legistar.com"
+    : m.platform === "civicclerk"
+      ? `${m.tenant}.api.civicclerk.com`
+      : m.platform === "agendacenter"
+        ? new URL(m.tenant).host
+        : `${m.tenant}.escribemeetings.com`;
+const queues = new Map();
+for (const m of meetings) queues.set(hostOf(m), [...(queues.get(hostOf(m)) ?? []), m]);
+process.stdout.write(
+  `meetings ${meetings.length} on ${queues.size} hosts (${since} .. ${until})${dryRun ? " [dry run]" : ""}\n`,
+);
+// One worker per host at a time; each host's meetings in order.
+let stopped = 0;
+let lastDone = 0;
+const timeUp = () => maxMinutes > 0 && Date.now() - startedAt > maxMinutes * 60_000;
+await inParallel([...queues.values()], async (queue) => {
+  for (const m of queue) {
+    if (timeUp()) {
+      stopped++;
+      continue;
+    }
+    try {
+      await loadMeeting(m);
+    } catch (err) {
+      countFailure("script_error");
+      process.stderr.write(
+        `meeting ${m.meetingId ?? m.vendorEventId} (${m.platform} ${m.tenant}): ${err.message}\n`,
+      );
+    }
+    // A resume point only when one host is read (Legistar): host queues run side by side, so
+    // the highest id done elsewhere says nothing about a slower queue.
+    if (m.meetingId) lastDone = Math.max(lastDone, m.meetingId);
+    if (totals.meetings % 100 === 0)
+      process.stdout.write(
+        `progress ${totals.meetings}/${meetings.length}${queues.size === 1 ? ` last ${lastDone}` : ""}\n`,
+      );
+  }
+});
+if (stopped > 0)
+  process.stdout.write(
+    `stopped after ${maxMinutes} min with ${stopped} meetings left: resume with the same --not-read-since\n`,
+  );
+const requests = Object.fromEntries(requestsByHost);
+if (dryRun)
+  writeFileSync(
+    join(outDir, "summary.json"),
+    JSON.stringify({ since, until, totals, requests, summary }, null, 1),
+  );
+process.stdout.write(
+  `done ${JSON.stringify({ ...totals, requests: [...requestsByHost.values()].reduce((a, b) => a + b, 0) })}\n`,
+);

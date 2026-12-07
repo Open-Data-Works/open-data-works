@@ -1,0 +1,9 @@
+source_file: https://winklercotx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=404,plainText=false)
+sha256: 5aa95c28d5f5d52dbd9e298ea02ae8eaf87862a27ad12738c351e1f2568f1eff
+bytes: 151460
+fetched_at: 2026-12-02T18:31:58Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ct upon approving resolution designating and establishing the cipher black pearl reinvestment zone under the provisions of chapter 312 of texas tax code 12 hearing and possible action to consider tax abatement agreements with cipher black pearl llc under the provisions of chapter 312 of texas tax code 13 court to consider and or act upon accept approve and execute tax abatement agreements with cipher black pearl llc under the provisions of chapter 312 of texas tax code 14 receive monthly repo

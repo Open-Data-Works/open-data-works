@@ -1,0 +1,802 @@
+agenda_item_id,decision,row_id_or_reason
+538730,kept,es-0090
+538895,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+539228,kept,es-0091
+539487,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+539529,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+540453,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+540457,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+540465,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+540509,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+540745,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+541184,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+541323,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+541348,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+541971,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+541972,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+542184,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+542359,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+542360,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+543068,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+543493,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+544583,kept,es-0171
+544586,kept,es-0171
+544621,kept,es-0171
+545004,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+545018,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+545276,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+545513,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+545608,kept,es-0172
+546032,kept,es-0173
+546291,kept,es-0173
+551141,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+551189,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+551243,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+551355,kept,es-0083
+551361,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+551415,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+551436,kept,es-0083
+552509,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+552745,kept,es-0174
+554192,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+554252,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+554294,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+557009,kept,es-0086
+557644,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+557916,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+559407,kept,es-0163
+560276,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+560438,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+560812,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+561109,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+561312,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+561647,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+561652,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+561653,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+561662,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+561755,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+561759,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+561760,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+561765,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+562018,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+562588,kept,es-0195
+562618,kept,es-0195
+564284,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+567218,dropped,out_of_scope: accessory or residential solar / energy storage rules
+567320,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+567322,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+567578,dropped,out_of_scope: accessory or residential solar / energy storage rules
+567579,dropped,out_of_scope: accessory or residential solar / energy storage rules
+567646,dropped,out_of_scope: accessory or residential solar / energy storage rules
+567688,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+567759,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+567794,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+569596,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+569674,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+570404,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+570520,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+574875,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+575260,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+575479,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+575626,kept,es-0110
+578723,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+580034,kept,es-0082
+581750,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+582241,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+583299,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+583716,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+583932,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+585994,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+586183,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+586808,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+588618,kept,es-0087
+589314,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+589380,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+591215,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+591259,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+593156,kept,es-0215
+593209,kept,es-0216
+593421,kept,es-0216
+596863,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+596964,kept,es-0221
+597086,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+598581,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+598582,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+601705,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+603214,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+604141,kept,es-0213
+604387,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+605775,dropped,out_of_scope: AEP Texas mobile emergency generation rider (rate case)
+606532,kept,es-0132
+608611,kept,es-0131
+608716,dropped,out_of_scope: AEP Texas mobile emergency generation rider (rate case)
+609343,kept,es-0131
+610184,kept,es-0225
+611467,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+612042,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+612260,kept,es-0222
+613125,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+613541,kept,es-0223
+613834,dropped,out_of_scope: AEP Texas mobile emergency generation rider (rate case)
+616450,kept,es-0214
+617579,dropped,out_of_scope: AEP Texas mobile emergency generation rider (rate case)
+620092,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+620201,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+620428,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+620936,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+621121,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+621651,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+621731,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+621732,kept,es-0241
+621802,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+622356,kept,es-0238
+622736,kept,es-0238
+624139,kept,es-0242
+624482,kept,es-0242
+627549,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+628132,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+628705,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+629553,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+629853,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+630206,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+630265,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+630379,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+630463,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+631079,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+632010,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+633259,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+634655,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+635807,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+635850,kept,es-0239
+636495,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+638568,kept,es-0243
+638707,kept,es-0240
+639843,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+639981,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+641468,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+641999,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+642086,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+643084,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+643383,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+643538,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+644849,kept,es-0113
+644850,kept,es-0114
+644851,kept,es-0115
+644894,kept,es-0116
+645956,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+645959,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+646227,dropped,out_of_scope: data center zoning; substations named only as data center equipment
+646229,dropped,"out_of_scope: roof-mounted wind systems (accessory use, as in the first pass)"
+646288,dropped,"out_of_scope: roof-mounted wind systems (accessory use, as in the first pass)"
+646350,dropped,out_of_scope: data center zoning; substations named only as data center equipment
+648489,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+648710,dropped,out_of_scope: accessory or residential solar / energy storage rules
+648722,dropped,out_of_scope: accessory or residential solar / energy storage rules
+648723,dropped,out_of_scope: accessory or residential solar / energy storage rules
+648746,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+648819,dropped,out_of_scope: accessory or residential solar / energy storage rules
+648836,dropped,out_of_scope: accessory or residential solar / energy storage rules
+648861,dropped,out_of_scope: accessory or residential solar / energy storage rules
+648976,dropped,out_of_scope: accessory or residential solar / energy storage rules
+648999,kept,es-0144
+649022,dropped,out_of_scope: accessory or residential solar / energy storage rules
+649046,dropped,out_of_scope: accessory or residential solar / energy storage rules
+649047,dropped,out_of_scope: accessory or residential solar / energy storage rules
+649048,dropped,out_of_scope: accessory or residential solar / energy storage rules
+649049,dropped,out_of_scope: accessory or residential solar / energy storage rules
+649050,dropped,out_of_scope: accessory or residential solar / energy storage rules
+649051,dropped,out_of_scope: accessory or residential solar / energy storage rules
+649052,dropped,out_of_scope: accessory or residential solar / energy storage rules
+649053,dropped,out_of_scope: accessory or residential solar / energy storage rules
+649054,dropped,out_of_scope: accessory or residential solar / energy storage rules
+649055,dropped,out_of_scope: accessory or residential solar / energy storage rules
+649056,dropped,out_of_scope: accessory or residential solar / energy storage rules
+649057,dropped,out_of_scope: accessory or residential solar / energy storage rules
+649451,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+649452,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+649453,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+649454,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+649812,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+650405,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+650406,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+651064,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+651128,kept,es-0143
+653252,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+653253,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+653271,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+653350,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+653351,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+654169,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+654171,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+654967,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+655806,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+656422,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+659636,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+659986,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+660023,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+660490,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+661262,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+661340,dropped,out_of_scope: accessory or residential solar / energy storage rules
+661361,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+661687,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+661727,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+662288,kept,es-0165
+662608,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+662733,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+663103,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+663104,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+663105,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+663173,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+663174,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+663375,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+663516,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+664019,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+664078,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+664150,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+665643,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+665679,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+665692,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+665707,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+666088,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+666278,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+666282,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+666831,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+667060,kept,es-0096
+667524,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+668713,kept,es-0097
+668906,dropped,out_of_scope: accessory or residential solar / energy storage rules
+669144,dropped,out_of_scope: accessory or residential solar / energy storage rules
+670450,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+670499,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+671197,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+671205,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+671998,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+671999,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+672468,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+673031,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+673032,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+673588,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+673752,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+674743,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+674744,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+675567,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+676027,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+676235,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+676356,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+676460,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+676461,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+676719,kept,es-0100
+676720,kept,es-0101
+676752,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+676800,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+676801,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+677063,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+677442,kept,es-0102
+677443,kept,es-0102
+677447,kept,es-0103
+678342,kept,es-0104
+678344,kept,es-0105
+678380,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+678653,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+678757,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+678889,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+678991,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+680891,kept,es-0106
+680893,kept,es-0107
+680904,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+681103,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+681512,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+682191,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+682268,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+682872,kept,es-0108
+683676,dropped,not_confirmable: executive session on 'a potential agreement with AES Solar'; the record does not say what for
+684006,kept,es-0109
+684007,kept,es-0109
+684054,dropped,out_of_scope: executive session on a county solar purchase agreement (procurement)
+684120,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+684943,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+685465,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+685719,kept,es-0084
+686344,kept,es-0085
+686484,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+686562,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+687049,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+687056,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+687352,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+687892,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+688006,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+688266,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+688321,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+688450,kept,es-0088
+688567,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+688696,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+688705,kept,es-0089
+689618,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+691392,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+692233,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+692982,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+693049,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+693713,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+696105,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+696120,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+700684,kept,es-0092
+701073,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+701725,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+701987,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+702171,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+702321,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+702546,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+702730,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+707560,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+707578,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+709141,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+709184,kept,es-0160
+709654,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+710262,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+711024,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+712872,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+713494,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+714584,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+715775,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+716481,kept,es-0162
+716755,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+717336,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+718524,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+719040,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+719906,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+721316,kept,es-0111
+721368,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+722288,kept,es-0111
+722359,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+722571,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+723420,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+723421,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+723535,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+723949,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+724981,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+725203,kept,es-0112
+725413,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+725419,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+726155,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+726259,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+726264,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+726601,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+726644,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+726855,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+726980,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+730869,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+731391,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+731511,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+734853,kept,es-0133
+734854,kept,es-0134
+735046,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+735049,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+735135,kept,es-0136
+735421,dropped,not_confirmable: 'Grand Tower Power Plant Update' with no further text
+735665,kept,es-0237
+735820,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+735968,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+736064,dropped,not_confirmable: subcommittee heading with no item text
+736429,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+737809,kept,es-0135
+737815,kept,es-0137
+738601,kept,es-0137
+740254,kept,es-0138
+741610,kept,es-0234
+743219,kept,es-0235
+743453,kept,es-0175
+744352,kept,es-0175
+744519,kept,es-0236
+744688,kept,es-0175
+744802,kept,es-0175
+745189,kept,es-0175
+745323,kept,es-0175
+745428,kept,es-0139
+745648,kept,es-0175
+745811,kept,es-0175
+745931,kept,es-0175
+746555,kept,es-0175
+746592,kept,es-0175
+746939,kept,es-0175
+747326,kept,es-0175
+747332,kept,es-0175
+751033,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+752557,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+753713,dropped,"out_of_scope: emergency response to the Moss Landing BESS fire, not a siting action"
+755727,dropped,"out_of_scope: emergency response to the Moss Landing BESS fire, not a siting action"
+755739,dropped,"out_of_scope: emergency response to the Moss Landing BESS fire, not a siting action"
+755990,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+756339,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+757045,kept,es-0166
+757063,dropped,"out_of_scope: emergency response to the Moss Landing BESS fire, not a siting action"
+757512,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+757538,dropped,"out_of_scope: emergency response to the Moss Landing BESS fire, not a siting action"
+757624,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+757701,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+757720,dropped,out_of_scope: accessory or residential solar / energy storage rules
+757789,kept,es-0167
+757879,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+758551,dropped,out_of_scope: accessory or residential solar / energy storage rules
+758648,kept,es-0168
+759115,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+759116,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+759342,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+759343,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+759353,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+759354,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+759709,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+759710,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+759959,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+760013,dropped,"out_of_scope: emergency response to the Moss Landing BESS fire, not a siting action"
+760523,dropped,"out_of_scope: emergency response to the Moss Landing BESS fire, not a siting action"
+762173,kept,es-0204
+762515,kept,es-0196
+763159,kept,es-0164
+763442,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+763773,kept,es-0204
+764464,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+764494,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+765220,kept,es-0201
+765266,kept,es-0205
+765941,kept,es-0205
+766534,kept,es-0201
+767033,kept,es-0205
+767192,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+767329,dropped,"out_of_scope: emergency response to the Moss Landing BESS fire, not a siting action"
+767771,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+768245,repeat_of_first_pass_row,es-0058
+768437,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+768503,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+769196,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+769277,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+769831,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+769923,kept,es-0202
+770018,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+770023,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+770052,dropped,"out_of_scope: emergency response to the Moss Landing BESS fire, not a siting action"
+770422,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+770913,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+771579,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+771667,kept,es-0197
+771688,kept,es-0198
+772429,kept,es-0169
+773062,kept,es-0170
+773492,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+773571,kept,es-0203
+774033,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+774219,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+774778,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+775293,dropped,not_confirmable: 'Solar Energy Production' with no further text
+776633,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+776834,dropped,"out_of_scope: emergency response to the Moss Landing BESS fire, not a siting action"
+776855,dropped,"out_of_scope: emergency response to the Moss Landing BESS fire, not a siting action"
+776876,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+777032,repeat_of_first_pass_row,es-0052
+777258,kept,es-0185
+777425,kept,es-0185
+777806,kept,es-0199
+777959,kept,es-0199
+778021,kept,es-0199
+778151,kept,es-0199
+778194,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+778620,repeat_of_first_pass_row,es-0052
+779121,kept,es-0199
+780015,kept,es-0186
+780177,repeat_of_first_pass_row,es-0054
+780223,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+780349,kept,es-0186
+780372,kept,es-0200
+780484,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+780492,dropped,"out_of_scope: emergency response to the Moss Landing BESS fire, not a siting action"
+780674,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+780913,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+780914,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+781224,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+781225,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+781306,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+781358,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+781359,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+781817,kept,es-0187
+781818,kept,es-0187
+781824,kept,es-0188
+781825,kept,es-0188
+781936,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+781937,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+782222,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+782257,kept,es-0187
+782258,kept,es-0187
+782264,kept,es-0188
+782265,kept,es-0188
+782380,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+782886,kept,es-0189
+782887,kept,es-0189
+783110,kept,es-0189
+783111,kept,es-0189
+783451,kept,es-0190
+783452,kept,es-0190
+783462,kept,es-0191
+783463,kept,es-0191
+783590,kept,es-0190
+783591,kept,es-0190
+783601,kept,es-0191
+783602,kept,es-0191
+784055,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+784562,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+785084,kept,es-0192
+785085,kept,es-0193
+785098,kept,es-0194
+785453,kept,es-0192
+785454,kept,es-0193
+785467,kept,es-0194
+785643,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+785979,kept,es-0118
+786114,kept,es-0117
+786173,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+786174,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+786176,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+786250,kept,es-0118
+786665,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+788419,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+788691,kept,es-0119
+788846,repeat_of_first_pass_row,es-0010
+789220,kept,es-0121
+789268,kept,es-0121
+789332,kept,es-0120
+789454,kept,es-0121
+789770,kept,es-0122
+790543,kept,es-0217
+790562,kept,es-0218
+790574,kept,es-0219
+790935,kept,es-0220
+790936,kept,es-0220
+792372,kept,es-0123
+792486,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+792642,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+792643,kept,es-0124
+792661,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+792801,kept,es-0124
+792806,kept,es-0124
+794113,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+794114,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+794116,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+796026,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+797427,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+798426,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+798974,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+798975,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+798977,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+798982,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+798983,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+798988,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+799646,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+801810,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+801812,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+801816,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+801824,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+802555,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+804743,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+805080,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+806688,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+806689,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+806700,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+806815,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+807616,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+808413,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+808414,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+809054,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+809397,kept,es-0209
+810217,kept,es-0209
+810583,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+810972,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+811229,kept,es-0209
+811321,kept,es-0210
+811407,kept,es-0178
+811629,kept,es-0210
+811630,kept,es-0210
+811646,kept,es-0209
+812541,kept,es-0209
+812769,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+812864,kept,es-0177
+812949,kept,es-0209
+812950,kept,es-0209
+813192,kept,es-0209
+813463,kept,es-0211
+813464,kept,es-0212
+813465,kept,es-0212
+813881,kept,es-0212
+814967,kept,es-0177
+815063,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+816261,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+816672,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+818532,kept,es-0208
+822138,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+822233,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+822308,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+822366,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+822569,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+822593,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+823854,kept,es-0207
+823866,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+824109,kept,es-0207
+824568,kept,es-0206
+824947,kept,es-0207
+826732,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+827248,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+829106,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+830354,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+831011,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+831469,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+832221,kept,es-0126
+832222,kept,es-0126
+832368,kept,es-0126
+832611,kept,es-0125
+832731,kept,es-0125
+832734,kept,es-0126
+832936,kept,es-0127
+832957,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+832970,kept,es-0128
+834527,kept,es-0127
+834696,kept,es-0128
+834989,kept,es-0128
+835166,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+835173,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+835917,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+836348,kept,es-0128
+836349,kept,es-0128
+836551,kept,es-0128
+836785,kept,es-0128
+836975,kept,es-0128
+838441,kept,es-0129
+838714,kept,es-0129
+839301,kept,es-0224
+842729,kept,es-0130
+845997,kept,es-0226
+848173,kept,es-0227
+848415,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+848435,kept,es-0232
+848577,kept,es-0227
+849517,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+849634,kept,es-0227
+849679,kept,es-0231
+849713,kept,es-0229
+849869,kept,es-0229
+850042,kept,es-0229
+850588,kept,es-0229
+850866,kept,es-0227
+851107,kept,es-0229
+851165,kept,es-0228
+851230,kept,es-0229
+851578,kept,es-0229
+851662,kept,es-0229
+851688,kept,es-0229
+852184,kept,es-0230
+852356,repeat_of_first_pass_row,es-0077
+863752,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+864658,kept,es-0093
+865679,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+866318,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+866568,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+866627,kept,es-0094
+866655,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+866695,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+866718,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+866825,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+866878,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+866963,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+866999,kept,es-0095
+867029,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+867161,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+867261,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+867755,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+867995,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+869295,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+869459,kept,es-0098
+869689,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+870222,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+870353,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+870402,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+870436,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+871011,kept,es-0233
+871052,kept,es-0233
+871144,kept,es-0099
+872028,kept,es-0176
+872816,kept,es-0176
+873389,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+873893,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+874001,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+874091,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+874438,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+876478,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+877815,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+877817,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+878520,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+878633,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+878641,kept,es-0183
+878642,kept,es-0184
+879538,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+879650,dropped,out_of_scope: produced-water pipeline (as in the first pass)
+881035,kept,es-0179
+881867,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+882253,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+882262,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+882498,kept,es-0180
+882499,kept,es-0181
+882667,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+883125,kept,es-0181
+883181,kept,es-0181
+883678,kept,es-0182
+884916,kept,es-0149
+884918,kept,es-0145
+884919,kept,es-0146
+885128,kept,es-0147
+885518,kept,es-0148
+885649,kept,es-0154
+885650,kept,es-0149
+885651,kept,es-0150
+886249,kept,es-0151
+886250,kept,es-0152
+886547,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+887159,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+887323,kept,es-0153
+887518,kept,es-0154
+887595,kept,es-0155
+888366,kept,es-0153
+889263,kept,es-0156
+889462,kept,es-0157
+889529,kept,es-0158
+889636,kept,es-0159
+889779,kept,es-0158
+890275,repeat_of_first_pass_row,es-0032
+890853,kept,es-0140
+890912,kept,es-0140
+891031,kept,es-0140
+891219,repeat_of_first_pass_row,es-0032
+891239,kept,es-0141
+891557,kept,es-0141
+891736,kept,es-0142
+891801,repeat_of_first_pass_row,es-0032
+892115,dropped,not_confirmable: 'Wind Turbine Removal Agreement' with no further text
+892122,kept,es-0141
+892899,kept,es-0141
+892962,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+892963,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+893210,kept,es-0141
+895102,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+895177,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+895274,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+895615,kept,es-0161
+895972,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+897714,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+897715,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+897773,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+897774,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+897836,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+897837,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+897853,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+897854,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+897855,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+897856,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+898270,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+898649,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+901472,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+903264,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+904473,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+904504,dropped,"false_positive: 'Bess' or 'Solar' in a person's, street, company or subdivision name"
+904639,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+905074,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+906366,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+909757,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+911489,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+911833,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+913998,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+915523,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+915527,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+915756,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+916824,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+917023,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+917514,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+917616,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+918877,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+922166,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+922247,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"
+922366,dropped,"out_of_scope: not a siting action (municipal procurement or operations, rooftop or accessory systems, rates, franchises, tax compliance, or an unrelated item that matched a keyword)"

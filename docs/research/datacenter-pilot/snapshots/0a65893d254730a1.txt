@@ -1,0 +1,9 @@
+source_file: https://cowetacoga.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3788,plainText=false)
+sha256: 0a65893d254730a1aaf80557efdfdb85337a921956c3a3745c21f572128569bd
+bytes: 280457
+fetched_at: 2026-12-02T18:23:30Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ements after the speaker has been heard without debate ms deborah o neal district 4 read a statement on behalf of ms robin angus of the herring farms homeowner s association district 3 who was unable to attend the meeting the statement expressed opposition to the proposed project pegasus citing concerns that the proposed data center would negatively affect nearby residential neighborhoods and schools through noise declining property values environmental impacts and changes to the rural character of the community the statement referenced the board s recent unanimous denial of project oak a

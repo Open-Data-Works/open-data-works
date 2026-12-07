@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/sanmateocounty/events/1715/eventitems?Attachments=1
+sha256: 75964bece6ed0c2323d3942219c0e69706e32c13ae71d7afd133b1dc72dc61e0
+bytes: 240584
+fetched_at: 2026-12-02T07:25:43Z
+text_method: json
+source_snapshots id: 19424
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+appropriate amendments to the county s zoning regulations including a potential countywide ban on new data center construction within the unincorporated area of san mateo county

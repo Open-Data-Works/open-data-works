@@ -1,0 +1,9 @@
+source_file: https://windsorco.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=5398,plainText=false)
+sha256: 1ee46123aa1d1ecb2803000a86c5f741c276952b9c9a0d195110b27e3300d02e
+bytes: 2115826
+fetched_at: 2026-12-02T18:25:01Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+s windsor lake road improvements cost share agreement camping ban future lodging tax discussion strategic plan business and sales licensing ordinance discussion january january miscellaneous land use code updates january 18 larimer oem emergency management discussion january data center draft ordinance january drone delivery ground hub regulations page 39 of 39

@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/hayward/matters/11131
+sha256: a484357ff1b74a78b74b98cbac0d5e467435ca21a04f9c79ea2d2a0a049d177f
+bytes: 1707
+fetched_at: 2026-12-02T18:24:16Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+858de5ee 16ba 48a6 a96d aa1b7fdbb88c 2026 11 20t19 59 17 217 aaaaaadxbos ph 26 044 extension of moratorium on new data centers adoption of an interim urgency ordinance pursuant to california government code section 65858 extending the temporary moratorium on new data centers in hayward for up to 10 months and 15 days and finding that the action is exempt from environmental review report from city attorn

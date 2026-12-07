@@ -1,0 +1,10 @@
+source_file: https://grovecityoh.api.civicclerk.com/v1/Meetings/3141
+sha256: b5375b962eecbb709792566f198e2b09d34cbb4c01baa093e391a71e62dbc0cd
+bytes: 52431
+fetched_at: 2026-12-03T13:40:44Z
+text_method: json
+source_snapshots id: 141091
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+establishing a data center facilities review committee for the express purpose of the potential impacts of data center development on infrastructure capacity environmental conditions quality of life utility demand nearby neighborhoods and

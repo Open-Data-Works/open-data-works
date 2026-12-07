@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "agenda_items",
+  "scope": "Agenda items, Legistar (after the PR #347 parser fixes)",
+  "measure": "Title, number, section, outcome, attachments",
+  "sample": "seed20261206 Legistar recheck (99 items)",
+  "checked_on": "2026-12-05",
+  "drawn": 99,
+  "judged": 99,
+  "correct": 96,
+  "bar": 0.95,
+  "method": "Seed 20261206, the first 99 live Legistar items in the seeded order; the fixed parser run on each item's stored answer and compared with Legistar's live web API (99 requests at >= 5 s, no 429).",
+  "source": "docs/audits/agenda-items-2026-12.md (Fixes and a fresh Legistar check) and agenda-items-2026-12/legistar-recheck.csv",
+  "notes": "Measured on the branch's parser over stored answers, compared with Legistar's live web API (a script comparison, not a reading of the printed agenda); stored rows were re-shaped with that parser on 2026-12-05. Three errors remain: a person's name taken as a running heading, '6a.' not read under '6.', and an attachment added after our read."
+}

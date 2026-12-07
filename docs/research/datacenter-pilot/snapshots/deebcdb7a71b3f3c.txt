@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/hayward/matters/10240
+sha256: deebcdb7a71b3f3c702676632adf645e5871024636717832c9b8f87c8c5c936f
+bytes: 1991
+fetched_at: 2026-12-02T18:22:39Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+6bf4ac23 69c7 45db 98c3 86514d1096e6 2025 05 23t15 17 51 287 aaaaaadm yk ph 25 022 stack data center major site plan review and administrative use permit application to construct a three story data center generator yard substation switching yard and related accessory structures and site improvements on an approximately 11 acre site located at 26062 eden landing road assessor parcel nos 461 0085 052 01

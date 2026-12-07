@@ -1,0 +1,798 @@
+import { Hono } from "hono";
+import {
+  isSourceId,
+  SOURCES,
+  storeSourceSnapshot,
+  markSnapshotLoaded,
+  listSourceSnapshots,
+  validateGovernment,
+  upsertGovernments,
+  SnapshotMismatchError,
+  verifyWebsiteCandidates,
+  MAX_VERIFY_BATCH,
+  requeueCandidates,
+  rejectCandidates,
+  liftAuditRejections,
+  MAX_REQUEUE,
+  REQUEUE_REASON_RE,
+  recordExternalPages,
+  directoryStatus,
+  externalQueue,
+  MAX_EXTERNAL_PAGES,
+  ROBOTS_BLOCK_REASONS,
+  type ExternalPage,
+  type RobotsBlocked,
+  type RobotsBlockReason,
+  loadCisaSnapshot,
+  CisaLoadError,
+  CISA_SOURCE,
+  loadWikidataSnapshot,
+  WikidataLoadError,
+  WIKIDATA_SOURCE,
+  type GovernmentInput,
+  parseResearch,
+  recordResearch,
+  researchQueue,
+  MAX_RESEARCH_ITEMS,
+  MAX_ABSENCE_WITHDRAW,
+  parseAbsenceWithdraw,
+  withdrawResearchAbsences,
+  DIRECTORY_SLUG_RE,
+  storeUploadedSnapshot,
+  loadDirectoryRows,
+  parseDirectoryRows,
+  DirectoryLoadError,
+  GOV_TYPES,
+  WEBSITE_STATUSES,
+  MAX_GOVERNMENT_LIST,
+  listGovernments,
+  parseProbe,
+  recordProbe,
+  parseDissolutions,
+  recordDissolutions,
+  MAX_DISSOLUTIONS,
+  refreshStateNoneStatus,
+  MAX_PROBE_RESULTS,
+  MAX_VENDOR_ORIGIN_LIST,
+  vendorOriginWebsites,
+  RELEASE_PAGE_MAX,
+  releaseExportPage,
+  V1_PAGE_MAX,
+  V1_SQL_TABLES,
+  isV1SqlTable,
+  v1ExportCount,
+  v1ExportPage,
+  V1ExportError,
+} from "@gap-map/core";
+import { createLogger } from "@open-data-works/logger";
+import type { Env } from "../index.js";
+import { adminAuth } from "../middleware/admin-auth.js";
+import agendaItemsRoute from "./agenda-items.js";
+import aiReadRoute from "./ai-read.js";
+import whisperTestRoute from "./whisper-test.js";
+import censusBpsRoute from "./census-bps.js";
+import censusEmploymentRoute from "./census-employment.js";
+import censusFinanceRoute from "./census-finance.js";
+import epaWaterRoute from "./epa-water.js";
+import factCandidatesRoute from "./fact-candidates.js";
+import essentialsRoute from "./essentials.js";
+import meetingsRoute from "./meetings.js";
+import officialsRoute from "./officials.js";
+import opioidPaymentsRoute from "./opioid-payments.js";
+import researchArchiveRoute from "./research-archive.js";
+
+const log = createLogger({ service: "gap-map-api" });
+const admin = new Hono<{ Bindings: Env }>();
+admin.use("*", adminAuth);
+admin.route("/essentials", essentialsRoute);
+admin.route("/meetings", meetingsRoute);
+admin.route("/census-bps", censusBpsRoute);
+admin.route("/census-employment", censusEmploymentRoute);
+admin.route("/census-finance", censusFinanceRoute);
+admin.route("/epa-water", epaWaterRoute);
+admin.route("/agenda-items", agendaItemsRoute);
+admin.route("/whisper-test", whisperTestRoute);
+admin.route("/ai-read", aiReadRoute);
+admin.route("/research-archive", researchArchiveRoute);
+admin.route("/officials", officialsRoute);
+admin.route("/opioid-payments", opioidPaymentsRoute);
+admin.route("/fact-candidates", factCandidatesRoute);
+
+/** Parses a JSON object body; anything else (bad JSON, arrays, primitives) becomes {}. */
+async function readJson(req: Request): Promise<Record<string, unknown>> {
+  try {
+    const parsed: unknown = await req.json();
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Max governments per upsert request: keeps one request well inside Worker limits. */
+export const MAX_UPSERT_ROWS = 500;
+
+// GET /admin/status — coverage, queue, recent activity by method, sources (scripts/status.mjs).
+admin.get("/status", async (c) => c.json(await directoryStatus(c.env.GAPMAP_DB)));
+
+// GET /admin/sources — stored source snapshots, newest first.
+admin.get("/sources", async (c) => {
+  const limit = parseInt(c.req.query("limit") ?? "50", 10) || 50;
+  return c.json({
+    sources: Object.keys(SOURCES),
+    snapshots: await listSourceSnapshots(c.env.GAPMAP_DB, limit),
+  });
+});
+
+// POST /admin/sources/:source/snapshot — download the source, store it raw in R2, register it.
+admin.post("/sources/:source/snapshot", async (c) => {
+  const source = c.req.param("source");
+  if (!isSourceId(source)) {
+    return c.json(
+      { error: `unknown source "${source}"; known: ${Object.keys(SOURCES).join(", ")}` },
+      400,
+    );
+  }
+  try {
+    const snap = await storeSourceSnapshot(c.env.GAPMAP_DB, c.env.SOURCES, source);
+    log.info("source snapshot", {
+      source,
+      snapshot_id: snap.snapshotId,
+      duplicate: snap.duplicate,
+      bytes: snap.bytes,
+    });
+    return c.json(snap);
+  } catch (err) {
+    log.error("source snapshot failed", { source, error: err, error_kind: "source_fetch" });
+    return c.json({ error: String(err) }, 502);
+  }
+});
+
+// POST /admin/sources/snapshots/:id/loaded {row_count} — record how many rows were shaped.
+admin.post("/sources/snapshots/:id/loaded", async (c) => {
+  const id = Number(c.req.param("id"));
+  const body = await readJson(c.req.raw);
+  if (
+    !Number.isInteger(id) ||
+    typeof body.row_count !== "number" ||
+    !Number.isInteger(body.row_count)
+  ) {
+    return c.json({ error: "snapshot id and integer row_count are required" }, 400);
+  }
+  const ok = await markSnapshotLoaded(c.env.GAPMAP_DB, id, body["row_count"]);
+  return ok ? c.json({ ok: true }) : c.json({ error: `unknown snapshot ${id}` }, 404);
+});
+
+type Loader = (
+  db: D1Database,
+  bucket: R2Bucket,
+  snapshotId: number,
+  opts: { offset?: number; limit?: number },
+) => Promise<{ processed: number; nextOffset: number | null }>;
+
+/** Sources a Worker shapes itself from their stored snapshot (census_gus loads via a script). */
+const WORKER_LOADERS: Readonly<Record<string, Loader>> = {
+  [CISA_SOURCE]: loadCisaSnapshot,
+  [WIKIDATA_SOURCE]: loadWikidataSnapshot,
+};
+
+// POST /admin/sources/:source/load {snapshot_id, offset?, limit?} — shape one slice of a stored
+// snapshot and propose website candidates from it. Repeat with next_offset until it is null.
+admin.post("/sources/:source/load", async (c) => {
+  const source = c.req.param("source");
+  const loader = WORKER_LOADERS[source];
+  if (!loader) {
+    return c.json(
+      {
+        error: `no Worker loader for "${source}"; loaders: ${Object.keys(WORKER_LOADERS).join(", ")}`,
+      },
+      400,
+    );
+  }
+  const body = await readJson(c.req.raw);
+  const snapshotId = body["snapshot_id"];
+  const offset = body["offset"] ?? 0;
+  const limit = body["limit"];
+  if (
+    typeof snapshotId !== "number" ||
+    typeof offset !== "number" ||
+    (limit !== undefined && typeof limit !== "number")
+  ) {
+    return c.json({ error: "snapshot_id (number) is required; offset and limit are numbers" }, 400);
+  }
+  try {
+    const result = await loader(c.env.GAPMAP_DB, c.env.SOURCES, snapshotId, {
+      offset,
+      ...(typeof limit === "number" ? { limit } : {}),
+    });
+    log.info("source load", { source, ...result, count: result.processed });
+    return c.json({ ...result, next_offset: result.nextOffset });
+  } catch (err) {
+    if (err instanceof CisaLoadError || err instanceof WikidataLoadError) {
+      return c.json({ error: err.message }, 400);
+    }
+    throw err;
+  }
+});
+
+// POST /admin/governments/upsert {snapshot_id, rows[]} — load governments shaped from a
+// census_gus snapshot. Every row is validated before anything is written.
+admin.post("/governments/upsert", async (c) => {
+  const body = await readJson(c.req.raw);
+  const snapshotId = body["snapshot_id"];
+  const rawRows = body["rows"];
+  if (typeof snapshotId !== "number" || !Array.isArray(rawRows)) {
+    return c.json({ error: "snapshot_id (number) and rows (array) are required" }, 400);
+  }
+  if (rawRows.length > MAX_UPSERT_ROWS) {
+    return c.json({ error: `at most ${MAX_UPSERT_ROWS} rows per request` }, 400);
+  }
+  const rows: GovernmentInput[] = [];
+  for (const raw of rawRows as unknown[]) {
+    const v = validateGovernment(raw);
+    if (!v.ok) return c.json({ error: v.error }, 400);
+    rows.push(v.value);
+  }
+  try {
+    const result = await upsertGovernments(c.env.GAPMAP_DB, snapshotId, rows);
+    return c.json({ ok: true, ...result });
+  } catch (err) {
+    if (err instanceof SnapshotMismatchError) return c.json({ error: err.message }, 400);
+    throw err;
+  }
+});
+
+// POST /admin/websites/verify {limit?, candidate_ids?} — run one verification batch now:
+// the next `limit` pending candidates, or re-check specific candidates whatever their verdict.
+admin.post("/websites/verify", async (c) => {
+  const body = await readJson(c.req.raw);
+  const rawIds = body["candidate_ids"];
+  const limit = body["limit"] ?? 10;
+  if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1) {
+    return c.json({ error: `limit must be an integer 1..${MAX_VERIFY_BATCH}` }, 400);
+  }
+  let candidateIds: number[] | undefined;
+  if (rawIds !== undefined) {
+    if (!Array.isArray(rawIds) || !rawIds.every((id) => Number.isInteger(id))) {
+      return c.json({ error: "candidate_ids must be an array of integers" }, 400);
+    }
+    candidateIds = rawIds as number[];
+    if (candidateIds.length > MAX_VERIFY_BATCH) {
+      return c.json({ error: `at most ${MAX_VERIFY_BATCH} candidate_ids per request` }, 400);
+    }
+  }
+  const summary = await verifyWebsiteCandidates(c.env.GAPMAP_DB, c.env.SOURCES, {
+    limit: Math.min(limit, MAX_VERIFY_BATCH),
+    ...(candidateIds ? { candidateIds } : {}),
+  });
+  log.info("website verify (admin)", { ...summary, count: summary.checked });
+  return c.json(summary);
+});
+
+// POST /admin/websites/requeue {candidate_ids, reason} — send accepted candidates back to be
+// checked again (a rule change, or evidence found to be bad): each goes to `pending`, the
+// website it gave is withdrawn until a check accepts it again, and every step is logged.
+admin.post("/websites/requeue", async (c) => {
+  const body = await readJson(c.req.raw);
+  const rawIds = body["candidate_ids"];
+  const reason = body["reason"];
+  if (
+    !Array.isArray(rawIds) ||
+    rawIds.length === 0 ||
+    rawIds.length > MAX_REQUEUE ||
+    !rawIds.every((id) => Number.isInteger(id))
+  ) {
+    return c.json({ error: `candidate_ids must be 1..${MAX_REQUEUE} integers` }, 400);
+  }
+  if (typeof reason !== "string" || !REQUEUE_REASON_RE.test(reason)) {
+    return c.json({ error: `reason must be a short slug matching ${REQUEUE_REASON_RE}` }, 400);
+  }
+  const summary = await requeueCandidates(c.env.GAPMAP_DB, rawIds as number[], reason);
+  log.info("website requeue (admin)", {
+    reason,
+    count: summary.requeued,
+    withdrawn: summary.websitesWithdrawn,
+    promoted: summary.websitesPromoted,
+    skipped: summary.skipped.length,
+  });
+  return c.json(summary);
+});
+
+// POST /admin/websites/reject {candidate_ids, reason} — an audit verdict: these candidates are not
+// their governments' websites (a person or a stronger model read the page). Each is rejected with
+// the reason `audit:<reason>`, the website it gave is withdrawn (or goes to the best remaining
+// accepted candidate), and the step is logged; no later
+// check overturns it. The golden path for what the rules cannot see (a contact card, a page of
+// the township for a village); requeue is for re-running accepted candidates under new rules.
+// `scope: "host"` limits the audit to each candidate's exact host (www. and the bare host apart,
+// AUDIT_HOST_ONLY): for a www. host serving another site than the bare one. Default: every spelling.
+admin.post("/websites/reject", async (c) => {
+  const body = await readJson(c.req.raw);
+  const rawIds = body["candidate_ids"];
+  const reason = body["reason"];
+  if (
+    !Array.isArray(rawIds) ||
+    rawIds.length === 0 ||
+    rawIds.length > MAX_REQUEUE ||
+    !rawIds.every((id) => Number.isInteger(id))
+  ) {
+    return c.json({ error: `candidate_ids must be 1..${MAX_REQUEUE} integers` }, 400);
+  }
+  if (typeof reason !== "string" || !REQUEUE_REASON_RE.test(reason)) {
+    return c.json({ error: `reason must be a short slug matching ${REQUEUE_REASON_RE}` }, 400);
+  }
+  const scope = body["scope"];
+  if (scope !== undefined && scope !== "host" && scope !== "site") {
+    return c.json({ error: `scope must be "host" (exact host only) or "site" (default)` }, 400);
+  }
+  const summary = await rejectCandidates(c.env.GAPMAP_DB, rawIds as number[], reason, undefined, {
+    hostOnly: scope === "host",
+  });
+  log.info("website audit reject (admin)", {
+    reason,
+    scope: scope ?? "site",
+    count: summary.rejected,
+    withdrawn: summary.websitesWithdrawn,
+    promoted: summary.websitesPromoted,
+    skipped: summary.skipped.length,
+  });
+  return c.json(summary);
+});
+
+// POST /admin/websites/lift-audit {candidate_ids, reason} — undo wrong audit verdicts: each
+// listed audit-rejected candidate (and any candidate rejected only as its copy,
+// `audit:same_site_as:<id>`) goes back to `pending` with the reason `lifted:<reason>`, and the
+// step is logged. Verification then judges it again; websites are not touched here.
+admin.post("/websites/lift-audit", async (c) => {
+  const body = await readJson(c.req.raw);
+  const rawIds = body["candidate_ids"];
+  const reason = body["reason"];
+  if (
+    !Array.isArray(rawIds) ||
+    rawIds.length === 0 ||
+    rawIds.length > MAX_REQUEUE ||
+    !rawIds.every((id) => Number.isInteger(id))
+  ) {
+    return c.json({ error: `candidate_ids must be 1..${MAX_REQUEUE} integers` }, 400);
+  }
+  if (typeof reason !== "string" || !REQUEUE_REASON_RE.test(reason)) {
+    return c.json({ error: `reason must be a short slug matching ${REQUEUE_REASON_RE}` }, 400);
+  }
+  const summary = await liftAuditRejections(c.env.GAPMAP_DB, rawIds as number[], reason);
+  log.info("website audit lift (admin)", {
+    reason,
+    count: summary.lifted,
+    copies: summary.copiesLifted,
+    skipped: summary.skipped.length,
+  });
+  return c.json(summary);
+});
+
+// GET /admin/websites/external-queue?after=<id>&limit=<n> — candidates the external checker
+// (scripts/verify-external.mjs) should fetch: blocked or unreachable from Cloudflare's network.
+admin.get("/websites/external-queue", async (c) => {
+  const after = Number.parseInt(c.req.query("after") ?? "0", 10) || 0;
+  const limit = Number.parseInt(c.req.query("limit") ?? "200", 10) || 200;
+  const items = await externalQueue(c.env.GAPMAP_DB, after, limit);
+  return c.json({ items, next_after: items.length > 0 ? items[items.length - 1]!.id : null });
+});
+
+/** Bytes of each externally fetched page kept: the assessor reads the first 300 KB. */
+const EXTERNAL_BODY_CHARS = 400_000;
+
+/** Parses `blocked_by_robots` of POST /admin/websites/external; null when malformed. */
+function parseRobotsBlocked(raw: unknown): RobotsBlocked[] | null {
+  if (!Array.isArray(raw) || raw.length > 200) return null;
+  const out: RobotsBlocked[] = [];
+  for (const item of raw as unknown[]) {
+    if (typeof item !== "object" || item === null) return null;
+    const b = item as Record<string, unknown>;
+    const id = b["candidate_id"];
+    const reason = b["reason"];
+    const blockedUrl = b["blocked_url"] ?? null;
+    if (
+      typeof id !== "number" ||
+      !Number.isInteger(id) ||
+      typeof reason !== "string" ||
+      !(ROBOTS_BLOCK_REASONS as readonly string[]).includes(reason) ||
+      (blockedUrl !== null &&
+        (typeof blockedUrl !== "string" ||
+          blockedUrl.length > 2_000 ||
+          !/^https?:\/\//i.test(blockedUrl)))
+    ) {
+      return null;
+    }
+    out.push({ candidateId: id, reason: reason as RobotsBlockReason, blockedUrl });
+  }
+  return out;
+}
+
+// POST /admin/websites/external {via, pages: [{candidate_id, status, final_url, content_type,
+// body}], no_answer?: [candidate_id], blocked_by_robots?: [{candidate_id, reason, blocked_url?}]}
+// — judge pages fetched outside Cloudflare with the cron's rules and writes; log the attempts that
+// got no answer and the pages robots.txt did not allow (verdicts untouched).
+admin.post("/websites/external", async (c) => {
+  const body = await readJson(c.req.raw);
+  const via = body["via"];
+  const raw = body["pages"];
+  const rawNoAnswer = body["no_answer"] ?? [];
+  if (
+    !Array.isArray(rawNoAnswer) ||
+    rawNoAnswer.length > 200 ||
+    !rawNoAnswer.every((id) => Number.isInteger(id))
+  ) {
+    return c.json({ error: "no_answer must be an array of at most 200 candidate ids" }, 400);
+  }
+  const robotsBlocked = parseRobotsBlocked(body["blocked_by_robots"] ?? []);
+  if (robotsBlocked === null) {
+    return c.json(
+      {
+        error:
+          "blocked_by_robots must be at most 200 entries of {candidate_id, reason, blocked_url?}",
+        reasons: ROBOTS_BLOCK_REASONS,
+      },
+      400,
+    );
+  }
+  if (typeof via !== "string" || !/^[a-z0-9_-]{1,32}$/.test(via) || !Array.isArray(raw)) {
+    return c.json({ error: "via (short slug) and pages (array) are required" }, 400);
+  }
+  if (raw.length > MAX_EXTERNAL_PAGES) {
+    return c.json({ error: `at most ${MAX_EXTERNAL_PAGES} pages per request` }, 400);
+  }
+  const pages: ExternalPage[] = [];
+  for (const item of raw as unknown[]) {
+    const p = (typeof item === "object" && item !== null ? item : {}) as Record<string, unknown>;
+    const id = p["candidate_id"];
+    const status = p["status"];
+    const finalUrl = p["final_url"];
+    const html = p["body"];
+    if (
+      typeof id !== "number" ||
+      !Number.isInteger(id) ||
+      typeof status !== "number" ||
+      !Number.isInteger(status) ||
+      typeof finalUrl !== "string" ||
+      !/^https?:\/\//i.test(finalUrl) ||
+      typeof html !== "string"
+    ) {
+      return c.json(
+        { error: "each page needs candidate_id, status (HTTP), final_url (http/https) and body" },
+        400,
+      );
+    }
+    const contentType = p["content_type"];
+    pages.push({
+      candidateId: id,
+      page: {
+        status,
+        finalUrl,
+        contentType: typeof contentType === "string" ? contentType : null,
+        body: html.slice(0, EXTERNAL_BODY_CHARS),
+      },
+    });
+  }
+  const summary = await recordExternalPages(
+    c.env.GAPMAP_DB,
+    c.env.SOURCES,
+    pages,
+    via,
+    undefined,
+    rawNoAnswer as number[],
+    robotsBlocked,
+  );
+  log.info("website verify (external)", { via, ...summary, count: summary.checked });
+  return c.json(summary);
+});
+
+// GET /admin/governments?state=OH&gov_type=township&status=unresolved,none_found&unprobed=1&limit=&offset=
+// — active governments, most populous first (≤ MAX_GOVERNMENT_LIST per page): the worklist for
+// bulk jobs such as the address probe, and known websites for calibrating them.
+admin.get("/governments", async (c) => {
+  const unprobed = c.req.query("unprobed") === "1";
+  const state = (c.req.query("state") ?? "").toUpperCase();
+  const govType = c.req.query("gov_type") ?? "";
+  const statuses = (c.req.query("status") ?? "").split(",").filter(Boolean);
+  if (state && !/^[A-Z]{2}$/.test(state)) {
+    return c.json({ error: "state must be a two-letter USPS code" }, 400);
+  }
+  if (govType && !(GOV_TYPES as readonly string[]).includes(govType)) {
+    return c.json({ error: `gov_type must be one of: ${GOV_TYPES.join(", ")}` }, 400);
+  }
+  const unknown = statuses.filter((s) => !(WEBSITE_STATUSES as readonly string[]).includes(s));
+  if (unknown.length > 0) {
+    return c.json({ error: `status must be among: ${WEBSITE_STATUSES.join(", ")}` }, 400);
+  }
+  const limit = Number.parseInt(c.req.query("limit") ?? "100", 10) || 100;
+  const offset = Number.parseInt(c.req.query("offset") ?? "0", 10) || 0;
+  const governments = await listGovernments(c.env.GAPMAP_DB, {
+    ...(state ? { state } : {}),
+    ...(govType ? { govType } : {}),
+    statuses,
+    unprobed,
+    limit,
+    offset,
+  });
+  return c.json({ governments, max_limit: MAX_GOVERNMENT_LIST });
+});
+
+// GET /admin/export/page?after=<government id>&limit=1000 — one page of the release export
+// (scripts/export-release.mjs): every government, by id, with its website and where each civic
+// essential lives. Reads only. Start with after empty; page on with after = next_after until it
+// is null.
+admin.get("/export/page", async (c) => {
+  const after = c.req.query("after") ?? "";
+  const raw = c.req.query("limit") ?? String(RELEASE_PAGE_MAX);
+  const limit = /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (!(limit >= 1 && limit <= RELEASE_PAGE_MAX)) {
+    return c.json({ error: `limit must be an integer from 1 to ${RELEASE_PAGE_MAX}` }, 400);
+  }
+  const page = await releaseExportPage(c.env.GAPMAP_DB, after, limit);
+  return c.json({ ...page, max_limit: RELEASE_PAGE_MAX });
+});
+
+// GET /admin/export-v1/page?table=<meetings|agenda_items|agenda_item_votes>&after=<id>&limit=1000
+// — one keyset page of a v1 meetings-index file (scripts/export-v1.mjs), only rows that pass the
+// api's own gates (core/src/release-v1.ts). Reads only. Start with after=0; page on with
+// after = next_after until it is null. Self-hosted meetings page through GET
+// /admin/meetings/extractions?with_links=1 instead; the directory through /admin/export/page.
+admin.get("/export-v1/page", async (c) => {
+  const table = c.req.query("table");
+  if (!isV1SqlTable(table)) {
+    return c.json(
+      { error: `table must be one of ${V1_SQL_TABLES.map((t) => t.name).join(", ")}` },
+      400,
+    );
+  }
+  const after = c.req.query("after") ?? "0";
+  const raw = c.req.query("limit") ?? String(V1_PAGE_MAX);
+  const limit = /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (!/^\d{1,12}$/.test(after) || !(limit >= 1 && limit <= V1_PAGE_MAX)) {
+    return c.json(
+      { error: `after must be a non-negative integer, limit an integer from 1 to ${V1_PAGE_MAX}` },
+      400,
+    );
+  }
+  try {
+    const page = await v1ExportPage(c.env.GAPMAP_DB, table, Number(after), limit);
+    return c.json({ ...page, max_limit: V1_PAGE_MAX });
+  } catch (err) {
+    // A stored row that may not be exported (a non-http URL, a bad id): name it, do not retry.
+    if (err instanceof V1ExportError) {
+      log.warn("v1 export row refused", { error: err, error_kind: "integrity" });
+      return c.json({ error: err.message }, 422);
+    }
+    throw err;
+  }
+});
+
+// GET /admin/export-v1/count?table=<meetings|agenda_items|agenda_item_votes> — the export's dry
+// run: rows and governments that pass the gate, plus the first rows as a size sample. Reads only.
+admin.get("/export-v1/count", async (c) => {
+  const table = c.req.query("table");
+  if (!isV1SqlTable(table)) {
+    return c.json(
+      { error: `table must be one of ${V1_SQL_TABLES.map((t) => t.name).join(", ")}` },
+      400,
+    );
+  }
+  try {
+    return c.json(await v1ExportCount(c.env.GAPMAP_DB, table));
+  } catch (err) {
+    if (err instanceof V1ExportError) {
+      log.warn("v1 export row refused", { error: err, error_kind: "integrity" });
+      return c.json({ error: err.message }, 422);
+    }
+    throw err;
+  }
+});
+
+// GET /admin/websites/vendor-origins?state=KY&limit=500&offset=0 — governments whose found website
+// sits on a hosting vendor's origin (*.civicplus.com, *.wpenginepowered.com, …), most populous
+// first (≤ MAX_VENDOR_ORIGIN_LIST SQL rows per page), each with its accepted and pending candidates: the
+// worklist for re-verifying them under the origin-aware ranking (scripts/vendor-origins.mjs).
+// Reads only. Page on with offset += limit until `done`.
+admin.get("/websites/vendor-origins", async (c) => {
+  const state = c.req.query("state")?.toUpperCase() ?? null;
+  if (state !== null && !/^[A-Z]{2}$/.test(state)) {
+    return c.json({ error: "state must be a two-letter USPS code" }, 400);
+  }
+  const limit = Number.parseInt(c.req.query("limit") ?? "500", 10) || 500;
+  const offset = Number.parseInt(c.req.query("offset") ?? "0", 10) || 0;
+  const page = await vendorOriginWebsites(c.env.GAPMAP_DB, {
+    state,
+    limit: Math.min(limit, MAX_VENDOR_ORIGIN_LIST),
+    offset,
+  });
+  return c.json({ ...page, max_limit: MAX_VENDOR_ORIGIN_LIST });
+});
+
+// POST /admin/websites/probe {ran_by, results: [{government_id, tried, unknown, proposed[]}]} —
+// an address-probe report (scripts/probe-addresses.mjs): stored raw, each proposed page a `guess`
+// candidate, and an `address_probe` absence where every lookup was answered and none served a
+// page naming the government.
+admin.post("/websites/probe", async (c) => {
+  const raw = await c.req.text();
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return c.json({ error: "body must be JSON" }, 400);
+  }
+  const parsed = parseProbe(body);
+  if (!parsed.ok) return c.json({ error: parsed.error, max_results: MAX_PROBE_RESULTS }, 400);
+  const result = await recordProbe(c.env.GAPMAP_DB, c.env.SOURCES, parsed.value, raw);
+  log.info("address probe recorded", {
+    snapshot_id: result.snapshotId,
+    evidence: result.evidence,
+    wikipedia_stale: result.wikipediaStale,
+    counts: result.counts,
+    status_changed: result.statusChanged,
+    count: parsed.value.results.length,
+  });
+  return c.json(result);
+});
+
+// POST /admin/governments/dissolve {ran_by, items: [{government_id, successor_name, successor_id?,
+// effective_date, source_url, note?}]} — governments that no longer exist (core/dissolutions.ts):
+// stored raw, recorded once each, set inactive.
+admin.post("/governments/dissolve", async (c) => {
+  const raw = await c.req.text();
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return c.json({ error: "body must be JSON" }, 400);
+  }
+  const parsed = parseDissolutions(body);
+  if (!parsed.ok) return c.json({ error: parsed.error, max_items: MAX_DISSOLUTIONS }, 400);
+  const result = await recordDissolutions(c.env.GAPMAP_DB, c.env.SOURCES, parsed.value, raw);
+  log.info("dissolutions recorded", {
+    snapshot_id: result.snapshotId,
+    duplicate: result.duplicate,
+    counts: result.counts,
+    count: parsed.value.items.length,
+  });
+  return c.json(result);
+});
+
+// POST /admin/websites/refresh-status?state=PA — re-derives the "no website" status of every
+// government of the state without an accepted website, from its absences and candidates: run it
+// after the rule changes (core/src/website-absence.ts), which no new evidence would trigger.
+admin.post("/websites/refresh-status", async (c) => {
+  const state = (c.req.query("state") ?? "").toUpperCase();
+  if (!/^[A-Z]{2}$/.test(state)) {
+    return c.json({ error: "state must be a two-letter USPS code" }, 400);
+  }
+  const changed = await refreshStateNoneStatus(c.env.GAPMAP_DB, state);
+  log.info("website status refreshed", { state, status_changed: changed });
+  return c.json({ state, statusChanged: changed });
+});
+
+// GET /admin/websites/research-queue?limit=<n>&offset=<n> — governments to research next
+// (.claude/skills/website-research): no website, not researched lately, most populous first.
+admin.get("/websites/research-queue", async (c) => {
+  const limit = Number.parseInt(c.req.query("limit") ?? "25", 10) || 25;
+  const offset = Number.parseInt(c.req.query("offset") ?? "0", 10) || 0;
+  return c.json({ items: await researchQueue(c.env.GAPMAP_DB, { limit, offset }) });
+});
+
+// POST /admin/websites/research {session, source?, items: [{government_id, url, evidence[],
+// note?}], none?: [{government_id, note}]} — store the results file raw as an ai_research
+// snapshot, propose each URL as a candidate for the cron to verify, and log every government.
+admin.post("/websites/research", async (c) => {
+  const raw = await c.req.text();
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return c.json({ error: "body must be JSON" }, 400);
+  }
+  const parsed = parseResearch(body);
+  if (!parsed.ok) {
+    return c.json({ error: parsed.error, max_items: MAX_RESEARCH_ITEMS }, 400);
+  }
+  const result = await recordResearch(c.env.GAPMAP_DB, c.env.SOURCES, parsed.value, raw);
+  log.info("website research recorded", {
+    snapshot_id: result.snapshotId,
+    duplicate: result.duplicate,
+    counts: result.counts,
+    count: result.candidateIds.length,
+  });
+  return c.json(result);
+});
+
+// POST /admin/websites/research-absences/withdraw {government_ids, reason, by} — withdraw research
+// "none"s found to be wrong (core withdrawResearchAbsences): each is kept as history with who and
+// why, stops counting as evidence, the status is re-derived, and the government is researched
+// again. Never writes a website: government_websites changes only by re-derived none status.
+admin.post("/websites/research-absences/withdraw", async (c) => {
+  const parsed = parseAbsenceWithdraw(await readJson(c.req.raw));
+  if (!parsed.ok) return c.json({ error: parsed.error, max_items: MAX_ABSENCE_WITHDRAW }, 400);
+  const summary = await withdrawResearchAbsences(c.env.GAPMAP_DB, parsed.value);
+  log.info("research absences withdrawn (admin)", {
+    reason: parsed.value.reason,
+    by: parsed.value.by,
+    count: summary.withdrawn,
+    skipped: summary.skipped.length,
+    status_changed: summary.statusChanged,
+  });
+  return c.json(summary);
+});
+
+/** Largest raw file a script may upload (a whole state directory, as fetched). */
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+
+// POST /admin/sources/upload?source=directory_<slug>&source_url=<url>&filename=<name> — store a
+// file a script downloaded (a state directory the Worker cannot page through) raw in R2 and
+// register it. The body is the file, byte for byte.
+admin.post("/sources/upload", async (c) => {
+  const source = c.req.query("source") ?? "";
+  const sourceUrl = c.req.query("source_url") ?? "";
+  const filename = c.req.query("filename") ?? "";
+  const slug = source.startsWith("directory_") ? source.slice("directory_".length) : "";
+  if (!DIRECTORY_SLUG_RE.test(slug)) {
+    return c.json(
+      { error: "source must be directory_<state>_<name>, e.g. directory_mi_townships" },
+      400,
+    );
+  }
+  if (!/^https?:\/\//.test(sourceUrl) || !/^[A-Za-z0-9._-]{1,100}$/.test(filename)) {
+    return c.json(
+      { error: "source_url (http/https) and filename ([A-Za-z0-9._-]) are required" },
+      400,
+    );
+  }
+  const data = await c.req.arrayBuffer();
+  if (data.byteLength === 0 || data.byteLength > MAX_UPLOAD_BYTES) {
+    return c.json({ error: `body must be 1..${MAX_UPLOAD_BYTES} bytes` }, 400);
+  }
+  const snap = await storeUploadedSnapshot(
+    c.env.GAPMAP_DB,
+    c.env.SOURCES,
+    {
+      source,
+      sourceUrl,
+      filename,
+      contentType: c.req.header("content-type") ?? "application/octet-stream",
+    },
+    data,
+  );
+  log.info("source upload", {
+    source,
+    snapshot_id: snap.snapshotId,
+    duplicate: snap.duplicate,
+    bytes: snap.bytes,
+  });
+  return c.json(snap);
+});
+
+// POST /admin/directories/load {snapshot_id, rows: [{name, county, website, ref?}]} — match parsed
+// directory rows to the snapshot's state and propose each matched website as a candidate; a row
+// with an empty website records that the directory lists the government without one.
+admin.post("/directories/load", async (c) => {
+  const body = await readJson(c.req.raw);
+  const snapshotId = body["snapshot_id"];
+  if (typeof snapshotId !== "number" || !Number.isInteger(snapshotId)) {
+    return c.json({ error: "snapshot_id (integer) is required" }, 400);
+  }
+  const parsed = parseDirectoryRows(body["rows"]);
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+  try {
+    const result = await loadDirectoryRows(c.env.GAPMAP_DB, snapshotId, parsed.rows);
+    log.info("directory load", {
+      snapshot_id: snapshotId,
+      counts: result.counts,
+      contradicted: result.contradicted,
+      status_changed: result.statusChanged,
+      count: parsed.rows.length,
+    });
+    return c.json(result);
+  } catch (err) {
+    if (err instanceof DirectoryLoadError) return c.json({ error: err.message }, 400);
+    throw err;
+  }
+});
+
+export default admin;

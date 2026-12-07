@@ -1,0 +1,9 @@
+source_file: https://howardcotx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1085,plainText=false)
+sha256: 18271f1550b7d615b1efd5393de7a2f9c95b5d845959cc922d48d73dde6fd5b6
+bytes: 818017
+fetched_at: 2026-12-02T18:24:50Z
+text_method: ocr
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+public notice of quorum notice is hereby given that a quorum may be present and no action will be taken the qts data center informational meeting will be held on wednesday december 2nd at 5 30 p m at the dorothy garrett coliseum 1001 birdwell ln big spring tx 79720 according to tac govern ent code 551 001 4 says term meeting does not include the gathering of a quorum of the commissioners cou

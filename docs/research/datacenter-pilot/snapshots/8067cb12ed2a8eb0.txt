@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/hayward/events/4601/eventitems?Attachments=1
+sha256: 8067cb12ed2a8eb0ed98116242c5c098839291bd414025eab6ce41b4cc310760
+bytes: 111890
+fetched_at: 2026-12-03T07:04:57Z
+text_method: json
+source_snapshots id: 100423
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+city council referral prohibition on data center development referral from mayor salinas council member syrop and council member andrews

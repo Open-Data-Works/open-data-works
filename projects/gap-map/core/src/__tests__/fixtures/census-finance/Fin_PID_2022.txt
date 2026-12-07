@@ -1,0 +1,13 @@
+012081122562LOACHAPOKA TOWN                                                 Lee                                43744      18422             093022
+014001198786AUTAUGA COUNTY EMERGENCY COMMUNICATIONS DISTRICT                Autauga                                                     89  093022
+014005194440BARBOUR COUNTY SOIL AND WATER CONSERVATION DISTRICT             Barbour                                                     88  093022
+051061193078HOWARD COUNTY                                                   Howard                             99061    1310922             123122
+081083189727MONTEZUMA COUNTY                                                Montezuma                          99083    2640822             123122
+082009207619VILAS TOWN                                                      Baca                               81030      10622             123122
+112001124214WASHINGTON DC CITY                                              Washington DC                      50000   71281622             093022
+172093219831PLATTVILLE VILLAGE                                              Kendall                            60391      25722                 22
+173031162827RIVER FOREST TOWNSHIP                                           Cook                               64317    1069422             033122
+182043163514GREENVILLE TOWN                                                 Floyd                              29844     111522             123122
+183109126227MONROE TOWNSHIP                                                 Morgan                             50400     567822             123122
+183123164070ANDERSON TOWNSHIP                                               Perry                              01504     156122             123122
+511059114514FAIRFAX COUNTY                                                  Fairfax                            99059  115084722             063022

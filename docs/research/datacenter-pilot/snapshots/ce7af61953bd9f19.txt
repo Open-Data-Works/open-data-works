@@ -1,0 +1,9 @@
+source_file: https://yorkcosc.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=4761,plainText=false)
+sha256: ce7af61953bd9f1913723757cdc9ac3ec7924ba73c9454df6bf75ff5e74c050d
+bytes: 173517153
+fetched_at: 2026-12-02T18:31:30Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+or additional building height beyond a district maximum for data centers only in order to accommodate new technology the increased height requires additional rear and side setbacks background quality technology services llc qts communicated challenges with the current 60 foot height maximum in the industrial development zoning district and requested a text amendment to accommodate technological advancement to data center development that require additional height the proposed ordinance was drafted with input from york county staff and the economic development committee of county council the additional setbacks requir

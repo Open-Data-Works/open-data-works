@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/desotobocc/events/3740/eventitems?Attachments=1
+sha256: 7e60e83a4712a05bb7754d66736a1022e6f71b9fe645b4b9bf4c9c7f069e0028
+bytes: 59198
+fetched_at: 2026-12-03T11:09:46Z
+text_method: json
+source_snapshots id: 118693
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+video presentation of the proposed data center

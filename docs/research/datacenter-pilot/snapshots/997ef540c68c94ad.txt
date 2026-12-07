@@ -1,0 +1,9 @@
+source_file: https://northbranchmn.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1428,plainText=false)
+sha256: 997ef540c68c94ad64b93087eae7467429cc0edc10129b2e151ab9023ab03354
+bytes: 1142889
+fetched_at: 2026-12-02T18:27:52Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+n place and paving anticipated this week the project is expected to be substantially complete by the end of the month comprehensive plan update the city council approved the comprehensive plan update at its october 14th meeting thank you to everyone who contributed to this effort data center and high utility use moratorium the city council has enacted a six month moratorium on data centers and other high utility use facilities to allow time to study potential impacts and develop appropriate regulations current zoning allows data centers in business and industrial districts the planning com

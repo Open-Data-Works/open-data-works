@@ -1,0 +1,19 @@
+term,sql_pattern_on_lower_title,tech,source
+automated license plate reader,%license plate%,alpr,"EFF Atlas of Surveillance (atlasofsurveillance.org, fetched 2026-12-03); ACLU CCOPS page"
+ALPR / LPR,"GLOB *alpr* ; GLOB *[^a-z]lpr*",alpr,common abbreviation of the above
+Flock Safety / Flock Group,GLOB *flock* (not 'flocking'),alpr,task brief (vendor named)
+Vigilant Solutions,%vigilant solutions%,alpr,vendor (Motorola Solutions ALPR line)
+Rekor,%rekor%,alpr,vendor
+Genetec,%genetec%,alpr,vendor (dropped in triage: only a video-system support renewal hit)
+facial recognition,%facial recognition% ; %face recognition%,facial_recognition,"EFF Atlas; ACLU CCOPS page"
+Clearview AI,%clearview%,facial_recognition,vendor
+ShotSpotter / SoundThinking,%shotspotter% ; %soundthinking%,gunshot,"ACLU CCOPS page; task brief"
+gunshot detection,%gunshot%,gunshot,"ACLU CCOPS page"
+drone / unmanned aircraft,%drone% ; %unmanned a% ; GLOB *[^a-z]uas[^a-z]*,drone,EFF Atlas
+drone as first responder,GLOB *[^a-z]dfr[^a-z]*,drone,task brief
+Skydio / BRINC,%skydio% ; %brinc%,drone,vendor
+real-time crime center,%crime center% ; %rtcc%,rtcc_analytics,task brief
+Fusus,%fusus%,rtcc_analytics,vendor (Axon real-time center software)
+Peregrine Technologies,%peregrine%,rtcc_analytics,vendor (police data integration)
+cell-site simulator,%cell site% ; %cell-site% ; %stingray%,cell_site_simulator,"ACLU CCOPS page (stingray, cell-site)"
+surveillance (ordinances / oversight),"%surveillance% minus mosquito, disease, west nile, wastewater, vector, epidemiolog, public health surveillance",surveillance_general,"ACLU CCOPS page ('surveillance technology', CCOPS)"

@@ -1,0 +1,507 @@
+import { describe, expect, it } from "vitest";
+import {
+  V1_AGENDA_ITEMS,
+  V1_DIRECTORY,
+  V1_MEETINGS,
+  V1_MEETING_PAGES,
+  V1_SQL_TABLES,
+  V1_TABLES,
+  V1_VOTES,
+  V1ExportError,
+  estimateCsvBytes,
+  accuracyBenchmarksOf,
+  isAccuracyBenchmark,
+  missingSchemaColumns,
+  parseMigrations,
+  renderDataDictionary,
+  renderTrustPage,
+  shapeMeetingPageRows,
+  shapeV1Row,
+  v1CountSql,
+  v1CsvHeader,
+  v1CsvLines,
+  v1PageSql,
+  v1ExportCount,
+  v1ExportPage,
+  type MeetingPageItem,
+} from "../release-v1.js";
+import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+
+interface Fs {
+  readFileSync: (path: URL, enc: "utf8") => string;
+  readdirSync: (path: URL) => string[];
+}
+const fs = async () => (await import(/* @vite-ignore */ "node:fs")) as unknown as Fs;
+const repo = (p: string) => new URL(`../../../../../${p}`, import.meta.url);
+
+async function migrationFiles() {
+  const { readFileSync, readdirSync } = await fs();
+  const dir = repo("projects/gap-map/migrations/");
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()
+    .map((name) => ({ name, sql: readFileSync(new URL(name, dir), "utf8") }));
+}
+
+async function seeded() {
+  const { db, sqlite } = await migratedD1();
+  seedGovernments(sqlite, [
+    { id: "1", name: "City of One", state: "TX", status: "found" },
+    { id: "2", name: "City of Two", state: "TX", status: "found" },
+  ]);
+  const run = (sql: string, ...p: unknown[]) => sqlite.prepare(sql).all(...p);
+  run(
+    `INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
+     VALUES (2, 'meetings_legistar', 'https://webapi.example/', 'k2', 'h2', 1, '2026-11-01T00:00:00Z')`,
+  );
+  for (const g of ["1", "2"]) {
+    run(
+      `INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+       VALUES (?, ?, ?, 'manual', '2026-10-01', 'accepted')`,
+      Number(g) * 11,
+      g,
+      `https://gov${g}.example/`,
+    );
+  }
+  run("UPDATE government_websites SET candidate_id = CAST(government_id AS INTEGER) * 11");
+  // A website the government no longer stands behind (layer 1 moved on to candidate 11).
+  run(
+    `INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+     VALUES (12, '1', 'https://old-one.example/', 'manual', '2026-09-01', 'rejected')`,
+  );
+  const location = (id: number, gov: string, cand: number, verdict: string) =>
+    run(
+      `INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
+                                        host_kind, method, verdict, found_at)
+       VALUES (?, ?, ?, 'meetings', ?, 'vendor', 'vendor_link', ?, 'x')`,
+      id,
+      gov,
+      cand,
+      `https://loc${id}.example/`,
+      verdict,
+    );
+  location(101, "1", 11, "confirmed");
+  location(102, "2", 22, "confirmed");
+  location(103, "1", 11, "rejected"); // another government's portal, found out later
+  location(104, "1", 12, "confirmed");
+  run(
+    `INSERT INTO meeting_sources (id, government_id, website_candidate_id, essential_location_id,
+                                  platform, tenant, portal_url, status, created_at)
+     VALUES (1, '1', 11, 101, 'legistar', 'one', 'https://one.example/', 'active', 'x'),
+            (2, '2', 22, 102, 'legistar', 'one', 'https://one.example/', 'shared', 'x'),
+            (3, '1', 11, 101, 'civicclerk', 'onecc', 'https://cc.example/', 'active', 'x'),
+            (4, '1', 11, 103, 'legistar', 'other', 'https://other.example/', 'active', 'x'),
+            (5, '1', 12, 104, 'legistar', 'old', 'https://old.example/', 'active', 'x')`,
+  );
+  const meeting = (id: number, src: number, gid: string, platform: string, agenda: string | null) =>
+    run(
+      `INSERT INTO meetings (id, meeting_source_id, government_id, platform, vendor_event_id,
+                             body, meeting_date, agenda_url, snapshot_id, first_seen_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 'City Council, "Regular"', '2026-10-13', ?, 2, 'x', '2026-11-01')`,
+      id,
+      src,
+      gid,
+      platform,
+      String(100 + id),
+      agenda,
+    );
+  meeting(1, 1, "1", "legistar", "https://one.example/a.pdf"); // in
+  meeting(2, 2, "2", "legistar", null); // shared source: out
+  meeting(3, 1, "1", "legistar", null); // withdrawn: out
+  meeting(4, 3, "1", "civicclerk", "https://cc.example/a.pdf"); // in (meeting); items need a match
+  meeting(5, 4, "1", "legistar", null); // location rejected since: out
+  meeting(6, 5, "1", "legistar", null); // website replaced since: out
+  run(
+    `INSERT INTO meeting_details (meeting_id, last_seen_at, last_seen_snapshot_id, withdrawn_at,
+                                  updated_at)
+     VALUES (1, 'x', 2, NULL, 'x'), (3, 'x', 2, '2026-11-02', 'x')`,
+  );
+  const item = (id: number, meetingId: number, platform: string, superseded: string | null) =>
+    run(
+      `INSERT INTO agenda_items (id, meeting_id, government_id, platform, vendor_item_id, title,
+                                 topic_tag_source, snapshot_id, first_seen_at, updated_at,
+                                 superseded_at)
+       VALUES (?, ?, '1', ?, ?, 'Approve the budget', 'rules-v1', 2, 'x', 'x', ?)`,
+      id,
+      meetingId,
+      platform,
+      `i${id}`,
+      superseded,
+    );
+  item(10, 1, "legistar", null); // in
+  item(11, 1, "legistar", "2026-11-03"); // superseded: out
+  item(12, 3, "legistar", null); // withdrawn meeting: out
+  item(13, 4, "civicclerk", null); // no crosscheck match: out
+  item(14, 5, "legistar", null); // meeting's location rejected: out
+  const vote = (id: number, itemId: number, name: string, attribution: string | null) =>
+    run(
+      `INSERT INTO agenda_item_votes (id, agenda_item_id, motion_seq, person_name, vote,
+                                      snapshot_id, updated_at, attribution)
+       VALUES (?, ?, 0, ?, 'yes', 2, 'x', ?)`,
+      id,
+      itemId,
+      name,
+      attribution,
+    );
+  vote(20, 10, "Member A", "direct"); // in
+  vote(21, 10, "Member B", null); // in (no attribution recorded)
+  vote(22, 10, "Member C", "misattributed"); // out
+  vote(23, 11, "Member A", null); // superseded item: out
+  vote(24, 13, "Member A", null); // item without a match: out
+  vote(25, 14, "Member A", null); // item of a gated-out meeting: out
+  return { db, sqlite, run };
+}
+
+const page = async (db: D1Database, table: (typeof V1_SQL_TABLES)[number]["name"]) =>
+  (await db.prepare(v1PageSql(table)).bind(0, 1000).all<Record<string, unknown>>()).results;
+
+describe("v1 gates (real SQL on the migrated schema)", () => {
+  it("meetings: a source the loader still reads, not withdrawn", async () => {
+    const { db } = await seeded();
+    const rows = await page(db, "meetings");
+    expect(rows.map((r) => r["meeting_id"])).toEqual([1, 4]);
+    expect(rows[0]!["source_fetched_at"]).toBe("2026-11-01T00:00:00Z");
+    const count = await db.prepare(v1CountSql("meetings")).first<Record<string, number>>();
+    expect(count).toEqual({ n: 2, governments: 1 });
+  });
+
+  it("agenda items: the api's publishable gate plus a published meeting", async () => {
+    const { db } = await seeded();
+    const rows = await page(db, "agenda_items");
+    expect(rows.map((r) => r["item_id"])).toEqual([10]);
+    expect(Object.keys(rows[0]!)).not.toContain("topic_tag_source");
+    const count = await db.prepare(v1CountSql("agenda_items")).first<Record<string, number>>();
+    expect(count).toEqual({ n: 1, governments: 1 });
+  });
+
+  it("votes: publishable items only, never misattributed", async () => {
+    const { db } = await seeded();
+    const rows = await page(db, "agenda_item_votes");
+    expect(rows.map((r) => r["vote_id"])).toEqual([20, 21]);
+    expect(rows[0]).toMatchObject({ item_id: 10, meeting_id: 1, government_id: "1" });
+    const count = await db.prepare(v1CountSql("agenda_item_votes")).first<Record<string, number>>();
+    expect(count).toEqual({ n: 2, governments: 1 });
+  });
+
+  it("pages by id: after and limit are honoured", async () => {
+    const { db } = await seeded();
+    const rows = (
+      await db.prepare(v1PageSql("agenda_item_votes")).bind(20, 1).all<Record<string, unknown>>()
+    ).results;
+    expect(rows.map((r) => r["vote_id"])).toEqual([21]);
+  });
+
+  it("every SQL column is a declared column and the other way round", async () => {
+    const { db } = await seeded();
+    for (const t of V1_SQL_TABLES) {
+      const row = (await page(db, t.name))[0]!;
+      const declared = t.columns.map((c) => c.name).filter((c) => c !== "receipt");
+      expect(Object.keys(row).sort(), t.name).toEqual([...declared].sort());
+    }
+  });
+});
+
+describe("shapeV1Row", () => {
+  it("types, nulls, receipts and quoting", async () => {
+    const { db } = await seeded();
+    const raw = (await page(db, "meetings"))[0]!;
+    const row = shapeV1Row(V1_MEETINGS, raw, "test");
+    expect(row).toMatchObject({
+      meeting_id: 1,
+      cancelled: 0,
+      title: null,
+      receipt: "/receipts/meeting/1",
+    });
+    const csv = v1CsvHeader(V1_MEETINGS) + v1CsvLines(V1_MEETINGS, [row]);
+    expect(csv).toContain('"City Council, ""Regular"""');
+    expect(csv.split("\r\n")).toHaveLength(3);
+  });
+
+  it("refuses a non-http URL, user info and a non-integer id", () => {
+    const base = {
+      meeting_id: 1,
+      government_id: "1",
+      platform: "legistar",
+      meeting_date: "2026-10-13",
+    };
+    expect(() =>
+      shapeV1Row(V1_MEETINGS, { ...base, agenda_url: "mailto:clerk@example.gov" }, "t"),
+    ).toThrow(V1ExportError);
+    expect(() =>
+      shapeV1Row(V1_MEETINGS, { ...base, video_url: "https://u:p@example.gov/v" }, "t"),
+    ).toThrow(/user info/);
+    expect(() => shapeV1Row(V1_MEETINGS, { ...base, meeting_id: "1.5" }, "t")).toThrow(/integer/);
+  });
+});
+
+describe("shapeMeetingPageRows", () => {
+  const item = (id: number, publishable: boolean): MeetingPageItem => ({
+    id,
+    government_id: "1",
+    page_url: "https://one.example/meetings",
+    snapshot_id: 2,
+    extractor_version: "page-v14",
+    meeting_date: "2026-10-13",
+    publish: {
+      publishable,
+      agendaUrl: "https://one.example/a.pdf",
+      minutesUrl: null, // dropped by the gate
+      videoUrl: null,
+    },
+  });
+  it("keeps publishable rows with the gate's kept links, never body or title", () => {
+    const rows = shapeMeetingPageRows([item(1, true), item(2, false)], "TX");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toEqual({
+      extraction_id: 1,
+      government_id: "1",
+      page_url: "https://one.example/meetings",
+      meeting_date: "2026-10-13",
+      agenda_url: "https://one.example/a.pdf",
+      minutes_url: null,
+      video_url: null,
+      extractor_version: "page-v14",
+      snapshot_id: 2,
+    });
+    expect(V1_MEETING_PAGES.columns.map((c) => c.name)).not.toContain("body");
+  });
+  it("an empty page is no rows", () => {
+    expect(shapeMeetingPageRows([], "TX")).toEqual([]);
+  });
+});
+
+describe("estimateCsvBytes", () => {
+  it("scales the sample's average line and counts the header once", () => {
+    const rows = [{ vote_id: 1 }, { vote_id: 22 }];
+    const est = estimateCsvBytes(V1_VOTES, rows, 1000);
+    const header = v1CsvHeader(V1_VOTES).length;
+    const body = v1CsvLines(V1_VOTES, rows).length;
+    expect(est).toEqual({ rows: 1000, sampleRows: 2, csvBytes: header + (body / 2) * 1000 });
+    expect(estimateCsvBytes(V1_VOTES, [], 0).csvBytes).toBe(header);
+  });
+});
+
+describe("parseMigrations", () => {
+  it("applies CREATE, ADD COLUMN, DROP COLUMN in order and keeps comments", () => {
+    const s = parseMigrations([
+      {
+        name: "1.sql",
+        sql: `CREATE TABLE t (
+  id   INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,  -- the name
+  gone TEXT,
+  ref  INTEGER REFERENCES other(id), -- a pointer
+  UNIQUE (name)
+);`,
+      },
+      {
+        name: "2.sql",
+        sql: "ALTER TABLE t ADD COLUMN extra TEXT; -- added\nALTER TABLE t DROP COLUMN gone;",
+      },
+    ]);
+    const t = s.get("t")!;
+    expect([...t.keys()]).toEqual(["id", "name", "ref", "extra"]);
+    expect(t.get("name")).toMatchObject({ type: "TEXT", notNull: true, comment: "the name" });
+    expect(t.get("ref")).toMatchObject({ references: "other.id", comment: "a pointer" });
+    expect(t.get("id")!.notNull).toBe(true);
+    expect(t.get("extra")!.comment).toBe("added");
+  });
+
+  it("the real migrations hold every column the v1 files export", async () => {
+    const schema = parseMigrations(await migrationFiles());
+    expect(missingSchemaColumns(schema, [V1_DIRECTORY, ...V1_TABLES])).toEqual([]);
+    expect(schema.get("agenda_items")?.has("superseded_at")).toBe(true);
+    expect(schema.get("governments")?.has("website_url")).toBe(false); // dropped in 0010
+  });
+
+  it("names a column that does not exist", () => {
+    const schema = parseMigrations([
+      { name: "x", sql: "CREATE TABLE meetings (\n  id INTEGER\n);" },
+    ]);
+    expect(missingSchemaColumns(schema, [V1_MEETINGS])).toContain(
+      "odw-meetings.government_id <- meetings.government_id",
+    );
+    expect(() => renderDataDictionary(schema)).toThrow(V1ExportError);
+  });
+});
+
+describe("release/v1 documents do not drift", () => {
+  it("DATA-DICTIONARY.md is what the generator writes", async () => {
+    const { readFileSync } = await fs();
+    const want = renderDataDictionary(parseMigrations(await migrationFiles()));
+    const have = readFileSync(repo("release/v1/DATA-DICTIONARY.md"), "utf8");
+    // Regenerate with: node projects/gap-map/scripts/release-v1-docs.mjs
+    expect(have).toBe(want);
+  });
+
+  it("the dictionary covers every exported column of every file", async () => {
+    const doc = renderDataDictionary(parseMigrations(await migrationFiles()));
+    for (const t of [V1_DIRECTORY, ...V1_TABLES]) {
+      expect(doc).toContain(`## \`${t.file}\``);
+      for (const c of t.columns) expect(doc, `${t.file}.${c.name}`).toContain(`| \`${c.name}\` |`);
+    }
+  });
+});
+
+describe("renderTrustPage", () => {
+  const bench = {
+    kind: "accuracy",
+    dataset: "meetings",
+    scope: "self-hosted pages, page-v14, 23 states",
+    measure: "date + links",
+    sample: "all23-page-v14-2026-12-seed20261206",
+    checked_on: "2026-12-05",
+    drawn: 100,
+    judged: 91,
+    correct: 89,
+    bar: 0.95,
+    method: "seeded draw",
+    source: "D1 meeting_checks",
+  };
+  it("computes accuracy and the Wilson interval from the counts", () => {
+    const page = renderTrustPage([{ file: "m.json", json: bench }]);
+    expect(page).toContain("| 89 / 91 | 97.8% | 92.3–99.4 | 9 | 95% |");
+    expect(page).toContain("point passes, lower bound below the bar");
+  });
+  it("skips files that are not accuracy benchmarks and names unchecked datasets", () => {
+    const page = renderTrustPage([
+      { file: "m.json", json: bench },
+      { file: "data-wonder.json", json: { tableRows: {} } },
+    ]);
+    expect(page).not.toContain("data-wonder");
+    expect(page).toContain("**Website directory**: no hand check in docs/benchmarks yet.");
+    expect(page).not.toContain("**Meetings**: no hand check");
+  });
+  it("a superseded check is listed under methods but not in the table", () => {
+    const page = renderTrustPage([
+      { file: "a.json", json: { ...bench, correct: 80, superseded_by: "b.json" } },
+    ]);
+    expect(page).not.toContain("| 80 / 91 |");
+    expect(page).toContain("(superseded)");
+    expect(page).toContain("**Meetings**: no hand check");
+  });
+  it("states the directory coverage by count and population when given, else points to the manifest", () => {
+    const page = renderTrustPage([{ file: "m.json", json: bench }], {
+      governments: 38736,
+      active: 38630,
+      resolved: 29148,
+      resolved_share_by_count: 0.754543,
+      population_active: 569732339,
+      population_resolved: 564838144,
+      resolved_share_by_population: 0.99141,
+    });
+    expect(page).toContain("29,148 of 38,630 (75.5%) by count");
+    expect(page).toContain("564,838,144 of 569,732,339 (99.1%) by population");
+    expect(page).toContain("overlapping");
+    const near = renderTrustPage([{ file: "m.json", json: bench }], {
+      governments: 38736,
+      active: 38630,
+      resolved: 38615,
+      resolved_share_by_count: 38615 / 38630,
+      population_active: 10,
+      population_resolved: 10,
+      resolved_share_by_population: 1,
+    });
+    expect(near).toContain("(99.9%) by count");
+    expect(near).toContain("(100.0%) by population");
+    expect(renderTrustPage([{ file: "m.json", json: bench }])).toContain(
+      "is counted in the export's",
+    );
+  });
+  it("below the bar is said plainly; bad files are refused", () => {
+    const page = renderTrustPage([{ file: "m.json", json: { ...bench, correct: 80 } }]);
+    expect(page).toContain("**below the bar**");
+    expect(isAccuracyBenchmark({ ...bench, correct: 92 })).toBe(false);
+    expect(isAccuracyBenchmark({ ...bench, dataset: "other" })).toBe(false);
+  });
+  it("every v1 table and the directory are described", () => {
+    expect(V1_TABLES.map((t) => t.file)).toEqual([
+      "odw-meetings",
+      "odw-meeting-pages",
+      "odw-agenda-items",
+      "odw-votes",
+    ]);
+    expect(V1_AGENDA_ITEMS.columns.map((c) => c.name)).not.toContain("topic_tag_source");
+  });
+});
+
+describe("v1ExportPage / v1ExportCount", () => {
+  it("pages to the end with next_after, shaped rows", async () => {
+    const { db } = await seeded();
+    const first = await v1ExportPage(db, "agenda_item_votes", 0, 1);
+    expect(first.rows.map((r) => r["vote_id"])).toEqual([20]);
+    expect(first.next_after).toBe(20);
+    const second = await v1ExportPage(db, "agenda_item_votes", 20, 1);
+    expect(second.rows.map((r) => r["vote_id"])).toEqual([21]);
+    const third = await v1ExportPage(db, "agenda_item_votes", 21, 1);
+    expect(third).toMatchObject({ rows: [], next_after: null });
+    const items = await v1ExportPage(db, "agenda_items", 0, 1000);
+    expect(items.rows[0]).toMatchObject({ item_id: 10, receipt: "/receipts/agenda-item/10" });
+    expect(items.next_after).toBeNull();
+  });
+  it("counts and samples", async () => {
+    const { db } = await seeded();
+    const c = await v1ExportCount(db, "meetings");
+    expect(c).toMatchObject({ table: "meetings", rows: 2, governments: 1 });
+    expect(c.sample).toHaveLength(2);
+  });
+  it("refuses an unknown table", async () => {
+    const { db } = await seeded();
+    await expect(v1ExportPage(db, "governments", 0, 10)).rejects.toThrow(V1ExportError);
+  });
+});
+
+describe("accuracyBenchmarksOf: the directory-v1 benchmark file", () => {
+  it("reads both checks from the real file, and the computed interval matches the file's own", async () => {
+    const { readFileSync } = await fs();
+    const json: unknown = JSON.parse(
+      readFileSync(repo("docs/benchmarks/directory-v1-2026-12-05.json"), "utf8"),
+    );
+    const got = accuracyBenchmarksOf(json);
+    expect(got.map((b) => b.scope)).toEqual([
+      "Official website (odw-governments website_url), v1 directory audit",
+      "No website (website_status confirmed_none), v1 directory audit",
+    ]);
+    const file = json as {
+      accuracy: { summary: { judged: number; pass: number; wilson95: number[] } };
+      confirmed_none: { summary: { wilson95: number[] } };
+    };
+    expect(got[0]).toMatchObject({
+      judged: file.accuracy.summary.judged,
+      correct: file.accuracy.summary.pass,
+    });
+    const page = renderTrustPage([{ file: "directory-v1-2026-12-05.json", json }]);
+    const [lo, hi] = file.accuracy.summary.wilson95;
+    expect(page).toContain(`${lo!.toFixed(1)}–${hi!.toFixed(1)}`);
+    const [clo, chi] = file.confirmed_none.summary.wilson95;
+    expect(page).toContain(`${clo!.toFixed(1)}–${chi!.toFixed(1)}`);
+  });
+  it("an accuracy file is itself; other shapes hold nothing", () => {
+    expect(accuracyBenchmarksOf({ benchmark: "data-wonder" })).toEqual([]);
+    expect(accuracyBenchmarksOf({ benchmark: "directory-v1", date: "2026-12-05" })).toEqual([]);
+    expect(
+      accuracyBenchmarksOf({
+        benchmark: "directory-v1",
+        date: "2026-12-05",
+        accuracy: { n: 10, summary: { judged: 11, pass: 9 } }, // judged > drawn: refused
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("spot checks", () => {
+  it("confirmed_none is a spot check: interval shown, no bar, no pass/fail", async () => {
+    const { readFileSync } = await fs();
+    const json: unknown = JSON.parse(
+      readFileSync(repo("docs/benchmarks/directory-v1-2026-12-05.json"), "utf8"),
+    );
+    const none = accuracyBenchmarksOf(json)[1]!;
+    expect(none).toMatchObject({ bar: null, intended_bar: 0.97 });
+    const page = renderTrustPage([{ file: "d.json", json }]);
+    const row = page.split("\n").find((l) => l.includes("confirmed_none") && l.startsWith("|"))!;
+    expect(row).toContain("| - | spot check, not gated |");
+    expect(row).not.toContain("below the bar");
+    expect(page).toContain("a larger sample is needed before it is gated against 97%");
+    expect(page).toContain("Even 30 / 30 correct would have a lower bound of 88.6%");
+  });
+});

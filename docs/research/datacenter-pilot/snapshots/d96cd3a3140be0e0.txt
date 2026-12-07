@@ -1,0 +1,10 @@
+source_file: https://frontroyalva.api.civicclerk.com/v1/Meetings/2220
+sha256: d96cd3a3140be0e03175014803f40aec4ad2c58e7bad3ef8934d8ed8b6f25c97
+bytes: 171091
+fetched_at: 2026-12-02T06:43:59Z
+text_method: json
+source_snapshots id: 16695
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+an ordinance amendment to town code 175 regarding data center definitions and zoning district regulations

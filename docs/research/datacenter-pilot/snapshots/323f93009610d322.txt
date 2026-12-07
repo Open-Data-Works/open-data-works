@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/cityoflacrosse/matters/21866
+sha256: 323f93009610d322658d2d045e3c5ff9cfb56662b0b0511d00e032a3349f5b20
+bytes: 1643
+fetched_at: 2026-12-02T18:30:35Z
+text_method: exact_fields
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+b86db4de 5ac7 4250 b7ab a4982556e461 2026 08 27t19 19 52 897 aaaaaafewcs 26 0749 data center moratorium an ordinance to create section 115 413 of the code of ordinances of the city of la crosse to establish a temporary moratorium on data centers ordinance adopted common council 2026 07 14t00 00 00 2026 08 13t00 00 00 2026 08 13t00 00 00 rtf1 ansi ansicpg1252 deff0 deflang1033 fonttbl f0 fnil fcharset0 arial viewkind4 uc1 pard fs20 cpc 8 3 2026 par j a 8 5 2026 par

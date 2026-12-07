@@ -1,0 +1,16 @@
+{
+  "kind": "accuracy",
+  "dataset": "directory",
+  "scope": "Official website (odw-governments website_url)",
+  "measure": "The URL is the government's official website",
+  "sample": "accuracy-audit-2026-12-seed20261201",
+  "checked_on": "2026-12-01",
+  "drawn": 300,
+  "judged": 272,
+  "correct": 268,
+  "bar": 0.97,
+  "method": "Seed 20261201 (mulberry32 Fisher-Yates) over the governments with a found website; websites: the first 300; essentials: one random current confirmed location per (government, category) until each category had 100. One live GET per item with the project's user agent, robots.txt respected, >= 2 s per host. Unreadable pages (walls, robots, no answer) are not judged; wrong, dead and uncertain count against accuracy.",
+  "source": "docs/audits/2026-12-accuracy-audit.md (Results table)",
+  "notes": "28 of 300 sites (9%) could not be read by the crawler; if every one were wrong, accuracy would be 90.7%. A fresh directory audit for v1 is in progress and will supersede this one.",
+  "superseded_by": "directory-v1-2026-12-05.json (the v1 directory audit, PR #355)"
+}

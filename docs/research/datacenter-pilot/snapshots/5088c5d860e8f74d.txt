@@ -1,0 +1,9 @@
+source_file: https://pembrokeparkfl.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=4502,plainText=false)
+sha256: 5088c5d860e8f74d11f323398c609000a7bc2f045eb89a7f988c8822522ee7dd
+bytes: 213627
+fetched_at: 2026-12-02T18:25:49Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ 26 sv 02 and granting two 2 sign variances for the property located at 5595 sw 41 st street pembroke park florida providing for conflicts providing for severability and providing an effective date 9 ordinances second reading 9 1 consideration and approval of a m 1 text amendment for data centers and artificial intelligence ai facilities and fee schedule sponsored by town planner consultant von der meulen and commissioner mohammed file no 26 z 01 applicant town of pembroke park address citywide request amend article iii division 6 m 1 industrial district sec 28 211 intent and definitions sec 28

@@ -1,0 +1,4436 @@
+{
+  "kind": "accuracy",
+  "dataset": "meetings",
+  "scope": "Meetings read from governments' own pages, extractor page-v14, 23 states",
+  "measure": "Meeting date and every published link right",
+  "sample": "all23-page-v14-300-2026-12-seed20261207",
+  "checked_on": "2026-12-05",
+  "drawn": 300,
+  "judged": 292,
+  "correct": 278,
+  "bar": 0.95,
+  "point": 0.9521,
+  "wilson95": [0.9211, 0.9712],
+  "verdicts": {
+    "correct": 278,
+    "wrong": 13,
+    "unclear": 8,
+    "dead": 1
+  },
+  "errors_by_cause": {
+    "site": 10,
+    "extractor": 3,
+    "dead": 1
+  },
+  "combined_with": {
+    "sample": "all23-page-v14-2026-12-seed20261206",
+    "drawn": 100,
+    "judged": 91,
+    "correct": 89
+  },
+  "combined": {
+    "drawn": 400,
+    "judged": 383,
+    "correct": 367,
+    "point": 0.9582,
+    "wilson95": [0.9332, 0.9741],
+    "passes_bar": false
+  },
+  "population": {
+    "publishable_rows": 229316,
+    "governments": 4141,
+    "read_from": "GET /admin/meetings/extractions?version=page-v14&with_links=1 (publish.publishable), all 23 states, 2026-12-05",
+    "excluded_earlier_sample": 100,
+    "frame_after_exclusion": 229216
+  },
+  "design": {
+    "seed": 20261207,
+    "prng": "mulberry32",
+    "strata": "state x page host type (google-drive, video-host, civicplus, squarespace, wordpress, drupal, uploads-cms, other-cms, other; from the row's page and link URLs)",
+    "allocation": "proportional to stratum size, largest remainder; within a stratum rows sorted by id, Fisher-Yates shuffled with the seeded PRNG, first n taken. Proportional allocation makes the sample self-weighting, so the unweighted rate is the estimate.",
+    "strata_count": 150
+  },
+  "by_host_type": {
+    "civicplus": {
+      "correct": 3
+    },
+    "drupal": {
+      "correct": 2
+    },
+    "other": {
+      "correct": 131,
+      "wrong": 7,
+      "unclear": 6,
+      "dead": 1
+    },
+    "squarespace": {
+      "correct": 8,
+      "wrong": 1
+    },
+    "uploads-cms": {
+      "correct": 13,
+      "wrong": 1
+    },
+    "wordpress": {
+      "correct": 121,
+      "unclear": 2,
+      "wrong": 4
+    }
+  },
+  "method": "Each row's meetings page and every published link (agenda, minutes, video) fetched with projects/gap-map/scripts/check-fetch.mjs (our User-Agent, robots.txt obeyed, >= 2 s per host, walls recorded and never worked around); first pages of each document read (pdftotext, page images for scans, docx/doc converted). Three checker agents judged date + links per row against the page and documents, the same rules as the v14 100-row check: correct / wrong (cause=extractor or cause=site) / dead / unclear. Unclear rows (could not read the page or document) are not judged. Verdicts recorded in D1 meeting_checks via POST /admin/meetings/checks.",
+  "source": "D1 civic-directory meeting_checks WHERE sample = 'all23-page-v14-300-2026-12-seed20261207': 278 correct, 13 wrong, 1 dead, 8 unclear (queried 2026-12-05).",
+  "rows": [
+    {
+      "extraction_id": 1962285,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2025-06-16",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://cherrytownship.com/departments/public-meetings/",
+      "note": "Page anchor 'Board of Supervisors Special Meeting: June 16, 2025 | 7:00 pm | Agenda'; linked meeting page 'Board of Supervisors Special Meeting: June 16, 2025' whose Agenda tab holds JUNE-2025-SPECIAL-MEETING-AGENDA.pdf."
+    },
+    {
+      "extraction_id": 1964440,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2023-11-13",
+      "verdict": "wrong",
+      "date_ok": 0,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://millersvilleborough.org/government/agendas-minutes/",
+      "note": "cause=site; page anchor 'Council Agenda – November 13th, 2023' but PDF reads 'FINAL COUNCIL AGENDA Millersville Borough Council Meeting Tuesday, November 14, 2023, 7:00 PM'; meeting date should be 2023-11-14."
+    },
+    {
+      "extraction_id": 1965009,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2025-11-26",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://beavercountypa.gov/departments/board-of-commissioners/agendas",
+      "note": "Page anchor 'WORK SESSION AGENDA - 11/26/2025'; agenda 'BEAVER COUNTY BOARD OF COMMISSIONERS Work Session Wednesday, November 26, 2025 AGENDA'; minutes 'MINUTES BOARD OF COMMISSIONERS WORK SESSION November 26, 2025'."
+    },
+    {
+      "extraction_id": 1966270,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2025-10-07",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://deltacountymi.gov/board-agendas/",
+      "note": "Agenda PDF 'TENTATIVE AGENDA DELTA COUNTY BOARD OF COMMISSIONERS REGULAR MEETING October 7, 2025'; minutes PDF 'DELTA COUNTY BOARD OF COMMISSIONERS MEETING October 7, 2025' (files boc-agenda/minutes-7-October-2025)."
+    },
+    {
+      "extraction_id": 1968446,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2026-07-23",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://oxfordtwpmi.gov/board-of-trustees/",
+      "note": "Page row 'July 23 (Special) - Agenda'; PDF 'BOARD OF TRUSTEES SPECIAL MEETING NOTICE AND AGENDA Date: Thursday, July 23, 2026'."
+    },
+    {
+      "extraction_id": 1970624,
+      "state": "WI",
+      "stratum": "WI|other",
+      "meeting_date": "2026-06-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://townofwashington.wi.gov/government/agendas-and-minutes/",
+      "note": "Page row 'Board Meeting - 2026-06-18 | Agenda | Meeting Minutes'; agenda 'Town Board of the Town of Washington will meet on Thursday, June 18, 2026, at 5:00 p.m.'; minutes 'MINUTES OF THE TOWN OF WASHINGTON MONTHLY TOWN BOARD MEETING June 18, 2026'."
+    },
+    {
+      "extraction_id": 1970974,
+      "state": "WI",
+      "stratum": "WI|other",
+      "meeting_date": "2025-11-17",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://www.lakehallie.us/agendas-minutes",
+      "note": "Page row 'November 17, 2025 | Village Board Meeting | Agenda | Minutes'; agenda 'VILLAGE BOARD MEETING Monday, November 17, 2025 at 7:00 P.M. AGENDA'; minutes 'VILLAGE BOARD MEETING MINUTES Monday, November 17, 2025'."
+    },
+    {
+      "extraction_id": 1972291,
+      "state": "MI",
+      "stratum": "MI|other",
+      "meeting_date": "2022-09-21",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.fortgratiot.us/board-commissions/meeting-documents/",
+      "note": "Page anchor '09-21-2022-MINUTES'; PDF 'FORT GRATIOT CHARTER TOWNSHIP REGULAR BOARD MEETING - MINUTES 09/21/2022'."
+    },
+    {
+      "extraction_id": 1972469,
+      "state": "WI",
+      "stratum": "WI|wordpress",
+      "meeting_date": "2024-08-16",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://townoflittlesuamico.com/town-meetings-and-agendas/",
+      "note": "Page anchor 'August Special-' in 2024 list (file 8.16.24-Approved-Mins.pdf); packet PDF wall_403 but refetch reads 'Approved MEETING MINUTES Little Suamico Town Board of Supervisors Special Meeting ... August 16th, 2024-10:00 A.M.'."
+    },
+    {
+      "extraction_id": 1972522,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2026-01-05",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://windsortwp.com/agendameeting-minutes/board-of-supervisors-meeting-minutes-agenda/",
+      "note": "Page anchor 'January 5, 2026' (file 2026-01-05.pdf); PDF 'WINDSOR TOWNSHIP BOARD OF SUPERVISORS REORGANIZATIONAL & REGULAR MEETING January 5, 2026' minutes."
+    },
+    {
+      "extraction_id": 1973882,
+      "state": "NJ",
+      "stratum": "NJ|squarespace",
+      "meeting_date": "2020-09-09",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.middlesexboro-nj.gov/meetingminutes-agendas",
+      "note": "Page anchor 'September 9, 2020' in agendas and minutes lists; agenda 'Joint Land Use Board Agenda September 9,2020'; minutes 'Joint Land Use Board Minutes September 9, 2020'."
+    },
+    {
+      "extraction_id": 1973955,
+      "state": "WI",
+      "stratum": "WI|wordpress",
+      "meeting_date": "2025-06-17",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://westsalemwi.gov/government/agendas-and-meetings/",
+      "note": "Page anchor 'June 17, 2025 (PDF)' in 2025 minutes; PDF 'Village of West Salem Public Hearing ... June 17, 2025 ... called to order at 6:45 p.m.' (minutes of the June 17 board session)."
+    },
+    {
+      "extraction_id": 1974138,
+      "state": "WI",
+      "stratum": "WI|other",
+      "meeting_date": "2017-08-15",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://westsalemwi.gov/government/agendas-and-meetings/",
+      "note": "Page anchor 'August 15, 2017 (PDF)' under 2017 minutes; PDF 'Regular Board Meeting August 15, 2017 Meeting called to order at 7:00 p.m. by Village President'."
+    },
+    {
+      "extraction_id": 1975066,
+      "state": "NJ",
+      "stratum": "NJ|wordpress",
+      "meeting_date": "2026-03-19",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://woolwichtwp.org/woolwich-township-minutes-agendas",
+      "note": "Page row 'March 19, 2026 | Agenda'; PDF 'Woolwich Township JLUB Regular Meeting Agenda- March 19, 2026'."
+    },
+    {
+      "extraction_id": 1975322,
+      "state": "NJ",
+      "stratum": "NJ|wordpress",
+      "meeting_date": "2019-06-06",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://woolwichtwp.org/woolwich-township-minutes-agendas",
+      "note": "Page row 'June 6, 2019- REGULAR MEETING | Agenda | Minutes'; agenda 'Woolwich Township JLUB Agenda June 6th 2019'; minutes 'JOINT LAND USE BOARD REGULAR BUSINESS MEETING JUNE 6TH, 2019 MINUTES'."
+    },
+    {
+      "extraction_id": 1975724,
+      "state": "WI",
+      "stratum": "WI|uploads-cms",
+      "meeting_date": "2023-07-25",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://townofshelbywi.gov/content/your-government/town-board/town-board-minutes",
+      "note": "Page row '07-25-2023 | Agenda | Minutes'; agenda 'TOWN OF SHELBY Town Board Meeting Agenda Date & Time: Tuesday, July 25, 2023'; minutes 'APPROVED Town Board Meeting Minutes Date: Tuesday, July 25, 2023'."
+    },
+    {
+      "extraction_id": 1977789,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2021-02-23",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.oscodacountymi.com/board-of-commissioners/board-of-commissioners-minutes/",
+      "note": "Page anchor 'February 23, 2021 Minutes'; .doc (converted) 'Official Minutes February 23, 2021 A Regular Meeting of the Oscoda County Board of Commissioner's was held on Tuesday, February 23, 2021'."
+    },
+    {
+      "extraction_id": 1978832,
+      "state": "WI",
+      "stratum": "WI|wordpress",
+      "meeting_date": "2026-05-04",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.westmilwaukee.org/gov/agendas/",
+      "note": "Page row 'May 4, 2026: Agenda and Minutes'; agenda 'VILLAGE OF WEST MILWAUKEE BOARD MEETING ... MONDAY, MAY 4, 2026, AT 7:00 P.M.'; minutes 'VILLAGE BOARD MEETING MINUTES OF MONDAY, MAY 4, 2026'."
+    },
+    {
+      "extraction_id": 1979296,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2021-12-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "http://southparktwp.com/officials_boardminutes.php",
+      "note": "Page anchor 'Regular Meeting Minutes, December 13, 2021'; PDF 'Minutes of the Regular Meeting of the South Park Township Board of Supervisors December 13, 2021'."
+    },
+    {
+      "extraction_id": 1980619,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2020-08-11",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://cityofbutler.org/meetings/",
+      "note": "Page row 'August, 2020 | August 11, 2020 | View Agenda'; PDF 'AGENDA City Council Meeting City of Butler, Pennsylvania August 11, 2020 – 7:00 PM'."
+    },
+    {
+      "extraction_id": 1981174,
+      "state": "NJ",
+      "stratum": "NJ|other",
+      "meeting_date": "2012-06-27",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://keansburgnj.gov/keansburg-government/meeting-agendas/",
+      "note": "Page 2012 list anchor 'June 27, 2012'; PDF 'BOROUGH OF KEANSBURG MUNICIPAL COUNCIL ... June 27, 2012 7:00 pm' agenda."
+    },
+    {
+      "extraction_id": 1982270,
+      "state": "WI",
+      "stratum": "WI|uploads-cms",
+      "meeting_date": "2023-11-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.cityofseymourwi.org/agendasminutes",
+      "note": "Page anchor '11-13-23 Agenda-Committee of the Whole.pdf'; agenda 'JOINT COMMITTEE OF THE WHOLE AGENDA ... Monday, November 13, 2023 at 6 PM'; minutes 'JOINT COMMITTEE OF THE WHOLE November 13, 2023 ... ROLL CALL'."
+    },
+    {
+      "extraction_id": 1986997,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2020-03-05",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://rosstownshipmi.gov/meeting-agendas-minutes/",
+      "note": "Page anchors 'March 5, 2020 Parks Committee Meeting Agenda/Minutes'; agenda PDF 'Ross Township Park & Recreation Committee Meeting March 5, 2020, 6PM'; minutes scan 'Park & Recreation Committee Meeting Minutes March 5, 2020'."
+    },
+    {
+      "extraction_id": 1988352,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2022-01-03",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "http://uppermakefield.org/reports/minutes-agendas-bills/",
+      "note": "Page row 'January 3, 2022 – Agenda | Bills List | Minutes'; agenda 'Board of Supervisors Reorganization/Regular Meeting January 3, 2022'; scanned minutes p1 'Upper Makefield Township Board of Supervisors January 3, 2022 Reorganization Meeting Minutes'."
+    },
+    {
+      "extraction_id": 1988435,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2026-03-02",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://collingdaleborough.org/government/agendas/",
+      "note": "Page anchor 'Council Agenda – March 2nd, 2026'; PDF 'BOROUGH COUNCIL PUBLIC MEETING Monday, March 2, 2026, 7:30PM AGENDA'."
+    },
+    {
+      "extraction_id": 1989429,
+      "state": "NJ",
+      "stratum": "NJ|other",
+      "meeting_date": "2026-05-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://englewoodcliffsnj.org/government/transparency/agendas___minutes.php",
+      "note": "Page 'Mayor & Council Regular Meeting - May 2026' anchors '5 13 2026 Regular Meeting Agenda/Minutes'; agenda PDF 'Wednesday, May 13, 2026 AT 6:30 PM'; minutes PDF 'Regular Meeting Minutes ... called to order at 6:31 PM on Wednesday, May 13, 2026'."
+    },
+    {
+      "extraction_id": 1990679,
+      "state": "NJ",
+      "stratum": "NJ|other",
+      "meeting_date": "2011-09-07",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.franklinborough.org/index.php/minutes/zoning-board-minutes",
+      "note": "Page row 'September 7,2011 | Regular Meeting | Agenda'; scanned PDF 'FRANKLIN BOROUGH ZONING BOARD OF ADJUSTMENT MEETING AGENDA FOR September 7, 2011'."
+    },
+    {
+      "extraction_id": 1990879,
+      "state": "MI",
+      "stratum": "MI|other",
+      "meeting_date": "2023-12-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://mancelonatownship.com/minutes",
+      "note": "Page 'December: 18-Regular' under 2023 minutes; PDF 'MANCELONA TOWNSHIP Minutes of the December 18, 2023 Regular Board Meeting'."
+    },
+    {
+      "extraction_id": 1992041,
+      "state": "MI",
+      "stratum": "MI|other",
+      "meeting_date": "2022-07-28",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.lindenmi.us/dda-agendas",
+      "note": "Page anchor 'DDA Meeting Agenda Packet July 28, 2022'; PDF 'AGENDA CITY OF LINDEN DOWNTOWN DEVELOPMENT AUTHORITY MEETING Thursday, July 28, 2022'."
+    },
+    {
+      "extraction_id": 1992743,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2023-02-20",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://burtchville.org/minutes/",
+      "note": "Page 2023 minutes anchor 'February 20, 2023'; PDF 'Burtchville Township Board of Trustees Regular Meeting February 20, 2023'."
+    },
+    {
+      "extraction_id": 1992815,
+      "state": "NJ",
+      "stratum": "NJ|wordpress",
+      "meeting_date": "2025-04-07",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.longbeachtownship.com/public-meeting-minutes/",
+      "note": "Page anchor 'April 7, 2025 AGENDA & ORD.'; PDF 'REGULAR SESSION BOARD OF COMMISSIONERS APRIL 7, 2025'."
+    },
+    {
+      "extraction_id": 1995235,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2016-07-27",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 0,
+      "checked_url": "https://exetertwp.com/minutes/",
+      "note": "Page row 'Jul 27, 2016 | Election Commission Meeting | Download'; PDF 'Exeter Township Public Accuracy Testing July 27, 2016 The Election Commission meeting'. Body 'Township Board' should be Election Commission."
+    },
+    {
+      "extraction_id": 1995580,
+      "state": "WI",
+      "stratum": "WI|other",
+      "meeting_date": "2026-01-21",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.neillsville-wi.com/agendas-minutes",
+      "note": "Page row '21 JAN 2026 | Heritage Days Committee | Agenda | Minutes'; agenda 'HERITAGE DAYS COMMITTEE ... WEDNESDAY, JANUARY 21, 2026 6:00 P.M. AGENDA'; minutes same header 'Meeting called to order by Chair Neville at 6:00 P.M.'."
+    },
+    {
+      "extraction_id": 1995872,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2026-08-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.cityofmonessen.com/meeting-minutes/",
+      "note": "Page row 'August 18, 2026 Special Council Meeting | Agenda | Minutes'; PDF 'CITY OF MONESSEN SPECIAL COUNCIL MEETING MINUTES August 18, 2026'."
+    },
+    {
+      "extraction_id": 1996549,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2020-08-17",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://villageofromeomi.gov/officials/clerk-administrator-office/agendas-and-minutes/",
+      "note": "Page 2020 anchor 'August 17, 2020'; PDF 'VILLAGE OF ROMEO ... Board of Trustees Meeting Minutes Date: August 17, 2020' (with public hearing notice preamble)."
+    },
+    {
+      "extraction_id": 1997537,
+      "state": "WI",
+      "stratum": "WI|other",
+      "meeting_date": "2025-04-14",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://townofflorencewisconsin.com/meetings/townboardmeetingagendasminutes/",
+      "note": "Page anchor '04-14-25 - Minutes'; PDF 'TOWN BOARD MEETING APRIL 14, 2025 ... Town of Florence met on the 14th day of April, 2025'."
+    },
+    {
+      "extraction_id": 1998386,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2026-02-02",
+      "verdict": "wrong",
+      "date_ok": 1,
+      "agenda_ok": 0,
+      "body_ok": 1,
+      "checked_url": "https://escanabatownshipmi.gov/minutes/",
+      "note": "cause=site; page row 'February 2, 2026 | view | view' links ETPC-Agenda-Feb-2-2026.docx, but its header reads 'ESCANABA TOWNSHIP PLANNING COMMISSION AGENDA 7:30 PM March 2, 2026' (item 4 'Approval of February 2, 2026 meeting mins', next meeting April 6) - March 2's agenda. Minutes docx is right: 'PLANNING COMMISSION MEETING MINUTES February 2nd, 2026'."
+    },
+    {
+      "extraction_id": 1999157,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2018-10-23",
+      "verdict": "unclear",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.ligoniertownship.com/minutes.php",
+      "note": "Page anchor 'Supervisors Minutes - 10-23-18' (file ...MeetingMinutesOct232018.pdf), but the PDF returns wall_403 (refetch also wall_403); document unread."
+    },
+    {
+      "extraction_id": 2000649,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2024-12-23",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.punxsutawneyboro.com/agendas-minutes",
+      "note": "Page Meeting Agendas anchor 'Dec. 23, 2024'; PDF 'BOROUGH COUNCIL SPECIAL MEETING ... DECEMBER 23, 2024 6:00 P.M. ... AGENDA'."
+    },
+    {
+      "extraction_id": 2001166,
+      "state": "WI",
+      "stratum": "WI|uploads-cms",
+      "meeting_date": "2026-07-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "http://campbellsport.govoffice.com/notices",
+      "note": "Page Village Board Meeting Agendas and Minutes list; agenda 'Notice of Regular Village Board Meeting Monday, July 13, 2026 – 6:00 p.m. AGENDA'; minutes same header 'AGENDA – MINUTES The meeting was called to order at 6:00pm'."
+    },
+    {
+      "extraction_id": 2001976,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2017-05-25",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://benningtontownshipmi.gov/meeting-minutes/",
+      "note": "Page 2017 anchor 'May 25, 2017'; linked page 'Minutes of the Bennington Township Planning Commission May 25, 2017'."
+    },
+    {
+      "extraction_id": 2002137,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2012-03-29",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://benningtontownshipmi.gov/meeting-minutes/",
+      "note": "Page 2012 anchor 'March 29, 2012'; linked page 'Minutes of the Bennington Township Planning Commission March 29, 2012'."
+    },
+    {
+      "extraction_id": 2004173,
+      "state": "MI",
+      "stratum": "MI|other",
+      "meeting_date": "2020-01-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "http://www.frasertownship.org/minutes.php",
+      "note": "Page 2020 list anchor 'Meeting Minutes - January 13th'; PDF 'Fraser Township Board Meeting Minutes January 13, 2020'."
+    },
+    {
+      "extraction_id": 2009170,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2021-08-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://blairtownship-pa.org/agendas-minutes/",
+      "note": "Page anchor \"2021-08-10 Supervisors'Minutes\"; PDF 'BLAIR TOWNSHIP BOARD OF SUPERVISORS MINUTES OF THE MONTHLY MEETING OF AUGUST 10, 2021'."
+    },
+    {
+      "extraction_id": 2009944,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2020-11-11",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.brecknockberks.com/meeting-minutes",
+      "note": "Page anchor 'November 11, 2020 Meeting Minutes'; PDF 'Brecknock Township Board of Supervisors Minutes of Meeting – November 11, 2020'."
+    },
+    {
+      "extraction_id": 2010743,
+      "state": "MI",
+      "stratum": "MI|uploads-cms",
+      "meeting_date": "2018-04-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.elkrapids.com/board-meetings.html",
+      "note": "Page row '4-10-2018 Regular Mtg | Minutes'; PDF 'Elk Rapids Township Regular Meeting Minutes, April 10, 2018'."
+    },
+    {
+      "extraction_id": 2010973,
+      "state": "PA",
+      "stratum": "PA|uploads-cms",
+      "meeting_date": "2022-09-15",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://hummelstown.gov/minutes",
+      "note": "Page anchor '9-15-22' under 2022 Borough Council Regular Meeting Minutes; PDF 'Regular Meeting Minutes Hummelstown Borough Council Thursday September 15, 2022'."
+    },
+    {
+      "extraction_id": 2011461,
+      "state": "MI",
+      "stratum": "MI|other",
+      "meeting_date": "2023-06-26",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://reedcity.org/mayor-and-city-council.php",
+      "note": "Page anchor 'City Council/Planning Workshop Minutes 6-26-23 (PDF)'; scan 'CITY OF REED CITY SPECIAL MML WORKSHOP Joint Meeting of City Council & Planning Committee June 26, 2023'."
+    },
+    {
+      "extraction_id": 2011859,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2026-08-11",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 0,
+      "checked_url": "https://beaverpa.us/council-meeting-minutes-archive/",
+      "note": "Page list 'August 11, 2026 Council Meeting Minutes'; PDF 'Borough of Beaver, PA Council Meeting August 11, 2026 Minutes'. Body 'Archive for Borough Council' is a heading fragment."
+    },
+    {
+      "extraction_id": 2012478,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2023-10-03",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://washington-township.info/minutes-and-agendas",
+      "note": "Page row '10-3-23 Parks & Rec. Minutes | Tuesday October 3 @ 4:30 | View & Download'; PDF 'Washington Township Parks and Recreation Meeting Minutes October 3rd, 2023 4:30 pm'."
+    },
+    {
+      "extraction_id": 2014671,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2026-01-05",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.kutztownboro.org/elected-officials/meetings/",
+      "note": "Page anchor '1/5/2026' under 2026 Council Meeting Minutes; PDF 'January 5, 2026 Kutztown, PA A reorganization meeting of the Kutztown Borough Council'."
+    },
+    {
+      "extraction_id": 2014755,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2019-09-24",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.kutztownboro.org/elected-officials/meetings/",
+      "note": "Page anchor '9/24/2019' under 2019 Council Meeting Minutes; PDF 'September 24, 2019 Kutztown, PA A special meeting of the Kutztown Borough Council was called to order'."
+    },
+    {
+      "extraction_id": 2016055,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2025-08-05",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://trappeborough.com/wp-content/uploads/2025/09/8-5-25-Minutes.pdf",
+      "note": "Page no_answer; refetched PDF 8-5-25-Minutes.pdf reads 'MINUTES OF THE AUGUST 5, 2025 MEETING OF TRAPPE BOROUGH COUNCIL ... held ... on August 5, 2025'."
+    },
+    {
+      "extraction_id": 2017141,
+      "state": "MI",
+      "stratum": "MI|other",
+      "meeting_date": "2020-08-19",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.keweenawcountyonline.org/commissions-board.php",
+      "note": "Page row 'August 19, 2020 (Wed) | Board of Commissioners: Regular Meeting | [Meeting Minutes]'; PDF 'KEWEENAW COUNTY BOARD OF COMMISSIONERS ... August 19, 2020 The regular meeting'."
+    },
+    {
+      "extraction_id": 2017864,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2023-09-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://sanborntwp.com/meetings/",
+      "note": "Page 2023 anchor 'September 18, 2023 Meeting Minutes' (Planning Commission); PDF 'Sanborn Township Planning Commission Minutes September 18th 2023'."
+    },
+    {
+      "extraction_id": 2018610,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2024-11-28",
+      "verdict": "wrong",
+      "date_ok": 0,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://mtjoytwp.us/agendas-minutes/",
+      "note": "cause=site; page row '28 November 2024 | Board of Supervisors Workshop | Minutes' but the PDF says 'There was no workshop meeting of the Supervisors in November 2024' - no meeting took place on that date."
+    },
+    {
+      "extraction_id": 2018629,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2024-05-16",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://mtjoytwp.us/agendas-minutes/",
+      "note": "Page row '16 May 2024 | Board of Supervisors | Agenda | Minutes'; agenda 'MOUNT JOY TOWNSHIP SUPERVISORS REGULAR MEETING AGENDA Thursday, May 16, 2024'; minutes 'MOUNT JOY TOWNSHIP SUPERVISORS MINUTES Thursday, May 16, 2024'."
+    },
+    {
+      "extraction_id": 2020298,
+      "state": "WI",
+      "stratum": "WI|other",
+      "meeting_date": "2025-11-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.tn.christiana.wi.gov/agendas-minutes",
+      "note": "Page row '10 NOV 2025 | Town Board Meeting | Agenda | Minutes'; agenda 'Town of Christiana Town Board Meeting November 10, 2025, 6:30 p.m.'; minutes 'Town Board Meeting Minutes November 10, 2025, 6:30 PM'."
+    },
+    {
+      "extraction_id": 2020358,
+      "state": "WI",
+      "stratum": "WI|other",
+      "meeting_date": "2024-11-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.tn.christiana.wi.gov/agendas-minutes",
+      "note": "Page row '13 NOV 2024 | Special Joint Meeting | Agenda'; PDF 'Special Joint Meeting ... AGENDA ... Date: November 13, 2024 Time: 6:30 p.m.'."
+    },
+    {
+      "extraction_id": 2020458,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2026-10-26",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://manorborough.com/documents/agendas-minutes",
+      "note": "Page anchor 'Recreation Board Agenda October 26, 2026'; scanned PDF 'MANOR RECREATION BOARD AGENDA OCTOBER 26, 2026 6:00PM'."
+    },
+    {
+      "extraction_id": 2021874,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2024-09-11",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://tulpytwp.org/wp-content/uploads/2024/10/09-11-24-BOS-Minutes.pdf",
+      "note": "Page no_answer; refetched PDF 09-11-24-BOS-Minutes.pdf reads 'Tulpehocken Township Board of Supervisors Meeting of September 11, 2024'."
+    },
+    {
+      "extraction_id": 2023483,
+      "state": "MI",
+      "stratum": "MI|other",
+      "meeting_date": "2018-07-12",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://rometownship.org/meetings/",
+      "note": "Page row 'July 12 | Regular Meeting | Agenda (PDF) | Minutes (PDF)' (2018); PDF 'Rome Township Board Regular Monthly Meeting Thursday, July 12th, 2018 ... MINUTES'."
+    },
+    {
+      "extraction_id": 2023841,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2024-08-20",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "http://palmyrapike.org/meeting-minutes/",
+      "note": "Page anchor '08-20-2024' under 2024 Approved Minutes; .doc (converted) 'The August 20, 2024 meeting of the Board of Supervisors of Palmyra Township ... was called to order'."
+    },
+    {
+      "extraction_id": 2024944,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2025-08-19",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://thornburytwp.com/board-of-supervisors/",
+      "note": "Page anchor 'August 19, 2025' under 2025 Meeting Minutes; scanned PDF p1 'Thornbury Township Board of Supervisors Meeting Minutes August 19, 2025' (body text says 'held on August 18, 2025', likely typo; header and page agree on Aug 19)."
+    },
+    {
+      "extraction_id": 2025177,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2023-08-14",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://readingtownship.org/township-board-meeting-agendas/",
+      "note": "Page '2023 Meeting Agendas' anchor 'August 14, 2023'; PDF 'Agenda READING TOWNSHIP Regular Meeting August 14, 2023'."
+    },
+    {
+      "extraction_id": 2026241,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2026-06-17",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://baymillstownship.org/meetingminutes/",
+      "note": "Page anchor 'June 17, 2026 Special Meeting Minutes'; docx 'BAY MILLS TOWNSHIP ... JUNE 17, 2026 This meeting was called by Supervisor Roger Graham' (special-purpose meeting)."
+    },
+    {
+      "extraction_id": 2027969,
+      "state": "WI",
+      "stratum": "WI|other",
+      "meeting_date": "2019-04-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.townoflakeholcombe.com/minutes",
+      "note": "Page row 'April 18th, 2019 | Minutes | Agenda'; agenda 'TOWN OF LAKE HOLCOMBE SPECIAL TOWN MEETING Thursday April 18th, 2019 7:30 PM AGENDA'; minutes 'Town of Lake Holcombe Monthly Board Meeting Minutes April 18th, 2019'."
+    },
+    {
+      "extraction_id": 2029093,
+      "state": "WI",
+      "stratum": "WI|wordpress",
+      "meeting_date": "2025-09-02",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.townofmorgan.org/agenda-minutes/",
+      "note": "Packet page/PDF were wall_403; refetch got both: page row '09-02-25 Special Meeting | 09-02-2025 Special Meeting Minutes'; PDF 'Morgan Town Special Meeting Tuesday September 2, 2025 @ 5:00 PM Meeting Minutes'."
+    },
+    {
+      "extraction_id": 2030624,
+      "state": "WI",
+      "stratum": "WI|wordpress",
+      "meeting_date": "2023-07-12",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://elkhartlakewi.gov/government/agendas-minutes/",
+      "note": "Page anchor 'July 12, 2023' in Planning Commission agendas; PDF 'PUBLIC NOTICE VILLAGE OF ELKHART LAKE PLANNING COMMISSION ... Wednesday, July 12th, 2023 at 6:00 P.M.'."
+    },
+    {
+      "extraction_id": 2032066,
+      "state": "PA",
+      "stratum": "PA|squarespace",
+      "meeting_date": "2025-06-17",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.yardleyboro.org/council-meetings",
+      "note": "Page anchor 'June 17, 2025' in 2025 Agenda's; agenda 'YARDLEY BOROUGH COUNCIL WORK SESSION TUESDAY, JUNE 17, 2025 MEETING AGENDA'; minutes 'Yardley Borough Council Meeting June 17, 2025'."
+    },
+    {
+      "extraction_id": 2033239,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2026-02-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://dupontpa.gov/public-officials-government/meeting-minutes/",
+      "note": "Page anchor 'Council Agenda – February 10th, 2026'; agenda 'AGENDA FEBRUARY 10, 2026 COUNCIL MEETING'; minutes 'called to order at 6:00pm on Tuesday evening, February 10, 2026'."
+    },
+    {
+      "extraction_id": 2034187,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2026-01-05",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://nantygloborough.com/agendas-minutes/",
+      "note": "Page anchors 'Agenda – January 5th, 2026' / 'Council Minutes – January 5th, 2026'; agenda 'NANTY GLO BOROUGH COUNCIL REORGANIZATION AND REGULAR MEETING AGENDA JANUARY 5, 2026'; minutes same meeting JANUARY 5, 2026."
+    },
+    {
+      "extraction_id": 2035088,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2024-06-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://eddystoneborough.org/meeting-videos/",
+      "note": "Page anchor '2024-06-10 Council Meeting Minutes'; PDF 'BOROUGH OF EDDYSTONE BOROUGH COUNCIL REGULAR MEETING MINUTES June 10, 2024'."
+    },
+    {
+      "extraction_id": 2035536,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2023-05-09",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://coaldaleborough.org/documents/agendas-minutes",
+      "note": "Page anchor 'Council Minutes – May 9th, 2023'; scanned PDF p1 'COALDALE BOROUGH COUNCIL MEETING MINUTES ... MAY 9, 2023 7:00 PM'."
+    },
+    {
+      "extraction_id": 2036805,
+      "state": "WI",
+      "stratum": "WI|wordpress",
+      "meeting_date": "2021-11-09",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.townofmountain.com/town-board-minutes/",
+      "note": "Page anchor 'November 9, 2021 Town Board Meeting minutes'; scanned PDF 'TOWN OF MOUNTAIN BOARD MEETING NOVEMBER 9, 2021 MINUTES'."
+    },
+    {
+      "extraction_id": 2039394,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2018-09-25",
+      "verdict": "wrong",
+      "date_ok": 0,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://nwboro.com/meeting-agendas/",
+      "note": "cause=extractor; date 2018-09-25 misread from file name '09.25.18-Work-Session-Meeting-Minutes.pdf'; page anchor 'September 2025 Work Session Meeting Minutes' and PDF 'New Wilmington Borough Work Session Meeting Minutes September 17, 2025'."
+    },
+    {
+      "extraction_id": 2039783,
+      "state": "WI",
+      "stratum": "WI|other",
+      "meeting_date": "2025-12-16",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.townofstanton.org/government/agendas-and-minutes/",
+      "note": "Page row 'Town Board Meeting - 2025-12-16 | Agenda | Meeting Minutes'; agenda 'TOWN BOARD MEETING ... TUESDAY, December 16, 2025, 6PM AGENDA'; minutes 'Board meeting minutes of December 16, 2025'."
+    },
+    {
+      "extraction_id": 2040312,
+      "state": "WI",
+      "stratum": "WI|other",
+      "meeting_date": "2015-10-14",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://townofsherry.wi.gov/government/agendas-minutes.php",
+      "note": "Page row 'October 2015 | Monthly Board Meeting - 10/14/2025 [sic] | Agenda | Minutes'; agenda 'TOWN BOARD MONTHLY MEETING TOWN OF SHERRY Wednesday, October 14, 2015'; minutes 'Town of Sherry Regular Board Monthly Meeting Minutes October 14, 2015'."
+    },
+    {
+      "extraction_id": 2042030,
+      "state": "MI",
+      "stratum": "MI|other",
+      "meeting_date": "2025-05-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.augrestownship.com/government/township-board/#board-minutes",
+      "note": "Page anchor 'Minutes 05-13-2025'; PDF 'MINUTES OF THE AU GRES TOWNSHIP BOARD OF TRUSTEES MEETING May 13th, 2025'."
+    },
+    {
+      "extraction_id": 2042251,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2020-02-22",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://mikadotwp.com/meetings/",
+      "note": "Page anchor 'February 22, 2020 Special-Meeting-Minutes'; PDF 'MIKADO TOWNSHIP SPECIAL MEETING February 22, 2020'."
+    },
+    {
+      "extraction_id": 2043654,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2022-06-09",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 0,
+      "checked_url": "https://vermontville-mi.gov/council-meetings/previous-years-village-council-meeting-minutes/",
+      "note": "Page row 'June 9, 2022 | 06_09_22 Agenda draft | 06_09_22 Minutes draft'; agenda PDF 'Vermontville Village Council Meeting Agenda ... June 9, 2022 7p.m.'; minutes PDF 'Council Meeting Minutes ... June 9, 2022'. Body 'Years Village Council' is garbled."
+    },
+    {
+      "extraction_id": 2044853,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2024-08-05",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://img1.wsimg.com/blobby/go/7f346320-4be6-451c-b527-606c0f54c83d/downloads/Minutes%2008.05.24.pdf?ver=1793728306422",
+      "note": "Meetings page no_answer; judged from documents: agenda 'AGENDA – MONDAY – August 5th, 2024 FOREST CITY BOROUGH COUNCIL MEETING'; minutes 'FOREST CITY BOROUGH MINUTES MONDAY August 5th, 2024'."
+    },
+    {
+      "extraction_id": 2045729,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2020-07-21",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://edgeworthborough.org/government/minutes/",
+      "note": "Page anchor 'July 21, 2020' under 2020 Minutes (file July-2020.pdf); PDF 'EDGEWORTH BOROUGH COUNCIL REGULAR MEETING MINUTES July 21, 2020'."
+    },
+    {
+      "extraction_id": 2046617,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2022-09-06",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://jonestownpa.org/council-meeting-minutes-agenda-2/",
+      "note": "Page anchor 'Council Agenda – September 6th, 2022'; agenda 'Jonestown Borough Council Meeting Agenda Tuesday, September 6, 2022'; minutes 'September 6, 2022, Council Meeting ... held a meeting'."
+    },
+    {
+      "extraction_id": 2046749,
+      "state": "MI",
+      "stratum": "MI|other",
+      "meeting_date": "2026-08-11",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.weldontwp.org/meetings.html",
+      "note": "Page 2026 Township Board minutes anchor 'August 11, 2026'; PDF 'WELDON TOWNSHIP REGULAR MEETING MINUTES AUGUST 11, 2026'."
+    },
+    {
+      "extraction_id": 2046807,
+      "state": "WI",
+      "stratum": "WI|wordpress",
+      "meeting_date": "2026-10-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "http://townoflonglake.us/index.php/category/agenda/",
+      "note": "Page anchor 'Agenda 10.13.26'; PDF 'TOWN OF LONG LAKE ... MONTHLY BOARD MEETING Tuesday, October 13, 2026, at 6:00 p.m. AGENDA'."
+    },
+    {
+      "extraction_id": 2046815,
+      "state": "WI",
+      "stratum": "WI|wordpress",
+      "meeting_date": "2026-04-14",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "http://townoflonglake.us/index.php/category/agenda/",
+      "note": "Page anchor 'Agenda 4.14.26'; PDF 'TOWN OF LONG LAKE ... MONTHLY BOARD MEETING Tuesday, April 14, 2026, at 6:00 p.m. AGENDA'."
+    },
+    {
+      "extraction_id": 2048302,
+      "state": "MI",
+      "stratum": "MI|wordpress",
+      "meeting_date": "2023-11-24",
+      "verdict": "unclear",
+      "date_ok": null,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://villageofsandlake.org/minutes-and-agendas/",
+      "note": "Meetings page and both linked PDFs returned wall_403; cannot read."
+    },
+    {
+      "extraction_id": 2049960,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2018-09-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://waterfordboro.net/administration/minutes/",
+      "note": "Page anchor 'Minutes September 10, 2018'; scanned PDF p1 'Borough of Waterford Council Meeting Minutes – September 10, 2018'."
+    },
+    {
+      "extraction_id": 2050008,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2015-08-24",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://waterfordboro.net/administration/minutes/",
+      "note": "Page anchor 'Minutes Aug 24 2015 special meeting'; scanned PDF p1 'Borough of Waterford Council August 24, 2015 7:00 p.m. Special Meeting Minutes'."
+    },
+    {
+      "extraction_id": 2050038,
+      "state": "MI",
+      "stratum": "MI|other",
+      "meeting_date": "2026-08-01",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://www.bluelaketwpkalkaska.gov/boards-commissions/meeting-documents/",
+      "note": "Page row 'PC 2026 ... 08/01/2026 | August 1, 2026 agenda'; PDF 'Agenda Planning Commission Regular Meeting Saturday, August 1, 2026 9:00 a.m.'."
+    },
+    {
+      "extraction_id": 2050409,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2023-04-11",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://langhornemanor.org/borough-government/meeting-agendas/",
+      "note": "Page anchor 'Council Meeting Agenda – April 11, 2023'; doc 'APRIL 11, 2023 LANGHORNE MANOR BOROUGH COUNCIL MEETING' agenda."
+    },
+    {
+      "extraction_id": 2051861,
+      "state": "MI",
+      "stratum": "MI|squarespace",
+      "meeting_date": "2026-08-19",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.grandbeach.org/Meetings-and-Minutes-directory",
+      "note": "Page anchors 'August 19, 2026' under 2026 Meeting Documents and 2026 Meeting Minutes; packet scan 'AGENDA FOR REGULAR COUNCIL MEETING August 19, 2026 5:00 PM EST'; minutes PDF 'VILLAGE OF GRAND BEACH REGULAR COUNCIL MEETING August 19, 2026-approved'."
+    },
+    {
+      "extraction_id": 2054191,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2023-06-02",
+      "verdict": "wrong",
+      "date_ok": 0,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://avondaleboro.net/agendas/",
+      "note": "cause=site; Page anchor 'Council Agenda – June 2nd, 2023' (posting date) but agenda reads 'AVONDALE BOROUGH COUNCIL MEETING TUESDAY, JUNE 6, 2023, at 7 PM AGENDA'; meeting date should be 2023-06-06."
+    },
+    {
+      "extraction_id": 2054487,
+      "state": "MI",
+      "stratum": "MI|other",
+      "meeting_date": "2019-09-24",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.oshtemo.org/Boards-Committees/Zoning-Board-of-Appeals/ZBA-Minutes",
+      "note": "Page ZBA minutes 2019 anchor 'September 24, 2019 (PDF, 707KB)'; PDF 'ZONING BOARD OF APPEALS MINUTES OF A MEETING HELD SEPTEMBER 24, 2019'."
+    },
+    {
+      "extraction_id": 2055557,
+      "state": "WI",
+      "stratum": "WI|other",
+      "meeting_date": "2023-10-09",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://townofkellywi.org/meetings/board-meeting-agendas/",
+      "note": "Page anchor 'October 09, 2023 – Board Meeting Agenda'; post embeds 10-9-23-Meeting-Agenda.pdf, which reads 'AGENDA TOWN OF KELLY - BOARD MEETING October 09, 2023'."
+    },
+    {
+      "extraction_id": 2055886,
+      "state": "WI",
+      "stratum": "WI|wordpress",
+      "meeting_date": "2026-03-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://townofanderson.org/agendas/",
+      "note": "Page anchor '3-10-26 Agenda' under 2026; PDF 'TOWN OF ANDERSON Monthly Board of Supervisors Agenda Tuesday, March 10, 2026 at 7:00 p.m.'."
+    },
+    {
+      "extraction_id": 2057226,
+      "state": "WI",
+      "stratum": "WI|other",
+      "meeting_date": "2026-01-05",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "http://www.townrussell.com/agenda-minutes.php",
+      "note": "Page 2026 Meeting Minutes anchor 'January' (file 01-05-26-minutes.pdf); PDF 'TOWN OF RUSSELL BOARD APPROVED MINUTES Monday, January 5, 2026'."
+    },
+    {
+      "extraction_id": 2057545,
+      "state": "MI",
+      "stratum": "MI|other",
+      "meeting_date": "2014-01-14",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.imlaytownship.org/index.php/township-offices/clerks-office/meeting-agendas-minutes",
+      "note": "Page ZBA table row 'January 14, 2014 | Minutes'; PDF 'Imlay Township Zoning Board of Appeals ... January 14, 2014 at 7:00 pm'."
+    },
+    {
+      "extraction_id": 2057774,
+      "state": "WI",
+      "stratum": "WI|wordpress",
+      "meeting_date": "2022-06-08",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://townoflincolnbc.com/agendas-and-minutes/",
+      "note": "Page anchor 'June 8, 2022 Regular Board Meeting Agenda'; agenda 'Town Board of Lincoln ... Wednesday, June 8, 2022, 7:00pm ... AGENDA'; minutes 'regular monthly meeting of the Town Board was held on Wednesday, June 8, 2022'."
+    },
+    {
+      "extraction_id": 2059799,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2025-07-11",
+      "verdict": "wrong",
+      "date_ok": 0,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://saegertownpa.com/agendas/",
+      "note": "cause=site; page anchor 'Agenda – July 11th, 2025' (posting date) but PDF reads 'Saegertown Borough Council Regular Monthly Meeting July 14, 2025'; meeting date should be 2025-07-14."
+    },
+    {
+      "extraction_id": 2061305,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2022-08-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://boroughofwestmiddlesex.com/minutes.htm",
+      "note": "Page anchors 'August 10 - Worksession Agenda/Minutes' (2022); agenda 'WEST MIDDLESEX BOROUGH WORK SESSION AUGUST 10, 2022'; minutes 'MINUTES WEST MIDDLESEX BOROUGH COUNCIL MEETING AUGUST 10, 2022'."
+    },
+    {
+      "extraction_id": 2064222,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2020-12-14",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.valenciaboro.org/meeting-minutes/",
+      "note": "Page anchor 'December 14, 2020'; PDF 'MINUTES FROM VALENCIA BOROUGH COUNCIL December 14, 2020 minutes'."
+    },
+    {
+      "extraction_id": 2065693,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2021-04-20",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://newflorenceborough.org/government/borough-council/monthly-meetings/",
+      "note": "Page row '20 Apr 2021 | AGENDA 04-20-21 | MINUTES 04-20-21'; agenda 'NEW FLORENCE BOROUGH MEETING AGENDA – APRIL 20, 2021'; minutes 'BOROUGH OF NEW FLORENCE MINUTES APRIL 20, 2021'."
+    },
+    {
+      "extraction_id": 2069962,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2020-09-08",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://mifflinborough.org/government/minutes/",
+      "note": "Page anchor 'Minutes – September 8th, 2020'; doc 'Mifflin Borough Council met in a regular session on September 8th, 2020'."
+    },
+    {
+      "extraction_id": 2071539,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2026-07-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://rosslynfarmspa.gov/government/council-meeting-information/",
+      "note": "Page anchor 'Council Minutes – July 13th, 2026'; PDF 'ROSSLYN FARMS BOROUGH COUNCIL Regular Council Meeting July 13, 2026 ... called to order at 7:00 pm'."
+    },
+    {
+      "extraction_id": 2072399,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2025-02-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://alexandriaborough.com/information/meetings/",
+      "note": "Page row '2/10/25 – | Finance Report | Minutes'; doc 'Alexandria Borough Meeting Minutes Date: February 10, 2025'."
+    },
+    {
+      "extraction_id": 2073032,
+      "state": "WI",
+      "stratum": "WI|other",
+      "meeting_date": "2026-11-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.franklinwi.gov/ResourcesDocuments/Agendas.htm",
+      "note": "Page anchor 'Board of Zoning & Building Appeals Agenda 11/18/2026'; PDF 'CITY OF FRANKLIN BOARD OF ZONING AND BUILDING APPEALS AGENDA WEDNESDAY, NOVEMBER 18, 2026, 6:30 P.M.'."
+    },
+    {
+      "extraction_id": 2073258,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2022-01-03",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.landisburg.org/Meeting-Minutes.php",
+      "note": "Page anchor 'Reorginizational Meeting Minutes for January 3, 2022.pdf'; PDF 'Landisburg Borough REORGANIZATION MEETING - JANUARY 3, 2022' with attendance."
+    },
+    {
+      "extraction_id": 2073740,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2026-05-26",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://senecacountyohio.gov/pastmeetings/",
+      "note": "Page past-meetings anchor 'May 26, 2026'; PDF 'SENECA COUNTY COMMISSIONERS' AGENDA Tuesday, May 26, 2026 – 10:00 A.M.'."
+    },
+    {
+      "extraction_id": 2077915,
+      "state": "MN",
+      "stratum": "MN|other",
+      "meeting_date": "2026-09-08",
+      "verdict": "unclear",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.stlouisparkmn.gov/Government/City-Council/Agendas-and-Minutes",
+      "note": "Page anchor 'City council meeting' title='City council meeting minutes of September 8, 2026' under Sept. 8, 2026; Laserfiche DocView serves only JS viewer shell (STR_ERROR_PAGE_TITLE), document unreadable."
+    },
+    {
+      "extraction_id": 2079123,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2024-06-19",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.morristwp-clearfieldco.com/agenda",
+      "note": "Page anchor 'June 19, 2024 Special Meeting Agenda'; PDF 'Morris Township Board of Supervisors Meeting AGENDA June 19, 2024 5:30 PM'."
+    },
+    {
+      "extraction_id": 2080491,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2020-11-17",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://perkinstownship.com/about-administration/minutes-archive/",
+      "note": "Page anchor 'November 17th, 2020'; PDF 'PERKINS TOWNSHIP TRUSTEES REGULAR SESSION November 17, 2020'."
+    },
+    {
+      "extraction_id": 2080539,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2026-08-17",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.southmontborough.com/minutes",
+      "note": "Page anchor 'August 17, 2026' (same file also mislinked from 'August 18, 2017 Minutes'); PDF 'BOROUGH OF SOUTHMONT MINUTES FOR AUGUST 17, 2026'."
+    },
+    {
+      "extraction_id": 2081086,
+      "state": "MN",
+      "stratum": "MN|wordpress",
+      "meeting_date": "2026-02-26",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.popecountymn.gov/boa-pac-meeting-documents/",
+      "note": "Page row 'Feb/26/2026' anchor '2-26-26_BOA Agenda'; PDF 'POPE COUNTY BOARD OF ADJUSTMENT THURSDAY, FEBRUARY 26th, 2026'."
+    },
+    {
+      "extraction_id": 2082527,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2017-07-03",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://madrivertownship.org/meeting-minutes",
+      "note": "Page anchor 'MRT Minutes July 3, 2017'; PDF 'MAD RIVER TOWNSHIP BOARD OF TRUSTEES Regular Session – July 3, 2017'."
+    },
+    {
+      "extraction_id": 2084533,
+      "state": "PA",
+      "stratum": "PA|wordpress",
+      "meeting_date": "2025-06-09",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://mariontownshipbeavercountypa.gov/meeting-agendas/",
+      "note": "Page list 'AGENDA | 06/09/2025 Regular Supervisors Monthly Meeting' (file uploads/2025/06/AGENDA.docx); docx 'AGENDA MEETING DATE: June 9, 2025'."
+    },
+    {
+      "extraction_id": 2084732,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2026-10-08",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://medinatownship.com/trustee-minutes/",
+      "note": "Page anchor 'October 8 – 2026 – Regular Meeting'; scanned PDF approval cover 'Board of Trustees Meeting Minutes DATE: October 8, 2026 REGULAR TRUSTEES MEETING' approved 10/22/2026."
+    },
+    {
+      "extraction_id": 2086925,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2026-04-27",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://cityofbelpre.com/documents#councilminutes",
+      "note": "Page anchors '04/27/2026 Agenda' and '04/27/2026 Minutes'; agenda 'Agenda BELPRE CITY COUNCIL April 27, 2026'; minutes docx 'called the April 27, 2026, Belpre City Council meeting to order'."
+    },
+    {
+      "extraction_id": 2087939,
+      "state": "PA",
+      "stratum": "PA|other",
+      "meeting_date": "2024-04-22",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://cityoflatrobe.com/governments/agendas___minutes_.php",
+      "note": "Page anchor 'April 22, 2024 Agenda'; scanned PDF 'LATROBE CITY COUNCIL AGENDA April 22, 2024 | 6:30 PM'."
+    },
+    {
+      "extraction_id": 2088739,
+      "state": "OH",
+      "stratum": "OH|uploads-cms",
+      "meeting_date": "2026-01-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.huntingtontownshipohio.com/meetings.html",
+      "note": "Page '2026 Meeting Minutes' anchor 'January'; PDF 'Huntington Township Regular Meeting January 13th, 2026' (reorganization meeting minutes)."
+    },
+    {
+      "extraction_id": 2089393,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2022-01-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.ballville.org/meeting-minutes/",
+      "note": "Page '2022 MEETING MINUTES' anchor 'Meeting 2022 – January 18'; PDF 'BALLVILLE TOWNSHIP TRUSTEES – REGULAR MEETING JANUARY 18, 2022'."
+    },
+    {
+      "extraction_id": 2090553,
+      "state": "OH",
+      "stratum": "OH|other",
+      "meeting_date": "2026-04-16",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.germantown.oh.us/meeting-minutes",
+      "note": "Page Economic Development list anchor '2026-04-16 Minutes'; scanned PDF 'ECONOMIC DEVELOPMENT COMMITTEE CITY OF GERMANTOWN APRIL 16, 2026, MEETING MINUTES'."
+    },
+    {
+      "extraction_id": 2090856,
+      "state": "OH",
+      "stratum": "OH|other",
+      "meeting_date": "2026-03-02",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.greenfieldtwp.org/Greenfield-Township-Trustees.html",
+      "note": "Page anchor 'March 2, 2026 – Special Trustee Meeting (PDF)'; PDF 'Minutes of Greenfield Township Trustees Meeting March 2, 2026' special session."
+    },
+    {
+      "extraction_id": 2095065,
+      "state": "OH",
+      "stratum": "OH|other",
+      "meeting_date": "2017-10-11",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://thorntownship.com/minutes.html",
+      "note": "Page '2017 Meeting Minutes' anchor 'October 11' (file 10-11-17_Regular_Minutes); PDF 'THORN TOWNSHIP TRUSTEES REGULAR SESSION Held: October 11, 2017'."
+    },
+    {
+      "extraction_id": 2095951,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2020-09-21",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://chardontownship.gov/government/meeting-minutes/",
+      "note": "Page row 'Zoning Commission Meeting – September 21, 2020 | Open File'; PDF 'Chardon Township Zoning Commission Meeting Minutes ... September 21, 2020'."
+    },
+    {
+      "extraction_id": 2096557,
+      "state": "MN",
+      "stratum": "MN|wordpress",
+      "meeting_date": "2014-07-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://carlostownship.org/minutes-agenda/",
+      "note": "Page 'Agenda July 10, 2014'; agenda PDF 'CARLOS TOWN BOARD July 10, 2014'; minutes scan 'MINUTES CARLOS TOWN BOARD July 10, 2014'."
+    },
+    {
+      "extraction_id": 2098611,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2025-02-24",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://clintontwpsenecacounty.com/index.php/township-meetings/",
+      "note": "Page 'previous minutes (2025)' anchor 'February 24 2025'; PDF 'Clinton Township Board of Trustees – Regular Meeting February 24, 2025'."
+    },
+    {
+      "extraction_id": 2100599,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2024-02-27",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 0,
+      "checked_url": "https://www.oakwoodvillageoh.com/government/agenda/",
+      "note": "Page table row '2/27/2024 ... Finance' links 2024-2-27_council_meeting_agenda_packet; scan 'VILLAGE OF OAKWOOD COUNCIL MEETING February 27th, 2024 7:00 p.m. AGENDA' (site row type label differs, date and agenda right). Body 'Clerk of Council' is not the body."
+    },
+    {
+      "extraction_id": 2101758,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2019-10-01",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://perryallenohio.com/administration-trustees/meeting-archives/",
+      "note": "Page anchor 'OCTOBER 1, 2019'; PDF 'MINUTES OF PERRY TOWNSHIP TRUSTEES MEETING HELD OCTOBER 1, 2019'."
+    },
+    {
+      "extraction_id": 2101943,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2022-01-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://cityofgallipolis.com/meeting-minutes/",
+      "note": "Page 2022 anchor 'Minutes | 01-18-2022'; scanned PDF 'January 18, 2022 The Gallipolis City Commission met in special session on Tuesday, January 18, 2022'."
+    },
+    {
+      "extraction_id": 2102126,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2014-12-16",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://cityofgallipolis.com/meeting-minutes/",
+      "note": "Page anchor 'Minutes 12-16-2014.pdf'; scanned PDF 'December 16, 2014 The Gallipolis City Commission met in special session on Tuesday, December 16, 2014'."
+    },
+    {
+      "extraction_id": 2103568,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2026-10-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://swantontownshipoh.gov/zoning-and-trustee-meeting-on-10-13-26/",
+      "note": "Page post 'Zoning and Trustee Meeting on 10/13/26 ... Zoning Commission agenda can be found here'; PDF 'SWANTON TOWNSHIP ZONING COMMISSION REGULAR MEETING AGENDA October 13,2026'."
+    },
+    {
+      "extraction_id": 2103752,
+      "state": "MN",
+      "stratum": "MN|squarespace",
+      "meeting_date": "2023-02-07",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.southsidetownship.com/agenda",
+      "note": "Page anchor 'February 7, 2023 Full Meeting Minutes'; PDF 'Southside Township Board ... regular meeting on Tuesday February 7, 2023' (approves Jan 3 minutes)."
+    },
+    {
+      "extraction_id": 2104244,
+      "state": "NY",
+      "stratum": "NY|other",
+      "meeting_date": "2020-02-24",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://www.townoflewistonny.gov/town-board-meeting-agenda",
+      "note": "Page 2020 anchor 'February 24, 2020 - Town Board Agenda'; PDF 'REGULAR TOWN BOARD MEETING February 24, 2020 - 6:00 pm AGENDA'."
+    },
+    {
+      "extraction_id": 2104461,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2024-11-12",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.middlefieldohio.com/government/agendas-minutes/",
+      "note": "Page Streets, Sidewalks and Utilities 2024 anchor '11.12.2024'; PDF 'STREETS, SIDEWALKS & UTILITIES MEETING NOVEMBER 12, 2024'."
+    },
+    {
+      "extraction_id": 2104774,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2021-07-08",
+      "verdict": "unclear",
+      "date_ok": null,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.middlefieldohio.com/government/agendas-minutes/",
+      "note": "Page anchor '07.08.2021' (file 07.08.2021.pdf) but PDF header 'Economic Development Committee Minutes July 6, 2021'; other committees' files on page carry both 07.06.2021 and 07.08.2021, so the true meeting date cannot be settled."
+    },
+    {
+      "extraction_id": 2105308,
+      "state": "NY",
+      "stratum": "NY|wordpress",
+      "meeting_date": "2018-04-24",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://johnsoncityny.gov/board_minutes/",
+      "note": "Page anchor 'April 24, 2018 – Village Budget Meeting #7 Minutes'; scanned PDF 'Minutes of the Village of Johnson City Budget Meeting #7 held on Tuesday, April 24, 2018'."
+    },
+    {
+      "extraction_id": 2105634,
+      "state": "NY",
+      "stratum": "NY|wordpress",
+      "meeting_date": "2024-08-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://vanburenny.gov/planning-and-zoning-board-minutes/",
+      "note": "Page P&Z minutes anchor 'August 13, 2024'; scanned PDF 'Zoning/Planning Board Regular Meeting August 13th, 2024' with roll call (minutes)."
+    },
+    {
+      "extraction_id": 2105761,
+      "state": "NY",
+      "stratum": "NY|other",
+      "meeting_date": "2026-03-23",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.townofaurorany.gov/meetings-and-minutes/",
+      "note": "Page row 'March 23 | AGENDA ... MINUTES'; agenda 'TOWN BOARD MEETING AGENDA MONDAY, MARCH 23, 2026'; minutes 'Town of Aurora | Town Board Meeting | March 23, 2026'."
+    },
+    {
+      "extraction_id": 2106545,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2025-10-20",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://villageofsilverlake.com/government/council/council-minutes/",
+      "note": "Page anchor '10/20/2025 Council Minutes'; scanned PDF 'MINUTES THE VILLAGE OF SILVER LAKE COUNCIL MEETING Monday, October 20, 2025'."
+    },
+    {
+      "extraction_id": 2109983,
+      "state": "NY",
+      "stratum": "NY|other",
+      "meeting_date": "2024-03-27",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://townofnewfaneny.gov/ToN/boarddocs",
+      "note": "Page anchor 'March 2024' (Town Minutes); scanned PDF 'MARCH 27, 2024 REGULAR BOARD MEETING ... Town Board of the Town of Newfane ... March 27, 2024'."
+    },
+    {
+      "extraction_id": 2111022,
+      "state": "NY",
+      "stratum": "NY|wordpress",
+      "meeting_date": "2014-01-16",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://townofdeerparkny.gov/?page_id=186",
+      "note": "Page ZBA list anchor 'January 16, 2014'; PDF 'DEERPARK ZONING BOARD OF APPEALS - JANUARY 16, 2014'."
+    },
+    {
+      "extraction_id": 2111176,
+      "state": "OH",
+      "stratum": "OH|uploads-cms",
+      "meeting_date": "2026-06-15",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.mechanicsburgvillage.com/council-minutes.html",
+      "note": "Page anchor 'June 15, 2026'; scanned PDF 'Mechanicsburg Regular Council Minutes 6/15/26 6:30 PM'."
+    },
+    {
+      "extraction_id": 2111561,
+      "state": "NY",
+      "stratum": "NY|wordpress",
+      "meeting_date": "2026-08-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://villageofhudsonfallsny.gov/minutes-agendas/",
+      "note": "Page anchor 'Minutes from August 10, 2026 Board Meeting'; PDF 'regular meeting of the Board of Trustees was held on August 10, 2026'."
+    },
+    {
+      "extraction_id": 2112010,
+      "state": "OH",
+      "stratum": "OH|wordpress",
+      "meeting_date": "2022-01-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://richfieldtwp.com/meeting-minutes",
+      "note": "Page 2022 anchor 'January 18, 2022'; PDF 'BOARD OF RICHFIELD TOWNSHIP TRUSTEES REGULAR MEETING MINUTES January 18, 2022'."
+    },
+    {
+      "extraction_id": 2112942,
+      "state": "MN",
+      "stratum": "MN|wordpress",
+      "meeting_date": "2018-02-01",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://harmonymn.gov/eda/meetings-reports/",
+      "note": "Page row 'February 1, 2018' Agenda/Minutes; agenda 'HARMONY EDA Regular Meeting February 1, 2018'; minutes 'Harmony EDA Minutes February 1, 2018'."
+    },
+    {
+      "extraction_id": 2115535,
+      "state": "OH",
+      "stratum": "OH|other",
+      "meeting_date": "2024-11-26",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://www.villageofbostonheights.com/agendas-and-meeting-minutes",
+      "note": "Page anchor 'November 26, 2024' in agendas and minutes; scans 'COUNCIL MEETING TUESDAY, NOVEMBER 26, 2024' agenda and 'COUNCIL MEETING MINUTES Tuesday, November 26, 2024'."
+    },
+    {
+      "extraction_id": 2116617,
+      "state": "OH",
+      "stratum": "OH|other",
+      "meeting_date": "2011-01-31",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://edentwplicking.com/meetings-and-minutes/",
+      "note": "Page '2011 Minutes' anchor '01-31-2011'; PDF 'Eden Township Board of Trustees Meeting Minutes January 31, 2011'."
+    },
+    {
+      "extraction_id": 2116943,
+      "state": "OH",
+      "stratum": "OH|other",
+      "meeting_date": "2026-02-02",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "http://www.monroevilleohio.com/agendas-and-meeting-minutes",
+      "note": "Page anchor 'February 2, 2026: Planning Commission'; scanned PDF 'PLANNING COMMISSION MEETING REGULAR MEETING ... February 02, 2026' minutes."
+    },
+    {
+      "extraction_id": 2120906,
+      "state": "NY",
+      "stratum": "NY|wordpress",
+      "meeting_date": "2025-01-23",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://norfolkny.com/meeting-minutes/",
+      "note": "Page anchor 'Jan 23, 2025'; PDF 'Town of Norfolk Planning Board Meeting Minutes January 23, 2025'."
+    },
+    {
+      "extraction_id": 2121579,
+      "state": "MN",
+      "stratum": "MN|wordpress",
+      "meeting_date": "2026-03-03",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://centercitymn.gov/city-council/",
+      "note": "Page 'March 3, 2026 Regular Council Agenda' and 'March Council Minutes 03-03-2026'; agenda PDF 'CENTER CITY COUNCIL REGULAR MEETING MARCH 3, 2026'; minutes 'Regular Meeting of the Center City Council March 3, 2026'."
+    },
+    {
+      "extraction_id": 2121986,
+      "state": "MN",
+      "stratum": "MN|other",
+      "meeting_date": "2010-10-19",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "http://cityofsabin.com/government/meeting-minutes",
+      "note": "Page 2010 anchor 'October 19'; PDF 'Minutes October 19, 2010 General Meeting'."
+    },
+    {
+      "extraction_id": 2122578,
+      "state": "OH",
+      "stratum": "OH|squarespace",
+      "meeting_date": "2024-12-23",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "http://www.villageofharveysburg.org/council-meetings",
+      "note": "Page anchor 'December 23. 2024'; PDF 'Village of Harveysburg Village Council December 23, 2024' minutes."
+    },
+    {
+      "extraction_id": 2123286,
+      "state": "MN",
+      "stratum": "MN|other",
+      "meeting_date": "2018-10-09",
+      "verdict": "wrong",
+      "date_ok": 0,
+      "agenda_ok": 0,
+      "body_ok": null,
+      "checked_url": "http://www.cityofhamburgmn.com/Council_Meetings.aspx",
+      "note": "cause=site; page row 'Regular Meeting | 10/09/2018 | View' links 10_9_2018_RM_agenda.pdf, which is 'NOTICE OF CITY COUNCIL MEETING DATE CHANGE ... scheduled ... October 9th, 2018 ... to Tuesday, October 16th, 2018' - no agenda and no meeting on Oct 9."
+    },
+    {
+      "extraction_id": 2123409,
+      "state": "MN",
+      "stratum": "MN|wordpress",
+      "meeting_date": "2025-01-22",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://scamblertownship.org/meetings/",
+      "note": "Page 2025 Board Meetings 'January' Download; PDF 'SCAMBLER TOWNSHIP BOARD MEETING MINUTES- APPROVED JANUARY 22, 2025'."
+    },
+    {
+      "extraction_id": 2125266,
+      "state": "NY",
+      "stratum": "NY|wordpress",
+      "meeting_date": "2018-08-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://townofgaines.gov/meeting-minutes/",
+      "note": "Page anchors 'August 13, 2018 Regular Meeting – Tentative Agenda/Minutes'; agenda 'Town Board Tentative Agenda Regular Meeting – August 13, 2018'; minutes 'TOWN OF GAINES Regular Meeting - August 13, 2018'."
+    },
+    {
+      "extraction_id": 2127666,
+      "state": "OH",
+      "stratum": "OH|other",
+      "meeting_date": "2023-05-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.clintontownshipfultoncounty.com/minutes",
+      "note": "Page anchors '05-18-2023 Meeting Agenda/Minutes'; agenda 'CLINTON TOWNSHIP BOARD OF TRUSTEES MEETING AGENDA May 18, 2023'; minutes 'Clinton Township Trustees Meeting ... May 18, 2023'."
+    },
+    {
+      "extraction_id": 2127777,
+      "state": "NY",
+      "stratum": "NY|uploads-cms",
+      "meeting_date": "2024-08-08",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.townoforleansny.gov/minutes.html",
+      "note": "Page anchor 'August 8, 2024' (minutes); PDF 'The Town of Orleans Board Meeting August 8, 2024'."
+    },
+    {
+      "extraction_id": 2128023,
+      "state": "MN",
+      "stratum": "MN|other",
+      "meeting_date": "2019-09-25",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "http://www.lancastermn.org/minutes.htm",
+      "note": "Page anchor 'Special Meeting Minutes September 25, 2019'; doc 'LANCASTER CITY COUNCIL SPECIAL MEETING ... Wednesday, September 25, 2019'."
+    },
+    {
+      "extraction_id": 2128906,
+      "state": "OH",
+      "stratum": "OH|other",
+      "meeting_date": "2025-05-14",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.elkruntownship.org/minutes-and-resolutions",
+      "note": "Page anchor 'May 14, 2025'; PDF 'Elkrun Township Board of Trustees May 14, 2025' minutes."
+    },
+    {
+      "extraction_id": 2129391,
+      "state": "NY",
+      "stratum": "NY|other",
+      "meeting_date": "2014-11-24",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://villageofgreenport.gov/village-boards/board-of-trustees/",
+      "note": "Page anchor 'Regular Meeting – 11/24/14'; scanned PDF 'November 24, 2014 at 6:00 PM Mayor and Board of Trustees - Regular Meeting' agenda."
+    },
+    {
+      "extraction_id": 2131107,
+      "state": "MN",
+      "stratum": "MN|other",
+      "meeting_date": "2018-08-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://rollinggreentownship.com/archives.html",
+      "note": "Page anchor 'August' (file 2018-8-13_RGT_Minutes.pdf); PDF 'Rolling Green Town Board Minutes August 13, 2018'."
+    },
+    {
+      "extraction_id": 2134428,
+      "state": "MN",
+      "stratum": "MN|uploads-cms",
+      "meeting_date": "2026-03-17",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "http://jacksoncountymn.gov/index.asp?SEC=371C1994-232F-46CE-B9B8-EA615BC7F1DF",
+      "note": "Page row 'Tuesday, March 17, 2026' Board Minutes/Board Packet; packet 'BOARD OF COMMISSIONERS REGULAR MEETING Tuesday, March 17, 2026'; minutes 'PROCEEDINGS OF THE COUNTY BOARD ... March 17, 2026'."
+    },
+    {
+      "extraction_id": 2134468,
+      "state": "OH",
+      "stratum": "OH|other",
+      "meeting_date": "2025-06-24",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://mentoronthelake.gov/government/city_council/agendas_minutes.php",
+      "note": "Page anchors '2025.6.24 Agenda.pdf' and 'June 24, 2025 Regular Meeting Minutes'; scans 'AGENDA REGULAR MEETING OF COUNCIL ... JUNE 24th, 2025' and 'MINUTES REGULAR MEETING OF COUNCIL ... JUNE 24th, 2025'."
+    },
+    {
+      "extraction_id": 2134524,
+      "state": "NY",
+      "stratum": "NY|uploads-cms",
+      "meeting_date": "2021-09-15",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.ashfordny.gov/minutes--local-laws.html",
+      "note": "Page '2021 Board Meeting Minutes' anchor 'September 15 - Regular Board Mtg'; PDF 'Regular Town Board Meeting TOWN OF ASHFORD September 15, 2021'."
+    },
+    {
+      "extraction_id": 2135382,
+      "state": "OH",
+      "stratum": "OH|other",
+      "meeting_date": "2025-07-08",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "http://www.portclinton.com/document_center/index.php#outer-143",
+      "note": "Page anchors 'July 8, 2025, Council Agenda' and July 8 minutes; agenda 'PORT CLINTON CITY COUNCIL REGULAR MEETING AGENDA July 8, 2025'; minutes 'July 8, 2025 PORT CLINTON CITY COUNCIL MINUTES REGULAR MEETING'."
+    },
+    {
+      "extraction_id": 2137068,
+      "state": "NC",
+      "stratum": "NC|wordpress",
+      "meeting_date": "2023-02-06",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://townofnorlina.com/annual-reports/",
+      "note": "Page anchor 'February 6, 2023'; PDF 'Town of Norlina Regular board meeting Minutes February 6, 2023'."
+    },
+    {
+      "extraction_id": 2137989,
+      "state": "NY",
+      "stratum": "NY|wordpress",
+      "meeting_date": "2022-03-21",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://middleportny.gov/meeting-minutes/",
+      "note": "Page 2022 anchor 'March 21, 2022 Meeting'; PDF 'regularly scheduled meeting of the Board of Trustees was held on Monday, March 21, 2022'."
+    },
+    {
+      "extraction_id": 2141163,
+      "state": "MN",
+      "stratum": "MN|other",
+      "meeting_date": "2020-05-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.montrose-mn.com/government/mayor_and_council/council_meeting_agendas_and_packets.php",
+      "note": "Page anchor 'May 18, 2020 Special City Council Meeting Agenda Packet'; scan 'AGENDA SPECIAL CITY COUNCIL MEETING Monday, May 18, 2020 5:00 P.M.'."
+    },
+    {
+      "extraction_id": 2143157,
+      "state": "IL",
+      "stratum": "IL|wordpress",
+      "meeting_date": "2020-12-07",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://woodsonillinois.com/agendas/",
+      "note": "Page rows 'December 7, 2020 | Agenda' and '| Minutes'; agenda docx 'Board of Trustees Regular Meeting Agenda for December 7, 2020'; minutes scan 'Village of Woodson Minutes of Board of Trustees Meeting December 7, 2020'."
+    },
+    {
+      "extraction_id": 2143577,
+      "state": "NC",
+      "stratum": "NC|wordpress",
+      "meeting_date": "2021-08-02",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://washconc.org/agendas-and-minutes/",
+      "note": "Page row '08/02/2021' Agenda/Minutes; agenda 'WASHINGTON COUNTY BOARD OF COMMISSIONERS REGULAR MEETING AUGUST 2, 2021'; minutes 'met in a regular meeting on Monday, August 2, 2021'."
+    },
+    {
+      "extraction_id": 2144255,
+      "state": "IL",
+      "stratum": "IL|other",
+      "meeting_date": "2026-02-25",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://wincoil.gov/government/meeting-agendas-minutes",
+      "note": "Page anchor 'Zoning Committee Meeting Minutes - 02/25/26'; PDF 'Winnebago County Board Zoning Committee Meeting ~Minutes of Wednesday, February 25, 2026'."
+    },
+    {
+      "extraction_id": 2145085,
+      "state": "NC",
+      "stratum": "NC|other",
+      "meeting_date": "2024-01-09",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "http://www.cityofdunn.org/council-agendas-and-minutes.asp",
+      "note": "Page table row 'Tuesday, January 9, 2024' first 'view' (Agenda column); PDF 'Dunn City Council Regular Meeting Tuesday, January 9, 2024 ... AGENDA'."
+    },
+    {
+      "extraction_id": 2145930,
+      "state": "NY",
+      "stratum": "NY|squarespace",
+      "meeting_date": "2022-07-27",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.westportny.net/meeting-minutes",
+      "note": "Page 'Planning Board Minutes 2022' anchor 'July 27, 2022'; PDF 'PLANNING BOARD REGULAR MEETING, July 27, 2022'."
+    },
+    {
+      "extraction_id": 2147005,
+      "state": "IL",
+      "stratum": "IL|other",
+      "meeting_date": "2024-07-22",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "http://www.bloomingdaletownship.com/news-resources/town-board-meetings",
+      "note": "Page anchors 'Special Township Meeting Agenda July 22 at 1:00 PM' / 'Special Town Meeting July 22, 2024 Minutes'; agenda scan 'NOTICE OF SPECIAL MEETING ... Monday, July 22, 2024, at 1:00pm ... AGENDA'; minutes scan 'MINUTES OF THE SPECIAL MEETING ... HELD ON JULY 22, 2024'."
+    },
+    {
+      "extraction_id": 2148085,
+      "state": "NY",
+      "stratum": "NY|other",
+      "meeting_date": "2022-10-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://villageofunadilla.com/government/clerk/category/6-current-village-minutes",
+      "note": "Page anchor 'MINUTES 10-18-2022'; download 'Village of Unadilla Monthly Public Meeting Minutes October 18th 2022'."
+    },
+    {
+      "extraction_id": 2149680,
+      "state": "NC",
+      "stratum": "NC|other",
+      "meeting_date": "2024-08-19",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.fouroaks-nc.com/agendas",
+      "note": "Page anchor 'August 19, 2024 BOC Draft Agenda'; PDF 'TOWN OF FOUR OAKS BOARD OF COMMISSIONERS MEETING AUGUST 19, 2024 AGENDA'."
+    },
+    {
+      "extraction_id": 2150078,
+      "state": "IL",
+      "stratum": "IL|wordpress",
+      "meeting_date": "2026-07-14",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://marioncountyil.gov/agendas-minutes/",
+      "note": "Page 'ROAD & BRIDGE ... | 07-14-26' anchor; PDF 'ROAD & BRIDGE COMMITTEE MEETING JULY 14, 2026 6:00 P.M.' (notice/agenda dated July 10)."
+    },
+    {
+      "extraction_id": 2150220,
+      "state": "IL",
+      "stratum": "IL|wordpress",
+      "meeting_date": "2025-02-11",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.bataviatownship.com/board-meeting-agenda/",
+      "note": "Page '2025 Agendas | ... FEBRUARY' anchor; PDF 'Batavia Township Tuesday, February 11, 2025 Regular Monthly Meeting 7:00pm AGENDA'."
+    },
+    {
+      "extraction_id": 2150508,
+      "state": "IL",
+      "stratum": "IL|other",
+      "meeting_date": "2026-10-06",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://fultoncountyil.gov/county-board/agendas-minutes/",
+      "note": "Page anchor 'October 6, 2026 Property Agenda' under Property Committee; linked page (re-fetched) 'October 6, 2026 Property Agenda ... Date: October 6th, 2026 1. Call to Order'."
+    },
+    {
+      "extraction_id": 2151167,
+      "state": "IL",
+      "stratum": "IL|wordpress",
+      "meeting_date": "2025-03-20",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://westdeerfieldtownship.org/meeting-minutes/",
+      "note": "Page anchor 'March 20, 2025' in minutes list; PDF 'WEST DEERFIELD TOWNSHIP BOARD OF TRUSTEES ... DATE: March 20, 2025 The regular monthly meeting'."
+    },
+    {
+      "extraction_id": 2151483,
+      "state": "NY",
+      "stratum": "NY|wordpress",
+      "meeting_date": "2016-06-30",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://villageofwindsor.org/board-minutes/",
+      "note": "Page 'MEETING MINUTES 06-30-2016' anchor '06-30-2016-Meeting-Minutes'; PDF 'WORK SESSION MINUTES of the Village of Windsor ... June 30, 2016'."
+    },
+    {
+      "extraction_id": 2152461,
+      "state": "NC",
+      "stratum": "NC|drupal",
+      "meeting_date": "2026-05-05",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.townofkurebeach.org/agendas-minutes",
+      "note": "Page row 'Shoreline Access and Beach Protection | Tue, May 5 2026' Minutes; PDF 'Kure Beach Shoreline Access, Beach Protection Committee Minutes of May 5, 2026'."
+    },
+    {
+      "extraction_id": 2153205,
+      "state": "NY",
+      "stratum": "NY|wordpress",
+      "meeting_date": "2012-11-12",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://villageoflyndonville.gov/minutes/",
+      "note": "Page anchor 'November 12, 2012 – Regular Meeting Minutes'; PDF 'Regular meeting of the Trustees, Village of Lyndonville was held on Monday, November 12, 2012'."
+    },
+    {
+      "extraction_id": 2154520,
+      "state": "IL",
+      "stratum": "IL|other",
+      "meeting_date": "2026-06-06",
+      "verdict": "wrong",
+      "date_ok": 0,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://cityofharveyil.gov/government/office-of-the-clerk/agendas-minutes",
+      "note": "cause=site; page row 'June 6, 2026 | 7:00 PM | Regular City Counsel Meeting' but agenda PDF 'CITY OF HARVEY COUNCIL MEETING Monday, June 22, 2026' and minutes scan 'MINUTES OF CITY OF HARVEY REGULAR CITY COUNCIL MEETING Monday, June 22, 2026' (June 6, 2026 is a Saturday)."
+    },
+    {
+      "extraction_id": 2155340,
+      "state": "IL",
+      "stratum": "IL|wordpress",
+      "meeting_date": "2022-12-05",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 0,
+      "checked_url": "https://hancockcounty-il.gov/agendas-minutes/",
+      "note": "Page anchor 'County Board Agenda and Re-Organizational Meeting of County Board, December 5, 2022'; PDF 'MEETING OF COUNTY BOARD DATE: Monday, December 5, 2022 ... REORGANIZATIONAL MEETING'. Body 'Health and Miscellaneous Committee' is wrong (County Board)."
+    },
+    {
+      "extraction_id": 2156658,
+      "state": "IL",
+      "stratum": "IL|other",
+      "meeting_date": "2024-12-04",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://piatt.gov/government/committees/agendas_minutes.php",
+      "note": "Page Building & Grounds row, file '2024_12_04 Minutes-Building & Grounds.pdf'; PDF 'Building and Grounds Minutes December 4, 2024 ... met Wednesday, December 4, 2024'."
+    },
+    {
+      "extraction_id": 2156837,
+      "state": "NY",
+      "stratum": "NY|other",
+      "meeting_date": "2021-03-16",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.asharoken.com/trusteesmeetings.htm",
+      "note": "Page anchor 'March 16, 2021 | Special Meeting on Tentative Budget'; PDF 'Board of Trustees Special Meeting on the Tentative Budget Tuesday, March 16, 2021'."
+    },
+    {
+      "extraction_id": 2157068,
+      "state": "NY",
+      "stratum": "NY|wordpress",
+      "meeting_date": "2020-05-14",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://townofelbany.gov/index.php/town-board-minutes/",
+      "note": "Page '2020 Board Meeting Minutes' anchor 'Board Meeting Minutes | 14 May 20'; PDF 'Town of Elba Regular Meeting May 14, 2020'."
+    },
+    {
+      "extraction_id": 2158725,
+      "state": "IL",
+      "stratum": "IL|wordpress",
+      "meeting_date": "2026-01-26",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://camptonhills.illinois.gov/agenda-meeting-minutes-library/",
+      "note": "Page row '01-26-26 Police Pension Fund Meeting | Agenda'; packet PDF 'NOTICE OF A REGULAR MEETING OF THE CAMPTON HILLS POLICE PENSION FUND BOARD ... Monday, January 26, 2026 ... AGENDA'."
+    },
+    {
+      "extraction_id": 2159106,
+      "state": "IL",
+      "stratum": "IL|wordpress",
+      "meeting_date": "2015-09-08",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://www.barrington-il.gov/board-meetings-agendas/",
+      "note": "Page row '09/08/2015 | Committee of the Whole | September 8, 2015 COW Agenda'; PDF 'PUBLIC MEETING NOTICE COMMITTEE OF THE WHOLE Tuesday, September 8, 2015 ... following Agenda'."
+    },
+    {
+      "extraction_id": 2159791,
+      "state": "NY",
+      "stratum": "NY|other",
+      "meeting_date": "2025-11-03",
+      "verdict": "wrong",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "http://www.townofarietta.com/agendas---minutes.html",
+      "note": "cause=site; Page anchor 'Minutes, November 3, 2025' links file 141636120.pdf whose text is 'TOWN OF ARIETTA October 20, 2025 Town Board Regular Meeting' (Oct 20 minutes); agenda scan 'Agenda November 3, 2025' is right."
+    },
+    {
+      "extraction_id": 2160319,
+      "state": "NY",
+      "stratum": "NY|other",
+      "meeting_date": "2022-08-01",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.argylevillageny.gov/documents?category=Board+minutes",
+      "note": "Page 2022 board minutes month 'Aug' (file 2022_08_01_minutes); PDF 'August 1, 2022 Argyle Village Board Meeting'."
+    },
+    {
+      "extraction_id": 2160855,
+      "state": "NY",
+      "stratum": "NY|other",
+      "meeting_date": "2025-01-02",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://hardenburghny.gov/minutes/",
+      "note": "Page post 'Town Board Meeting January 2, 2025 | View Meeting Minutes'; linked post 'Town Board Meeting January 2, 2025 Minutes Minutes_01_02_25' (minutes post with attached file)."
+    },
+    {
+      "extraction_id": 2162562,
+      "state": "IL",
+      "stratum": "IL|other",
+      "meeting_date": "2025-07-14",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://duquoinil.gov/cat_doc/agendas/",
+      "note": "Page anchor 'City Council Agenda 7-14-25'; linked document page wraps Council-Agenda-7-14-2025.pdf (re-fetched): 'AGENDA FOR THE REGULAR MEETING OF THE CITY COUNCIL ... MONDAY, JULY 14, 2025'."
+    },
+    {
+      "extraction_id": 2163630,
+      "state": "NC",
+      "stratum": "NC|other",
+      "meeting_date": "2020-02-03",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://www.hertfordcountync.gov/government/county_commissioners/minutes_and_agendas.php",
+      "note": "Page row '2-3-2020 Regular Meeting 9:00 A.M.' Agenda/Minutes; agenda 'REGULAR MEETING MONDAY, February 3, 2020 AGENDA'; minutes 'MINUTES REGULAR MEETING ... February 3, 2020'."
+    },
+    {
+      "extraction_id": 2164052,
+      "state": "NY",
+      "stratum": "NY|drupal",
+      "meeting_date": "2017-12-27",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.clintoncountyny.gov/legislative/agendas-minutes",
+      "note": "Page row 'December 27, 2017 | Minutes'; scanned PDF 'Stenographer's minutes of the Regular Session of the Clinton County Legislature held Wednesday, December 27, 2017'."
+    },
+    {
+      "extraction_id": 2167402,
+      "state": "NY",
+      "stratum": "NY|wordpress",
+      "meeting_date": "2019-08-22",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://coeymans.gov/minutes-agendas/",
+      "note": "Page row '08/22/2019 | Meeting | Agenda | Minutes'; agenda 'MEETING OF THE TOWN BOARD ... August 22, 2019 ... AGENDA'; minutes 'August 22, 2019 – Town Board Meeting'."
+    },
+    {
+      "extraction_id": 2167405,
+      "state": "NY",
+      "stratum": "NY|wordpress",
+      "meeting_date": "2019-07-25",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://coeymans.gov/minutes-agendas/",
+      "note": "Page row '07/25/2019 | Special Meeting – NRI | Agenda | Minutes'; agenda link is 'NOTICE TOWN OF COEYMANS SPECIAL MEETING ... Thursday July 25, 2019' stating the purpose; minutes 'July 25, 2019 – Special Town Board Meeting'."
+    },
+    {
+      "extraction_id": 2170029,
+      "state": "NY",
+      "stratum": "NY|other",
+      "meeting_date": "2026-11-09",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.springwaterny.gov/meeting-minutes",
+      "note": "Page 2026 list anchor 'November 9, 2026' (draft minutes); PDF 'TOWN OF SPRINGWATER TOWN BOARD MEETING NOVEMBER 9, 2026'."
+    },
+    {
+      "extraction_id": 2170142,
+      "state": "NY",
+      "stratum": "NY|other",
+      "meeting_date": "2016-10-04",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 0,
+      "checked_url": "https://www.fowlerny.gov/fowler-minutes-archives",
+      "note": "Page anchor 'October 4, 2016'; PDF 'Town of Fowler Meeting Minutes for October 4, 2016'. Body 'Approved Board' is not a body name."
+    },
+    {
+      "extraction_id": 2172226,
+      "state": "IL",
+      "stratum": "IL|other",
+      "meeting_date": "2022-07-05",
+      "verdict": "wrong",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://cityofmomence.com/minutes.aspx",
+      "note": "cause=extractor; link is under the page's 'Agendas' heading (anchor '07-05-2022', file AGENDA7522.pdf) and the PDF reads 'Agenda Momence City Council Tuesday JULY 5, 2022' - an agenda published as minutes."
+    },
+    {
+      "extraction_id": 2172531,
+      "state": "IL",
+      "stratum": "IL|wordpress",
+      "meeting_date": "2026-07-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://villageoflenail.gov/government/agendas-minutes/",
+      "note": "Page anchor '07-13-2026 July Board Meeting Agenda'; scan 'AGENDA VILLAGE OF LENA REGULAR MEETING JULY 13, 2026 6:00pm'."
+    },
+    {
+      "extraction_id": 2172557,
+      "state": "IL",
+      "stratum": "IL|wordpress",
+      "meeting_date": "2025-11-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://villageoflenail.gov/government/agendas-minutes/",
+      "note": "Page anchors '11-10-2025 November Board Meeting Agenda/Minutes'; agenda scan 'AGENDA VILLAGE OF LENA REGULAR MEETING NOVEMBER 10, 2025'; minutes scan 'REGULAR MEETING November 10, 2025 MINUTES'."
+    },
+    {
+      "extraction_id": 2172658,
+      "state": "FL",
+      "stratum": "FL|other",
+      "meeting_date": "2020-05-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.westonfl.org/government/agendas-and-minutes",
+      "note": "Page row '05/18/20 | Minutes | Regular'; PDF 'A regular meeting of the City Commission of the City of Weston ... Monday, May 18, 2020'."
+    },
+    {
+      "extraction_id": 2173288,
+      "state": "IL",
+      "stratum": "IL|wordpress",
+      "meeting_date": "2022-02-07",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://avistonil.org/minutes-news/",
+      "note": "Page anchors 'February 7th Agenda/Minutes' under 2022; agenda PDF 'VILLAGE OF AVISTON MEETING AGENDA February 7, 2022'; minutes PDF 'MINUTES OF REGULAR MEETING HELD ON: MONDAY FEBRUARY 7, 2022'."
+    },
+    {
+      "extraction_id": 2173649,
+      "state": "NY",
+      "stratum": "NY|other",
+      "meeting_date": "2024-05-02",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.townofowego.com/government/agendas_minutes.php",
+      "note": "Page row '05/02/2024 | Regular Meeting | Agenda | Minutes' (ZBA); scanned agenda 'AGENDA May 2, 2024 ... TOWN OF OWEGO ZONING BOARD OF APPEALS'; minutes 'May 2, 2024 ... MEETING OF THE TOWN OF OWEGO ZONING BOARD OF APPEALS'."
+    },
+    {
+      "extraction_id": 2174918,
+      "state": "IL",
+      "stratum": "IL|wordpress",
+      "meeting_date": "2025-12-16",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.villageofpecatonica.com/government/board-minutes-agenda/",
+      "note": "Page anchor '12/16/2025 Regular Board Minutes'; PDF 'Village of Pecatonica Regular Board Meeting Tuesday, December 16, 2025'."
+    },
+    {
+      "extraction_id": 2175291,
+      "state": "IL",
+      "stratum": "IL|other",
+      "meeting_date": "2023-07-05",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://rockdaleillinois.org/agendas-minutes",
+      "note": "Page row '5 JUL 2023 | Village Board Meeting | Agenda'; PDF 'ROCKDALE VILLAGE BOARD MEETING AGENDA ... JULY 5, 2023 - 7:00 PM'."
+    },
+    {
+      "extraction_id": 2175307,
+      "state": "IL",
+      "stratum": "IL|other",
+      "meeting_date": "2023-03-07",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://rockdaleillinois.org/agendas-minutes",
+      "note": "Page row '7 MAR 2023 | Village Board Meeting | Agenda'; PDF 'ROCKDALE VILLAGE BOARD MEETING AGENDA ... MARCH 07, 2023 - 7:00 PM'."
+    },
+    {
+      "extraction_id": 2176247,
+      "state": "NY",
+      "stratum": "NY|other",
+      "meeting_date": "2025-07-08",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.townofstarkny.org/government/meetings/",
+      "note": "Page anchor 'Meeting Minutes 7-8-2025'; doc 'July 8, 2025 Town Board Meeting Minutes'."
+    },
+    {
+      "extraction_id": 2177294,
+      "state": "FL",
+      "stratum": "FL|other",
+      "meeting_date": "2012-02-28",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.palmettofl.org/252/Agendas",
+      "note": "Page anchor 'February 28 2012 Agenda (PDF)' (CEB folder); scan 'AGENDA CODE ENFORCEMENT BOARD February 28, 2012 6:00 p.m.'."
+    },
+    {
+      "extraction_id": 2179182,
+      "state": "IL",
+      "stratum": "IL|wordpress",
+      "meeting_date": "2020-02-26",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.villageofhodgkins.org/board-meetings/",
+      "note": "Page 'Minutes for 2020 ... Special Board Meeting | February 26, 2020'; scan 'VILLAGE OF HODGKINS ... SPECIAL BOARD MEETING February 26, 2020'."
+    },
+    {
+      "extraction_id": 2180511,
+      "state": "IL",
+      "stratum": "IL|other",
+      "meeting_date": "2024-02-05",
+      "verdict": "unclear",
+      "date_ok": null,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://villageofforreston.org/agendas",
+      "note": "Meetings page and agenda PDF both no_answer; cannot read either."
+    },
+    {
+      "extraction_id": 2181000,
+      "state": "IL",
+      "stratum": "IL|wordpress",
+      "meeting_date": "2025-02-24",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://neoga.org/city-council",
+      "note": "Page row 'February 24, 2025 | Minutes (PDF)'; PDF 'REGULAR COUNCIL MEETING MINUTES OF THE CITY OF NEOGA ... FEBRUARY 24, 2025'."
+    },
+    {
+      "extraction_id": 2182299,
+      "state": "IL",
+      "stratum": "IL|squarespace",
+      "meeting_date": "2024-05-09",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://cityofwyomingil.gov/minutes/",
+      "note": "Page anchor 'May 9th, 2024' in agendas and minutes lists; agenda scan 'Special Council Meeting Agenda ... Thursday, May 9, 2024, at 1:00 p.m.'; minutes scan 'City of Wyoming Council Meeting May 09, 2024'."
+    },
+    {
+      "extraction_id": 2182389,
+      "state": "IL",
+      "stratum": "IL|other",
+      "meeting_date": "2023-12-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.grantpark-il.org/agendas-and-minutes",
+      "note": "Page anchors 'Dec 18, 2023' under agendas and approved minutes; agenda docx agenda121823 (undated, items match: surplus property 2nd reading, Veldhuizen MOU, special use permit) and minutes docx 'VILLAGE OF GRANT PARK BOARD MINUTES 12/18/2023' acting on those items."
+    },
+    {
+      "extraction_id": 2182985,
+      "state": "IL",
+      "stratum": "IL|other",
+      "meeting_date": "2025-11-18",
+      "verdict": "unclear",
+      "date_ok": null,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://cityofassumption.org/agendas",
+      "note": "Meetings page no_answer and agenda PDF wall_403; cannot read either."
+    },
+    {
+      "extraction_id": 2183411,
+      "state": "FL",
+      "stratum": "FL|wordpress",
+      "meeting_date": "2025-07-15",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://moorehaven.org/capfa-meeting-agenda/",
+      "note": "Page file 'CAPFA-SPECIAL-MEETING-MINUTES-07152025.pdf'; PDF 'CAPITAL PROJECTS FINANCE AUTHORITY SPECIAL MEETING JULY 15, 2025 ... CITY HALL' (CAPFA is an authority hosted on the city site)."
+    },
+    {
+      "extraction_id": 2183948,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2021-08-16",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.countyofupshur.com/page/agendas",
+      "note": "Page anchor 'Agenda 08-16-2021.pdf'; scanned PDF 'NOTICE OF MEETING COMMISSIONERS COURT OF UPSHUR COUNTY, TEXAS MONDAY, AUGUST 16, 2021, 10:00 AM, REGULAR SESSION ... AGENDA'."
+    },
+    {
+      "extraction_id": 2184363,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2024-06-25",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.co.hill.tx.us/page/hill.Court.Minutes",
+      "note": "Page anchor 'June 25, 2024' under June; scanned PDF p1 'regular meeting of the Commissioners Court of Hill County, Texas, June 25, 2024 at 8:30 A.M.'."
+    },
+    {
+      "extraction_id": 2184605,
+      "state": "IL",
+      "stratum": "IL|other",
+      "meeting_date": "2026-07-06",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://stillmanvalley.us/meeting-agendas-and-minutes/",
+      "note": "Link text 'Minutes - 07/06/2026 - Executive Committee Meeting'; docx 'VILLAGE OF STILLMAN VALLEY ... Executive Committee Meeting Monday, July 6, 2026 @ 5:30 pm ... called to order at 5:31 p.m.'."
+    },
+    {
+      "extraction_id": 2184788,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2026-10-05",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.matagordatx.gov/page/Minutes",
+      "note": "Page anchor 'Oct 5' in 2026 list (file Minutes October 5 2026.pdf); scanned PDF 'MINUTES MATAGORDA COUNTY COMMISSIONERS' COURT MEETING ... MONDAY, OCTOBER 5, 2026'."
+    },
+    {
+      "extraction_id": 2184814,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2026-03-16",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.matagordatx.gov/page/Minutes",
+      "note": "Page anchor 'Mar 16' in 2026 list (file Minutes March 16 2026.pdf); scanned PDF 'MINUTES MATAGORDA COUNTY COMMISSIONERS' COURT MEETING ... MONDAY, MARCH 16, 2026'."
+    },
+    {
+      "extraction_id": 2184894,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2024-06-17",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.matagordatx.gov/page/Minutes",
+      "note": "Page anchor 'June 17' in 2024 list (file Minutes June 17 2024.pdf); scanned PDF 'MINUTES MATAGORDA COUNTY COMMISSIONERS' COURT MEETING ... MONDAY, JUNE 17, 2024'."
+    },
+    {
+      "extraction_id": 2186710,
+      "state": "IL",
+      "stratum": "IL|wordpress",
+      "meeting_date": "2020-08-03",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "http://villageofmansfield.net/government/meeting-minutes/",
+      "note": "Page row 'August 3, 2020 | Agenda 08/2020 | Minutes 08/2020'; agenda PDF 'VILLAGE OF MANSFIELD BOARD OF TRUSTEES MEETING ... August 3, 2020 7:00 pm AGENDA'; minutes PDF 'MINUTES OF THE REGULAR VILLAGE BOARD MEETING August 3, 2020'."
+    },
+    {
+      "extraction_id": 2187907,
+      "state": "FL",
+      "stratum": "FL|wordpress",
+      "meeting_date": "2025-01-21",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://belleairshore.com/agendas/",
+      "note": "Page anchor 'January 21st, 2025 | Town Meeting Agenda'; PDF 'TOWN OF BELLEAIR SHORES Town Meeting Tuesday, January 21, 2025 ... Agenda'."
+    },
+    {
+      "extraction_id": 2189156,
+      "state": "TX",
+      "stratum": "TX|civicplus",
+      "meeting_date": "2020-03-03",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "http://www.portlandtx.com/358/Meeting-Agendas",
+      "note": "Page row '03/03/2020 | Regular City Council Meeting | Download'; PDF 'CITY COUNCIL AGENDA NOTICE OF REGULAR MEETING Tuesday, March 3, 2020 7:00 p.m.'."
+    },
+    {
+      "extraction_id": 2190377,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2021-08-09",
+      "verdict": "dead",
+      "date_ok": null,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.co.young.tx.us/upload/page/2054/2021%20Minutes/A-MINUTES%2008-09-21.pdf",
+      "note": "Meetings page wall_403; minutes PDF A-MINUTES 08-09-21.pdf returns http_404 (refetch also http_404)."
+    },
+    {
+      "extraction_id": 2193227,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2020-11-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.co.camp.tx.us/page/camp.AGENDAS",
+      "note": "Page anchor 'November 18th Regular Meeting' (file Agenda - Reg - 11-18-2020.pdf); scanned PDF 'REGULAR MEETING OF THE COMMISSIONERS COURT ... WEDNESDAY, NOVEMBER 18, 2020 at 8:30 am'."
+    },
+    {
+      "extraction_id": 2196611,
+      "state": "IL",
+      "stratum": "IL|uploads-cms",
+      "meeting_date": "2025-09-03",
+      "verdict": "wrong",
+      "date_ok": 1,
+      "agenda_ok": 0,
+      "body_ok": null,
+      "checked_url": "https://www.villageoflee.com/agendas.html",
+      "note": "cause=site; page anchor 'September 3, 2025' (Finance/Ordinance, file 9.3.2025_finance-ordinance_committee_meeting_agenda.docx) but the docx reads 'FINANCE/ORDINANCE COMMITTEE ... AGENDA Wednesday, October 1, 2025' - the October 1 agenda, not September 3's."
+    },
+    {
+      "extraction_id": 2198068,
+      "state": "WA",
+      "stratum": "WA|other",
+      "meeting_date": "2025-11-18",
+      "verdict": "unclear",
+      "date_ok": null,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.royalcitywa.org/documents/186/2025.11.18_Agenda.pdf",
+      "note": "Refetched page lists '11/18/25 Council Meeting Agenda' and '11/18/25 Council Meeting Minutes'; agenda PDF reads 'CITY OF ROYAL CITY COUNCIL AGENDA November 18, 2025', but the minutes PDF is no_answer (twice), so the minutes link cannot be confirmed."
+    },
+    {
+      "extraction_id": 2199650,
+      "state": "WA",
+      "stratum": "WA|other",
+      "meeting_date": "2025-03-04",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://www.rustonwa.org/city-council-agendas/",
+      "note": "Page anchor 'City Council Meeting Agenda: March 04, 2025'; document page holds 'Council Agenda 2025 03 04' and 'City of Ruston Regular Council Meeting ... Tuesday, March 4, 2025 7:00 PM'."
+    },
+    {
+      "extraction_id": 2200539,
+      "state": "WA",
+      "stratum": "WA|wordpress",
+      "meeting_date": "2021-05-11",
+      "verdict": "wrong",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://northbonneville.net/council-meetings/",
+      "note": "cause=extractor; page table row 'May 11, 2021' has columns Packet | Audio | Minutes; the published 'minutes' link 05.11.2021-revised.zip is in the Packet column (minutes are CCMinutes05.11.21.pdf). Zip itself wall_403."
+    },
+    {
+      "extraction_id": 2200678,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2026-08-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.hickorycreek-tx.gov/meetings",
+      "note": "Page row '08/10/2026 - 6:00pm | Special Meeting of the Town Council' with agenda and video; agenda 'SPECIAL MEETING OF THE TOWN COUNCIL ... MONDAY, AUGUST 10, 2026, 6:00 PM AGENDA'; video page 'Aug 10, 2026 Special Town Council'."
+    },
+    {
+      "extraction_id": 2200962,
+      "state": "WA",
+      "stratum": "WA|wordpress",
+      "meeting_date": "2025-03-19",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.cityofmossyrock.com/agendas-minutes/",
+      "note": "Page anchor 'City Council Meeting Minutes 3.19.2025'; .doc (converted) 'MOSSYROCK MINUTES CITY COUNCIL MEETING March 19, 2025' (no quorum, meeting called ~6:00 p.m.)."
+    },
+    {
+      "extraction_id": 2201124,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2020-09-17",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.hudsontx.com/agendas",
+      "note": "Page anchor 'City of Hudson 09-17-2020 Agenda'; PDF 'City of Hudson REGULAR CALLED COUNCIL MEETING ... Thursday, September 17, 2020'."
+    },
+    {
+      "extraction_id": 2202237,
+      "state": "TX",
+      "stratum": "TX|wordpress",
+      "meeting_date": "2018-11-27",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://westonlakestexas.gov/city-government/minutes-and-agendas/",
+      "note": "Page anchor 'Minutes Nov 27, 2018' (file Minutes.pdf); PDF 'City of Weston Lakes Minutes of Regular City Council Meeting ... Tuesday, November 27, 2018 at 6:00 p.m.'."
+    },
+    {
+      "extraction_id": 2205526,
+      "state": "OR",
+      "stratum": "OR|other",
+      "meeting_date": "2026-06-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://jacksoncountyor.gov/government/board_of_commissioners/meeting_agendas___minutes.php",
+      "note": "Page row '06/18/26 Staff Meeting | Agenda | Audio | Minutes'; agenda 'Staff Meeting Agenda June 18, 2026'; minutes 'STAFF MEETING HELD ON JUNE 18, 2026'."
+    },
+    {
+      "extraction_id": 2205587,
+      "state": "OR",
+      "stratum": "OR|other",
+      "meeting_date": "2026-02-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://jacksoncountyor.gov/government/board_of_commissioners/meeting_agendas___minutes.php",
+      "note": "Page row '02/10/26 Work Session | Agenda | Minutes'; agenda 'BOARD OF COMMISSIONERS Work Session Agenda February 10, 2026'; minutes 'WORK SESSION HELD ON FEBRUARY 10, 2026'."
+    },
+    {
+      "extraction_id": 2206355,
+      "state": "TX",
+      "stratum": "TX|wordpress",
+      "meeting_date": "2026-07-14",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://www.ranchoviejotexas.com/board-of-aldermen/meeting-agendas/",
+      "note": "Page anchor 'Board of Aldermen Regular Meeting Agenda Packet 7-14-2026 6 PM'; scanned PDF 'Board of Aldermen Regular Meeting July 14, 2026 6:00 P.M. NOTICE OF A PUBLIC MEETING ... Tuesday, July 14, 2026'."
+    },
+    {
+      "extraction_id": 2207677,
+      "state": "OR",
+      "stratum": "OR|wordpress",
+      "meeting_date": "2025-12-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "http://www.malheurco.org/county-clerk/county-court-agendas-minutes/",
+      "note": "Page 'Minutes 2025' anchor 'December 10, 2025'; PDF 'MALHEUR COUNTY COURT MINUTES December 10, 2025'."
+    },
+    {
+      "extraction_id": 2207899,
+      "state": "OR",
+      "stratum": "OR|wordpress",
+      "meeting_date": "2021-02-24",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "http://www.malheurco.org/county-clerk/county-court-agendas-minutes/",
+      "note": "Page anchor 'February 24, 2021'; PDF 'MALHEUR COUNTY COURT MINUTES February 24, 2021'."
+    },
+    {
+      "extraction_id": 2210102,
+      "state": "TX",
+      "stratum": "TX|wordpress",
+      "meeting_date": "2026-07-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://anson-tx.us/city-council-agenda-minutes-and-resolutions/",
+      "note": "Page anchor 'July-13-2026Minutes'; PDF 'Minutes Anson City Council Meeting The Anson City Council held a meeting on the 13th Day of July 2026 at 6:00pm'."
+    },
+    {
+      "extraction_id": 2212150,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2020-07-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.seagravestx.us/agendas-minutes-reports",
+      "note": "Page anchor 'Jul 13th - Regular Session' under 2020; agenda 'REGULAR SESSION SEAGRAVES CITY COUNCIL July 13th, 2020'; minutes 'Regular Session Seagraves City Council Minutes July 13, 2020'."
+    },
+    {
+      "extraction_id": 2213721,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2026-09-15",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.cityofsanaugustinetx.gov/meetings",
+      "note": "Page row '09/15/2026 - 5:00pm | CITY COUNCIL – REGULAR MEETING' agenda link; PDF 'CITY COUNCIL – REGULAR MEETING Tuesday, September 15, 2026 at 5:00 PM AGENDA'."
+    },
+    {
+      "extraction_id": 2214820,
+      "state": "IN",
+      "stratum": "IN|other",
+      "meeting_date": "2024-01-02",
+      "verdict": "unclear",
+      "date_ok": null,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "http://www.fairfieldtownship79.in.gov/board/minutes",
+      "note": "Page row 'January 2nd, 2024 - | Agenda | & | Packet' but the agenda PDF (January 2024 Board Agenda.pdf) returned wall_403; cannot confirm the document."
+    },
+    {
+      "extraction_id": 2216759,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2023-08-28",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.throckmortoncounty.org/page/throckmorton.ccminutes",
+      "note": "Page anchor 'AUGUST 28, 2023' under 2023 CC MINUTES; PDF p1 is the meeting notice, p2 'Throckmorton County Commissioners' Court met in Regular Session on Tuesday the 28th day of August, 2023' minutes."
+    },
+    {
+      "extraction_id": 2217704,
+      "state": "TX",
+      "stratum": "TX|squarespace",
+      "meeting_date": "2018-02-22",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.lonestartx.net/city-council-agendas-minutes",
+      "note": "Page anchor 'February 22, 2018 Agenda - Special Meeting'; agenda 'SPECIAL MEETING LONE STAR CITY COUNCIL February 22, 2018 at 6:00 p.m. ... AGENDA'; minutes same header then 'MINUTES Present were Mayor Randy Hodges...'."
+    },
+    {
+      "extraction_id": 2218961,
+      "state": "IN",
+      "stratum": "IN|other",
+      "meeting_date": "2026-10-07",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://cedarlakein.gov/government/minutes-and-agendas/",
+      "note": "Page Plan Commission row '2026-10-07 Agenda'; linked page 'Plan Commission Work Session Agenda October 7, 2026 - 6:00 PM'."
+    },
+    {
+      "extraction_id": 2219261,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2018-05-08",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://cityofelkharttx.gov/agendas",
+      "note": "Page anchor 'Agenda May 8, 2018' (file May_5.pdf); scanned PDF 'City of Elkhart REGULAR COUNCIL MEETING May 8, 2018 ... AGENDA' (posted 5-5-2018)."
+    },
+    {
+      "extraction_id": 2219719,
+      "state": "IN",
+      "stratum": "IN|civicplus",
+      "meeting_date": "2026-03-13",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.blackfordcounty.com/129/Agendas-Minutes",
+      "note": "Page anchor '03-13-26 Commissioners Executive Meeting Minutes'; scan 'BLACKFORD COUNTY COMMISSIONERS MARCH 13, 2026 EXECUTIVE SESSION MINUTES & MEMORANDA'."
+    },
+    {
+      "extraction_id": 2222863,
+      "state": "VA",
+      "stratum": "VA|squarespace",
+      "meeting_date": "2022-01-04",
+      "verdict": "wrong",
+      "date_ok": 1,
+      "agenda_ok": 0,
+      "body_ok": null,
+      "checked_url": "https://www.stephenscity.org/minutes",
+      "note": "cause=site; page 2022 row 'January - Agenda - Minutes' links 01042022-AGENDA.pdf, but that file is byte-identical to 01042022-MINUTES.pdf ('Town Council Minutes January 4, 2022 ... Mayor Diaz called the meeting to order') - the agenda link serves the minutes, not an agenda."
+    },
+    {
+      "extraction_id": 2224922,
+      "state": "VA",
+      "stratum": "VA|wordpress",
+      "meeting_date": "2023-03-21",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://occoquanva.gov/government/agendas-and-minutes/",
+      "note": "Page row 'March 21, 2023 | Agenda | Minutes'; agenda packet 'Occoquan Town Council Town Council Meeting March 21, 2023 7:00 p.m.'; minutes 'OCCOQUAN TOWN COUNCIL Meeting Minutes Tuesday, March 21, 2023'."
+    },
+    {
+      "extraction_id": 2225520,
+      "state": "IN",
+      "stratum": "IN|wordpress",
+      "meeting_date": "2016-09-07",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://ferdinandindiana.org/minutes/",
+      "note": "Page row 'September 7, 2016 Special Meeting | DOWNLOAD'; PDF 'TOWN OF FERDINAND SPECIAL MEETING September 7, 2016' (body text typo 'Wednesday, September 9')."
+    },
+    {
+      "extraction_id": 2226543,
+      "state": "TX",
+      "stratum": "TX|uploads-cms",
+      "meeting_date": "2020-12-15",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.winonatx.gov/agendas-minutes/",
+      "note": "Page anchor '12/15/2020 Agenda' under 2020; agenda 'CITY OF WINONA Regular City Council Meeting Tuesday December 15th, 2020 6:30 PM AGENDA'; minutes 'CITY OF WINONA Regular City Council Meeting Tuesday December 15th, 2020 MINUTES'."
+    },
+    {
+      "extraction_id": 2227006,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2025-12-09",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.co.borden.tx.us/page/Agendas",
+      "note": "Page anchor 'December 9,2025'; scanned PDF 'BORDEN COUNTY COMMISSIONERS COURT December 9, 2025 REGULAR SESSION 8:30 a.m.' agenda notice."
+    },
+    {
+      "extraction_id": 2227387,
+      "state": "IN",
+      "stratum": "IN|other",
+      "meeting_date": "2021-03-15",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.in.gov/towns/northliberty/council/minutes",
+      "note": "Page anchor 'March 15, 2021' (2021 minutes, work sessions list); docx 'North Liberty Town Council Minutes - March 15, 2021'."
+    },
+    {
+      "extraction_id": 2227500,
+      "state": "VA",
+      "stratum": "VA|other",
+      "meeting_date": "2022-05-02",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.exmore.org/meeting-minutes",
+      "note": "Page anchor 'May 2, 2022'; scanned PDF 'TOWN COUNCIL MEETING MAY 2, 2022 7:00 PM ... regular meeting of the Town Council of the Town of Exmore'."
+    },
+    {
+      "extraction_id": 2227978,
+      "state": "VA",
+      "stratum": "VA|other",
+      "meeting_date": "2016-07-19",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://carrollcountyva.gov/services/childrens_services_act/cpmt_minutes.php",
+      "note": "Page row '07/19/16 Regular Meeting | Minutes' (CPMT); PDF 'CARROLL COUNTY CPMT Minutes July 19, 2016'."
+    },
+    {
+      "extraction_id": 2228304,
+      "state": "TX",
+      "stratum": "TX|wordpress",
+      "meeting_date": "2023-09-21",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://bayviewtexas.us/#meetings",
+      "note": "Page anchors '2023-09-21 Regular Meeting Agenda' / '2023-09-21-Regular BOA Meeting Minutes'; agenda 'REGULAR MEETING: THURSDAY, SEPTEMBER 21, 2023, AT 6:30 P.M.'; minutes 'MINUTES OF THE REGULAR MEETING OF THE BOARD OF ALDERMEN TOWN OF BAYVIEW ... September 21, 2023'."
+    },
+    {
+      "extraction_id": 2230336,
+      "state": "IN",
+      "stratum": "IN|wordpress",
+      "meeting_date": "2026-09-14",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://topeka-in.gov/minutes/",
+      "note": "Page anchor '09/14/2026 Redevelopment Commission Minutes'; scan 'REDEVELOPMENT COMMISSION ... General Meeting Minutes, September 14, 2026'."
+    },
+    {
+      "extraction_id": 2230645,
+      "state": "IN",
+      "stratum": "IN|wordpress",
+      "meeting_date": "2019-03-25",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://topeka-in.gov/minutes/",
+      "note": "Page anchor '03/25/2019' (Town Council minutes); PDF 'MINUTES TOWN COUNCIL MEETING March 25, 2019'."
+    },
+    {
+      "extraction_id": 2232189,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2008-09-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://andersontx.gov/agendas",
+      "note": "Page anchor '• Agenda 09/18/08'; post 'NOTICE OF MEETING ... Board of Aldermen of The Town of Anderson ... regular session ... Thursday, September 18, 2008 ... AGENDA'."
+    },
+    {
+      "extraction_id": 2233344,
+      "state": "IN",
+      "stratum": "IN|other",
+      "meeting_date": "2017-12-19",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "http://www.duneacres.org/towncouncilminutes.html",
+      "note": "Page anchor 'December 19, 2017' (Town Council minutes); PDF 'TOWN OF DUNE ACRES COUNCIL MINUTES December 19, 2017'."
+    },
+    {
+      "extraction_id": 2233803,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2025-09-04",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.cityofchildress.com/government#agendaandminutes",
+      "note": "Page anchor 'Agenda - Sept. 4, 2025'; scanned PDF 'City of Childress AGENDA ... Called Session Thursday September 4th, 2025 at 12:00 p.m.'."
+    },
+    {
+      "extraction_id": 2235081,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2025-03-24",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "http://www.milamcounty.net/how_do_i/view/agendas_minutes.php",
+      "note": "Page row '03/24/2025 | Regular Meeting | Agenda'; scanned PDF 'NOTICE OF THE REGULAR MEETING ... COMMISSIONERS COURT OF MILAM COUNTY ... MONDAY, MARCH 24, 2025, AT 10:00 AM AGENDA'."
+    },
+    {
+      "extraction_id": 2236617,
+      "state": "TX",
+      "stratum": "TX|other",
+      "meeting_date": "2026-08-24",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.hillsborotx.org/government/agendas_.php",
+      "note": "Page anchor 'Aug 24, 2026: P & Z Meeting Agenda'; scanned PDF 'HILLSBORO PLANNING & ZONING AGENDA ... public hearing Monday, August 24, 2026 at 6:00 p.m.'."
+    },
+    {
+      "extraction_id": 2239396,
+      "state": "TX",
+      "stratum": "TX|wordpress",
+      "meeting_date": "2015-02-05",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://trouptx.com/agendas2/",
+      "note": "Page row 'TCDC Joint Meeting Agenda | Feb 5, 2015'; scanned PDF 'TROUP COMMUNITY DEVELOPMENT CORPORATION AGENDA A joint community meeting ... Thursday, February 5, 2015 at 7:00 pm'."
+    },
+    {
+      "extraction_id": 2241799,
+      "state": "CA",
+      "stratum": "CA|other",
+      "meeting_date": "2015-03-24",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://www.madera.gov/city-government/public-records-request/city-council-meeting-archive/",
+      "note": "Page row '03/24/15s | View Reports'; PDF 'SPECIAL MEETING OF THE MADERA CITY COUNCIL NOTICE AND AGENDA Tuesday, March 24, 2015'."
+    },
+    {
+      "extraction_id": 2242927,
+      "state": "GA",
+      "stratum": "GA|uploads-cms",
+      "meeting_date": "2016-04-11",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.elbertga.us/official-minutes.php",
+      "note": "Page anchor 'April 11, 2016 Regular Meeting' (2016 Minutes); PDF 'Minutes Elbert County Board of Commissioners Monday, April 11, 2016'."
+    },
+    {
+      "extraction_id": 2243081,
+      "state": "GA",
+      "stratum": "GA|wordpress",
+      "meeting_date": "2024-08-06",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://benhillcounty-ga.gov/county-commissioner-meetings",
+      "note": "Page row 'August 6, 2024 | Agenda | Minutes'; agenda page 'Regular Monthly Meeting ... held on August 6, 2024 at 6:00 pm ... Agenda Call to Order'; minutes PDF 'MINUTES OF THE REGULAR MONTHLY MEETING ... HELD ON AUGUST 06, 2024'."
+    },
+    {
+      "extraction_id": 2244669,
+      "state": "GA",
+      "stratum": "GA|wordpress",
+      "meeting_date": "2026-01-20",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.centervillega.org/minutes-and-agendas/",
+      "note": "Page anchors 'January 20, 2026 Council Work Session' under 2026 Agendas and Minutes; agenda PDF 'Council Work Session January 20, 2026 5:00pm Agenda'; minutes PDF 'Council Work Session January 20, 2026 Meeting began at 5:00pm'."
+    },
+    {
+      "extraction_id": 2246158,
+      "state": "GA",
+      "stratum": "GA|wordpress",
+      "meeting_date": "2022-04-05",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://cornelia.city/agenda-center/",
+      "note": "Page anchor 'Commission Agenda April 5 2022' under 2022; PDF 'Agenda City of Cornelia Commission Meeting April 5, 2022'."
+    },
+    {
+      "extraction_id": 2247955,
+      "state": "GA",
+      "stratum": "GA|other",
+      "meeting_date": "2024-11-12",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.montezuma-ga.org/MeetingMinutes.aspx",
+      "note": "Page anchor 'Minutes: November 12, 2024'; scan 'MINUTES REGULAR MEETING OF THE MONTEZUMA CITY COUNCIL November 12, 2024'."
+    },
+    {
+      "extraction_id": 2247961,
+      "state": "GA",
+      "stratum": "GA|other",
+      "meeting_date": "2024-05-21",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.montezuma-ga.org/MeetingMinutes.aspx",
+      "note": "Page anchor 'Minutes: May 21, 2024'; scan 'MINUTES REGULAR MEETING OF THE MONTEZUMA CITY COUNCIL May 21, 2024'."
+    },
+    {
+      "extraction_id": 2248194,
+      "state": "GA",
+      "stratum": "GA|other",
+      "meeting_date": "2025-04-15",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://www.cityofstatham.com/AgendasandMinutes.aspx",
+      "note": "Page anchors 'April 15, 2025 Regular Meeting Agenda/Minutes'; agenda PDF 'CITY COUNCIL MEETING AGENDA ... Regular Meeting April 15, 2025'; minutes PDF 'CITY COUNCIL MEETING MINUTES ... Regular Meeting April 15, 2025'."
+    },
+    {
+      "extraction_id": 2248458,
+      "state": "CA",
+      "stratum": "CA|wordpress",
+      "meeting_date": "2024-12-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://bluelake.ca.gov/city-council/agendas-minutes/",
+      "note": "Page row '12/10/2024 : City Council Meeting | Minutes | Agenda'; agenda scan 'City Council Agenda Tuesday, December 10, 2024 ~ Special Council Meeting'; minutes PDF 'Blue Lake City Council Minutes Tuesday, December 10, 2024'."
+    },
+    {
+      "extraction_id": 2249563,
+      "state": "CA",
+      "stratum": "CA|other",
+      "meeting_date": "2026-12-02",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.cityofsanrafael.org/departments/public-meetings/",
+      "note": "Page row 'ADA Access Advisory Committee: December 2, 2026 | Dec 2, 2026'; linked meeting page carries the agenda inline ('Date and time: Wednesday, December 2, 2026 ... Agenda 1. Call to order')."
+    },
+    {
+      "extraction_id": 2252096,
+      "state": "GA",
+      "stratum": "GA|other",
+      "meeting_date": "2021-02-16",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.cityofbarwick.org/AgendasandMinutes.aspx",
+      "note": "Page anchors 'Regular Meeting Agenda/Minutes: February 16, 2021'; agenda PDF 'City of Barwick February 16, 2021 7:00 pm Regular Meeting Agenda'; minutes scan 'City of Barwick Regular Council Meeting February 16, 2021 7:00 pm'."
+    },
+    {
+      "extraction_id": 2253480,
+      "state": "CO",
+      "stratum": "CO|other",
+      "meeting_date": "2024-11-04",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://townofmountainvillage.com/government/town-council/town-council/",
+      "note": "Page anchors 'November 4, 2024 Special Town Council Meeting Agenda/Minutes'; agenda PDF 'TOWN COUNCIL SPECIAL MEETING MONDAY, NOVEMBER 4, 2024 ... AGENDA'; minutes scan 'MINUTES OF THE NOVEMBER 4, 2024 SPECIAL TOWN COUNCIL MEETING'."
+    },
+    {
+      "extraction_id": 2254113,
+      "state": "GA",
+      "stratum": "GA|other",
+      "meeting_date": "2026-04-20",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.habershamga.com/agenda-center",
+      "note": "Page row 'Apr 20, 2026 | 04.20.26 Board of Commissioners Work Session | Minutes'; scan 'HABERSHAM COUNTY BOARD OF COMMISSIONERS WORK SESSION MINUTES ... MONDAY, APRIL 20, 2026'."
+    },
+    {
+      "extraction_id": 2254686,
+      "state": "AL",
+      "stratum": "AL|other",
+      "meeting_date": "2014-04-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.calhouncounty.org/minutes",
+      "note": "Page anchor '2014-04-10 Commission Minutes.pdf'; PDF 'SUMMARY OF MINUTES CALHOUN COUNTY COMMISSION APRIL 10, 2014'."
+    },
+    {
+      "extraction_id": 2255360,
+      "state": "AL",
+      "stratum": "AL|other",
+      "meeting_date": "2014-05-12",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://houstoncountyal.gov/commission/meetings/",
+      "note": "Page row 'May 12, 2014 | Agenda | Minutes'; agenda PDF 'HOUSTON COUNTY COMMISSION Regular Session May 12, 2014 ...AGENDA'; minutes PDF 'MINUTES OF THE HOUSTON COUNTY COMMISSION MAY 12, 2014'."
+    },
+    {
+      "extraction_id": 2258299,
+      "state": "TN",
+      "stratum": "TN|wordpress",
+      "meeting_date": "2017-12-04",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://loudoncounty-tn.gov/meeting-documents/",
+      "note": "Page anchor 'December 4, 2017 Commission Meeting Packet'; packet 'LOUDON COUNTY COMMISSION December 04, 2017 6:00 PM AGENDA Regular Meeting'; minutes 'LOUDON COUNTY COMMISSION Monday December 04, 2017 REGULAR COMMISSION MEETING'."
+    },
+    {
+      "extraction_id": 2259214,
+      "state": "TN",
+      "stratum": "TN|uploads-cms",
+      "meeting_date": "2019-01-28",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 1,
+      "checked_url": "https://www.cheathamcountytn.gov/minutes_agendas.html",
+      "note": "Page row '2019 County Commission Meetings | January 28, 2019 | Minutes'; PDF 'MINUTES CHEATHAM COUNTY LEGISLATIVE BODY REGULAR SESSION January 28, 2019'."
+    },
+    {
+      "extraction_id": 2259508,
+      "state": "AL",
+      "stratum": "AL|wordpress",
+      "meeting_date": "2026-03-16",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://cityofargo.org/agenda-minutes/",
+      "note": "Page anchor '2026-03-16, Work Session Minutes'; scanned PDF p1 'RECORD OF COUNCIL WORK SESSION MINUTES CITY OF ARGO Date: 03/16/2026'."
+    },
+    {
+      "extraction_id": 2261010,
+      "state": "AL",
+      "stratum": "AL|wordpress",
+      "meeting_date": "2022-03-10",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.cityofcreola.org/minutes/",
+      "note": "Page anchor 'March 10, 2022 Meeting' under 2022 Minutes; scanned PDF p1 'Minutes of the City of Creola Council Meeting Thursday, March 10, 2022'."
+    },
+    {
+      "extraction_id": 2262631,
+      "state": "AL",
+      "stratum": "AL|other",
+      "meeting_date": "2026-11-23",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://cityofmontevallo.com/AgendasAndMinutes.aspx?CNID=3649",
+      "note": "Page row '11/23/2026 City Council Meeting | Agenda'; PDF 'Montevallo City Council Meeting November 23, 2026 6:00 p.m.'."
+    },
+    {
+      "extraction_id": 2262660,
+      "state": "TN",
+      "stratum": "TN|wordpress",
+      "meeting_date": "2026-07-14",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://www.trentontn.net/old-minutes/",
+      "note": "Page anchors 'Agenda for July 14, 2026' / 'Meeting Minutes for July 14, 2026'; scanned agenda 'CITY OF TRENTON COUNCIL MEETING JULY 14, 2026 6:00 P.M.'; scanned minutes 'CITY OF TRENTON July 14, 2026 6:00 PM ... called the regular scheduled meeting to order'."
+    },
+    {
+      "extraction_id": 2263089,
+      "state": "AL",
+      "stratum": "AL|other",
+      "meeting_date": "2026-10-26",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://www.pikecommission.com/agendas-and-minutes",
+      "note": "Page Agenda list 'October 26, 2026'; PDF 'AGENDA October 26, 2026 5:15 PM Regular Meeting'."
+    },
+    {
+      "extraction_id": 2264724,
+      "state": "TN",
+      "stratum": "TN|other",
+      "meeting_date": "2025-09-08",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://www.townofchapelhilltn.gov/minutes_agendas.html",
+      "note": "Page row 'September 8, 2025 | Agenda | Minutes'; scanned agenda 'Board of Mayor & Aldermen Agenda September 8, 2025 – 6:00 p.m.'; scanned minutes 'Minutes of the Board of Mayor & Aldermen ... September 8, 2025'."
+    },
+    {
+      "extraction_id": 2264735,
+      "state": "TN",
+      "stratum": "TN|other",
+      "meeting_date": "2025-04-28",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": 1,
+      "checked_url": "https://www.townofchapelhilltn.gov/minutes_agendas.html",
+      "note": "Page row 'April 28, 2025 | Agenda | Minutes' (Planning Commission); agenda 'Planning Commission Meeting Agenda April 28, 2025 – 6:00 p.m.'; minutes 'Minutes of the Planning Commission ... April 28, 2025'."
+    },
+    {
+      "extraction_id": 2266375,
+      "state": "AZ",
+      "stratum": "AZ|other",
+      "meeting_date": "2019-08-19",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": 0,
+      "checked_url": "https://www.bullheadcityaz.gov/leadership-government/agendas-and-meetings/",
+      "note": "Page anchor 'August 19, 2019' (minutes list); scanned PDF p1 'City Council ... held a regularly scheduled meeting on Monday, August 19, 2019'. Body 'Approved City Council' carries a stray 'Approved'."
+    },
+    {
+      "extraction_id": 2266895,
+      "state": "AZ",
+      "stratum": "AZ|wordpress",
+      "meeting_date": "2023-01-19",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://miamiaz.gov/departments/town-clerk/public-meetings/",
+      "note": "Page row 'January 19, 2023 | Work Session | Agenda | Minutes'; agenda scan 'NOTICE OF WORK SESSION MIAMI TOWN COUNCIL THURSDAY, JANUARY 19, 2023' (notice posted with agenda); minutes scan 'MINUTES TOWN OF MIAMI WORK SESSION ... THURSDAY, JANUARY 19, 2023'."
+    },
+    {
+      "extraction_id": 2267548,
+      "state": "MA",
+      "stratum": "MA|civicplus",
+      "meeting_date": "2021-05-18",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": null,
+      "body_ok": null,
+      "checked_url": "https://www.framinghamma.gov/2714/MAT-Meeting-Minutes-and-Reports",
+      "note": "Page anchor 'May 18, 2021 - Discussion on Marijuana Delivery Services'; PDF 'Marijuana Advisory Team (MAT) Meeting Minutes Held on May 18, 2021'."
+    },
+    {
+      "extraction_id": 2270307,
+      "state": "MA",
+      "stratum": "MA|other",
+      "meeting_date": "2022-06-20",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://charlemont-ma.us/f/0/1006/Select-Board-Meetings",
+      "note": "Page anchor 'Charlemont Selectboard 2022-06-20 Agenda.pdf'; PDF 'CHARLEMONT SELECTBOARD NOTICE OF MEETING Monday, June 20, 2022 6:30 pm' with agenda items."
+    },
+    {
+      "extraction_id": 2270826,
+      "state": "MA",
+      "stratum": "MA|other",
+      "meeting_date": "2026-09-14",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://townofperuma.com/agendas-minutes/",
+      "note": "Page row '14 SEP 2026 | Select Board | Board of Selectmen Meeting | Agenda | Minutes'; agenda (rendered p1) 'Board of Selectmen Meeting ... Monday, September 14, 2026 @ 6:00 P.M.'; minutes scan 'SELECT BOARD MEETING MINUTES: September 14, 2026 @ 6:00 P.M.'."
+    },
+    {
+      "extraction_id": 2274028,
+      "state": "MD",
+      "stratum": "MD|wordpress",
+      "meeting_date": "2025-01-08",
+      "verdict": "correct",
+      "date_ok": 1,
+      "agenda_ok": 1,
+      "body_ok": null,
+      "checked_url": "https://townofbrookevillemd.org/town-government/town-officials/town-commissioners/meeting-agendas/",
+      "note": "Page anchor 'Agenda January 8, 2025'; PDF 'Town of Brookeville Commissioners Meeting Agenda Wednesday, January 8, 2025'."
+    }
+  ],
+  "strata": [
+    {
+      "stratum": "AL|civicplus",
+      "population": 207,
+      "drawn": 0
+    },
+    {
+      "stratum": "AL|drupal",
+      "population": 33,
+      "drawn": 0
+    },
+    {
+      "stratum": "AL|other",
+      "population": 3322,
+      "drawn": 4
+    },
+    {
+      "stratum": "AL|uploads-cms",
+      "population": 166,
+      "drawn": 0
+    },
+    {
+      "stratum": "AL|wordpress",
+      "population": 1199,
+      "drawn": 2
+    },
+    {
+      "stratum": "AZ|civicplus",
+      "population": 28,
+      "drawn": 0
+    },
+    {
+      "stratum": "AZ|other",
+      "population": 385,
+      "drawn": 1
+    },
+    {
+      "stratum": "AZ|wordpress",
+      "population": 569,
+      "drawn": 1
+    },
+    {
+      "stratum": "CA|civicplus",
+      "population": 168,
+      "drawn": 0
+    },
+    {
+      "stratum": "CA|drupal",
+      "population": 147,
+      "drawn": 0
+    },
+    {
+      "stratum": "CA|google-drive",
+      "population": 46,
+      "drawn": 0
+    },
+    {
+      "stratum": "CA|other",
+      "population": 1336,
+      "drawn": 2
+    },
+    {
+      "stratum": "CA|uploads-cms",
+      "population": 1,
+      "drawn": 0
+    },
+    {
+      "stratum": "CA|wordpress",
+      "population": 966,
+      "drawn": 1
+    },
+    {
+      "stratum": "CO|civicplus",
+      "population": 59,
+      "drawn": 0
+    },
+    {
+      "stratum": "CO|drupal",
+      "population": 29,
+      "drawn": 0
+    },
+    {
+      "stratum": "CO|other",
+      "population": 426,
+      "drawn": 1
+    },
+    {
+      "stratum": "CO|wordpress",
+      "population": 190,
+      "drawn": 0
+    },
+    {
+      "stratum": "FL|civicplus",
+      "population": 22,
+      "drawn": 0
+    },
+    {
+      "stratum": "FL|google-drive",
+      "population": 3,
+      "drawn": 0
+    },
+    {
+      "stratum": "FL|other",
+      "population": 1670,
+      "drawn": 2
+    },
+    {
+      "stratum": "FL|other-cms",
+      "population": 1,
+      "drawn": 0
+    },
+    {
+      "stratum": "FL|uploads-cms",
+      "population": 201,
+      "drawn": 0
+    },
+    {
+      "stratum": "FL|video-host",
+      "population": 15,
+      "drawn": 0
+    },
+    {
+      "stratum": "FL|wordpress",
+      "population": 1564,
+      "drawn": 2
+    },
+    {
+      "stratum": "GA|civicplus",
+      "population": 12,
+      "drawn": 0
+    },
+    {
+      "stratum": "GA|drupal",
+      "population": 294,
+      "drawn": 0
+    },
+    {
+      "stratum": "GA|google-drive",
+      "population": 29,
+      "drawn": 0
+    },
+    {
+      "stratum": "GA|other",
+      "population": 3723,
+      "drawn": 5
+    },
+    {
+      "stratum": "GA|other-cms",
+      "population": 3,
+      "drawn": 0
+    },
+    {
+      "stratum": "GA|squarespace",
+      "population": 160,
+      "drawn": 0
+    },
+    {
+      "stratum": "GA|uploads-cms",
+      "population": 408,
+      "drawn": 1
+    },
+    {
+      "stratum": "GA|wordpress",
+      "population": 1901,
+      "drawn": 3
+    },
+    {
+      "stratum": "IL|civicplus",
+      "population": 253,
+      "drawn": 0
+    },
+    {
+      "stratum": "IL|drupal",
+      "population": 44,
+      "drawn": 0
+    },
+    {
+      "stratum": "IL|google-drive",
+      "population": 163,
+      "drawn": 0
+    },
+    {
+      "stratum": "IL|other",
+      "population": 9601,
+      "drawn": 13
+    },
+    {
+      "stratum": "IL|other-cms",
+      "population": 359,
+      "drawn": 0
+    },
+    {
+      "stratum": "IL|squarespace",
+      "population": 1119,
+      "drawn": 1
+    },
+    {
+      "stratum": "IL|uploads-cms",
+      "population": 521,
+      "drawn": 1
+    },
+    {
+      "stratum": "IL|wordpress",
+      "population": 10365,
+      "drawn": 14
+    },
+    {
+      "stratum": "IN|civicplus",
+      "population": 402,
+      "drawn": 1
+    },
+    {
+      "stratum": "IN|drupal",
+      "population": 14,
+      "drawn": 0
+    },
+    {
+      "stratum": "IN|other",
+      "population": 3138,
+      "drawn": 4
+    },
+    {
+      "stratum": "IN|other-cms",
+      "population": 2,
+      "drawn": 0
+    },
+    {
+      "stratum": "IN|squarespace",
+      "population": 232,
+      "drawn": 0
+    },
+    {
+      "stratum": "IN|uploads-cms",
+      "population": 203,
+      "drawn": 0
+    },
+    {
+      "stratum": "IN|wordpress",
+      "population": 2137,
+      "drawn": 3
+    },
+    {
+      "stratum": "MA|civicplus",
+      "population": 365,
+      "drawn": 1
+    },
+    {
+      "stratum": "MA|other",
+      "population": 1543,
+      "drawn": 2
+    },
+    {
+      "stratum": "MA|uploads-cms",
+      "population": 10,
+      "drawn": 0
+    },
+    {
+      "stratum": "MA|wordpress",
+      "population": 96,
+      "drawn": 0
+    },
+    {
+      "stratum": "MD|drupal",
+      "population": 340,
+      "drawn": 0
+    },
+    {
+      "stratum": "MD|google-drive",
+      "population": 1,
+      "drawn": 0
+    },
+    {
+      "stratum": "MD|other",
+      "population": 358,
+      "drawn": 0
+    },
+    {
+      "stratum": "MD|uploads-cms",
+      "population": 50,
+      "drawn": 0
+    },
+    {
+      "stratum": "MD|wordpress",
+      "population": 1006,
+      "drawn": 1
+    },
+    {
+      "stratum": "MI|civicplus",
+      "population": 295,
+      "drawn": 0
+    },
+    {
+      "stratum": "MI|drupal",
+      "population": 39,
+      "drawn": 0
+    },
+    {
+      "stratum": "MI|google-drive",
+      "population": 43,
+      "drawn": 0
+    },
+    {
+      "stratum": "MI|other",
+      "population": 8906,
+      "drawn": 12
+    },
+    {
+      "stratum": "MI|other-cms",
+      "population": 15,
+      "drawn": 0
+    },
+    {
+      "stratum": "MI|squarespace",
+      "population": 530,
+      "drawn": 1
+    },
+    {
+      "stratum": "MI|uploads-cms",
+      "population": 945,
+      "drawn": 1
+    },
+    {
+      "stratum": "MI|wordpress",
+      "population": 12145,
+      "drawn": 16
+    },
+    {
+      "stratum": "MN|civicplus",
+      "population": 1,
+      "drawn": 0
+    },
+    {
+      "stratum": "MN|drupal",
+      "population": 27,
+      "drawn": 0
+    },
+    {
+      "stratum": "MN|google-drive",
+      "population": 39,
+      "drawn": 0
+    },
+    {
+      "stratum": "MN|other",
+      "population": 4416,
+      "drawn": 6
+    },
+    {
+      "stratum": "MN|other-cms",
+      "population": 23,
+      "drawn": 0
+    },
+    {
+      "stratum": "MN|squarespace",
+      "population": 734,
+      "drawn": 1
+    },
+    {
+      "stratum": "MN|uploads-cms",
+      "population": 731,
+      "drawn": 1
+    },
+    {
+      "stratum": "MN|wordpress",
+      "population": 3455,
+      "drawn": 5
+    },
+    {
+      "stratum": "NC|civicplus",
+      "population": 51,
+      "drawn": 0
+    },
+    {
+      "stratum": "NC|drupal",
+      "population": 371,
+      "drawn": 1
+    },
+    {
+      "stratum": "NC|google-drive",
+      "population": 3,
+      "drawn": 0
+    },
+    {
+      "stratum": "NC|other",
+      "population": 2420,
+      "drawn": 3
+    },
+    {
+      "stratum": "NC|other-cms",
+      "population": 6,
+      "drawn": 0
+    },
+    {
+      "stratum": "NC|squarespace",
+      "population": 177,
+      "drawn": 0
+    },
+    {
+      "stratum": "NC|uploads-cms",
+      "population": 196,
+      "drawn": 0
+    },
+    {
+      "stratum": "NC|wordpress",
+      "population": 1453,
+      "drawn": 2
+    },
+    {
+      "stratum": "NJ|google-drive",
+      "population": 3,
+      "drawn": 0
+    },
+    {
+      "stratum": "NJ|other",
+      "population": 2080,
+      "drawn": 3
+    },
+    {
+      "stratum": "NJ|squarespace",
+      "population": 551,
+      "drawn": 1
+    },
+    {
+      "stratum": "NJ|uploads-cms",
+      "population": 328,
+      "drawn": 0
+    },
+    {
+      "stratum": "NJ|wordpress",
+      "population": 2552,
+      "drawn": 3
+    },
+    {
+      "stratum": "NY|civicplus",
+      "population": 26,
+      "drawn": 0
+    },
+    {
+      "stratum": "NY|drupal",
+      "population": 616,
+      "drawn": 1
+    },
+    {
+      "stratum": "NY|google-drive",
+      "population": 2,
+      "drawn": 0
+    },
+    {
+      "stratum": "NY|other",
+      "population": 10131,
+      "drawn": 13
+    },
+    {
+      "stratum": "NY|squarespace",
+      "population": 471,
+      "drawn": 1
+    },
+    {
+      "stratum": "NY|uploads-cms",
+      "population": 1361,
+      "drawn": 2
+    },
+    {
+      "stratum": "NY|wordpress",
+      "population": 9008,
+      "drawn": 12
+    },
+    {
+      "stratum": "OH|civicplus",
+      "population": 69,
+      "drawn": 0
+    },
+    {
+      "stratum": "OH|drupal",
+      "population": 91,
+      "drawn": 0
+    },
+    {
+      "stratum": "OH|google-drive",
+      "population": 59,
+      "drawn": 0
+    },
+    {
+      "stratum": "OH|other",
+      "population": 7567,
+      "drawn": 10
+    },
+    {
+      "stratum": "OH|squarespace",
+      "population": 460,
+      "drawn": 1
+    },
+    {
+      "stratum": "OH|uploads-cms",
+      "population": 1394,
+      "drawn": 2
+    },
+    {
+      "stratum": "OH|wordpress",
+      "population": 12714,
+      "drawn": 17
+    },
+    {
+      "stratum": "OR|civicplus",
+      "population": 9,
+      "drawn": 0
+    },
+    {
+      "stratum": "OR|drupal",
+      "population": 69,
+      "drawn": 0
+    },
+    {
+      "stratum": "OR|google-drive",
+      "population": 27,
+      "drawn": 0
+    },
+    {
+      "stratum": "OR|other",
+      "population": 1279,
+      "drawn": 2
+    },
+    {
+      "stratum": "OR|squarespace",
+      "population": 36,
+      "drawn": 0
+    },
+    {
+      "stratum": "OR|uploads-cms",
+      "population": 281,
+      "drawn": 0
+    },
+    {
+      "stratum": "OR|wordpress",
+      "population": 1139,
+      "drawn": 2
+    },
+    {
+      "stratum": "PA|civicplus",
+      "population": 42,
+      "drawn": 0
+    },
+    {
+      "stratum": "PA|drupal",
+      "population": 12,
+      "drawn": 0
+    },
+    {
+      "stratum": "PA|google-drive",
+      "population": 74,
+      "drawn": 0
+    },
+    {
+      "stratum": "PA|other",
+      "population": 19290,
+      "drawn": 25
+    },
+    {
+      "stratum": "PA|squarespace",
+      "population": 393,
+      "drawn": 1
+    },
+    {
+      "stratum": "PA|uploads-cms",
+      "population": 391,
+      "drawn": 1
+    },
+    {
+      "stratum": "PA|wordpress",
+      "population": 17387,
+      "drawn": 23
+    },
+    {
+      "stratum": "TN|civicplus",
+      "population": 107,
+      "drawn": 0
+    },
+    {
+      "stratum": "TN|drupal",
+      "population": 46,
+      "drawn": 0
+    },
+    {
+      "stratum": "TN|other",
+      "population": 1843,
+      "drawn": 2
+    },
+    {
+      "stratum": "TN|squarespace",
+      "population": 106,
+      "drawn": 0
+    },
+    {
+      "stratum": "TN|uploads-cms",
+      "population": 820,
+      "drawn": 1
+    },
+    {
+      "stratum": "TN|wordpress",
+      "population": 1258,
+      "drawn": 2
+    },
+    {
+      "stratum": "TX|civicplus",
+      "population": 688,
+      "drawn": 1
+    },
+    {
+      "stratum": "TX|drupal",
+      "population": 56,
+      "drawn": 0
+    },
+    {
+      "stratum": "TX|google-drive",
+      "population": 25,
+      "drawn": 0
+    },
+    {
+      "stratum": "TX|other",
+      "population": 13392,
+      "drawn": 18
+    },
+    {
+      "stratum": "TX|other-cms",
+      "population": 162,
+      "drawn": 0
+    },
+    {
+      "stratum": "TX|squarespace",
+      "population": 758,
+      "drawn": 1
+    },
+    {
+      "stratum": "TX|uploads-cms",
+      "population": 1026,
+      "drawn": 1
+    },
+    {
+      "stratum": "TX|video-host",
+      "population": 8,
+      "drawn": 0
+    },
+    {
+      "stratum": "TX|wordpress",
+      "population": 4110,
+      "drawn": 5
+    },
+    {
+      "stratum": "VA|civicplus",
+      "population": 113,
+      "drawn": 0
+    },
+    {
+      "stratum": "VA|drupal",
+      "population": 13,
+      "drawn": 0
+    },
+    {
+      "stratum": "VA|other",
+      "population": 1192,
+      "drawn": 2
+    },
+    {
+      "stratum": "VA|other-cms",
+      "population": 1,
+      "drawn": 0
+    },
+    {
+      "stratum": "VA|squarespace",
+      "population": 364,
+      "drawn": 1
+    },
+    {
+      "stratum": "VA|uploads-cms",
+      "population": 18,
+      "drawn": 0
+    },
+    {
+      "stratum": "VA|wordpress",
+      "population": 945,
+      "drawn": 1
+    },
+    {
+      "stratum": "WA|civicplus",
+      "population": 39,
+      "drawn": 0
+    },
+    {
+      "stratum": "WA|drupal",
+      "population": 7,
+      "drawn": 0
+    },
+    {
+      "stratum": "WA|google-drive",
+      "population": 176,
+      "drawn": 0
+    },
+    {
+      "stratum": "WA|other",
+      "population": 1160,
+      "drawn": 2
+    },
+    {
+      "stratum": "WA|squarespace",
+      "population": 237,
+      "drawn": 0
+    },
+    {
+      "stratum": "WA|wordpress",
+      "population": 1487,
+      "drawn": 2
+    },
+    {
+      "stratum": "WI|civicplus",
+      "population": 214,
+      "drawn": 0
+    },
+    {
+      "stratum": "WI|drupal",
+      "population": 73,
+      "drawn": 0
+    },
+    {
+      "stratum": "WI|google-drive",
+      "population": 30,
+      "drawn": 0
+    },
+    {
+      "stratum": "WI|other",
+      "population": 10260,
+      "drawn": 13
+    },
+    {
+      "stratum": "WI|other-cms",
+      "population": 7,
+      "drawn": 0
+    },
+    {
+      "stratum": "WI|squarespace",
+      "population": 96,
+      "drawn": 0
+    },
+    {
+      "stratum": "WI|uploads-cms",
+      "population": 2023,
+      "drawn": 3
+    },
+    {
+      "stratum": "WI|wordpress",
+      "population": 7818,
+      "drawn": 10
+    }
+  ]
+}

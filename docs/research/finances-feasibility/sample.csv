@@ -1,0 +1,101 @@
+government_id,name,gov_type,state,population,band,website_status,website_url,budget_page
+131678,COUNTY OF CALDWELL,county,NC,80463,a50k+,found,https://www.caldwellcountync.org/,https://www.caldwellcountync.org/515/Budgets
+207701,COUNTY OF WALKER,county,GA,68510,a50k+,found,https://www.walkercountyga.gov/,https://www.walkercountyga.gov/stay_informed/report_request/budgets_financials_and_fees.php
+108127,CITY OF BILLINGS,municipal,MT,117445,a50k+,found,https://www.billingsmt.gov/,https://www.billingsmt.gov/3240/Utility-Audit-Results
+106736,COUNTY OF RAMSEY,county,MN,543257,a50k+,found,https://www.ramseycountymn.gov/,https://www.ramseycountymn.gov/your-government/departments/finance/budget-finance
+185079,TOWNSHIP OF AURORA,township,IL,126586,a50k+,found,https://auroratownship.org/,https://auroratownship.org/financial-transparency/
+134468,CITY OF ROCK HILL,municipal,SC,74102,a50k+,found,https://www.cityofrockhill.com/,
+207534,CITY OF AVONDALE,municipal,AZ,90564,a50k+,found,https://avondaleaz.gov/,
+162143,COUNTY OF KENDALL,county,IL,134867,a50k+,found,https://www.kendallcountyil.gov/,https://www.kendallcountyil.gov/departments/finance/budget
+177090,CITY OF GREEN BAY,municipal,WI,107015,a50k+,found,https://www.greenbaywi.gov/,https://www.greenbaywi.gov/183/Budget-and-Annual-Report
+133449,COUNTY OF CHESTER,county,PA,538649,a50k+,found,https://www.chesco.org/,https://www.chesco.org/665/Audit-Forms
+184124,COUNTY OF WELD,county,CO,340036,a50k+,found,https://www.weld.gov/Home,https://www.weld.gov/Government/County-Governance/Budget
+183861,CITY OF GARDENA,municipal,CA,59702,a50k+,found,https://cityofgardena.org/,
+109689,TOWN OF RAMAPO,township,NY,150344,a50k+,found,https://www.ramapo.gov/,
+123159,CITY OF PALO ALTO,municipal,CA,66680,a50k+,found,https://www.paloalto.gov/Home,
+106274,COUNTY OF INGHAM,county,MI,284034,a50k+,found,https://www.ingham.org/,
+174859,COUNTY OF GREENWOOD,county,SC,69241,a50k+,found,https://www.greenwoodcounty-sc.gov/,
+134854,COUNTY OF HAMBLEN,county,TN,64468,a50k+,found,https://hamblencountytn.gov/,https://hamblencountytn.gov/finance-department/
+161362,CITY OF COLORADO SPRINGS,municipal,CO,483956,a50k+,found,https://coloradosprings.gov/,https://coloradosprings.gov/budget
+173610,COUNTY OF CLACKAMAS,county,OR,422537,a50k+,found,https://www.clackamas.us/,https://www.clackamas.us/budget
+186634,CITY OF BUFFALO,municipal,NY,276807,a50k+,found,https://www.buffalony.gov/,
+167351,COUNTY OF BLUE EARTH,county,MN,69280,a50k+,found,https://www.blueearthcountymn.gov/,
+183836,CITY OF ANAHEIM,municipal,CA,345940,a50k+,found,https://www.anaheim.gov/,https://anaheim.opengov.com/transparency
+161473,TOWN OF WEST HARTFORD,township,CT,63973,a50k+,found,https://www.westhartfordct.gov/,https://www.westhartfordct.gov/budget
+109165,TOWNSHIP OF WAYNE,township,NJ,54306,a50k+,found,https://waynetownship.com/,
+133845,TOWNSHIP OF LOWER MERION,township,PA,64148,a50k+,found,https://www.lowermerion.org/,https://www.lowermerion.org/departments/finance-department/adopted-budget
+107446,CITY OF FLOWOOD,municipal,MS,10373,b10-50k,found,https://www.cityofflowood.com/,
+127554,COUNTY OF HART,county,KY,19460,b10-50k,found,https://hartcounty.ky.gov/Pages/default.aspx,
+202588,COUNTY OF WARREN,county,TN,41523,b10-50k,found,https://www.warrencountytn.gov/,
+124983,CITY OF PONTIAC,municipal,IL,11359,b10-50k,found,https://www.pontiac.org/,https://www.pontiac.org/628/Annual-Audit
+166458,TOWN OF BREWSTER,township,MA,10456,b10-50k,found,https://www.brewster-ma.gov/,
+184861,CITY OF CHUBBUCK,municipal,ID,15842,b10-50k,found,https://cityofchubbuck.us/,https://cityofchubbuck.us/finance/
+170930,TOWN OF GOSHEN,township,NY,14415,b10-50k,found,https://townofgoshenny.gov/,https://townofgoshenny.gov/budget-office/
+110902,TOWNSHIP OF DELHI,township,OH,28610,b10-50k,found,https://www.delhi.oh.us/,https://www.delhi.oh.us/158/Township-Budget
+164650,COUNTY OF OSAGE,county,KS,15768,b10-50k,found,https://www.osageco.org/,https://www.osageco.org/364/Budgets-Mill
+193958,CITY OF OREGON CITY,municipal,OR,37411,b10-50k,found,https://www.orcity.org/,
+194697,VILLAGE OF LOMBARD,municipal,IL,43891,b10-50k,found,https://www.villageoflombard.org/,https://www.villageoflombard.org/211/Budget
+161242,CITY OF HOLLISTER,municipal,CA,43346,b10-50k,found,https://hollister.ca.gov/,https://hollister.ca.gov/government/departments/administrative_services/finance/index.php
+193718,TOWN OF DERRY,township,NH,34354,b10-50k,found,https://www.derrynh.gov/,https://www.derrynh.gov/298/Town-Budgets
+194104,CITY OF COLUMBIA,municipal,TN,43340,b10-50k,found,https://www.columbiatn.gov/,https://www.columbiatn.gov/245/Budgets
+208272,TOWN OF PEMBROKE,township,MA,18410,b10-50k,found,https://www.pembroke-ma.gov/,
+172278,COUNTY OF WYANDOT,county,OH,21708,b10-50k,found,https://www.co.wyandot.oh.us/,https://www.co.wyandot.oh.us/193/Treasurer
+202736,COUNTY OF GLOUCESTER,county,VA,39069,b10-50k,found,https://gloucesterva.gov/,
+162407,CITY OF ST CHARLES,municipal,IL,33009,b10-50k,found,https://www.stcharlesil.gov/Home,https://www.stcharlesil.gov/Government/Departments/Finance/Budget-Finance-Documents
+193885,CITY OF CENTERVILLE,municipal,OH,24729,b10-50k,found,https://www.centervilleohio.gov/,https://www.centervilleohio.gov/519/Understanding-Centervilles-Budget-Proces
+201936,TOWNSHIP OF LEONI,township,MI,13913,b10-50k,found,https://leonitownship.com/,
+136368,COUNTY OF BOONE,county,WV,21312,b10-50k,found,http://www.boonecountywv.org/,
+191717,CITY OF ALPINE,municipal,UT,10359,b10-50k,found,https://www.alpineut.gov/,https://www.alpineut.gov/164/Finance
+125981,COUNTY OF KNOX,county,IN,35956,b10-50k,found,https://knoxcounty.in.gov/,https://knoxcounty.in.gov/county-departments/auditor
+162232,CITY OF BLUE ISLAND,municipal,IL,22005,b10-50k,found,https://www.blueisland.org/,https://www.blueisland.org/Archive.aspx?AMID=39
+172385,CITY OF POWELL,municipal,OH,14286,b10-50k,found,https://www.cityofpowell.us/Home,https://www.cityofpowell.us/About-Us/Departments/Finance-Department
+209568,CITY OF DUBLIN,municipal,TX,3433,c2.5-10k,found,https://www.ci.dublin.tx.us/,https://www.ci.dublin.tx.us/transparency
+173078,TOWNSHIP OF CENTER,township,OH,3463,c2.5-10k,confirmed_none,,
+211204,COUNTY OF STOREY,county,NV,4143,c2.5-10k,found,https://www.storeycounty.org/,
+209223,BOROUGH OF SEWICKLEY,municipal,PA,3854,c2.5-10k,found,https://www.sewickleyborough.org/,https://www.sewickleyborough.org/158/Budgets-Audits
+131779,TOWN OF PLYMOUTH,municipal,NC,3230,c2.5-10k,none_found,,
+130875,TOWNSHIP OF WEYMOUTH,township,NJ,2640,c2.5-10k,found,https://www.weymouthnj.org/,
+124259,CITY OF WILLISTON,municipal,FL,3064,c2.5-10k,found,https://www.willistonfl.org/,
+114412,TOWN OF ST JOHNSBURY,township,VT,7380,c2.5-10k,found,https://www.stjvt.com/,https://www.stjvt.com/2021-town-meeting-information5a6ed9db
+194671,CITY OF GARRETT,municipal,IN,6546,c2.5-10k,found,https://www.garrettindiana.us/,https://www.garrettindiana.us/budget-information-sheet
+191339,BOROUGH OF MALVERN,municipal,PA,3416,c2.5-10k,found,https://www.malvern.org/,https://www.malvern.org/1462/Budgets
+174557,TOWNSHIP OF SWATARA,township,PA,5033,c2.5-10k,found,http://www.swataratownshiplebanon.org/,
+113746,CITY OF CRYSTAL CITY,municipal,TX,6335,c2.5-10k,found,https://www.crystalcitytx.org/,https://www.crystalcitytx.org/page/Financial%20Transparency
+170359,TOWNSHIP OF KNOWLTON,township,NJ,2904,c2.5-10k,found,https://knowlton-nj.com/,https://knowlton-nj.com/government/audits/
+171030,TOWN OF ROCKLAND,township,NY,3352,c2.5-10k,found,https://www.townofrocklandny.gov/,
+174817,TOWNSHIP OF CHANCEFORD,township,PA,5914,c2.5-10k,found,http://www.chancefordtwp.com/,
+129995,COUNTY OF PONDERA,county,MT,5994,c2.5-10k,found,https://www.ponderacountymt.gov/,https://www.ponderacountymt.gov/treasurer
+130846,CITY OF SOUTH AMBOY,municipal,NJ,9327,c2.5-10k,found,https://www.southamboynj.gov/,
+135050,COUNTY OF HUDSPETH,county,TX,3287,c2.5-10k,found,https://www.co.hudspeth.tx.us/,https://www.co.hudspeth.tx.us/page/Budget
+193901,TOWNSHIP OF NOBLE,township,OH,5936,c2.5-10k,found,https://defiance-county.com/townships/noble.php,
+208072,CITY OF CARLISLE,municipal,IA,4201,c2.5-10k,found,https://carlisleiowa.org/,https://carlisleiowa.org/1250/City-Financial-Information
+191392,TOWNSHIP OF PLAINFIELD,township,PA,6257,c2.5-10k,found,https://plainfieldtownship.org/,https://plainfieldtownship.org/finance.html
+161581,CITY OF INDIALANTIC,municipal,FL,3048,c2.5-10k,found,https://www.indialantic.com/,https://www.indialantic.com/1202/Documents-Reports-Financials
+164220,TOWNSHIP OF LANCASTER,township,IN,6058,c2.5-10k,confirmed_none,,
+110977,TOWNSHIP OF HARRIS,township,OH,2921,c2.5-10k,found,https://www.harristownshipohio.com/,https://www.harristownshipohio.com/event/special-meeting-budget-review/
+193709,TOWN OF SWANZEY,township,NH,7386,c2.5-10k,found,https://www.swanzeynh.gov/,
+162908,TOWNSHIP OF VERMONT,township,IL,805,d<2.5k,confirmed_none,,
+128888,TOWNSHIP OF MANSFIELD,township,MN,224,d<2.5k,none_found,,
+209925,TOWN OF KEWASKUM,township,WI,1124,d<2.5k,found,https://townofkewaskumwi.gov/,https://townofkewaskumwi.gov/budget/
+104723,CITY OF WATERVILLE,municipal,KS,656,d<2.5k,found,https://cityofwatervilleks.org/,https://cityofwatervilleks.org/News-Information/Current-Budget
+174881,TOWN OF EHRHARDT,municipal,SC,452,d<2.5k,none_found,,
+166868,TOWNSHIP OF SPURR,township,MI,261,d<2.5k,found,https://www.spurrtownship.com/,
+171804,TOWNSHIP OF CROWN HILL,township,ND,12,d<2.5k,unresolved,,
+205573,TOWN OF JONESVILLE,municipal,VA,867,d<2.5k,found,https://www.jonesvillevirginia.com/,https://www.jonesvillevirginia.com/audit-report
+222210,TOWN OF RICHLAND,municipal,IN,404,d<2.5k,found,https://townofrichland.net/,
+160732,CITY OF CAMDEN,municipal,AL,1832,d<2.5k,found,https://wilcoxcountyal.org/camden/,
+193774,VILLAGE OF SODUS,municipal,NY,1726,d<2.5k,found,https://villageofsodusny.gov/,
+167517,CITY OF HALLOCK,municipal,MN,886,d<2.5k,found,https://hallockmn.org/,
+172610,VILLAGE OF ANNA,municipal,OH,1467,d<2.5k,found,https://villageofannaoh.com/,https://villageofannaoh.com/progress-reports-2
+136641,TOWN OF YORK,township,WI,833,d<2.5k,none_found,,
+164424,CITY OF MODALE,municipal,IA,279,d<2.5k,found,https://www.modaleiowa.com/,
+174460,TOWNSHIP OF UPPER TYRONE,township,PA,1741,d<2.5k,found,http://uppertyronetwp.org/,
+161384,TOWN OF IGNACIO,municipal,CO,857,d<2.5k,found,https://townofignacio.colorado.gov/,
+176352,CITY OF WINTERS,municipal,TX,2365,d<2.5k,found,https://www.cityofwinters.net/,https://www.cityofwinters.net/transparency
+137909,TOWNSHIP OF ROUNTREE,township,IL,228,d<2.5k,confirmed_none,,
+168219,TOWNSHIP OF BUTLER,township,MN,254,d<2.5k,found,https://ottertailcounty.gov/township/butler/,
+173372,TOWN OF BOKCHITO,municipal,OK,585,d<2.5k,found,https://www.townofbokchito.org/,
+165110,TOWNSHIP OF ELLSWORTH,township,KS,683,d<2.5k,none_found,,
+175125,TOWN OF MISSION HILL,municipal,SD,187,d<2.5k,found,https://missionhillsd.org/,
+128472,TOWNSHIP OF GARFIELD,township,MI,1171,d<2.5k,found,https://www.garfieldtwpmcmi.gov/,
+186879,TOWNSHIP OF VERNON,township,ND,73,d<2.5k,none_found,,

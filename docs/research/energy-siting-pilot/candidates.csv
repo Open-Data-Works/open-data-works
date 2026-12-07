@@ -1,0 +1,101 @@
+agenda_item_id,tech,hint
+227692,solar,Butte Co CA Cenergy solar CBA (state permitting AB 205)
+477564,solar,Contra Costa Planted Solar permit CDDP26-03013
+63756,solar,Contra Costa Planted Solar permit review
+64009,solar,Contra Costa Planted Solar permit
+119975,solar,Fresno Co 35-yr solar reclamation agreement
+467227,solar,San Bernardino Co appeal of PC approval Sienna Solar
+468066,solar,San Bernardino Co appeal of PC denial Bear Valley Solar
+512971,check,Santa Barbara LUDC amendments (solar? check)
+63036,solar,Pueblo Co CO Boone Hill Solar 1041 permit withdrawal
+224194,check,Villa Rica GA 180-day moratorium (energy? check)
+21901,solar,Jackson Co IL amend commercial solar siting ordinance
+23167,solar,Jackson Co IL Kimmel Street Solar siting application
+504854,solar,Kane Co IL Douglas Family Butterfly Garden and Solar Farm petition
+505734,solar_bess,Kane Co IL text amendments commercial solar + energy storage
+23757,check,Salem MA accessory use table amendment (solar? check)
+39250,solar,Kent Co MD CPCN Chestertown Road Solar
+39252,solar,Kent Co MD PSC proposed solar project
+39957,solar,Kent Co MD utility-scale solar final site plan
+40757,solar,Kent Co MD TPE KE77 concept site plan
+40758,solar,Kent Co MD TPE KE65 preliminary site plan
+51477,solar,Lisbon ME Lisbon Falls Solar site plan extension
+232740,solar,Rice Co MN Viking Community Solar IUP
+459431,solar_bess,Clark Co NV UC-26-0075 large-scale solar + BESS
+460728,solar,Clark Co NV ET-26-400065 solar extension of time
+10789,solar,Clark Co NV ET-26-400095 solar extension of time
+507200,solar,Washoe Co NV Rock Springs Solar abandonment
+507287,check,Washoe parcel map 447 acres (solar? check)
+507828,solar,Washoe Co NV SUP solar up to 450 MW
+507830,solar,Washoe Co NV WSUP26-0008 NVSolarWRX
+72089,solar,Washoe Co NV WSUP26-0008 amendment of conditions
+72202,solar,Washoe Co NV WSUP26-0008 regional plan conformance
+72815,solar,Washoe Co NV Dodge Flat Solar II
+231313,solar,Ontario Co NY referral: East Bloomfield 6-month large-scale solar moratorium
+457308,solar,Toledo OH SUP standalone solar field 627 Lotus Ave
+457828,solar,Toledo OH SUP granted standalone solar field
+492681,solar_bess,El Paso TX EPE CCN 100 MW solar + 100 MW BESS (exec session)
+494155,solar_bess,El Paso TX EPE CCN 100 MW solar + 100 MW BESS
+528057,check,Richmond VA solar site lease + PPA (failed)
+234607,solar,Isle of Wight VA Carver Solar 1 CSUP-26-4
+234668,solar,Isle of Wight VA Pivot Energy 3 MW CUP amendment
+230865,solar_bess,James City VA ORD-26-0011 solar + BESS amendments
+231713,solar_bess,James City VA ORD-26-0011
+39827,bess,South El Monte CA urgency BESS moratorium
+39939,bess,South El Monte CA ZTA recommendation
+130081,check,Monterey Co CA Energy Storage Holdings application
+228523,bess,Linn Co IA BESS zoning fee schedule
+228590,bess,Linn Co IA BESS zoning fee resolution
+21903,wind,Jackson Co IL commercial wind ordinance discussion
+21902,bess,Jackson Co IL BESS ordinance discussion
+230385,bess,Wyandotte Co/KCK IRB for BPU energy storage project
+23921,bess,Salem MA BESS zoning ordinance
+23924,check,Salem MA withdraw without prejudice (what? check)
+23925,wind,Salem MA roof-mounted wind ordinance report
+53549,wind,New Prague MN wind energy systems UDC amendment
+31847,bess,Freeborn Co MN energy storage systems ordinance
+526452,check,Gaston Co NC rezoning (BESS? check)
+525745,bess,Union Co NC Parkwood BESS SUP
+360654,bess,Otero Co NM IRB Four Suns Energy Storage
+460906,bess,Clark Co NV UC-26-0423 BESS + substation + lines
+508186,bess,Washoe Co NV 75 MW BESS SUP
+508182,bess,Washoe Co NV Fish Springs Ranch Energy Storage
+229831,wind,Buffalo NY opposition to Lake Erie wind turbines
+220577,bess,De Witt NY Teall BESS
+220852,bess,De Witt NY Boss Road BESS
+221034,bess,De Witt NY Teall BESS
+221502,bess,De Witt NY Teall BESS
+221503,bess,De Witt NY Teall BESS subdivision
+29626,bess,Manlius NY battery storage facility update
+4754,bess,North Hempstead NY hearing to extend BESS moratorium
+9714,bess,Smithtown NY hearing on BESS moratorium
+10361,bess,Smithtown NY Local Law 17-2026 BESS moratorium
+220082,bess,Fayette Co TN battery storage rezoning
+220213,bess,Fayette Co TN battery storage rezoning Fowler Drive
+493125,bess,El Paso TX EPE CCN 150 MW BESS
+68387,bess,El Paso TX EPE CCN 150 MW BESS
+3998,bess,Chesterfield Co VA Munster BESS rezoning
+5291,bess,Chesterfield Co VA Munster BESS
+231714,bess,James City VA SUP-26-0019 BESS
+256,substation,Teton Co ID Fall River Electric substation SUP
+82375,transmission,Columbia MO transmission line project vote
+156468,check,Kansas City MO 53-acre rezoning (energy? check)
+31053,pipeline,Carlsbad NM Enterprise natural gas pipeline permit
+31054,pipeline,Carlsbad NM Mewbourne produced-water pipeline permit
+31807,pipeline,Carlsbad NM Kinetic gas gathering pipeline
+458963,transmission,Clark Co NV BLM 500 kV lines use permit
+459088,transmission,Clark Co NV transmission lines extension of time
+460984,check,Clark Co NV Pioneer Americas electric? check
+507601,check,Washoe WSUP23-0032 amendment (energy? check)
+468856,substation,Dallas TX SUP 129 electrical substation
+469805,substation,Dallas TX SUP 129 amend/expand
+470061,substation,Dallas TX SUP 275 substation
+470524,substation,Dallas TX substation SUP hearing
+469633,check,Dallas TX IM + SUP industrial (energy? check)
+493768,gas,El Paso TX EPE CCN 365 MW natural gas generation
+68392,transmission,El Paso TX Pine to Caliente transmission CCN
+68386,transmission,El Paso TX Tuskegee to Pine 345 kV CCN
+158276,generation,Whatcom Co WA HII generating capacity ordinance
+158379,generation,Whatcom Co WA HII generating capacity ordinance
+501650,transmission,Dane Co WI resolution on Midcontinent Grid Solutions line
+136199,check,Marion Co FL SUP modification (energy? check)

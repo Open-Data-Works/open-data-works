@@ -1,0 +1,9 @@
+source_file: https://howardcotx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=221,plainText=false)
+sha256: a6ac36ed7e7ecfc989999280b694e391f0e46cc311831e744627fdd776b04479
+bytes: 141509
+fetched_at: 2026-12-02T18:31:52Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+center developments as counties can only regulate specific permitted entities which do not currently include data centers he provided an overview and answered questions regarding the existing chapter 381 economic development agreement with crusoe energy this item was presented for discussion purposes only no formal action was taken by the court the court moved into executive closed session to consult with legal counsel related to economic dev

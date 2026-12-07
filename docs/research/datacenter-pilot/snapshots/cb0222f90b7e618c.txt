@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/riversideca/events/8689/eventitems?Attachments=1
+sha256: cb0222f90b7e618cf98de5682ece6cc77df3e3c3c4bc7f282a3ff25e10312c8f
+bytes: 24098
+fetched_at: 2026-12-03T06:08:50Z
+text_method: json
+source_snapshots id: 93721
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+discuss amendments to riverside municipal code and applicable provisions of city s development regulations to prohibit data centers as an allowable land use within the city

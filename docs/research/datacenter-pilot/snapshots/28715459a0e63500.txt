@@ -1,0 +1,10 @@
+source_file: https://mandannd.api.civicclerk.com/v1/Meetings/340
+sha256: 28715459a0e635003f28d1813a0258d911c6ca7714ba779e62c0638d434a1e87
+bytes: 205668
+fetched_at: 2026-12-02T06:37:48Z
+text_method: json
+source_snapshots id: 15563
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+consider ballot language for initiated city measure no 1 data center as well as polling locations

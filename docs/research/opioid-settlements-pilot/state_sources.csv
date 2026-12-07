@@ -1,0 +1,50 @@
+state,url,outcome,fetched_at,bytes,sha256,used_as,title,note
+NC,https://www.morepowerfulnc.org/opioid-settlement-funds,http_404,,,,,,
+VA,https://www.oaa.virginia.gov/,fetched,2026-12-03T10:08:15Z,20360,a048223832a973f3f9d4dcbd19e653218a5515bb554d6fa58011ae9c85ce6c70,,,
+VA,https://www.oaa.virginia.gov/media/governorvirginiagov/oaa/pdf/List-of-OAA-awards-by-city-and-county.pdf,fetched,2026-12-03T10:08:28Z,262831,7de86f66cc667921b9edb136f73c1549549fd54ba85b792b223aff43c3c6acb2,va_awards.pdf,"OAA awards by city and county, updated 2026-03-18",
+VA,https://www.oaa.virginia.gov/media/documents/,fetched,2026-12-03T10:08:30Z,14161,2b514c5e422875b696191937595dd7f8af7e86c8a9454d274e2f0fa346986f4c,,,
+VA,https://www.oaa.virginia.gov/portal-grants/,fetched,2026-12-03T10:08:32Z,60384,79fa7f805db060d3c0c5c568524110076dd65fb3c9682cc73bcd76b50fa4f958,,,
+VA,https://www.oaa.virginia.gov/media/resources/,fetched,2026-12-03T10:08:34Z,11930,96e24685d6083f391172c5b80aaf408ec043a44d9250c524e903d1048cf1e520,,,
+VA,https://dvf.dashboard.voaagrants.us/superset/dashboard/1/?standalone=3&show_filters=1,fetched,2026-12-03T10:08:38Z,119277,a5c41bcd65f12e25030899c26f486a536f82b1d28dc8f979d8e2ca99dd837214,,,OAA grants dashboard shell (JavaScript); its data API answered 401
+VA,https://www.oaa.virginia.gov/media/governorvirginiagov/oaa/grants/Summary-of-Opioid-Funds-to-Virginia-Localities.xlsx,fetched,2026-12-03T10:08:56Z,560069,ddfbfda7832fe57fcadb313c2bdf3e7e6b6eb482a14c09591d6ae14e46714b20,va_lookup.xlsx,"OAA city/county estimated settlement payments look-up tool, as of March 2026",
+VA,https://www.oaa.virginia.gov/media/governorvirginiagov/oaa/documents/FY-2026-City-County-Recomendation-Summary.pdf,fetched,2026-12-03T10:08:58Z,630332,fe91635319b480039f1ca0decddff261784cbb9e6de133c2d0dd034530a66242,va_fy26.pdf,"OAA grant recommendations, FY2026 (PP 2026) awards",
+VA,https://www.oaa.virginia.gov/media/governorvirginiagov/oaa/pdf/FY-2027-City-County-Grant-Recommendations-Summary-v2.pdf,fetched,2026-12-03T10:09:00Z,985855,a2a7737a420d8de3ecfd8e9125ed3a98342bd6ecd5559930317ab77cf987668b,va_fy27.pdf,"OAA grant recommendations, FY2027 (PP 2027), updated 2026-06-12",
+NC,https://www.morepowerfulnc.org/,fetched,2026-12-03T10:09:06Z,8243,1c30b439e267c6b89d745fc006c57496b4aad1e247c5bf54914e263372e90987,,,
+NC,https://ncopioidsettlement.org/,fetched,2026-12-03T10:09:10Z,83147,8b489639d88cab9f06213cba05b909a2ed3b475b1b4aec9eb3692adf3eedd1bf,,,
+NC,https://ncopioidsettlement.org/trends/payment-schedule/,fetched,2026-12-03T10:09:20Z,60750,660ebeac21a6f13d3dc77edbf9c7c5f2c547a795e447467a7ba801af4fca3746,,,
+NC,https://ncopioidsettlement.org/trends/spending-plans/,fetched,2026-12-03T10:09:23Z,60808,b55a53249157561795ff70ecc1721dac77aba261c10292bd90590e58f7502f85,,,
+NC,https://ncopioidsettlement.org/trends/past-spending/,fetched,2026-12-03T10:09:25Z,60772,d5d8256adac4fb52850d4343970d1b1b485cab7394e6834e5be727f991d2560c,,,
+NC,https://ncopioidsettlement.org/trends/local-progress/,fetched,2026-12-03T10:09:28Z,61204,213234e712d7c855d4aae593ae611352ac6284b040e26d3bb6321566f49ba2dd,,,
+NC,https://ncopioidsettlement.org/about/how-funds-are-allocated/,fetched,2026-12-03T10:09:30Z,62359,43f8df6effd763a85aac8056a693ea6e69abe084d41513424b862834bc88fe9f,,,
+NC,https://repo-dept-core-nc.apps.cloudapps.unc.edu/,fetched,2026-12-03T10:09:33Z,415,fffe561295e84c46693ce849cba4da3897c5423c20de3fe13ba0993eb8f0690a,,,
+NC,https://ncopioidsettlement.org/wp-json/wp/v2/pages/2428,fetched,2026-12-03T10:09:46Z,13052,a63c1405972ec9771bdea8d92edda15d039b0701eba0c42c9ac2878064fc930f,,,
+NC,https://ncopioidsettlement.org/wp-json/wp/v2/pages/1449,fetched,2026-12-03T10:09:49Z,13068,973c800e0cb96da0b3ba8f003f8b6c55fd5436e3e354403d93cb4122efe969fb,,,
+NC,https://repo-dept-core-nc.apps.cloudapps.unc.edu/static/p3repo.js,fetched,2026-12-03T10:09:51Z,129871,147ed6406086acd92fd2dc52083514f9884c86876c6e4b8a02259fe382ab6cef,,,
+NC,https://public.tableau.com/views/CORE-NCPublicDashboards/NCSpendDB.csv,wall_404,,,,,,"CORE-NC dashboard sheet as CSV: answered 404 to our crawler; recorded, not worked around"
+NC,https://public.tableau.com/views/CORE-NCPublicDashboards/NCPayments.csv,wall_404,,,,,,"CORE-NC dashboard sheet as CSV: answered 404 to our crawler; recorded, not worked around"
+NC,https://repo-dept-core-nc.apps.cloudapps.unc.edu/api,http_400,,,,,,CORE-NC document library API: needs a request header check-fetch does not send; not used
+NC,https://public.tableau.com/profile/api/workbook/CORE-NCPublicDashboards,fetched,2026-12-03T10:11:01Z,8089,0b43fe1e52cc5b24a794e170e7061808bd45bb5ba89b17773ff1429f23488f90,,,
+NC,https://public.tableau.com/profile/api/single_workbook/CORE-NCPublicDashboards,fetched,2026-12-03T10:11:11Z,867,249661fb219fb4f7c016457df1ae5bb412d39cc0df3b4c5afeeea49c4f3d1e04,,,
+NC,https://public.tableau.com/views/CORE-NCPublicDashboards/LSpend.csv,wall_404,,,,,,"CORE-NC dashboard sheet as CSV: answered 404 to our crawler; recorded, not worked around"
+NC,https://public.tableau.com/views/CORE-NCPublicDashboards/LPayBars.csv,wall_404,,,,,,"CORE-NC dashboard sheet as CSV: answered 404 to our crawler; recorded, not worked around"
+NC,https://public.tableau.com/views/CORE-NCPublicDashboards/NCSpendMap.csv,wall_404,,,,,,"CORE-NC dashboard sheet as CSV: answered 404 to our crawler; recorded, not worked around"
+NC,https://public.tableau.com/views/CORE-NCPublicDashboards/NCMap.csv,wall_404,,,,,,"CORE-NC dashboard sheet as CSV: answered 404 to our crawler; recorded, not worked around"
+NC,https://public.tableau.com/views/CORE-NCPublicDashboards/LMap.csv,wall_404,,,,,,"CORE-NC dashboard sheet as CSV: answered 404 to our crawler; recorded, not worked around"
+NC,https://public.tableau.com/views/CORE-NCPublicDashboards/NCPlanMap.csv,wall_404,,,,,,"CORE-NC dashboard sheet as CSV: answered 404 to our crawler; recorded, not worked around"
+NC,https://public.tableau.com/views/CORE-NCPublicDashboards/LSpendExABar.csv,wall_404,,,,,,"CORE-NC dashboard sheet as CSV: answered 404 to our crawler; recorded, not worked around"
+NC,https://public.tableau.com/views/CORE-NCPublicDashboards/NCPayBars.csv,wall_404,,,,,,"CORE-NC dashboard sheet as CSV: answered 404 to our crawler; recorded, not worked around"
+NC,https://p3-repo-dept-core-nc.apps.cloudapps.unc.edu/public/progress_handouts/New%20Hanover_county_local_progress_summer_2026.pdf,http_404,,,,,,
+NC,https://p3-repo-dept-core-nc.apps.cloudapps.unc.edu/public/progress_handouts/Gaston_county_local_progress_summer_2026.pdf,http_404,,,,,,
+NC,https://ncopioidsettlement.org/wp-json/wp/v2/pages/2856,fetched,2026-12-03T10:14:52Z,14921,c2fbdfef3cfa296c072f4a58f5b7bef694ed640924725f5058fb190b8b8359e9,,,
+NC,https://ncopioidsettlement.org/wp-json/wp/v2/pages?slug=nc-moa,fetched,2026-12-03T10:14:54Z,18599,22f5b89128bb9a48bc0f66b4899ea7963b03da633ba78a51ab4d97b5261654cc,,,
+NC,https://ncopioidsettlement.org/wp-json/wp/v2/media?search=Exhibit%20G,fetched,2026-12-03T10:14:57Z,21630,a7fea2eaccf13cbaa613029f5332b0922e9e04b81aa1dac439805b11f62b7dfd,,,
+NC,https://ncopioidsettlement.org/wp-json/wp/v2/media?search=allocation&per_page=50,fetched,2026-12-03T10:14:59Z,2,4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945,,,
+NC,https://ncopioidsettlement.org/wp-json/wp/v2/media?search=payment&per_page=50,fetched,2026-12-03T10:15:02Z,13613,a43a91aa500b87f0fbfcc32b0e08145c3e5cd6670b5a6dae1923c73e3219e9bc,,,
+NC,https://ncopioidsettlement.org/wp-json/wp/v2/media?search=spending&per_page=50,fetched,2026-12-03T10:15:04Z,14238,c0e71aa3cdcb1acd5b9c75a2411567440eefe96ad9fedc4b4f63fe8ec6dc5099,,,
+NC,https://ncopioidsettlement.org/wp-content/uploads/2024/05/Exhibit-G-to-NC-MOA.pdf,fetched,2026-12-03T10:15:11Z,37675,8cd31445d69207110ee5e1fd15b9085caa4dc5bf987d3614850d2a6ee9daec8e,nc_exhibit_g.pdf,"NC MOA Exhibit G, local government allocation proportions",
+NC,https://ncopioidsettlement.org/wp-content/uploads/2025/07/Static-NC-Opioid-Settlement-Payments-2022-2038_04.19.2024.xlsx,fetched,2026-12-03T10:15:13Z,54026,2c1400c7b9ccc7be458a164a546c327cf37c9ec46d7ea8af4150878e3302ab2e,nc_static.xlsx,CORE-NC estimated payments to local governments FY22-23 to FY38-39 (2024-04-19),
+NC,https://ncopioidsettlement.org/wp-content/uploads/2026/06/NC-Local-Gov-Payment-Details-FY25-26_For-Reporting-Updated.xlsx,fetched,2026-12-03T10:15:15Z,50511,de9cd33c81bd6a8e55838fe592b28e55b10fb5f349c3b82f1525246af3bf4625,nc_pay_fy26.xlsx,"CORE-NC payments to each local government, FY25-26",
+VA,https://dvf.dashboard.voaagrants.us/api/v1/dashboard/1/charts,wall_401,,,,,,"needs a login; recorded, not worked around"
+CA,https://www.dhcs.ca.gov/providers-partners/california-opioid-settlements-expenditure-reports/,wall_200,,,,,,"bot-check page instead of the content; recorded, not worked around"
+CA,https://www.dhcs.ca.gov/providers-partners/opioid-settlements-expenditure-reporting/,wall_200,,,,,,"bot-check page instead of the content; recorded, not worked around"
+CA,https://www.dhcs.ca.gov/providers-partners/california-opioid-settlement-funds-faqs/,wall_200,,,,,,"bot-check page instead of the content; recorded, not worked around"

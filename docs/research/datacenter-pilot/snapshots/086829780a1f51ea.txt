@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/pearlms/matters/4544
+sha256: 086829780a1f51ea10552aeeae8dcac2e43a7d24a7b91a46f046a9513564a159
+bytes: 1540
+fetched_at: 2026-12-02T18:22:58Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+9893bbf3 807b 4a2e 9329 93acae352055 2026 12 01t19 44 54 577 aaaaaabi6gm 26 3384 consider request by rankin county investments llc for a conditional use permit to allow data center related infrastructure that includes energy production systems to be built on parcel g08 86 ppin 18634 and parcel g08c 5 00 ppin 72083 report passed mayor and board of aldermen 2026 11 23t00 00 00 2026 11 23t00 00 00 2026 11 23t00 00 00 1

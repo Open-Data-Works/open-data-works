@@ -1,0 +1,256 @@
+#!/usr/bin/env node
+// Re-checks, from outside Cloudflare, the website candidates the cron could not judge because
+// Cloudflare's network is blocked or times out (WAF 403, challenge pages, any 5xx: an origin's
+// 500/502/504 as well as Cloudflare's 52x/530, timeouts).
+// It fetches each page here and posts it to the api, which judges it with exactly the cron's
+// rules and records the verdict with reason `via:<name>`. A fetch that gets no HTTP answer here
+// is logged as `no_answer` (verdicts untouched: a failure on this side says nothing about the
+// site) so the next run skips it for a week. The queue also returns websites verified from
+// outside that are due their 90-day re-check, since the Worker cannot reach them.
+//
+// Polite like every lane-B script (lib/polite.mjs): our real User-Agent, robots.txt read before
+// any other request to an origin and obeyed on every redirect hop, at least 2 s per host (or its
+// Crawl-delay). A page robots.txt does not allow is never fetched: it is reported as
+// `blocked_by_robots` (reason `disallowed`, `robots_unreachable` for a robots.txt answering 5xx,
+// 429 or a bot wall, or `crawl_delay` past MAX_CRAWL_DELAY_MS), its verdict untouched, skipped for a week. Why: the
+// user's ruling that robots.txt is always honoured (2026-12-05); before, this script sent a
+// browser-like User-Agent and never read robots.txt.
+//
+//   node projects/gap-map/scripts/verify-external.mjs [--via NAME] [--concurrency 16] [--limit N]
+//       [--ids 101,102] [--api URL] [--secret-file PATH]     (admin key: see lib/admin.mjs)
+//
+// Re-runnable: it walks the queue by candidate id; candidates that become accepted leave it.
+// --ids narrows a run to those candidate ids (comma list): the walk starts just below the lowest
+// and stops once past the highest, and listed ids the queue does not hold are named and skipped
+// (the queue decides what may be checked from outside; --ids only narrows it). --ids takes no
+// --limit, and a missing value exits 2 rather than running the whole queue.
+import { adminClient, option } from "./lib/admin.mjs";
+import {
+  allowed,
+  parseRobots,
+  robotsAnswer,
+  sleep,
+  MAX_CRAWL_DELAY_MS,
+  USER_AGENT,
+} from "./lib/polite.mjs";
+
+const args = process.argv.slice(2);
+const via = option(args, "via", "container");
+const concurrency = Number(option(args, "concurrency", "16"));
+const limit = Number(option(args, "limit", "0")) || Infinity;
+const ids = parseIds(option(args, "ids", undefined));
+const apiCall = adminClient(args);
+
+/**
+ * The --ids set, or null when the option is absent. Exits 2 on anything but positive integers,
+ * and when --ids is given without a value (`--ids` last, `--ids=1,2`) or with --limit: a narrowing
+ * option that fails must stop the run, never widen it to the whole queue.
+ */
+function parseIds(raw) {
+  const given = args.some((a) => a === "--ids" || a.startsWith("--ids="));
+  if (raw === undefined && !given) return null;
+  if (raw === undefined) {
+    process.stderr.write("--ids needs a value after a space: --ids 101,102\n");
+    process.exit(2);
+  }
+  if (args.includes("--limit")) {
+    process.stderr.write("--ids and --limit cannot be combined: --ids already names the run\n");
+    process.exit(2);
+  }
+  const parts = raw.split(",").map((p) => p.trim());
+  if (parts.length === 0 || parts.some((p) => !/^[1-9]\d*$/.test(p))) {
+    process.stderr.write(`--ids takes a comma list of candidate ids (positive integers): ${raw}\n`);
+    process.exit(2);
+  }
+  return new Set(parts.map(Number));
+}
+
+const FETCH_TIMEOUT_MS = 20_000;
+const MAX_BODY_CHARS = 400_000;
+const MAX_REDIRECTS = 10;
+const REPORT_BATCH = 20; // the api takes at most 25 pages per request
+const LOG_BATCH = 200; // no_answer and blocked_by_robots entries per request
+
+/**
+ * This side's egress proxy answers for sites it cannot reach ("upstream connect error or
+ * disconnect/reset before headers", HTTP 503): that is the proxy, not the site, and was once
+ * mistaken for a site blocking bots (2026-10-13, 316 websites accepted on it).
+ */
+const PROXY_ERROR_RE = /^upstream connect error or disconnect\/reset before headers/;
+
+/**
+ * One GET; null when no HTTP answer came back from the site. Pages are fetched hop by hop
+ * (`manual`) so each hop's robots.txt is read first; robots.txt itself follows its redirects
+ * (RFC 9309 §2.3.1.2: an apex robots.txt often redirects to the www. host's file).
+ */
+async function fetchOnce(url, accept, redirect = "manual") {
+  try {
+    const res = await fetch(url, {
+      redirect,
+      headers: { "User-Agent": USER_AGENT, Accept: accept },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    const body = (await res.text()).slice(0, MAX_BODY_CHARS);
+    if (res.status >= 500 && PROXY_ERROR_RE.test(body)) return null;
+    return { status: res.status, headers: res.headers, body };
+  } catch {
+    return null;
+  }
+}
+
+/** origin → Promise of its robots rules ({rules, delayMs}) or {failure}; read once per origin. */
+const robotsByOrigin = new Map();
+/** origin → the earliest time (ms) the next request to it may start. */
+const nextSlot = new Map();
+
+/** Waits for this origin's turn and books the next one `delayMs` later. */
+async function turn(origin, delayMs) {
+  const now = Date.now();
+  const at = Math.max(now, nextSlot.get(origin) ?? 0);
+  nextSlot.set(origin, at + delayMs);
+  if (at > now) await sleep(at - now);
+}
+
+function robotsFor(origin) {
+  if (!robotsByOrigin.has(origin)) {
+    const read = (async () => {
+      await turn(origin, 0);
+      const startedAt = Date.now();
+      const r = await fetchOnce(`${origin}/robots.txt`, "text/plain,*/*;q=0.5", "follow");
+      if (!r) {
+        // Not kept: one timeout must not stand for every later candidate on this origin (each
+        // no_answer row is outside evidence for acceptUnloadable). The next one asks again.
+        robotsByOrigin.delete(origin);
+        return { failure: "no_answer" };
+      }
+      // RFC 9309: a 5xx means the file is unreachable, so assume everything is disallowed. A
+      // bot wall or 429 in its place (polite.mjs robotsAnswer) is no readable file either.
+      if (r.status >= 500 || robotsAnswer(r) === "wall") return { failure: "robots_unreachable" };
+      // Any other non-file answer (404, a plain 403, an HTML page in its place) means no rules.
+      const robots = parseRobots(robotsAnswer(r) === "file" ? r.body : "");
+      nextSlot.set(origin, Math.max(nextSlot.get(origin) ?? 0, startedAt + robots.delayMs));
+      return robots;
+    })();
+    robotsByOrigin.set(origin, read);
+  }
+  return robotsByOrigin.get(origin);
+}
+
+/**
+ * The page for one URL, every hop checked against its own origin's robots.txt first:
+ * {page} | {noAnswer: true} | {robots: reason, blockedUrl}.
+ */
+async function politeGet(startUrl) {
+  let url = startUrl;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    let origin;
+    try {
+      origin = new URL(url).origin;
+    } catch {
+      return { noAnswer: true };
+    }
+    const robots = await robotsFor(origin);
+    if (robots.failure === "no_answer") return { noAnswer: true };
+    if (robots.failure) return { robots: robots.failure, blockedUrl: url };
+    if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { robots: "crawl_delay", blockedUrl: url };
+    if (!allowed(robots, url)) return { robots: "disallowed", blockedUrl: url };
+    await turn(origin, robots.delayMs);
+    const r = await fetchOnce(url, "text/html,application/xhtml+xml,*/*;q=0.8");
+    if (!r) return { noAnswer: true };
+    const location = r.headers.get("location");
+    if (r.status >= 300 && r.status < 400 && location) {
+      try {
+        url = new URL(location, url).toString();
+      } catch {
+        return { noAnswer: true };
+      }
+      continue;
+    }
+    return {
+      page: {
+        status: r.status,
+        final_url: url,
+        content_type: r.headers.get("content-type"),
+        body: r.body,
+      },
+    };
+  }
+  return { noAnswer: true }; // a redirect loop: no page came back
+}
+
+const withScheme = (u) => (/^https?:\/\//i.test(u) ? u : `http://${u.trim()}`);
+
+const totals = {
+  fetched: 0,
+  noAnswer: 0,
+  blockedByRobots: 0,
+  reported: 0,
+  websitesFound: 0,
+  verdicts: {},
+};
+let pending = [];
+let unanswered = [];
+let blocked = [];
+
+async function flush() {
+  while (pending.length > 0 || unanswered.length > 0 || blocked.length > 0) {
+    const s = await apiCall("POST", "/admin/websites/external", {
+      via,
+      pages: pending.splice(0, REPORT_BATCH),
+      no_answer: unanswered.splice(0, LOG_BATCH),
+      blocked_by_robots: blocked.splice(0, LOG_BATCH),
+    });
+    totals.reported += s.checked;
+    totals.websitesFound += s.websitesFound;
+    for (const [k, v] of Object.entries(s.verdicts))
+      totals.verdicts[k] = (totals.verdicts[k] ?? 0) + v;
+  }
+}
+
+const maxId = ids ? Math.max(...ids) : Infinity;
+const found = new Set();
+let after = ids ? Math.min(...ids) - 1 : 0;
+let seen = 0;
+while (seen < limit && after < maxId) {
+  const { items, next_after } = await apiCall(
+    "GET",
+    `/admin/websites/external-queue?after=${after}&limit=200`,
+  );
+  if (items.length === 0) break;
+  const listed = ids ? items.filter((i) => ids.has(i.id)) : items;
+  for (const i of listed) found.add(i.id);
+  const work = listed.slice(0, limit - seen);
+  seen += work.length;
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, work.length) }, async () => {
+      while (next < work.length) {
+        const item = work[next++];
+        const got = await politeGet(withScheme(item.fetch_url ?? item.url));
+        if (got.noAnswer) {
+          totals.noAnswer++;
+          unanswered.push(item.id);
+        } else if (got.robots) {
+          totals.blockedByRobots++;
+          blocked.push({ candidate_id: item.id, reason: got.robots, blocked_url: got.blockedUrl });
+        } else {
+          totals.fetched++;
+          pending.push({ candidate_id: item.id, ...got.page });
+        }
+        if (pending.length >= REPORT_BATCH) await flush();
+      }
+    }),
+  );
+  await flush();
+  process.stdout.write(
+    `after ${next_after}: fetched=${totals.fetched} no_answer=${totals.noAnswer} ` +
+      `blocked_by_robots=${totals.blockedByRobots} found=${totals.websitesFound} ` +
+      `${JSON.stringify(totals.verdicts)}\n`,
+  );
+  after = next_after;
+}
+if (ids) {
+  const missing = [...ids].filter((id) => !found.has(id)).sort((a, b) => a - b);
+  if (missing.length > 0) process.stdout.write(`not in the external queue: ${missing.join(",")}\n`);
+}
+process.stdout.write(`done ${JSON.stringify(totals)}\n`);

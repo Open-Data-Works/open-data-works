@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/santaclara/events/4892/eventitems?Attachments=1
+sha256: 1243e946e5cc8d03576eb9ecb4f0ed349220e17bf5ecb1918ef5dbb86236d3a2
+bytes: 165379
+fetched_at: 2026-12-02T07:51:19Z
+text_method: json
+source_snapshots id: 20054
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+a proposed policy that would prohibit the city from entering into non disclosure agreements with stand alone data centers deferred from october 6 2026

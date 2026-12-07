@@ -1,0 +1,10 @@
+source_file: https://yorkcova.api.civicclerk.com/v1/Meetings/2052
+sha256: aa4579c20098bef2f2a1b5ef15ef21ab1182e0056713d6b7121226170edc1631
+bytes: 260351
+fetched_at: 2026-12-03T13:57:15Z
+text_method: json
+source_snapshots id: 143613
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+application no zt 216 25 york county board of supervisors consider adoption of proposed ordinance no 26 12 to amend the performance standards for data centers in the york county zoning ordinance section 24 1 489 1 approved

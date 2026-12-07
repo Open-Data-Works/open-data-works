@@ -1,0 +1,10 @@
+source_file: https://spokanecowa.api.civicclerk.com/v1/Meetings/910
+sha256: b43d1b26401cae5d91e3f642db080c314fdaff0dbc171390c44d1fd3f9629ee2
+bytes: 36793
+fetched_at: 2026-12-03T12:51:49Z
+text_method: json
+source_snapshots id: 133037
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+data center zoning 9 00 a m to 11 00 a m

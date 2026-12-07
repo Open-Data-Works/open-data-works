@@ -1,0 +1,9 @@
+source_file: https://lynchburgva.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=4861,plainText=false)
+sha256: ceeac1db5b359762c1c13b2fa75006282055d9ee44f70b6369e26e5cb97fe2aa
+bytes: 171998
+fetched_at: 2026-12-02T18:29:50Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ meeting iv public hearing iv 11 consideration of adopting ordinance o 26 071 changing the zoning of a certain area located at 1612 concord turnpike iv 12 consideration of adopting ordinance o 26 072 amending and reenacting the lynchburg city code under its zoning ordinance to regulate data centers in the city iv 13 consideration of adopting ordinance o 26 073 amending and reenacting lynchburg city code section 16 1 18 for erosion stormwater management fees iv 14 consideration of adopting ordinance o 26 authorizing condemning portions of and interests in 1508 florida avenue for a public transpo

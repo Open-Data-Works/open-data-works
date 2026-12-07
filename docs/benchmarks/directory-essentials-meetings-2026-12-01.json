@@ -1,0 +1,14 @@
+{
+  "kind": "accuracy",
+  "dataset": "directory",
+  "scope": "Civic essential: Meetings (odw-governments meetings_url)",
+  "measure": "The location serves the category for this government",
+  "sample": "accuracy-audit-2026-12-seed20261201",
+  "checked_on": "2026-12-01",
+  "drawn": 100,
+  "judged": 94,
+  "correct": 90,
+  "bar": 0.95,
+  "method": "Seed 20261201 (mulberry32 Fisher-Yates) over the governments with a found website; websites: the first 300; essentials: one random current confirmed location per (government, category) until each category had 100. One live GET per item with the project's user agent, robots.txt respected, >= 2 s per host. Unreadable pages (walls, robots, no answer) are not judged; wrong, dead and uncertain count against accuracy.",
+  "source": "docs/audits/2026-12-accuracy-audit.md (Results table)"
+}

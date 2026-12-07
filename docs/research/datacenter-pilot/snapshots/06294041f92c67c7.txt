@@ -1,0 +1,9 @@
+source_file: https://washingtonmi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=4949,plainText=false)
+sha256: 06294041f92c67c701101450dd21035a83f675abe179e9c0430b124dcf76761f
+bytes: 7662368
+fetched_at: 2026-12-02T18:26:54Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ing national treasure october 12th the township is closed for columbus day we are sending condolences to the family of richard falker a long time farmer and resident of washington township supervisor previti made a motion to extend the data center moratorium 6 more months to may 19 2027 to allow planning more time to work on ordinances the bot asked if the supervisor can make that motion here attorney anderson stated you can do anything you want motion was supported by trustee stevenson vote was yes 7 no 0 motion carried treasurer nicley p

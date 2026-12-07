@@ -1,0 +1,10 @@
+source_file: https://brandonms.api.civicclerk.com/v1/Meetings/1201
+sha256: a9c8516de8bcb1451eb7d410916578f8ab6081df67108164e99f6ed5b1ce8820
+bytes: 283444
+fetched_at: 2026-12-02T14:14:34Z
+text_method: json
+source_snapshots id: 38894
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+consideration to accept a resolution from the rankin county school district supporting the data center

@@ -1,0 +1,1028 @@
+// The v1 release package (goal odw-v1-release): which tables ship, which rows pass the gate, and
+// the documents generated from code so they cannot drift (data dictionary, trust page).
+//
+// Read-only. Nothing here uploads or publishes; releasing is a human step
+// (docs/release-checklist.md). The directory file (one row per government) is the existing
+// release export (release-export.ts, GET /admin/export/page); this module adds the meetings index:
+//
+//   meetings           vendor platforms (Legistar, CivicClerk, AgendaCenter, eScribe), one row each
+//   meeting_pages      meetings read from a government's own meetings page (page extractor)
+//   agenda_items       what a vendor meeting takes up and decides
+//   agenda_item_votes  per-member roll-call votes on those items
+//
+// The gates are the api's own: agendaItemPublishableSql (crosscheck) for items, LIVE_VOTE_SQL for
+// votes, publishableMeeting (link checks + document text) for page meetings. Vendor meetings have
+// no stricter api gate than "listed by a source that is the government's own and not withdrawn".
+
+import { agendaItemPublishableSql } from "./agenda-crosscheck.js";
+import { LIVE_VOTE_SQL } from "./agenda-items.js";
+import type { PublishDecision } from "./meetings-links.js";
+import { RELEASE_COLUMNS } from "./release-export.js";
+import { receiptPath } from "./trust.js";
+import { wilson } from "./trust.js";
+
+/** Largest page GET /admin/export-v1/page returns. */
+export const V1_PAGE_MAX = 1000;
+/** Rows GET /admin/export-v1/count returns as a size sample. */
+export const V1_SAMPLE_ROWS = 200;
+
+export type V1ColumnType = "integer" | "string";
+export interface V1Column {
+  name: string;
+  type: V1ColumnType;
+  /** The stored column it comes from (`table.column`), checked against the migrations. */
+  from: string;
+  /** Set when the value is not the stored column as is. */
+  derived?: string;
+}
+
+export interface V1Table {
+  name: string;
+  /** File base name: <file>.csv and <file>.parquet. */
+  file: string;
+  what: string;
+  gate: string;
+  /** Left out on purpose, and why. */
+  omitted: string;
+  columns: readonly V1Column[];
+}
+
+const s = (name: string, from: string, derived?: string): V1Column =>
+  derived ? { name, type: "string", from, derived } : { name, type: "string", from };
+const i = (name: string, from: string, derived?: string): V1Column =>
+  derived ? { name, type: "integer", from, derived } : { name, type: "integer", from };
+
+const RECEIPT =
+  "the row's receipt page path on the api (`/receipts/<kind>/<id>`): stored copy, checks";
+
+export const V1_MEETINGS: V1Table = {
+  name: "meetings",
+  file: "odw-meetings",
+  what: "One row per meeting listed by a meeting platform the government's website links to.",
+  gate:
+    "The meeting's source is one the loader still reads (listMeetingSources): not `shared`, on " +
+    "the government's current found website, from a meetings location that is still confirmed. " +
+    "The platform still lists the meeting (`meeting_details.withdrawn_at` is empty). Cancelled " +
+    "meetings stay, flagged by `cancelled`.",
+  omitted:
+    "The platform's internal ids and source/tenant keys, and every column about our own loads.",
+  columns: [
+    i("meeting_id", "meetings.id"),
+    s("government_id", "meetings.government_id"),
+    s("platform", "meetings.platform"),
+    s("body", "meetings.body"),
+    s("title", "meetings.title"),
+    s("meeting_date", "meetings.meeting_date"),
+    s("meeting_time", "meetings.meeting_time"),
+    i("cancelled", "meetings.cancelled"),
+    s("meeting_type", "meeting_details.meeting_type"),
+    s("agenda_url", "meetings.agenda_url"),
+    s("minutes_url", "meetings.minutes_url"),
+    s("video_url", "meetings.video_url"),
+    s("detail_url", "meetings.detail_url"),
+    i("snapshot_id", "meetings.snapshot_id"),
+    s("source_fetched_at", "source_snapshots.fetched_at", "fetched_at of the row's snapshot"),
+    s("updated_at", "meetings.updated_at"),
+    s("receipt", "meetings.id", RECEIPT),
+  ],
+};
+
+export const V1_MEETING_PAGES: V1Table = {
+  name: "meeting_pages",
+  file: "odw-meeting-pages",
+  what:
+    "One row per meeting read from a government's own meetings page (the page extractor, latest " +
+    "stored copy of each page, current extractor version only).",
+  gate:
+    "publishableMeeting (core/src/meetings-links.ts), as GET /admin/meetings/extractions?with_links=1 " +
+    "returns it: every link was checked recently and none is unknown, at least one is live, and " +
+    "an agenda or minutes document's first-page text was read and names the row's date. A row " +
+    "is withheld (kept unpublished, not deleted) when no document was read or fits (scans, " +
+    "non-PDF files, video-only rows), when any document's text contradicts it (another " +
+    "government, date or meeting type, or a cancelled / moved / no-meeting notice), or when its " +
+    "agenda and minutes are the same file. Dead links and links that are pages rather than " +
+    "documents are dropped from a published row, not exported.",
+  omitted:
+    "`body` and `title` (the extractor reads them from link text; they are not checked and stay " +
+    "unpublished), the meeting time (the gate does not check it), the extractor's confidence and " +
+    "date_source.",
+  columns: [
+    i("extraction_id", "page_meeting_extractions.id"),
+    s("government_id", "page_meeting_extractions.government_id"),
+    s("page_url", "page_meeting_extractions.page_url"),
+    s("meeting_date", "page_meeting_extractions.meeting_date"),
+    s("agenda_url", "page_meeting_extractions.agenda_url", "empty when the gate dropped the link"),
+    s(
+      "minutes_url",
+      "page_meeting_extractions.minutes_url",
+      "empty when the gate dropped the link",
+    ),
+    s("video_url", "page_meeting_extractions.video_url", "empty when the gate dropped the link"),
+    s("extractor_version", "page_meeting_extractions.extractor_version"),
+    i("snapshot_id", "page_meeting_extractions.snapshot_id"),
+  ],
+};
+
+export const V1_AGENDA_ITEMS: V1Table = {
+  name: "agenda_items",
+  file: "odw-agenda-items",
+  what: "One row per agenda item a vendor platform numbers or links to a legislative file.",
+  gate:
+    "agendaItemPublishableSql (core/src/agenda-crosscheck.ts): not superseded, never AgendaCenter " +
+    "(items read from agenda PDFs are held back until checked), and for CivicClerk " +
+    "the latest agenda-PDF crosscheck of the meeting's current item tree is a `match`. The item's " +
+    "meeting must also pass the meetings gate, so every item's meeting_id is in odw-meetings.",
+  omitted:
+    "`topic_tag_source` (a rule tagger's label, replaced when a better one lands), superseded rows, " +
+    "the raw platform outcome value.",
+  columns: [
+    i("item_id", "agenda_items.id"),
+    i("meeting_id", "agenda_items.meeting_id"),
+    s("government_id", "agenda_items.government_id"),
+    s("platform", "agenda_items.platform"),
+    s("item_number", "agenda_items.item_number"),
+    i("sequence", "agenda_items.sequence"),
+    s("section", "agenda_items.section"),
+    s("title", "agenda_items.title"),
+    s("matter_file", "agenda_items.matter_file"),
+    s("matter_type", "agenda_items.matter_type"),
+    s("matter_status", "agenda_items.matter_status"),
+    s("action", "agenda_items.action"),
+    s("outcome", "agenda_items.outcome"),
+    s("item_type", "agenda_items.item_type"),
+    s("topic", "agenda_items.topic"),
+    i("snapshot_id", "agenda_items.snapshot_id"),
+    s("updated_at", "agenda_items.updated_at"),
+    s("receipt", "agenda_items.id", RECEIPT),
+  ],
+};
+
+export const V1_VOTES: V1Table = {
+  name: "agenda_item_votes",
+  file: "odw-votes",
+  what:
+    "One row per member's vote on an agenda item, where the platform records a roll call " +
+    "(Legistar roll calls, CivicClerk minutes motions).",
+  gate:
+    "The item passes the agenda-items gate, and the vote is not `misattributed` (LIVE_VOTE_SQL: " +
+    "a roll call taken on an item that is not in that meeting's items is kept as evidence only).",
+  omitted: "The raw platform vote value and the attribution bookkeeping.",
+  columns: [
+    i("vote_id", "agenda_item_votes.id"),
+    i("item_id", "agenda_item_votes.agenda_item_id"),
+    i("meeting_id", "agenda_items.meeting_id"),
+    s("government_id", "agenda_items.government_id"),
+    i("motion_seq", "agenda_item_votes.motion_seq"),
+    s("motion", "agenda_item_votes.motion"),
+    s("person_name", "agenda_item_votes.person_name"),
+    s("vote", "agenda_item_votes.vote"),
+    i("snapshot_id", "agenda_item_votes.snapshot_id"),
+    s("updated_at", "agenda_item_votes.updated_at"),
+  ],
+};
+
+/** Tables exported through GET /admin/export-v1/page (SQL-gated). */
+export const V1_SQL_TABLES = [V1_MEETINGS, V1_AGENDA_ITEMS, V1_VOTES] as const;
+export type V1SqlTableName = (typeof V1_SQL_TABLES)[number]["name"];
+/** Every meetings-index table in v1, in file order. */
+export const V1_TABLES: readonly V1Table[] = [
+  V1_MEETINGS,
+  V1_MEETING_PAGES,
+  V1_AGENDA_ITEMS,
+  V1_VOTES,
+];
+
+export function isV1SqlTable(name: unknown): name is V1SqlTableName {
+  return typeof name === "string" && V1_SQL_TABLES.some((t) => t.name === name);
+}
+export function v1Table(name: string): V1Table | undefined {
+  return V1_TABLES.find((t) => t.name === name);
+}
+
+/** Where each directory column (release-export.ts) comes from, for the data dictionary. */
+export const V1_DIRECTORY_COLUMNS: readonly V1Column[] = RELEASE_COLUMNS.map((name) => {
+  const direct: Record<string, string> = {
+    government_id: "governments.id",
+    census_gid: "governments.census_gid",
+    name: "governments.name",
+    gov_type: "governments.gov_type",
+    state: "governments.state",
+    county_name: "governments.county_name",
+    fips_state: "governments.fips_state",
+    fips_county: "governments.fips_county",
+    fips_place: "governments.fips_place",
+    population: "governments.population",
+    is_active: "governments.is_active",
+    website_status: "government_websites.status",
+    website_url: "government_websites.website_url",
+  };
+  if (direct[name]) {
+    return name === "population" || name === "is_active"
+      ? i(name, direct[name])
+      : name === "website_status"
+        ? s(name, direct[name], "`stale` is not a status here; see release-export.ts")
+        : s(name, direct[name]);
+  }
+  if (name === "website_source")
+    return s(name, "website_candidates.source", "the accepted candidate's source; set when found");
+  if (name === "website_last_verified")
+    return s(name, "website_candidates.verified_at", "the accepted candidate's; set when found");
+  if (name.endsWith("_status"))
+    return s(name, "government_essentials.status", "`stale` exported as `unresolved`");
+  if (name.endsWith("_url"))
+    return s(name, "essential_locations.url", "the confirmed location; set only when found");
+  return s(name, "essential_locations.verified_at", "the confirmed location's; set when found");
+});
+
+export const V1_DIRECTORY: V1Table = {
+  name: "governments",
+  file: "odw-governments",
+  what:
+    "One row per general-purpose government in the Census of Governments, with its official " +
+    "website and where each civic essential lives on it (scripts/export-release.mjs).",
+  gate:
+    "Every government is a row. Website URL, source and date are set only when `found` from an " +
+    "accepted candidate; essentials only on a found website (docs/release-checklist.md).",
+  omitted:
+    "Candidate and location ids, source_ref (an AI candidate's is a private session link), " +
+    "evidence keys, and all personal data.",
+  columns: V1_DIRECTORY_COLUMNS,
+};
+
+// ---------------------------------------------------------------------------------------------
+// SQL (keyset pages by id, and counts). The aliases are fixed: m meetings, s meeting_sources,
+// d meeting_details, i agenda_items, v agenda_item_votes, ss source_snapshots.
+
+// A meeting's source must still be one the loader reads (listMeetingSources in meetings.ts): not
+// shared, on the website layer 1 still stands behind, from a location layer 2 still confirms. A
+// source whose location was rejected later (another government's portal) keeps status `active`,
+// so the status alone is not enough.
+const MEETING_GATE_SQL = `s.status <> 'shared' AND d.withdrawn_at IS NULL
+         AND EXISTS (SELECT 1 FROM government_websites gw
+                     WHERE gw.government_id = s.government_id AND gw.status = 'found'
+                       AND gw.candidate_id = s.website_candidate_id)
+         AND EXISTS (SELECT 1 FROM essential_locations el
+                     WHERE el.id = s.essential_location_id AND el.verdict = 'confirmed')`;
+const MEETING_JOINS = `JOIN meeting_sources s ON s.id = m.meeting_source_id
+       LEFT JOIN meeting_details d ON d.meeting_id = m.id`;
+const ITEM_GATE_SQL = `${agendaItemPublishableSql("i")} AND EXISTS (
+         SELECT 1 FROM meetings m ${MEETING_JOINS} WHERE m.id = i.meeting_id AND ${MEETING_GATE_SQL})`;
+
+interface V1Sql {
+  from: string;
+  where: string;
+  key: string;
+  select: string;
+}
+
+const V1_SQL: Record<V1SqlTableName, V1Sql> = {
+  meetings: {
+    from: `meetings m ${MEETING_JOINS}
+       LEFT JOIN source_snapshots ss ON ss.id = m.snapshot_id`,
+    where: MEETING_GATE_SQL,
+    key: "m.id",
+    select: `m.id meeting_id, m.government_id, m.platform, m.body, m.title, m.meeting_date,
+              m.meeting_time, m.cancelled, d.meeting_type, m.agenda_url, m.minutes_url,
+              m.video_url, m.detail_url, m.snapshot_id, ss.fetched_at source_fetched_at,
+              m.updated_at`,
+  },
+  agenda_items: {
+    from: "agenda_items i",
+    where: ITEM_GATE_SQL,
+    key: "i.id",
+    select: `i.id item_id, i.meeting_id, i.government_id, i.platform, i.item_number, i.sequence,
+              i.section, i.title, i.matter_file, i.matter_type, i.matter_status, i.action,
+              i.outcome, i.item_type, i.topic, i.snapshot_id, i.updated_at`,
+  },
+  agenda_item_votes: {
+    from: "agenda_item_votes v JOIN agenda_items i ON i.id = v.agenda_item_id",
+    where: `${LIVE_VOTE_SQL} AND ${ITEM_GATE_SQL}`,
+    key: "v.id",
+    select: `v.id vote_id, v.agenda_item_id item_id, i.meeting_id, i.government_id, v.motion_seq,
+              v.motion, v.person_name, v.vote, v.snapshot_id, v.updated_at`,
+  },
+};
+
+/** One keyset page: ?1 = after id, ?2 = limit. */
+function sqlOf(table: V1SqlTableName): V1Sql {
+  const q = V1_SQL[table];
+  if (!q) throw new V1ExportError(`not a v1 SQL table: ${String(table)}`);
+  return q;
+}
+
+export function v1PageSql(table: V1SqlTableName): string {
+  const q = sqlOf(table);
+  return `SELECT ${q.select}
+       FROM ${q.from}
+       WHERE ${q.where} AND ${q.key} > ?1
+       ORDER BY ${q.key}
+       LIMIT ?2`;
+}
+
+/** Rows and distinct governments that pass the gate. */
+export function v1CountSql(table: V1SqlTableName): string {
+  const q = sqlOf(table);
+  const gov = table === "meetings" ? "m.government_id" : "i.government_id";
+  return `SELECT COUNT(*) n, COUNT(DISTINCT ${gov}) governments FROM ${q.from} WHERE ${q.where}`;
+}
+
+export class V1ExportError extends Error {
+  override name = "V1ExportError";
+}
+
+export type V1Value = string | number | null;
+export type V1Row = Record<string, V1Value>;
+
+const URL_COLUMN_RE = /_url$/;
+
+/** A plain http(s) URL with no user info, or the export stops (as release-export.ts checks). */
+function checkUrl(v: V1Value, where: string): void {
+  if (v === null) return;
+  let u: URL;
+  try {
+    u = new URL(String(v));
+  } catch {
+    throw new V1ExportError(`${where}: not a URL: ${String(v)}`);
+  }
+  if (u.protocol !== "http:" && u.protocol !== "https:")
+    throw new V1ExportError(`${where}: only http(s) URLs may be exported, got ${u.protocol}`);
+  if (u.username || u.password) throw new V1ExportError(`${where}: URL carries user info`);
+}
+
+/**
+ * Shapes one stored row into the table's columns, typed and checked: integers are integers, text
+ * is text, every *_url is plain http(s), the receipt path is filled in. Throws V1ExportError.
+ */
+export function shapeV1Row(table: V1Table, raw: Record<string, unknown>, where: string): V1Row {
+  const row: V1Row = {};
+  for (const c of table.columns) {
+    if (c.name === "receipt") {
+      const kind = table.name === "meetings" ? "meeting" : "agenda-item";
+      const id = raw[table.columns[0]!.name];
+      row[c.name] = receiptPath(kind, String(id));
+      continue;
+    }
+    const v = raw[c.name];
+    if (v === undefined || v === null || v === "") {
+      row[c.name] = null;
+      continue;
+    }
+    if (c.type === "integer") {
+      const n = typeof v === "number" ? v : Number(v);
+      if (!Number.isInteger(n)) throw new V1ExportError(`${where}: ${c.name} is not an integer`);
+      row[c.name] = n;
+    } else {
+      if (typeof v !== "string" && typeof v !== "number")
+        throw new V1ExportError(`${where}: ${c.name} is not text`);
+      row[c.name] = String(v);
+    }
+    if (URL_COLUMN_RE.test(c.name)) checkUrl(row[c.name] ?? null, `${where} ${c.name}`);
+  }
+  return row;
+}
+
+/** A page-extractor row as GET /admin/meetings/extractions?with_links=1 returns it. */
+export interface MeetingPageItem {
+  id: number;
+  government_id: string;
+  page_url: string;
+  snapshot_id: number;
+  extractor_version: string;
+  meeting_date: string;
+  publish: Pick<PublishDecision, "publishable" | "agendaUrl" | "minutesUrl" | "videoUrl">;
+}
+
+/** The publishable page-meeting rows of one page, with the gate's kept links. */
+export function shapeMeetingPageRows(items: readonly MeetingPageItem[], where: string): V1Row[] {
+  return items
+    .filter((r) => r.publish.publishable)
+    .map((r) =>
+      shapeV1Row(
+        V1_MEETING_PAGES,
+        {
+          extraction_id: r.id,
+          government_id: r.government_id,
+          page_url: r.page_url,
+          meeting_date: r.meeting_date,
+          agenda_url: r.publish.agendaUrl,
+          minutes_url: r.publish.minutesUrl,
+          video_url: r.publish.videoUrl,
+          extractor_version: r.extractor_version,
+          snapshot_id: r.snapshot_id,
+        },
+        `${where} extraction ${r.id}`,
+      ),
+    );
+}
+
+function csvCell(v: V1Value): string {
+  if (v === null) return "";
+  const t = String(v);
+  return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+}
+
+/** RFC 4180 header line for a table (CRLF). */
+export function v1CsvHeader(table: V1Table): string {
+  return `${table.columns.map((c) => c.name).join(",")}\r\n`;
+}
+
+/** RFC 4180 data lines, no header: a page of rows, appendable to a part file. */
+export function v1CsvLines(table: V1Table, rows: readonly V1Row[]): string {
+  return rows
+    .map((r) => `${table.columns.map((c) => csvCell(r[c.name] ?? null)).join(",")}\r\n`)
+    .join("");
+}
+
+export interface V1SizeEstimate {
+  rows: number;
+  sampleRows: number;
+  csvBytes: number;
+}
+
+/** CSV size from a sample's average line length; the header counts once. */
+export function estimateCsvBytes(
+  table: V1Table,
+  sample: readonly V1Row[],
+  rows: number,
+): V1SizeEstimate {
+  const header = new TextEncoder().encode(v1CsvHeader(table)).length;
+  if (sample.length === 0 || rows === 0)
+    return { rows, sampleRows: sample.length, csvBytes: header };
+  const body = new TextEncoder().encode(v1CsvLines(table, sample)).length;
+  return {
+    rows,
+    sampleRows: sample.length,
+    csvBytes: header + Math.round((body / sample.length) * rows),
+  };
+}
+
+/** USPS codes the page-meeting export walks (states, DC, territories). */
+export const USPS_CODES = [
+  "AK",
+  "AL",
+  "AR",
+  "AS",
+  "AZ",
+  "CA",
+  "CO",
+  "CT",
+  "DC",
+  "DE",
+  "FL",
+  "GA",
+  "GU",
+  "HI",
+  "IA",
+  "ID",
+  "IL",
+  "IN",
+  "KS",
+  "KY",
+  "LA",
+  "MA",
+  "MD",
+  "ME",
+  "MI",
+  "MN",
+  "MO",
+  "MP",
+  "MS",
+  "MT",
+  "NC",
+  "ND",
+  "NE",
+  "NH",
+  "NJ",
+  "NM",
+  "NV",
+  "NY",
+  "OH",
+  "OK",
+  "OR",
+  "PA",
+  "PR",
+  "RI",
+  "SC",
+  "SD",
+  "TN",
+  "TX",
+  "UT",
+  "VA",
+  "VI",
+  "VT",
+  "WA",
+  "WI",
+  "WV",
+  "WY",
+] as const;
+
+// ---------------------------------------------------------------------------------------------
+// Data dictionary: the stored schema read from the migrations, so the document cannot drift.
+
+export interface SchemaColumn {
+  name: string;
+  type: string;
+  notNull: boolean;
+  references: string | null;
+  comment: string;
+}
+export type Schema = Map<string, Map<string, SchemaColumn>>;
+
+const CONSTRAINT_RE = /^(UNIQUE|PRIMARY\s+KEY|FOREIGN\s+KEY|CHECK|CONSTRAINT)\b/i;
+
+function columnOf(def: string, comment: string): SchemaColumn | null {
+  const m = /^"?([a-z_][a-z0-9_]*)"?\s+([A-Z]+)(.*)$/i.exec(def.trim().replace(/,$/, ""));
+  if (!m || CONSTRAINT_RE.test(def.trim())) return null;
+  const rest = m[3] ?? "";
+  const ref = /REFERENCES\s+([a-z_][a-z0-9_]*)\s*\(\s*([a-z_][a-z0-9_]*)\s*\)/i.exec(rest);
+  return {
+    name: m[1]!.toLowerCase(),
+    type: m[2]!.toUpperCase(),
+    notNull: /NOT\s+NULL|PRIMARY\s+KEY/i.test(rest),
+    references: ref ? `${ref[1]}.${ref[2]}` : null,
+    comment,
+  };
+}
+
+/**
+ * The schema the migrations build, applied in order: CREATE TABLE (one column per line, a
+ * trailing `--` comment and its `--` continuation lines kept as the column's note), ALTER TABLE
+ * ADD COLUMN / DROP COLUMN, DROP TABLE. Indexes and data statements are ignored.
+ */
+export function parseMigrations(files: readonly { name: string; sql: string }[]): Schema {
+  const schema: Schema = new Map();
+  for (const f of files) {
+    const lines = f.sql.split(/\r?\n/);
+    let table: Map<string, SchemaColumn> | null = null;
+    let last: SchemaColumn | null = null;
+    for (const line of lines) {
+      const t = line.trim();
+      if (table) {
+        if (/^\)\s*;/.test(t)) {
+          table = null;
+          last = null;
+          continue;
+        }
+        if (t.startsWith("--")) {
+          // A comment-only line continues the column above it when indented under its comment.
+          if (last && /^\s{10,}--/.test(line))
+            last.comment = `${last.comment} ${t.slice(2).trim()}`.trim();
+          continue;
+        }
+        const [def = "", ...comment] = line.split("--");
+        const col = columnOf(def, comment.join("--").trim());
+        if (col) {
+          table.set(col.name, col);
+          last = col;
+        } else last = null;
+        continue;
+      }
+      const create = /^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-z_][a-z0-9_]*)\s*\(/i.exec(t);
+      if (create) {
+        table = new Map();
+        schema.set(create[1]!.toLowerCase(), table);
+        last = null;
+        continue;
+      }
+      const add =
+        /^ALTER\s+TABLE\s+([a-z_][a-z0-9_]*)\s+ADD\s+COLUMN\s+(.*?);\s*(?:--(.*))?$/i.exec(t);
+      if (add) {
+        const col = columnOf(add[2]!, (add[3] ?? "").trim());
+        if (col) schema.get(add[1]!.toLowerCase())?.set(col.name, col);
+        continue;
+      }
+      const drop = /^ALTER\s+TABLE\s+([a-z_][a-z0-9_]*)\s+DROP\s+COLUMN\s+([a-z_][a-z0-9_]*)/i.exec(
+        t,
+      );
+      if (drop) {
+        schema.get(drop[1]!.toLowerCase())?.delete(drop[2]!.toLowerCase());
+        continue;
+      }
+      const dropTable = /^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([a-z_][a-z0-9_]*)/i.exec(t);
+      if (dropTable) schema.delete(dropTable[1]!.toLowerCase());
+    }
+  }
+  return schema;
+}
+
+/** Every export column's `from` that the schema does not hold (should be empty). */
+export function missingSchemaColumns(schema: Schema, tables: readonly V1Table[]): string[] {
+  return tables.flatMap((t) =>
+    t.columns
+      .filter((c) => {
+        const [tab = "", col = ""] = c.from.split(".");
+        return !schema.get(tab)?.has(col);
+      })
+      .map((c) => `${t.file}.${c.name} <- ${c.from}`),
+  );
+}
+
+const md = (v: string) => v.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
+
+/** Provenance columns, shown once for every file. */
+const PROVENANCE_COLUMNS = ["id", "source", "source_url", "sha256", "bytes", "fetched_at"];
+
+/** The data dictionary (release/v1/DATA-DICTIONARY.md), generated from code and migrations. */
+export function renderDataDictionary(schema: Schema): string {
+  const tables = [V1_DIRECTORY, ...V1_TABLES];
+  const missing = missingSchemaColumns(schema, tables);
+  if (missing.length) throw new V1ExportError(`columns not in the schema: ${missing.join("; ")}`);
+  const out: string[] = [
+    "<!-- Generated by projects/gap-map/scripts/release-v1-docs.mjs from core/src/release-v1.ts",
+    "     and projects/gap-map/migrations/*.sql. Do not edit by hand; a test fails if it drifts. -->",
+    "",
+    "# Open Data Works v1: data dictionary (DRAFT)",
+    "",
+    "DRAFT, unpublished. Every file is UTF-8 CSV (RFC 4180, CRLF, empty cell = null) with a typed",
+    "Parquet twin of the same rows. Column types: `integer` or `string`; dates are `YYYY-MM-DD`",
+    "local to the government, timestamps ISO 8601 UTC.",
+    "",
+    "## Files",
+    "",
+    "| File | What | Which rows |",
+    "| ---- | ---- | ---- |",
+    ...tables.map((t) => `| \`${t.file}.csv\` | ${md(t.what)} | ${md(t.gate)} |`),
+    "",
+    "Keys: `government_id` is the Census of Governments id in every file. `meeting_id` in",
+    "`odw-agenda-items` and `odw-votes` points at `odw-meetings`; `item_id` in `odw-votes` points at",
+    "`odw-agenda-items`.",
+    "",
+    "## Provenance",
+    "",
+    "Every row of the meetings index carries `snapshot_id`: the raw source file it was read from,",
+    "stored byte for byte and registered in `source_snapshots` before it was parsed",
+    "(`.claude/rules/sources.md`). The `receipt` column is the path of the row's public receipt page,",
+    "which shows that stored copy and the checks the row passed. The directory's website traces to the",
+    "accepted `website_candidates` row and its source. `source_snapshots` columns:",
+    "",
+    "| Column | Type | Note |",
+    "| ------ | ---- | ---- |",
+    ...PROVENANCE_COLUMNS.map((c) => {
+      const col = schema.get("source_snapshots")?.get(c);
+      return `| \`${c}\` | ${col?.type ?? "?"} | ${md(col?.comment ?? "")} |`;
+    }),
+    "",
+  ];
+  for (const t of tables) {
+    out.push(
+      `## \`${t.file}\``,
+      "",
+      md(t.what),
+      "",
+      `**Which rows:** ${md(t.gate)}`,
+      "",
+      `**Left out:** ${md(t.omitted)}`,
+      "",
+      "| Column | Type | Source | Stored as | Note |",
+      "| ------ | ---- | ------ | --------- | ---- |",
+    );
+    for (const c of t.columns) {
+      const [tab = "", name = ""] = c.from.split(".");
+      const col = schema.get(tab)?.get(name);
+      const stored = col
+        ? `${col.type}${col.notNull ? " NOT NULL" : ""}${col.references ? ` → ${col.references}` : ""}`
+        : "";
+      const note = [c.derived, col?.comment].filter((x): x is string => !!x).join(". ");
+      out.push(`| \`${c.name}\` | ${c.type} | \`${c.from}\` | ${stored} | ${md(note)} |`);
+    }
+    out.push("");
+  }
+  return `${out.join("\n").trimEnd()}\n`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Trust page: accuracy numbers read from docs/benchmarks/*.json, never typed by hand.
+
+/** One hand-checked accuracy result (a docs/benchmarks/*.json with `"kind": "accuracy"`). */
+export interface AccuracyBenchmark {
+  kind: "accuracy";
+  dataset: "directory" | "meetings" | "agenda_items" | "votes";
+  scope: string;
+  measure: string;
+  sample: string;
+  checked_on: string;
+  drawn: number;
+  judged: number;
+  correct: number;
+  /** The release bar (0..1), or null for a spot check: shown with its interval, never gated. */
+  bar: number | null;
+  /** For a spot check: the bar a later, larger sample will be gated against. */
+  intended_bar?: number;
+  method: string;
+  source: string;
+  /** Superseded by a later check of the same scope: listed, not headlined. */
+  superseded_by?: string;
+  notes?: string;
+}
+
+export function isAccuracyBenchmark(v: unknown): v is AccuracyBenchmark {
+  if (typeof v !== "object" || v === null) return false;
+  const b = v as Record<string, unknown>;
+  const n = (k: string) => typeof b[k] === "number" && Number.isInteger(b[k]) && b[k] >= 0;
+  const t = (k: string) => typeof b[k] === "string" && b[k] !== "";
+  return (
+    b["kind"] === "accuracy" &&
+    ["directory", "meetings", "agenda_items", "votes"].includes(b["dataset"] as string) &&
+    ["scope", "measure", "sample", "checked_on", "method", "source"].every(t) &&
+    ["drawn", "judged", "correct"].every(n) &&
+    (b["correct"] as number) <= (b["judged"] as number) &&
+    (b["judged"] as number) <= (b["drawn"] as number) &&
+    (typeof b["bar"] === "number" || b["bar"] === null) &&
+    (b["intended_bar"] === undefined || typeof b["intended_bar"] === "number")
+  );
+}
+
+const num = (v: unknown): number | null =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
+/** A string or number as text; anything else (missing, an object) as the fallback. */
+const scalar = (v: unknown, fallback: string): string =>
+  typeof v === "string" || typeof v === "number" ? String(v) : fallback;
+const obj = (v: unknown): Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+
+/**
+ * The accuracy results a benchmark file holds: an `"kind": "accuracy"` file is one result; the
+ * directory benchmark (`"benchmark": "directory-v1"`, scripts/directory-benchmark.mjs) holds two,
+ * its website hand check and its confirmed-none check, read from its own summary counts. Anything
+ * else holds none. Every result is validated (isAccuracyBenchmark) before it is shown.
+ */
+export function accuracyBenchmarksOf(json: unknown): AccuracyBenchmark[] {
+  if (isAccuracyBenchmark(json)) return [json];
+  const d = obj(json);
+  if (d["benchmark"] !== "directory-v1" || typeof d["date"] !== "string") return [];
+  const date = d["date"];
+  const method = obj(d["method"]);
+  const how =
+    `Seeded draw (${scalar(method["prng"], "seeded")}), stratified by government type and ` +
+    `population; each site fetched with ${scalar(method["fetch"], "check-fetch.mjs")}. ` +
+    "Unreadable sites are not judged.";
+  const out: AccuracyBenchmark[] = [];
+  const acc = obj(d["accuracy"]);
+  const a = obj(acc["summary"]);
+  const n = num(acc["n"]);
+  const judged = num(a["judged"]);
+  const pass = num(a["pass"]);
+  if (n !== null && judged !== null && pass !== null) {
+    const extra = [
+      typeof a["worst_case_pct"] === "number"
+        ? `If every unreadable site were wrong, accuracy would be ${a["worst_case_pct"]}%.`
+        : "",
+      typeof a["stratum_weighted_by_population_pct"] === "number"
+        ? `Weighted by stratum population: ${a["stratum_weighted_by_population_pct"]}%.`
+        : "",
+    ].filter((x) => x !== "");
+    out.push({
+      kind: "accuracy",
+      dataset: "directory",
+      scope: "Official website (odw-governments website_url), v1 directory audit",
+      measure: "The URL is the government's official website",
+      sample: `directory-v1 seed ${scalar(acc["seed"], "?")}`,
+      checked_on: date,
+      drawn: n,
+      judged,
+      correct: pass,
+      bar: 0.97,
+      method: how,
+      source: `accuracy.summary of the directory-v1 benchmark (${scalar(method["script"], "")})`,
+      ...(extra.length ? { notes: extra.join(" ") } : {}),
+    });
+  }
+  const none = obj(d["confirmed_none"]);
+  const c = obj(none["summary"]);
+  const holds = num(c["holds"]);
+  const fails = num(c["fails"]);
+  const m = num(none["n"]);
+  if (m !== null && holds !== null && fails !== null) {
+    out.push({
+      kind: "accuracy",
+      dataset: "directory",
+      scope: "No website (website_status confirmed_none), v1 directory audit",
+      measure: "The government has no official website",
+      sample: `directory-v1 confirmed_none seed ${scalar(none["seed"], "?")}`,
+      checked_on: date,
+      drawn: m,
+      judged: holds + fails,
+      correct: holds,
+      // 30 rows cannot prove 97% (even 30/30 has a lower bound under it): a spot check, not gated.
+      bar: null,
+      intended_bar: 0.97,
+      method:
+        "Seeded draw of confirmed_none governments; each searched again on the web for an official site.",
+      source: "confirmed_none.summary of the directory-v1 benchmark",
+    });
+  }
+  return out.filter(isAccuracyBenchmark);
+}
+
+const DATASET_TITLES: Record<AccuracyBenchmark["dataset"], string> = {
+  directory: "Website directory",
+  meetings: "Meetings",
+  agenda_items: "Agenda items",
+  votes: "Roll-call votes",
+};
+
+function verdict(b: AccuracyBenchmark): string {
+  const ci = wilson(b.correct, b.judged);
+  if (b.bar === null) return "spot check, not gated";
+  const bar = b.bar * 100;
+  if (!ci) return "not judged";
+  if (ci.low >= bar) return "passes (lower bound at or above the bar)";
+  if ((b.correct / b.judged) * 100 >= bar) return "point passes, lower bound below the bar";
+  return "**below the bar**";
+}
+
+const pct1 = (k: number, n: number) => `${(Math.round((k / n) * 1000) / 10).toFixed(1)}%`;
+/** An interval bound as the audits print it: one decimal, except a bare 0 or 100. */
+const bound = (x: number) => (x === 0 || x === 100 ? String(x) : x.toFixed(1));
+
+/** The directory's coverage as the export manifest records it (release-export.ts). */
+export interface TrustDirectoryCoverage {
+  governments: number;
+  active: number;
+  resolved: number;
+  resolved_share_by_count: number | null;
+  population_active: number;
+  population_resolved: number;
+  resolved_share_by_population: number | null;
+}
+
+/** One decimal; a share below 100% never reads as 100.0% (it shows 99.9%). */
+const pct = (share: number | null): string => {
+  if (share === null) return "n/a";
+  const x = Math.round(share * 1000) / 10;
+  return (share < 1 && x >= 100 ? 99.9 : x).toFixed(1) + "%";
+};
+
+/** The "Coverage" bullet: the directory's numbers when the manifest has them, else a pointer. */
+function coverageLines(d: TrustDirectoryCoverage | undefined): string[] {
+  if (!d) {
+    return [
+      "- **Coverage** (how many governments and people each file reaches) is counted in the export's",
+      "  manifest, not here; a share is only meaningful next to the release it describes.",
+    ];
+  }
+  return [
+    `- **Coverage of the website directory** (\`odw-governments\`, from the export's manifest): ${d.governments.toLocaleString("en-US")}`,
+    `  governments, ${d.active.toLocaleString("en-US")} active. A government is *resolved* when its website is found or confirmed`,
+    `  to have none: ${d.resolved.toLocaleString("en-US")} of ${d.active.toLocaleString("en-US")} (${pct(d.resolved_share_by_count)}) by count and`,
+    `  ${d.population_resolved.toLocaleString("en-US")} of ${d.population_active.toLocaleString("en-US")} (${pct(d.resolved_share_by_population)}) by population: the summed population of each government`,
+    "  (overlapping: a city's residents also count in their county, so the total exceeds the U.S. population).",
+    "  Coverage of the meetings-index files is each table's government count in the manifest; a share is",
+    "  only meaningful next to the release it describes.",
+  ];
+}
+
+/**
+ * The trust page (release/v1/TRUST.md). `benchmarks` are the files of docs/benchmarks (name and
+ * parsed JSON); files that are not accuracy benchmarks are skipped. Datasets with no benchmark
+ * are named as not checked yet. `directory` is the website directory's coverage from the export
+ * manifest (manifest-v1.json); without it the page points to the manifest.
+ */
+export function renderTrustPage(
+  benchmarks: readonly { file: string; json: unknown }[],
+  directory?: TrustDirectoryCoverage,
+): string {
+  const acc = benchmarks
+    .flatMap((f) => accuracyBenchmarksOf(f.json).map((b) => ({ file: f.file, b })))
+    .sort((x, y) => x.file.localeCompare(y.file));
+  const out: string[] = [
+    "<!-- Generated by projects/gap-map/scripts/release-v1-docs.mjs from docs/benchmarks/*.json and",
+    "     the directory coverage in release/v1/manifest-v1.json. Do not edit the numbers by hand;",
+    "     change the benchmark file or re-export, and regenerate. -->",
+    "",
+    "# How much to trust Open Data Works v1 (DRAFT)",
+    "",
+    "DRAFT, unpublished. Every accuracy number below comes from a seeded random sample of stored rows, each",
+    "compared with an official source (the government's page, the posted document, or the",
+    "platform's own record); each check's method below says which. Accuracy is correct / judged",
+    "(rows that could not be judged are left out and counted separately), with a 95% Wilson score",
+    "interval. Each row shows its bar (95%; 97% for websites).",
+    "",
+    "## Accuracy",
+    "",
+    "| Dataset | Scope | Measured | Correct / judged | Accuracy | 95% CI | Not judged | Bar | Against the bar | Checked |",
+    "| ------- | ----- | -------- | ---------------: | -------: | ------ | ---------: | --: | --------------- | ------- |",
+  ];
+  const current = acc.filter(({ b }) => !b.superseded_by);
+  for (const { file, b } of current) {
+    const ci = wilson(b.correct, b.judged);
+    out.push(
+      `| ${DATASET_TITLES[b.dataset]} | ${md(b.scope)} | ${md(b.measure)} | ${b.correct} / ${b.judged} | ` +
+        `${b.judged ? pct1(b.correct, b.judged) : "-"} | ${ci ? `${bound(ci.low)}–${bound(ci.high)}` : "-"} | ` +
+        `${b.drawn - b.judged} | ${b.bar === null ? "-" : `${Math.round(b.bar * 100)}%`} | ${verdict(b)} | ` +
+        `[${b.checked_on}](../../docs/benchmarks/${file}) |`,
+    );
+  }
+  const unchecked = (Object.keys(DATASET_TITLES) as AccuracyBenchmark["dataset"][]).filter(
+    (d) => !current.some(({ b }) => b.dataset === d),
+  );
+  out.push("", "## Not checked yet", "");
+  if (unchecked.length === 0) out.push("Every v1 dataset has at least one hand check above.");
+  for (const d of unchecked)
+    out.push(`- **${DATASET_TITLES[d]}**: no hand check in docs/benchmarks yet.`);
+  for (const { b } of current) {
+    if (b.bar !== null) continue;
+    const perfect = wilson(b.drawn, b.drawn);
+    const target =
+      b.intended_bar === undefined ? "the bar" : `${Math.round(b.intended_bar * 100)}%`;
+    out.push(
+      `- **${DATASET_TITLES[b.dataset]}, ${md(b.scope)}**: a spot check of ${b.drawn} rows, shown ` +
+        `with its interval but not gated. Even ${b.drawn} / ${b.drawn} correct would have a lower ` +
+        `bound of ${perfect ? bound(perfect.low) : "?"}%, so a larger sample is needed before it is ` +
+        `gated against ${target}.`,
+    );
+  }
+  out.push(
+    "- **Fields no check has covered**: agenda item section headings on the vendor-platform check,",
+    "  CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403",
+    "  to our crawler), meeting `title` and `meeting_type`, `matter_*`, `item_type` and `topic`.",
+    ...coverageLines(directory),
+    "",
+    "## Methods and samples",
+    "",
+  );
+  for (const { file, b } of acc) {
+    out.push(
+      `### ${DATASET_TITLES[b.dataset]}: ${md(b.scope)}${b.superseded_by ? " (superseded)" : ""}`,
+      "",
+      `- Sample \`${b.sample}\`: ${b.drawn} rows drawn, ${b.judged} judged, ${b.correct} correct (${b.checked_on}).`,
+      `- Method: ${md(b.method)}`,
+      `- Source of these numbers: ${md(b.source)} ([${file}](../../docs/benchmarks/${file}))`,
+      ...(b.superseded_by ? [`- Superseded by: ${md(b.superseded_by)}`] : []),
+      ...(b.notes ? [`- Notes: ${md(b.notes)}`] : []),
+      "",
+    );
+  }
+  out.push(
+    "## Known gaps",
+    "",
+    "- Samples are small (about 100 rows per stratum), so the intervals are wide; a point estimate",
+    "  above 95% with a lower bound below it is not proof the bar is met.",
+    "- Each check measures the fields named in its row; other columns of the same file are not",
+    "  covered by it.",
+    "- Platform rows (agenda items, Legistar votes) were checked against the platform's own record",
+    "  (its web API or portal), not the printed minutes; a platform that disagrees with its own",
+    "  minutes is not caught.",
+    "- Meetings read from governments' own pages are kept while their page's latest stored copy",
+    "  is extracted; the gate does not yet re-check that the page is still the government's",
+    "  confirmed meetings location.",
+    "- Agenda item titles and motions are copied from the platforms as published; they can name",
+    "  members of the public (applicants, speakers). They are public records, but v1 does not screen",
+    "  them.",
+    "- Data goes stale: a meeting's outcome, links and a government's website change after the",
+    "  export date. Every row names the stored copy it was read from (`snapshot_id`).",
+    "- The bus factor is 1: one maintainer, with AI assistance.",
+    "",
+  );
+  return `${out.join("\n").trimEnd()}\n`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// D1 reads behind GET /admin/export-v1/page and /count (read-only).
+
+export interface V1Page {
+  table: V1SqlTableName;
+  rows: V1Row[];
+  /** Pass as `after` for the next page; null when this page was the last. */
+  next_after: number | null;
+}
+
+/** One keyset page of a SQL-gated v1 table, shaped and checked. */
+export async function v1ExportPage(
+  db: D1Database,
+  table: V1SqlTableName,
+  after: number,
+  limit: number,
+): Promise<V1Page> {
+  const spec = V1_SQL_TABLES.find((t) => t.name === table);
+  if (!spec) throw new V1ExportError(`not a v1 SQL table: ${String(table)}`);
+  const n = Math.min(Math.max(Math.trunc(limit), 1), V1_PAGE_MAX);
+  const { results } = await db
+    .prepare(v1PageSql(table))
+    .bind(after, n)
+    .all<Record<string, unknown>>();
+  const key = spec.columns[0]!.name;
+  const rows = results.map((r) => shapeV1Row(spec, r, `${table} ${String(r[key])}`));
+  const last = rows.at(-1)?.[key];
+  return { table, rows, next_after: rows.length === n && typeof last === "number" ? last : null };
+}
+
+export interface V1Count {
+  table: V1SqlTableName;
+  rows: number;
+  governments: number;
+  /** The first V1_SAMPLE_ROWS rows, for a size estimate (estimateCsvBytes). */
+  sample: V1Row[];
+}
+
+/** How many rows pass the gate, in how many governments, plus a sample of rows. */
+export async function v1ExportCount(db: D1Database, table: V1SqlTableName): Promise<V1Count> {
+  const count = await db.prepare(v1CountSql(table)).first<Record<string, unknown>>();
+  const page = await v1ExportPage(db, table, 0, V1_SAMPLE_ROWS);
+  return {
+    table,
+    rows: Number(count?.["n"] ?? 0),
+    governments: Number(count?.["governments"] ?? 0),
+    sample: page.rows,
+  };
+}

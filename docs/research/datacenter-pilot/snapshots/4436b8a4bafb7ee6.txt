@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/cityofdeerpark/events/3368/eventitems?Attachments=1
+sha256: 4436b8a4bafb7ee6f5ce68efbca15cbb888fe957f0dbfc7e54d04ff778d6e3af
+bytes: 43042
+fetched_at: 2026-12-02T08:44:33Z
+text_method: json
+source_snapshots id: 21528
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+joint public hearing with city council and planning zoning commission on proposed amendment to zoning ordinance relating to data centers

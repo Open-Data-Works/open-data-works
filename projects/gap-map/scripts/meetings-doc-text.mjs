@@ -1,0 +1,525 @@
+#!/usr/bin/env node
+// Document-text check for self-hosted meeting rows (core/src/meetings-doc-text.ts, tasks/odw-
+// meetings-doc-text-check): fetch each sampled row's agenda and minutes PDF, store it raw (PUT
+// /admin/meetings/documents: R2 + source_snapshots), read page 1's text (core/pdf-text, unpdf) and
+// post it (POST /admin/meetings/doc-texts). The publish gate then judges the text against each
+// row (GET /admin/meetings/extractions?with_links=1: a contradicted link is dropped).
+//
+//   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/meetings-doc-text.mjs
+//       --states WI,PA [--version page-v13] [--max-docs 2000] [--seed 20261205] [--ids FILE]
+//       [--recheck] [--concurrency 6] [--dry-run] [--out FILE] [--api URL] [--secret-file PATH]
+//
+// Which links: link-passing rows' (publish.linksOk) agenda and minutes links the gate keeps (live:
+// a row publishes only once one of them is read and fits, ruling B), rows taken in a
+// seeded order until --max-docs documents (at most MAX_DOCS, the chief's cap) are planned. --ids
+// FILE limits the rows to those extraction ids (a JSON array, e.g. a hand-check sample). A
+// document already read is skipped unless --recheck.
+// --dry-run stores and posts nothing: it reads each document in memory, judges it locally with
+// core classifyDocText against its row and government, and writes everything to --out (the
+// projection before the api routes are deployed).
+//
+// Etiquette, never relaxed (scripts/lib/polite.mjs): our real User-Agent; robots.txt honoured on
+// every redirect hop; at least 2 s, or the site's Crawl-delay, between two requests to one host;
+// a wall is recorded not_read/blocked_waf and never worked around; the WHOLE run stops at the
+// first 429 from any host (answers so far are kept); a file over 10 MB is not read past the cap;
+// the run also stops when the api says the storage budget is spent (507).
+import { readFileSync, writeFileSync } from "node:fs";
+import { API_TIMEOUT_MS, adminClient, apiBase, adminSecret, option } from "./lib/admin.mjs";
+import { logUncaught, startHeartbeat, withDeadline, withRetry } from "./lib/retry.mjs";
+import {
+  USER_AGENT,
+  allowed,
+  get,
+  isWall,
+  parseRobots,
+  robotsAnswer,
+  sleep,
+  MAX_CRAWL_DELAY_MS,
+  MIN_DELAY_MS,
+} from "./lib/polite.mjs";
+import {
+  DOC_TEXT_MAX_CHARS,
+  MAX_DOC_TEXTS_POST,
+  MAX_MEETING_DOCUMENT_BYTES,
+  classifyDocText,
+} from "../core/dist/index.js";
+import { pdfPageOneText } from "../core/dist/pdf-text.js";
+
+/** The chief's cap on documents one run reads (2026-12-05). */
+const MAX_DOCS = 2000;
+
+logUncaught();
+const args = process.argv.slice(2);
+const states = (option(args, "states", option(args, "state", "")) ?? "")
+  .toUpperCase()
+  .split(",")
+  .filter(Boolean);
+const version = option(args, "version", undefined);
+const idsFile = option(args, "ids", undefined);
+const outFile = option(args, "out", undefined);
+const maxDocs = Number(option(args, "max-docs", String(MAX_DOCS)));
+const seed = Number(option(args, "seed", "20261205"));
+const concurrency = Number(option(args, "concurrency", "6"));
+const recheck = args.includes("--recheck");
+const dryRun = args.includes("--dry-run");
+const REQUEST_TIMEOUT_MS = 30_000;
+const MAX_REDIRECTS = 5;
+if (states.length === 0 || !states.every((s) => /^[A-Z]{2}$/.test(s))) {
+  process.stderr.write("--states must list two-letter USPS codes (WI,PA)\n");
+  process.exit(2);
+}
+if (!Number.isInteger(maxDocs) || maxDocs < 1 || maxDocs > MAX_DOCS) {
+  process.stderr.write(`--max-docs must be 1..${MAX_DOCS}\n`);
+  process.exit(2);
+}
+if (!Number.isInteger(concurrency) || concurrency < 1 || !Number.isInteger(seed)) {
+  process.stderr.write("--concurrency must be ≥ 1 and --seed an integer\n");
+  process.exit(2);
+}
+if (dryRun && !outFile) {
+  process.stderr.write("--dry-run writes its results to --out FILE: name one\n");
+  process.exit(2);
+}
+const onlyIds = idsFile ? new Set(JSON.parse(readFileSync(idsFile, "utf8")).map(Number)) : null;
+const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
+
+// ── Rows, their governments, and which documents to read ────────────────────────────────────
+const rows = [];
+const govIds = new Set();
+for (const state of states) {
+  let afterId = 0;
+  for (;;) {
+    const q = new URLSearchParams({
+      state,
+      after_id: String(afterId),
+      limit: "500",
+      with_links: "1",
+    });
+    if (version) q.set("version", version);
+    const { items } = await withRetry("GET /admin/meetings/extractions", () =>
+      call("GET", `/admin/meetings/extractions?${q}`),
+    );
+    for (const r of items) {
+      if (onlyIds && !onlyIds.has(r.id)) continue;
+      // Rows whose links pass (linksOk): the ones a read document can make publishable (ruling B,
+      // 2026-12-05). An api from before linksOk answers publishable, which was the link gate.
+      if (!(r.publish?.linksOk ?? r.publish?.publishable)) continue;
+      rows.push({ ...r, state });
+      govIds.add(r.government_id);
+    }
+    if (items.length < 500) break;
+    afterId = items[items.length - 1].id;
+  }
+}
+
+/** Government identities (name, type, state) by id, from the state's government list. */
+const govs = new Map();
+for (const state of states) {
+  for (let offset = 0; ; offset += 500) {
+    const { governments } = await withRetry("GET /admin/governments", () =>
+      call("GET", `/admin/governments?state=${state}&limit=500&offset=${offset}`),
+    );
+    for (const g of governments) {
+      if (govIds.has(g.id)) govs.set(g.id, { name: g.name, gov_type: g.gov_type, state: g.state });
+    }
+    if (governments.length < 500) break;
+  }
+}
+
+/** A seeded shuffle (mulberry32): the same seed samples the same rows. */
+function shuffled(list, s) {
+  let a = s >>> 0;
+  const rand = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+const planned = new Map(); // url → [{row, kind}]
+const sampledRows = [];
+for (const r of onlyIds ? rows : shuffled(rows, seed)) {
+  const links = [];
+  for (const kind of ["agenda", "minutes"]) {
+    const url = kind === "agenda" ? r.publish.agendaUrl : r.publish.minutesUrl;
+    if (!url || r.publish.links[kind] !== "live") continue;
+    if (!recheck && r.publish.docText?.[kind]) continue; // already read
+    links.push({ kind, url });
+  }
+  const fresh = links.filter((l) => !planned.has(l.url)).length;
+  if (planned.size + fresh > maxDocs) break;
+  sampledRows.push(r);
+  for (const l of links)
+    planned.set(l.url, [...(planned.get(l.url) ?? []), { row: r, kind: l.kind }]);
+}
+process.stdout.write(
+  `${rows.length} publishable rows in ${states.join(",")}; sampled ${sampledRows.length} rows, ` +
+    `${planned.size} documents to read${dryRun ? " (dry run)" : ""}\n`,
+);
+
+// ── Polite fetching (as scripts/meetings-link-sweep.mjs) ────────────────────────────────────
+const stop = { reason: null };
+const robotsByOrigin = new Map();
+function robotsFor(origin) {
+  if (!robotsByOrigin.has(origin)) {
+    robotsByOrigin.set(
+      origin,
+      (async () => {
+        const page = await get(`${origin}/robots.txt`, { timeoutMs: REQUEST_TIMEOUT_MS });
+        if (page === null) return { unreachable: true };
+        if (page.status === 429) return { rateLimited: true };
+        const kind = robotsAnswer(page);
+        if (kind === "wall") return { wall: true };
+        return kind === "file" ? parseRobots(page.body) : { rules: [], delayMs: MIN_DELAY_MS };
+      })(),
+    );
+  }
+  return robotsByOrigin.get(origin);
+}
+const nextSlot = new Map();
+function claimSlot(host, delayMs) {
+  const slot = Math.max(Date.now(), nextSlot.get(host) ?? 0);
+  nextSlot.set(host, slot + delayMs);
+  return slot - Date.now();
+}
+async function politeTurn(url) {
+  const { origin, hostname } = new URL(url);
+  if (stop.reason) return { stop: "stopped" };
+  if (!robotsByOrigin.has(origin)) {
+    const wait = claimSlot(hostname, MIN_DELAY_MS);
+    if (wait > 0) await sleep(wait);
+    if (stop.reason) return { stop: "stopped" }; // a 429 elsewhere while waiting
+  }
+  const robots = await robotsFor(origin);
+  if (robots.rateLimited) return { stop: "rate_limited" };
+  if (robots.unreachable) return { stop: "no_answer" };
+  if (robots.wall) return { stop: "wall" };
+  if (!allowed(robots, url) || robots.delayMs > MAX_CRAWL_DELAY_MS) return { stop: "robots" };
+  const wait = claimSlot(hostname, Math.max(robots.delayMs, MIN_DELAY_MS));
+  if (wait > 0) await sleep(wait);
+  if (stop.reason) return { stop: "stopped" }; // the whole run stops at the first 429
+  return {};
+}
+
+/** One request, no redirects followed; the body read up to the cap (bytes). */
+async function fetchOnce(url) {
+  try {
+    return await withDeadline(
+      (async () => {
+        const res = await fetch(url, {
+          redirect: "manual",
+          headers: { "User-Agent": USER_AGENT, Accept: "application/pdf,*/*" },
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+        const location = res.headers.get("location");
+        if (res.status >= 300 && res.status < 400) {
+          await res.body?.cancel().catch(() => {});
+          return { status: res.status, location, bytes: null, tooLarge: false };
+        }
+        const declared = Number(res.headers.get("content-length") ?? "0");
+        if (declared > MAX_MEETING_DOCUMENT_BYTES) {
+          await res.body?.cancel().catch(() => {});
+          return { status: res.status, location, bytes: null, tooLarge: true };
+        }
+        const chunks = [];
+        let size = 0;
+        if (res.body) {
+          const reader = res.body.getReader();
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            size += value.byteLength;
+            if (size > MAX_MEETING_DOCUMENT_BYTES) {
+              await reader.cancel().catch(() => {});
+              return { status: res.status, location, bytes: null, tooLarge: true };
+            }
+            chunks.push(value);
+          }
+        }
+        const bytes = new Uint8Array(size);
+        let at = 0;
+        for (const c of chunks) {
+          bytes.set(c, at);
+          at += c.byteLength;
+        }
+        return {
+          status: res.status,
+          location,
+          bytes,
+          tooLarge: false,
+          contentType: res.headers.get("content-type") ?? "",
+        };
+      })(),
+      REQUEST_TIMEOUT_MS * 4,
+      "document",
+    );
+  } catch {
+    return null;
+  }
+}
+
+const isPdf = (bytes) =>
+  new TextDecoder().decode(bytes.subarray(0, Math.min(1024, bytes.byteLength))).includes("%PDF-");
+
+/** Fetches one document: {status, reason, bytes?}. Sets stop.reason on a 429. */
+async function fetchDocument(url) {
+  let at = url;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const turn = await politeTurn(at);
+    if (turn.stop === "stopped") return { status: "not_read", reason: "rate_limited" };
+    if (turn.stop === "rate_limited") {
+      stop.reason ??= `429 from ${new URL(at).hostname} (robots.txt)`;
+      return { status: "not_read", reason: "rate_limited" };
+    }
+    if (turn.stop === "no_answer") return { status: "not_read", reason: "no_answer" };
+    if (turn.stop === "wall") return { status: "not_read", reason: "blocked_waf" };
+    if (turn.stop === "robots") return { status: "not_read", reason: "blocked_robots" };
+    const r = await fetchOnce(at);
+    if (r === null) return { status: "not_read", reason: "no_answer" };
+    if (r.status === 429) {
+      stop.reason ??= `429 from ${new URL(at).hostname}`;
+      return { status: "not_read", reason: "rate_limited" };
+    }
+    if (r.status >= 300 && r.status < 400 && r.location) {
+      let next = null;
+      try {
+        next = new URL(r.location, at);
+      } catch {
+        next = null;
+      }
+      if (next && (next.protocol === "https:" || next.protocol === "http:")) {
+        next.hash = "";
+        at = next.toString();
+        continue;
+      }
+      return { status: "not_read", reason: "http_error" };
+    }
+    if (r.tooLarge) return { status: "not_read", reason: "too_large" };
+    const body = r.bytes ?? new Uint8Array();
+    const start = new TextDecoder().decode(body.subarray(0, 32_000));
+    if (isWall({ status: r.status, body: start }))
+      return { status: "not_read", reason: "blocked_waf" };
+    if (r.status < 200 || r.status >= 300) return { status: "not_read", reason: "http_error" };
+    if (!isPdf(body)) return { status: "unreadable", reason: "not_pdf" };
+    return { status: "read", reason: "ok", bytes: body };
+  }
+  return { status: "not_read", reason: "no_answer" }; // too many redirects
+}
+
+/** PUT the raw PDF; the snapshot id, or null when the api refused (507 stops the run). */
+async function storeDocument(url, bytes) {
+  const api = apiBase(args);
+  const secret = adminSecret(args);
+  return withRetry("PUT /admin/meetings/documents", async () => {
+    const res = await fetch(`${api}/admin/meetings/documents?url=${encodeURIComponent(url)}`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/pdf" },
+      body: bytes,
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    });
+    const json = await res.json();
+    if (res.status === 507) {
+      stop.reason ??= "storage budget spent (507)";
+      return null;
+    }
+    if (!res.ok)
+      throw new Error(`PUT /admin/meetings/documents → ${res.status} ${JSON.stringify(json)}`);
+    return json.snapshotId;
+  });
+}
+
+// ── Run: hosts in parallel, one host's documents one at a time ──────────────────────────────
+const byHost = new Map();
+for (const url of planned.keys()) {
+  const host = new URL(url).hostname;
+  byHost.set(host, [...(byHost.get(host) ?? []), url]);
+}
+const hosts = [...byHost.values()];
+const answers = [];
+const buffer = [];
+const totals = { read: 0, unreadable: 0, not_read: 0, notReached: 0, posted: 0, failedPosts: 0 };
+const heartbeat = startHeartbeat(() => ({ done: answers.length, of: planned.size }));
+let postChain = Promise.resolve();
+function flush(all = false) {
+  while (buffer.length >= MAX_DOC_TEXTS_POST || (all && buffer.length > 0)) {
+    const batch = buffer.splice(0, MAX_DOC_TEXTS_POST);
+    if (dryRun) continue;
+    postChain = postChain.then(async () => {
+      try {
+        const r = await withRetry("POST /admin/meetings/doc-texts", () =>
+          call("POST", "/admin/meetings/doc-texts", { texts: batch }),
+        );
+        totals.posted += r.inserted;
+      } catch {
+        totals.failedPosts += batch.length; // not recorded: the next run reads them again
+      }
+    });
+  }
+}
+
+await Promise.all(
+  Array.from({ length: Math.min(concurrency, hosts.length) }, async () => {
+    while (hosts.length > 0 && !stop.reason) {
+      const group = hosts.shift();
+      for (const [i, url] of group.entries()) {
+        if (stop.reason) {
+          totals.notReached += group.length - i;
+          break;
+        }
+        const got = await fetchDocument(url);
+        if (got.reason === "rate_limited") {
+          totals.notReached += group.length - i;
+          break; // not recorded: a 429 is no answer about the document
+        }
+        const answer = {
+          url,
+          status: got.status,
+          reason: got.reason,
+          checked_at: new Date().toISOString(),
+        };
+        if (got.bytes) {
+          let page = null;
+          try {
+            page = await pdfPageOneText(got.bytes);
+          } catch {
+            page = null;
+          }
+          if (!dryRun) {
+            const snapshotId = await storeDocument(url, got.bytes).catch(() => undefined);
+            if (snapshotId === null) {
+              totals.notReached += group.length - i;
+              break; // budget spent: nothing stored, nothing recorded
+            }
+            if (snapshotId === undefined) {
+              totals.notReached++;
+              continue; // the store failed: read again next run
+            }
+            answer.snapshot_id = snapshotId;
+          }
+          answer.bytes = got.bytes.byteLength;
+          if (page === null) {
+            answer.status = "unreadable";
+            answer.reason = "parse_error";
+          } else {
+            answer.pages = page.pages;
+            answer.text = page.text.slice(0, DOC_TEXT_MAX_CHARS);
+            if (!page.text.trim()) {
+              answer.status = "unreadable";
+              answer.reason = "no_text";
+            }
+          }
+        }
+        totals[answer.status]++;
+        answers.push(answer);
+        const { bytes: _bytes, ...post } = answer;
+        buffer.push(post);
+        flush();
+        heartbeat.notify();
+      }
+    }
+  }),
+);
+for (const group of hosts) totals.notReached += group.length; // never started (stopped)
+flush(true);
+await postChain;
+heartbeat.stop();
+
+// ── Local verdicts: what the gate will say about each sampled row ───────────────────────────
+const byUrl = new Map(answers.map((a) => [a.url, a]));
+const verdicts = { fits: 0, contradicts: 0, unreadable: 0, no_signal: 0 };
+const byReason = {};
+const judged = [];
+for (const r of sampledRows) {
+  const gov = govs.get(r.government_id);
+  const docText = {};
+  for (const kind of ["agenda", "minutes"]) {
+    const url = kind === "agenda" ? r.publish.agendaUrl : r.publish.minutesUrl;
+    const a = url ? byUrl.get(url) : undefined;
+    if (!a || a.status === "not_read") {
+      // Read in an earlier run: the api's verdict stands (rows are re-judged on every read).
+      if (r.publish.docText?.[kind]) docText[kind] = r.publish.docText[kind];
+      continue;
+    }
+    const v =
+      a.status === "unreadable" || !gov
+        ? { verdict: "unreadable" }
+        : classifyDocText(
+            { meeting_date: r.meeting_date, title: r.title, body: r.body },
+            gov,
+            a.text ?? "",
+            kind,
+          );
+    docText[kind] = v;
+    verdicts[v.verdict]++;
+    if (v.verdict === "contradicts") byReason[v.reason] = (byReason[v.reason] ?? 0) + 1;
+  }
+  // The gate after the check (core publishableMeeting, ruling B): a contradicting document or one
+  // file under both links withholds the row; otherwise a kept document that fits publishes it.
+  const contradicted = Object.values(docText).some((v) => v.verdict === "contradicts");
+  const [aSnap, mSnap] = [r.publish.agendaUrl, r.publish.minutesUrl].map((u) =>
+    u ? byUrl.get(u)?.snapshot_id : undefined,
+  );
+  const sameFile =
+    (r.agenda_url != null && r.agenda_url === r.minutes_url) ||
+    r.publish.withheld === "same_document" ||
+    (aSnap != null && aSnap === mSnap);
+  const fits = ["agenda", "minutes"].some(
+    (k) => r.publish[`${k}Url`] && r.publish.links[k] === "live" && docText[k]?.verdict === "fits",
+  );
+  judged.push({
+    id: r.id,
+    state: r.state,
+    government_id: r.government_id,
+    government: gov?.name ?? null,
+    meeting_date: r.meeting_date,
+    title: r.title,
+    body: r.body,
+    page_url: r.page_url,
+    agenda_url: r.publish.agendaUrl,
+    minutes_url: r.publish.minutesUrl,
+    video_url: r.publish.videoUrl,
+    docText,
+    stillPublishable: !contradicted && !sameFile && fits,
+  });
+}
+const rowsDropped = judged.filter((j) => !j.stillPublishable).length;
+const rowsPublishable = judged.length - rowsDropped;
+const rowsTouched = judged.filter((j) =>
+  Object.values(j.docText).some((v) => v.verdict === "contradicts"),
+).length;
+if (outFile) {
+  writeFileSync(
+    outFile,
+    JSON.stringify(
+      {
+        states,
+        seed,
+        dryRun,
+        stopped: stop.reason,
+        totals,
+        verdicts,
+        byReason,
+        rowsSampled: judged.length,
+        rowsTouched,
+        rowsDropped,
+        rowsPublishable,
+        rows: judged,
+        answers: answers.map(({ bytes, ...a }) => ({ ...a, bytes })),
+      },
+      null,
+      1,
+    ),
+  );
+}
+process.stdout.write(
+  `done ${JSON.stringify({ states, dryRun, stopped: stop.reason, ...totals, verdicts, byReason, rowsSampled: judged.length, rowsTouched, rowsDropped, rowsPublishable })}\n`,
+);
+process.exit(totals.failedPosts > 0 || stop.reason ? 1 : 0);

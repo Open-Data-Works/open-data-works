@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/cityofdallas/matters/21595
+sha256: bf8f1e59742a89683b74729ed3561142a2096f6f0c022798f31821158da98a00
+bytes: 2944
+fetched_at: 2026-12-02T18:31:40Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+0bfccaf2 2714 4855 8077 d193f83befdd 2025 06 13t14 38 48 38 aaaaaajkhts 25 1969a authorize an amendment to the business personal property tax abatement and chapter 380 grant agreement agreement between the city of dallas and digital realty trust l p digital previously authorized by city council resolutions nos 21 0444 and 21 0616 on february 24 2021 and april 14 2021 respectively related to the multiple phase expansion and renovation of digital s data center and offices project located at 2323 bryan street in the 

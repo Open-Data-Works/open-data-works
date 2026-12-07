@@ -1,0 +1,10 @@
+source_file: https://cantonoh.api.civicclerk.com/v1/Meetings/1428
+sha256: 23169221791eca0e32f52eee6b27d5accd306063b4a79f80f011c35817a62c1c
+bytes: 208688
+fetched_at: 2026-12-02T06:26:17Z
+text_method: json
+source_snapshots id: 13487
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+req zoning and planning code text amendments ch 1131 definitions ch 1148 16 data centers planning secretary bailey

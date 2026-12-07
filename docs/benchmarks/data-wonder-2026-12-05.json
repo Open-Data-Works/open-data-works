@@ -1,0 +1,223 @@
+{
+  "tableRows": {
+    "src_census_finance": 44847,
+    "src_census_employment": 38128,
+    "src_census_bps": 46131,
+    "src_epa_water_systems": 49342,
+    "src_opioid_state_payments": 99,
+    "agenda_items": 575342,
+    "agenda_item_votes": 629101
+  },
+  "results": [
+    {
+      "family": "src_census_finance:long_term_debt_outstanding:per_resident_outlier",
+      "rows": 30162,
+      "peer_groups": 138,
+      "facts": 189,
+      "ex_name": "COUNTY OF STEARNS",
+      "ex_state": "MN",
+      "ex_z": -8.619225784959484,
+      "ex_share": null
+    },
+    {
+      "family": "src_census_finance:long_term_debt_outstanding:pair_contrast",
+      "rows": 30162,
+      "peer_groups": 138,
+      "facts": 33,
+      "ex_name": "CITY OF QUINCY vs COUNTY OF BARNSTABLE",
+      "ex_state": "MA",
+      "ex_z": null,
+      "ex_share": 1.6295346005975346e-11
+    },
+    {
+      "family": "src_census_finance:long_term_debt_outstanding:rank",
+      "rows": 17441,
+      "peer_groups": 51,
+      "facts": 5,
+      "ex_name": "CITY OF LANCASTER",
+      "ex_state": "PA",
+      "ex_z": null,
+      "ex_share": 0.0005630630630630631
+    },
+    {
+      "family": "src_census_finance:long_term_debt_outstanding:change_over_time",
+      "rows": 4202,
+      "peer_groups": 74,
+      "facts": 275,
+      "ex_name": "CITY OF EASTON",
+      "ex_state": "PA",
+      "ex_z": -40.35293406778901,
+      "ex_share": null
+    },
+    {
+      "family": "src_census_finance:property_tax:change_over_time",
+      "rows": 4685,
+      "peer_groups": 77,
+      "facts": 331,
+      "ex_name": "TOWN OF ENFIELD",
+      "ex_state": "CT",
+      "ex_z": -91.67013120895793,
+      "ex_share": null
+    },
+    {
+      "family": "src_census_finance:property_tax:per_resident_outlier",
+      "rows": 30162,
+      "peer_groups": 149,
+      "facts": 262,
+      "ex_name": "COUNTY OF BARNSTABLE",
+      "ex_state": "MA",
+      "ex_z": -13.57468633741536,
+      "ex_share": null
+    },
+    {
+      "family": "src_census_finance:total_expenditure:per_resident_outlier",
+      "rows": 30162,
+      "peer_groups": 154,
+      "facts": 394,
+      "ex_name": "TOWN OF ROYALSTON",
+      "ex_state": "MA",
+      "ex_z": -20.685660673622728,
+      "ex_share": null
+    },
+    {
+      "family": "src_census_employment:ft_employees:per_resident_outlier",
+      "rows": 26102,
+      "peer_groups": 144,
+      "facts": 392,
+      "ex_name": "TOWN OF SOUTHBURY",
+      "ex_state": "CT",
+      "ex_z": -23.276150315975766,
+      "ex_share": null
+    },
+    {
+      "family": "src_census_employment:ft_employees:pair_contrast",
+      "rows": 26102,
+      "peer_groups": 144,
+      "facts": 56,
+      "ex_name": "TOWN OF NEW CANAAN vs TOWN OF SOUTHBURY",
+      "ex_state": "CT",
+      "ex_z": null,
+      "ex_share": 1.0991215984680147e-69
+    },
+    {
+      "family": "src_census_employment:ft_payroll:per_resident_outlier",
+      "rows": 25630,
+      "peer_groups": 144,
+      "facts": 395,
+      "ex_name": "TOWN OF SOUTHBURY",
+      "ex_state": "CT",
+      "ex_z": -20.540526435795716,
+      "ex_share": null
+    },
+    {
+      "family": "src_census_employment:ft_employees:rank",
+      "rows": 14993,
+      "peer_groups": 51,
+      "facts": 5,
+      "ex_name": "CITY OF PHILADELPHIA",
+      "ex_state": "PA",
+      "ex_z": null,
+      "ex_share": 0.000819000819000819
+    },
+    {
+      "family": "src_census_bps:units:per_resident_outlier",
+      "rows": 14079,
+      "peer_groups": 102,
+      "facts": 37,
+      "ex_name": "TOWN OF TUXEDO",
+      "ex_state": "NY",
+      "ex_z": 4.752117171416741,
+      "ex_share": null
+    },
+    {
+      "family": "src_census_bps:units:rank",
+      "rows": 14079,
+      "peer_groups": 50,
+      "facts": 2,
+      "ex_name": "CITY OF PHILADELPHIA",
+      "ex_state": "PA",
+      "ex_z": null,
+      "ex_share": 0.000550357732526142
+    },
+    {
+      "family": "src_epa_water_systems:health_violations_5y:per_resident_outlier",
+      "rows": 13144,
+      "peer_groups": 7,
+      "facts": 13,
+      "ex_name": "HOMINY",
+      "ex_state": "OK",
+      "ex_z": 9.214780626082042,
+      "ex_share": null
+    },
+    {
+      "family": "src_epa_water_systems:health_violations_5y:rank",
+      "rows": 49,
+      "peer_groups": 1,
+      "facts": 0,
+      "ex_name": "OK",
+      "ex_state": "US",
+      "ex_z": null,
+      "ex_share": 0.02040816326530612
+    },
+    {
+      "family": "src_opioid_state_payments:total_paid_cents:rank",
+      "rows": 51,
+      "peer_groups": 1,
+      "facts": 0,
+      "ex_name": "California",
+      "ex_state": "US",
+      "ex_z": null,
+      "ex_share": 0.0196078431372549
+    },
+    {
+      "family": "src_epa_water_systems:lead_90th_mg_l:per_resident_outlier",
+      "rows": 8715,
+      "peer_groups": 82,
+      "facts": 48,
+      "ex_name": "Richmond",
+      "ex_state": "MN",
+      "ex_z": 5.5628051292739995,
+      "ex_share": null
+    },
+    {
+      "family": "src_epa_water_systems:lead_90th_mg_l:rank",
+      "rows": 8715,
+      "peer_groups": 48,
+      "facts": 0,
+      "ex_name": "HIGHWOOD",
+      "ex_state": "IL",
+      "ex_z": null,
+      "ex_share": 0.0019157088122605363
+    },
+    {
+      "family": "agenda_items:title:text_oddity",
+      "rows": 575518,
+      "peer_groups": 27,
+      "facts": 298,
+      "ex_name": "zipline",
+      "ex_state": null,
+      "ex_z": null,
+      "ex_share": 1.7375651152526941e-6
+    },
+    {
+      "family": "agenda_items:title:unique_occurrence",
+      "rows": 575518,
+      "peer_groups": 27,
+      "facts": 0,
+      "ex_name": "eclipse",
+      "ex_state": null,
+      "ex_z": null,
+      "ex_share": 0.0017825311942959
+    },
+    {
+      "family": "agenda_item_votes:vote:vote_split",
+      "rows": 97172,
+      "peer_groups": 23,
+      "facts": 59,
+      "ex_name": "1 to 2",
+      "ex_state": null,
+      "ex_z": null,
+      "ex_share": 0.0005356186395286556
+    }
+  ]
+}

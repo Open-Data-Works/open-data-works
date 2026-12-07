@@ -1,0 +1,9 @@
+source_file: https://bristolct.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=13901,plainText=false)
+sha256: 469538bf4ed3e2cf00c0b99458ac7a60a99646b029732f63fe639acdecf5f620
+bytes: 160799
+fetched_at: 2026-12-02T18:25:04Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ to place on file a positive referral for a c g s section 8 24 review for the sale of the property located at 190 business park dr map 3 lot 6 g to place on file the following motion from the bristol zoning commission motion to prepare a zoning text amendment application to remove the data center special permit use 15 001 sq ft 250 000 sq ft from the principal use summary table listed in article ii section 4 2 of the zoning regulations the text amendment application will be received at the january 2027 regular meeting and then scheduled for a public hearing by the commission once the

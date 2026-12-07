@@ -1,0 +1,10 @@
+source_file: https://northridgevilleoh.api.civicclerk.com/v1/Meetings/2527
+sha256: 0cbcb4d4ca32d21f5f61bc83dd74e3c1c45d73f4bbfea10e332a93b5ca233a9c
+bytes: 148713
+fetched_at: 2026-12-03T13:40:24Z
+text_method: json
+source_snapshots id: 141037
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+an ordinance placing a temporary moratorium on the issuance of planning zoning and building permits approvals and certificates relating to data centers crypto mining facilities and substantially similar uses

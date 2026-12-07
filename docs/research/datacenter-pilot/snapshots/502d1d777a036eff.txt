@@ -1,0 +1,9 @@
+source_file: https://imperialca.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=662,plainText=false)
+sha256: 502d1d777a036eff561411df87d61cf1ea71682ada2a743d2012e6955e0d7793
+bytes: 30678323
+fetched_at: 2026-12-02T18:23:13Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+317 c 1 city council staff report document id 2026 299 category action item department community development department head othon mora community development director meeting date june 3 2026 subject approve a temporary moratorium on the approval of certain emerging high energy industrial and technology uses including data centers battery energy storage systems and similar utility intensive industrial or technological uses background a 250 mw data center was previously proposed within the city of imperial during preliminary re

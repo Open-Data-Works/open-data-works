@@ -1,0 +1,10 @@
+source_file: https://muskegoncomi.api.civicclerk.com/v1/Meetings/4020
+sha256: 5d1e889882a34feb09e676f6d9c3efa1883d6633839eddcb7f6c59abd9005cf7
+bytes: 26464
+fetched_at: 2026-12-03T12:16:32Z
+text_method: json
+source_snapshots id: 126262
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+data centers environmental

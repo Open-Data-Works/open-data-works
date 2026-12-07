@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/jacksonco/events/10320/eventitems?Attachments=1
+sha256: be658e7dd50ce5d63d1fef34b8590283bb1cbe63f2825b52766d6d0fb7336826
+bytes: 208251
+fetched_at: 2026-12-02T21:29:42Z
+text_method: json
+source_snapshots id: 83683
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+a resolution establishing guiding principles and objectives for the regulation of small to mid sized data centers and high capacity computing facilities hyper scale data centers and battery energy storage systems within jackson county missouri

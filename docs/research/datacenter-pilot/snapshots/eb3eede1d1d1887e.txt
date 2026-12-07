@@ -1,0 +1,10 @@
+source_file: https://warrencountyva.api.civicclerk.com/v1/Meetings/4771
+sha256: eb3eede1d1d1887ec2c9a2cb58634894f80f7fea7f9c30d935d5eda731220e43
+bytes: 169150
+fetched_at: 2026-12-03T14:00:27Z
+text_method: json
+source_snapshots id: 144241
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+reconsideration of authorization to advertise z2026 05 01 zoning text amendment for data centers in the industrial i zoning district

@@ -1,0 +1,10 @@
+source_file: https://marshalltownia.api.civicclerk.com/v1/Meetings/4121
+sha256: 74515188d03ef9cd4f6bf362b1bd1cbe4b35ef7e107df3a37282e2d2c1f4028c
+bytes: 159296
+fetched_at: 2026-12-02T06:17:15Z
+text_method: json
+source_snapshots id: 11752
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+public hearing and ordinance 15129 amending the code of ordinances of the city of marshalltown iowa chapter 156 zoning relating to data centers and development review first reading

@@ -1,0 +1,9 @@
+source_file: https://cleelumwa.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3755,plainText=false)
+sha256: cb413b8e74660c3759a6b5e5f642cc4d65b84076bd1dcbd555a5add710d8414e
+bytes: 197584429
+fetched_at: 2026-12-02T18:30:21Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+s director see attached report c shannon johnson planning director see attached report d rich albo police chief see attached report e ed mills fire chief see attached report f william larue utilities operations manager see attached report 9 business requiring public hearings a data center moratorium public hearing mayor lundh officially opened the public hearing at 6 25 p m shannon johnson planning director presented on data centers and explained that the city of cle elum s code does not page 3 of 6 page 10 of 543 cle elum city council minutes september 8 2026 6 00 pm 119 w first stree

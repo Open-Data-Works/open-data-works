@@ -1,0 +1,9 @@
+source_file: https://forestgroveor.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=4553,plainText=false)
+sha256: 3f79b86a23a2eee1a35a7673defe9782591ebbff180af216ecb1ba3a18d8bb28
+bytes: 7114699
+fetched_at: 2026-12-02T18:29:03Z
+text_method: civicclerk_text
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+ap for data centers as an accessory use 6 where to prohibit data centers as a primary use 7 whether to prohibit data centers entirely as a primary use page 21 of 132 2 work session review consensus 0 consensus item 1 proceed with two phase process for amending the fgdc phase 1 where data centers are allowed phase 2 how data centers are developed page 22 of 132 2 work session review consensus 1 consensus item 2 define data centers in the fgdc follow up question does this definition meet the goals of the body as stated in the moratorium resolution a data center is defined to mean a facility 

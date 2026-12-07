@@ -1,0 +1,10 @@
+source_file: https://faribaultmn.api.civicclerk.com/v1/Meetings/1158
+sha256: 4be5b544c8c49c28597f52b925309819f48230fda06dc3988edbad77c4e1cf7d
+bytes: 69554
+fetched_at: 2026-12-02T06:39:48Z
+text_method: json
+source_snapshots id: 15902
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+ordinance 2026 xx approve a zoning text amendment to the udo for data centers and intensive uses

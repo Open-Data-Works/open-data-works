@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/clark/events/2979/eventitems?Attachments=1
+sha256: f36d451338bd3f75a01c184fa15954acdffa8053b56347038006aa788e0819c0
+bytes: 195725
+fetched_at: 2026-12-03T03:46:20Z
+text_method: json
+source_snapshots id: 90005
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+setback 6 allow an attached sidewalk and 7 modified driveway geometrics design review for a proposed data center facility on 8 99 acres in an ip industrial park zone generally located east of edmond street and north of warm springs road

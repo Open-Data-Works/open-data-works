@@ -1,0 +1,156 @@
+[
+  {
+    "EventItemId": 227794,
+    "EventItemAgendaSequence": 1,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "CALL TO ORDER",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 227795,
+    "EventItemAgendaSequence": 2,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "ROLL CALL",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 227796,
+    "EventItemAgendaSequence": 3,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "APPROVAL OF AGENDA",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": "Approved as presented"
+  },
+  {
+    "EventItemId": 227797,
+    "EventItemAgendaSequence": 4,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "APPROVAL OF MINUTES",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 227800,
+    "EventItemAgendaSequence": 8,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "NEW BUSINESS",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 227801,
+    "EventItemAgendaSequence": 6,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "UNFINISHED BUSINESS",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 227802,
+    "EventItemAgendaSequence": 11,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "INFORMATION/UPCOMING BUSINESS",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 227803,
+    "EventItemAgendaSequence": 12,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "PUBLIC COMMENT",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 227804,
+    "EventItemAgendaSequence": 13,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "ADJOURNMENT",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 227805,
+    "EventItemAgendaSequence": 14,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "All persons are encouraged to participate in public meetings. Citizens requiring translation or sign language services or other reasonable accommodations may contact the City Clerk's office at 734.794.6140; via e-mail to: cityclerk@a2gov.org; or by written request addressed and mailed or delivered t",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 227806,
+    "EventItemAgendaSequence": 5,
+    "EventItemAgendaNumber": null,
+    "EventItemTitle": "Council Policy Agenda Committee Meeting Minutes of September 2026",
+    "EventItemMatterId": 39650,
+    "EventItemMatterFile": "26-1823",
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": "Approved by the Commission and forwarded"
+  },
+  {
+    "EventItemId": 227807,
+    "EventItemAgendaSequence": 7,
+    "EventItemAgendaNumber": "1",
+    "EventItemTitle": "Policy Agenda Feedback and Discussion",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 227808,
+    "EventItemAgendaSequence": 10,
+    "EventItemAgendaNumber": "2",
+    "EventItemTitle": "Federal Legislative Update",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  },
+  {
+    "EventItemId": 227809,
+    "EventItemAgendaSequence": 9,
+    "EventItemAgendaNumber": "1",
+    "EventItemTitle": "State Legislative Update",
+    "EventItemMatterId": null,
+    "EventItemMatterFile": null,
+    "EventItemPassedFlag": null,
+    "EventItemPassedFlagName": null,
+    "EventItemActionName": null
+  }
+]

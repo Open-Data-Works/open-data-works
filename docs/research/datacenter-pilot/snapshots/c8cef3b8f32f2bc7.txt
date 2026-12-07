@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/collinsville/events/1968/eventitems?Attachments=1
+sha256: c8cef3b8f32f2bc7a652fb36e68172b57e4676f82a7498bbb8309d7ef6fe2949
+bytes: 30463
+fetched_at: 2026-12-03T11:25:42Z
+text_method: json
+source_snapshots id: 120541
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+discussion data center text amendment

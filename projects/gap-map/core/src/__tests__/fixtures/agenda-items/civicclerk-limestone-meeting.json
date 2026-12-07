@@ -1,0 +1,216 @@
+{
+ "id": 1148,
+ "items": [
+  {
+   "id": 7241,
+   "sortOrder": 1,
+   "isSection": 1,
+   "agendaObjectItemOutlineNumber": "1.",
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemName": "Call to Order and Proof of Posting of Notice",
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "isDeleted": false,
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 7261,
+     "sortOrder": 2,
+     "isSection": 0,
+     "agendaObjectItemOutlineNumber": "a.",
+     "agendaObjectItemNumber": "2026-669",
+     "agendaObjectItemName": "Exhibit",
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "isDeleted": false,
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 2999,
+       "fileName": "file.pdf",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "childItems": []
+    }
+   ]
+  },
+  {
+   "id": 7245,
+   "sortOrder": 6,
+   "isSection": 1,
+   "agendaObjectItemOutlineNumber": "5.",
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemName": "Citizen\u2019s Comments",
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "isDeleted": false,
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 7262,
+     "sortOrder": 7,
+     "isSection": 0,
+     "agendaObjectItemOutlineNumber": "a.",
+     "agendaObjectItemNumber": "2026-670",
+     "agendaObjectItemName": "Exhibit",
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "isDeleted": false,
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 3006,
+       "fileName": "file.pdf",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "childItems": []
+    }
+   ]
+  },
+  {
+   "id": 7246,
+   "sortOrder": 8,
+   "isSection": 1,
+   "agendaObjectItemOutlineNumber": "6.",
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemName": "Consent Agenda",
+   "agendaObjectItemDescription": "<p>Summary.</p>",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "isDeleted": false,
+   "minutesItemVotes": [],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 7263,
+     "sortOrder": 9,
+     "isSection": 0,
+     "agendaObjectItemOutlineNumber": "a.",
+     "agendaObjectItemNumber": "2026-671",
+     "agendaObjectItemName": "Approve minutes.",
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "isDeleted": false,
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 2998,
+       "fileName": "file.pdf",
+       "isPublished": true,
+       "isDeleted": false
+      },
+      {
+       "id": 3042,
+       "fileName": "file.pdf",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "childItems": []
+    },
+    {
+     "id": 7237,
+     "sortOrder": 15,
+     "isSection": 0,
+     "agendaObjectItemOutlineNumber": "b.",
+     "agendaObjectItemNumber": "2026-665",
+     "agendaObjectItemName": "Approve payment of bills.",
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "isDeleted": false,
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 2989,
+       "fileName": "file.pdf",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "childItems": []
+    }
+   ]
+  },
+  {
+   "id": 7369,
+   "sortOrder": 39,
+   "isSection": 1,
+   "agendaObjectItemOutlineNumber": "10.",
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemName": "FOR RECORD: Contract with Metro Elevator for Courthouse elevator maintenance.",
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "isDeleted": false,
+   "minutesItemVotes": [
+    {
+     "motionName": "approve",
+     "passFail": -1
+    }
+   ],
+   "attachmentsList": [],
+   "childItems": [
+    {
+     "id": 7373,
+     "sortOrder": 40,
+     "isSection": 0,
+     "agendaObjectItemOutlineNumber": "a.",
+     "agendaObjectItemNumber": "2026-750",
+     "agendaObjectItemName": "Metro Elevator Contract ",
+     "agendaObjectItemDescription": "",
+     "agendaObjectItemHtmlContent": "",
+     "passFail": 0,
+     "isDeleted": false,
+     "minutesItemVotes": [],
+     "attachmentsList": [
+      {
+       "id": 2973,
+       "fileName": "file.pdf",
+       "isPublished": true,
+       "isDeleted": false
+      },
+      {
+       "id": 2974,
+       "fileName": "file.pdf",
+       "isPublished": true,
+       "isDeleted": false
+      }
+     ],
+     "childItems": []
+    }
+   ]
+  },
+  {
+   "id": 7247,
+   "sortOrder": 65,
+   "isSection": 1,
+   "agendaObjectItemOutlineNumber": "25.",
+   "agendaObjectItemNumber": "",
+   "agendaObjectItemName": "Adjournment",
+   "agendaObjectItemDescription": "",
+   "agendaObjectItemHtmlContent": "",
+   "passFail": 0,
+   "isDeleted": false,
+   "minutesItemVotes": [
+    {
+     "motionName": "approve",
+     "passFail": -1
+    }
+   ],
+   "attachmentsList": [],
+   "childItems": []
+  }
+ ]
+}

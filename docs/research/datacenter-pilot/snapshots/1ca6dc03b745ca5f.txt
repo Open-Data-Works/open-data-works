@@ -1,0 +1,9 @@
+source_file: https://webapi.legistar.com/v1/elpasotexas/matters/13395
+sha256: 1ca6dc03b745ca5f0fa4da131834b747aa528de2384c64049e03943964fd1673
+bytes: 1892
+fetched_at: 2026-12-02T18:31:42Z
+text_method: json
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+k 80 township 1 texas and pacific railroad survey abstract no 9862 city of el paso el paso county texas location west of u s highway 54 and north of stan roberts sr ave existing zoning c 4 commercial property owner wurldwide llc representative robert steffens olsson district 4 staff contact alonso hernandez phone email board agenda items agenda ready city plan commission 2025 08 07t00 00 00 2025 08 14t00 00 00 1 3

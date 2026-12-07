@@ -1,0 +1,9 @@
+source_file: https://winnebagocowi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=13238,plainText=false)
+sha256: 4d7081424b4646b149678644c0c2cce2b86e882e38e0ed7fa08df7d3b3fae53f
+bytes: 184735
+fetched_at: 2026-12-02T18:30:58Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+nths while many federal grants have been delayed by court actions and program revisions some federal funding is beginning to become available and the county hopes programs such as cosa and bja grants will resume in 2027 the planning and zoning department is continuing to work on the data center moratorium looking at regulations available to counties the department is trying to work with other counties and municipalities facing similar issues to curate best practices and plans to work with the planning and zoning committee over the next few months to finalize the work the last update was r

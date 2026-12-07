@@ -1,0 +1,10 @@
+source_file: https://isleofwightcova.api.civicclerk.com/v1/Meetings/412
+sha256: 98091ce9af83993e404c7a65754d1646f80573f6b468e7275da41f58875d2788
+bytes: 108461
+fetched_at: 2026-12-02T20:46:42Z
+text_method: json
+source_snapshots id: 80585
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+proposed data center zoning ordinance requirements discussion

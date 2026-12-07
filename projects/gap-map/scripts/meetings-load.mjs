@@ -1,0 +1,400 @@
+#!/usr/bin/env node
+// Meetings index loader (.claude/skills/civic-essentials/SKILL.md, "Meetings index"): for each
+// meeting source (a government's Legistar client, CivicClerk tenant or AgendaCenter site), fetch
+// its listing politely from this container and post every raw response to the api, which stores it
+// in R2 + source_snapshots and shapes it into `meetings` rows. Runs here, not in a Worker: CivicClerk
+// refuses Cloudflare Worker IPs.
+//
+//   node projects/gap-map/scripts/meetings-load.mjs [--refresh] [--platform legistar] [--state CO]
+//       [--limit 50] [--since YYYY-MM-DD] [--api URL] [--secret-file PATH]
+//       (--limit may exceed one sources page: pages are read with offset until it is met)
+//   node projects/gap-map/scripts/meetings-load.mjs --sources sources.tsv [--out DIR] [--since ...]
+//       (exactly the sources listed: tab-separated id, platform, tenant per line, e.g. to re-load
+//        the few a fix touched. With --out it is a dry run, no admin key: raw responses and a
+//        summary.json of parsed counts are written to DIR, nothing is posted)
+//
+// --refresh first turns new meetings locations (layer 2) into sources. --since defaults to 12
+// months ago (Legistar, CivicClerk and eScribe; AgendaCenter's page shows each board's latest year).
+//
+// Withdrawn meetings (migration 0021): after a source's listing is read in full — every page
+// loaded, nothing truncated, no failure — the loader posts /admin/meetings/complete, and meetings
+// in the window the load no longer listed are marked withdrawn (core recordMeetingListingComplete;
+// Legistar, CivicClerk and eScribe only). --no-sweep skips that step.
+//
+// Etiquette, never relaxed: our real User-Agent; robots.txt honoured per host (our group, else
+// `*`; Crawl-delay, at least 2 s between requests to one host); a wall (401/403/429 or a challenge
+// page) is recorded as a fetch failure and never worked around; at most MAX_PAGES pages a source.
+// An AgendaCenter site whose https gives no answer is read once over http (agendaCenterHttpUrl);
+// TLS checks are never relaxed, and no cookie or credential is ever sent.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { adminClient, option } from "./lib/admin.mjs";
+import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
+import {
+  allowed,
+  isWall,
+  parseRobots,
+  sleep,
+  MAX_CRAWL_DELAY_MS,
+  USER_AGENT,
+} from "./lib/polite.mjs";
+import {
+  agendaCenterHttpUrl,
+  meetingFetchRequest,
+  meetingSweepBody,
+  MAX_LISTING_PAGES,
+  MAX_MEETING_RESPONSE_BYTES,
+  MAX_MEETING_SOURCES_PAGE,
+  MEETING_DATE_FLAGS,
+  checkMeetingDates,
+  isMeetingPlatform,
+  meetingListingUrl,
+  nextListingUrl,
+  parseMeetingListing,
+  urlMatchesTenant,
+} from "../core/dist/index.js";
+
+const TIMEOUT_MS = 30_000;
+/** The egress proxy's own error (not the site's): no answer, never posted as the site's failure. */
+const PROXY_ERROR_RE = /^upstream connect error or disconnect\/reset before headers/;
+
+logUncaught();
+const args = process.argv.slice(2);
+const sourcesFile = option(args, "sources", undefined);
+const outDir = option(args, "out", undefined);
+const platform = option(args, "platform", undefined);
+const state = option(args, "state", undefined)?.toUpperCase();
+/** GET /admin/meetings/sources page size (core MAX_MEETING_SOURCES_PAGE). */
+const SOURCES_PAGE = MAX_MEETING_SOURCES_PAGE;
+const limit = Number(option(args, "limit", "50"));
+const yearAgo = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
+const since = option(args, "since", yearAgo);
+const sweep = !args.includes("--no-sweep");
+if (platform !== undefined && !isMeetingPlatform(platform)) {
+  process.stderr.write(`unknown --platform ${platform}\n`);
+  process.exit(2);
+}
+if (!Number.isInteger(limit) || limit < 1) {
+  process.stderr.write("--limit must be a positive integer\n");
+  process.exit(2);
+}
+if (state !== undefined && !/^[A-Z]{2}$/.test(state)) {
+  process.stderr.write("--state must be a two-letter USPS code\n");
+  process.exit(2);
+}
+if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) {
+  process.stderr.write("--since must be YYYY-MM-DD\n");
+  process.exit(2);
+}
+const dryRun = outDir !== undefined;
+if (dryRun && sourcesFile === undefined) {
+  process.stderr.write("--out (dry run) needs --sources FILE\n");
+  process.exit(2);
+}
+const admin = dryRun ? null : adminClient(args);
+const api = (method, path, body) => withRetry(`${method} ${path}`, () => admin(method, path, body));
+
+// ── Polite fetching ────────────────────────────────────────────────────────────────────────
+
+const robotsByHost = new Map();
+const lastHitByHost = new Map();
+
+/**
+ * Raw response (up to MAX_MEETING_RESPONSE_BYTES), or null when there was no answer at all. A GET,
+ * or the POST a platform's listing needs (core meetingFetchRequest: eScribe's calendar).
+ */
+async function fetchRaw(url, accept, post) {
+  try {
+    return await withDeadline(
+      (async () => {
+        const headers = { "User-Agent": USER_AGENT, Accept: accept };
+        if (post) headers["Content-Type"] = post.contentType;
+        const res = await fetch(url, {
+          method: post ? "POST" : "GET",
+          body: post ? post.body : undefined,
+          redirect: "follow",
+          headers,
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        const body = await res.text();
+        if (res.status >= 500 && PROXY_ERROR_RE.test(body)) return null;
+        return {
+          status: res.status,
+          finalUrl: res.url || url,
+          contentType: res.headers.get("content-type") ?? "",
+          body,
+        };
+      })(),
+      TIMEOUT_MS + 5_000,
+      "fetch",
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The host's robots rules; null when robots.txt gave no answer (try again later), or
+ * {unreachable} on a 5xx (RFC 9309: an unreachable robots.txt disallows everything). A 4xx means
+ * no robots.txt: nothing disallowed, the 2 s floor still applies.
+ */
+async function robotsFor(origin) {
+  if (robotsByHost.get(origin)?.until < Date.now()) robotsByHost.delete(origin);
+  if (!robotsByHost.has(origin)) {
+    const r = await fetchRaw(`${origin}/robots.txt`, "text/plain,*/*;q=0.5");
+    if (!r) return null; // not cached: the next source on this host asks again
+    lastHitByHost.set(origin, Date.now());
+    if (r.status >= 500) {
+      // Held for 5 minutes, then asked again: one 503 must not fail every source on a shared
+      // host (all Legistar clients are on webapi.legistar.com) for the whole run.
+      robotsByHost.set(origin, { unreachable: true, until: Date.now() + 300_000 });
+    } else {
+      if (r.status === 429) return null; // asked to slow down: not an answer, try later
+      const text = r.status === 200 && !/<html/i.test(r.body.slice(0, 500)) ? r.body : "";
+      robotsByHost.set(origin, parseRobots(text));
+    }
+  }
+  return robotsByHost.get(origin);
+}
+
+/** {page} or {failure: reason}. Waits out the host's delay first. robots.txt rules the fetched URL. */
+async function politeGet(url, accept, platform) {
+  const req = meetingFetchRequest(platform, url);
+  url = req.url;
+  const post = req.method === "POST" ? req : undefined;
+  const origin = new URL(url).origin;
+  const robots = await robotsFor(origin);
+  if (!robots) return { failure: "no_answer" };
+  if (robots.unreachable) return { failure: "robots_unreachable" };
+  if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { failure: "robots_crawl_delay" };
+  if (!allowed(robots, url)) return { failure: "robots" };
+  const wait = (lastHitByHost.get(origin) ?? 0) + robots.delayMs - Date.now();
+  if (wait > 0) await sleep(wait);
+  lastHitByHost.set(origin, Date.now());
+  const page = await fetchRaw(url, accept, post);
+  lastHitByHost.set(origin, Date.now());
+  if (!page) return { failure: "no_answer" };
+  if (isWall(page)) return { failure: `wall_${page.status}` };
+  if (page.status !== 200) return { failure: `http_${page.status}` };
+  if (page.body.length > MAX_MEETING_RESPONSE_BYTES) return { failure: "too_large" };
+  return { page };
+}
+
+// ── One source ─────────────────────────────────────────────────────────────────────────────
+
+const totals = {
+  sources: 0,
+  responses: 0,
+  failures: 0,
+  noAnswer: 0,
+  httpFallbacks: 0,
+  truncated: 0,
+  inserted: 0,
+  updated: 0,
+  meetings: 0,
+  // Load-time date check (core checkMeetingDate): corrected from the title, or flagged.
+  dateFlags: Object.fromEntries(MEETING_DATE_FLAGS.map((f) => [f, 0])),
+  // Listed entries left out as vendor placeholders (core isPlaceholderMeeting).
+  placeholders: 0,
+  documents: 0,
+  // Complete loads swept for withdrawn meetings, and the meetings they marked.
+  swept: 0,
+  withdrawn: 0,
+  suspicious: 0,
+};
+const addDateFlags = (counts) => {
+  for (const f of MEETING_DATE_FLAGS) totals.dateFlags[f] += counts?.[f] ?? 0;
+};
+const summary = [];
+
+async function deliver(source, url, result) {
+  if (dryRun) {
+    const base = `${source.id}-${summary.filter((s) => s.id === source.id).length}`;
+    if (result.page) {
+      const ext = source.platform === "agendacenter" ? "html" : "json";
+      writeFileSync(join(outDir, `${base}.${ext}`), result.page.body);
+      let parsed;
+      try {
+        parsed = parseMeetingListing(source.platform, source.tenant, result.page.body);
+      } catch (err) {
+        summary.push({ id: source.id, url, outcome: "parse_failed", error: String(err.message) });
+        return { nextUrl: null };
+      }
+      // The same check the api applies when it stores them.
+      const dates = checkMeetingDates(parsed.meetings, new Date());
+      addDateFlags(dates.counts);
+      totals.placeholders += dates.placeholders;
+      const withAgenda = dates.meetings.filter((m) => m.agendaUrl).length;
+      const withMinutes = dates.meetings.filter((m) => m.minutesUrl).length;
+      summary.push({
+        id: source.id,
+        url,
+        outcome: "loaded",
+        meetings: dates.meetings.length,
+        skipped: parsed.skipped,
+        withAgenda,
+        withMinutes,
+        documents: dates.meetings.reduce((n, m) => n + m.documents.length, 0),
+        ...(dates.examples.length > 0 ? { dateFlagged: dates.examples } : {}),
+        ...(dates.placeholders > 0 ? { placeholders: dates.placeholderExamples } : {}),
+        sample: dates.meetings.slice(0, 2),
+      });
+      totals.meetings += dates.meetings.length;
+      return { nextUrl: parsed.nextUrl };
+    }
+    summary.push({ id: source.id, url, outcome: "fetch_failed", reason: result.failure });
+    return { nextUrl: null };
+  }
+  if (result.page) {
+    const out = await api("POST", "/admin/meetings/responses", {
+      meeting_source_id: source.id,
+      url,
+      content_type: result.page.contentType,
+      body: result.page.body,
+    });
+    totals.inserted += out.inserted ?? 0;
+    totals.updated += out.updated ?? 0;
+    addDateFlags(out.dateFlags);
+    totals.placeholders += out.placeholders ?? 0;
+    totals.documents += out.documents ?? 0;
+    return {
+      nextUrl: out.nextUrl ?? null,
+      loaded: out.outcome === "loaded",
+      page: {
+        outcome: out.outcome,
+        loadedAt: out.loadedAt,
+        snapshotId: out.snapshotId ?? null,
+        nextRefused: out.nextRefused === true,
+      },
+    };
+  }
+  // No answer at all (timeout, proxy down) says nothing about the site: not posted, retried next run.
+  if (result.failure === "no_answer") return { nextUrl: null };
+  await api("POST", "/admin/meetings/responses", {
+    meeting_source_id: source.id,
+    url,
+    failure: result.failure,
+  });
+  return { nextUrl: null };
+}
+
+async function loadSource(source) {
+  totals.sources++;
+  const accept =
+    source.platform === "agendacenter" ? "text/html,*/*;q=0.8" : "application/json,*/*;q=0.5";
+  const maxPages = MAX_LISTING_PAGES[source.platform];
+  const firstUrl = meetingListingUrl(source.platform, source.tenant, since);
+  let url = firstUrl;
+  // Every page the api took (core meetingSweepBody decides whether the load was whole).
+  const pages = [];
+  for (let page = 0; url; page++) {
+    if (page >= maxPages) {
+      // More pages than a run reads: report it, never pass it off as the whole listing.
+      totals.truncated++;
+      process.stderr.write(`source ${source.id}: stopped after ${maxPages} pages\n`);
+      return;
+    }
+    let result = await politeGet(url, accept, source.platform);
+    // An AgendaCenter site whose https gave no answer at all (broken handshake, expired cert) is
+    // read over plain http, once, and stored under that URL (core agendaCenterHttpUrl).
+    const httpUrl = agendaCenterHttpUrl(source.platform, url, result.failure);
+    if (httpUrl) {
+      totals.httpFallbacks++;
+      url = httpUrl;
+      result = await politeGet(url, accept, source.platform);
+    }
+    // A redirect off the tenant (a site moved its AgendaCenter elsewhere) is not this source's data.
+    if (result.page && !urlMatchesTenant(source.platform, source.tenant, result.page.finalUrl)) {
+      result.failure = "redirected_off_tenant";
+      delete result.page;
+    }
+    if (result.failure === "no_answer") totals.noAnswer++;
+    else if (result.failure) totals.failures++;
+    else totals.responses++;
+    const out = await deliver(source, url, result);
+    if (!result.page) return;
+    if (!dryRun) {
+      pages.push(out.page);
+      if (!out.loaded) return; // a page that did not parse: the listing is not whole
+    }
+    url = nextListingUrl(source.platform, source.tenant, since, page, result.page.body);
+  }
+  // Every page read and loaded: meetings in the window it no longer lists are withdrawn.
+  // A refused next page, a failed page or the page cap: core says no sweep (null).
+  if (dryRun || !sweep) return;
+  const body = meetingSweepBody({
+    meetingSourceId: source.id,
+    platform: source.platform,
+    since,
+    firstUrl,
+    pages,
+    truncated: false,
+  });
+  if (!body) return;
+  const done = await api("POST", "/admin/meetings/complete", body);
+  if (done.outcome === "swept") totals.swept++;
+  if (done.reason === "suspicious") {
+    totals.suspicious++;
+    process.stderr.write(
+      `source ${source.id}: not swept, ${done.unseen} of its meetings unlisted (suspicious)\n`,
+    );
+  }
+  totals.withdrawn += done.withdrawn ?? 0;
+}
+
+// ── Main ───────────────────────────────────────────────────────────────────────────────────
+
+let sources;
+if (dryRun) mkdirSync(outDir, { recursive: true });
+if (sourcesFile !== undefined) {
+  sources = readFileSync(sourcesFile, "utf8")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith("#"))
+    .map((l) => {
+      const [id, p, tenant] = l.split("\t");
+      if (!isMeetingPlatform(p) || !tenant) throw new Error(`bad sources line: ${l}`);
+      return { id: Number(id), platform: p, tenant };
+    })
+    .filter((s) => !platform || s.platform === platform)
+    .slice(0, limit);
+} else {
+  if (args.includes("--refresh")) {
+    let afterId = 0;
+    const sum = { scanned: 0, changed: 0, noTenant: 0, offSite: 0, shared: 0 };
+    while (afterId !== null) {
+      const r = await api("POST", "/admin/meetings/sources/refresh", { after_id: afterId });
+      for (const k of Object.keys(sum)) sum[k] += r[k] ?? 0;
+      afterId = r.nextAfterId;
+    }
+    process.stdout.write(`refresh ${JSON.stringify(sum)}\n`);
+  }
+  // Every page is read before any source loads: loading moves a source to the end of the order.
+  sources = [];
+  let offset = 0;
+  while (offset !== null && sources.length < limit) {
+    const q = new URLSearchParams({
+      limit: String(Math.min(limit - sources.length, SOURCES_PAGE)),
+      offset: String(offset),
+    });
+    if (platform) q.set("platform", platform);
+    if (state) q.set("state", state);
+    const page = await api("GET", `/admin/meetings/sources?${q.toString()}`);
+    sources.push(...page.items);
+    offset = page.next_offset ?? null;
+  }
+}
+
+for (const source of sources) {
+  try {
+    await loadSource(source);
+  } catch (err) {
+    totals.failures++;
+    process.stderr.write(
+      `source ${source.id} (${source.platform} ${source.tenant}): ${err.message}\n`,
+    );
+  }
+}
+if (dryRun)
+  writeFileSync(join(outDir, "summary.json"), JSON.stringify({ since, totals, summary }, null, 1));
+process.stdout.write(`done ${JSON.stringify(totals)}\n`);

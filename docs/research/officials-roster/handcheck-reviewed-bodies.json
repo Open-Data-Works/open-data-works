@@ -1,0 +1,577 @@
+{
+  "method": "30 official_terms rows that become governing, seeded ORDER BY (id * 2654435761) % 2^32; each compared with its stored raw officerecords page (snapshot_id) and the stored /bodies answer the reviewed entry cites",
+  "passed": 30,
+  "of": 30,
+  "rows": [
+    {
+      "term_id": 3427,
+      "source_url": "https://webapi.legistar.com/v1/dane/officerecords/4482",
+      "snapshot_id": 130309,
+      "body": "County Board",
+      "body_id": 138,
+      "start": "2026-04-21",
+      "end": "2028-04-17",
+      "reviewed_entry_snapshot": 130249,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 1686,
+      "source_url": "https://webapi.legistar.com/v1/cityofnorthport/officerecords/1049",
+      "snapshot_id": 129780,
+      "body": "City Commission Regular Meeting",
+      "body_id": 138,
+      "start": "2021-11-10",
+      "end": "2026-11-09",
+      "reviewed_entry_snapshot": 129772,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 3283,
+      "source_url": "https://webapi.legistar.com/v1/dane/officerecords/4034",
+      "snapshot_id": 130293,
+      "body": "County Board",
+      "body_id": 138,
+      "start": "2024-04-16",
+      "end": "2026-04-20",
+      "reviewed_entry_snapshot": 130249,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 7176,
+      "source_url": "https://webapi.legistar.com/v1/lakehavasucity/officerecords/576",
+      "snapshot_id": 133182,
+      "body": "City Council",
+      "body_id": 138,
+      "start": "2012-10-24",
+      "end": "2020-12-08",
+      "reviewed_entry_snapshot": 133176,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 1021,
+      "source_url": "https://webapi.legistar.com/v1/cityofappleton/officerecords/1261",
+      "snapshot_id": 129539,
+      "body": "Common Council",
+      "body_id": 138,
+      "start": "2019-04-15",
+      "end": "2027-04-28",
+      "reviewed_entry_snapshot": 129529,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 3461,
+      "source_url": "https://webapi.legistar.com/v1/dane/officerecords/4516",
+      "snapshot_id": 130309,
+      "body": "County Board",
+      "body_id": 138,
+      "start": "2026-04-21",
+      "end": "2028-04-17",
+      "reviewed_entry_snapshot": 130249,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 11535,
+      "source_url": "https://webapi.legistar.com/v1/orlandpark/officerecords/29",
+      "snapshot_id": 135078,
+      "body": "Board of Trustees",
+      "body_id": 48,
+      "start": "1992-11-02",
+      "end": "1993-05-03",
+      "reviewed_entry_snapshot": 135053,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 5613,
+      "source_url": "https://webapi.legistar.com/v1/hampton/officerecords/716",
+      "snapshot_id": 132648,
+      "body": "City Council Legislative Session",
+      "body_id": 138,
+      "start": "2018-07-01",
+      "end": "2022-12-31",
+      "reviewed_entry_snapshot": 132625,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 11391,
+      "source_url": "https://webapi.legistar.com/v1/olympia/officerecords/1670",
+      "snapshot_id": 135028,
+      "body": "City Council",
+      "body_id": 138,
+      "start": "2022-01-01",
+      "end": "2024-01-02",
+      "reviewed_entry_snapshot": 134972,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 11624,
+      "source_url": "https://webapi.legistar.com/v1/orlandpark/officerecords/725",
+      "snapshot_id": 135078,
+      "body": "Board of Trustees",
+      "body_id": 48,
+      "start": "2025-05-05",
+      "end": "2027-06-01",
+      "reviewed_entry_snapshot": 135053,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 3872,
+      "source_url": "https://webapi.legistar.com/v1/denver/officerecords/1298",
+      "snapshot_id": 130393,
+      "body": "City Council",
+      "body_id": 138,
+      "start": "2023-07-13",
+      "end": "2027-07-18",
+      "reviewed_entry_snapshot": 130378,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 6079,
+      "source_url": "https://webapi.legistar.com/v1/jacksonco/officerecords/772",
+      "snapshot_id": 132958,
+      "body": "County Legislature",
+      "body_id": 23,
+      "start": "2023-01-04",
+      "end": "2024-01-08",
+      "reviewed_entry_snapshot": 132941,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 1144,
+      "source_url": "https://webapi.legistar.com/v1/cityofappleton/officerecords/1658",
+      "snapshot_id": 129539,
+      "body": "Common Council",
+      "body_id": 138,
+      "start": "2024-04-16",
+      "end": "2028-04-30",
+      "reviewed_entry_snapshot": 129529,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 5935,
+      "source_url": "https://webapi.legistar.com/v1/hollywoodfl/officerecords/722",
+      "snapshot_id": 132902,
+      "body": "Regular City Commission Meeting",
+      "body_id": 138,
+      "start": "2019-12-05",
+      "end": "2020-12-02",
+      "reviewed_entry_snapshot": 132888,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 3440,
+      "source_url": "https://webapi.legistar.com/v1/dane/officerecords/4495",
+      "snapshot_id": 130309,
+      "body": "County Board",
+      "body_id": 138,
+      "start": "2026-04-21",
+      "end": "2028-04-17",
+      "reviewed_entry_snapshot": 130249,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 6257,
+      "source_url": "https://webapi.legistar.com/v1/jacksonco/officerecords/1017",
+      "snapshot_id": 132958,
+      "body": "County Legislature",
+      "body_id": 23,
+      "start": "2024-01-09",
+      "end": "2025-01-09",
+      "reviewed_entry_snapshot": 132941,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 12645,
+      "source_url": "https://webapi.legistar.com/v1/santabarbara/officerecords/1789",
+      "snapshot_id": 135962,
+      "body": "BOARD OF SUPERVISORS",
+      "body_id": 1,
+      "start": "2021-01-04",
+      "end": "2028-12-31",
+      "reviewed_entry_snapshot": 135954,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 3296,
+      "source_url": "https://webapi.legistar.com/v1/dane/officerecords/4050",
+      "snapshot_id": 130293,
+      "body": "County Board",
+      "body_id": 138,
+      "start": "2024-04-16",
+      "end": "2026-04-20",
+      "reviewed_entry_snapshot": 130249,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 335,
+      "source_url": "https://webapi.legistar.com/v1/arapahoe/officerecords/729",
+      "snapshot_id": 128987,
+      "body": "Board of County Commissioners Business Meeting",
+      "body_id": 138,
+      "start": "2024-12-31",
+      "end": "9000-01-01",
+      "reviewed_entry_snapshot": 128971,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 1932,
+      "source_url": "https://webapi.legistar.com/v1/cityofrochester/officerecords/587",
+      "snapshot_id": 129877,
+      "body": "City Council Meeting",
+      "body_id": 138,
+      "start": "2026-01-01",
+      "end": "2026-12-31",
+      "reviewed_entry_snapshot": 129867,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 6202,
+      "source_url": "https://webapi.legistar.com/v1/jacksonco/officerecords/930",
+      "snapshot_id": 132958,
+      "body": "County Legislature",
+      "body_id": 23,
+      "start": "2025-06-01",
+      "end": "2026-01-12",
+      "reviewed_entry_snapshot": 132941,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 12069,
+      "source_url": "https://webapi.legistar.com/v1/richmondva/officerecords/967",
+      "snapshot_id": 135657,
+      "body": "City Council",
+      "body_id": 138,
+      "start": "2021-01-01",
+      "end": "2024-12-31",
+      "reviewed_entry_snapshot": 135640,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 9108,
+      "source_url": "https://webapi.legistar.com/v1/matanuska/officerecords/749",
+      "snapshot_id": 133712,
+      "body": "ASSEMBLY SPECIAL MEETING",
+      "body_id": 171,
+      "start": "2023-01-01",
+      "end": "2025-11-23",
+      "reviewed_entry_snapshot": 133698,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 3419,
+      "source_url": "https://webapi.legistar.com/v1/dane/officerecords/4426",
+      "snapshot_id": 130309,
+      "body": "County Board",
+      "body_id": 138,
+      "start": "2026-02-05",
+      "end": "2026-04-20",
+      "reviewed_entry_snapshot": 130249,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 5626,
+      "source_url": "https://webapi.legistar.com/v1/hampton/officerecords/740",
+      "snapshot_id": 132648,
+      "body": "City Council Legislative Session",
+      "body_id": 138,
+      "start": "2023-01-01",
+      "end": "2026-12-31",
+      "reviewed_entry_snapshot": 132625,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 7223,
+      "source_url": "https://webapi.legistar.com/v1/lakehavasucity/officerecords/686",
+      "snapshot_id": 133182,
+      "body": "City Council",
+      "body_id": 138,
+      "start": "2024-12-11",
+      "end": "2028-11-28",
+      "reviewed_entry_snapshot": 133176,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 6469,
+      "source_url": "https://webapi.legistar.com/v1/jacksonco/officerecords/1244",
+      "snapshot_id": 132972,
+      "body": "County Legislature",
+      "body_id": 23,
+      "start": "2026-07-21",
+      "end": "2026-12-31",
+      "reviewed_entry_snapshot": 132941,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 3131,
+      "source_url": "https://webapi.legistar.com/v1/dane/officerecords/2586",
+      "snapshot_id": 130277,
+      "body": "County Board",
+      "body_id": 138,
+      "start": "2018-04-17",
+      "end": "2024-04-15",
+      "reviewed_entry_snapshot": 130249,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 11493,
+      "source_url": "https://webapi.legistar.com/v1/olympia/officerecords/2143",
+      "snapshot_id": 135028,
+      "body": "City Council",
+      "body_id": 138,
+      "start": "2026-01-01",
+      "end": "2029-12-31",
+      "reviewed_entry_snapshot": 134972,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    },
+    {
+      "term_id": 12103,
+      "source_url": "https://webapi.legistar.com/v1/richmondva/officerecords/1094",
+      "snapshot_id": 135657,
+      "body": "City Council",
+      "body_id": 138,
+      "start": "2024-01-02",
+      "end": "2024-12-31",
+      "reviewed_entry_snapshot": 135640,
+      "checks": {
+        "record_in_snapshot": true,
+        "name": true,
+        "body": true,
+        "start": true,
+        "end": true,
+        "body_reviewed": true
+      },
+      "pass": true
+    }
+  ]
+}

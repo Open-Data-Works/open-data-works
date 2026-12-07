@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/cityofcommerce/events/3044/eventitems?Attachments=1
+sha256: 7f184c970597833091a5634177a98ef7ac519e8f2c3382fc1e912147dabe7f46
+bytes: 77412
+fetched_at: 2026-12-02T08:56:07Z
+text_method: json
+source_snapshots id: 23464
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+zoning text amendment zta no 26 01 amendments to title 19 zoning of the commerce municipal code to add a new use classification for data centers and prohibiting the use citywide

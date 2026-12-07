@@ -1,0 +1,9 @@
+source_file: https://cliftonnj.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1402,plainText=false)
+sha256: bbcd35f25cbfa751a2df500044f077a12eae08ae1a6a670278e91207fad368fa
+bytes: 303965
+fetched_at: 2026-12-02T18:28:37Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+onal services as required by new jersey department of environmental protection r346 26 a 9 authorization to approve an ordinance to amend revise and supplement subsection b entitled uses specifically prohibited in all districts of the code of the city of clifton to adopt a moratorium on the development of new data centers o8110 26 a 10 authorization to approve an ordinance to amend revise and supplement chapter 439 of the code of the city of clifton entitled vehicles and traffic more particularly section 439 18 entitled loading zones adds location on 435 lexington ave o8112 26 

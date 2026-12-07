@@ -1,0 +1,101 @@
+band,government_id,name,state,population,class,hosts,evidence,odw_video_meetings_12mo,pages_read,pages_refused_or_failed
+a,131678,COUNTY OF CALDWELL,NC,80463,youtube_channel,youtube,youtube.com/channel/UCOsX-YDt65IPLOO2t3Qxk7g/videos,0,4,0
+a,207701,COUNTY OF WALKER,GA,68510,youtube_videos,youtube,youtu.be/L8VTPemueuI,0,4,1
+a,108127,CITY OF BILLINGS,MT,117445,none_seen,,,0,2,0
+a,106736,COUNTY OF RAMSEY,MN,543257,youtube_videos,youtube,youtu.be/NR7cq7eNvSw,0,2,0
+a,185079,TOWNSHIP OF AURORA,IL,126586,none_seen,,,0,2,0
+a,134468,CITY OF ROCK HILL,SC,74102,unreadable,,robots,0,0,2
+a,207534,CITY OF AVONDALE,AZ,90564,vendor_archive,swagit,avondaleaz.swagit.com/avondaleaz/views/Default,0,1,1
+a,162143,COUNTY OF KENDALL,IL,134867,unreadable,,robots,0,0,2
+a,177090,CITY OF GREEN BAY,WI,107015,youtube_channel,youtube,youtube.com/@CityOfGreenBay,0,3,0
+a,133449,COUNTY OF CHESTER,PA,538649,youtube_channel,youtube,youtube.com/channel/UCAn2rBApE4xxoBr-OhJo1MA,0,2,0
+a,184124,COUNTY OF WELD,CO,340036,youtube_channel,youtube,youtube.com/user/WeldCountyCO,0,2,1
+a,183861,CITY OF GARDENA,CA,59702,youtube_channel,youtube,youtube.com/cityofgardena,0,3,1
+a,109689,TOWN OF RAMAPO,NY,150344,none_seen,,,0,2,1
+a,123159,CITY OF PALO ALTO,CA,66680,youtube_videos,youtube,youtu.be/_bZYuTwFUj4,0,1,1
+a,106274,COUNTY OF INGHAM,MI,284034,unreadable,,URLError,0,0,1
+a,174859,COUNTY OF GREENWOOD,SC,69241,youtube_videos,youtube,youtu.be/TpbcHJ5_uX0,0,2,0
+a,134854,COUNTY OF HAMBLEN,TN,64468,none_seen,,,0,1,1
+a,161362,CITY OF COLORADO SPRINGS,CO,483956,vendor_archive,granicus|vimeo|youtube,coloradosprings.granicus.com/boards/w/70171be49a3e0c64,0,3,1
+a,173610,COUNTY OF CLACKAMAS,OR,422537,youtube_channel,youtube,youtube.com/user/ClackamasCounty,0,2,0
+a,186634,CITY OF BUFFALO,NY,276807,none_seen,,,0,1,1
+a,167351,COUNTY OF BLUE EARTH,MN,69280,unreadable,,robots,0,0,1
+a,183836,CITY OF ANAHEIM,CA,345940,unreadable,,robots,0,0,2
+a,161473,TOWN OF WEST HARTFORD,CT,63973,unreadable,,http_403,0,0,2
+a,109165,TOWNSHIP OF WAYNE,NJ,54306,none_seen,,,0,3,0
+a,133845,TOWNSHIP OF LOWER MERION,PA,64148,unreadable,,robots,0,0,2
+b,107446,CITY OF FLOWOOD,MS,10373,none_seen,,,0,3,0
+b,127554,COUNTY OF HART,KY,19460,none_seen,,,0,1,0
+b,202588,COUNTY OF WARREN,TN,41523,none_seen,,,0,1,0
+b,124983,CITY OF PONTIAC,IL,11359,youtube_channel,self_hosted_media|youtube,youtube.com/@PontiacIllinois,0,3,0
+b,166458,TOWN OF BREWSTER,MA,10456,vendor_archive,cablecast,reflect-brewster-ma.cablecast.tv/?channel=1,96,2,0
+b,184861,CITY OF CHUBBUCK,ID,15842,youtube_channel,youtube,youtube.com/@cityofchubbuck8409,0,3,0
+b,170930,TOWN OF GOSHEN,NY,14415,youtube_channel,youtube,youtube.com/channel/UC79Q37Pccoe6sSbMvS4CN8w,0,2,0
+b,110902,TOWNSHIP OF DELHI,OH,28610,odw_index,youtube,19 meetings with video links,19,3,0
+b,164650,COUNTY OF OSAGE,KS,15768,odw_index,youtube,49 meetings with video links,49,2,0
+b,193958,CITY OF OREGON CITY,OR,37411,youtube_channel,youtube,youtube.com/user/CityofOregonCity,0,1,1
+b,194697,VILLAGE OF LOMBARD,IL,43891,vendor_archive,granicus|youtube,villageoflombard.granicus.com/ViewPublisher.php?view_id=3,0,6,0
+b,161242,CITY OF HOLLISTER,CA,43346,odw_index,youtube,46 meetings with video links,46,5,1
+b,193718,TOWN OF DERRY,NH,34354,none_seen,,,0,1,1
+b,194104,CITY OF COLUMBIA,TN,43340,youtube_channel,youtube,youtube.com/@cityofcolumbiatn,0,4,1
+b,208272,TOWN OF PEMBROKE,MA,18410,none_seen,,,0,2,0
+b,172278,COUNTY OF WYANDOT,OH,21708,none_seen,,,0,2,0
+b,202736,COUNTY OF GLOUCESTER,VA,39069,vendor_archive,cablecast|youtube,gloucestercountyva.cablecast.tv/watch-live-embed?streamId=1,0,3,0
+b,162407,CITY OF ST CHARLES,IL,33009,youtube_videos,youtube,youtube.com/embed/3whcNpTxwxE?autoplay=1&mute=1&loop=1&playlist=3whcNpTxwxE&modestbranding=1&playsinline=1&rel=0&control,0,3,1
+b,193885,CITY OF CENTERVILLE,OH,24729,youtube_channel,youtube,youtube.com/channel/UCXLOLKzXqOtD9BSlPGrDBHQ,0,1,1
+b,201936,TOWNSHIP OF LEONI,MI,13913,none_seen,,,0,2,0
+b,136368,COUNTY OF BOONE,WV,21312,unreadable,,RemoteDisconnected,0,0,1
+b,191717,CITY OF ALPINE,UT,10359,odw_index,youtube,40 meetings with video links,40,5,1
+b,125981,COUNTY OF KNOX,IN,35956,youtube_videos,youtube,youtube.com/watch?v=KGg5cIjHQiw,0,1,1
+b,162232,CITY OF BLUE ISLAND,IL,22005,youtube_channel,youtube,youtube.com/@blueislandtelevision,0,1,1
+b,172385,CITY OF POWELL,OH,14286,vendor_archive,granicus|vimeo,cityofpowell.granicus.com/ViewPublisher.php?view_id=2,0,5,1
+c,209568,CITY OF DUBLIN,TX,3433,unreadable,,URLError,0,0,2
+c,211204,COUNTY OF STOREY,NV,4143,unreadable,,URLError,0,0,1
+c,209223,BOROUGH OF SEWICKLEY,PA,3854,none_seen,,,0,2,1
+c,130875,TOWNSHIP OF WEYMOUTH,NJ,2640,none_seen,,,0,2,0
+c,124259,CITY OF WILLISTON,FL,3064,unreadable,,http_403,0,0,1
+c,114412,TOWN OF ST JOHNSBURY,VT,7380,unreadable,,robots,0,0,2
+c,194671,CITY OF GARRETT,IN,6546,youtube_channel,facebook|youtube,youtube.com/@cityofgarrett7711/stream,0,2,0
+c,191339,BOROUGH OF MALVERN,PA,3416,odw_index,youtube,7 meetings with video links,7,2,0
+c,174557,TOWNSHIP OF SWATARA,PA,5033,none_seen,,,0,1,0
+c,113746,CITY OF CRYSTAL CITY,TX,6335,none_seen,,,0,2,0
+c,170359,TOWNSHIP OF KNOWLTON,NJ,2904,none_seen,,,0,2,0
+c,171030,TOWN OF ROCKLAND,NY,3352,none_seen,,,0,2,0
+c,174817,TOWNSHIP OF CHANCEFORD,PA,5914,none_seen,,,0,1,1
+c,129995,COUNTY OF PONDERA,MT,5994,unreadable,,URLError,0,0,2
+c,130846,CITY OF SOUTH AMBOY,NJ,9327,none_seen,,,0,2,0
+c,135050,COUNTY OF HUDSPETH,TX,3287,none_seen,,,0,2,0
+c,193901,TOWNSHIP OF NOBLE,OH,5936,none_seen,,,0,1,0
+c,208072,CITY OF CARLISLE,IA,4201,none_seen,,,0,1,1
+c,191392,TOWNSHIP OF PLAINFIELD,PA,6257,none_seen,,,0,2,0
+c,161581,CITY OF INDIALANTIC,FL,3048,odw_index,self_hosted_media|youtube,15 meetings with video links,15,2,0
+c,110977,TOWNSHIP OF HARRIS,OH,2921,none_seen,,,0,2,0
+c,193709,TOWN OF SWANZEY,NH,7386,youtube_videos,facebook|youtube,youtu.be/-2Sm4OGZBE8,0,3,2
+c,174914,TOWN OF ANDREWS,SC,2550,youtube_videos,youtube,youtu.be/P7X_XTQbhbU?si=wpO_qoCmIg2pN0kq,0,2,0
+c,161828,UNIFIED GOVERNMENT OF CUSSETA-CHATTAHOOCHEE COUNTY,GA,9048,none_seen,,,0,1,0
+c,193668,COUNTY OF THURSTON,NE,6620,none_seen,,,0,2,0
+d,209925,TOWN OF KEWASKUM,WI,1124,none_seen,,,0,2,1
+d,104723,CITY OF WATERVILLE,KS,656,none_seen,,,0,1,0
+d,166868,TOWNSHIP OF SPURR,MI,261,none_seen,,,0,2,0
+d,205573,TOWN OF JONESVILLE,VA,867,none_seen,,,0,1,0
+d,222210,TOWN OF RICHLAND,IN,404,youtube_channel,youtube,youtube.com/@townofrichlandindiana,0,1,0
+d,160732,CITY OF CAMDEN,AL,1832,none_seen,,,0,1,0
+d,193774,VILLAGE OF SODUS,NY,1726,none_seen,,,0,2,0
+d,167517,CITY OF HALLOCK,MN,886,youtube_videos,youtube,youtube.com/embed/xgfytJNcHN4?feature=oembed&amp;autoplay=0&amp;loop=0&amp;rel=0&amp;controls=1&amp;showinfo=1&amp;mute=,0,2,0
+d,172610,VILLAGE OF ANNA,OH,1467,none_seen,,,0,2,0
+d,164424,CITY OF MODALE,IA,279,unreadable,,ConnectionResetError,0,0,1
+d,174460,TOWNSHIP OF UPPER TYRONE,PA,1741,none_seen,,,0,2,0
+d,161384,TOWN OF IGNACIO,CO,857,unreadable,,robots,0,0,1
+d,176352,CITY OF WINTERS,TX,2365,none_seen,,,0,1,0
+d,168219,TOWNSHIP OF BUTLER,MN,254,youtube_channel,youtube,youtube.com/OtterTailCountyMN,0,3,0
+d,173372,TOWN OF BOKCHITO,OK,585,none_seen,,,0,2,0
+d,175125,TOWN OF MISSION HILL,SD,187,none_seen,,,0,2,0
+d,128472,TOWNSHIP OF GARFIELD,MI,1171,none_seen,,,0,2,0
+d,168959,CITY OF WELLINGTON,MO,743,none_seen,,,0,1,0
+d,112022,BOROUGH OF SCHWENKSVILLE,PA,1292,vendor_archive,zoom_recording,us02web.zoom.us/rec/share/-2maLOnOZkPuZQAz6_auaiZNgji2Hqedi-aKXoC4ROrmNL9KCyfv-zaag2GAIn0X.Af8g-2ycshjQE8Xk,0,2,0
+d,113536,CITY OF BURKE,TX,692,none_seen,,,0,3,0
+d,162725,TOWNSHIP OF MENDON,IL,1408,none_seen,,,0,2,0
+d,167756,TOWNSHIP OF SUGAR BUSH,MN,218,none_seen,,,0,2,0
+d,184093,TOWN OF LIBERTY,WI,827,none_seen,,,0,2,0
+d,169730,CITY OF BLUE HILL,NE,830,none_seen,,,0,2,0
+d,128303,VILLAGE OF OTTER LAKE,MI,361,none_seen,,,0,2,0

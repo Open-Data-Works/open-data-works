@@ -1,0 +1,10 @@
+source_file: https://harlingentx.api.civicclerk.com/v1/Meetings/545
+sha256: 1c00bf18ced4baea02edf206e3bf568f907963fa112e1ed0017403a286df4094
+bytes: 271854
+fetched_at: 2026-12-03T10:34:29Z
+text_method: json
+source_snapshots id: 115088
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+calling for public hearings on a proposed moratorium on high intensity data processing facilities data centers and directing publication of notice in accordance with texas government code sections 212 131 212 137 mayor

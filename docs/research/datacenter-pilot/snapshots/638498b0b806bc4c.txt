@@ -1,0 +1,10 @@
+source_file: https://webapi.legistar.com/v1/sunnyvaleca/events/4450/eventitems?Attachments=1
+sha256: 638498b0b806bc4cf6b7e6c5a5e4d86244cb7455539c8553b0e54c659f4debd9
+bytes: 40307
+fetched_at: 2026-12-03T07:15:43Z
+text_method: json
+source_snapshots id: 103495
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+presentation data center environmental impacts

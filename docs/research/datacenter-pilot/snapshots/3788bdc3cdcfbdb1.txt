@@ -1,0 +1,9 @@
+source_file: https://fayettevillear.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=5311,plainText=false)
+sha256: 3788bdc3cdcfbdb1b37cd9b18d3bf403e05fa56ec0a00af3b30f1c9eff9c22b4
+bytes: 242324
+fetched_at: 2026-12-02T18:24:06Z
+text_method: pdftotext
+(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+
+---
+rah bunch sarah moore teresa turk and scott berna and deny conditional use permit cup 2026 031 for a cluster housing development at 1919 north bear tree court in ward 3 2026 2563 city of fayetteville arkansas page 4 city council meeting final agenda august 18 2026 c 7 amend 163 20 data centers an ordinance to strengthen the city s data center regulations by amending 163 20 data centers of the unified development code and to declare an emergency 2026 2631 d city council tour e announcements f adjournment notice to members of the audience all interested persons may appear and address the ci

@@ -1,0 +1,10 @@
+source_file: https://clarksvilletn.api.civicclerk.com/v1/Meetings/2231
+sha256: 94c2feb15c3a3bb3f2210d12860a3980025b718de363df981c5cda3e09e79123
+bytes: 151962
+fetched_at: 2026-12-03T13:37:53Z
+text_method: json
+source_snapshots id: 140752
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+ai data centers
