@@ -146,8 +146,8 @@ plain `/transcript` file (stable bytes) for the 49 transcribed sample meetings, 
 PDFs used in §3: about 60 GETs, under 30 MB.
 
 **Storage waits on written permission from Granicus/Swagit** (decided 2026-12-03). Their terms
-say "individual and private use", and a raw archive copy goes beyond a one-off read. Nothing from
-this pilot is stored until Granicus confirms in writing; the question is with the principal.
+say "individual and private use", and a raw archive copy goes beyond a one-off read. Transcripts
+are not collected; awaiting permission from Granicus in writing.
 
 ## Files
 

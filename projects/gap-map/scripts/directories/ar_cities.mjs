@@ -3,7 +3,7 @@
 // fields repeated; the parser keeps one row per city and reads only city, county and website.
 export const sourceUrl = "https://www.armunileague.org/member-directory/";
 const AJAX = "https://www.armunileague.org/wp-admin/admin-ajax.php?action=get_wdtable&table_id=10";
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/gv-code26/open-data-works)";
+const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
 const WINDOW = 300;
 
 export async function fetchPages() {

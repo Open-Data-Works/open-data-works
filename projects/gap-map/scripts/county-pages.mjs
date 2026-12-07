@@ -50,7 +50,7 @@ const onlyCounties = new Set(
     .filter(Boolean),
 );
 const out = option(args, "out", join(tmpdir(), `${state.toLowerCase()}-county-pages.json`));
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/gv-code26/open-data-works)";
+const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
 
 async function governments(extra) {
   const all = [];

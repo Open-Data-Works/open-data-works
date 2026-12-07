@@ -45,7 +45,7 @@ import {
   xlsxSheetMembers,
 } from "../core/dist/index.js";
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/gv-code26/open-data-works)";
+const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
 // The least wait between two GETs to a publisher's host (nationalopioidsettlement.com asks for
 // Crawl-delay: 10); a longer Crawl-delay in its robots.txt wins.
 const CRAWL_DELAY_MS = 11_000;

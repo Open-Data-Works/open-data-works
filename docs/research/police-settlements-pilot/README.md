@@ -156,7 +156,7 @@ named defendant is the police officers' association, not the department.
 6. **Live re-check** (`recheck.py`). `projects/gap-map/scripts/check-fetch.mjs` (robots.txt read
    and obeyed, `--min-delay-ms 5000`) fetched all 24 source files of the 38 kept items: 25 data
    requests to `webapi.legistar.com` (one retry after a dropped connection) plus its robots.txt
-   once per run (twice), at the ~25-request cap the chief set while a backfill uses that host. Result in [`recheck.csv`](recheck.csv): 24 byte-identical, 0 walls, 0
+   once per run (twice), at the ~25-request cap the maintainer set while a backfill uses that host. Result in [`recheck.csv`](recheck.csv): 24 byte-identical, 0 walls, 0
    robots refusals.
 7. **Fields pulled by rule from the official text:** `amount_stated` (the first dollar figure in
    the decision's items), `case_number`, `claim_type_stated` (only an allegation the record states;
@@ -327,7 +327,7 @@ the 12 governments with the most settlement items (Denver left out: its titles a
 department). Of 12: 6 state a non-police cause, 5 state nothing about the department, 1 is the
 Oklahoma County jail case the pilot already set aside.
 
-**Round b** (option B, approved by the chief 2026-12-03): 306 requests, ≥ 5 s apart, the run set
+**Round b** (option B, approved by the maintainer 2026-12-03): 306 requests, ≥ 5 s apart, the run set
 to stop at the first answer other than 200; **306/306 answered, 0 refused, no 429 or 5xx**. Pool:
 [`legistar_pool.sql`](legistar_pool.sql) on live D1 (1,190 settlement or claim matters, 98
 governments, Denver out); [`legistar_select.py`](legistar_select.py) took the 86 governments with
@@ -371,7 +371,7 @@ TX, Kansas City, Contra Costa County, Dallas, St. Paul and Oklahoma County (Berg
 other matter). Most other governments' reports are a caption, an amount and the County Attorney's
 name.
 
-**Round c** (option C, approved by the chief 2026-12-03, 7 of those 8; Oklahoma County left out,
+**Round c** (option C, approved by the maintainer 2026-12-03, 7 of those 8; Oklahoma County left out,
 its items being mostly closed-session jail listings the pilot already covers): every unread
 matter of the 7 in `legistar_pool.sql`'s result (`legistar_select.py --round c`), 132 matters.
 265 requests at ≥ 5 s; one dropped connection (no answer, not a 429 or 5xx) was retried once

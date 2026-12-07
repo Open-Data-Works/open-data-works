@@ -1,0 +1,16 @@
+{
+  "kind": "accuracy",
+  "dataset": "directory",
+  "scope": "No website (website_status confirmed_none), rounds 12–18 check",
+  "measure": "The government has no official website",
+  "sample": "none-check seed 20261207",
+  "checked_on": "2026-12-07",
+  "drawn": 100,
+  "judged": 100,
+  "correct": 100,
+  "bar": 0.97,
+  "method": "Seeded draw of 100 from the 1,540 confirmed_none rows with a verdict dated 2026-12-05 or later (1,198 townships, 342 municipalities); each government searched fresh on the web with 2–3+ queries, likely URLs fetched with the project's fetcher (robots.txt respected, no blocks worked around), judged by the website-research rules (own site or a page devoted to this one government counts; social media, aggregators, shared county pages, same-named governments elsewhere and dead sites do not).",
+  "source": "docs/benchmarks/none-check-2026-12-07.md (Result table)",
+  "superseded_by": "none-check-combined-2026-12-07.json",
+  "notes": "Folded into the combined confirmed-none result with the 2026-12-05 spot check. As strong as web search: a site no search engine indexes would be missed."
+}

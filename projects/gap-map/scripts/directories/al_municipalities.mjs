@@ -2,7 +2,7 @@
 // website, 20 per page, paged by posting the grid's own "Next Page" button back. No county in
 // the rows: names are matched state-wide, unique only.
 export const sourceUrl = "https://alm.imiscloud.com/ALALM/ALALM/About/ALM-Municipal-Directory.aspx";
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/gv-code26/open-data-works)";
+const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
 
 const unescape = (s) =>
   s

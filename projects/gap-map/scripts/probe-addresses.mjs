@@ -128,7 +128,7 @@ if (!args.includes("--run") || states.length === 0) {
   process.exit(2);
 }
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/gv-code26/open-data-works)";
+const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
 const limit = Number(option(args, "limit", "0")) || Infinity;
 const dryRun = args.includes("--dry-run");
 const only = new Set(

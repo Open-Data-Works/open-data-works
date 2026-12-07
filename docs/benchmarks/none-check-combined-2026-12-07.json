@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "directory",
+  "scope": "No website (website_status confirmed_none), both checks combined",
+  "measure": "The government has no official website",
+  "sample": "directory-v1 confirmed_none seed 20261206 (30) + none-check seed 20261207 (100)",
+  "checked_on": "2026-12-07",
+  "drawn": 130,
+  "judged": 130,
+  "correct": 129,
+  "bar": 0.97,
+  "method": "The two seeded confirmed_none checks pooled: the 2026-12-05 spot check of the v1 directory audit (29 / 30) and the 2026-12-07 check of the rows confirmed in rounds 12–18 (100 / 100). Each government searched again on the web for an official site.",
+  "source": "confirmed_none.summary of directory-v1-2026-12-05.json and docs/benchmarks/none-check-2026-12-07.md",
+  "notes": "Pooled from two frames: the first drew from all confirmed_none rows on 2026-12-05, the second from the 1,540 rows confirmed 2026-12-05 or later. The one error is in the first sample."
+}

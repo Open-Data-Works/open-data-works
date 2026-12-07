@@ -157,7 +157,7 @@ change procurement rules (6, counted in `excluded.csv`).
    `projects/gap-map/scripts/check-fetch.mjs` (robots.txt read and obeyed first, our User-Agent,
    > = 2 s per host): all 173 CivicClerk meeting answers behind the sheet (154 behind kept rows),
    > and 24 Legistar answers for 24 kept rows in 24 different governments at >= 5 s (24 requests to
-   > `webapi.legistar.com` plus its robots.txt once: 25, the cap the chief set while a backfill uses
+   > `webapi.legistar.com` plus its robots.txt once: 25, the cap the maintainer set while a backfill uses
    > that host). 178 files cover 348 rows: 21 byte-identical (Legistar), 157 changed bytes (CivicClerk
    > answers carry fresh signed links; 3 Legistar meetings were edited) with every quote still
    > present, 0 missing.

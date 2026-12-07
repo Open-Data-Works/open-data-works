@@ -310,14 +310,14 @@ first, our User-Agent, ≥ 2 s per host, Legistar ≥ 5 s):
   meeting's agenda packet (10 packets). 23 scanned files were OCR'd (`tesseract`); 3 gave no text.
 - **Legistar (146 rows):** the stored action text (98 rows) and the matter's staff-report text from
   `webapi.legistar.com` (`/matters/<id>/versions`, then `/texts/<id>`; 140 with text).
-  **295 webapi requests** (146 + 146 + 3 tests), approved by the chief at ≥ 5 s spacing while a
+  **295 webapi requests** (146 + 146 + 3 tests), approved by the maintainer at ≥ 5 s spacing while a
   backfill shared the host; 0 refused, 1 no answer. **Legistar attachment files were not read:**
   383 sit on `<tenant>.legistar1.com` / `legistar*.granicus.com`, whose robots.txt disallows every
   crawler, and 19 are listed without a public link. The webapi's attachment-file route was not
   used, because it serves the same files.
 - 257 distinct files, 418.6 MB, **stored** on 2026-12-03 under source `tax_incentives_research`
   (`scripts/research-snapshots.mjs --topic tax_incentives`): re-fetched with `check-fetch.mjs`
-  (Legistar at >= 5 s, 145 more webapi requests, approved by the chief), all 257 equal to the
+  (Legistar at >= 5 s, 145 more webapi requests, approved by the maintainer), all 257 equal to the
   recorded sha256, then uploaded and re-hashed by the api. `snapshots.csv` lists them (CivicClerk
   attachments by their blob path; the signed query string that opened them expires within a day),
   `archive.csv` gives each R2 key and `source_snapshots` id, and `deal_sources.csv` carries both
@@ -434,7 +434,7 @@ bulk tables; other states by targeted search.
 
 - ~~Read the staff reports and agreements behind the 221 deal rows~~ Done above for CivicClerk
   attachments and Legistar staff reports; Legistar attachment files remain unread (robots).
-- Re-fetch the 168 Legistar rows live once the backfill is done (or with the chief's OK).
+- Re-fetch the 168 Legistar rows live once the backfill is done (or with the maintainer's OK).
 - ~~Join to state records~~ Done above (Texas tables, Iowa, NC). Next: Florida's incentives
   portal; ask Dallas and El Paso about the 2026 Ch. 380 agreements not on file.
 - Run the same query weekly as an alert feed as more governments' agenda items load.

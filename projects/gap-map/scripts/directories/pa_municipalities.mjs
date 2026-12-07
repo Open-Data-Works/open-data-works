@@ -5,7 +5,7 @@
 export const sourceUrl =
   "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=CountyMuniContact";
 const ORIGIN = "https://apps.dced.pa.gov";
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/gv-code26/open-data-works)";
+const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
 
 export async function fetchPages() {
   const cookies = new Map();

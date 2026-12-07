@@ -26,6 +26,7 @@ import {
   type MeetingPageItem,
 } from "../release-v1.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+import { wilson } from "../trust.js";
 
 interface Fs {
   readFileSync: (path: URL, enc: "utf8") => string;
@@ -473,8 +474,11 @@ describe("accuracyBenchmarksOf: the directory-v1 benchmark file", () => {
     const page = renderTrustPage([{ file: "directory-v1-2026-12-05.json", json }]);
     const [lo, hi] = file.accuracy.summary.wilson95;
     expect(page).toContain(`${lo!.toFixed(1)}–${hi!.toFixed(1)}`);
+    // The confirmed_none spot check is superseded (listed under methods, not in the table), so
+    // check its interval directly against the file's own.
     const [clo, chi] = file.confirmed_none.summary.wilson95;
-    expect(page).toContain(`${clo!.toFixed(1)}–${chi!.toFixed(1)}`);
+    const ci = wilson(got[1]!.correct, got[1]!.judged)!;
+    expect([ci.low.toFixed(1), ci.high.toFixed(1)]).toEqual([clo!.toFixed(1), chi!.toFixed(1)]);
   });
   it("an accuracy file is itself; other shapes hold nothing", () => {
     expect(accuracyBenchmarksOf({ benchmark: "data-wonder" })).toEqual([]);
@@ -495,13 +499,36 @@ describe("spot checks", () => {
     const json: unknown = JSON.parse(
       readFileSync(repo("docs/benchmarks/directory-v1-2026-12-05.json"), "utf8"),
     );
-    const none = accuracyBenchmarksOf(json)[1]!;
+    // The real file's spot check is folded into a later combined check; render it unsuperseded.
+    const raw = json as { confirmed_none: Record<string, unknown> };
+    const spot = { ...raw.confirmed_none };
+    delete spot["superseded_by"];
+    const alone: unknown = { ...raw, confirmed_none: spot };
+    const none = accuracyBenchmarksOf(alone)[1]!;
     expect(none).toMatchObject({ bar: null, intended_bar: 0.97 });
-    const page = renderTrustPage([{ file: "d.json", json }]);
+    expect(none.superseded_by).toBeUndefined();
+    const page = renderTrustPage([{ file: "d.json", json: alone }]);
     const row = page.split("\n").find((l) => l.includes("confirmed_none") && l.startsWith("|"))!;
     expect(row).toContain("| - | spot check, not gated |");
     expect(row).not.toContain("below the bar");
     expect(page).toContain("a larger sample is needed before it is gated against 97%");
     expect(page).toContain("Even 30 / 30 correct would have a lower bound of 88.6%");
+  });
+  it("the spot check is superseded by the combined none-check, which is gated at 97%", async () => {
+    const { readFileSync } = await fs();
+    const read = (f: string): unknown =>
+      JSON.parse(readFileSync(repo(`docs/benchmarks/${f}`), "utf8"));
+    const dir = read("directory-v1-2026-12-05.json");
+    const combinedFile = "none-check-combined-2026-12-07.json";
+    expect(accuracyBenchmarksOf(dir)[1]?.superseded_by).toBe(combinedFile);
+    const page = renderTrustPage([
+      { file: "directory-v1-2026-12-05.json", json: dir },
+      { file: "none-check-2026-12-07.json", json: read("none-check-2026-12-07.json") },
+      { file: combinedFile, json: read(combinedFile) },
+    ]);
+    const rows = page.split("\n").filter((l) => l.includes("confirmed_none") && l.startsWith("|"));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toContain("| 129 / 130 | 99.2% | 95.8–99.9 |");
+    expect(page).not.toContain("a larger sample is needed before it is gated");
   });
 });

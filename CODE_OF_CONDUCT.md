@@ -20,8 +20,8 @@ residents, journalists, researchers, civic technologists and government staff.
 ## Enforcement
 
 The maintainer may edit or remove comments, lock threads, and block people who break these
-rules. To report a problem privately, email the maintainer at
-[contact@opendataworks.org](mailto:contact@opendataworks.org). Reports are kept confidential.
+rules. To report a problem privately, open a GitHub issue that says only that you need to reach the
+maintainer privately, without the details. Reports are kept confidential.
 
 This code is adapted from the spirit of the
 [Contributor Covenant](https://www.contributor-covenant.org/), version 2.1.

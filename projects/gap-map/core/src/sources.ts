@@ -122,7 +122,7 @@ export interface StoreSnapshotOptions {
   now?: () => Date;
 }
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/gv-code26/open-data-works)";
+const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
 
 /**
  * Downloads one source, stores it raw in R2 and registers it. Throws on a non-2xx

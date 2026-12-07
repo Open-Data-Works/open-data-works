@@ -36,7 +36,7 @@ You may share and adapt it for any purpose, including commercially, if you give 
 the license and say whether you made changes. Full text: <https://creativecommons.org/licenses/by/4.0/legalcode>.
 
 **Suggested attribution:** "Open Data Works directory of U.S. local government websites,
-https://github.com/gv-code26/open-data-works, CC BY 4.0."
+https://github.com/Open-Data-Works/open-data-works, CC BY 4.0."
 
 ### Source attributions travel with the CC BY data
 

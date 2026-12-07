@@ -316,7 +316,7 @@ documents.
 - **eScribe attachments are walled.** The three Mammoth Lakes attachments (`filestream.ashx`)
   answered 403. That was recorded and not worked around. The minutes page gave the outcomes.
 - **Legistar (120 rows, 96 matters with ids): 171 GETs to `webapi.legistar.com`, the budget the
-  chief agreed.** The requests were at least 5 s apart (the roll-call pass shares the host), and
+  maintainer agreed.** The requests were at least 5 s apart (the roll-call pass shares the host), and
   the run was set to stop at the first 429 or 5xx. None came.
   - 47 matter histories: every matter with no outcome. 16 have a recorded action; the other 31
     tenants publish no history.

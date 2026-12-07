@@ -1,8 +1,9 @@
 # Data card: Open Data Works directory of U.S. local government websites
 
-Figures are from the live database on **2026-11-25** (from the project plan review of that
-date). Layer 1 has been paused since 2026-11-06 and layer 2's first pass finished 2026-11-07, so
-they are stable until work resumes. Re-run the `ops-admin` status queries before quoting them.
+Updated **2026-12-07**. Layer 1 counts are those of the v1 export
+([`release/v1/manifest-v1.json`](../release/v1/manifest-v1.json), 2026-12-07T05:29Z); population
+shares and layer 2 figures are from the live database the same day. Accuracy, measured on seeded
+random samples: [`release/v1/TRUST.md`](../release/v1/TRUST.md).
 
 ## What it is
 
@@ -19,40 +20,49 @@ attributions travel with it), code Apache-2.0 (`LICENSE`).
 
 ## Coverage
 
-### Layer 1: websites (38,736 governments)
+### Layer 1: websites (38,627 active governments)
+
+The Census list has 38,736 governments; 109 have since been dissolved or merged and are kept as
+inactive.
 
 | Status                                          | Governments | Share |
 | ----------------------------------------------- | ----------: | ----: |
-| Website found                                   |      25,128 | 64.9% |
-| Confirmed none (no official site published)     |       1,896 |  4.9% |
-| None found (searched, not found)                |      10,858 | 28.0% |
-| Unresolved (not yet searched or still checking) |         854 |  2.2% |
+| Website found                                   |      25,279 | 65.4% |
+| Confirmed none (no official site published)     |       4,136 | 10.7% |
+| None found (searched, not found)                |       8,627 | 22.3% |
+| Unresolved (not yet searched or still checking) |         585 |  1.5% |
 
 |                                   | By count | By population |
 | --------------------------------- | -------: | ------------: |
-| Found                             |    64.9% |         97.8% |
-| Resolved (found + confirmed none) |    69.8% |         98.6% |
+| Found                             |    65.4% |         97.9% |
+| Resolved (found + confirmed none) |    76.2% |         99.2% |
 
-Weakest segment: townships (about 45% found). Roadmap milestones are 75% by count, then 85, 90,
-95, 97, 99 and 100%, by count and by population.
+Population is each government's own population summed (a city's residents also count in their
+county). Weakest segment: townships (45.7% found; counties 96.0%, municipalities 77.1%). Roadmap
+milestones are 85% by count, then 90, 95, 97, 99 and 100%, by count and by population.
 
 ### Layer 2: civic essentials
 
-Share of governments with a confirmed location, by category:
+Share of the governments with a found website (25,280 on 2026-12-07) that have a confirmed
+location, by category:
 
 | Category   | By count | By population |
 | ---------- | -------: | ------------: |
-| Meetings   |    56.9% |         59.8% |
-| Notices    |    49.8% |         60.8% |
-| Permits    |    42.2% |         53.2% |
-| Budget     |    34.6% |         54.8% |
-| Elections  |    34.5% |         48.9% |
-| Ordinances |    30.9% |         24.6% |
-| Records    |    22.0% |         41.3% |
+| Meetings   |    67.8% |         78.5% |
+| Notices    |    57.7% |         73.0% |
+| Ordinances |    57.6% |         65.2% |
+| Permits    |    54.0% |         72.1% |
+| Elections  |    47.8% |         63.2% |
+| Budget     |    43.7% |         70.0% |
+| Records    |    32.9% |         68.1% |
 
-Crawl outcomes (first full pass, 2026-11-07): ok 18,186 · blocked by WAF 4,081 · partial 1,339 ·
-unreachable 1,102 · blocked by robots.txt 412. Locations: confirmed 68,078 · unreadable 16,067 ·
-rejected 8,763 · pending 598.
+Proposed locations: confirmed 91,850 · rejected 13,841 · unreadable 11,679.
+
+### Meetings index (v1 export)
+
+301,296 platform meetings (2,343 governments), 3,955 meetings read from governments' own pages
+(1,436 governments), 459,736 agenda items (550 governments) and 795,468 roll-call votes (352
+governments). Files, columns and gates: [`release/v1/`](../release/v1/README.md).
 
 ## Government finances (Census of Governments 2022, Annual Survey 2024)
 
@@ -202,14 +212,14 @@ essential location traces to a stored page. The run log (`flow_runs`) is append-
 
 ## Known errors and limits
 
-- **Not every site is right.** A 2026-11-06 audit of county sites flagged about 9 suspect rows,
-  plus lapsed domains. Wrong sites also make layer 2 wrong for that government.
-- **None found is not none.** 10,858 governments have no site we could find; most are small
-  townships. Only 1,896 are confirmed to have none. Layer 2 records no proven absences at all
-  (`confirmed_none` is 0 in every category).
-- **Unreadable pages.** 16,067 essential locations could not be read (WAF walls, vendor portals
-  that return 403), so layer 2 undercounts. Ordinances (24.6% by population) and records are
-  weakest.
+- **Not every site is right.** The v1 directory audit judged 87 of 88 sampled websites correct
+  (98.9%, 95% CI 93.8–99.8; `release/v1/TRUST.md`). Wrong sites also make layer 2 wrong for
+  that government.
+- **None found is not none.** 8,627 active governments have no site we could find; most are
+  small townships. 4,136 are confirmed to have none. Layer 2 records few proven absences (8 to
+  180 per category).
+- **Unreadable pages.** 11,679 proposed essential locations could not be read (WAF walls, vendor
+  portals that return 403), so layer 2 undercounts. Public records (32.9% by count) is weakest.
 - **Registry age.** The denominator is the 2022 Census of Governments. Governments formed
   since then are missing, and mergers or dissolutions after 2022 are only partly tracked.
 - **Sites that cannot be loaded** are accepted only on independent evidence and re-checked every
@@ -237,4 +247,4 @@ and upstream terms: `DATA-LICENSE.md`.
 
 ## Contact and updates
 
-Issues and corrections: <https://github.com/gv-code26/open-data-works/issues>.
+Issues and corrections: <https://github.com/Open-Data-Works/open-data-works/issues>.

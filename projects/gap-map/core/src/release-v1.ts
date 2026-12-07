@@ -809,6 +809,10 @@ export function accuracyBenchmarksOf(json: unknown): AccuracyBenchmark[] {
       method:
         "Seeded draw of confirmed_none governments; each searched again on the web for an official site.",
       source: "confirmed_none.summary of the directory-v1 benchmark",
+      // A later, larger check of the same question can fold this one in (none-check files).
+      ...(typeof none["superseded_by"] === "string" && none["superseded_by"] !== ""
+        ? { superseded_by: none["superseded_by"] }
+        : {}),
     });
   }
   return out.filter(isAccuracyBenchmark);

@@ -110,7 +110,7 @@ read the page that says so.
   from OSM. **Not verified.** Precision is uneven, and point-in-polygon to city limits would need
   TIGER shapes.
 - **Flock "transparency portals".** Per-agency HTML pages hosted by a vendor. Do not crawl them
-  (vendor portal; see ruling odw-robots-vendor-portals). Link out only.
+  (vendor portal; project rule on vendor portals). Link out only.
 - **Already published by:** EFF Atlas, ACLU, DeFlock, local newsrooms (404 Media, Inside
   Climate News on drones), Lucy Parsons Labs.
 
@@ -237,8 +237,8 @@ The thinnest agenda topic (9 governments): most payouts never appear as a named 
 - **City contract open data.** SF Open Book (has a sole-source flag), Portland OCDS (sole-source
   category), Philadelphia, Chicago, DC, Austin, San Diego (links justification memos). OCDS
   feeds are the cleanest (JSON, open licence). These cover a few dozen cities.
-- **Not useful:** USAspending and FPDS (federal awards only), and EMMA (scraping barred; ruling
-  odw-robots-vendor-portals).
+- **Not useful:** USAspending and FPDS (federal awards only), and EMMA (scraping barred; project rule on
+  vendor portals).
 - **Adds:** amounts and vendors where agendas only say "sole source". Coverage gain is real only
   in Ohio. Uniqueness is high: nobody compiles local no-bid awards nationally (Open Contracting
   Partnership advocates, does not compile).
@@ -249,7 +249,7 @@ The thinnest agenda topic (9 governments): most payouts never appear as a named 
   program, the amount forgone, and recipients over a threshold where the government chooses.
   - Where to get them: FAC single-audit PDFs via `api.fac.gov`, about 57% of governments by
     count and 96% by population (`finances-feasibility/`). This needs a free api.data.gov key,
-    which waits on the principal's OK.
+    which waits on the maintainer's OK.
   - Terms: public domain. Format: PDF prose, not machine-readable (Good Jobs First's words), so
     extraction is document reading, government by government.
 - **Good Jobs First Subsidy Tracker / Tax Break Tracker.** Free to search; downloads need a paid
@@ -271,7 +271,7 @@ Covered in depth by `transcripts-feasibility/` and `transcripts-swagit-pilot/`. 
 - YouTube hosts 79% of the video in our sample, and its terms forbid automated caption
   download.
 - Host-published transcripts (Swagit, about 6 in 10 tenants) are allowed, but storing them waits
-  on Granicus/Swagit confirming in writing (needs/odw-transcripts-decisions).
+  on Granicus/Swagit confirming in writing.
 - Opt-in recordings plus our own speech-to-text costs about $74k for a 30-government pilot.
 - **Already published by:** Hamlet (indexes thousands of governments, paid data business),
   CitizenPortal/Soar (paywalled summaries), APM LocalLens (journalist tool), Council Data Project

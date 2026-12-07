@@ -3539,6 +3539,7 @@
     ]
   },
   "confirmed_none": {
+    "superseded_by": "none-check-combined-2026-12-07.json",
     "seed": 20261206,
     "n": 30,
     "summary": {

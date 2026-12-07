@@ -152,7 +152,7 @@ Next (not done here; GET estimates counted from the new hits):
 5. **Live re-check** (`recheck.py`). `projects/gap-map/scripts/check-fetch.mjs` (robots.txt read and
    obeyed, at least 2 s per host, walls recorded) fetched all 52 CivicClerk/eScribe source files and
    a seeded random 24 of the 131 Legistar ones (25 requests to `webapi.legistar.com` with its
-   robots.txt, the cap the chief set while a backfill uses that host). Result in
+   robots.txt, the cap the maintainer set while a backfill uses that host). Result in
    [`recheck.csv`](recheck.csv): 24 byte-identical, 52 changed only in request-time fields
    (CivicClerk answers carry `currentDate`) with every quote present, 0 walls, 0 robots refusals.
 6. **Fields pulled by rule from the official text:** `amount_stated` (the dollar figure tied to

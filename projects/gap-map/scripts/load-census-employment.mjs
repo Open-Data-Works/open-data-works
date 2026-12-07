@@ -44,7 +44,7 @@ import {
   parseEmploymentIds,
 } from "../core/dist/index.js";
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/gv-code26/open-data-works)";
+const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");

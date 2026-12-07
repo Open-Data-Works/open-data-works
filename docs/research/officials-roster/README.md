@@ -1,8 +1,8 @@
 # Local elected officials roster: plan and pilot
 
-Status: **plan only.** No code, no table, nothing published. Task `odw-officials-roster-plan`
-(2026-12-03). The migration below is a proposal and is **not applied**: it needs the chief's
-approval with this exact SQL (CLAUDE.md, "Ask first").
+Status: **plan only.** No code, no table, nothing published
+(2026-12-03). The migration below is a proposal and is **not applied**: it needs the
+maintainer's approval with this exact SQL.
 
 ## Goal
 
@@ -359,11 +359,11 @@ Legistar `/persons` answers can carry `PersonAddress1`, `PersonPhone`, `PersonEm
 fields. The raw-store rule (`.claude/rules/sources.md`) would put them in R2 byte for byte.
 `/officerecords` can carry contact fields too (an office record email, for one). Proposed: skip
 `/persons`; fetch `/bodies` and `/officerecords`; and before any bulk run, read one client's
-`/officerecords` answer and list its fields. Storing an answer that carries contact data is a chief
-decision (the raw file is not published, but it is kept), and contact fields are never shaped into
+`/officerecords` answer and list its fields. Storing an answer that carries contact data is the
+maintainer's decision (the raw file is not published, but it is kept), and contact fields are never shaped into
 D1.
 
-## Proposed tables (NOT APPLIED; chief approval needed)
+## Proposed tables (NOT APPLIED; maintainer approval needed)
 
 Additive only: new tables, plus one new index on `agenda_item_votes` (no column change) so an
 official's votes can be found by name. Lane B's range; number
@@ -443,7 +443,7 @@ CREATE INDEX idx_official_terms_official ON official_terms(official_id);
 1. **Read `VotePersonId` from stored votes answers** (build, no vendor traffic): let the snapshot
    read-back serve `agenda_votes_legistar` too (one source list plus a test), then re-read the
    10,850 stored votes answers. Expected: a vendor id for nearly every Legistar voter.
-2. **Approve migration 0027** (chief), exact SQL above.
+2. **Approve migration 0027** (maintainer), exact SQL above.
 3. **Legistar `/bodies` + `/officerecords`** for the 180 Legistar governments (~400 GETs at ≥5 s,
    robots respected), after reading one client's field list (Privacy). Gives offices, body types
    and stated terms for 49.6M people.

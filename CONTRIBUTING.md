@@ -1,11 +1,8 @@
-<!-- Draft for the v1 release. The support promise and the contact address are decided by the
-maintainer before the repository goes public (docs/release-checklist.md). -->
-
 # Contributing
 
 Open Data Works is a dataset of U.S. local government websites and where each government
 publishes its meetings, budget, ordinances, elections, permits, public records and notices. It
-is maintained by one person with AI assistance, so the most useful contributions are
+has one maintainer, who works with AI tools, so the most useful contributions are
 corrections and clear questions.
 
 ## Report a correction
@@ -24,21 +21,19 @@ Government staff are welcome to correct their own entry the same way.
 
 Open an issue with the **Data problem** template for problems with the files as a whole:
 duplicate or missing rows, counts that do not match the manifest, a file that will not load. If
-personal information appears in the data, say so there without repeating it, or write to the
-contact address below.
+personal information appears in the data, say so there without repeating it.
 
 ## Ask a question about the data
 
 Open an issue with the **Data question** template. The data card (`docs/data-card.md`) and each
-release's `manifest.json` (columns, counts, checksums) answer many questions already.
+release's manifest (`release/v1/manifest-v1.json`: rows, bytes and checksums per file) answer many questions already.
 
-## What we promise
+## What to expect
 
-Best effort, from a small team:
+Best effort, from one maintainer:
 
-- Issues are triaged weekly.
-- We reply within 7 days.
-- Accepted corrections land in the next quarterly release.
+- Issues are reviewed by the maintainer.
+- Accepted corrections land in the next release.
 
 ## Contribute code
 
@@ -73,5 +68,6 @@ Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Contact
 
-Email [contact@opendataworks.org](mailto:contact@opendataworks.org) for anything you'd rather not
-raise in a public issue, including private conduct reports.
+Use [GitHub issues](https://github.com/Open-Data-Works/open-data-works/issues) for everything. If
+something should not be public (personal information, a conduct report), open an issue that says
+only that you need to reach the maintainer privately, without the details.

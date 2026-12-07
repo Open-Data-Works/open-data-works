@@ -1,6 +1,6 @@
 # EPA drinking water systems joined to governments
 
-Desk task `odw-water-systems-join`. Code: `projects/gap-map/core/src/epa-water.ts`, loader
+Code: `projects/gap-map/core/src/epa-water.ts`, loader
 `projects/gap-map/scripts/load-epa-water.mjs`, table `src_epa_water_systems` (migration 0028),
 routes `/admin/epa-water/{status,governments,upsert}`.
 

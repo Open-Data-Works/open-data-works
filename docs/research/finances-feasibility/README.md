@@ -2,9 +2,8 @@
 
 Research only. No bulk downloads, no accounts, no money spent, nothing written to D1 or R2.
 Every request honoured robots.txt and sent our real User-Agent. MSRB EMMA was not fetched.
-This builds on two Desk notes from earlier depth probes: `notes/odw-depth-finances` (Census
-finance join, budget pages) and `notes/odw-depth-fac` (Federal Audit Clearinghouse match). Their
-numbers are quoted here, not re-derived.
+This builds on two earlier depth probes (Census finance join and budget pages; Federal Audit
+Clearinghouse match). Their numbers are quoted here, not re-derived.
 
 ## The answer
 
@@ -24,7 +23,7 @@ numbers are quoted here, not re-derived.
   state revenue agencies, state by state.
 - **One new blocker:** FAC's bulk-file host `app.fac.gov` has `robots.txt` `Disallow: /`. The
   earlier probe read its CSVs. The sanctioned automated route is `api.fac.gov`, which needs a free
-  api.data.gov key (an account). That needs the principal's OK.
+  api.data.gov key (an account). That needs the maintainer's OK.
 - **Census 2022 is already loaded:** `src_census_finance` (migration 0023), snapshot 11161,
   38,411 units, 38,408 joined to governments. Remaining Census work is the 2024 survey into the
   same table (no migration).
@@ -101,7 +100,7 @@ budget documents found 80% right, with "proposed" taken for "adopted" the main e
 | Source                                                                   | What                                                                                                                                             | Coverage                                                                                                                                                                                                       | Access                                                                                                                                                                | Verdict                                                          |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | **Census finance** (2022 Census of Governments unit file; annual survey) | ~400 item codes: taxes by type, charges, intergovernmental aid, spending by function, debt issued/retired/outstanding, cash                      | 2022: 38,258 govs (98.8%, 99.8% pop); 2024 survey: 6,579 (17%, 78.7% pop). 8,499 fully imputed in 2022                                                                                                         | Bulk zip, www2.census.gov, robots allow; public domain                                                                                                                | **Backbone.** Show the imputed flag and Census's caution         |
-| **FAC single audits**                                                    | Audit year, FY end, federal $ spent, findings, material weakness, going concern, link to the audit PDF (which contains the financial statements) | 57% by count, 96% by pop (2022-25, stratified 300); <1k almost none (threshold $1M from FY2025)                                                                                                                | Public domain. **`app.fac.gov` robots `Disallow: /`**; `api.fac.gov` needs a free api.data.gov key                                                                    | **Use via the API**, after the principal OKs creating the key    |
+| **FAC single audits**                                                    | Audit year, FY end, federal $ spent, findings, material weakness, going concern, link to the audit PDF (which contains the financial statements) | 57% by count, 96% by pop (2022-25, stratified 300); <1k almost none (threshold $1M from FY2025)                                                                                                                | Public domain. **`app.fac.gov` robots `Disallow: /`**; `api.fac.gov` needs a free api.data.gov key                                                                    | **Use via the API**, after the maintainer OKs creating the key   |
 | **State repositories**                                                   | Audit PDFs, filed annual financial reports, sometimes budgets                                                                                    | See [`state_portals.md`](state_portals.md). About 23 of the 37 sampled states hold local audits centrally (14 confirmed by a search result); about 15 publish bulk local financial data (IL, WI, CA confirmed) | Robots open on every host we could read (NY/CA Socrata, TN, VA, PA, CT, NJ, WI, TX, IN); mass.gov and michigan.gov edges block scripted clients. Terms pages not read | **Second wave**, state by state, starting IL, NY, CA, WI, IN     |
 | Own site + state archive together                                        | Any route to a current report                                                                                                                    | Own current 28; add search-confirmed state archives: 44 of 100; add unconfirmed state archives: up to 70                                                                                                       | as above                                                                                                                                                              | The ceiling without FAC                                          |
 | **MSRB EMMA**                                                            | Continuing-disclosure ACFRs for bond issuers                                                                                                     | Issuers only                                                                                                                                                                                                   | Terms bar scraping and crawling; bulk is a paid subscription; robots.txt returns 403 to us                                                                            | **Do not use** (ruling odw-robots-vendor-portals). Link out only |
@@ -141,7 +140,7 @@ budget documents found 80% right, with "proposed" taken for "adopted" the main e
   resident's bill stacks county, city, school and special districts. Store the government's own
   levy rate with its tax year and basis; leave "effective rate" for later.
 
-## 5. Proposed schema (new tables need a migration; principal approval)
+## 5. Proposed schema (new tables need a migration; maintainer approval)
 
 Follows the sources rule: every file raw in R2, one `source_snapshots` row, shaped rows carry
 `snapshot_id`.

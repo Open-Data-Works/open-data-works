@@ -1,6 +1,6 @@
 # Data centers in local government records: what 228 governments' meetings show
 
-_For funders and journalists. Window: 2024-12-17 to 2026-12-09. Every number below is computed
+_For funders and journalists. Meeting dates 2024-12-17 to 2026-12-09 (searched 2026-12-02, re-run 2026-12-03). Every number below is computed
 from [`datacenter_evidence.csv`](datacenter_evidence.csv) by [`summary.py`](summary.py); every
 row cites an official agenda, packet, minutes or Legistar record and a stored snapshot of it.
 The only other figures are the size of the search under "Blind spots", taken from the method in

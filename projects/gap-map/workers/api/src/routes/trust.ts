@@ -67,7 +67,7 @@ export const TRUST_PAGES_PUBLIC = "public";
 export const REPORT_PROBLEM_URL: string | null = null;
 
 /** Where the trackers' READMEs and the data card live (the repo's main branch). */
-export const DOCS_BASE_URL = "https://github.com/gv-code26/open-data-works/blob/main/";
+export const DOCS_BASE_URL = "https://github.com/Open-Data-Works/open-data-works/blob/main/";
 
 /** How long one status read is reused in an isolate (it reads ~2M rows). */
 export const STATUS_CACHE_MS = 15 * 60 * 1000;

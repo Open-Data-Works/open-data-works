@@ -62,8 +62,8 @@ removing a column bumps `RELEASE_SCHEMA_VERSION` and is announced one release ah
 - [ ] Regenerate the generated docs and check them in:
       `node projects/gap-map/scripts/release-v1-docs.mjs` (`--check` fails when stale). Add each
       new hand check to `docs/benchmarks/` as an `"kind": "accuracy"` file first.
-- [ ] Maintainer picks the data license (`release/v1/LICENSE-DATA.draft` vs today's
-      `DATA-LICENSE.md` split).
+- [x] Data license: `DATA-LICENSE.md` is in force (CC0 for the website list, CC BY 4.0 for
+      all other data).
 - [ ] Refresh `docs/data-card.md` with the release's counts and the audit result.
 - [ ] Changelog entry: coverage and accuracy, and the difference from the previous release.
 - [ ] Issue templates, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` in place (this PR).

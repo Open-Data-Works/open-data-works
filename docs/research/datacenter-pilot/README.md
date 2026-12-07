@@ -1,6 +1,8 @@
-# Pilot: local data-center approvals, deals and secrecy signals (2026-12-02)
+# Pilot: local data-center approvals, deals and secrecy signals (2026-12-02, re-run 2026-12-03)
 
-Read-only research. No D1 writes, no LLM calls, nobody contacted. Window: 2024-12-01 to 2026-12-02.
+Read-only research. No D1 writes, no LLM calls, nobody contacted. First pass 2026-12-02, re-run
+over the 2026 agenda backfill on 2026-12-03 (below). Search window: 2024-12-01 to 2026-12-02;
+the evidence's meeting dates run from 2024-12-17 to 2026-12-09 (agendas posted ahead of a meeting).
 **Canonical evidence: [`datacenter_evidence.csv`](datacenter_evidence.csv)**: 322 items in 228
 governments, 40 states (40.4 million people), each with its official link, source document and a
 stored snapshot (see "Combined dataset" and "Re-run after the 2026 backfill" below). One-page

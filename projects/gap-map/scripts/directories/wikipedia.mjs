@@ -17,7 +17,7 @@ import { option } from "../lib/admin.mjs";
 
 const API = "https://en.wikipedia.org/w/api.php";
 const USER_AGENT =
-  "CivicDirectory/1.0 (https://github.com/gv-code26/open-data-works; directory of official local government websites)";
+  "CivicDirectory/1.0 (https://github.com/Open-Data-Works/open-data-works; directory of official local government websites)";
 
 /** Category words per government type: "Townships in …", "Cities in …". */
 const KINDS = {

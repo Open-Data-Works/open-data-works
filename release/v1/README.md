@@ -1,8 +1,7 @@
-# Open Data Works v1 release package (DRAFT)
+# Open Data Works v1 release package
 
-**Status: draft, unpublished.** Nothing in this folder has been released, uploaded or made public.
-The license, the release date and every publishing step are the maintainer's decisions
-(`docs/release-checklist.md`).
+**Export:** 2026-12-07T05:29Z (`generated_at` in [`manifest-v1.json`](manifest-v1.json)).
+**Download:** attached to the v1 release (link added at publish).
 
 ## What is in v1
 
@@ -25,15 +24,13 @@ townships in the Census of Governments):
 
    Files written by `projects/gap-map/scripts/export-v1.mjs`.
 
-   (1) As of 2026-12-06 (extractor page-v18): 3,955 rows from 1,436 governments covering
+   (1) In this export (extractor page-v18): 3,955 rows from 1,436 governments covering
    20,058,887 people. Only rows whose agenda or minutes document was read and names the meeting's
    exact date are included; the set grows as more documents are read.
 
-## Counts in the final export (2026-12-06)
+## Counts in this export (2026-12-07T05:29Z)
 
-From the local export's [`manifest-v1.json`](manifest-v1.json) (generated 2026-12-06T14:45:54Z; every file's sha256
-checked against it, and the CSV row counts against its rows; the `odw-governments` entry was added to the
-manifest later, at 2026-12-06T17:23Z, from its own export). Nothing has been uploaded.
+From [`manifest-v1.json`](manifest-v1.json), which lists every file's rows, bytes and sha256.
 
 | File                |    Rows | Governments |      CSV | Parquet |
 | ------------------- | ------: | ----------: | -------: | ------: |
@@ -43,7 +40,7 @@ manifest later, at 2026-12-06T17:23Z, from its own export). Nothing has been upl
 | `odw-votes`         | 795,468 |         352 |  69.6 MB |  6.8 MB |
 | `odw-governments`   |  38,736 |      38,736 |  14.2 MB |  4.8 MB |
 
-The directory file `odw-governments` (written by `export-release.mjs`, 2026-12-07) holds one row
+The directory file `odw-governments` holds one row
 for every government in the Census of Governments: 38,736, of which 38,627 are active (109 have
 been dissolved or merged into another and stay in the file as inactive; for example, Wheatland
 borough, PA became part of the City of Hermitage on 2024-01-01). Its manifest entry carries the coverage:
@@ -117,41 +114,31 @@ node projects/gap-map/scripts/release-v1-docs.mjs --check  # fail if either is s
 `export-v1.mjs` is resumable: it records a cursor after every batch, so running the same command
 again after a stop goes on where it stopped.
 
-## Release notes: re-run both exports at release
+## Re-making the files
 
-The release step must re-run `export-v1.mjs` **and** `export-release.mjs` into the same folder, in
-that order. The files written for this draft lived in a cloud container and are lost; only the
-manifest and these documents are committed. Order matters: `export-v1.mjs` rewrites
-`manifest-v1.json` from its own tables, and `export-release.mjs` then adds the `governments`
-table (rows, coverage, bytes, sha256) to it. Then copy `manifest-v1.json` from that folder into `release/v1/` and run `release-v1-docs.mjs` so `TRUST.md` states the
-coverage from that manifest. The counts above are as of 2026-12-06 and will change with a new
-export; check them against the new manifest, not against this page.
+Run `export-v1.mjs` and then `export-release.mjs` into the same folder, in that order:
+`export-v1.mjs` writes `manifest-v1.json` from its own tables, and `export-release.mjs` adds the
+`governments` table (rows, coverage, bytes, sha256) to it. Copy `manifest-v1.json` into
+`release/v1/` and run `release-v1-docs.mjs` so `TRUST.md` states the coverage from that manifest.
+A new export changes the counts; check them against its manifest.
 
-## License (draft)
+## License
 
-Two drafts await the maintainer's choice; neither is in effect, and the repository's root
-`LICENSE` and `DATA-LICENSE.md` are unchanged:
+[`DATA-LICENSE.md`](../../DATA-LICENSE.md) is the data license in force: the website list (each
+government's website, its status and the accepted candidate's provenance) is dedicated to the
+public domain under CC0 1.0, and all other compiled data is under CC BY 4.0. The code is under
+Apache-2.0 ([`LICENSE`](../../LICENSE)). The government list itself comes from the U.S. Census
+Bureau (public domain); cite the Census Bureau as the source of that original data.
 
-- [`LICENSE-DATA.draft`](LICENSE-DATA.draft): CC BY 4.0 for the v1 data files (recommended).
-- [`LICENSE-CODE.draft`](LICENSE-CODE.draft): Apache-2.0 for the code, as the repository today.
-
-The open choice: `DATA-LICENSE.md` today dedicates the website list to the public domain (CC0)
-and puts all other compiled data under CC BY 4.0. Either keep that split for v1, or license all
-v1 data under CC BY 4.0 as the draft proposes. The government list itself comes from the U.S.
-Census Bureau (public domain); cite the Census Bureau as the source of that original data.
-
-## How to cite (draft)
-
-Until a DOI is minted at release:
+## How to cite
 
 > Open Data Works. _Open Data Works v1: U.S. local government website directory and meetings
-> index._ Version 2026.12-preview (draft). <repository or landing page URL, set at release>
+> index._ Export 2026-12-07. <https://github.com/Open-Data-Works/open-data-works>
 
-At release the citation gains the release version, its date and a Zenodo DOI
-(`docs/release-checklist.md`, Phase 2). Please also cite the U.S. Census Bureau's Census of
-Governments for the government list.
+Please also cite the U.S. Census Bureau's Census of Governments for the government list.
 
 ## Corrections
 
-The corrections channel is not open yet (`docs/release-checklist.md`, Phase 2). Until then,
-corrections go through the repository's issues.
+Open an issue in the repository ([`CONTRIBUTING.md`](../../CONTRIBUTING.md) explains how). The
+maintainer reviews issues; accepted corrections go through the same checks as every other
+source and land in the next release.

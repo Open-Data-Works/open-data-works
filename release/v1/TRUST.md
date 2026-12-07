@@ -25,7 +25,6 @@ interval. Each row shows its bar (95%; 97% for websites).
 | Website directory | Civic essential: Permits & licenses (odw-governments permits_licensing_url) | The location serves the category for this government | 92 / 95 | 96.8% | 91.1–98.9 | 5 | 95% | point passes, lower bound below the bar | [2026-12-01](../../docs/benchmarks/directory-essentials-permits-licensing-2026-12-01.json) |
 | Website directory | Civic essential: Public records (odw-governments public_records_url) | The location serves the category for this government | 96 / 97 | 99.0% | 94.4–99.8 | 3 | 95% | point passes, lower bound below the bar | [2026-12-01](../../docs/benchmarks/directory-essentials-public-records-2026-12-01.json) |
 | Website directory | Official website (odw-governments website_url), v1 directory audit | The URL is the government's official website | 87 / 88 | 98.9% | 93.8–99.8 | 12 | 97% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/directory-v1-2026-12-05.json) |
-| Website directory | No website (website_status confirmed_none), v1 directory audit | The government has no official website | 29 / 30 | 96.7% | 83.3–99.4 | 0 | - | spot check, not gated | [2026-12-05](../../docs/benchmarks/directory-v1-2026-12-05.json) |
 | Meetings | Meetings read from governments' own pages, extractor page-v14, 23 states | Meeting date and every published link right | 89 / 91 | 97.8% | 92.3–99.4 | 9 | 95% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v14-2026-12-05.json) |
 | Meetings | Meetings read from governments' own pages, extractor page-v14, 23 states | Meeting date and every published link right | 278 / 292 | 95.2% | 92.1–97.1 | 8 | 95% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v14-300-2026-12-05.json) |
 | Meetings | Meetings read from governments' own pages, extractor page-v16, 23 states, document gate (a read agenda or minutes fits the row on its exact date) | Meeting date and every published link right | 287 / 292 | 98.3% | 96.1–99.3 | 8 | 95% | passes (lower bound at or above the bar) | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v16-300-2026-12-05.json) |
@@ -35,6 +34,7 @@ interval. Each row shows its bar (95%; 97% for websites).
 | Meetings | Platform meetings, CivicClerk (odw-meetings) | Date, time, links and that it is a real meeting | 48 / 50 | 96.0% | 86.5–98.9 | 0 | 95% | point passes, lower bound below the bar | [2026-12-03](../../docs/benchmarks/meetings-vendor-civicclerk-2026-12-03.json) |
 | Meetings | Platform meetings, eScribe (odw-meetings) | Date, time, links and that it is a real meeting | 37 / 37 | 100.0% | 90.6–100 | 13 | 95% | point passes, lower bound below the bar | [2026-12-03](../../docs/benchmarks/meetings-vendor-escribe-2026-12-03.json) |
 | Meetings | Platform meetings, Legistar (odw-meetings) | Date, time, links and that it is a real meeting | 49 / 50 | 98.0% | 89.5–99.6 | 0 | 95% | point passes, lower bound below the bar | [2026-12-03](../../docs/benchmarks/meetings-vendor-legistar-2026-12-03.json) |
+| Website directory | No website (website_status confirmed_none), both checks combined | The government has no official website | 129 / 130 | 99.2% | 95.8–99.9 | 0 | 97% | point passes, lower bound below the bar | [2026-12-07](../../docs/benchmarks/none-check-combined-2026-12-07.json) |
 | Roll-call votes | Roll-call votes, CivicClerk | Member and vote value | 17 / 18 | 94.4% | 74.2–99.0 | 7 | 95% | **below the bar** | [2026-12-05](../../docs/benchmarks/votes-civicclerk-2026-12-05.json) |
 | Roll-call votes | Roll-call votes, Legistar | Member, vote value, whose roll call | 25 / 25 | 100.0% | 86.7–100 | 0 | 95% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/votes-legistar-2026-12-05.json) |
 | Roll-call votes | Roll-call votes, Legistar, 2026 import (60 direct + 60 inherited) | Member, vote value, whose roll call | 120 / 120 | 100.0% | 96.9–100 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-06](../../docs/benchmarks/votes-legistar-rollcalls-2026-12-06.json) |
@@ -42,7 +42,6 @@ interval. Each row shows its bar (95%; 97% for websites).
 ## Not checked yet
 
 Every v1 dataset has at least one hand check above.
-- **Website directory, No website (website_status confirmed_none), v1 directory audit**: a spot check of 30 rows, shown with its interval but not gated. Even 30 / 30 correct would have a lower bound of 88.6%, so a larger sample is needed before it is gated against 97%.
 - **Fields no check has covered**: agenda item section headings on the vendor-platform check,
   CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403
   to our crawler), meeting `title` and `meeting_type`, `matter_*`, `item_type` and `topic`.
@@ -135,11 +134,12 @@ Every v1 dataset has at least one hand check above.
 - Source of these numbers: accuracy.summary of the directory-v1 benchmark (projects/gap-map/scripts/directory-benchmark.mjs --seed 20261205) ([directory-v1-2026-12-05.json](../../docs/benchmarks/directory-v1-2026-12-05.json))
 - Notes: If every unreadable site were wrong, accuracy would be 87%. Weighted by stratum population: 99.4%.
 
-### Website directory: No website (website_status confirmed_none), v1 directory audit
+### Website directory: No website (website_status confirmed_none), v1 directory audit (superseded)
 
 - Sample `directory-v1 confirmed_none seed 20261206`: 30 rows drawn, 30 judged, 29 correct (2026-12-05).
 - Method: Seeded draw of confirmed_none governments; each searched again on the web for an official site.
 - Source of these numbers: confirmed_none.summary of the directory-v1 benchmark ([directory-v1-2026-12-05.json](../../docs/benchmarks/directory-v1-2026-12-05.json))
+- Superseded by: none-check-combined-2026-12-07.json
 
 ### Website directory: Official website (odw-governments website_url) (superseded)
 
@@ -217,6 +217,21 @@ Every v1 dataset has at least one hand check above.
 - Method: Seeded random draw (sample.sql, seed 20261203) of stored vendor-platform meetings, 50 per platform; each read against the official record (the platform's page and the posted agenda/minutes). Rows with no readable record are not judged; wrong and stale count against accuracy.
 - Source of these numbers: docs/audits/2026-12-vendor-handcheck.md (Results and By field tables) and 2026-12-vendor-handcheck/checks.csv ([meetings-vendor-legistar-2026-12-03.json](../../docs/benchmarks/meetings-vendor-legistar-2026-12-03.json))
 - Notes: The one error is a meeting cancelled after our last read (stale).
+
+### Website directory: No website (website_status confirmed_none), rounds 12–18 check (superseded)
+
+- Sample `none-check seed 20261207`: 100 rows drawn, 100 judged, 100 correct (2026-12-07).
+- Method: Seeded draw of 100 from the 1,540 confirmed_none rows with a verdict dated 2026-12-05 or later (1,198 townships, 342 municipalities); each government searched fresh on the web with 2–3+ queries, likely URLs fetched with the project's fetcher (robots.txt respected, no blocks worked around), judged by the website-research rules (own site or a page devoted to this one government counts; social media, aggregators, shared county pages, same-named governments elsewhere and dead sites do not).
+- Source of these numbers: docs/benchmarks/none-check-2026-12-07.md (Result table) ([none-check-2026-12-07.json](../../docs/benchmarks/none-check-2026-12-07.json))
+- Superseded by: none-check-combined-2026-12-07.json
+- Notes: Folded into the combined confirmed-none result with the 2026-12-05 spot check. As strong as web search: a site no search engine indexes would be missed.
+
+### Website directory: No website (website_status confirmed_none), both checks combined
+
+- Sample `directory-v1 confirmed_none seed 20261206 (30) + none-check seed 20261207 (100)`: 130 rows drawn, 130 judged, 129 correct (2026-12-07).
+- Method: The two seeded confirmed_none checks pooled: the 2026-12-05 spot check of the v1 directory audit (29 / 30) and the 2026-12-07 check of the rows confirmed in rounds 12–18 (100 / 100). Each government searched again on the web for an official site.
+- Source of these numbers: confirmed_none.summary of directory-v1-2026-12-05.json and docs/benchmarks/none-check-2026-12-07.md ([none-check-combined-2026-12-07.json](../../docs/benchmarks/none-check-combined-2026-12-07.json))
+- Notes: Pooled from two frames: the first drew from all confirmed_none rows on 2026-12-05, the second from the 1,540 rows confirmed 2026-12-05 or later. The one error is in the first sample.
 
 ### Roll-call votes: Roll-call votes, CivicClerk
 
