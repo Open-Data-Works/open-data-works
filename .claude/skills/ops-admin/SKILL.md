@@ -40,21 +40,24 @@ for every site while `curl` works (verify-external logged those as `no_answer`, 
 
 ## Which query answers what
 
-| Question                                 | Query                                                                                                                                                    |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Milestone progress (count + population)  | `01-coverage`                                                                                                                                            |
-| Weakest states                           | `02-coverage-by-state`                                                                                                                                   |
-| Long tail by type and population         | `03-coverage-by-band`                                                                                                                                    |
-| Are jobs running? What fails, per day?   | `04-throughput` (?1 days)                                                                                                                                |
-| What just happened?                      | `11-recent` (?1 limit, ?2 flow or '')                                                                                                                    |
-| Which source files do we have?           | `05-sources`                                                                                                                                             |
-| Next governments to work                 | `06-worklist` (?1 limit, ?2 state or '')                                                                                                                 |
-| Which candidate source is worth running? | `07-candidates`                                                                                                                                          |
-| Why were candidates rejected?            | `08-rejections` (?1 source or '', ?2 limit)                                                                                                              |
-| Verdict reasons; verification backlog    | `12-verify-reasons`                                                                                                                                      |
-| Everything about one government          | `10-find-unit` (?1 name, ?2 state) → `09-unit` (?1 id)                                                                                                   |
-| The directory as CSV/JSON (read-only)    | `30-export-directory` (?1 after id, ?2 page size) → `scripts/export-directory.mjs`                                                                       |
-| Release files: CSV + Parquet + manifest  | build core, then `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/export-release.mjs --version V` (read-only; see `docs/release-checklist.md`) |
+| Question                                    | Query                                                                                                                                                    |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Milestone progress (count + population)     | `01-coverage`                                                                                                                                            |
+| Weakest states                              | `02-coverage-by-state`                                                                                                                                   |
+| Long tail by type and population            | `03-coverage-by-band`                                                                                                                                    |
+| Are jobs running? What fails, per day?      | `04-throughput` (?1 days)                                                                                                                                |
+| What just happened?                         | `11-recent` (?1 limit, ?2 flow or '')                                                                                                                    |
+| Which source files do we have?              | `05-sources`                                                                                                                                             |
+| Next governments to work                    | `06-worklist` (?1 limit, ?2 state or '')                                                                                                                 |
+| Which candidate source is worth running?    | `07-candidates`                                                                                                                                          |
+| Why were candidates rejected?               | `08-rejections` (?1 source or '', ?2 limit)                                                                                                              |
+| Verdict reasons; verification backlog       | `12-verify-reasons`                                                                                                                                      |
+| Everything about one government             | `10-find-unit` (?1 name, ?2 state) → `09-unit` (?1 id)                                                                                                   |
+| The directory as CSV/JSON (read-only)       | `30-export-directory` (?1 after id, ?2 page size) → `scripts/export-directory.mjs`                                                                       |
+| Release files: CSV + Parquet + manifest     | build core, then `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/export-release.mjs --version V` (read-only; see `docs/release-checklist.md`) |
+| What did visitors do (raw events, 90 days)? | `50-site-events` (?1 limit, ?2 type or '', ?3 contains or '', ?4 days)                                                                                   |
+| Site visits and events per day              | `51-site-events-daily` (?1 days; raw and rolled-up days together)                                                                                        |
+| What do visitors search for / not find?     | `52-site-searches` (?1 days, ?2 limit, ?3 '1' = only zero-result)                                                                                        |
 
 Standard status report: `01-coverage` + `07-candidates` + `04-throughput` for 7 days. Report
 counts and population-weighted percentages; milestones are tracked on both.
@@ -458,6 +461,28 @@ live on `<town>.krwa.net` (Plains), which no pattern guesses: the probe alone ne
 167038,167340,166871,167004,193499,167010,167005,128545` — Easton and Antioch must be proposed,
   none of the eight may be wrongly absent (Hazelton undecided is fine). A full `--dry-run` ends
   with 10 random would-be absences: check them by hand before the real run.
+
+## Site analytics (beacon, events, daily email)
+
+Code: `core/src/site-events.ts` (rules, storage, roll-up, report), `workers/api/src/routes/events.ts`
+(`POST /v1/events`), `workers/site/public/analytics.js` (the beacon), cron in `workers/api/src/index.ts`.
+The Privacy page lists exactly what is recorded; a core test fails if an event type is added without
+its sentence there. Never add a cookie, an IP, a user agent or a full URL to an event.
+
+- **Tables:** `site_events` (raw, 90 days) and `site_event_daily` (counts kept after). The 06:07 UTC
+  cron rolls each older day up and deletes it (`cleanupSiteEvents`); a failure logs
+  `error_kind: events_cleanup`.
+- **Read:** queries `50-site-events`, `51-site-events-daily`, `52-site-searches` (table above).
+- **Daily email:** from 13:00 UTC (retried each minute to 13:09) the cron mails yesterday's report to the
+  verified Email Routing destination through the restricted `REPORT_EMAIL` binding. No events, no email.
+  Every attempt is a `flow_runs` row, flow `analytics_report`, subject = the day: `sent`, `quiet`,
+  `not_configured` (no destination wired), or `failed` (logged `error_kind: analytics_report`).
+  The report also quotes the latest `flow_runs` row of flow `nightly_files` (the nightly file job)
+  from the last 36 hours, when the job records one.
+- **Wiring:** the destination address is the GitHub secret `ANALYTICS_EMAIL_TO`; CI
+  (`.github/scripts/wire-report-email.mjs`) fills `destination_address` and `REPORT_TO` at deploy, or
+  removes the binding when the secret is unset. `REPORT_FROM` (wrangler.toml `[vars]`) must be an address
+  on the zone that has Email Routing enabled. Check with: `11-recent` (?2 = `analytics_report`).
 
 ## Trust pages (receipts and status)
 

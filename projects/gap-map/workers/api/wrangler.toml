@@ -31,6 +31,13 @@ crons = ["* * * * *"]
 
 [vars]
 WEBSITE_VERIFY_BATCH = "40"
+# The daily site-analytics report (core/src/site-events.ts, cron 13:00 UTC). REPORT_FROM must be an
+# address on the zone that has Email Routing. REPORT_TO is the destination; like the binding's
+# destination_address below it holds a placeholder in git and CI fills both from the
+# ANALYTICS_EMAIL_TO secret (.github/scripts/wire-report-email.mjs), or removes the binding and
+# empties it when the secret is absent.
+REPORT_FROM = "reports@opendataworks.org"
+REPORT_TO = "ANALYTICS_EMAIL_TO_PLACEHOLDER"
 
 # Admin keys: SHA-256 hashes of the accepted bearer tokens for /admin/*, comma-separated. The
 # only way in: a hash of a long random key is safe to commit; the key itself lives only as a
@@ -73,6 +80,21 @@ namespace_id = "7104"
   [ratelimits.simple]
   limit = 30
   period = 60
+
+# POST /v1/events: the site's analytics beacon (routes/events.ts).
+[[ratelimits]]
+name = "EVENTS_LIMITER"
+namespace_id = "7105"
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
+# Restricted send_email binding: this worker can only mail the one verified Email Routing
+# destination below, so a bug or a stolen route cannot mail anyone else. Placeholder in git; CI
+# substitutes the real address or removes this block (see REPORT_TO above).
+[[send_email]]
+name = "REPORT_EMAIL"
+destination_address = "ANALYTICS_EMAIL_TO_PLACEHOLDER"
 
 [observability]
 enabled = true

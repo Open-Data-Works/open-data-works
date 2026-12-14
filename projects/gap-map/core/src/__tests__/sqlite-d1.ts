@@ -84,6 +84,7 @@ const MIGRATIONS = [
   "0030_census_bps.sql",
   "0031_opioid_payments.sql",
   "0032_government_name_tokens.sql",
+  "0033_site_events.sql",
 ];
 
 const builtin = (name: string) => import(/* @vite-ignore */ `node:${name}`);
