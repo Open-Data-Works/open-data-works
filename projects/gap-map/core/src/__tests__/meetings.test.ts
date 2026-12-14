@@ -1379,6 +1379,67 @@ describe("recordMeetingSnapshot", () => {
     });
   });
 
+  it("removes a placeholder stored before the check existed, keeping a filed or referenced row", async () => {
+    const { db, sqlite, id } = await withSources();
+    const events = JSON.parse(LEGISTAR) as Record<string, unknown>[];
+    for (const e of events)
+      Object.assign(e, { EventAgendaFile: null, EventMinutesFile: null, EventVideoPath: null });
+    Object.assign(events[0]!, { EventDate: "2199-09-09T00:00:00" });
+    Object.assign(events[1]!, { EventDate: "2100-10-10T00:00:00" });
+    const first = events[0]!.EventId as number;
+    const second = events[1]!.EventId as number;
+    // Stored by an older loader, which kept the placeholders.
+    const gov = (
+      sqlite
+        .prepare(`SELECT government_id g FROM meeting_sources WHERE id = ?`)
+        .get(id.legistar) as { g: string }
+    ).g;
+    sqlite.exec(
+      `INSERT INTO source_snapshots (source, source_url, r2_key, sha256, bytes, fetched_at)
+       VALUES ('t', 'u', 'old-load-key', 's', 1, '2026-11-26')`,
+    );
+    const snapshotId = (
+      sqlite.prepare(`SELECT MAX(id) n FROM source_snapshots`).get() as { n: number }
+    ).n;
+    for (const [vendorId, date] of [
+      [first, "2199-09-09"],
+      [second, "2100-10-10"],
+    ] as const) {
+      sqlite.exec(
+        `INSERT INTO meetings (meeting_source_id, government_id, platform, vendor_event_id,
+           meeting_date, snapshot_id, first_seen_at, updated_at)
+         VALUES (${id.legistar}, '${gov}', 'legistar', '${vendorId}', '${date}', ${snapshotId},
+                 '2026-11-26', '2026-11-26')`,
+      );
+    }
+    const keptId = (
+      sqlite.prepare(`SELECT id FROM meetings WHERE vendor_event_id = ?`).get(String(second)) as {
+        id: number;
+      }
+    ).id;
+    sqlite.exec(
+      `INSERT INTO meeting_checks (sample, meeting_id, checked_url, verdict, checked_by, checked_at)
+       VALUES ('s', ${keptId}, 'https://x.gov', 'correct', 't', '2026-12-01')`,
+    );
+    const r = await recordMeetingSnapshot(
+      db,
+      bucket().r2,
+      {
+        meetingSourceId: id.legistar,
+        url: legistarUrl,
+        contentType: "application/json",
+        body: JSON.stringify(events),
+      },
+      new Date("2026-12-14T10:00:00Z"),
+    );
+    expect(r.placeholders).toBe(2);
+    const left = sqlite
+      .prepare(`SELECT vendor_event_id v FROM meetings WHERE meeting_date >= '2100-01-01'`)
+      .all();
+    // The unreferenced 2199 row is gone; the hand-checked 2100 row stays.
+    expect(left).toEqual([{ v: String(second) }]);
+  });
+
   it("refuses a response from another tenant or an unknown source, writing nothing", async () => {
     const { db, sqlite, id } = await withSources();
     const b = bucket();

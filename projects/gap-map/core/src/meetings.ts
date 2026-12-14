@@ -1274,6 +1274,8 @@ export interface MeetingDateChecks {
   examples: { vendorEventId: string; flag: MeetingDateFlag; listed: string; kept: string }[];
   /** Listed entries left out as vendor placeholders (isPlaceholderMeeting). */
   placeholders: number;
+  /** Every placeholder's vendor id, so a copy stored before the check existed can be removed. */
+  placeholderIds: string[];
   /** The first MAX_DATE_FLAG_EXAMPLES placeholders: id, title, the platform's date. */
   placeholderExamples: { vendorEventId: string; title: string | null; listed: string }[];
 }
@@ -1293,10 +1295,12 @@ export function checkMeetingDates(
   const examples: MeetingDateChecks["examples"] = [];
   const placeholderExamples: MeetingDateChecks["placeholderExamples"] = [];
   let placeholders = 0;
+  const placeholderIds: string[] = [];
   const out = meetings.flatMap((m) => {
     const { meetingDate, flag } = checkMeetingDate(m, now);
     if (isPlaceholderMeeting({ ...m, meetingDate }, now)) {
       placeholders++;
+      placeholderIds.push(m.vendorEventId);
       if (placeholderExamples.length < MAX_DATE_FLAG_EXAMPLES) {
         placeholderExamples.push({
           vendorEventId: m.vendorEventId,
@@ -1318,7 +1322,42 @@ export function checkMeetingDates(
     }
     return [meetingDate === m.meetingDate ? m : { ...m, meetingDate }];
   });
-  return { meetings: out, counts, examples, placeholders, placeholderExamples };
+  return { meetings: out, counts, examples, placeholders, placeholderIds, placeholderExamples };
+}
+
+/**
+ * Removes the copies of placeholders a load stored before the placeholder check existed (Contra
+ * Costa's Legistar 2199-09-09 row, loaded 2026-11-26, stayed after the 2026-12-05 check because an
+ * upsert never deletes). Only this source's rows, only ids the listing just classified as
+ * placeholders, and only a row nothing else points at (documents, agenda items, hand checks).
+ * Returns the number removed.
+ */
+async function removeStoredPlaceholders(
+  db: D1Database,
+  sourceId: number,
+  vendorEventIds: readonly string[],
+): Promise<number> {
+  let removed = 0;
+  for (let i = 0; i < vendorEventIds.length; i += 90) {
+    const chunk = vendorEventIds.slice(i, i + 90);
+    const guard = `meeting_source_id = ? AND vendor_event_id IN (${chunk.map(() => "?").join(",")})
+           AND NOT EXISTS (SELECT 1 FROM meeting_documents x WHERE x.meeting_id = meetings.id)
+           AND NOT EXISTS (SELECT 1 FROM meeting_checks x WHERE x.meeting_id = meetings.id)
+           AND NOT EXISTS (SELECT 1 FROM agenda_items x WHERE x.meeting_id = meetings.id)`;
+    // The details row is only the loader's own bookkeeping (type, last seen), so it goes first.
+    await db
+      .prepare(
+        `DELETE FROM meeting_details WHERE meeting_id IN (SELECT id FROM meetings WHERE ${guard})`,
+      )
+      .bind(sourceId, ...chunk)
+      .run();
+    const res = await db
+      .prepare(`DELETE FROM meetings WHERE ${guard}`)
+      .bind(sourceId, ...chunk)
+      .run();
+    removed += res.meta?.changes ?? 0;
+  }
+  return removed;
 }
 
 // ── D1: sources ─────────────────────────────────────────────────────────────────────────────
@@ -1789,6 +1828,7 @@ export async function recordMeetingSnapshot(
   }
 
   const documents = await writeMeetingDepth(db, src.id, meetings, snap.snapshotId, at);
+  const placeholdersRemoved = await removeStoredPlaceholders(db, src.id, dates.placeholderIds);
 
   await recordFlowRun(db, {
     flow: MEETINGS_LOAD_FLOW,
@@ -1806,7 +1846,11 @@ export async function recordMeetingSnapshot(
         ? { dateFlags: dates.counts, dateFlagged: dates.examples }
         : {}),
       ...(dates.placeholders > 0
-        ? { placeholders: dates.placeholders, placeholderExamples: dates.placeholderExamples }
+        ? {
+            placeholders: dates.placeholders,
+            placeholdersRemoved,
+            placeholderExamples: dates.placeholderExamples,
+          }
         : {}),
     },
   });
