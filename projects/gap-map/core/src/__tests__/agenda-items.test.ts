@@ -5491,6 +5491,51 @@ describe("letter-suffixed items under a numbered heading (tasks/odw-build-legist
     expect(s.has("3.")).toBe(false);
   });
 
+  it("review: ALL-CAPS acts stay items next to one heading over letter rows", () => {
+    const s = parse([
+      [1, "1.", "CALL TO ORDER", null],
+      [2, "2.", "ROLL CALL", null],
+      [3, "3.", "PLEDGE OF ALLEGIANCE", null],
+      [4, "4.", "PUBLIC COMMENT", null],
+      [5, "5.", "CONDUCT OF BUSINESS", null],
+      [6, "5A.", "Item of business", 9],
+      [7, "6.", "ADJOURNMENT", null],
+    ]);
+    expect([...s.keys()]).toEqual(["1.", "2.", "3.", "4.", "5A.", "6."]);
+    expect(s.get("5A.")).toBe("CONDUCT OF BUSINESS");
+  });
+
+  it("review: a row that records a result is never a heading over letter rows", () => {
+    const rows = [
+      [1, "4.", "Consent Agenda", null, 1],
+      [2, "4A.", "First consent item", 41, 1],
+      [3, "4B.", "Second consent item", 42, 1],
+    ] as const;
+    const out = parseLegistarItems(
+      JSON.stringify(
+        rows.map(([seq, num, title, matter, flag], i) => ({
+          EventItemId: i + 1,
+          EventItemAgendaSequence: seq,
+          EventItemAgendaNumber: num,
+          EventItemTitle: title,
+          EventItemMatterId: matter,
+          EventItemPassedFlag: flag,
+        })),
+      ),
+    );
+    expect(out.items.map((i) => i.itemNumber)).toEqual(["4.", "4A.", "4B."]);
+    expect(out.items[0]!.outcome).toBe("passed");
+  });
+
+  it("review: a sentence-like row with no matter over a letter row stays an item", () => {
+    const s = parse([
+      [1, "10.", "Discussion of park fees for the coming year.", null],
+      [2, "10a.", "Resolution on park fees", 51],
+      [3, "11.", "Adjourn", null],
+    ]);
+    expect([...s.keys()]).toEqual(["10.", "10a.", "11."]);
+  });
+
   it("leaves a lone numbered act with no letter children an item, and 1A of another run alone", () => {
     const s = parse([
       [1, "1.", "Call to Order", null],

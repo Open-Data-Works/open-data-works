@@ -113,11 +113,12 @@ export type AgendaLoadOutcome = (typeof AGENDA_LOAD_OUTCOMES)[number];
 /** Most items kept from one meeting (a 1,000-row agenda is a parser or platform fault). */
 export const MAX_AGENDA_ITEMS = 500;
 /**
- * Most attachments kept per item, and votes per motion. 1,293 stored items sat at exactly 40 and a
+ * Most attachments kept per item. 1,293 stored items sat at exactly 40 and a
  * Legistar matter was seen with 61 (2026-12-14 re-check): 200 is a ceiling for a runaway answer,
  * not a number real matters reach.
  */
 export const MAX_ITEM_ATTACHMENTS = 200;
+/** Most votes kept per motion. */
 export const MAX_MOTION_VOTES = 60;
 /** Days after a meeting before a read counts as final for --pending (minutes are in by then). */
 export const AGENDA_SETTLE_DAYS = 14;
@@ -719,10 +720,13 @@ function sectionsByNumber<T extends { itemNumber: string | null; matterId: strin
   headerOf: (r: T) => T | null;
   /** The word-numbered rows taken for headings ("PRES"). */
   wordHeaders: Set<T>;
+  /** Headers whose only rows are letter-suffixed ("3." over "3A."): no proof of sections. */
+  suffixOnly: Set<T>;
 } {
   const stems = rows.map((r) => (isItemNumber(r.itemNumber) ? numberStem(r.itemNumber!) : null));
   const wordHeaders = new Set<T>();
   const headers = new Set<T>();
+  const suffixOnly = new Set<T>();
   const headerStems: [string, string, T][] = [];
   const orderOf = opts.orderOf ?? (() => null);
   rows.forEach((r, i) => {
@@ -744,24 +748,34 @@ function sectionsByNumber<T extends { itemNumber: string | null; matterId: strin
     const stem = stems[i];
     if (!stem || r.matterId) return;
     const lower = stem.toLowerCase();
-    // An act ("2. Roll Call") is no heading over letter-suffixed rows ("2A."): those keep what they
-    // had. Approving the minutes heads the minutes it approves.
+    // Letter-suffixed rows ("3A.") are headed by a digit row ("3.") only when that row reads as a
+    // heading: no recorded result (its vote is its own), a heading's shape, not an act ("2. Roll
+    // Call"; approving the minutes still heads the minutes). Such a header says nothing about the
+    // agenda being laid out in sections (suffixOnly), so it does not turn every ALL-CAPS act into
+    // an empty section.
     const title = headingText(titleOf(r));
-    const act = ACT_RE.test(title) && !MINUTES_HEADING_RE.test(title);
-    const parent = stems.some((s, j) => {
-      if (j === i || s === null) return false;
+    const asHeading =
+      !decided(r) &&
+      looksLikeRowHeading(titleOf(r)) &&
+      !(ACT_RE.test(title) && !MINUTES_HEADING_RE.test(title));
+    let dotted = false;
+    let suffixed = false;
+    stems.forEach((s, j) => {
+      if (j === i || s === null) return;
       const child = s.toLowerCase();
-      if (!numberedUnder(lower, child)) return false;
-      return !(act && /^\d+$/.test(lower) && /^[a-z]{1,2}$/.test(child.slice(lower.length)));
+      if (!numberedUnder(lower, child)) return;
+      if (/^\d+$/.test(lower) && /^[a-z]{1,2}$/.test(child.slice(lower.length))) suffixed = true;
+      else dotted = true;
     });
-    if (parent) {
+    if (dotted || (suffixed && asHeading)) {
       headers.add(r);
       headerStems.push([lower, titleOf(r), r]);
+      if (!dotted) suffixOnly.add(r);
     }
   });
   // An agenda laid out in sections also prints empty ones ("4. PUBLIC SAFETY SERVICES" with no
   // items under it this time): a top-level number with no matter and a heading-like title is one.
-  if (headers.size > 0) {
+  if (headers.size > suffixOnly.size) {
     rows.forEach((r, i) => {
       const stem = stems[i];
       const title = titleOf(r);
@@ -853,7 +867,7 @@ function sectionsByNumber<T extends { itemNumber: string | null; matterId: strin
     const name = parent ? `${titleOf(parent).trim()} — ${titleOf(h).trim()}` : titleOf(h);
     return name.slice(0, MAX_TEXT);
   };
-  return { headers, sectionOf, headerOf, wordHeaders };
+  return { headers, sectionOf, headerOf, wordHeaders, suffixOnly };
 }
 
 /**
@@ -1386,7 +1400,7 @@ export function parseLegistarItems(text: string): ParsedAgenda {
   // A sectioned agenda's empty top-level rows named like sections are headings too (Dane Co: "F.
   // Presentations" with nothing under it this time); acts ("Call To Order") stay items. A row that
   // names a group of items ("D. Action Items") is a heading in any agenda, sectioned or not.
-  const sectioned = headers.size > 0;
+  const sectioned = [...headers].some((h) => !byNumber.suffixOnly.has(h));
   // Headings printed as rows of their own (no number, or a number over un-numbered matters).
   const running = runningHeadings(rows, (r) => r.raw.EventItemAgendaSequence, titleOf, isDecided);
   for (const r of running.numberedHeads) headers.add(r);
