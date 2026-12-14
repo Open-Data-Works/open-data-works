@@ -231,8 +231,11 @@ essential location traces to a stored page. The run log (`flow_runs`) is append-
 ## Intended use
 
 Finding where a government publishes its information, measuring civic transparency, journalism
-and research. Not for emergency use or legal service of notices. Contains no personal data: the
-records are organization websites and page locations.
+and research. Not for emergency use or legal service of notices. Contains no personal data about
+private individuals. Most records are organization websites and page locations; the votes file
+names the elected officials who cast recorded votes, as the government published them. A screen
+for private names in agenda titles is not yet live (pull request #8), so an agenda title can contain
+a name a government printed.
 
 ## License
 

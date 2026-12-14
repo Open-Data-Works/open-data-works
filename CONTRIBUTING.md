@@ -53,8 +53,12 @@ pnpm turbo run lint type-check test
 
 ## What we never publish
 
-No personal data: no names, emails or phone numbers of officials or staff. The dataset holds
-organization websites and page addresses only. Please leave personal details out of issues too.
+No personal data about private individuals. The dataset holds organization websites and page
+addresses; no emails or phone numbers of officials or staff. The one place people are named is the
+votes file, which names the elected officials who cast recorded votes, as the government published
+them. A screen for private names in agenda titles is not yet live (pull request #8), so an agenda
+title can still contain a name a government printed. Please leave personal details out of issues
+too. See [`docs/CONTENT-POLICY.md`](docs/CONTENT-POLICY.md).
 
 ## Licenses
 

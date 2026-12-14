@@ -21,20 +21,20 @@ until they pass a hand check.
 
 ## Summary
 
-| #   | Indicator                                 | Status | Main gap                                                                 |
-| --- | ----------------------------------------- | ------ | ------------------------------------------------------------------------ |
-| 1   | Relevance to the SDGs                     | Met    | Needs a short written SDG statement in the application                   |
-| 2   | Approved open licenses                    | Partly | The v1 bulk files are not yet published for download                     |
-| 3   | Clear ownership                           | Partly | No copyright notice or NOTICE file; no legal entity; no trademark policy |
-| 4   | Platform independence                     | Partly | Code needs Cloudflare Workers, D1 and R2; no documented alternative      |
-| 5   | Documentation                             | Partly | No step-by-step guide to run your own copy                               |
-| 6   | Mechanism for extracting data             | Partly | The v1 bulk files are not yet published for download                     |
-| 7   | Adherence to privacy and applicable laws  | Partly | Votes include elected officials' names; docs say "no personal data"      |
-| 8   | Adherence to standards and best practices | Partly | Few formal standards named; accessibility not formally audited           |
-| 9   | Do no harm by design                      | Partly | Harm assessment not written down in one place                            |
-| 9a  | Data privacy and security                 | Partly | Same name issue as 7; security policy is new                             |
-| 9b  | Inappropriate and illegal content         | Partly | No user content, but no written policy saying so                         |
-| 9c  | Protection from harassment                | Partly | No user interaction; conduct process is by GitHub issue only             |
+| #   | Indicator                                 | Status | Main gap                                                            |
+| --- | ----------------------------------------- | ------ | ------------------------------------------------------------------- |
+| 1   | Relevance to the SDGs                     | Met    | Needs a short written SDG statement in the application              |
+| 2   | Approved open licenses                    | Met    | None found                                                          |
+| 3   | Clear ownership                           | Partly | No legal entity; no formal trademark; no per-file headers           |
+| 4   | Platform independence                     | Partly | Code needs Cloudflare Workers, D1 and R2; no documented alternative |
+| 5   | Documentation                             | Partly | Run-your-own-copy guide is untested on a fresh account              |
+| 6   | Mechanism for extracting data             | Partly | Nightly file pending deploy (PR #5); v1 release not published       |
+| 7   | Adherence to privacy and applicable laws  | Partly | Agenda-title private-name screen not yet live (PR #8)               |
+| 8   | Adherence to standards and best practices | Partly | Few formal standards named; accessibility not formally audited      |
+| 9   | Do no harm by design                      | Partly | Harm assessment not written down in one place                       |
+| 9a  | Data privacy and security                 | Partly | Same name screen as 7; security policy is new and untested          |
+| 9b  | Inappropriate and illegal content         | Partly | Policy is new; no removal has been handled yet                      |
+| 9c  | Protection from harassment                | Partly | No user interaction; conduct process is by GitHub issue only        |
 
 Indicators 7 to 9 must be answered by someone authorized to speak for the project (the Standard's
 note); only the maintainer can do that.
@@ -81,13 +81,16 @@ Gap: none found. Re-check the Open Definition license list at application time.
 `github.com/Open-Data-Works/open-data-works` and the domain is opendataworks.org. Contributions are
 licensed like the rest of the project ([`CONTRIBUTING.md`](../CONTRIBUTING.md)).
 
+The copyright holder is stated in [`NOTICE`](../NOTICE) ("Tuan Vu and Open Data Works
+contributors", 2026), which also says the licenses do not grant use of the project name to suggest
+endorsement.
+
 Gaps:
 
-- `LICENSE` is the unmodified Apache-2.0 text. There is no copyright notice, NOTICE file or
-  source-file header naming the owner.
+- `LICENSE` is the unmodified Apache-2.0 text, and source files carry no per-file header.
 - No legal entity: the owner is an individual. A fiscal sponsor would not change who owns the work
   (see [`GOVERNANCE.md`](../GOVERNANCE.md)).
-- No trademark or name-use policy for "Open Data Works".
+- No registered trademark or fuller name-use policy than the `NOTICE` sentence.
 - Ownership of third-party facts: the data states each value's source. Upstream terms are in
   [`DATA-LICENSE.md`](../DATA-LICENSE.md); the directory publishes URLs and metadata, not document
   text ([`docs/CRAWL-POLICY.md`](CRAWL-POLICY.md)).
@@ -122,9 +125,12 @@ Gaps:
   [`release/v1/manifest-v1.json`](../release/v1/manifest-v1.json) (rows, bytes, checksums).
 - Public API: `GET /v1/dictionary` and the Data page at <https://opendataworks.org/data>.
 
-Gap: nothing yet lets "a technical person unfamiliar with the project launch and run the software".
-`pnpm install` and the tests are documented; creating the Cloudflare resources, secrets and CI
-deploy for a fresh copy is not.
+- Running your own copy: [`docs/run-your-own-copy.md`](run-your-own-copy.md) (resources, secrets,
+  deploy, loading data).
+
+Gaps: that guide was written from the CI configuration and has not been followed on a fresh
+Cloudflare account; there is no single command or seed dataset to load the data; script options are
+documented in the scripts.
 
 ## 6. Mechanism for extracting data and content
 
@@ -135,12 +141,12 @@ and a zipped export of it (`/v1/governments/<id>/export`, [Data page](https://op
 The website list is CC0, so it can be reused without asking. A daily D1 export exists for backup
 (`civic-ledger-backups`, auto-deleted after 30 days).
 
-Gaps:
+Gaps (status: **partly, nightly file pending deploy**):
 
-- The v1 bulk files cannot be downloaded yet: there is no GitHub release or tag, `release/v1/` holds
-  the manifest and documents but not the data files, its README says the download link is "added at
-  publish", and the Data page's bulk section says "Coming soon". Until then, bulk extraction is
-  not available to outsiders. Publish v1, then mark this indicator met.
+- A nightly public data file is built in PR #5 and, once it merges and deploys, is the downloadable
+  path (`/data/latest`). Until then the v1 bulk files cannot be downloaded: there is no GitHub
+  release or tag, `release/v1/` holds the manifest and documents but not the data files, and the Data
+  page's bulk section says "Coming soon". The maintainer has decided not to publish a v1 release.
 - Per-government exports cover one government at a time.
 
 ## 7. Adherence to privacy and applicable laws
@@ -161,13 +167,15 @@ Evidence:
 
 Gaps:
 
-- **The v1 `odw-votes` file has a `person_name` column**
-  ([`DATA-DICTIONARY.md`](../release/v1/DATA-DICTIONARY.md)): the name of each member who voted on
-  an agenda item. These are recorded votes of public officials in public meetings, but that
-  conflicts with "no personal data" in [`docs/data-card.md`](data-card.md) ("Intended use") and
-  [`CONTRIBUTING.md`](../CONTRIBUTING.md). One of them has to change before a DPGA application:
-  either the statements, or what is published. **This is the principal's decision** (the Desk
-  ruling `odw-no-private-names` and the privacy rules are theirs).
+- **Names in the votes file.** The v1 `odw-votes` file has a `person_name` column
+  ([`DATA-DICTIONARY.md`](../release/v1/DATA-DICTIONARY.md)): the elected officials who cast recorded
+  votes in public meetings, as the government published them. The maintainer's decision
+  (2026-12-14) is that this is fine and the statements say so: no personal data about private
+  individuals, and vote records name the elected officials. [`docs/data-card.md`](data-card.md) and
+  [`CONTRIBUTING.md`](../CONTRIBUTING.md) were corrected to that wording.
+- **Agenda titles** can contain a name a government printed. A screen for private names in agenda
+  titles is built in PR #8 and is not live until it merges and deploys. Until then this indicator
+  stays "partly".
 - No written legal review of U.S. state public-records or privacy law. Nothing here is legal advice.
 - The DPGA's September 2025 privacy annex has not been read line by line against ODW.
 
@@ -205,18 +213,18 @@ metadata for the datasets; no W3C-style standard for the data model beyond the d
 - The data card says it is not for emergency use or legal service of notices.
 
 Gap: no single written assessment of who could be harmed (for example a wrong website sending
-residents to a look-alike site, or the name issue in indicator 7) and what prevents it.
+residents to a look-alike site, or a private name in an agenda title, indicator 7) and what prevents it.
 
 ### 9a. Data privacy and security
 
 **Status: partly.** The data card and this page's indicator 7 cover what personal data exists
-(office titles; the voter names noted above). The public site never binds the database: only the
+(office titles; the elected officials' names in the votes file). The public site never binds the database: only the
 api worker does, and the site forwards five allow-listed read routes and one write path, the anonymous analytics beacon (`POST /v1/events`), all rate-limited
 ([`workers/site/src/index.ts`](../projects/gap-map/workers/site/src/index.ts)). Secrets are not in
 git (`CLAUDE.md`, "Critical rules"). Vulnerabilities are reported through
 [`SECURITY.md`](../SECURITY.md) (new, 2026-12-14).
 
-Gaps: the voter-name question; no penetration test or outside security review; the security policy
+Gaps: the agenda-title name screen is not yet live; no penetration test or outside security review; the security policy
 is untested in practice.
 
 ### 9b. Inappropriate and illegal content
@@ -226,10 +234,13 @@ collected, not page text ([`docs/CRAWL-POLICY.md`](CRAWL-POLICY.md)), and correc
 GitHub issues that the maintainer turns into checked candidates
 ([`CONTRIBUTING.md`](../CONTRIBUTING.md)). The site has no comments or uploads.
 
-Gap: there is no written policy for illegal or inappropriate content (for example, a source page
-that turns out to hold it, or a link that becomes one after a domain changes hands) and how it is
-reported and removed. Write a short one, and say how a link can be removed (issue or the contact
-address).
+The written policy is [`docs/CONTENT-POLICY.md`](CONTENT-POLICY.md): what is not published or linked
+to, how to report illegal content or a hijacked site (by the contact address, without copying the
+content), and what happens next.
+
+Gap: the policy is new and no report has been handled under it, so the process is untested. There is
+no automated detection of illegal content; we rely on reports and on pages being checked as they
+are fetched.
 
 ### 9c. Protection from harassment
 
@@ -245,11 +256,11 @@ age; say so in the application.
 
 ## Before applying
 
-1. Decide the voter-name question (indicator 7 and 9a) and make the data and the statements agree.
-2. Add a copyright notice or NOTICE file and a name-use policy (indicator 3).
-3. Write a "run your own copy" guide, or say honestly that none exists (indicators 4 and 5).
-4. Write the short content policy and harm assessment (indicator 9 and 9b).
-5. Point the code-of-conduct reporting at the contact address and add a second maintainer
-   ([`GOVERNANCE.md`](../GOVERNANCE.md)) (indicator 9c).
-6. Re-read the current Standard and form, then submit through
+1. Merge and deploy PR #8 (agenda-title name screen) and PR #5 (nightly file), then re-mark
+   indicators 6, 7 and 9a (the maintainer has decided not to publish a v1 release).
+2. Follow [`run-your-own-copy.md`](run-your-own-copy.md) on a fresh account and fix what is wrong.
+3. Write the harm assessment (indicator 9); handle a first report under the content policy.
+4. Add a second maintainer ([`GOVERNANCE.md`](../GOVERNANCE.md)): **an open gap, for Tuan.** Point
+   the code-of-conduct reporting at the contact address.
+5. Re-read the current Standard and form, then submit through
    <https://app.digitalpublicgoods.net/form>.
