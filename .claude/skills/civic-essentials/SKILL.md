@@ -215,6 +215,22 @@ Dry run without the admin key: `--locations locs.tsv --out verify.json` (locatio
 government id, candidate, category, url per line); the fetched pages go to the file.
 Re-calibrate with `essentials-verify-pilot.test.ts` data: raise the floors, never lower them.
 
+## The cron drain (no agent loop)
+
+The api worker's cron also verifies layer 2 locations (`verifyEssentialsBatch`,
+`core/src/essentials-verify-job.ts`; chief's ruling `odw-maintenance-cap-10pct`): on every odd minute
+`ESSENTIALS_VERIFY_BATCH` pending locations (wrangler.toml `[vars]`; `"0"` or unset pauses it; at
+most 40), one per host, so ticks a minute apart keep every host's delay. Same etiquette and the same
+`recordVerifications` path as `essentials-verify.mjs` (flow `essentials_verify`, method `cron`):
+honest User-Agent, robots.txt with Crawl-delay (≤ 6 s waited inside a tick, ≤ 30 s honoured), walls
+recorded and never worked around, no answer an attempt (three make it unreadable), a tick where
+over 80% (and ≥ 10) got no answer reports nothing, the tenant probe and the homepage-echo check.
+It never renders: a budget page a guard would reject on its HTML is left pending, logged
+`render_held`, and queues behind fresh locations until `essentials-verify.mjs` (which has a
+browser) judges it. Logs `essentials verify tick` (`checked`, `confirmed`, `rejected`,
+`unreadable`, `held`, `noAnswer`) in Workers Logs. Requeue in chunks of a few thousand, not all at
+once: the queue sorts every pending row.
+
 ## Validation run (the lead runs the admin calls)
 
 From a checkout of `main` in a session whose environment injects the admin key (ops-admin skill,

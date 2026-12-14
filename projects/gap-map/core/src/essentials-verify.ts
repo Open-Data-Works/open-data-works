@@ -1318,7 +1318,8 @@ export async function verifyQueue(
            AND g.is_active = 1 AND (?1 IS NULL OR g.state = ?1) AND (?2 IS NULL OR l.category = ?2)
          ORDER BY (SELECT COUNT(*) FROM flow_runs f
                    WHERE f.flow = 'essentials_verify' AND f.subject_id = l.government_id
-                     AND f.status = 'no_answer' AND json_extract(f.detail, '$.location_id') = l.id),
+                     AND f.status IN ('no_answer', 'render_held')
+                     AND json_extract(f.detail, '$.location_id') = l.id),
                   g.population DESC, l.government_id, l.id
          LIMIT ?3 OFFSET ?4`,
       )
