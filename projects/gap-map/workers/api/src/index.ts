@@ -9,6 +9,7 @@ import {
   purgeExports,
   runDailyReport,
   supersedeStaleEssentials,
+  verifyEssentialsBatch,
   verifyWebsiteCandidates,
   type Mailer,
 } from "@gap-map/core";
@@ -42,6 +43,11 @@ export interface Env {
   ADMIN_KEY_SHA256?: string;
   /** Candidates the cron verifies per tick (wrangler.toml [vars]); "0" pauses the job. */
   WEBSITE_VERIFY_BATCH?: string;
+  /**
+   * Layer 2 locations the cron verifies per odd-minute tick (wrangler.toml [vars]); unset or "0"
+   * pauses the job. One location per host per tick.
+   */
+  ESSENTIALS_VERIFY_BATCH?: string;
   /**
    * Trust pages (routes/trust.ts): "public" opens /status and /receipts/* to everyone. Unset (the
    * default) or any other value keeps them behind the admin key, so merging publishes nothing.
@@ -121,6 +127,26 @@ app.onError((err, c) => {
 
 /** Website candidates per cron tick when WEBSITE_VERIFY_BATCH is unset. */
 export const DEFAULT_VERIFY_BATCH = 40;
+
+/** Layer 2 locations per cron tick when ESSENTIALS_VERIFY_BATCH is unset: none (paused). */
+export const DEFAULT_ESSENTIALS_VERIFY_BATCH = 0;
+/** Most locations one tick may verify: each costs about 5 subrequests and 10 D1 queries. */
+export const MAX_ESSENTIALS_VERIFY_BATCH = 40;
+
+export function essentialsVerifyBatchSize(env: Pick<Env, "ESSENTIALS_VERIFY_BATCH">): number {
+  const n = Number.parseInt(env.ESSENTIALS_VERIFY_BATCH ?? "", 10);
+  return Number.isInteger(n) && n >= 0
+    ? Math.min(n, MAX_ESSENTIALS_VERIFY_BATCH)
+    : DEFAULT_ESSENTIALS_VERIFY_BATCH;
+}
+
+/**
+ * Odd minutes belong to layer 2's verification (the even ones, with the website re-checks at :00,
+ * :10, …, to lane A's): the two jobs never share one invocation's query and subrequest budget.
+ */
+export function isEssentialsVerifyTick(scheduledTime: number): boolean {
+  return new Date(scheduledTime).getUTCMinutes() % 2 === 1;
+}
 
 /** Every Nth minute the cron also tops up an empty queue with verdicts due a re-check. */
 export const RECHECK_EVERY_MINUTES = 10;
@@ -314,6 +340,28 @@ export async function scheduled(
   if (await analyticsTick(controller, env)) return;
   const minute = new Date(controller.scheduledTime).getUTCMinutes();
   await exploreExports(env, minute);
+  const essentialsLimit = essentialsVerifyBatchSize(env);
+  if (essentialsLimit > 0 && isEssentialsVerifyTick(controller.scheduledTime)) {
+    const job = verifyEssentialsBatch(env.GAPMAP_DB, env.SOURCES, { limit: essentialsLimit })
+      .then((summary) => {
+        if (summary.outage) {
+          log.warn("essentials verify tick: outage, nothing reported", {
+            ...summary,
+            error_kind: "essentials_verify_outage",
+          });
+        } else if (summary.queued > 0) {
+          log.info("essentials verify tick", { ...summary, count: summary.checked });
+        }
+        return summary.queued;
+      })
+      .catch((err: unknown) => {
+        log.error("essentials verify tick failed", { error: err, error_kind: "essentials_verify" });
+        return 0;
+      });
+    ctx.waitUntil(job);
+    // An empty queue costs the website job nothing: it runs in the same minute.
+    if ((await job) > 0) return;
+  }
   const limit = verifyBatchSize(env);
   if (limit === 0) return;
   const recheckStale = minute % RECHECK_EVERY_MINUTES === 0;

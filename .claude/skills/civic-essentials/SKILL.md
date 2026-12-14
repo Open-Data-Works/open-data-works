@@ -187,6 +187,13 @@ to pending, ≤ 200 ids per call, logged as flow `essentials_requeue`), then run
 audit (a hand check or a stronger-model spot-check) finds a judged location wrong, add `--reject`:
 it becomes `rejected` and stops counting (flow `essentials_reject`). Never edit verdicts with SQL.
 
+**Notices guards (2026-12-14, `noticesGuard`).** PR #12's strict re-check judged 61/87 notices pages right.
+A confirmed notices page is now rejected when it is a state agency's page on another site
+(`notices_state_agency`; the government's own site on a state host is exempt), says near its top that
+it holds no posts or notices (`notices_no_posts`), or its title and first heading name bids,
+proposals or forms and no notices or news (`notices_off_topic`). Old confirmations are re-judged with
+`node projects/gap-map/ops/render.mjs essentials-notices-requeue` (ids, 1,000 a call, other sites first), then `essentials-requeue.mjs IDS_FILE --reason notices-guards-2026-12` and a verify pass; repeat until the query is empty. Known limit: a government whose own website is a state-shaped host (dc.gov) with notices on a sibling subdomain is classed another site and rejected; review such rejections by hand.
+
 **Wrong-government guard (budget and code).** A budget or code page that passes the content check
 but names another government of the state (a county's finance page or code credited to a town, the
 town's code given to the same-named village, a neighbour's vendor tenant; `core/src/other-government.ts`)
@@ -207,6 +214,22 @@ the listing page) picks among confirmed locations; `refreshEssentials` takes the
 Dry run without the admin key: `--locations locs.tsv --out verify.json` (location id,
 government id, candidate, category, url per line); the fetched pages go to the file.
 Re-calibrate with `essentials-verify-pilot.test.ts` data: raise the floors, never lower them.
+
+## The cron drain (no agent loop)
+
+The api worker's cron also verifies layer 2 locations (`verifyEssentialsBatch`,
+`core/src/essentials-verify-job.ts`; chief's ruling `odw-maintenance-cap-10pct`): on every odd minute
+`ESSENTIALS_VERIFY_BATCH` pending locations (wrangler.toml `[vars]`; `"0"` or unset pauses it; at
+most 40), one per host, so ticks a minute apart keep every host's delay. Same etiquette and the same
+`recordVerifications` path as `essentials-verify.mjs` (flow `essentials_verify`, method `cron`):
+honest User-Agent, robots.txt with Crawl-delay (≤ 30 s waited before the page; over 30 s is `blocked_robots`; a Cloudflare 52x page is no answer, so an incident trips the outage guard; the homepage and tenant-probe checks are skipped when the delay is over 6 s), 60 s per location, aborted at its end, a 3 MB cap per page and no body read for a document, walls
+recorded and never worked around, no answer an attempt (three make it unreadable), a tick where
+over 80% (and ≥ 10) got no answer reports nothing, the tenant probe and the homepage-echo check.
+It never renders: a budget page a guard would reject on its HTML is left pending, logged
+`render_held` once, and the cron leaves it alone until `essentials-verify.mjs` (which has a
+browser) judges it. Logs `essentials verify tick` (`checked`, `confirmed`, `rejected`,
+`unreadable`, `held`, `noAnswer`) in Workers Logs. Requeue in chunks of a few thousand, not all at
+once: the queue sorts every pending row.
 
 ## Validation run (the lead runs the admin calls)
 

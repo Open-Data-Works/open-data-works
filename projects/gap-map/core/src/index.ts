@@ -414,6 +414,12 @@ export {
 } from "./essentials-county.js";
 export { DOCUMENT_LABELS } from "./essentials-verify.js";
 export {
+  ESSENTIALS_VERIFY_VIA,
+  RENDER_HELD_STATUS,
+  verifyEssentialsBatch,
+} from "./essentials-verify-job.js";
+export type { VerifyJobSummary } from "./essentials-verify-job.js";
+export {
   COUNTY_MARK,
   NameIndex,
   OTHER_GOVERNMENT_SIGNALS,

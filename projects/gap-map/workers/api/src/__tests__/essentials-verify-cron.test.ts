@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_ESSENTIALS_VERIFY_BATCH,
+  MAX_ESSENTIALS_VERIFY_BATCH,
+  essentialsVerifyBatchSize,
+  isEssentialsVerifyTick,
+  scheduled,
+  type Env,
+} from "../index.js";
+
+/** A D1 stand-in with an empty backlog that records the SQL it was asked to run. */
+function env(batch?: string) {
+  const sql: string[] = [];
+  const stmt = (text: string) => {
+    sql.push(text);
+    const q = {
+      bind: () => q,
+      all: () => Promise.resolve({ results: [] }),
+      run: () => Promise.resolve({ meta: { changes: 0 } }),
+      first: () => Promise.resolve(null),
+    };
+    return q;
+  };
+  const db = { prepare: stmt, batch: () => Promise.resolve([]) } as unknown as D1Database;
+  const e: Env = {
+    GAPMAP_DB: db,
+    SOURCES: {} as R2Bucket,
+    WEBSITE_VERIFY_BATCH: "0",
+    ...(batch === undefined ? {} : { ESSENTIALS_VERIFY_BATCH: batch }),
+  };
+  return { env: e, sql };
+}
+
+const ctx = {
+  waitUntil: () => {},
+  passThroughOnException: () => {},
+} as unknown as ExecutionContext;
+const at = (minute: number) =>
+  ({ scheduledTime: Date.UTC(2026, 11, 15, 10, minute) }) as ScheduledController;
+const asksForLocations = (sql: string[]) => sql.some((s) => s.includes("FROM essential_locations"));
+
+describe("essentials verification cron", () => {
+  it("reads the batch size from ESSENTIALS_VERIFY_BATCH: unset or invalid pauses, capped", () => {
+    expect(essentialsVerifyBatchSize({ ESSENTIALS_VERIFY_BATCH: "15" })).toBe(15);
+    expect(essentialsVerifyBatchSize({})).toBe(DEFAULT_ESSENTIALS_VERIFY_BATCH);
+    expect(DEFAULT_ESSENTIALS_VERIFY_BATCH).toBe(0);
+    expect(essentialsVerifyBatchSize({ ESSENTIALS_VERIFY_BATCH: "lots" })).toBe(0);
+    expect(essentialsVerifyBatchSize({ ESSENTIALS_VERIFY_BATCH: "-3" })).toBe(0);
+    expect(essentialsVerifyBatchSize({ ESSENTIALS_VERIFY_BATCH: "9999" })).toBe(
+      MAX_ESSENTIALS_VERIFY_BATCH,
+    );
+  });
+
+  it("runs on odd minutes only", () => {
+    expect(isEssentialsVerifyTick(at(1).scheduledTime)).toBe(true);
+    expect(isEssentialsVerifyTick(at(2).scheduledTime)).toBe(false);
+    expect(isEssentialsVerifyTick(at(59).scheduledTime)).toBe(true);
+  });
+
+  it("asks the queue for locations on an odd minute when enabled", async () => {
+    const { env: e, sql } = env("5");
+    await scheduled(at(3), e, ctx);
+    expect(asksForLocations(sql)).toBe(true);
+  });
+
+  it("is paused by 0 and by an unset var, and skips even minutes", async () => {
+    for (const [batch, minute] of [
+      ["0", 3],
+      [undefined, 3],
+      ["5", 4],
+    ] as const) {
+      const { env: e, sql } = env(batch);
+      await scheduled(at(minute), e, ctx);
+      expect(asksForLocations(sql)).toBe(false);
+    }
+  });
+
+  it("logs and carries on when the job fails", async () => {
+    const { env: e } = env("5");
+    e.GAPMAP_DB = {
+      prepare: () => {
+        throw new Error("D1 down");
+      },
+    } as unknown as D1Database;
+    await expect(scheduled(at(3), e, ctx)).resolves.toBeUndefined();
+  });
+});
