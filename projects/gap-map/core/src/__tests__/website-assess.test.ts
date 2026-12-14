@@ -1076,3 +1076,114 @@ describe("assessHomepage — parked and taken-over sites", () => {
     expect(office.verdict).toBe("accepted");
   });
 });
+
+describe("reject rules: county-host contact cards, suspended hosting, aggregators", () => {
+  const dover: GovernmentIdentity = {
+    name: "DOVER TOWNSHIP",
+    gov_type: "township",
+    state: "OH",
+  };
+  const card = (body: string, url = "https://www.fultoncountyoh.com/townships/") =>
+    page(`<html><head><title>Townships</title></head><body>${body}</body></html>`, {
+      finalUrl: url,
+    });
+
+  it("rejects a county-host officer list that never names the government", () => {
+    const a = assessHomepage(
+      dover,
+      card(
+        "<p>Trustee Jane Roe 419-555-0101. Clerk John Poe. Treasurer Ann Lee. Trustee Bo Fox.</p>",
+      ),
+    );
+    expect(a.verdict).toBe("rejected");
+    expect(a.reasons[0]).toBe("county_host_contact_page");
+  });
+  it("rejects a county-host contact path with a phone", () => {
+    const a = assessHomepage(
+      dover,
+      card("<p>Call 419-555-0101 or write us.</p>", "https://www.fultoncountyoh.com/contact"),
+    );
+    expect(a.reasons[0]).toBe("county_host_contact_page");
+  });
+  it("keeps a county-host page that names the government", () => {
+    const a = assessHomepage(
+      dover,
+      card("<p>Dover Township trustees 419-555-0101. Clerk. Treasurer. Trustee.</p>"),
+    );
+    expect(a.reasons).not.toContain("county_host_contact_page");
+  });
+  it("never applies to a county or to a non-county host", () => {
+    const body = "<p>Trustee A 419-555-0101. Clerk B. Treasurer C.</p>";
+    const county = { name: "FULTON COUNTY", gov_type: "county", state: "OH" };
+    expect(assessHomepage(county, card(body)).reasons).not.toContain("county_host_contact_page");
+    const other = card(body, "https://www.example-hosting.com/townships/");
+    expect(assessHomepage(dover, other).reasons).not.toContain("county_host_contact_page");
+  });
+  it("rejects suspended-hosting pages", () => {
+    for (const html of [
+      "<title>Suspended Page</title><p>x</p>",
+      "<title>Site</title><h1>This website has been suspended</h1>",
+      "<title>Site</title><p>Bandwidth Limit Exceeded</p>",
+    ]) {
+      const a = assessHomepage(sycamore, page(html));
+      expect(a.verdict).toBe("rejected");
+      expect(a.reasons).toContain("placeholder_page");
+    }
+  });
+  it("keeps a live homepage whose body mentions a suspended site or a bandwidth error", () => {
+    const a = assessHomepage(
+      sycamore,
+      page(
+        official(
+          "Sycamore, IL | Official Website",
+          "The yard waste site has been suspended until spring. " +
+            "Agendas and minutes are posted for every public meeting of the council. ".repeat(12) +
+            "<script>var e='Bandwidth Limit Exceeded'</script>",
+        ),
+      ),
+    );
+    expect(a.verdict).toBe("accepted");
+  });
+  it("rejects a short page headed as suspended", () => {
+    const a = assessHomepage(sycamore, page("<title>Hi</title><h1>Website Suspended</h1>"));
+    expect(a.reasons).toContain("placeholder_page");
+  });
+  it("keeps a county-host page whose URL names the township, and a two-office list", () => {
+    const body = "<p>Trustee A 419-555-0101. Clerk B. Treasurer C.</p>";
+    const slug = card(body, "https://www.fultoncountyoh.com/township/dover/");
+    expect(assessHomepage(dover, slug).reasons).not.toContain("county_host_contact_page");
+    const two = card("<p>Clerk B 419-555-0101. Treasurer C.</p>");
+    expect(assessHomepage(dover, two).reasons).not.toContain("county_host_contact_page");
+  });
+  it("counts an emailed office list and the co.<name>.<st>.us host form", () => {
+    const a = assessHomepage(
+      dover,
+      card(
+        "<p>Trustees, Clerk, Treasurer: office" + "@" + "example.org</p>",
+        "https://co.mason.wa.us/townships/",
+      ),
+    );
+    expect(a.reasons[0]).toBe("county_host_contact_page");
+  });
+  it("leaves lookalike aggregator hosts alone", () => {
+    const a = assessHomepage(
+      sycamore,
+      page(official("Sycamore, IL | Official Website"), {
+        finalUrl: "https://www.cityofxusa.com/",
+      }),
+    );
+    expect(a.reasons).not.toContain("aggregator_site");
+  });
+  it("rejects aggregator hosts, even one that names the government", () => {
+    for (const host of ["www.gacities.com", "www.city-data.com"]) {
+      const a = assessHomepage(
+        sycamore,
+        page(official("City of Sycamore, IL | Official Website"), {
+          finalUrl: `https://${host}/city/sycamore`,
+        }),
+      );
+      expect(a.verdict).toBe("rejected");
+      expect(a.reasons[0]).toBe("aggregator_site");
+    }
+  });
+});

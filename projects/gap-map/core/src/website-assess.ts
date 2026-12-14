@@ -372,6 +372,15 @@ const PARKED_RE =
 const PARKED_TITLE_RE = /\bparking\b|\bparked domain\b|for sale|domain (?:name )?expired/i;
 const ERROR_TITLE_RE =
   /\b(?:404|page not found|file not found|not found|website (?:has been )?stopped|page cannot be displayed|site (?:is )?(?:not available|unavailable|disabled))\b/i;
+/**
+ * A host's own suspension notice. Read only in the title, a heading or a short page: a live
+ * homepage's news can say "the yard waste site is suspended", and a script can carry
+ * "bandwidth limit exceeded".
+ */
+const SUSPENDED_RE =
+  /\bsuspended(?: page)?\s*$|\b(?:web)?site (?:has been|is) (?:temporarily )?(?:suspended|disabled)|\b(?:website|domain) (?:has been )?suspended|bandwidth limit exceeded/i;
+const SUSPENDED_PAGE_MAX_TEXT = 600;
+const HEADING_RE = /<h[1-2][^>]*>([\s\S]{0,300}?)<\/h[1-2]>/gi;
 const PLACEHOLDER_RE =
   /welcome to nginx!|<title>\s*u\.s\.next new domain|apache2 (?:ubuntu|debian) default page|<title>\s*index of \/|iis windows server|account (?:has been )?suspended|this account has been suspended|default web site page|web server's default page|<title>\s*it works!\s*<\/title>/i;
 /**
@@ -528,6 +537,71 @@ const SEARCH_HOSTS =
   /^(?:www\.)?(?:google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})|bing\.com|duckduckgo\.com)$|^search\.yahoo\.com$/i;
 const DOMAIN_MARKET_HOSTS =
   /(?:^|\.)(?:expireddomains\.(?:com|net)|hugedomains\.com|afternic\.com|sedo\.com|dan\.com|godaddy\.com|namecheap\.com|domainmarket\.com|undeveloped\.com)$/i;
+
+/**
+ * A county's own host: a "county" label (adamscounty.gov, countyofadams.org) or a state-style
+ * county domain (co.mason.wa.us, adams.co.us-style hosts under co.<name>.<st>.us).
+ */
+const COUNTY_HOST_RE =
+  /(?:^|[.-])(?:[a-z0-9-]*county[a-z0-9-]*|co\.[a-z0-9-]+\.[a-z]{2}\.us)(?:\.|$)/i;
+const OFFICE_LIST_WORDS = [
+  "clerk",
+  "treasurer",
+  "supervisor",
+  "trustee",
+  "assessor",
+  "recorder",
+  "mayor",
+  "commissioner",
+  "chairman",
+  "chairperson",
+  "auditor",
+  "sheriff",
+  "magistrate",
+];
+const PHONE_RE = /\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b/;
+export const COUNTY_HOST_CONTACT = "county_host_contact_page";
+export const CONTACT_CARD_MAX_TEXT = 3_000;
+export const OFFICE_LIST_MIN = 3;
+
+/** The page's URL path carries the bare name (/township/dover/): a county page about it. */
+function urlNamesGovernment(names: readonly string[], url: string): boolean {
+  const path = ` ${normalizeText(pathOf(url))} `;
+  return names.some((n) => {
+    const bare = n
+      .replace(/\b(?:charter|civil|metro|township|twp|city|town|village|borough)\b/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return bare.length >= 3 && path.includes(` ${bare} `);
+  });
+}
+
+/**
+ * A county's page that only lists a town's officers or contact details and never names the
+ * town: a directory row on the county site, not the town's website. Short text, a phone or an
+ * email, and either a contact path or several office titles.
+ */
+export function countyContactCard(
+  gov: GovernmentIdentity,
+  host: string,
+  pageUrl: string,
+  text: string,
+): boolean {
+  if (gov.gov_type === "county" || !COUNTY_HOST_RE.test(host)) return false;
+  if (text.length > CONTACT_CARD_MAX_TEXT) return false;
+  if (!PHONE_RE.test(text) && !/\b[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}\b/i.test(text)) return false;
+  const lower = text.toLowerCase();
+  const offices = OFFICE_LIST_WORDS.filter((w) => new RegExp(`\\b${w}s?\\b`).test(lower)).length;
+  return CONTACT_PATH_RE.test(pathOf(pageUrl)) || offices >= OFFICE_LIST_MIN;
+}
+
+/**
+ * Directories that list governments' contacts and links but are nobody's own website: a state
+ * municipal league's member directory (the Georgia Municipal Association's gacities.com), and
+ * city-data portals. A listing or a research proposal that lands there cannot vouch for it.
+ */
+export const AGGREGATOR_HOSTS =
+  /(?:^|\.)(?:gacities\.com|city-data\.com|usa\.com|ballotpedia\.org|usmayors\.org|naco\.org)$/i;
 
 /** Census name prefixes and the words a site uses for that kind of government. */
 const TYPE_WORDS: readonly [RegExp, readonly string[]][] = [
@@ -1098,6 +1172,9 @@ function judgeHomepage(
       title,
     };
   }
+  if (AGGREGATOR_HOSTS.test(host)) {
+    return { verdict: "rejected", score: 0, reasons: ["aggregator_site", `host:${host}`], title };
+  }
   if (SEARCH_HOSTS.test(host)) {
     return { verdict: "rejected", score: 0, reasons: ["search_engine", `host:${host}`], title };
   }
@@ -1110,7 +1187,12 @@ function judgeHomepage(
   const parkingRedirect = /^ww\d+\./.test(host) || /[?&]tkn=/.test(page.finalUrl);
   if (parkingRedirect || PARKED_RE.test(head) || PARKED_TITLE_RE.test(titleText))
     return { verdict: "rejected", score: 0, reasons: ["parked_domain"], title };
-  if (PLACEHOLDER_RE.test(head) || HOST_PLACEHOLDER_RE.test(head))
+  const headings = [...head.matchAll(HEADING_RE)].map((m) => m[1]!.replace(/<[^>]*>/g, " "));
+  const suspendedNotice =
+    SUSPENDED_RE.test(titleText.trim()) ||
+    headings.some((h) => SUSPENDED_RE.test(h.trim())) ||
+    (visibleText(page.body).length < SUSPENDED_PAGE_MAX_TEXT && SUSPENDED_RE.test(head));
+  if (suspendedNotice || PLACEHOLDER_RE.test(head) || HOST_PLACEHOLDER_RE.test(head))
     return { verdict: "rejected", score: 0, reasons: ["placeholder_page"], title };
   // Text comes from the whole body (visibleText bounds it), not the 300k cut above: on 1-2 MB
   // WordPress and CivicPlus homepages that cut lands inside inline CSS or a script, before any
@@ -1231,6 +1313,25 @@ function judgeHomepage(
   );
   const textPhrase = has(textNorm, forms.phrases);
   const textName = !textPhrase && has(textNorm, forms.names);
+
+  // A county-host contact card or officer list that never names the government is the county's
+  // row about it, not its website (a listing may not vouch for it either: a rejection stands).
+  if (
+    !titlePhrase &&
+    !titleName &&
+    !textPhrase &&
+    !textName &&
+    !hostName &&
+    !urlNamesGovernment(forms.names, page.finalUrl) &&
+    countyContactCard(gov, host, page.finalUrl, text)
+  ) {
+    return {
+      verdict: "rejected",
+      score: 0,
+      reasons: [COUNTY_HOST_CONTACT, `host:${host.replace(/^www\./, "")}`],
+      title,
+    };
+  }
 
   // A resold domain often keeps the town's name in its host but sells bets in its title.
   if (!titlePhrase && !titleName && /(?:bet|casino|slots?|togel|gacor)\b/i.test(titleText)) {
