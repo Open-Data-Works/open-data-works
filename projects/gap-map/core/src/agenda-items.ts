@@ -112,8 +112,12 @@ export type AgendaLoadOutcome = (typeof AGENDA_LOAD_OUTCOMES)[number];
 
 /** Most items kept from one meeting (a 1,000-row agenda is a parser or platform fault). */
 export const MAX_AGENDA_ITEMS = 500;
-/** Most attachments kept per item, and votes per motion. */
-export const MAX_ITEM_ATTACHMENTS = 40;
+/**
+ * Most attachments kept per item, and votes per motion. 1,293 stored items sat at exactly 40 and a
+ * Legistar matter was seen with 61 (2026-12-14 re-check): 200 is a ceiling for a runaway answer,
+ * not a number real matters reach.
+ */
+export const MAX_ITEM_ATTACHMENTS = 200;
 export const MAX_MOTION_VOTES = 60;
 /** Days after a meeting before a read counts as final for --pending (minutes are in by then). */
 export const AGENDA_SETTLE_DAYS = 14;
@@ -672,7 +676,13 @@ function numberStem(n: string): string {
 function numberedUnder(stem: string, child: string): boolean {
   if (child.length <= stem.length || !child.startsWith(stem)) return false;
   const rest = child.slice(stem.length);
-  return /^[.-]/.test(rest) || (/^[a-z]+$/.test(stem) && /^\d+$/.test(rest));
+  // Letters over letters run on with digits (Baldwin Co AL "ES" / "ES1"); digits over digits run
+  // on with a letter or two ("3" over "3A", "3B": Pflugerville TX "2. Regular Agenda" over "2A.").
+  return (
+    /^[.-]/.test(rest) ||
+    (/^[a-z]+$/.test(stem) && /^\d+$/.test(rest)) ||
+    (/^\d+$/.test(stem) && /^[a-z]{1,2}$/.test(rest))
+  );
 }
 
 /** A consent heading: "CONSENT", "CONSENT AGENDA", "Consent Calendar:". */
@@ -734,9 +744,16 @@ function sectionsByNumber<T extends { itemNumber: string | null; matterId: strin
     const stem = stems[i];
     if (!stem || r.matterId) return;
     const lower = stem.toLowerCase();
-    const parent = stems.some(
-      (s, j) => j !== i && s !== null && numberedUnder(lower, s.toLowerCase()),
-    );
+    // An act ("2. Roll Call") is no heading over letter-suffixed rows ("2A."): those keep what they
+    // had. Approving the minutes heads the minutes it approves.
+    const title = headingText(titleOf(r));
+    const act = ACT_RE.test(title) && !MINUTES_HEADING_RE.test(title);
+    const parent = stems.some((s, j) => {
+      if (j === i || s === null) return false;
+      const child = s.toLowerCase();
+      if (!numberedUnder(lower, child)) return false;
+      return !(act && /^\d+$/.test(lower) && /^[a-z]{1,2}$/.test(child.slice(lower.length)));
+    });
     if (parent) {
       headers.add(r);
       headerStems.push([lower, titleOf(r), r]);

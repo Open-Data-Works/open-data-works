@@ -4,6 +4,7 @@ import {
   AGENDA_ITEMS_FLOW,
   AGENDA_LOAD_OUTCOMES,
   AGENDA_SETTLE_DAYS,
+  MAX_ITEM_ATTACHMENTS,
   AGENDA_ITEM_OUTCOMES,
   AGENDA_ITEM_TOPICS,
   AGENDA_ITEM_TYPES,
@@ -5416,5 +5417,127 @@ describe("a decided heading of a later session stands (North Richland Hills TX, 
 
   it("keeps B.1 under its own session's consent heading, not the work session's B.", () => {
     expect(s.get("B.1")).toBe("CONSIDER APPROVAL OF CONSENT AGENDA ITEMS");
+  });
+});
+
+describe("letter-suffixed items under a numbered heading (tasks/odw-build-legistar-sections)", () => {
+  // Shapes read from stored Legistar answers (seed 20261214 draw): "3. CONDUCT OF BUSINESS" over
+  // "3A.", "3B."; "2. Regular Agenda" over "2A." to "2E.". The items took the running heading
+  // printed above ("ZOOM WEBINAR INVITATION") or none.
+  const parse = (rows: [number | null, string | null, string, number | null][]) =>
+    new Map(
+      parseLegistarItems(
+        JSON.stringify(
+          rows.map(([seq, num, title, matter], i) => ({
+            EventItemId: i + 1,
+            EventItemAgendaSequence: seq,
+            EventItemAgendaNumber: num,
+            EventItemTitle: title,
+            EventItemMatterId: matter,
+          })),
+        ),
+      ).items.map((i) => [i.itemNumber, i.section] as const),
+    );
+
+  it("takes the numbered parent's section, not the stale running heading", () => {
+    const s = parse([
+      [1, null, "COMMITTEE MEMBERS PLEASE TAKE NOTICE", null],
+      [2, null, "ZOOM WEBINAR INVITATION", null],
+      [3, "1.", "APPROVAL OF MINUTES", null],
+      [4, "1A.", "Approve minutes of the committee", 11],
+      [5, "3.", "CONDUCT OF BUSINESS", null],
+      [6, "3A.", "Presentation from a vendor", 12],
+      [7, "3B.", "Review a code chapter", 13],
+      [8, "4.", "MATTERS FROM COMMITTEE / STAFF", null],
+      [9, "4A.", "Receive an oral update", 14],
+    ]);
+    expect(s.get("1A.")).toBe("APPROVAL OF MINUTES");
+    expect(s.get("3A.")).toBe("CONDUCT OF BUSINESS");
+    expect(s.get("3B.")).toBe("CONDUCT OF BUSINESS");
+    expect(s.get("4A.")).toBe("MATTERS FROM COMMITTEE / STAFF");
+  });
+
+  it("gives a run of 2A to 2E its heading where it had none", () => {
+    const s = parse([
+      [1, "1.", "Call to Order", null],
+      [2, "2.", "Regular Agenda", null],
+      [3, "2A.", "Conduct a presentation", 21],
+      [4, "2B.", "Presentation regarding a program", 22],
+      [5, "2E.", "Executive session item", 25],
+      [6, "3.", "Adjourn", null],
+    ]);
+    expect(s.get("2A.")).toBe("Regular Agenda");
+    expect(s.get("2E.")).toBe("Regular Agenda");
+  });
+
+  it("keeps the item numbers as printed", () => {
+    const s = parse([
+      [1, "3.", "CONDUCT OF BUSINESS", null],
+      [2, "3A.", "Presentation", 12],
+    ]);
+    expect([...s.keys()]).toEqual(["3A."]);
+  });
+
+  it("does not take an act for the heading of its letter-suffixed rows", () => {
+    const s = parse([
+      [1, "2.", "Roll Call", null],
+      [2, "2A.", "Introduce a guest", 31],
+      [3, "3.", "Approval of Minutes", null],
+      [4, "3A.", "Minutes of the last meeting", 32],
+    ]);
+    expect(s.get("2A.")).toBeNull();
+    expect(s.get("3A.")).toBe("Approval of Minutes");
+    expect(s.has("2.")).toBe(true);
+    expect(s.has("3.")).toBe(false);
+  });
+
+  it("leaves a lone numbered act with no letter children an item, and 1A of another run alone", () => {
+    const s = parse([
+      [1, "1.", "Call to Order", null],
+      [2, "2.", "Roll Call", null],
+    ]);
+    expect([...s.keys()]).toEqual(["1.", "2."]);
+  });
+});
+
+describe("an item with many attachments (tasks/odw-build-legistar-sections)", () => {
+  it("keeps all 61 attachments of one matter, not the first 40", () => {
+    const parsed = parseLegistarItems(
+      JSON.stringify([
+        {
+          EventItemId: 1,
+          EventItemAgendaSequence: 1,
+          EventItemAgendaNumber: "1.",
+          EventItemTitle: "Budget packet",
+          EventItemMatterId: 5,
+          EventItemMatterAttachments: Array.from({ length: 61 }, (_, k) => ({
+            MatterAttachmentId: 1000 + k,
+            MatterAttachmentName: `File ${k}`,
+            MatterAttachmentHyperlink: `https://example.org/f/${k}.pdf`,
+          })),
+        },
+      ]),
+    );
+    expect(parsed.items[0]!.attachments).toHaveLength(61);
+  });
+
+  it("still stops at the cap", () => {
+    const parsed = parseLegistarItems(
+      JSON.stringify([
+        {
+          EventItemId: 1,
+          EventItemAgendaSequence: 1,
+          EventItemAgendaNumber: "1.",
+          EventItemTitle: "Huge packet",
+          EventItemMatterId: 5,
+          EventItemMatterAttachments: Array.from({ length: MAX_ITEM_ATTACHMENTS + 30 }, (_, k) => ({
+            MatterAttachmentId: 1000 + k,
+            MatterAttachmentName: `File ${k}`,
+            MatterAttachmentHyperlink: `https://example.org/f/${k}.pdf`,
+          })),
+        },
+      ]),
+    );
+    expect(parsed.items[0]!.attachments).toHaveLength(MAX_ITEM_ATTACHMENTS);
   });
 });
