@@ -1,6 +1,8 @@
 // Shared by every page: the DOM helper, the API helper, the header, the footer and the contact
 // address. Plain JavaScript, no build. Everything from the API is written with textContent.
 
+import { startAnalytics, trackError } from "./analytics.js";
+
 export function el(tag, attrs, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -17,8 +19,19 @@ export function el(tag, attrs, ...kids) {
 }
 
 export async function api(path) {
-  const res = await fetch(path, { headers: { Accept: "application/json" } });
+  let res;
+  try {
+    res = await fetch(path, { headers: { Accept: "application/json" } });
+  } catch (err) {
+    trackError("api_network", path.split("?")[0]);
+    throw err;
+  }
   if (!res.ok) {
+    // The route and status only: a search's text is never put in an error report.
+    trackError(
+      `api_${res.status}`,
+      path.split("?")[0].replace(/^\/v1\/governments\/[^/]+/, "/v1/governments/:id"),
+    );
     const err = new Error(String(res.status));
     err.status = res.status;
     throw err;
@@ -66,6 +79,7 @@ function here() {
 
 /** Header (wordmark + nav) and footer for the current page. */
 export function renderChrome() {
+  startAnalytics();
   const top = document.getElementById("topbar");
   const foot = document.getElementById("foot");
   const path = here();

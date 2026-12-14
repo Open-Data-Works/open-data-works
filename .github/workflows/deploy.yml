@@ -18,6 +18,8 @@ permissions:
 
 # Required GitHub secrets: CF_API_TOKEN, CF_ACCOUNT_ID
 # Required GitHub variables: MCP_OAUTH_KV_ID, CF_WORKERS_SUBDOMAIN
+# Optional GitHub secret: ANALYTICS_EMAIL_TO (the daily site report's verified Email Routing
+# destination; without it the report is not sent and flow_runs says not_configured)
 #
 # The D1 database id is NOT a repository variable: each wrangler.toml names its database
 # (database_name) and the "Resolve D1 database id" step looks the id up by that name with
@@ -87,6 +89,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      - name: Wire analytics report e-mail
+        run: node .github/scripts/wire-report-email.mjs projects/gap-map/workers/api/wrangler.toml
+        env:
+          ANALYTICS_EMAIL_TO: ${{ secrets.ANALYTICS_EMAIL_TO }}
       - name: Apply migrations
         uses: cloudflare/wrangler-action@v3
         with:
@@ -116,6 +122,14 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      # The daily analytics e-mail: fills the restricted send_email destination from the
+      # ANALYTICS_EMAIL_TO secret, or removes the binding when it is not set (the worker then
+      # records the report as not_configured; nothing breaks). The address never enters git.
+      - name: Wire analytics report e-mail
+        if: matrix.worker == 'api'
+        run: node .github/scripts/wire-report-email.mjs projects/gap-map/workers/api/wrangler.toml
+        env:
+          ANALYTICS_EMAIL_TO: ${{ secrets.ANALYTICS_EMAIL_TO }}
       - name: Substitute KV id
         run: sed -i "s/MCP_OAUTH_KV_ID_PLACEHOLDER/${{ vars.MCP_OAUTH_KV_ID }}/g" projects/gap-map/workers/mcp/wrangler.toml
       - name: Deploy ${{ matrix.worker }}

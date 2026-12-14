@@ -1,10 +1,12 @@
 // Content pages (About, Data, Contact, Terms, Privacy, Accessibility): the text is in each HTML
 // file and works without JavaScript; this adds the header, footer, contact link and live numbers.
+import { trackView } from "./analytics.js";
 import { api, el, fillContacts, renderChrome } from "./layout.js";
 
 const page = document.body.dataset.page;
 renderChrome();
 fillContacts();
+trackView();
 
 const fmt = (n) => n.toLocaleString("en-US");
 const unavailable = (box, what) =>

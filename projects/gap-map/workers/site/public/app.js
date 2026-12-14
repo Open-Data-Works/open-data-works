@@ -1,6 +1,7 @@
 // The public site: a search-first home and one page per government. Plain JavaScript, no build.
 // Everything from the API is written with textContent (never innerHTML), and links are only made
 // for http(s) addresses.
+import { trackSearch, trackView } from "./analytics.js";
 import { api, el, mailtoHref, renderChrome } from "./layout.js";
 
 const main = document.getElementById("main");
@@ -66,6 +67,7 @@ function home() {
   document.title = "Open Data Works";
   setCanonical("/");
   topbar.classList.add("on-home");
+  trackView();
   const results = el("div", { id: "results", "aria-live": "polite" });
   const input = el("input", {
     id: "q",
@@ -114,6 +116,7 @@ function home() {
       const data = await api(`/v1/search?q=${encodeURIComponent(q)}`);
       if (mine !== seq) return;
       renderResults(results, data.results);
+      trackSearch(q, data.results.length);
     } catch (err) {
       if (mine !== seq) return;
       results.replaceChildren(
@@ -364,6 +367,7 @@ async function government(id) {
   try {
     const g = await api(`/v1/governments/${encodeURIComponent(id)}`);
     document.title = `${g.name}, ${g.state_name} · Open Data Works`;
+    trackView(g.state_name);
     setCanonical(`/g/${encodeURIComponent(g.id)}`);
     const typeWord =
       { county: "County", municipal: "Municipality", township: "Township" }[g.gov_type] ||
@@ -398,6 +402,7 @@ async function government(id) {
     );
   } catch (err) {
     document.title = "Not found · Open Data Works";
+    trackView();
     main.replaceChildren(
       el("h1", {
         class: "page",
@@ -415,7 +420,7 @@ async function government(id) {
 }
 
 // "Report a wrong website": opens the visitor's own email program with the subject filled in.
-// Nothing is sent or stored by the site.
+// Nothing is sent by the site; the click is counted anonymously (see /privacy).
 function reportLink(g) {
   const subject = `Wrong website: ${g.name}, ${g.state_name} (id ${g.id})`;
   return el(

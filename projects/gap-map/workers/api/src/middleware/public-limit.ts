@@ -9,7 +9,8 @@ export type LimiterBinding =
   | "SEARCH_LIMITER"
   | "PROFILE_LIMITER"
   | "EXPORT_LIMITER"
-  | "COVERAGE_LIMITER";
+  | "COVERAGE_LIMITER"
+  | "EVENTS_LIMITER";
 
 /**
  * Rate limit for the public read routes. With the Cloudflare Rate Limiting binding for the route

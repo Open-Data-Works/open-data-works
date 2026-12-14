@@ -6,7 +6,7 @@
     <title>Privacy · Open Data Works</title>
     <meta
       name="description"
-      content="What data the Open Data Works website collects, which is very little."
+      content="What the Open Data Works website counts when you use it, and what it never records."
     />
     <link rel="canonical" href="https://opendataworks.org/privacy" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -15,7 +15,7 @@
     <meta property="og:title" content="Privacy · Open Data Works" />
     <meta
       property="og:description"
-      content="What data the Open Data Works website collects, which is very little."
+      content="What the Open Data Works website counts when you use it, and what it never records."
     />
     <meta property="og:url" content="https://opendataworks.org/privacy" />
     <meta property="og:image" content="https://opendataworks.org/og.png" />
@@ -24,7 +24,7 @@
     <meta name="twitter:title" content="Privacy · Open Data Works" />
     <meta
       name="twitter:description"
-      content="What data the Open Data Works website collects, which is very little."
+      content="What the Open Data Works website counts when you use it, and what it never records."
     />
     <meta name="twitter:image" content="https://opendataworks.org/og.png" />
     <link rel="stylesheet" href="/style.css" />
@@ -40,10 +40,62 @@
         <p class="lead">Last updated: December 14, 2026</p>
         <h2>The short version</h2>
         <p>
-          We do not ask who you are. The site sets no cookies, has no accounts, no ads and no
-          tracking or analytics scripts, and loads nothing from other companies.
+          We do not ask who you are. The site sets no cookies, has no accounts and no ads, and loads
+          nothing from other companies. It does count how the site is used, anonymously, so we can
+          fix what does not work. This page says exactly what is counted.
         </p>
-        <h2>What happens when you visit</h2>
+        <h2>What the site counts</h2>
+        <p>
+          A small script on our own pages sends a short message to our own API when you use the
+          site. Each message says what happened, never who did it. We record:
+        </p>
+        <ul class="ol">
+          <li><b>Pages.</b> Which pages you open, and for a government's page its state.</li>
+          <li>
+            <b>Searches.</b> What you type in the search box, once you stop typing, and how many
+            results came back. A search with no result is counted as one. Text that looks personal
+            (an email address, or six or more digits) is replaced by “[redacted]” before it is
+            stored.
+          </li>
+          <li><b>Filters.</b> Which filters you use, if a page offers any.</li>
+          <li><b>Exports.</b> When you start an export. Not what the file holds.</li>
+          <li>
+            <b>Other websites.</b> When you follow a link to another website: its host name, such as
+            a city's domain, and nothing more of the address.
+          </li>
+          <li><b>Reports.</b> When you use the “Report a wrong website” link.</li>
+          <li>
+            <b>Errors.</b> Errors in your browser while the site runs, and failures of our API, each
+            with a short message.
+          </li>
+          <li>
+            <b>Signs that something was hard.</b> The same search typed again, a new search right
+            after one that found nothing, or going back and forth between pages quickly.
+          </li>
+        </ul>
+        <p>
+          Each message also carries a random number made fresh for each browser tab, which only
+          groups one visit's messages together, and a size class (phone, tablet or desktop) chosen
+          from your window width. It is kept in the tab's session storage, which the browser
+          normally clears when the tab closes; it is not a cookie, and it is not shared with other
+          tabs.
+        </p>
+        <h3>What is not recorded</h3>
+        <p>
+          No cookies, no IP address, no browser or device model, no full page address (the part
+          after a “?” or “#” is dropped), and nothing that links one visit to another or to you. A
+          government's page is counted as a government page, not which government. If your browser
+          sends Do Not Track or Global Privacy Control, the script sends nothing.
+        </p>
+        <h3>How long it is kept</h3>
+        <p>
+          Individual messages are kept for 90 days. After that they are replaced by daily totals
+          (for example, how many searches found nothing that day), which hold no search text. Each
+          morning we get one summary of the previous day by email: visits, the most common searches,
+          searches that found nothing, the states people looked at, exports, errors and signs of
+          trouble. The site's operators use this only to make the site work better.
+        </p>
+        <h2>Other things that happen when you visit</h2>
         <ul class="ol">
           <li>
             <b>Rate limiting.</b> To keep the API fair, the address your request comes from is
@@ -52,17 +104,12 @@
             written to a log by our code.
           </li>
           <li>
-            <b>Searches.</b> What you type in search is sent to our API to find matches. We do not
-            store searches in the directory or link them to you.
-          </li>
-          <li>
             <b>Hosting logs.</b> The site runs on Cloudflare. Cloudflare handles every request and
             keeps its standard operating logs, which can include the address requested (a search
             appears in it), your IP address and your browser type. We look at these only to find and
             fix faults. Our own code logs faults only, with the page path (not the search text) and
             a coarse error type, never your address.
           </li>
-          <li><b>Your device.</b> Nothing is stored in your browser.</li>
         </ul>
         <h2>Email</h2>
         <p>
@@ -77,7 +124,8 @@
         </p>
         <h2>Sharing</h2>
         <p>
-          We do not sell or share visitor data. Cloudflare processes requests for us as our host.
+          We do not sell or share visitor data or the counts above. Cloudflare processes requests
+          for us as our host.
         </p>
         <h2>Changes and questions</h2>
         <p>

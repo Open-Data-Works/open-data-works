@@ -1728,3 +1728,46 @@ export type {
 } from "./public-site.js";
 export { buildZip, crc32, ZipError, ZIP_MAX_BYTES } from "./zip.js";
 export type { ZipEntry } from "./zip.js";
+
+// Site analytics: the beacon's events, their storage, the 90-day roll-up and the daily report.
+export {
+  CLEANUP_DAYS_PER_RUN,
+  DEVICES,
+  ERROR_TEXT_MAX,
+  EVENTS_BODY_MAX_BYTES,
+  EVENTS_DAILY_CAP,
+  EVENTS_PER_REQUEST,
+  EVENT_TYPES,
+  EVENT_TYPE_NAMES,
+  FRUSTRATION_SIGNALS,
+  NIGHTLY_FLOW,
+  REDACTED,
+  REPORT_FLOW,
+  REPORT_STATUSES,
+  SEARCH_TEXT_MAX,
+  SITE_EVENT_RETENTION_DAYS,
+  buildDailyReport,
+  cleanupSiteEvents,
+  isQuietDay,
+  normalizePage,
+  parseEvent,
+  parseEventBatch,
+  recordSiteEvents,
+  redactText,
+  renderReport,
+  reportSubject,
+  retentionCutoff,
+  runDailyReport,
+  siteEventsOnDay,
+} from "./site-events.js";
+export type {
+  BatchResult,
+  CleanupResult,
+  DailyReport,
+  Device,
+  EventBatch,
+  EventType,
+  ReportOutcome,
+  ReportStatus,
+  SiteEvent,
+} from "./site-events.js";

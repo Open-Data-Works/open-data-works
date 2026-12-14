@@ -53,6 +53,25 @@ describe("gap-map-site", () => {
     expect(api).not.toHaveBeenCalled();
   });
 
+  it("forwards a POST to /v1/events (the analytics beacon) and nothing else that is not a GET", async () => {
+    const { env: e, api } = env();
+    const res = await call(e, "/v1/events", "POST");
+    expect(await res.text()).toBe("api");
+    expect(api).toHaveBeenCalledTimes(1);
+    const get = await call(e, "/v1/events", "GET");
+    expect(get.status).toBe(405);
+    expect(get.headers.get("allow")).toBe("POST");
+    for (const p of ["/v1/events/", "/v1/events/x", "/v1/key-hash"]) {
+      expect((await call(e, p, "POST")).status).not.toBe(200);
+    }
+    expect(api).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers 503 for the beacon too when the api binding fails", async () => {
+    const { env: e } = env(vi.fn(() => Promise.reject(new Error("boom"))));
+    expect((await call(e, "/v1/events", "POST")).status).toBe(503);
+  });
+
   it("answers 503, not a stack trace, when the api binding fails", async () => {
     const { env: e } = env(vi.fn(() => Promise.reject(new Error("boom"))));
     const res = await call(e, "/v1/search?q=daphne");
@@ -96,6 +115,16 @@ describe("static site files", () => {
   it("never writes an email address in the page source (the contact address is built in JavaScript)", () => {
     for (const f of sources)
       expect(read(f), f).not.toMatch(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/);
+  });
+
+  it("the beacon sets no cookie and reads no user agent, and the privacy page does not deny the analytics", () => {
+    const beacon = read("analytics.js");
+    expect(beacon).not.toMatch(/document\.cookie|userAgent|localStorage|\.referrer/);
+    expect(beacon).toContain("doNotTrack");
+    expect(beacon).toContain("globalPrivacyControl");
+    const privacy = read("privacy.html").replace(/\s+/g, " ");
+    expect(privacy).not.toMatch(/no tracking or analytics|Nothing is stored in your browser/i);
+    expect(privacy).toMatch(/session storage/);
   });
 
   it("builds the contact address in layout.js from parts", () => {
@@ -161,7 +190,10 @@ describe("static site files", () => {
   it("sets no cookies and loads nothing from another host", () => {
     for (const f of sources) {
       const text = read(f);
-      expect(text, f).not.toMatch(/document\.cookie|localStorage|sessionStorage/);
+      expect(text, f).not.toMatch(/document\.cookie|localStorage/);
+      // The beacon's random per-tab id is the one thing kept in the browser (sessionStorage,
+      // cleared when the tab closes); the Privacy page says so.
+      if (f !== "analytics.js") expect(text, f).not.toMatch(/sessionStorage/);
       expect(text, f).not.toMatch(
         /(?:src|href)="https?:\/\/(?!github\.com|creativecommons\.org|opendataworks\.org)/,
       );

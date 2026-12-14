@@ -2,8 +2,15 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { prettyJSON } from "hono/pretty-json";
 import { createLogger } from "@open-data-works/logger";
-import { R2TransientError, supersedeStaleEssentials, verifyWebsiteCandidates } from "@gap-map/core";
+import {
+  R2TransientError,
+  cleanupSiteEvents,
+  runDailyReport,
+  supersedeStaleEssentials,
+  verifyWebsiteCandidates,
+} from "@gap-map/core";
 import adminRoute from "./routes/admin.js";
+import eventsRoute from "./routes/events.js";
 import keyHashRoute from "./routes/key-hash.js";
 import publicRoute from "./routes/public.js";
 import trustRoute from "./routes/trust.js";
@@ -30,6 +37,18 @@ export interface Env {
   PROFILE_LIMITER?: RateLimit;
   EXPORT_LIMITER?: RateLimit;
   COVERAGE_LIMITER?: RateLimit;
+  /** Rate limit for POST /v1/events (the site's analytics beacon). */
+  EVENTS_LIMITER?: RateLimit;
+  /**
+   * Restricted send_email binding for the daily analytics report (wrangler.toml [[send_email]]).
+   * CI wires its destination from a secret and removes the binding when there is none; unset, the
+   * report is recorded as `not_configured` in flow_runs and nothing is sent.
+   */
+  REPORT_EMAIL?: SendEmail;
+  /** The report's destination, filled by CI together with the binding's (never in git). */
+  REPORT_TO?: string;
+  /** The report's sender: an address on the zone that has Email Routing (wrangler.toml [vars]). */
+  REPORT_FROM?: string;
 }
 
 export const app = new Hono<{ Bindings: Env }>();
@@ -56,6 +75,7 @@ app.get("/health", async (c) => {
 });
 
 app.route("/v1/key-hash", keyHashRoute);
+app.route("/v1/events", eventsRoute);
 app.route("/v1", publicRoute);
 app.route("/admin", adminRoute);
 app.route("/", trustRoute);
@@ -127,6 +147,86 @@ async function staleSweep(db: D1Database): Promise<void> {
   log.info("essentials stale sweep (cron)", { ...total, more, count: total.stale_cells });
 }
 
+/**
+ * Site analytics (core/src/site-events.ts), both SQL/e-mail only, each on its own minute so the
+ * verify tick's budget is untouched elsewhere: the 90-day roll-up at 06:07 UTC (away from the 04:00
+ * backup and the 05:17 sweep) and the daily report from 13:00 UTC, retried each minute until 13:09
+ * if sending fails (a settled day is not repeated, see runDailyReport).
+ */
+export const ANALYTICS_CLEANUP_UTC = { hour: 6, minute: 7 } as const;
+export const ANALYTICS_REPORT_UTC = { hour: 13, firstMinute: 0, lastMinute: 9 } as const;
+
+export function isAnalyticsCleanupTick(scheduledTime: number): boolean {
+  const t = new Date(scheduledTime);
+  return (
+    t.getUTCHours() === ANALYTICS_CLEANUP_UTC.hour &&
+    t.getUTCMinutes() === ANALYTICS_CLEANUP_UTC.minute
+  );
+}
+
+export function isAnalyticsReportTick(scheduledTime: number): boolean {
+  const t = new Date(scheduledTime);
+  return (
+    t.getUTCHours() === ANALYTICS_REPORT_UTC.hour &&
+    t.getUTCMinutes() >= ANALYTICS_REPORT_UTC.firstMinute &&
+    t.getUTCMinutes() <= ANALYTICS_REPORT_UTC.lastMinute
+  );
+}
+
+/** The report's sender, or null when no destination is wired (REPORT_EMAIL and REPORT_TO). */
+export function reportSender(
+  env: Pick<Env, "REPORT_EMAIL" | "REPORT_TO" | "REPORT_FROM">,
+): ((subject: string, text: string) => Promise<void>) | null {
+  const { REPORT_EMAIL: mail, REPORT_TO: to } = env;
+  if (!mail || !to || to.includes("PLACEHOLDER")) return null;
+  const from = env.REPORT_FROM ?? "reports@opendataworks.org";
+  return async (subject, text) => {
+    await mail.send({ from: { name: "Open Data Works", email: from }, to, subject, text });
+  };
+}
+
+/** Returns true when it used the minute (the verify tick is skipped), false to carry on. */
+async function analyticsTick(controller: ScheduledController, env: Env): Promise<boolean> {
+  if (isAnalyticsCleanupTick(controller.scheduledTime)) {
+    try {
+      const r = await cleanupSiteEvents(env.GAPMAP_DB, new Date(controller.scheduledTime));
+      log.info("site events cleanup (cron)", { ...r, count: r.deleted });
+    } catch (err) {
+      log.error("site events cleanup failed", { error: err, error_kind: "events_cleanup" });
+    }
+    return true;
+  }
+  if (isAnalyticsReportTick(controller.scheduledTime)) {
+    try {
+      const r = await runDailyReport(
+        env.GAPMAP_DB,
+        reportSender(env),
+        new Date(controller.scheduledTime),
+      );
+      if (r.status === "already_done") return false; // settled earlier today: verify as usual
+      if (r.status === "failed") {
+        log.error("analytics report failed", {
+          error: r.error,
+          error_kind: "analytics_report",
+          day: r.day,
+        });
+      } else {
+        log.info("analytics report", { status: r.status, day: r.day, count: r.events ?? 0 });
+        if (r.status === "not_configured") {
+          log.warn("analytics report has no destination wired", {
+            error_kind: "analytics_report_not_configured",
+            day: r.day,
+          });
+        }
+      }
+    } catch (err) {
+      log.error("analytics report errored", { error: err, error_kind: "analytics_report" });
+    }
+    return true;
+  }
+  return false;
+}
+
 /** Cron: drain the website-candidate backlog one bounded batch per tick. */
 export async function scheduled(
   controller: ScheduledController,
@@ -141,6 +241,7 @@ export async function scheduled(
     await sweep;
     return; // this minute's query budget is the sweep's; verification resumes next tick
   }
+  if (await analyticsTick(controller, env)) return;
   const limit = verifyBatchSize(env);
   if (limit === 0) return;
   const minute = new Date(controller.scheduledTime).getUTCMinutes();
