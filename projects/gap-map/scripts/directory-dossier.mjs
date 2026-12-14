@@ -363,6 +363,10 @@ async function dossierFor(subject, skips) {
       notChecked.push(
         `address probe: ${live.length} of ${hosts.length} likely hosts resolve; only the first ${probeFetchLimit} fetched`,
       );
+    // No host resolved: record the DNS result as the gap, so step 3 shows it ran (checked 0 with
+    // no gap reads as a step that never ran, and the api refuses it).
+    if (live.length === 0 && unresolved === 0)
+      notChecked.push(`address probe: 0 of ${hosts.length} likely hosts resolve (DNS)`);
     if (unresolved > 0)
       notChecked.push(
         `address probe: ${unresolved} likely hosts could not be looked up (DNS error)`,
