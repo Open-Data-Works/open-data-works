@@ -144,6 +144,28 @@ export function otherScheme(url: string): string {
 }
 
 /** Validates a results file (the shape in the website-research skill). */
+
+/** The steps the script records (scriptedStep's keys); web_search is the researcher's own. */
+const SCRIPTED_STEPS = STANDARD_SEARCH_STEPS.filter((s) => s !== "web_search");
+
+const isCount = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
+const isStringList = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((x) => typeof x === "string");
+
+/** A scripted step's record has the shape scriptedSteps emits and shows the step ran or why not. */
+function scriptedStepRecorded(step: unknown): boolean {
+  if (!isObject(step)) return false;
+  const { checked, answered, naming, walls, gaps } = step;
+  return (
+    isCount(checked) &&
+    isCount(answered) &&
+    isStringList(naming) &&
+    isStringList(walls) &&
+    isStringList(gaps) &&
+    (checked > 0 || gaps.length > 0)
+  );
+}
+
 /** A not found's searched_at may be at most this many days before it is recorded. */
 export const NOT_FOUND_MAX_AGE_DAYS = 30;
 
@@ -281,6 +303,20 @@ export function parseResearch(body: unknown, now: Date = new Date()): Parsed {
       return {
         ok: false,
         error: `${where}: steps must record every step of the standard search; missing ${missing.join(", ")}`,
+      };
+    }
+    // An empty `{}` is not a record of a step: each scripted step carries what
+    // directory-dossier.mjs --standard emits (scriptedSteps), and ran or says why it did not.
+    const empty = SCRIPTED_STEPS.filter(
+      (s) => !scriptedStepRecorded((steps as Record<string, unknown>)[s]),
+    );
+    if (empty.length > 0) {
+      return {
+        ok: false,
+        error:
+          `${where}: steps ${empty.join(", ")} must copy the standard search's record ` +
+          `(checked, answered, naming, walls, gaps), not an empty object; a step with checked 0 ` +
+          `must list why in gaps`,
       };
     }
     // A search cut short (a failed or refused search, the search limit) is not searched, never

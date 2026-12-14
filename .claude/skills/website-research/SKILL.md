@@ -101,13 +101,16 @@ A step-4 researcher ends each government as one of:
 ```json
 "not_found": [{ "government_id": "654321", "searched_at": "2026-12-09T19:00:00Z",
   "version": "standard-search-v2", "queries": ["<the four queries as run>"],
-  "steps": { "registries": {}, "parent_pages": {}, "address_probes": {},
+  "steps": { "registries": { "checked": 2, "answered": 1, "naming": [], "walls": [], "gaps": [] },
+             "parent_pages": { "checked": 1, "answered": 1, "naming": [], "walls": [], "gaps": [] },
+             "address_probes": { "checked": 3, "answered": 0, "naming": [], "walls": [], "gaps": [] },
              "web_search": { "searches_run": 4, "results_read": 40, "noted": [] },
-             "hosting_platforms": {} }, "note": "what was found and why it is not the site" }],
+             "hosting_platforms": { "checked": 1, "answered": 0, "naming": [], "walls": [], "gaps": [] } },
+  "note": "what was found and why it is not the site" }],
 "not_searched": [{ "government_id": "654322", "note": "search limit after 2 of 4 queries" }]
 ```
 
-`steps` copies the script's per-step record from `DIR/standard.json` (its `registries.lapsed` lists
+`steps` copies the script's per-step record from `DIR/standard.json` verbatim (the api refuses an empty `{}` for a scripted step: each needs `checked`, `answered`, `naming`, `walls`, `gaps`, and `checked` 0 needs a reason in `gaps`; its `registries.lapsed` lists
 lapsed listed addresses) and adds `web_search`: `searches_run` (the searches that ran, an empty
 results page included; a failed or refused search does not count; the api refuses a not found with
 fewer than 4, or with `cut_short: true`), results read, anything noted. A not-found file written
