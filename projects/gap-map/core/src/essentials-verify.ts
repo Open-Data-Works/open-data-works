@@ -1298,13 +1298,24 @@ export interface VerifyQueueItem {
  */
 export async function verifyQueue(
   db: D1Database,
-  opts: { limit?: number; state?: string | null; category?: string | null } = {},
+  opts: {
+    limit?: number;
+    state?: string | null;
+    category?: string | null;
+    /** Leave out budget pages the cron held for the browser (`render_held`): it cannot judge them. */
+    skipRenderHeld?: boolean;
+  } = {},
 ): Promise<VerifyQueueItem[]> {
   const limit = Math.min(Math.max(opts.limit ?? 100, 1), MAX_VERIFY_QUEUE);
   // Never handed out for fetching: a sign-in page or an address carrying an email or a token
   // (refusedUrl; such a pending row predates the rule: reject it with essentials-requeue --reject).
   // They are skipped page by page, so rows behind them are still served and an empty answer means
   // nothing is left to fetch (the wave reads an empty pass as done).
+  const held = opts.skipRenderHeld
+    ? `AND NOT EXISTS (SELECT 1 FROM flow_runs h
+                WHERE h.flow = 'essentials_verify' AND h.subject_id = l.government_id
+                  AND h.status = 'render_held' AND json_extract(h.detail, '$.location_id') = l.id)`
+    : "";
   const out: VerifyQueueItem[] = [];
   for (let offset = 0; out.length < limit; offset += limit) {
     const { results } = await db
@@ -1316,10 +1327,10 @@ export async function verifyQueue(
          JOIN governments g ON g.id = l.government_id
          WHERE l.verdict = 'pending' AND w.status = 'found' AND w.candidate_id = l.website_candidate_id
            AND g.is_active = 1 AND (?1 IS NULL OR g.state = ?1) AND (?2 IS NULL OR l.category = ?2)
+           ${held}
          ORDER BY (SELECT COUNT(*) FROM flow_runs f
                    WHERE f.flow = 'essentials_verify' AND f.subject_id = l.government_id
-                     AND f.status IN ('no_answer', 'render_held')
-                     AND json_extract(f.detail, '$.location_id') = l.id),
+                     AND f.status = 'no_answer' AND json_extract(f.detail, '$.location_id') = l.id),
                   g.population DESC, l.government_id, l.id
          LIMIT ?3 OFFSET ?4`,
       )

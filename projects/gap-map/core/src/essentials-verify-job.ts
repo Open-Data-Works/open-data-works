@@ -10,8 +10,8 @@
  * waits out the host's delay; a bot wall is `blocked_waf` and never worked around.
  *
  * What the job does not do: render a page in a browser. A budget page a guard would reject on its
- * HTML (`needsRenderedCheck`) is left pending, logged `render_held`, and sorts behind fresh
- * locations in the queue until the container script (which has a browser) judges it.
+ * HTML (`needsRenderedCheck`) is left pending and logged `render_held` once; the cron's queue then
+ * skips it (`skipRenderHeld`) until the container script (which has a browser) judges it.
  * @module
  */
 import { compactHtml } from "./html.js";
@@ -40,8 +40,15 @@ export const MIN_DELAY_MS = 2_000;
 export const MAX_CRAWL_DELAY_MS = 30_000;
 /** Longest wait inside a tick before a second request to one host (the homepage comparison). */
 const MAX_IN_TICK_WAIT_MS = 6_000;
-const REQUEST_TIMEOUT_MS = 20_000;
-const MAX_READ_CHARS = 5_000_000;
+const REQUEST_TIMEOUT_MS = 15_000;
+/** Bytes read of one page (a Worker has 128 MB; six pages decode at once). */
+const MAX_READ_BYTES = 3_000_000;
+/**
+ * Wall clock for one location, robots.txt to verdict. 8 at a time over a 15-location batch is two
+ * rounds, so a tick ends inside the 2 minutes before the next odd minute starts.
+ */
+const LOCATION_DEADLINE_MS = 50_000;
+const DEFAULT_CONCURRENCY = 8;
 /** The queue rows looked at per batch slot: one per host, so duplicates and holds need spare rows. */
 const QUEUE_OVERFETCH = 4;
 /** A tick where more than this share (and at least OUTAGE_MIN) got no answer reports nothing. */
@@ -135,6 +142,26 @@ export interface VerifyJobSummary {
   unreadable: number;
 }
 
+/** The body as text, at most MAX_READ_BYTES of it (the rest is not downloaded). */
+async function readCapped(res: Response): Promise<string> {
+  if (!res.body) return "";
+  const reader = res.body.getReader() as ReadableStreamDefaultReader<Uint8Array>;
+  const decoder = new TextDecoder();
+  let text = "";
+  let bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    text += decoder.decode(value, { stream: true });
+    if (bytes >= MAX_READ_BYTES) {
+      await reader.cancel();
+      break;
+    }
+  }
+  return text;
+}
+
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function hostOf(url: string): string | null {
@@ -170,13 +197,16 @@ export async function verifyEssentialsBatch(
   };
   if (opts.limit <= 0) return summary;
 
-  const queue = await verifyQueue(db, { limit: Math.min(opts.limit * QUEUE_OVERFETCH, 200) });
+  const queue = await verifyQueue(db, {
+    limit: Math.min(opts.limit * QUEUE_OVERFETCH, 200),
+    skipRenderHeld: true,
+  });
   summary.queued = queue.length;
   // One location per host: the next tick, a minute on, keeps the host's delay.
   const seen = new Set<string>();
   const batch: VerifyQueueItem[] = [];
   for (const loc of queue) {
-    const host = hostOf(loc.url);
+    const host = hostOf(loc.url)?.replace(/^www\./, "") ?? null;
     if (host === null || seen.has(host)) continue;
     seen.add(host);
     batch.push(loc);
@@ -185,26 +215,23 @@ export async function verifyEssentialsBatch(
   if (batch.length === 0) return summary;
 
   const robotsByOrigin = new Map<string, Promise<RobotsState>>();
-  const get = async (url: string): Promise<FetchedPage | null> => {
+  const get = async (url: string, signal?: AbortSignal): Promise<FetchedPage | null> => {
     try {
+      const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
       const res = await fetchFn(url, {
         redirect: "follow",
         headers: {
           "User-Agent": ESSENTIALS_USER_AGENT,
           Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
         },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       });
-      const body = compactHtml((await res.text()).slice(0, MAX_READ_CHARS), MAX_VERIFY_PAGE_CHARS);
-      // The platform's own error page, not the site's answer.
-      if (res.status >= 520 && res.status <= 530 && /cloudflare/i.test(body.slice(0, 2000)))
-        return null;
-      return {
-        status: res.status,
-        finalUrl: res.url || url,
-        contentType: res.headers.get("content-type") ?? "",
-        body,
-      };
+      const contentType = res.headers.get("content-type") ?? "";
+      // A document (PDF, Word) is judged by its label, never read: do not pull it into memory.
+      const body = /html|xml|text\/plain/i.test(contentType || "text/html")
+        ? compactHtml(await readCapped(res), MAX_VERIFY_PAGE_CHARS)
+        : await res.body?.cancel().then(() => "");
+      return { status: res.status, finalUrl: res.url || url, contentType, body: body ?? "" };
     } catch {
       return null;
     }
@@ -231,18 +258,29 @@ export async function verifyEssentialsBatch(
   };
 
   /** `tenant_found` for a vendor whose page is one shell for every tenant (CivicClerk). */
-  const tenantFound = async (url: string): Promise<{ tenantFound?: boolean }> => {
+  const tenantAnswers = new Map<string, Promise<{ tenantFound?: boolean }>>();
+  const tenantFound = (url: string): Promise<{ tenantFound?: boolean }> => {
     const probe = tenantProbeUrl(url);
-    if (probe === null) return {};
-    const robots = await robotsFor(new URL(probe).origin);
-    if (robots.kind !== "ok" || !allowed(robots, probe) || robots.delayMs > MAX_CRAWL_DELAY_MS)
-      return {};
-    const api = await get(probe);
-    if (api?.status === 404) return { tenantFound: false };
-    if (api?.status === 200) return { tenantFound: true };
-    return {};
+    if (probe === null) return Promise.resolve({});
+    let answer = tenantAnswers.get(probe);
+    if (!answer) {
+      answer = (async () => {
+        const robots = await robotsFor(new URL(probe).origin);
+        if (robots.kind !== "ok" || !allowed(robots, probe)) return {};
+        if (robots.delayMs > MAX_IN_TICK_WAIT_MS) return {};
+        // robots.txt was this host's last request: wait its delay before the probe.
+        await sleep(robots.delayMs);
+        const api = await get(probe);
+        if (api?.status === 404) return { tenantFound: false };
+        if (api?.status === 200) return { tenantFound: true };
+        return {};
+      })();
+      tenantAnswers.set(probe, answer);
+    }
+    return answer;
   };
 
+  const homepages = new Map<string, Promise<FetchedPage | null>>();
   /** Whether an own-host page only served the homepage again (core isHomepageEcho). */
   const homeEcho = async (
     loc: VerifyQueueItem,
@@ -256,8 +294,15 @@ export async function verifyEssentialsBatch(
       const homeRobots = await robotsFor(new URL(loc.website_url).origin);
       if (homeRobots.kind !== "ok" || !allowed(homeRobots, loc.website_url)) return {};
       if (homeRobots.delayMs > MAX_IN_TICK_WAIT_MS) return {};
-      await sleep(Math.max(delayMs, homeRobots.delayMs));
-      const home = await get(loc.website_url);
+      let pending = homepages.get(loc.website_url);
+      if (!pending) {
+        pending = (async () => {
+          await sleep(Math.max(delayMs, homeRobots.delayMs));
+          return get(loc.website_url!);
+        })();
+        homepages.set(loc.website_url, pending);
+      }
+      const home = await pending;
       if (!home || home.status !== 200 || isWall(home)) return {};
       return {
         homeEcho: isHomepageEcho(
@@ -287,9 +332,7 @@ export async function verifyEssentialsBatch(
     if (robots.kind === "wall") return miss("blocked_waf");
     if (!allowed(robots, loc.url) || robots.delayMs > MAX_CRAWL_DELAY_MS)
       return miss("blocked_robots");
-    // The robots.txt fetch was this host's request this moment: wait its delay when it is short;
-    // a long delay is honoured by the next tick, a minute away.
-    if (robots.delayMs > MAX_IN_TICK_WAIT_MS) return null;
+    // The robots.txt fetch was this host's request this moment: wait its delay (≤ 30 s).
     await sleep(robots.delayMs);
     const page = await get(loc.url);
     if (page === null) return null;
@@ -329,13 +372,22 @@ export async function verifyEssentialsBatch(
   const results: Outcome[] = new Array<Outcome>(batch.length).fill(null);
   let next = 0;
   const workers = Array.from(
-    { length: Math.min(opts.concurrency ?? 6, batch.length) },
+    { length: Math.min(opts.concurrency ?? DEFAULT_CONCURRENCY, batch.length) },
     async () => {
       while (next < batch.length) {
         const i = next++;
         const loc = batch[i]!;
         try {
-          results[i] = await check(loc);
+          // Past its deadline a location has no answer; the abandoned fetches are not waited for.
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          const deadline = new Promise<null>((r) => {
+            timer = setTimeout(() => r(null), LOCATION_DEADLINE_MS);
+          });
+          try {
+            results[i] = await Promise.race([check(loc), deadline]);
+          } finally {
+            clearTimeout(timer);
+          }
         } catch {
           results[i] = null;
         }

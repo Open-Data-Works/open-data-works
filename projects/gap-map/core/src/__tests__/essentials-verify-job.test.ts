@@ -248,16 +248,129 @@ describe("verifyEssentialsBatch", () => {
       .prepare(`SELECT COUNT(*) n FROM flow_runs WHERE flow = 'essentials_verify' AND status = ?`)
       .get(RENDER_HELD_STATUS) as { n: number };
     expect(held.n).toBe(1);
-    // A fresh location now sorts ahead of it.
+    // The cron does not ask for it again (no refetch, no second log row); the script still can.
+    const again = await verifyEssentialsBatch(db, mockBucket().bucket, {
+      limit: 5,
+      fetchImpl,
+      ...noWait,
+    });
+    expect(again).toMatchObject({ queued: 0, held: 0 });
+    const rows = sqlite
+      .prepare(`SELECT COUNT(*) n FROM flow_runs WHERE status = ?`)
+      .get(RENDER_HELD_STATUS) as { n: number };
+    expect(rows.n).toBe(1);
+    expect((await verifyQueue(db)).map((l) => l.location_id)).toContain(more[0]);
+    expect(
+      (await verifyQueue(db, { skipRenderHeld: true })).map((l) => l.location_id),
+    ).not.toContain(more[0]);
+  });
+});
+
+describe("verifyEssentialsBatch: etiquette and limits", () => {
+  it("waits out a Crawl-delay of 10 s and still fetches the page", async () => {
+    const { db, sqlite, ids } = await seed(["union.gov"]);
+    const waits: number[] = [];
+    const { fetchImpl } = fakeFetch({
+      "https://union.gov/robots.txt": { body: "User-agent: *\nCrawl-delay: 10\n" },
+      "https://union.gov/agendas": { body: AGENDAS },
+    });
+    await verifyEssentialsBatch(db, mockBucket().bucket, {
+      limit: 5,
+      fetchImpl,
+      sleep: (ms) => {
+        waits.push(ms);
+        return Promise.resolve();
+      },
+    });
+    expect(waits[0]).toBe(10_000);
+    expect(verdict(sqlite, ids[0]!)).toBe("confirmed");
+  });
+
+  it("refuses a Crawl-delay over 30 s as blocked_robots without fetching the page", async () => {
+    const { db, sqlite, ids } = await seed(["union.gov"]);
+    const { fetchImpl, calls } = fakeFetch({
+      "https://union.gov/robots.txt": { body: "User-agent: *\nCrawl-delay: 60\n" },
+    });
+    await verifyEssentialsBatch(db, mockBucket().bucket, { limit: 5, fetchImpl, ...noWait });
+    expect(verdict(sqlite, ids[0]!)).toBe("unreadable");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("does not read a document's body and caps a page's", async () => {
+    const { db, ids, sqlite } = await seed(["union.gov", "sharon.gov"]);
+    let pulled = 0;
+    const huge = new ReadableStream<Uint8Array>({
+      pull(c) {
+        pulled += 1_000_000;
+        c.enqueue(new Uint8Array(1_000_000).fill(97));
+        if (pulled >= 50_000_000) c.close();
+      },
+    });
+    const pdf = new Response(new Uint8Array(10), {
+      headers: { "content-type": "application/pdf" },
+    });
+    const fetchImpl = ((input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url === "https://union.gov/agendas") return Promise.resolve(pdf);
+      if (url === "https://sharon.gov/agendas")
+        return Promise.resolve(new Response(huge, { headers: { "content-type": "text/html" } }));
+      return Promise.resolve(new Response("", { status: 404 }));
+    }) as typeof fetch;
+    await verifyEssentialsBatch(db, mockBucket().bucket, { limit: 5, fetchImpl, ...noWait });
+    expect(pulled).toBeLessThan(10_000_000);
+    expect(verdict(sqlite, ids[0]!)).toBe("unreadable"); // not_html
+  });
+
+  it("waits between a tenant's robots.txt and its probe, and asks the probe once", async () => {
+    const { db, sqlite } = await seed(["a.gov", "b.gov"]);
+    const spa = '<title>Public Portal • CivicClerk</title><div id="root"></div>';
     sqlite
       .prepare(
         `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
-           host_kind, method, found_at) VALUES ('2', 101, 'budget_finance', 'https://sharon.gov/b',
-           'own_site', 'strong_label', '2026-10-14')`,
+           host_kind, method, found_at) VALUES ('1', 100, 'meetings', 'https://t.portal.civicclerk.com/',
+           'vendor', 'research', '2026-11-29'), ('2', 101, 'meetings', 'https://t.civicclerk.com/',
+           'vendor', 'research', '2026-11-29')`,
       )
       .all();
-    const queue = await verifyQueue(db);
-    expect(queue.at(-1)?.location_id).toBe(more[0]);
+    sqlite.prepare(`DELETE FROM essential_locations WHERE url LIKE '%/agendas'`).all();
+    const order: string[] = [];
+    const { fetchImpl, calls } = fakeFetch({
+      "https://t.portal.civicclerk.com/": { body: spa },
+      "https://t.civicclerk.com/": { body: spa },
+      "https://t.api.civicclerk.com/v1/Events?$top=1": { status: 200, body: "{}" },
+    });
+    await verifyEssentialsBatch(db, mockBucket().bucket, {
+      limit: 5,
+      fetchImpl,
+      sleep: () => {
+        order.push(`sleep after ${calls.length} calls`);
+        return Promise.resolve();
+      },
+    });
+    const probes = calls.filter((c) => c.url.includes("api.civicclerk.com/v1"));
+    expect(probes).toHaveLength(1);
+    const robotsAt = calls.findIndex((c) => c.url === "https://t.api.civicclerk.com/robots.txt");
+    const probeAt = calls.findIndex((c) => c.url.includes("api.civicclerk.com/v1"));
+    expect(probeAt).toBeGreaterThan(robotsAt);
+    expect(order.some((o) => o === `sleep after ${robotsAt + 1} calls`)).toBe(true);
+  });
+
+  it("treats a Cloudflare 52x answer as the site's answer (server error), not an attempt", async () => {
+    const { db, sqlite, ids } = await seed(["union.gov"]);
+    const { fetchImpl } = fakeFetch({
+      "https://union.gov/agendas": {
+        status: 522,
+        body: "<title>Cloudflare | Connection timed out</title>",
+      },
+    });
+    const out = await verifyEssentialsBatch(db, mockBucket().bucket, {
+      limit: 5,
+      fetchImpl,
+      ...noWait,
+    });
+    expect(out.noAnswer).toBe(0);
+    expect(out.unreadable).toBe(1);
+    expect(verdict(sqlite, ids[0]!)).toBe("unreadable");
   });
 });
 
