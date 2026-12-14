@@ -1,18 +1,16 @@
-# Explore exports: what the principal must do once
+# Explore exports: setup state
 
-The Explore page (`/explore`) works without any of this: filters, the live count and instant
-downloads (up to 2,000 rows) need nothing new. **Emailed links for bigger results stay off** ("Emailed
-exports are unavailable right now") until the api has a `send_email` binding. Nothing is stored or
-sent while it is off.
+The Explore page (`/explore`) filters, live count and instant downloads (up to 2,000 rows) need
+nothing beyond the deploy. **Emailed links for bigger results** need the api's `send_email` binding
+(`EMAIL`, restricted to `exports@mail.opendataworks.org`), now enabled in `workers/api/wrangler.toml`.
+Without the binding the form says "Emailed exports are unavailable right now" and nothing is stored or sent.
 
-1. **Sending domain.** In the Cloudflare dashboard, onboard `mail.opendataworks.org` to Email Service
-   (Email Sending) and add the DNS records it asks for (SPF, DKIM, DMARC) in the `opendataworks.org` zone.
-2. **Binding.** In `projects/gap-map/workers/api/wrangler.toml`, uncomment the `[[send_email]]` block
-   (name `EMAIL`, `allowed_sender_addresses = ["exports@mail.opendataworks.org"]`). The binding is
-   restricted to that sender. Merge; CI deploys the api; `/v1/explore/options` then reports
-   `emailed_exports: true`.
-3. **Check.** Request a large export (for example `/explore?state=TX`... more than 2,000 rows) to an address you
-   own and confirm the mail and link arrive. Not verified before merge: no sending domain existed to test against.
+1. **Sending domain** `mail.opendataworks.org`: onboarded to Cloudflare Email Sending, SPF/DKIM/DMARC
+   in the `opendataworks.org` zone (done 2026-12-14, status ready).
+2. **Binding:** the `[[send_email]]` block in `workers/api/wrangler.toml`. CI deploys the api;
+   `/v1/explore/options` then reports `emailed_exports: true`.
+3. **Check after deploy:** request an export of more than 2,000 rows to an address you own and
+   confirm the mail and link arrive. Not verified before merge.
 
 Already in place: R2 bucket `civic-exports` (bound as `EXPORTS`), migration `0034_export_requests.sql`
 (applied by CI), rate limiters `EXPLORE_LIMITER` and `EXPLORE_REQUEST_LIMITER` (created at deploy).

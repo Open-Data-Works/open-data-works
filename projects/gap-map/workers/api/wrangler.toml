@@ -21,13 +21,12 @@ bucket_name = "civic-sources"
 binding = "EXPORTS"
 bucket_name = "civic-exports"
 
-# Emailed exports need a send_email binding restricted to the sender below, which needs the sending
-# domain (mail.opendataworks.org) onboarded to Cloudflare Email Service first: a principal step
-# (docs/explore-exports.md). Until the binding exists the Explore form says emailed exports are
-# unavailable and nothing is stored or sent. Uncomment once the domain is verified:
-# [[send_email]]
-# name = "EMAIL"
-# allowed_sender_addresses = ["exports@mail.opendataworks.org"]
+# Emailed exports (Explore): a send_email binding restricted to one sender on the sending domain
+# mail.opendataworks.org (Email Sending onboarded, DNS ready 2026-12-14). Without the binding the
+# Explore form says emailed exports are unavailable and nothing is stored or sent.
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["exports@mail.opendataworks.org"]
 
 # Workers AI: POST /admin/whisper-test (Whisper accuracy test, principal's decision 2026-12-06,
 # under $1) and POST /admin/ai-read/* (AI readers, .claude/rules/ai-readers.md; principal's
