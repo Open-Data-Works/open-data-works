@@ -18,3 +18,7 @@ Add it to `V1_TABLES`/`V1_SQL_TABLES` (gate in `V1_SQL`), to a pack in `NIGHTLY_
 ## Troubleshooting
 
 `node projects/gap-map/scripts/nightly-export.mjs --build-only` builds without uploading; `--force` ignores the change check and the upload skip; `--store-dir DIR` uses a folder instead of R2.
+
+## First run
+
+After merging, start `Nightly public data files` by hand (workflow_dispatch, `force` on), then check `https://opendataworks.org/data/latest/manifest.json` and the Data page's bulk table. For the Zenodo deposit, rehearse once against the sandbox (`--zenodo-api https://sandbox.zenodo.org/api` with a sandbox token and `--dry-run` first) before setting the real `ZENODO_TOKEN`.
