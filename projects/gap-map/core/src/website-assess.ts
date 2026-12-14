@@ -372,8 +372,17 @@ const PARKED_RE =
 const PARKED_TITLE_RE = /\bparking\b|\bparked domain\b|for sale|domain (?:name )?expired/i;
 const ERROR_TITLE_RE =
   /\b(?:404|page not found|file not found|not found|website (?:has been )?stopped|page cannot be displayed|site (?:is )?(?:not available|unavailable|disabled))\b/i;
+/**
+ * A host's own suspension notice. Read only in the title, a heading or a short page: a live
+ * homepage's news can say "the yard waste site is suspended", and a script can carry
+ * "bandwidth limit exceeded".
+ */
+const SUSPENDED_RE =
+  /\bsuspended(?: page)?\s*$|\b(?:web)?site (?:has been|is) (?:temporarily )?(?:suspended|disabled)|\b(?:website|domain) (?:has been )?suspended|bandwidth limit exceeded/i;
+const SUSPENDED_PAGE_MAX_TEXT = 600;
+const HEADING_RE = /<h[1-2][^>]*>([\s\S]{0,300}?)<\/h[1-2]>/gi;
 const PLACEHOLDER_RE =
-  /welcome to nginx!|<title>\s*u\.s\.next new domain|apache2 (?:ubuntu|debian) default page|<title>\s*index of \/|iis windows server|account (?:has been )?suspended|this account has been suspended|<title>\s*(?:account |site |website |domain )?suspended(?: page)?\s*<\/title>|(?:this )?(?:web)?site (?:has been|is) (?:temporarily )?(?:suspended|disabled)|(?:website|domain) (?:has been )?suspended|bandwidth limit exceeded|default web site page|web server's default page|<title>\s*it works!\s*<\/title>/i;
+  /welcome to nginx!|<title>\s*u\.s\.next new domain|apache2 (?:ubuntu|debian) default page|<title>\s*index of \/|iis windows server|account (?:has been )?suspended|this account has been suspended|default web site page|web server's default page|<title>\s*it works!\s*<\/title>/i;
 /**
  * Cloudflare's own page for a host it fronts that no longer resolves (error 1001 "DNS resolution
  * error", served as 409; 530 "Origin DNS error"). Its markup reads like a challenge page, so 18
@@ -540,12 +549,10 @@ const OFFICE_LIST_WORDS = [
   "treasurer",
   "supervisor",
   "trustee",
-  "trustees",
   "assessor",
   "recorder",
   "mayor",
   "commissioner",
-  "commissioners",
   "chairman",
   "chairperson",
   "auditor",
@@ -556,6 +563,18 @@ const PHONE_RE = /\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b/;
 export const COUNTY_HOST_CONTACT = "county_host_contact_page";
 export const CONTACT_CARD_MAX_TEXT = 3_000;
 export const OFFICE_LIST_MIN = 3;
+
+/** The page's URL path carries the bare name (/township/dover/): a county page about it. */
+function urlNamesGovernment(names: readonly string[], url: string): boolean {
+  const path = ` ${normalizeText(pathOf(url))} `;
+  return names.some((n) => {
+    const bare = n
+      .replace(/\b(?:charter|civil|metro|township|twp|city|town|village|borough)\b/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return bare.length >= 3 && path.includes(` ${bare} `);
+  });
+}
 
 /**
  * A county's page that only lists a town's officers or contact details and never names the
@@ -570,9 +589,9 @@ export function countyContactCard(
 ): boolean {
   if (gov.gov_type === "county" || !COUNTY_HOST_RE.test(host)) return false;
   if (text.length > CONTACT_CARD_MAX_TEXT) return false;
-  if (!PHONE_RE.test(text) && !/@/.test(text)) return false;
+  if (!PHONE_RE.test(text) && !/\b[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}\b/i.test(text)) return false;
   const lower = text.toLowerCase();
-  const offices = OFFICE_LIST_WORDS.filter((w) => new RegExp(`\\b${w}\\b`).test(lower)).length;
+  const offices = OFFICE_LIST_WORDS.filter((w) => new RegExp(`\\b${w}s?\\b`).test(lower)).length;
   return CONTACT_PATH_RE.test(pathOf(pageUrl)) || offices >= OFFICE_LIST_MIN;
 }
 
@@ -1168,7 +1187,12 @@ function judgeHomepage(
   const parkingRedirect = /^ww\d+\./.test(host) || /[?&]tkn=/.test(page.finalUrl);
   if (parkingRedirect || PARKED_RE.test(head) || PARKED_TITLE_RE.test(titleText))
     return { verdict: "rejected", score: 0, reasons: ["parked_domain"], title };
-  if (PLACEHOLDER_RE.test(head) || HOST_PLACEHOLDER_RE.test(head))
+  const headings = [...head.matchAll(HEADING_RE)].map((m) => m[1]!.replace(/<[^>]*>/g, " "));
+  const suspendedNotice =
+    SUSPENDED_RE.test(titleText.trim()) ||
+    headings.some((h) => SUSPENDED_RE.test(h.trim())) ||
+    (visibleText(page.body).length < SUSPENDED_PAGE_MAX_TEXT && SUSPENDED_RE.test(head));
+  if (suspendedNotice || PLACEHOLDER_RE.test(head) || HOST_PLACEHOLDER_RE.test(head))
     return { verdict: "rejected", score: 0, reasons: ["placeholder_page"], title };
   // Text comes from the whole body (visibleText bounds it), not the 300k cut above: on 1-2 MB
   // WordPress and CivicPlus homepages that cut lands inside inline CSS or a script, before any
@@ -1298,6 +1322,7 @@ function judgeHomepage(
     !textPhrase &&
     !textName &&
     !hostName &&
+    !urlNamesGovernment(forms.names, page.finalUrl) &&
     countyContactCard(gov, host, page.finalUrl, text)
   ) {
     return {
