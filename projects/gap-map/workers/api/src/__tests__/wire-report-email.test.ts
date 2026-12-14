@@ -28,9 +28,24 @@ describe("wire-report-email.mjs", () => {
   it("keeps only a placeholder in git: no e-mail address in wrangler.toml", () => {
     expect(committed).toContain("ANALYTICS_EMAIL_TO_PLACEHOLDER");
     expect(committed).toContain("[[send_email]]");
-    // The only address in the file is the project's own sender (REPORT_FROM), not a destination.
-    const addresses = committed.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/g) ?? [];
-    expect(addresses).toEqual(["reports@opendataworks.org"]);
+    // The only addresses in the file are the project's own senders (REPORT_FROM, and the Explore
+    // export sender), never a destination.
+    const addresses = committed.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) ?? [];
+    expect([...new Set(addresses)].sort()).toEqual([
+      "exports@mail.opendataworks.org",
+      "reports@opendataworks.org",
+    ]);
+  });
+
+  it("removes only the report binding when there is no destination; the Explore EMAIL binding stays", () => {
+    for (const address of ["", "principal@example.org"]) {
+      const { out } = wire(address);
+      expect(out).toContain('name = "EMAIL"');
+      expect(out).toContain('allowed_sender_addresses = ["exports@mail.opendataworks.org"]');
+    }
+    const { out } = wire("");
+    expect(out).not.toContain("REPORT_EMAIL");
+    expect(out?.match(/\[\[send_email\]\]/g)).toHaveLength(1);
   });
 
   it("fills the binding and REPORT_TO with the address", () => {
@@ -45,7 +60,6 @@ describe("wire-report-email.mjs", () => {
     for (const none of [undefined, "", "  "]) {
       const { out } = wire(none);
       expect(out).not.toContain("PLACEHOLDER");
-      expect(out).not.toContain("[[send_email]]");
       expect(out).not.toContain("REPORT_EMAIL");
       expect(out).toContain('REPORT_TO = ""');
       expect(out).toContain("[observability]");

@@ -1773,3 +1773,35 @@ export type {
 } from "./site-events.js";
 export * from "./nightly-fingerprint.js";
 export * from "./zenodo.js";
+export {
+  CHECKED_BANDS,
+  DEFAULT_SECTIONS,
+  EXPLORE_INSTANT_MAX,
+  EXPLORE_PARAMS,
+  EXPLORE_GOV_TYPES,
+  PLATFORMS,
+  SECTIONS,
+  EXPLORE_WEBSITE_STATUSES,
+  contentType as exploreContentType,
+  countMatches,
+  exploreOptions,
+  exportFilename,
+  fetchRows as fetchExploreRows,
+  filtersToQuery,
+  parseExploreFilters,
+  renderRows as renderExploreRows,
+} from "./explore.js";
+export type { ExploreFilters } from "./explore.js";
+export {
+  EXPORT_DAILY_MAX,
+  EXPORT_ID_RE,
+  EXPORT_LINK_DAYS,
+  EXPORT_RETAIN_DAYS,
+  EXPORT_STATUSES,
+  createExportRequest,
+  getExportDownload,
+  normalizeEmail,
+  processNextExport,
+  purgeExports,
+} from "./explore-requests.js";
+export type { Mailer } from "./explore-requests.js";

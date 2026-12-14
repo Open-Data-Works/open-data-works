@@ -1,6 +1,58 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://opendataworks.org/</loc></url>
+  <url><loc>https://opendataworks.org/explore</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=AL</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=AK</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=AZ</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=AR</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=CA</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=CO</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=CT</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=DE</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=DC</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=FL</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=GA</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=HI</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=ID</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=IL</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=IN</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=IA</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=KS</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=KY</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=LA</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=ME</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=MD</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=MA</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=MI</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=MN</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=MS</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=MO</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=MT</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=NE</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=NV</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=NH</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=NJ</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=NM</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=NY</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=NC</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=ND</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=OH</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=OK</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=OR</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=PA</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=RI</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=SC</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=SD</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=TN</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=TX</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=UT</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=VT</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=VA</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=WA</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=WV</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=WI</loc></url>
+  <url><loc>https://opendataworks.org/explore?state=WY</loc></url>
   <url><loc>https://opendataworks.org/about</loc></url>
   <url><loc>https://opendataworks.org/data</loc></url>
   <url><loc>https://opendataworks.org/contact</loc></url>

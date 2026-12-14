@@ -22,7 +22,15 @@ export const PUBLIC_API_PATHS: readonly RegExp[] = [
   /^\/v1\/dictionary$/,
   /^\/v1\/governments\/[A-Za-z0-9]{1,20}$/,
   /^\/v1\/governments\/[A-Za-z0-9]{1,20}\/export$/,
+  // Explore (Desk spec 2026-12-14): the form's options, a live count, an instant download, and an
+  // emailed export's link (a 48-hex token). Requests are the one POST (REQUEST_PATH below).
+  /^\/v1\/explore\/(options|count|export)$/,
+  /^\/v1\/explore\/download\/[0-9a-f]{48}$/,
+  /^\/v1\/explore\/requests$/,
 ];
+
+/** The only path that accepts anything but GET/HEAD: asking for a large export by email. */
+export const POST_PATH = "/v1/explore/requests";
 
 export function isPublicApiPath(pathname: string): boolean {
   return PUBLIC_API_PATHS.some((re) => re.test(pathname));
@@ -151,14 +159,19 @@ export default {
       }
       return forward(request, env);
     }
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      return Response.json(
-        { error: "Method not allowed" },
-        { status: 405, headers: { Allow: "GET, HEAD" } },
-      );
-    }
     if (!isPublicApiPath(url.pathname))
       return Response.json({ error: "Not found" }, { status: 404 });
+    const readOnly = request.method === "GET" || request.method === "HEAD";
+    const isPost = request.method === "POST" && url.pathname === POST_PATH;
+    if (url.pathname === POST_PATH ? !isPost : !readOnly) {
+      return Response.json(
+        { error: "Method not allowed" },
+        {
+          status: 405,
+          headers: { Allow: url.pathname === POST_PATH ? "POST" : "GET, HEAD" },
+        },
+      );
+    }
     return forward(request, env);
   },
 } satisfies ExportedHandler<Env>;

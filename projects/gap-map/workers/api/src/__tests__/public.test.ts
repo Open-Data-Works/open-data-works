@@ -188,12 +188,14 @@ describe("GET /v1/dictionary", () => {
   });
 
   it("documents exactly the routes the router serves", () => {
-    const docs = publicRouteDocs().map((r) => r.path.replace(/\{id\}/g, ":id"));
+    const docs = publicRouteDocs().map((r) => `${r.method} ${r.path.replace(/\{id\}/g, ":id")}`);
     const served = app.routes
-      .filter((r) => r.path.startsWith("/v1/") && r.method === "GET")
-      .map((r) => r.path.replace(/\/$/, ""));
+      .filter((r) => r.path.startsWith("/v1/") && ["GET", "POST"].includes(r.method))
+      .map((r) => `${r.method} ${r.path.replace(/\/$/, "")}`);
     for (const p of docs) expect(served).toContain(p);
-    for (const p of served.filter((p) => p !== "/v1/key-hash")) expect(docs).toContain(p);
+    // The admin key check and the site's analytics beacon are not part of the public data API.
+    const undocumented = ["GET /v1/key-hash", "POST /v1/events"];
+    for (const p of served.filter((p) => !undocumented.includes(p))) expect(docs).toContain(p);
   });
 
   it("is rate limited like the others", async () => {

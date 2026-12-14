@@ -5,6 +5,9 @@ import {
   MEETINGS_SHOWN,
   SEARCH_LIMIT,
   SEARCH_MAX_CHARS,
+  EXPLORE_INSTANT_MAX,
+  EXPLORE_PARAMS,
+  EXPORT_LINK_DAYS,
   SEARCH_MIN_CHARS,
   SECTION_DOCS,
   SECTION_FIELDS,
@@ -17,6 +20,13 @@ import {
 } from "@gap-map/core";
 import type { Env } from "../index.js";
 import { PUBLIC_WINDOW_MS, publicLimit } from "../middleware/public-limit.js";
+import {
+  EXPLORE_COUNT_PER_MINUTE,
+  EXPLORE_DOWNLOAD_PER_MINUTE,
+  EXPLORE_OPTIONS_PER_MINUTE,
+  EXPLORE_EXPORT_PER_MINUTE,
+  EXPLORE_REQUEST_PER_MINUTE,
+} from "./explore.js";
 
 /**
  * Public, read-only routes behind the site (Desk ruling odw-public-site-2026-12-14): no key, GET
@@ -72,6 +82,61 @@ export function publicRouteDocs() {
       params: [],
       per_minute: COVERAGE_PER_MINUTE,
       response: `{ total, items: [{ key, label, count }] }; recomputed at most every ${COVERAGE_CACHE_MS / 60000} minutes.`,
+    },
+    {
+      method: "GET",
+      path: "/v1/explore/options",
+      summary:
+        "The values the Explore filters accept (states, types, essentials, platforms, sections).",
+      params: [],
+      per_minute: EXPLORE_OPTIONS_PER_MINUTE,
+      response:
+        "{ states, types, website, essentials, platforms, checked, sections, emailed_exports }",
+    },
+    {
+      method: "GET",
+      path: "/v1/explore/count",
+      summary: "How many governments match the filters.",
+      params: [
+        { name: EXPLORE_PARAMS.join(", "), description: "The Explore filters, as on /explore." },
+      ],
+      per_minute: EXPLORE_COUNT_PER_MINUTE,
+      response: `{ count, instant, instant_max: ${EXPLORE_INSTANT_MAX} }`,
+    },
+    {
+      method: "GET",
+      path: "/v1/explore/export",
+      summary: "The matching governments as CSV or JSON, at once.",
+      params: [
+        {
+          name: EXPLORE_PARAMS.join(", "),
+          description: "The Explore filters; format=csv|json; sections.",
+        },
+      ],
+      per_minute: EXPLORE_EXPORT_PER_MINUTE,
+      response: `text/csv or application/json, up to ${EXPLORE_INSTANT_MAX} rows; more is HTTP 413 with the count.`,
+    },
+    {
+      method: "POST",
+      path: "/v1/explore/requests",
+      summary:
+        "Ask for a large export by emailed link. The address is used only to send that link.",
+      params: [
+        {
+          name: "email, query",
+          description: "JSON body: the address and the filter query string.",
+        },
+      ],
+      per_minute: EXPLORE_REQUEST_PER_MINUTE,
+      response: `HTTP 202; the link works ${EXPORT_LINK_DAYS} days. HTTP 503 while emailed exports are unavailable.`,
+    },
+    {
+      method: "GET",
+      path: "/v1/explore/download/{id}",
+      summary: "An emailed export, by the token in the email.",
+      params: [{ name: "id", description: "The token from the email." }],
+      per_minute: EXPLORE_DOWNLOAD_PER_MINUTE,
+      response: "The file; 410 once the link has expired.",
     },
     {
       method: "GET",

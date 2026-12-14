@@ -417,3 +417,107 @@ footer.foot nav {
   font-size: 14px;
   color: var(--mute);
 }
+
+/* Explore */
+.wrap.wide {
+  max-width: 880px;
+}
+#explore .fs {
+  border: 0;
+  padding: 0;
+  margin: 14px 0;
+  min-width: 0;
+}
+#explore legend,
+#explore summary {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+#explore legend {
+  cursor: default;
+}
+#explore details.fs {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: var(--card);
+}
+.chks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 2px 12px;
+}
+.chk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.chk input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--acc);
+  flex: none;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.fld {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 200px;
+  font-weight: 600;
+}
+.fld small {
+  font-weight: 400;
+  color: var(--mute);
+}
+.fld input,
+.fld select {
+  font: inherit;
+  font-weight: 400;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-height: 44px;
+  width: 100%;
+}
+#explore .gap {
+  margin-top: 24px;
+}
+.count {
+  font-size: 18px;
+  margin: 6px 0 12px;
+}
+.count b {
+  font-size: 26px;
+}
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px max(5vw, 16px) max(10px, env(safe-area-inset-bottom));
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+.mail {
+  margin-top: 8px;
+  max-width: 420px;
+}
+.mail .btn {
+  margin-top: 8px;
+}
