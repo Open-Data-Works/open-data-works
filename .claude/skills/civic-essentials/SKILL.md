@@ -192,7 +192,7 @@ A confirmed notices page is now rejected when it is a state agency's page on ano
 (`notices_state_agency`; the government's own site on a state host is exempt), says near its top that
 it holds no posts or notices (`notices_no_posts`), or its title and first heading name bids,
 proposals or forms and no notices or news (`notices_off_topic`). Old confirmations are re-judged with
-`essentials-requeue.mjs --reason notices-guards-2026-12` and a verify pass.
+`node projects/gap-map/ops/render.mjs essentials-notices-requeue` (ids, 1,000 a call, other sites first), then `essentials-requeue.mjs IDS_FILE --reason notices-guards-2026-12` and a verify pass; repeat until the query is empty. Known limit: a government whose own website is a state-shaped host (dc.gov) with notices on a sibling subdomain is classed another site and rejected; review such rejections by hand.
 
 **Wrong-government guard (budget and code).** A budget or code page that passes the content check
 but names another government of the state (a county's finance page or code credited to a town, the

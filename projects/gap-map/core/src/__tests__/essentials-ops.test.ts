@@ -227,6 +227,39 @@ describe("essentials ops queries", () => {
     ).toEqual([dumpster, slash, reports, zoning]);
   });
 
+  it("notices-requeue lists confirmed non-vendor notices locations, other sites first", async () => {
+    const sqlite = await seeded();
+    let n = 0;
+    const add = (gid: string, cid: number, hostKind: string, verdict = "confirmed") =>
+      Number(
+        sqlite
+          .prepare(
+            `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
+               host_kind, method, label, verdict, found_at)
+             VALUES (?, ?, 'notices_news', ?, ?, 'strong_label', 'News', ?, '2026-10-14') RETURNING id`,
+          )
+          .get(gid, cid, `https://x.gov/${n++}`, hostKind, verdict)?.id,
+      );
+    const own = add("1", 11, "own_site");
+    const other = add("1", 11, "other_site");
+    add("1", 11, "vendor");
+    add("1", 11, "own_site", "pending");
+    add("2", 999, "own_site"); // a website lane A dropped
+    const ids = () =>
+      sqlite
+        .prepare(sql("27-essentials-notices-requeue.sql"))
+        .all()
+        .map((r) => (r as { location_id: number }).location_id);
+    expect(ids()).toEqual([other, own]);
+    sqlite
+      .prepare(
+        `INSERT INTO flow_runs (flow, subject_id, status, method, detail, ran_at)
+         VALUES ('essentials_requeue', '1', 'requeued', 'notices-guards-2026-12', json_object('location_id', ?), '2026-12-15')`,
+      )
+      .all(other);
+    expect(ids()).toEqual([own]);
+  });
+
   it("recrawl-scope lists crawled SharePoint Pages homepages and repeated-slash websites", async () => {
     const { db, sqlite } = await migratedD1();
     const urls: [string, string, string | null][] = [
@@ -288,7 +321,7 @@ describe("essentials ops queries", () => {
 
   it("every layer 2 query file starts with a '-- name — description' line for --list", () => {
     const files = listDir(dir).filter((f) => /^2\d-essentials-/.test(f));
-    expect(files).toHaveLength(7);
+    expect(files).toHaveLength(8);
     for (const f of files)
       expect(readText(new URL(f, dir), "utf8").split("\n")[0]).toMatch(/^-- essentials-[\w-]+ — /);
   });

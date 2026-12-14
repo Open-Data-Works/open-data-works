@@ -474,15 +474,20 @@ export function checkPage(page: VerifyPage): VerifyOutcome {
   return outcome;
 }
 
-/** "No posts found", "There are no current notices": an empty template, read near the top. */
+/**
+ * "No posts found", "There are no current notices at this time": an empty template. Needs a closing
+ * word, so "there is no public notice fee" is not one. Only a short page counts (an empty template
+ * is short; a notices page with one empty section or filter has more).
+ */
 const NO_POSTS_RE =
-  /\b(no|zero) (current |recent |new |active |upcoming |public )?(posts?|notices?|news|announcements?|articles?|items?|press releases?|stories)( items?)? (found|available|to (display|show)|at this time|posted|yet|currently)\b|\bthere (are|is) (currently )?no (current |recent |new |active |upcoming |public )?(posts?|notices?|news|announcements?|articles?|items?)\b|\bnothing (to (display|show)|(has been )?posted)\b/i;
+  /\b(there (are|is) (currently )?)?(no|zero) (current |recent |new |active |upcoming |public )?(posts?|notices?|news|announcements?|articles?|items?|press releases?|stories)( items?)? (found|available|to (display|show)|at this time|posted|yet|currently)\b|\bthere (are|is) (currently )?no (current |recent |new |active |upcoming |public )?(posts?|notices?|news|announcements?|articles?|items?)\s*[.!]|\bnothing (to (display|show)|has been posted)\b/i;
 const NO_POSTS_WINDOW = 800;
+const NO_POSTS_MAX_TEXT = 2500;
 /** A page about bids, proposals or forms: it names notices only as one more link. */
 const BIDS_FORMS_SUBJECT_RE =
-  /\b(bids?|bidding|rfps?|rfqs?|requests? for (proposals?|quotes?|qualifications?)|solicitations?|forms?( (and|&) (documents|applications))?|applications?|documents?)\b/i;
+  /\b(bids?|bidding|rfps?|rfqs?|requests? for (proposals?|quotes?|qualifications?)|solicitations?|forms?( (and|&) (documents|applications))?)\b/i;
 const NOTICES_SUBJECT_RE =
-  /\b(notices?|news|announcements?|press releases?|alerts?|newsletters?)\b/i;
+  /\b(notices?|news|announcements?|press releases?|alerts?|newsletters?|legals?|legal ads?|advertisements?|(public )?hearings?)\b/i;
 
 /**
  * What the content check misses for notices (2026-12-14 re-check: state agency pages 2, empty
@@ -500,7 +505,7 @@ export function noticesGuard(
 ): VerifyOutcome | null {
   if (hostKind !== "own_site" && STATE_HOST_RE.test(host))
     return { verdict: "rejected", reason: "notices_state_agency" };
-  if (NO_POSTS_RE.test(f.text.slice(0, NO_POSTS_WINDOW)))
+  if (f.text.length < NO_POSTS_MAX_TEXT && NO_POSTS_RE.test(f.text.slice(0, NO_POSTS_WINDOW)))
     return { verdict: "rejected", reason: "notices_no_posts" };
   const subject = [f.title.split(/\s[|–—»:-]\s/)[0] ?? "", f.headings[0] ?? ""];
   if (

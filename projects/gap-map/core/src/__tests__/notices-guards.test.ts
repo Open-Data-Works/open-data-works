@@ -55,6 +55,45 @@ describe("notices guards (2026-12-14 re-check)", () => {
     expect(out).toEqual({ verdict: "rejected", reason: "notices_no_posts" });
   });
 
+  it.each([
+    "Legal notices are published in the Herald; there is no public notice fee.",
+    "Nothing posted on this website constitutes legal advice.",
+  ])("keeps ordinary sentences: %s", (msg) => {
+    const out = checkPage(page({ body: html("News | X", "News", `${msg} ${filler()}`) }));
+    expect(out.verdict).toBe("confirmed");
+  });
+
+  it("keeps a long page with one empty section", () => {
+    const out = checkPage(
+      page({
+        body: html(
+          "Public Notices | X",
+          "Public Notices",
+          `There are no notices at this time. ${filler(60)}`,
+        ),
+      }),
+    );
+    expect(out.verdict).toBe("confirmed");
+  });
+
+  it.each([
+    "Legal Ads & Bids",
+    "Bids and Public Hearings",
+    "Legal Advertisements and Bid Opportunities",
+  ])("keeps a legal-notices title: %s", (title) => {
+    const out = checkPage(
+      page({ body: html(`${title} | X`, title, `See public notices below. ${filler()}`) }),
+    );
+    expect(out.verdict).toBe("confirmed");
+  });
+
+  it("treats an undefined or vendor host kind as another site on a state host", () => {
+    for (const hostKind of [undefined, "vendor"])
+      expect(checkPage(page({ url: "https://health.ohio.gov/news", hostKind })).reason).toBe(
+        "notices_state_agency",
+      );
+  });
+
   it("does not read 'no posts' deep in a long page", () => {
     const out = checkPage(
       page({ body: html("News | X", "News", `${filler(80)} Old items: no posts found for 2019.`) }),
