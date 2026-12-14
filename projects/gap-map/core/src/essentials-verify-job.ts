@@ -47,7 +47,9 @@ const MAX_READ_BYTES = 3_000_000;
  * Wall clock for one location, robots.txt to verdict. 8 at a time over a 15-location batch is two
  * rounds, so a tick ends inside the 2 minutes before the next odd minute starts.
  */
-const LOCATION_DEADLINE_MS = 50_000;
+const LOCATION_DEADLINE_MS = 60_000;
+/** Past this much of its deadline a location skips the optional homepage comparison. */
+const LATE_MS = 25_000;
 const DEFAULT_CONCURRENCY = 8;
 /** The queue rows looked at per batch slot: one per host, so duplicates and holds need spare rows. */
 const QUEUE_OVERFETCH = 4;
@@ -129,6 +131,8 @@ export interface VerifyJobOptions {
   /** Waits between two requests to one host; tests pass a no-op. */
   sleep?: (ms: number) => Promise<void>;
   concurrency?: number;
+  /** Wall clock for one location; tests shorten it. */
+  deadlineMs?: number;
 }
 
 export interface VerifyJobSummary {
@@ -159,7 +163,7 @@ async function readCapped(res: Response): Promise<string> {
       break;
     }
   }
-  return text;
+  return text + decoder.decode();
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -215,7 +219,11 @@ export async function verifyEssentialsBatch(
   if (batch.length === 0) return summary;
 
   const robotsByOrigin = new Map<string, Promise<RobotsState>>();
-  const get = async (url: string, signal?: AbortSignal): Promise<FetchedPage | null> => {
+  const get = async (
+    url: string,
+    signal?: AbortSignal,
+    forceBody = false,
+  ): Promise<FetchedPage | null> => {
     try {
       const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
       const res = await fetchFn(url, {
@@ -228,9 +236,14 @@ export async function verifyEssentialsBatch(
       });
       const contentType = res.headers.get("content-type") ?? "";
       // A document (PDF, Word) is judged by its label, never read: do not pull it into memory.
-      const body = /html|xml|text\/plain/i.test(contentType || "text/html")
-        ? compactHtml(await readCapped(res), MAX_VERIFY_PAGE_CHARS)
-        : await res.body?.cancel().then(() => "");
+      const body =
+        forceBody || /html|xml|text\/plain/i.test(contentType || "text/html")
+          ? compactHtml(await readCapped(res), MAX_VERIFY_PAGE_CHARS)
+          : await res.body?.cancel().then(() => "");
+      // Cloudflare's own error page for a site whose origin is down (52x): not an answer of the
+      // site's, and a platform incident must trip the outage guard, not record verdicts.
+      if (res.status >= 520 && res.status <= 530 && /cloudflare/i.test((body ?? "").slice(0, 2000)))
+        return null;
       return { status: res.status, finalUrl: res.url || url, contentType, body: body ?? "" };
     } catch {
       return null;
@@ -240,7 +253,7 @@ export async function verifyEssentialsBatch(
     let p = robotsByOrigin.get(origin);
     if (!p) {
       p = (async (): Promise<RobotsState> => {
-        const page = await get(`${origin}/robots.txt`);
+        const page = await get(`${origin}/robots.txt`, undefined, true);
         if (page === null) return { kind: "unreachable" };
         const kind = robotsAnswer(page);
         if (kind === "wall") return { kind: "wall" };
@@ -316,7 +329,11 @@ export async function verifyEssentialsBatch(
   };
 
   type Outcome = VerifyReport | "held" | null;
-  const check = async (loc: VerifyQueueItem): Promise<Outcome> => {
+  const check = async (
+    loc: VerifyQueueItem,
+    signal: AbortSignal,
+    started: number,
+  ): Promise<Outcome> => {
     const fetchedAt = (opts.now?.() ?? new Date()).toISOString();
     const miss = (access: VerifyReport["access"], status = 0): VerifyReport => ({
       locationId: loc.location_id,
@@ -334,12 +351,16 @@ export async function verifyEssentialsBatch(
       return miss("blocked_robots");
     // The robots.txt fetch was this host's request this moment: wait its delay (≤ 30 s).
     await sleep(robots.delayMs);
-    const page = await get(loc.url);
+    if (signal.aborted) return null;
+    const page = await get(loc.url, signal);
     if (page === null) return null;
     if (isWall(page)) return miss("blocked_waf", page.status);
     const extra: { tenantFound?: boolean; homeEcho?: boolean } =
       page.status === 200
-        ? { ...(await tenantFound(loc.url)), ...(await homeEcho(loc, page, robots.delayMs)) }
+        ? {
+            ...(await tenantFound(loc.url)),
+            ...(Date.now() - started < LATE_MS ? await homeEcho(loc, page, robots.delayMs) : {}),
+          }
         : {};
     const report: VerifyReport = {
       locationId: loc.location_id,
@@ -380,13 +401,18 @@ export async function verifyEssentialsBatch(
         try {
           // Past its deadline a location has no answer; the abandoned fetches are not waited for.
           let timer: ReturnType<typeof setTimeout> | undefined;
+          const cancel = new AbortController();
           const deadline = new Promise<null>((r) => {
-            timer = setTimeout(() => r(null), LOCATION_DEADLINE_MS);
+            timer = setTimeout(() => {
+              cancel.abort();
+              r(null);
+            }, opts.deadlineMs ?? LOCATION_DEADLINE_MS);
           });
           try {
-            results[i] = await Promise.race([check(loc), deadline]);
+            results[i] = await Promise.race([check(loc, cancel.signal, Date.now()), deadline]);
           } finally {
             clearTimeout(timer);
+            cancel.abort(); // anything of this location still in flight stops with it
           }
         } catch {
           results[i] = null;

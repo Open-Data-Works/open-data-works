@@ -1302,7 +1302,7 @@ export async function verifyQueue(
     limit?: number;
     state?: string | null;
     category?: string | null;
-    /** Leave out budget pages the cron held for the browser (`render_held`): it cannot judge them. */
+    /** Leave out budget pages the cron held for the browser (`render_held`, last 7 days): it cannot judge them. */
     skipRenderHeld?: boolean;
   } = {},
 ): Promise<VerifyQueueItem[]> {
@@ -1314,7 +1314,8 @@ export async function verifyQueue(
   const held = opts.skipRenderHeld
     ? `AND NOT EXISTS (SELECT 1 FROM flow_runs h
                 WHERE h.flow = 'essentials_verify' AND h.subject_id = l.government_id
-                  AND h.status = 'render_held' AND json_extract(h.detail, '$.location_id') = l.id)`
+                  AND h.status = 'render_held' AND json_extract(h.detail, '$.location_id') = l.id
+                  AND h.ran_at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-7 days'))`
     : "";
   const out: VerifyQueueItem[] = [];
   for (let offset = 0; out.length < limit; offset += limit) {

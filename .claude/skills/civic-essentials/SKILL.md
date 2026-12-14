@@ -222,7 +222,7 @@ The api worker's cron also verifies layer 2 locations (`verifyEssentialsBatch`,
 `ESSENTIALS_VERIFY_BATCH` pending locations (wrangler.toml `[vars]`; `"0"` or unset pauses it; at
 most 40), one per host, so ticks a minute apart keep every host's delay. Same etiquette and the same
 `recordVerifications` path as `essentials-verify.mjs` (flow `essentials_verify`, method `cron`):
-honest User-Agent, robots.txt with Crawl-delay (≤ 30 s waited before the page; over 30 s is `blocked_robots`; the homepage and tenant-probe checks are skipped when the delay is over 6 s), 50 s per location, a 3 MB cap per page and no body read for a document, walls
+honest User-Agent, robots.txt with Crawl-delay (≤ 30 s waited before the page; over 30 s is `blocked_robots`; a Cloudflare 52x page is no answer, so an incident trips the outage guard; the homepage and tenant-probe checks are skipped when the delay is over 6 s), 60 s per location, aborted at its end, a 3 MB cap per page and no body read for a document, walls
 recorded and never worked around, no answer an attempt (three make it unreadable), a tick where
 over 80% (and ≥ 10) got no answer reports nothing, the tenant probe and the homepage-echo check.
 It never renders: a budget page a guard would reject on its HTML is left pending, logged

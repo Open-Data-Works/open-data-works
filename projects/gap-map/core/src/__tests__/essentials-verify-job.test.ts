@@ -355,22 +355,77 @@ describe("verifyEssentialsBatch: etiquette and limits", () => {
     expect(order.some((o) => o === `sleep after ${robotsAt + 1} calls`)).toBe(true);
   });
 
-  it("treats a Cloudflare 52x answer as the site's answer (server error), not an attempt", async () => {
+  it("reads a robots.txt served as application/octet-stream and obeys it", async () => {
     const { db, sqlite, ids } = await seed(["union.gov"]);
-    const { fetchImpl } = fakeFetch({
-      "https://union.gov/agendas": {
-        status: 522,
-        body: "<title>Cloudflare | Connection timed out</title>",
+    const { fetchImpl, calls } = fakeFetch({
+      "https://union.gov/robots.txt": {
+        body: "User-agent: *\nDisallow: /\n",
+        headers: { "content-type": "application/octet-stream" },
       },
     });
+    await verifyEssentialsBatch(db, mockBucket().bucket, { limit: 5, fetchImpl, ...noWait });
+    expect(calls.map((c) => c.url)).toEqual(["https://union.gov/robots.txt"]);
+    expect(verdict(sqlite, ids[0]!)).toBe("unreadable");
+  });
+
+  it("counts Cloudflare 52x answers as no answer, so an incident trips the outage guard", async () => {
+    const hosts = Array.from({ length: 12 }, (_, i) => `h${i}.gov`);
+    const { db, sqlite, ids } = await seed(hosts);
+    const replies: Record<string, Reply> = {};
+    for (const h of hosts)
+      replies[`https://${h}/agendas`] = {
+        status: 522,
+        body: "<title>Cloudflare | Connection timed out</title>",
+      };
+    const { fetchImpl } = fakeFetch(replies);
     const out = await verifyEssentialsBatch(db, mockBucket().bucket, {
-      limit: 5,
+      limit: 12,
       fetchImpl,
       ...noWait,
     });
-    expect(out.noAnswer).toBe(0);
-    expect(out.unreadable).toBe(1);
-    expect(verdict(sqlite, ids[0]!)).toBe("unreadable");
+    expect(out.outage).toBe(true);
+    expect(ids.every((id) => verdict(sqlite, id) === "pending")).toBe(true);
+  });
+
+  it("treats www. and the bare host as one host in a tick", async () => {
+    const { db, sqlite, ids, more } = await seed(
+      ["union.gov"],
+      [{ govId: 1, category: "meetings", path: "/minutes" }],
+    );
+    sqlite
+      .prepare(`UPDATE essential_locations SET url = 'https://www.union.gov/minutes' WHERE id = ?`)
+      .all(more[0]);
+    const { fetchImpl } = fakeFetch({
+      "https://union.gov/agendas": { body: AGENDAS },
+      "https://www.union.gov/minutes": { body: AGENDAS },
+    });
+    await verifyEssentialsBatch(db, mockBucket().bucket, { limit: 5, fetchImpl, ...noWait });
+    expect(verdict(sqlite, ids[0]!)).toBe("confirmed");
+    expect(verdict(sqlite, more[0]!)).toBe("pending");
+  });
+
+  it("stops a location's page fetch at its deadline and records no answer", async () => {
+    const { db, sqlite, ids } = await seed(["union.gov"]);
+    let aborted = false;
+    const fetchImpl = ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.endsWith("/robots.txt")) return Promise.resolve(new Response("", { status: 404 }));
+      return new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          aborted = true;
+          reject(new Error("aborted"));
+        });
+      });
+    }) as typeof fetch;
+    const out = await verifyEssentialsBatch(db, mockBucket().bucket, {
+      limit: 5,
+      fetchImpl,
+      deadlineMs: 20,
+      ...noWait,
+    });
+    expect(aborted).toBe(true);
+    expect(out.noAnswer).toBe(1);
+    expect(verdict(sqlite, ids[0]!)).toBe("pending");
   });
 });
 
