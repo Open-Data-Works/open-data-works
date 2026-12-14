@@ -1,0 +1,69 @@
+{
+  "$schema": "https://fundingjson.org/schema/v1.1.1.json",
+  "version": "v1.1.1",
+  "entity": {
+    "type": "individual",
+    "role": "maintainer",
+    "name": "Tuan Vu",
+    "email": "contact@opendataworks.org",
+    "description": "Sole maintainer of Open Data Works, working with AI tools. The project has one maintainer and is not an organization.",
+    "webpageUrl": {
+      "url": "https://opendataworks.org"
+    }
+  },
+  "projects": [
+    {
+      "guid": "open-data-works",
+      "name": "Open Data Works",
+      "description": "An open, source-linked directory of U.S. local government. For each of the 38,736 counties, municipalities and townships in the 2022 Census of Governments it records the official website with the source and check behind it, and is working toward where each civic essential (meetings, budget, ordinances, elections, permits, public records, notices) lives on that website. It also publishes an index of public meetings, agenda items and recorded votes. Every value traces to a stored source file, and accuracy is measured on hand-checked random samples. The code runs on Cloudflare Workers, D1 and R2.",
+      "webpageUrl": {
+        "url": "https://opendataworks.org"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/Open-Data-Works/open-data-works",
+        "wellKnown": "https://github.com/Open-Data-Works/open-data-works/blob/main/.well-known/funding-manifest-urls"
+      },
+      "licenses": ["spdx:Apache-2.0", "spdx:CC0-1.0", "spdx:CC-BY-4.0"],
+      "tags": [
+        "data",
+        "open-data",
+        "civic-tech",
+        "government",
+        "transparency",
+        "information-management",
+        "api"
+      ]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "contact-first",
+        "type": "other",
+        "description": "No payment channel exists yet: no Open Collective, GitHub Sponsors, bank or payment-provider account. Email the contact address to talk about a grant or a fiscal sponsorship; a channel will be set up with the funder or sponsor."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "fiscal-sponsorship",
+        "status": "active",
+        "name": "Fiscal sponsorship",
+        "description": "Plan, not a payment link. The project is looking for a fiscal sponsor that can receive grants and donations on its behalf, so the maintainer is not the account holder.",
+        "amount": 0,
+        "currency": "USD",
+        "frequency": "other",
+        "channels": ["contact-first"]
+      },
+      {
+        "guid": "project-grants",
+        "status": "active",
+        "name": "Project grants",
+        "description": "Plan, not a payment link. Grants would pay for maintainer time and hosting (Cloudflare Workers, D1 and R2) to reach the next coverage milestones of the website directory and to keep the data current. No amount is asked yet; the maintainer will agree scope and amount with a funder by email.",
+        "amount": 0,
+        "currency": "USD",
+        "frequency": "other",
+        "channels": ["contact-first"]
+      }
+    ]
+  }
+}

@@ -1,20 +1,28 @@
 cff-version: 1.2.0
-message: "If you use this data, please cite it as below. The concept DOI always resolves to the latest version."
+message: "If you use this data or code, please cite it as below. The concept DOI always resolves to the latest version."
 title: "Open Data Works: U.S. local government directory, meetings and finance"
 type: dataset
-authors:
-  - name: "Open Data Works"
 abstract: >-
   The official website of every U.S. county, municipality and township in the Census of
   Governments, where each civic essential lives on it, a meetings index (meetings, agenda
   items, votes) and Census finance totals. Every value traces to its source.
+authors:
+  - family-names: Vu
+    given-names: Tuan
+version: v1
+date-released: "2026-12-07"
+license:
+  - Apache-2.0
+  - CC0-1.0
+  - CC-BY-4.0
 url: "https://opendataworks.org/data"
 repository-code: "https://github.com/Open-Data-Works/open-data-works"
-license: Apache-2.0
 keywords:
-  - local government
   - open data
+  - local government
   - civic data
-# Data licenses: the website list is CC0-1.0, all other data CC-BY-4.0 (DATA-LICENSE.md).
-# `license` above is the code's. Once the first Zenodo deposit exists, add the concept DOI here:
+  - transparency
+  - Census of Governments
+# Code is Apache-2.0; the website list is CC0-1.0, all other data CC-BY-4.0 (DATA-LICENSE.md).
+# Once the first Zenodo deposit exists, add the concept DOI here:
 #   doi: 10.5281/zenodo.<concept record id>
