@@ -319,6 +319,46 @@ describe("directory-dossier.mjs", () => {
     expect(apiCalls.every((c) => c.method === "GET")).toBe(true);
   }, 120_000);
 
+  it("--standard: when no likely host resolves, address_probes records the DNS result as its gap", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "dossier-"));
+    const out = join(dir, "out");
+    const { writeFileSync } = await import("node:fs");
+    const resolveFile = join(dir, "dns.json");
+    writeFileSync(resolveFile, JSON.stringify({}));
+    const r = await run(
+      [
+        join(SCRIPTS, "directory-dossier.mjs"),
+        "--api",
+        apiBase,
+        "--out",
+        out,
+        "--ids",
+        "100002",
+        "--before",
+        "now",
+        "--standard",
+        "--platform-labels",
+        "1",
+        "--resolve-file",
+        resolveFile,
+        "--stub-origin",
+        siteBase,
+        "--wikipedia-origin",
+        siteBase,
+      ],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const std = JSON.parse(readFileSync(join(out, "standard.json"), "utf8")) as {
+      governments: { steps: Record<string, { checked: number; gaps: string[] }> }[];
+    };
+    const probes = std.governments[0]!.steps.address_probes!;
+    expect(probes.checked).toBe(0);
+    // A step that checked nothing must say why, or the api refuses the not found.
+    expect(probes.gaps).toHaveLength(1);
+    expect(probes.gaps[0]).toMatch(/^address probe: 0 of \d+ likely hosts resolve \(DNS\)$/);
+  }, 120_000);
+
   it("refuses a replay without --before, which would show the round's own answers", async () => {
     const dir = mkdtempSync(join(tmpdir(), "dossier-"));
     apiCalls.length = 0;
