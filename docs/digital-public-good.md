@@ -24,11 +24,11 @@ until they pass a hand check.
 | #   | Indicator                                 | Status | Main gap                                                                 |
 | --- | ----------------------------------------- | ------ | ------------------------------------------------------------------------ |
 | 1   | Relevance to the SDGs                     | Met    | Needs a short written SDG statement in the application                   |
-| 2   | Approved open licenses                    | Met    | None found                                                               |
+| 2   | Approved open licenses                    | Partly | The v1 bulk files are not yet published for download                     |
 | 3   | Clear ownership                           | Partly | No copyright notice or NOTICE file; no legal entity; no trademark policy |
 | 4   | Platform independence                     | Partly | Code needs Cloudflare Workers, D1 and R2; no documented alternative      |
 | 5   | Documentation                             | Partly | No step-by-step guide to run your own copy                               |
-| 6   | Mechanism for extracting data             | Met    | None found                                                               |
+| 6   | Mechanism for extracting data             | Partly | The v1 bulk files are not yet published for download                     |
 | 7   | Adherence to privacy and applicable laws  | Partly | Votes include elected officials' names; docs say "no personal data"      |
 | 8   | Adherence to standards and best practices | Partly | Few formal standards named; accessibility not formally audited           |
 | 9   | Do no harm by design                      | Partly | Harm assessment not written down in one place                            |
@@ -128,14 +128,20 @@ deploy for a fresh copy is not.
 
 ## 6. Mechanism for extracting data and content
 
-**Status: met.** Every release file comes as CSV (UTF-8, RFC 4180) and Parquet with the same rows,
-plus checksums ([`release/v1/README.md`](../release/v1/README.md)). The public API returns one
-government's profile and a zipped export of it (`/v1/governments/<id>/export`,
-[Data page](https://opendataworks.org/data)). The website list is CC0, so it can be reused without
-asking. A daily D1 export exists for backup (`civic-ledger-backups`, auto-deleted after 30 days).
+**Status: partly.** The release package is built to be extractable: every file is described as CSV
+(UTF-8, RFC 4180) and Parquet with the same rows, plus checksums
+([`release/v1/README.md`](../release/v1/README.md)). The public API returns one government's profile
+and a zipped export of it (`/v1/governments/<id>/export`, [Data page](https://opendataworks.org/data)).
+The website list is CC0, so it can be reused without asking. A daily D1 export exists for backup
+(`civic-ledger-backups`, auto-deleted after 30 days).
 
-Gap: none found. The v1 release download link is marked "added at publish" in
-`release/v1/README.md`; confirm it is live before applying.
+Gaps:
+
+- The v1 bulk files cannot be downloaded yet: there is no GitHub release or tag, `release/v1/` holds
+  the manifest and documents but not the data files, its README says the download link is "added at
+  publish", and the Data page's bulk section says "Coming soon". Until then, bulk extraction is
+  not available to outsiders. Publish v1, then mark this indicator met.
+- Per-government exports cover one government at a time.
 
 ## 7. Adherence to privacy and applicable laws
 
@@ -205,7 +211,7 @@ residents to a look-alike site, or the name issue in indicator 7) and what preve
 
 **Status: partly.** The data card and this page's indicator 7 cover what personal data exists
 (office titles; the voter names noted above). The public site never binds the database: only the
-api worker does, and the site forwards five allow-listed read routes with rate limits
+api worker does, and the site forwards five allow-listed read routes and one write path, the anonymous analytics beacon (`POST /v1/events`), all rate-limited
 ([`workers/site/src/index.ts`](../projects/gap-map/workers/site/src/index.ts)). Secrets are not in
 git (`CLAUDE.md`, "Critical rules"). Vulnerabilities are reported through
 [`SECURITY.md`](../SECURITY.md) (new, 2026-12-14).

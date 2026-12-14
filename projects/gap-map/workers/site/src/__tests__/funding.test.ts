@@ -63,7 +63,22 @@ describe("funding.json", () => {
       expect(c.type, c.guid).toBe("other");
     }
     expect(JSON.stringify(manifest)).not.toMatch(
-      /https?:\/\/(?!opendataworks\.org|github\.com|fundingjson\.org)/,
+      /https?:\/\/(?!(?:opendataworks\.org|github\.com|fundingjson\.org)[/"])/,
+    );
+  });
+
+  it("marks plans inactive until a channel can actually receive money", () => {
+    const payable = manifest.funding.channels.some((c) => (c.address ?? "") !== "");
+    for (const p of manifest.funding.plans)
+      expect(p.status, p.guid).toBe(payable ? "active" : "inactive");
+  });
+
+  it("does not claim complete coverage or published bulk files", () => {
+    const text = JSON.stringify(manifest);
+    expect(text).toMatch(/still being built/);
+    expect(text).toMatch(/not yet published for download/);
+    expect(readFileSync(join(repoRoot, "CITATION.cff"), "utf8")).not.toMatch(
+      /^(version|date-released):/m,
     );
   });
 

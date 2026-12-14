@@ -30,7 +30,8 @@ There is no bug bounty.
 
 In scope:
 
-- the public site at opendataworks.org and the read-only API it forwards to (`/v1/*`);
+- the public site at opendataworks.org and the API paths it forwards to (`/v1/*`): five read-only
+  routes and `POST /v1/events`, the anonymous analytics beacon, which is the one public write path;
 - the code in this repository;
 - a way to read or change something the project does not publish, such as the admin routes, the
   private evidence copies or the database.

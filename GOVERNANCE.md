@@ -56,8 +56,9 @@ third.
 
 ## Continuity
 
-If the maintainer stops, the open licenses let anyone fork the code and the data. The release
-files in `release/v1/` carry checksums. The project does not yet have a successor, a written
+If the maintainer stops, the open licenses let anyone fork the code. The data licenses let anyone
+copy the data too, but the v1 bulk files are not yet published for download, so today that depends
+on the maintainer releasing them (`release/v1/` holds the manifest and documents, with checksums). The project does not yet have a successor, a written
 hand-over of its Cloudflare account, or a fiscal sponsor. Naming a second maintainer or a
 sponsor is the main thing that would change that.
 
