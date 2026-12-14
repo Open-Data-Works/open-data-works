@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  NOT_FOUND_REPEAT_DAYS,
-  STANDARD_SEARCH_STEPS,
-  TWO_QUERY_TIER_NOTE,
-} from "../standard-search.js";
+import { NOT_FOUND_REPEAT_DAYS, scriptedSteps, TWO_QUERY_TIER_NOTE } from "../standard-search.js";
 import { RESEARCH_SOURCES as RESEARCH_SOURCES_FOR_VERIFY } from "../website-verify.js";
 import {
   MAX_RESEARCH_ITEMS,
@@ -20,8 +16,19 @@ import {
 } from "../website-research.js";
 
 const SESSION = "https://claude.ai/code/session_redacted05";
+// Real output of directory-dossier.mjs --standard: scriptedSteps over a dossier whose pages were
+// fetched, plus the researcher's own web_search step.
+const fetched = (url: string, role: string) => ({ url, role, outcome: "fetched", read: {} });
 const STEPS = {
-  ...Object.fromEntries(STANDARD_SEARCH_STEPS.map((s) => [s, { checked: 1 }])),
+  ...scriptedSteps({
+    fetches: [
+      fetched("https://en.wikipedia.org/wiki/X", "wikipedia_article"),
+      fetched("https://roberts.example/twp", "county_page"),
+      fetched("https://x.example/", "probe"),
+      fetched("https://x.weebly.com/", "platform"),
+    ],
+    notChecked: [],
+  } as never),
   web_search: { checked: 4, searches_run: 4 },
 };
 const QUERIES = ["a", "b", "c", "d"];
@@ -117,6 +124,42 @@ describe("parseResearch", () => {
     [{ not_found: [notFound("1", { queries: ["a", "b", "c", ""] })] }, "queries"],
     [{ not_found: [notFound("1", { steps: { registries: {} } })] }, "missing parent_pages"],
     [{ not_found: [notFound("1", { steps: undefined })] }, "steps"],
+    // An empty object records nothing: the four scripted steps must carry the dossier's record.
+    [
+      {
+        not_found: [
+          notFound("1", {
+            steps: {
+              registries: {},
+              parent_pages: {},
+              address_probes: {},
+              hosting_platforms: {},
+              web_search: { searches_run: 4 },
+            },
+          }),
+        ],
+      },
+      "registries, parent_pages, address_probes, hosting_platforms must copy",
+    ],
+    [
+      { not_found: [notFound("1", { steps: { ...STEPS, parent_pages: {} } })] },
+      "parent_pages must copy",
+    ],
+    // A step that checked nothing and says nothing did not run.
+    [
+      {
+        not_found: [
+          notFound("1", {
+            steps: {
+              ...STEPS,
+              address_probes: scriptedSteps({ fetches: [], notChecked: [] } as never)
+                .address_probes,
+            },
+          }),
+        ],
+      },
+      "address_probes must copy",
+    ],
     // A search cut short (run 2b: the search limit) is not searched, never not found.
     [
       { not_found: [notFound("1", { steps: { ...STEPS, web_search: { checked: 4 } } })] },
@@ -419,7 +462,7 @@ describe("recordResearch", () => {
           searchedAt: at.toISOString(),
           version: "v",
           queries: QUERIES,
-          steps: STEPS as never,
+          steps: STEPS,
           note: null,
         },
       ],
@@ -448,7 +491,7 @@ describe("recordResearch", () => {
             searchedAt: "2026-12-09T19:00:00.000Z",
             version: "standard-search-v1",
             queries: QUERIES,
-            steps: STEPS as never,
+            steps: STEPS,
             note: "all five steps, no official site",
           },
           {
@@ -456,7 +499,7 @@ describe("recordResearch", () => {
             searchedAt: "2026-12-09T19:00:00.000Z",
             version: "standard-search-v1",
             queries: QUERIES,
-            steps: STEPS as never,
+            steps: STEPS,
             note: null,
           },
         ],
