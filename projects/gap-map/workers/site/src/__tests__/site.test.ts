@@ -118,6 +118,10 @@ describe("static site files", () => {
     for (const f of pages) {
       const h = read(f);
       expect(h, f).toContain('id="foot"');
+      // Without JavaScript the footer still has the code link, licences and support line.
+      if (f !== "index.html")
+        for (const t of ["github.com/Open-Data-Works", "Apache-2.0", "CC0 1.0", "Support:"])
+          expect(h, `${f} footer ${t}`).toContain(t);
       expect(h, f).toContain('class="skip"');
       expect(h, f).toMatch(/<title>[^<]+<\/title>/);
       for (const m of ["description", "og:title", "og:image", "twitter:card"])
@@ -142,6 +146,11 @@ describe("static site files", () => {
     expect(h).toContain("CC0");
     expect(h).toContain("CC BY 4.0");
     expect(h).toContain("Apache-2.0");
+  });
+
+  it("leaves the canonical address to the app (the shell serves / and every /g/<id>)", () => {
+    expect(read("index.html")).not.toMatch(/rel="canonical"|og:url/);
+    expect(read("app.js")).toContain("setCanonical(");
   });
 
   it("dates the Terms and Privacy pages", () => {

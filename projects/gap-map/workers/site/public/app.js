@@ -5,6 +5,15 @@ import { api, el, mailtoHref, renderChrome } from "./layout.js";
 
 const main = document.getElementById("main");
 const topbar = document.getElementById("topbar");
+// The shell serves "/" and every /g/<id>, so the canonical address is set per page here.
+function setCanonical(path) {
+  let l = document.querySelector('link[rel="canonical"]');
+  if (!l) {
+    l = el("link", { rel: "canonical" });
+    document.head.append(l);
+  }
+  l.setAttribute("href", `${location.origin}${path}`);
+}
 const MIN_CHARS = 3;
 const DEBOUNCE_MS = 250;
 
@@ -55,6 +64,7 @@ function fmt(key, v) {
 // ── Home ──────────────────────────────────────────────────────────────────────────────────────
 function home() {
   document.title = "Open Data Works";
+  setCanonical("/");
   topbar.classList.add("on-home");
   const results = el("div", { id: "results", "aria-live": "polite" });
   const input = el("input", {
@@ -354,6 +364,7 @@ async function government(id) {
   try {
     const g = await api(`/v1/governments/${encodeURIComponent(id)}`);
     document.title = `${g.name}, ${g.state_name} · Open Data Works`;
+    setCanonical(`/g/${encodeURIComponent(g.id)}`);
     const typeWord =
       { county: "County", municipal: "Municipality", township: "Township" }[g.gov_type] ||
       g.gov_type;

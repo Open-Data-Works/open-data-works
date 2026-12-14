@@ -47,7 +47,8 @@
         <ul class="ol">
           <li>
             <b>Rate limiting.</b> To keep the API fair, the address your request comes from is
-            counted for a minute at a time. The count is held in memory for the limiter and is not
+            counted for a minute at a time. The address is counted by Cloudflare's rate limiter for
+            the route you call (or, if that is unavailable, in the worker's memory) and is not
             written to a log by our code.
           </li>
           <li>
@@ -88,7 +89,16 @@
         <p>
           <a href="/">Home</a> · <a href="/about">About</a> · <a href="/data">Data</a> ·
           <a href="/contact">Contact</a> · <a href="/terms">Terms</a> ·
-          <a href="/privacy">Privacy</a>
+          <a href="/privacy">Privacy</a> · <a href="/accessibility">Accessibility</a> ·
+          <a href="https://github.com/Open-Data-Works/open-data-works">Code</a>
+        </p>
+        <p>
+          Code: Apache-2.0. Website list: CC0 1.0. Other data: CC BY 4.0.
+          <a href="/data#license">Licenses</a>.
+        </p>
+        <p>
+          Support: Open Data Works is funded by grants and donations.
+          <a href="/contact">Contact us to support</a> the project.
         </p>
       </footer>
     </div>
