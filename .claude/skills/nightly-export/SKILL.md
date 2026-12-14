@@ -4,7 +4,7 @@ Public files operator. ALWAYS invoke this skill when changing or troubleshooting
 
 ## How it works
 
-- `.github/workflows/nightly-export.yml` runs 04:45 UTC (after the 04:00 backup). It needs secrets `CF_API_TOKEN`, `CF_ACCOUNT_ID`, `ODW_ADMIN_KEY` and variable `GAPMAP_API_URL`; without the last two it logs a warning and skips.
+- `.github/workflows/nightly-export.yml` runs 04:45 UTC (after the 04:00 backup). It needs secrets `CF_API_TOKEN`, `CF_ACCOUNT_ID`, `ODW_ADMIN_KEY` and variable `CF_WORKERS_SUBDOMAIN` (the api URL is derived from it, as in deploy.yml); without them it logs a warning and skips.
 - Change check: `GET /admin/export-nightly/fingerprint` (row counts + latest timestamps of every table a published row reads) against `state.json` in R2. Unchanged → exit. The fingerprint errs toward rebuilding; the content hash catches a rebuild that changed nothing.
 - Build: `export-v1.mjs` (meetings pack, finance) + `export-release.mjs` (directory) into a fresh folder, then 3 packs × {csv, parquet} zips (`NIGHTLY_PACKS`), each with `VERSION.txt` (schema version, build date) and `DATA-DICTIONARY.md`, plus `manifest.json` (rows, bytes, sha256, `content_sha256` per file).
 - Upload is skipped when every `content_sha256` equals the latest build's. Otherwise `<date>/<files>`, manifest last, then `latest.json`, `state.json`, `index.json`; folders past the newest 30 are deleted.

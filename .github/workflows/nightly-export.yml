@@ -20,7 +20,8 @@ permissions:
 
 # Required GitHub secrets: CF_API_TOKEN, CF_ACCOUNT_ID (already used by the backup),
 #   ODW_ADMIN_KEY (an api admin key: its sha256 is listed in the api's ADMIN_KEY_SHA256)
-# Required GitHub variable: GAPMAP_API_URL (https://gap-map-api.<subdomain>.workers.dev)
+# Required GitHub variable: CF_WORKERS_SUBDOMAIN (already set for deploy.yml); the api URL is
+# https://gap-map-api.<subdomain>.workers.dev
 # Writes to R2 bucket civic-exports; the site worker serves /data/latest/<file> and
 # /data/<YYYY-MM-DD>/<file> from it. Script: projects/gap-map/scripts/nightly-export.mjs.
 
@@ -33,15 +34,17 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
       ADMIN_SECRET: ${{ secrets.ODW_ADMIN_KEY }}
-      GAPMAP_API_URL: ${{ vars.GAPMAP_API_URL }}
+      # Same variable deploy.yml uses for its health check.
+      CF_WORKERS_SUBDOMAIN: ${{ vars.CF_WORKERS_SUBDOMAIN }}
     steps:
       - name: Check configuration
         id: config
         run: |
-          if [ -z "$ADMIN_SECRET" ] || [ -z "$GAPMAP_API_URL" ]; then
-            echo "::warning::Nightly export skipped: set the secret ODW_ADMIN_KEY and the variable GAPMAP_API_URL."
+          if [ -z "$ADMIN_SECRET" ] || [ -z "$CF_WORKERS_SUBDOMAIN" ]; then
+            echo "::warning::Nightly export skipped: set the secret ODW_ADMIN_KEY (and the variable CF_WORKERS_SUBDOMAIN, which deploy.yml already needs)."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
+            echo "GAPMAP_API_URL=https://gap-map-api.${CF_WORKERS_SUBDOMAIN}.workers.dev" >> "$GITHUB_ENV"
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v4
