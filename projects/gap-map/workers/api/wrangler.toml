@@ -21,13 +21,6 @@ bucket_name = "civic-sources"
 binding = "EXPORTS"
 bucket_name = "civic-exports"
 
-# Emailed exports (Explore): a send_email binding restricted to one sender on the sending domain
-# mail.opendataworks.org (Email Sending onboarded, DNS ready 2026-12-14). Without the binding the
-# Explore form says emailed exports are unavailable and nothing is stored or sent.
-[[send_email]]
-name = "EMAIL"
-allowed_sender_addresses = ["exports@mail.opendataworks.org"]
-
 # Workers AI: POST /admin/whisper-test (Whisper accuracy test, principal's decision 2026-12-06,
 # under $1) and POST /admin/ai-read/* (AI readers, .claude/rules/ai-readers.md; principal's
 # ruling 2026-12-06). Billed per use; each route estimates and returns each call's cost, and the
@@ -110,6 +103,14 @@ namespace_id = "7105"
 [[send_email]]
 name = "REPORT_EMAIL"
 destination_address = "ANALYTICS_EMAIL_TO_PLACEHOLDER"
+
+# Emailed exports (Explore): a send_email binding restricted to one sender on the sending domain
+# mail.opendataworks.org (Email Sending onboarded, DNS ready 2026-12-14). Without the binding the
+# Explore form says emailed exports are unavailable and nothing is stored or sent.
+[[send_email]]
+name = "EMAIL"
+allowed_sender_addresses = ["exports@mail.opendataworks.org"]
+
 [[ratelimits]]
 name = "EXPLORE_LIMITER"
 namespace_id = "7106"

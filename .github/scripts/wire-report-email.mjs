@@ -16,10 +16,13 @@ export function wire(toml, address) {
   if (!toml.includes(PLACEHOLDER)) throw new Error(`no ${PLACEHOLDER} in the file`);
   const to = (address ?? "").trim();
   if (to === "") {
-    return toml
-      .replace(/\[\[send_email\]\][^\[]*?(?=\n\[|\n#|$)/s, "")
-      .split(PLACEHOLDER)
-      .join("");
+    return (
+      toml
+        // Only the report binding: the api has another send_email binding (EMAIL, Explore exports).
+        .replace(/\[\[send_email\]\]\nname = "REPORT_EMAIL"[^\[]*?(?=\n\[|\n#|$)/s, "")
+        .split(PLACEHOLDER)
+        .join("")
+    );
   }
   if (!ADDRESS.test(to)) throw new Error("ANALYTICS_EMAIL_TO is not a plain e-mail address");
   return toml.split(PLACEHOLDER).join(to);
