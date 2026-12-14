@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>About and methods · Open Data Works</title>
+    <meta
+      name="description"
+      content="What Open Data Works is, how official government websites are found and verified, live coverage numbers and known gaps."
+    />
+    <link rel="canonical" href="https://opendataworks.org/about" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Open Data Works" />
+    <meta property="og:title" content="About and methods · Open Data Works" />
+    <meta
+      property="og:description"
+      content="What Open Data Works is, how official government websites are found and verified, live coverage numbers and known gaps."
+    />
+    <meta property="og:url" content="https://opendataworks.org/about" />
+    <meta property="og:image" content="https://opendataworks.org/og.png" />
+    <meta property="og:image:alt" content="Open Data Works: find any U.S. local government." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="About and methods · Open Data Works" />
+    <meta
+      name="twitter:description"
+      content="What Open Data Works is, how official government websites are found and verified, live coverage numbers and known gaps."
+    />
+    <meta name="twitter:image" content="https://opendataworks.org/og.png" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body data-page="about">
+    <a class="skip" href="#main">Skip to main content</a>
+    <div class="wrap">
+      <header class="top" id="topbar">
+        <a href="/" class="word"><span class="mark" aria-hidden="true"></span>Open Data Works</a>
+      </header>
+      <main id="main" class="doc" tabindex="-1">
+        <h1 class="page">About and methods</h1>
+        <p class="lead">
+          An open directory of where every U.S. local government publishes its own information.
+        </p>
+
+        <h2>What this is</h2>
+        <p>
+          Open Data Works lists every general-purpose local government in the 2022 Census of
+          Governments: counties, municipalities and townships. For each one it records the official
+          website, and where the website says it, the pages for meetings, budgets, ordinances,
+          elections, permits, public records and notices.
+        </p>
+        <p>
+          Every value shows where it came from and when. The goal is a complete, checkable list, not
+          a ranking.
+        </p>
+
+        <h2>How a website is found and checked</h2>
+        <ol class="ol">
+          <li>
+            <b>Propose.</b> Sources suggest an address for a government: public registries and
+            lists, and research that cites its evidence. Each suggestion is stored as a
+            <i>candidate</i> with its source. Nothing is added to a government directly.
+          </li>
+          <li>
+            <b>Verify.</b> A checker fetches the candidate, follows redirects, and looks for signs
+            that the site belongs to that government: its name, its state, its type. It records the
+            result and the evidence.
+          </li>
+          <li>
+            <b>Accept.</b> Only a candidate that passes the check becomes the government's website.
+            Any value can be traced back to the candidate and the source file that produced it.
+          </li>
+          <li>
+            <b>Say "none" carefully.</b> Not finding a website is not the same as there being none.
+            A government is marked <i>no website found</i> when one source has none for it, and
+            <i>confirmed none</i> only when independent sources agree and no candidate is still a
+            live lead: for example a researcher's search plus another source, or a state directory,
+            an address check and Wikipedia together. Governments marked none stay in the queue for
+            another look.
+          </li>
+        </ol>
+        <p>
+          Source files are saved exactly as downloaded, so a value can be re-checked later. The
+          crawler identifies itself, follows each site's robots.txt, and stops when a site blocks
+          it. See the
+          <a
+            href="https://github.com/Open-Data-Works/open-data-works/blob/main/docs/CRAWL-POLICY.md"
+            >crawl policy</a
+          >.
+        </p>
+
+        <h2>Where the other sections come from</h2>
+        <p>
+          Finance, employment and building permits come from U.S. Census Bureau surveys. Drinking
+          water comes from the EPA. Meetings are read from public meeting platforms and agendas.
+          Opioid payments come from published settlement tables. Officials appear as office titles
+          only, never names. Each section on a government's page names its source and date.
+        </p>
+
+        <h2>Coverage right now</h2>
+        <div id="coverage" aria-live="polite">
+          <p class="none">
+            Live numbers need JavaScript. The <a href="/v1/coverage">raw counts</a> are public.
+          </p>
+        </div>
+
+        <h2>Known gaps</h2>
+        <ul class="ol">
+          <li>Some governments have no website found yet. Townships are the weakest group.</li>
+          <li>
+            A website can be wrong or out of date. If you see one, use “Report a wrong website” on
+            that government's page.
+          </li>
+          <li>
+            Where a government's meetings, budget or other pages live is known for only part of the
+            governments that have a website.
+          </li>
+          <li>
+            Meetings are read only from a few platforms (Legistar, CivicClerk, AgendaCenter) and a
+            few government pages.
+          </li>
+          <li>
+            Census figures lag by a year or more, and Census estimates some of them. The page says
+            when it did.
+          </li>
+          <li>
+            Governments that merged or dissolved after the 2022 census are kept out of the counts.
+          </li>
+        </ul>
+
+        <h2>Who runs it</h2>
+        <p>
+          Open Data Works is an open project. The code is Apache-2.0 and the data is open: see
+          <a href="/data#license">licenses</a>. It is funded by grants and donations. The code, the
+          decisions behind it and the issue tracker are on
+          <a href="https://github.com/Open-Data-Works/open-data-works">GitHub</a>.
+        </p>
+        <p>Questions or corrections: <a href="/contact">contact us</a>.</p>
+      </main>
+      <footer class="foot" id="foot">
+        <p>
+          <a href="/">Home</a> · <a href="/about">About</a> · <a href="/data">Data</a> ·
+          <a href="/contact">Contact</a> · <a href="/terms">Terms</a> ·
+          <a href="/privacy">Privacy</a> · <a href="/accessibility">Accessibility</a> ·
+          <a href="https://github.com/Open-Data-Works/open-data-works">Code</a>
+        </p>
+        <p>
+          Code: Apache-2.0. Website list: CC0 1.0. Other data: CC BY 4.0.
+          <a href="/data#license">Licenses</a>.
+        </p>
+        <p>
+          Support: Open Data Works is funded by grants and donations.
+          <a href="/contact">Contact us to support</a> the project.
+        </p>
+      </footer>
+    </div>
+    <script type="module" src="/pages.js"></script>
+  </body>
+</html>

@@ -1698,10 +1698,13 @@ export {
 export {
   CATEGORY_LABELS,
   EXPORT_MEETINGS_MAX,
+  GOVERNMENT_FIELDS,
   MEETINGS_SHOWN,
   SEARCH_LIMIT,
   SEARCH_MAX_CHARS,
   SEARCH_MIN_CHARS,
+  SECTION_DOCS,
+  SECTION_FIELDS,
   SECTION_IDS,
   displayName,
   exportGovernment,
@@ -1717,9 +1720,11 @@ export {
 export type {
   Coverage,
   CoverageItem,
+  FieldDoc,
   GovernmentProfile,
   SearchResult,
   Section,
+  SectionDoc,
 } from "./public-site.js";
 export { buildZip, crc32, ZipError, ZIP_MAX_BYTES } from "./zip.js";
 export type { ZipEntry } from "./zip.js";

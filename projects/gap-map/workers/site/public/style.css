@@ -299,3 +299,121 @@ th {
   color: var(--ink);
   font-weight: 600;
 }
+
+/* Header navigation, footer, content pages */
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  background: var(--acc);
+  color: var(--acc-ink);
+  padding: 10px 14px;
+  border-radius: 8px;
+  z-index: 10;
+}
+.skip:focus {
+  top: 8px;
+}
+main:focus {
+  outline: none;
+}
+header.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+header.top nav {
+  margin-left: auto;
+}
+header.top nav,
+footer.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+}
+header.top nav a,
+footer.foot nav a {
+  color: var(--ink);
+  text-decoration: none;
+  padding: 10px 8px;
+  border-radius: 8px;
+}
+header.top nav a:hover,
+footer.foot nav a:hover,
+header.top nav a[aria-current="page"],
+footer.foot nav a[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+header.top.on-home {
+  border-bottom: 0;
+}
+header.top.on-home .word {
+  visibility: hidden;
+}
+footer.foot {
+  margin-top: 40px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--mute);
+  font-size: 14px;
+}
+footer.foot p {
+  margin: 6px 8px;
+}
+footer.foot nav {
+  margin: 0 -8px 4px;
+}
+.doc h2 {
+  font-size: 20px;
+  margin: 28px 0 6px;
+}
+.doc h3 {
+  font-size: 16px;
+  margin: 18px 0 6px;
+}
+.doc p,
+.doc li {
+  max-width: 68ch;
+}
+.doc code {
+  font:
+    0.92em ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  background: var(--none);
+  padding: 1px 5px;
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+}
+.doc pre.code {
+  background: var(--none);
+  border-radius: 10px;
+  padding: 12px;
+  overflow-x: auto;
+  font-size: 13px;
+}
+.doc pre.code code {
+  background: none;
+  padding: 0;
+  overflow-wrap: normal;
+}
+.doc .toc {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.doc details.card summary {
+  cursor: pointer;
+  min-height: 24px;
+}
+.doc table {
+  margin: 8px 0;
+}
+.report {
+  margin: 24px 0 0;
+  font-size: 14px;
+  color: var(--mute);
+}

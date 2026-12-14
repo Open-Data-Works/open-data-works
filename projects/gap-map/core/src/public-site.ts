@@ -932,6 +932,151 @@ export async function publicCoverage(db: D1Database): Promise<Coverage> {
   };
 }
 
+// ── Field dictionary (Data page) ─────────────────────────────────────────────────────────────
+
+export interface FieldDoc {
+  name: string;
+  description: string;
+}
+export interface SectionDoc {
+  id: SectionId;
+  title: string;
+  columns: readonly FieldDoc[];
+}
+
+/** The fields of a government record (GET /v1/governments/{id}), outside its sections. */
+export const GOVERNMENT_FIELDS: readonly FieldDoc[] = [
+  { name: "id", description: "Census of Governments id (PID6), the key used everywhere." },
+  { name: "name", description: "Government name, with Census capitals tidied." },
+  { name: "gov_type", description: "county, municipal or township." },
+  { name: "state", description: "USPS state code." },
+  { name: "state_name", description: "State name." },
+  { name: "county_name", description: "County the government is in, when known." },
+  { name: "population", description: "Resident population, or null when unknown." },
+  { name: "population_source", description: "Where the population comes from." },
+  { name: "population_source_date", description: "Date of that source (YYYY-MM-DD)." },
+  { name: "sections", description: "One object per section below, always in the same order." },
+];
+
+/** The fields every section carries, with its rows. */
+export const SECTION_FIELDS: readonly FieldDoc[] = [
+  { name: "id", description: "Section id (see the list of sections)." },
+  { name: "title", description: "Section title." },
+  { name: "status", description: "data (rows below) or none (nothing recorded)." },
+  { name: "source", description: "Where the rows come from, in words." },
+  {
+    name: "source_date",
+    description: "Date of the snapshot or check they come from (YYYY-MM-DD).",
+  },
+  { name: "checked", description: "For status none: what was checked. Otherwise null." },
+  { name: "note", description: "A caution about the rows, or null." },
+  { name: "rows", description: "The values; the columns are listed per section below." },
+  { name: "total", description: "Meetings only: how many meetings are recorded in all." },
+  { name: "all_url", description: "Meetings only: the portal listing all of them, or null." },
+];
+
+/**
+ * Every column a section's rows can carry, in order. A test (public-site.test.ts) fills every
+ * section and fails when a row has a column missing here, or this lists one no row has, so the
+ * Data page (GET /v1/dictionary) cannot drift from the profile code.
+ */
+export const SECTION_DOCS: readonly SectionDoc[] = [
+  {
+    id: "website",
+    title: "Website",
+    columns: [
+      { name: "url", description: "The official website, accepted after a live check." },
+      { name: "found_by", description: "The source that first proposed the address." },
+      { name: "http_status", description: "HTTP status the check got." },
+      { name: "verified", description: "Date of the live check (YYYY-MM-DD)." },
+    ],
+  },
+  {
+    id: "site_map",
+    title: "Site map",
+    columns: [
+      {
+        name: "category",
+        description: "A civic essential: meetings, budget, ordinances and so on.",
+      },
+      { name: "status", description: "found, or not_found when no page was confirmed." },
+      { name: "url", description: "The page on the official site, when found." },
+      { name: "date", description: "Date the page was confirmed (YYYY-MM-DD)." },
+    ],
+  },
+  {
+    id: "meetings",
+    title: "Meetings",
+    columns: [
+      { name: "date", description: "Meeting date (YYYY-MM-DD)." },
+      { name: "body", description: "The board or committee that met." },
+      { name: "title", description: "Meeting title, when the platform gives one." },
+      { name: "agenda_url", description: "Link to the agenda, when published." },
+      { name: "minutes_url", description: "Link to the minutes, when published." },
+      { name: "video_url", description: "Link to the video, when published." },
+      { name: "detail_url", description: "Link to the meeting's page on the platform." },
+      { name: "platform", description: "Meeting platform the record was read from." },
+    ],
+  },
+  {
+    id: "officials",
+    title: "Officials",
+    columns: [{ name: "office_title", description: "An office title. Never a person's name." }],
+  },
+  {
+    id: "finance",
+    title: "Finance",
+    columns: [
+      { name: "data_year", description: "Census survey year." },
+      { name: "total_revenue_usd", description: "Total revenue, dollars." },
+      { name: "total_expenditure_usd", description: "Total expenditure, dollars." },
+      { name: "debt_outstanding_usd", description: "Debt outstanding, dollars." },
+      { name: "imputed_by_census", description: "yes when Census estimated every item." },
+    ],
+  },
+  {
+    id: "employment",
+    title: "Employment",
+    columns: [
+      { name: "full_time_employees", description: "Full-time employees." },
+      { name: "full_time_march_payroll_usd", description: "Full-time payroll for March, dollars." },
+      { name: "part_time_employees", description: "Part-time employees." },
+      { name: "part_time_march_payroll_usd", description: "Part-time payroll for March, dollars." },
+    ],
+  },
+  {
+    id: "building_permits",
+    title: "Building permits",
+    columns: [
+      { name: "period", description: "A year (2024) or a month (2024-06)." },
+      { name: "permitted_units", description: "Housing units permitted." },
+      { name: "permit_value_usd", description: "Value of those permits, dollars." },
+    ],
+  },
+  {
+    id: "drinking_water",
+    title: "Drinking water",
+    columns: [
+      { name: "system", description: "Water system name." },
+      { name: "pwsid", description: "EPA public water system id." },
+      { name: "population_served", description: "People the system serves." },
+      { name: "violations_5y", description: "Violations in the last 5 years." },
+      { name: "health_based_violations_5y", description: "Of those, health-based." },
+    ],
+  },
+  {
+    id: "opioid_payments",
+    title: "Opioid settlement payments",
+    columns: [
+      { name: "settlement", description: "Settlement name." },
+      { name: "round", description: "Payment round." },
+      { name: "date", description: "Round date (YYYY-MM-DD), when known." },
+      { name: "kind", description: "Kind of amount (projected amounts are left out)." },
+      { name: "amount_usd", description: "Amount, dollars." },
+    ],
+  },
+];
+
 // ── Export ────────────────────────────────────────────────────────────────────────────────────
 
 function csvCell(v: Cell): string {

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Privacy · Open Data Works</title>
+    <meta
+      name="description"
+      content="What data the Open Data Works website collects, which is very little."
+    />
+    <link rel="canonical" href="https://opendataworks.org/privacy" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Open Data Works" />
+    <meta property="og:title" content="Privacy · Open Data Works" />
+    <meta
+      property="og:description"
+      content="What data the Open Data Works website collects, which is very little."
+    />
+    <meta property="og:url" content="https://opendataworks.org/privacy" />
+    <meta property="og:image" content="https://opendataworks.org/og.png" />
+    <meta property="og:image:alt" content="Open Data Works: find any U.S. local government." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Privacy · Open Data Works" />
+    <meta
+      name="twitter:description"
+      content="What data the Open Data Works website collects, which is very little."
+    />
+    <meta name="twitter:image" content="https://opendataworks.org/og.png" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body data-page="privacy">
+    <a class="skip" href="#main">Skip to main content</a>
+    <div class="wrap">
+      <header class="top" id="topbar">
+        <a href="/" class="word"><span class="mark" aria-hidden="true"></span>Open Data Works</a>
+      </header>
+      <main id="main" class="doc" tabindex="-1">
+        <h1 class="page">Privacy</h1>
+        <p class="lead">Last updated: December 14, 2026</p>
+        <h2>The short version</h2>
+        <p>
+          We do not ask who you are. The site sets no cookies, has no accounts, no ads and no
+          tracking or analytics scripts, and loads nothing from other companies.
+        </p>
+        <h2>What happens when you visit</h2>
+        <ul class="ol">
+          <li>
+            <b>Rate limiting.</b> To keep the API fair, the address your request comes from is
+            counted for a minute at a time. The address is counted by Cloudflare's rate limiter for
+            the route you call (or, if that is unavailable, in the worker's memory) and is not
+            written to a log by our code.
+          </li>
+          <li>
+            <b>Searches.</b> What you type in search is sent to our API to find matches. We do not
+            store searches in the directory or link them to you.
+          </li>
+          <li>
+            <b>Hosting logs.</b> The site runs on Cloudflare. Cloudflare handles every request and
+            keeps its standard operating logs, which can include the address requested (a search
+            appears in it), your IP address and your browser type. We look at these only to find and
+            fix faults. Our own code logs faults only, with the page path (not the search text) and
+            a coarse error type, never your address.
+          </li>
+          <li><b>Your device.</b> Nothing is stored in your browser.</li>
+        </ul>
+        <h2>Email</h2>
+        <p>
+          The site has no forms. If you email us, we get your address and what you wrote, and we use
+          it only to reply. The “Report a wrong website” link opens your own email program with a
+          message started for you; nothing is sent until you send it.
+        </p>
+        <h2>Officials and personal data</h2>
+        <p>
+          The directory lists office titles, not people's names, and no personal email addresses or
+          phone numbers.
+        </p>
+        <h2>Sharing</h2>
+        <p>
+          We do not sell or share visitor data. Cloudflare processes requests for us as our host.
+        </p>
+        <h2>Changes and questions</h2>
+        <p>
+          The date above shows the latest version. Questions:
+          <span data-contact><a href="/contact">contact page</a></span>
+        </p>
+      </main>
+      <footer class="foot" id="foot">
+        <p>
+          <a href="/">Home</a> · <a href="/about">About</a> · <a href="/data">Data</a> ·
+          <a href="/contact">Contact</a> · <a href="/terms">Terms</a> ·
+          <a href="/privacy">Privacy</a> · <a href="/accessibility">Accessibility</a> ·
+          <a href="https://github.com/Open-Data-Works/open-data-works">Code</a>
+        </p>
+        <p>
+          Code: Apache-2.0. Website list: CC0 1.0. Other data: CC BY 4.0.
+          <a href="/data#license">Licenses</a>.
+        </p>
+        <p>
+          Support: Open Data Works is funded by grants and donations.
+          <a href="/contact">Contact us to support</a> the project.
+        </p>
+      </footer>
+    </div>
+    <script type="module" src="/pages.js"></script>
+  </body>
+</html>

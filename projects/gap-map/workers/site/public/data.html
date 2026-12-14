@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Data and API · Open Data Works</title>
+    <meta
+      name="description"
+      content="Public read-only API, field dictionary, update cadence, licenses and how to cite the Open Data Works directory."
+    />
+    <link rel="canonical" href="https://opendataworks.org/data" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Open Data Works" />
+    <meta property="og:title" content="Data and API · Open Data Works" />
+    <meta
+      property="og:description"
+      content="Public read-only API, field dictionary, update cadence, licenses and how to cite the Open Data Works directory."
+    />
+    <meta property="og:url" content="https://opendataworks.org/data" />
+    <meta property="og:image" content="https://opendataworks.org/og.png" />
+    <meta property="og:image:alt" content="Open Data Works: find any U.S. local government." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Data and API · Open Data Works" />
+    <meta
+      name="twitter:description"
+      content="Public read-only API, field dictionary, update cadence, licenses and how to cite the Open Data Works directory."
+    />
+    <meta name="twitter:image" content="https://opendataworks.org/og.png" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body data-page="data">
+    <a class="skip" href="#main">Skip to main content</a>
+    <div class="wrap">
+      <header class="top" id="topbar">
+        <a href="/" class="word"><span class="mark" aria-hidden="true"></span>Open Data Works</a>
+      </header>
+      <main id="main" class="doc" tabindex="-1">
+        <h1 class="page">Data</h1>
+        <p class="lead">Open, free to use, no key. Every value carries its source.</p>
+        <nav class="toc" aria-label="On this page">
+          <a href="#api">API</a> · <a href="#fields">Fields</a> · <a href="#cadence">Updates</a> ·
+          <a href="#license">License</a> · <a href="#cite">Cite</a> ·
+          <a href="#bulk">Bulk download</a>
+        </nav>
+
+        <h2 id="api">API</h2>
+        <p>
+          Read-only JSON over HTTPS at <code>https://opendataworks.org/v1</code>. No key and no
+          sign-up. Plain GET requests from other websites' pages work too (CORS is open for GET).
+          There is no paging: search returns a short list, and every other route returns one
+          government.
+        </p>
+        <div id="api-routes" aria-live="polite">
+          <p class="none">
+            The route list needs JavaScript. It is also available as JSON at
+            <a href="/v1/dictionary">/v1/dictionary</a>.
+          </p>
+        </div>
+        <h3>Examples</h3>
+        <pre class="code"><code># find a government, then read it and download its files
+id=$(curl -s "https://opendataworks.org/v1/search?q=daphne" | jq -r '.results[0].id')
+curl -s "https://opendataworks.org/v1/governments/$id"
+curl -sOJ "https://opendataworks.org/v1/governments/$id/export"
+
+# how much is covered
+curl -s "https://opendataworks.org/v1/coverage"</code></pre>
+        <p>
+          If you go over a limit you get HTTP 429 and a <code>Retry-After</code> header in seconds.
+          Wait that long, then continue. For many governments, wait between calls rather than
+          retrying in a loop. Bulk files are planned (see below).
+        </p>
+
+        <h2 id="fields">Field dictionary</h2>
+        <p>Generated from the same code that builds the responses, so it cannot drift from them.</p>
+        <div id="dictionary" aria-live="polite">
+          <p class="none">
+            The dictionary needs JavaScript. It is also available as JSON at
+            <a href="/v1/dictionary">/v1/dictionary</a>.
+          </p>
+        </div>
+
+        <h2 id="cadence">Update cadence</h2>
+        <p>
+          There is no fixed publishing schedule. Websites and page locations are re-checked as the
+          verifier works through the governments. Census, EPA and settlement tables are reloaded
+          when the publisher releases a new file. Meetings are re-read from their platforms.
+        </p>
+        <p>
+          What is reliable is the date: every section carries <code>source_date</code>, the day its
+          source was last read or checked. Use that, not the date you downloaded.
+        </p>
+
+        <h2 id="license">License</h2>
+        <ul class="ol">
+          <li>
+            <b>The website list</b> (government id, website address, status and the provenance of
+            the accepted address):
+            <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>, public domain.
+            No credit needed.
+          </li>
+          <li>
+            <b>All other data</b> we compile:
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Give credit and
+            keep the source attributions.
+          </li>
+          <li>
+            <b>Code</b>:
+            <a href="https://github.com/Open-Data-Works/open-data-works/blob/main/LICENSE"
+              >Apache-2.0</a
+            >.
+          </li>
+        </ul>
+        <p>
+          Upstream sources keep their own terms; page text we read stays with its publisher, and we
+          publish links, not copies. The full statement is in
+          <a href="https://github.com/Open-Data-Works/open-data-works/blob/main/DATA-LICENSE.md"
+            >DATA-LICENSE.md</a
+          >. The data is provided as is, and some of it is wrong or stale.
+        </p>
+
+        <h2 id="cite">How to cite</h2>
+        <p>For the CC BY data, credit it like this, and say if you changed it:</p>
+        <pre class="code"><code>Open Data Works directory of U.S. local government websites,
+https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
+        <p>
+          The website list needs no credit, but a link back is appreciated. For one government, add
+          the <code>source</code> and <code>source_date</code> shown on its page.
+        </p>
+
+        <h2 id="bulk">Bulk download</h2>
+        <p>Coming soon</p>
+      </main>
+      <footer class="foot" id="foot">
+        <p>
+          <a href="/">Home</a> · <a href="/about">About</a> · <a href="/data">Data</a> ·
+          <a href="/contact">Contact</a> · <a href="/terms">Terms</a> ·
+          <a href="/privacy">Privacy</a> · <a href="/accessibility">Accessibility</a> ·
+          <a href="https://github.com/Open-Data-Works/open-data-works">Code</a>
+        </p>
+        <p>
+          Code: Apache-2.0. Website list: CC0 1.0. Other data: CC BY 4.0.
+          <a href="/data#license">Licenses</a>.
+        </p>
+        <p>
+          Support: Open Data Works is funded by grants and donations.
+          <a href="/contact">Contact us to support</a> the project.
+        </p>
+      </footer>
+    </div>
+    <script type="module" src="/pages.js"></script>
+  </body>
+</html>
