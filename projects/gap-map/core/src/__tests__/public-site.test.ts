@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   CATEGORY_LABELS,
   MEETINGS_SHOWN,
+  GOVERNMENT_FIELDS,
+  SECTION_DOCS,
+  SECTION_FIELDS,
   SECTION_IDS,
   displayName,
   indexWords,
@@ -521,5 +524,81 @@ describe("buildZip", () => {
         { name: "a", content: "" },
       ]),
     ).toThrow(ZipError);
+  });
+});
+
+describe("field dictionary", () => {
+  /** Insert a row giving every NOT NULL column a plain default, then the given values. */
+  function fill(s: Sqlite, table: string, values: Record<string, unknown>) {
+    const cols = s.prepare(`PRAGMA table_info(${table})`).all() as {
+      name: string;
+      type: string;
+      notnull: number;
+      dflt_value: unknown;
+    }[];
+    const row: Record<string, unknown> = { ...values };
+    for (const c of cols) {
+      if (c.name in row || !c.notnull || c.dflt_value !== null) continue;
+      row[c.name] = /INT|REAL/i.test(c.type) ? 0 : "x";
+    }
+    const names = Object.keys(row);
+    run(
+      s,
+      `INSERT INTO ${table} (${names.join(",")}) VALUES (${names.map(() => "?").join(",")})`,
+      ...names.map((n) => row[n]),
+    );
+  }
+
+  it("documents every column a filled section can emit, and nothing else", async () => {
+    const { db, sqlite } = await seeded();
+    run(
+      sqlite,
+      `INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at) VALUES (20, 'dict', 'x', 'k20', 's20', 1, '2026-12-01')`,
+    );
+    fill(sqlite, "src_census_employment", {
+      snapshot_id: 20,
+      government_id: "1",
+      function_code: "000",
+    });
+    fill(sqlite, "src_census_bps", { snapshot_id: 20, government_id: "1", period: "2024" });
+    fill(sqlite, "src_epa_water_systems", { snapshot_id: 20, government_id: "1" });
+    fill(sqlite, "src_opioid_payments", {
+      snapshot_id: 20,
+      government_id: "1",
+      match_status: "matched",
+      amount_kind: "paid",
+      recipient_kind: "municipal",
+    });
+    const p = (await governmentProfile(db, "1"))!;
+    expect(SECTION_DOCS.map((d) => d.id)).toEqual([...SECTION_IDS]);
+    for (const sec of p.sections) {
+      expect(sec.status, `${sec.id} filled`).toBe("data");
+      const doc = SECTION_DOCS.find((d) => d.id === sec.id)!;
+      expect(doc.title).toBe(sec.title);
+      const documented = doc.columns.map((c) => c.name);
+      const emitted = new Set(sec.rows.flatMap((r) => Object.keys(r)));
+      expect(
+        documented.filter((c) => !emitted.has(c)),
+        `${sec.id} lists unused`,
+      ).toEqual([]);
+      expect(
+        [...emitted].filter((c) => !documented.includes(c)),
+        `${sec.id} lacks`,
+      ).toEqual([]);
+    }
+  });
+
+  it("documents the government and section fields the profile carries", async () => {
+    const { db } = await seeded();
+    const p = (await governmentProfile(db, "1"))!;
+    expect(GOVERNMENT_FIELDS.map((f) => f.name).sort()).toEqual(Object.keys(p).sort());
+    const meetings = p.sections.find((x) => x.id === "meetings")!;
+    expect(SECTION_FIELDS.map((f) => f.name).sort()).toEqual(Object.keys(meetings).sort());
+    for (const f of [
+      ...GOVERNMENT_FIELDS,
+      ...SECTION_FIELDS,
+      ...SECTION_DOCS.flatMap((d) => d.columns),
+    ])
+      expect(f.description.length).toBeGreaterThan(0);
   });
 });

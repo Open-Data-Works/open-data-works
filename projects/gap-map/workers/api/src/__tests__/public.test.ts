@@ -13,7 +13,12 @@ vi.mock("@gap-map/core", async (orig) => ({
 
 import { app, type Env } from "../index.js";
 import { resetPublicLimits } from "../middleware/public-limit.js";
-import { EXPORT_PER_MINUTE, SEARCH_PER_MINUTE, resetCoverageCache } from "../routes/public.js";
+import {
+  EXPORT_PER_MINUTE,
+  SEARCH_PER_MINUTE,
+  publicRouteDocs,
+  resetCoverageCache,
+} from "../routes/public.js";
 
 const env = { GAPMAP_DB: {} as D1Database, SOURCES: {} as R2Bucket } satisfies Env;
 const get = (path: string, ip = "1.1.1.1") =>
@@ -161,5 +166,39 @@ describe("rate limit binding", () => {
     for (let i = 0; i < SEARCH_PER_MINUTE; i++)
       expect((await call(withBinding(limit))).status).toBe(200);
     expect((await call(withBinding(limit))).status).toBe(429);
+  });
+});
+
+describe("GET /v1/dictionary", () => {
+  it("documents every public route with its real limit, and every section", async () => {
+    const res = await get("/v1/dictionary");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toContain("max-age=3600");
+    const body = JSON.parse(await res.text()) as {
+      rate_limit: { window_seconds: number };
+      routes: { path: string; per_minute: number }[];
+      sections: { id: string }[];
+    };
+    expect(body.rate_limit.window_seconds).toBe(60);
+    expect(body.routes.find((r) => r.path === "/v1/search")?.per_minute).toBe(SEARCH_PER_MINUTE);
+    expect(body.routes.find((r) => r.path === "/v1/governments/{id}/export")?.per_minute).toBe(
+      EXPORT_PER_MINUTE,
+    );
+    expect(body.sections.map((s) => s.id)).toContain("meetings");
+  });
+
+  it("documents exactly the routes the router serves", () => {
+    const docs = publicRouteDocs().map((r) => r.path.replace(/\{id\}/g, ":id"));
+    const served = app.routes
+      .filter((r) => r.path.startsWith("/v1/") && r.method === "GET")
+      .map((r) => r.path.replace(/\/$/, ""));
+    for (const p of docs) expect(served).toContain(p);
+    for (const p of served.filter((p) => p !== "/v1/key-hash")) expect(docs).toContain(p);
+  });
+
+  it("is rate limited like the others", async () => {
+    let last = 200;
+    for (let i = 0; i < 31; i++) last = (await get("/v1/dictionary", "9.9.9.9")).status;
+    expect(last).toBe(429);
   });
 });

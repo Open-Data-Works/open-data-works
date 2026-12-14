@@ -13,7 +13,9 @@ Public site author. ALWAYS invoke this skill when changing the public site (`wor
 - Meetings: last 5 plus the total and a link to all; far-future dates and same date+body duplicates are dropped at read time.
 - Officials: office titles only, never names, until a privacy ruling. No email addresses anywhere.
 - Single export downloads at once: one CSV per section plus `government.json`, zipped. Bulk export and email are not built.
-- The site worker forwards only the four allow-listed paths (`PUBLIC_API_PATHS`) and never binds D1.
+- The site worker forwards only the five allow-listed paths (`PUBLIC_API_PATHS`: search, coverage, dictionary, one government, its export) and never binds D1. It also serves the app shell for `/g/<id>`; any other unknown path gets the real 404 page (`404.html`).
+- Content pages (About, Data, Contact, Terms, Privacy, Accessibility) are static HTML in `workers/site/public`, with the header, footer and contact link added by `layout.js`/`pages.js`. The contact address is joined in JavaScript and must never appear literally in the source (a site test scans for it). Edit "Last updated" on Terms and Privacy when their text changes, and add a new page to `sitemap.xml` and the site test's page list.
+- The Data page's routes, limits and field dictionary come from `GET /v1/dictionary` (`publicRouteDocs()` and `SECTION_DOCS` in core). Add a route or a section column there; a core test fails when `SECTION_DOCS` drifts from what the profile emits. "Bulk download" stays "Coming soon" until the principal specifies it.
 
 ## Adding a section
 

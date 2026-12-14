@@ -1,25 +1,12 @@
 // The public site: a search-first home and one page per government. Plain JavaScript, no build.
 // Everything from the API is written with textContent (never innerHTML), and links are only made
 // for http(s) addresses.
+import { api, el, mailtoHref, renderChrome } from "./layout.js";
+
 const main = document.getElementById("main");
 const topbar = document.getElementById("topbar");
 const MIN_CHARS = 3;
 const DEBOUNCE_MS = 250;
-
-function el(tag, attrs, ...kids) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs || {})) {
-    if (v === null || v === undefined || v === false) continue;
-    if (k === "class") e.className = v;
-    else if (k === "text") e.textContent = v;
-    else e.setAttribute(k, v === true ? "" : v);
-  }
-  for (const kid of kids.flat()) {
-    if (kid === null || kid === undefined || kid === false) continue;
-    e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
-  }
-  return e;
-}
 
 const isWebUrl = (u) => typeof u === "string" && /^https?:\/\//i.test(u);
 const link = (href, text, attrs) =>
@@ -65,20 +52,10 @@ function fmt(key, v) {
   return String(v);
 }
 
-async function api(path) {
-  const res = await fetch(path, { headers: { Accept: "application/json" } });
-  if (!res.ok) {
-    const err = new Error(String(res.status));
-    err.status = res.status;
-    throw err;
-  }
-  return res.json();
-}
-
 // ── Home ──────────────────────────────────────────────────────────────────────────────────────
 function home() {
   document.title = "Open Data Works";
-  topbar.classList.add("hidden");
+  topbar.classList.add("on-home");
   const results = el("div", { id: "results", "aria-live": "polite" });
   const input = el("input", {
     id: "q",
@@ -372,7 +349,7 @@ function sectionCard(s) {
 }
 
 async function government(id) {
-  topbar.classList.remove("hidden");
+  topbar.classList.remove("on-home");
   main.replaceChildren(el("p", { class: "lead", text: "Loading…" }));
   try {
     const g = await api(`/v1/governments/${encodeURIComponent(id)}`);
@@ -406,6 +383,7 @@ async function government(id) {
       ),
       el("p", { class: "hint", text: "One CSV per section plus a JSON file, in a zip." }),
       ...g.sections.map(sectionCard),
+      reportLink(g),
     );
   } catch (err) {
     document.title = "Not found · Open Data Works";
@@ -425,6 +403,18 @@ async function government(id) {
   }
 }
 
+// "Report a wrong website": opens the visitor's own email program with the subject filled in.
+// Nothing is sent or stored by the site.
+function reportLink(g) {
+  const subject = `Wrong website: ${g.name}, ${g.state_name} (id ${g.id})`;
+  return el(
+    "p",
+    { class: "report" },
+    el("a", { href: mailtoHref(subject) }, "Report a wrong website"),
+    " for this government.",
+  );
+}
+
 // ── Routing ───────────────────────────────────────────────────────────────────────────────────
 function route() {
   window.scrollTo(0, 0);
@@ -441,4 +431,5 @@ document.addEventListener("click", (e) => {
   route();
 });
 window.addEventListener("popstate", route);
+renderChrome();
 route();

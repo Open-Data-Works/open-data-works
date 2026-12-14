@@ -1,7 +1,13 @@
 import { Hono } from "hono";
 import {
+  EXPORT_MEETINGS_MAX,
+  GOVERNMENT_FIELDS,
+  MEETINGS_SHOWN,
+  SEARCH_LIMIT,
   SEARCH_MAX_CHARS,
   SEARCH_MIN_CHARS,
+  SECTION_DOCS,
+  SECTION_FIELDS,
   exportGovernment,
   foldName,
   governmentProfile,
@@ -10,7 +16,7 @@ import {
   searchGovernments,
 } from "@gap-map/core";
 import type { Env } from "../index.js";
-import { publicLimit } from "../middleware/public-limit.js";
+import { PUBLIC_WINDOW_MS, publicLimit } from "../middleware/public-limit.js";
 
 /**
  * Public, read-only routes behind the site (Desk ruling odw-public-site-2026-12-14): no key, GET
@@ -22,10 +28,61 @@ export const SEARCH_PER_MINUTE = 60;
 export const PROFILE_PER_MINUTE = 60;
 export const EXPORT_PER_MINUTE = 10;
 export const COVERAGE_PER_MINUTE = 30;
+export const DICTIONARY_PER_MINUTE = 30;
 /** The coverage counts are recomputed at most this often per isolate (and cached by clients). */
 export const COVERAGE_CACHE_MS = 15 * 60 * 1000;
 /** A government id is a short alphanumeric Census id; anything else is not looked up. */
 export const GOVERNMENT_ID_RE = /^[A-Za-z0-9]{1,20}$/;
+
+/** The public routes as the Data page documents them (GET /v1/dictionary); limits come from the constants above. */
+export function publicRouteDocs() {
+  return [
+    {
+      method: "GET",
+      path: "/v1/search",
+      summary: "Find governments by name. Fuzzy; also lists governments with no website.",
+      params: [
+        { name: "q", description: `Name, ${SEARCH_MIN_CHARS} to ${SEARCH_MAX_CHARS} characters.` },
+      ],
+      per_minute: SEARCH_PER_MINUTE,
+      response: `{ query, results: [{ id, label, ... }] }, at most ${SEARCH_LIMIT} results, no paging: refine the name instead.`,
+    },
+    {
+      method: "GET",
+      path: "/v1/governments/{id}",
+      summary: "One government with every section, each with its source and date.",
+      params: [
+        { name: "id", description: "Census government id, letters and digits, 20 at most." },
+      ],
+      per_minute: PROFILE_PER_MINUTE,
+      response: `A government record with its sections; meetings show the last ${MEETINGS_SHOWN} and the true total.`,
+    },
+    {
+      method: "GET",
+      path: "/v1/governments/{id}/export",
+      summary: "One government as a zip: one CSV per section plus government.json.",
+      params: [{ name: "id", description: "Census government id." }],
+      per_minute: EXPORT_PER_MINUTE,
+      response: `application/zip; up to ${EXPORT_MEETINGS_MAX} meetings.`,
+    },
+    {
+      method: "GET",
+      path: "/v1/coverage",
+      summary: "How many governments each kind of data covers.",
+      params: [],
+      per_minute: COVERAGE_PER_MINUTE,
+      response: `{ total, items: [{ key, label, count }] }; recomputed at most every ${COVERAGE_CACHE_MS / 60000} minutes.`,
+    },
+    {
+      method: "GET",
+      path: "/v1/dictionary",
+      summary: "This documentation as data: routes, limits and every field.",
+      params: [],
+      per_minute: DICTIONARY_PER_MINUTE,
+      response: "{ rate_limit, routes, government_fields, section_fields, sections }",
+    },
+  ];
+}
 
 const publicRoute = new Hono<{ Bindings: Env }>();
 
@@ -46,6 +103,22 @@ publicRoute.get(
     return c.json(coverageCache.value);
   },
 );
+
+publicRoute.get("/dictionary", publicLimit("dictionary", DICTIONARY_PER_MINUTE), (c) => {
+  c.header("Cache-Control", "public, max-age=3600");
+  return c.json({
+    rate_limit: {
+      window_seconds: PUBLIC_WINDOW_MS / 1000,
+      key: "client IP address, per route",
+      exceeded: "HTTP 429 with a Retry-After header (seconds)",
+      note: "Counted per Cloudflare location, so approximate.",
+    },
+    routes: publicRouteDocs(),
+    government_fields: GOVERNMENT_FIELDS,
+    section_fields: SECTION_FIELDS,
+    sections: SECTION_DOCS,
+  });
+});
 
 publicRoute.get(
   "/search",
