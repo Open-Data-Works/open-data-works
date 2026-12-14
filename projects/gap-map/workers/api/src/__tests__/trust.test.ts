@@ -59,7 +59,11 @@ function fakeR2(key: string, bytes: Uint8Array) {
       if (k !== key) return Promise.resolve(null);
       const r = opts?.range;
       const body = r ? bytes.slice(r.offset, r.offset + r.length) : bytes;
-      return Promise.resolve({ body: new Response(body).body, size: bytes.length });
+      return Promise.resolve({
+        body: new Response(body).body,
+        size: bytes.length,
+        text: () => new Response(body).text(),
+      });
     },
   } as unknown as R2Bucket;
 }
@@ -551,7 +555,7 @@ describe("GET /status", () => {
     const res = await app.request("/status", { headers: AUTH }, env({}, answers));
     expect(res.status).toBe(200);
     const body = (await res.text()).replace(/\s+/g, " ");
-    expect(body).toContain("10 active general-purpose governments");
+    expect(body).toContain("counts the 10 active governments");
     expect(body).toContain("co-page-v1");
     expect(body).toContain("94.0%");
     expect(body).toContain("2026-12-01");
@@ -890,5 +894,192 @@ describe("pilot-evidence.json", () => {
       return existsSync(path) ? readFileSync(path, "utf8") : null;
     });
     expect(pilotJson).toEqual(JSON.parse(JSON.stringify(rows)));
+  });
+});
+
+describe("the directory headline on /status (rulings/directory-not-found v2)", () => {
+  const answers: [RegExp, Row[]][] = [
+    [
+      /gov_not_found/,
+      [
+        {
+          n: 1000,
+          gov_website: 600,
+          gov_none: 100,
+          gov_not_found: 50,
+          gov_not_searched: 240,
+          gov_dissolved: 10,
+          pop_website: 900000,
+          pop_none: 5000,
+          pop_not_found: 1000,
+          pop_not_searched: 94000,
+        },
+      ],
+    ],
+    [
+      /FROM meetings\s+GROUP BY government_id/,
+      [{ state: "CO", govs: 310, pop: 700, meetings: 30, web_govs: 300 }],
+    ],
+  ];
+
+  it("shows answered and its split on one base, counts beside every percentage", async () => {
+    const res = await app.request("/status", { headers: AUTH }, env({}, answers));
+    expect(res.status).toBe(200);
+    const body = (await res.text()).replace(/\s+/g, " ");
+    expect(body).toContain(
+      "Answered 75.0% (750 of 1,000 governments): with a website 60.0% (600), none (source says so) " +
+        "10.0% (100), not found after a standard search 5.0% (50).",
+    );
+    expect(body).toContain("Answered 90.6% (906,000 of 1,000,000 people)");
+    expect(body).toContain("240 governments not yet searched");
+    expect(body).toContain("Dissolved or merged since the Census: 1.0% (10).");
+    expect(body).toContain("Dissolved or merged since the Census: 10, counted on the base");
+    expect(body).toContain("including 10 since dissolved or merged");
+    // Later layers: against governments with a website, the all-governments share beside it.
+    expect(body).toContain(
+      "Found for 300 of the 600 governments with a website (50.0%); 30.0% of all 1,000 governments.",
+    );
+    expect(body).toContain("600 governments with a website (60.0% of all 1,000)");
+    expect(body).not.toContain("governments resolved");
+    // One base, stated once in words.
+    expect(body).toContain("The directory's base is all 1,000 general-purpose governments");
+  });
+});
+
+describe("GET /receipts/search/:id", () => {
+  const KEY = "sources/website_research/2026-12-01/results.json";
+  const RUN: Row = {
+    f_id: 7,
+    f_ran_at: "2026-12-01T00:00:00.000Z",
+    f_searched_at: "2026-11-30T09:00:00.000Z",
+    f_version: "standard-search-v1",
+    f_queries: 4,
+    g_id: "100",
+    g_name: "Union <Township>",
+    g_state: "OH",
+    g_population: 900,
+    g_type: "township",
+    g_county: "ADAMS",
+    g_active: 1,
+    website_status: "none_found",
+    nf_subject: "100",
+    s_id: 5,
+    s_source: "website_research",
+    s_source_url: "https://claude.ai/code/session_redacted02",
+    s_r2_key: KEY,
+    s_sha256: "d".repeat(64),
+    s_bytes: 10,
+    s_fetched_at: "2026-12-01T00:00:00.000Z",
+  };
+  const file = {
+    session: "https://claude.ai/code/session_redacted02",
+    source: "ai",
+    items: [],
+    none: [],
+    not_found: [
+      { government_id: "999", searched_at: "x", version: "v", queries: [], steps: {} },
+      {
+        government_id: "100",
+        searched_at: "2026-11-30T09:00:00.000Z",
+        version: "standard-search-v1",
+        queries: ["Union Township OH", "<script>alert(1)</script> clerk"],
+        steps: {
+          registries: { checked: 3, answered: 1, naming: [], walls: [], gaps: [] },
+          parent_pages: {
+            checked: 2,
+            answered: 2,
+            naming: ["https://adams.example/towns"],
+            walls: ["https://walled.example/"],
+            gaps: ["county sitemap"],
+          },
+          address_probes: { checked: 12, answered: 0, naming: [], walls: [], gaps: [] },
+          web_search: {
+            checked: 4,
+            answered: 40,
+            naming: [],
+            walls: [],
+            gaps: [],
+            note: "STEP NOTE naming Jane Roe",
+          },
+          hosting_platforms: { checked: 6, answered: 0, naming: [], walls: [], gaps: [] },
+        },
+        note: "PRIVATE NOTE",
+      },
+    ],
+  };
+  const r2 = fakeR2(KEY, new TextEncoder().encode(JSON.stringify(file)));
+  const answers: [RegExp, Row[]][] = [[/FROM flow_runs f JOIN governments g/, [RUN]]];
+
+  it("shows the date, the queries and every step, never the session link or the note", async () => {
+    const res = await app.request(
+      "/receipts/search/7",
+      { headers: AUTH },
+      env({ SOURCES: r2 }, answers),
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.text()).replace(/\s+/g, " ");
+    expect(body).toContain(
+      "No official website found for Union &lt;Township&gt;, OH (searched 2026-11-30)",
+    );
+    expect(body).toContain("standard-search-v1");
+    expect(body).toContain("Union Township OH");
+    expect(body).toContain("&lt;script&gt;alert(1)&lt;/script&gt; clerk");
+    for (const step of [
+      "registries",
+      "parent_pages",
+      "address_probes",
+      "web_search",
+      "hosting_platforms",
+    ])
+      expect(body).toContain(`<summary> ${step}:`);
+    expect(body).toContain("parent_pages: 2 checked, 2 answered, 1 could not be looked at");
+    expect(body).toContain("https://adams.example/towns");
+    expect(body).toContain("not found after a standard search");
+    expect(body).not.toContain("session_private");
+    expect(body).not.toContain("PRIVATE NOTE");
+    expect(body).not.toContain("Jane Roe");
+    expect(body).toContain("https://walled.example/");
+    expect(body).not.toContain("<script>");
+  });
+
+  it("still answers when the stored file is missing, saying why", async () => {
+    const res = await app.request(
+      "/receipts/search/7",
+      { headers: AUTH },
+      env({ SOURCES: fakeR2("other", new Uint8Array()) }, answers),
+    );
+    expect(res.status).toBe(200);
+    const body = (await res.text()).replace(/\s+/g, " ");
+    expect(body).toContain("its stored research file is missing");
+    expect(body).toContain("recorded 4 web searches");
+    expect(body).not.toContain("session_private");
+  });
+
+  it("says when a website has been found since", async () => {
+    const res = await app.request(
+      "/receipts/search/7",
+      { headers: AUTH },
+      env({ SOURCES: r2 }, [
+        [/FROM flow_runs f JOIN governments g/, [{ ...RUN, website_status: "found" }]],
+      ]),
+    );
+    expect((await res.text()).replace(/\s+/g, " ")).toContain("with a website");
+  });
+
+  it("says when the government has been dissolved since", async () => {
+    const res = await app.request(
+      "/receipts/search/7",
+      { headers: AUTH },
+      env({ SOURCES: r2 }, [[/FROM flow_runs f JOIN governments g/, [{ ...RUN, g_active: 0 }]]]),
+    );
+    expect((await res.text()).replace(/\s+/g, " ")).toContain(
+      "dissolved or merged since the Census",
+    );
+  });
+
+  it("404s an unknown run and 400s a bad id, behind the same gate as every receipt", async () => {
+    expect((await app.request("/receipts/search/8", { headers: AUTH }, env())).status).toBe(404);
+    expect((await app.request("/receipts/search/x", { headers: AUTH }, env())).status).toBe(400);
+    expect((await app.request("/receipts/search/7", {}, env({}, answers))).status).toBe(401);
   });
 });

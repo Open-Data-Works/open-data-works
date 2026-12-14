@@ -565,7 +565,8 @@ export interface EssentialsResearchQueueItem {
 
 /**
  * The (government, category) pairs research can settle: the current website was crawled and
- * the crawl recorded an absence, no research "none" is on record for the category on this
+ * the crawl recorded an absence (a later standard check that found nothing, `not_found`, keeps
+ * the pair here: research can still prove the absence), no research "none" is on record for the category on this
  * website, and no proposed page is still open (pending or unreadable: those need verification,
  * not research). A page research proposed that verification rejected reopens the pair, and is
  * listed with the crawl's rejected guesses.
@@ -576,7 +577,7 @@ FROM government_essentials e
 JOIN government_websites w ON w.government_id = e.government_id
   AND w.candidate_id = e.website_candidate_id AND w.status = 'found'
 JOIN governments g ON g.id = e.government_id AND g.is_active = 1
-WHERE e.status = 'none_found'
+WHERE e.status IN ('none_found', 'not_found')
   AND (?1 IS NULL OR g.state = ?1) AND (?2 IS NULL OR e.category = ?2)
   AND EXISTS (SELECT 1 FROM essential_absences a
               WHERE a.government_id = e.government_id

@@ -135,6 +135,87 @@ describe("POST /admin/meetings/responses", () => {
   });
 });
 
+describe("POST /admin/meetings/responses: R2's transient internal error", () => {
+  const internal = () =>
+    new Error("put: We encountered an internal error. Please try again. (10001)");
+
+  /** env() whose D1 knows source 5 (Legistar client "denver") and whose R2 put fails `fails` times. */
+  function r2Env(fails: Error[]) {
+    const e = env();
+    const puts: string[] = [];
+    e.env.SOURCES = {
+      put: (k: string) => {
+        puts.push(k);
+        const err = fails.shift();
+        return err ? Promise.reject(err) : Promise.resolve(null);
+      },
+    } as unknown as R2Bucket;
+    const prepare = e.env.GAPMAP_DB.prepare.bind(e.env.GAPMAP_DB);
+    e.env.GAPMAP_DB = {
+      ...e.env.GAPMAP_DB,
+      prepare: (text: string) => {
+        const s = prepare(text);
+        const row = text.includes("FROM meeting_sources WHERE id")
+          ? { id: 5, government_id: 1, platform: "legistar", tenant: "denver", status: "active" }
+          : text.includes("RETURNING id")
+            ? { id: 7 }
+            : null;
+        if (!row) return s;
+        return {
+          bind: (...b: unknown[]) => ({ ...s.bind(...b), first: () => Promise.resolve(row) }),
+        };
+      },
+    } as unknown as D1Database;
+    const post = () =>
+      app.request(
+        "/admin/meetings/responses",
+        {
+          method: "POST",
+          headers: AUTH,
+          body: JSON.stringify({
+            meeting_source_id: 5,
+            url: "https://webapi.legistar.com/v1/denver/events",
+            content_type: "application/json",
+            body: "[]",
+          }),
+        },
+        e.env,
+      );
+    return { e, puts, post };
+  }
+
+  it("retries the put once and answers normally when the retry lands", async () => {
+    const { e, puts, post } = r2Env([internal()]);
+    const res = await post();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ outcome: "loaded", snapshotId: 7 });
+    expect(puts).toHaveLength(2);
+    expect(puts[0]).toBe(puts[1]);
+    // The snapshot was registered once, after the put that landed.
+    expect(e.sql.filter((q) => q.text.includes("INSERT INTO source_snapshots"))).toHaveLength(1);
+  });
+
+  it("answers a clean 503 r2_transient after the second failure, with nothing registered", async () => {
+    const { e, puts, post } = r2Env([internal(), internal()]);
+    const res = await post();
+    expect(res.status).toBe(503);
+    expect(res.headers.get("retry-after")).toBe("30");
+    expect(await res.json()).toEqual({
+      error: "storage is briefly unavailable; try again",
+      error_kind: "r2_transient",
+    });
+    expect(puts).toHaveLength(2);
+    expect(e.sql.some((q) => q.text.includes("INSERT INTO source_snapshots"))).toBe(false);
+  });
+
+  it("still answers any other R2 error with a 500", async () => {
+    const { post } = r2Env([new Error("put: Unauthorized (10002)")]);
+    const res = await post();
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "Internal server error" });
+  });
+});
+
 describe("POST /admin/meetings/complete", () => {
   it("requires the admin key, and refuses a malformed body or an unknown source with 400", async () => {
     const e = env();

@@ -48,6 +48,7 @@ import {
   bodyFromTitle,
   parseMeetingComplete,
   recordMeetingListingComplete,
+  meetingLoadQueue,
 } from "../meetings.js";
 import { VENDOR_FINGERPRINTS } from "../vendors.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
@@ -2799,5 +2800,24 @@ describe("bodyName: meeting-type categories (review)", () => {
     expect(bodyName("Work Sessions")).toBeNull();
     expect(bodyName("Study Session")).toBeNull();
     expect(bodyName("City Council Work Session")).toBe("City Council Work Session");
+  });
+});
+
+describe("meetingLoadQueue", () => {
+  it("keeps each vendor platform in one queue", () => {
+    expect(meetingLoadQueue("legistar", "denver")).toBe("platform:legistar");
+    expect(meetingLoadQueue("legistar", "boulder")).toBe("platform:legistar");
+    expect(meetingLoadQueue("civicclerk", "a")).toBe(meetingLoadQueue("civicclerk", "b"));
+    expect(meetingLoadQueue("escribe", "a")).toBe("platform:escribe");
+    expect(meetingLoadQueue("civicclerk", "a")).not.toBe(meetingLoadQueue("escribe", "a"));
+  });
+
+  it("gives each AgendaCenter site its own queue, www and the bare host as one", () => {
+    expect(meetingLoadQueue("agendacenter", "https://www.Brewermaine.gov")).toBe("brewermaine.gov");
+    expect(meetingLoadQueue("agendacenter", "https://brewermaine.gov")).toBe("brewermaine.gov");
+    expect(meetingLoadQueue("agendacenter", "http://www.brewermaine.gov")).toBe("brewermaine.gov");
+    expect(meetingLoadQueue("agendacenter", "https://www.vniles.com")).toBe("vniles.com");
+    expect(meetingLoadQueue("agendacenter", "https://127.0.0.1:8443")).toBe("127.0.0.1:8443");
+    expect(meetingLoadQueue("agendacenter", "not a url")).toBeNull();
   });
 });

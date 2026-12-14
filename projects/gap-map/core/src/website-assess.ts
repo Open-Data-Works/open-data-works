@@ -472,6 +472,9 @@ const PROXY_ERROR_RE = /^upstream connect error or disconnect\/reset before head
 /** Titles of organizations that share a town's name but are not its government. */
 const NON_GOVERNMENT_TITLE_RE =
   /\b(?:librar(?:y|ies)|utilit(?:y|ies)|electric|chamber|tourism|visitors?|convention|schools?|school district|newspaper|news,|forum|blog|advocacy|consulting|attorneys?|law|realty|real estate|church|hospital|historical society|museum|your guide)\b/;
+/** The utility words of NON_GOVERNMENT_TITLE_RE ("Humboldt Utilities", "Electric Department"). */
+const UTILITY_TITLE_RE = /\b(?:utilit(?:y|ies)|electric)\b/;
+const UTILITY_WORDS_RE = /\b(?:utilit(?:y|ies)|electric)\b/g;
 /**
  * An economic or industrial development organisation (an EDC, a development authority) that
  * carries the county's or city's name in its title: "Rooks County Economic Development",
@@ -845,6 +848,195 @@ export function siblingMismatch(
   return null;
 }
 
+/**
+ * The Census kinds a township's same-named place can be. A Minnesota township and its city
+ * share a name, a county and often nothing else: run 4a settled Hendricks Township and Red Lake
+ * Falls Township on the cities' sites (hendricksmn.net, redlakefalls.com, 2026-12-12).
+ */
+export const PLACE_KINDS: readonly string[] = ["CITY", "VILLAGE", "BOROUGH"];
+
+/**
+ * The words a township (gov_type township: TOWNSHIP OF, CHARTER TOWNSHIP OF, TOWN OF in NY, WI,
+ * New England) calls itself by, or null for any other government. A TOWNSHIP OF is "town" only
+ * in a title ("Town of X") and before its board or officers ("Town Board of Supervisors", as
+ * Minnesota townships, legally towns, write): a city's page says "the little town", "the town
+ * of Hendricks" and "Town Hall meeting".
+ */
+function ownTownshipWords(gov: GovernmentIdentity): readonly string[] | null {
+  if (gov.gov_type !== "township") return null;
+  const lower = gov.name.toLowerCase().trim();
+  if (/^town of /.test(lower)) return ["town", "township"];
+  if (/^(?:charter |civil |metro )?township of /.test(lower))
+    return ["township", "charter township", "twp"];
+  return null;
+}
+
+/** Words for a government's own board, meetings or officials, next to its name or kind. */
+const GOVERNING =
+  "board|supervisors?|trustees?|clerk|treasurer|secretary|fiscal officer|assessor|officers|officials|meetings?|minutes|hall|office|contact|selectboard|select board|selectmen|report|ordinances";
+/**
+ * The words that may follow the township's name ("Hendricks Township Board", "... Hall"): not
+ * contact, report or office, which a city's news writes ("Hendricks Township residents contact
+ * the city").
+ */
+const AFTER_NAME =
+  "board|supervisors?|trustees?|clerk|treasurer|secretary|fiscal officer|assessor|officers|officials|meetings?|minutes|hall|selectboard|selectmen|ordinances";
+/** Up to two words between the name and AFTER_NAME, never "and" or another kind of place. */
+const FILLER = "(?:(?!and |city |village |borough )\\S+ ){0,2}";
+/** The narrower list a TOWNSHIP OF's "town" must precede: "Town Board", never "Town Hall". */
+const TOWN_OFFICE = "board|supervisors|clerk|treasurer";
+
+/**
+ * Whether `segment` carries the typed name run together: a host label from its start
+ * (leroytwposceola.org), a path segment as the whole segment (/andover-township, never a news
+ * slug such as /hendricks-township-road-closure).
+ */
+function typedSegment(
+  segment: string,
+  names: readonly string[],
+  words: readonly string[],
+  st: string,
+  whole: boolean,
+) {
+  let raw = segment;
+  try {
+    raw = decodeURIComponent(segment);
+  } catch {
+    raw = segment;
+  }
+  const seg = compact(raw.toLowerCase().replace(/\.(?:s?html?|php|aspx?)$/, ""));
+  return names.some((n) =>
+    words.some((w) => {
+      const c = compact(n);
+      const cw = compact(w);
+      const forms = [`${c}${cw}`, `${c}${st}${cw}`, `${cw}of${c}`];
+      return forms.some((x) => (whole ? seg === x || seg === `${x}${st}` : seg.startsWith(x)));
+    }),
+  );
+}
+
+/**
+ * Whether the page names this township as the government (2026-12-12), in any of these ways:
+ * - its typed name ("Hendricks Township", "Township of Hendricks", "Hendricks Twp", "Caledonia
+ *   Charter Township", "Hinckley MN Township", "Town of Hendricks"; "Town of Avon", "Town &
+ *   Village of Avon" for a Census town) in the title;
+ * - a host label that starts with its typed name run together, or a path segment that is it:
+ *   martintownship.org, townofdrydenny.gov, nilestwpmi.gov, andovervillage.com/andover-township
+ *   (several such sites serve an empty script shell), or a typed Wisconsin host
+ *   (tn.springgreen.wi.gov);
+ * - its own word just before a word for its board, meetings or officials ("Township Board",
+ *   "Town Clerk", "Township Hall"): a city's or village's page has a city council, a village board;
+ * - its typed name just before such a word ("Hendricks Twp clerk"), or after one and "of"
+ *   ("Minutes of the Township of Hendricks").
+ * Known limit: the own word is not tied to the name, so a city's page announcing "the Royal
+ * Township Board meets at the community center" counts.
+ * A passing mention ("Hendricks Township residents may drop off brush at City Hall") is not
+ * enough. Always true for a government that is not a township: the rule is only theirs.
+ */
+export function namesOwnTownship(gov: GovernmentIdentity, html: string, pageUrl = ""): boolean {
+  const words = ownTownshipWords(gov);
+  if (!words) return true;
+  const isTown = words.includes("town");
+  const titleWords = isTown ? words : [...words, "town"];
+  const names = nameForms(gov).names.map((n) => n.trim());
+  const st = gov.state.toLowerCase();
+  const stateName = STATE_NAMES[gov.state] ?? st;
+  const typed = (ws: readonly string[]) =>
+    names.flatMap((n) =>
+      ws.flatMap((w) => [
+        ` ${w} of ${n} `,
+        ` ${n} ${w} `,
+        ` ${n} ${st} ${w} `,
+        ` ${n} ${stateName} ${w} `,
+      ]),
+    );
+  // A host-like title runs the word into the name: "HendricksTownship", "TownshipofCambria".
+  const glued = names.flatMap((n) =>
+    words.flatMap((w) => [` ${compact(n)}${compact(w)} `, ` ${n}${w} `, ` ${w}of${compact(n)} `]),
+  );
+  // "The Town & Village of Avon": the own word joined to another kind's before "of".
+  const joined = names.flatMap((n) =>
+    words.flatMap((w) => ["city", "village", "borough"].map((k) => ` ${w} and ${k} of ${n} `)),
+  );
+  const titleNorm = normalizeText(pageTitles(html).join(" | "));
+  if (has(titleNorm, typed(titleWords)) || has(titleNorm, glued) || has(titleNorm, joined))
+    return true;
+  let url: URL | null = null;
+  try {
+    url = pageUrl ? new URL(pageUrl) : null;
+  } catch {
+    url = null;
+  }
+  if (url) {
+    const labels = url.hostname
+      .toLowerCase()
+      .replace(/^www\./, "")
+      .split(".");
+    const path = url.pathname.split("/").filter((x) => x !== "");
+    if (labels.some((x) => typedSegment(x, names, words, st, false))) return true;
+    if (path.some((x) => typedSegment(x, names, words, st, true))) return true;
+    // Wisconsin's state-issued hosts type the government: tn.springgreen.wi.gov is the Town of
+    // Spring Green (ci. a city, vi. a village).
+    if (isTown && labels[0] === "tn" && url.hostname.endsWith(".wi.gov")) return true;
+  }
+  const text = normalizeText(visibleText(html));
+  const own = new RegExp(` (?:${words.join("|")}) (?:${GOVERNING}) `);
+  if (own.test(text) || (!isTown && new RegExp(` town (?:${TOWN_OFFICE}) `).test(text)))
+    return true;
+  const phrases = typed(words);
+  if (!isTown) phrases.push(...typed(["town"]).filter((p) => p.startsWith(" town of ")));
+  return phrases.some((p) => {
+    const after = !isTown && p.startsWith(" town of ") ? TOWN_OFFICE : AFTER_NAME;
+    return (
+      new RegExp(`${p}${FILLER}(?:${after}) `).test(text) ||
+      new RegExp(` (?:${GOVERNING}) of (?:the )?${p.trimStart()}`).test(text)
+    );
+  });
+}
+
+/**
+ * The verifier's rule: a township's page is not its website when the county has a same-named
+ * city, village or borough (siblingNames, from applyCountyGuard) and the page does not name the
+ * township itself (namesOwnTownship). Returns that sibling's Census name, or null.
+ */
+export function placeSiblingFor(
+  gov: GovernmentIdentity,
+  html: string,
+  siblingNames: readonly string[],
+  pageUrl = "",
+): string | null {
+  if (!ownTownshipWords(gov)) return null;
+  const place = siblingNames.find((s) => PLACE_KINDS.some((k) => s.startsWith(`${k} OF `)));
+  if (!place || namesOwnTownship(gov, html, pageUrl)) return null;
+  return place;
+}
+
+/**
+ * The settle's rule, which has no list of the county's governments: a township's page that
+ * shows a same-named city's or village's marks (its typed name, a city or village hall, board
+ * or council, a mayor) and does not name the township itself. Returns the first mark, or null.
+ */
+export function placeSiteMark(gov: GovernmentIdentity, html: string, pageUrl = ""): string | null {
+  if (!ownTownshipWords(gov) || namesOwnTownship(gov, html, pageUrl)) return null;
+  const names = nameForms(gov).names.map((n) => n.trim());
+  const typed = names.flatMap((n) => ["city", "village", "borough"].map((k) => ` ${k} of ${n} `));
+  const text = normalizeText(`${pageTitles(html).join(" | ")} ${visibleText(html)}`);
+  const marks = [
+    ...typed,
+    " city hall ",
+    " city council ",
+    " city office ",
+    " city offices ",
+    " village hall ",
+    " village board ",
+    " village council ",
+    " village office ",
+    " borough council ",
+    " mayor ",
+  ];
+  return marks.find((m) => text.includes(m))?.trim() ?? null;
+}
+
 /** Assesses one fetched page as the website of `gov`. */
 export function assessHomepage(gov: GovernmentIdentity, page: FetchedPage): Assessment {
   const read = judgeHomepage(gov, page, false);
@@ -1106,10 +1298,19 @@ function judgeHomepage(
   const devOrg =
     DEV_ORG_TITLE_RE.test(titleNorm) ||
     (ECON_DEV_RE.test(titleNorm) && !GOVERNMENT_TITLE_RE.test(titleNorm));
+  // A village's only site can be titled for its utility on the village's own typed domain
+  // (villageofhumboldt.com, "Village of Humboldt Water Department": the Village Code and board
+  // meetings; standard-search v2, run 2a). There the utility word does not make it another
+  // organisation's when the page carries a civic word; the other signals still decide.
+  const utilityTitleOnOwnDomain =
+    hostTyped &&
+    civic >= 1 &&
+    UTILITY_TITLE_RE.test(titleNorm) &&
+    !NON_GOVERNMENT_TITLE_RE.test(titleNorm.replace(UTILITY_WORDS_RE, " "));
   const nonGovernment =
     devOrg ||
     COMMERCIAL_TITLE_RE.test(titleNorm) ||
-    (!officialTitle && NON_GOVERNMENT_TITLE_RE.test(titleNorm));
+    (!officialTitle && !utilityTitleOnOwnDomain && NON_GOVERNMENT_TITLE_RE.test(titleNorm));
   const otherGovernment = !titlePhrase && namesOtherGovernment(titleNorm, forms, gov.gov_type);
   // A chamber of commerce titled with the county's name ("Fleming County Chamber of Commerce",
   // "Union County Chamber of Commerce - Marysville, Ohio" for Union County OR) is the chamber's

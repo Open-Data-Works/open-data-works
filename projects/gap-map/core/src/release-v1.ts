@@ -18,6 +18,12 @@ import { agendaItemPublishableSql } from "./agenda-crosscheck.js";
 import { LIVE_VOTE_SQL } from "./agenda-items.js";
 import type { PublishDecision } from "./meetings-links.js";
 import { RELEASE_COLUMNS } from "./release-export.js";
+import {
+  DIRECTORY_ANSWERS,
+  NOT_FOUND_REPEAT_DAYS,
+  headlineText,
+  type AnswerSplit,
+} from "./directory-answers.js";
 import { receiptPath } from "./trust.js";
 import { wilson } from "./trust.js";
 
@@ -34,6 +40,11 @@ export interface V1Column {
   from: string;
   /** Set when the value is not the stored column as is. */
   derived?: string;
+  /**
+   * For a value computed from several columns: what the dictionary prints as "Stored as", in place
+   * of the source column's own type and comment (which would describe another value).
+   */
+  storedAs?: string;
 }
 
 export interface V1Table {
@@ -223,6 +234,32 @@ export const V1_DIRECTORY_COLUMNS: readonly V1Column[] = RELEASE_COLUMNS.map((na
         ? s(name, direct[name], "`stale` is not a status here; see release-export.ts")
         : s(name, direct[name]);
   }
+  if (name === "directory_status")
+    return {
+      ...s(
+        name,
+        "government_websites.status",
+        `${DIRECTORY_ANSWERS.join(" | ")}: dissolved when the government is inactive, else ` +
+          "website when found, none when confirmed_none, not_found when a standard search (a " +
+          `website_research flow run) found no site in the last ${NOT_FOUND_REPEAT_DAYS} days, ` +
+          "else not_searched (rulings/directory-not-found v2, directory-answers.ts)",
+      ),
+      storedAs: "computed, never empty",
+    };
+  if (name === "not_found_searched_at")
+    return {
+      ...s(name, "flow_runs.detail", "the not_found search's searched_at; set only for not_found"),
+      storedAs: "ISO time from the run's detail JSON (else its ran_at)",
+    };
+  if (name === "not_found_record")
+    return {
+      ...s(
+        name,
+        "flow_runs.id",
+        "receipt path of what the search checked (`/receipts/search/<run id>`); set only for not_found",
+      ),
+      storedAs: "text path built from the run id",
+    };
   if (name === "website_source")
     return s(name, "website_candidates.source", "the accepted candidate's source; set when found");
   if (name === "website_last_verified")
@@ -678,10 +715,12 @@ export function renderDataDictionary(schema: Schema): string {
     );
     for (const c of t.columns) {
       const [tab = "", name = ""] = c.from.split(".");
-      const col = schema.get(tab)?.get(name);
-      const stored = col
-        ? `${col.type}${col.notNull ? " NOT NULL" : ""}${col.references ? ` → ${col.references}` : ""}`
-        : "";
+      const col = c.storedAs === undefined ? schema.get(tab)?.get(name) : undefined;
+      const stored =
+        c.storedAs ??
+        (col
+          ? `${col.type}${col.notNull ? " NOT NULL" : ""}${col.references ? ` → ${col.references}` : ""}`
+          : "");
       const note = [c.derived, col?.comment].filter((x): x is string => !!x).join(". ");
       out.push(`| \`${c.name}\` | ${c.type} | \`${c.from}\` | ${stored} | ${md(note)} |`);
     }
@@ -841,6 +880,9 @@ const bound = (x: number) => (x === 0 || x === 100 ? String(x) : x.toFixed(1));
 
 /** The directory's coverage as the export manifest records it (release-export.ts). */
 export interface TrustDirectoryCoverage {
+  /** The ruling-v2 split on all governments; absent in manifests written before it. */
+  answered_by_count?: AnswerSplit;
+  answered_by_population?: AnswerSplit;
   governments: number;
   active: number;
   resolved: number;
@@ -863,6 +905,17 @@ function coverageLines(d: TrustDirectoryCoverage | undefined): string[] {
     return [
       "- **Coverage** (how many governments and people each file reaches) is counted in the export's",
       "  manifest, not here; a share is only meaningful next to the release it describes.",
+    ];
+  }
+  if (d.answered_by_count && d.answered_by_population) {
+    const web = d.answered_by_count.counts.website;
+    return [
+      `- **Coverage of the website directory** (\`odw-governments\`, from the export's manifest), on one`,
+      `  base, every government in the file: ${headlineText(d.answered_by_count)}`,
+      `  By population (each government's own, summed and overlapping): ${headlineText(d.answered_by_population, "people")}`,
+      `- **Coverage of the later layers** (essentials columns and the meetings-index files) is measured`,
+      `  against the ${web.toLocaleString("en-US")} governments with a website, with the all-governments share beside it;`,
+      "  each table's government count is in the manifest.",
     ];
   }
   return [

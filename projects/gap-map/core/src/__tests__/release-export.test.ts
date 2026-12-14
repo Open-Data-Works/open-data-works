@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
 import { ESSENTIAL_STATUSES } from "../essentials-crawl.js";
 import {
+  ANSWER_COLUMNS,
   RELEASE_COLUMNS,
   RELEASE_ESSENTIAL_STATUSES,
   RELEASE_PAGE_MAX,
@@ -37,6 +38,8 @@ const gov = (over: Partial<ReleaseGovernmentRow> = {}): ReleaseGovernmentRow => 
   candidate_source: "cisa_dotgov",
   candidate_verdict: "accepted",
   candidate_verified_at: "2026-10-02T03:04:05Z",
+  not_found_run_id: null,
+  not_found_searched_at: null,
   ...over,
 });
 
@@ -47,7 +50,9 @@ describe("RELEASE_COLUMNS", () => {
         expect.arrayContaining([`${c}_status`, `${c}_url`, `${c}_last_verified`]),
       );
     expect(new Set(RELEASE_COLUMNS).size).toBe(RELEASE_COLUMNS.length);
-    expect(RELEASE_COLUMNS.length).toBe(15 + 3 * ESSENTIAL_CATEGORIES.length);
+    expect(RELEASE_COLUMNS.length).toBe(15 + 3 * ESSENTIAL_CATEGORIES.length + 3);
+    // The answer columns come last, so every earlier column keeps its place.
+    expect(RELEASE_COLUMNS.slice(-3)).toEqual([...ANSWER_COLUMNS]);
   });
 
   it("carries no private provenance or contact columns", () => {
@@ -248,6 +253,7 @@ describe("countRelease and buildReleaseManifest", () => {
       found: 1,
       none_found: 0,
       confirmed_none: 0,
+      not_found: 0,
       unresolved: 0,
     });
     expect(counts.essentials.budget_finance?.unresolved).toBe(1);
@@ -295,7 +301,7 @@ describe("countRelease and buildReleaseManifest", () => {
       ],
       [],
     );
-    expect(releaseCoverage(rows)).toEqual({
+    expect(releaseCoverage(rows)).toMatchObject({
       active: 4,
       resolved: 2,
       resolved_share_by_count: 0.5,
@@ -415,5 +421,194 @@ describe("releaseExportPage (real SQLite with the migrations)", () => {
       warnings: emptyWarnings(),
       next_after: null,
     });
+  });
+});
+
+describe("directory_status (rulings/directory-not-found v2, section 6)", () => {
+  const nf = { not_found_run_id: 42, not_found_searched_at: "2026-12-01T10:00:00.000Z" };
+
+  it("gives every row a status, and a not found its search date and record", () => {
+    const rows = shapeReleaseRows(
+      [
+        gov({ government_id: "1" }),
+        gov({ government_id: "2", website_status: "confirmed_none", website_url: null, ...nf }),
+        gov({ government_id: "3", website_status: "none_found", website_url: null, ...nf }),
+        gov({ government_id: "4", website_status: "unresolved", website_url: null }),
+        gov({ government_id: "5", ...nf }),
+      ],
+      [],
+    );
+    expect(
+      rows.map((r) => [r.directory_status, r.not_found_searched_at, r.not_found_record]),
+    ).toEqual([
+      ["website", null, null],
+      ["none", null, null],
+      ["not_found", "2026-12-01T10:00:00.000Z", "/receipts/search/42"],
+      ["not_searched", null, null],
+      // A website found after the search: the not found no longer applies.
+      ["website", null, null],
+    ]);
+    for (const r of rows) {
+      expect(() => checkReleaseRow(r, "r")).not.toThrow();
+      // The website cell is never blank without a status saying why.
+      if (r.website_url === null) expect(r.directory_status).not.toBe("website");
+    }
+  });
+
+  it("refuses a status that does not follow the website, and not-found fields out of place", () => {
+    const [site, notFound] = shapeReleaseRows(
+      [
+        gov({ government_id: "1" }),
+        gov({ government_id: "2", website_status: "unresolved", website_url: null, ...nf }),
+      ],
+      [],
+    ) as [ReleaseRow, ReleaseRow];
+    expect(() => checkReleaseRow({ ...site, directory_status: "maybe" }, "r")).toThrow(
+      /unknown directory_status/,
+    );
+    expect(() => checkReleaseRow({ ...site, directory_status: "none" }, "r")).toThrow(
+      /does not follow/,
+    );
+    expect(() => checkReleaseRow({ ...site, directory_status: null }, "r")).toThrow(
+      /unknown directory_status/,
+    );
+    expect(() => checkReleaseRow({ ...notFound, directory_status: "not_searched" }, "r")).toThrow(
+      /exactly when status is not_found/,
+    );
+    expect(() => checkReleaseRow({ ...notFound, not_found_record: null }, "r")).toThrow(
+      /exactly when/,
+    );
+    expect(() => checkReleaseRow({ ...notFound, not_found_searched_at: "soon" }, "r")).toThrow(
+      /not a date/,
+    );
+    expect(() =>
+      checkReleaseRow({ ...notFound, not_found_record: "https://evil.example/" }, "r"),
+    ).toThrow(/search receipt path/);
+    expect(() =>
+      checkReleaseRow(
+        { ...site, not_found_searched_at: "2026-12-01", not_found_record: "/receipts/search/1" },
+        "r",
+      ),
+    ).toThrow(/exactly when/);
+  });
+
+  it("counts every government by status, and splits answered on one base by count and population", () => {
+    const rows = shapeReleaseRows(
+      [
+        gov({ government_id: "1", population: 6000 }),
+        gov({
+          government_id: "2",
+          website_status: "confirmed_none",
+          website_url: null,
+          population: 3000,
+        }),
+        gov({
+          government_id: "3",
+          website_status: "unresolved",
+          website_url: null,
+          population: 500,
+          ...nf,
+        }),
+        gov({
+          government_id: "4",
+          website_status: "unresolved",
+          website_url: null,
+          population: null,
+        }),
+        // Inactive: on the ruling's base (all governments), not in the active-only measures.
+        gov({
+          government_id: "5",
+          website_status: "unresolved",
+          website_url: null,
+          population: 500,
+          is_active: 0,
+        }),
+      ],
+      [],
+    );
+    expect(countRelease(rows).directory_status).toEqual({
+      website: 1,
+      none: 1,
+      not_found: 1,
+      not_searched: 1,
+      dissolved: 1,
+    });
+    const cov = releaseCoverage(rows);
+    expect(cov.answered_by_count).toMatchObject({
+      base: 5,
+      answered: 3,
+      counts: { website: 1, none: 1, not_found: 1, not_searched: 1, dissolved: 1 },
+      pct: { answered: 60, website: 20, none: 20, not_found: 20, not_searched: 20, dissolved: 20 },
+    });
+    expect(cov.answered_by_population).toMatchObject({ base: 10000, answered: 9500 });
+    expect(cov.active).toBe(4);
+  });
+
+  it("calls an inactive government dissolved; one that had a website keeps its URL", () => {
+    const [hadSite, searched] = shapeReleaseRows(
+      [
+        gov({ government_id: "1", is_active: 0 }),
+        gov({
+          government_id: "2",
+          is_active: 0,
+          website_status: "none_found",
+          website_url: null,
+          ...nf,
+        }),
+      ],
+      [],
+    ) as [ReleaseRow, ReleaseRow];
+    expect(hadSite).toMatchObject({
+      directory_status: "dissolved",
+      website_url: "https://union.gov/",
+    });
+    expect(searched).toMatchObject({
+      directory_status: "dissolved",
+      website_url: null,
+      not_found_searched_at: null,
+      not_found_record: null,
+    });
+    expect(() => checkReleaseRow(hadSite, "r")).not.toThrow();
+    expect(() => checkReleaseRow(searched, "r")).not.toThrow();
+    // Not dissolved while active, and an active row cannot claim it.
+    expect(() => checkReleaseRow({ ...hadSite, is_active: 1 }, "r")).toThrow(/does not follow/);
+    expect(() => checkReleaseRow({ ...searched, directory_status: "not_searched" }, "r")).toThrow(
+      /does not follow/,
+    );
+  });
+
+  it("reads the latest counting not found from flow_runs (real SQLite)", async () => {
+    const { db, sqlite } = await migratedD1();
+    seedGovernments(sqlite, [
+      { id: "100", name: "Searched Township", status: "none_found" },
+      { id: "200", name: "Old Search Township" },
+      { id: "300", name: "No Detail Township" },
+      { id: "400", name: "Never Township" },
+    ]);
+    const now = new Date("2026-12-09T00:00:00Z");
+    sqlite.exec(`
+      INSERT INTO flow_runs (id, flow, subject_id, status, detail, ran_at) VALUES
+        (7, 'website_research', '100', 'not_found',
+         '{"snapshot_id":5,"searched_at":"2026-11-30T09:00:00.000Z","version":"standard-search-v1","queries":4}',
+         '2026-12-01T00:00:00.000Z'),
+        (8, 'website_research', '200', 'not_found', NULL, '2025-10-01T00:00:00.000Z'),
+        (9, 'website_research', '300', 'not_found', NULL, '2026-12-02T00:00:00.000Z');
+    `);
+    const { rows } = await releaseExportPage(db, "", 10, now);
+    expect(
+      rows.map((r) => [
+        r.government_id,
+        r.directory_status,
+        r.not_found_searched_at,
+        r.not_found_record,
+      ]),
+    ).toEqual([
+      ["100", "not_found", "2026-11-30T09:00:00.000Z", "/receipts/search/7"],
+      ["200", "not_searched", null, null],
+      // No searched_at recorded: the run's own time.
+      ["300", "not_found", "2026-12-02T00:00:00.000Z", "/receipts/search/9"],
+      ["400", "not_searched", null, null],
+    ]);
+    expect(() => mergeReleaseRows([rows])).not.toThrow();
   });
 });

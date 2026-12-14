@@ -42,14 +42,32 @@ if (command === "queue") {
   const totals = {};
   const candidateIds = [];
   for (const file of files) {
-    const { items = [], none = [] } = JSON.parse(readFileSync(file, "utf8"));
-    const all = [...items.map((x) => ["items", x]), ...none.map((x) => ["none", x])];
+    // not_found: the standard search's dated findings (website-research skill).
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    // not_searched: governments whose step-4 searches were cut short; stored raw, they stay
+    // in the queue (never a not found).
+    const { items = [], none = [], not_found = [], not_searched = [] } = parsed;
+    // A file that names its source (settled.json: standard_search) is recorded under it.
+    const fileSource = parsed.source ?? source;
+    if (parsed.source && option(args, "source", undefined) && parsed.source !== source) {
+      process.stderr.write(`${file} says source ${parsed.source}; --source ${source} disagrees\n`);
+      process.exit(2);
+    }
+    const all = [
+      ...items.map((x) => ["items", x]),
+      ...none.map((x) => ["none", x]),
+      ...not_found.map((x) => ["not_found", x]),
+      ...not_searched.map((x) => ["not_searched", x]),
+    ];
     for (let i = 0; i < all.length; i += MAX_PER_REQUEST) {
       const chunk = all.slice(i, i + MAX_PER_REQUEST);
-      const body = { session, source, items: [], none: [] };
-      for (const [kind, x] of chunk) body[kind].push(x);
+      // not_searched only when there is one: the body is stored and deduplicated by its sha256,
+      // so a file proposed before it existed still matches its earlier snapshot.
+      const body = { session, source: fileSource, items: [], none: [], not_found: [] };
+      for (const [kind, x] of chunk) (body[kind] ??= []).push(x);
       const r = await call("POST", "/admin/websites/research", body);
       for (const [k, v] of Object.entries(r.counts)) totals[k] = (totals[k] ?? 0) + v;
+      totals.not_searched = (totals.not_searched ?? 0) + (r.notSearched ?? 0);
       candidateIds.push(...(r.candidateIds ?? []));
       process.stdout.write(
         `${file} [${i}..${i + chunk.length}) snapshot ${r.snapshotId} duplicate=${r.duplicate} ` +

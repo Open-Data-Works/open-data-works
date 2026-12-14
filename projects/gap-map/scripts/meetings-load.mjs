@@ -6,12 +6,18 @@
 // refuses Cloudflare Worker IPs.
 //
 //   node projects/gap-map/scripts/meetings-load.mjs [--refresh] [--platform legistar] [--state CO]
-//       [--limit 50] [--since YYYY-MM-DD] [--api URL] [--secret-file PATH]
+//       [--limit 50] [--since YYYY-MM-DD] [--hosts 1] [--api URL] [--secret-file PATH]
 //       (--limit may exceed one sources page: pages are read with offset until it is met)
 //   node projects/gap-map/scripts/meetings-load.mjs --sources sources.tsv [--out DIR] [--since ...]
 //       (exactly the sources listed: tab-separated id, platform, tenant per line, e.g. to re-load
 //        the few a fix touched. With --out it is a dry run, no admin key: raw responses and a
 //        summary.json of parsed counts are written to DIR, nothing is posted)
+//
+// --hosts N reads up to N hosts side by side (default 1: one source at a time). Only AgendaCenter
+// sites are read side by side, one queue per site; every Legistar, CivicClerk and eScribe source
+// stays in one queue per platform, as each is one vendor's service (core meetingLoadQueue). Each queue's sources run one after another (core runHostQueues, largest queue first), so
+// a host never gets two requests from us at once and its robots rules and Crawl-delay hold as
+// before. Each response is still posted to the api on its own, one page per request.
 //
 // --refresh first turns new meetings locations (layer 2) into sources. --since defaults to 12
 // months ago (Legistar, CivicClerk and eScribe; AgendaCenter's page shows each board's latest year).
@@ -42,6 +48,8 @@ import {
   agendaCenterHttpUrl,
   meetingFetchRequest,
   meetingSweepBody,
+  hostQueues,
+  runHostQueues,
   MAX_LISTING_PAGES,
   MAX_MEETING_RESPONSE_BYTES,
   MAX_MEETING_SOURCES_PAGE,
@@ -49,6 +57,7 @@ import {
   checkMeetingDates,
   isMeetingPlatform,
   meetingListingUrl,
+  meetingLoadQueue,
   nextListingUrl,
   parseMeetingListing,
   urlMatchesTenant,
@@ -70,6 +79,11 @@ const limit = Number(option(args, "limit", "50"));
 const yearAgo = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
 const since = option(args, "since", yearAgo);
 const sweep = !args.includes("--no-sweep");
+const hostSlots = Number(option(args, "hosts", "1"));
+if (!Number.isInteger(hostSlots) || hostSlots < 1 || hostSlots > 32) {
+  process.stderr.write("--hosts must be an integer from 1 to 32\n");
+  process.exit(2);
+}
 if (platform !== undefined && !isMeetingPlatform(platform)) {
   process.stderr.write(`unknown --platform ${platform}\n`);
   process.exit(2);
@@ -385,16 +399,16 @@ if (sourcesFile !== undefined) {
   }
 }
 
-for (const source of sources) {
-  try {
-    await loadSource(source);
-  } catch (err) {
-    totals.failures++;
-    process.stderr.write(
-      `source ${source.id} (${source.platform} ${source.tenant}): ${err.message}\n`,
-    );
-  }
-}
+const queues = hostQueues(sources, (s) => meetingLoadQueue(s.platform, s.tenant));
+process.stderr.write(
+  `sources ${sources.length} on ${queues.size} hosts, ${Math.min(hostSlots, queues.size)} at a time\n`,
+);
+await runHostQueues(queues, hostSlots, loadSource, (source, err) => {
+  totals.failures++;
+  process.stderr.write(
+    `source ${source.id} (${source.platform} ${source.tenant}): ${err.message}\n`,
+  );
+});
 if (dryRun)
   writeFileSync(join(outDir, "summary.json"), JSON.stringify({ since, totals, summary }, null, 1));
 process.stdout.write(`done ${JSON.stringify(totals)}\n`);

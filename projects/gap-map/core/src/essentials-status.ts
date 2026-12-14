@@ -8,12 +8,13 @@
 import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 
 /**
- * What a (government, category) pair is, in the order the first match wins. `found` and
- * `confirmed_none` are answers; the rest say why there is none yet.
+ * What a (government, category) pair is, in the order the first match wins. `found`,
+ * `confirmed_none` and `not_found` are answers; the rest say why there is none yet.
  */
 export const STATUS_CLASSES = [
   "found", // a confirmed location
   "confirmed_none", // the crawl and research both say the site has none
+  "not_found", // the standard check ran in full and found nothing that holds up (a dated finding)
   "not_crawled", // the current website has not been crawled yet
   "blocked", // the crawl met a bot wall or robots.txt: recorded, not worked around
   "pending", // a location is proposed and awaits verification
@@ -73,6 +74,7 @@ cur AS (
          CASE
            WHEN e.status = 'found' THEN 'found'
            WHEN e.status = 'confirmed_none' THEN 'confirmed_none'
+           WHEN e.status = 'not_found' THEN 'not_found'
            WHEN cr.crawls = 0 THEN 'not_crawled'
            WHEN cr.blocked = 1 THEN 'blocked'
            WHEN COALESCE(loc.pend, 0) > 0 THEN 'pending'

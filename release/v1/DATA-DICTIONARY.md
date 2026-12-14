@@ -84,6 +84,9 @@ One row per general-purpose government in the Census of Governments, with its of
 | `notices_news_status` | string | `government_essentials.status` | TEXT NOT NULL | `stale` exported as `unresolved`. found \| none_found \| confirmed_none \| unresolved |
 | `notices_news_url` | string | `essential_locations.url` | TEXT NOT NULL | the confirmed location; set only when found. the page that serves the category |
 | `notices_news_last_verified` | string | `essential_locations.verified_at` | TEXT | the confirmed location's; set when found |
+| `directory_status` | string | `government_websites.status` | computed, never empty | website \| none \| not_found \| not_searched \| dissolved: dissolved when the government is inactive, else website when found, none when confirmed_none, not_found when a standard search (a website_research flow run) found no site in the last 365 days, else not_searched (rulings/directory-not-found v2, directory-answers.ts) |
+| `not_found_searched_at` | string | `flow_runs.detail` | ISO time from the run's detail JSON (else its ran_at) | the not_found search's searched_at; set only for not_found |
+| `not_found_record` | string | `flow_runs.id` | text path built from the run id | receipt path of what the search checked (`/receipts/search/<run id>`); set only for not_found |
 
 ## `odw-meetings`
 

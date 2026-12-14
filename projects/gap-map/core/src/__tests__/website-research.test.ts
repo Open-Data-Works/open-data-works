@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
+  NOT_FOUND_REPEAT_DAYS,
+  STANDARD_SEARCH_STEPS,
+  TWO_QUERY_TIER_NOTE,
+} from "../standard-search.js";
+import { RESEARCH_SOURCES as RESEARCH_SOURCES_FOR_VERIFY } from "../website-verify.js";
+import {
   MAX_RESEARCH_ITEMS,
   RESEARCH_REPEAT_DAYS,
   RESEARCH_SNAPSHOT_SOURCE,
@@ -14,6 +20,20 @@ import {
 } from "../website-research.js";
 
 const SESSION = "https://claude.ai/code/session_redacted05";
+const STEPS = {
+  ...Object.fromEntries(STANDARD_SEARCH_STEPS.map((s) => [s, { checked: 1 }])),
+  web_search: { checked: 4, searches_run: 4 },
+};
+const QUERIES = ["a", "b", "c", "d"];
+const SEARCH_NOW = new Date("2026-12-09T20:00:00Z");
+const notFound = (government_id: string, over: Record<string, unknown> = {}) => ({
+  government_id,
+  searched_at: "2026-12-09T19:00:00Z",
+  version: "standard-search-v1",
+  queries: QUERIES,
+  steps: STEPS,
+  ...over,
+});
 const item = (government_id: string, url = "https://www.example.gov/") => ({
   government_id,
   url,
@@ -59,6 +79,126 @@ describe("parseResearch", () => {
         none: [{ governmentId: "100002", note: "no website" }],
       },
     });
+  });
+
+  it("accepts a not found with its date, version, queries and every step", () => {
+    const r = parseResearch(
+      {
+        session: SESSION,
+        not_found: [notFound("100004", { note: " searched " })],
+      },
+      SEARCH_NOW,
+    );
+    expect(r).toEqual({
+      ok: true,
+      value: {
+        session: SESSION,
+        source: "ai",
+        items: [],
+        none: [],
+        notFound: [
+          {
+            governmentId: "100004",
+            searchedAt: "2026-12-09T19:00:00.000Z",
+            version: "standard-search-v1",
+            queries: QUERIES,
+            steps: STEPS,
+            note: "searched",
+          },
+        ],
+      },
+    });
+  });
+
+  it.each([
+    [{ not_found: [notFound("1", { searched_at: "yesterday" })] }, "searched_at"],
+    [{ not_found: [notFound("1", { version: "" })] }, "version"],
+    [{ not_found: [notFound("1", { queries: ["a", "b", "c"] })] }, "queries"],
+    [{ not_found: [notFound("1", { queries: ["a", "b", "c", ""] })] }, "queries"],
+    [{ not_found: [notFound("1", { steps: { registries: {} } })] }, "missing parent_pages"],
+    [{ not_found: [notFound("1", { steps: undefined })] }, "steps"],
+    // A search cut short (run 2b: the search limit) is not searched, never not found.
+    [
+      { not_found: [notFound("1", { steps: { ...STEPS, web_search: { checked: 4 } } })] },
+      "searches_run",
+    ],
+    [
+      {
+        not_found: [
+          notFound("1", { steps: { ...STEPS, web_search: { checked: 2, searches_run: 2 } } }),
+        ],
+      },
+      "a search cut short goes under not_searched",
+    ],
+    [
+      {
+        not_found: [
+          notFound("1", {
+            steps: { ...STEPS, web_search: { searches_run: 4, cut_short: true } },
+          }),
+        ],
+      },
+      "not_searched",
+    ],
+    [
+      { not_found: [notFound("1", { steps: { ...STEPS, web_search: { searches_run: "4" } } })] },
+      "searches_run",
+    ],
+    [{ not_found: [notFound("1", { steps: { ...STEPS, web_search: "ran" } })] }, "searches_run"],
+    [{ not_found: [{ note: "x" }] }, "government_id"],
+    [{ not_found: "x" }, "must be arrays"],
+    [{ source: "standard_search", not_found: [notFound("1")] }, "only the script's website leads"],
+    [{ not_found: [notFound("1", { searched_at: "2026-10-01T00:00:00Z" })] }, "last 30 days"],
+    [{ not_found: [notFound("1", { searched_at: "2026-12-11T00:00:00Z" })] }, "last 30 days"],
+    [{ items: [item("1")], not_found: [notFound("1")] }, "another answer"],
+    [{ none: [{ government_id: "1", note: "x" }], not_found: [notFound("1")] }, "another answer"],
+    [{ not_found: [notFound("1"), notFound("1")] }, "another answer"],
+    [
+      {
+        items: Array.from({ length: MAX_RESEARCH_ITEMS }, () => item("1")),
+        not_found: [notFound("2")],
+      },
+      "at most",
+    ],
+  ])("rejects the not found %j", (body, message) => {
+    const r = parseResearch({ session: SESSION, ...body }, SEARCH_NOW);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toContain(message);
+  });
+
+  it("accepts two searches only for a not found noted 'two-query tier'", () => {
+    const two = {
+      queries: ["a", "b"],
+      steps: { ...STEPS, web_search: { checked: 2, searches_run: 2 } },
+    };
+    const tier = parseResearch(
+      { session: SESSION, not_found: [notFound("1", { ...two, note: "Two-query tier: none" })] },
+      SEARCH_NOW,
+    );
+    expect(tier.ok).toBe(true);
+    // Without the note the default of four stands; a cut-short tier search is still refused.
+    const plain = parseResearch({ session: SESSION, not_found: [notFound("1", two)] }, SEARCH_NOW);
+    expect(plain.ok).toBe(false);
+    const one = parseResearch(
+      {
+        session: SESSION,
+        not_found: [
+          notFound("1", {
+            queries: ["a"],
+            steps: { ...STEPS, web_search: { searches_run: 1 } },
+            note: TWO_QUERY_TIER_NOTE,
+          }),
+        ],
+      },
+      SEARCH_NOW,
+    );
+    expect(one.ok).toBe(false);
+  });
+
+  it("accepts the script's leads under source standard_search, not as research", () => {
+    const r = parseResearch({ session: SESSION, source: "standard_search", items: [item("1")] });
+    expect(r.ok && r.value.source).toBe("standard_search");
+    expect(RESEARCH_SOURCES_FOR_VERIFY).not.toContain("standard_search");
   });
 
   it.each([
@@ -271,12 +411,153 @@ describe("recordResearch", () => {
       active: ["100001", "100002", "100003"],
       duplicateUrls: ["http://www.known.org/"],
     });
-    await recordResearch(db, fakeBucket().bucket, input, "{}", at);
+    const withNotFound: ResearchInput = {
+      ...input,
+      notFound: [
+        {
+          governmentId: "100003",
+          searchedAt: at.toISOString(),
+          version: "v",
+          queries: QUERIES,
+          steps: STEPS as never,
+          note: null,
+        },
+      ],
+    };
+    await recordResearch(db, fakeBucket().bucket, withNotFound, "{}", at);
     const emitted = stmts
       .filter((s) => s.sql.includes("INSERT INTO flow_runs"))
       .map((s) => s.binds[2]);
     // This fixture reaches every status; a new status must be added to RESEARCH_STATUSES.
     expect([...new Set(emitted)].sort()).toEqual([...RESEARCH_STATUSES].sort());
+  });
+
+  it("records a not found as a dated flow run: no absence, no status change", async () => {
+    const { db, stmts } = fakeDb({ active: ["100004"] });
+    const r = await recordResearch(
+      db,
+      fakeBucket().bucket,
+      {
+        session: SESSION,
+        source: "ai",
+        items: [],
+        none: [],
+        notFound: [
+          {
+            governmentId: "100004",
+            searchedAt: "2026-12-09T19:00:00.000Z",
+            version: "standard-search-v1",
+            queries: QUERIES,
+            steps: STEPS as never,
+            note: "all five steps, no official site",
+          },
+          {
+            governmentId: "999999",
+            searchedAt: "2026-12-09T19:00:00.000Z",
+            version: "standard-search-v1",
+            queries: QUERIES,
+            steps: STEPS as never,
+            note: null,
+          },
+        ],
+      },
+      "{}",
+      at,
+    );
+    expect(r.counts).toMatchObject({ not_found: 1, unknown_government: 1, none_found: 0 });
+    const snap = stmts.find((s) => s.sql.includes("INSERT INTO source_snapshots"))!;
+    expect(snap.binds[6]).toBe(2); // row_count counts the not founds
+    const runs = stmts.filter((s) => s.sql.includes("INSERT INTO flow_runs"));
+    expect(runs.map((s) => [s.binds[1], s.binds[2], s.binds[4]])).toEqual([
+      ["100004", "not_found", "all five steps, no official site"],
+      ["999999", "unknown_government", null],
+    ]);
+    expect(JSON.parse(runs[0]!.binds[5] as string)).toEqual({
+      snapshot_id: 9,
+      searched_at: "2026-12-09T19:00:00.000Z",
+      version: "standard-search-v1",
+      queries: 4,
+    });
+    expect(stmts.some((s) => s.sql.includes("website_absences"))).toBe(false);
+    expect(stmts.some((s) => s.sql.includes("government_websites"))).toBe(false);
+  });
+});
+
+describe("not_searched: a step 4 cut short (standard-search v2)", () => {
+  it("accepts governments whose searches were cut short, alone or beside answers", () => {
+    const r = parseResearch(
+      {
+        session: SESSION,
+        not_found: [notFound("100004")],
+        not_searched: [
+          { government_id: "100005", note: " search limit after 2 queries " },
+          { government_id: "100006" },
+        ],
+      },
+      SEARCH_NOW,
+    );
+    expect(r).toMatchObject({
+      ok: true,
+      value: {
+        notSearched: [
+          { governmentId: "100005", note: "search limit after 2 queries" },
+          { governmentId: "100006", note: null },
+        ],
+      },
+    });
+    const alone = parseResearch({ session: SESSION, not_searched: [{ government_id: "1" }] });
+    expect(alone).toMatchObject({ ok: true, value: { notSearched: [{ governmentId: "1" }] } });
+    // No not_searched key: the field stays absent.
+    const plain = parseResearch({ session: SESSION, not_found: [notFound("1")] }, SEARCH_NOW);
+    expect(plain.ok && "notSearched" in plain.value).toBe(false);
+  });
+
+  it.each([
+    [{ not_searched: "x" }, "must be arrays"],
+    [{ not_searched: [{ note: "x" }] }, "government_id"],
+    [{ not_found: [notFound("1")], not_searched: [{ government_id: "1" }] }, "another answer"],
+    [{ items: [item("1")], not_searched: [{ government_id: "1" }] }, "another answer"],
+    [{ not_searched: [{ government_id: "1" }, { government_id: "1" }] }, "another answer"],
+    [
+      { source: "standard_search", items: [item("2")], not_searched: [{ government_id: "1" }] },
+      "only the script's website leads",
+    ],
+    [
+      {
+        not_searched: Array.from({ length: MAX_RESEARCH_ITEMS + 1 }, (_, i) => ({
+          government_id: String(i + 1),
+        })),
+      },
+      "at most",
+    ],
+  ])("rejects %j", (body, message) => {
+    const r = parseResearch({ session: SESSION, ...body }, SEARCH_NOW);
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toContain(message);
+  });
+
+  it("stores them raw only: no flow run, so they stay in the queue", async () => {
+    const { db, stmts } = fakeDb({ active: ["100005"] });
+    const { bucket, puts } = fakeBucket();
+    const raw = JSON.stringify({ session: SESSION, not_searched: [{ government_id: "100005" }] });
+    const r = await recordResearch(
+      db,
+      bucket,
+      {
+        session: SESSION,
+        source: "ai",
+        items: [],
+        none: [],
+        notSearched: [{ governmentId: "100005", note: null }],
+      },
+      raw,
+      at,
+    );
+    expect(r).toMatchObject({ duplicate: false, notSearched: 1, candidateIds: [] });
+    expect(puts).toHaveLength(1);
+    expect(stmts.some((s) => s.sql.includes("INSERT INTO source_snapshots"))).toBe(true);
+    expect(stmts.some((s) => s.sql.includes("INSERT INTO flow_runs"))).toBe(false);
+    expect(stmts.some((s) => s.sql.includes("FROM governments"))).toBe(false);
   });
 });
 
@@ -314,7 +595,10 @@ describe("researchQueue", () => {
       { url: "http://x.org", source: "census", verdict: "unreachable", reason: "network:dns" },
     ]);
     const since = new Date(at.getTime() - RESEARCH_REPEAT_DAYS * 86_400_000).toISOString();
-    expect(bound).toEqual([WEBSITE_RESEARCH_FLOW, since, MAX_RESEARCH_ITEMS, 5]);
+    const notFoundSince = new Date(at.getTime() - NOT_FOUND_REPEAT_DAYS * 86_400_000).toISOString();
+    expect(bound).toEqual([WEBSITE_RESEARCH_FLOW, since, notFoundSince, MAX_RESEARCH_ITEMS, 5]);
+    // A not found keeps the government out of the queue for a year, not the 90 days of research.
+    expect(text).toMatch(/f\.ran_at > \? OR \(f\.status = 'not_found' AND f\.ran_at > \?\)/);
     expect(text).toContain("COALESCE(w.status, 'unresolved') IN ('unresolved', 'none_found')");
   });
 });

@@ -10,7 +10,13 @@
  * @module
  */
 import { refreshEssentials } from "./essentials-crawl.js";
-import { CATEGORY_RULES, ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
+import {
+  CATEGORY_RULES,
+  ESSENTIAL_CATEGORIES,
+  isStateSinglePermitService,
+  namesOnePermitKind,
+  permitKind,
+} from "./essentials-detect.js";
 import type { EssentialVerdict } from "./essentials-crawl.js";
 import { recordFlowRun } from "./flow-runs.js";
 import { extractOutboundLinksWithText, isDocumentUrl } from "./html.js";
@@ -77,6 +83,18 @@ export const VERIFY_REASONS = [
   // The page passed but names another government (a county's page for a town, the town's code
   // for the same-named village): held unreadable for a person to review (other-government.ts).
   "other_government",
+  // A state's single-permit service (a burn-permit portal) proposed for permits: one permit run by
+  // the state, not the government's permits page (hand check r4-r6, 2026-12-09).
+  "state_single_permit",
+  // A page about one kind of permit (parking, manure storage, a heavy load, a dumpster, a fire
+  // department's burn permit) proposed for permits: not where the government takes permits
+  // (redetect hand check, 2026-12-09). See permitsGuard.
+  "single_permit",
+  // A permits page that never says permit, license, inspection or application: a zoning page of
+  // ordinance, map and master plan under a "Building and Zoning" title (Mecosta Twp MI).
+  "permits_no_permit_content",
+  // Permit statistics (monthly building permit reports), not where a permit is applied for.
+  "permit_reports",
 ] as const;
 export type VerifyReason = (typeof VERIFY_REASONS)[number];
 
@@ -181,7 +199,7 @@ export const DOCUMENT_LABELS: Partial<Record<VendorCategory, { names: RegExp; no
   permits_licensing: {
     names:
       /\b((building|construction|zoning|land use|development|business|occupational|occupancy) (permits?|licen[sc]es?)|application for (a )?(building|zoning|construction|land use) permit)\b/i,
-    not: /\b(fees?|rates|schedule|moratorium|ordinance|resolution|hearings?|notices?|regulations|requirements?|renewal|amended|expired|sample|maps?|informational|pamphlet|guidelines|tax|reconciliation|return|payroll|special|conditional|flood\w*|transient|demo\w*|remov\w*|state|ucc exempt|ordinance compliance)\b/i,
+    not: /\b(fees?|rates|schedule|reports?|activity|issued|statistics|monthly|moratorium|ordinance|resolution|hearings?|notices?|regulations|requirements?|renewal|amended|expired|sample|maps?|informational|pamphlet|guidelines|tax|reconciliation|return|payroll|special|conditional|flood\w*|transient|demo\w*|remov\w*|state|ucc exempt|ordinance compliance)\b/i,
   },
   public_records: {
     names:
@@ -409,6 +427,15 @@ export function checkPage(page: VerifyPage): VerifyOutcome {
     return { verdict: "rejected", reason: "vendor_not_portal" };
   if (standing === "portal") return { verdict: "confirmed", reason: "vendor_page" };
   if (standing === "not_portal") return { verdict: "rejected", reason: "vendor_not_portal" };
+  // A state's burn-permit service is about permits, so the content check would confirm it; it is
+  // one permit run by the state, never the government's permits page. Not for the government's
+  // own site (a town on a state's domain).
+  if (
+    page.category === "permits_licensing" &&
+    page.hostKind !== "own_site" &&
+    isStateSinglePermitService(page.url, page.label)
+  )
+    return { verdict: "rejected", reason: "state_single_permit" };
   // The homepage again (Oswego NY's /budget): a soft 404, whatever words the homepage holds.
   if (page.homeEcho === true) return { verdict: "rejected", reason: "soft_404" };
   if (page.contentType && !/html|xml/i.test(page.contentType))
@@ -423,7 +450,66 @@ export function checkPage(page: VerifyPage): VerifyOutcome {
   // Only links to files count there: a script-built site menu links pages named "Budget".
   if (docs === 0 && page.renderedBody)
     docs = budgetDocumentLinks(page.renderedBody, at, { documentsOnly: true });
-  return judgeFeatures(page.category, at, features, docs);
+  const outcome = judgeFeatures(page.category, at, features, docs);
+  return page.category === "permits_licensing" && outcome.verdict === "confirmed"
+    ? (permitsGuard(features, page.label) ?? outcome)
+    : outcome;
+}
+
+/**
+ * The government's permits office or process named outright: building, zoning, land use, business
+ * or contractor permits, licenses or inspections; a building or code department; licenses and
+ * permits together; forms and permits. A page leading with one of these is the category's page even
+ * when it lists one kind of permit (a sign permit section) among its headings.
+ */
+const GENERAL_PERMITS_RE =
+  /\b(building|construction|zoning|land[- ]use|development|business|contractors?|trade)s? (permits?|permitting|licen[sc](e|es|ing)|departments?|divisions?|inspections?|inspectors?|services|safety|codes?|offices?)\b|\bpermits?,? (and|&) (licen[sc]|inspections?|forms?|applications|fees)|\b(licen[sc]es?|forms?|applications?),? (and|&) permits?\b|\bcode (enforcement|compliance)\b|\b(building|zoning|code|permits?) (officials?|administrators?|officers?|technicians?)\b|\b(electrical|plumbing|mechanical)\b|\benvironmental health\b|\bbuilding,? (and|&) (zoning|codes?|planning|inspections?)\b|\bcommunity development\b|\bplanning,? (and|&) (zoning|development|building)\b/i;
+/** Entities pageFeatures leaves in titles and headings: dashes and ampersands. */
+function decodeDashes(s: string): string {
+  return s.replace(/&(ndash|mdash|#821[12]);/gi, "–").replace(/&(amp|#038|#38);/gi, "&");
+}
+/** Anything a permits page says about getting one: the Mecosta check (`permits_no_permit_content`). */
+const PERMIT_WORD_RE = /\b(permit\w*|licen[sc]\w*|inspect\w*|applications?|apply)\b/i;
+/** Permit statistics: "Building Permit - Monthly Activity Reports", "Permits Issued 2025". */
+const PERMIT_REPORTS_RE =
+  /\bpermits?\b[^|]{0,40}\b(reports?|statistics|stats)\b|\b(monthly|weekly|quarterly) (building |construction )?permits?\b|\bpermits? issued\b|\bmonthly activity\b/i;
+
+/**
+ * What the content check misses for permits: any heading naming a permit confirmed the page
+ * (2026-12-09 redetect hand check, 4 of 20 wrong, and the 20-location sample of confirmed permits
+ * that followed, 3 wrong). Runs on a page the content check confirmed; null keeps it.
+ *
+ * - `single_permit`: the page's subject (title without the site name, first heading) names one kind
+ *   of permit, or the link's label does and the subject names no permit at all (a fire department
+ *   page reached by "How do I obtain a burn permit?"); unless its lead names the permits office or
+ *   process outright (`GENERAL_PERMITS_RE`).
+ * - `permit_reports`: the subject is permit statistics.
+ * - `permits_no_permit_content`: no word about a permit, license, inspection or application.
+ */
+function permitsGuard(f: PageFeatures, label: string | null | undefined): VerifyOutcome | null {
+  const fullTitle = decodeDashes(f.title);
+  const title = fullTitle.split(/\s[|–—»:-]\s/)[0] ?? "";
+  const subject = [title, decodeDashes(f.headings[0] ?? "")];
+  const lead = [fullTitle, ...f.headings.slice(0, 3).map(decodeDashes)].join(" | ");
+  const general = GENERAL_PERMITS_RE.test(lead);
+  // The whole title: "Town of X - Permits" names permits after the site name.
+  const permitsSubject = [fullTitle, subject[1] ?? ""].some((s) =>
+    CATEGORY_RULES.permits_licensing.strong.test(s),
+  );
+  // Sections for several kinds ("Burn Permits", "Driveway Permits"): a list of the town's permits.
+  const kinds = new Set(f.headings.map(permitKind).filter((k) => k !== null));
+  if (
+    !general &&
+    kinds.size < 2 &&
+    (subject.some(namesOnePermitKind) ||
+      (!permitsSubject && namesOnePermitKind(decodeDashes(label ?? ""))))
+  )
+    return { verdict: "rejected", reason: "single_permit" };
+  if (subject.some((s) => PERMIT_REPORTS_RE.test(s)))
+    return { verdict: "rejected", reason: "permit_reports" };
+  if (!PERMIT_WORD_RE.test(f.text))
+    return { verdict: "rejected", reason: "permits_no_permit_content" };
+  return null;
 }
 
 /** The guards that reject a budget page for linking no budget document (`judgeFeatures`). */

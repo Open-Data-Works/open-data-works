@@ -12,6 +12,7 @@
 //   GET /receipts/agenda-item/:id        one agenda item
 //   GET /receipts/vote/:id               one recorded vote
 //   GET /receipts/evidence/:rowId        one topic-pilot evidence row (dc-0001, ti-0042, ...)
+//   GET /receipts/search/:id             one standard search that found no website (not_found)
 //   GET /receipts/snapshot/:id[?bytes=a-b]  the stored copy's bytes (or one byte range): admin only
 //
 // Private individuals (rulings/odw-no-private-names): the stored bytes are whole platform answers
@@ -30,6 +31,14 @@ import {
   LIVE_CHECK_PHRASES,
   agendaItemReceipt,
   checkPhrases,
+  DIRECTORY_ANSWER_LABELS,
+  DIRECTORY_ANSWER_MEANINGS,
+  SEARCH_FILE_MAX_BYTES,
+  answerSplit,
+  headlineText,
+  laterLayerText,
+  searchReceipt,
+  searchRecordOf,
   groupHandChecks,
   parseCheckSample,
   pilotQuotesByAgendaItem,
@@ -488,6 +497,125 @@ trust.get("/receipts/agenda-item/:id", async (c) => {
   );
 });
 
+/**
+ * A standard search that found no official website (rulings/directory-not-found v2): what the
+ * download's `not_found_record` links to. The steps and queries come from the stored research
+ * file; the file's session link and the researcher's note are never shown, and the stored copy is
+ * described without its source_url (a private session link).
+ */
+trust.get("/receipts/search/:id", async (c) => {
+  const id = c.req.param("id");
+  if (!RECEIPT_ID_RE.test(id)) return badId(c);
+  const r = await searchReceipt(c.env.GAPMAP_DB, Number(id));
+  if (!r) return c.html(notFound("search", id), 404);
+  const g = r.government;
+  let record = null;
+  let unread: string | null = r.snapshot ? null : "no stored research file is recorded for it";
+  if (r.snapshot) {
+    try {
+      const head = await c.env.SOURCES.head(r.snapshot.r2Key);
+      if (!head) unread = "its stored research file is missing";
+      else if (head.size > SEARCH_FILE_MAX_BYTES)
+        unread = "its stored research file is too large to read here";
+      else {
+        const obj = await c.env.SOURCES.get(r.snapshot.r2Key);
+        record = obj ? searchRecordOf(JSON.parse(await obj.text()), g.id) : null;
+        if (!record) unread = "its stored research file holds no record for this government";
+      }
+    } catch (err) {
+      log.warn("search record unreadable", {
+        run_id: r.runId,
+        error: err,
+        error_kind: "integrity",
+      });
+      unread = "its stored research file could not be read";
+    }
+  }
+  const answer = DIRECTORY_ANSWER_LABELS[r.currentAnswer];
+  return c.html(
+    page(
+      `Search ${r.runId}`,
+      html`<p class="kicker">Receipt · standard search ${r.runId}</p>
+        <h1>No official website found for ${g.name}, ${g.state} (searched ${day(r.searchedAt)})</h1>
+        <h2>What we claim</h2>
+        <p>
+          The standard search ran in full on ${day(r.searchedAt)} and found no official website. Not
+          found means ${DIRECTORY_ANSWER_MEANINGS.not_found}; it is not proof that none exists, and
+          a reported site is checked sooner.
+        </p>
+        <dl>
+          <dt>Government</dt>
+          <dd>
+            ${governmentLine(g)}
+            <small>(${g.govType}${g.county ? `, ${g.county} County` : ""})</small>
+          </dd>
+          <dt>Searched</dt>
+          <dd>${r.searchedAt} <small>(recorded ${r.recordedAt})</small></dd>
+          <dt>Search version</dt>
+          <dd>${r.version ?? html`<span class="muted">not recorded</span>`}</dd>
+          <dt>Answer today</dt>
+          <dd class="${r.currentAnswer === "not_found" ? "" : "ok"}">
+            ${answer}${r.counts ? "" : html` <small>(this search is due to be run again)</small>`}
+          </dd>
+        </dl>
+        <h2>What was checked</h2>
+        ${record
+          ? html`<p>Web searches run (step 4):</p>
+              <ol>
+                ${record.queries.map((q) => html`<li><code>${q}</code></li>`)}
+              </ol>
+              ${record.steps.map(
+                (st) =>
+                  html`<details>
+                    <summary>
+                      ${st.step}:
+                      ${st.checked === null
+                        ? "not recorded"
+                        : html`${fmt(st.checked)} checked`}${st.answered === null
+                        ? ""
+                        : html`, ${fmt(st.answered)} answered`}${st.gaps
+                        ? html`, ${fmt(st.gaps)} could not be looked at`
+                        : ""}
+                    </summary>
+                    ${st.naming.length
+                      ? html`<p>Pages that name the government but are not its own site:</p>
+                          <ul>
+                            ${st.naming.map((u) => html`<li>${link(u)}</li>`)}
+                          </ul>`
+                      : ""}
+                    ${st.walls.length
+                      ? html`<p>Blocked (recorded, never worked around):</p>
+                          <ul>
+                            ${st.walls.map((u) => html`<li>${link(u)}</li>`)}
+                          </ul>`
+                      : ""}
+                  </details>`,
+              )}
+              <p><small>Counts and addresses only; the stored file has the full record.</small></p>`
+          : html`<p class="muted">
+              The steps cannot be shown:
+              ${unread}.${r.queryCount !== null
+                ? ` The search recorded ${r.queryCount} web searches.`
+                : ""}
+            </p>`}
+        <h2>Our stored copy</h2>
+        ${r.snapshot
+          ? html`<dl>
+              <dt>Snapshot</dt>
+              <dd>#${r.snapshot.id} <small>(${r.snapshot.source})</small></dd>
+              <dt>Stored</dt>
+              <dd>${r.snapshot.fetchedAt}</dd>
+              <dt>sha256</dt>
+              <dd><code>${r.snapshot.sha256}</code></dd>
+              <dt>Size</dt>
+              <dd>${fmt(r.snapshot.bytes)} bytes</dd>
+            </dl>`
+          : html`<p class="muted">No stored copy is recorded for this search.</p>`}
+        ${reportProblem("search", r.runId)}`,
+    ),
+  );
+});
+
 trust.get("/receipts/vote/:id", async (c) => {
   const id = c.req.param("id");
   if (!RECEIPT_ID_RE.test(id)) return badId(c);
@@ -759,6 +887,7 @@ trust.get("/status", async (c) => {
     .reverse();
   const cc = s.crosscheck;
   const ccJudged = cc.match + cc.mismatch;
+  const dir = answerSplit(s.directory.governments);
   return c.html(
     page(
       "Status",
@@ -766,8 +895,21 @@ trust.get("/status", async (c) => {
         <h1>What Open Data Works holds today</h1>
         <p class="muted">
           Counted ${s.generatedAt.replace("T", " ").slice(0, 16)} UTC. Newest stored source file:
-          ${s.lastSnapshotAt ?? "none"}. Denominator: ${fmt(s.totals.governments)} active
-          general-purpose governments (Census of Governments), ${fmt(s.totals.population)} people.
+          ${s.lastSnapshotAt ?? "none"}. The directory's base is all ${fmt(dir.base)}
+          general-purpose governments in the Census of Governments, including
+          ${fmt(dir.counts.dissolved)} since dissolved or merged; later layers are measured against
+          the ${fmt(dir.counts.website)} with a website. The per-state table counts the
+          ${fmt(s.totals.governments)} active governments.
+        </p>
+
+        <h2>Website directory</h2>
+        <p><b>${headlineText(dir)}</b></p>
+        <p class="muted">
+          By population: ${headlineText(answerSplit(s.directory.population), "people")} Base: every
+          government in the Census of Governments; it never shrinks. Still to answer:
+          ${fmt(dir.counts.not_searched)} governments not yet searched with the standard search.
+          Dissolved or merged since the Census: ${fmt(dir.counts.dissolved)}, counted on the base
+          but neither answered nor open.
         </p>
 
         <h2>Datasets</h2>
@@ -776,18 +918,19 @@ trust.get("/status", async (c) => {
             const meta = DATASET_LABELS[d.key] ?? { label: d.key, doc: "docs/data-card.md" };
             return html`<div class="card">
               <small>${meta.label}</small><b>${fmt(d.rows)}</b>
-              <small
-                >${fmt(d.governments)} governments
-                (${pct(d.governments, s.totals.governments)})${d.population
-                  ? html`, ${pct(d.population, s.totals.population)} of people`
-                  : ""}</small
-              ><br />
-              ${d.key === "websites" && d.publishable !== null
+              ${d.governmentsWithWebsite !== null
                 ? html`<small
-                      >${fmt(d.publishable)} governments resolved (website found or confirmed
-                      none)</small
+                      >${laterLayerText(
+                        "Found",
+                        d.governmentsWithWebsite,
+                        dir.counts.website,
+                        dir.base,
+                      )}</small
                     ><br />`
-                : ""}
+                : html`<small
+                      >${fmt(dir.counts.website)} governments with a website
+                      (${pct(dir.counts.website, dir.base)} of all ${fmt(dir.base)})</small
+                    ><br />`}
               ${d.key === "agenda_items" && d.publishable !== null
                 ? html`<small>${fmt(d.publishable)} pass the publishing gate</small><br />`
                 : ""}

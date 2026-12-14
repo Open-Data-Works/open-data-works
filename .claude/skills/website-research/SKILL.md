@@ -33,6 +33,120 @@ node projects/gap-map/scripts/research.mjs propose results.json --session <sessi
   rules cannot find the name) is accepted with reason `research_confirmed`. Rejected,
   dead and non-government pages are never accepted on research alone.
 
+## The standard search (Desk rulings/directory-not-found v2, 2026-12-09; measured, not yet live)
+
+The same five steps for every government, so each has a known cost and a clear stop
+(`core/src/standard-search.ts`). Steps 1, 2, 3 and 5 are scripted; the model does only step 4.
+
+```
+node projects/gap-map/scripts/directory-dossier.mjs --standard --out DIR --limit 20 [--offset n]
+```
+
+1. **Registries**: earlier candidates (CISA .gov, Wikidata, state directories, leagues and township
+   associations, census) re-fetched, the absences on record, and the Wikipedia infobox.
+2. **Parent pages**: the county's verified site, its sitemap, its clerk/election hosts, pages naming
+   the government. (Indiana's state platform is covered by `in-gov-townships.mjs` candidates.)
+3. **Address probes**: every calibrated likely address is resolved; at most 12 that resolve are fetched.
+4. **Web search (model)**: the four fixed queries in `DIR/step4.md`, each run once, the top 10
+   results of each read. No other searches. Paced in waves (below).
+5. **Hosting platforms**: fixed addresses on GovOffice, Google Sites, Weebly and WordPress.com, made
+   from the two likeliest name labels (Wix, Squarespace and Webs were cut: none answered in the
+   first 40 governments).
+
+The script settles without a model only (a) a page verification's own homepage rules accept for this
+government, naming its state, on an earlier candidate, the infobox site, a probe or a platform
+(`DIR/settled.json` items; a site settled for two governments is neither's), and (b) a wall skip.
+Never none, never not found. Everything else is in `DIR/step4.md`.
+
+### Running step 4 (standard-search v2, runs 2a and 2b, 2026-12-10)
+
+- **Pace to the search limit.** WebSearch allows about 200 searches per turn, shared by every agent
+  in it (run 2b: six researchers at once ran out and left 44 governments half searched). Use
+  `DIR/step4-waves.json`: each researcher gets one list (at most 13 governments), a wave is at most 3
+  researchers (156 searches), and a wave starts only when the one before it has finished (run 2b ran
+  waves of three back to back without hitting the limit again).
+- **The rules at the top of `DIR/step4.md`** (`STEP_FOUR_RULES` in `standard-search.ts`) go into every
+  researcher's brief, word for word:
+  1. A listed or registry address that now serves spam, parking, a blog or other unrelated content,
+     with no government content, is not its site and does not end the search (Desk
+     `rulings/lapsed-domains`; the brief's `LAPSED:` lines). Run all four queries and look for where
+     the government went (North Bend NE: registries list `northbendne.org`, now a blog; the city is on
+     `northbendne.com`, shared with the chamber). If nothing else turns up it is not found, with the
+     lapsed address in the note. Only a live government site with injected spam is left open as
+     hacked (`rulings/hacked-official-sites`).
+  2. A site on the government's own domain titled for one department or utility is its website when
+     it carries the government's own business: code or ordinances, board or council meetings, or
+     officials (Humboldt IL: `villageofhumboldt.com`, "Village of Humboldt Water Department", hosts
+     the Village Code and the board's meetings). A department site with none of these is not.
+  3. A government whose four searches did not all run (a failed or refused search, the limit) goes
+     under `not_searched`, never `not_found`. A search that ran and found nothing still ran.
+
+  A hacked official site (a live government site with injected spam) is left out of the results
+  file altogether: list it in your report as left open (`rulings/hacked-official-sites`).
+
+A step-4 researcher ends each government as one of:
+
+- **website**: an `items` entry as below (the verifier still checks it). The site must answer: one
+  that is dead (404, 5xx, no DNS) is not a website unless it meets the "unloadable" rule below; otherwise
+  it is not found, with the dead address in the note (6 of 9 step-4 sites in the first measurement
+  were never seen live);
+- **none**: only when a source says the government has no website (a state association listing it
+  without one, a county page saying so); quote it in the note;
+- **not_found**: all five steps ran and found no official site. A page on a county or state site,
+  a social page or a listing is noted but does not make a website (website-research rules below).
+  A lapsed listed domain counts as no site (rule 1);
+- **not_searched**: its searches were cut short. Stored raw with the file, no flow run: it stays in
+  the queue for the next run. Re-run it in a later wave.
+
+```json
+"not_found": [{ "government_id": "654321", "searched_at": "2026-12-09T19:00:00Z",
+  "version": "standard-search-v2", "queries": ["<the four queries as run>"],
+  "steps": { "registries": {}, "parent_pages": {}, "address_probes": {},
+             "web_search": { "searches_run": 4, "results_read": 40, "noted": [] },
+             "hosting_platforms": {} }, "note": "what was found and why it is not the site" }],
+"not_searched": [{ "government_id": "654322", "note": "search limit after 2 of 4 queries" }]
+```
+
+`steps` copies the script's per-step record from `DIR/standard.json` (its `registries.lapsed` lists
+lapsed listed addresses) and adds `web_search`: `searches_run` (the searches that ran, an empty
+results page included; a failed or refused search does not count; the api refuses a not found with
+fewer than 4, or with `cut_short: true`), results read, anything noted. A not-found file written
+before v2 (no `searches_run`) is refused: those were all recorded on 2026-12-10. `propose` stores the file raw (R2 + `source_snapshots`)
+and logs one `website_research` flow run `not_found` per government; it adds no absence and never
+touches `government_websites`, and the government leaves the queue for 365 days. Counting not found
+as _answered_ in the headline (ruling section 4) is a separate change.
+
+## The pre-pass: a dossier per government (trial, principal's ruling 2026-12-09)
+
+Before researchers start, a script gathers what needs no model, so the model searches and judges
+instead of fetching. **On trial until the replay and one live round pass**
+(`docs/benchmarks/directory-dossier-replay.md`); until then rounds run as before.
+
+```
+node projects/gap-map/scripts/directory-dossier.mjs --out DIR --limit 45 --offset <n> \
+    [--skips <earlier results files with skipped notes>]
+node projects/gap-map/scripts/directory-dossier.mjs --out DIR --ids <list|file> --before <round start>  # a replay
+```
+
+- Per government it fetches, once each through check-fetch's etiquette (`scripts/lib/polite-fetch.mjs`:
+  robots.txt first, our User-Agent, 2 s per host, walls recorded): every earlier candidate (census,
+  CISA, Wikidata, directories, guesses, research), the Wikipedia article and its infobox website,
+  the first 6 likely addresses, the county's verified site, its sitemap, up to 3 clerk/election
+  hosts it links, and up to 5 county pages whose link or address names the government. It lists the
+  absences already recorded and earlier skip notes.
+- `DIR/dossiers.md` is what a researcher reads: each fetch with its outcome, page title, whether the
+  page names the government and the state, and the newest dated agenda/minutes (STALE past 3
+  years). **NOT CHECKED** lists what it did not look at (web search, JavaScript menus, a county
+  without a verified site, a sitemap index): a gap, never evidence of no website.
+- `DIR/auto-skips.json` holds the only decision made without a model (`autoHandle`,
+  `core/src/directory-dossier.ts`): skip a government when an earlier candidate from a source that
+  names its site (not a guess, not rejected) answers 403/406 or is blocked by robots.txt on that same
+  host, and nothing else fetched names it (ruling: walls stay skipped). A wall on the Wikipedia
+  infobox site never skips (the guessed article can be a same-named place's). It never writes `none`
+  and never proposes a site; the api ignores `skipped`, so the file is a record, not a write.
+- The researcher still runs 1-3 searches per government; **no `none` without a search**, whatever
+  the dossier says. The blind checker does its own search, not just a re-read of the dossier.
+
 ## Research protocol (one government)
 
 1. Read what was already tried (`candidates`): a URL that was `inconclusive` because it was
@@ -45,7 +159,8 @@ node projects/gap-map/scripts/research.mjs propose results.json --session <sessi
    towns, Wikipedia's infobox, or a search result whose title shows the government's name.
    The site itself saying "City of X" counts as one source, not as independent.
 4. Report the homepage URL exactly as it is served (`https://`, `www.` as the site uses it).
-   Not a department (police, library, utility, tourism, elections), not a social media page,
+   Not a department (police, library, utility, tourism, elections), except a site on the
+   government's own domain that carries its own business (step-4 rule 2 below), not a social media page,
    not a vendor-hosted page for a single service. A page devoted to this one government on its
    county's or state's official site (montcalm.us/394/Ferris-Township, in.gov/townships/…) does
    count as its website when it has no site of its own. A contact card does not: a county
@@ -94,6 +209,13 @@ node projects/gap-map/scripts/research.mjs propose results.json --session <sessi
    `website_absence_withdraw` flow run), stops counting, the status is re-derived (a
    `confirmed_none` it supported drops back) and the government is back in the research queue at
    once, so the next wave looks again. It never writes a website.
+   **A `not_found` found to be wrong** (it holds the government out of the queue for a year, and
+   there is no absence to withdraw): `node projects/gap-map/scripts/reopen.mjs <id>... --reason
+   <slug> --evidence "<url and what it shows>" --by <session link or name>`
+   (`POST /admin/websites/research-not-found/reopen`). One logged `website_absence_withdraw` flow
+   run (kind `not_found_reopened`) puts it back in the queue; the not_found run stays. Governments
+   with a website, no standing not_found, or already reopened are skipped. Then research it as
+   usual: the site is proposed and verified, never written directly.
 
 6. If the government no longer exists — dissolved, merged into a neighbour, or incorporated as
    a city (Baldwin Township, MN became the City of Baldwin in 2024) — do not propose its

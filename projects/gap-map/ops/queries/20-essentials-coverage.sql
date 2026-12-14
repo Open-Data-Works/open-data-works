@@ -23,6 +23,7 @@ SELECT category,
        ROUND(100.0 * SUM(status = 'found') / COUNT(*), 1) found_pct,
        ROUND(100.0 * SUM(CASE WHEN status = 'found' THEN pop ELSE 0 END) / SUM(pop), 1) found_pop_pct,
        SUM(status = 'confirmed_none') confirmed_none,
+       SUM(status = 'not_found') not_found,
        SUM(status = 'none_found') none_found,
        SUM(status = 'unresolved') unresolved
 FROM cur

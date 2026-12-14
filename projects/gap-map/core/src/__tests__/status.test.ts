@@ -26,9 +26,13 @@ describe("directoryStatus", () => {
     expect(s.activity[0]).toMatchObject({ method: "worker", checks: 40 });
     expect(s.sources[0]).toMatchObject({ latest_rows: 38736 });
     // Recent-activity reads go through the time index, not all history (see the module note).
-    for (const q of seen.filter((x) => x.sql.includes("FROM flow_runs"))) {
-      expect(q.sql).toContain("+flow");
-    }
+    const windows = seen.filter(
+      (x) => x.sql.includes("FROM flow_runs") && /ran_at > \?/.test(x.sql),
+    );
+    expect(windows).toHaveLength(2);
+    for (const q of windows) expect(q.sql).toContain("+flow");
+    // The not-found count reads one flow's year through the subject index's flow prefix.
+    expect(seen[0]!.sql).toMatch(/WHERE flow = 'website_research' AND status = 'not_found'/);
     expect(seen[2]!.binds.slice(0, 2)).toEqual([
       "2026-10-09T15:00:00.000Z",
       "2026-10-08T16:00:00.000Z",

@@ -23,6 +23,9 @@ import { fileURLToPath } from "node:url";
 
 export const DEFAULT_AUTHOR = "Open Data Works <open-data-works@users.noreply.github.com>";
 
+/** Workflows that deploy or need Cloudflare secrets; the public mirror must not carry them. */
+export const DEPLOY_WORKFLOWS = ["deploy.yml", "gap-map-backup.yml"];
+
 // Paths never published, even if tracked. Local secrets files are also caught by the scan.
 export const EXCLUDE = [
   /(^|\/)\.dev\.vars$/,
@@ -32,6 +35,9 @@ export const EXCLUDE = [
   // harness settings and the private decisions log are not.
   /^\.claude\/settings\.json$/,
   /^docs\/decisions\.md$/,
+  // The mirror never deploys or backs up: those workflows need Cloudflare secrets and would
+  // fail red there. Every workflow in DEPLOY_WORKFLOWS is left out; CI and Docs stay.
+  ...DEPLOY_WORKFLOWS.map((f) => new RegExp(`^\\.github/workflows/${f.replace(/\./g, "\\.")}$`)),
 ];
 
 // Scraped page text that carries officials' contact details (street addresses, phones, staff

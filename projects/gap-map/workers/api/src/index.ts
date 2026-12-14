@@ -2,9 +2,10 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { prettyJSON } from "hono/pretty-json";
 import { createLogger } from "@open-data-works/logger";
-import { supersedeStaleEssentials, verifyWebsiteCandidates } from "@gap-map/core";
+import { R2TransientError, supersedeStaleEssentials, verifyWebsiteCandidates } from "@gap-map/core";
 import adminRoute from "./routes/admin.js";
 import keyHashRoute from "./routes/key-hash.js";
+import publicRoute from "./routes/public.js";
 import trustRoute from "./routes/trust.js";
 
 const log = createLogger({ service: "gap-map-api" });
@@ -24,6 +25,11 @@ export interface Env {
    * default) or any other value keeps them behind the admin key, so merging publishes nothing.
    */
   TRUST_PAGES?: string;
+  /** Rate Limiting bindings for the public routes (wrangler.toml [[ratelimits]]); optional so tests and a first deploy work without them. */
+  SEARCH_LIMITER?: RateLimit;
+  PROFILE_LIMITER?: RateLimit;
+  EXPORT_LIMITER?: RateLimit;
+  COVERAGE_LIMITER?: RateLimit;
 }
 
 export const app = new Hono<{ Bindings: Env }>();
@@ -50,11 +56,27 @@ app.get("/health", async (c) => {
 });
 
 app.route("/v1/key-hash", keyHashRoute);
+app.route("/v1", publicRoute);
 app.route("/admin", adminRoute);
 app.route("/", trustRoute);
 
 app.notFound((c) => c.json({ error: "Not found" }, 404));
 app.onError((err, c) => {
+  // R2's internal error twice in a row (core putWithRetry): nothing was stored, so the caller
+  // tries the same request again later (the scripts' withRetry retries a 503).
+  if (err instanceof R2TransientError) {
+    log.warn("r2 put failed twice", {
+      error: err,
+      error_kind: err.errorKind,
+      path: c.req.path,
+      method: c.req.method,
+    });
+    c.header("Retry-After", "30");
+    return c.json(
+      { error: "storage is briefly unavailable; try again", error_kind: err.errorKind },
+      503,
+    );
+  }
   log.error("unhandled error", { error: err, path: c.req.path, method: c.req.method });
   return c.json({ error: "Internal server error" }, 500);
 });

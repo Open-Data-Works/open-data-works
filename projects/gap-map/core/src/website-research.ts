@@ -3,7 +3,8 @@
  * by a research agent or a person (.claude/skills/website-research/SKILL.md).
  *
  * - researchQueue: active governments without a website, most populous first, with what was
- *   already tried; governments researched in the last RESEARCH_REPEAT_DAYS are skipped, unless
+ *   already tried; governments researched in the last RESEARCH_REPEAT_DAYS (a not found: the
+ *   last NOT_FOUND_REPEAT_DAYS) are skipped, unless
  *   a research "none" of theirs was withdrawn since (withdrawResearchAbsences).
  * - recordResearch: one results file → stored raw in R2 and registered as an `ai_research`
  *   snapshot (.claude/rules/sources.md) → one `website_candidates` row per URL (source `ai` or
@@ -11,10 +12,22 @@
  *   verifies the candidates like any other; acceptOnSource (website-verify.ts) says what the
  *   research proves when the page alone is inconclusive. A "none" (searched, no website) is
  *   also recorded as an absence from publisher `research` (website-absence.ts): one of the two
- *   independent voices that confirm a government has no website.
+ *   independent voices that confirm a government has no website. A "not_found" (the standard
+ *   search of standard-search.ts ran all five steps and found no official site) is a dated
+ *   finding, not an absence: the raw file keeps its steps and queries, one flow run marks it, and
+ *   the government leaves the queue for NOT_FOUND_REPEAT_DAYS. It is no voice for "no website".
  * @module
  */
 import { sha256Hex } from "./sources.js";
+import {
+  MIN_TWO_QUERY_SEARCHES,
+  NOT_FOUND_REPEAT_DAYS,
+  SEARCHES_PER_GOVERNMENT,
+  STANDARD_SEARCH_SOURCE,
+  STANDARD_SEARCH_STEPS,
+  TWO_QUERY_TIER_NOTE,
+  type StandardSearchStep,
+} from "./standard-search.js";
 import {
   RESEARCH_PUBLISHER,
   WITHDRAWN_PUBLISHER_PREFIX,
@@ -43,6 +56,7 @@ export const RESEARCH_STATUSES = [
   "proposed",
   "duplicate",
   "none_found",
+  "not_found",
   "unknown_government",
 ] as const;
 export type ResearchStatus = (typeof RESEARCH_STATUSES)[number];
@@ -66,12 +80,38 @@ export interface ResearchNone {
   governmentId: string;
   note: string;
 }
+/** A standard search that ran all five steps and found no official site (ruling v2). */
+export interface ResearchNotFound {
+  governmentId: string;
+  /** When the search ran (ISO time): a not found is a dated finding. */
+  searchedAt: string;
+  /** The standard-search version that ran (STANDARD_SEARCH_VERSION). */
+  version: string;
+  /** Step 4's queries as run (at least the four fixed ones). */
+  queries: string[];
+  /** Each step's result, as the search recorded it (kept whole in the raw file). */
+  steps: Record<StandardSearchStep, unknown>;
+  note: string | null;
+}
+/**
+ * A government step 4 could not finish: a search failed, was refused or hit the search limit
+ * before its four queries ran (standard-search v2). Kept in the raw file only: no flow run, so it
+ * stays in the queue and is searched again; never a not found.
+ */
+export interface ResearchNotSearched {
+  governmentId: string;
+  note: string | null;
+}
 export interface ResearchInput {
   /** Where the research happened (the agent session's link); the snapshot's source_url. */
   session: string;
   source: string;
   items: ResearchItem[];
   none: ResearchNone[];
+  /** Absent on a results file from before the standard search. */
+  notFound?: ResearchNotFound[];
+  /** Absent when every government's search finished. */
+  notSearched?: ResearchNotSearched[];
 }
 
 type Parsed = { ok: true; value: ResearchInput } | { ok: false; error: string };
@@ -104,22 +144,48 @@ export function otherScheme(url: string): string {
 }
 
 /** Validates a results file (the shape in the website-research skill). */
-export function parseResearch(body: unknown): Parsed {
+/** A not found's searched_at may be at most this many days before it is recorded. */
+export const NOT_FOUND_MAX_AGE_DAYS = 30;
+
+export function parseResearch(body: unknown, now: Date = new Date()): Parsed {
   if (!isObject(body)) return { ok: false, error: "body must be a JSON object" };
   const { session, items = [], none = [] } = body;
+  const notFound = body["not_found"] ?? [];
+  const notSearched = body["not_searched"] ?? [];
   const source = body["source"] ?? "ai";
   if (!isHttpUrl(session) || !session.startsWith("https://")) {
     return { ok: false, error: "session must be the https link of the research session" };
   }
-  if (typeof source !== "string" || !RESEARCH_SOURCES.includes(source)) {
-    return { ok: false, error: `source must be one of: ${RESEARCH_SOURCES.join(", ")}` };
+  // standard_search: leads the standard search's script settled; the verifier judges the page
+  // alone (it is not a research source, so nothing vouches for an inconclusive page).
+  const fileSources = [...RESEARCH_SOURCES, STANDARD_SEARCH_SOURCE];
+  if (typeof source !== "string" || !fileSources.includes(source)) {
+    return { ok: false, error: `source must be one of: ${fileSources.join(", ")}` };
   }
-  if (!Array.isArray(items) || !Array.isArray(none)) {
-    return { ok: false, error: "items and none must be arrays" };
+  if (
+    !Array.isArray(items) ||
+    !Array.isArray(none) ||
+    !Array.isArray(notFound) ||
+    !Array.isArray(notSearched)
+  ) {
+    return { ok: false, error: "items, none, not_found and not_searched must be arrays" };
   }
-  if (items.length + none.length === 0) return { ok: false, error: "nothing to record" };
-  if (items.length + none.length > MAX_RESEARCH_ITEMS) {
-    return { ok: false, error: `at most ${MAX_RESEARCH_ITEMS} items + none per request` };
+  if (
+    source === STANDARD_SEARCH_SOURCE &&
+    (none.length > 0 || notFound.length > 0 || notSearched.length > 0)
+  ) {
+    return { ok: false, error: "a standard_search file holds only the script's website leads" };
+  }
+  const total = items.length + none.length + notFound.length;
+  if (total + notSearched.length === 0) return { ok: false, error: "nothing to record" };
+  if (notSearched.length > MAX_RESEARCH_ITEMS) {
+    return { ok: false, error: `at most ${MAX_RESEARCH_ITEMS} not_searched per request` };
+  }
+  if (total > MAX_RESEARCH_ITEMS) {
+    return {
+      ok: false,
+      error: `at most ${MAX_RESEARCH_ITEMS} items + none + not_found per request`,
+    };
   }
   const parsedItems: ResearchItem[] = [];
   for (const [i, raw] of (items as unknown[]).entries()) {
@@ -171,7 +237,117 @@ export function parseResearch(body: unknown): Parsed {
     }
     parsedNone.push({ governmentId: raw["government_id"], note: note(raw["note"]) ?? "" });
   }
-  return { ok: true, value: { session, source, items: parsedItems, none: parsedNone } };
+  const parsedNotFound: ResearchNotFound[] = [];
+  for (const [i, raw] of (notFound as unknown[]).entries()) {
+    const where = `not_found[${i}]`;
+    if (!isObject(raw) || !isGovId(raw["government_id"])) {
+      return { ok: false, error: `${where}: government_id is required` };
+    }
+    const searchedAt = raw["searched_at"];
+    if (typeof searchedAt !== "string" || Number.isNaN(Date.parse(searchedAt))) {
+      return { ok: false, error: `${where}: searched_at must be an ISO time` };
+    }
+    // The 365-day repeat counts from when it is recorded, so record it soon after the search.
+    const age = now.getTime() - Date.parse(searchedAt);
+    if (age < -60 * 60 * 1000 || age > NOT_FOUND_MAX_AGE_DAYS * 24 * 60 * 60 * 1000) {
+      return {
+        ok: false,
+        error: `${where}: searched_at must be within the last ${NOT_FOUND_MAX_AGE_DAYS} days`,
+      };
+    }
+    const version = raw["version"];
+    if (typeof version !== "string" || version.trim() === "" || version.length > 100) {
+      return { ok: false, error: `${where}: version (the standard search's) is required` };
+    }
+    // Four searches is the default; a note saying "two-query tier" lowers the floor to two.
+    const twoQueryTier =
+      typeof raw["note"] === "string" && raw["note"].toLowerCase().includes(TWO_QUERY_TIER_NOTE);
+    const minSearches = twoQueryTier ? MIN_TWO_QUERY_SEARCHES : SEARCHES_PER_GOVERNMENT;
+    const queries = raw["queries"];
+    if (
+      !Array.isArray(queries) ||
+      queries.length < minSearches ||
+      queries.length > 20 ||
+      !queries.every((q) => typeof q === "string" && q.trim() !== "" && q.length <= 300)
+    ) {
+      return {
+        ok: false,
+        error: `${where}: queries must list the ${minSearches} to 20 web searches run`,
+      };
+    }
+    const steps = raw["steps"];
+    const missing = STANDARD_SEARCH_STEPS.filter((s) => !isObject(steps) || !(s in steps));
+    if (missing.length > 0) {
+      return {
+        ok: false,
+        error: `${where}: steps must record every step of the standard search; missing ${missing.join(", ")}`,
+      };
+    }
+    // A search cut short (a failed or refused search, the search limit) is not searched, never
+    // not found: run 2b lost 44 governments' searches to WebSearch's limit (standard-search v2).
+    const webSearch = isObject(steps) ? steps["web_search"] : undefined;
+    const run = isObject(webSearch) ? webSearch["searches_run"] : undefined;
+    if (
+      !isObject(webSearch) ||
+      webSearch["cut_short"] === true ||
+      typeof run !== "number" ||
+      !Number.isInteger(run) ||
+      run < minSearches
+    ) {
+      return {
+        ok: false,
+        error:
+          `${where}: steps.web_search.searches_run must count at least ` +
+          `${minSearches} searches run; a search cut short goes under not_searched`,
+      };
+    }
+    const answered = [...parsedItems, ...parsedNone].some(
+      (x) => x.governmentId === raw["government_id"],
+    );
+    if (answered || parsedNotFound.some((x) => x.governmentId === raw["government_id"])) {
+      return {
+        ok: false,
+        error: `${where}: ${raw["government_id"]} has another answer in this file; a not found is the only one`,
+      };
+    }
+    parsedNotFound.push({
+      governmentId: raw["government_id"],
+      searchedAt: new Date(searchedAt).toISOString(),
+      version: version.trim(),
+      queries: queries as string[],
+      steps: steps as Record<StandardSearchStep, unknown>,
+      note: note(raw["note"]),
+    });
+  }
+  const parsedNotSearched: ResearchNotSearched[] = [];
+  const answeredIds = new Set(
+    [...parsedItems, ...parsedNone, ...parsedNotFound].map((x) => x.governmentId),
+  );
+  for (const [i, raw] of (notSearched as unknown[]).entries()) {
+    const where = `not_searched[${i}]`;
+    if (!isObject(raw) || !isGovId(raw["government_id"])) {
+      return { ok: false, error: `${where}: government_id is required` };
+    }
+    const id = raw["government_id"];
+    if (answeredIds.has(id) || parsedNotSearched.some((x) => x.governmentId === id)) {
+      return {
+        ok: false,
+        error: `${where}: ${id} has another answer in this file; a search cut short has none`,
+      };
+    }
+    parsedNotSearched.push({ governmentId: id, note: note(raw["note"]) });
+  }
+  return {
+    ok: true,
+    value: {
+      session,
+      source,
+      items: parsedItems,
+      none: parsedNone,
+      ...(parsedNotFound.length > 0 ? { notFound: parsedNotFound } : {}),
+      ...(parsedNotSearched.length > 0 ? { notSearched: parsedNotSearched } : {}),
+    },
+  };
 }
 
 export interface ResearchResult {
@@ -181,6 +357,8 @@ export interface ResearchResult {
   duplicate: boolean;
   counts: Record<ResearchStatus, number>;
   candidateIds: number[];
+  /** Governments whose search was cut short (kept in the raw file only; they stay in the queue). */
+  notSearched: number;
 }
 
 /**
@@ -205,7 +383,14 @@ export async function recordResearch(
     .bind(RESEARCH_SNAPSHOT_SOURCE, sha256)
     .first<{ id: number; r2_key: string }>();
   if (seen) {
-    return { snapshotId: seen.id, r2Key: seen.r2_key, duplicate: true, counts, candidateIds: [] };
+    return {
+      snapshotId: seen.id,
+      r2Key: seen.r2_key,
+      duplicate: true,
+      counts,
+      candidateIds: [],
+      notSearched: 0,
+    };
   }
 
   const at = now.toISOString();
@@ -226,19 +411,24 @@ export async function recordResearch(
       sha256,
       bytes.byteLength,
       at,
-      input.items.length + input.none.length,
+      input.items.length + input.none.length + (input.notFound?.length ?? 0),
       `website research (${input.source})`,
     )
     .first<{ id: number }>();
   const snapshotId = snap!.id;
 
-  const ids = [...new Set([...input.items, ...input.none].map((x) => x.governmentId))];
-  const { results: known } = await db
-    .prepare(
-      `SELECT id FROM governments WHERE is_active = 1 AND id IN (${ids.map(() => "?").join(",")})`,
-    )
-    .bind(...ids)
-    .all<{ id: string }>();
+  const notFound = input.notFound ?? [];
+  const ids = [...new Set([...input.items, ...input.none, ...notFound].map((x) => x.governmentId))];
+  // A file of searches cut short only (not_searched) is stored raw and writes nothing else.
+  const { results: known } =
+    ids.length === 0
+      ? { results: [] as { id: string }[] }
+      : await db
+          .prepare(
+            `SELECT id FROM governments WHERE is_active = 1 AND id IN (${ids.map(() => "?").join(",")})`,
+          )
+          .bind(...ids)
+          .all<{ id: string }>();
   const active = new Set(known.map((g) => g.id));
 
   const proposals = input.items.filter((it) => active.has(it.governmentId));
@@ -357,6 +547,17 @@ export async function recordResearch(
       );
     }
   }
+  // A not found is a dated finding, not a voice for "no website": a flow run only (the steps and
+  // queries are in the snapshot), so it never confirms none and never touches government_websites.
+  for (const n of notFound) {
+    runs.push(
+      log(n.governmentId, active.has(n.governmentId) ? "not_found" : "unknown_government", n.note, {
+        searched_at: n.searchedAt,
+        version: n.version,
+        queries: n.queries.length,
+      }),
+    );
+  }
   // Last, so it sees this request's absences and candidates: a "none" may confirm a government
   // has no website; a new candidate holds a confirmation back until it is checked.
   const touched = [...proposals, ...input.none]
@@ -364,7 +565,14 @@ export async function recordResearch(
     .filter((id) => active.has(id));
   if (touched.length > 0) runs.push(refreshNoneStatusStatement(db, touched, at));
   if (runs.length > 0) await db.batch(runs);
-  return { snapshotId, r2Key, duplicate: false, counts, candidateIds };
+  return {
+    snapshotId,
+    r2Key,
+    duplicate: false,
+    counts,
+    candidateIds,
+    notSearched: input.notSearched?.length ?? 0,
+  };
 }
 
 export interface ResearchQueueItem {
@@ -376,6 +584,44 @@ export interface ResearchQueueItem {
   population: number | null;
   /** Every candidate already tried, with its verdict and first reason. */
   candidates: { url: string; source: string; verdict: string; reason: string | null }[];
+  /** Every publisher that already said "no website" (website_absences), withdrawn ones included. */
+  absences: { publisher: string; note: string | null }[];
+}
+
+/**
+ * What every queue row carries beside the government: its candidates and absences, as JSON.
+ * `asOf` keeps only those recorded before that time (a bound parameter), for a replay.
+ */
+function queueRowExtras(asOf: boolean): string {
+  // As of the cut-off, a candidate judged since then is still pending: its later verdict is the
+  // round's outcome (and decides whether a wall can skip).
+  const verdict = asOf
+    ? `CASE WHEN c.verified_at >= ?1 THEN 'pending' ELSE c.verdict END`
+    : "c.verdict";
+  const reason = asOf
+    ? `CASE WHEN c.verified_at >= ?1 THEN NULL ELSE json_extract(c.reasons, '$[0]') END`
+    : "json_extract(c.reasons, '$[0]')";
+  return `(SELECT json_group_array(json_object('url', c.url, 'source', c.source,
+                        'verdict', ${verdict}, 'reason', ${reason}))
+               FROM website_candidates c WHERE c.government_id = q.id
+                 ${asOf ? "AND c.found_at < ?1" : ""}) candidates,
+              (SELECT json_group_array(json_object('publisher', a.publisher, 'note', a.note))
+               FROM (SELECT publisher, note FROM website_absences
+                     WHERE government_id = q.id ${asOf ? "AND found_at < ?1" : ""}
+                     ORDER BY id) a) absences`;
+}
+
+type QueueRow = Omit<ResearchQueueItem, "candidates" | "absences"> & {
+  candidates: string | null;
+  absences?: string | null;
+};
+
+function queueItem(r: QueueRow): ResearchQueueItem {
+  return {
+    ...r,
+    candidates: r.candidates ? (JSON.parse(r.candidates) as ResearchQueueItem["candidates"]) : [],
+    absences: r.absences ? (JSON.parse(r.absences) as ResearchQueueItem["absences"]) : [],
+  };
 }
 
 /**
@@ -388,20 +634,21 @@ export async function researchQueue(
 ): Promise<ResearchQueueItem[]> {
   const limit = Math.max(1, Math.min(Math.floor(opts.limit), MAX_RESEARCH_ITEMS));
   const offset = Math.max(0, Math.floor(opts.offset ?? 0));
-  const since = new Date(
-    (opts.now ?? new Date()).getTime() - RESEARCH_REPEAT_DAYS * 24 * 60 * 60 * 1000,
-  ).toISOString();
+  const nowMs = (opts.now ?? new Date()).getTime();
+  const day = 24 * 60 * 60 * 1000;
+  const since = new Date(nowMs - RESEARCH_REPEAT_DAYS * day).toISOString();
+  // A not found is searched again after NOT_FOUND_REPEAT_DAYS (ruling v2, section 3).
+  const notFoundSince = new Date(nowMs - NOT_FOUND_REPEAT_DAYS * day).toISOString();
   const { results } = await db
     .prepare(
       `SELECT q.*,
-              (SELECT json_group_array(json_object('url', c.url, 'source', c.source,
-                        'verdict', c.verdict, 'reason', json_extract(c.reasons, '$[0]')))
-               FROM website_candidates c WHERE c.government_id = q.id) candidates
+              ${queueRowExtras(false)}
        FROM (SELECT g.id, g.name, g.gov_type, g.state, g.county_name, g.population
              FROM governments g ${WEBSITE_JOIN}
              WHERE g.is_active = 1 AND ${WEBSITE_STATUS_SQL} IN ('unresolved', 'none_found')
                AND NOT EXISTS (SELECT 1 FROM flow_runs f
-                               WHERE f.flow = ? AND f.subject_id = g.id AND f.ran_at > ?
+                               WHERE f.flow = ? AND f.subject_id = g.id
+                                 AND (f.ran_at > ? OR (f.status = 'not_found' AND f.ran_at > ?))
                                  AND NOT EXISTS (SELECT 1 FROM flow_runs x
                                                  WHERE x.flow = '${ABSENCE_WITHDRAW_FLOW}'
                                                    AND x.subject_id = g.id
@@ -411,12 +658,45 @@ export async function researchQueue(
              LIMIT ? OFFSET ?) q
        ORDER BY q.population DESC, q.id`,
     )
-    .bind(WEBSITE_RESEARCH_FLOW, since, limit, offset)
-    .all<Omit<ResearchQueueItem, "candidates"> & { candidates: string | null }>();
-  return results.map((r) => ({
-    ...r,
-    candidates: r.candidates ? (JSON.parse(r.candidates) as ResearchQueueItem["candidates"]) : [],
-  }));
+    .bind(WEBSITE_RESEARCH_FLOW, since, notFoundSince, limit, offset)
+    .all<QueueRow>();
+  return results.map(queueItem);
+}
+
+/**
+ * Named governments in the queue's shape, whatever their queue state (researched lately, or with a
+ * website since): the directory pre-pass replays an earlier round with it
+ * (scripts/directory-dossier.mjs --ids). In the order asked, each once; unknown ids left out.
+ * `before` (ISO time) hides candidates and absences recorded since, so a replay of a round does
+ * not show the researcher that round's own answers.
+ */
+/** Most governments per replay request: with the cut-off, within D1's 100 bound parameters. */
+export const MAX_REPLAY_IDS = 90;
+
+export async function researchSubjects(
+  db: D1Database,
+  ids: readonly string[],
+  opts: { before?: string } = {},
+): Promise<ResearchQueueItem[]> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return [];
+  if (unique.length > MAX_REPLAY_IDS) {
+    throw new Error(`at most ${MAX_REPLAY_IDS} governments per request`);
+  }
+  const first = opts.before === undefined ? 1 : 2;
+  const { results } = await db
+    .prepare(
+      `SELECT q.*,
+              ${queueRowExtras(opts.before !== undefined)}
+       FROM (SELECT g.id, g.name, g.gov_type, g.state, g.county_name, g.population
+             FROM governments g
+             WHERE g.id IN (${unique.map((_, i) => `?${i + first}`).join(", ")})) q`,
+    )
+    // ?1 is the cut-off only when there is one: D1 binds at most 100 parameters.
+    .bind(...(opts.before === undefined ? unique : [opts.before, ...unique]))
+    .all<QueueRow>();
+  const byId = new Map(results.map((r) => [r.id, queueItem(r)]));
+  return unique.flatMap((id) => byId.get(id) ?? []);
 }
 
 /** flow_runs.flow of a withdrawn research "none" (one row per absence withdrawn). */
@@ -575,4 +855,116 @@ export async function withdrawResearchAbsences(
     statusChanged,
     statuses: Object.fromEntries(after.map((r) => [r.id, r.status])),
   };
+}
+
+/** Most governments per reopen request. */
+export const MAX_NOT_FOUND_REOPEN = 50;
+const MAX_REOPEN_EVIDENCE = 500;
+
+export interface NotFoundReopenInput {
+  governmentIds: string[];
+  /** Why, as a short slug (REQUEUE_REASON_RE): `site_found_by_hand`, `township_city_rule`. */
+  reason: string;
+  /** What shows the not found was wrong: the URL and what it says (required, up to 500 chars). */
+  evidence: string;
+  /** Who reopened it: a session link or a person's name. */
+  by: string;
+}
+
+type ReopenParsed = { ok: true; value: NotFoundReopenInput } | { ok: false; error: string };
+
+/** Validates POST /admin/websites/research-not-found/reopen: {government_ids, reason, evidence, by}. */
+export function parseNotFoundReopen(body: unknown): ReopenParsed {
+  if (!isObject(body)) return { ok: false, error: "body must be a JSON object" };
+  const ids = body["government_ids"];
+  const { reason, evidence, by } = body;
+  if (
+    !Array.isArray(ids) ||
+    ids.length === 0 ||
+    ids.length > MAX_NOT_FOUND_REOPEN ||
+    !ids.every(isGovId)
+  ) {
+    return { ok: false, error: `government_ids must be 1..${MAX_NOT_FOUND_REOPEN} government ids` };
+  }
+  if (typeof reason !== "string" || !REQUEUE_REASON_RE.test(reason)) {
+    return { ok: false, error: `reason must be a short slug matching ${REQUEUE_REASON_RE}` };
+  }
+  if (
+    typeof evidence !== "string" ||
+    evidence.trim() === "" ||
+    evidence.trim().length > MAX_REOPEN_EVIDENCE
+  ) {
+    return {
+      ok: false,
+      error: `evidence (the URL and what shows the not found was wrong) is required, up to ${MAX_REOPEN_EVIDENCE} characters`,
+    };
+  }
+  if (typeof by !== "string" || by.trim() === "" || by.trim().length > 200) {
+    return { ok: false, error: "by (who reopens it: a session link or a name) is required" };
+  }
+  return {
+    ok: true,
+    value: { governmentIds: [...new Set(ids)], reason, evidence: evidence.trim(), by: by.trim() },
+  };
+}
+
+export interface NotFoundReopenSummary {
+  /** Governments put back in the research queue now. */
+  reopened: string[];
+  /** Governments with no standing not_found to reopen (never recorded, found, or already reopened). */
+  skipped: string[];
+}
+
+/**
+ * Reopens governments the standard search recorded as `not_found` (a dated finding that holds
+ * NOT_FOUND_REPEAT_DAYS) when that finding is wrong: one ABSENCE_WITHDRAW_FLOW run per government,
+ * newer than the not_found run, which the research queue reads as "look again" (researchQueue).
+ * The reason, the evidence and who reopened it are logged on that run; the not_found run itself is
+ * kept. It writes no website and no candidate: the researcher finds the site and proposes it like
+ * any other, and only a verified, accepted candidate sets government_websites.website_url. Only a
+ * active government with a not_found run inside NOT_FOUND_REPEAT_DAYS (none reopened since) and
+ * no website or confirmed none qualifies: the others are not held out of the queue by it.
+ */
+export async function reopenNotFound(
+  db: D1Database,
+  input: NotFoundReopenInput,
+  now: Date = new Date(),
+): Promise<NotFoundReopenSummary> {
+  const at = now.toISOString();
+  const ids = input.governmentIds;
+  // Only a not_found still holding the government out of the queue is worth reopening.
+  const notFoundSince = new Date(
+    now.getTime() - NOT_FOUND_REPEAT_DAYS * 24 * 60 * 60 * 1000,
+  ).toISOString();
+  const writes = ids.map((id) =>
+    db
+      .prepare(
+        `INSERT INTO flow_runs (flow, subject_id, status, method, note, detail, ran_at)
+         SELECT ?1, g.id, 'withdrawn', ?2, ?3,
+                json_object('kind', 'not_found_reopened', 'by', ?2, 'evidence', ?4,
+                            'not_found_ran_at', nf.ran_at), ?5
+         FROM governments g
+         JOIN (SELECT MAX(ran_at) AS ran_at FROM flow_runs
+               WHERE flow = ?6 AND subject_id = ?7 AND status = 'not_found' AND ran_at > ?8) nf
+         WHERE g.id = ?7 AND g.is_active = 1 AND nf.ran_at IS NOT NULL
+           AND COALESCE((SELECT status FROM government_websites WHERE government_id = g.id),
+                        'unresolved') IN ('unresolved', 'none_found')
+           AND NOT EXISTS (SELECT 1 FROM flow_runs x
+                           WHERE x.flow = ?1 AND x.subject_id = g.id AND x.status = 'withdrawn'
+                             AND x.ran_at >= nf.ran_at)`,
+      )
+      .bind(
+        ABSENCE_WITHDRAW_FLOW,
+        input.by.slice(0, 200),
+        input.reason,
+        input.evidence,
+        at,
+        WEBSITE_RESEARCH_FLOW,
+        id,
+        notFoundSince,
+      ),
+  );
+  const out = await db.batch(writes);
+  const reopened = ids.filter((_, i) => (out[i]?.meta?.changes ?? 0) > 0);
+  return { reopened, skipped: ids.filter((id) => !reopened.includes(id)) };
 }

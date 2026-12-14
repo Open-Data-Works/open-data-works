@@ -1,0 +1,525 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  CATEGORY_LABELS,
+  MEETINGS_SHOWN,
+  SECTION_IDS,
+  displayName,
+  indexWords,
+  parseQuery,
+  publicCoverage,
+  exportGovernment,
+  governmentProfile,
+  matchScore,
+  queryTrigrams,
+  rowsToCsv,
+  searchGovernments,
+} from "../public-site.js";
+import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
+import { buildZip, crc32, ZipError } from "../zip.js";
+import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+
+type Sqlite = Awaited<ReturnType<typeof migratedD1>>["sqlite"];
+const run = (s: Sqlite, sql: string, ...p: unknown[]) => s.prepare(sql).all(...p);
+
+async function seeded() {
+  const { db, sqlite } = await migratedD1();
+  seedGovernments(sqlite, [
+    { id: "1", name: "City of Daphne", state: "AL", status: "found", population: 28777 },
+    { id: "2", name: "DAYTON CITY", state: "OH", status: "found", population: 137000 },
+    { id: "3", name: "Town of Dayton", state: "TN", population: 7000 },
+    {
+      id: "4",
+      name: "City of Mammoth Spring",
+      state: "AR",
+      status: "confirmed_none",
+      population: 935,
+    },
+    { id: "5", name: "City of Gone", state: "AR", population: 10 },
+    { id: "6", name: "COUNTY OF PINELLAS", state: "FL", population: 959000 },
+    { id: "7", name: "CITY OF ST. PAUL", state: "MN", population: 311000 },
+  ]);
+  run(sqlite, `UPDATE governments SET is_active = 0 WHERE id = '5'`);
+  run(
+    sqlite,
+    `INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict, verified_at, http_status)
+     VALUES (1, '1', 'http://www.daphneal.com/', 'census', '2026-10-01', 'accepted', '2026-10-08T01:00:00Z', 200)`,
+  );
+  run(
+    sqlite,
+    `UPDATE government_websites SET website_url = 'http://www.daphneal.com/', candidate_id = 1, checked_at = '2026-10-08' WHERE government_id = '1'`,
+  );
+  run(
+    sqlite,
+    `INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url, host_kind, method, verdict, verified_at, found_at)
+     VALUES (1, '1', 1, 'meetings', 'http://www.daphneal.com/AgendaCenter', 'own_site', 'module_path', 'confirmed', '2026-10-28', '2026-10-20')`,
+  );
+  run(
+    sqlite,
+    `INSERT INTO government_essentials VALUES ('1', 'meetings', 1, 'found', 1, '2026-10-28')`,
+  );
+  run(
+    sqlite,
+    `INSERT INTO meeting_sources (id, government_id, website_candidate_id, essential_location_id, platform, tenant, portal_url, created_at, last_fetched_at)
+     VALUES (1, '1', 1, 1, 'agendacenter', 'daphneal.com', 'http://www.daphneal.com/AgendaCenter', '2026-10-01', '2026-12-09T00:00:00Z')`,
+  );
+  const meet = (id: number, date: string, body: string) =>
+    run(
+      sqlite,
+      `INSERT INTO meetings (id, meeting_source_id, government_id, platform, vendor_event_id, body, meeting_date, snapshot_id, first_seen_at, updated_at)
+       VALUES (?, 1, '1', 'agendacenter', ?, ?, ?, 1, 'x', 'x')`,
+      id,
+      `e${id}`,
+      body,
+      date,
+    );
+  for (let i = 1; i <= 7; i++) meet(i, `2025-0${i}-10`, "Planning Commission");
+  meet(8, "2199-09-09", "Planning Commission"); // a source error: dropped
+  meet(9, "2025-07-10", "Planning Commission"); // the same date and body twice: counted once
+  meet(10, "2025-08-01", "Cancelled twin"); // cancelled lower id, live higher id: the live one shows
+  meet(11, "2025-08-01", "Cancelled twin");
+  run(sqlite, `UPDATE meetings SET cancelled = 1 WHERE id = 10`);
+  meet(12, "2025-09-01", "Withdrawn"); // withdrawn by the loader: not published
+  run(
+    sqlite,
+    `INSERT INTO meeting_details (meeting_id, last_seen_at, last_seen_snapshot_id, withdrawn_at, updated_at) VALUES (12, 'x', 1, '2026-11-01', 'x')`,
+  );
+  run(
+    sqlite,
+    `INSERT INTO officials (id, government_id, display_name, name_key, status, created_at, updated_at)
+     VALUES (1, '1', 'Jane Q Person', 'jane person', 'verified', 'x', 'x')`,
+  );
+  run(
+    sqlite,
+    `INSERT INTO official_terms (official_id, government_id, office_title, source, updated_at)
+     VALUES (1, '1', 'Mayor', 'roster_page', '2026-12-03')`,
+  );
+  run(
+    sqlite,
+    `INSERT INTO src_census_finance (snapshot_id, finance_id, government_id, fips_state, unit_type, name, data_year,
+       item_count, imputed_item_count, reported_item_count, imputed, total_revenue, total_expenditure, debt_outstanding)
+     VALUES (1, 'f1', '1', '01', 'municipal', 'DAPHNE', 2022, 1, 0, 1, 0, 53500, 42000, 100)`,
+  );
+  run(
+    sqlite,
+    `INSERT INTO src_census_finance (snapshot_id, finance_id, government_id, fips_state, unit_type, name, data_year,
+       item_count, imputed_item_count, reported_item_count, imputed, total_revenue, total_expenditure)
+     VALUES (1, 'f4', '4', '05', 'municipal', 'MAMMOTH SPRING', 2022, 1, 0, 1, 0, 51, 0)`,
+  );
+  return { db, sqlite };
+}
+
+describe("searchGovernments", () => {
+  it("returns nothing under 3 characters, with or without spaces", async () => {
+    const { db } = await seeded();
+    expect(await searchGovernments(db, "da")).toEqual([]);
+    expect(await searchGovernments(db, "d a")).toEqual([]);
+    expect(await searchGovernments(db, "")).toEqual([]);
+  });
+
+  it("finds by name regardless of the Census word order, and lists governments with no website", async () => {
+    const { db } = await seeded();
+    const r = await searchGovernments(db, "dayton");
+    expect(r.map((x) => x.id)).toEqual(["2", "3"]); // population order within equal scores
+    expect(r[0]).toMatchObject({ label: "Dayton City, Ohio", no_website: false });
+    expect(r[1]).toMatchObject({ no_website: true });
+    const m = await searchGovernments(db, "mammoth");
+    expect(m).toHaveLength(1);
+    expect(m[0]).toMatchObject({ id: "4", no_website: true });
+  });
+
+  it("finds a government by name plus its type word, in either order, and by St/Saint", async () => {
+    const { db } = await seeded();
+    expect((await searchGovernments(db, "Pinellas County")).map((x) => x.id)).toEqual(["6"]);
+    expect((await searchGovernments(db, "county of pinellas")).map((x) => x.id)).toEqual(["6"]);
+    expect((await searchGovernments(db, "Saint Paul")).map((x) => x.id)).toEqual(["7"]);
+    expect((await searchGovernments(db, "St Paul city")).map((x) => x.id)).toEqual(["7"]);
+    expect((await searchGovernments(db, "pinellas"))[0]?.name).toBe("County of Pinellas");
+  });
+
+  it("tolerates a typo and never returns an inactive government", async () => {
+    const { db } = await seeded();
+    expect((await searchGovernments(db, "mamoth spring")).map((x) => x.id)).toEqual(["4"]);
+    expect((await searchGovernments(db, "daphn")).map((x) => x.id)).toEqual(["1"]);
+    expect(await searchGovernments(db, "gone")).toEqual([]);
+  });
+
+  it("treats LIKE wildcards as plain text and survives hostile input", async () => {
+    const { db } = await seeded();
+    expect(await searchGovernments(db, "%%%")).toEqual([]);
+    expect(await searchGovernments(db, "d_y")).toEqual([]);
+    expect(await searchGovernments(db, "'; DROP TABLE governments;--")).toEqual([]);
+    expect(await searchGovernments(db, "x".repeat(5000))).toEqual([]);
+  });
+
+  it("keeps every trigram LIKE pattern inside D1's 50-byte limit and caps the count", () => {
+    const g = queryTrigrams("a very long query about something quite specific indeed");
+    expect(g.length).toBeLessThanOrEqual(8);
+    for (const t of g) expect(`%${t}%`.length).toBeLessThanOrEqual(50);
+  });
+
+  it("ranks exact, then prefix, then near spellings", () => {
+    expect(matchScore("daphne", "City of Daphne")).toBe(0);
+    expect(matchScore("daph", "City of Daphne")).toBe(1);
+    expect(matchScore("daphme", "City of Daphne")).toBeGreaterThan(3);
+    expect(matchScore("zzzzzz", "City of Daphne")).toBeNull();
+  });
+
+  it("title-cases Census capitals only", () => {
+    expect(displayName("DAPHNE CITY")).toBe("Daphne City");
+    expect(displayName("COUNTY OF PINELLAS")).toBe("County of Pinellas");
+    expect(displayName("City of McKinney")).toBe("City of McKinney");
+  });
+});
+
+describe("name index (migration 0032)", () => {
+  /** Wraps a db to record every SQL text prepared through it. */
+  function spy(db: D1Database) {
+    const sql: string[] = [];
+    const wrapped = {
+      prepare: (q: string) => {
+        sql.push(q);
+        return db.prepare(q);
+      },
+      batch: (l: Parameters<D1Database["batch"]>[0]) => db.batch(l),
+    } as unknown as D1Database;
+    return { db: wrapped, sql };
+  }
+
+  it("parses a trailing state (code or name) only when words remain", () => {
+    expect(parseQuery("dayton oh")).toEqual({ words: ["dayton"], state: "OH" });
+    expect(parseQuery("springfield new york")).toEqual({ words: ["springfield"], state: "NY" });
+    expect(parseQuery("oh")).toEqual({ words: ["oh"], state: null });
+    expect(parseQuery("dayton")).toEqual({ words: ["dayton"], state: null });
+  });
+
+  it("asks the index about name words only: no type words, abbreviations, odd characters; at most 4", () => {
+    expect(indexWords(["pinellas", "county"])).toEqual(["pinellas"]);
+    expect(indexWords(["saint", "paul"])).toEqual(["paul"]);
+    expect(indexWords(["city", "of"])).toEqual([]);
+    expect(indexWords(['x"y'])).toEqual([]);
+    expect(indexWords(["a1", "b2", "c3", "d4", "e5"])).toHaveLength(4);
+  });
+
+  it("filters by a state typed after the name", async () => {
+    const { db } = await seeded();
+    expect((await searchGovernments(db, "dayton tn")).map((x) => x.id)).toEqual(["3"]);
+    expect((await searchGovernments(db, "dayton ohio")).map((x) => x.id)).toEqual(["2"]);
+    // No Dayton is in Indiana: the state is dropped rather than showing nothing.
+    expect((await searchGovernments(db, "dayton in")).map((x) => x.id)).toEqual(["2", "3"]);
+  });
+
+  it("answers a strong index match without the scan", async () => {
+    const { db: raw, sqlite } = await seeded();
+    seedGovernments(
+      sqlite,
+      Array.from({ length: 6 }, (_, i) => ({
+        id: `s${i}`,
+        name: `City of Springfield ${i}`,
+        state: "IL",
+        population: 1000 - i,
+      })),
+      { snapshot: false },
+    );
+    const { db, sql } = spy(raw);
+    const r = await searchGovernments(db, "springf");
+    expect(r).toHaveLength(6);
+    expect(sql.some((q) => q.includes("government_name_tokens"))).toBe(true);
+    expect(sql.some((q) => q.includes("LIKE"))).toBe(false);
+  });
+
+  it("falls back to the scan for a typo the index cannot match", async () => {
+    const { db: raw } = await seeded();
+    const { db, sql } = spy(raw);
+    expect((await searchGovernments(db, "mamoth sprng")).map((x) => x.id)).toEqual(["4"]);
+    expect(sql.some((q) => q.includes("LIKE"))).toBe(true);
+  });
+
+  it("tokenises names: case, punctuation, apostrophes and hyphens", async () => {
+    const { sqlite } = await seeded();
+    seedGovernments(
+      sqlite,
+      [{ id: "9", name: "Town of O'Brien-Smith (East) & Co.", state: "OH" }],
+      {
+        snapshot: false,
+      },
+    );
+    const tokens = run(
+      sqlite,
+      `SELECT token FROM government_name_tokens WHERE government_id = '9' ORDER BY token`,
+    );
+    expect(tokens.map((r) => r["token"])).toEqual(["co", "east", "obrien", "of", "smith", "town"]);
+  });
+
+  it("keeps the index in step: rename, delete, and an unchanged upsert", async () => {
+    const { db, sqlite } = await seeded();
+    const toks = (id: string) =>
+      run(
+        sqlite,
+        `SELECT token FROM government_name_tokens WHERE government_id = ? ORDER BY token`,
+        id,
+      ).map((r) => r["token"]);
+    expect(toks("1")).toEqual(["city", "daphne", "of"]);
+    run(sqlite, `UPDATE governments SET name = 'City of Daphnea' WHERE id = '1'`);
+    expect((await searchGovernments(db, "daphnea")).map((x) => x.id)).toEqual(["1"]);
+    expect(toks("1")).toEqual(["city", "daphnea", "of"]); // the old word left the index
+    run(sqlite, `UPDATE governments SET name = name, population = 5 WHERE id = '1'`);
+    expect(toks("1")).toEqual(["city", "daphnea", "of"]); // no duplicates
+    run(sqlite, `UPDATE governments SET state = 'GA' WHERE id = '1'`);
+    expect(
+      run(sqlite, `SELECT DISTINCT state FROM government_name_tokens WHERE government_id = '1'`),
+    ).toEqual([{ state: "GA" }]);
+    run(sqlite, `DELETE FROM governments WHERE id = '5'`);
+    expect(toks("5")).toEqual([]);
+  });
+
+  it("backfills existing governments when the migration runs", async () => {
+    const { sqlite } = await migratedD1({ through: "0031_opioid_payments.sql" });
+    seedGovernments(sqlite, [
+      { id: "1", name: "City of Daphne", state: "AL" },
+      { id: "2", name: "COUNTY OF PINELLAS", state: "FL" },
+    ]);
+    const sql = (readFileSync as unknown as (u: URL, e: "utf8") => string)(
+      new URL("../../../migrations/0032_government_name_tokens.sql", import.meta.url),
+      "utf8",
+    );
+    sqlite.exec(sql);
+    expect(run(sqlite, `SELECT COUNT(*) n FROM government_name_tokens`)).toEqual([{ n: 6 }]);
+  });
+
+  it("looks words up as prefix ranges on the primary key, not a scan", async () => {
+    const { sqlite } = await seeded();
+    const plan = run(
+      sqlite,
+      `EXPLAIN QUERY PLAN SELECT government_id FROM government_name_tokens WHERE token >= ? AND token < ?`,
+      "day",
+      "day{",
+    )
+      .map((r) => String(r["detail"]))
+      .join(" ");
+    expect(plan).toMatch(/SEARCH .*PRIMARY KEY/);
+  });
+
+  it("still answers when the index table is missing (migration not applied)", async () => {
+    const { db, sqlite } = await seeded();
+    for (const t of ["ai", "ad", "au"]) run(sqlite, `DROP TRIGGER government_name_tokens_${t}`);
+    run(sqlite, `DROP TABLE government_name_tokens`);
+    expect((await searchGovernments(db, "daphne")).map((x) => x.id)).toEqual(["1"]);
+  });
+});
+
+describe("publicCoverage", () => {
+  it("counts active governments with each kind of data, once each", async () => {
+    const { db } = await seeded();
+    const c = await publicCoverage(db);
+    expect(c.total).toBe(6); // the inactive government is not counted
+    const by = Object.fromEntries(c.items.map((i) => [i.key, i.count]));
+    expect(by).toEqual({
+      website: 2,
+      no_website: 1,
+      finance: 2,
+      site_map: 1,
+      water: 0,
+      meetings: 1,
+      building_permits: 0,
+      opioid_payments: 0,
+    });
+    for (const i of c.items) expect(i.label.length).toBeGreaterThan(0);
+  });
+});
+
+describe("governmentProfile", () => {
+  it("is null for an unknown or inactive government", async () => {
+    const { db } = await seeded();
+    expect(await governmentProfile(db, "nope")).toBeNull();
+    expect(await governmentProfile(db, "5")).toBeNull();
+  });
+
+  it("returns every section, each with a source, in the documented order", async () => {
+    const { db } = await seeded();
+    const p = (await governmentProfile(db, "1"))!;
+    expect(p.sections.map((s) => s.id)).toEqual([...SECTION_IDS]);
+    expect(p).toMatchObject({ name: "City of Daphne", state_name: "Alabama", population: 28777 });
+    expect(p.population_source).toBe("Census of Governments");
+    for (const s of p.sections) {
+      expect(s.source.length).toBeGreaterThan(0);
+      // Empty sections say what was checked; full ones do not.
+      expect(s.status === "none" ? s.checked : s.checked === null).toBeTruthy();
+    }
+  });
+
+  it("shows the website, and a site map with all seven essentials", async () => {
+    const { db } = await seeded();
+    const p = (await governmentProfile(db, "1"))!;
+    const web = p.sections.find((s) => s.id === "website")!;
+    expect(web.rows[0]).toMatchObject({
+      url: "http://www.daphneal.com/",
+      http_status: 200,
+      verified: "2026-10-08",
+    });
+    const map = p.sections.find((s) => s.id === "site_map")!;
+    expect(map.rows.map((r) => r["category"])).toEqual(
+      ESSENTIAL_CATEGORIES.map((c) => CATEGORY_LABELS[c]),
+    );
+    expect(map.rows.find((r) => r["category"] === "Meetings")).toMatchObject({
+      status: "found",
+      url: "http://www.daphneal.com/AgendaCenter",
+      date: "2026-10-28",
+    });
+    expect(map.rows.filter((r) => r["status"] === "not_found")).toHaveLength(6);
+  });
+
+  it("shows the last 5 meetings and the true total, without far-future or duplicate rows", async () => {
+    const { db } = await seeded();
+    const m = (await governmentProfile(db, "1"))!.sections.find((s) => s.id === "meetings")!;
+    expect(m.rows).toHaveLength(MEETINGS_SHOWN);
+    expect(m.rows.map((r) => r["date"])).toEqual([
+      "2025-08-01",
+      "2025-07-10",
+      "2025-06-10",
+      "2025-05-10",
+      "2025-04-10",
+    ]);
+    expect(m.total).toBe(8); // 7 dates + the live twin; not the withdrawn, cancelled or far-future ones
+    expect(m.all_url).toBe("http://www.daphneal.com/AgendaCenter");
+    expect(m.source_date).toBe("2026-12-09");
+  });
+
+  it("gives office titles only, never a name", async () => {
+    const { db } = await seeded();
+    const p = await governmentProfile(db, "1");
+    const o = p!.sections.find((s) => s.id === "officials")!;
+    expect(o.rows).toEqual([{ office_title: "Mayor" }]);
+    expect(JSON.stringify(p)).not.toContain("Jane");
+  });
+
+  it("converts Census thousands to dollars and flags an expenditure of $0", async () => {
+    const { db } = await seeded();
+    const f = (await governmentProfile(db, "1"))!.sections.find((s) => s.id === "finance")!;
+    expect(f.rows[0]).toMatchObject({
+      total_revenue_usd: 53_500_000,
+      total_expenditure_usd: 42_000_000,
+    });
+    const z = (await governmentProfile(db, "4"))!.sections.find((s) => s.id === "finance")!;
+    expect(z.note).toMatch(/\$0/);
+  });
+
+  it("says what was checked for a government with no website and no data", async () => {
+    const { db, sqlite } = await seeded();
+    run(
+      sqlite,
+      `INSERT INTO website_absences (government_id, source, publisher, source_ref, found_at, note)
+       VALUES ('4', 'ai', 'research', 'x', '2026-12-05', 'none found')`,
+    );
+    const p = (await governmentProfile(db, "4"))!;
+    const web = p.sections.find((s) => s.id === "website")!;
+    expect(web).toMatchObject({ status: "none", source_date: "2026-12-05" });
+    expect(web.checked).toMatch(/research/);
+    expect(p.sections.find((s) => s.id === "site_map")).toMatchObject({
+      status: "none",
+      checked: "No website to map.",
+    });
+    expect(p.sections.find((s) => s.id === "building_permits")).toMatchObject({
+      status: "none",
+      checked: "No record in the Census Building Permits Survey.",
+    });
+  });
+});
+
+describe("export", () => {
+  it("zips one CSV per section plus a JSON file, with all meetings", async () => {
+    const { db } = await seeded();
+    const x = (await exportGovernment(db, "1"))!;
+    expect(x.filename).toBe("city-of-daphne-al.zip");
+    const text = new TextDecoder().decode(x.zip);
+    for (const id of SECTION_IDS) expect(text).toContain(`city-of-daphne-al/${id}.csv`);
+    expect(text).toContain("city-of-daphne-al/government.json");
+    // 7 distinct meetings in the CSV, not just the 5 shown.
+    expect(text.match(/2025-0\d-10,Planning Commission/g)).toHaveLength(7);
+    expect(text).not.toContain("2199-09-09");
+    expect(text).not.toContain("Jane");
+    expect(text).not.toMatch(/@/);
+    expect(await exportGovernment(db, "nope")).toBeNull();
+  });
+
+  it("never publishes a withdrawn meeting, another government's shared portal, or a stale source", async () => {
+    const { db, sqlite } = await seeded();
+    run(sqlite, `UPDATE meeting_sources SET status = 'shared' WHERE id = 1`);
+    const m = (await governmentProfile(db, "1"))!.sections.find((x) => x.id === "meetings")!;
+    expect(m).toMatchObject({ status: "none", total: 0, all_url: null });
+    run(sqlite, `UPDATE meeting_sources SET status = 'active' WHERE id = 1`);
+    run(sqlite, `UPDATE essential_locations SET verdict = 'rejected' WHERE id = 1`);
+    const r = (await governmentProfile(db, "1"))!.sections.find((x) => x.id === "meetings")!;
+    expect(r.total).toBe(0);
+  });
+
+  it("leaves projected opioid amounts out of the payments", async () => {
+    const { db, sqlite } = await seeded();
+    run(
+      sqlite,
+      `INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at) VALUES (9, 'opioid', 'x', 'k9', 's9', 1, '2026-12-01')`,
+    );
+    const ins = (n: number, kind: string, cents: number) =>
+      run(
+        sqlite,
+        `INSERT INTO src_opioid_payments (snapshot_id, row_no, state, settlement, round_label, round_date, recipient_name, recipient_kind, government_id, match_status, amount_cents, amount_kind) VALUES (9, ?, 'AL', 'x', 'r', '2038-01-01', 'DAPHNE', 'municipal', '1', 'matched', ?, ?)`,
+        n,
+        cents,
+        kind,
+      );
+    ins(1, "paid", 12345);
+    ins(2, "projected", 999);
+    const o = (await governmentProfile(db, "1"))!.sections.find((x) => x.id === "opioid_payments")!;
+    expect(o.rows).toHaveLength(1);
+    expect(o.rows[0]).toMatchObject({ kind: "paid", amount_usd: 123.45 });
+  });
+
+  it("exports an empty section as one row saying what was checked", async () => {
+    const { db } = await seeded();
+    const text = new TextDecoder().decode((await exportGovernment(db, "1"))!.zip);
+    expect(text).toContain(
+      "status,checked,source,source_date\r\nno data,None recorded.,Opioid settlement payment tables,",
+    );
+  });
+});
+
+describe("rowsToCsv", () => {
+  it("quotes, doubles quotes, and defuses spreadsheet formulas", () => {
+    const csv = rowsToCsv([{ a: 'x,"y"', b: "=1+1", c: null, d: 5 }]);
+    expect(csv).toBe('a,b,c,d\r\n"x,""y""",\'=1+1,,5\r\n');
+  });
+  it("defuses a leading tab or carriage return too", () => {
+    expect(rowsToCsv([{ a: "\t=cmd" }])).toBe("a\r\n'\t=cmd\r\n");
+    expect(rowsToCsv([{ a: "\r=cmd" }])).toBe('a\r\n"\'\r=cmd"\r\n');
+  });
+  it("keeps the header when there are no rows", () => {
+    expect(rowsToCsv([], ["a", "b"])).toBe("a,b\r\n");
+  });
+});
+
+describe("buildZip", () => {
+  it("writes a valid store-only archive (signatures, counts, crc)", () => {
+    const zip = buildZip([
+      { name: "a/one.csv", content: "x\r\n1\r\n" },
+      { name: "a/two.json", content: '{"é":1}' },
+    ]);
+    const v = new DataView(zip.buffer);
+    expect(v.getUint32(0, true)).toBe(0x04034b50);
+    const end = zip.length - 22;
+    expect(v.getUint32(end, true)).toBe(0x06054b50);
+    expect(v.getUint16(end + 10, true)).toBe(2);
+    expect(v.getUint32(14, true)).toBe(crc32(new TextEncoder().encode("x\r\n1\r\n")));
+    expect(crc32(new TextEncoder().encode("123456789"))).toBe(0xcbf43926);
+  });
+  it("refuses traversal, odd names and duplicates", () => {
+    expect(() => buildZip([{ name: "../x", content: "" }])).toThrow(ZipError);
+    expect(() => buildZip([{ name: "/x", content: "" }])).toThrow(ZipError);
+    expect(() => buildZip([{ name: "a b", content: "" }])).toThrow(ZipError);
+    expect(() =>
+      buildZip([
+        { name: "a", content: "" },
+        { name: "a", content: "" },
+      ]),
+    ).toThrow(ZipError);
+  });
+});

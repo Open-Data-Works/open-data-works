@@ -29,6 +29,7 @@ const pct = (a, b) => (b ? ((100 * a) / b).toFixed(1) : "0.0").padStart(5);
 const short = {
   found: "found",
   confirmed_none: "no-site",
+  not_found: "not-found",
   not_crawled: "uncrawled",
   blocked: "blocked",
   pending: "pending",

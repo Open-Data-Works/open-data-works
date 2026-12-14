@@ -54,9 +54,24 @@ const NEWS_POST_RE =
   /^\/(news[\w-]*|announcements?|articles?|press[-_]?releases?|blog|posts?|events?|stories)\/[^/]+/;
 /** A year in the label or the last path segment: one year's budget, one election, one set of minutes. */
 const YEAR_RE = /(^|[^\d])(19|20)\d\d([^\d]|$)/;
-/** One kind of permit or license among many: the building / permitting page is the category's page. */
+/**
+ * One kind of permit or license among many: the building / permitting page is the category's page.
+ * Verification rejects a page about one of them (`namesOnePermitKind`, reason `single_permit`):
+ * the 2026-12-09 redetect hand check confirmed parking, commercial vehicle, manure storage, heavy
+ * load and dumpster permit pages as towns' permits locations.
+ */
 const NARROW_PERMIT_RE =
-  /\b(burn|hvac|dog|fireworks?|sign|tent|parade|special event|liquor|alcohol|well|septic|fence|pool|solicit\w*|peddler|garage sale|yard sale|film|encroachment|excavation|water meter|firearm|concealed|marriage|fishing|hunting|cemetery)\b[^.]{0,30}\b(permits?|licen[sc]es?)\b/i;
+  /\b(burn|hvac|dog|fireworks?|sign(?! ?up\b)|tent|parade|special event|liquor|alcohol|well|septic|fence|pool|solicit\w*|peddler|garage sale|yard sale|film|encroachment|excavation|water meter|firearm|concealed|marriage|fishing|hunting|cemetery|parking|vehicles?|manure|heavy load|oversized?|overweight|dumpsters?|roll[- ]?off|raffles?|bingo|taxi\w*|food trucks?|block party|golf carts?|alarms?|noise|driveways?|culverts?|street (opening|cut)|road cut|curb cut|dock|mooring|shellfish|clamming|hawkers?|door[- ]to[- ]door|kennels?|chickens?|livestock|blasting|open fires?|recreational fires?)\b[^.]{0,30}\b(permits?|licen[sc]es?)\b/i;
+
+/** Whether a label, title or heading names one kind of permit or license (`NARROW_PERMIT_RE`). */
+export function namesOnePermitKind(text: string): boolean {
+  return NARROW_PERMIT_RE.test(text);
+}
+
+/** The kind of permit a label, title or heading names ("parking"), lowercased; null if none. */
+export function permitKind(text: string): string | null {
+  return NARROW_PERMIT_RE.exec(text)?.[1]?.toLowerCase().replace(/s$/, "") ?? null;
+}
 
 /**
  * Part of a code, not the code: the zoning title alone, one topic's ordinance ("Dog Ordinance"), or
@@ -195,13 +210,82 @@ export function linkPenalty(
     penalty = Math.max(penalty, PART_OF_CODE_PENALTY);
   if (category === "public_records" && RECORDS_SIDE_RE.test(words))
     penalty = Math.max(penalty, PART_OF_CODE_PENALTY);
+  // A state's page is not the local office: its voter portal for elections, its licensing or
+  // permit pages for permits (2026-12-09 hand check). It still wins when it is all there is.
   if (
     category === "elections" &&
     STATE_HOST_RE.test(u.hostname) &&
     !(siteHost && STATE_HOST_RE.test(siteHost))
   )
     penalty = Math.max(penalty, STATE_PORTAL_PENALTY);
+  // Permits: only a link off the government's own host (a sitemap's URLs, with no siteHost, are
+  // the site's own; auburn.ky.gov's own pages are on a state's domain).
+  if (
+    category === "permits_licensing" &&
+    siteHost !== undefined &&
+    !onSite(u.hostname, siteHost) &&
+    STATE_HOST_RE.test(u.hostname)
+  )
+    penalty = Math.max(penalty, STATE_PORTAL_PENALTY);
   return penalty;
+}
+
+/**
+ * Burn-permit services run for a whole state: every page on them is that one permit
+ * (nh.burnsafeamerica.com, app.georgiaburnpermits.com, tn.firesponse.com).
+ */
+export const STATE_PERMIT_SERVICE_HOSTS = [
+  "burnsafeamerica.com",
+  "georgiaburnpermits.com",
+  "firesponse.com",
+] as const;
+/**
+ * State agencies and platforms off the state's `.gov` name that also host a burn permit: one of
+ * them is a single-permit service only where its address or label names burning.
+ */
+const STATE_PLATFORM_HOSTS = [
+  "gatrees.org",
+  "egovmt.com",
+  "michigandnr.com",
+  "ncforestservice.gov",
+] as const;
+/**
+ * Burning, open burning, forest fire: the permit a state forestry or fire office issues. Whole
+ * words only: Burnsville, Burnham and Burnett are places.
+ */
+const BURN_PERMIT_RE = /\b(burn(ing|s)?|burnpermits?|forest ?fires?|forestfire|fire permits?)\b/i;
+
+function onHost(host: string, list: readonly string[]): boolean {
+  return list.some((h) => host === h || host.endsWith(`.${h}`));
+}
+
+/** The link is on the government's own host (or a subdomain of it). */
+function onSite(host: string, siteHost: string): boolean {
+  const bare = (h: string) => h.toLowerCase().replace(/^www\./, "");
+  return onHost(bare(host), [bare(siteHost)]);
+}
+
+/**
+ * A state's single-permit service (Maine's burn-permit portal, a state DNR's burn-permit page,
+ * New Hampshire's online fire permits): one permit, run by the state, so never a government's
+ * permits page. Hand check r4-r6 (2026-12-09): 118 confirmed permits locations on 41 hosts were
+ * burn-permit pages, Patten ME's being apps1.web.maine.gov/burnpermit. `label` is the link's text;
+ * `siteHost` is the government's own host: its own pages are never one, even on a state's domain
+ * (auburn.ky.gov), but a state agency it links (forestry.ky.gov) still is.
+ */
+export function isStateSinglePermitService(
+  url: string,
+  label: string | null | undefined,
+  siteHost?: string,
+): boolean {
+  const u = parse(url);
+  if (!u) return false;
+  const host = u.hostname.toLowerCase().replace(/^www\./, "");
+  if (siteHost !== undefined && onSite(host, siteHost)) return false;
+  if (onHost(host, STATE_PERMIT_SERVICE_HOSTS)) return true;
+  if (!STATE_HOST_RE.test(host) && !onHost(host, STATE_PLATFORM_HOSTS)) return false;
+  const words = `${label ?? ""} ${decodeURIComponentSafe(u.pathname).replace(/[-_/.]+/g, " ")}`;
+  return BURN_PERMIT_RE.test(words);
 }
 
 interface CategoryRule {
@@ -351,6 +435,13 @@ export function detectFromLinks(
       // bare homepage) would crowd out the category's real page: 1,100 such picks were rejected
       // by 2026-11-26. It never locates the category.
       if (vendorStanding(category, link.url) === "not_portal") continue;
+      // A state's burn-permit service is one permit, not the government's permits page, and
+      // verification rejects it (state_single_permit): it never locates the category.
+      if (
+        category === "permits_licensing" &&
+        isStateSinglePermitService(link.url, text, opts.siteHost)
+      )
+        continue;
       const vendor = VENDOR_PATTERNS[category].find((p) => p.re.test(link.url));
       let method: DetectMethod | null = null;
       if (vendor) method = "vendor_link";

@@ -15,6 +15,11 @@ import {
   MAX_ESSENTIALS_QUEUE,
   MAX_ESSENTIALS_RESEARCH,
   MAX_ESSENTIALS_RESEARCH_QUEUE,
+  MAX_STANDARD_QUEUE,
+  MAX_STANDARD_REPORTS,
+  parseStandardChecks,
+  recordStandardChecks,
+  standardCheckQueue,
   parseEssentialsResearch,
   recordEssentialsResearch,
   MAX_VERIFY_QUEUE,
@@ -335,6 +340,51 @@ essentials.post("/research", async (c) => {
     duplicate_file: result.duplicate,
     ...result.counts,
     count: parsed.value.items.length + parsed.value.none.length,
+  });
+  return c.json(result);
+});
+
+// GET /admin/essentials/standard-queue?state=OH&after=<government id>&limit=50 — the governments
+// with a pair the standard check is for (core/src/essentials-standard.ts), by government id after
+// the cursor (≤ MAX_STANDARD_QUEUE per page), each with its open categories and the URLs
+// verification already rejected (scripts/essentials-standard-check.mjs).
+essentials.get("/standard-queue", async (c) => {
+  const state = c.req.query("state")?.toUpperCase() ?? null;
+  if (state !== null && !STATE_RE.test(state))
+    return c.json({ error: "state must be a USPS code" }, 400);
+  const after = c.req.query("after") ?? null;
+  if (after !== null && !/^[0-9A-Za-z]{1,20}$/.test(after))
+    return c.json({ error: "after must be a government id" }, 400);
+  const limit = Number.parseInt(c.req.query("limit") ?? "50", 10) || 50;
+  const items = await standardCheckQueue(c.env.GAPMAP_DB, {
+    state,
+    after,
+    limit: Math.min(limit, MAX_STANDARD_QUEUE),
+  });
+  return c.json({ items, next: items.length > 0 ? items[items.length - 1]!.id : null });
+});
+
+// POST /admin/essentials/standard-check {version, via, reports: [{government_id,
+// website_candidate_id, checked_at, outcome, categories: [{category, find, steps}]}]} — store the
+// report file raw as an essentials_standard_check snapshot; a find becomes a pending location for
+// verification, a complete check with no find a standard_check absence (the pair is then
+// not_found); every pair is logged.
+essentials.post("/standard-check", async (c) => {
+  const raw = await c.req.text();
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return c.json({ error: "body must be JSON" }, 400);
+  }
+  const parsed = parseStandardChecks(body);
+  if (!parsed.ok) return c.json({ error: parsed.error, max_reports: MAX_STANDARD_REPORTS }, 400);
+  const result = await recordStandardChecks(c.env.GAPMAP_DB, c.env.SOURCES, parsed.value, raw);
+  log.info("essentials standard check recorded", {
+    snapshot_id: result.snapshotId,
+    duplicate_file: result.duplicate,
+    ...result.counts,
+    count: parsed.value.reports.length,
   });
   return c.json(result);
 });

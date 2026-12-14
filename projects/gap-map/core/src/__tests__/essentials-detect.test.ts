@@ -6,7 +6,10 @@ import {
   bestPerCategory,
   detectFromLinks,
   detectFromSitemap,
+  STATE_PERMIT_SERVICE_HOSTS,
   hubLinks,
+  isStateSinglePermitService,
+  linkPenalty,
 } from "../essentials-detect.js";
 import { VENDOR_FINGERPRINTS } from "../vendors.js";
 
@@ -468,5 +471,127 @@ describe("budget and permits picks (2026-11-26)", () => {
       expect(best([link("https://x.gov/p", text)]).permits_licensing?.method, text).toBe(
         "strong_label",
       );
+  });
+});
+
+// Hand check r4-r6 (2026-12-09): 118 confirmed permits locations on 41 hosts were burn-permit
+// pages, most of them a state's single-permit service (Maine's burn-permit portal for Patten ME).
+// Such a service is one permit, run by the state: never the government's permits page.
+describe("state single-permit services (2026-12-09)", () => {
+  const best = (links: { url: string; text: string }[], siteHost?: string) =>
+    bestPerCategory(detectFromLinks(links, siteHost ? { siteHost } : {}));
+
+  // Taken from the confirmed locations the hand check found (label as the town's site linked it).
+  const SERVICES: [string, string][] = [
+    ["http://apps1.web.maine.gov/burnpermit/public/index.html", "BURN PERMITS"],
+    ["http://www.dnr.state.mi.us/burnpermits/", "Burn Permit"],
+    ["https://www2.dnr.state.mi.us/BurnPermits/", "Can I Burn Today?"],
+    ["https://nh.burnsafeamerica.com/", "Online Fire Permits"],
+    ["https://dnr.wisconsin.gov/topic/forestfire/permits", "Burning Permit"],
+    ["http://dnr.wi.gov/topic/ForestFire/permits.html", "Permits"],
+    ["http://www.dnr.state.mn.us/forestry/fire/questions.html", "Burning Permits"],
+    ["http://www.michigandnr.com/burnpermits", "Department of Natural Resources"],
+    ["https://www.michigan.gov/dnr/0,4570,7-350-79136_79237_80917_81046---,00.html", "Burn Permit"],
+    ["https://gatrees.org/burn-permits-and-notifications", "Burn Permits"],
+    ["https://apps.dnr.wi.gov/burnpermits", "Apply for Burning Permit"],
+    ["https://www.ncforestservice.gov/burn_permits/burn_permits_main.htm", "Burn Permit"],
+    ["https://tn.firesponse.com/burn-permit/public-restrictions/", "Obtain a Burn Permit"],
+    ["https://sfm.nebraska.gov/fire-departments/burn-permits", "Burn Permit"],
+    ["https://burnpermit.fire.ca.gov/", "On-Line Burning Permits"],
+    ["https://app.georgiaburnpermits.com/", "Burn Permits"],
+    ["https://app.egovmt.com/burnpermit/", "Click Here to Get a Burn Permit"],
+  ];
+
+  it("recognises every state single-permit service the hand check found", () => {
+    for (const [url, text] of SERVICES)
+      expect(isStateSinglePermitService(url, text), url).toBe(true);
+    // Every listed service host is one of them, with no label at all.
+    for (const host of STATE_PERMIT_SERVICE_HOSTS)
+      expect(isStateSinglePermitService(`https://${host}/`, ""), host).toBe(true);
+  });
+
+  it("does not take a state's other pages, or a town's own pages, for one", () => {
+    for (const [url, text] of [
+      // A town's own site on a state domain (Auburn KY), its own burn page or permits page.
+      ["https://auburn.ky.gov/burn-permits", "Burn Permits"],
+      ["https://www.townofx.nh.gov/building-permits", "Building Permits"],
+      // A state's licensing page that is not one permit.
+      ["https://www.maine.gov/pfr/professionallicensing", "Professional Licensing"],
+      // A town-run form on a state forms service is not a burn permit.
+      ["https://secure.kentucky.gov/formservices/Auburn/YardSalePermit", "Yard Sale Permit"],
+      ["https://www.burkburnett.org/permits", "Permits"],
+    ] as const)
+      expect(isStateSinglePermitService(url, text, "auburn.ky.gov"), url).toBe(false);
+  });
+
+  it("judges a town on a state's domain by the link's host, not the site's", () => {
+    // Its own pages are never one; the state agency it links still is (verification agrees).
+    expect(
+      isStateSinglePermitService(
+        "https://auburn.ky.gov/burn-permits",
+        "Burn Permits",
+        "auburn.ky.gov",
+      ),
+    ).toBe(false);
+    expect(
+      isStateSinglePermitService("https://forestry.ky.gov/burn", "Burn Permit", "auburn.ky.gov"),
+    ).toBe(true);
+    expect(
+      best([link("https://forestry.ky.gov/burn", "Burn Permit")], "auburn.ky.gov")
+        .permits_licensing,
+    ).toBeUndefined();
+  });
+
+  it("does not read a place name as burning", () => {
+    for (const [url, text] of [
+      ["https://www.dnr.state.mn.us/parks/burnsville.html", "Parks"],
+      ["https://mn.gov/x", "Burnsville Permits"],
+      ["https://www.maine.gov/burnham/licenses", "Licenses"],
+    ] as const)
+      expect(isStateSinglePermitService(url, text), url).toBe(false);
+  });
+
+  it("does not penalise the site's own pages from its sitemap", () => {
+    // Sitemap URLs are the site's own: auburn.ky.gov's building page keeps its score.
+    const own = detectFromSitemap(["https://auburn.ky.gov/building-permits"]);
+    expect(own.find((h) => h.category === "permits_licensing")?.score).toBeGreaterThan(0.45);
+    expect(
+      linkPenalty("permits_licensing", "https://auburn.ky.gov/permits", "Permits", "auburn.ky.gov"),
+    ).toBe(0);
+  });
+
+  it("never proposes one for permits, even as the only link", () => {
+    for (const [url, text] of SERVICES)
+      expect(best([link(url, text)], "pattenmaine.org").permits_licensing, url).toBeUndefined();
+    expect(
+      best(
+        [
+          link("http://apps1.web.maine.gov/burnpermit/public/index.html", "Burn Permits"),
+          link("https://pattenmaine.org/forms", "Forms and Permits"),
+        ],
+        "pattenmaine.org",
+      ).permits_licensing?.url,
+    ).toBe("https://pattenmaine.org/forms");
+  });
+
+  it("penalises any other state page for permits, as for elections", () => {
+    const state = "https://www.maine.gov/pfr/professionallicensing";
+    expect(linkPenalty("permits_licensing", state, "Licensing", "pattenmaine.org")).toBeGreaterThan(
+      0.3,
+    );
+    // A site that is itself a state's is not penalised for linking one.
+    expect(linkPenalty("permits_licensing", state, "Licensing", "www.maine.gov")).toBe(0);
+    expect(
+      best(
+        [link(state, "Licenses"), link("https://pattenmaine.org/permits", "Permits")],
+        "pattenmaine.org",
+      ).permits_licensing?.url,
+    ).toBe("https://pattenmaine.org/permits");
+  });
+
+  it("leaves the state service for other categories alone", () => {
+    expect(
+      linkPenalty("notices_news", "http://apps1.web.maine.gov/burnpermit/public/index.html", ""),
+    ).toBe(0);
   });
 });

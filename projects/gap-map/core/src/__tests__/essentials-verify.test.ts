@@ -1910,3 +1910,437 @@ describe("budget and permit documents confirmed by their own government's label"
     );
   });
 });
+
+// Hand check r4-r6 (2026-12-09): Patten ME's permits location was Maine's burn-permit portal,
+// confirmed because the page is about permits. A state's single-permit service is one permit run
+// by the state, not the town's permits page.
+describe("state single-permit services (2026-12-09)", () => {
+  const BURN = `<html><head><title>Maine Burn Permit</title></head><body><h1>Burn Permits</h1>
+    <p>${"Apply online for a permit to burn brush. Permits are issued daily. ".repeat(8)}</p></body></html>`;
+
+  it("rejects one for permits, whatever the page says", () => {
+    for (const url of [
+      "http://apps1.web.maine.gov/burnpermit/public/index.html",
+      "https://nh.burnsafeamerica.com/",
+      "https://dnr.wisconsin.gov/topic/forestfire/permits",
+    ])
+      expect(
+        checkPage(page({ category: "permits_licensing", url, body: BURN, hostKind: "other_site" })),
+        url,
+      ).toEqual({ verdict: "rejected", reason: "state_single_permit" });
+    // By the link's label too (michigan.gov's address names nothing).
+    expect(
+      checkPage(
+        page({
+          category: "permits_licensing",
+          url: "https://www.michigan.gov/dnr/0,4570,7-350-79136_79237_80917_81046---,00.html",
+          label: "Burn Permit",
+          body: BURN,
+          hostKind: "other_site",
+        }),
+      ),
+    ).toEqual({ verdict: "rejected", reason: "state_single_permit" });
+  });
+
+  it("keeps the government's own burn page and other categories to the content check", () => {
+    expect(
+      checkPage(
+        page({
+          category: "permits_licensing",
+          url: "https://auburn.ky.gov/burn-permits",
+          body: BURN,
+          hostKind: "own_site",
+        }),
+      ).reason,
+    ).not.toBe("state_single_permit");
+    expect(
+      checkPage(
+        page({
+          category: "notices_news",
+          url: "http://apps1.web.maine.gov/burnpermit/public/index.html",
+          body: BURN,
+          hostKind: "other_site",
+        }),
+      ).reason,
+    ).not.toBe("state_single_permit");
+  });
+
+  it("names the reason in the registry", () => {
+    expect(VERIFY_REASONS).toContain("state_single_permit");
+  });
+});
+
+// Redetect hand check (2026-12-09, tasks/odw-essentials-redetect-run): 4 of 20 new confirmations
+// were wrong, all permits: pages for one permit (Traverse City MI's parking permits, Combine TX's
+// commercial vehicle form, Juneau Co WI's manure storage permit) and Mecosta Twp MI's zoning-only
+// page. The 20-location sample of confirmed permits that followed found a heavy-load permit
+// (Jackson Parish LA), a dumpster permit (East Vandergrift PA) and monthly permit reports (South
+// Elgin IL). Pages trimmed from the fetched copies; the reasons are what the content check alone
+// missed: any heading naming a permit confirmed the page.
+describe("one kind of permit, zoning only, permit reports (2026-12-09)", () => {
+  const filler = (s: string) => `<p>${s.repeat(6)}</p>`;
+  const html = (title: string, headings: string[], text: string) =>
+    `<html><head><title>${title}</title></head><body>${headings
+      .map((h) => `<h2>${h}</h2>`)
+      .join("")}${text}</body></html>`;
+  const permits = (over: Partial<VerifyPage>) =>
+    checkPage(page({ category: "permits_licensing", hostKind: "own_site", ...over }));
+
+  const WRONG: [string, Partial<VerifyPage>, string][] = [
+    [
+      "Traverse City MI: parking permits",
+      {
+        url: "https://www.traversecitymi.gov/government/city-departments/public-parking/services/permits.html",
+        label: "Parking Permits",
+        body: html(
+          "Permits | City of Traverse City",
+          [
+            "Parking Permits",
+            "Parking Structure Permits",
+            "Downtown Surface Lots Permits",
+            "Other Permits",
+          ],
+          filler("Purchase a monthly parking permit for the structure or a surface lot. "),
+        ),
+      },
+      "single_permit",
+    ],
+    [
+      "Combine TX: commercial vehicle permit form",
+      {
+        url: "https://form.jotform.com/250055961489061",
+        label: "Commercial Vehicle Parking Permit",
+        hostKind: "other_site",
+        body: html(
+          "Commercial Vehicle Permit",
+          ["COMBINE POLICE DEPARTMENT", "REV 12/24"],
+          filler("A permit is required to park a commercial vehicle on a residential street. "),
+        ),
+      },
+      "single_permit",
+    ],
+    [
+      "Juneau Co WI: manure storage permit",
+      {
+        url: "https://www.co.juneau.wi.gov/departments/land_and_water/manure_storage_permit.php",
+        label: "Manure Storage Permit",
+        body: html(
+          "Manure Storage Permit",
+          ["Manure Storage Permit", "Share this page"],
+          filler("A permit is required before constructing a manure storage facility. "),
+        ),
+      },
+      "single_permit",
+    ],
+    [
+      "Jay ME: the fire department's burn-permit section",
+      {
+        url: "https://www.jay-maine.org/fire-department/#bp",
+        label: "How do I obtain a burn permit?",
+        body: html(
+          "Fire Department - Town of Jay, Maine",
+          ["Fire Department", "Fire Department", "Dedicated to Service"],
+          filler("Burn permits are issued by the fire department. Get your permit online. "),
+        ),
+      },
+      "single_permit",
+    ],
+    [
+      "Jackson Parish LA: heavy load permit",
+      {
+        url: "https://www.jacksonparishpolicejury.org/roaddepartment/page/heavy-load-permit",
+        label: "Heavy Load Permit",
+        body: html(
+          "Heavy Load Permit | Jackson Parish Police Jury",
+          ["Contact Information", "Heavy Load Permit"],
+          filler("Heavy load permit regulations for parish roads. "),
+        ),
+      },
+      "single_permit",
+    ],
+    [
+      "East Vandergrift PA: dumpster permit",
+      {
+        url: "https://evboro.com/download/dumpster-permit-application/",
+        label: "Dumpster Permit Application",
+        body: html(
+          "Dumpster Permit Application &#8211; East Vandergrift Borough",
+          ["Dumpster Permit Application", "Dumpster Permit Application", "Quick Links"],
+          filler("Download Dumpster Permit Application. File Size 142 KB. "),
+        ),
+      },
+      "single_permit",
+    ],
+    [
+      "Mecosta Twp MI: zoning ordinance, map and plans only",
+      {
+        url: "https://www.mecostatwp.org/building-and-zoning/",
+        label: "Zoning",
+        method: "weak_label",
+        body: html(
+          "Building and Zoning &#8211; Mecosta Township",
+          ["Building and Zoning", "Zoning", "Future Use"],
+          "<p>Mecosta Township Recreation Plan</p><p>Mecosta Township Compiled Zoning Ordinance February 14, 2024</p><p>Zoning Map</p><p>Future Land Use Map</p><p>Master Plan</p>",
+        ),
+      },
+      "permits_no_permit_content",
+    ],
+    [
+      "South Elgin IL: monthly building permit reports",
+      {
+        url: "https://www.southelgin.com/government/departments/community_development/monthly_permit_reports/index.php",
+        label: "Building Permit Activity Report",
+        body: html(
+          "welcome to Village of South Elgin, IL",
+          [
+            "Building Permit - Monthly Activity Reports",
+            "Document Center",
+            "2026 Report 11 documents",
+          ],
+          filler("Permit Report November 2026 document date 12-01-2026. "),
+        ),
+      },
+      "permit_reports",
+    ],
+  ];
+
+  it.each(WRONG)("rejects %s", (_name, over, reason) => {
+    expect(permits(over)).toEqual({ verdict: "rejected", reason });
+  });
+
+  const RIGHT: [string, Partial<VerifyPage>][] = [
+    [
+      "Warrenville IL: building permit information listing kinds of work",
+      {
+        url: "https://www.warrenville.il.us/580/Building-Permit-Information",
+        label: "Building Permit Information",
+        body: html(
+          "Building Permit Information | Warrenville, IL - Official Website",
+          [
+            "Building Permit Information",
+            "Permitting Process",
+            "What Kind of Permit Do You Need?",
+            "Decks",
+          ],
+          filler("Submit permit applications, inspection requests and plans. "),
+        ),
+      },
+    ],
+    [
+      "Cedar Rapids IA: licenses, permits and taxes",
+      {
+        url: "https://www.cedar-rapids.org/business/licenses_permits_and_taxes/index.php",
+        label: "Licenses, Permits & Taxes",
+        body: html(
+          "Licenses, Permits & Taxes",
+          ["Licenses, Permits & Taxes", "Alcohol and Tobacco", "Transportation"],
+          filler("Many types of business need a license or permit from the City Clerk. "),
+        ),
+      },
+    ],
+    [
+      "Exeter WI: forms and permits listing a fireworks permit",
+      {
+        url: "https://townofexeter-wi.gov/forms-permits",
+        label: "Fireworks Permit",
+        body: html(
+          "Forms & Permits | Town of Exeter",
+          ["Forms & Permits"],
+          filler("Building Permit Application. Driveway Permit Ordinance. Fireworks Permit. "),
+        ),
+      },
+    ],
+    [
+      "Jackson Twp PA: forms and zoning with the zoning permit",
+      {
+        url: "https://jacksontownship.us/forms-zoning/",
+        label: "Forms & Zoning",
+        method: "weak_label",
+        body: html(
+          "Forms &#038; Zoning",
+          ["Forms &#038; Zoning", "Zoning", "Forms"],
+          filler(
+            "For new construction submit a zoning permit, a driveway permit and a sewage permit. ",
+          ),
+        ),
+      },
+    ],
+    [
+      "Orland CA: building department",
+      {
+        url: "https://www.cityoforland.com/building-department/",
+        label: "Building Department",
+        body: html(
+          "Building Department &#8211; City of Orland",
+          ["Building Department"],
+          filler("The Building staff accepts and reviews permit applications and inspects work. "),
+        ),
+      },
+    ],
+    [
+      "a building department page that names no permit by word still serves inspections",
+      {
+        url: "https://x.gov/building",
+        label: "Building Department",
+        body: html(
+          "Building Department | X",
+          ["Building Department"],
+          filler("Call the building inspector to schedule an inspection of your project. "),
+        ),
+      },
+    ],
+    [
+      "a permits page whose first heading is a general office, with a sign permit section",
+      {
+        url: "https://x.gov/permits",
+        label: "Sign Permits",
+        body: html(
+          "Permits | X",
+          ["Building & Zoning Permits", "Sign Permits", "Fence Permits"],
+          filler("Apply for a building permit, a sign permit or a fence permit here. "),
+        ),
+      },
+    ],
+    // Independent review: general pages the first version of the guard rejected.
+    [
+      "a Permits page whose sections are several kinds of permit",
+      {
+        url: "https://x.gov/permits",
+        label: "Permits",
+        body: html(
+          "Permits | Town of X",
+          ["Burn Permits", "Driveway Permits", "Dumpster Permits"],
+          filler("Apply at the town office for a burn, driveway or dumpster permit. "),
+        ),
+      },
+    ],
+    [
+      "a building official's page reached by a sign permit label",
+      {
+        url: "https://x.gov/building-official",
+        label: "Building & Sign Permits",
+        body: html(
+          "Building Official | Town of X",
+          ["Building Official"],
+          filler("The building official issues permits and inspects construction. "),
+        ),
+      },
+    ],
+    [
+      "a zoning administrator's page reached by a sign permit label",
+      {
+        url: "https://x.gov/zoning",
+        label: "Zoning & Sign Permits",
+        body: html(
+          "Zoning Administrator | X Township",
+          ["Zoning Administrator"],
+          filler("Zoning permits are issued by the zoning administrator. "),
+        ),
+      },
+    ],
+    [
+      "a site-first title naming permits, reached by a burn permit label",
+      {
+        url: "https://x.gov/permits",
+        label: "Burn Permits",
+        body: html(
+          "Town of X - Permits",
+          ["Town of X"],
+          filler("Permits issued by the town clerk: building, burn and driveway. "),
+        ),
+      },
+    ],
+    [
+      "trade permits at the building department",
+      {
+        url: "https://x.gov/trade-permits",
+        label: "Electrical, Plumbing & HVAC Permits",
+        body: html(
+          "Electrical, Plumbing &amp; HVAC Permits | City of X",
+          ["Electrical, Plumbing & HVAC Permits"],
+          filler("Licensed contractors apply for trade permits online. "),
+        ),
+      },
+    ],
+    [
+      "a county's environmental health permits",
+      {
+        url: "https://x.gov/eh/permits",
+        label: "Well & Septic Permits",
+        body: html(
+          "Environmental Health Permits | X County",
+          ["Well and Septic Permits"],
+          filler("Apply for a well or septic permit with environmental health. "),
+        ),
+      },
+    ],
+    [
+      "a permit tracking page",
+      {
+        url: "https://x.gov/permits",
+        label: "Permits",
+        body: html(
+          "Permits | City of X",
+          ["Permit Search and Activity"],
+          filler("Search permits, apply, pay and track activity. "),
+        ),
+      },
+    ],
+    [
+      "a permits page inviting sign-ups for alerts",
+      {
+        url: "https://x.gov/permits",
+        label: "Permits",
+        body: html(
+          "Permits | City of X",
+          ["Sign up for permit alerts"],
+          filler("Apply for building permits online. "),
+        ),
+      },
+    ],
+  ];
+
+  it.each(RIGHT)("keeps %s", (_name, over) => {
+    expect(permits(over).verdict).toBe("confirmed");
+  });
+
+  it("leaves other categories and vendor portals alone", () => {
+    expect(
+      checkPage(
+        page({
+          category: "notices_news",
+          url: "https://x.gov/news/parking-permits",
+          label: "Parking Permits notice",
+          body: html(
+            "Public Notices | X",
+            ["Public Notices", "Parking Permits"],
+            filler("Notice. "),
+          ),
+        }),
+      ).reason,
+    ).not.toMatch(/permit/);
+  });
+
+  it("keeps permit reports filed as documents unreadable", () => {
+    for (const label of [
+      "Building Permit Monthly Activity Report",
+      "Building Permits Issued - October",
+      "Permit Statistics",
+    ])
+      expect(
+        permits({
+          url: "https://x.gov/report.pdf",
+          label,
+          method: "strong_label",
+          contentType: "application/pdf",
+          body: "%PDF",
+        }).reason,
+        label,
+      ).toBe("not_html");
+  });
+
+  it("names the reasons in the registry", () => {
+    for (const r of ["single_permit", "permits_no_permit_content", "permit_reports"])
+      expect(VERIFY_REASONS).toContain(r);
+  });
+});

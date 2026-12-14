@@ -1,0 +1,1020 @@
+/**
+ * The public read model behind the site (Desk ruling odw-public-site-2026-12-14): fuzzy search over
+ * governments, one government's page as normalized sections (each with its source and date, or what
+ * was checked when it is empty), and the single-government export (one CSV per section plus JSON,
+ * zipped). Read-only: it never writes a table.
+ *
+ * Privacy: officials are office titles only (no names) until the principal's privacy ruling, and no
+ * email address appears anywhere. A fresh code path reads only the columns named here.
+ * @module
+ */
+import { buildZip, type ZipEntry } from "./zip.js";
+import { STATE_NAMES } from "./website-assess.js";
+import type { VendorCategory } from "./vendors.js";
+import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
+
+// ── Limits ────────────────────────────────────────────────────────────────────────────────────
+
+/** Search needs at least this many characters (after folding), and returns at most the cap. */
+export const SEARCH_MIN_CHARS = 3;
+export const SEARCH_MAX_CHARS = 60;
+export const SEARCH_LIMIT = 20;
+/** Candidate rows SQL hands to the in-memory ranker. */
+export const SEARCH_CANDIDATES = 300;
+/** Trigrams of the query used to pull candidates (typo tolerance: one surviving trigram is enough). */
+export const SEARCH_MAX_TRIGRAMS = 8;
+/** The government page shows this many meetings and links to the rest. */
+export const MEETINGS_SHOWN = 5;
+/** The export carries at most this many meetings, newest first. */
+export const EXPORT_MEETINGS_MAX = 2000;
+/** Meetings dated more than this many days ahead are source errors (Contra Costa 2199-09-09). */
+export const MEETING_FUTURE_DAYS = 366;
+export const OFFICIAL_TITLES_MAX = 50;
+
+// ── Search ────────────────────────────────────────────────────────────────────────────────────
+
+export interface SearchResult {
+  id: string;
+  name: string;
+  label: string;
+  state: string;
+  gov_type: string;
+  population: number | null;
+  /** True when the directory has no website for it (still listed: the ruling). */
+  no_website: boolean;
+}
+
+/** Lower-case letters and digits with single spaces: the form names are compared in. */
+export function foldName(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+const TYPE_WORDS = new Set([
+  "city",
+  "town",
+  "village",
+  "borough",
+  "county",
+  "parish",
+  "township",
+  "charter",
+  "municipality",
+  "of",
+]);
+
+/** Abbreviations the Census and users spell both ways: "St. Paul" and "Saint Paul". */
+const ABBREVIATIONS: Readonly<Record<string, string>> = { st: "saint", mt: "mount", ft: "fort" };
+
+/** The name without its type words: "City of Daphne", "DAPHNE CITY" and "Daphne city" give "daphne". */
+export function coreName(name: string): string {
+  const all = foldName(name)
+    .split(" ")
+    .map((w) => ABBREVIATIONS[w] ?? w);
+  const words = all.filter((w) => !TYPE_WORDS.has(w));
+  return (words.length ? words : all).join(" ");
+}
+
+export function levenshtein(a: string, b: string): number {
+  const prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = prev[0]!;
+    prev[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const up = prev[j]!;
+      prev[j] = Math.min(up + 1, prev[j - 1]! + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diag = up;
+    }
+  }
+  return prev[b.length]!;
+}
+
+/** Distinct 3-letter windows of the query, spread across it, at most SEARCH_MAX_TRIGRAMS. */
+export function queryTrigrams(folded: string): string[] {
+  const all = new Set<string>();
+  for (let i = 0; i + 3 <= folded.length; i++) {
+    const t = folded.slice(i, i + 3);
+    if (!t.includes(" ")) all.add(t);
+  }
+  const list = [...all];
+  if (list.length <= SEARCH_MAX_TRIGRAMS) return list;
+  const step = list.length / SEARCH_MAX_TRIGRAMS;
+  return Array.from({ length: SEARCH_MAX_TRIGRAMS }, (_, i) => list[Math.floor(i * step)]!);
+}
+
+/**
+ * Lower is better; null = not a match. Substring beats prefix beats a near spelling. Both sides are
+ * compared without type words ("Pinellas County" finds "COUNTY OF PINELLAS") and with St/Saint,
+ * Mt/Mount, Ft/Fort folded.
+ */
+export function matchScore(query: string, name: string): number | null {
+  const q = coreName(query);
+  const core = coreName(name);
+  if (!q) return null;
+  if (core === q) return 0;
+  if (core.startsWith(q)) return 1;
+  if (core.split(" ").some((w) => w.startsWith(q))) return 2;
+  if (core.includes(q)) return 3;
+  const budget = Math.max(1, Math.floor(q.length / 4));
+  let best = levenshtein(q, core);
+  for (const w of core.split(" ")) {
+    best = Math.min(best, levenshtein(q, w), levenshtein(q, w.slice(0, q.length)));
+  }
+  return best <= budget ? 4 + best : null;
+}
+
+/** "BIRMINGHAM CITY" → "Birmingham City"; a name that already has lower case is left alone. */
+export function displayName(name: string): string {
+  if (/[a-z]/.test(name)) return name;
+  return name
+    .toLowerCase()
+    .replace(/(^|[\s'-])([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase())
+    .replace(/(?<=\S) Of /g, " of ");
+}
+
+export function stateName(code: string): string {
+  const n = STATE_NAMES[code];
+  return n ? n.replace(/(^|\s)([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase()) : code;
+}
+
+interface SearchRow {
+  id: string;
+  name: string;
+  gov_type: string;
+  state: string;
+  population: number | null;
+  website_status: string | null;
+}
+
+/** Below this many ranked matches from the index, the typo-tolerant scan runs too. */
+export const SEARCH_FALLBACK_BELOW = 5;
+
+const STATE_CODES = new Map(Object.keys(STATE_NAMES).map((c) => [c.toLowerCase(), c] as const));
+const STATE_BY_NAME = new Map(Object.entries(STATE_NAMES).map(([c, n]) => [n, c] as const));
+/** Words an index query leaves out: type words and the abbreviation pairs (ranking checks those). */
+const SKIP_IN_INDEX = new Set([
+  ...TYPE_WORDS,
+  ...Object.keys(ABBREVIATIONS),
+  ...Object.values(ABBREVIATIONS),
+]);
+
+export interface ParsedQuery {
+  /** The name words, folded, without a trailing state ("dayton oh" → ["dayton"]). */
+  words: string[];
+  /** A trailing USPS code or state name, when other words remain. */
+  state: string | null;
+}
+
+/** Splits "dayton oh" or "springfield new york" into name words and a state. */
+export function parseQuery(folded: string): ParsedQuery {
+  const words = folded.split(" ").filter(Boolean);
+  for (const n of [3, 2, 1]) {
+    if (words.length <= n) continue;
+    const tail = words.slice(-n).join(" ");
+    const code =
+      n === 1 ? (STATE_CODES.get(tail) ?? STATE_BY_NAME.get(tail)) : STATE_BY_NAME.get(tail);
+    if (code) return { words: words.slice(0, -n), state: code };
+  }
+  return { words, state: null };
+}
+
+/** Most name words one search looks up (each is one indexed prefix range). */
+export const SEARCH_MAX_WORDS = 4;
+
+/** The query words the name index is asked about: no type words or abbreviation pairs, ≤ 4. */
+export function indexWords(words: readonly string[]): string[] {
+  return words
+    .filter((w) => !SKIP_IN_INDEX.has(w) && /^[a-z0-9]+$/.test(w))
+    .slice(0, SEARCH_MAX_WORDS);
+}
+
+const SEARCH_SELECT = `g.id, g.name, g.gov_type, g.state, g.population, w.status website_status`;
+
+/**
+ * Candidates from the name-token table (migration 0032): governments having, for every query word,
+ * a name word starting with it. Each word is a range on the primary key (token >= w AND token <
+ * w || '{', '{' sorting just after 'z'). [] when the table does not exist yet.
+ */
+async function indexCandidates(
+  db: D1Database,
+  words: readonly string[],
+  state: string | null,
+): Promise<SearchRow[]> {
+  const ranges = words
+    .map(
+      (_, i) => `g.id IN (SELECT government_id FROM government_name_tokens
+                             WHERE token >= ?${2 * i + 1} AND token < ?${2 * i + 2})`,
+    )
+    .join(" AND ");
+  const stateParam = 2 * words.length + 1;
+  try {
+    const { results } = await db
+      .prepare(
+        `SELECT ${SEARCH_SELECT}
+         FROM governments g LEFT JOIN government_websites w ON w.government_id = g.id
+         WHERE g.is_active = 1 AND (?${stateParam} IS NULL OR g.state = ?${stateParam}) AND ${ranges}
+         ORDER BY g.population DESC, g.id LIMIT ${SEARCH_CANDIDATES}`,
+      )
+      .bind(...words.flatMap((w) => [w, `${w}{`]), state)
+      .all<SearchRow>();
+    return results;
+  } catch {
+    return []; // migration 0032 not applied here: the scan below answers
+  }
+}
+
+/** The typo-tolerant path: one scan, one LIKE per 3-letter window of the query (≥ 1 must hit). */
+async function scanCandidates(
+  db: D1Database,
+  folded: string,
+  state: string | null,
+): Promise<SearchRow[]> {
+  const grams = queryTrigrams(folded);
+  if (!grams.length) return [];
+  const hits = grams.map((_, i) => `(LOWER(g.name) LIKE ?${i + 1})`).join(" + ");
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM (
+         SELECT ${SEARCH_SELECT}, (${hits}) hits
+         FROM governments g LEFT JOIN government_websites w ON w.government_id = g.id
+         WHERE g.is_active = 1 AND (?${grams.length + 1} IS NULL OR g.state = ?${grams.length + 1}))
+       WHERE hits > 0
+       ORDER BY hits DESC, population DESC, id
+       LIMIT ${SEARCH_CANDIDATES}`,
+    )
+    .bind(...grams.map((t) => `%${t}%`), state)
+    .all<SearchRow>();
+  return results;
+}
+
+function rank(query: string, rows: SearchRow[]): SearchRow[] {
+  const seen = new Set<string>();
+  return rows
+    .filter((r) => !seen.has(r.id) && seen.add(r.id))
+    .map((r) => ({ r, s: matchScore(query, r.name) }))
+    .filter((x): x is { r: SearchRow; s: number } => x.s !== null)
+    .sort(
+      (a, b) =>
+        a.s - b.s || (b.r.population ?? 0) - (a.r.population ?? 0) || (a.r.id < b.r.id ? -1 : 1),
+    )
+    .map((x) => x.r);
+}
+
+async function find(db: D1Database, folded: string, p: ParsedQuery): Promise<SearchRow[]> {
+  const nameQuery = p.words.join(" ");
+  const words = indexWords(p.words);
+  let ranked = words.length ? rank(nameQuery, await indexCandidates(db, words, p.state)) : [];
+  if (ranked.length < SEARCH_FALLBACK_BELOW) {
+    const scanned = await scanCandidates(db, p.state ? nameQuery : folded, p.state);
+    ranked = rank(nameQuery, [...ranked, ...scanned]);
+  }
+  return ranked;
+}
+
+/**
+ * Fuzzy name search (optionally ending in a state: "dayton oh", "springfield new york"). The name-token
+ * table (migration 0032) answers prefix and word searches; when it finds fewer than
+ * SEARCH_FALLBACK_BELOW matches, or does not exist, one scan with 3-letter windows adds
+ * typo-tolerant candidates. An in-memory ranker orders them (matchScore).
+ */
+export async function searchGovernments(db: D1Database, rawQuery: string): Promise<SearchResult[]> {
+  const folded = foldName(rawQuery.slice(0, SEARCH_MAX_CHARS));
+  if (folded.replace(/ /g, "").length < SEARCH_MIN_CHARS) return [];
+  const parsed = parseQuery(folded);
+  let rows = parsed.words.length ? await find(db, folded, parsed) : [];
+  // "Dayton, IN" with no Dayton in Indiana: show the other Daytons rather than nothing.
+  if (!rows.length && parsed.state)
+    rows = await find(db, folded, { words: parsed.words, state: null });
+  return rows.slice(0, SEARCH_LIMIT).map((r) => ({
+    id: r.id,
+    name: displayName(r.name),
+    label: `${displayName(r.name)}, ${stateName(r.state)}`,
+    state: r.state,
+    gov_type: r.gov_type,
+    population: r.population,
+    no_website: r.website_status !== "found",
+  }));
+}
+
+// ── Government page ───────────────────────────────────────────────────────────────────────────
+
+export type Cell = string | number | null;
+export type Row = Record<string, Cell>;
+
+export interface Section {
+  id: string;
+  title: string;
+  /** "data": rows below. "none": nothing recorded, `checked` says what was looked at. */
+  status: "data" | "none";
+  source: string;
+  /** Date of the snapshot or check the rows come from (YYYY-MM-DD), when known. */
+  source_date: string | null;
+  /** What was checked, for an empty section. */
+  checked: string | null;
+  note: string | null;
+  rows: Row[];
+  /** Meetings only: the full count and where all of them live. */
+  total?: number;
+  all_url?: string | null;
+}
+
+export interface GovernmentProfile {
+  id: string;
+  name: string;
+  gov_type: string;
+  state: string;
+  state_name: string;
+  county_name: string | null;
+  population: number | null;
+  population_source: string;
+  population_source_date: string | null;
+  sections: Section[];
+}
+
+export const SECTION_IDS = [
+  "website",
+  "site_map",
+  "meetings",
+  "officials",
+  "finance",
+  "employment",
+  "building_permits",
+  "drinking_water",
+  "opioid_payments",
+] as const;
+export type SectionId = (typeof SECTION_IDS)[number];
+
+/** Labels for the seven civic essentials; keyed by the vendor categories so a new one fails to compile. */
+export const CATEGORY_LABELS: Record<VendorCategory, string> = {
+  meetings: "Meetings",
+  budget_finance: "Budget",
+  ordinances_code: "Ordinances",
+  elections: "Elections",
+  permits_licensing: "Permits",
+  public_records: "Public records",
+  notices_news: "Notices",
+};
+
+const day = (s: string | null | undefined): string | null => (s ? s.slice(0, 10) : null);
+
+function section(
+  id: SectionId,
+  title: string,
+  source: string,
+  sourceDate: string | null,
+  rows: Row[],
+  checked: string,
+  extra: Partial<Section> = {},
+): Section {
+  return {
+    id,
+    title,
+    status: rows.length ? "data" : "none",
+    source,
+    source_date: sourceDate,
+    checked: rows.length ? null : checked,
+    note: null,
+    rows,
+    ...extra,
+  };
+}
+
+const SOURCE_LABEL: Record<string, string> = {
+  census_gus: "Census of Governments",
+};
+
+interface Rows<T> {
+  results: T[];
+}
+const rowsOf = <T>(r: unknown): T[] => (r as Rows<T> | undefined)?.results ?? [];
+
+/**
+ * The publication gate of release-v1 (MEETING_GATE_SQL), for source alias `s` and details alias
+ * `d`: not withdrawn, not another government's shared portal, on the website layer 1 still stands
+ * behind, from a location layer 2 still confirms.
+ */
+const meetingGate = (s: string, d: string) => `${s}.status <> 'shared' AND ${d}.withdrawn_at IS NULL
+    AND EXISTS (SELECT 1 FROM government_websites gw
+                WHERE gw.government_id = ${s}.government_id AND gw.status = 'found'
+                  AND gw.candidate_id = ${s}.website_candidate_id)
+    AND EXISTS (SELECT 1 FROM essential_locations el
+                WHERE el.id = ${s}.essential_location_id AND el.verdict = 'confirmed')`;
+
+/**
+ * The meetings shown or exported: published ones only, none cancelled or dated far ahead, one row
+ * per date and body (the dedupe looks only at rows that would also be shown, so a cancelled or
+ * withdrawn twin never hides the live meeting).
+ */
+const MEETINGS_FROM = `FROM meetings m
+  JOIN meeting_sources s ON s.id = m.meeting_source_id
+  LEFT JOIN meeting_details d ON d.meeting_id = m.id
+  WHERE m.government_id = ?1 AND m.cancelled = 0 AND ${meetingGate("s", "d")}
+    AND m.meeting_date <= date('now', '+${MEETING_FUTURE_DAYS} days')
+    AND m.id = (SELECT MIN(m2.id) FROM meetings m2
+                JOIN meeting_sources s2 ON s2.id = m2.meeting_source_id
+                LEFT JOIN meeting_details d2 ON d2.meeting_id = m2.id
+                WHERE m2.government_id = m.government_id AND m2.meeting_date = m.meeting_date
+                  AND COALESCE(m2.body, m2.title, '') = COALESCE(m.body, m.title, '')
+                  AND m2.cancelled = 0 AND ${meetingGate("s2", "d2")})`;
+
+const MEETING_COLUMNS = `m.meeting_date date, COALESCE(m.body, m.title) body, m.title,
+  m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform`;
+
+/** Latest-snapshot pick: the highest data year, then the newest snapshot. */
+export async function governmentProfile(
+  db: D1Database,
+  id: string,
+): Promise<GovernmentProfile | null> {
+  const gov = await db
+    .prepare(
+      `SELECT g.id, g.name, g.gov_type, g.state, g.county_name, g.population, g.is_active,
+              sn.source pop_source, sn.fetched_at pop_date,
+              w.status website_status, w.website_url, w.candidate_id, w.checked_at
+       FROM governments g
+       JOIN source_snapshots sn ON sn.id = g.snapshot_id
+       LEFT JOIN government_websites w ON w.government_id = g.id
+       WHERE g.id = ?1`,
+    )
+    .bind(id)
+    .first<{
+      id: string;
+      name: string;
+      gov_type: string;
+      state: string;
+      county_name: string | null;
+      population: number | null;
+      is_active: number;
+      pop_source: string;
+      pop_date: string | null;
+      website_status: string | null;
+      website_url: string | null;
+      candidate_id: number | null;
+      checked_at: string | null;
+    }>();
+  if (!gov || gov.is_active !== 1) return null;
+  const found = gov.website_status === "found" && gov.candidate_id !== null;
+
+  const [cand, absences, essentials, mCount, mRows, mAll, titles, fin, emp, bps, water, opioid] =
+    await db.batch([
+      db
+        .prepare(
+          `SELECT url, final_url, source, verified_at, http_status FROM website_candidates
+           WHERE id = ?1 AND government_id = ?2`,
+        )
+        .bind(gov.candidate_id ?? -1, id),
+      db
+        .prepare(
+          `SELECT publisher, source, note, found_at FROM website_absences
+           WHERE government_id = ?1 ORDER BY found_at DESC, publisher`,
+        )
+        .bind(id),
+      db
+        .prepare(
+          `SELECT ge.category, el.url, el.verdict, el.verified_at, el.found_at, el.method
+           FROM government_essentials ge
+           JOIN government_websites w ON w.government_id = ge.government_id
+                                     AND w.candidate_id = ge.website_candidate_id
+           JOIN essential_locations el ON el.id = ge.location_id
+           WHERE ge.government_id = ?1 AND ge.status = 'found'`,
+        )
+        .bind(id),
+      db.prepare(`SELECT COUNT(*) n, MAX(s.last_fetched_at) read_at ${MEETINGS_FROM}`).bind(id),
+      db
+        .prepare(
+          `SELECT ${MEETING_COLUMNS} ${MEETINGS_FROM} ORDER BY m.meeting_date DESC, m.id DESC LIMIT ${MEETINGS_SHOWN}`,
+        )
+        .bind(id),
+      db
+        .prepare(
+          `SELECT s.portal_url, s.platform FROM meeting_sources s
+           WHERE s.government_id = ?1 AND s.status = 'active'
+             AND EXISTS (SELECT 1 FROM government_websites gw
+                         WHERE gw.government_id = s.government_id AND gw.status = 'found'
+                           AND gw.candidate_id = s.website_candidate_id)
+             AND EXISTS (SELECT 1 FROM essential_locations el
+                         WHERE el.id = s.essential_location_id AND el.verdict = 'confirmed')
+           ORDER BY s.id LIMIT 1`,
+        )
+        .bind(id),
+      db
+        .prepare(
+          `SELECT t.office_title title, MAX(COALESCE(t.verified_at, t.updated_at)) checked, t.source
+           FROM official_terms t JOIN officials o ON o.id = t.official_id
+           WHERE t.government_id = ?1 AND o.status <> 'retired' AND t.office_title IS NOT NULL
+             AND (t.end_date IS NULL OR t.end_date >= date('now'))
+           GROUP BY t.office_title ORDER BY t.office_title LIMIT ${OFFICIAL_TITLES_MAX}`,
+        )
+        .bind(id),
+      db
+        .prepare(
+          `SELECT f.data_year, f.total_revenue, f.total_expenditure, f.debt_outstanding, f.imputed,
+                  f.snapshot_id, s.source, s.fetched_at
+           FROM src_census_finance f JOIN source_snapshots s ON s.id = f.snapshot_id
+           WHERE f.government_id = ?1 ORDER BY f.data_year DESC, f.snapshot_id DESC LIMIT 1`,
+        )
+        .bind(id),
+      db
+        .prepare(
+          `SELECT e.ft_employees, e.ft_payroll, e.pt_employees, e.pt_payroll, s.source, s.fetched_at
+           FROM src_census_employment e JOIN source_snapshots s ON s.id = e.snapshot_id
+           WHERE e.government_id = ?1 AND e.function_code = '000'
+           ORDER BY e.snapshot_id DESC LIMIT 1`,
+        )
+        .bind(id),
+      db
+        .prepare(
+          `SELECT b.period, (b.units_1 + b.units_2 + b.units_3_4 + b.units_5p) units,
+                  (b.value_1 + b.value_2 + b.value_3_4 + b.value_5p) value, s.source, s.fetched_at
+           FROM src_census_bps b JOIN source_snapshots s ON s.id = b.snapshot_id
+           WHERE b.government_id = ?1
+           ORDER BY b.period DESC, b.snapshot_id DESC LIMIT 24`,
+        )
+        .bind(id),
+      db
+        .prepare(
+          `SELECT w.name, w.pwsid, w.population_served, w.violations_5y, w.health_violations_5y,
+                  w.owner_type, w.match_method, s.source, s.fetched_at
+           FROM src_epa_water_systems w JOIN source_snapshots s ON s.id = w.snapshot_id
+           WHERE w.government_id = ?1
+             AND w.snapshot_id = (SELECT MAX(w2.snapshot_id) FROM src_epa_water_systems w2
+                                  WHERE w2.government_id = ?1)
+           ORDER BY w.population_served DESC, w.pwsid`,
+        )
+        .bind(id),
+      db
+        .prepare(
+          `SELECT o.settlement, o.round_label, o.round_date, o.amount_kind, o.amount_cents,
+                  s.source, s.fetched_at
+           FROM src_opioid_payments o JOIN source_snapshots s ON s.id = o.snapshot_id
+           WHERE o.government_id = ?1 AND o.match_status = 'matched' AND o.amount_kind <> 'projected'
+             AND o.snapshot_id = (SELECT MAX(o2.snapshot_id) FROM src_opioid_payments o2
+                                  WHERE o2.government_id = ?1)
+           ORDER BY o.round_date DESC, o.row_no LIMIT 200`,
+        )
+        .bind(id),
+    ]);
+
+  const sections: Section[] = [];
+
+  // Website
+  const c = rowsOf<{
+    url: string;
+    final_url: string | null;
+    source: string;
+    verified_at: string | null;
+    http_status: number | null;
+  }>(cand)[0];
+  if (found && gov.website_url) {
+    sections.push(
+      section(
+        "website",
+        "Website",
+        c ? `Website candidate from ${c.source}, verified by a live check` : "Verified website",
+        day(c?.verified_at ?? gov.checked_at),
+        [
+          {
+            url: gov.website_url,
+            found_by: c?.source ?? null,
+            http_status: c?.http_status ?? null,
+            verified: day(c?.verified_at ?? gov.checked_at),
+          },
+        ],
+        "",
+      ),
+    );
+  } else {
+    const abs = rowsOf<{
+      publisher: string;
+      source: string;
+      note: string | null;
+      found_at: string;
+    }>(absences);
+    const checkedList = abs.length
+      ? `No official website found. Checked by: ${abs.map((a) => a.publisher).join(", ")}.`
+      : "No official website recorded yet; the directory has not confirmed one.";
+    sections.push(
+      section(
+        "website",
+        "Website",
+        "Website records of this directory",
+        day(abs[0]?.found_at ?? gov.checked_at),
+        [],
+        checkedList,
+      ),
+    );
+  }
+
+  // Site map
+  const locs = new Map(
+    rowsOf<{
+      category: string;
+      url: string;
+      verdict: string;
+      verified_at: string | null;
+      found_at: string;
+    }>(essentials).map((l) => [l.category, l]),
+  );
+  if (found) {
+    const rows = ESSENTIAL_CATEGORIES.map((cat): Row => {
+      const l = locs.get(cat);
+      return {
+        category: CATEGORY_LABELS[cat],
+        status: l ? "found" : "not_found",
+        url: l?.url ?? null,
+        date: day(l?.verified_at ?? l?.found_at),
+      };
+    });
+    const dates = rows
+      .map((r) => r["date"])
+      .filter((d): d is string => typeof d === "string")
+      .sort();
+    sections.push(
+      section(
+        "site_map",
+        "Site map",
+        "Crawl of the official site, then verified",
+        dates.at(-1) ?? null,
+        locs.size ? rows : [],
+        "The official site was crawled; no page for any civic essential was found yet.",
+      ),
+    );
+  } else {
+    sections.push(
+      section("site_map", "Site map", "Website record above", null, [], "No website to map."),
+    );
+  }
+
+  // Meetings
+  const total = rowsOf<{ n: number; read_at: string | null }>(mCount)[0];
+  const platform = rowsOf<{ portal_url: string; platform: string }>(mAll)[0];
+  const meetingRows = rowsOf<Row>(mRows);
+  sections.push(
+    section(
+      "meetings",
+      "Meetings",
+      platform ? `${platform.platform} meeting portal` : "Meeting platforms",
+      day(total?.read_at),
+      meetingRows,
+      "No meetings on a platform we read (Legistar, CivicClerk, AgendaCenter).",
+      { total: total?.n ?? 0, all_url: platform?.portal_url ?? null },
+    ),
+  );
+
+  // Officials: office titles only
+  const t = rowsOf<{ title: string; checked: string | null; source: string }>(titles);
+  sections.push(
+    section(
+      "officials",
+      "Officials",
+      t.length
+        ? `Office records (${[...new Set(t.map((x) => x.source))].join(", ")}), office titles only`
+        : "Office records",
+      day(
+        t
+          .map((x) => x.checked ?? "")
+          .sort()
+          .at(-1) || null,
+      ),
+      t.map((x) => ({ office_title: x.title })),
+      "No office records read yet (Legistar office records, rosters).",
+    ),
+  );
+
+  // Finance (Census stores thousands of dollars)
+  const f = rowsOf<{
+    data_year: number | null;
+    total_revenue: number | null;
+    total_expenditure: number | null;
+    debt_outstanding: number | null;
+    imputed: number;
+    source: string;
+    fetched_at: string;
+  }>(fin)[0];
+  const usd = (k: number | null): number | null => (k === null ? null : k * 1000);
+  const finSection = section(
+    "finance",
+    "Finance",
+    f
+      ? `Census Annual Survey of Government Finances ${f.data_year ?? ""}`.trim()
+      : "Census finance files",
+    day(f?.fetched_at),
+    f
+      ? [
+          {
+            data_year: f.data_year,
+            total_revenue_usd: usd(f.total_revenue),
+            total_expenditure_usd: usd(f.total_expenditure),
+            debt_outstanding_usd: usd(f.debt_outstanding),
+            imputed_by_census: f.imputed ? "yes" : "no",
+          },
+        ]
+      : [],
+    "No row for this government in the Census finance files we loaded.",
+  );
+  if (f && (f.total_expenditure ?? 0) === 0 && (f.total_revenue ?? 0) > 0) {
+    finSection.note =
+      "Census lists total expenditure as $0 for this government; shown as published.";
+  }
+  if (f?.imputed)
+    finSection.note = [finSection.note, "Census imputed every item in this record."]
+      .filter(Boolean)
+      .join(" ");
+  sections.push(finSection);
+
+  // Employment
+  const e = rowsOf<{
+    ft_employees: number;
+    ft_payroll: number;
+    pt_employees: number;
+    pt_payroll: number;
+    fetched_at: string;
+  }>(emp)[0];
+  sections.push(
+    section(
+      "employment",
+      "Employment",
+      "Census Annual Survey of Public Employment & Payroll",
+      day(e?.fetched_at),
+      e
+        ? [
+            {
+              full_time_employees: e.ft_employees,
+              full_time_march_payroll_usd: e.ft_payroll,
+              part_time_employees: e.pt_employees,
+              part_time_march_payroll_usd: e.pt_payroll,
+            },
+          ]
+        : [],
+      "No row for this government in the Census employment files we loaded.",
+    ),
+  );
+
+  // Building permits: newest annual year and newest month
+  const b = rowsOf<{ period: string; units: number; value: number; fetched_at: string }>(bps);
+  const annual = b.filter((x) => /^\d{4}$/.test(x.period)).at(0);
+  const monthly = b.filter((x) => /^\d{4}-\d{2}$/.test(x.period)).at(0);
+  const bRows = [annual, monthly]
+    .filter((x): x is NonNullable<typeof x> => Boolean(x))
+    .map((x): Row => ({ period: x.period, permitted_units: x.units, permit_value_usd: x.value }));
+  sections.push(
+    section(
+      "building_permits",
+      "Building permits",
+      "Census Building Permits Survey",
+      day(
+        b
+          .map((x) => x.fetched_at)
+          .sort()
+          .at(-1),
+      ),
+      bRows,
+      "No record in the Census Building Permits Survey.",
+    ),
+  );
+
+  // Drinking water
+  const w = rowsOf<{
+    name: string;
+    pwsid: string;
+    population_served: number | null;
+    violations_5y: number;
+    health_violations_5y: number;
+    match_method: string | null;
+    fetched_at: string;
+  }>(water);
+  const waterSection = section(
+    "drinking_water",
+    "Drinking water",
+    "EPA Safe Drinking Water Information System",
+    day(w[0]?.fetched_at),
+    w.map((x) => ({
+      system: x.name,
+      pwsid: x.pwsid,
+      population_served: x.population_served,
+      violations_5y: x.violations_5y,
+      health_based_violations_5y: x.health_violations_5y,
+    })),
+    "EPA lists no water system run by this government.",
+  );
+  if (w.some((x) => x.match_method && x.match_method !== "exact_name")) {
+    waterSection.note =
+      "Matched to this government by name; the system may be run by a separate board.";
+  }
+  sections.push(waterSection);
+
+  // Opioid payments
+  const o = rowsOf<{
+    settlement: string;
+    round_label: string;
+    round_date: string | null;
+    amount_kind: string;
+    amount_cents: number;
+    fetched_at: string;
+  }>(opioid);
+  sections.push(
+    section(
+      "opioid_payments",
+      "Opioid settlement payments",
+      "Opioid settlement payment tables",
+      day(o[0]?.fetched_at),
+      o.map((x) => ({
+        settlement: x.settlement,
+        round: x.round_label,
+        date: x.round_date,
+        kind: x.amount_kind,
+        amount_usd: x.amount_cents / 100,
+      })),
+      "None recorded.",
+    ),
+  );
+
+  return {
+    id: gov.id,
+    name: displayName(gov.name),
+    gov_type: gov.gov_type,
+    state: gov.state,
+    state_name: stateName(gov.state),
+    county_name: gov.county_name,
+    population: gov.population,
+    population_source: SOURCE_LABEL[gov.pop_source] ?? gov.pop_source,
+    population_source_date: day(gov.pop_date),
+    sections,
+  };
+}
+
+// ── Coverage (home page line) ────────────────────────────────────────────────────────────────
+
+export interface CoverageItem {
+  key: string;
+  label: string;
+  count: number;
+}
+export interface Coverage {
+  /** Active general-purpose governments (the base of every count). */
+  total: number;
+  items: CoverageItem[];
+}
+
+const COVERAGE_ITEMS: readonly { key: string; label: string; sql: string }[] = [
+  {
+    key: "website",
+    label: "with a website",
+    sql: `SELECT COUNT(*) n FROM government_websites w JOIN governments g ON g.id = w.government_id
+          WHERE w.status = 'found' AND g.is_active = 1`,
+  },
+  {
+    key: "no_website",
+    label: "with none, confirmed",
+    sql: `SELECT COUNT(*) n FROM government_websites w JOIN governments g ON g.id = w.government_id
+          WHERE w.status = 'confirmed_none' AND g.is_active = 1`,
+  },
+  {
+    key: "finance",
+    label: "with Census finance",
+    sql: `SELECT COUNT(DISTINCT f.government_id) n FROM src_census_finance f
+          JOIN governments g ON g.id = f.government_id AND g.is_active = 1`,
+  },
+  {
+    key: "site_map",
+    label: "with a site map",
+    sql: `SELECT COUNT(DISTINCT e.government_id) n FROM government_essentials e
+          JOIN governments g ON g.id = e.government_id AND g.is_active = 1
+          WHERE e.status = 'found'`,
+  },
+  {
+    key: "water",
+    label: "with water systems",
+    sql: `SELECT COUNT(DISTINCT w.government_id) n FROM src_epa_water_systems w
+          JOIN governments g ON g.id = w.government_id AND g.is_active = 1`,
+  },
+  {
+    // Sources the loader still reads (the release gate's source conditions), not a scan of meetings.
+    key: "meetings",
+    label: "with meetings",
+    sql: `SELECT COUNT(DISTINCT s.government_id) n FROM meeting_sources s
+          JOIN governments g ON g.id = s.government_id AND g.is_active = 1
+          WHERE s.status = 'active'
+            AND EXISTS (SELECT 1 FROM government_websites gw
+                        WHERE gw.government_id = s.government_id AND gw.status = 'found'
+                          AND gw.candidate_id = s.website_candidate_id)
+            AND EXISTS (SELECT 1 FROM essential_locations el
+                        WHERE el.id = s.essential_location_id AND el.verdict = 'confirmed')`,
+  },
+  {
+    key: "building_permits",
+    label: "with building permits",
+    sql: `SELECT COUNT(DISTINCT b.government_id) n FROM src_census_bps b
+          JOIN governments g ON g.id = b.government_id AND g.is_active = 1`,
+  },
+  {
+    key: "opioid_payments",
+    label: "with opioid payments",
+    sql: `SELECT COUNT(DISTINCT o.government_id) n FROM src_opioid_payments o
+          JOIN governments g ON g.id = o.government_id AND g.is_active = 1
+          WHERE o.match_status = 'matched' AND o.amount_kind <> 'projected'`,
+  },
+];
+
+/** How many governments each kind of data covers. Six or so indexed counts; the route caches it. */
+export async function publicCoverage(db: D1Database): Promise<Coverage> {
+  const out = await db.batch([
+    db.prepare(`SELECT COUNT(*) n FROM governments WHERE is_active = 1`),
+    ...COVERAGE_ITEMS.map((i) => db.prepare(i.sql)),
+  ]);
+  const n = (r: unknown): number => rowsOf<{ n: number }>(r)[0]?.n ?? 0;
+  return {
+    total: n(out[0]),
+    items: COVERAGE_ITEMS.map((i, k) => ({ key: i.key, label: i.label, count: n(out[k + 1]) })),
+  };
+}
+
+// ── Export ────────────────────────────────────────────────────────────────────────────────────
+
+function csvCell(v: Cell): string {
+  if (v === null) return "";
+  const s = String(v);
+  // A text cell starting with = + - @ (or a tab or carriage return) can run as a formula in a
+  // spreadsheet; prefix it. Numbers are left alone (a negative amount is not text).
+  const safe = /^[=+@\t\r]/.test(s) || (/^-/.test(s) && typeof v === "string") ? `'${s}` : s;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+/** RFC 4180 CSV from rows; the header is the first row's keys (or `columns` when no rows). */
+export function rowsToCsv(rows: readonly Row[], columns: readonly string[] = []): string {
+  const cols = rows.length ? Object.keys(rows[0]!) : [...columns];
+  const lines = [cols.join(",")];
+  for (const r of rows) lines.push(cols.map((c) => csvCell(r[c] ?? null)).join(","));
+  return `${lines.join("\r\n")}\r\n`;
+}
+
+/** A file-name slug: lower-case letters, digits and hyphens. */
+export function slugify(s: string): string {
+  return foldName(s).replace(/ /g, "-") || "government";
+}
+
+/** Everything the export needs beyond the page: the complete meeting list. */
+async function allMeetings(db: D1Database, id: string): Promise<Row[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT ${MEETING_COLUMNS} ${MEETINGS_FROM}
+       ORDER BY m.meeting_date DESC, m.id DESC LIMIT ${EXPORT_MEETINGS_MAX}`,
+    )
+    .bind(id)
+    .all<Row>();
+  return results;
+}
+
+/** A section's export rows; an empty section exports one row saying what was checked. */
+function sectionRows(s: Section, allMeetingRows: Row[]): Row[] {
+  if (s.status === "none") {
+    return [
+      { status: "no data", checked: s.checked, source: s.source, source_date: s.source_date },
+    ];
+  }
+  return s.id === "meetings" ? allMeetingRows : s.rows;
+}
+
+export interface GovernmentExport {
+  filename: string;
+  zip: Uint8Array;
+}
+
+/** One CSV per section plus government.json, zipped. Null when the government is unknown. */
+export async function exportGovernment(
+  db: D1Database,
+  id: string,
+): Promise<GovernmentExport | null> {
+  const p = await governmentProfile(db, id);
+  if (!p) return null;
+  const meetings = p.sections.find((s) => s.id === "meetings");
+  const full = meetings && meetings.status === "data" ? await allMeetings(db, id) : [];
+  const generated = new Date().toISOString();
+  const slug = slugify(`${p.name} ${p.state}`);
+  const entries: ZipEntry[] = p.sections.map((s) => ({
+    name: `${slug}/${s.id}.csv`,
+    content: rowsToCsv(sectionRows(s, full)),
+  }));
+  const json = {
+    generated_at: generated,
+    government: {
+      id: p.id,
+      name: p.name,
+      type: p.gov_type,
+      state: p.state_name,
+      county: p.county_name,
+      population: p.population,
+      population_source: p.population_source,
+      population_source_date: p.population_source_date,
+    },
+    sections: p.sections.map((s) => ({
+      ...s,
+      rows: s.id === "meetings" && s.status === "data" ? full : s.rows,
+    })),
+  };
+  entries.push({ name: `${slug}/government.json`, content: `${JSON.stringify(json, null, 2)}\n` });
+  return { filename: `${slug}.zip`, zip: buildZip(entries) };
+}

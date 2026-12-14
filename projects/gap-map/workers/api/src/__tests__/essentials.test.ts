@@ -8,7 +8,10 @@ import {
   MAX_ESSENTIALS_RESEARCH_QUEUE,
   MAX_RECRAWL_GOVERNMENTS,
   MAX_STALE_GOVERNMENTS,
+  MAX_STANDARD_QUEUE,
+  MAX_STANDARD_REPORTS,
   MAX_VERIFY_QUEUE,
+  STANDARD_CHECK_VERSION,
 } from "@gap-map/core";
 import { app, type Env } from "../index.js";
 import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
@@ -561,5 +564,95 @@ describe("POST /admin/essentials/stale", () => {
     // Both reads are bounded by the limit, and lane A's table is only read.
     expect(sql.map((q) => q.binds)).toEqual([[50], [50]]);
     expect(sql.every((q) => !/(UPDATE|INSERT INTO) government_websites/.test(q.text))).toBe(true);
+  });
+});
+
+describe("GET /admin/essentials/standard-queue", () => {
+  it("requires the admin key, caps the page, checks the state and the cursor", async () => {
+    expect((await app.request("/admin/essentials/standard-queue", {}, env().env)).status).toBe(401);
+    const e = env();
+    const res = await app.request(
+      "/admin/essentials/standard-queue?limit=9999&state=oh&after=39001",
+      { headers: AUTH },
+      e.env,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ items: [], next: null });
+    expect(e.sql[0]!.binds).toEqual(["OH", "39001", MAX_STANDARD_QUEUE]);
+    for (const q of ["state=Ohio", "after=1;drop"]) {
+      const bad = await app.request(
+        `/admin/essentials/standard-queue?${q}`,
+        { headers: AUTH },
+        e.env,
+      );
+      expect(bad.status).toBe(400);
+    }
+  });
+});
+
+describe("POST /admin/essentials/standard-check", () => {
+  const body = {
+    version: STANDARD_CHECK_VERSION,
+    via: "container",
+    reports: [
+      {
+        government_id: "1",
+        website_candidate_id: 11,
+        checked_at: "2026-12-09T12:00:00Z",
+        outcome: "unreachable",
+        categories: [{ category: "budget_finance" }],
+      },
+    ],
+  };
+
+  it("requires the admin key and refuses a malformed report", async () => {
+    const post = (b: string, headers: Record<string, string> = AUTH) =>
+      app.request(
+        "/admin/essentials/standard-check",
+        { method: "POST", headers, body: b },
+        env().env,
+      );
+    expect((await post(JSON.stringify(body), { "Content-Type": "application/json" })).status).toBe(
+      401,
+    );
+    expect((await post("{not json")).status).toBe(400);
+    const res = await post(JSON.stringify({ ...body, version: "standard-v0" }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ max_reports: MAX_STANDARD_REPORTS });
+  });
+
+  it("stores the report raw and logs a government it does not know", async () => {
+    const e = env();
+    const puts: string[] = [];
+    const batches: number[] = [];
+    e.env.GAPMAP_DB = {
+      prepare: (text: string) => ({
+        bind: () => ({
+          all: () => Promise.resolve({ results: [] }),
+          first: () =>
+            Promise.resolve(text.includes("INSERT INTO source_snapshots") ? { id: 7 } : null),
+        }),
+      }),
+      batch: (list: unknown[]) => {
+        batches.push(list.length);
+        return Promise.resolve([]);
+      },
+    } as unknown as D1Database;
+    e.env.SOURCES = {
+      put: (key: string) => {
+        puts.push(key);
+        return Promise.resolve(null);
+      },
+    } as unknown as R2Bucket;
+    const res = await app.request(
+      "/admin/essentials/standard-check",
+      { method: "POST", headers: AUTH, body: JSON.stringify(body) },
+      e.env,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ snapshotId: 7, counts: { unknown_government: 1 } });
+    expect(puts[0]).toMatch(
+      /^sources\/essentials_standard_check\/\d{4}-\d\d-\d\d\/[0-9a-f]{16}\.json$/,
+    );
   });
 });

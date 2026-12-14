@@ -8,6 +8,8 @@
  */
 import { RESOLVED_STATUSES, WEBSITE_JOIN, WEBSITE_STATUS_SQL } from "./website-absence.js";
 import { UNLOADABLE_REASON, WEBSITE_VERIFY_FLOW } from "./website-verify.js";
+import { NOT_FOUND_REPEAT_DAYS } from "./standard-search.js";
+import { WEBSITE_RESEARCH_FLOW } from "./website-research.js";
 
 /**
  * Coverage of one government type (or 'all'). `found` counts websites; `resolved` adds the
@@ -25,11 +27,28 @@ export interface CoverageRow {
   resolved: number;
   resolved_pct: number;
   resolved_pop_pct: number;
+  /**
+   * Not found after a standard search (rulings/directory-not-found v2): a not_found flow run in
+   * the last NOT_FOUND_REPEAT_DAYS, and neither found nor confirmed none since.
+   */
+  not_found: number;
+  /** found + confirmed_none + not_found: the ruling's "answered", on the same base. */
+  answered: number;
+  answered_pct: number;
+  answered_pop_pct: number;
   /** Of `found`, websites accepted on research evidence alone: no path can load them. */
   found_on_evidence: number;
 }
 
 const RESOLVED_IN = RESOLVED_STATUSES.map((s) => `'${s}'`).join(", ");
+// Not the time index (+flow): this reads every website_research run of the year once, through
+// idx_flow_runs_subject's flow prefix, rather than a year of every flow's runs.
+const NOT_FOUND_JOIN = `LEFT JOIN (SELECT DISTINCT subject_id FROM flow_runs
+    WHERE flow = '${WEBSITE_RESEARCH_FLOW}' AND status = 'not_found'
+      AND ran_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-${NOT_FOUND_REPEAT_DAYS} days')) nf
+  ON nf.subject_id = g.id`;
+const NOT_FOUND_SQL = `(${WEBSITE_STATUS_SQL} NOT IN (${RESOLVED_IN}) AND nf.subject_id IS NOT NULL)`;
+const ANSWERED_SQL = `(${WEBSITE_STATUS_SQL} IN (${RESOLVED_IN}) OR ${NOT_FOUND_SQL})`;
 const COVERAGE_COLUMNS = `COUNT(*) governments, SUM(${WEBSITE_STATUS_SQL} = 'found') found,
   ROUND(100.0 * SUM(${WEBSITE_STATUS_SQL} = 'found') / COUNT(*), 1) pct,
   ROUND(100.0 * SUM(CASE WHEN ${WEBSITE_STATUS_SQL} = 'found' THEN g.population ELSE 0 END)
@@ -40,9 +59,15 @@ const COVERAGE_COLUMNS = `COUNT(*) governments, SUM(${WEBSITE_STATUS_SQL} = 'fou
   ROUND(100.0 * SUM(${WEBSITE_STATUS_SQL} IN (${RESOLVED_IN})) / COUNT(*), 1) resolved_pct,
   ROUND(100.0 * SUM(CASE WHEN ${WEBSITE_STATUS_SQL} IN (${RESOLVED_IN}) THEN g.population ELSE 0 END)
         / SUM(g.population), 1) resolved_pop_pct,
+  SUM(${NOT_FOUND_SQL}) not_found,
+  SUM(${ANSWERED_SQL}) answered,
+  ROUND(100.0 * SUM(${ANSWERED_SQL}) / COUNT(*), 1) answered_pct,
+  ROUND(100.0 * SUM(CASE WHEN ${ANSWERED_SQL} THEN g.population ELSE 0 END)
+        / SUM(g.population), 1) answered_pop_pct,
   COALESCE(SUM(w.status = 'found' AND ce.reasons LIKE '%"${UNLOADABLE_REASON}"%'), 0) found_on_evidence`;
 const COVERAGE_FROM = `FROM governments g ${WEBSITE_JOIN}
-  LEFT JOIN website_candidates ce ON ce.id = w.candidate_id`;
+  LEFT JOIN website_candidates ce ON ce.id = w.candidate_id
+  ${NOT_FOUND_JOIN}`;
 
 export interface DirectoryStatus {
   at: string;

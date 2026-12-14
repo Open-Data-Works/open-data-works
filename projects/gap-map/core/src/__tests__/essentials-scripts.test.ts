@@ -409,6 +409,107 @@ describe("meetings-load.mjs dry run: AgendaCenter over http", () => {
   }, 60_000);
 });
 
+describe("meetings-load.mjs --hosts: several hosts at once, one request at a time per host", () => {
+  const fixture = readFileSync(
+    resolve(__dirname, "fixtures/meetings/agendacenter-ankeny-update-category-list.html"),
+    "utf8",
+  );
+  const sites: Server[] = [];
+  const ports: number[] = [];
+  let inFlight = 0;
+  let maxInFlight = 0;
+  /** Per site: requests answered, and the most it was ever asked at once. */
+  const perSite: { hits: string[]; busy: number; maxBusy: number; at: number[] }[] = [];
+
+  beforeAll(async () => {
+    for (let i = 0; i < 3; i++) {
+      const me = { hits: [] as string[], busy: 0, maxBusy: 0, at: [] as number[] };
+      perSite.push(me);
+      const site = createServer((req, res) => {
+        me.hits.push(req.url ?? "");
+        me.at.push(Date.now());
+        me.busy++;
+        me.maxBusy = Math.max(me.maxBusy, me.busy);
+        inFlight++;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        // A slow answer, so overlapping requests would be seen.
+        setTimeout(() => {
+          me.busy--;
+          inFlight--;
+          if (req.url === "/robots.txt") {
+            res.statusCode = 404;
+            res.end();
+            return;
+          }
+          res.setHeader("content-type", "text/html");
+          res.end(fixture);
+        }, 300);
+      });
+      await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
+      sites.push(site);
+      ports.push((site.address() as AddressInfo).port);
+    }
+  });
+
+  afterAll(() => {
+    for (const s of sites) {
+      s.closeAllConnections();
+      s.close();
+    }
+  });
+
+  it("refuses a --hosts that is not 1 to 32", async () => {
+    for (const bad of ["0", "-2", "1.5", "x", "33"]) {
+      const r = await runNode(
+        [join(SCRIPTS, "meetings-load.mjs"), "--sources", "none.tsv", "--out", "o", "--hosts", bad],
+        tmpdir(),
+      );
+      expect(r.code, bad).toBe(2);
+      expect(r.stderr).toContain("--hosts");
+    }
+  });
+
+  it("loads every source, sites side by side, each site's requests one at a time and 2 s apart", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "meetings-hosts-"));
+    // Two sources a site; listed interleaved so grouping by host is what keeps them apart.
+    const lines: string[] = [];
+    for (let n = 0; n < 2; n++)
+      ports.forEach((p, i) => lines.push(`${1 + i + 3 * n}\tagendacenter\thttps://127.0.0.1:${p}`));
+    writeFileSync(join(dir, "sources.tsv"), lines.join("\n"));
+    const out = join(dir, "out");
+    const r = await runNode(
+      [
+        join(SCRIPTS, "meetings-load.mjs"),
+        "--sources",
+        join(dir, "sources.tsv"),
+        "--out",
+        out,
+        "--hosts",
+        "3",
+      ],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stderr).toContain("sources 6 on 3 hosts, 3 at a time");
+    const { totals, summary } = JSON.parse(readFileSync(join(out, "summary.json"), "utf8")) as {
+      totals: Record<string, number>;
+      summary: { id: number; outcome: string; meetings?: number }[];
+    };
+    expect(summary.map((x) => x.id).sort()).toEqual([1, 2, 3, 4, 5, 6]);
+    for (const x of summary) expect(x).toMatchObject({ outcome: "loaded", meetings: 5 });
+    expect(totals).toMatchObject({ sources: 6, responses: 6, failures: 0 });
+    // Sites were read at the same time, never one site twice at once.
+    expect(maxInFlight).toBeGreaterThanOrEqual(2);
+    for (const site of perSite) {
+      expect(site.maxBusy).toBe(1);
+      // robots.txt once, then both pages, at least the 2 s floor apart (start to start).
+      expect(site.hits).toEqual(["/robots.txt", "/AgendaCenter", "/AgendaCenter"]);
+      for (let k = 1; k < site.at.length; k++)
+        expect(site.at[k]! - site.at[k - 1]!).toBeGreaterThanOrEqual(1_900);
+    }
+  }, 60_000);
+});
+
 describe("essentials-crawl.mjs dry run: challenge pages behind a 5xx or 3xx", () => {
   let site: Server;
   let port = 0;

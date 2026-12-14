@@ -48,12 +48,15 @@ export type EssentialVerdict = (typeof ESSENTIAL_VERDICTS)[number];
 /**
  * government_essentials.status — derived, never set by hand. `stale`: the row is keyed to a
  * website lane A no longer stands behind (withdrawn or replaced); it is kept for provenance and
- * counts nowhere (supersedeStaleEssentials).
+ * counts nowhere (supersedeStaleEssentials). `not_found`: the standard check
+ * (essentials-standard.ts) ran in full on this website and found nothing not already judged — a
+ * dated finding, not a proof of absence (Desk ruling `directory-not-found`, applied to layer 2).
  */
 export const ESSENTIAL_STATUSES = [
   "found",
   "none_found",
   "confirmed_none",
+  "not_found",
   "unresolved",
   "stale",
 ] as const;
@@ -82,6 +85,13 @@ const PUBLISHERS_SQL = ABSENCE_PUBLISHERS.map((p) => `'${p}'`).join(", ");
  * only ABSENCE_PUBLISHERS, and the research and county-elections queues read `crawl` only.
  */
 export const SUPERSEDED_CRAWL_PUBLISHER = "crawl_superseded";
+
+/**
+ * essential_absences.publisher of a standard check that ran in full and found nothing new, and
+ * the prefix of the source_ref of a location it proposed (essentials-standard.ts). Not an
+ * ABSENCE_PUBLISHER: it never pairs with research into confirmed_none; it makes a pair `not_found`.
+ */
+export const STANDARD_CHECK_PUBLISHER = "standard_check";
 
 /**
  * Pages per site per crawl. Buffalo and Hampton served the pilot's first crawl, then 403'd
@@ -690,8 +700,9 @@ export async function recordCrawls(
 /**
  * Re-derives government_essentials for one government from its current website's locations
  * and absences: found = a confirmed location; confirmed_none = a research absence plus one
- * more publisher (the crawl's) and no live guess (LIVE_LOCATION_VERDICTS); none_found = any
- * absence; otherwise unresolved. A crawl absence alone never confirms: 16 of 58 pilot crawl
+ * more publisher (the crawl's) and no live guess (LIVE_LOCATION_VERDICTS); not_found = a
+ * standard check ran in full and found nothing new (its absence) and no guess is live; none_found =
+ * any absence; otherwise unresolved. A crawl absence alone never confirms: 16 of 58 pilot crawl
  * misses were real pages (essentials-research.ts).
  */
 export async function refreshEssentials(
@@ -700,7 +711,17 @@ export async function refreshEssentials(
   candidateId: number,
   at: string,
 ): Promise<void> {
-  const writes = ESSENTIAL_CATEGORIES.map((category) =>
+  await db.batch(refreshEssentialsStatements(db, governmentId, candidateId, at));
+}
+
+/** refreshEssentials as statements, for a caller that runs them in its own atomic batch. */
+export function refreshEssentialsStatements(
+  db: D1Database,
+  governmentId: string,
+  candidateId: number,
+  at: string,
+): D1PreparedStatement[] {
+  return ESSENTIAL_CATEGORIES.map((category) =>
     db
       .prepare(
         `INSERT INTO government_essentials (government_id, category, website_candidate_id,
@@ -709,6 +730,7 @@ export async function refreshEssentials(
            CASE
              WHEN loc.id IS NOT NULL THEN 'found'
              WHEN abs.research > 0 AND abs.publishers > 1 AND live.n = 0 THEN 'confirmed_none'
+             WHEN std.n > 0 AND live.n = 0 THEN 'not_found'
              WHEN abs.publishers > 0 THEN 'none_found'
              ELSE 'unresolved'
            END,
@@ -726,6 +748,9 @@ export async function refreshEssentials(
          CROSS JOIN (SELECT COUNT(*) n FROM essential_locations
                      WHERE government_id = ?1 AND website_candidate_id = ?3 AND category = ?2
                        AND verdict IN (${LIVE_SQL})) live
+         CROSS JOIN (SELECT COUNT(*) n FROM essential_absences
+                     WHERE government_id = ?1 AND website_candidate_id = ?3 AND category = ?2
+                       AND publisher = '${STANDARD_CHECK_PUBLISHER}') std
          WHERE 1 -- (an INSERT … SELECT upsert needs a WHERE before ON CONFLICT)
          ON CONFLICT (government_id, category) DO UPDATE SET
            website_candidate_id = excluded.website_candidate_id, status = excluded.status,
@@ -733,7 +758,6 @@ export async function refreshEssentials(
       )
       .bind(governmentId, category, candidateId, at),
   );
-  await db.batch(writes);
 }
 
 export interface EssentialsQueueItem {

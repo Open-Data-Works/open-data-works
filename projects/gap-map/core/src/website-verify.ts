@@ -26,6 +26,7 @@ import {
   LISTING_DOUBTS,
   NO_CIVIC_SERVICE,
   PLACE_ORG_TITLE,
+  placeSiblingFor,
   siblingMismatch,
   type Assessment,
   type CandidateVerdict,
@@ -1189,7 +1190,9 @@ async function auditRejectedSites(
  *   (jacksontwpfranklinoh.gov).
  * - `sibling_mismatch:<name>`: a government of another kind with this name in this county, whose
  *   title the page carries (siblingMismatch). The City of Port Washington WI was stored with the
- *   Town of Port Washington's site, matched by the CISA registry (2026-11-27).
+ *   Town of Port Washington's site, matched by the CISA registry (2026-11-27). Also a township
+ *   whose page does not name the township itself when the county has a same-named city, village
+ *   or borough (placeSiblingFor): Hendricks Township MN on the City of Hendricks' site (2026-12-12).
  * Only accepted pages are checked, and only governments with such a namesake are looked up.
  */
 export async function applyCountyGuard(
@@ -1240,8 +1243,15 @@ export async function applyCountyGuard(
     const gid = r.candidate.government_id;
     const gov = govs.get(gid);
     const other = countyMismatch(r.page.body, gov?.county_name, others.get(gid) ?? []);
+    const namesakes = siblings.get(gid) ?? [];
+    // A block page (403, challenge) accepted on its source's word says nothing of whose site it
+    // is: only a page we read is held to the township rule.
+    const read = !r.assessment.reasons.some((x) => x.startsWith("blocked:"));
     const sibling =
-      !other && gov ? siblingMismatch(r.assessment.title, gov, siblings.get(gid) ?? []) : null;
+      !other && gov
+        ? (siblingMismatch(r.assessment.title, gov, namesakes) ??
+          (read ? placeSiblingFor(gov, r.page.body ?? "", namesakes, r.page.finalUrl) : null))
+        : null;
     if (!other && !sibling) return r;
     const kept = r.assessment.reasons.filter(
       (x) => x !== "directory_listed" && x !== "research_confirmed" && x !== "registry_owner",

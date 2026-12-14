@@ -161,7 +161,27 @@ cannot start exits 1 before fetching; a dry run holds such pages pending. `--no-
 A vendor URL confirms by itself only when it names one government (its own subdomain, a path or a
 query). A vendor's bare homepage (marketing copy mentioning "budget") and a tax/utility lookup
 (BS&A Online) are rejected whatever the page says (`vendor_not_portal`); a state/national resource
-goes through the content check. After a rule change, re-judge old verdicts
+goes through the content check. One exception, for permits: a state's single-permit service (Maine's burn-permit
+portal, a state DNR's burn-permit page, nh.burnsafeamerica.com; `isStateSinglePermitService`,
+`essentials-detect.ts`) is one permit run by the state, never the government's permits page. Detection
+never proposes it and any other state page loses `STATE_PORTAL_PENALTY` for permits, as for elections;
+verification rejects it (`state_single_permit`). The government's own pages are exempt, even on a
+state's domain (auburn.ky.gov). Hand check r4-r6 (2026-12-09): 112 such confirmed locations were
+rejected with `essentials-requeue.mjs --reject` (reasons `handcheck-state-burn-permit-service`,
+`handcheck-burn-permit-other-body`: a fire district's, a county's or another town's burn page).
+**One kind of permit is not the permits page (2026-12-09).** Any heading naming a permit used to
+confirm a page, so redetect's next-best guesses (a parking, manure storage, heavy load or dumpster
+permit; a fire department's burn section) were confirmed. Verification now runs `permitsGuard` on a
+confirmed permits page: its subject (title without the site name, first heading) names one kind
+(`namesOnePermitKind`, `NARROW_PERMIT_RE` in `essentials-detect.ts`), or the link's label does and the
+subject names no permit, with no general office or process in its lead (building/zoning/business
+permits, permits & licenses, forms & permits, code enforcement): `single_permit`. Permit statistics
+("Building Permit - Monthly Activity Reports"): `permit_reports`. A page that never says permit,
+license, inspection or application (a zoning page of ordinance, map and master plan):
+`permits_no_permit_content`. The government's own burn page is now rejected too. Old confirmations:
+`node projects/gap-map/ops/render.mjs essentials-permits-requeue` lists candidates by label (`why`:
+narrow, reports, zoning; 606 / 42 / 1,273 on 2026-12-09; label only); requeue them with `--reason
+permits-guards-2026-12` (narrow and reports first) and run verify. After a rule change, re-judge old verdicts
 with `node projects/gap-map/scripts/essentials-requeue.mjs IDS_FILE --reason <slug>` (verdict back
 to pending, ≤ 200 ids per call, logged as flow `essentials_requeue`), then run verify again. When an
 audit (a hand check or a stronger-model spot-check) finds a judged location wrong, add `--reject`:
@@ -347,6 +367,52 @@ flight), the step ends as `stalled` and the wave goes on to the next unit; so do
 location also has a deadline (`--location-deadline`, 120 s) and each request a timeout
 (`--request-timeout`, 20 s).
 
+## The standard check: found, or not found after a standard check (lane 2b)
+
+The residue detection leaves (`unresolved`, `none_found`) gets one fixed, published, no-AI check
+per (government, category) pair, as the directory does (Desk ruling `directory-not-found`):
+`core/src/essentials-standard.ts` (`STANDARD_CHECK_VERSION`, now `standard-v1`).
+
+```
+node projects/gap-map/scripts/essentials-standard-check.mjs --states OH,PA [--limit 2000]
+    [--concurrency 8] [--cursor-file oh-pa.cursor] [--log oh-pa.log] [--max-minutes 110]
+   → GET  /admin/essentials/standard-queue?state=&after=<government id>  (pairs still open)
+   → check each site politely (below)
+   → POST /admin/essentials/standard-check  (≤ MAX_STANDARD_REPORTS reports per request)
+```
+
+The steps, the same for every website, stopping per category at the first find
+(`STANDARD_CHECK_STEPS`): 1. `vendor_links`, the homepage's links a vendor fingerprint or CMS
+module path names; 2. `sitemap`, up to `MAX_STANDARD_SITEMAP_FILES` files (hits under
+`MIN_STANDARD_SCORE` are items, not pages); 3. `common_paths`, the fixed `STANDARD_CHECK_PATHS` of
+the category on the website's own host (judged by `standardPathResult`: a 200 page in scope, not
+the homepage again, with text, naming the category in its address or title). A URL verification
+already rejected for the pair is never proposed again.
+
+What the api records (`recordStandardChecks`): the report raw in R2 + `source_snapshots`
+(`essentials_standard_check`); a find as a `pending` location, `source_ref`
+`standard_check:snapshot:<id>`, which verify judges like any guess; a check that ran in full with
+no find (`standardCheckComplete`: every fixed path asked and answered, the sitemap answered) as a
+`standard_check` absence whose note holds the version, the date and each step's result. Either
+makes the pair `not_found` once no location is live (a confirmed find makes it `found`).
+`not_found` is a dated finding, never proof: `standard_check` is not an ABSENCE_PUBLISHER, so it
+never makes `confirmed_none`, and research can still prove the absence. One `flow_runs` row per
+pair (flow `essentials_standard_check`, `STANDARD_CHECK_STATUSES`). An incomplete check (no
+answer, out of time) or a homepage that lands on another non-vendor host (`landed_off_host`:
+tell lane A) records nothing and is retried up to `MAX_STANDARD_TRIES`; a wall (`blocked_waf`,
+`blocked_robots`) or a page-scope website takes the site out of the queue. A find verification
+rejects reopens the pair (the next check passes over it), at most `MAX_STANDARD_PROPOSALS` finds
+per pair. Run verify after a pass so the finds are judged.
+
+Parallel streams: one process per group of states; inside one, `--concurrency` sites at a time,
+every request waiting its host's turn (≥ 2 s or the robots Crawl-delay), so two governments on one
+host never double its rate. Resumable: recorded pairs leave the queue, and `--cursor-file` keeps the
+last government id per state; at the end of a state the run starts it over once to retry
+incomplete pairs. Every run prints `start`, `progress` and `end` JSON lines (minutes, sites per
+minute, outcomes, finds by step, nothing found, incomplete, api counts). Dry run without the admin
+key: `--sites queue.json --out checks.json` (a list of queue items). Start at a few writing streams
+and add one at a time (the database is the shared ceiling).
+
 ## Research: proving an absence, or finding what the crawl missed
 
 A crawl miss never proves an absence on its own. On the hand-checked pilot 16 of 58 crawl misses
@@ -499,7 +565,8 @@ only; `GET /admin/essentials/status`). Per category, over the governments with a
 many are `found` (a confirmed location) by count and by population, and why the others are not
 yet: `pending` (awaiting verification), `unreadable`, `rejected`, `blocked` (bot wall or
 robots.txt, recorded), `not_crawled`, `none_found` (crawled, nothing proposed), `unresolved`
-(partial or unreachable crawl), `confirmed_none` (the crawl and research both say there is none). Also the
+(partial or unreachable crawl), `confirmed_none` (the crawl and research both say there is none),
+`not_found` (the standard check ran in full and found nothing that holds up). Also the
 crawls by site access and the locations by verdict. With D1: the ops queries below.
 
 `node projects/gap-map/ops/render.mjs <name>` prints the SQL to run with the D1 tool:
@@ -535,10 +602,13 @@ document text; local-government copyright varies by state.
    later turns `shared`; check `shared` sources' meetings before publishing. A refresh page reads at most
    `MEETING_REFRESH_PAGE` (100) locations: 500-location pages failed with HTTP 500 in production.
 2. **Load.** `node projects/gap-map/scripts/meetings-load.mjs [--platform legistar] [--state CO]
-   [--limit 50] [--since YYYY-MM-DD]` (`GET /admin/meetings/sources?state=&offset=` pages past 500;
+   [--limit 50] [--since YYYY-MM-DD] [--hosts 8]` (`GET /admin/meetings/sources?state=&offset=` pages past 500;
    the loader reads every page before loading) fetches each source from the agent container (CivicClerk refuses Worker
    IPs), politely (robots.txt, our User-Agent, ≥ 2 s per host; one host serves every Legistar client,
-   so Legistar runs are slow by design), and posts each raw response to `POST
+   so Legistar runs are slow by design; `--hosts N` reads up to N AgendaCenter sites side by side
+   (each Legistar, CivicClerk and eScribe platform stays one queue, core `meetingLoadQueue`), one
+   request at a time per site — 8 AgendaCenter sites took 118 s at 1 and 23 s at 4 on
+   2026-12-10), and posts each raw response to `POST
 /admin/meetings/responses`: stored in R2 under `sources/meetings_<platform>/` + `source_snapshots`,
    then parsed into `meetings` rows. A wall, robots refusal (an unreachable robots.txt counts as
    one), HTTP error or redirect off the tenant is posted as a failure (`flow_runs` flow

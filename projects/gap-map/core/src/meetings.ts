@@ -192,6 +192,22 @@ function platformTenant(url: string): { platform: MeetingPlatform; tenant: strin
   return null;
 }
 
+/**
+ * The queue the loader reads a source in (scripts/meetings-load.mjs --hosts; core runHostQueues):
+ * queues run side by side, a queue's sources one after another. Legistar, CivicClerk and eScribe
+ * are each one vendor's service, so each platform is one queue. An AgendaCenter site is its own
+ * queue, keyed by its host without "www." (port kept), since urlMatchesTenant takes www.x.gov and
+ * x.gov as one site and one may redirect to the other. Null when the tenant is not a URL.
+ */
+export function meetingLoadQueue(platform: MeetingPlatform, tenant: string): string | null {
+  if (platform !== "agendacenter") return `platform:${platform}`;
+  try {
+    return new URL(tenant).host.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
 /** First page of a source's listing: what the loader fetches first. */
 export function meetingListingUrl(
   platform: MeetingPlatform,

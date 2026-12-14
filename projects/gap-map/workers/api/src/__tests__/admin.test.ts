@@ -327,6 +327,33 @@ describe("POST /admin/sources/:source/load", () => {
     expect(await res.json()).toEqual({ items: [] });
   });
 
+  it("lists named governments for a replay (directory pre-pass), and refuses bad ids", async () => {
+    const { env: e } = env();
+    const ok = await app.request(
+      "/admin/websites/research-queue?ids=100001,100002&before=2026-12-09T00:25:00Z",
+      { headers: AUTH },
+      e,
+    );
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ items: [] });
+    const bad = await app.request("/admin/websites/research-queue?ids=1,x;2", { headers: AUTH }, e);
+    expect(bad.status).toBe(400);
+    const badTime = await app.request(
+      "/admin/websites/research-queue?ids=1&before=yesterday",
+      { headers: AUTH },
+      e,
+    );
+    expect(badTime.status).toBe(400);
+    const many = Array.from({ length: 91 }, (_, i) => String(i + 1)).join(",");
+    const tooMany = await app.request(
+      `/admin/websites/research-queue?ids=${many}`,
+      { headers: AUTH },
+      e,
+    );
+    expect(tooMany.status).toBe(400);
+    expect(await tooMany.json()).toMatchObject({ max_items: 90 });
+  });
+
   it("refuses an upload that is not a directory source", async () => {
     const { env: e } = env();
     const res = await app.request(

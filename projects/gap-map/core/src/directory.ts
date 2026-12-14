@@ -18,6 +18,7 @@
  * @module
  */
 import { sha256Hex } from "./sources.js";
+import { putWithRetry } from "./r2-put.js";
 import {
   absenceStatement,
   refreshNoneStatusStatement,
@@ -236,7 +237,8 @@ export async function storeUploadedSnapshot(
     .bind(r2Key)
     .first();
   if (taken) r2Key = `${day}/${sha256.slice(0, 12)}-${input.filename}`;
-  await bucket.put(r2Key, data, {
+  // R2's internal error (10001) is tried once more, then a 503 to the caller (r2-put.ts).
+  await putWithRetry(bucket, r2Key, data, {
     httpMetadata: { contentType: input.contentType },
     customMetadata: { sourceUrl: input.sourceUrl, sha256, fetchedAt: at },
   });

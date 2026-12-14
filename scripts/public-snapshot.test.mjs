@@ -1,5 +1,6 @@
 // Run: node --test scripts/
 import { test } from "node:test";
+import { readdirSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import {
   classifyEmail,
@@ -8,6 +9,8 @@ import {
   namesPattern,
   redactNames,
   scanText,
+  EXCLUDE,
+  DEPLOY_WORKFLOWS,
 } from "./public-snapshot.mjs";
 
 test("session links get stable, distinct placeholders; artifact links are removed", () => {
@@ -67,4 +70,20 @@ test("scan flags leftovers and secrets, not placeholders", () => {
     cats('database_id = "ac4ab9df-0000-0000-0000-000000000000"').includes("cloudflare_ids"),
   );
   assert.ok(cats("API_TOKEN=abcdefghijklmnopqrstuvwxyz123456").includes("secrets"));
+});
+
+test("the mirror leaves out deploy workflows and keeps the rest", () => {
+  const excluded = (f) => EXCLUDE.some((re) => re.test(f));
+  for (const f of DEPLOY_WORKFLOWS) assert.ok(excluded(`.github/workflows/${f}`), f);
+  assert.ok(!excluded(".github/workflows/ci.yml"));
+  assert.ok(!excluded(".github/workflows/docs.yml"));
+});
+
+test("every workflow that uses secrets or a schedule is excluded from the mirror", () => {
+  const dir = new URL("../.github/workflows/", import.meta.url);
+  for (const f of readdirSync(dir)) {
+    const text = readFileSync(new URL(f, dir), "utf8");
+    if (/\$\{\{\s*(secrets|vars)\./.test(text) || /^\s*schedule:/m.test(text))
+      assert.ok(DEPLOY_WORKFLOWS.includes(f), `${f} needs secrets or a schedule: add it`);
+  }
 });

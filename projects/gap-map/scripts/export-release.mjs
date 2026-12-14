@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Writes the release files: one row per government with its website and where each civic
 // essential lives on it, as CSV and Parquet, plus manifest.json (columns, counts, warnings, and
-// each file's bytes and sha256). Read-only: it pages GET /admin/export/page and writes files to
+// each file's bytes and sha256) and README-DIRECTORY.md (what each directory_status means, the
+// standard search, and counts by status on the site's headline base and rule). Read-only: it pages GET /admin/export/page and writes files to
 // a local folder. It publishes nothing; releasing is a separate, human step
 // (docs/release-checklist.md).
 //
@@ -24,6 +25,7 @@ import {
   emptyWarnings,
   mergeReleaseRows,
   releaseColumnType,
+  renderDirectoryReadme,
   toReleaseCsv,
 } from "../core/dist/index.js";
 import { adminClient, option } from "./lib/admin.mjs";
@@ -108,6 +110,17 @@ try {
     warnings,
   });
   writeFileSync(join(out, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  // The readme every release carries (rulings/directory-not-found v2, section 6). No blind check
+  // is cited until one is recorded; the readme says so.
+  writeFileSync(
+    join(out, "README-DIRECTORY.md"),
+    renderDirectoryReadme({
+      version,
+      generatedAt: manifest.generated_at,
+      counts: manifest.counts,
+      coverage: manifest.coverage,
+    }),
+  );
   // Add the directory to the v1 manifest next to the meetings-index tables, when export-v1.mjs
   // wrote one into the same folder (it rewrites that file, so run this after it).
   const v1Path = join(out, "manifest-v1.json");

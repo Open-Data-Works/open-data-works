@@ -170,6 +170,63 @@ describe("essentials ops queries", () => {
     expect(listed.sort()).toEqual(Object.keys(DOCUMENT_LABELS).sort());
   });
 
+  it("permits-requeue lists confirmed permits labels for one kind, reports or zoning only", async () => {
+    const sqlite = await seeded();
+    let n = 0;
+    const add = (gid: string, cid: number, label: string, over: Record<string, string> = {}) =>
+      Number(
+        sqlite
+          .prepare(
+            `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
+               host_kind, method, label, verdict, found_at)
+             VALUES (?, ?, ?, ?, ?, 'strong_label', ?, ?, '2026-10-14') RETURNING id`,
+          )
+          .get(
+            gid,
+            cid,
+            over["category"] ?? "permits_licensing",
+            `https://x.gov/${n++}`,
+            over["hostKind"] ?? "own_site",
+            label,
+            over["verdict"] ?? "confirmed",
+          )?.id,
+      );
+    const parking = add("1", 11, "Parking Permits");
+    const dumpster = add("1", 11, "Dumpster-Permit-Application");
+    const reports = add("1", 11, "Building Permit Activity Report");
+    const zoning = add("1", 11, "Zoning");
+    const slash = add("1", 11, "Burn/Open Fire Permits");
+    add("1", 11, "Building Permits"); // the office itself
+    add("1", 11, "Planning & Zoning Permits"); // names a permit: not zoning only
+    add("1", 11, "Burnsville Permits"); // a place, not burning
+    add("1", 11, "Content Management"); // "tent" inside a word
+    add("1", 11, "Parking Permits", { hostKind: "vendor" }); // a vendor portal
+    add("1", 11, "Parking Permits", { verdict: "pending" }); // not confirmed
+    add("1", 11, "Parking Permits", { category: "notices_news" }); // another category
+    add("2", 999, "Parking Permits"); // a website lane A dropped
+    const rows = sqlite.prepare(sql("26-essentials-permits-requeue.sql")).all();
+    expect(rows).toEqual([
+      { location_id: parking, why: "narrow" },
+      { location_id: dumpster, why: "narrow" },
+      { location_id: slash, why: "narrow" },
+      { location_id: reports, why: "reports" },
+      { location_id: zoning, why: "zoning" },
+    ]);
+    // Once requeued for this rule, a location is not listed again.
+    sqlite
+      .prepare(
+        `INSERT INTO flow_runs (flow, subject_id, status, method, detail, ran_at)
+         VALUES ('essentials_requeue', '1', 'requeued', 'permits-guards-2026-12', json_object('location_id', ?), '2026-12-10')`,
+      )
+      .all(parking);
+    expect(
+      sqlite
+        .prepare(sql("26-essentials-permits-requeue.sql"))
+        .all()
+        .map((r) => (r as { location_id: number }).location_id),
+    ).toEqual([dumpster, slash, reports, zoning]);
+  });
+
   it("recrawl-scope lists crawled SharePoint Pages homepages and repeated-slash websites", async () => {
     const { db, sqlite } = await migratedD1();
     const urls: [string, string, string | null][] = [
@@ -231,7 +288,7 @@ describe("essentials ops queries", () => {
 
   it("every layer 2 query file starts with a '-- name — description' line for --list", () => {
     const files = listDir(dir).filter((f) => /^2\d-essentials-/.test(f));
-    expect(files).toHaveLength(6);
+    expect(files).toHaveLength(7);
     for (const f of files)
       expect(readText(new URL(f, dir), "utf8").split("\n")[0]).toMatch(/^-- essentials-[\w-]+ — /);
   });

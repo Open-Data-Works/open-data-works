@@ -77,6 +77,7 @@ describe("paths", () => {
       "/receipts/agenda-item/7",
       "/receipts/vote/7",
       "/receipts/evidence/7",
+      "/receipts/search/7",
     ]);
     expect(receiptPath("evidence", "dc 1/2")).toBe("/receipts/evidence/dc%201%2F2");
     expect(snapshotPath(3)).toBe("/receipts/snapshot/3");

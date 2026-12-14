@@ -739,7 +739,7 @@ describe("upsertOpioidPayments / upsertOpioidStatePayments / status", () => {
 
   it("migration 0031 adds two tables and changes no existing table", async () => {
     const before = await migratedD1({ through: "0030_census_bps.sql" });
-    const after = await migratedD1();
+    const after = await migratedD1({ through: "0031_opioid_payments.sql" });
     const schema = (s: typeof before.sqlite) =>
       s
         .prepare(

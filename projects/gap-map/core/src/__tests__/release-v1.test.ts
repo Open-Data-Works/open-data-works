@@ -335,6 +335,15 @@ describe("release/v1 documents do not drift", () => {
     expect(have).toBe(want);
   });
 
+  it("describes the directory answer columns by their own values, not a source column's", async () => {
+    const doc = renderDataDictionary(parseMigrations(await migrationFiles()));
+    const line = (c: string) => doc.split("\n").find((l) => l.startsWith(`| \`${c}\` |`)) ?? "";
+    expect(line("directory_status")).toContain("website \\| none \\| not_found \\| not_searched");
+    expect(line("directory_status")).not.toMatch(/unresolved|INTEGER|TEXT/);
+    expect(line("not_found_record")).not.toMatch(/INTEGER|NOT NULL/);
+    expect(line("not_found_searched_at")).not.toMatch(/TEXT|NOT NULL/);
+  });
+
   it("the dictionary covers every exported column of every file", async () => {
     const doc = renderDataDictionary(parseMigrations(await migrationFiles()));
     for (const t of [V1_DIRECTORY, ...V1_TABLES]) {

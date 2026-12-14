@@ -420,6 +420,24 @@ describe("assessHomepage — rejects", () => {
     },
   );
 
+  // standard-search v2 (run 2a, Humboldt IL): a village's only site, titled for its utility on
+  // the village's own typed domain, carrying the village's code and meetings.
+  it.each([
+    ["Village of Humboldt Utilities", true],
+    ["Humboldt Water & Utilities", true],
+    ["Humboldt Electric Department", true],
+    ["Humboldt Public Library", false],
+    ["Humboldt Utilities and Library", false],
+  ])("a utility title on the village's own domain: %s (utility only: %s)", (title, own) => {
+    const body = `<html><head><title>${title}</title></head><body><p>Pay your bill.</p><p>Village Code and ordinances. Board meeting agendas and minutes.</p><p>Humboldt, Illinois</p></body></html>`;
+    const gov = { name: "TOWN OF HUMBOLDT", gov_type: "municipal", state: "IL" };
+    const onOwn = assessHomepage(gov, page(body, { finalUrl: "https://villageofhumboldt.com/" }));
+    expect(onOwn.reasons.includes("non_government_title")).toBe(!own);
+    // Elsewhere (not the village's typed domain) a utility title is still another organisation's.
+    const elsewhere = assessHomepage(gov, page(body, { finalUrl: "https://humboldtwater.com/" }));
+    expect(elsewhere.reasons).toContain("non_government_title");
+  });
+
   it("a chamber of commerce site", () => {
     const a = assessHomepage(
       { name: "CITY OF PELHAM", gov_type: "municipal", state: "GA" },

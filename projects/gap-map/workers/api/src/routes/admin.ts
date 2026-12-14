@@ -33,10 +33,15 @@ import {
   parseResearch,
   recordResearch,
   researchQueue,
+  researchSubjects,
+  MAX_REPLAY_IDS,
   MAX_RESEARCH_ITEMS,
   MAX_ABSENCE_WITHDRAW,
   parseAbsenceWithdraw,
   withdrawResearchAbsences,
+  MAX_NOT_FOUND_REOPEN,
+  parseNotFoundReopen,
+  reopenNotFound,
   DIRECTORY_SLUG_RE,
   storeUploadedSnapshot,
   loadDirectoryRows,
@@ -672,7 +677,34 @@ admin.post("/websites/refresh-status", async (c) => {
 
 // GET /admin/websites/research-queue?limit=<n>&offset=<n> — governments to research next
 // (.claude/skills/website-research): no website, not researched lately, most populous first.
+// ?ids=<id>,<id>[&before=<ISO time>] instead lists those governments in the same shape whatever
+// their queue state, hiding candidates and absences recorded since `before`: the directory
+// pre-pass replays an earlier round with it (scripts/directory-dossier.mjs --ids --before).
 admin.get("/websites/research-queue", async (c) => {
+  const idsParam = c.req.query("ids");
+  if (idsParam !== undefined) {
+    const ids = idsParam.split(",").filter(Boolean);
+    const before = c.req.query("before");
+    if (
+      ids.length === 0 ||
+      ids.length > MAX_REPLAY_IDS ||
+      !ids.every((id) => /^\d{1,12}$/.test(id)) ||
+      (before !== undefined && Number.isNaN(Date.parse(before)))
+    ) {
+      return c.json(
+        {
+          error: "ids must be 1 to max_items numeric government ids; before an ISO time",
+          max_items: MAX_REPLAY_IDS,
+        },
+        400,
+      );
+    }
+    return c.json({
+      items: await researchSubjects(c.env.GAPMAP_DB, ids, {
+        ...(before === undefined ? {} : { before: new Date(before).toISOString() }),
+      }),
+    });
+  }
   const limit = Number.parseInt(c.req.query("limit") ?? "25", 10) || 25;
   const offset = Number.parseInt(c.req.query("offset") ?? "0", 10) || 0;
   return c.json({ items: await researchQueue(c.env.GAPMAP_DB, { limit, offset }) });
@@ -717,6 +749,23 @@ admin.post("/websites/research-absences/withdraw", async (c) => {
     count: summary.withdrawn,
     skipped: summary.skipped.length,
     status_changed: summary.statusChanged,
+  });
+  return c.json(summary);
+});
+
+// POST /admin/websites/research-not-found/reopen {government_ids, reason, evidence, by} — reopen
+// governments recorded `not_found` that were wrong (core reopenNotFound): one logged flow run
+// with reason, evidence and who, then the government is back in the research queue. Never writes
+// a website or a candidate; a researcher proposes the site and verification accepts it.
+admin.post("/websites/research-not-found/reopen", async (c) => {
+  const parsed = parseNotFoundReopen(await readJson(c.req.raw));
+  if (!parsed.ok) return c.json({ error: parsed.error, max_items: MAX_NOT_FOUND_REOPEN }, 400);
+  const summary = await reopenNotFound(c.env.GAPMAP_DB, parsed.value);
+  log.info("not found reopened (admin)", {
+    reason: parsed.value.reason,
+    by: parsed.value.by,
+    count: summary.reopened.length,
+    skipped: summary.skipped.length,
   });
   return c.json(summary);
 });

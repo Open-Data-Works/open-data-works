@@ -11,8 +11,23 @@
 
 import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import { ESSENTIAL_STATUSES } from "./essentials-crawl.js";
+import {
+  DIRECTORY_ANSWERS,
+  DIRECTORY_ANSWER_MEANINGS,
+  NOT_FOUND_REPEAT_DAYS,
+  headlineText,
+  answerSplit,
+  directoryAnswer,
+  emptyAnswerCounts,
+  notFoundJoin,
+  notFoundSince,
+  type AnswerCounts,
+  type AnswerSplit,
+  type DirectoryAnswer,
+} from "./directory-answers.js";
 import { WEBSITE_STATUSES } from "./website-absence.js";
 import type { WebsiteStatus } from "./website-absence.js";
+import { receiptPath } from "./trust.js";
 import type { VendorCategory } from "./vendors.js";
 
 /** Bumped when a column is renamed or removed (adding one at the end is not a break). */
@@ -46,10 +61,22 @@ const GOVERNMENT_COLUMNS = [
 const essentialColumns = (c: VendorCategory) =>
   [`${c}_status`, `${c}_url`, `${c}_last_verified`] as const;
 
+/**
+ * The directory's answer per government (rulings/directory-not-found v2, section 6), at the end
+ * so earlier columns keep their places: the status (DIRECTORY_ANSWERS), and for not_found the
+ * search date and the receipt path of the record of what was checked.
+ */
+export const ANSWER_COLUMNS = [
+  "directory_status",
+  "not_found_searched_at",
+  "not_found_record",
+] as const;
+
 /** The release file's columns, in order. Essentials columns follow ESSENTIAL_CATEGORIES. */
 export const RELEASE_COLUMNS: readonly string[] = [
   ...GOVERNMENT_COLUMNS,
   ...ESSENTIAL_CATEGORIES.flatMap(essentialColumns),
+  ...ANSWER_COLUMNS,
 ];
 
 const INTEGER_COLUMNS: ReadonlySet<string> = new Set(["population", "is_active"]);
@@ -84,6 +111,10 @@ export interface ReleaseGovernmentRow {
   candidate_source: string | null;
   candidate_verdict: string | null;
   candidate_verified_at: string | null;
+  /** The latest counting not_found run (directory-answers.ts), when there is one. */
+  not_found_run_id: number | null;
+  /** When that search ran (the record's searched_at, else the run's time). */
+  not_found_searched_at: string | null;
 }
 
 /** One government_essentials row keyed to the government's current found website. */
@@ -130,6 +161,11 @@ export function shapeReleaseRows(
   }
   return governments.map((g) => {
     const found = g.website_status === "found";
+    const answer = directoryAnswer(
+      g.is_active === 1,
+      g.website_status,
+      g.not_found_run_id !== null,
+    );
     if (found && g.candidate_verdict !== "accepted")
       warnings.found_not_accepted.push(g.government_id);
     const row: ReleaseRow = {
@@ -172,6 +208,12 @@ export function shapeReleaseRows(
       row[urlCol] = url;
       row[verifiedCol] = verified;
     }
+    row.directory_status = answer;
+    row.not_found_searched_at = answer === "not_found" ? g.not_found_searched_at : null;
+    row.not_found_record =
+      answer === "not_found" && g.not_found_run_id !== null
+        ? receiptPath("search", g.not_found_run_id)
+        : null;
     return row;
   });
 }
@@ -190,6 +232,8 @@ function checkUrl(v: ReleaseValue | undefined, where: string): void {
 }
 
 const WEBSITE_STATUS_SET: ReadonlySet<string> = new Set(WEBSITE_STATUSES);
+const ANSWER_SET: ReadonlySet<string> = new Set(DIRECTORY_ANSWERS);
+const SEARCH_RECORD_RE = /^\/receipts\/search\/\d{1,10}$/;
 const ESSENTIAL_STATUS_SET: ReadonlySet<string> = new Set(RELEASE_ESSENTIAL_STATUSES);
 
 /**
@@ -232,6 +276,35 @@ export function checkReleaseRow(row: unknown, where: string): ReleaseRow {
       throw new ReleaseExportError(`${at}: ${urlCol} must be set exactly when status is found`);
     checkUrl(out[urlCol], `${at} ${urlCol}`);
   }
+  // The website cell is never blank without a status saying why (ruling v2, section 6).
+  const answer = out.directory_status;
+  if (!ANSWER_SET.has(String(answer)))
+    throw new ReleaseExportError(`${at}: unknown directory_status ${String(answer)}`);
+  const notFound = answer === "not_found";
+  if (directoryAnswer(out.is_active === 1, String(out.website_status), notFound) !== answer)
+    throw new ReleaseExportError(
+      `${at}: directory_status ${String(answer)} does not follow website_status ${String(out.website_status)}`,
+    );
+  // A dissolved government keeps the website it had (its status says why it is not counted).
+  if (
+    answer === "website"
+      ? out.website_url === null
+      : out.website_url !== null && answer !== "dissolved"
+  )
+    throw new ReleaseExportError(`${at}: website_url must be set exactly when status is website`);
+  if (
+    notFound !== (out.not_found_searched_at !== null) ||
+    notFound !== (out.not_found_record !== null)
+  )
+    throw new ReleaseExportError(
+      `${at}: not_found_searched_at and not_found_record must be set exactly when status is not_found`,
+    );
+  if (notFound) {
+    if (Number.isNaN(Date.parse(String(out.not_found_searched_at))))
+      throw new ReleaseExportError(`${at}: not_found_searched_at is not a date`);
+    if (!SEARCH_RECORD_RE.test(String(out.not_found_record)))
+      throw new ReleaseExportError(`${at}: not_found_record is not a search receipt path`);
+  }
   return out;
 }
 
@@ -267,6 +340,8 @@ export function toReleaseCsv(rows: readonly ReleaseRow[]): string {
 export interface ReleaseCounts {
   governments: number;
   active: number;
+  /** Every government (active or not: the ruling's one base) by directory_status. */
+  directory_status: Record<DirectoryAnswer, number>;
   /** Active governments by website status. */
   website_status: Record<WebsiteStatus, number>;
   /** Active governments with a found website: per category, how many have each status. */
@@ -284,8 +359,10 @@ export function countRelease(rows: readonly ReleaseRow[]): ReleaseCounts {
       Object.fromEntries(RELEASE_ESSENTIAL_STATUSES.map((s) => [s, 0])),
     ]),
   ) as Record<string, Record<ReleaseEssentialStatus, number>>;
+  const directory_status = emptyAnswerCounts().governments;
   let active = 0;
   for (const r of rows) {
+    directory_status[r.directory_status as DirectoryAnswer]++;
     if (r.is_active !== 1) continue;
     active++;
     website_status[r.website_status as WebsiteStatus]++;
@@ -295,10 +372,16 @@ export function countRelease(rows: readonly ReleaseRow[]): ReleaseCounts {
       counts[r[`${c}_status`] as ReleaseEssentialStatus]++;
     }
   }
-  return { governments: rows.length, active, website_status, essentials };
+  return { governments: rows.length, active, directory_status, website_status, essentials };
 }
 
 export interface ReleaseCoverage {
+  /**
+   * The directory's answers on one base, every government in the file (ruling v2, section 4),
+   * by count and by population. The `resolved` fields below are the older, active-only measure.
+   */
+  answered_by_count: AnswerSplit;
+  answered_by_population: AnswerSplit;
   active: number;
   /** Active governments whose website question is answered: a website found, or confirmed none. */
   resolved: number;
@@ -317,6 +400,12 @@ const ratio = (n: number, d: number): number | null =>
  * (unresolved, none_found) are still open work.
  */
 export function releaseCoverage(rows: readonly ReleaseRow[]): ReleaseCoverage {
+  const answers: AnswerCounts = emptyAnswerCounts();
+  for (const r of rows) {
+    const a = r.directory_status as DirectoryAnswer;
+    answers.governments[a]++;
+    answers.population[a] += Number(r.population ?? 0) || 0;
+  }
   let active = 0;
   let resolved = 0;
   let popActive = 0;
@@ -332,6 +421,8 @@ export function releaseCoverage(rows: readonly ReleaseRow[]): ReleaseCoverage {
     }
   }
   return {
+    answered_by_count: answerSplit(answers.governments),
+    answered_by_population: answerSplit(answers.population),
     active,
     resolved,
     resolved_share_by_count: ratio(resolved, active),
@@ -385,6 +476,7 @@ export async function releaseExportPage(
   db: D1Database,
   after: string,
   limit: number,
+  now: Date = new Date(),
 ): Promise<{ rows: ReleaseRow[]; warnings: ReleaseWarnings; next_after: string | null }> {
   const n = Math.max(1, Math.min(Math.floor(limit) || RELEASE_PAGE_MAX, RELEASE_PAGE_MAX));
   const { results: governments } = await db
@@ -393,15 +485,18 @@ export async function releaseExportPage(
               g.fips_state, g.fips_county, g.fips_place, g.population, g.is_active,
               COALESCE(w.status, 'unresolved') website_status,
               w.website_url, c.source candidate_source, c.verdict candidate_verdict,
-              c.verified_at candidate_verified_at
+              c.verified_at candidate_verified_at, nf.run_id not_found_run_id,
+              COALESCE(json_extract(f.detail, '$.searched_at'), f.ran_at) not_found_searched_at
        FROM governments g
        LEFT JOIN government_websites w ON w.government_id = g.id
        LEFT JOIN website_candidates c ON c.id = w.candidate_id
+       ${notFoundJoin(3)}
+       LEFT JOIN flow_runs f ON f.id = nf.run_id
        WHERE g.id > ?1
        ORDER BY g.id
        LIMIT ?2`,
     )
-    .bind(after, n)
+    .bind(after, n, notFoundSince(now))
     .all<ReleaseGovernmentRow>();
   const foundIds = governments
     .filter((g) => g.website_status === "found")
@@ -432,4 +527,124 @@ export async function releaseExportPage(
     warnings,
     next_after: governments.length === n && last ? last.government_id : null,
   };
+}
+
+/** A blind check of a batch of not_found results (ruling v2, section 3), as the readme cites it. */
+export interface NotFoundBlindCheck {
+  checkedOn: string;
+  /** Governments re-searched blind. */
+  sampled: number;
+  /** Of those, how many had an official site after all. */
+  sitesFound: number;
+  /** Where the check is written up (a repo path or URL). */
+  source: string;
+}
+
+/** The ruling's bar: a batch fails when the blind check finds a site for this many or more. */
+export const BLIND_CHECK_FAIL_AT = 2;
+
+const STANDARD_SEARCH_SUMMARY = [
+  "1. **Registries**: CISA .gov registry, Wikidata's official website, the state's local-government",
+  "   directory, the state municipal league or township association.",
+  "2. **Parent pages**: the county website's list of towns and townships, and the state's pages for",
+  "   the government.",
+  "3. **Address probes**: the scripted common-address patterns (name + type + state on .gov, .org,",
+  "   .us, .com), fetched politely.",
+  "4. **Web search**: four fixed queries, the top 10 results of each read.",
+  "5. **Hosting platforms**: the common small-government site builders and hosts, by name and state.",
+];
+
+const num0 = (n: number) => n.toLocaleString("en-US");
+const share = (p: number | null) => (p === null ? "n/a" : `${p.toFixed(1)}%`);
+
+/**
+ * README-DIRECTORY.md, written beside the directory files on every export (ruling v2, section 6):
+ * what each status means, the standard search, the latest blind check, and counts by status on
+ * the same base and rule as the site's headline. Later layers are described on their own base.
+ */
+export function renderDirectoryReadme(input: {
+  version: string;
+  generatedAt: string;
+  counts: ReleaseCounts;
+  coverage: ReleaseCoverage;
+  blindCheck?: NotFoundBlindCheck | null;
+}): string {
+  const byCount = input.coverage.answered_by_count;
+  const byPop = input.coverage.answered_by_population;
+  const withSite = byCount.counts.website;
+  const out = [
+    `# Open Data Works directory, ${input.version}`,
+    "",
+    `Exported ${input.generatedAt}. Generated by projects/gap-map/scripts/export-release.mjs; do not`,
+    "edit the numbers by hand.",
+    "",
+    "## The headline",
+    "",
+    `${headlineText(byCount)}`,
+    "",
+    `By population: ${headlineText(byPop, "people")} Population is each government's own,`,
+    "summed, so a city's residents also count in their county.",
+    "",
+    `The base is every government in the file (${num0(byCount.base)}, including`,
+    `${num0(byCount.counts.dissolved)} since dissolved or merged, counted as \`dissolved\`); it`,
+    "never shrinks. A government is *answered* when its status is website, none or not_found;",
+    "only website means it has one. A dissolved government is neither answered nor open; one that",
+    "had a website keeps it in `website_url`.",
+    "",
+    "## Counts by status (`directory_status`)",
+    "",
+    "| Status | Meaning | Governments | Share of all | People | Share of people |",
+    "| ------ | ------- | ----------: | -----------: | -----: | --------------: |",
+    ...DIRECTORY_ANSWERS.map(
+      (a) =>
+        `| \`${a}\` | ${DIRECTORY_ANSWER_MEANINGS[a]} | ${num0(byCount.counts[a])} | ` +
+        `${share(byCount.pct[a])} | ${num0(byPop.counts[a])} | ${share(byPop.pct[a])} |`,
+    ),
+    `| **all** | | **${num0(byCount.base)}** | 100.0% | **${num0(byPop.base)}** | 100.0% |`,
+    "",
+    "The website cell (`website_url`) is empty only when `directory_status` says why. A `not_found`",
+    "row carries the date of the search (`not_found_searched_at`) and the path of the record of what",
+    "it checked (`not_found_record`, a page on the api: `/receipts/search/<id>`).",
+    "",
+    "## The standard search",
+    "",
+    "`not_found` means this search ran in full, the same five steps for every government, and found",
+    "no official site. The government's name is tried as listed and in its common forms (Town of,",
+    "City of, Village of, Township, Twp, Saint/St.).",
+    "",
+    ...STANDARD_SEARCH_SUMMARY,
+    "",
+    "A page on a county or state site, a social-media page or a third-party listing is noted but",
+    "does not make a government a `website`. A `not_found` is a dated finding, not a permanent fact:",
+    `it is searched again ${NOT_FOUND_REPEAT_DAYS} days after it was recorded, after a source refresh that adds`,
+    "sites, or when someone reports a site.",
+    "",
+    "## Blind check of not_found",
+    "",
+    ...(input.blindCheck
+      ? [
+          `Latest (${input.blindCheck.checkedOn}): an independent researcher re-searched`,
+          `${num0(input.blindCheck.sampled)} not_found governments without seeing the first answer and`,
+          `found an official site for ${num0(input.blindCheck.sitesFound)}. The batch ` +
+            (input.blindCheck.sitesFound >= BLIND_CHECK_FAIL_AT
+              ? `**failed** (${BLIND_CHECK_FAIL_AT} or more found): those governments went back to the queue.`
+              : `passed (it fails at ${BLIND_CHECK_FAIL_AT} or more).`),
+          `Write-up: ${input.blindCheck.source}.`,
+        ]
+      : [
+          "No blind check of not_found results is recorded for this export. Each batch is to be",
+          `checked on a random sample of 20; it fails when ${BLIND_CHECK_FAIL_AT} or more have a site.`,
+        ]),
+    "",
+    "## Later layers",
+    "",
+    "Where each civic essential lives (the `*_status`, `*_url`, `*_last_verified` columns) and the",
+    "meetings-index files (`odw-meetings`, `odw-meeting-pages`, `odw-agenda-items`, `odw-votes`)",
+    "can only exist where there is a website, so they list only governments with a website and are",
+    `measured against that base: **${num0(withSite)} governments with a website** in this export`,
+    `(${share(byCount.pct.website)} of all ${num0(byCount.base)}). Their essentials columns are empty`,
+    "for every other row.",
+    "",
+  ];
+  return `${out.join("\n").trimEnd()}\n`;
 }

@@ -8,9 +8,20 @@ import { agendaCrosscheckStatus, type AgendaCrosscheckStatus } from "./agenda-cr
 import { AGENDA_CROSSCHECK_FLOW, AGENDA_CROSSCHECK_VERDICTS } from "./agenda-crosscheck.js";
 import { agendaItemPublishableSql, treeKeySql } from "./agenda-crosscheck.js";
 import { RESOLVED_STATUSES, WEBSITE_JOIN, WEBSITE_STATUS_SQL } from "./website-absence.js";
+import {
+  ANSWER_COUNT_COLUMNS,
+  NOT_FOUND_STATUS,
+  answerCountsOf,
+  directoryAnswer,
+  notFoundJoin,
+  notFoundSince,
+  type AnswerCounts,
+  type DirectoryAnswer,
+} from "./directory-answers.js";
+import { WEBSITE_RESEARCH_FLOW } from "./website-research.js";
 
 /** Receipt kinds served from D1; pilot rows (`evidence`) come from the bundled evidence files. */
-export const RECEIPT_KINDS = ["meeting", "agenda-item", "vote", "evidence"] as const;
+export const RECEIPT_KINDS = ["meeting", "agenda-item", "vote", "evidence", "search"] as const;
 export type ReceiptKind = (typeof RECEIPT_KINDS)[number];
 
 /** The stable URL path of one receipt: what a CSV row carries. */
@@ -404,6 +415,155 @@ export async function voteReceipt(db: D1Database, id: number): Promise<VoteRecei
   };
 }
 
+/**
+ * A standard search that found no official site (rulings/directory-not-found v2): the record the
+ * download's `not_found_record` links to. The run is the flow_runs row the research route wrote;
+ * the steps and queries live in the stored research file (`snapshot`), read by the route.
+ */
+export interface SearchReceipt {
+  runId: number;
+  government: ReceiptGovernment & { govType: string; county: string | null };
+  /** When the search ran (the record's searched_at, else the run's time). */
+  searchedAt: string;
+  recordedAt: string;
+  version: string | null;
+  queryCount: number | null;
+  /** The government's answer today: not_found while this or a later search still counts. */
+  currentAnswer: DirectoryAnswer;
+  /** False once the search is older than NOT_FOUND_REPEAT_DAYS (due to be searched again). */
+  counts: boolean;
+  snapshot: StoredSnapshot | null;
+}
+
+export async function searchReceipt(
+  db: D1Database,
+  id: number,
+  now: Date = new Date(),
+): Promise<SearchReceipt | null> {
+  const since = notFoundSince(now);
+  const r = await db
+    .prepare(
+      `SELECT f.id f_id, f.ran_at f_ran_at,
+              json_extract(f.detail, '$.searched_at') f_searched_at,
+              json_extract(f.detail, '$.version') f_version,
+              json_extract(f.detail, '$.queries') f_queries,
+              g.id g_id, g.name g_name, g.state g_state, g.population g_population,
+              g.gov_type g_type, g.county_name g_county, g.is_active g_active,
+              ${WEBSITE_STATUS_SQL} website_status, nf.subject_id nf_subject,
+              ${SNAP_PREFIXED("ss")}
+       FROM flow_runs f JOIN governments g ON g.id = f.subject_id ${WEBSITE_JOIN}
+       ${notFoundJoin(2)}
+       LEFT JOIN source_snapshots ss ON ss.id = json_extract(f.detail, '$.snapshot_id')
+       WHERE f.id = ?1 AND f.flow = '${WEBSITE_RESEARCH_FLOW}' AND f.status = '${NOT_FOUND_STATUS}'`,
+    )
+    .bind(id, since)
+    .first<Row>();
+  if (!r) return null;
+  const queries = r["f_queries"];
+  return {
+    runId: num(r["f_id"]),
+    government: {
+      ...governmentOf(r),
+      govType: text(r["g_type"]),
+      county: str(r["g_county"]),
+    },
+    searchedAt: str(r["f_searched_at"]) ?? text(r["f_ran_at"]),
+    recordedAt: text(r["f_ran_at"]),
+    version: str(r["f_version"]),
+    queryCount: queries === null || queries === undefined ? null : num(queries),
+    currentAnswer: directoryAnswer(
+      num(r["g_active"]) === 1,
+      text(r["website_status"]),
+      r["nf_subject"] != null,
+    ),
+    counts: text(r["f_ran_at"]) > since,
+    snapshot: snapshotFromPrefixed(r),
+  };
+}
+
+/**
+ * One step of a standard search, reduced to what a public page may show: counts and web
+ * addresses. The stored step can hold free text (a researcher's notes on step 4, names read in
+ * results), so nothing else is kept (rulings/odw-no-private-names).
+ */
+export interface SearchRecordStep {
+  step: string;
+  /** Addresses or pages looked at (step 4: queries run); null when not recorded. */
+  checked: number | null;
+  answered: number | null;
+  /** Pages that name the government without being its site (http(s) only). */
+  naming: string[];
+  /** Walls met: blocked or robots-refused addresses (http(s) only). */
+  walls: string[];
+  /** How many things the step could not look at (their text is not shown). */
+  gaps: number;
+}
+
+/** The part of a stored research file about one not_found government. */
+export interface SearchRecord {
+  searchedAt: string | null;
+  version: string | null;
+  queries: string[];
+  steps: SearchRecordStep[];
+}
+
+/** Most addresses a receipt lists per step and kind. */
+export const SEARCH_STEP_MAX_URLS = 50;
+/** Largest stored research file a receipt reads (a results file holds at most 100 answers). */
+export const SEARCH_FILE_MAX_BYTES = 1_000_000;
+/** The longest query a search records (#403 caps them at 300 characters). */
+const SEARCH_QUERY_MAX_CHARS = 300;
+
+const count = (v: unknown): number | null =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
+const webUrls = (v: unknown): string[] =>
+  (Array.isArray(v) ? v : [])
+    .filter((u): u is string => typeof u === "string" && /^https?:\/\/[^\s]+$/i.test(u))
+    .slice(0, SEARCH_STEP_MAX_URLS);
+
+/**
+ * The not_found entry for `governmentId` in a stored research file (the body the research route
+ * stored byte for byte: `{ session, source, items, none, not_found: [...] }`), or null. Only the
+ * search's counts, addresses and queries are returned: never the session link, the researcher's
+ * note or any other free text in a step.
+ */
+export function searchRecordOf(file: unknown, governmentId: string): SearchRecord | null {
+  if (typeof file !== "object" || file === null) return null;
+  const list = (file as Record<string, unknown>)["not_found"];
+  if (!Array.isArray(list)) return null;
+  const entry = list.find(
+    (e): e is Record<string, unknown> =>
+      typeof e === "object" &&
+      e !== null &&
+      (e as Record<string, unknown>)["government_id"] === governmentId,
+  );
+  if (!entry) return null;
+  const steps = entry["steps"];
+  const queries = entry["queries"];
+  return {
+    searchedAt: str(entry["searched_at"]),
+    version: str(entry["version"]),
+    queries: (Array.isArray(queries) ? queries : [])
+      .filter((q): q is string => typeof q === "string")
+      .map((q) => q.slice(0, SEARCH_QUERY_MAX_CHARS))
+      .slice(0, 20),
+    steps:
+      typeof steps === "object" && steps !== null && !Array.isArray(steps)
+        ? Object.entries(steps as Record<string, unknown>).map(([step, v]) => {
+            const o = (typeof v === "object" && v !== null ? v : {}) as Record<string, unknown>;
+            return {
+              step,
+              checked: count(o["checked"]),
+              answered: count(o["answered"]),
+              naming: webUrls(o["naming"]),
+              walls: webUrls(o["walls"]),
+              gaps: Array.isArray(o["gaps"]) ? o["gaps"].length : 0,
+            };
+          })
+        : [],
+  };
+}
+
 /** Wilson score interval (95%) for k successes of n, as percentages with one decimal. */
 export function wilson(k: number, n: number, z = 1.96): { low: number; high: number } | null {
   if (n <= 0 || k < 0 || k > n) return null;
@@ -423,6 +583,11 @@ export interface StatusDataset {
   population: number;
   /** Rows a reader may rely on today (websites resolved; agenda items through the gate). */
   publishable: number | null;
+  /**
+   * Later layers (meetings, agenda items, votes): of `governments`, those with a website today,
+   * the numerator measured against the governments with a website (ruling v2, section 4).
+   */
+  governmentsWithWebsite: number | null;
   updatedAt: string | null;
 }
 
@@ -452,6 +617,11 @@ export interface StatusHandCheck {
 export interface TrustStatus {
   generatedAt: string;
   totals: { governments: number; population: number };
+  /**
+   * The directory's answers on one base, every government in the table, active or not (ruling
+   * v2, section 4), by count and by population.
+   */
+  directory: AnswerCounts;
   datasets: StatusDataset[];
   states: StatusStateRow[];
   /** Rows first collected per month (UTC), oldest first; cumulative sums are the reader's. */
@@ -470,10 +640,19 @@ export async function trustStatus(db: D1Database, now: Date = new Date()): Promi
   const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (STATUS_MONTHS - 1), 1))
     .toISOString()
     .slice(0, 7);
-  const [govs, meetingGovs, itemGovs, voteRows, meetingMonths, itemMonths, checks, latest] =
-    await db.batch([
-      db.prepare(
-        `SELECT g.state, COUNT(*) n, COALESCE(SUM(g.population), 0) pop,
+  const [
+    govs,
+    meetingGovs,
+    itemGovs,
+    voteRows,
+    meetingMonths,
+    itemMonths,
+    checks,
+    latest,
+    answers,
+  ] = await db.batch([
+    db.prepare(
+      `SELECT g.state, COUNT(*) n, COALESCE(SUM(g.population), 0) pop,
                 SUM(${WEBSITE_STATUS_SQL} = 'found') found,
                 SUM(${WEBSITE_STATUS_SQL} IN (${resolvedIn})) resolved,
                 COALESCE(SUM(CASE WHEN ${WEBSITE_STATUS_SQL} = 'found' THEN g.population END), 0)
@@ -481,57 +660,70 @@ export async function trustStatus(db: D1Database, now: Date = new Date()): Promi
                 MAX(w.updated_at) updated
          FROM governments g ${WEBSITE_JOIN} WHERE g.is_active = 1
          GROUP BY g.state ORDER BY g.state LIMIT ${STATUS_STATE_LIMIT}`,
-      ),
-      db.prepare(
-        `SELECT g.state, COUNT(*) govs, COALESCE(SUM(g.population), 0) pop,
-                SUM(x.n) meetings, MAX(x.updated) updated
+    ),
+    db.prepare(
+      `SELECT g.state, COUNT(*) govs, COALESCE(SUM(g.population), 0) pop,
+                SUM(x.n) meetings, MAX(x.updated) updated,
+                COALESCE(SUM(gw.status = 'found' AND g.is_active = 1), 0) web_govs
          FROM (SELECT government_id, COUNT(*) n, MAX(updated_at) updated FROM meetings
                GROUP BY government_id) x
          JOIN governments g ON g.id = x.government_id
+         LEFT JOIN government_websites gw ON gw.government_id = g.id
          GROUP BY g.state ORDER BY g.state LIMIT ${STATUS_STATE_LIMIT}`,
-      ),
-      db.prepare(
-        `SELECT g.state, COUNT(*) govs, COALESCE(SUM(g.population), 0) pop,
-                SUM(x.n) items, MAX(x.updated) updated
+    ),
+    db.prepare(
+      `SELECT g.state, COUNT(*) govs, COALESCE(SUM(g.population), 0) pop,
+                SUM(x.n) items, MAX(x.updated) updated,
+                COALESCE(SUM(gw.status = 'found' AND g.is_active = 1), 0) web_govs
          FROM (SELECT government_id, COUNT(*) n, MAX(updated_at) updated FROM agenda_items
                WHERE superseded_at IS NULL GROUP BY government_id) x
          JOIN governments g ON g.id = x.government_id
+         LEFT JOIN government_websites gw ON gw.government_id = g.id
          GROUP BY g.state ORDER BY g.state LIMIT ${STATUS_STATE_LIMIT}`,
-      ),
-      db.prepare(
-        `SELECT g.state, COUNT(*) votes, COUNT(DISTINCT i.government_id) govs,
-                MAX(v.updated_at) updated
+    ),
+    db.prepare(
+      `SELECT g.state, COUNT(*) votes, COUNT(DISTINCT i.government_id) govs,
+                MAX(v.updated_at) updated,
+                COUNT(DISTINCT CASE WHEN gw.status = 'found' AND g.is_active = 1 THEN i.government_id END) web_govs
          FROM agenda_item_votes v JOIN agenda_items i ON i.id = v.agenda_item_id
          JOIN governments g ON g.id = i.government_id
+         LEFT JOIN government_websites gw ON gw.government_id = g.id
          WHERE i.superseded_at IS NULL AND COALESCE(v.attribution, '') <> 'misattributed'
          GROUP BY g.state ORDER BY g.state LIMIT ${STATUS_STATE_LIMIT}`,
-      ),
-      db
-        .prepare(
-          `SELECT substr(first_seen_at, 1, 7) month, COUNT(*) n FROM meetings
+    ),
+    db
+      .prepare(
+        `SELECT substr(first_seen_at, 1, 7) month, COUNT(*) n FROM meetings
            GROUP BY 1 HAVING month >= ?1 ORDER BY 1`,
-        )
-        .bind(since),
-      db
-        .prepare(
-          `SELECT substr(first_seen_at, 1, 7) month, COUNT(*) n FROM agenda_items
+      )
+      .bind(since),
+    db
+      .prepare(
+        `SELECT substr(first_seen_at, 1, 7) month, COUNT(*) n FROM agenda_items
            WHERE superseded_at IS NULL GROUP BY 1 HAVING month >= ?1 ORDER BY 1`,
-        )
-        .bind(since),
-      db.prepare(
-        `SELECT c.sample, CASE WHEN c.meeting_id IS NOT NULL THEN 'meetings'
+      )
+      .bind(since),
+    db.prepare(
+      `SELECT c.sample, CASE WHEN c.meeting_id IS NOT NULL THEN 'meetings'
                                ELSE 'meeting_pages' END target,
                 COUNT(*) n, SUM(c.verdict = 'correct') correct, SUM(c.verdict = 'wrong') wrong,
                 SUM(c.verdict = 'dead') dead, SUM(c.verdict = 'unclear') unclear,
                 MIN(c.checked_at) first_at, MAX(c.checked_at) last_at
          FROM meeting_checks c GROUP BY 1, 2 ORDER BY last_at DESC
          LIMIT ${STATUS_CHECK_SAMPLES}`,
-      ),
-      db.prepare(
-        `SELECT fetched_at FROM source_snapshots
+    ),
+    db.prepare(
+      `SELECT fetched_at FROM source_snapshots
          WHERE id = (SELECT MAX(id) FROM source_snapshots)`,
-      ),
-    ]);
+    ),
+    // Every government, active or not: the ruling's one base (rulings/directory-not-found v2).
+    db
+      .prepare(
+        `SELECT COUNT(*) n, ${ANSWER_COUNT_COLUMNS}
+           FROM governments g ${WEBSITE_JOIN} ${notFoundJoin(1)}`,
+      )
+      .bind(notFoundSince(now)),
+  ]);
   const crosscheck = await agendaCrosscheckStatus(db, now);
 
   const states = new Map<string, StatusStateRow>();
@@ -563,6 +755,7 @@ export async function trustStatus(db: D1Database, now: Date = new Date()): Promi
     governments: 0,
     population: 0,
     publishable: 0,
+    governmentsWithWebsite: null,
     updatedAt: null,
   };
   for (const r of rows(govs)) {
@@ -583,6 +776,7 @@ export async function trustStatus(db: D1Database, now: Date = new Date()): Promi
     governments: 0,
     population: 0,
     publishable: null,
+    governmentsWithWebsite: 0,
     updatedAt: null,
   };
   for (const r of rows(meetingGovs)) {
@@ -591,6 +785,7 @@ export async function trustStatus(db: D1Database, now: Date = new Date()): Promi
     s.meetings = num(r["meetings"]);
     meetings.rows += num(r["meetings"]);
     meetings.governments += num(r["govs"]);
+    meetings.governmentsWithWebsite = (meetings.governmentsWithWebsite ?? 0) + num(r["web_govs"]);
     meetings.population += num(r["pop"]);
     meetings.updatedAt = maxOf(meetings.updatedAt, r["updated"]);
   }
@@ -600,6 +795,7 @@ export async function trustStatus(db: D1Database, now: Date = new Date()): Promi
     governments: 0,
     population: 0,
     publishable: Object.values(crosscheck.publishableItems).reduce((a, b) => a + b, 0),
+    governmentsWithWebsite: 0,
     updatedAt: null,
   };
   for (const r of rows(itemGovs)) {
@@ -607,6 +803,7 @@ export async function trustStatus(db: D1Database, now: Date = new Date()): Promi
     s.agendaItems = num(r["items"]);
     items.rows += num(r["items"]);
     items.governments += num(r["govs"]);
+    items.governmentsWithWebsite = (items.governmentsWithWebsite ?? 0) + num(r["web_govs"]);
     items.population += num(r["pop"]);
     items.updatedAt = maxOf(items.updatedAt, r["updated"]);
   }
@@ -616,12 +813,14 @@ export async function trustStatus(db: D1Database, now: Date = new Date()): Promi
     governments: 0,
     population: 0,
     publishable: null,
+    governmentsWithWebsite: 0,
     updatedAt: null,
   };
   for (const r of rows(voteRows)) {
     state(r["state"]).votes = num(r["votes"]);
     votes.rows += num(r["votes"]);
     votes.governments += num(r["govs"]);
+    votes.governmentsWithWebsite = (votes.governmentsWithWebsite ?? 0) + num(r["web_govs"]);
     votes.updatedAt = maxOf(votes.updatedAt, r["updated"]);
   }
   const months = new Map<string, { month: string; meetings: number; agendaItems: number }>();
@@ -640,6 +839,7 @@ export async function trustStatus(db: D1Database, now: Date = new Date()): Promi
   return {
     generatedAt: now.toISOString(),
     totals,
+    directory: answerCountsOf(rows(answers)[0]),
     datasets: [sites, meetings, items, votes],
     states: [...states.values()].sort((a, b) => a.state.localeCompare(b.state)),
     months: [...months.values()].sort((a, b) => a.month.localeCompare(b.month)),

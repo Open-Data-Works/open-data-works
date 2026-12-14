@@ -68,6 +68,10 @@ export {
   REJECT_SCORE,
   assessHomepage,
   clientRedirectTarget,
+  namesOwnTownship,
+  placeSiblingFor,
+  placeSiteMark,
+  PLACE_KINDS,
   nameForms,
   normalizeText,
   STATE_NAMES,
@@ -201,6 +205,7 @@ export {
   WEBSITE_RESEARCH_FLOW,
   RESEARCH_SNAPSHOT_SOURCE,
   MAX_RESEARCH_ITEMS,
+  NOT_FOUND_MAX_AGE_DAYS,
   RESEARCH_REPEAT_DAYS,
   RESEARCH_STATUSES,
   ABSENCE_WITHDRAW_FLOW,
@@ -208,10 +213,15 @@ export {
   MAX_ABSENCE_WITHDRAW,
   parseAbsenceWithdraw,
   withdrawResearchAbsences,
+  MAX_NOT_FOUND_REOPEN,
+  parseNotFoundReopen,
+  reopenNotFound,
   parseResearch,
   otherSpelling,
   recordResearch,
   researchQueue,
+  researchSubjects,
+  MAX_REPLAY_IDS,
 } from "./website-research.js";
 export type {
   ResearchInput,
@@ -222,6 +232,8 @@ export type {
   ResearchStatus,
   AbsenceWithdrawInput,
   AbsenceWithdrawSummary,
+  NotFoundReopenInput,
+  NotFoundReopenSummary,
 } from "./website-research.js";
 
 export {
@@ -277,6 +289,8 @@ export {
   bestPerCategory,
   linkPenalty,
   hubLinks,
+  isStateSinglePermitService,
+  STATE_PERMIT_SERVICE_HOSTS,
 } from "./essentials-detect.js";
 export type { DetectMethod, EssentialHit } from "./essentials-detect.js";
 
@@ -299,6 +313,7 @@ export {
   detectCrawl,
   recordCrawls,
   refreshEssentials,
+  refreshEssentialsStatements,
   essentialsQueue,
   LIVE_LOCATION_VERDICTS,
   ESSENTIALS_RECRAWL_FLOW,
@@ -317,6 +332,7 @@ export {
   framedPages,
   MAX_FRAMES,
   MAX_PROBE_PAGES,
+  MAX_SITEMAP_URLS,
   PROBE_PATHS,
   probeUrls,
 } from "./essentials-crawl.js";
@@ -453,6 +469,41 @@ export type {
   EssentialsResearchResult,
   EssentialsResearchStatus,
 } from "./essentials-research.js";
+export {
+  ESSENTIALS_STANDARD_FLOW,
+  ESSENTIALS_STANDARD_SNAPSHOT_SOURCE,
+  MAX_STANDARD_PROPOSALS,
+  MAX_STANDARD_QUEUE,
+  MAX_STANDARD_REPORTS,
+  MAX_STANDARD_SITEMAP_FILES,
+  MAX_STANDARD_TRIES,
+  MIN_STANDARD_SCORE,
+  STANDARD_CHECK_PATHS,
+  STANDARD_CHECK_PUBLISHER,
+  STANDARD_CHECK_STATUSES,
+  STANDARD_CHECK_STEPS,
+  STANDARD_CHECK_VERSION,
+  STANDARD_OPEN_STATUSES,
+  STANDARD_PATH_RESULTS,
+  STANDARD_SITE_OUTCOMES,
+  STANDARD_SITEMAP_RESULTS,
+  parseStandardChecks,
+  recordStandardChecks,
+  standardCheckComplete,
+  standardCheckNote,
+  standardCheckQueue,
+  standardPathResult,
+  standardPathUrls,
+} from "./essentials-standard.js";
+export type {
+  StandardCategoryReport,
+  StandardCheckInput,
+  StandardCheckResult,
+  StandardCheckStatus,
+  StandardFind,
+  StandardQueueItem,
+  StandardSiteReport,
+} from "./essentials-standard.js";
 export { robotsAllowsPath, robotsPatternMatches } from "./robots-match.js";
 export type { RobotsRule } from "./robots-match.js";
 export type {
@@ -499,6 +550,9 @@ export {
   RELEASE_ESSENTIAL_STATUSES,
   RELEASE_PAGE_MAX,
   RELEASE_SCHEMA_VERSION,
+  ANSWER_COLUMNS,
+  BLIND_CHECK_FAIL_AT,
+  renderDirectoryReadme,
   ReleaseExportError,
   buildReleaseManifest,
   checkReleaseRow,
@@ -559,6 +613,7 @@ export type {
   V1Count,
 } from "./release-v1.js";
 export type {
+  NotFoundBlindCheck,
   ReleaseCounts,
   ReleaseCoverage,
   ReleaseEssentialRow,
@@ -602,6 +657,7 @@ export {
   bodyFromTitle,
   listMeetingSources,
   meetingListingUrl,
+  meetingLoadQueue,
   meetingTenant,
   unwrapLinkWrapper,
   parseAgendaCenterPage,
@@ -1084,6 +1140,10 @@ export {
   meetingReceipt,
   agendaItemReceipt,
   voteReceipt,
+  searchReceipt,
+  searchRecordOf,
+  SEARCH_STEP_MAX_URLS,
+  SEARCH_FILE_MAX_BYTES,
   trustStatus,
   wilson,
   groupHandChecks,
@@ -1099,6 +1159,9 @@ export type {
   MeetingReceipt,
   AgendaItemReceipt,
   VoteReceipt,
+  SearchReceipt,
+  SearchRecord,
+  SearchRecordStep,
   StatusDataset,
   StatusStateRow,
   StatusHandCheck,
@@ -1520,3 +1583,143 @@ export {
   type AgendaAiRejection,
   type RuleItem,
 } from "./agenda-ai.js";
+export {
+  AUTO_ACTIONS,
+  DOSSIER_ROLES,
+  DOSSIER_VERSION,
+  STALE_YEARS,
+  WALL_OUTCOMES,
+  autoHandle,
+  bareName,
+  countyHostsToRead,
+  dossierLeads,
+  dossierText,
+  infoboxWebsite,
+  linksNaming,
+  newestMeetingYear,
+  readPage,
+  sitemapPagesNaming,
+  wikipediaArticleUrl,
+} from "./directory-dossier.js";
+export type {
+  AutoHandling,
+  Dossier,
+  DossierCandidate,
+  DossierFetch,
+  DossierLead,
+  DossierRole,
+  DossierSubject,
+  PageRead,
+} from "./directory-dossier.js";
+
+export {
+  DIRECTORY_ANSWERS,
+  ANSWERED,
+  ANSWERING_WEBSITE_STATUSES,
+  DIRECTORY_ANSWER_MEANINGS,
+  DIRECTORY_ANSWER_LABELS,
+  DIRECTORY_ANSWER_SQL,
+  ANSWER_COUNT_COLUMNS,
+  NOT_FOUND_STATUS,
+  notFoundSince,
+  notFoundJoin,
+  directoryAnswer,
+  emptyAnswerCounts,
+  answerCountsOf,
+  answerSplit,
+  headlineText,
+  laterLayerText,
+} from "./directory-answers.js";
+export type { DirectoryAnswer, AnswerCounts, AnswerSplit } from "./directory-answers.js";
+export {
+  HOSTING_PLATFORMS,
+  NOT_FOUND_REPEAT_DAYS,
+  PLATFORM_LABELS,
+  ROLE_STEP,
+  SEARCH_OUTCOMES,
+  STANDARD_SEARCH_SOURCE,
+  STANDARD_SEARCH_STEPS,
+  STANDARD_SEARCH_VERSION,
+  nameVariants,
+  otherHostSpelling,
+  RETRY_SPELLING_OUTCOMES,
+  platformLeads,
+  scriptedSteps,
+  settle,
+  settleAll,
+  standardProbeHosts,
+  standardQueries,
+  stepFourBrief,
+  searchTypeWord,
+  GOVERNMENTS_PER_RESEARCHER,
+  LAPSED_REASONS,
+  RESEARCHERS_PER_WAVE,
+  SEARCHES_PER_GOVERNMENT,
+  MIN_TWO_QUERY_SEARCHES,
+  TWO_QUERY_TIER_NOTE,
+  STEP_FOUR_RULES,
+  WEB_SEARCH_TURN_LIMIT,
+  WEB_SEARCH_WAVE_SHARE,
+  lapsedListing,
+  stepFourWaves,
+} from "./standard-search.js";
+export type {
+  LapsedListing,
+  SearchOutcome,
+  Settlement,
+  StandardSearchStep,
+  StepResult,
+} from "./standard-search.js";
+
+export {
+  ESCALATION_REASONS,
+  STANDARD_SEARCH_V3_VERSION,
+  STATE_PLATFORM_PATHS,
+  STEP_FOUR_MODEL,
+  VENDOR_SUBDOMAINS,
+  escalationReasons,
+  routeStepFour,
+  uniqueNameIds,
+  v3Leads,
+} from "./standard-search-v3.js";
+export type { EscalationReason, StepFourRoute } from "./standard-search-v3.js";
+export type { SettleOptions } from "./standard-search.js";
+
+export { hostQueues, runHostQueues } from "./host-queues.js";
+
+export {
+  R2_INTERNAL_ERROR_CODE,
+  R2_RETRY_WAIT_MS,
+  R2TransientError,
+  isR2InternalError,
+  putWithRetry,
+} from "./r2-put.js";
+
+export {
+  CATEGORY_LABELS,
+  EXPORT_MEETINGS_MAX,
+  MEETINGS_SHOWN,
+  SEARCH_LIMIT,
+  SEARCH_MAX_CHARS,
+  SEARCH_MIN_CHARS,
+  SECTION_IDS,
+  displayName,
+  exportGovernment,
+  foldName,
+  governmentProfile,
+  matchScore,
+  parseQuery,
+  publicCoverage,
+  rowsToCsv,
+  searchGovernments,
+  slugify,
+} from "./public-site.js";
+export type {
+  Coverage,
+  CoverageItem,
+  GovernmentProfile,
+  SearchResult,
+  Section,
+} from "./public-site.js";
+export { buildZip, crc32, ZipError, ZIP_MAX_BYTES } from "./zip.js";
+export type { ZipEntry } from "./zip.js";
