@@ -441,7 +441,9 @@ describe("export", () => {
     expect(text.match(/2025-0\d-10,Planning Commission/g)).toHaveLength(7);
     expect(text).not.toContain("2199-09-09");
     expect(text).not.toContain("Jane");
-    expect(text).not.toMatch(/@/);
+    // No email address. Match an address, not a bare "@": the zip's binary headers (DOS time,
+    // CRC-32) can hold the byte 0x40, which made a bare /@/ fail at random.
+    expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.-]+/);
     expect(await exportGovernment(db, "nope")).toBeNull();
   });
 
