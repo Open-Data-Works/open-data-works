@@ -288,7 +288,23 @@ async function exportTable(table) {
   };
 }
 
+/**
+ * Agenda item titles are shown screened for private names (core/src/name-screen.ts); an item not
+ * yet screened would ship as "[title under review]". Refuse to export agenda items (or the votes
+ * that join them) while any item is pending: run agenda-name-screen.mjs --apply first.
+ */
+async function requireNameScreenComplete() {
+  if (!tables.some((t) => t.name === "agenda_items")) return;
+  const status = await get("name-screen status", "/admin/agenda-items/name-screen");
+  if (status.pending > 0) {
+    const msg = `${status.pending} agenda items are not screened for private names (rules ${status.version}): run agenda-name-screen.mjs --apply, then export again`;
+    if (dryRun) process.stderr.write(`WARNING: ${msg}\n`);
+    else throw new Error(msg);
+  }
+}
+
 try {
+  await requireNameScreenComplete();
   if (dryRun) {
     const report = [];
     for (const t of tables) {

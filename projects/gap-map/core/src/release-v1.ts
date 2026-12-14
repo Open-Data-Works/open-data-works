@@ -18,6 +18,7 @@ import { agendaItemPublishableSql } from "./agenda-crosscheck.js";
 import { LIVE_VOTE_SQL } from "./agenda-items.js";
 import type { PublishDecision } from "./meetings-links.js";
 import { RELEASE_COLUMNS } from "./release-export.js";
+import { NAME_MASK, NAME_SCREEN_VERSION, publicTitleSql } from "./name-screen.js";
 import {
   DIRECTORY_ANSWERS,
   NOT_FOUND_REPEAT_DAYS,
@@ -380,7 +381,7 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
     where: ITEM_GATE_SQL,
     key: "i.id",
     select: `i.id item_id, i.meeting_id, i.government_id, i.platform, i.item_number, i.sequence,
-              i.section, i.title, i.matter_file, i.matter_type, i.matter_status, i.action,
+              i.section, ${publicTitleSql("i")} title, i.matter_file, i.matter_type, i.matter_status, i.action,
               i.outcome, i.item_type, i.topic, i.snapshot_id, i.updated_at`,
   },
   agenda_item_votes: {
@@ -1122,9 +1123,11 @@ export function renderTrustPage(
     "- Meetings read from governments' own pages are kept while their page's latest stored copy",
     "  is extracted; the gate does not yet re-check that the page is still the government's",
     "  confirmed meetings location.",
-    "- Agenda item titles and motions are copied from the platforms as published; they can name",
-    "  members of the public (applicants, speakers). They are public records, but v1 does not screen",
-    "  them.",
+    "- Agenda item titles are screened by rules for private individuals' names; a likely name is",
+    `  masked as ${NAME_MASK} (rules ${NAME_SCREEN_VERSION}). The screen is imperfect: on a held-out`,
+    "  sample it masked about three in four private names and also masked some names and words that",
+    "  were not private, so some private names may still appear and some public wording is hidden",
+    "  (counts: docs/benchmarks). Motions and other text are copied from the platforms as published.",
     "- Data goes stale: a meeting's outcome, links and a government's website change after the",
     "  export date. Every row names the stored copy it was read from (`snapshot_id`).",
     "- The bus factor is 1: one maintainer, with AI assistance.",

@@ -25,6 +25,10 @@ import {
   recordAgendaFetchFailure,
   recordAgendaResponse,
   MAX_BACKFILL_PAGE,
+  MAX_NAME_SCREEN_PAGE,
+  NameScreenInputError,
+  nameScreenStatus,
+  screenAgendaTitles,
   backfillAgendaItems,
   MAX_REATTRIBUTE_PAGE,
   reattributeLegistarVotes,
@@ -198,6 +202,46 @@ agendaItems.post("/backfill", async (c) => {
   });
   return c.json(out);
 });
+
+// POST /admin/agenda-items/name-screen {after_id?, limit?, dry_run?} — the private-name screen
+// (core/src/name-screen.ts, migration 0035): screens stored titles whose screen is missing or not
+// the current rules version and writes title_public (the masked title) and name_screen; `title`
+// is never changed. Idempotent: a second pass screens nothing. ≤ MAX_NAME_SCREEN_PAGE rows a call,
+// in id order: repeat with after_id = nextAfterId until null. dry_run counts, writes nothing.
+// Responses carry counts, never titles. GET returns how many items are screened / pending.
+agendaItems.post("/name-screen", async (c) => {
+  let raw: unknown;
+  try {
+    raw = await c.req.json();
+  } catch {
+    raw = {};
+  }
+  const b =
+    typeof raw === "object" && raw !== null && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  const dryRun = b["dry_run"] ?? false;
+  if (typeof dryRun !== "boolean") return c.json({ error: "dry_run must be a boolean" }, 400);
+  try {
+    const out = await screenAgendaTitles(c.env.GAPMAP_DB, {
+      afterId: (b["after_id"] ?? 0) as number,
+      limit: (b["limit"] ?? MAX_NAME_SCREEN_PAGE) as number,
+      dryRun,
+    });
+    log.info("agenda title name screen", {
+      dry_run: dryRun,
+      count: out.screened,
+      flagged: out.flagged,
+      skipped: out.skipped,
+    });
+    return c.json(out);
+  } catch (err) {
+    if (err instanceof NameScreenInputError) return c.json({ error: err.message }, 400);
+    throw err;
+  }
+});
+
+agendaItems.get("/name-screen", async (c) => c.json(await nameScreenStatus(c.env.GAPMAP_DB)));
 
 // POST /admin/agenda-items/votes-attribution {after_id?, limit?, dry_run?} — re-classes stored
 // Legistar votes by the item their roll call was really taken on (VoteEventItemId: direct,
