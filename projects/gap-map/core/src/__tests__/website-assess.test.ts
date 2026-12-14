@@ -1159,7 +1159,7 @@ describe("reject rules: county-host contact cards, suspended hosting, aggregator
     const a = assessHomepage(
       dover,
       card(
-        "<p>Trustees, Clerk, Treasurer: office@example.org</p>",
+        "<p>Trustees, Clerk, Treasurer: office" + "@" + "example.org</p>",
         "https://co.mason.wa.us/townships/",
       ),
     );
