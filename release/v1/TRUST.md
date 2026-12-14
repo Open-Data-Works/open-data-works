@@ -266,9 +266,11 @@ Every v1 dataset has at least one hand check above.
 - Meetings read from governments' own pages are kept while their page's latest stored copy
   is extracted; the gate does not yet re-check that the page is still the government's
   confirmed meetings location.
-- Agenda item titles and motions are copied from the platforms as published; they can name
-  members of the public (applicants, speakers). They are public records, but v1 does not screen
-  them.
+- Agenda item titles are screened by rules for private individuals' names; a likely name is
+  masked as [name withheld] (rules names-v1). The screen is imperfect: on a held-out
+  sample it masked about three in four private names and also masked some names and words that
+  were not private, so some private names may still appear and some public wording is hidden
+  (counts: docs/benchmarks). Motions and other text are copied from the platforms as published.
 - Data goes stale: a meeting's outcome, links and a government's website change after the
   export date. Every row names the stored copy it was read from (`snapshot_id`).
 - The bus factor is 1: one maintainer, with AI assistance.

@@ -19,6 +19,7 @@ import {
   type DirectoryAnswer,
 } from "./directory-answers.js";
 import { WEBSITE_RESEARCH_FLOW } from "./website-research.js";
+import { publicTitleSql } from "./name-screen.js";
 
 /** Receipt kinds served from D1; pilot rows (`evidence`) come from the bundled evidence files. */
 export const RECEIPT_KINDS = ["meeting", "agenda-item", "vote", "evidence", "search"] as const;
@@ -305,7 +306,7 @@ function itemOf(r: Row): ReceiptAgendaItem {
 }
 
 const ITEM_COLUMNS = `i.id i_id, i.platform i_platform, i.item_number i_number,
-  i.section i_section, i.title i_title, i.matter_file i_matter_file,
+  i.section i_section, ${publicTitleSql("i")} i_title, i.matter_file i_matter_file,
   i.matter_type i_matter_type, i.action i_action, i.outcome i_outcome,
   i.outcome_raw i_outcome_raw, i.superseded_at i_superseded_at,
   i.first_seen_at i_first_seen, i.updated_at i_updated`;

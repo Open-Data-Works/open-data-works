@@ -546,3 +546,42 @@ describe("POST /admin/agenda-items/reshape", () => {
     expect(e.sql[0]!.binds).toEqual([0, MAX_RESHAPE_PAGE, "civicclerk"]);
   });
 });
+
+describe("/admin/agenda-items/name-screen", () => {
+  it("requires the admin key", async () => {
+    expect(
+      (await app.request("/admin/agenda-items/name-screen", { method: "POST" }, env().env)).status,
+    ).toBe(401);
+    expect((await app.request("/admin/agenda-items/name-screen", {}, env().env)).status).toBe(401);
+  });
+
+  it("screens a page (no rows: complete) and refuses bad input", async () => {
+    const e = env();
+    const res = await app.request(
+      "/admin/agenda-items/name-screen",
+      {
+        method: "POST",
+        headers: AUTH,
+        body: JSON.stringify({ after_id: 5, limit: 10, dry_run: true }),
+      },
+      e.env,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ screened: 0, nextAfterId: null, dryRun: true });
+    expect(e.sql[0]!.binds).toEqual([5, "names-v1", 10]);
+    for (const body of [{ limit: 0 }, { limit: 100000 }, { after_id: -1 }, { dry_run: "yes" }]) {
+      const bad = await app.request(
+        "/admin/agenda-items/name-screen",
+        { method: "POST", headers: AUTH, body: JSON.stringify(body) },
+        env().env,
+      );
+      expect(bad.status).toBe(400);
+    }
+  });
+
+  it("GET reports how many items are screened", async () => {
+    const res = await app.request("/admin/agenda-items/name-screen", { headers: AUTH }, env().env);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ version: "names-v1", items: 0, pending: 0 });
+  });
+});

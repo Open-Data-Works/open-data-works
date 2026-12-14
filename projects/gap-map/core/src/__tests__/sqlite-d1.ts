@@ -86,6 +86,7 @@ const MIGRATIONS = [
   "0032_government_name_tokens.sql",
   "0033_site_events.sql",
   "0034_export_requests.sql",
+  "0035_agenda_title_name_screen.sql",
 ];
 
 const builtin = (name: string) => import(/* @vite-ignore */ `node:${name}`);

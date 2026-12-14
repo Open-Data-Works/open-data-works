@@ -250,7 +250,7 @@ const CIVIC_WORDS = new Set(
     .filter(Boolean),
 );
 
-function isKnownWord(word: string): boolean {
+export function isKnownWord(word: string): boolean {
   const w = word
     .toLowerCase()
     .replace(/[.,;:()"']+$/g, "")
