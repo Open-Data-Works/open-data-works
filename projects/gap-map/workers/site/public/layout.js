@@ -122,9 +122,9 @@ export function renderChrome() {
       el(
         "p",
         {},
-        "Support: Open Data Works is funded by grants and donations. ",
-        el("a", { href: "/contact" }, "Contact us to support"),
-        " the project.",
+        "Support: Open Data Works has one maintainer and no funding channel yet. ",
+        el("a", { href: "/about#support" }, "Support this work"),
+        ".",
       ),
     );
   }

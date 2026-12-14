@@ -178,6 +178,22 @@ describe("static site files", () => {
     expect(privacy).toMatch(/session storage/);
   });
 
+  it("makes no funding claim that is not true, and About has a Support section with funding.json and contact", () => {
+    for (const f of sources) {
+      const text = read(f).replace(/\s+/g, " ");
+      expect(text, f).not.toMatch(/funded by|grants and donations|donations? (are|is) welcome/i);
+    }
+    const about = read("about.html").replace(/\s+/g, " ");
+    expect(about).toContain('id="support"');
+    expect(about).toContain('href="/funding.json"');
+    expect(about).toMatch(/no funding channel yet/);
+    const support = about.slice(about.indexOf('id="support"'));
+    expect(support).toContain('href="/contact"');
+    // The footer on every content page (index.html gets its footer from layout.js, as does every page with JavaScript) point at the Support section.
+    for (const f of [...pages.filter((p) => p !== "index.html"), "layout.js"])
+      expect(read(f), f).toContain("/about#support");
+  });
+
   it("builds the contact address in layout.js from parts", () => {
     expect(read("layout.js")).toMatch(/CONTACT_PARTS\s*=\s*\["contact", "opendataworks\.org"\]/);
   });
