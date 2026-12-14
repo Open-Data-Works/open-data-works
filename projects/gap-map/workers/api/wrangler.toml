@@ -15,6 +15,20 @@ migrations_dir = "../../migrations"
 binding = "SOURCES"
 bucket_name = "civic-sources"
 
+# Explore exports too big to download at once (Desk spec 2026-12-14): written under requests/, the
+# link expires after 7 days and the api deletes the file (core/src/explore-requests.ts).
+[[r2_buckets]]
+binding = "EXPORTS"
+bucket_name = "civic-exports"
+
+# Emailed exports need a send_email binding restricted to the sender below, which needs the sending
+# domain (mail.opendataworks.org) onboarded to Cloudflare Email Service first: a principal step
+# (docs/explore-exports.md). Until the binding exists the Explore form says emailed exports are
+# unavailable and nothing is stored or sent. Uncomment once the domain is verified:
+# [[send_email]]
+# name = "EMAIL"
+# allowed_sender_addresses = ["exports@mail.opendataworks.org"]
+
 # Workers AI: POST /admin/whisper-test (Whisper accuracy test, principal's decision 2026-12-06,
 # under $1) and POST /admin/ai-read/* (AI readers, .claude/rules/ai-readers.md; principal's
 # ruling 2026-12-06). Billed per use; each route estimates and returns each call's cost, and the
@@ -38,6 +52,8 @@ WEBSITE_VERIFY_BATCH = "40"
 # empties it when the secret is absent.
 REPORT_FROM = "reports@opendataworks.org"
 REPORT_TO = "ANALYTICS_EMAIL_TO_PLACEHOLDER"
+EXPORT_FROM = "Open Data Works <exports@mail.opendataworks.org>"
+PUBLIC_BASE_URL = "https://opendataworks.org"
 
 # Admin keys: SHA-256 hashes of the accepted bearer tokens for /admin/*, comma-separated. The
 # only way in: a hash of a long random key is safe to commit; the key itself lives only as a
@@ -95,6 +111,19 @@ namespace_id = "7105"
 [[send_email]]
 name = "REPORT_EMAIL"
 destination_address = "ANALYTICS_EMAIL_TO_PLACEHOLDER"
+[[ratelimits]]
+name = "EXPLORE_LIMITER"
+namespace_id = "7106"
+  [ratelimits.simple]
+  limit = 120
+  period = 60
+
+[[ratelimits]]
+name = "EXPLORE_REQUEST_LIMITER"
+namespace_id = "7107"
+  [ratelimits.simple]
+  limit = 3
+  period = 60
 
 [observability]
 enabled = true

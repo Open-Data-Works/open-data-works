@@ -43,7 +43,7 @@ const call = (e: Env, path: string, method = "GET") =>
   worker.fetch(new Request(`https://site.test${path}`, { method }), e);
 
 describe("gap-map-site", () => {
-  it("forwards only the five public API paths", async () => {
+  it("forwards only the public API paths", async () => {
     const { env: e, api } = env();
     for (const p of [
       "/v1/search?q=daphne",
@@ -51,10 +51,14 @@ describe("gap-map-site", () => {
       "/v1/dictionary",
       "/v1/governments/161097",
       "/v1/governments/161097/export",
+      "/v1/explore/options",
+      "/v1/explore/count?state=AL",
+      "/v1/explore/export?state=AL&format=json",
+      `/v1/explore/download/${"a".repeat(48)}`,
     ]) {
       expect(await (await call(e, p)).text()).toBe("api");
     }
-    expect(api).toHaveBeenCalledTimes(5);
+    expect(api).toHaveBeenCalledTimes(9);
   });
 
   it("does not forward anything else under /v1 or /admin", async () => {
@@ -64,6 +68,10 @@ describe("gap-map-site", () => {
       "/v1/governments",
       "/v1/governments/1/other",
       "/v1/governments/a%2Fb",
+      "/v1/explore",
+      "/v1/explore/download/short",
+      `/v1/explore/download/${"A".repeat(48)}`,
+      "/v1/explore/other",
     ]) {
       expect((await call(e, p)).status).toBe(404);
     }
@@ -97,6 +105,22 @@ describe("gap-map-site", () => {
   it("answers 503 for the beacon too when the api binding fails", async () => {
     const { env: e } = env(vi.fn(() => Promise.reject(new Error("boom"))));
     expect((await call(e, "/v1/events", "POST")).status).toBe(503);
+  });
+
+  it("accepts POST only for an emailed-export request, and nothing else for that path", async () => {
+    const { env: e, api } = env();
+    expect((await call(e, "/v1/explore/requests", "POST")).status).toBe(200);
+    expect(api).toHaveBeenCalledTimes(1);
+    for (const m of ["GET", "PUT", "DELETE"]) {
+      const res = await call(e, "/v1/explore/requests", m);
+      expect(res.status, m).toBe(405);
+      expect(res.headers.get("allow")).toBe("POST");
+    }
+    for (const p of ["/v1/explore/count", "/v1/explore/export", "/v1/explore/options"]) {
+      expect((await call(e, p, "POST")).status, p).toBe(405);
+    }
+    expect((await call(e, "/v1/key-hash", "POST")).status).toBe(404);
+    expect(api).toHaveBeenCalledTimes(1);
   });
 
   it("answers 503, not a stack trace, when the api binding fails", async () => {
@@ -166,6 +190,7 @@ describe("static site files", () => {
         "accessibility.html",
         "contact.html",
         "data.html",
+        "explore.html",
         "index.html",
         "privacy.html",
         "terms.html",
@@ -194,6 +219,19 @@ describe("static site files", () => {
     expect(sitemap).not.toContain("404");
     expect(read("robots.txt")).toMatch(/User-agent: \*\s+Allow: \//);
     expect(read("robots.txt")).toContain("Sitemap: https://opendataworks.org/sitemap.xml");
+  });
+
+  it("lists /explore and a state link for every state in sitemap.xml", () => {
+    const sitemap = read("sitemap.xml");
+    const states = [...sitemap.matchAll(/explore\?state=([A-Z]{2})</g)].map((m) => m[1]);
+    expect(states).toHaveLength(51);
+    expect(new Set(states).size).toBe(51);
+  });
+
+  it("builds Explore's form from the API options, not from lists written in the page", () => {
+    const js = read("explore.js");
+    expect(js).toContain("/v1/explore/options");
+    expect(js).not.toMatch(/Alabama|meetings|legistar|civicplus/);
   });
 
   it("links every published data file from the Data page, with a Cite block, and keeps the licences", () => {

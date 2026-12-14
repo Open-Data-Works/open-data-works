@@ -59,12 +59,14 @@ export function fillContacts(root = document) {
 export const REPO_URL = "https://github.com/Open-Data-Works/open-data-works";
 
 const NAV = [
+  ["/explore", "Explore"],
   ["/data", "Data"],
   ["/about", "About"],
   ["/contact", "Contact"],
 ];
 
 const FOOTER_LINKS = [
+  ["/explore", "Explore"],
   ["/about", "About"],
   ["/data", "Data"],
   ["/contact", "Contact"],

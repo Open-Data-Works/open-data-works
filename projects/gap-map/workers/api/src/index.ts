@@ -5,12 +5,16 @@ import { createLogger } from "@open-data-works/logger";
 import {
   R2TransientError,
   cleanupSiteEvents,
+  processNextExport,
+  purgeExports,
   runDailyReport,
   supersedeStaleEssentials,
   verifyWebsiteCandidates,
+  type Mailer,
 } from "@gap-map/core";
 import adminRoute from "./routes/admin.js";
 import eventsRoute from "./routes/events.js";
+import exploreRoute from "./routes/explore.js";
 import keyHashRoute from "./routes/key-hash.js";
 import publicRoute from "./routes/public.js";
 import trustRoute from "./routes/trust.js";
@@ -21,6 +25,17 @@ export interface Env {
   GAPMAP_DB: D1Database;
   /** Raw source files (R2 civic-sources). */
   SOURCES: R2Bucket;
+  /** Emailed Explore exports (R2 civic-exports, wrangler.toml [[r2_buckets]]); requests/ holds the files. */
+  EXPORTS?: R2Bucket;
+  /**
+   * Cloudflare Email Service send_email binding, restricted to the sender below. Optional: while it
+   * is unset the Explore form says emailed exports are unavailable (nothing is stored or sent).
+   */
+  EMAIL?: Mailer;
+  /** Sender of the export link (an address on the sending domain). */
+  EXPORT_FROM?: string;
+  /** Public origin of the site, for the download link. */
+  PUBLIC_BASE_URL?: string;
   /** Workers AI (wrangler.toml [ai]): POST /admin/whisper-test and POST /admin/ai-read/*. */
   AI?: Ai;
   /** SHA-256 hashes of the accepted /admin/* keys, comma-separated (wrangler.toml [vars]). */
@@ -49,6 +64,8 @@ export interface Env {
   REPORT_TO?: string;
   /** The report's sender: an address on the zone that has Email Routing (wrangler.toml [vars]). */
   REPORT_FROM?: string;
+  EXPLORE_LIMITER?: RateLimit;
+  EXPLORE_REQUEST_LIMITER?: RateLimit;
 }
 
 export const app = new Hono<{ Bindings: Env }>();
@@ -76,6 +93,7 @@ app.get("/health", async (c) => {
 
 app.route("/v1/key-hash", keyHashRoute);
 app.route("/v1/events", eventsRoute);
+app.route("/v1/explore", exploreRoute);
 app.route("/v1", publicRoute);
 app.route("/admin", adminRoute);
 app.route("/", trustRoute);
@@ -227,6 +245,58 @@ async function analyticsTick(controller: ScheduledController, env: Env): Promise
   return false;
 }
 
+/** Default sender and site origin for emailed exports (overridable by EXPORT_FROM / PUBLIC_BASE_URL). */
+export const DEFAULT_EXPORT_FROM = "Open Data Works <exports@mail.opendataworks.org>";
+export const DEFAULT_PUBLIC_BASE_URL = "https://opendataworks.org";
+/** Expired export files and rows past retention are purged at this minute of each hour. */
+export const EXPORT_PURGE_MINUTE = 31;
+
+/**
+ * Explore exports: one request per tick (build, send, clear the email), and hourly housekeeping.
+ * Skipped entirely, with no query, while the bucket or the send_email binding is missing.
+ */
+async function exploreExports(env: Env, minute: number): Promise<void> {
+  if (!env.EXPORTS || !env.EMAIL) return;
+  try {
+    const out = await processNextExport({
+      db: env.GAPMAP_DB,
+      bucket: env.EXPORTS,
+      mailer: env.EMAIL,
+      baseUrl: env.PUBLIC_BASE_URL ?? DEFAULT_PUBLIC_BASE_URL,
+      from: env.EXPORT_FROM ?? DEFAULT_EXPORT_FROM,
+    });
+    if (out.processed && out.error_kind) {
+      // A mail error can quote the recipient, so log its name and a redacted message, never the error.
+      const e = out.error;
+      log.error("export request failed", {
+        error_name: e instanceof Error ? e.name : typeof e,
+        error_message: redactEmails(e instanceof Error ? e.message : String(e)),
+        error_kind: out.error_kind,
+        status: out.status,
+      });
+    } else if (out.processed) {
+      log.info("export request sent", { count: 1 });
+    }
+  } catch (err) {
+    log.error("export step failed", { error: err, error_kind: "explore_exports" });
+  }
+  // Housekeeping is its own step: a failed send must not skip the hourly purge.
+  if (minute !== EXPORT_PURGE_MINUTE) return;
+  try {
+    const purged = await purgeExports(env.GAPMAP_DB, env.EXPORTS);
+    if (purged.files > 0 || purged.rows > 0) {
+      log.info("export purge", { ...purged, count: purged.files + purged.rows });
+    }
+  } catch (err) {
+    log.error("export purge failed", { error: err, error_kind: "explore_purge" });
+  }
+}
+
+/** Replace anything address-shaped in a message before it is logged. */
+export function redactEmails(text: string): string {
+  return text.replace(/[^\s@<>"',;]+@[^\s@<>"',;]+/g, "[email]").slice(0, 300);
+}
+
 /** Cron: drain the website-candidate backlog one bounded batch per tick. */
 export async function scheduled(
   controller: ScheduledController,
@@ -242,9 +312,10 @@ export async function scheduled(
     return; // this minute's query budget is the sweep's; verification resumes next tick
   }
   if (await analyticsTick(controller, env)) return;
+  const minute = new Date(controller.scheduledTime).getUTCMinutes();
+  await exploreExports(env, minute);
   const limit = verifyBatchSize(env);
   if (limit === 0) return;
-  const minute = new Date(controller.scheduledTime).getUTCMinutes();
   const recheckStale = minute % RECHECK_EVERY_MINUTES === 0;
   const run = verifyWebsiteCandidates(env.GAPMAP_DB, env.SOURCES, { limit, recheckStale })
     .then((summary) => {
