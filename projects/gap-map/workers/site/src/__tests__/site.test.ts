@@ -2,14 +2,41 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
+import { NIGHTLY_FILE_NAMES } from "@gap-map/core";
 import worker, { isPublicApiPath, type Env } from "../index.js";
 
-function env(api = vi.fn(() => Promise.resolve(new Response("api")))) {
+/** A tiny R2 bucket: key → bytes. */
+function bucket(objects: Record<string, string>) {
+  const found = (key: string) => {
+    const body = objects[key];
+    return body === undefined
+      ? null
+      : { size: body.length, httpEtag: `"${key}"`, body: new Response(body).body };
+  };
+  return {
+    get: vi.fn((key: string) => {
+      const o = found(key);
+      return Promise.resolve(o && { ...o, json: () => Promise.resolve(JSON.parse(objects[key]!)) });
+    }),
+    head: vi.fn((key: string) => Promise.resolve(found(key))),
+  };
+}
+
+function env(
+  api = vi.fn(() => Promise.resolve(new Response("api"))),
+  objects: Record<string, string> = {},
+) {
   const assets = vi.fn(() => Promise.resolve(new Response("asset")));
+  const exports = bucket(objects);
   return {
     api,
     assets,
-    env: { API_SVC: { fetch: api }, ASSETS: { fetch: assets } } as unknown as Env,
+    exports,
+    env: {
+      API_SVC: { fetch: api },
+      ASSETS: { fetch: assets },
+      EXPORTS: exports,
+    } as unknown as Env,
   };
 }
 const call = (e: Env, path: string, method = "GET") =>
@@ -169,9 +196,12 @@ describe("static site files", () => {
     expect(read("robots.txt")).toContain("Sitemap: https://opendataworks.org/sitemap.xml");
   });
 
-  it("keeps the Data page's bulk section to 'Coming soon' and the licences it promises", () => {
+  it("links every published data file from the Data page, with a Cite block, and keeps the licences", () => {
     const h = read("data.html");
-    expect(h).toMatch(/<h2 id="bulk">Bulk download<\/h2>\s*<p>Coming soon<\/p>/);
+    expect(h).not.toContain("Coming soon");
+    for (const f of NIGHTLY_FILE_NAMES) expect(h).toContain(`href="/data/latest/${f}"`);
+    expect(h).toMatch(/<h2 id="cite">/);
+    expect(h).toContain("Concept DOI");
     expect(h).toContain("CC0");
     expect(h).toContain("CC BY 4.0");
     expect(h).toContain("Apache-2.0");
@@ -198,5 +228,93 @@ describe("static site files", () => {
         /(?:src|href)="https?:\/\/(?!github\.com|creativecommons\.org|opendataworks\.org)/,
       );
     }
+  });
+
+  describe("/data/*: the nightly public files", () => {
+    const objects = {
+      "latest.json": JSON.stringify({ date: "2026-12-14" }),
+      "2026-12-14/odw-finance-csv.zip": "zipbytes",
+      "2026-12-14/manifest.json": '{"build_date":"2026-12-14"}',
+      "2026-12-01/odw-finance-csv.zip": "oldzip",
+      "2026-12-01/manifest.json": "{}",
+      "2026-12-02/odw-finance-csv.zip": "half-uploaded",
+    };
+
+    it("serves latest through the pointer, and a dated folder by name", async () => {
+      const { env: e } = env(undefined, objects);
+      const latest = await call(e, "/data/latest/odw-finance-csv.zip");
+      expect(latest.status).toBe(200);
+      expect(await latest.text()).toBe("zipbytes");
+      expect(latest.headers.get("content-type")).toBe("application/zip");
+      expect(latest.headers.get("content-disposition")).toContain('filename="odw-finance-csv.zip"');
+      expect(latest.headers.get("x-data-date")).toBe("2026-12-14");
+      expect(latest.headers.get("cache-control")).toBe("public, max-age=300");
+      const dated = await call(e, "/data/2026-12-01/odw-finance-csv.zip");
+      expect(await dated.text()).toBe("oldzip");
+      expect(dated.headers.get("cache-control")).toBe("public, max-age=300");
+      const manifest = await call(e, "/data/latest/manifest.json");
+      expect(manifest.headers.get("content-type")).toContain("application/json");
+      expect(manifest.headers.get("access-control-allow-origin")).toBe("*");
+    });
+
+    it("does not serve a folder whose manifest was never written (a failed upload)", async () => {
+      const { env: e } = env(undefined, objects);
+      expect((await call(e, "/data/2026-12-02/odw-finance-csv.zip")).status).toBe(404);
+    });
+
+    it("answers HEAD without a body", async () => {
+      const { env: e } = env(undefined, objects);
+      const r = await call(e, "/data/latest/odw-finance-csv.zip", "HEAD");
+      expect(r.status).toBe(200);
+      expect(r.headers.get("content-length")).toBe("8");
+      expect(await r.text()).toBe("");
+    });
+
+    it("reads only published names in real dated or latest folders, never other keys", async () => {
+      const { env: e, exports } = env(undefined, {
+        ...objects,
+        "state.json": "{}",
+        "index.json": "{}",
+      });
+      for (const p of [
+        "/data/latest/state.json",
+        "/data/latest/latest.json",
+        "/data/latest/index.json",
+        "/data/2026-02-30/manifest.json",
+        "/data/x/manifest.json",
+        "/data/latest/odw-meetings-csv.zip",
+        "/data/latest/a/b",
+        "/data/latest/%2e%2e%2fstate.json",
+      ]) {
+        expect((await call(e, p)).status, p).toBe(404);
+      }
+      // Only the pointer and the one published name that passed the checks were ever read.
+      const read = exports.get.mock.calls.map((c) => c[0]);
+      expect(new Set(read)).toEqual(new Set(["latest.json", "2026-12-14/odw-meetings-csv.zip"]));
+    });
+
+    it("serves the Zenodo record's DOIs for the Data page, and 404s before the first deposit", async () => {
+      const { env: e } = env(undefined, { "zenodo.json": '{"concept_doi":"10.5281/zenodo.9"}' });
+      const z = await call(e, "/data/zenodo.json");
+      expect(await z.json()).toEqual({ concept_doi: "10.5281/zenodo.9" });
+      expect((await call(env(undefined, {}).env, "/data/zenodo.json")).status).toBe(404);
+    });
+
+    it("says so when nothing is published yet, and is read-only", async () => {
+      const { env: e } = env(undefined, {});
+      const none = await call(e, "/data/latest/manifest.json");
+      expect(none.status).toBe(404);
+      expect(await none.text()).toContain("No data file has been published yet");
+      expect((await call(e, "/data/latest/manifest.json", "POST")).status).toBe(405);
+    });
+
+    it("answers 503 and logs when the bucket fails; the page itself is a static file", async () => {
+      const { env: e, exports, assets } = env(undefined, objects);
+      exports.get.mockRejectedValueOnce(new Error("r2 down"));
+      expect((await call(e, "/data/latest/manifest.json")).status).toBe(503);
+      await call(e, "/data");
+      await call(e, "/data/");
+      expect(assets).toHaveBeenCalledTimes(2);
+    });
   });
 });

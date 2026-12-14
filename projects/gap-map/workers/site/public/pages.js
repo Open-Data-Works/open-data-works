@@ -131,7 +131,56 @@ async function dictionary() {
   );
 }
 
+// ── Bulk download (Data): sizes, rows and "Last changed" from /data/latest/manifest.json ────
+const mb = (bytes) =>
+  bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} kB`;
+
+async function bulk() {
+  const status = document.getElementById("bulk-status");
+  if (!status) return;
+  let m;
+  try {
+    const res = await fetch("/data/latest/manifest.json");
+    if (!res.ok) throw new Error(String(res.status));
+    m = await res.json();
+  } catch {
+    status.replaceChildren(
+      "No file is published yet, or the manifest is briefly unavailable. ",
+      "The links below work once the first build is published.",
+    );
+    return;
+  }
+  status.replaceChildren(
+    el("b", { text: "Last changed: " }),
+    `${m.build_date}. Schema version ${m.schema_version}. `,
+    el("a", { href: "/data/latest/manifest.json", text: "manifest.json" }),
+    " lists each file's rows, bytes and sha256.",
+  );
+  for (const f of m.files) {
+    const link = document.querySelector(`#bulk-table a[href="/data/latest/${f.name}"]`);
+    if (!link) continue;
+    link.after(el("div", { class: "sm", text: `${mb(f.bytes)}, ${fmt(f.rows)} rows` }));
+  }
+}
+
+// The Zenodo concept DOI, once the first deposit exists (the page says "to be assigned" until then).
+async function concept() {
+  const box = document.getElementById("concept-doi");
+  if (!box) return;
+  try {
+    const res = await fetch("/data/zenodo.json");
+    if (!res.ok) return;
+    const z = await res.json();
+    if (typeof z.concept_doi !== "string" || !/^10\.\d{4,9}\/\S+$/.test(z.concept_doi)) return;
+    box.replaceChildren(el("a", { href: `https://doi.org/${z.concept_doi}`, text: z.concept_doi }));
+  } catch {
+    // The placeholder text stays.
+  }
+}
+
 if (page === "about") void coverage();
 if (page === "data") {
   void dictionary();
+  void bulk();
+  void concept();
 }

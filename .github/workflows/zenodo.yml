@@ -1,0 +1,46 @@
+name: Monthly Zenodo deposit
+
+on:
+  schedule:
+    # The 1st, after the nightly build has run.
+    - cron: "17 8 1 * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Deposit even if the data is unchanged since the last deposit"
+        type: boolean
+        default: false
+
+concurrency:
+  group: zenodo-deposit
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+# Required GitHub secrets: CF_API_TOKEN, CF_ACCOUNT_ID (reads civic-exports), and ZENODO_TOKEN
+# (a Zenodo personal access token, scopes deposit:write and deposit:actions). Without
+# ZENODO_TOKEN the script logs "ZENODO_TOKEN is not set: skipping" and the job succeeds.
+# Script: projects/gap-map/scripts/zenodo-deposit.mjs.
+
+jobs:
+  deposit:
+    name: Deposit the latest nightly
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo build --filter=@gap-map/core
+      - name: Deposit
+        run: |
+          FORCE=""
+          if [ "${{ inputs.force }}" = "true" ]; then FORCE="--force"; fi
+          node projects/gap-map/scripts/zenodo-deposit.mjs $FORCE

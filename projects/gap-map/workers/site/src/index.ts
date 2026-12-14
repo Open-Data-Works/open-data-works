@@ -1,3 +1,4 @@
+import { isNightlyDate, isNightlyFileName } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
 
 const log = createLogger({ service: "gap-map-site" });
@@ -7,6 +8,8 @@ export interface Env {
   ASSETS: Fetcher;
   /** Service binding to gap-map-api: the only way this worker reaches data. */
   API_SVC: Fetcher;
+  /** R2 bucket civic-exports: the nightly public files (wrangler.toml [[r2_buckets]]). */
+  EXPORTS: R2Bucket;
 }
 
 /**
@@ -34,6 +37,97 @@ export const EVENTS_PATH = "/v1/events";
 /** A government page: /g/<id>, with an optional trailing slash. The browser app reads the id itself. */
 export const GOVERNMENT_PAGE = /^\/g\/[A-Za-z0-9]{1,20}\/?$/;
 
+/** /data/<latest|YYYY-MM-DD>/<file>: the nightly public files. */
+export const DATA_FILE_PATH = /^\/data\/([^/]+)\/([^/]+)$/;
+
+const CONTENT_TYPES: Record<string, string> = {
+  zip: "application/zip",
+  json: "application/json; charset=utf-8",
+};
+
+/**
+ * Serves one published file from R2. `latest` resolves through latest.json, which the nightly
+ * script moves only after every file of a build is stored. Only names the script publishes are
+ * served, so a key outside the folder layout is never read.
+ */
+export async function serveDataFile(request: Request, env: Env, url: URL): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return Response.json(
+      { error: "Method not allowed" },
+      { status: 405, headers: { Allow: "GET, HEAD" } },
+    );
+  }
+  // The Zenodo record's DOIs (zenodo-deposit.mjs writes it); the Data page shows the concept DOI.
+  if (url.pathname === "/data/zenodo.json") {
+    try {
+      const object =
+        request.method === "HEAD"
+          ? await env.EXPORTS.head("zenodo.json")
+          : await env.EXPORTS.get("zenodo.json");
+      if (!object) return Response.json({ error: "Not deposited yet" }, { status: 404 });
+      return new Response(request.method === "HEAD" ? null : (object as R2ObjectBody).body, {
+        headers: {
+          "Content-Type": CONTENT_TYPES["json"]!,
+          "Cache-Control": "public, max-age=300",
+          "Access-Control-Allow-Origin": "*",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    } catch (err) {
+      log.error("zenodo state read failed", { error: err, error_kind: "r2_read" });
+      return Response.json({ error: "Briefly unavailable. Try again." }, { status: 503 });
+    }
+  }
+  const match = DATA_FILE_PATH.exec(url.pathname);
+  const folder = match?.[1];
+  const file = match?.[2];
+  if (
+    !folder ||
+    !file ||
+    !isNightlyFileName(file) ||
+    (folder !== "latest" && !isNightlyDate(folder))
+  )
+    return Response.json({ error: "Not found" }, { status: 404 });
+  try {
+    let date = folder;
+    if (folder === "latest") {
+      const pointer = await env.EXPORTS.get("latest.json");
+      const parsed = pointer ? await pointer.json<{ date?: unknown }>() : null;
+      if (typeof parsed?.date !== "string" || !isNightlyDate(parsed.date))
+        return Response.json({ error: "No data file has been published yet." }, { status: 404 });
+      date = parsed.date;
+    }
+    // A folder is public only once its manifest exists: the script writes the manifest last, so
+    // a half-uploaded build (a failed run) is never served.
+    if (file !== "manifest.json" && !(await env.EXPORTS.head(`${date}/manifest.json`)))
+      return Response.json({ error: "Not found" }, { status: 404 });
+    const key = `${date}/${file}`;
+    const object =
+      request.method === "HEAD" ? await env.EXPORTS.head(key) : await env.EXPORTS.get(key);
+    if (!object) return Response.json({ error: "Not found" }, { status: 404 });
+    const headers = new Headers({
+      "Content-Type": CONTENT_TYPES[file.split(".").pop() ?? ""] ?? "application/octet-stream",
+      "Content-Length": String(object.size),
+      ETag: object.httpEtag,
+      // Short for both: a same-day re-run rewrites its dated folder.
+      "Cache-Control": "public, max-age=300",
+      "Access-Control-Allow-Origin": "*",
+      "X-Content-Type-Options": "nosniff",
+    });
+    if (file.endsWith(".zip")) headers.set("Content-Disposition", `attachment; filename="${file}"`);
+    if (folder === "latest") headers.set("X-Data-Date", date);
+    return new Response(request.method === "HEAD" ? null : (object as R2ObjectBody).body, {
+      headers,
+    });
+  } catch (err) {
+    log.error("data file read failed", { error: err, error_kind: "r2_read", path: url.pathname });
+    return Response.json(
+      { error: "The data files are briefly unavailable. Try again." },
+      { status: 503 },
+    );
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -44,6 +138,9 @@ export default {
         ? env.ASSETS.fetch(new Request(new URL("/", url), request))
         : env.ASSETS.fetch(request);
     }
+    // "/data/" alone is the Data page (the assets redirect it); only a path below it is a file.
+    if (url.pathname.startsWith("/data/") && url.pathname !== "/data/")
+      return serveDataFile(request, env, url);
     if (!url.pathname.startsWith("/v1/")) return env.ASSETS.fetch(request);
     if (url.pathname === EVENTS_PATH) {
       if (request.method !== "POST") {

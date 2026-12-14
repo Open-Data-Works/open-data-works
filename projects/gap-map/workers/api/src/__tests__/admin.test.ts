@@ -289,6 +289,27 @@ describe("POST /admin/sources/:source/load", () => {
     expect((await app.request("/admin/export-v1/count?table=meetings", {}, e)).status).toBe(401);
   });
 
+  it("serves the nightly change-check fingerprint, aggregates only, behind the admin key", async () => {
+    const seen: string[] = [];
+    const db = {
+      prepare: (sql: string) => {
+        seen.push(sql);
+        return { first: () => Promise.resolve({ n: 4, latest: "2026-12-01T00:00:00Z" }) };
+      },
+    } as unknown as D1Database;
+    const e = { ADMIN_KEY_SHA256: TEST_ADMIN_KEY_SHA256, GAPMAP_DB: db, SOURCES: {} as R2Bucket };
+    const res = await app.request("/admin/export-nightly/fingerprint", { headers: AUTH }, e);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      directory: { governments: { rows: 4, latest: "2026-12-01T00:00:00Z" } },
+      meetings: { meetings: { rows: 4 } },
+      finance: { src_census_finance: { rows: 4 } },
+    });
+    expect(seen.length).toBeGreaterThan(5);
+    expect(seen.every((q) => q.startsWith("SELECT "))).toBe(true);
+    expect((await app.request("/admin/export-nightly/fingerprint", {}, e)).status).toBe(401);
+  });
+
   it("answers 422 naming the row when a stored row may not be exported", async () => {
     const db = {
       prepare: () => ({

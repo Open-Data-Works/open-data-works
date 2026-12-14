@@ -56,6 +56,8 @@ export interface V1Table {
   /** Left out on purpose, and why. */
   omitted: string;
   columns: readonly V1Column[];
+  /** Columns that together identify a row; the first column when unset. */
+  unique?: readonly string[];
 }
 
 const s = (name: string, from: string, derived?: string): V1Column =>
@@ -192,8 +194,55 @@ export const V1_VOTES: V1Table = {
   ],
 };
 
+export const V1_FINANCE: V1Table = {
+  name: "census_finance",
+  file: "odw-finance",
+  what:
+    "One row per county, city or township finance unit and Census survey year: revenue, " +
+    "expenditure and debt totals from the Census Bureau's State and Local Government Finances " +
+    "individual unit files. Amounts are thousands of dollars, as Census publishes them.",
+  gate:
+    "Only units Census identifies by the same PID6, state and government type as a row of the " +
+    "directory (`government_id` is set); an unjoined unit is not exported. When Census reissues a " +
+    "year's file, only the newest load of it is exported. Census imputes " +
+    "non-respondents: `imputed` = 1 marks a unit whose every item is imputed.",
+  omitted: "Census's own finance id is kept; item-level records stay in the raw source file.",
+  unique: ["snapshot_id", "finance_id"],
+  columns: [
+    s("finance_id", "src_census_finance.finance_id"),
+    s("government_id", "src_census_finance.government_id"),
+    i("snapshot_id", "src_census_finance.snapshot_id"),
+    s("fips_state", "src_census_finance.fips_state"),
+    s("unit_type", "src_census_finance.unit_type"),
+    s("name", "src_census_finance.name"),
+    s("fiscal_year_end", "src_census_finance.fiscal_year_end"),
+    i("data_year", "src_census_finance.data_year"),
+    i("item_count", "src_census_finance.item_count"),
+    i("imputed_item_count", "src_census_finance.imputed_item_count"),
+    i("reported_item_count", "src_census_finance.reported_item_count"),
+    i("imputed", "src_census_finance.imputed"),
+    i("total_revenue", "src_census_finance.total_revenue"),
+    i("general_revenue", "src_census_finance.general_revenue"),
+    i("taxes", "src_census_finance.taxes"),
+    i("property_tax", "src_census_finance.property_tax"),
+    i("general_sales_tax", "src_census_finance.general_sales_tax"),
+    i("charges", "src_census_finance.charges"),
+    i("intergovernmental_revenue", "src_census_finance.intergovernmental_revenue"),
+    i("utility_revenue", "src_census_finance.utility_revenue"),
+    i("total_expenditure", "src_census_finance.total_expenditure"),
+    i("current_operations", "src_census_finance.current_operations"),
+    i("capital_outlay", "src_census_finance.capital_outlay"),
+    i("interest_on_debt", "src_census_finance.interest_on_debt"),
+    i("intergovernmental_expenditure", "src_census_finance.intergovernmental_expenditure"),
+    i("debt_outstanding", "src_census_finance.debt_outstanding"),
+    i("long_term_debt_outstanding", "src_census_finance.long_term_debt_outstanding"),
+    i("long_term_debt_issued", "src_census_finance.long_term_debt_issued"),
+    i("long_term_debt_retired", "src_census_finance.long_term_debt_retired"),
+  ],
+};
+
 /** Tables exported through GET /admin/export-v1/page (SQL-gated). */
-export const V1_SQL_TABLES = [V1_MEETINGS, V1_AGENDA_ITEMS, V1_VOTES] as const;
+export const V1_SQL_TABLES = [V1_MEETINGS, V1_AGENDA_ITEMS, V1_VOTES, V1_FINANCE] as const;
 export type V1SqlTableName = (typeof V1_SQL_TABLES)[number]["name"];
 /** Every meetings-index table in v1, in file order. */
 export const V1_TABLES: readonly V1Table[] = [
@@ -201,6 +250,7 @@ export const V1_TABLES: readonly V1Table[] = [
   V1_MEETING_PAGES,
   V1_AGENDA_ITEMS,
   V1_VOTES,
+  V1_FINANCE,
 ];
 
 export function isV1SqlTable(name: unknown): name is V1SqlTableName {
@@ -310,6 +360,8 @@ interface V1Sql {
   where: string;
   key: string;
   select: string;
+  /** Set when `key` is not a column of the exported rows: the page cursor is selected as `cursor`. */
+  cursor?: true;
 }
 
 const V1_SQL: Record<V1SqlTableName, V1Sql> = {
@@ -338,6 +390,48 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
     select: `v.id vote_id, v.agenda_item_id item_id, i.meeting_id, i.government_id, v.motion_seq,
               v.motion, v.person_name, v.vote, v.snapshot_id, v.updated_at`,
   },
+  // The table's primary key is (snapshot_id, finance_id), so the page cursor is the rowid. It is
+  // a paging aid only and is not exported (it can change on VACUUM).
+  census_finance: {
+    from: "src_census_finance f",
+    // One row per unit and survey year: only the newest snapshot of each source (Census can reissue
+    // a year's file; the old snapshot stays in the table as history).
+    where: `f.government_id IS NOT NULL AND f.snapshot_id IN (
+         SELECT MAX(id) FROM source_snapshots
+         WHERE id IN (SELECT DISTINCT snapshot_id FROM src_census_finance) GROUP BY source)`,
+    key: "f.rowid",
+    cursor: true,
+    select: `f.rowid cursor,
+              f.finance_id,
+              f.government_id,
+              f.snapshot_id,
+              f.fips_state,
+              f.unit_type,
+              f.name,
+              f.fiscal_year_end,
+              f.data_year,
+              f.item_count,
+              f.imputed_item_count,
+              f.reported_item_count,
+              f.imputed,
+              f.total_revenue,
+              f.general_revenue,
+              f.taxes,
+              f.property_tax,
+              f.general_sales_tax,
+              f.charges,
+              f.intergovernmental_revenue,
+              f.utility_revenue,
+              f.total_expenditure,
+              f.current_operations,
+              f.capital_outlay,
+              f.interest_on_debt,
+              f.intergovernmental_expenditure,
+              f.debt_outstanding,
+              f.long_term_debt_outstanding,
+              f.long_term_debt_issued,
+              f.long_term_debt_retired`,
+  },
 };
 
 /** One keyset page: ?1 = after id, ?2 = limit. */
@@ -359,7 +453,12 @@ export function v1PageSql(table: V1SqlTableName): string {
 /** Rows and distinct governments that pass the gate. */
 export function v1CountSql(table: V1SqlTableName): string {
   const q = sqlOf(table);
-  const gov = table === "meetings" ? "m.government_id" : "i.government_id";
+  const gov =
+    table === "meetings"
+      ? "m.government_id"
+      : table === "census_finance"
+        ? "f.government_id"
+        : "i.government_id";
   return `SELECT COUNT(*) n, COUNT(DISTINCT ${gov}) governments FROM ${q.from} WHERE ${q.where}`;
 }
 
@@ -1060,8 +1159,13 @@ export async function v1ExportPage(
     .all<Record<string, unknown>>();
   const key = spec.columns[0]!.name;
   const rows = results.map((r) => shapeV1Row(spec, r, `${table} ${String(r[key])}`));
-  const last = rows.at(-1)?.[key];
-  return { table, rows, next_after: rows.length === n && typeof last === "number" ? last : null };
+  // A table whose key is not an exported column pages on the selected `cursor`.
+  const last = sqlOf(table).cursor ? Number(results.at(-1)?.["cursor"]) : rows.at(-1)?.[key];
+  return {
+    table,
+    rows,
+    next_after: rows.length === n && typeof last === "number" && !Number.isNaN(last) ? last : null,
+  };
 }
 
 export interface V1Count {

@@ -68,7 +68,7 @@ curl -s "https://opendataworks.org/v1/coverage"</code></pre>
         <p>
           If you go over a limit you get HTTP 429 and a <code>Retry-After</code> header in seconds.
           Wait that long, then continue. For many governments, wait between calls rather than
-          retrying in a loop. Bulk files are planned (see below).
+          retrying in a loop. Bulk files are below.
         </p>
 
         <h2 id="fields">Field dictionary</h2>
@@ -82,9 +82,10 @@ curl -s "https://opendataworks.org/v1/coverage"</code></pre>
 
         <h2 id="cadence">Update cadence</h2>
         <p>
-          There is no fixed publishing schedule. Websites and page locations are re-checked as the
-          verifier works through the governments. Census, EPA and settlement tables are reloaded
-          when the publisher releases a new file. Meetings are re-read from their platforms.
+          The bulk files are rebuilt every night the data changed. Otherwise there is no fixed
+          publishing schedule. Websites and page locations are re-checked as the verifier works
+          through the governments. Census, EPA and settlement tables are reloaded when the publisher
+          releases a new file. Meetings are re-read from their platforms.
         </p>
         <p>
           What is reliable is the date: every section carries <code>source_date</code>, the day its
@@ -127,9 +128,76 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
           The website list needs no credit, but a link back is appreciated. For one government, add
           the <code>source</code> and <code>source_date</code> shown on its page.
         </p>
+        <p>
+          To cite a fixed copy of the bulk files, use the Zenodo record. A new version is deposited
+          monthly when the data changed; the concept DOI always points to the latest version, and
+          each version has its own DOI.
+        </p>
+        <p>
+          Concept DOI: <span id="concept-doi">to be assigned at the first deposit</span>. A citation
+          file for software and reference managers is
+          <a href="https://github.com/Open-Data-Works/open-data-works/blob/main/CITATION.cff"
+            >CITATION.cff</a
+          >.
+        </p>
 
         <h2 id="bulk">Bulk download</h2>
-        <p>Coming soon</p>
+        <p>
+          A complete copy of the data, rebuilt every night the data changed. Each pack is a zip of
+          CSV or of Parquet files with the field dictionary and a <code>VERSION.txt</code> that
+          carries the schema version and build date. Every file joins on <code>government_id</code>,
+          the Census of Governments unit id; the directory also has the FIPS codes. Only published
+          rows are included.
+        </p>
+        <p id="bulk-status" aria-live="polite">
+          Row counts, sizes and the date of the last change load with JavaScript. They are also in
+          <a href="/data/latest/manifest.json">manifest.json</a>, which lists every file with its
+          rows, bytes and sha256.
+        </p>
+        <div class="tw">
+          <table id="bulk-table">
+            <thead>
+              <tr>
+                <th>Pack</th>
+                <th>What is in it</th>
+                <th>CSV</th>
+                <th>Parquet</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr data-pack="directory">
+                <td><b>Directory</b></td>
+                <td>
+                  Every government with its official website and where each civic essential lives.
+                </td>
+                <td><a href="/data/latest/odw-directory-csv.zip">odw-directory-csv.zip</a></td>
+                <td>
+                  <a href="/data/latest/odw-directory-parquet.zip">odw-directory-parquet.zip</a>
+                </td>
+              </tr>
+              <tr data-pack="meetings">
+                <td><b>Meetings</b></td>
+                <td>Meetings, agenda items and per-member votes.</td>
+                <td><a href="/data/latest/odw-meetings-csv.zip">odw-meetings-csv.zip</a></td>
+                <td>
+                  <a href="/data/latest/odw-meetings-parquet.zip">odw-meetings-parquet.zip</a>
+                </td>
+              </tr>
+              <tr data-pack="finance">
+                <td><b>Finance</b></td>
+                <td>Census revenue, expenditure and debt totals per government.</td>
+                <td><a href="/data/latest/odw-finance-csv.zip">odw-finance-csv.zip</a></td>
+                <td><a href="/data/latest/odw-finance-parquet.zip">odw-finance-parquet.zip</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The last 30 builds are kept at <code>/data/YYYY-MM-DD/&lt;file&gt;</code>, for example
+          <code>/data/latest/manifest.json</code> becomes
+          <code>/data/2026-12-14/manifest.json</code>. Check a download against the
+          <code>sha256</code> in the manifest of the same folder.
+        </p>
       </main>
       <footer class="foot" id="foot">
         <p>

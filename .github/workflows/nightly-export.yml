@@ -1,0 +1,63 @@
+name: Nightly public data files
+
+on:
+  schedule:
+    # After the 04:00 UTC D1 backup (gap-map-backup.yml).
+    - cron: "45 4 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild and publish even if nothing changed"
+        type: boolean
+        default: false
+
+concurrency:
+  group: nightly-export
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+# Required GitHub secrets: CF_API_TOKEN, CF_ACCOUNT_ID (already used by the backup),
+#   ODW_ADMIN_KEY (an api admin key: its sha256 is listed in the api's ADMIN_KEY_SHA256)
+# Required GitHub variable: GAPMAP_API_URL (https://gap-map-api.<subdomain>.workers.dev)
+# Writes to R2 bucket civic-exports; the site worker serves /data/latest/<file> and
+# /data/<YYYY-MM-DD>/<file> from it. Script: projects/gap-map/scripts/nightly-export.mjs.
+
+jobs:
+  export:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      ADMIN_SECRET: ${{ secrets.ODW_ADMIN_KEY }}
+      GAPMAP_API_URL: ${{ vars.GAPMAP_API_URL }}
+    steps:
+      - name: Check configuration
+        id: config
+        run: |
+          if [ -z "$ADMIN_SECRET" ] || [ -z "$GAPMAP_API_URL" ]; then
+            echo "::warning::Nightly export skipped: set the secret ODW_ADMIN_KEY and the variable GAPMAP_API_URL."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.ready == 'true'
+      - uses: pnpm/action-setup@v4
+        if: steps.config.outputs.ready == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.config.outputs.ready == 'true'
+        with: { node-version: 24, cache: pnpm }
+      - if: steps.config.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.config.outputs.ready == 'true'
+        run: pnpm turbo build --filter=@gap-map/core
+      - name: Check for changes, build, publish
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          FORCE=""
+          if [ "${{ inputs.force }}" = "true" ]; then FORCE="--force"; fi
+          node projects/gap-map/scripts/nightly-export.mjs --out export/nightly $FORCE
