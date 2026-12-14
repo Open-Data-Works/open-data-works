@@ -67,6 +67,7 @@ import {
   isV1SqlTable,
   v1ExportCount,
   v1ExportPage,
+  nightlyFingerprint,
   V1ExportError,
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
@@ -591,6 +592,14 @@ admin.get("/export-v1/count", async (c) => {
     }
     throw err;
   }
+});
+
+// GET /admin/export-nightly/fingerprint — the nightly public files' change check
+// (scripts/nightly-export.mjs): per pack, each source table's row count and latest timestamp
+// (core/src/nightly-fingerprint.ts). Aggregates only; reads only. The script compares it with the
+// fingerprint of the last build and stops when nothing moved.
+admin.get("/export-nightly/fingerprint", async (c) => {
+  return c.json(await nightlyFingerprint(c.env.GAPMAP_DB));
 });
 
 // GET /admin/websites/vendor-origins?state=KY&limit=500&offset=0 — governments whose found website

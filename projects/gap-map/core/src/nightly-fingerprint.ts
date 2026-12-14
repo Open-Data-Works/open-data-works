@@ -1,0 +1,268 @@
+// The nightly public data files (scripts/nightly-export.mjs): the change check, the manifest and
+// the retention rule. Pure and Worker-safe; the zip packaging is in nightly-pack.ts (it needs
+// fflate and is a separate entry point so the api does not bundle it).
+//
+// The fingerprint is deliberately wider than the gates: it counts rows and takes the latest
+// timestamp of every table a published row or its gate reads, so it can only err towards
+// rebuilding. A rebuild that changes nothing is caught afterwards by the content hash
+// (sameNightlyContent), so a false "changed" costs a few minutes of CI and a false "unchanged"
+// cannot happen for a gated row that was inserted, edited or withdrawn.
+
+/** Bumped when a published column is renamed or removed (adding one at the end is not a break). */
+export const NIGHTLY_SCHEMA_VERSION = "1";
+/** Dated nightly folders kept in R2 (the latest is one of them). */
+export const NIGHTLY_KEEP = 30;
+
+export const NIGHTLY_PACKS = [
+  {
+    id: "directory",
+    label: "Directory",
+    what: "Every government with its official website and where each civic essential lives.",
+    tables: ["governments"],
+  },
+  {
+    id: "meetings",
+    label: "Meetings",
+    what: "Meetings, agenda items and per-member votes.",
+    tables: ["meetings", "meeting_pages", "agenda_items", "agenda_item_votes"],
+  },
+  {
+    id: "finance",
+    label: "Finance",
+    what: "Census revenue, expenditure and debt totals per government.",
+    tables: ["census_finance"],
+  },
+] as const;
+export type NightlyPackId = (typeof NIGHTLY_PACKS)[number]["id"];
+export const NIGHTLY_FORMATS = ["csv", "parquet"] as const;
+export type NightlyFormat = (typeof NIGHTLY_FORMATS)[number];
+
+export const NIGHTLY_MANIFEST = "manifest.json";
+
+/** File name of one pack in one format: odw-<pack>-<format>.zip. */
+export function nightlyZipName(pack: NightlyPackId, format: NightlyFormat): string {
+  return `odw-${pack}-${format}.zip`;
+}
+
+/** Every published file name, manifest last. */
+export const NIGHTLY_FILE_NAMES: readonly string[] = [
+  ...NIGHTLY_PACKS.flatMap((p) => NIGHTLY_FORMATS.map((f) => nightlyZipName(p.id, f))),
+  NIGHTLY_MANIFEST,
+];
+
+/** A name the site may serve from /data/<folder>/<name>: exactly the published files. */
+export function isNightlyFileName(name: string): boolean {
+  return NIGHTLY_FILE_NAMES.includes(name);
+}
+
+/** A dated folder name, YYYY-MM-DD, that is a real calendar date. */
+export function isNightlyDate(s: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s);
+}
+
+/** One source the change check reads: its row count and (where it has one) latest timestamp. */
+export interface FingerprintSource {
+  key: string;
+  sql: string;
+}
+
+const src = (key: string, table: string, column: string | null): FingerprintSource => ({
+  key,
+  sql: column
+    ? `SELECT COUNT(*) AS n, MAX(${column}) AS latest FROM ${table}`
+    : `SELECT COUNT(*) AS n, MAX(snapshot_id) AS latest FROM ${table}`,
+});
+
+/**
+ * A safety net for changes no timestamp shows (an UPDATE that skips updated_at, a re-parse that
+ * rewrites values in place): the calendar week changes, so every pack is rebuilt at least weekly
+ * and the content hash decides whether anything is uploaded.
+ */
+const weekly = (): FingerprintSource => ({
+  key: "weekly_refresh",
+  sql: "SELECT 0 AS n, strftime('%Y-%W', 'now') AS latest",
+});
+
+/** Tables read by each pack, with the column that says when a row last changed. */
+export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, FingerprintSource[]>> = {
+  directory: [
+    src("governments", "governments", "updated_at"),
+    src("government_websites", "government_websites", "updated_at"),
+    src("essential_locations", "essential_locations", "COALESCE(verified_at, found_at)"),
+    src(
+      "essential_locations_confirmed",
+      "essential_locations WHERE verdict = 'confirmed'",
+      "COALESCE(verified_at, found_at)",
+    ),
+    src("government_essentials", "government_essentials", "updated_at"),
+    src("website_absences", "website_absences", "found_at"),
+    // directory_status and the not-found answer come from these results, which leave
+    // website_absences alone; one drops out of the answer after 365 days (NOT_FOUND_REPEAT_DAYS).
+    src(
+      "website_research_not_found",
+      "flow_runs WHERE flow = 'website_research' AND status = 'not_found'",
+      "ran_at",
+    ),
+    src(
+      "website_research_not_found_recent",
+      "flow_runs WHERE flow = 'website_research' AND status = 'not_found' AND ran_at > datetime('now', '-365 days')",
+      "ran_at",
+    ),
+    weekly(),
+  ],
+  meetings: [
+    src("meetings", "meetings", "updated_at"),
+    src("meeting_sources", "meeting_sources", "created_at"),
+    // Not last_fetched_at: it moves with every fetch and would defeat the check. A source
+    // switching to or from `shared` changes this count.
+    src("meeting_sources_unshared", "meeting_sources WHERE status <> 'shared'", "created_at"),
+    src("meeting_details", "meeting_details", "updated_at"),
+    src("page_meeting_extractions", "page_meeting_extractions", "created_at"),
+    src("meeting_checks", "meeting_checks", "checked_at"),
+    src("agenda_items", "agenda_items", "updated_at"),
+    // Superseding a row (empty headings, items no longer listed) does not touch updated_at.
+    src("agenda_items_live", "agenda_items WHERE superseded_at IS NULL", "updated_at"),
+    // Link sweeps decide which page-meeting links are published.
+    src("meetings_link_check", "flow_runs WHERE flow = 'meetings_link_check'", "ran_at"),
+    weekly(),
+    src("agenda_item_votes", "agenda_item_votes", "updated_at"),
+    src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
+  ],
+  finance: [
+    src("src_census_finance", "src_census_finance WHERE government_id IS NOT NULL", null),
+    weekly(),
+  ],
+};
+
+export interface FingerprintEntry {
+  rows: number;
+  latest: string | number | null;
+}
+export type NightlyFingerprint = Record<NightlyPackId, Record<string, FingerprintEntry>>;
+
+/** Reads the fingerprint: one small aggregate query per source table. */
+export async function nightlyFingerprint(db: D1Database): Promise<NightlyFingerprint> {
+  const out = {} as NightlyFingerprint;
+  for (const pack of NIGHTLY_PACKS) {
+    const entries: Record<string, FingerprintEntry> = {};
+    for (const source of NIGHTLY_FINGERPRINT_SOURCES[pack.id]) {
+      const r = await db.prepare(source.sql).first<{ n: number; latest: string | number | null }>();
+      entries[source.key] = { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
+    }
+    out[pack.id] = entries;
+  }
+  return out;
+}
+
+/** The packs whose fingerprint differs from the last build's (all of them when there was none). */
+export function changedPacks(
+  last: NightlyFingerprint | null | undefined,
+  now: NightlyFingerprint,
+): NightlyPackId[] {
+  return NIGHTLY_PACKS.map((p) => p.id).filter(
+    (id) => JSON.stringify(last?.[id] ?? null) !== JSON.stringify(now[id]),
+  );
+}
+
+export interface NightlyTableInfo {
+  table: string;
+  rows: number;
+  governments: number;
+}
+export interface NightlyFileInfo {
+  name: string;
+  pack: NightlyPackId;
+  format: NightlyFormat;
+  rows: number;
+  tables: NightlyTableInfo[];
+  bytes: number;
+  /** sha256 of the zip as published. */
+  sha256: string;
+  /**
+   * sha256 over the data members only (not VERSION.txt or zip bookkeeping). The build date is
+   * stamped into every file, so the zip's own hash changes nightly; this one changes only when
+   * the data does, and is what "skip the upload if unchanged" compares.
+   */
+  content_sha256: string;
+}
+export interface NightlyManifest {
+  schema_version: string;
+  /** UTC calendar date of the build, YYYY-MM-DD: the folder name. */
+  build_date: string;
+  built_at: string;
+  /** Latest timestamp in the published data, a human "Last changed". */
+  files: NightlyFileInfo[];
+  fingerprint: NightlyFingerprint;
+}
+
+export class NightlyError extends Error {
+  override name = "NightlyError";
+}
+
+export function buildNightlyManifest(input: {
+  builtAt: string;
+  files: NightlyFileInfo[];
+  fingerprint: NightlyFingerprint;
+}): NightlyManifest {
+  const buildDate = input.builtAt.slice(0, 10);
+  if (!isNightlyDate(buildDate))
+    throw new NightlyError(`builtAt is not a timestamp: ${input.builtAt}`);
+  const names = input.files.map((f) => f.name).sort();
+  const want = NIGHTLY_FILE_NAMES.filter((n) => n !== NIGHTLY_MANIFEST).sort();
+  if (JSON.stringify(names) !== JSON.stringify(want))
+    throw new NightlyError(
+      `manifest files ${names.join(",")} are not the published set ${want.join(",")}`,
+    );
+  for (const f of input.files) {
+    if (!/^[0-9a-f]{64}$/.test(f.sha256) || !/^[0-9a-f]{64}$/.test(f.content_sha256))
+      throw new NightlyError(`${f.name}: sha256 is not a 64-digit hex string`);
+    if (!(f.bytes > 0)) throw new NightlyError(`${f.name}: empty file`);
+  }
+  return {
+    schema_version: NIGHTLY_SCHEMA_VERSION,
+    build_date: buildDate,
+    built_at: input.builtAt,
+    files: [...input.files].sort((a, b) => a.name.localeCompare(b.name)),
+    fingerprint: input.fingerprint,
+  };
+}
+
+/** True when every file's data hash equals the latest published build's (nothing to upload). */
+export function sameNightlyContent(
+  latest: NightlyManifest | null | undefined,
+  next: NightlyManifest,
+): boolean {
+  if (!latest || latest.schema_version !== next.schema_version) return false;
+  if (latest.files.length !== next.files.length) return false;
+  const have = new Map(latest.files.map((f) => [f.name, f.content_sha256]));
+  return next.files.every((f) => have.get(f.name) === f.content_sha256);
+}
+
+/**
+ * Dated folders to delete: everything past the newest `keep`. Dates that are not dates are never
+ * returned (a stray key is left alone, not deleted by a guess).
+ */
+export function nightlyDatesToPrune(dates: readonly string[], keep = NIGHTLY_KEEP): string[] {
+  const valid = [...new Set(dates.filter(isNightlyDate))].sort().reverse();
+  return valid.slice(keep);
+}
+
+/** The text of VERSION.txt inside every zip. */
+export function nightlyVersionText(
+  buildDate: string,
+  pack: NightlyPackId,
+  format: NightlyFormat,
+): string {
+  return [
+    "Open Data Works public data files",
+    `schema_version: ${NIGHTLY_SCHEMA_VERSION}`,
+    `build_date: ${buildDate}`,
+    `pack: ${pack}`,
+    `format: ${format}`,
+    "All files join on government_id, the Census of Governments unit id (PID6).",
+    "Licenses and field dictionary: https://opendataworks.org/data",
+    "",
+  ].join("\n");
+}

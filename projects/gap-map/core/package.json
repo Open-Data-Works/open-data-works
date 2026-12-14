@@ -15,6 +15,10 @@
     "./agenda-pdf": {
       "types": "./dist/agenda-pdf.d.ts",
       "import": "./dist/agenda-pdf.js"
+    },
+    "./nightly-pack": {
+      "types": "./dist/nightly-pack.d.ts",
+      "import": "./dist/nightly-pack.js"
     }
   },
   "main": "./dist/index.js",
@@ -27,6 +31,7 @@
   },
   "dependencies": {
     "@open-data-works/robots": "workspace:*",
+    "fflate": "0.8.2",
     "unpdf": "2.2.3"
   },
   "devDependencies": {

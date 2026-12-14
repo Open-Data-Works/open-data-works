@@ -246,9 +246,10 @@ async function exportTable(table) {
     throw new V1ExportError(
       `${table.name}: part file holds ${rows.length} rows, state says ${state.rows}`,
     );
-  const key = table.columns[0].name;
-  const ids = new Set(rows.map((r) => r[key]));
-  if (ids.size !== rows.length) throw new V1ExportError(`${table.name}: duplicate ${key}`);
+  const unique = table.unique ?? [table.columns[0].name];
+  const ids = new Set(rows.map((r) => unique.map((c) => r[c]).join("\u0000")));
+  if (ids.size !== rows.length)
+    throw new V1ExportError(`${table.name}: duplicate ${unique.join("+")}`);
 
   const csv = Buffer.from(v1CsvHeader(table) + v1CsvLines(table, rows), "utf8");
   const parquet = parquetOf(table, rows);

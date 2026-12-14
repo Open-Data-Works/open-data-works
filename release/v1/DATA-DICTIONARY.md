@@ -16,6 +16,7 @@ local to the government, timestamps ISO 8601 UTC.
 | `odw-meeting-pages.csv` | One row per meeting read from a government's own meetings page (the page extractor, latest stored copy of each page, current extractor version only). | publishableMeeting (core/src/meetings-links.ts), as GET /admin/meetings/extractions?with_links=1 returns it: every link was checked recently and none is unknown, at least one is live, and an agenda or minutes document's first-page text was read and names the row's date. A row is withheld (kept unpublished, not deleted) when no document was read or fits (scans, non-PDF files, video-only rows), when any document's text contradicts it (another government, date or meeting type, or a cancelled / moved / no-meeting notice), or when its agenda and minutes are the same file. Dead links and links that are pages rather than documents are dropped from a published row, not exported. |
 | `odw-agenda-items.csv` | One row per agenda item a vendor platform numbers or links to a legislative file. | agendaItemPublishableSql (core/src/agenda-crosscheck.ts): not superseded, never AgendaCenter (items read from agenda PDFs are held back until checked), and for CivicClerk the latest agenda-PDF crosscheck of the meeting's current item tree is a `match`. The item's meeting must also pass the meetings gate, so every item's meeting_id is in odw-meetings. |
 | `odw-votes.csv` | One row per member's vote on an agenda item, where the platform records a roll call (Legistar roll calls, CivicClerk minutes motions). | The item passes the agenda-items gate, and the vote is not `misattributed` (LIVE_VOTE_SQL: a roll call taken on an item that is not in that meeting's items is kept as evidence only). |
+| `odw-finance.csv` | One row per county, city or township finance unit and Census survey year: revenue, expenditure and debt totals from the Census Bureau's State and Local Government Finances individual unit files. Amounts are thousands of dollars, as Census publishes them. | Only units Census identifies by the same PID6, state and government type as a row of the directory (`government_id` is set); an unjoined unit is not exported. When Census reissues a year's file, only the newest load of it is exported. Census imputes non-respondents: `imputed` = 1 marks a unit whose every item is imputed. |
 
 Keys: `government_id` is the Census of Governments id in every file. `meeting_id` in
 `odw-agenda-items` and `odw-votes` points at `odw-meetings`; `item_id` in `odw-votes` points at
@@ -185,3 +186,43 @@ One row per member's vote on an agenda item, where the platform records a roll c
 | `vote` | string | `agenda_item_votes.vote` | TEXT NOT NULL | yes \| no \| abstain \| absent \| recused \| other |
 | `snapshot_id` | integer | `agenda_item_votes.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
 | `updated_at` | string | `agenda_item_votes.updated_at` | TEXT NOT NULL |  |
+
+## `odw-finance`
+
+One row per county, city or township finance unit and Census survey year: revenue, expenditure and debt totals from the Census Bureau's State and Local Government Finances individual unit files. Amounts are thousands of dollars, as Census publishes them.
+
+**Which rows:** Only units Census identifies by the same PID6, state and government type as a row of the directory (`government_id` is set); an unjoined unit is not exported. When Census reissues a year's file, only the newest load of it is exported. Census imputes non-respondents: `imputed` = 1 marks a unit whose every item is imputed.
+
+**Left out:** Census's own finance id is kept; item-level records stay in the raw source file.
+
+| Column | Type | Source | Stored as | Note |
+| ------ | ---- | ------ | --------- | ---- |
+| `finance_id` | string | `src_census_finance.finance_id` | TEXT NOT NULL | SS T CCC PPPPPP: FIPS state, type, county, PID6 |
+| `government_id` | string | `src_census_finance.government_id` | TEXT → governments.id |  |
+| `snapshot_id` | integer | `src_census_finance.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
+| `fips_state` | string | `src_census_finance.fips_state` | TEXT NOT NULL |  |
+| `unit_type` | string | `src_census_finance.unit_type` | TEXT NOT NULL | county \| municipal \| township |
+| `name` | string | `src_census_finance.name` | TEXT NOT NULL | as Census lists it in the finance PID file |
+| `fiscal_year_end` | string | `src_census_finance.fiscal_year_end` | TEXT | MMDD as published; NULL when blank |
+| `data_year` | integer | `src_census_finance.data_year` | INTEGER | Census "year of data" of the unit's items |
+| `item_count` | integer | `src_census_finance.item_count` | INTEGER NOT NULL |  |
+| `imputed_item_count` | integer | `src_census_finance.imputed_item_count` | INTEGER NOT NULL | items flagged I (imputed) |
+| `reported_item_count` | integer | `src_census_finance.reported_item_count` | INTEGER NOT NULL | items flagged R (reported by the government) |
+| `imputed` | integer | `src_census_finance.imputed` | INTEGER NOT NULL | 1 = every item imputed by Census |
+| `total_revenue` | integer | `src_census_finance.total_revenue` | INTEGER |  |
+| `general_revenue` | integer | `src_census_finance.general_revenue` | INTEGER |  |
+| `taxes` | integer | `src_census_finance.taxes` | INTEGER |  |
+| `property_tax` | integer | `src_census_finance.property_tax` | INTEGER |  |
+| `general_sales_tax` | integer | `src_census_finance.general_sales_tax` | INTEGER |  |
+| `charges` | integer | `src_census_finance.charges` | INTEGER |  |
+| `intergovernmental_revenue` | integer | `src_census_finance.intergovernmental_revenue` | INTEGER |  |
+| `utility_revenue` | integer | `src_census_finance.utility_revenue` | INTEGER |  |
+| `total_expenditure` | integer | `src_census_finance.total_expenditure` | INTEGER |  |
+| `current_operations` | integer | `src_census_finance.current_operations` | INTEGER |  |
+| `capital_outlay` | integer | `src_census_finance.capital_outlay` | INTEGER |  |
+| `interest_on_debt` | integer | `src_census_finance.interest_on_debt` | INTEGER |  |
+| `intergovernmental_expenditure` | integer | `src_census_finance.intergovernmental_expenditure` | INTEGER |  |
+| `debt_outstanding` | integer | `src_census_finance.debt_outstanding` | INTEGER |  |
+| `long_term_debt_outstanding` | integer | `src_census_finance.long_term_debt_outstanding` | INTEGER |  |
+| `long_term_debt_issued` | integer | `src_census_finance.long_term_debt_issued` | INTEGER |  |
+| `long_term_debt_retired` | integer | `src_census_finance.long_term_debt_retired` | INTEGER |  |

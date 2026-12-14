@@ -52,6 +52,7 @@ jobs:
               - 'projects/gap-map/migrations/**'
             site:
               - 'projects/gap-map/workers/site/**'
+              - 'projects/gap-map/core/**'
               - '.github/workflows/deploy.yml'
       # The public site (static assets + a service binding to the api) deploys in its own job,
       # after the api, so the binding's target exists and serves the routes the site forwards.
@@ -151,7 +152,7 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Build shared packages
-        run: pnpm turbo build --filter=./packages/*
+        run: pnpm turbo build --filter=./packages/* --filter=@gap-map/core
       - name: Deploy site
         uses: cloudflare/wrangler-action@v3
         with:

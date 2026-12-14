@@ -150,6 +150,15 @@ async function seeded() {
   vote(23, 11, "Member A", null); // superseded item: out
   vote(24, 13, "Member A", null); // item without a match: out
   vote(25, 14, "Member A", null); // item of a gated-out meeting: out
+  run(
+    `INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
+     VALUES (3, 'census_finance_2022', 'https://census.example/', 'k3', 'h3', 1, '2026-11-01T00:00:00Z')`,
+  );
+  run(
+    `INSERT INTO src_census_finance (snapshot_id, finance_id, government_id, fips_state, unit_type, name,
+       data_year, item_count, imputed_item_count, reported_item_count, imputed, total_revenue)
+     VALUES (3, '48200000001', '1', '48', 'municipal', 'ONE', 2022, 3, 0, 3, 0, 10)`,
+  );
   return { db, sqlite, run };
 }
 
@@ -195,7 +204,9 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
   it("every SQL column is a declared column and the other way round", async () => {
     const { db } = await seeded();
     for (const t of V1_SQL_TABLES) {
-      const row = (await page(db, t.name))[0]!;
+      const row = { ...(await page(db, t.name))[0]! };
+      // The page cursor of a table with no id column is a paging aid, not an exported column.
+      delete row["cursor"];
       const declared = t.columns.map((c) => c.name).filter((c) => c !== "receipt");
       expect(Object.keys(row).sort(), t.name).toEqual([...declared].sort());
     }
@@ -430,6 +441,7 @@ describe("renderTrustPage", () => {
       "odw-meeting-pages",
       "odw-agenda-items",
       "odw-votes",
+      "odw-finance",
     ]);
     expect(V1_AGENDA_ITEMS.columns.map((c) => c.name)).not.toContain("topic_tag_source");
   });

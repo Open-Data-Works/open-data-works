@@ -1771,3 +1771,5 @@ export type {
   ReportStatus,
   SiteEvent,
 } from "./site-events.js";
+export * from "./nightly-fingerprint.js";
+export * from "./zenodo.js";
