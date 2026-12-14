@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "votes",
+  "scope": "Roll-call votes, CivicClerk, re-check on 2026-12-14 data",
+  "measure": "Member and vote value",
+  "sample": "accuracy-recheck-2026-12-seed20261214",
+  "checked_on": "2026-12-14",
+  "drawn": 70,
+  "judged": 52,
+  "correct": 51,
+  "bar": 0.95,
+  "method": "Seeded draw (seed 20261214, hash of vote id), one live vote per government, on live items not marked misattributed; each vote read against the posted meeting minutes. 96 governments were walked in draw order; 26 had no minutes file posted and were skipped, and the next 70 with minutes were attempted.",
+  "source": "docs/audits/accuracy-recheck-2026-12-14/README.md",
+  "notes": "One failure: a stored 'no' for a member the minutes do not list among the nays on the main motion (an amendment vote probably attached to the item). 18 not judged: 10 scanned minutes with no text layer (no OCR), others unreadable or without names. 52 judged is below the 60-judged gate. If every unjudged row were wrong: 51/70."
+}

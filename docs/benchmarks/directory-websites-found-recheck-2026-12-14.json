@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "directory",
+  "scope": "Official website (odw-governments website_url), re-check on 2026-12-14 data",
+  "measure": "The URL is the government's official website",
+  "sample": "accuracy-recheck-2026-12-seed20261214",
+  "checked_on": "2026-12-14",
+  "drawn": 100,
+  "judged": 84,
+  "correct": 77,
+  "bar": 0.97,
+  "method": "Seeded draw (seed 20261214, hash of governments rowid, first 100 of status found) from active governments; each row read against the live web with projects/gap-map/scripts/check-fetch.mjs (project user agent, robots.txt obeyed, >= 2 s per host) and web search. Unreadable rows are not judged; wrong, dead and uncertain count against. Fresh seed, different from the 2026-12-01..07 draws.",
+  "source": "docs/audits/accuracy-recheck-2026-12-14/README.md",
+  "notes": "Failures by kind: dead_suspended_hosting 1; county_page_contact_card_city_has_own_site 1; county_page_officer_list_only 2; county_page_contact_card_village_has_own_site 1; aggregator_gma_directory 1; uncertain_county_not_confirmed 1. Not judged: 16 (walls, robots, no answer). If every unjudged row were wrong: 77/100. Four of the seven failures are county-host contact cards or officer lists, which the earlier audit's rule also rejects."
+}

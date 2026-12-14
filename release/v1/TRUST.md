@@ -15,16 +15,30 @@ interval. Each row shows its bar (95%; 97% for websites).
 | Dataset | Scope | Measured | Correct / judged | Accuracy | 95% CI | Not judged | Bar | Against the bar | Checked |
 | ------- | ----- | -------- | ---------------: | -------: | ------ | ---------: | --: | --------------- | ------- |
 | Agenda items | Agenda items, CivicClerk | Title, number, section, outcome, attachments | 96 / 100 | 96.0% | 90.2–98.4 | 0 | 95% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/agenda-items-civicclerk-2026-12-05.json) |
+| Agenda items | Agenda items, CivicClerk, re-check on 2026-12-14 data | Title, number, section, outcome, attachments | 59 / 60 | 98.3% | 91.1–99.7 | 0 | 95% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/agenda-items-civicclerk-recheck-2026-12-14.json) |
 | Agenda items | Agenda items, eScribe | Title, number, section, outcome, attachments | 100 / 100 | 100.0% | 96.3–100 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-05](../../docs/benchmarks/agenda-items-escribe-2026-12-05.json) |
+| Agenda items | Agenda items, Escribe, re-check on 2026-12-14 data | Title, number, section, outcome, attachments | 39 / 40 | 97.5% | 87.1–99.6 | 0 | 95% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/agenda-items-escribe-recheck-2026-12-14.json) |
 | Agenda items | Agenda items, Legistar (after the PR #347 parser fixes) | Title, number, section, outcome, attachments | 96 / 99 | 97.0% | 91.5–99.0 | 0 | 95% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/agenda-items-legistar-recheck-2026-12-05.json) |
+| Agenda items | Agenda items, Legistar, re-check on 2026-12-14 data | Title, number, section, outcome, attachments | 52 / 60 | 86.7% | 75.8–93.1 | 0 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/agenda-items-legistar-recheck-2026-12-14.json) |
+| Website directory | No website (website_status confirmed_none), re-check on 2026-12-14 data | The government has no official website | 100 / 100 | 100.0% | 96.3–100 | 0 | 97% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/directory-confirmed-none-recheck-2026-12-14.json) |
 | Website directory | Civic essential: Budget & finance (odw-governments budget_finance_url) | The location serves the category for this government | 90 / 99 | 90.9% | 83.6–95.1 | 1 | 95% | **below the bar** | [2026-12-01](../../docs/benchmarks/directory-essentials-budget-finance-2026-12-01.json) |
+| Website directory | Civic essential: Budget & finance (odw-governments budget_finance_url), re-check on 2026-12-14 data | The location serves the category for this government | 64 / 83 | 77.1% | 67.0–84.8 | 7 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/directory-essentials-budget-finance-recheck-2026-12-14.json) |
 | Website directory | Civic essential: Elections (odw-governments elections_url) | The location serves the category for this government | 92 / 96 | 95.8% | 89.8–98.4 | 4 | 95% | point passes, lower bound below the bar | [2026-12-01](../../docs/benchmarks/directory-essentials-elections-2026-12-01.json) |
+| Website directory | Civic essential: Elections (odw-governments elections_url), re-check on 2026-12-14 data | The location serves the category for this government | 76 / 89 | 85.4% | 76.6–91.3 | 1 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/directory-essentials-elections-recheck-2026-12-14.json) |
 | Website directory | Civic essential: Meetings (odw-governments meetings_url) | The location serves the category for this government | 90 / 94 | 95.7% | 89.6–98.3 | 6 | 95% | point passes, lower bound below the bar | [2026-12-01](../../docs/benchmarks/directory-essentials-meetings-2026-12-01.json) |
+| Website directory | Civic essential: Meetings (odw-governments meetings_url), re-check on 2026-12-14 data | The location serves the category for this government | 65 / 78 | 83.3% | 73.5–90.0 | 12 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/directory-essentials-meetings-recheck-2026-12-14.json) |
 | Website directory | Civic essential: Notices & news (odw-governments notices_news_url) | The location serves the category for this government | 93 / 96 | 96.9% | 91.2–98.9 | 4 | 95% | point passes, lower bound below the bar | [2026-12-01](../../docs/benchmarks/directory-essentials-notices-news-2026-12-01.json) |
+| Website directory | Civic essential: Notices & news (odw-governments notices_news_url), re-check on 2026-12-14 data | The location serves the category for this government | 61 / 87 | 70.1% | 59.8–78.7 | 3 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/directory-essentials-notices-news-recheck-2026-12-14.json) |
 | Website directory | Civic essential: Ordinances & code (odw-governments ordinances_code_url) | The location serves the category for this government | 89 / 96 | 92.7% | 85.7–96.4 | 4 | 95% | **below the bar** | [2026-12-01](../../docs/benchmarks/directory-essentials-ordinances-code-2026-12-01.json) |
+| Website directory | Civic essential: Ordinances & code (odw-governments ordinances_code_url), re-check on 2026-12-14 data | The location serves the category for this government | 46 / 55 | 83.6% | 71.7–91.1 | 35 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/directory-essentials-ordinances-code-recheck-2026-12-14.json) |
 | Website directory | Civic essential: Permits & licenses (odw-governments permits_licensing_url) | The location serves the category for this government | 92 / 95 | 96.8% | 91.1–98.9 | 5 | 95% | point passes, lower bound below the bar | [2026-12-01](../../docs/benchmarks/directory-essentials-permits-licensing-2026-12-01.json) |
+| Website directory | Civic essential: Permits & licenses (odw-governments permits_licensing_url), re-check on 2026-12-14 data | The location serves the category for this government | 58 / 83 | 69.9% | 59.3–78.7 | 7 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/directory-essentials-permits-licensing-recheck-2026-12-14.json) |
 | Website directory | Civic essential: Public records (odw-governments public_records_url) | The location serves the category for this government | 96 / 97 | 99.0% | 94.4–99.8 | 3 | 95% | point passes, lower bound below the bar | [2026-12-01](../../docs/benchmarks/directory-essentials-public-records-2026-12-01.json) |
+| Website directory | Civic essential: Public records (odw-governments public_records_url), re-check on 2026-12-14 data | The location serves the category for this government | 61 / 80 | 76.3% | 65.9–84.2 | 10 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/directory-essentials-public-records-recheck-2026-12-14.json) |
+| Website directory | Not yet found (website_status none_found), re-check on 2026-12-14 data | No qualifying official website exists (a miss is a site the directory has not found yet) | 96 / 98 | 98.0% | 92.9–99.4 | 2 | 97% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/directory-none-found-recheck-2026-12-14.json) |
 | Website directory | Official website (odw-governments website_url), v1 directory audit | The URL is the government's official website | 87 / 88 | 98.9% | 93.8–99.8 | 12 | 97% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/directory-v1-2026-12-05.json) |
+| Website directory | Official website (odw-governments website_url), re-check on 2026-12-14 data | The URL is the government's official website | 77 / 84 | 91.7% | 83.8–95.9 | 16 | 97% | **below the bar** | [2026-12-14](../../docs/benchmarks/directory-websites-found-recheck-2026-12-14.json) |
+| Meetings | Platform meetings, all four platforms pooled, re-check on 2026-12-14 data (odw-meetings) | Date, time, links and that it is a real meeting | 104 / 112 | 92.9% | 86.5–96.3 | 8 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/meetings-platform-recheck-2026-12-14.json) |
 | Meetings | Meetings read from governments' own pages, extractor page-v14, 23 states | Meeting date and every published link right | 89 / 91 | 97.8% | 92.3–99.4 | 9 | 95% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v14-2026-12-05.json) |
 | Meetings | Meetings read from governments' own pages, extractor page-v14, 23 states | Meeting date and every published link right | 278 / 292 | 95.2% | 92.1–97.1 | 8 | 95% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v14-300-2026-12-05.json) |
 | Meetings | Meetings read from governments' own pages, extractor page-v16, 23 states, document gate (a read agenda or minutes fits the row on its exact date) | Meeting date and every published link right | 287 / 292 | 98.3% | 96.1–99.3 | 8 | 95% | passes (lower bound at or above the bar) | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v16-300-2026-12-05.json) |
@@ -36,7 +50,9 @@ interval. Each row shows its bar (95%; 97% for websites).
 | Meetings | Platform meetings, Legistar (odw-meetings) | Date, time, links and that it is a real meeting | 49 / 50 | 98.0% | 89.5–99.6 | 0 | 95% | point passes, lower bound below the bar | [2026-12-03](../../docs/benchmarks/meetings-vendor-legistar-2026-12-03.json) |
 | Website directory | No website (website_status confirmed_none), both checks combined | The government has no official website | 129 / 130 | 99.2% | 95.8–99.9 | 0 | 97% | point passes, lower bound below the bar | [2026-12-07](../../docs/benchmarks/none-check-combined-2026-12-07.json) |
 | Roll-call votes | Roll-call votes, CivicClerk | Member and vote value | 17 / 18 | 94.4% | 74.2–99.0 | 7 | 95% | **below the bar** | [2026-12-05](../../docs/benchmarks/votes-civicclerk-2026-12-05.json) |
+| Roll-call votes | Roll-call votes, CivicClerk, re-check on 2026-12-14 data | Member and vote value | 51 / 52 | 98.1% | 89.9–99.7 | 18 | 95% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/votes-civicclerk-recheck-2026-12-14.json) |
 | Roll-call votes | Roll-call votes, Legistar | Member, vote value, whose roll call | 25 / 25 | 100.0% | 86.7–100 | 0 | 95% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/votes-legistar-2026-12-05.json) |
+| Roll-call votes | Roll-call votes, Legistar, re-check on 2026-12-14 data (53 direct + 16 inherited judged) | Member, vote value, whose roll call | 69 / 69 | 100.0% | 94.7–100 | 1 | 95% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/votes-legistar-recheck-2026-12-14.json) |
 | Roll-call votes | Roll-call votes, Legistar, 2026 import (60 direct + 60 inherited) | Member, vote value, whose roll call | 120 / 120 | 100.0% | 96.9–100 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-06](../../docs/benchmarks/votes-legistar-rollcalls-2026-12-06.json) |
 
 ## Not checked yet
@@ -62,12 +78,26 @@ Every v1 dataset has at least one hand check above.
 - Source of these numbers: docs/audits/agenda-items-2026-12.md (Results table) and agenda-items-2026-12/checks.csv ([agenda-items-civicclerk-2026-12-05.json](../../docs/benchmarks/agenda-items-civicclerk-2026-12-05.json))
 - Notes: Three of the four errors (headings and a file label stored as items) were fixed by PR #347 and re-shaped on 2026-12-05; no fresh CivicClerk check since.
 
+### Agenda items: Agenda items, CivicClerk, re-check on 2026-12-14 data
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 60 rows drawn, 60 judged, 59 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, same publishing gate as the 2026-12-05 audit, docs/audits/agenda-items-2026-12/sample.sql with the new seed); each item read against the official source (Legistar via its web API, CivicClerk and eScribe via agenda view or PDF) with check-fetch.mjs. A row is right only when every checked field is right.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([agenda-items-civicclerk-recheck-2026-12-14.json](../../docs/benchmarks/agenda-items-civicclerk-recheck-2026-12-14.json))
+- Notes: Failures across all platforms by kind: legistar_section_wrong_running_heading 4; legistar_section_missing_under_numbered_parent 2; legistar_number_not_kept 1; legistar_attachments_truncated_at_cap_40_of_61 1; civicclerk_outcome_other_but_minutes_say_approved 1; escribe_attachments_wrong_item_has_none_but_stored_six_files_from_other_items 1.
+
 ### Agenda items: Agenda items, eScribe
 
 - Sample `agenda-items-2026-12-seed20261205`: 100 rows drawn, 100 judged, 100 correct (2026-12-05).
 - Method: Seeded draw (seed 20261205, sample.sql), 100 publishable items per platform through the publishing gate (agendaItemPublishableSql); each item's title, item number, section, outcome and attachments read against the official source with check-fetch.mjs (robots read first, >= 2 s per host). A row is right only when every checked field is right and it is a real agenda item.
 - Source of these numbers: docs/audits/agenda-items-2026-12.md (Results table) and agenda-items-2026-12/checks.csv ([agenda-items-escribe-2026-12-05.json](../../docs/benchmarks/agenda-items-escribe-2026-12-05.json))
 - Notes: eScribe's agenda view records no outcomes or votes.
+
+### Agenda items: Agenda items, Escribe, re-check on 2026-12-14 data
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 40 rows drawn, 40 judged, 39 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, same publishing gate as the 2026-12-05 audit, docs/audits/agenda-items-2026-12/sample.sql with the new seed); each item read against the official source (Legistar via its web API, CivicClerk and eScribe via agenda view or PDF) with check-fetch.mjs. A row is right only when every checked field is right.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([agenda-items-escribe-recheck-2026-12-14.json](../../docs/benchmarks/agenda-items-escribe-recheck-2026-12-14.json))
+- Notes: Failures across all platforms by kind: legistar_section_wrong_running_heading 4; legistar_section_missing_under_numbered_parent 2; legistar_number_not_kept 1; legistar_attachments_truncated_at_cap_40_of_61 1; civicclerk_outcome_other_but_minutes_say_approved 1; escribe_attachments_wrong_item_has_none_but_stored_six_files_from_other_items 1. 40 drawn, below the 60-judged gate.
 
 ### Agenda items: Agenda items, Legistar (superseded)
 
@@ -83,6 +113,20 @@ Every v1 dataset has at least one hand check above.
 - Source of these numbers: docs/audits/agenda-items-2026-12.md (Fixes and a fresh Legistar check) and agenda-items-2026-12/legistar-recheck.csv ([agenda-items-legistar-recheck-2026-12-05.json](../../docs/benchmarks/agenda-items-legistar-recheck-2026-12-05.json))
 - Notes: Measured on the branch's parser over stored answers, compared with Legistar's live web API (a script comparison, not a reading of the printed agenda); stored rows were re-shaped with that parser on 2026-12-05. Three errors remain: a person's name taken as a running heading, '6a.' not read under '6.', and an attachment added after our read.
 
+### Agenda items: Agenda items, Legistar, re-check on 2026-12-14 data
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 60 rows drawn, 60 judged, 52 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, same publishing gate as the 2026-12-05 audit, docs/audits/agenda-items-2026-12/sample.sql with the new seed); each item read against the official source (Legistar via its web API, CivicClerk and eScribe via agenda view or PDF) with check-fetch.mjs. A row is right only when every checked field is right.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([agenda-items-legistar-recheck-2026-12-14.json](../../docs/benchmarks/agenda-items-legistar-recheck-2026-12-14.json))
+- Notes: Failures across all platforms by kind: legistar_section_wrong_running_heading 4; legistar_section_missing_under_numbered_parent 2; legistar_number_not_kept 1; legistar_attachments_truncated_at_cap_40_of_61 1; civicclerk_outcome_other_but_minutes_say_approved 1; escribe_attachments_wrong_item_has_none_but_stored_six_files_from_other_items 1. Under a more lenient reading of section calls Legistar would be 58/60.
+
+### Website directory: No website (website_status confirmed_none), re-check on 2026-12-14 data
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 100 rows drawn, 100 judged, 100 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, hash of governments rowid, first 100 of status confirmed_none) from active governments; each row read against the live web with projects/gap-map/scripts/check-fetch.mjs (project user agent, robots.txt obeyed, >= 2 s per host) and web search. Unreadable rows are not judged; wrong, dead and uncertain count against. Fresh seed, different from the 2026-12-01..07 draws.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([directory-confirmed-none-recheck-2026-12-14.json](../../docs/benchmarks/directory-confirmed-none-recheck-2026-12-14.json))
+- Notes: No failures. Mostly one fresh web search per row, so a site no search engine indexes would be missed. 79 townships, 21 municipalities.
+
 ### Website directory: Civic essential: Budget & finance (odw-governments budget_finance_url)
 
 - Sample `accuracy-audit-2026-12-seed20261201`: 100 rows drawn, 99 judged, 90 correct (2026-12-01).
@@ -90,11 +134,25 @@ Every v1 dataset has at least one hand check above.
 - Source of these numbers: docs/audits/2026-12-accuracy-audit.md (Results table) ([directory-essentials-budget-finance-2026-12-01.json](../../docs/benchmarks/directory-essentials-budget-finance-2026-12-01.json))
 - Notes: After the wrong-government fixes (docs/audits/2026-12-wrong-government.md), the same sample reads 90/97 = 92.8%; still below the bar.
 
+### Website directory: Civic essential: Budget & finance (odw-governments budget_finance_url), re-check on 2026-12-14 data
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 90 rows drawn, 83 judged, 64 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, hash of essential_locations id), one confirmed location per government, 90 drawn; one live GET per page with check-fetch.mjs (robots respected, >= 2 s per host). Unreadable pages are not judged; wrong, dead and uncertain count against.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([directory-essentials-budget-finance-recheck-2026-12-14.json](../../docs/benchmarks/directory-essentials-budget-finance-recheck-2026-12-14.json))
+- Notes: Strict reading: borderline pages (real pages on the topic that are not the place the category's guard rules want, such as a single notice, a single permit type, or a one-paragraph template) are counted against. Failures by kind: dead_404 2; notice_or_hearing_post_not_budget_page 5; office_page_no_budget_documents 5; vendor_login_page_gworks 2; label_matched_off_topic 3; empty_placeholder_no_documents 1; vendor_portal_uncertain_cleargov_projects 1. Not judged 7. One confirmed location per government. The 2026-12-01 audit used one rule set; this check also applied the civic-essentials guard rules, so the two are not strictly comparable.
+
 ### Website directory: Civic essential: Elections (odw-governments elections_url)
 
 - Sample `accuracy-audit-2026-12-seed20261201`: 100 rows drawn, 96 judged, 92 correct (2026-12-01).
 - Method: Seed 20261201 (mulberry32 Fisher-Yates) over the governments with a found website; websites: the first 300; essentials: one random current confirmed location per (government, category) until each category had 100. One live GET per item with the project's user agent, robots.txt respected, >= 2 s per host. Unreadable pages (walls, robots, no answer) are not judged; wrong, dead and uncertain count against accuracy.
 - Source of these numbers: docs/audits/2026-12-accuracy-audit.md (Results table) ([directory-essentials-elections-2026-12-01.json](../../docs/benchmarks/directory-essentials-elections-2026-12-01.json))
+
+### Website directory: Civic essential: Elections (odw-governments elections_url), re-check on 2026-12-14 data
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 90 rows drawn, 89 judged, 76 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, hash of essential_locations id), one confirmed location per government, 90 drawn; one live GET per page with check-fetch.mjs (robots respected, >= 2 s per host). Unreadable pages are not judged; wrong, dead and uncertain count against.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([directory-essentials-elections-recheck-2026-12-14.json](../../docs/benchmarks/directory-essentials-elections-recheck-2026-12-14.json))
+- Notes: Strict reading: borderline pages (real pages on the topic that are not the place the category's guard rules want, such as a single notice, a single permit type, or a one-paragraph template) are counted against. If the borderline pages were counted right: 82/89. Failures by kind: state_portal_not_own_page 3; empty_or_placeholder 1; label_off_topic 1; single_event_page 2; stale_content 1; county_page_town_run_state 1; single_post 3; office_page_contact_only 1. Not judged 1. One confirmed location per government. The 2026-12-01 audit used one rule set; this check also applied the civic-essentials guard rules, so the two are not strictly comparable.
 
 ### Website directory: Civic essential: Meetings (odw-governments meetings_url)
 
@@ -102,11 +160,25 @@ Every v1 dataset has at least one hand check above.
 - Method: Seed 20261201 (mulberry32 Fisher-Yates) over the governments with a found website; websites: the first 300; essentials: one random current confirmed location per (government, category) until each category had 100. One live GET per item with the project's user agent, robots.txt respected, >= 2 s per host. Unreadable pages (walls, robots, no answer) are not judged; wrong, dead and uncertain count against accuracy.
 - Source of these numbers: docs/audits/2026-12-accuracy-audit.md (Results table) ([directory-essentials-meetings-2026-12-01.json](../../docs/benchmarks/directory-essentials-meetings-2026-12-01.json))
 
+### Website directory: Civic essential: Meetings (odw-governments meetings_url), re-check on 2026-12-14 data
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 90 rows drawn, 78 judged, 65 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, hash of essential_locations id), one confirmed location per government, 90 drawn; one live GET per page with check-fetch.mjs (robots respected, >= 2 s per host). Unreadable pages are not judged; wrong, dead and uncertain count against.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([directory-essentials-meetings-recheck-2026-12-14.json](../../docs/benchmarks/directory-essentials-meetings-recheck-2026-12-14.json))
+- Notes: Strict reading: borderline pages (real pages on the topic that are not the place the category's guard rules want, such as a single notice, a single permit type, or a one-paragraph template) are counted against. If the borderline pages were counted right: 76/78. Failures by kind: dead_404 2; single_document_page 3; single_event_page 2; hub_or_schedule_without_documents 5; narrow_one_board 1. Not judged 12. One confirmed location per government. The 2026-12-01 audit used one rule set; this check also applied the civic-essentials guard rules, so the two are not strictly comparable.
+
 ### Website directory: Civic essential: Notices & news (odw-governments notices_news_url)
 
 - Sample `accuracy-audit-2026-12-seed20261201`: 100 rows drawn, 96 judged, 93 correct (2026-12-01).
 - Method: Seed 20261201 (mulberry32 Fisher-Yates) over the governments with a found website; websites: the first 300; essentials: one random current confirmed location per (government, category) until each category had 100. One live GET per item with the project's user agent, robots.txt respected, >= 2 s per host. Unreadable pages (walls, robots, no answer) are not judged; wrong, dead and uncertain count against accuracy.
 - Source of these numbers: docs/audits/2026-12-accuracy-audit.md (Results table) ([directory-essentials-notices-news-2026-12-01.json](../../docs/benchmarks/directory-essentials-notices-news-2026-12-01.json))
+
+### Website directory: Civic essential: Notices & news (odw-governments notices_news_url), re-check on 2026-12-14 data
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 90 rows drawn, 87 judged, 61 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, hash of essential_locations id), one confirmed location per government, 90 drawn; one live GET per page with check-fetch.mjs (robots respected, >= 2 s per host). Unreadable pages are not judged; wrong, dead and uncertain count against.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([directory-essentials-notices-news-recheck-2026-12-14.json](../../docs/benchmarks/directory-essentials-notices-news-recheck-2026-12-14.json))
+- Notes: Strict reading: borderline pages (real pages on the topic that are not the place the category's guard rules want, such as a single notice, a single permit type, or a one-paragraph template) are counted against. If the borderline pages were counted right: 77/87. Failures by kind: dead_404 1; login_wall_password_protected 1; off_topic_bids_forms_page 1; wrong_government_state_agency_page 2; wrong_government_city_site_for_township 1; empty_placeholder_no_posts 3; narrow_single_stale_notice 1. Not judged 3. One confirmed location per government. The 2026-12-01 audit used one rule set; this check also applied the civic-essentials guard rules, so the two are not strictly comparable.
 
 ### Website directory: Civic essential: Ordinances & code (odw-governments ordinances_code_url)
 
@@ -115,17 +187,45 @@ Every v1 dataset has at least one hand check above.
 - Source of these numbers: docs/audits/2026-12-accuracy-audit.md (Results table) ([directory-essentials-ordinances-code-2026-12-01.json](../../docs/benchmarks/directory-essentials-ordinances-code-2026-12-01.json))
 - Notes: After the wrong-government fixes (docs/audits/2026-12-wrong-government.md), the same sample reads 89/93 = 95.7%.
 
+### Website directory: Civic essential: Ordinances & code (odw-governments ordinances_code_url), re-check on 2026-12-14 data
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 90 rows drawn, 55 judged, 46 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, hash of essential_locations id), one confirmed location per government, 90 drawn; one live GET per page with check-fetch.mjs (robots respected, >= 2 s per host). Unreadable pages are not judged; wrong, dead and uncertain count against.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([directory-essentials-ordinances-code-recheck-2026-12-14.json](../../docs/benchmarks/directory-essentials-ordinances-code-recheck-2026-12-14.json))
+- Notes: Strict reading: borderline pages (real pages on the topic that are not the place the category's guard rules want, such as a single notice, a single permit type, or a one-paragraph template) are counted against. If the borderline pages were counted right: 51/55. Failures by kind: label_matched_content_off_topic (audit pattern 4) 3; empty_or_placeholder_page (audit pattern 3) 1; borderline_counted_against 5. Not judged 35. One confirmed location per government. The 2026-12-01 audit used one rule set; this check also applied the civic-essentials guard rules, so the two are not strictly comparable. 14 of the unjudged rows are Municode (crawling paused) and 17 are vendor sites that answer 403, so the vendor-hosted half of the band is largely unmeasured.
+
 ### Website directory: Civic essential: Permits & licenses (odw-governments permits_licensing_url)
 
 - Sample `accuracy-audit-2026-12-seed20261201`: 100 rows drawn, 95 judged, 92 correct (2026-12-01).
 - Method: Seed 20261201 (mulberry32 Fisher-Yates) over the governments with a found website; websites: the first 300; essentials: one random current confirmed location per (government, category) until each category had 100. One live GET per item with the project's user agent, robots.txt respected, >= 2 s per host. Unreadable pages (walls, robots, no answer) are not judged; wrong, dead and uncertain count against accuracy.
 - Source of these numbers: docs/audits/2026-12-accuracy-audit.md (Results table) ([directory-essentials-permits-licensing-2026-12-01.json](../../docs/benchmarks/directory-essentials-permits-licensing-2026-12-01.json))
 
+### Website directory: Civic essential: Permits & licenses (odw-governments permits_licensing_url), re-check on 2026-12-14 data
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 90 rows drawn, 83 judged, 58 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, hash of essential_locations id), one confirmed location per government, 90 drawn; one live GET per page with check-fetch.mjs (robots respected, >= 2 s per host). Unreadable pages are not judged; wrong, dead and uncertain count against.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([directory-essentials-permits-licensing-recheck-2026-12-14.json](../../docs/benchmarks/directory-essentials-permits-licensing-recheck-2026-12-14.json))
+- Notes: Strict reading: borderline pages (real pages on the topic that are not the place the category's guard rules want, such as a single notice, a single permit type, or a one-paragraph template) are counted against. If the borderline pages were counted right: 74/83. Failures by kind: state_single_permit 1; other_body_state_page 1; permits_no_permit_content 2; off_topic_vendor_gis_map 1; placeholder_page 2; committee_or_general_page_no_permit_content 2; borderline_single_permit_kind 10; borderline_zoning_or_board_page_thin_permit_content 6. Not judged 7. One confirmed location per government. The 2026-12-01 audit used one rule set; this check also applied the civic-essentials guard rules, so the two are not strictly comparable.
+
 ### Website directory: Civic essential: Public records (odw-governments public_records_url)
 
 - Sample `accuracy-audit-2026-12-seed20261201`: 100 rows drawn, 97 judged, 96 correct (2026-12-01).
 - Method: Seed 20261201 (mulberry32 Fisher-Yates) over the governments with a found website; websites: the first 300; essentials: one random current confirmed location per (government, category) until each category had 100. One live GET per item with the project's user agent, robots.txt respected, >= 2 s per host. Unreadable pages (walls, robots, no answer) are not judged; wrong, dead and uncertain count against accuracy.
 - Source of these numbers: docs/audits/2026-12-accuracy-audit.md (Results table) ([directory-essentials-public-records-2026-12-01.json](../../docs/benchmarks/directory-essentials-public-records-2026-12-01.json))
+
+### Website directory: Civic essential: Public records (odw-governments public_records_url), re-check on 2026-12-14 data
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 90 rows drawn, 80 judged, 61 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, hash of essential_locations id), one confirmed location per government, 90 drawn; one live GET per page with check-fetch.mjs (robots respected, >= 2 s per host). Unreadable pages are not judged; wrong, dead and uncertain count against.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([directory-essentials-public-records-recheck-2026-12-14.json](../../docs/benchmarks/directory-essentials-public-records-recheck-2026-12-14.json))
+- Notes: Strict reading: borderline pages (real pages on the topic that are not the place the category's guard rules want, such as a single notice, a single permit type, or a one-paragraph template) are counted against. If the borderline pages were counted right: 76/80. Failures by kind: narrow_department_page 3; off_topic_label_match 1; borderline_thin_or_narrow 15. Not judged 10. One confirmed location per government. The 2026-12-01 audit used one rule set; this check also applied the civic-essentials guard rules, so the two are not strictly comparable.
+
+### Website directory: Not yet found (website_status none_found), re-check on 2026-12-14 data
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 100 rows drawn, 98 judged, 96 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, hash of governments rowid, first 100 of status none_found) from active governments; each row read against the live web with projects/gap-map/scripts/check-fetch.mjs (project user agent, robots.txt obeyed, >= 2 s per host) and web search. Unreadable rows are not judged; wrong, dead and uncertain count against. Fresh seed, different from the 2026-12-01..07 draws. Judged in four rounds; at least 2 distinct searches per row.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([directory-none-found-recheck-2026-12-14.json](../../docs/benchmarks/directory-none-found-recheck-2026-12-14.json))
+- Notes: Two misses (a city with its own site, and a township page on its county site that is borderline thin; counted as a miss). 2 rows unclear and not judged (county sites on state-association hosts that returned no answer or a wall). If both unclear rows were misses: 96/100. This measures how many none_found rows still hide a findable site, so the miss rate (2%) is the directory's remaining gap in this band.
 
 ### Website directory: Official website (odw-governments website_url), v1 directory audit
 
@@ -148,6 +248,20 @@ Every v1 dataset has at least one hand check above.
 - Source of these numbers: docs/audits/2026-12-accuracy-audit.md (Results table) ([directory-websites-2026-12-01.json](../../docs/benchmarks/directory-websites-2026-12-01.json))
 - Superseded by: directory-v1-2026-12-05.json (the v1 directory audit, PR #355)
 - Notes: 28 of 300 sites (9%) could not be read by the crawler; if every one were wrong, accuracy would be 90.7%. A fresh directory audit for v1 is in progress and will supersede this one.
+
+### Website directory: Official website (odw-governments website_url), re-check on 2026-12-14 data
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 100 rows drawn, 84 judged, 77 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, hash of governments rowid, first 100 of status found) from active governments; each row read against the live web with projects/gap-map/scripts/check-fetch.mjs (project user agent, robots.txt obeyed, >= 2 s per host) and web search. Unreadable rows are not judged; wrong, dead and uncertain count against. Fresh seed, different from the 2026-12-01..07 draws.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([directory-websites-found-recheck-2026-12-14.json](../../docs/benchmarks/directory-websites-found-recheck-2026-12-14.json))
+- Notes: Failures by kind: dead_suspended_hosting 1; county_page_contact_card_city_has_own_site 1; county_page_officer_list_only 2; county_page_contact_card_village_has_own_site 1; aggregator_gma_directory 1; uncertain_county_not_confirmed 1. Not judged: 16 (walls, robots, no answer). If every unjudged row were wrong: 77/100. Four of the seven failures are county-host contact cards or officer lists, which the earlier audit's rule also rejects.
+
+### Meetings: Platform meetings, all four platforms pooled, re-check on 2026-12-14 data (odw-meetings)
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 120 rows drawn, 112 judged, 104 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, hash of meeting id), 30 per platform (AgendaCenter, CivicClerk, Legistar, eScribe) among meetings not withdrawn, skipping ids already in the 2026-12-03 check; each read against the platform's own record or page with check-fetch.mjs. Legistar is checked through its web API (consistency with Legistar, not with the clerk's print).
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([meetings-platform-recheck-2026-12-14.json](../../docs/benchmarks/meetings-platform-recheck-2026-12-14.json))
+- Notes: Per platform (correct/judged): agendacenter 28/30; civicclerk 26/30; legistar 28/30; escribe 22/22. Pooled from 30 per platform, so no single platform clears the 60-judged gate. Failures by kind: cancelled_not_flagged 2; minutes_link_is_other_meeting_as_portal_labels_it 2; event_gone_from_platform 1; not_a_meeting_court_hearing_event 1; stale_after_load 1; agenda_link_serves_listing_not_document 1. All 8 unjudged rows are eScribe pages that render empty to a crawler. AgendaCenter times are not stored, so time was not scored there.
 
 ### Meetings: Meetings read from governments' own pages, extractor page-v14, 23 states
 
@@ -240,12 +354,26 @@ Every v1 dataset has at least one hand check above.
 - Source of these numbers: docs/audits/agenda-items-2026-12.md (Results table) and agenda-items-2026-12/checks.csv ([votes-civicclerk-2026-12-05.json](../../docs/benchmarks/votes-civicclerk-2026-12-05.json))
 - Notes: 7 votes could not be judged (no minutes or a scan). The one error is the portal disagreeing with its own minutes.
 
+### Roll-call votes: Roll-call votes, CivicClerk, re-check on 2026-12-14 data
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 70 rows drawn, 52 judged, 51 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, hash of vote id), one live vote per government, on live items not marked misattributed; each vote read against the posted meeting minutes. 96 governments were walked in draw order; 26 had no minutes file posted and were skipped, and the next 70 with minutes were attempted.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([votes-civicclerk-recheck-2026-12-14.json](../../docs/benchmarks/votes-civicclerk-recheck-2026-12-14.json))
+- Notes: One failure: a stored 'no' for a member the minutes do not list among the nays on the main motion (an amendment vote probably attached to the item). 18 not judged: 10 scanned minutes with no text layer (no OCR), others unreadable or without names. 52 judged is below the 60-judged gate. If every unjudged row were wrong: 51/70.
+
 ### Roll-call votes: Roll-call votes, Legistar
 
 - Sample `agenda-items-2026-12-seed20261205`: 25 rows drawn, 25 judged, 25 correct (2026-12-05).
 - Method: Live votes (LIVE_VOTE_SQL) on publishable items, 25 drawn in the same seeded order, each member's vote read against Legistar's web API.
 - Source of these numbers: docs/audits/agenda-items-2026-12.md (Results table) and agenda-items-2026-12/checks.csv ([votes-legistar-2026-12-05.json](../../docs/benchmarks/votes-legistar-2026-12-05.json))
 - Notes: Not checked against printed minutes (Legistar PDFs are closed by robots.txt).
+
+### Roll-call votes: Roll-call votes, Legistar, re-check on 2026-12-14 data (53 direct + 16 inherited judged)
+
+- Sample `accuracy-recheck-2026-12-seed20261214`: 70 rows drawn, 69 judged, 69 correct (2026-12-14).
+- Method: Seeded draw (seed 20261214, hash of vote id), one live vote per government, on live items not marked misattributed; each vote read against Legistar's live roll call with check-fetch.mjs (robots first, 2 s per host): member once on the roll call, stored value equal, VoteEventItemId equal to the stored source item.
+- Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([votes-legistar-recheck-2026-12-14.json](../../docs/benchmarks/votes-legistar-recheck-2026-12-14.json))
+- Notes: 1 row not judged (403 wall on one tenant). Checks that we stored what Legistar says now, not what a clerk printed.
 
 ### Roll-call votes: Roll-call votes, Legistar, 2026 import (60 direct + 60 inherited)
 
