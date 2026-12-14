@@ -477,9 +477,12 @@ describe("budget pages and documents the notice and label rules must keep", () =
   });
 
   it("stays fast on an unclosed anchor tag repeated across a page", () => {
+    // Guards against catastrophic regex backtracking, which grows at least quadratically on this
+    // 300k-character page; linear parsing takes ~0.4 s locally. The limit was 2 s, which loaded CI
+    // runners crossed at random (2.9 s, 3.2 s); 10 s still catches backtracking by a wide margin.
     const html = ("<a href=x " + "q".repeat(300)).repeat(1000);
-    const t = Date.now();
+    const t = performance.now();
     budgetDocumentLinks(html, "https://town.gov/");
-    expect(Date.now() - t).toBeLessThan(2000);
-  });
+    expect(performance.now() - t).toBeLessThan(10_000);
+  }, 20_000);
 });
