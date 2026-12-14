@@ -187,6 +187,13 @@ to pending, ≤ 200 ids per call, logged as flow `essentials_requeue`), then run
 audit (a hand check or a stronger-model spot-check) finds a judged location wrong, add `--reject`:
 it becomes `rejected` and stops counting (flow `essentials_reject`). Never edit verdicts with SQL.
 
+**Notices guards (2026-12-14, `noticesGuard`).** PR #12's strict re-check judged 61/87 notices pages right.
+A confirmed notices page is now rejected when it is a state agency's page on another site
+(`notices_state_agency`; the government's own site on a state host is exempt), says near its top that
+it holds no posts or notices (`notices_no_posts`), or its title and first heading name bids,
+proposals or forms and no notices or news (`notices_off_topic`). Old confirmations are re-judged with
+`essentials-requeue.mjs --reason notices-guards-2026-12` and a verify pass.
+
 **Wrong-government guard (budget and code).** A budget or code page that passes the content check
 but names another government of the state (a county's finance page or code credited to a town, the
 town's code given to the same-named village, a neighbour's vendor tenant; `core/src/other-government.ts`)

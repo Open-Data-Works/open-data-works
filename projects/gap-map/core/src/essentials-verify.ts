@@ -13,6 +13,7 @@ import { refreshEssentials } from "./essentials-crawl.js";
 import {
   CATEGORY_RULES,
   ESSENTIAL_CATEGORIES,
+  STATE_HOST_RE,
   isStateSinglePermitService,
   namesOnePermitKind,
   permitKind,
@@ -95,6 +96,13 @@ export const VERIFY_REASONS = [
   "permits_no_permit_content",
   // Permit statistics (monthly building permit reports), not where a permit is applied for.
   "permit_reports",
+  // Notices guards (2026-12-14 re-check, seed 20261214: 26 of 87 wrong). See noticesGuard.
+  // A state agency's page (another site, a state host) is not the government's notices.
+  "notices_state_agency",
+  // A notices page that says it holds no posts: an empty template.
+  "notices_no_posts",
+  // A bids, RFP or forms page whose subject names no notices or news.
+  "notices_off_topic",
 ] as const;
 export type VerifyReason = (typeof VERIFY_REASONS)[number];
 
@@ -127,6 +135,14 @@ function pathnameOf(url: string): string {
     return new URL(url).pathname.toLowerCase();
   } catch {
     return url.toLowerCase();
+  }
+}
+
+function hostnameOf(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return "";
   }
 }
 
@@ -451,9 +467,48 @@ export function checkPage(page: VerifyPage): VerifyOutcome {
   if (docs === 0 && page.renderedBody)
     docs = budgetDocumentLinks(page.renderedBody, at, { documentsOnly: true });
   const outcome = judgeFeatures(page.category, at, features, docs);
-  return page.category === "permits_licensing" && outcome.verdict === "confirmed"
-    ? (permitsGuard(features, page.label) ?? outcome)
-    : outcome;
+  if (outcome.verdict !== "confirmed") return outcome;
+  if (page.category === "permits_licensing") return permitsGuard(features, page.label) ?? outcome;
+  if (page.category === "notices_news")
+    return noticesGuard(features, hostnameOf(at), page.hostKind) ?? outcome;
+  return outcome;
+}
+
+/** "No posts found", "There are no current notices": an empty template, read near the top. */
+const NO_POSTS_RE =
+  /\b(no|zero) (current |recent |new |active |upcoming |public )?(posts?|notices?|news|announcements?|articles?|items?|press releases?|stories)( items?)? (found|available|to (display|show)|at this time|posted|yet|currently)\b|\bthere (are|is) (currently )?no (current |recent |new |active |upcoming |public )?(posts?|notices?|news|announcements?|articles?|items?)\b|\bnothing (to (display|show)|(has been )?posted)\b/i;
+const NO_POSTS_WINDOW = 800;
+/** A page about bids, proposals or forms: it names notices only as one more link. */
+const BIDS_FORMS_SUBJECT_RE =
+  /\b(bids?|bidding|rfps?|rfqs?|requests? for (proposals?|quotes?|qualifications?)|solicitations?|forms?( (and|&) (documents|applications))?|applications?|documents?)\b/i;
+const NOTICES_SUBJECT_RE =
+  /\b(notices?|news|announcements?|press releases?|alerts?|newsletters?)\b/i;
+
+/**
+ * What the content check misses for notices (2026-12-14 re-check: state agency pages 2, empty
+ * templates 3, a bids and forms page 1 among 26 wrong). Runs on a page the content check
+ * confirmed; null keeps it.
+ *
+ * - `notices_state_agency`: the page is on a state's host and is not the government's own site.
+ * - `notices_no_posts`: the page says near its top that it holds no posts or notices.
+ * - `notices_off_topic`: its title and first heading name bids, proposals or forms and no notices.
+ */
+export function noticesGuard(
+  f: PageFeatures,
+  host: string,
+  hostKind: string | undefined,
+): VerifyOutcome | null {
+  if (hostKind !== "own_site" && STATE_HOST_RE.test(host))
+    return { verdict: "rejected", reason: "notices_state_agency" };
+  if (NO_POSTS_RE.test(f.text.slice(0, NO_POSTS_WINDOW)))
+    return { verdict: "rejected", reason: "notices_no_posts" };
+  const subject = [f.title.split(/\s[|–—»:-]\s/)[0] ?? "", f.headings[0] ?? ""];
+  if (
+    subject.some((s) => BIDS_FORMS_SUBJECT_RE.test(s)) &&
+    !subject.some((s) => NOTICES_SUBJECT_RE.test(s))
+  )
+    return { verdict: "rejected", reason: "notices_off_topic" };
+  return null;
 }
 
 /**
