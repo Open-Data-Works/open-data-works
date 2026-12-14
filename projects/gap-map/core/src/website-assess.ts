@@ -373,7 +373,7 @@ const PARKED_TITLE_RE = /\bparking\b|\bparked domain\b|for sale|domain (?:name )
 const ERROR_TITLE_RE =
   /\b(?:404|page not found|file not found|not found|website (?:has been )?stopped|page cannot be displayed|site (?:is )?(?:not available|unavailable|disabled))\b/i;
 const PLACEHOLDER_RE =
-  /welcome to nginx!|<title>\s*u\.s\.next new domain|apache2 (?:ubuntu|debian) default page|<title>\s*index of \/|iis windows server|account (?:has been )?suspended|this account has been suspended|default web site page|web server's default page|<title>\s*it works!\s*<\/title>/i;
+  /welcome to nginx!|<title>\s*u\.s\.next new domain|apache2 (?:ubuntu|debian) default page|<title>\s*index of \/|iis windows server|account (?:has been )?suspended|this account has been suspended|<title>\s*(?:account |site |website |domain )?suspended(?: page)?\s*<\/title>|(?:this )?(?:web)?site (?:has been|is) (?:temporarily )?(?:suspended|disabled)|(?:website|domain) (?:has been )?suspended|bandwidth limit exceeded|default web site page|web server's default page|<title>\s*it works!\s*<\/title>/i;
 /**
  * Cloudflare's own page for a host it fronts that no longer resolves (error 1001 "DNS resolution
  * error", served as 409; 530 "Origin DNS error"). Its markup reads like a challenge page, so 18
@@ -528,6 +528,61 @@ const SEARCH_HOSTS =
   /^(?:www\.)?(?:google\.(?:com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})|bing\.com|duckduckgo\.com)$|^search\.yahoo\.com$/i;
 const DOMAIN_MARKET_HOSTS =
   /(?:^|\.)(?:expireddomains\.(?:com|net)|hugedomains\.com|afternic\.com|sedo\.com|dan\.com|godaddy\.com|namecheap\.com|domainmarket\.com|undeveloped\.com)$/i;
+
+/**
+ * A county's own host: a "county" label (adamscounty.gov, countyofadams.org) or a state-style
+ * county domain (co.mason.wa.us, adams.co.us-style hosts under co.<name>.<st>.us).
+ */
+const COUNTY_HOST_RE =
+  /(?:^|[.-])(?:[a-z0-9-]*county[a-z0-9-]*|co\.[a-z0-9-]+\.[a-z]{2}\.us)(?:\.|$)/i;
+const OFFICE_LIST_WORDS = [
+  "clerk",
+  "treasurer",
+  "supervisor",
+  "trustee",
+  "trustees",
+  "assessor",
+  "recorder",
+  "mayor",
+  "commissioner",
+  "commissioners",
+  "chairman",
+  "chairperson",
+  "auditor",
+  "sheriff",
+  "magistrate",
+];
+const PHONE_RE = /\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b/;
+export const COUNTY_HOST_CONTACT = "county_host_contact_page";
+export const CONTACT_CARD_MAX_TEXT = 3_000;
+export const OFFICE_LIST_MIN = 3;
+
+/**
+ * A county's page that only lists a town's officers or contact details and never names the
+ * town: a directory row on the county site, not the town's website. Short text, a phone or an
+ * email, and either a contact path or several office titles.
+ */
+export function countyContactCard(
+  gov: GovernmentIdentity,
+  host: string,
+  pageUrl: string,
+  text: string,
+): boolean {
+  if (gov.gov_type === "county" || !COUNTY_HOST_RE.test(host)) return false;
+  if (text.length > CONTACT_CARD_MAX_TEXT) return false;
+  if (!PHONE_RE.test(text) && !/@/.test(text)) return false;
+  const lower = text.toLowerCase();
+  const offices = OFFICE_LIST_WORDS.filter((w) => new RegExp(`\\b${w}\\b`).test(lower)).length;
+  return CONTACT_PATH_RE.test(pathOf(pageUrl)) || offices >= OFFICE_LIST_MIN;
+}
+
+/**
+ * Directories that list governments' contacts and links but are nobody's own website: a state
+ * municipal league's member directory (the Georgia Municipal Association's gacities.com), and
+ * city-data portals. A listing or a research proposal that lands there cannot vouch for it.
+ */
+export const AGGREGATOR_HOSTS =
+  /(?:^|\.)(?:gacities\.com|city-data\.com|usa\.com|ballotpedia\.org|usmayors\.org|naco\.org)$/i;
 
 /** Census name prefixes and the words a site uses for that kind of government. */
 const TYPE_WORDS: readonly [RegExp, readonly string[]][] = [
@@ -1098,6 +1153,9 @@ function judgeHomepage(
       title,
     };
   }
+  if (AGGREGATOR_HOSTS.test(host)) {
+    return { verdict: "rejected", score: 0, reasons: ["aggregator_site", `host:${host}`], title };
+  }
   if (SEARCH_HOSTS.test(host)) {
     return { verdict: "rejected", score: 0, reasons: ["search_engine", `host:${host}`], title };
   }
@@ -1231,6 +1289,24 @@ function judgeHomepage(
   );
   const textPhrase = has(textNorm, forms.phrases);
   const textName = !textPhrase && has(textNorm, forms.names);
+
+  // A county-host contact card or officer list that never names the government is the county's
+  // row about it, not its website (a listing may not vouch for it either: a rejection stands).
+  if (
+    !titlePhrase &&
+    !titleName &&
+    !textPhrase &&
+    !textName &&
+    !hostName &&
+    countyContactCard(gov, host, page.finalUrl, text)
+  ) {
+    return {
+      verdict: "rejected",
+      score: 0,
+      reasons: [COUNTY_HOST_CONTACT, `host:${host.replace(/^www\./, "")}`],
+      title,
+    };
+  }
 
   // A resold domain often keeps the town's name in its host but sells bets in its title.
   if (!titlePhrase && !titleName && /(?:bet|casino|slots?|togel|gacor)\b/i.test(titleText)) {
