@@ -7,6 +7,7 @@ import {
   cleanupSiteEvents,
   processNextExport,
   purgeExports,
+  runNightlyStep,
   runDailyReport,
   supersedeStaleEssentials,
   verifyEssentialsBatch,
@@ -51,6 +52,8 @@ export interface Env {
    * pauses the job. One location per host per tick.
    */
   ESSENTIALS_VERIFY_BATCH?: string;
+  /** The nightly public files (core/src/nightly-job.ts): "0" pauses the cron's nightly job. */
+  NIGHTLY_EXPORT?: string;
   /** Locations per tick the cron sends back from the pre-guard cohorts; unset or 0 is off. */
   ESSENTIALS_AUTO_REQUEUE?: string;
   /**
@@ -194,6 +197,45 @@ async function staleSweep(db: D1Database): Promise<void> {
     more = r.more;
   }
   log.info("essentials stale sweep (cron)", { ...total, more, count: total.stale_cells });
+}
+
+/**
+ * The nightly public data files (core/src/nightly-job.ts) start at 04:45 UTC, after the 04:00 backup
+ * window and away from the 05:17 sweep and the 06:07 clean-up. A run then advances one bounded step
+ * per minute until it publishes; a step that works keeps that minute's budget (like the sweep),
+ * and a minute with no run, or one step already running, costs one R2 read.
+ */
+export const NIGHTLY_EXPORT_START_UTC = { hour: 4, minute: 45 } as const;
+
+export function isNightlyStartTick(scheduledTime: number): boolean {
+  const t = new Date(scheduledTime);
+  return (
+    t.getUTCHours() === NIGHTLY_EXPORT_START_UTC.hour &&
+    t.getUTCMinutes() === NIGHTLY_EXPORT_START_UTC.minute
+  );
+}
+
+/** Returns true when it used the minute (the other jobs are skipped), false to carry on. */
+async function nightlyTick(controller: ScheduledController, env: Env): Promise<boolean> {
+  if (!env.EXPORTS || env.NIGHTLY_EXPORT === "0") return false;
+  try {
+    const out = await runNightlyStep(
+      { db: env.GAPMAP_DB, bucket: env.EXPORTS, now: () => new Date(controller.scheduledTime) },
+      { start: isNightlyStartTick(controller.scheduledTime) },
+    );
+    if (out.status === "idle" || out.status === "busy") return false;
+    if (out.status === "refused") {
+      log.error("nightly export refused", { error_kind: "nightly_refused", reason: out.reason });
+    } else {
+      log.info("nightly export", { ...out, count: 1 });
+    }
+    return true;
+  } catch (err) {
+    // A failed step leaves the run's state for the next minute; it must not also starve the other
+    // jobs for as long as the failure lasts.
+    log.error("nightly export step failed", { error: err, error_kind: "nightly_export" });
+    return false;
+  }
 }
 
 /**
@@ -343,6 +385,7 @@ export async function scheduled(
     return; // this minute's query budget is the sweep's; verification resumes next tick
   }
   if (await analyticsTick(controller, env)) return;
+  if (await nightlyTick(controller, env)) return;
   const requeueLimit = autoRequeueBatchSize(env);
   if (requeueLimit > 0 && isAutoRequeueTick(controller.scheduledTime)) {
     const refill = autoRequeueEssentials(env.GAPMAP_DB, { limit: requeueLimit })

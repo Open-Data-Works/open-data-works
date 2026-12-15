@@ -71,6 +71,8 @@ import {
   v1ExportCount,
   v1ExportPage,
   nightlyFingerprint,
+  nightlyStatus,
+  runNightlyStep,
   V1ExportError,
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
@@ -605,6 +607,27 @@ admin.get("/export-v1/count", async (c) => {
 // fingerprint of the last build and stops when nothing moved.
 admin.get("/export-nightly/fingerprint", async (c) => {
   return c.json(await nightlyFingerprint(c.env.GAPMAP_DB));
+});
+
+// GET /admin/export-nightly/status — the nightly run in R2 (stage, per-table rows collected, files
+// packed, lease) and the latest publication. Reads only (core/src/nightly-job.ts).
+admin.get("/export-nightly/status", async (c) => {
+  if (!c.env.EXPORTS) return c.json({ error: "the civic-exports bucket is not bound" }, 503);
+  return c.json(await nightlyStatus(c.env.EXPORTS));
+});
+
+// POST /admin/export-nightly/run?start=1&force=1 — advance the nightly run by one bounded step, the
+// same step the cron takes each minute (it answers `busy` while another step holds the lease).
+// start=1 begins a run when none is active and the change check says something moved; force=1
+// begins one regardless and publishes even if the data is identical. Call it again until it
+// answers `published`, `unchanged` or `refused`.
+admin.post("/export-nightly/run", async (c) => {
+  if (!c.env.EXPORTS) return c.json({ error: "the civic-exports bucket is not bound" }, 503);
+  const out = await runNightlyStep(
+    { db: c.env.GAPMAP_DB, bucket: c.env.EXPORTS },
+    { start: c.req.query("start") === "1", force: c.req.query("force") === "1" },
+  );
+  return c.json(out);
 });
 
 // GET /admin/websites/vendor-origins?state=KY&limit=500&offset=0 — governments whose found website

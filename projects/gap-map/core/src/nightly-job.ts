@@ -1,0 +1,876 @@
+// The nightly public data files, built inside the api Worker's cron (replaces the GitHub schedule
+// of scripts/nightly-export.mjs, which stays as a manual fallback). Same files, same manifest,
+// same change check, same upload-skip rule and retention (nightly-fingerprint.ts); what differs is
+// that no step may hold a table in memory or run past a Worker invocation.
+//
+// A run is a state machine kept in R2 (`work/state.json`), advanced a bounded step at a time:
+//
+//   collect  page every table with the same core reads the admin routes use (release-v1.ts,
+//            release-export.ts, meetings-page.ts) into parts under `work/parts/<table>/`, at most
+//            COLLECT_BUDGET_UNITS of D1 / R2 calls per step, the cursor saved after every part.
+//   pack     one zip per step (3 packs × csv/parquet): parts are streamed, CSV is deflated, Parquet
+//            is written row group by row group, and the zip goes into an R2 multipart upload
+//            while its sha256 and every member's sha256 are computed on the way.
+//   publish  manifest last, then latest.json / state.json / index.json, retention, clean-up.
+//
+// Exactly one invocation advances a run at a time: the step takes a lease with a conditional R2
+// write (`etagMatches`), so overlapping cron ticks and the admin route cannot both work. A step
+// that dies leaves its lease to expire (LEASE_MS) and the next tick resumes from the saved state.
+import { createHash, type Hash } from "node:crypto";
+import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
+import { ByteWriter, ParquetWriter, schemaFromColumnData } from "hyparquet-writer";
+import { withPublishDecisions } from "./meetings-links.js";
+import { listPageExtractions } from "./meetings-page.js";
+import { nameScreenStatus } from "./name-screen-run.js";
+import {
+  NIGHTLY_FILE_NAMES,
+  NIGHTLY_FORMATS,
+  NIGHTLY_MANIFEST,
+  NIGHTLY_PACKS,
+  NightlyError,
+  buildNightlyManifest,
+  changedPacks,
+  isNightlyDate,
+  nightlyDatesToPrune,
+  nightlyFingerprint,
+  nightlyVersionText,
+  nightlyZipName,
+  sameNightlyContent,
+  type NightlyFileInfo,
+  type NightlyFingerprint,
+  type NightlyFormat,
+  type NightlyManifest,
+  type NightlyPackId,
+  type NightlyTableInfo,
+} from "./nightly-fingerprint.js";
+import { NIGHTLY_DATA_DICTIONARY } from "./nightly-dictionary.js";
+import {
+  RELEASE_COLUMNS,
+  RELEASE_PAGE_MAX,
+  checkReleaseRow,
+  releaseExportPage,
+  toReleaseCsv,
+  type ReleaseRow,
+} from "./release-export.js";
+import {
+  USPS_CODES,
+  V1_DIRECTORY,
+  V1_PAGE_MAX,
+  V1_TABLES,
+  V1ExportError,
+  isV1SqlTable,
+  shapeMeetingPageRows,
+  v1CsvHeader,
+  v1CsvLines,
+  v1ExportPage,
+  type V1Row,
+  type V1Table,
+} from "./release-v1.js";
+
+type Row = V1Row | ReleaseRow;
+
+/** A step stops starting new pages past this many D1 / R2 calls (a Worker allows 1,000 subrequests). */
+export const COLLECT_BUDGET_UNITS = 600;
+/** … or past this much wall time (a cron invocation may run 15 minutes). */
+export const STEP_BUDGET_MS = 8 * 60 * 1000;
+/** A lease no step outlives; a crashed step's lease lapses after this. */
+export const LEASE_MS = 12 * 60 * 1000;
+/** A run older than this is dropped (its unpublished files deleted) and started over. */
+export const RUN_MAX_AGE_MS = 20 * 60 * 60 * 1000;
+/** Pages per part object in R2. */
+export const PAGES_PER_PART = 5;
+/** Rows per Parquet write and per CSV chunk while packing. */
+export const PACK_CHUNK_ROWS = 10_000;
+/** The directory has ~60 columns a row, so its chunks are smaller. */
+export const DIRECTORY_CHUNK_ROWS = 1_000;
+/** R2 multipart: every part but the last must be the same size, at least 5 MiB. */
+export const UPLOAD_PART_BYTES = 8 * 1024 * 1024;
+/** Zip bookkeeping stamp: 1980-01-01 00:00 UTC keeps a zip byte-identical per input. */
+const ZIP_EPOCH = Date.UTC(1980, 0, 1);
+const INT32_MAX = 2 ** 31 - 1;
+
+export const NIGHTLY_WORK_STATE_KEY = "work/state.json";
+const PARTS_PREFIX = "work/parts/";
+
+// ---------------------------------------------------------------------------------------------
+// Tables: where each comes from and how its columns are typed.
+
+interface TableSource {
+  table: V1Table;
+  /** D1 / R2 calls one page costs, for the step budget. */
+  unitsPerPage: number;
+}
+
+/** The directory first, then the v1 tables in file order. */
+const SOURCES: readonly TableSource[] = [
+  { table: V1_DIRECTORY, unitsPerPage: 4 },
+  ...V1_TABLES.map((table) => ({
+    table,
+    unitsPerPage: table.name === "meeting_pages" ? 6 : 1,
+  })),
+];
+const sourceOf = (name: string): TableSource => {
+  const s = SOURCES.find((x) => x.table.name === name);
+  if (!s) throw new NightlyError(`${name}: not a nightly table`);
+  return s;
+};
+
+type Cursor = { after: number } | { after: string } | { state: string; after: number };
+
+interface Page {
+  rows: Row[];
+  next: Cursor | null;
+}
+
+/** The reads behind each table; a test replaces them. */
+export interface NightlyReads {
+  fingerprint(db: D1Database): Promise<NightlyFingerprint>;
+  nameScreenPending(db: D1Database): Promise<number>;
+  page(db: D1Database, table: V1Table, cursor: Cursor | null): Promise<Page>;
+}
+
+const EXTRACTIONS_PAGE = 500;
+
+export const defaultReads: NightlyReads = {
+  fingerprint: nightlyFingerprint,
+  nameScreenPending: async (db) => (await nameScreenStatus(db)).pending,
+  async page(db, table, cursor) {
+    if (table.name === V1_DIRECTORY.name) {
+      const after = cursor && typeof cursor.after === "string" ? cursor.after : "";
+      const page = await releaseExportPage(db, after, RELEASE_PAGE_MAX);
+      if (page.next_after !== null && page.next_after <= after)
+        throw new NightlyError("governments: page cursor did not advance");
+      return {
+        rows: page.rows,
+        next: page.next_after === null ? null : { after: page.next_after },
+      };
+    }
+    if (table.name === "meeting_pages") {
+      const c = cursor && "state" in cursor ? cursor : { state: USPS_CODES[0], after: 0 };
+      const items = await listPageExtractions(db, {
+        state: c.state,
+        afterId: c.after,
+        limit: EXTRACTIONS_PAGE,
+      });
+      const decided = await withPublishDecisions(db, items);
+      const rows = shapeMeetingPageRows(decided, c.state);
+      const last = items.at(-1)?.id;
+      const more = items.length === EXTRACTIONS_PAGE;
+      if (more && !(last !== undefined && last > c.after))
+        throw new NightlyError(`${c.state}: page cursor did not advance`);
+      const at = USPS_CODES.indexOf(c.state as (typeof USPS_CODES)[number]);
+      const next: Cursor | null = more
+        ? { state: c.state, after: last! }
+        : at + 1 < USPS_CODES.length
+          ? { state: USPS_CODES[at + 1]!, after: 0 }
+          : null;
+      return { rows, next };
+    }
+    const name: string = table.name;
+    if (!isV1SqlTable(name)) throw new NightlyError("no page reader for " + String(name));
+    const after = cursor && typeof cursor.after === "number" ? cursor.after : 0;
+    const page = await v1ExportPage(db, name, after, V1_PAGE_MAX);
+    if (page.next_after !== null && page.next_after <= after)
+      throw new V1ExportError(`${table.name}: page cursor did not advance`);
+    return { rows: page.rows, next: page.next_after === null ? null : { after: page.next_after } };
+  },
+};
+
+// ---------------------------------------------------------------------------------------------
+// The run state.
+
+interface TableProgress {
+  cursor: Cursor | null;
+  parts: number;
+  rows: number;
+  done: boolean;
+}
+
+export interface NightlyRunState {
+  version: 1;
+  /** UTC build date, the dated folder. */
+  date: string;
+  built_at: string;
+  fingerprint: NightlyFingerprint;
+  force: boolean;
+  stage: "collect" | "pack" | "publish";
+  tables: Record<string, TableProgress>;
+  files: NightlyFileInfo[];
+  /** Packs whose data changed (for the log). */
+  changed: NightlyPackId[];
+  lease_until: string;
+  steps: number;
+}
+
+export interface NightlyDeps {
+  db: D1Database;
+  bucket: R2Bucket;
+  now?: () => Date;
+  reads?: NightlyReads;
+}
+
+export type NightlyOutcome =
+  | { status: "idle" }
+  | { status: "unchanged"; changed: [] }
+  | { status: "busy" }
+  | { status: "refused"; reason: string }
+  | { status: "abandoned"; date: string }
+  | { status: "step"; stage: string; detail: string; done: boolean }
+  | { status: "published"; date: string; files: number; skipped: boolean; pruned: string[] };
+
+const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
+
+async function getJson<T>(bucket: R2Bucket, key: string): Promise<T | null> {
+  const obj = await bucket.get(key);
+  return obj ? await obj.json() : null;
+}
+
+interface Held {
+  state: NightlyRunState;
+  etag: string;
+}
+
+async function readWork(bucket: R2Bucket): Promise<Held | null> {
+  const obj = await bucket.get(NIGHTLY_WORK_STATE_KEY);
+  if (!obj) return null;
+  return { state: await obj.json(), etag: obj.etag };
+}
+
+/** Writes the state only if nobody changed it since `etag`; returns the new etag or null. */
+async function saveWork(
+  bucket: R2Bucket,
+  state: NightlyRunState,
+  etag: string | null,
+): Promise<string | null> {
+  const put = await bucket.put(NIGHTLY_WORK_STATE_KEY, json(state), {
+    // A first write has nothing to match: starts are made by the daily tick (or the admin route)
+    // and a second start in the same instant would write the same fresh state.
+    ...(etag === null ? {} : { onlyIf: { etagMatches: etag } }),
+    httpMetadata: { contentType: "application/json" },
+  });
+  return put ? put.etag : null;
+}
+
+const partKey = (table: string, n: number): string =>
+  `${PARTS_PREFIX}${table}/${String(n).padStart(5, "0")}.jsonl`;
+
+async function deleteAll(bucket: R2Bucket, prefix: string): Promise<void> {
+  for (;;) {
+    const list = await bucket.list({ prefix, limit: 1000 });
+    if (list.objects.length === 0) return;
+    await bucket.delete(list.objects.map((o) => o.key));
+    if (!list.truncated) return;
+  }
+}
+
+/** Removes a dropped or finished run's parts (and, when `dateFiles`, its dated files). */
+async function cleanUp(
+  bucket: R2Bucket,
+  state: NightlyRunState,
+  dateFiles: boolean,
+): Promise<void> {
+  await deleteAll(bucket, PARTS_PREFIX);
+  if (dateFiles) await bucket.delete(NIGHTLY_FILE_NAMES.map((n) => `${state.date}/${n}`));
+  await bucket.delete(NIGHTLY_WORK_STATE_KEY);
+}
+
+// ---------------------------------------------------------------------------------------------
+// One step.
+
+export interface StepOptions {
+  /** Start a new run when none is active (the daily tick, or the admin route). */
+  start?: boolean;
+  /** Start even if the fingerprint says nothing changed, and publish even if the data is identical. */
+  force?: boolean;
+}
+
+/**
+ * Advances the nightly run by one bounded step. Safe to call every minute: it returns `idle`
+ * without work when there is no run and `start` is not set, and `busy` while another step holds
+ * the lease. Throws only on a failure the next step would repeat (the state is kept).
+ */
+export async function runNightlyStep(
+  deps: NightlyDeps,
+  opts: StepOptions = {},
+): Promise<NightlyOutcome> {
+  const now = deps.now?.() ?? new Date();
+  const reads = deps.reads ?? defaultReads;
+  const { bucket } = deps;
+
+  let held = await readWork(bucket);
+  if (held && now.getTime() - Date.parse(held.state.built_at) > RUN_MAX_AGE_MS) {
+    const published = (await getJson<{ dates: string[] }>(bucket, "index.json"))?.dates ?? [];
+    await cleanUp(bucket, held.state, !published.includes(held.state.date));
+    const date = held.state.date;
+    held = null;
+    if (!opts.start) return { status: "abandoned", date };
+  }
+
+  if (!held) {
+    if (!opts.start) return { status: "idle" };
+    return startRun(deps, reads, now, opts.force === true);
+  }
+
+  if (Date.parse(held.state.lease_until) > now.getTime()) return { status: "busy" };
+  // Take the lease: the conditional write fails if another step got there first.
+  const state: NightlyRunState = {
+    ...held.state,
+    steps: held.state.steps + 1,
+    lease_until: new Date(now.getTime() + LEASE_MS).toISOString(),
+  };
+  let etag = await saveWork(bucket, state, held.etag);
+  if (etag === null) return { status: "busy" };
+
+  const started = Date.now();
+  const release = async (): Promise<void> => {
+    state.lease_until = new Date(0).toISOString();
+    const next = await saveWork(bucket, state, etag);
+    if (next !== null) etag = next;
+  };
+  const checkpoint = async (): Promise<void> => {
+    const next = await saveWork(bucket, state, etag);
+    if (next === null) throw new NightlyError("the run state changed under this step: stopping");
+    etag = next;
+  };
+
+  try {
+    if (state.stage === "collect") {
+      const detail = await collectStep(deps, reads, state, started, checkpoint);
+      if (SOURCES.every((s) => state.tables[s.table.name]?.done)) state.stage = "pack";
+      await release();
+      return { status: "step", stage: "collect", detail, done: false };
+    }
+    if (state.stage === "pack") {
+      const detail = await packStep(deps, state);
+      if (state.files.length === NIGHTLY_PACKS.length * NIGHTLY_FORMATS.length)
+        state.stage = "publish";
+      await release();
+      return { status: "step", stage: "pack", detail, done: false };
+    }
+    const out = await publishRun(deps, state);
+    await cleanUp(bucket, state, false);
+    return out;
+  } catch (err) {
+    await release().catch(() => undefined);
+    throw err;
+  }
+}
+
+async function startRun(
+  deps: NightlyDeps,
+  reads: NightlyReads,
+  now: Date,
+  force: boolean,
+): Promise<NightlyOutcome> {
+  const { bucket, db } = deps;
+  const pending = await reads.nameScreenPending(db);
+  if (pending > 0)
+    return {
+      status: "refused",
+      reason: `${pending} agenda items are not screened for private names: run the name screen first`,
+    };
+  const builtAt = now.toISOString();
+  if (!isNightlyDate(builtAt.slice(0, 10))) throw new NightlyError(`not a timestamp: ${builtAt}`);
+  const lastPointer = await getJson<{ date: string }>(bucket, "latest.json");
+  const lastManifest = lastPointer
+    ? await getJson<NightlyManifest>(bucket, `${lastPointer.date}/${NIGHTLY_MANIFEST}`)
+    : null;
+  if (lastPointer && !lastManifest)
+    throw new NightlyError(`latest.json points at ${lastPointer.date} but its manifest is missing`);
+  const published = await getJson<{ fingerprint: NightlyFingerprint }>(bucket, "state.json");
+  const fingerprint = await reads.fingerprint(db);
+  const changed = changedPacks(published?.fingerprint ?? lastManifest?.fingerprint, fingerprint);
+  if (changed.length === 0 && !force) return { status: "unchanged", changed: [] };
+  const state: NightlyRunState = {
+    version: 1,
+    date: builtAt.slice(0, 10),
+    built_at: builtAt,
+    fingerprint,
+    force,
+    stage: "collect",
+    tables: Object.fromEntries(
+      SOURCES.map((s) => [s.table.name, { cursor: null, parts: 0, rows: 0, done: false }]),
+    ),
+    files: [],
+    changed,
+    lease_until: new Date(0).toISOString(),
+    steps: 0,
+  };
+  const etag = await saveWork(bucket, state, null);
+  if (etag === null) return { status: "busy" };
+  return {
+    status: "step",
+    stage: "start",
+    detail: `changed: ${changed.join(", ") || "(forced)"}`,
+    done: false,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Collect.
+
+async function collectStep(
+  deps: NightlyDeps,
+  reads: NightlyReads,
+  state: NightlyRunState,
+  started: number,
+  checkpoint: () => Promise<void>,
+): Promise<string> {
+  let units = 0;
+  let pages = 0;
+  const outOfBudget = (next: number): boolean =>
+    units + next > COLLECT_BUDGET_UNITS || Date.now() - started > STEP_BUDGET_MS;
+  for (const source of SOURCES) {
+    const progress = state.tables[source.table.name]!;
+    while (!progress.done) {
+      if (outOfBudget(source.unitsPerPage * PAGES_PER_PART + 2)) {
+        return `${pages} pages; budget used at ${source.table.name} (${progress.rows} rows)`;
+      }
+      const lines: string[] = [];
+      let rows = 0;
+      let cursor = progress.cursor;
+      let done = false;
+      for (let p = 0; p < PAGES_PER_PART && !done; p++) {
+        const page = await reads.page(deps.db, source.table, cursor);
+        units += source.unitsPerPage;
+        pages++;
+        for (const r of page.rows) lines.push(`${JSON.stringify(r)}\n`);
+        rows += page.rows.length;
+        cursor = page.next;
+        done = page.next === null;
+      }
+      if (lines.length > 0) {
+        await deps.bucket.put(partKey(source.table.name, progress.parts), lines.join(""));
+        units += 1;
+        progress.parts++;
+      }
+      progress.cursor = cursor;
+      progress.rows += rows;
+      progress.done = done;
+      await checkpoint();
+      units += 1;
+    }
+  }
+  return `${pages} pages; all tables collected`;
+}
+
+/** The rows of one table, in order, in chunks, read back from its parts. */
+async function* readRows(
+  bucket: R2Bucket,
+  table: string,
+  parts: number,
+  chunkRows: number,
+): AsyncGenerator<Row[]> {
+  let chunk: Row[] = [];
+  for (let n = 0; n < parts; n++) {
+    const obj = await bucket.get(partKey(table, n));
+    if (!obj) throw new NightlyError(`${partKey(table, n)} is missing`);
+    for (const line of (await obj.text()).split("\n")) {
+      if (line === "") continue;
+      chunk.push(JSON.parse(line) as Row);
+      if (chunk.length >= chunkRows) {
+        yield chunk;
+        chunk = [];
+      }
+    }
+  }
+  if (chunk.length > 0) yield chunk;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pack: one zip, streamed.
+
+const enc = new TextEncoder();
+
+/** Collects bytes and hands out exact `size` slices (R2 multipart wants equal parts). */
+class PartBuffer {
+  private chunks: Uint8Array[] = [];
+  private length = 0;
+  push(chunk: Uint8Array): void {
+    if (chunk.length === 0) return;
+    this.chunks.push(chunk);
+    this.length += chunk.length;
+  }
+  get size(): number {
+    return this.length;
+  }
+  /** Removes and returns the first `size` bytes (or everything, when `size` is larger). */
+  take(size: number): Uint8Array {
+    const n = Math.min(size, this.length);
+    const out = new Uint8Array(n);
+    let at = 0;
+    while (at < n) {
+      const head = this.chunks[0]!;
+      const want = n - at;
+      if (head.length <= want) {
+        out.set(head, at);
+        at += head.length;
+        this.chunks.shift();
+      } else {
+        out.set(head.subarray(0, want), at);
+        this.chunks[0] = head.subarray(want);
+        at += want;
+      }
+    }
+    this.length -= n;
+    return out;
+  }
+}
+
+function parquetSchemaTypes(table: V1Table): { name: string; type: "INT32" | "STRING" }[] {
+  return table.columns.map((c) => ({
+    name: c.name,
+    type: c.type === "integer" ? "INT32" : "STRING",
+  }));
+}
+
+function checkInt32(table: V1Table, rows: readonly Row[]): void {
+  for (const c of table.columns) {
+    if (c.type !== "integer") continue;
+    for (const r of rows) {
+      const v = r[c.name];
+      if (typeof v === "number" && Math.abs(v) > INT32_MAX)
+        throw new V1ExportError(`${table.name}: ${c.name} ${v} does not fit INT32`);
+    }
+  }
+}
+
+/** CSV text of one table, header first; rows arrive in chunks. */
+function csvHeaderOf(table: V1Table): string {
+  return table.name === V1_DIRECTORY.name ? `${RELEASE_COLUMNS.join(",")}\r\n` : v1CsvHeader(table);
+}
+function csvBodyOf(table: V1Table, rows: readonly Row[]): string {
+  if (table.name !== V1_DIRECTORY.name) return v1CsvLines(table, rows);
+  return toReleaseCsv(rows).slice(csvHeaderOf(table).length);
+}
+
+/**
+ * The directory's rows, each checked, and refused unless government ids strictly increase: the
+ * page reads are keyset-ordered by id, so a repeat or a step back means a page was read twice or
+ * out of order (mergeReleaseRows' check, without holding every wide row in memory at once).
+ */
+async function* directoryChunks(bucket: R2Bucket, parts: number): AsyncGenerator<Row[]> {
+  let last = "";
+  let n = 0;
+  for await (const chunk of readRows(bucket, V1_DIRECTORY.name, parts, DIRECTORY_CHUNK_ROWS)) {
+    for (const raw of chunk) {
+      const row = checkReleaseRow(raw, `governments row ${++n}`);
+      const id = row["government_id"] as string;
+      if (id <= last) throw new NightlyError(`government ${id} appears twice or out of order`);
+      last = id;
+    }
+    yield chunk;
+  }
+}
+
+interface MemberResult {
+  table: string;
+  rows: number;
+  governments: number;
+  name: string;
+  sha256: string;
+}
+
+/**
+ * Builds <pack>-<format>.zip into `key` and returns its manifest entry. Members in pack order,
+ * then the data dictionary, then VERSION.txt (the order packZip uses).
+ */
+export async function buildZip(
+  deps: Pick<NightlyDeps, "bucket">,
+  state: Pick<NightlyRunState, "date" | "tables">,
+  pack: (typeof NIGHTLY_PACKS)[number],
+  format: NightlyFormat,
+  key: string,
+): Promise<NightlyFileInfo> {
+  const { bucket } = deps;
+  const upload = await bucket.createMultipartUpload(key, {
+    httpMetadata: { contentType: "application/zip" },
+  });
+  const uploaded: R2UploadedPart[] = [];
+  const buffer = new PartBuffer();
+  const zipHash: Hash = createHash("sha256");
+  let zipBytes = 0;
+  let failure: unknown = null;
+  const zip = new Zip((err, chunk) => {
+    if (err) {
+      failure = err;
+      return;
+    }
+    zipHash.update(chunk);
+    zipBytes += chunk.length;
+    buffer.push(chunk);
+  });
+  const flushParts = async (final: boolean): Promise<void> => {
+    if (failure) throw failure instanceof Error ? failure : new NightlyError("zip stream failed");
+    while (buffer.size >= UPLOAD_PART_BYTES || (final && buffer.size > 0)) {
+      uploaded.push(await upload.uploadPart(uploaded.length + 1, buffer.take(UPLOAD_PART_BYTES)));
+    }
+  };
+  const content = createHash("sha256");
+  const members: MemberResult[] = [];
+  try {
+    for (const tableName of pack.tables) {
+      const table = sourceOf(tableName).table;
+      const progress = state.tables[tableName]!;
+      const name = `${table.file}.${format}`;
+      const file =
+        format === "csv"
+          ? Object.assign(new ZipDeflate(name, { level: 6 }), { mtime: ZIP_EPOCH })
+          : Object.assign(new ZipPassThrough(name), { mtime: ZIP_EPOCH });
+      zip.add(file);
+      const memberHash = createHash("sha256");
+      const push = (bytes: Uint8Array, final: boolean): void => {
+        memberHash.update(bytes);
+        file.push(bytes, final);
+      };
+      const governments = new Set<string>();
+      let rows = 0;
+      const chunks: AsyncIterable<Row[]> =
+        table.name === V1_DIRECTORY.name
+          ? directoryChunks(bucket, progress.parts)
+          : readRows(bucket, table.name, progress.parts, PACK_CHUNK_ROWS);
+
+      let writer: ParquetWriter | null = null;
+      const sink = new ParquetSink((bytes) => {
+        memberHash.update(bytes);
+        file.push(bytes, false);
+      });
+      if (format === "csv") push(enc.encode(csvHeaderOf(table)), false);
+      for await (const chunk of chunks) {
+        rows += chunk.length;
+        for (const r of chunk) {
+          const g = r["government_id"];
+          if (typeof g === "string") governments.add(g);
+        }
+        if (format === "csv") {
+          push(enc.encode(csvBodyOf(table, chunk)), false);
+        } else {
+          checkInt32(table, chunk);
+          const columnData = parquetSchemaTypes(table).map((c) => ({
+            name: c.name,
+            data: chunk.map((r) => r[c.name] ?? null),
+            type: c.type,
+          }));
+          writer ??= new ParquetWriter({
+            writer: sink,
+            schema: schemaFromColumnData({ columnData }),
+          });
+          await writer.write({ columnData });
+        }
+        await flushParts(false);
+      }
+      if (rows !== progress.rows)
+        throw new NightlyError(
+          `${table.name}: parts hold ${rows} rows, the run counted ${progress.rows}`,
+        );
+      if (format === "csv") {
+        file.push(new Uint8Array(0), true);
+      } else {
+        if (!writer) {
+          const columnData = parquetSchemaTypes(table).map((c) => ({
+            name: c.name,
+            data: [] as (number | string | null)[],
+            type: c.type,
+          }));
+          writer = new ParquetWriter({
+            writer: sink,
+            schema: schemaFromColumnData({ columnData }),
+          });
+        }
+        await writer.finish();
+        file.push(new Uint8Array(0), true);
+      }
+      const sha = memberHash.digest("hex");
+      content.update(`${name}\0${sha}\n`);
+      members.push({ table: tableName, rows, governments: governments.size, name, sha256: sha });
+      await flushParts(false);
+    }
+    // The dictionary and VERSION.txt are part of the zip, not of the data hash.
+    const level = format === "csv" ? 6 : 0;
+    for (const [name, text] of [
+      ["DATA-DICTIONARY.md", NIGHTLY_DATA_DICTIONARY],
+      ["VERSION.txt", nightlyVersionText(state.date, pack.id, format)],
+    ] as const) {
+      const file =
+        level > 0
+          ? Object.assign(new ZipDeflate(name, { level: 6 }), { mtime: ZIP_EPOCH })
+          : Object.assign(new ZipPassThrough(name), { mtime: ZIP_EPOCH });
+      zip.add(file);
+      file.push(enc.encode(text), true);
+    }
+    zip.end();
+    await flushParts(true);
+    await upload.complete(uploaded);
+  } catch (err) {
+    await upload.abort().catch(() => undefined);
+    throw err;
+  }
+  if (zipBytes === 0) throw new NightlyError(`${key}: empty file`);
+  const tables: NightlyTableInfo[] = members.map((m) => ({
+    table: m.table,
+    rows: m.rows,
+    governments: m.governments,
+  }));
+  return {
+    name: nightlyZipName(pack.id, format),
+    pack: pack.id,
+    format,
+    rows: tables.reduce((n, t) => n + t.rows, 0),
+    tables,
+    bytes: zipBytes,
+    sha256: zipHash.digest("hex"),
+    content_sha256: content.digest("hex"),
+  };
+}
+
+/** A Parquet byte sink: the writer's buffer is drained into `emit` as it grows. */
+class ParquetSink extends ByteWriter {
+  constructor(private readonly emit: (bytes: Uint8Array) => void) {
+    super(1 << 20);
+    const drain = (): void => {
+      if (this.index > 0) {
+        this.emit(new Uint8Array(this.buffer.slice(0, this.index)));
+        this.index = 0;
+      }
+    };
+    const ensure = this.ensure.bind(this);
+    this.ensure = (size: number): void => {
+      if (this.index > 1 << 20) drain();
+      ensure(size);
+    };
+    this.finish = drain;
+    (this as unknown as { flush: () => void }).flush = drain;
+  }
+  override getBuffer(): ArrayBuffer {
+    throw new Error("getBuffer is not supported by ParquetSink");
+  }
+  override getBytes(): Uint8Array<ArrayBuffer> {
+    throw new Error("getBytes is not supported by ParquetSink");
+  }
+}
+
+async function packStep(deps: NightlyDeps, state: NightlyRunState): Promise<string> {
+  const have = new Set(state.files.map((f) => f.name));
+  for (const pack of NIGHTLY_PACKS) {
+    for (const format of NIGHTLY_FORMATS) {
+      const name = nightlyZipName(pack.id, format);
+      if (have.has(name)) continue;
+      const info = await buildZip(deps, state, pack, format, `${state.date}/${name}`);
+      state.files.push(info);
+      return `${name}: ${info.tables.map((t) => `${t.table} ${t.rows}`).join(", ")}; ${info.bytes} bytes`;
+    }
+  }
+  return "nothing left to pack";
+}
+
+// ---------------------------------------------------------------------------------------------
+// Publish.
+
+async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<NightlyOutcome> {
+  const { bucket } = deps;
+  const manifest = buildNightlyManifest({
+    builtAt: state.built_at,
+    files: state.files,
+    fingerprint: state.fingerprint,
+  });
+  const lastPointer = await getJson<{ date: string }>(bucket, "latest.json");
+  const lastManifest = lastPointer
+    ? await getJson<NightlyManifest>(bucket, `${lastPointer.date}/${NIGHTLY_MANIFEST}`)
+    : null;
+  const index = (await getJson<{ dates: string[] }>(bucket, "index.json")) ?? { dates: [] };
+  const wasPublished = index.dates.includes(state.date);
+
+  // Identical data: drop this build's zips (unless the date was already published), refresh only
+  // the check state so tomorrow's change check starts from today's fingerprint.
+  if (!state.force && sameNightlyContent(lastManifest, manifest)) {
+    if (!wasPublished) {
+      await bucket.delete(NIGHTLY_FILE_NAMES.map((n) => `${state.date}/${n}`));
+    }
+    await bucket.put(
+      "state.json",
+      json({ fingerprint: state.fingerprint, checked_at: state.built_at }),
+    );
+    return { status: "published", date: state.date, files: 0, skipped: true, pruned: [] };
+  }
+
+  await bucket.put(`${state.date}/${NIGHTLY_MANIFEST}`, json(manifest), {
+    httpMetadata: { contentType: "application/json" },
+  });
+  const back = await getJson<NightlyManifest>(bucket, `${state.date}/${NIGHTLY_MANIFEST}`);
+  if (!back || back.built_at !== state.built_at)
+    throw new NightlyError(`${state.date}/${NIGHTLY_MANIFEST} did not read back as written`);
+  for (const f of manifest.files) {
+    const head = await bucket.head(`${state.date}/${f.name}`);
+    if (!head || head.size !== f.bytes)
+      throw new NightlyError(
+        `${state.date}/${f.name}: stored ${head?.size ?? "nothing"}, expected ${f.bytes} bytes`,
+      );
+  }
+  await bucket.put("latest.json", json({ date: state.date, built_at: state.built_at }), {
+    httpMetadata: { contentType: "application/json" },
+  });
+  await bucket.put(
+    "state.json",
+    json({ fingerprint: state.fingerprint, checked_at: state.built_at }),
+  );
+  const dates = [...new Set([...index.dates, state.date])].sort();
+  const prune = nightlyDatesToPrune(dates);
+  for (const d of prune) await bucket.delete(NIGHTLY_FILE_NAMES.map((n) => `${d}/${n}`));
+  await bucket.put("index.json", json({ dates: dates.filter((d) => !prune.includes(d)) }), {
+    httpMetadata: { contentType: "application/json" },
+  });
+  return {
+    status: "published",
+    date: state.date,
+    files: manifest.files.length,
+    skipped: false,
+    pruned: prune,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Status, for GET /admin/export-nightly/status.
+
+export interface NightlyStatus {
+  run: null | {
+    date: string;
+    stage: string;
+    steps: number;
+    changed: string[];
+    started_at: string;
+    leased_until: string;
+    tables: Record<string, { rows: number; parts: number; done: boolean }>;
+    files_packed: number;
+  };
+  latest: { date: string; built_at: string } | null;
+  manifest_files: number | null;
+}
+
+export async function nightlyStatus(bucket: R2Bucket): Promise<NightlyStatus> {
+  const held = await readWork(bucket);
+  const latest = await getJson<{ date: string; built_at: string }>(bucket, "latest.json");
+  const manifest = latest
+    ? await getJson<NightlyManifest>(bucket, `${latest.date}/${NIGHTLY_MANIFEST}`)
+    : null;
+  return {
+    run: held
+      ? {
+          date: held.state.date,
+          stage: held.state.stage,
+          steps: held.state.steps,
+          changed: held.state.changed,
+          started_at: held.state.built_at,
+          leased_until: held.state.lease_until,
+          tables: Object.fromEntries(
+            Object.entries(held.state.tables).map(([k, v]) => [
+              k,
+              { rows: v.rows, parts: v.parts, done: v.done },
+            ]),
+          ),
+          files_packed: held.state.files.length,
+        }
+      : null,
+    latest,
+    manifest_files: manifest ? manifest.files.length : null,
+  };
+}

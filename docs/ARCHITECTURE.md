@@ -59,8 +59,11 @@ The schema is in `projects/gap-map/migrations/`; the v1 columns are described in
 
 ## Deploy and backups
 
-On merge to `main`, CI applies D1 migrations and deploys the changed workers. A daily job exports
-the database to R2, kept 30 days.
+On merge to `main`, CI applies D1 migrations and deploys the changed workers. The nightly public
+data files are built by the api Worker's cron (04:45 UTC, `core/src/nightly-job.ts`). D1 Time Travel
+(on for every D1 database, point-in-time restore for the last 30 days, no job to run) is the
+database's backup; the GitHub export workflow (`gap-map-backup.yml`, a SQL dump to R2 kept 30 days)
+is kept as a manual offline copy.
 
 ## Crawling
 
