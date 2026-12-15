@@ -1829,3 +1829,36 @@ export {
   screenAgendaTitles,
 } from "./name-screen-run.js";
 export type { NameScreenRun, NameScreenStatus } from "./name-screen-run.js";
+
+export {
+  PRECHECK_AUDIT_MIN,
+  PRECHECK_AUDIT_SHARE,
+  PRECHECK_SOURCE,
+  PRECHECK_VERSION,
+  CONFIRM_FACTS_SQL,
+  FRESH_STEP_NAMES,
+  auditSample,
+  buildPrecheckRecord,
+  classifyConfirm,
+  classifyFresh,
+  classifyStored,
+  confirmQueue,
+  factsFromRow,
+  ineligibleForScriptedNone,
+  loadConfirmFacts,
+  parsePrecheckRecord,
+  precheckNote,
+  shapePrecheckRun,
+} from "./confirm-precheck.js";
+export type {
+  ConfirmFacts,
+  ConfirmFactsRow,
+  ConfirmOutcome,
+  ConfirmQueueItem,
+  ConfirmVerdict,
+  FreshStep,
+  FreshSteps,
+  PrecheckRecord,
+  PrecheckRun,
+  StandardRow,
+} from "./confirm-precheck.js";
