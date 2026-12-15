@@ -10,6 +10,9 @@ import {
   runDailyReport,
   supersedeStaleEssentials,
   verifyEssentialsBatch,
+  autoRequeueBatchSize,
+  autoRequeueEssentials,
+  isAutoRequeueTick,
   verifyWebsiteCandidates,
   type Mailer,
 } from "@gap-map/core";
@@ -48,6 +51,8 @@ export interface Env {
    * pauses the job. One location per host per tick.
    */
   ESSENTIALS_VERIFY_BATCH?: string;
+  /** Locations per tick the cron sends back from the pre-guard cohorts; unset or 0 is off. */
+  ESSENTIALS_AUTO_REQUEUE?: string;
   /**
    * Trust pages (routes/trust.ts): "public" opens /status and /receipts/* to everyone. Unset (the
    * default) or any other value keeps them behind the admin key, so merging publishes nothing.
@@ -338,6 +343,25 @@ export async function scheduled(
     return; // this minute's query budget is the sweep's; verification resumes next tick
   }
   if (await analyticsTick(controller, env)) return;
+  const requeueLimit = autoRequeueBatchSize(env);
+  if (requeueLimit > 0 && isAutoRequeueTick(controller.scheduledTime)) {
+    const refill = autoRequeueEssentials(env.GAPMAP_DB, { limit: requeueLimit })
+      .then((r) => {
+        if (r.enough) return false;
+        log.info("essentials auto-requeue tick", { ...r, count: r.requeued });
+        return true;
+      })
+      .catch((err: unknown) => {
+        log.error("essentials auto-requeue failed", {
+          error: err,
+          error_kind: "essentials_auto_requeue",
+        });
+        return true;
+      });
+    ctx.waitUntil(refill);
+    // Only a tick that did work keeps this minute's query budget; a count alone costs one query.
+    if (await refill) return;
+  }
   const minute = new Date(controller.scheduledTime).getUTCMinutes();
   await exploreExports(env, minute);
   const essentialsLimit = essentialsVerifyBatchSize(env);

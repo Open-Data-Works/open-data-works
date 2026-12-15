@@ -1,0 +1,260 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import {
+  AUTO_REQUEUE_THRESHOLD,
+  MAX_AUTO_REQUEUE_BATCH,
+  REQUEUE_COHORTS,
+  autoRequeueBatchSize,
+  autoRequeueEssentials,
+  countServablePending,
+  isAutoRequeueTick,
+} from "../essentials-auto-requeue.js";
+import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+
+const dir = new URL("../../../ops/queries/", import.meta.url);
+const readText = readFileSync as unknown as (path: URL, encoding: "utf8") => string;
+const opsSql = (name: string) =>
+  readText(new URL(name, dir), "utf8")
+    .split("\n")
+    .filter((l) => !/^\s*--/.test(l))
+    .join("\n")
+    .trim()
+    .replace(/;$/, "")
+    .replace(/\nLIMIT 1000$/, "");
+
+async function seeded() {
+  const { db, sqlite } = await migratedD1();
+  seedGovernments(sqlite, [
+    { id: "1", name: "Union Township", status: "found", population: 6000, state: "OH" },
+    { id: "2", name: "Sharon Township", status: "found", population: 4000, state: "OH" },
+    { id: "3", name: "Gone Township", status: "found", population: 10, state: "OH" },
+  ]);
+  for (const [gid, cid] of [
+    ["1", 11],
+    ["2", 22],
+  ] as const) {
+    sqlite
+      .prepare(
+        `INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+         VALUES (?, ?, 'https://x.gov/', 'manual', '2026-10-01', 'accepted')`,
+      )
+      .all(cid, gid);
+    sqlite
+      .prepare(
+        `UPDATE government_websites SET website_url = 'https://x.gov/', candidate_id = ? WHERE government_id = ?`,
+      )
+      .all(cid, gid);
+  }
+  let n = 0;
+  const add = (
+    gid: string,
+    cid: number,
+    category: string,
+    label: string,
+    over: { verdict?: string; url?: string; verified?: string } = {},
+  ) =>
+    Number(
+      sqlite
+        .prepare(
+          `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
+             host_kind, method, label, verdict, found_at, verified_at)
+           VALUES (?, ?, ?, ?, 'own_site', 'strong_label', ?, ?, '2026-10-14', ?) RETURNING id`,
+        )
+        .get(
+          gid,
+          cid,
+          category,
+          over.url ?? `https://x.gov/${n++}`,
+          label,
+          over.verdict ?? "confirmed",
+          over.verified ?? "2026-11-01T00:00:00Z",
+        )?.id,
+    );
+  return { db, sqlite, add };
+}
+
+describe("auto requeue configuration", () => {
+  it("reads ESSENTIALS_AUTO_REQUEUE: unset, 0 and junk are off; capped", () => {
+    expect(autoRequeueBatchSize({})).toBe(0);
+    expect(autoRequeueBatchSize({ ESSENTIALS_AUTO_REQUEUE: "0" })).toBe(0);
+    expect(autoRequeueBatchSize({ ESSENTIALS_AUTO_REQUEUE: "lots" })).toBe(0);
+    expect(autoRequeueBatchSize({ ESSENTIALS_AUTO_REQUEUE: "-5" })).toBe(0);
+    expect(autoRequeueBatchSize({ ESSENTIALS_AUTO_REQUEUE: "50" })).toBe(50);
+    expect(autoRequeueBatchSize({ ESSENTIALS_AUTO_REQUEUE: "5000" })).toBe(MAX_AUTO_REQUEUE_BATCH);
+  });
+
+  it("ticks on an even minute only, once in ten", () => {
+    const at = (m: number) => Date.UTC(2026, 11, 15, 10, m);
+    expect([4, 14, 24, 34, 44, 54].every((m) => isAutoRequeueTick(at(m)))).toBe(true);
+    expect([0, 1, 3, 5, 10, 13, 30].some((m) => isAutoRequeueTick(at(m)))).toBe(false);
+  });
+});
+
+describe("cohort queries match the ops queries", () => {
+  it("embeds the ops SQL verbatim (minus comments and LIMIT)", () => {
+    const files: Record<string, string> = {
+      notices: "27-essentials-notices-requeue.sql",
+      permits: "26-essentials-permits-requeue.sql",
+      budget: "29-essentials-budget-requeue.sql",
+    };
+    expect(REQUEUE_COHORTS.map((c) => c.name)).toEqual(Object.keys(files));
+    for (const c of REQUEUE_COHORTS) expect(c.sql).toBe(opsSql(files[c.name]!));
+  });
+});
+
+describe("autoRequeueEssentials", () => {
+  it("does nothing while enough locations are pending", async () => {
+    const { db, add } = await seeded();
+    add("1", 11, "notices_news", "News");
+    for (let i = 0; i < AUTO_REQUEUE_THRESHOLD; i++)
+      add("1", 11, "meetings", "x", { verdict: "pending" });
+    expect(await countServablePending(db)).toBe(AUTO_REQUEUE_THRESHOLD);
+    const r = await autoRequeueEssentials(db, { limit: 10 });
+    expect(r).toMatchObject({ enough: true, requeued: 0, pending: AUTO_REQUEUE_THRESHOLD });
+  });
+
+  it("is off with a limit of 0", async () => {
+    const { db, add } = await seeded();
+    const id = add("1", 11, "notices_news", "News");
+    expect(await autoRequeueEssentials(db, { limit: 0 })).toMatchObject({ requeued: 0 });
+    const row = await db
+      .prepare("SELECT verdict FROM essential_locations WHERE id = ?")
+      .bind(id)
+      .first<{ verdict: string }>();
+    expect(row?.verdict).toBe("confirmed");
+  });
+
+  it("requeues cohorts in order up to the limit, logs it, and never repeats a location", async () => {
+    const { db, sqlite, add } = await seeded();
+    const n1 = add("1", 11, "notices_news", "News");
+    const n2 = add("2", 22, "notices_news", "Notices");
+    const p1 = add("1", 11, "permits_licensing", "Parking Permits");
+    const b1 = add("1", 11, "budget_finance", "Finance Office");
+    add("1", 11, "budget_finance", "Budget", { verified: "2026-12-05T00:00:00Z" }); // judged under the guards
+    add("1", 11, "meetings", "Agenda"); // no cohort
+    const r1 = await autoRequeueEssentials(db, { limit: 2 });
+    expect(r1).toMatchObject({
+      requeued: 2,
+      enough: false,
+      exhausted: false,
+      cohorts: { notices: 2 },
+    });
+    const verdict = (id: number) =>
+      (
+        sqlite.prepare("SELECT verdict FROM essential_locations WHERE id = ?").get(id) as {
+          verdict: string;
+        }
+      ).verdict;
+    expect([verdict(n1), verdict(n2), verdict(p1), verdict(b1)]).toEqual([
+      "pending",
+      "pending",
+      "confirmed",
+      "confirmed",
+    ]);
+    const logged = sqlite
+      .prepare(`SELECT method, status FROM flow_runs WHERE flow = 'essentials_requeue'`)
+      .all();
+    expect(logged).toEqual([
+      { method: "notices-guards-2026-12", status: "requeued" },
+      { method: "notices-guards-2026-12", status: "requeued" },
+    ]);
+    // Next tick carries on with the next cohorts.
+    const r2 = await autoRequeueEssentials(db, { limit: 5 });
+    expect(r2).toMatchObject({ requeued: 2, cohorts: { permits: 1, budget: 1 }, exhausted: false });
+    expect([verdict(p1), verdict(b1)]).toEqual(["pending", "pending"]);
+    // Everything listed is now pending (and under the threshold): nothing left.
+    const r3 = await autoRequeueEssentials(db, { limit: 5 });
+    expect(r3).toMatchObject({ requeued: 0, exhausted: true });
+  });
+
+  it("does not list what a by-hand requeue already sent under the same reason", async () => {
+    const { db, add, sqlite } = await seeded();
+    const done = add("1", 11, "notices_news", "News");
+    const next = add("1", 11, "notices_news", "Notices");
+    sqlite
+      .prepare(
+        `INSERT INTO flow_runs (flow, subject_id, status, method, detail, ran_at)
+         VALUES ('essentials_requeue', '1', 'requeued', 'notices-guards-2026-12', json_object('location_id', ?), '2026-12-14')`,
+      )
+      .all(done);
+    const r = await autoRequeueEssentials(db, { limit: 5 });
+    expect(r.requeued).toBe(1);
+    const row = sqlite
+      .prepare("SELECT verdict FROM essential_locations WHERE id = ?")
+      .get(next) as { verdict: string };
+    expect(row.verdict).toBe("pending");
+  });
+
+  it("logs a refused address as skipped and does not requeue or relist it", async () => {
+    const { db, add, sqlite } = await seeded();
+    const login = add("1", 11, "notices_news", "News", {
+      url: "https://x.gov/login?token=abcdef123456",
+    });
+    const ok = add("2", 22, "notices_news", "Notices");
+    const r1 = await autoRequeueEssentials(db, { limit: 1 });
+    expect(r1).toMatchObject({ requeued: 0, skippedRefused: 1 });
+    expect(
+      (
+        sqlite.prepare("SELECT verdict FROM essential_locations WHERE id = ?").get(login) as {
+          verdict: string;
+        }
+      ).verdict,
+    ).toBe("confirmed");
+    const r2 = await autoRequeueEssentials(db, { limit: 1 });
+    expect(r2.requeued).toBe(1);
+    expect(
+      (
+        sqlite.prepare("SELECT verdict FROM essential_locations WHERE id = ?").get(ok) as {
+          verdict: string;
+        }
+      ).verdict,
+    ).toBe("pending");
+    const skipped = sqlite
+      .prepare(
+        `SELECT status FROM flow_runs WHERE flow = 'essentials_requeue' AND status = 'skipped_refused'`,
+      )
+      .all();
+    expect(skipped).toHaveLength(1);
+  });
+
+  it("leaves a website lane A dropped alone", async () => {
+    const { db, add, sqlite } = await seeded();
+    sqlite
+      .prepare(
+        `INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+         VALUES (999, '2', 'https://old.gov/', 'manual', '2026-09-01', 'accepted')`,
+      )
+      .all();
+    add("2", 999, "notices_news", "News");
+    expect(await autoRequeueEssentials(db, { limit: 5 })).toMatchObject({
+      requeued: 0,
+      exhausted: true,
+    });
+  });
+
+  it("leaves out rows verified under the guards and inactive governments", async () => {
+    const { db, add, sqlite } = await seeded();
+    sqlite
+      .prepare(
+        `INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict) VALUES (33, '3', 'https://g.gov/', 'manual', '2026-10-01', 'accepted')`,
+      )
+      .all();
+    sqlite
+      .prepare(
+        `UPDATE government_websites SET website_url = 'https://g.gov/', candidate_id = 33 WHERE government_id = '3'`,
+      )
+      .all();
+    sqlite.prepare(`UPDATE governments SET is_active = 0 WHERE id = '3'`).all();
+    const old = add("1", 11, "notices_news", "News", { verified: "2026-12-01T00:00:00Z" });
+    add("1", 11, "notices_news", "Notices", { verified: "2026-12-15T08:00:00Z" });
+    add("1", 11, "permits_licensing", "Parking Permits", { verified: "2026-12-11T00:00:00Z" });
+    add("3", 33, "notices_news", "News", { verified: "2026-12-01T00:00:00Z" });
+    const r = await autoRequeueEssentials(db, { limit: 10 });
+    expect(r.requeued).toBe(1);
+    expect(r.cohorts).toEqual({ notices: 1 });
+    const row = sqlite.prepare("SELECT verdict FROM essential_locations WHERE id = ?").get(old) as {
+      verdict: string;
+    };
+    expect(row.verdict).toBe("pending");
+  });
+});

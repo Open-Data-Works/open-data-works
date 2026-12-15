@@ -11,7 +11,8 @@
 -- and reports first; zoning after a first batch shows how many flip), then run essentials-verify.mjs.
 -- Label only: a general label ("Permits") on a narrow page is not listed, nor a "Building and
 -- Zoning" label on a zoning-only page; verify catches those when it next judges them.
--- A location already requeued with that reason is left out. Only websites lane A still stands
+-- A location verified on or after 2026-12-10 (already under the guards), one already requeued with
+-- that reason and one of an inactive government are left out. Only websites lane A still stands
 -- behind. Params: none.
 WITH c AS (
   SELECT l.id, l.government_id,
@@ -22,7 +23,9 @@ WITH c AS (
   FROM essential_locations l
   JOIN government_websites gw ON gw.government_id = l.government_id
     AND gw.status = 'found' AND gw.candidate_id = l.website_candidate_id
+  JOIN governments g ON g.id = l.government_id AND g.is_active = 1
   WHERE l.category = 'permits_licensing' AND l.verdict = 'confirmed' AND l.host_kind <> 'vendor'
+    AND coalesce(l.verified_at, '') < '2026-12-10'
 ),
 k AS (
   SELECT id, government_id, w,

@@ -41,6 +41,11 @@ WEBSITE_VERIFY_BATCH = "40"
 # locations per tick, one per host, politely (robots, honest User-Agent, no walls worked around).
 # "0" pauses it. A budget page needing a browser stays pending for scripts/essentials-verify.mjs.
 ESSENTIALS_VERIFY_BATCH = "15"
+# Refill of that queue (core/src/essentials-auto-requeue.ts): on minute :x4 of every 10, when fewer
+# than 200 locations are pending, send up to this many (max 100) of the next pre-guard confirmed
+# locations (notices, permits, budget) back to pending, so the cron re-judges them under today's
+# guards. "0" pauses it (unset is off too); change the value in a PR, CI deploys it.
+ESSENTIALS_AUTO_REQUEUE = "100"
 # The daily site-analytics report (core/src/site-events.ts, cron 13:00 UTC). REPORT_FROM must be an
 # address on the zone that has Email Routing. REPORT_TO is the destination; like the binding's
 # destination_address below it holds a placeholder in git and CI fills both from the
