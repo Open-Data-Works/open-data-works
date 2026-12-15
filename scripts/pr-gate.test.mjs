@@ -8,10 +8,9 @@ import {
   isAllowedEmail,
   nameCandidates,
   scanAdded,
-  ALLOW_MARKER,
 } from "./pr-gate.mjs";
 
-// A stand-in for core's screenTitle: flags a title naming "Gerald Voss".
+// A stand-in for core's screenTitle: flags a title naming "Gerald Voss". // pr-gate: allow synthetic
 const screen = (s) => ({ flagged: /Gerald Voss/.test(s) });
 const scan = (file, text) => scanAdded([{ file, line: 1, text }], screen);
 const rules = (file, text) => scan(file, text).map((f) => f.rule);
@@ -78,13 +77,13 @@ test("emails: only project aliases, example.* and placeholders pass", () => {
 });
 
 test("names: only in test, fixture and data files, and only in quoted strings or cells", () => {
-  const line = 'const t = "Appeal of Gerald Voss";';
+  const line = 'const t = "Appeal of Gerald Voss";'; // pr-gate: allow synthetic
   assert.deepEqual(rules("core/src/__tests__/a.test.ts", line), ["name"]);
   assert.deepEqual(
-    rules("core/src/__tests__/fixtures/a.json", '{"title": "Appeal of Gerald Voss"}'),
+    rules("core/src/__tests__/fixtures/a.json", '{"title": "Appeal of Gerald Voss"}'), // pr-gate: allow synthetic
     ["name"],
   );
-  assert.deepEqual(rules("data/rows.csv", "1,Appeal of Gerald Voss,2026"), ["name"]);
+  assert.deepEqual(rules("data/rows.csv", "1,Appeal of Gerald Voss,2026"), ["name"]); // pr-gate: allow synthetic
   assert.deepEqual(rules("core/src/a.ts", line), [], "source files are not fixtures");
   assert.deepEqual(rules("core/src/__tests__/a.test.ts", 'it("approves the minutes", () => {'), []);
   assert.deepEqual(nameCandidates("const x = a + b;"), []);
@@ -92,7 +91,7 @@ test("names: only in test, fixture and data files, and only in quoted strings or
 });
 
 test("the allow marker skips one line, and lockfiles are not read", () => {
-  const line = `const t = "Appeal of Gerald Voss"; // ${ALLOW_MARKER} synthetic`;
+  const line = `const t = "Appeal of Gerald Voss"; // pr-gate: allow synthetic`;
   assert.deepEqual(rules("core/src/__tests__/a.test.ts", line), []);
   const id = "0123456789abcdef".repeat(2);
   assert.deepEqual(rules("pnpm-lock.yaml", `integrity ${id}`), []);
