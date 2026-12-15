@@ -2273,7 +2273,82 @@ describe("parseCivicClerkAgenda", () => {
   });
 });
 
+describe("parseCivicClerkAgenda: passFail -1 (stored shapes, 2026-12)", () => {
+  // 10,202 stored CivicClerk rows carry passFail -1; the minutes record most as approved.
+  const read = (motion: Record<string, unknown>) =>
+    parseCivicClerkAgenda(
+      JSON.stringify({
+        items: [
+          {
+            id: 1,
+            agendaObjectItemOutlineNumber: "1.",
+            agendaObjectItemName: "Budget amendment",
+            minutesItemVotes: [{ passFail: -1, ...motion }],
+          },
+        ],
+      }),
+    ).items[0]!;
+
+  it("reads an approving motion with more yes than no votes as passed", () => {
+    const item = read({ motionName: "Approved", yesVotes: ["A. Member", "B. Member"] });
+    expect(item.outcome).toBe("passed");
+    expect(item.outcomeRaw).toBe("passFail=-1");
+    for (const name of [
+      "approve",
+      "Grant as amended",
+      "Adopt",
+      "Approve item 6 on the consent agenda",
+    ]) {
+      expect(read({ motionName: name, yesVotes: ["A. Member"] }).outcome).toBe("passed");
+    }
+  });
+
+  it("keeps other what no vote or wording proves approved", () => {
+    expect(read({ motionName: "approve" }).outcome).toBe("other");
+    expect(read({ motionName: "approve", yesVotes: ["A"], noVotes: ["B", "C"] }).outcome).toBe(
+      "other",
+    );
+    expect(read({ motionName: "approve", yesVotes: ["A"], noVotes: ["B"] }).outcome).toBe("other");
+    for (const name of [
+      "Tabled",
+      "Recommend approval to the town council",
+      "Deny",
+      "Not approved",
+    ]) {
+      expect(read({ motionName: name, yesVotes: ["A. Member"] }).outcome).toBe("other");
+    }
+  });
+});
+
 describe("parseEscribeAgenda", () => {
+  it("does not give the last item the selected-item panel's list of every item's files (Teton Co WY)", () => {
+    const item = (id: number, n: string, title: string, doc: number | null) =>
+      `<div class='AgendaItemContainer'><div class='AgendaItem AgendaItem${id}'><h2 id='AgendaItemAgendaItem${id}TitleHeader'><div class='AgendaItemCounter'>${n}</div><div class='AgendaItemTitle'><a>${title}</a></div></h2>` +
+      (doc === null
+        ? ""
+        : `<div class='AgendaItemAttachmentsList'><a href="filestream.ashx?DocumentId=${doc}">File ${doc}</a></div>`) +
+      `</div></div>`;
+    const panel =
+      `<div class='visible-md visible-lg AgendaItemSelectedDetailsContainer'><ol>` +
+      [101, 102, 103]
+        .map((d) => `<li><a href="filestream.ashx?DocumentId=${d}">File ${d}</a></li>`)
+        .join("") +
+      `</ol></div>`;
+    const html =
+      item(1, "A.1", "First", 101) +
+      item(2, "A.2", "Second", 102) +
+      item(3, "C.", "Adjourn", null) +
+      panel;
+    const p = parseEscribeAgenda(html, "pub-x");
+    expect(
+      p.items.map((i) => [i.itemNumber, i.attachments.map((a) => a.vendorAttachmentId)]),
+    ).toEqual([
+      ["A.1", ["101"]],
+      ["A.2", ["102"]],
+      ["C.", []],
+    ]);
+  });
+
   it("keeps numbered items under their sections with deduplicated file links", () => {
     const p = parseEscribeAgenda(HOLLISTER, "pub-hollister");
     expect(p.recognized).toBe(true);

@@ -2258,8 +2258,20 @@ function civicClerkItem(
   }
   // The item's own pass/fail, else its last motion's. Only 1 is known to mean "passed".
   const pf = typeof x.passFail === "number" && x.passFail !== 0 ? x.passFail : lastPassFail;
+  // CivicClerk also stores passFail -1 on motions the minutes record as approved (10,202 stored
+  // rows, 2026-12): the flag says nothing, so the motion's own words and its recorded vote decide.
+  // An approving motion that more members voted for than against passed; one with no vote
+  // recorded, a tie or a recommendation stays "other", never guessed.
+  const last = motions.length > 0 ? obj(motions[motions.length - 1]) : null;
+  const tally = (key: string): number =>
+    last && Array.isArray(last[key]) ? (last[key] as unknown[]).length : 0;
+  const approvedByVote =
+    typeof pf === "number" &&
+    pf < 0 &&
+    motionApproves(lastMotion) &&
+    tally("yesVotes") > tally("noVotes");
   const outcome: AgendaItemOutcome | null =
-    pf === 1 ? "passed" : typeof pf === "number" && pf !== 0 ? "other" : null;
+    pf === 1 || approvedByVote ? "passed" : typeof pf === "number" && pf !== 0 ? "other" : null;
   const attachments: ParsedAgendaAttachment[] = [];
   const seen = new Set<string>();
   for (const a of Array.isArray(x.attachmentsList) ? x.attachmentsList : []) {
@@ -2291,6 +2303,17 @@ function civicClerkItem(
   };
 }
 
+const MOTION_APPROVES_RE =
+  /\b(approve|approved|adopt|adopted|grant|granted|accept|accepted|carried|ratify|ratified)\b/;
+const MOTION_NOT_A_RESULT_RE =
+  /\b(not|deny|denied|disapprove|disapproved|without|table|tabled|defer|deferred|continue|continued|refer|referred|ref\.|recommend|recommendation|rec\.|postpone|postponed|withdraw|withdrawn)(?=\W|$)/;
+
+/** A CivicClerk motion name that approves the item itself ("Approve", "Grant as amended"). */
+function motionApproves(name: string | null): boolean {
+  const n = (name ?? "").toLowerCase();
+  return MOTION_APPROVES_RE.test(n) && !MOTION_NOT_A_RESULT_RE.test(n);
+}
+
 // ── eScribe ─────────────────────────────────────────────────────────────────────────────────
 
 // Single- or double-quoted, with or without a trailing space (Hollister vs Coronado layouts).
@@ -2300,6 +2323,17 @@ const ESCRIBE_LEVEL_RE = /<h(\d)\b[^>]*TitleHeader/i;
 const ESCRIBE_TITLE_RE = /class=['"]AgendaItemTitle['"][^>]*>([\s\S]*?)<\/div>/i;
 const ESCRIBE_DOC_RE =
   /<a\b[^>]*href=["'](?:\.\/)?filestream\.ashx\?DocumentId=(\d+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+
+// After the last item the page carries the selected-item panel (Teton Co WY): one list of every
+// item's files, each tagged with its item's id. The last item must not take them (its own list
+// ends before the panel), so an item's text stops where the panel starts.
+const ESCRIBE_PANEL_RE = /class=['"][^'"]*\bAgendaItemSelectedDetails\w*/i;
+
+function escribeItemChunk(html: string, start: number, end: number): string {
+  const chunk = html.slice(start, end);
+  const panel = ESCRIBE_PANEL_RE.exec(chunk);
+  return panel ? chunk.slice(0, panel.index) : chunk;
+}
 
 /**
  * eScribe `Meeting.aspx?Id=<id>&Agenda=Agenda&lang=English` (HTML, checked on Hollister CA
@@ -2324,7 +2358,7 @@ export function parseEscribeAgenda(html: string, tenant: string): ParsedAgenda {
   };
   const rows: Row[] = [];
   starts.forEach((m, i) => {
-    const chunk = html.slice(m.index, starts[i + 1]?.index ?? html.length);
+    const chunk = escribeItemChunk(html, m.index, starts[i + 1]?.index ?? html.length);
     const counter = ESCRIBE_COUNTER_RE.exec(chunk);
     const title = ESCRIBE_TITLE_RE.exec(chunk);
     const attachments: ParsedAgendaAttachment[] = [];
