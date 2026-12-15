@@ -16,10 +16,11 @@
 //       [--year 2024 ...] (default: every BAS year core knows) [--out DIR] [--since YYYY]
 //       [--api URL] [--secret-file PATH]
 //
-// --since drops changes that took effect before YYYY (default 2020: the 2022 Census of
-// Governments list is the baseline, and a government deleted long before is not in it).
-// Writes DIR/dissolve-candidates.json (ran_by is a placeholder: dissolve.mjs refuses it until a person
-// puts the session URL in) and DIR/dissolve-review.json.
+// --since YYYY drops changes that took effect before YYYY (default: none dropped; an old
+// effective date goes to the review file instead, because Census keys some years late and Leary TX
+// (2019) is still in the directory).
+// Writes DIR/dissolve-candidates.json (ran_by, successor_name and source_url are empty: dissolve.mjs
+// refuses it until a person fills them in with the confirming official record) and DIR/dissolve-review.json.
 // CANDIDATES, NOT FACTS: an action X is a federal change record, and 2 of the 5 X rows of the 2023-2025
 // files are wrong for us (Essex Junction VT: the village became the city we list; Duncan AZ: still a
 // town). Confirm each candidate against an official record, then record only the confirmed ones. Needs the built core
@@ -54,7 +55,7 @@ const fail = (msg) => {
 
 const years = args.flatMap((a, i) => (args[i - 1] === "--year" ? [Number(a)] : []));
 const wanted = years.length > 0 ? years : [...BAS_YEARS];
-const since = Number(option(args, "since", "2020"));
+const since = Number(option(args, "since", "0"));
 if (!Number.isInteger(since)) fail("--since must be a year");
 const outDir = option(args, "out", ".");
 mkdirSync(outDir, { recursive: true });

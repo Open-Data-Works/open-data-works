@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   BAS_HEADER,
   BAS_NO_SUCCESSOR,
+  BAS_BASE_URL,
   BAS_YEARS,
   REVIEW_REASONS,
   BasInputError,
@@ -11,10 +12,12 @@ import {
   deletedEntities,
   matchDeletedEntities,
   nameStem,
+  namesMatch,
   parseBasRows,
   splitBasText,
   storeBasSnapshot,
 } from "../dissolution-precheck.js";
+import { parseDissolutions } from "../dissolutions.js";
 import { migratedD1 } from "./sqlite-d1.js";
 
 const row = (o: Record<string, string>) => BAS_HEADER.map((h) => o[h] ?? "").join("\t");
@@ -129,6 +132,24 @@ describe("BAS file registry", () => {
   });
 });
 
+describe("recording refuses a candidate nobody confirmed", () => {
+  const item = {
+    government_id: "1",
+    successor_name: "City of X",
+    effective_date: "2023-06-13",
+    source_url: "https://county.example.gov/record",
+  };
+  const req = (o: object) =>
+    parseDissolutions({ ran_by: "https://claude.ai/code/s", items: [{ ...item, ...o }] });
+  it("needs a named successor and an official source other than the BAS file", () => {
+    expect(req({}).ok).toBe(true);
+    expect(req({ successor_name: BAS_NO_SUCCESSOR }).ok).toBe(false);
+    expect(req({ successor_name: "" }).ok).toBe(false);
+    expect(req({ source_url: "" }).ok).toBe(false);
+    expect(req({ source_url: `${BAS_BASE_URL}/US_bas2024.txt` }).ok).toBe(false);
+  });
+});
+
 describe("parse", () => {
   it("reads the published layout and refuses a changed header", () => {
     const changes = parseBasRows(splitBasText(file([FLETCHER, ANNEX])));
@@ -159,6 +180,29 @@ describe("parse", () => {
       "Fletcher village",
       "Hayfield township",
     ]);
+  });
+
+  it("restores leading zeros a numeric xlsx cell lost", () => {
+    const header = [...BAS_HEADER];
+    const r: (string | number)[] = header.map(() => "");
+    r[0] = 10100000820;
+    r[3] = "Alabaster city";
+    r[4] = 820;
+    r[5] = 7;
+    r[7] = "X";
+    r[16] = 1;
+    const [c] = parseBasRows([header, r]);
+    expect(c).toMatchObject({
+      basId: "10100000820",
+      fipsCode: "00820",
+      countyFips: "007",
+      stateFips: "01",
+    });
+  });
+
+  it("compares a name made only of type words as a whole", () => {
+    expect(namesMatch("CITY OF GRANT", "Grant city")).toBe(true);
+    expect(namesMatch("CITY OF GRANT", "Gore city")).toBe(false);
   });
 
   it("compares names by their distinctive part", () => {
@@ -231,8 +275,9 @@ describe("match and list (real SQL)", () => {
     const list = buildPrecheckList(hits, all, url);
     expect(list.items.map((i) => i.government_id).sort()).toEqual(["g-fletcher", "g-hayfield"]);
     expect(list.items[0]).toMatchObject({
-      successor_name: BAS_NO_SUCCESSOR,
-      source_url: url(),
+      successor_name: "",
+      source_url: "",
+      bas_file_url: url(),
     });
     expect(list.items.find((i) => i.government_id === "g-fletcher")).toMatchObject({
       effective_date: "2023-06-13",
@@ -242,6 +287,25 @@ describe("match and list (real SQL)", () => {
     expect(reasons["g-hook"]).toEqual(["no_effective_date"]);
     for (const r of Object.values(reasons))
       for (const x of r) expect(REVIEW_REASONS as readonly string[]).toContain(x);
+  });
+
+  it("puts an old effective date on review, not silently away", async () => {
+    const { db } = await setup();
+    const old = row({
+      "BAS ID": "13700032540",
+      "Entity Name and LSAD": "Hookerton town",
+      "Entity FIPS Code": "32540",
+      "County FIPS Code": "079",
+      Action: "X",
+      "Local Effective Date": "01-01-2010",
+      "Keying Date": "05-10-2024",
+      "State FIPS": "37",
+    });
+    const all = read([old]);
+    const { hits } = await matchDeletedEntities(db, deletedEntities(all));
+    const list = buildPrecheckList(hits, all, url);
+    expect(list.items).toHaveLength(0);
+    expect(list.review[0]?.review).toEqual(["effective_before_2020"]);
   });
 
   it("sends a name mismatch and a state-flagged-invalid change to review", async () => {

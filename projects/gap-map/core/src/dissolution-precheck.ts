@@ -135,6 +135,12 @@ export function basDate(raw: string | number | null | undefined): string | null 
 const cell = (v: string | number | null | undefined): string =>
   v === null || v === undefined ? "" : String(v).trim();
 
+/** A code column read from a numeric xlsx cell has lost its leading zeros: restore them. */
+const code = (v: string | number | null | undefined, digits: number): string => {
+  const s = cell(v);
+  return /^\d+$/.test(s) ? s.padStart(digits, "0") : s;
+};
+
 /** Tab-delimited text → rows of cells (no quoting in BAS files). */
 export function splitBasText(text: string): string[][] {
   return text
@@ -158,10 +164,10 @@ export function parseBasRows(rows: readonly (readonly (string | number | null)[]
     const c = (i: number) => cell(r[i]);
     const keying = basDate(r[14]);
     out.push({
-      basId: c(0),
+      basId: code(r[0], 11),
       name: c(3),
-      fipsCode: c(4),
-      countyFips: c(5),
+      fipsCode: code(r[4], 5),
+      countyFips: code(r[5], 3),
       countyName: c(6),
       action: c(7),
       authorizationType: c(8),
@@ -169,7 +175,7 @@ export function parseBasRows(rows: readonly (readonly (string | number | null)[]
       effectiveDate: basDate(r[11]) ?? basDate(r[12]),
       keyingYear: keying ? Number(keying.slice(0, 4)) : null,
       stateUsps: c(15),
-      stateFips: c(16),
+      stateFips: code(r[16], 2),
       certFlag: c(18),
     });
   }
@@ -228,6 +234,22 @@ export function nameStem(name: string): string {
     .split(/\s+/)
     .filter((w) => w && !LSAD_WORDS.has(w))
     .join(" ");
+}
+
+const TYPE_WORDS = new Set(["city", "town", "village", "borough", "township", "twp", "of", "the"]);
+
+/** Same distinctive name; a name made only of such words ("Grant city") keeps them but the type. */
+export function namesMatch(a: string, b: string): boolean {
+  const [x, y] = [nameStem(a), nameStem(b)];
+  if (x !== "" && y !== "") return x === y;
+  const plain = (n: string) =>
+    n
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]+/g, " ")
+      .split(/\s+/)
+      .filter((w) => w && !TYPE_WORDS.has(w))
+      .join(" ");
+  return plain(a) === plain(b);
 }
 
 export interface PrecheckGovernment {
@@ -295,7 +317,7 @@ export async function matchDeletedEntities(
           countyName: g.county_name,
           population: g.population,
         },
-        nameMatches: nameStem(g.name) === nameStem(change.name),
+        nameMatches: namesMatch(g.name, change.name),
       });
     }
   }
@@ -308,14 +330,22 @@ export const REVIEW_REASONS = [
   "state_flagged_invalid",
   "no_effective_date",
   "reincorporated_same_code",
+  "effective_before_2020",
 ] as const;
 export type ReviewReason = (typeof REVIEW_REASONS)[number];
 
+/**
+ * A candidate in dissolve.mjs shape. `successor_name` and `source_url` are EMPTY on purpose:
+ * dissolve.mjs and parseDissolutions refuse an item until a person fills in the successor and
+ * the official record (state or county record, official notice) that confirms it. The BAS file
+ * is only where the candidate came from (`bas_file_url`).
+ */
 export interface DissolveItem {
   government_id: string;
   successor_name: string;
   effective_date: string;
   source_url: string;
+  bas_file_url: string;
   note: string;
 }
 
@@ -367,6 +397,9 @@ export function buildPrecheckList(
     if (!h.nameMatches) reasons.push("name_differs");
     if (h.change.certFlag === "D") reasons.push("state_flagged_invalid");
     if (!h.change.effectiveDate) reasons.push("no_effective_date");
+    if (h.change.effectiveDate && h.change.effectiveDate < "2020-01-01") {
+      reasons.push("effective_before_2020");
+    }
     if (created.has(`${h.change.stateFips}:${h.change.fipsCode}`)) {
       reasons.push("reincorporated_same_code");
     }
@@ -390,12 +423,13 @@ export function buildPrecheckList(
     }
     items.push({
       government_id: h.government.id,
-      successor_name: BAS_NO_SUCCESSOR,
+      successor_name: "",
       effective_date: h.change.effectiveDate!,
-      source_url: sourceUrl(h.change),
+      source_url: "",
+      bas_file_url: sourceUrl(h.change),
       note: `Census BAS ${h.change.keyingYear ?? ""} boundary-change file: ${h.change.name} deleted (action X${
         h.change.effectiveNumber ? `, document ${h.change.effectiveNumber}` : ""
-      }); read by the dissolution pre-check`.replace("  ", " "),
+      }); candidate only: confirm with an official record before recording`.replace("  ", " "),
     });
   }
   return { items, review, entries };

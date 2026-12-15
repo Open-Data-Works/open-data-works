@@ -10,6 +10,7 @@
  * @module
  */
 import { storeUploadedSnapshot } from "./directory.js";
+import { BAS_BASE_URL, BAS_NO_SUCCESSOR } from "./dissolution-precheck.js";
 
 /** source_snapshots.source of a stored dissolutions request. */
 export const DISSOLUTION_SNAPSHOT_SOURCE = "dissolutions";
@@ -68,6 +69,12 @@ export function parseDissolutions(
     }
     if (!DATE_RE.test(effectiveDate)) {
       return { ok: false, error: `item ${i}: effective_date must be YYYY, YYYY-MM or YYYY-MM-DD` };
+    }
+    if (successorName === BAS_NO_SUCCESSOR || sourceUrl.startsWith(BAS_BASE_URL)) {
+      return {
+        ok: false,
+        error: `item ${i}: name the successor and cite an official record, not the Census BAS file`,
+      };
     }
     if (!/^https?:\/\//.test(sourceUrl)) {
       return { ok: false, error: `item ${i}: source_url must be an http(s) URL` };
