@@ -103,6 +103,24 @@ export const VERIFY_REASONS = [
   "notices_no_posts",
   // A bids, RFP or forms page whose subject names no notices or news.
   "notices_off_topic",
+  // Strict-standard guards (2026-12-14 re-check, seed 20261214: elections 13 of 89, meetings 13 of
+  // 78, ordinances 9 of 55, records 19 of 80 wrong). See categoryGuard.
+  // A state's election portal (another site, a state host), not the government's own page.
+  "elections_state_portal",
+  // One election, notice, result or post (a dated or news-section page), not the elections page.
+  "elections_single_item",
+  // One meeting's agenda, minutes or event page, not the meetings page.
+  "meetings_single_item",
+  // A hub or schedule that names no agenda, minutes, packet or video and links no document.
+  "meetings_no_documents",
+  // One board's page (planning commission, library board) with no governing body or all-meetings.
+  "meetings_one_board",
+  // Confirmed by body mentions alone: the page's title and headings name another subject.
+  "body_match_only",
+  // An office's narrow records (police, court, vital, land) rather than the request process.
+  "records_narrow",
+  // "Coming soon", "under construction", "no records found": a placeholder, not the category.
+  "placeholder_page",
 ] as const;
 export type VerifyReason = (typeof VERIFY_REASONS)[number];
 
@@ -471,7 +489,132 @@ export function checkPage(page: VerifyPage): VerifyOutcome {
   if (page.category === "permits_licensing") return permitsGuard(features, page.label) ?? outcome;
   if (page.category === "notices_news")
     return noticesGuard(features, hostnameOf(at), page.hostKind) ?? outcome;
-  return outcome;
+  return categoryGuard(page, at, features, outcome) ?? outcome;
+}
+
+const SUBJECT_SPLIT_RE = /\s[|–—»:-]\s/;
+/** A full date: "March 4, 2025", "3/4/2025", "2025-03-04", "4th of March". */
+const FULL_DATE_RE =
+  /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)\.? \d{1,2}(st|nd|rd|th)?\b|\b\d{1,2}[/.-]\d{1,2}[/.-](19|20)?\d\d\b|\b(19|20)\d\d-\d\d-\d\d\b/i;
+/** The government's elections office, board or voter service named outright. */
+const ELECTIONS_GENERAL_RE =
+  /\b(elections?|voter|voters|voting) (office|department|division|board|commission|center|information|services?|registration|resources)|\b(supervisor|board|commission|registrar)s? of (elections?|voters|registrars)|\bregistrars?\b|\bvoter (registration|information)\b|\bvote\b|\bvoting\b|^\W*elections?\W*$/i;
+const ELECTION_ITEM_RE =
+  /\b(notice|results?|canvass|ballot (language|question)|referendum|special election|primary|runoff|general election|candidates?)\b/i;
+const ELECTIONS_ITEM_PATH_RE =
+  /\/([\w-]*-)?(news|notices?|posts?|blog|events?|calendar|press-?releases?|newsflash)(-[\w-]*)?\/[^/]+|\/(19|20)\d\d\/\d\d?\/|[?&](eid|event_?id|newsid|articleid|aid)=/i;
+const MEETING_ITEM_PATH_RE = /\/(events?|calendar)\/[^/]*[a-z0-9][^/]*$|[?&](eid|event_?id)=/i;
+const MEETING_WORDS_RE = /\b(agendas?|minutes|meetings?|packet|session)\b/i;
+const MEETINGS_GENERAL_RE =
+  /\b(city|town|village|borough|township|county)\b.{0,20}\b(council|board|commission)|\bcouncil\b|board of (supervisors|commissioners|trustees|selectmen|aldermen|directors)|\btrustees\b|select ?board|public meetings|meetings? (and|&) agendas|all (boards|committees|meetings)|boards?,? (and|&) commissions|\bcommissioners\b|\bsupervisors\b|\bselectmen\b/i;
+const NARROW_BOARD_RE =
+  /\b(planning (commission|board)|planning (and|&) zoning (commission|board)|zoning (board|commission)|board of zoning|zoning appeals|board of (adjustment|appeals|health|education)|historic(al)? (preservation )?(commission|district|board)|library (board|trustees)|parks?( (and|&) rec(reation)?)? (board|commission)|ethics (board|commission)|cemetery|airport|housing authority|school board|planning commission)\b/i;
+/** Words that show a meetings page names the documents (or a vendor portal / recordings) it holds. */
+const MEETING_DOCUMENT_WORDS_RE =
+  /\b(agendas?|minutes|packets?|videos?|recordings?|live ?stream(ing)?|broadcasts?|youtube|granicus|legistar|civicclerk|boarddocs|novusagenda|swagit|escribe|municode meetings|agendacenter)\b/i;
+const MEETING_DOCUMENT_HREF_RE =
+  /<a\b[^>]*\bhref\s*=\s*["'][^"']*(\.(pdf|docx?)(\?|#|["'])|granicus|legistar|civicclerk|boarddocs|novusagenda|swagit|escribemeetings|agendacenter|youtube\.com|youtu\.be)/i;
+const PLACEHOLDER_RE =
+  /\b(under construction|coming soon|this page (is )?(currently )?(being|under) (updated|built|developed|construction)|page (is )?being (updated|built)|check back (soon|later)|no (ordinances?|elections?|results|records|documents?|information|items?|meetings?) (found|available|to (display|show)|at this time|posted|yet))\b/i;
+const PLACEHOLDER_WINDOW = 800;
+const PLACEHOLDER_MAX_TEXT = 2500;
+/** Public-records request process named outright: it keeps an office page. */
+const RECORDS_GENERAL_RE =
+  /\b(public records?|open records?|records? requests?|foia|foil|freedom of (information|access)|right[- ]to[- ]know|opra|open government|sunshine|data practices)\b/i;
+const RECORDS_NARROW_RE =
+  /\b(police|sheriff'?s?|fire|court|clerk of (the )?court|probate|vital|birth|death|marriage|land|property|deed|recorder|register of deeds|assessor|tax|arrest|jail|inmate|accident|crash|incident|medical|student|personnel|inspection)\b.{0,30}\brecords?\b|\brecords? (division|unit|bureau)\b/i;
+
+/**
+ * What the content check misses for elections, meetings, ordinances and records (2026-12-14
+ * re-check on the strict standard). Runs on a page the content check confirmed; null keeps it.
+ * Every rule leaves a page the government's own link labelled with the category's own words, a
+ * vendor portal and a short script-built page alone where noted.
+ *
+ * - elections: `elections_state_portal` (a state host that is not the government's own site),
+ *   `elections_single_item` (a news, notice, event or dated path, or a subject naming one election,
+ *   notice or result with a date or year, and no elections office named).
+ * - meetings: `meetings_single_item` (an event address, or a subject with one full date),
+ *   `meetings_one_board` (one board named, no governing body), `meetings_no_documents` (text of 240+
+ *   characters naming no agenda, minutes, packet or video, linking no document or portal).
+ * - ordinances and records: `body_match_only` (confirmed by mentions alone: no category word in the
+ *   title or headings, in the address or in the link's label); records also `records_narrow`.
+ * - elections, meetings, ordinances, records: `placeholder_page` (a short page saying it is
+ *   under construction, coming soon or holds nothing).
+ */
+export function categoryGuard(
+  page: VerifyPage,
+  at: string,
+  f: PageFeatures,
+  outcome: VerifyOutcome,
+): VerifyOutcome | null {
+  const category = page.category;
+  const subject = [f.title.split(SUBJECT_SPLIT_RE)[0] ?? "", f.headings[0] ?? ""];
+  const subjectText = subject.join(" | ");
+  // A date sits after the site-name split ("City Council Agenda - March 4, 2025"): read the whole title.
+  const fullSubject = [f.title, f.headings[0] ?? ""].join(" | ");
+  const path = pathnameOf(at) + (safeSearch(at) ?? "");
+  const own = page.hostKind === "own_site";
+  if (
+    (category === "elections" ||
+      category === "meetings" ||
+      category === "ordinances_code" ||
+      category === "public_records") &&
+    f.text.length < PLACEHOLDER_MAX_TEXT &&
+    PLACEHOLDER_RE.test(f.text.slice(0, PLACEHOLDER_WINDOW))
+  )
+    return { verdict: "rejected", reason: "placeholder_page" };
+  if (category === "elections") {
+    if (!own && STATE_HOST_RE.test(hostnameOf(at)))
+      return { verdict: "rejected", reason: "elections_state_portal" };
+    if (!ELECTIONS_GENERAL_RE.test(subjectText)) {
+      const dated = FULL_DATE_RE.test(fullSubject) || /\b(19|20)\d\d\b/.test(subjectText);
+      if (
+        ELECTIONS_ITEM_PATH_RE.test(path) ||
+        (dated && ELECTION_ITEM_RE.test(subjectText)) ||
+        /\b(notice of|public notice)\b/i.test(subjectText)
+      )
+        return { verdict: "rejected", reason: "elections_single_item" };
+    }
+  }
+  if (category === "meetings") {
+    if (
+      MEETING_ITEM_PATH_RE.test(path) ||
+      (FULL_DATE_RE.test(fullSubject) && MEETING_WORDS_RE.test(fullSubject))
+    )
+      return { verdict: "rejected", reason: "meetings_single_item" };
+    if (NARROW_BOARD_RE.test(subjectText) && !MEETINGS_GENERAL_RE.test(subjectText))
+      return { verdict: "rejected", reason: "meetings_one_board" };
+    if (
+      f.text.length >= 2 * MIN_TEXT_CHARS &&
+      !MEETING_DOCUMENT_WORDS_RE.test(f.text) &&
+      !MEETING_DOCUMENT_HREF_RE.test(page.body)
+    )
+      return { verdict: "rejected", reason: "meetings_no_documents" };
+  }
+  if (category === "ordinances_code" || category === "public_records") {
+    const rule = CATEGORY_RULES[category];
+    if (
+      category === "public_records" &&
+      RECORDS_NARROW_RE.test(subjectText) &&
+      !RECORDS_GENERAL_RE.test(subjectText)
+    )
+      return { verdict: "rejected", reason: "records_narrow" };
+    if (
+      outcome.reason === "body_match" &&
+      !rule.path.test(pathOf(at)) &&
+      !rule.strong.test(page.label ?? "")
+    )
+      return { verdict: "rejected", reason: "body_match_only" };
+  }
+  return null;
+}
+
+function safeSearch(url: string): string | null {
+  try {
+    return new URL(url).search.toLowerCase();
+  } catch {
+    return null;
+  }
 }
 
 /**

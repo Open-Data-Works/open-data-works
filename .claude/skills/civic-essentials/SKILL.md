@@ -194,6 +194,23 @@ it holds no posts or notices (`notices_no_posts`), or its title and first headin
 proposals or forms and no notices or news (`notices_off_topic`). Old confirmations are re-judged with
 `node projects/gap-map/ops/render.mjs essentials-notices-requeue` (ids, 1,000 a call, other sites first), then `essentials-requeue.mjs IDS_FILE --reason notices-guards-2026-12` and a verify pass; repeat until the query is empty. Known limit: a government whose own website is a state-shaped host (dc.gov) with notices on a sibling subdomain is classed another site and rejected; review such rejections by hand.
 
+**Strict guards (2026-12-15, `categoryGuard`).** PR #12's strict re-check judged elections 76/89, meetings
+65/78, ordinances 46/55, records 61/80. A confirmed page is now rejected as: `elections_state_portal` (a
+state host that is not the government's own site); `elections_single_item` (a news, notice, event or dated
+address, or a subject naming one election, result or notice with a date, and no elections office);
+`meetings_single_item` (an event address, or a title with one full date naming an agenda, minutes or
+meeting); `meetings_one_board` (a planning, zoning, library... board with no governing body named);
+`meetings_no_documents` (a page of 240+ characters naming no agenda, minutes, packet or video and linking
+no document or meetings portal; a short script-built page is left alone); `body_match_only` (ordinances
+and records confirmed by body mentions alone: no category word in the title or headings, address or the
+link's label); `records_narrow` (a police, court, vital, land... records page that names no request
+process); `placeholder_page` ("coming soon", "under construction", "no records found" on a short page).
+Not covered: the 15 "thin or narrow" records pages PR #12 counted against (no further cause in its
+notes); the checks were built from the failure kinds and tested on shapes, not replayed on the seeded
+draw (stored pages are in R2). Old confirmations: `node projects/gap-map/ops/render.mjs
+essentials-strict-requeue` (ids, 1,000 a call, other sites first), then `essentials-requeue.mjs IDS_FILE
+--reason strict-guards-2026-12`; the cron re-verifies. Redraw a fresh sample after the requeue drains.
+
 **Wrong-government guard (budget and code).** A budget or code page that passes the content check
 but names another government of the state (a county's finance page or code credited to a town, the
 town's code given to the same-named village, a neighbour's vendor tenant; `core/src/other-government.ts`)

@@ -2344,3 +2344,263 @@ describe("one kind of permit, zoning only, permit reports (2026-12-09)", () => {
       expect(VERIFY_REASONS).toContain(r);
   });
 });
+
+// Strict-standard guards (tasks/odw-essentials-fixes-2): the failure kinds of the 2026-12-14
+// re-check (seed 20261214) for elections, meetings, ordinances and records.
+describe("categoryGuard: elections, meetings, ordinances, records", () => {
+  const filler = (s: string) => `<p>${s.repeat(8)}</p>`;
+  const html = (title: string, h1: string, text: string) =>
+    `<html><head><title>${title}</title></head><body><h1>${h1}</h1>${text}</body></html>`;
+  const check = (category: VendorCategory, over: Partial<VerifyPage>) =>
+    checkPage(page({ category, hostKind: "own_site", ...over }));
+
+  const WRONG: [string, VendorCategory, Partial<VerifyPage>, string][] = [
+    [
+      "a state election portal on another site",
+      "elections",
+      {
+        url: "https://sos.state.mi.us/elections",
+        hostKind: "other_site",
+        body: html("Elections | Michigan", "Elections", filler("Voting information. ")),
+      },
+      "elections_state_portal",
+    ],
+    [
+      "a news post about an election",
+      "elections",
+      {
+        url: "https://x.gov/news/2024/election-day-hours",
+        body: html(
+          "Election Day hours | X",
+          "Election Day hours",
+          filler("Polls open. Election. "),
+        ),
+      },
+      "elections_single_item",
+    ],
+    [
+      "one election's results",
+      "elections",
+      {
+        url: "https://x.gov/results",
+        body: html(
+          "November 5, 2024 General Election Results | X",
+          "General Election Results",
+          filler("Election results canvass. "),
+        ),
+      },
+      "elections_single_item",
+    ],
+    [
+      "one meeting's agenda page",
+      "meetings",
+      {
+        url: "https://x.gov/agenda-march",
+        body: html(
+          "City Council Agenda - March 4, 2025 | X",
+          "City Council Agenda",
+          filler("Agenda for the council meeting. "),
+        ),
+      },
+      "meetings_single_item",
+    ],
+    [
+      "a calendar event page",
+      "meetings",
+      {
+        url: "https://x.gov/calendar/event/council-meeting-3",
+        body: html(
+          "Council Meeting | X",
+          "Council Meeting",
+          filler("Meeting agenda and minutes. "),
+        ),
+      },
+      "meetings_single_item",
+    ],
+    [
+      "one board's page",
+      "meetings",
+      {
+        url: "https://x.gov/planning",
+        body: html(
+          "Planning Commission Agendas | X",
+          "Planning Commission",
+          filler("Agendas and minutes. "),
+        ),
+      },
+      "meetings_one_board",
+    ],
+    [
+      "a meetings hub that names no agenda, minutes or video and links no document",
+      "meetings",
+      {
+        url: "https://x.gov/government/meetings",
+        body: html(
+          "Public Meetings | X",
+          "Public Meetings",
+          filler("The council meets on the first Monday at 7 pm at the town hall. "),
+        ),
+      },
+      "meetings_no_documents",
+    ],
+    [
+      "an ordinances page confirmed by mentions alone",
+      "ordinances_code",
+      {
+        url: "https://x.gov/clerk/services",
+        body: html(
+          "City Clerk | X",
+          "City Clerk",
+          filler("The ordinance process: an ordinance is read twice; see each ordinance. "),
+        ),
+      },
+      "body_match_only",
+    ],
+    [
+      "a police department's records unit",
+      "public_records",
+      {
+        url: "https://x.gov/police/records",
+        body: html(
+          "Police Records Unit | X",
+          "Police Department Records",
+          filler("Accident reports, arrest records and public records request forms. "),
+        ),
+      },
+      "records_narrow",
+    ],
+    [
+      "an under-construction elections page",
+      "elections",
+      {
+        url: "https://x.gov/elections",
+        body: html(
+          "Elections | X",
+          "Elections",
+          "<p>Coming soon. Elections information will be posted.</p>".repeat(3),
+        ),
+      },
+      "placeholder_page",
+    ],
+  ];
+
+  it.each(WRONG)("rejects %s", (_name, category, over, reason) => {
+    expect(check(category, over)).toEqual({ verdict: "rejected", reason });
+  });
+
+  const RIGHT: [string, VendorCategory, Partial<VerifyPage>][] = [
+    [
+      "a state portal on the government's own site",
+      "elections",
+      {
+        url: "https://auburn.ky.gov/elections",
+        body: html(
+          "Elections | Auburn",
+          "Elections",
+          filler("Voter registration and polling places. "),
+        ),
+      },
+    ],
+    [
+      "an elections office page",
+      "elections",
+      {
+        url: "https://x.gov/elections",
+        body: html(
+          "Elections Office | X",
+          "Elections Office",
+          filler("Voter registration, polling places, results. "),
+        ),
+      },
+    ],
+    [
+      "a meetings page listing agendas and minutes",
+      "meetings",
+      {
+        url: "https://x.gov/meetings",
+        body: html(
+          "Public Meetings | X",
+          "Public Meetings",
+          filler("Council agendas and minutes by year. "),
+        ),
+      },
+    ],
+    [
+      "a meetings page linking a vendor portal and a pdf",
+      "meetings",
+      {
+        url: "https://x.gov/government/meetings",
+        body: html(
+          "Public Meetings | X",
+          "Public Meetings",
+          `${filler("The council meets on the first Monday. ")}<a href="https://x.legistar.com/Calendar.aspx">Calendar</a>`,
+        ),
+      },
+    ],
+    [
+      "the council's own page",
+      "meetings",
+      {
+        url: "https://x.gov/council",
+        body: html(
+          "City Council Meetings | X",
+          "City Council Meetings",
+          filler("Agenda and minutes. "),
+        ),
+      },
+    ],
+    [
+      "an ordinances page named by its title",
+      "ordinances_code",
+      {
+        url: "https://x.gov/clerk/services",
+        body: html("Ordinances | X", "Ordinances", filler("Adopted ordinances by year. ")),
+      },
+    ],
+    [
+      "a records page naming the request process",
+      "public_records",
+      {
+        url: "https://x.gov/police/records",
+        body: html(
+          "Police Records | X",
+          "Public Records Requests",
+          filler("Submit a FOIA public records request. "),
+        ),
+      },
+    ],
+  ];
+
+  it.each(RIGHT)("keeps %s", (_name, category, over) => {
+    expect(check(category, over).verdict).toBe("confirmed");
+  });
+
+  it("names the reasons in the registry", () => {
+    for (const r of [
+      "elections_state_portal",
+      "elections_single_item",
+      "meetings_single_item",
+      "meetings_no_documents",
+      "meetings_one_board",
+      "body_match_only",
+      "records_narrow",
+      "placeholder_page",
+    ])
+      expect(VERIFY_REASONS).toContain(r);
+  });
+
+  it("leaves a short script-built meetings page and vendor portals alone", () => {
+    expect(
+      check("meetings", {
+        url: "https://x.gov/government/meetings",
+        body: html("Public Meetings | X", "Public Meetings", "<p>Loading calendar</p>"),
+      }).reason,
+    ).not.toBe("meetings_no_documents");
+    expect(
+      check("meetings", {
+        url: "https://x.legistar.com/Calendar.aspx",
+        body: "<p>x</p>".repeat(30),
+      }).reason,
+    ).toBe("vendor_page");
+  });
+});
