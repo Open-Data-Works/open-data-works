@@ -16,6 +16,10 @@
       "types": "./dist/agenda-pdf.d.ts",
       "import": "./dist/agenda-pdf.js"
     },
+    "./nightly-job": {
+      "types": "./dist/nightly-job.d.ts",
+      "import": "./dist/nightly-job.js"
+    },
     "./nightly-pack": {
       "types": "./dist/nightly-pack.d.ts",
       "import": "./dist/nightly-pack.js"

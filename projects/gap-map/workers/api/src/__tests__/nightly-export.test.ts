@@ -8,7 +8,11 @@ const core = vi.hoisted(() => ({
 }));
 vi.mock("@gap-map/core", async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
-  ...core,
+  verifyWebsiteCandidates: core.verifyWebsiteCandidates,
+}));
+vi.mock("@gap-map/core/nightly-job", async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  runNightlyStep: core.runNightlyStep,
 }));
 
 import {
@@ -81,12 +85,15 @@ describe("the nightly tick", () => {
     expect(isAnalyticsReportTick(t)).toBe(false);
   });
 
-  it("asks for a start only on the start minute", async () => {
+  it("asks for a start from 04:45 for two hours (a missed tick is retried), always as the daily start", async () => {
     core.runNightlyStep.mockResolvedValue({ status: "idle" });
-    await scheduled(at("2026-12-16T04:45:00Z"), env(), ctx);
-    await scheduled(at("2026-12-16T04:46:00Z"), env(), ctx);
-    const starts = core.runNightlyStep.mock.calls.map((c) => (c[1] as { start: boolean }).start);
-    expect(starts).toEqual([true, false]);
+    for (const t of ["04:44", "04:45", "04:46", "06:44", "06:45"])
+      await scheduled(at(`2026-12-16T${t}:00Z`), env(), ctx);
+    const calls = core.runNightlyStep.mock.calls.map(
+      (c) => c[1] as { start: boolean; daily: boolean },
+    );
+    expect(calls.map((c) => c.start)).toEqual([false, true, true, true, false]);
+    expect(calls.every((c) => c.daily)).toBe(true);
   });
 
   it("keeps the minute when a step did work, and carries on to verification when not", async () => {

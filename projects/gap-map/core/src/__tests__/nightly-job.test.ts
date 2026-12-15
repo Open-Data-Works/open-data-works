@@ -18,6 +18,7 @@ import {
 } from "../nightly-fingerprint.js";
 import {
   COLLECT_BUDGET_UNITS,
+  MAX_STEP_ATTEMPTS,
   LEASE_MS,
   PAGES_PER_PART,
   RUN_MAX_AGE_MS,
@@ -520,7 +521,7 @@ describe("a run that must not proceed, or must not run twice", () => {
     await bucket.put("2026-12-16/odw-meetings-csv.zip", "partial");
     const later = new Date(T0.getTime() + RUN_MAX_AGE_MS + 60_000);
     const out = await runNightlyStep({ db, bucket, now: () => later, reads });
-    expect(out).toEqual({ status: "abandoned", date: "2026-12-16" });
+    expect(out).toMatchObject({ status: "abandoned", date: "2026-12-16" });
     expect(objects.size).toBe(0);
   });
 
@@ -542,6 +543,132 @@ describe("a run that must not proceed, or must not run twice", () => {
     expect(status.run?.stage).toBe("collect");
     const out = await drive(bucket, reads, new Date(T0.getTime() + 120_000), { start: true });
     expect(out.at(-1)).toMatchObject({ status: "published" });
+  });
+});
+
+describe("failure and retry safety", () => {
+  it("a publish retried after latest.json was written keeps the live folder and finishes the pointers", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    // Run until the publish stage is next, then make index.json fail the first time.
+    const out: NightlyOutcome[] = [];
+    let at = T0.getTime();
+    const next = () => new Date((at += 60_000));
+    for (;;) {
+      const o = await runNightlyStep({ db, bucket, now: next, reads }, { start: true });
+      out.push(o);
+      const st = (await nightlyStatus(bucket)).run;
+      if (st?.stage === "publish") break;
+    }
+    const realPut = bucket.put.bind(bucket);
+    let failIndex = true;
+    bucket.put = (async (k: string, ...rest: unknown[]) => {
+      if (k === "index.json" && failIndex) throw new Error("r2 hiccup");
+      return (realPut as (...a: unknown[]) => Promise<unknown>)(k, ...rest);
+    }) as typeof bucket.put;
+    await expect(runNightlyStep({ db, bucket, now: next, reads }, { start: true })).rejects.toThrow(
+      "r2 hiccup",
+    );
+    expect(objects.has("latest.json")).toBe(true);
+    failIndex = false;
+    const done = await runNightlyStep({ db, bucket, now: next, reads }, { start: true });
+    expect(done).toMatchObject({ status: "published", skipped: false, files: 6 });
+    for (const n of NIGHTLY_FILE_NAMES) expect(objects.has(`2026-12-16/${n}`)).toBe(true);
+    expect(JSON.parse(await text(bucket, "index.json"))).toEqual({ dates: ["2026-12-16"] });
+  });
+
+  it("refuses a second run on a published date, and the daily start stays idle", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    await drive(bucket, reads, T0);
+    const before = new Map([...objects].map(([k, v]) => [k, v.etag]));
+    const later = new Date(T0.getTime() + 3_600_000);
+    const moved: NightlyReads = { ...reads, fingerprint: async () => fingerprintOf(9) };
+    expect(
+      await runNightlyStep(
+        { db, bucket, now: () => later, reads: moved },
+        { start: true, force: true },
+      ),
+    ).toMatchObject({ status: "refused" });
+    expect(
+      await runNightlyStep(
+        { db, bucket, now: () => later, reads: moved },
+        { start: true, daily: true },
+      ),
+    ).toEqual({ status: "idle" });
+    for (const k of ["2026-12-16/odw-meetings-csv.zip", "latest.json"])
+      expect(objects.get(k)?.etag).toBe(before.get(k));
+  });
+
+  it("the daily start checks once a day: idle after an unchanged check, and a failed start is retried", async () => {
+    const { bucket } = memoryBucket();
+    let boom = true;
+    const { reads } = scripted(ROWS, {
+      fingerprint: async () => {
+        if (boom) throw new Error("d1 timeout");
+        return fingerprintOf(1);
+      },
+    });
+    const opts = { start: true, daily: true };
+    await expect(runNightlyStep({ db, bucket, now: () => T0, reads }, opts)).rejects.toThrow(
+      "d1 timeout",
+    );
+    boom = false;
+    const t1 = new Date(T0.getTime() + 60_000);
+    expect(await runNightlyStep({ db, bucket, now: () => t1, reads }, opts)).toMatchObject({
+      status: "step",
+      stage: "start",
+    });
+    await drive(bucket, reads, new Date(T0.getTime() + 120_000));
+    // Next day: nothing moved, so the check is recorded and the minute after stays idle.
+    const d2 = new Date(T0.getTime() + 86_400_000);
+    expect(await runNightlyStep({ db, bucket, now: () => d2, reads }, opts)).toEqual({
+      status: "unchanged",
+      changed: [],
+    });
+    boom = true; // would throw if the fingerprint were read again
+    expect(
+      await runNightlyStep({ db, bucket, now: () => new Date(d2.getTime() + 60_000), reads }, opts),
+    ).toEqual({ status: "idle" });
+  });
+
+  it("drops a run whose steps keep starting without finishing, keeping nothing it published", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted(ROWS, {
+      page: async () => {
+        throw new Error("permanent");
+      },
+    });
+    await runNightlyStep({ db, bucket, now: () => T0, reads }, { start: true });
+    let last: unknown;
+    for (let i = 1; i <= MAX_STEP_ATTEMPTS + 1; i++) {
+      try {
+        last = await runNightlyStep({
+          db,
+          bucket,
+          now: () => new Date(T0.getTime() + i * 60_000),
+          reads,
+        });
+      } catch {
+        last = "threw";
+      }
+    }
+    expect(last).toMatchObject({ status: "abandoned" });
+    expect(objects.size).toBe(0);
+  });
+
+  it("does not abandon a run under a live lease", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    await runNightlyStep({ db, bucket, now: () => T0, reads }, { start: true });
+    const held = JSON.parse(await text(bucket, "work/state.json")) as { lease_until: string };
+    const much = new Date(T0.getTime() + RUN_MAX_AGE_MS + 60_000);
+    held.lease_until = new Date(much.getTime() + 60_000).toISOString();
+    await bucket.put("work/state.json", JSON.stringify(held));
+    expect(await runNightlyStep({ db, bucket, now: () => much, reads })).toEqual({
+      status: "busy",
+    });
+    expect(objects.has("work/state.json")).toBe(true);
   });
 });
 

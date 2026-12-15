@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { nightlyStatus, runNightlyStep } from "@gap-map/core/nightly-job";
 import {
   isSourceId,
   SOURCES,
@@ -71,8 +72,6 @@ import {
   v1ExportCount,
   v1ExportPage,
   nightlyFingerprint,
-  nightlyStatus,
-  runNightlyStep,
   V1ExportError,
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";

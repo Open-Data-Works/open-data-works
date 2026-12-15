@@ -77,6 +77,8 @@ export const STEP_BUDGET_MS = 8 * 60 * 1000;
 export const LEASE_MS = 12 * 60 * 1000;
 /** A run older than this is dropped (its unpublished files deleted) and started over. */
 export const RUN_MAX_AGE_MS = 20 * 60 * 60 * 1000;
+/** A run whose steps keep starting without one finishing (errors, killed isolates) is dropped after this many. */
+export const MAX_STEP_ATTEMPTS = 4;
 /** Pages per part object in R2. */
 export const PAGES_PER_PART = 5;
 /** Rows per Parquet write and per CSV chunk while packing. */
@@ -106,7 +108,8 @@ const SOURCES: readonly TableSource[] = [
   { table: V1_DIRECTORY, unitsPerPage: 4 },
   ...V1_TABLES.map((table) => ({
     table,
-    unitsPerPage: table.name === "meeting_pages" ? 6 : 1,
+    // A page of 500 extractions makes ~36 D1 calls (link checks and document texts in chunks).
+    unitsPerPage: table.name === "meeting_pages" ? 40 : 1,
   })),
 ];
 const sourceOf = (name: string): TableSource => {
@@ -200,6 +203,8 @@ export interface NightlyRunState {
   changed: NightlyPackId[];
   lease_until: string;
   steps: number;
+  /** Steps started since one last finished; reset to 0 by every finished step. */
+  attempts?: number;
 }
 
 export interface NightlyDeps {
@@ -214,7 +219,7 @@ export type NightlyOutcome =
   | { status: "unchanged"; changed: [] }
   | { status: "busy" }
   | { status: "refused"; reason: string }
-  | { status: "abandoned"; date: string }
+  | { status: "abandoned"; date: string; reason: string }
   | { status: "step"; stage: string; detail: string; done: boolean }
   | { status: "published"; date: string; files: number; skipped: boolean; pruned: string[] };
 
@@ -282,6 +287,12 @@ export interface StepOptions {
   start?: boolean;
   /** Start even if the fingerprint says nothing changed, and publish even if the data is identical. */
   force?: boolean;
+  /**
+   * The cron's daily start: begin a run only if today has not been checked yet (state.json's
+   * checked_at), so a missed or failed 04:45 tick is retried later in the window without
+   * re-reading the fingerprint every minute.
+   */
+  daily?: boolean;
 }
 
 /**
@@ -289,6 +300,13 @@ export interface StepOptions {
  * without work when there is no run and `start` is not set, and `busy` while another step holds
  * the lease. Throws only on a failure the next step would repeat (the state is kept).
  */
+/** True when the dated folder is part of the publication (listed, or what latest.json names). */
+async function isPublished(bucket: R2Bucket, date: string): Promise<boolean> {
+  const index = (await getJson<{ dates: string[] }>(bucket, "index.json"))?.dates ?? [];
+  if (index.includes(date)) return true;
+  return (await getJson<{ date: string }>(bucket, "latest.json"))?.date === date;
+}
+
 export async function runNightlyStep(
   deps: NightlyDeps,
   opts: StepOptions = {},
@@ -298,31 +316,42 @@ export async function runNightlyStep(
   const { bucket } = deps;
 
   let held = await readWork(bucket);
-  if (held && now.getTime() - Date.parse(held.state.built_at) > RUN_MAX_AGE_MS) {
-    const published = (await getJson<{ dates: string[] }>(bucket, "index.json"))?.dates ?? [];
-    await cleanUp(bucket, held.state, !published.includes(held.state.date));
+  if (held && Date.parse(held.state.lease_until) > now.getTime()) return { status: "busy" };
+  const tooOld = held && now.getTime() - Date.parse(held.state.built_at) > RUN_MAX_AGE_MS;
+  const tooManyAttempts = held && (held.state.attempts ?? 0) >= MAX_STEP_ATTEMPTS;
+  if (held && (tooOld || tooManyAttempts)) {
+    // Drop the run; its dated files go too unless that date is already the publication.
+    await cleanUp(bucket, held.state, !(await isPublished(bucket, held.state.date)));
     const date = held.state.date;
     held = null;
-    if (!opts.start) return { status: "abandoned", date };
+    if (!opts.start)
+      return {
+        status: "abandoned",
+        date,
+        reason: tooOld
+          ? "older than a day"
+          : `${MAX_STEP_ATTEMPTS} steps started without one finishing`,
+      };
   }
 
   if (!held) {
     if (!opts.start) return { status: "idle" };
-    return startRun(deps, reads, now, opts.force === true);
+    return startRun(deps, reads, now, opts);
   }
 
-  if (Date.parse(held.state.lease_until) > now.getTime()) return { status: "busy" };
   // Take the lease: the conditional write fails if another step got there first.
   const state: NightlyRunState = {
     ...held.state,
     steps: held.state.steps + 1,
+    attempts: (held.state.attempts ?? 0) + 1,
     lease_until: new Date(now.getTime() + LEASE_MS).toISOString(),
   };
   let etag = await saveWork(bucket, state, held.etag);
   if (etag === null) return { status: "busy" };
 
   const started = Date.now();
-  const release = async (): Promise<void> => {
+  const release = async (finished = false): Promise<void> => {
+    if (finished) state.attempts = 0;
     state.lease_until = new Date(0).toISOString();
     const next = await saveWork(bucket, state, etag);
     if (next !== null) etag = next;
@@ -337,14 +366,14 @@ export async function runNightlyStep(
     if (state.stage === "collect") {
       const detail = await collectStep(deps, reads, state, started, checkpoint);
       if (SOURCES.every((s) => state.tables[s.table.name]?.done)) state.stage = "pack";
-      await release();
+      await release(true);
       return { status: "step", stage: "collect", detail, done: false };
     }
     if (state.stage === "pack") {
       const detail = await packStep(deps, state);
       if (state.files.length === NIGHTLY_PACKS.length * NIGHTLY_FORMATS.length)
         state.stage = "publish";
-      await release();
+      await release(true);
       return { status: "step", stage: "pack", detail, done: false };
     }
     const out = await publishRun(deps, state);
@@ -360,9 +389,22 @@ async function startRun(
   deps: NightlyDeps,
   reads: NightlyReads,
   now: Date,
-  force: boolean,
+  opts: StepOptions,
 ): Promise<NightlyOutcome> {
   const { bucket, db } = deps;
+  const force = opts.force === true;
+  const today = now.toISOString().slice(0, 10);
+  const checked = await getJson<{ checked_at?: string }>(bucket, "state.json");
+  if (opts.daily && checked?.checked_at?.slice(0, 10) === today) return { status: "idle" };
+  // A dated folder is one day's snapshot, and the site serves it as soon as its manifest exists:
+  // a second run on a published date would replace live zips one by one.
+  if (await isPublished(bucket, today))
+    return opts.daily
+      ? { status: "idle" }
+      : {
+          status: "refused",
+          reason: `${today} is already published; a dated folder is one day's snapshot, so the next run is tomorrow's`,
+        };
   const pending = await reads.nameScreenPending(db);
   if (pending > 0)
     return {
@@ -380,7 +422,11 @@ async function startRun(
   const published = await getJson<{ fingerprint: NightlyFingerprint }>(bucket, "state.json");
   const fingerprint = await reads.fingerprint(db);
   const changed = changedPacks(published?.fingerprint ?? lastManifest?.fingerprint, fingerprint);
-  if (changed.length === 0 && !force) return { status: "unchanged", changed: [] };
+  if (changed.length === 0 && !force) {
+    // Remember today's check (the cron's daily start reads it); the fingerprint is unchanged.
+    await bucket.put("state.json", json({ fingerprint, checked_at: now.toISOString() }));
+    return { status: "unchanged", changed: [] };
+  }
   const state: NightlyRunState = {
     version: 1,
     date: builtAt.slice(0, 10),
@@ -395,6 +441,7 @@ async function startRun(
     changed,
     lease_until: new Date(0).toISOString(),
     steps: 0,
+    attempts: 0,
   };
   const etag = await saveWork(bucket, state, null);
   if (etag === null) return { status: "busy" };
@@ -778,11 +825,14 @@ async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<Ni
     ? await getJson<NightlyManifest>(bucket, `${lastPointer.date}/${NIGHTLY_MANIFEST}`)
     : null;
   const index = (await getJson<{ dates: string[] }>(bucket, "index.json")) ?? { dates: [] };
-  const wasPublished = index.dates.includes(state.date);
+  // latest.json already naming this date means an earlier try of this very publish got that far
+  // (index.json is written after it): the folder is live, so never delete it or skip the pointers.
+  const alreadyLive = lastPointer?.date === state.date;
+  const wasPublished = index.dates.includes(state.date) || alreadyLive;
 
   // Identical data: drop this build's zips (unless the date was already published), refresh only
   // the check state so tomorrow's change check starts from today's fingerprint.
-  if (!state.force && sameNightlyContent(lastManifest, manifest)) {
+  if (!state.force && !alreadyLive && sameNightlyContent(lastManifest, manifest)) {
     if (!wasPublished) {
       await bucket.delete(NIGHTLY_FILE_NAMES.map((n) => `${state.date}/${n}`));
     }

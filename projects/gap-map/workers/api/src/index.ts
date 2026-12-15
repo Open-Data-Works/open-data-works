@@ -7,7 +7,6 @@ import {
   cleanupSiteEvents,
   processNextExport,
   purgeExports,
-  runNightlyStep,
   runDailyReport,
   supersedeStaleEssentials,
   verifyEssentialsBatch,
@@ -17,6 +16,7 @@ import {
   verifyWebsiteCandidates,
   type Mailer,
 } from "@gap-map/core";
+import { runNightlyStep } from "@gap-map/core/nightly-job";
 import adminRoute from "./routes/admin.js";
 import eventsRoute from "./routes/events.js";
 import exploreRoute from "./routes/explore.js";
@@ -215,17 +215,36 @@ export function isNightlyStartTick(scheduledTime: number): boolean {
   );
 }
 
+/**
+ * The 04:45 tick, and every minute after it for two hours: the run starts on the first of them
+ * that has not yet checked today (core: `daily`), so a missed tick or a failed start is retried.
+ */
+export const NIGHTLY_START_WINDOW_MINUTES = 120;
+export function isNightlyStartWindow(scheduledTime: number): boolean {
+  const t = new Date(scheduledTime);
+  const since =
+    (t.getUTCHours() - NIGHTLY_EXPORT_START_UTC.hour) * 60 +
+    t.getUTCMinutes() -
+    NIGHTLY_EXPORT_START_UTC.minute;
+  return since >= 0 && since < NIGHTLY_START_WINDOW_MINUTES;
+}
+
 /** Returns true when it used the minute (the other jobs are skipped), false to carry on. */
 async function nightlyTick(controller: ScheduledController, env: Env): Promise<boolean> {
   if (!env.EXPORTS || env.NIGHTLY_EXPORT === "0") return false;
   try {
     const out = await runNightlyStep(
       { db: env.GAPMAP_DB, bucket: env.EXPORTS, now: () => new Date(controller.scheduledTime) },
-      { start: isNightlyStartTick(controller.scheduledTime) },
+      {
+        start: isNightlyStartWindow(controller.scheduledTime),
+        daily: true,
+      },
     );
     if (out.status === "idle" || out.status === "busy") return false;
     if (out.status === "refused") {
       log.error("nightly export refused", { error_kind: "nightly_refused", reason: out.reason });
+    } else if (out.status === "abandoned") {
+      log.error("nightly export run abandoned", { error_kind: "nightly_abandoned", ...out });
     } else {
       log.info("nightly export", { ...out, count: 1 });
     }

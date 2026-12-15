@@ -1840,7 +1840,6 @@ export type {
   SiteEvent,
 } from "./site-events.js";
 export * from "./nightly-fingerprint.js";
-export * from "./nightly-job.js";
 export * from "./zenodo.js";
 export {
   CHECKED_BANDS,
