@@ -1,18 +1,12 @@
 name: CI
 
+# No path filters: every PR and push runs lint, type-check and test (Turbo's --affected makes a
+# docs-only change a no-op), so a PR can never merge without them.
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - ".claude/**"
   pull_request:
     branches: [main]
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - ".claude/**"
   workflow_dispatch:
 
 permissions:

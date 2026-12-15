@@ -1,14 +1,10 @@
 name: Docs
 
-# ci.yml skips docs-only changes (paths-ignore). This gives those pull requests a check of their
-# own, so every PR merges on a green check (docs/lanes.md: "merge only on green CI").
+# Prettier on every pull request, whatever it touches, so every PR carries this check
+# (docs/lanes.md: "merge only on green CI"). ci.yml runs lint, type-check and test on every PR too.
 on:
   pull_request:
     branches: [main]
-    paths:
-      - "**/*.md"
-      - "docs/**"
-      - ".claude/**"
   workflow_dispatch:
 
 permissions:
