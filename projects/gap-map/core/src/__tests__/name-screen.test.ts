@@ -198,6 +198,60 @@ describe("screenTitle names-v2: applicants, letter writers, payroll lines (inven
       "Consider a request from Torvald Oakes and Ottilie Oakes for a special use permit at 757 Woodland Drive",
       `Consider a request from ${NAME_MASK} and ${NAME_MASK} for a special use permit at 757 Woodland Drive`,
     ],
+    [
+      "Torvald and Ottilie Oakes are requesting a three foot variance to the rear building line at 12 Elm Lane.",
+      `${NAME_MASK} are requesting a three foot variance to the rear building line at 12 Elm Lane.`,
+    ],
+    [
+      "Oakes - Petition for Change: Making it Easier to Run for Office",
+      `${NAME_MASK} - Petition for Change: Making it Easier to Run for Office`,
+    ],
+    [
+      "Brandt - Letter Requesting an Update on Winter Preparedness",
+      `${NAME_MASK} - Letter Requesting an Update on Winter Preparedness`,
+    ],
+    [
+      "26.50 Pruitt - Driveway Setback Variance - 1256 Pinecrest Circle",
+      `26.50 ${NAME_MASK} - Driveway Setback Variance - 1256 Pinecrest Circle`,
+    ],
+    [
+      "Conditional Use Permit/Quarrel - Section 3, Webster Township",
+      `Conditional Use Permit/${NAME_MASK} - Section 3, Webster Township`,
+    ],
+    [
+      "Voss Residence Coastal Development Permit (PA2025-0240) Site Location: 2200 Pacific Drive",
+      `${NAME_MASK} Residence Coastal Development Permit (PA2025-0240) Site Location: 2200 Pacific Drive`,
+    ],
+    [
+      "(Ottilie Brandt) Rezoning Case Z-936 Appeal Request",
+      `(${NAME_MASK}) Rezoning Case Z-936 Appeal Request`,
+    ],
+    [
+      "Motion to approve the resignation of Torvald Oakes, effective August 18, 2026, and remove from Animal Shelter payroll.",
+      `Motion to approve the resignation of ${NAME_MASK}, effective August 18, 2026, and remove from Animal Shelter payroll.`,
+    ],
+    [
+      "Leave of Absence for Wilhelmina Montes-Smith from the position of Office Assistant",
+      `Leave of Absence for ${NAME_MASK} from the position of Office Assistant`,
+    ],
+    [
+      "Quitclaim Deed To Torvald Oakes (PPIN 020604, Sycamore Street)",
+      `Quitclaim Deed To ${NAME_MASK} (PPIN 020604, Sycamore Street)`,
+    ],
+    [
+      "DENY claim filed by Ottilie Brandt for Decedent Gerald Voss.",
+      `DENY claim filed by ${NAME_MASK} for Decedent ${NAME_MASK}.`,
+    ],
+    [
+      "Proclaim April as Reading Month, Presented to Wilhelmina Oakes and the Library",
+      `Proclaim April as Reading Month, Presented to ${NAME_MASK} and the Library`,
+    ],
+    [
+      "CE26-00192: QUARREL, GERALD, 162 E LAKE AVE. Violation: LDC",
+      `CE26-00192: ${NAME_MASK}, 162 E LAKE AVE. Violation: LDC`,
+    ],
+    ["5:10pm Wilhelmina Oakes", `5:10pm ${NAME_MASK}`],
+    ["Torvald Pruitt", NAME_MASK],
   ])("%s", (title, expected) => {
     const r = screenTitle(title);
     expect(r.flagged).toBe(true);
@@ -217,6 +271,13 @@ describe("screenTitle names-v2: applicants, letter writers, payroll lines (inven
     "Applicant: City of Springfield",
     "Z-31-2026 2850 East Barton Street (Applicant: Lone Projects, LLC)",
     "Consider the 2026 Budget, Special Use Permit Process and Zoning Review",
+    "Public Comment",
+    "Hollis Creek",
+    "A Resolution - Special Use Permit Process",
+    "Petition - Letter Requesting Budget Update",
+    "Quitclaim Deed to the City of Hollis",
+    "Leave of Absence Policy for Employees",
+    "Conditional Use Permit/Zoning Hearing Procedures - Section 3",
   ])("leaves public wording alone: %s", (title) => {
     const r = screenTitle(title);
     expect(r.masked).toBe(title);

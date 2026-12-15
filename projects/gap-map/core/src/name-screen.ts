@@ -122,7 +122,7 @@ const AGENDA_WORDS = new Set(
   petitioner petitioners respondent respondents claimant claimants contact contacts
   thank thanks service years year award awards employee employees volunteer volunteers
   scholarship scholarships donation donations gift gifts proposal proposals bid bids rfp
-  add remove delete hire hiring terminate terminating promote promoting transfer
+  decedent deceased deny add remove delete hire hiring terminate terminating promote promoting transfer
   mr mrs ms miss dr`
     .split(/\s+/)
     .filter(Boolean),
@@ -141,6 +141,11 @@ const OFFICIAL_TITLE_RE =
 const STRONG_BEFORE = [
   String.raw`\b(?:appeals?|claims?|applications?|petitions?|requests?|complaints?|variances?|permits?|licen[sc]es?|cases?|matters?|hearings?|honou?ring|honou?r|recogni[sz]ing|recognition|retirement|memory|tribute|lawsuit|suit|dispute|violation|citation|nuisance|encroachment)\s+(?:of|by|for|against|regarding)`,
   String.raw`\brequests?\s+from`,
+  String.raw`\b(?:filed|submitted)\s+by`,
+  String.raw`\b(?:quitclaim\s+)?deeds?\s+to`,
+  String.raw`\bleave of absence\s+(?:for|of)`,
+  String.raw`\b(?:presented|awarded)\s+to`,
+  String.raw`\b(?:decedent|deceased)`,
   String.raw`\b(?:letters?|e-?mails?|correspondence|written comments?|testimony|statements?)\s+(?:from|by|of)`,
   String.raw`\bon behalf of`,
   String.raw`\b(?:honou?ring|honou?rs|recogni[sz]ing|remembering|celebrating|congratulating|welcoming|thanking)`,
@@ -154,6 +159,9 @@ const CONTEXT_WINDOW = 48;
 /** A role right after a name: "Jane Roe, Owner", "Jane Roe (Applicant)". */
 const ROLE_AFTER_RE =
   /^\s*(?:,|-|–|—|\()?\s*(?:the\s+)?(?:applicants?|owners?|property owners?|appellants?|petitioners?|respondents?|residents?|claimants?|complainants?|agent|representative)\b/i;
+/** "Jane and John Roe are requesting a variance": a party stating its own request. */
+const REQUESTING_AFTER_RE =
+  /^\s*(?:(?:is|are)\s+(?:requesting|seeking|applying|asking|proposing|appealing)|request(?:s|ed)?\s+a\b)/i;
 
 /** A job title right after a name: the person is staff or an official presenting. */
 const STAFF_AFTER_RE =
@@ -175,12 +183,12 @@ const PAYROLL_LINE_RE =
   /\b(?:add|remove|delete|hire|hiring|terminate|terminating|promote|promoting|transfer)\b[^.]{0,200}\b(?:payroll|rate of pay|per hour|salary|annually)\b/i;
 /** Wording right before a name on a payroll line: the verb, "payroll", a list colon, "and", a comma. */
 const PAYROLL_NAME_BEFORE_RE =
-  /(?:\b(?:add|remove|delete|hire|hiring|terminate|terminating|promote|promoting|transfer)\s+|\bpayroll\s*[:,]?\s*|[:,]\s*|\band\s+)$/i;
+  /(?:\b(?:add|remove|delete|hire|hiring|terminate|terminating|promote|promoting|transfer)\s+|\b(?:resignation|retirement|termination|hire|hiring)\s+of\s+|\bpayroll\s*[:,]?\s*|[:,]\s*|\band\s+)$/i;
 /** What follows a name used as a label: a land-use case type. */
 const LABEL_CASE_RE =
-  /^(?:special use|conditional use|variance|rezon|site plan|zoning|appeal|permit|sup\b|cup\b)/i;
+  /^(?:special use|conditional use|interim use|variance|rezon|site plan|zoning|appeal|permit|petition|letter|e-?mail|correspondence|driveway|fence|setback|fee waiver|waiver|sup\b|cup\b)/i;
 const SLASH_LABEL_RE =
-  /^\s*(?:variance|special use|conditional use|rezoning|rezone|appeal|permit|cup|sup)s?\s*\/\s*/i;
+  /^\s*(?:(?:special|conditional|interim)\s+use(?:\s+permit)?|variance|rezoning|rezone|appeal|permit|cup|sup)s?\s*\/\s*/i;
 
 const HONORIFIC_RE = /^(?:Mr|Mrs|Ms|Miss|Dr)$/i;
 const SUFFIX_RE = /^(?:Jr|Sr|II|III|IV)$/i;
@@ -419,6 +427,52 @@ function addLabelSpans(
       if (LABEL_CASE_RE.test(rest)) push(t0, t1, "label");
     }
   }
+  // "Roe - Petition ...", "26.50 Roe - Driveway Variance", "J Roe - Special Use Permit".
+  const lead = /^\s*(?:\S*\d\S*\s+)?(?:\p{Lu}\.?\s+)?(\p{Lu}[\p{L}'’-]+)\s*[-–—]\s*/u.exec(title);
+  if (lead) {
+    const a = toks.find((t) => t.start >= lead.index + lead[0].indexOf(lead[1] as string));
+    if (a && isWordTok(a) && isNameWord(a) && LABEL_CASE_RE.test(title.slice(lead[0].length))) {
+      push(a, a, "label");
+    }
+  }
+  // "Roe Residence Coastal Development Permit": a homeowner's name on a permit.
+  const res = /^\s*(\p{Lu}[\p{L}'’-]+)\s+Residence\b/u.exec(title);
+  if (res) {
+    const a = toks.find((t) => t.start >= res[0].indexOf(res[1] as string));
+    if (a && isWordTok(a) && isNameWord(a)) push(a, a, "label");
+  }
+  // "(Jane Roe) Rezoning Case ...": a name alone in leading parentheses.
+  const par = /^\s*\((\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}[\p{L}'’-]+){1,2})\)/u.exec(title);
+  if (par) {
+    const inner = toks.filter(
+      (t) => t.start >= par[0].indexOf("(") + 1 && t.end <= par[0].length - 1,
+    );
+    const a = inner[0];
+    const b = inner[inner.length - 1];
+    if (a && b && inner.every((t) => isWordTok(t) && isNameWord(t))) push(a, b, "label");
+  }
+  // "CE26-00192: ROE, JANE, 12 Elm St. Violation": a case number then SURNAME, FIRST.
+  const cs =
+    /^\s*[\w.-]*\d[\w.-]*:\s+((?:\p{Lu}[\p{L}'’-]+\s+){0,2}\p{Lu}[\p{L}'’-]+),\s+(\p{Lu}[\p{L}'’-]+)/u.exec(
+      title,
+    );
+  if (cs && FIRST_NAMES.has((cs[2] ?? "").toLowerCase())) {
+    const a = toks.find((t) => t.start >= cs[0].indexOf(cs[1] as string));
+    const b = toks.find((t) => t.end === cs[0].length);
+    if (a && b) push(a, b, "label");
+  }
+  // "5:10pm Jane Roe", or a title that is only a name: two or three name words and nothing else.
+  const only =
+    /^\s*(?:\d{1,2}:\d{2}\s*[ap]m\s+)?\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}\.?|\s+\p{Lu}[\p{L}'’-]+){1,2}\s*$/u.test(
+      title,
+    );
+  if (only) {
+    const words = toks.filter((t) => isWordTok(t) && !/^\d/.test(t.text));
+    const nameToks = words.filter((t) => !/^[ap]m$/i.test(t.word) && !/^\d/.test(t.text));
+    if (nameToks.length >= 2 && nameToks.every(isNameWord)) {
+      push(nameToks[0] as Tok, nameToks[nameToks.length - 1] as Tok, "label");
+    }
+  }
   // "Roe Jane ET AL": the one to three name words left of "ET AL" are parties.
   for (let k = 1; k + 1 < toks.length; k++) {
     const et = toks[k];
@@ -481,7 +535,12 @@ function judgeSpan(
   const firstTok = core[0] as Tok;
   const lastTok = core[core.length - 1] as Tok;
   let start = firstTok.start;
-  const end = (span[span.length - 1] as Tok).end;
+  const spanLast = span[span.length - 1] as Tok;
+  // A final period ends the sentence, unless it belongs to an initial or a suffix ("J.", "Jr.").
+  const end =
+    spanLast.text.endsWith(".") && !isInitial(spanLast) && !SUFFIX_RE.test(spanLast.word)
+      ? spanLast.end - 1
+      : spanLast.end;
 
   // A span of initials alone ("A. B.") or of one word without context is not a name.
   const words = core.filter((t) => !isInitial(t));
@@ -505,8 +564,10 @@ function judgeSpan(
   // Possessive of a place or program ("Hollis's Plan") is not a person.
   if (/['’]s$/i.test(lastTok.word) && !contextBefore(title, firstTok.start, "any")) return null;
 
-  // Appointees, nominees and resigning members hold public roles: not private.
+  // Appointees, nominees and resigning members hold public roles: not private (a payroll line is
+  // an ordinary employee, so it is not exempt).
   if (
+    !PAYROLL_LINE_RE.test(title) &&
     /\b(?:appointments?|reappointments?|appointing|reappointing|nominations?|nominating|resignations?|resigning|confirmations?|swearing)\b[^.;]{0,40}$/i.test(
       title.slice(Math.max(0, firstTok.start - 60), firstTok.start),
     )
@@ -524,11 +585,13 @@ function judgeSpan(
 
   const strong = contextBefore(title, firstTok.start, "strong");
   const weak = contextBefore(title, firstTok.start, "weak");
-  const role = ROLE_AFTER_RE.test(title.slice(lastTok.end, lastTok.end + 40));
+  const role =
+    ROLE_AFTER_RE.test(title.slice(lastTok.end, lastTok.end + 40)) ||
+    REQUESTING_AFTER_RE.test(title.slice(lastTok.end, lastTok.end + 40));
   const honorific = before !== undefined && HONORIFIC_RE.test(before.word);
   const hasInitial = core.some(isInitial);
   const firstIsName = isFirstName(firstTok) && !AMBIGUOUS_FIRST_NAMES.has(lower(firstTok));
-  const pairedFirst = pairedFirstName(all, idx);
+  const pairedFirst = pairedFirstName(all, idx, strong || role);
 
   const payroll =
     core.length >= 2 &&
@@ -563,12 +626,14 @@ function judgeSpan(
 }
 
 /** "John and Jane Roe": the given name just left of "and"/"&" that the span's surname completes. */
-function pairedFirstName(all: Tok[], idx: number): Tok | null {
+function pairedFirstName(all: Tok[], idx: number, anyGiven: boolean): Tok | null {
   const conj = all[idx - 1];
   const name = all[idx - 2];
   if (!conj || !name) return null;
   if (!/^(?:and|&)$/i.test(conj.text)) return null;
-  if (!isWordTok(name) || !isCapital(name) || !isFirstName(name)) return null;
+  if (!isWordTok(name) || !isCapital(name) || !(anyGiven ? isNameWord(name) : isFirstName(name))) {
+    return null;
+  }
   return name;
 }
 
