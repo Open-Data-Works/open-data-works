@@ -101,3 +101,66 @@ describe("POST /admin/ai-read/agenda-items", () => {
     expect((await post({ lines }, { ...base, AI: ai })).status).toBe(502);
   });
 });
+
+describe("POST /admin/ai-read/name-screen", () => {
+  const send = (body: unknown, env: object) =>
+    app.request(
+      "/admin/ai-read/name-screen",
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${TEST_ADMIN_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      },
+      env,
+    );
+  const titles = ["Appeal of Zork Quillfeather, 14 Elm Street", "Approve the budget"]; // pr-gate: allow
+
+  it("needs the admin key and the AI binding", async () => {
+    const res = await app.request("/admin/ai-read/name-screen", { method: "POST" }, base);
+    expect(res.status).toBe(401);
+    expect((await send({ titles }, base)).status).toBe(503);
+  });
+
+  it("400s a bad body and 413s an oversized batch before any AI call", async () => {
+    const ai = { run: () => Promise.reject(new Error("must not run")) };
+    expect((await send({ titles: [] }, { ...base, AI: ai })).status).toBe(400);
+    const big = Array.from({ length: 26 }, () => "t");
+    expect((await send({ titles: big }, { ...base, AI: ai })).status).toBe(413);
+  });
+
+  it("answers grounded names with cost; an invented name is dropped", async () => {
+    const ai = {
+      run: async () => ({
+        response: {
+          names: [
+            { name: "Zork Quillfeather", line: 0 }, // pr-gate: allow
+            { name: "Nobody Atall", line: 1 },
+          ],
+        },
+        usage: { prompt_tokens: 500, completion_tokens: 30 },
+      }),
+    };
+    const res = await send({ titles }, { ...base, AI: ai });
+    expect(res.status).toBe(200);
+    const body = await res.json<{ costUsd: number; max_call_usd: number }>();
+    expect(body).toMatchObject({
+      flags: [{ index: 0, name: "Zork Quillfeather", evidence: "agreed" }], // pr-gate: allow
+      rejected: { name_not_grounded: 1 },
+    });
+    expect(body.max_call_usd).toBeGreaterThan(body.costUsd);
+  });
+
+  it("an empty answer where the rule screen flagged titles is a priced 502 (ai_empty)", async () => {
+    const ai = {
+      run: async () => ({
+        response: '{"names": []}',
+        usage: { prompt_tokens: 500, completion_tokens: 5 },
+      }),
+    };
+    const res = await send({ titles: ["Appeal of John Q. Smith, variance"] }, { ...base, AI: ai }); // pr-gate: allow
+    expect(res.status).toBe(502);
+    const body = await res.json<{ error: string; cost_usd: number | null }>();
+    expect(body.error).toMatch(/^ai_empty/);
+    expect(body.cost_usd).toBeGreaterThan(0);
+  });
+});
