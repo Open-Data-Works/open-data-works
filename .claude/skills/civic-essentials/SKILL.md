@@ -233,7 +233,7 @@ once: the queue sorts every pending row.
 
 ## The cron refills its own queue (no feeder agent)
 
-`ESSENTIALS_AUTO_REQUEUE` (api `wrangler.toml` `[vars]`; `"0"` or unset is off, max 100 per tick) lets
+`ESSENTIALS_AUTO_REQUEUE` (api `wrangler.toml` `[vars]`, now `"100"`; `"0"` pauses it, unset is off, max 100 per tick) lets
 the api cron send pre-guard confirmed locations back to `pending` (`autoRequeueEssentials`,
 `core/src/essentials-auto-requeue.ts`). On minute :x4 of every ten (that minute's website job is
 skipped, as for the stale sweep), when fewer than `AUTO_REQUEUE_THRESHOLD` (200) locations are
