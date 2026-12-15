@@ -72,12 +72,12 @@ describe("checkNameScreenAi", () => {
   });
 
   it("folds quotes and whitespace but keeps case", () => {
-    const l = titleLines(["Petition of  Mary O’Quux"]);
+    const l = titleLines(["Petition of  Mary O’Quux"]); // pr-gate: allow
     expect(
-      checkNameScreenAi({ names: [{ name: "Mary O'Quux", line: 0 }] }, l, new Map()).flags,
+      checkNameScreenAi({ names: [{ name: "Mary O'Quux", line: 0 }] }, l, new Map()).flags, // pr-gate: allow
     ).toHaveLength(1);
     expect(
-      checkNameScreenAi({ names: [{ name: "mary o'quux", line: 0 }] }, l, new Map()).flags,
+      checkNameScreenAi({ names: [{ name: "mary o'quux", line: 0 }] }, l, new Map()).flags, // pr-gate: allow
     ).toHaveLength(0);
   });
 
