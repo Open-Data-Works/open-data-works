@@ -13,28 +13,31 @@ voice saying "no website"; 410 became `confirmed_none`, 19 stayed `none_found`.
 ## Stage 1 replay (stored checks, from D1, 2026-12-15)
 
 The cohort re-run through the stored checks as if the research absence were not there. The SQL
-emulates the note word rules with `LIKE`; the code's rules are word-bounded.
+emulates the note word rules with `LIKE` (the code's rules are word-bounded and exact); the
+independent review (before this replay was rerun) found the first version of the rules too loose
+and added the withdrawn/reopened check and the walls/robots/blocked/parked words.
 
-| Check                                                   | Governments |
-| ------------------------------------------------------- | ----------: |
-| In the cohort                                           |         429 |
-| No independent directory/probe voice                    |           1 |
-| A pending/inconclusive/accepted candidate               |          18 |
-| An unreachable candidate (the site may have moved)      |           8 |
-| `not_found` note mentions a wall or block (403/406/503) |          71 |
-| ...a lapsed address                                     |           3 |
-| ...a possibly dissolved or merged government            |           4 |
-| **Clearly none by the stored checks**                   |     **331** |
-| Needs a model                                           |    98 (23%) |
+| Check                                                               | Governments |
+| ------------------------------------------------------------------- | ----------: |
+| In the cohort                                                       |         429 |
+| No independent directory/probe voice                                |           1 |
+| A pending/inconclusive/accepted or unreachable candidate            |          26 |
+| An earlier none or not_found withdrawn or reopened                  |          64 |
+| `not_found` note mentions a wall, block, robots or challenge        |          71 |
+| ...a lapsed, parked or expired address                              |           8 |
+| ...a hack, a dissolved or merged government, a near miss, and so on |           4 |
+| Fewer than four queries                                             |           0 |
+| **Clearly none by the stored checks**                               |     **266** |
+| Needs a model                                                       |   163 (38%) |
 
-(Checks overlap, so the rows do not sum to 98.) Searches: all 429 ran four queries on v2.
+(Checks overlap, so the rows do not sum to 163.)
 
 ## Expected cost
 
 A seeded 10% (at least 10) of the clearly-none go to a blind stronger-model check, and those
-confirmations are recorded the ordinary way. For this cohort: 98 + 34 = 132 governments to a model
-instead of 429. At the same average cost per government (about $0.30): $39 instead of $127,
-**a 69% reduction (about $88)**, before the fresh stage.
+confirmations are recorded the ordinary way. For this cohort: 163 + 27 = 190 governments to a model
+instead of 429. At the same average cost per government (about $0.30): $56 instead of $127,
+**a 56% reduction (about $71)**, before the fresh stage.
 
 ## What this does not show
 

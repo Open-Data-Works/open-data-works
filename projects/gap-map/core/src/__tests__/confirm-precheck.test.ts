@@ -15,6 +15,8 @@ import {
   parsePrecheckRecord,
   precheckNote,
   shapePrecheckRun,
+  storedClaimMismatches,
+  auditRefusal,
   RED_FLAG_WORDS,
   type ConfirmFacts,
   type FreshSteps,
@@ -51,6 +53,7 @@ const facts = (over: Partial<ConfirmFacts> = {}): ConfirmFacts => ({
   absencePublishers: ["directory_nd_county_pages"],
   candidates: {},
   hasResearchAbsence: false,
+  wasWithdrawn: false,
   notFound: {
     ranAt: "2026-12-10T10:00:00.000Z",
     version: "standard-search-v2",
@@ -74,6 +77,7 @@ describe("classifyStored", () => {
     ["already has a website", { status: "found" }, "already has a website"],
     ["already confirmed", { status: "confirmed_none" }, "already confirmed"],
     ["a research none on record", { hasResearchAbsence: true }, "already on record"],
+    ["a withdrawn or reopened earlier finding", { wasWithdrawn: true }, "withdrawn or reopened"],
     ["inactive", { active: false }, "not active"],
     ["no not_found", { notFound: null }, "has not run"],
   ])("sends %s to a model", (_name, over, why) => {
@@ -115,6 +119,7 @@ describe("classifyStored", () => {
     const notes: Record<string, string> = {
       "lapsed address": "LAPSED: the listed .org now serves a blog",
       "wall or blocked page": "the county host answers 403 to our fetcher",
+      "parked or expired domain": "the listed domain is parked",
       "possibly hacked site": "a hacked site with pills",
       "may no longer exist": "may have dissolved into the city",
       "near miss": "a near miss on the county page",
@@ -124,6 +129,16 @@ describe("classifyStored", () => {
     };
     // Every flag the module knows has a sample here: add a flag, add its sample.
     expect(Object.keys(notes).sort()).toEqual(RED_FLAG_WORDS.map((r) => r.flag).sort());
+    // Words the standard search records for walls (walls, robots, blocked) all trip the flag.
+    for (const note of [
+      "two walls met",
+      "blocked by robots.txt",
+      "a challenge page",
+      "the host walled us",
+    ]) {
+      const v = classifyStored(facts({ notFound: { ...facts().notFound!, note } }), NOW);
+      expect(v.reasons, note).toContain("not_found note: wall or blocked page");
+    }
     for (const [flag, note] of Object.entries(notes)) {
       const v = classifyStored(facts({ notFound: { ...facts().notFound!, note } }), NOW);
       expect(v.reasons, flag).toContain(`not_found note: ${flag}`);
@@ -132,7 +147,7 @@ describe("classifyStored", () => {
 
   it("does not trip on words that merely contain a flag", () => {
     const note =
-      "Wallace Township and Walla Walla were other places; hackberry and 4030 are not walls.";
+      "Wallace Township and Walla Walla were other places; hackberry and 4030 are not fences.";
     expect(classifyStored(facts({ notFound: { ...facts().notFound!, note } }), NOW).outcome).toBe(
       "clearly_none",
     );
@@ -328,6 +343,7 @@ describe("against D1", () => {
       absencePublishers: ["directory_nd_county_pages"],
       candidates: { rejected: 2 },
       hasResearchAbsence: false,
+      wasWithdrawn: false,
       notFound: { version: "standard-search-v2", queries: 4, note: "second, newer search" },
     });
     expect(CONFIRM_FACTS_SQL).toContain("json_each(?1)");
@@ -345,6 +361,34 @@ describe("against D1", () => {
     expect(q.map((i) => i.id)).toEqual(["1", "2"]);
     expect(q.every((i) => i.stored.outcome === "clearly_none")).toBe(true);
     expect((await confirmQueue(db, { limit: 1, offset: 1 }, NOW)).map((i) => i.id)).toEqual(["2"]);
+  });
+
+  it("treats a reopened not_found or a withdrawn research none as doubted: a model looks again", async () => {
+    const { db, sqlite } = await setup();
+    sqlite
+      .prepare(
+        `INSERT INTO flow_runs (flow, subject_id, status, method, note, detail, ran_at)
+         VALUES ('website_absence_withdraw', '1', 'withdrawn', 'x', 'reopened', '{}', ?)`,
+      )
+      .all("2026-12-12T00:00:00.000Z");
+    sqlite
+      .prepare(
+        `INSERT INTO website_absences (government_id, source, publisher, source_ref, found_at)
+         VALUES ('2', 'ai', 'withdrawn_research:9', 'snapshot:1', ?)`,
+      )
+      .all(AT);
+    const [one, two, three] = await loadConfirmFacts(db, ["1", "2", "3"]);
+    expect([one!.wasWithdrawn, two!.wasWithdrawn, three!.wasWithdrawn]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    const q = await confirmQueue(db, { limit: 10, offset: 0 }, NOW);
+    expect(q.map((i) => [i.id, i.stored.outcome])).toEqual([
+      ["1", "needs_model"],
+      ["3", "clearly_none"],
+      ["2", "needs_model"],
+    ]);
   });
 
   it("names the governments the api must refuse", async () => {
@@ -368,6 +412,12 @@ describe("against D1", () => {
     expect(bad[0]!.reasons.join()).toContain("pending");
     expect(bad[1]!.reasons.join()).toContain("settled it as skip");
     expect(bad[2]!.reasons).toEqual(["unknown government"]);
+    // A record that claims evidence D1 does not hold is refused, though every check passes.
+    const lying = rec("3");
+    lying.precheck.stored.voices = ["directory_xx_official"];
+    expect((await ineligibleForScriptedNone(db, [lying], NOW))[0]!.reasons).toEqual([
+      "record names a voice D1 does not hold",
+    ]);
   });
 
   it("records a scripted none as a research absence: confirmed_none, nothing written to government_websites by hand", async () => {
@@ -424,6 +474,11 @@ describe("shapePrecheckRun", () => {
     steps: { ...fresh().steps, registries: step(over) },
   });
 
+  const file = (rows: ReturnType<typeof row>[], createdAt = NOW.toISOString()) => ({
+    createdAt,
+    governments: rows,
+  });
+
   it("splits the queue: stored failures and fresh failures to a model, the rest recorded", () => {
     const queue = [
       item("1"),
@@ -431,7 +486,12 @@ describe("shapePrecheckRun", () => {
       item("3"), // fresh: a page names it
       item("4"), // fresh: no row came back (the script could not run it)
     ];
-    const run = shapePrecheckRun(queue, [row("1"), row("3", { naming: ["https://x/"] })], NOW, 1);
+    const run = shapePrecheckRun(
+      queue,
+      file([row("1"), row("3", { naming: ["https://x/"] })]),
+      NOW,
+      1,
+    );
     expect(run.counts).toEqual({
       queue: 4,
       clearly_none: 1,
@@ -449,7 +509,7 @@ describe("shapePrecheckRun", () => {
     const ids = Array.from({ length: 60 }, (_, i) => String(i + 1));
     const run = shapePrecheckRun(
       ids.map((i) => item(i)),
-      ids.map((i) => row(i)),
+      file(ids.map((i) => row(i))),
       NOW,
       20261215,
     );
@@ -463,9 +523,46 @@ describe("shapePrecheckRun", () => {
     expect(p.ok).toBe(true);
   });
 
+  it("stamps the fresh check with when the script's fetches ran, so a stale file is refused", () => {
+    const old = "2026-11-20T00:00:00.000Z";
+    const run = shapePrecheckRun([item("1")], file([row("1")], old), NOW, 1);
+    expect(run.noneFile).toBeNull();
+    expect(run.needsModel[0]!.reasons.join()).toContain("72 hours");
+  });
+
   it("gives no none file when nothing is clearly none", () => {
-    const run = shapePrecheckRun([item("1", { notFound: null })], [], NOW, 1);
+    const run = shapePrecheckRun([item("1", { notFound: null })], file([]), NOW, 1);
     expect(run.noneFile).toBeNull();
     expect(run.counts.needs_model).toBe(1);
+  });
+});
+
+describe("storedClaimMismatches", () => {
+  const f = facts();
+  const rec = () => buildPrecheckRecord(f, fresh());
+  it("accepts a record that says what D1 holds", () => {
+    expect(storedClaimMismatches(f, rec())).toEqual([]);
+  });
+  it("names each claim D1 does not back", () => {
+    const r = rec();
+    r.stored.voices = ["directory_xx_official"];
+    r.stored.queries = 9;
+    r.stored.not_found_version = "standard-search-v9";
+    r.stored.not_found_at = "2026-01-01T00:00:00.000Z";
+    expect(storedClaimMismatches(f, r)).toHaveLength(4);
+  });
+});
+
+describe("auditRefusal", () => {
+  it("releases only the run's own sample with fewer than two sites found", () => {
+    expect(auditRefusal(["1", "2"], { sample: ["2", "1"], sites_found: 0 })).toBeNull();
+    expect(auditRefusal(["1", "2"], { sample: ["2", "1"], sites_found: 1 })).toBeNull();
+    expect(auditRefusal(["1", "2"], { sample: ["1", "2"], sites_found: 2 })).toContain(
+      "batch fails",
+    );
+    expect(auditRefusal(["1", "2"], { sample: ["1", "3"], sites_found: 0 })).toContain(
+      "different sample",
+    );
+    expect(auditRefusal(["1"], { sample: ["1"], sites_found: -1 })).toContain("count");
   });
 });

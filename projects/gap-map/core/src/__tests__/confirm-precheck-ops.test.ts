@@ -46,6 +46,7 @@ describe("ops query 60-confirm-precheck", () => {
         queue: 3,
         no_independent_voice: 1,
         open_or_unreachable_candidate: 0,
+        withdrawn_or_reopened: 0,
         short_or_old_search: 0,
         red_flag_note: 1,
         stored_clearly_none: 1,

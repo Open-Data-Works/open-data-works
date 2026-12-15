@@ -9,6 +9,7 @@ import { app, type Env } from "../index.js";
 import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
 
 const AUTH = { Authorization: `Bearer ${TEST_ADMIN_KEY}`, "Content-Type": "application/json" };
+const RAN_AT = new Date().toISOString();
 const SESSION = "https://claude.ai/code/session_redacted04";
 
 const step = { checked: 2, answered: 1, naming: [], walls: [], gaps: [] };
@@ -29,8 +30,9 @@ const facts = (id: string): ConfirmFacts => ({
   absencePublishers: ["directory_nd_county_pages"],
   candidates: {},
   hasResearchAbsence: false,
+  wasWithdrawn: false,
   notFound: {
-    ranAt: new Date().toISOString(),
+    ranAt: RAN_AT,
     version: "standard-search-v2",
     queries: 4,
     note: "Four searches found only aggregators.",
@@ -79,7 +81,8 @@ const row = (over: Record<string, unknown> = {}) => ({
   publishers: JSON.stringify(["directory_nd_county_pages"]),
   candidates: null,
   has_research: 0,
-  nf_ran_at: new Date().toISOString(),
+  was_withdrawn: 0,
+  nf_ran_at: RAN_AT,
   nf_version: "standard-search-v2",
   nf_queries: 4,
   nf_note: "Four searches found only aggregators.",
@@ -105,6 +108,35 @@ describe("POST /admin/websites/research with source script_precheck", () => {
       error: "some governments need a model",
       ineligible: [{ governmentId: "1", reasons: [expect.stringContaining("pending")] }],
     });
+    expect(writes).toEqual([]);
+  });
+
+  it("answers 409 when the fresh check in the record fails, or claims what D1 lacks", async () => {
+    const { env: e, writes } = env([row()]);
+    const named = fresh();
+    named.steps.parent_pages = { ...step, naming: ["https://x/"] };
+    const stale = { ...fresh(), checkedAt: "2026-01-01T00:00:00.000Z" };
+    const skipped = { ...fresh(), settlement: "skip" as const };
+    for (const f of [named, stale, skipped]) {
+      const body = JSON.parse(post("1").body) as { none: { precheck: unknown }[] };
+      body.none[0]!.precheck = buildPrecheckRecord(facts("1"), f);
+      const res = await app.request(
+        "/admin/websites/research",
+        { method: "POST", headers: AUTH, body: JSON.stringify(body) },
+        e,
+      );
+      expect(res.status).toBe(409);
+    }
+    const liar = JSON.parse(post("1").body) as {
+      none: { precheck: { stored: { voices: string[] } } }[];
+    };
+    liar.none[0]!.precheck.stored.voices = ["directory_xx_official"];
+    const res = await app.request(
+      "/admin/websites/research",
+      { method: "POST", headers: AUTH, body: JSON.stringify(liar) },
+      e,
+    );
+    expect(res.status).toBe(409);
     expect(writes).toEqual([]);
   });
 

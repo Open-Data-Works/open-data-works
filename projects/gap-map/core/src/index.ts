@@ -1837,6 +1837,7 @@ export {
   PRECHECK_VERSION,
   CONFIRM_FACTS_SQL,
   FRESH_STEP_NAMES,
+  auditRefusal,
   auditSample,
   buildPrecheckRecord,
   classifyConfirm,
@@ -1859,6 +1860,8 @@ export type {
   FreshStep,
   FreshSteps,
   PrecheckRecord,
+  AuditResult,
   PrecheckRun,
+  StandardFile,
   StandardRow,
 } from "./confirm-precheck.js";

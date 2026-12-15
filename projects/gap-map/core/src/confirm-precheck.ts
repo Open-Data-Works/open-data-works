@@ -18,8 +18,9 @@
  * Stage 1 (stored): D1 facts, `ConfirmFacts`, read by CONFIRM_FACTS_SQL. Stage 2 (fresh): the
  * standard search's scripted steps 1, 2, 3 and 5 re-run now (scripts/directory-dossier.mjs
  * --standard, polite fetching, walls honored), `FreshSteps`. The api re-runs stage 1 against D1
- * and stage 2 against the record before it stores a scripted none, so a hand-written file cannot
- * skip a check.
+ * and the record's claims about it, and re-applies stage 2's rules to the record's fresh results
+ * before it stores a scripted none. It cannot see the fetches themselves: the fresh results are
+ * the script's own, stored raw with the snapshot.
  * @module
  */
 import { LIVE_LEAD_VERDICTS } from "./website-absence.js";
@@ -44,7 +45,11 @@ export const PRECHECK_AUDIT_MIN = 10;
 /** What a researcher's note can say that a script must not paper over. */
 export const RED_FLAG_WORDS: readonly { re: RegExp; flag: string }[] = [
   { re: /\blapsed\b/i, flag: "lapsed address" },
-  { re: /\b(?:403|406|503)\b|\bwall(?:ed)?\b|\bfirewall/i, flag: "wall or blocked page" },
+  {
+    re: /\b(?:403|406|503)\b|\bwall(?:s|ed)?\b|\bfirewall|\bblocked\b|\brobots\b|\bchallenge\b|\bcaptcha\b/i,
+    flag: "wall or blocked page",
+  },
+  { re: /\bparked\b|\bexpired\b|\bfor sale\b/i, flag: "parked or expired domain" },
   { re: /\bhack(?:ed)?\b/i, flag: "possibly hacked site" },
   {
     re: /\bdissol|\bmerged? into\b|\bconsolidat|\bincorporated as\b/i,
@@ -78,6 +83,12 @@ export interface ConfirmFacts {
   notFound: { ranAt: string; version: string; queries: number; note: string | null } | null;
   /** A research absence is already on record (the pass has nothing to add). */
   hasResearchAbsence: boolean;
+  /**
+   * An earlier none or not_found of this government was withdrawn or reopened as wrong (a
+   * website_absence_withdraw run, or a withdrawn_* absence): someone found a reason to doubt the
+   * stored evidence, so a model looks again and a script never re-records it.
+   */
+  wasWithdrawn: boolean;
 }
 
 /** One fresh scripted step, as scriptedSteps (standard-search.ts) emits it. */
@@ -124,6 +135,7 @@ export function classifyStored(f: ConfirmFacts, now: Date = new Date()): Confirm
   if (f.status === "found") reasons.push("already has a website");
   if (f.status === "confirmed_none") reasons.push("already confirmed none");
   if (f.hasResearchAbsence) reasons.push("a research none is already on record");
+  if (f.wasWithdrawn) reasons.push("an earlier none or not_found was withdrawn or reopened");
   if (!f.notFound) reasons.push("no not_found record: the standard search has not run");
   else {
     if (searchVersionNumber(f.notFound.version) < searchVersionNumber(PRECHECK_MIN_SEARCH_VERSION))
@@ -287,8 +299,8 @@ export function parsePrecheckRecord(raw: unknown): PrecheckRecord | null {
 
 /**
  * Stored facts for governments, one row each (`?` = a JSON array of ids). The columns map onto
- * ConfirmFacts through `factsFromRow`. The ops replay (ops/queries/60-confirm-precheck.sql) is
- * this same text.
+ * ConfirmFacts through `factsFromRow`. Ops query 60 is a LIKE-based approximation for counts
+ * only; this text and classifyStored are the authority.
  */
 export const CONFIRM_FACTS_SQL = `
 SELECT g.id AS id,
@@ -304,6 +316,11 @@ SELECT g.id AS id,
           WHERE k.government_id = g.id GROUP BY k.verdict)) AS candidates,
        EXISTS (SELECT 1 FROM website_absences a
                WHERE a.government_id = g.id AND a.publisher = 'research') AS has_research,
+       (EXISTS (SELECT 1 FROM website_absences a
+                WHERE a.government_id = g.id AND a.publisher LIKE 'withdrawn\\_%' ESCAPE '\\')
+        OR EXISTS (SELECT 1 FROM flow_runs x
+                   WHERE x.flow = 'website_absence_withdraw' AND x.subject_id = g.id
+                     AND x.status = 'withdrawn')) AS was_withdrawn,
        nf.ran_at AS nf_ran_at,
        json_extract(nf.detail, '$.version') AS nf_version,
        json_extract(nf.detail, '$.queries') AS nf_queries,
@@ -323,6 +340,7 @@ export interface ConfirmFactsRow {
   publishers: string | null;
   candidates: string | null;
   has_research: number;
+  was_withdrawn: number;
   nf_ran_at: string | null;
   nf_version: string | null;
   nf_queries: number | null;
@@ -352,6 +370,7 @@ export function factsFromRow(row: ConfirmFactsRow): ConfirmFacts {
     absencePublishers: list(row.publishers),
     candidates,
     hasResearchAbsence: row.has_research === 1,
+    wasWithdrawn: row.was_withdrawn === 1,
     notFound:
       row.nf_ran_at === null
         ? null
@@ -380,6 +399,19 @@ export async function loadConfirmFacts(
  * The governments a scripted-none request may record: each must pass stage 1 against D1 now and
  * stage 2 on its record. Returns the ones that do not, with why (the api answers 409).
  */
+export function storedClaimMismatches(f: ConfirmFacts, r: PrecheckRecord): string[] {
+  const out: string[] = [];
+  if (!f.notFound) return out;
+  if (r.stored.not_found_at !== f.notFound.ranAt)
+    out.push("record's not_found time differs from D1");
+  if (r.stored.not_found_version !== f.notFound.version)
+    out.push("record's not_found version differs from D1");
+  if (r.stored.queries !== f.notFound.queries) out.push("record's query count differs from D1");
+  const held = new Set(f.absencePublishers);
+  if (r.stored.voices.some((v) => !held.has(v))) out.push("record names a voice D1 does not hold");
+  return out;
+}
+
 export async function ineligibleForScriptedNone(
   db: D1Database,
   items: readonly { governmentId: string; precheck: PrecheckRecord }[],
@@ -397,7 +429,10 @@ export async function ineligibleForScriptedNone(
   for (const item of items) {
     const f = facts.get(item.governmentId);
     const reasons = f
-      ? classifyConfirm(f, item.precheck.fresh, now).reasons
+      ? [
+          ...classifyConfirm(f, item.precheck.fresh, now).reasons,
+          ...storedClaimMismatches(f, item.precheck),
+        ]
       : ["unknown government"];
     if (reasons.length > 0) bad.push({ governmentId: item.governmentId, reasons });
   }
@@ -477,7 +512,12 @@ export async function confirmQueue(
   });
 }
 
-/** One government of a standard.json (scripts/directory-dossier.mjs --standard), the parts read. */
+/** A standard.json (scripts/directory-dossier.mjs --standard), the parts read. */
+export interface StandardFile {
+  /** When the script wrote it: the time its fetches ran. */
+  createdAt: string;
+  governments: StandardRow[];
+}
 export interface StandardRow {
   government_id: string;
   settlement: { action: "model" | "website" | "skip" };
@@ -505,17 +545,17 @@ export interface PrecheckRun {
 
 /**
  * Shapes one run of the pass: stage 1 on the queue, stage 2 on the fresh standard.json rows of
- * the stage-1 survivors. The audit sample is drawn from the clearly-none; those governments are
- * held out of the none file until the blind check passes (rulings/directory-not-found section 3),
- * so what the file records is only what a sample of the same kind has already checked.
+ * the stage-1 survivors, stamped with when the file's fetches ran. The audit sample is drawn from
+ * the clearly-none and held out of the none file; the file is proposable only after `auditRefusal`
+ * accepts the blind check's result for that sample (the script's --audit-result).
  */
 export function shapePrecheckRun(
   queue: readonly { id: string; facts: ConfirmFacts; stored: ConfirmVerdict }[],
-  standard: readonly StandardRow[],
+  standard: StandardFile,
   now: Date,
   seed: number,
 ): PrecheckRun {
-  const rows = new Map(standard.map((r) => [r.government_id, r]));
+  const rows = new Map(standard.governments.map((r) => [r.government_id, r]));
   const needsModel: PrecheckRun["needsModel"] = [];
   const none: { government_id: string; precheck: PrecheckRecord }[] = [];
   for (const item of queue) {
@@ -525,7 +565,7 @@ export function shapePrecheckRun(
     }
     const row = rows.get(item.id);
     const fresh: FreshSteps | null = row
-      ? { checkedAt: now.toISOString(), settlement: row.settlement.action, steps: row.steps }
+      ? { checkedAt: standard.createdAt, settlement: row.settlement.action, steps: row.steps }
       : null;
     const verdict = classifyConfirm(item.facts, fresh, now);
     if (verdict.outcome === "needs_model" || !fresh) {
@@ -553,4 +593,27 @@ export function shapePrecheckRun(
       recorded: recorded.length,
     },
   };
+}
+
+/** What the blind check reports: the sample it searched and how many sites it found. */
+export interface AuditResult {
+  sample: string[];
+  sites_found: number;
+}
+/** Two or more sites in the sample fails the batch (rulings/directory-not-found, section 3). */
+export const AUDIT_FAIL_SITES = 2;
+
+/**
+ * The none file may be proposed only for the sample it was drawn with, and when the blind check
+ * found fewer than AUDIT_FAIL_SITES sites. Returns why not, or null.
+ */
+export function auditRefusal(audit: readonly string[], result: AuditResult): string | null {
+  const want = [...audit].sort().join(",");
+  const got = [...result.sample].sort().join(",");
+  if (want !== got) return "the audit result is for a different sample than this run's";
+  if (!Number.isInteger(result.sites_found) || result.sites_found < 0)
+    return "sites_found must be a count";
+  if (result.sites_found >= AUDIT_FAIL_SITES)
+    return `the blind check found ${result.sites_found} sites: the batch fails, record none of it`;
+  return null;
 }
