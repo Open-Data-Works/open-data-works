@@ -18,7 +18,8 @@ WITH q AS (
         WHERE a.government_id = g.id AND a.publisher LIKE 'withdrawn\_%' ESCAPE '\')) AS withdrawn,
     json_extract(nf.detail, '$.queries') AS queries,
     json_extract(nf.detail, '$.version') AS version,
-    lower(' ' || COALESCE(nf.note, '') || ' ') AS note
+    lower(' ' || COALESCE(nf.note, '') || ' ') AS note,
+    nf.ran_at AS ran_at
   FROM governments g
   JOIN government_websites w ON w.government_id = g.id AND w.status = 'none_found'
   JOIN flow_runs nf ON nf.id = (SELECT MAX(r.id) FROM flow_runs r WHERE r.flow = 'website_research'
@@ -27,7 +28,7 @@ WITH q AS (
     AND NOT EXISTS (SELECT 1 FROM website_absences a WHERE a.government_id = g.id AND a.publisher = 'research')
 ), r AS (
   SELECT *,
-    (note = '  ' OR note LIKE '%lapsed%' OR note LIKE '%parked%' OR note LIKE '%expired%'
+    (trim(note) = '' OR note LIKE '%lapsed%' OR note LIKE '%parked%' OR note LIKE '%expired%'
       OR note LIKE '%for sale%' OR note LIKE '%403%' OR note LIKE '%406%' OR note LIKE '%503%'
       OR note LIKE '% wall %' OR note LIKE '% wall.%' OR note LIKE '% wall,%' OR note LIKE '% walls%'
       OR note LIKE '%walled%' OR note LIKE '%firewall%' OR note LIKE '%blocked%' OR note LIKE '%robots%'
@@ -45,5 +46,6 @@ SELECT count(*) AS queue,
   sum(COALESCE(queries, 0) < 4 OR COALESCE(version, '') < 'standard-search-v2') AS short_or_old_search,
   sum(red_flag) AS red_flag_note,
   sum(voices > 0 AND open_leads = 0 AND withdrawn = 0 AND COALESCE(queries, 0) >= 4
-      AND COALESCE(version, '') >= 'standard-search-v2' AND NOT red_flag) AS stored_clearly_none
+      AND COALESCE(version, '') >= 'standard-search-v2' AND NOT red_flag
+      AND ran_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-365 days')) AS stored_clearly_none
 FROM r

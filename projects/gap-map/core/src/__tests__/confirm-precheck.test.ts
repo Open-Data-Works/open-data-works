@@ -258,6 +258,7 @@ describe("parseResearch with source script_precheck", () => {
   const body = (over: Record<string, unknown> = {}) => ({
     session: SESSION,
     source: PRECHECK_SOURCE,
+    audit: { sample: ["9"], sites_found: 0 },
     none: [none()],
     ...over,
   });
@@ -271,6 +272,13 @@ describe("parseResearch with source script_precheck", () => {
   it("ignores a note in the file: the record is what is stored", () => {
     const p = parseResearch(body({ none: [none({ note: "a model confirmed this" })] }), NOW);
     expect(p.ok && p.value.none[0]!.note).not.toContain("a model confirmed this");
+  });
+
+  it("refuses a file without a passing blind-check result: the pending file is not proposable", () => {
+    expect(parseResearch(body({ audit: undefined }), NOW).ok).toBe(false);
+    expect(parseResearch(body({ audit: { sample: [], sites_found: 0 } }), NOW).ok).toBe(false);
+    expect(parseResearch(body({ audit: { sample: ["9"], sites_found: 2 } }), NOW).ok).toBe(false);
+    expect(parseResearch(body({ audit: { sample: ["9"], sites_found: 1 } }), NOW).ok).toBe(true);
   });
 
   it("refuses a none without a record, items, not_found, and a record in a model's file", () => {
@@ -426,6 +434,7 @@ describe("against D1", () => {
       {
         session: SESSION,
         source: PRECHECK_SOURCE,
+        audit: { sample: ["9"], sites_found: 0 },
         none: [{ government_id: "1", precheck: buildPrecheckRecord(facts(), fresh()) }],
       },
       NOW,
@@ -519,8 +528,14 @@ describe("shapePrecheckRun", () => {
     expect(new Set([...recorded, ...run.audit]).size).toBe(60);
     expect(run.noneFile!.none[0]!.precheck.fresh.checkedAt).toBe(NOW.toISOString());
     // The file a script writes parses as a scripted-none request.
-    const p = parseResearch({ session: SESSION, ...run.noneFile }, NOW);
-    expect(p.ok).toBe(true);
+    // Pending: no blind-check result yet, so it is not a proposable file.
+    expect(parseResearch({ session: SESSION, ...run.noneFile }, NOW).ok).toBe(false);
+    const released = {
+      session: SESSION,
+      ...run.noneFile,
+      audit: { sample: run.audit, sites_found: 0 },
+    };
+    expect(parseResearch(released, NOW).ok).toBe(true);
   });
 
   it("stamps the fresh check with when the script's fetches ran, so a stale file is refused", () => {
@@ -564,5 +579,6 @@ describe("auditRefusal", () => {
       "different sample",
     );
     expect(auditRefusal(["1"], { sample: ["1"], sites_found: -1 })).toContain("count");
+    expect(auditRefusal([], { sample: [], sites_found: 0 })).toContain("no audit sample");
   });
 });

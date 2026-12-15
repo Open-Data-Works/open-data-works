@@ -20,7 +20,7 @@
 // Never writes a website or an absence itself: `research.mjs propose` records, and the api checks
 // every stored and fresh condition again before storing.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MAX_REPLAY_IDS, auditRefusal, shapePrecheckRun } from "../core/dist/index.js";
@@ -56,7 +56,12 @@ if (args[0] === "release") {
     process.stderr.write("nothing to release: this run had no scripted nones outside the sample\n");
     process.exit(1);
   }
-  writeFileSync(join(out, "precheck-none.json"), readFileSync(pending));
+  // The released file carries the blind check's result; the api refuses a file without it.
+  const released = {
+    ...JSON.parse(readFileSync(pending, "utf8")),
+    audit: { sample: audit, sites_found: result.sites_found },
+  };
+  writeFileSync(join(out, "precheck-none.json"), JSON.stringify(released, null, 1));
   process.stdout.write(`released ${join(out, "precheck-none.json")}\n`);
   process.exit(0);
 }
@@ -75,6 +80,9 @@ if (
   process.exit(2);
 }
 mkdirSync(out, { recursive: true });
+// A new run starts clean: an earlier run's files must never be released against this run's sample.
+for (const f of ["precheck-none.pending.json", "precheck-none.json"])
+  rmSync(join(out, f), { force: true });
 
 const call = adminClient(args);
 const { items: queue } = await call(
@@ -83,7 +91,8 @@ const { items: queue } = await call(
 );
 
 const survivors = queue.filter((i) => i.stored.outcome === "clearly_none").map((i) => i.id);
-const standard = { createdAt: now.toISOString(), governments: [] };
+// createdAt: when the oldest fetch ran (the freshness check sees it); set from the files below.
+const standard = { createdAt: "", governments: [] };
 const given = option(args, "standard-json", undefined);
 if (given) {
   const file = JSON.parse(readFileSync(given, "utf8"));
@@ -106,7 +115,8 @@ if (given) {
     }
     const file = JSON.parse(readFileSync(join(dir, "standard.json"), "utf8"));
     // The oldest chunk's time is the one the freshness check sees.
-    if (file.createdAt < standard.createdAt) standard.createdAt = file.createdAt;
+    if (standard.createdAt === "" || file.createdAt < standard.createdAt)
+      standard.createdAt = file.createdAt;
     standard.governments.push(...file.governments);
   }
 }

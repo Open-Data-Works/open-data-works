@@ -1838,6 +1838,7 @@ export {
   CONFIRM_FACTS_SQL,
   FRESH_STEP_NAMES,
   auditRefusal,
+  parseAuditBlock,
   auditSample,
   buildPrecheckRecord,
   classifyConfirm,

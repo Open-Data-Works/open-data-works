@@ -31,6 +31,7 @@ import {
 import {
   PRECHECK_SOURCE,
   PRECHECK_VERSION,
+  parseAuditBlock,
   parsePrecheckRecord,
   precheckNote,
   type PrecheckRecord,
@@ -213,6 +214,14 @@ export function parseResearch(body: unknown, now: Date = new Date()): Parsed {
     (items.length > 0 || notFound.length > 0 || notSearched.length > 0)
   ) {
     return { ok: false, error: "a script_precheck file holds only the script's scripted nones" };
+  }
+  if (source === PRECHECK_SOURCE && !parseAuditBlock(body["audit"])) {
+    return {
+      ok: false,
+      error:
+        "a script_precheck file needs the blind check's passing result (audit: {sample, " +
+        "sites_found}); confirm-precheck.mjs release adds it",
+    };
   }
   const total = items.length + none.length + notFound.length;
   if (total + notSearched.length === 0) return { ok: false, error: "nothing to record" };

@@ -1,7 +1,7 @@
 // scripts/confirm-precheck.mjs against a local api: the queue is read, the stored survivors'
 // fresh steps (a standard.json) are classified, and the three files are written.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -176,9 +176,31 @@ describe("confirm-precheck.mjs", () => {
     const file = JSON.parse(readFileSync(join(out, "precheck-none.json"), "utf8")) as {
       source: string;
       none: { government_id: string }[];
+      audit: { sample: string[]; sites_found: number };
     };
+    expect(file.audit).toEqual({ sample, sites_found: 1 });
     expect(file.source).toBe("script_precheck");
     expect(file.none).toHaveLength(20);
     expect(file.none.some((n) => sample.includes(n.government_id))).toBe(false);
+  }, 30_000);
+
+  it("clears an earlier run's files, so one run's pending file is never released for another's sample", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "precheck-"));
+    const out = join(dir, "out");
+    mkdirSync(out);
+    writeFileSync(join(out, "precheck-none.pending.json"), "{}");
+    writeFileSync(join(out, "precheck-none.json"), "{}");
+    const std = join(dir, "standard.json");
+    writeFileSync(std, JSON.stringify({ createdAt: new Date().toISOString(), governments: [] }));
+    queue = [];
+    const r = await run(["--out", out, "--api", apiBase, "--standard-json", std]);
+    expect(r.code, r.stderr).toBe(0);
+    expect(existsSync(join(out, "precheck-none.pending.json"))).toBe(false);
+    expect(existsSync(join(out, "precheck-none.json"))).toBe(false);
+    // An empty run drew no sample: a "passing" result for it releases nothing.
+    const res = join(dir, "r.json");
+    writeFileSync(res, JSON.stringify({ sample: [], sites_found: 0 }));
+    const rel = await run(["release", "--out", out, "--audit-result", res]);
+    expect(rel.code).toBe(1);
   }, 30_000);
 });

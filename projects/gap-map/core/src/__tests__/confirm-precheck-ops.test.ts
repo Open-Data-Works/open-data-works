@@ -19,7 +19,7 @@ describe("ops query 60-confirm-precheck", () => {
       { id: "2", name: "TOWNSHIP OF TWO", status: "none_found" },
       { id: "3", name: "TOWNSHIP OF THREE", status: "none_found" },
     ]);
-    const AT = "2026-12-10T10:00:00.000Z";
+    const AT = new Date(Date.now() - 86_400_000).toISOString();
     for (const id of ["1", "2", "3"]) {
       sqlite
         .prepare(

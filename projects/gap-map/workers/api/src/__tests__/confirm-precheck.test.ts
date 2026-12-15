@@ -95,6 +95,7 @@ const post = (id: string) => ({
   body: JSON.stringify({
     session: SESSION,
     source: PRECHECK_SOURCE,
+    audit: { sample: ["9"], sites_found: 0 },
     none: [{ government_id: id, precheck: buildPrecheckRecord(facts(id), fresh()) }],
   }),
 });
@@ -148,6 +149,19 @@ describe("POST /admin/websites/research with source script_precheck", () => {
     expect(
       writes.some((w) => /(INSERT INTO|UPDATE) government_websites\b.*website_url/s.test(w)),
     ).toBe(false);
+  });
+
+  it("refuses a pending file: no blind-check result, nothing recorded", async () => {
+    const { env: e, writes } = env([row()]);
+    const body = JSON.parse(post("1").body) as Record<string, unknown>;
+    delete body["audit"];
+    const res = await app.request(
+      "/admin/websites/research",
+      { method: "POST", headers: AUTH, body: JSON.stringify(body) },
+      e,
+    );
+    expect(res.status).toBe(400);
+    expect(writes).toEqual([]);
   });
 
   it("needs the admin key", async () => {

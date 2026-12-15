@@ -610,10 +610,35 @@ export const AUDIT_FAIL_SITES = 2;
 export function auditRefusal(audit: readonly string[], result: AuditResult): string | null {
   const want = [...audit].sort().join(",");
   const got = [...result.sample].sort().join(",");
+  if (audit.length === 0 || result.sample.length === 0)
+    return "the run drew no audit sample: nothing was blind-checked";
   if (want !== got) return "the audit result is for a different sample than this run's";
   if (!Number.isInteger(result.sites_found) || result.sites_found < 0)
     return "sites_found must be a count";
   if (result.sites_found >= AUDIT_FAIL_SITES)
     return `the blind check found ${result.sites_found} sites: the batch fails, record none of it`;
   return null;
+}
+
+/**
+ * The blind check's result as a released none file carries it (`audit`). The api refuses a
+ * script_precheck file without one that passes, so the pending file cannot be proposed by mistake.
+ * It records that a check was reported, not that the api saw it: the file is stored raw.
+ */
+export function parseAuditBlock(raw: unknown): AuditResult | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  const sample = o["sample"];
+  const sites = o["sites_found"];
+  if (
+    !Array.isArray(sample) ||
+    sample.length === 0 ||
+    !sample.every((x) => typeof x === "string") ||
+    typeof sites !== "number" ||
+    !Number.isInteger(sites) ||
+    sites < 0 ||
+    sites >= AUDIT_FAIL_SITES
+  )
+    return null;
+  return { sample: sample, sites_found: sites };
 }
