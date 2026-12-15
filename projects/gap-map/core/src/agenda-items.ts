@@ -4326,8 +4326,10 @@ export async function reshapeAgendaItems(
     statementBudget?: number;
     /**
      * No-drop mode: rows today's parse no longer lists are left live as they are (their section
-     * and number untouched) and reported in `keptIds`; only the rows it lists are written. The
-     * loader's next read of the meeting supersedes them as usual.
+     * and number untouched) and reported in `keptIds`; only the rows it lists are written. They
+     * stay live until a later read or a reshape without this flag supersedes them: reshape only
+     * touches final meetings, which the loader's --pending usually no longer re-reads, so the ids
+     * are the record of what to judge.
      */
     keepDropped?: boolean;
   },
@@ -4467,6 +4469,7 @@ export async function reshapeAgendaItems(
       }
     }
     let changed = 0;
+    let keptHere = 0;
     for (const it of parsedItems) {
       const r = stored.get(it.vendorItemId);
       const after = { itemNumber: it.itemNumber, section: it.section };
@@ -4503,6 +4506,7 @@ export async function reshapeAgendaItems(
         if (parsedItems.length === 0 && !notItems.has(r.vendor_item_id)) continue;
         if (opts.keepDropped) {
           out.rowsKept++;
+          keptHere++;
           out.keptIds.push({ meetingId: m.id, vendorItemId: r.vendor_item_id });
           continue;
         }
@@ -4543,6 +4547,8 @@ export async function reshapeAgendaItems(
         updated: shaped.updated,
         superseded: shaped.superseded,
         attachments: shaped.attachments,
+        keepDropped: opts.keepDropped === true,
+        kept: keptHere,
       },
     });
   }

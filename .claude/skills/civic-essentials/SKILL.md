@@ -1047,7 +1047,9 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    [--platform legistar|civicclerk] [--samples FILE] [--keep-dropped] [--kept-ids FILE]` (dry run: meetings and rows that would change, sample rows) and with
    `--apply`. `--keep-dropped` is the no-drop mode (`keep_dropped`): rows the new parse no longer lists stay
    live and are counted as `rowsKept` (ids to `--kept-ids`), so a fix that turns items into headings can be
-   applied without dropping anything; the loader's next read supersedes them as usual. Apply it (`POST /admin/agenda-items/reshape`, dry run by default, ≤ 25 meetings a call,
+   applied without dropping anything. They stay live until a later read or a reshape without the flag
+   supersedes them (final meetings are rarely re-read), so keep the ids file. The script probes the api
+   first and stops if it has not been redeployed. Apply it (`POST /admin/agenda-items/reshape`, dry run by default, ≤ 25 meetings a call,
    resumable with `--after-id`). It re-parses each meeting's latest stored items answer (same
    snapshot), only for answers already final (read `AGENDA_SETTLE_DAYS`+ after the meeting; the
    rest are the loader's `--pending`), logs flow_runs method `reshape` (never `items`), and never

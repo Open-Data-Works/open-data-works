@@ -43,6 +43,23 @@ if (![afterId, limit, maxPages, maxMinutes].every((n) => Number.isInteger(n) && 
 }
 const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
 const deadline = Date.now() + maxMinutes * 60_000;
+// An api that has not been redeployed ignores keep_dropped and would drop rows on --apply: probe
+// once with a dry run and stop unless it answers with the no-drop fields.
+if (keepDropped) {
+  const probe = await call("POST", "/admin/agenda-items/reshape", {
+    platform,
+    after_id: afterId,
+    limit: 1,
+    dry_run: true,
+    keep_dropped: true,
+  });
+  if (!Array.isArray(probe.keptIds) || typeof probe.rowsKept !== "number") {
+    process.stderr.write(
+      "the api does not know keep_dropped yet (deploy first); nothing was written\n",
+    );
+    process.exit(1);
+  }
+}
 
 const totals = {
   pages: 0,
