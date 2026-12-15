@@ -34,6 +34,9 @@ import {
   recordResearch,
   researchQueue,
   researchSubjects,
+  PRECHECK_SOURCE,
+  confirmQueue,
+  ineligibleForScriptedNone,
   MAX_REPLAY_IDS,
   MAX_RESEARCH_ITEMS,
   MAX_ABSENCE_WITHDRAW,
@@ -719,6 +722,14 @@ admin.get("/websites/research-queue", async (c) => {
   return c.json({ items: await researchQueue(c.env.GAPMAP_DB, { limit, offset }) });
 });
 
+// GET /admin/websites/confirm-queue?limit=<n>&offset=<n> — the confirming pass's queue, each with
+// its stored-checks verdict (clearly_none | needs_model, core/confirm-precheck.ts). Read-only.
+admin.get("/websites/confirm-queue", async (c) => {
+  const limit = Math.min(Math.max(Number.parseInt(c.req.query("limit") ?? "50", 10) || 50, 1), 200);
+  const offset = Math.max(Number.parseInt(c.req.query("offset") ?? "0", 10) || 0, 0);
+  return c.json({ items: await confirmQueue(c.env.GAPMAP_DB, { limit, offset }) });
+});
+
 // POST /admin/websites/research {session, source?, items: [{government_id, url, evidence[],
 // note?}], none?: [{government_id, note}]} — store the results file raw as an ai_research
 // snapshot, propose each URL as a candidate for the cron to verify, and log every government.
@@ -733,6 +744,20 @@ admin.post("/websites/research", async (c) => {
   const parsed = parseResearch(body);
   if (!parsed.ok) {
     return c.json({ error: parsed.error, max_items: MAX_RESEARCH_ITEMS }, 400);
+  }
+  // A scripted none is stored only for governments that still pass every stored check now and
+  // whose record passes the fresh ones (core/confirm-precheck.ts): a hand-written file cannot
+  // skip a check.
+  if (parsed.value.source === PRECHECK_SOURCE) {
+    const bad = await ineligibleForScriptedNone(
+      c.env.GAPMAP_DB,
+      parsed.value.none.flatMap((n) =>
+        n.precheck ? [{ governmentId: n.governmentId, precheck: n.precheck }] : [],
+      ),
+    );
+    if (bad.length > 0) {
+      return c.json({ error: "some governments need a model", ineligible: bad }, 409);
+    }
   }
   const result = await recordResearch(c.env.GAPMAP_DB, c.env.SOURCES, parsed.value, raw);
   log.info("website research recorded", {

@@ -29,6 +29,14 @@ import {
   type StandardSearchStep,
 } from "./standard-search.js";
 import {
+  PRECHECK_SOURCE,
+  PRECHECK_VERSION,
+  parseAuditBlock,
+  parsePrecheckRecord,
+  precheckNote,
+  type PrecheckRecord,
+} from "./confirm-precheck.js";
+import {
   RESEARCH_PUBLISHER,
   WITHDRAWN_PUBLISHER_PREFIX,
   absenceStatement,
@@ -79,6 +87,8 @@ export interface ResearchItem {
 export interface ResearchNone {
   governmentId: string;
   note: string;
+  /** Present on a scripted none (source PRECHECK_SOURCE): everything the script checked. */
+  precheck?: PrecheckRecord;
 }
 /** A standard search that ran all five steps and found no official site (ruling v2). */
 export interface ResearchNotFound {
@@ -180,7 +190,7 @@ export function parseResearch(body: unknown, now: Date = new Date()): Parsed {
   }
   // standard_search: leads the standard search's script settled; the verifier judges the page
   // alone (it is not a research source, so nothing vouches for an inconclusive page).
-  const fileSources = [...RESEARCH_SOURCES, STANDARD_SEARCH_SOURCE];
+  const fileSources = [...RESEARCH_SOURCES, STANDARD_SEARCH_SOURCE, PRECHECK_SOURCE];
   if (typeof source !== "string" || !fileSources.includes(source)) {
     return { ok: false, error: `source must be one of: ${fileSources.join(", ")}` };
   }
@@ -197,6 +207,21 @@ export function parseResearch(body: unknown, now: Date = new Date()): Parsed {
     (none.length > 0 || notFound.length > 0 || notSearched.length > 0)
   ) {
     return { ok: false, error: "a standard_search file holds only the script's website leads" };
+  }
+  // script_precheck: the confirming pass's scripted nones (confirm-precheck.ts), nothing else.
+  if (
+    source === PRECHECK_SOURCE &&
+    (items.length > 0 || notFound.length > 0 || notSearched.length > 0)
+  ) {
+    return { ok: false, error: "a script_precheck file holds only the script's scripted nones" };
+  }
+  if (source === PRECHECK_SOURCE && !parseAuditBlock(body["audit"])) {
+    return {
+      ok: false,
+      error:
+        "a script_precheck file needs the blind check's passing result (audit: {sample, " +
+        "sites_found}); confirm-precheck.mjs release adds it",
+    };
   }
   const total = items.length + none.length + notFound.length;
   if (total + notSearched.length === 0) return { ok: false, error: "nothing to record" };
@@ -256,6 +281,26 @@ export function parseResearch(body: unknown, now: Date = new Date()): Parsed {
   for (const [i, raw] of (none as unknown[]).entries()) {
     if (!isObject(raw) || !isGovId(raw["government_id"])) {
       return { ok: false, error: `none[${i}]: government_id is required` };
+    }
+    if (source === PRECHECK_SOURCE) {
+      // The note is generated from the record, never taken from the file, so it says what was
+      // checked and that no model did it.
+      const precheck = parsePrecheckRecord(raw["precheck"]);
+      if (!precheck) {
+        return {
+          ok: false,
+          error: `none[${i}]: a script_precheck none needs a precheck record (${PRECHECK_VERSION})`,
+        };
+      }
+      parsedNone.push({
+        governmentId: raw["government_id"],
+        note: precheckNote(precheck),
+        precheck,
+      });
+      continue;
+    }
+    if (raw["precheck"] !== undefined) {
+      return { ok: false, error: `none[${i}]: precheck belongs only in a script_precheck file` };
     }
     parsedNone.push({ governmentId: raw["government_id"], note: note(raw["note"]) ?? "" });
   }

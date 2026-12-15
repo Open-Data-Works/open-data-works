@@ -119,6 +119,48 @@ and logs one `website_research` flow run `not_found` per government; it adds no 
 touches `government_websites`, and the government leaves the queue for 365 days. Counting not found
 as _answered_ in the headline (ruling section 4) is a separate change.
 
+## The confirming pass (scripted pre-check, 2026-12-15)
+
+A government whose standard search ended `not_found` and whose directory also lists it without a
+website needs one more voice (`research`) to become `confirmed_none`. A model used to supply it
+for every one (2026-12-14: 429 governments, about $127). Maintenance runs under
+rulings/odw-maintenance-cap-10pct, so a script sorts the queue first
+(`core/src/confirm-precheck.ts`, replay in `docs/benchmarks/confirm-precheck-replay.md`):
+
+```
+node projects/gap-map/scripts/confirm-precheck.mjs --out DIR --limit 100 [--offset n]
+   → DIR/needs-model.json, DIR/audit-sample.json, DIR/precheck-none.pending.json
+   (a stronger model searches the audit sample blind; write {"sample": [ids], "sites_found": n})
+node projects/gap-map/scripts/confirm-precheck.mjs release --out DIR --audit-result RESULT.json
+node projects/gap-map/scripts/research.mjs propose DIR/precheck-none.json --session <session URL>
+```
+
+- **Stored checks** (the api's `GET /admin/websites/confirm-queue`): active, `none_found`, a v2+
+  `not_found` with four queries and no red-flag word in its note (lapsed, parked, wall, blocked,
+  robots, 403/503, hacked, dissolved or merged, near miss, unloadable, two-query tier, chamber or
+  department site), a directory or probe voice, no pending, inconclusive, accepted or unreachable
+  candidate, and no earlier none or not_found withdrawn or reopened (someone doubted it: a model
+  looks again, a script never re-records it).
+- **Fresh checks**: the script re-runs the standard search's steps 1, 2, 3 and 5 now (robots,
+  polite fetch, walls recorded, never worked around), stamped with when its fetches ran. Any page
+  naming the government, wall, gap, lapsed listing or website lead sends it to a model.
+- **Clearly none** is recorded as a `research` none with source `script_precheck`; the note is
+  generated from the record of what was checked and says no model ran. `POST /admin/websites/
+research` re-runs the stored checks against D1, refuses a record whose stored claims D1 does not
+  back, and re-applies the fresh rules to the record (409 for the whole request when any
+  government fails). It cannot see the fetches themselves: the fresh half is the script's own
+  result, stored raw with the snapshot. It never writes `government_websites`.
+- **Needs a model**: `DIR/needs-model.json` (ids and reasons). Only these get a confirming
+  researcher, run as before (stronger model, from scratch, with the county's other hosts).
+- **Blind check before anything is recorded**: a seeded 10% (at least 10) of the clearly-none are
+  held out (`DIR/audit-sample.json`) and go to a stronger model with no access to the scripted
+  answer; its confirmations are recorded the ordinary way. `release` writes the proposable file
+  only for that run's own sample and fewer than two sites found; two or more fails the batch
+  (record none of it, fix the rules before the next run).
+- A scripted none that turns out wrong is withdrawn like any research none
+  (`/admin/websites/research-absences/withdraw`); that government then goes to a model, never back
+  through the script.
+
 ## The pre-pass: a dossier per government (trial, principal's ruling 2026-12-09)
 
 Before researchers start, a script gathers what needs no model, so the model searches and judges
