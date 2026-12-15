@@ -25,6 +25,7 @@ interval. Each row shows its bar (95%; 97% for websites).
 | Website directory | Civic essential: Permits & licenses (odw-governments permits_licensing_url) | The location serves the category for this government | 92 / 95 | 96.8% | 91.1–98.9 | 5 | 95% | point passes, lower bound below the bar | [2026-12-01](../../docs/benchmarks/directory-essentials-permits-licensing-2026-12-01.json) |
 | Website directory | Civic essential: Public records (odw-governments public_records_url) | The location serves the category for this government | 96 / 97 | 99.0% | 94.4–99.8 | 3 | 95% | point passes, lower bound below the bar | [2026-12-01](../../docs/benchmarks/directory-essentials-public-records-2026-12-01.json) |
 | Website directory | Official website (odw-governments website_url), v1 directory audit | The URL is the government's official website | 87 / 88 | 98.9% | 93.8–99.8 | 12 | 97% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/directory-v1-2026-12-05.json) |
+| Website directory | Official website (odw-governments website_url), re-check on 2026-12-15 data after PR #14 | The URL is the government's official website | 84 / 89 | 94.4% | 87.5–97.6 | 11 | 97% | **below the bar** | [2026-12-15](../../docs/benchmarks/directory-websites-found-recheck-2026-12-15.json) |
 | Meetings | Meetings read from governments' own pages, extractor page-v14, 23 states | Meeting date and every published link right | 89 / 91 | 97.8% | 92.3–99.4 | 9 | 95% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v14-2026-12-05.json) |
 | Meetings | Meetings read from governments' own pages, extractor page-v14, 23 states | Meeting date and every published link right | 278 / 292 | 95.2% | 92.1–97.1 | 8 | 95% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v14-300-2026-12-05.json) |
 | Meetings | Meetings read from governments' own pages, extractor page-v16, 23 states, document gate (a read agenda or minutes fits the row on its exact date) | Meeting date and every published link right | 287 / 292 | 98.3% | 96.1–99.3 | 8 | 95% | passes (lower bound at or above the bar) | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v16-300-2026-12-05.json) |
@@ -148,6 +149,13 @@ Every v1 dataset has at least one hand check above.
 - Source of these numbers: docs/audits/2026-12-accuracy-audit.md (Results table) ([directory-websites-2026-12-01.json](../../docs/benchmarks/directory-websites-2026-12-01.json))
 - Superseded by: directory-v1-2026-12-05.json (the v1 directory audit, PR #355)
 - Notes: 28 of 300 sites (9%) could not be read by the crawler; if every one were wrong, accuracy would be 90.7%. A fresh directory audit for v1 is in progress and will supersede this one.
+
+### Website directory: Official website (odw-governments website_url), re-check on 2026-12-15 data after PR #14
+
+- Sample `accuracy-recheck-2026-12-seed20261215`: 100 rows drawn, 89 judged, 84 correct (2026-12-15).
+- Method: Seeded draw as in the 2026-12-14 re-check (key ((rowid*48271+S) % 2147483647) * ((rowid*16807+S+1) % 2147483647) % 2147483647, S=20261215, ordered by key then rowid, first 100) from active governments with status found, excluding the 100 rows drawn at seed 20261214. Each row read against the live page with projects/gap-map/scripts/check-fetch.mjs (project user agent, robots.txt obeyed, >= 2 s per host). Unreadable rows are not judged; wrong, dead and uncertain count against.
+- Source of these numbers: docs/audits/websites-recheck-2026-12-15.md ([directory-websites-found-recheck-2026-12-15.json](../../docs/benchmarks/directory-websites-found-recheck-2026-12-15.json))
+- Notes: Failures by kind: county_page_officer_list_only 2; county_page_contact_card 1; county_page_tax_info_only 1; aggregator_association_directory 1. All five were accepted in October 2026 and not re-verified since, so PR #14's guards never ran on them. Not judged: 11 (wall_403 5, robots 2, no_answer 2, wall_200 1, wall_202 1). If every unjudged row were wrong: 84/100. Strict reading (a county election-office page holding a township's budgets and reports counted wrong): 83/89.
 
 ### Meetings: Meetings read from governments' own pages, extractor page-v14, 23 states
 
