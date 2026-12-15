@@ -1,0 +1,104 @@
+// Run: node --test scripts/
+// Every sample is built at runtime so this file itself never trips the gate or a secret scanner.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  addedLines,
+  hasCloudflareId,
+  isAllowedEmail,
+  nameCandidates,
+  scanAdded,
+  ALLOW_MARKER,
+} from "./pr-gate.mjs";
+
+// A stand-in for core's screenTitle: flags a title naming "Gerald Voss".
+const screen = (s) => ({ flagged: /Gerald Voss/.test(s) });
+const scan = (file, text) => scanAdded([{ file, line: 1, text }], screen);
+const rules = (file, text) => scan(file, text).map((f) => f.rule);
+
+test("parses added lines with file and line numbers, ignores deletions and deleted files", () => {
+  const diff = [
+    "diff --git a/a.ts b/a.ts",
+    "--- a/a.ts",
+    "+++ b/a.ts",
+    "@@ -3,1 +3,2 @@",
+    "-old",
+    "+new one",
+    "+new two",
+    "diff --git a/gone.ts b/gone.ts",
+    "--- a/gone.ts",
+    "+++ /dev/null",
+    "@@ -1,1 +0,0 @@",
+    "-removed",
+  ].join("\n");
+  assert.deepEqual(addedLines(diff), [
+    { file: "a.ts", line: 3, text: "new one" },
+    { file: "a.ts", line: 4, text: "new two" },
+  ]);
+});
+
+test("secrets: tokens and keys are found, placeholders and env reads are not", () => {
+  const gh = "ghp_" + "a1B2".repeat(10);
+  const aws = "AKIA" + "ABCDEFGHIJKLMNOP";
+  assert.deepEqual(rules("x.ts", `const t = "${gh}";`), ["secret"]);
+  assert.deepEqual(rules("x.ts", `key ${aws}`), ["secret"]);
+  assert.deepEqual(rules("x.pem", "-----BEGIN " + "PRIVATE KEY-----"), ["secret"]);
+  assert.deepEqual(rules("x.toml", 'API_TOKEN = "' + "Zz9_".repeat(8) + '"'), ["secret"]);
+  assert.deepEqual(rules("x.toml", 'API_TOKEN = "MCP_TOKEN_PLACEHOLDER_VALUE_HERE_X"'), []);
+  assert.deepEqual(rules("x.ts", "const t = process.env.CF_API_TOKEN_VALUE_FOR_DEPLOY;"), []);
+  assert.deepEqual(rules("ci.yml", "CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}"), []);
+});
+
+test("cloudflare ids: 32-hex flagged; placeholders, longer hashes and plain numbers are not", () => {
+  const id = "0123456789abcdef".repeat(2);
+  assert.deepEqual(rules("wrangler.toml", `database_id = "${id}"`), ["cf_id"]);
+  assert.deepEqual(rules("wrangler.toml", 'database_id = "D1_ID_RESOLVED_IN_CI"'), []);
+  assert.deepEqual(rules("wrangler.toml", 'id = "MCP_OAUTH_KV_ID_PLACEHOLDER"'), []);
+  assert.equal(hasCloudflareId(id + id), false, "a 64-hex hash is not an id");
+  assert.equal(hasCloudflareId("1".repeat(32)), false);
+  assert.equal(hasCloudflareId("a".repeat(32)), false, "needs a digit too");
+});
+
+test("emails: only project aliases, example.* and placeholders pass", () => {
+  assert.equal(isAllowedEmail("contact@opendataworks.org"), true);
+  assert.equal(isAllowedEmail("exports@mail.opendataworks.org"), true);
+  assert.equal(isAllowedEmail("jane.doe@example.net"), true);
+  assert.equal(isAllowedEmail("a@b.test"), true);
+  assert.equal(isAllowedEmail("name.removed@oakvillecity.gov"), true);
+  assert.equal(isAllowedEmail("reports@opendataworks.org"), false);
+  assert.equal(isAllowedEmail("contact@mail.opendataworks.org"), false);
+  assert.equal(isAllowedEmail("jane@gmail.com"), false);
+  assert.equal(isAllowedEmail("clerk@oakvillecity.gov"), false);
+  assert.equal(isAllowedEmail("x@notexample.com"), false);
+  assert.deepEqual(rules("a.ts", "send to jane@gmail.com now"), ["email"]);
+  assert.deepEqual(rules("a.ts", "send to contact@opendataworks.org now"), []);
+  assert.deepEqual(rules("a.md", "npm i @types/node"), []);
+});
+
+test("names: only in test, fixture and data files, and only in quoted strings or cells", () => {
+  const line = 'const t = "Appeal of Gerald Voss";';
+  assert.deepEqual(rules("core/src/__tests__/a.test.ts", line), ["name"]);
+  assert.deepEqual(
+    rules("core/src/__tests__/fixtures/a.json", '{"title": "Appeal of Gerald Voss"}'),
+    ["name"],
+  );
+  assert.deepEqual(rules("data/rows.csv", "1,Appeal of Gerald Voss,2026"), ["name"]);
+  assert.deepEqual(rules("core/src/a.ts", line), [], "source files are not fixtures");
+  assert.deepEqual(rules("core/src/__tests__/a.test.ts", 'it("approves the minutes", () => {'), []);
+  assert.deepEqual(nameCandidates("const x = a + b;"), []);
+  assert.deepEqual(nameCandidates('x("one"); y("two words here")'), ["two words here"]);
+});
+
+test("the allow marker skips one line, and lockfiles are not read", () => {
+  const line = `const t = "Appeal of Gerald Voss"; // ${ALLOW_MARKER} synthetic`;
+  assert.deepEqual(rules("core/src/__tests__/a.test.ts", line), []);
+  const id = "0123456789abcdef".repeat(2);
+  assert.deepEqual(rules("pnpm-lock.yaml", `integrity ${id}`), []);
+});
+
+test("findings carry rule, file and line but never the matched text", () => {
+  const gh = "ghp_" + "a1B2".repeat(10);
+  const [f] = scanAdded([{ file: "x.ts", line: 7, text: gh }], screen);
+  assert.deepEqual(f, { rule: "secret", file: "x.ts", line: 7 });
+  assert.equal(JSON.stringify(f).includes(gh), false);
+});
