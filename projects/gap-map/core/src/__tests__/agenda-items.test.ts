@@ -4200,6 +4200,30 @@ describe("reshapeAgendaItems on CivicClerk (vendor audit fixes)", () => {
     expect(again.meetingsChanged).toBe(0);
   });
 
+  it("keepDropped: rows the answer no longer lists stay items, counted and named, never written", async () => {
+    const t = await spoiled(CLIFTON, [
+      ["9026", "Legal", "Action Items"],
+      ["9046", "Miscellaneous", "Resolutions"],
+    ]);
+    const opts = { afterId: 0, limit: 25, platform: "civicclerk" as const, keepDropped: true };
+    const dry = await reshapeAgendaItems(t.db, t.b.r2, { ...opts, dryRun: true });
+    expect(dry).toMatchObject({ rowsDropped: 0, rowsKept: 2 });
+    expect(dry.keptIds.map((k) => k.vendorItemId).sort()).toEqual(["9026", "9046"]);
+    expect(dry.samples.some((s) => s.kind === "dropped")).toBe(false);
+    const done = await reshapeAgendaItems(t.db, t.b.r2, { ...opts, dryRun: false });
+    expect(done.rowsDropped).toBe(0);
+    // The two stay live; the listed items are written as before.
+    expect(t.live()).toEqual(expect.arrayContaining(["9026", "9046", "9032", "9036"]));
+    // Without the flag the same answer still drops them.
+    const plain = await reshapeAgendaItems(t.db, t.b.r2, {
+      afterId: 0,
+      limit: 25,
+      platform: "civicclerk",
+      dryRun: true,
+    });
+    expect(plain).toMatchObject({ rowsDropped: 2, rowsKept: 0, keptIds: [] });
+  });
+
   it("drops a lone placeholder row though the answer lists no item", async () => {
     const t = await spoiled(CHAFFEE_PLACEHOLDER, [["18054", "See Uploaded Agenda", null]]);
     const opts = { afterId: 0, limit: 25, platform: "civicclerk" as const };

@@ -3043,6 +3043,8 @@ async function shapeAgendaItems(
   parsed: ParsedAgenda,
   snapshotId: number,
   at: string,
+  /** Leave the rows the answer no longer lists live (a no-drop reshape). */
+  keepUnlisted = false,
 ): Promise<{
   inserted: number;
   updated: number;
@@ -3058,7 +3060,7 @@ async function shapeAgendaItems(
   // them, so it was not taken down.
   const notItems = parsed.notItems ?? [];
   const superseded =
-    parsed.items.length === 0 && notItems.length === 0
+    keepUnlisted || (parsed.items.length === 0 && notItems.length === 0)
       ? 0
       : ((
           await db
@@ -4279,6 +4281,10 @@ export interface ReshapeResult {
   meetingsChanged: number;
   rowsChanged: number;
   rowsDropped: number;
+  /** keepDropped only: rows the answer no longer lists that stay items, for a later judgement. */
+  rowsKept: number;
+  /** The kept rows' ids (meeting and vendor item id; no text). */
+  keptIds: { meetingId: number; vendorItemId: string }[];
   rowsListed: number;
   samples: ReshapeChange[];
   /** The last meeting id scanned: the next page's after_id; null when the scan is done. */
@@ -4318,6 +4324,12 @@ export async function reshapeAgendaItems(
     dryRun: boolean;
     platform?: ReshapePlatform;
     statementBudget?: number;
+    /**
+     * No-drop mode: rows today's parse no longer lists are left live as they are (their section
+     * and number untouched) and reported in `keptIds`; only the rows it lists are written. The
+     * loader's next read of the meeting supersedes them as usual.
+     */
+    keepDropped?: boolean;
   },
   now: Date = new Date(),
 ): Promise<ReshapeResult> {
@@ -4345,6 +4357,8 @@ export async function reshapeAgendaItems(
     meetingsChanged: 0,
     rowsChanged: 0,
     rowsDropped: 0,
+    rowsKept: 0,
+    keptIds: [],
     rowsListed: 0,
     samples: [],
     nextAfterId: meetings.length === limit ? meetings[meetings.length - 1]!.id : null,
@@ -4487,6 +4501,11 @@ export async function reshapeAgendaItems(
       for (const r of live) {
         if (r.superseded_at !== null || listed.has(r.vendor_item_id)) continue;
         if (parsedItems.length === 0 && !notItems.has(r.vendor_item_id)) continue;
+        if (opts.keepDropped) {
+          out.rowsKept++;
+          out.keptIds.push({ meetingId: m.id, vendorItemId: r.vendor_item_id });
+          continue;
+        }
         changed++;
         out.rowsDropped++;
         sample({
@@ -4504,7 +4523,14 @@ export async function reshapeAgendaItems(
     if (opts.dryRun) continue;
     const fileCount = parsedItems.reduce((n, i) => n + i.attachments.length, 0);
     statements += 5 + Math.ceil(parsedItems.length / 4) + Math.ceil(fileCount / 16);
-    const shaped = await shapeAgendaItems(db, m, parsed, answer.snapshot_id, at);
+    const shaped = await shapeAgendaItems(
+      db,
+      m,
+      parsed,
+      answer.snapshot_id,
+      at,
+      opts.keepDropped === true,
+    );
     await recordFlowRun(db, {
       flow: AGENDA_ITEMS_FLOW,
       subjectId: `meeting:${m.id}`,

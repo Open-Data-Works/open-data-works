@@ -540,6 +540,14 @@ describe("POST /admin/agenda-items/reshape", () => {
     expect(e.sql[0]!.text).toContain("m.platform = ?3");
   });
 
+  it("takes keep_dropped as a boolean", async () => {
+    expect((await post({ keep_dropped: "yes" }).res).status).toBe(400);
+    const { res } = post({ keep_dropped: true });
+    const r = await res;
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({ rowsKept: 0, keptIds: [] });
+  });
+
   it("re-shapes the platform it is asked for", async () => {
     const { e, res } = post({ platform: "civicclerk" });
     expect((await res).status).toBe(200);

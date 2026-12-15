@@ -10,10 +10,12 @@
 //
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-items-reshape.mjs
 //       [--apply] [--platform legistar|civicclerk] [--after-id 0] [--limit 25] [--max-pages N] [--max-minutes 110]
-//       [--samples FILE]
+//       [--samples FILE] [--keep-dropped] [--kept-ids FILE]
 //
 // Without --apply it is a dry run: meetings and rows that would change. --samples FILE appends
-// every sample row the pages return (JSON lines), for hand checks. A run stopped by --max-minutes
+// every sample row the pages return (JSON lines), for hand checks. --keep-dropped is the no-drop
+// mode: rows the new parse no longer lists stay live, only the rest is written; --kept-ids FILE
+// appends their ids (meeting and item id, no text) as JSON lines for a later judgement. A run stopped by --max-minutes
 // prints nextAfterId: pass it back as --after-id to resume.
 import { appendFileSync } from "node:fs";
 import { adminClient, API_TIMEOUT_MS, option } from "./lib/admin.mjs";
@@ -33,6 +35,8 @@ const limit = Number(option(args, "limit", String(MAX_RESHAPE_PAGE)));
 const maxPages = Number(option(args, "max-pages", "1000000"));
 const maxMinutes = Number(option(args, "max-minutes", "110"));
 const samplesFile = option(args, "samples", undefined);
+const keepDropped = args.includes("--keep-dropped");
+const keptIdsFile = option(args, "kept-ids", undefined);
 if (![afterId, limit, maxPages, maxMinutes].every((n) => Number.isInteger(n) && n >= 0)) {
   process.stderr.write("--after-id, --limit, --max-pages and --max-minutes must be integers ≥ 0\n");
   process.exit(2);
@@ -48,6 +52,7 @@ const totals = {
   meetingsChanged: 0,
   rowsChanged: 0,
   rowsDropped: 0,
+  rowsKept: 0,
   rowsListed: 0,
 };
 for (let page = 0; page < maxPages && afterId !== null; page++) {
@@ -58,6 +63,7 @@ for (let page = 0; page < maxPages && afterId !== null; page++) {
       after_id: afterId,
       limit,
       dry_run: !apply,
+      keep_dropped: keepDropped,
     }),
   );
   totals.pages++;
@@ -65,11 +71,14 @@ for (let page = 0; page < maxPages && afterId !== null; page++) {
   if (samplesFile) {
     for (const s of out.samples) appendFileSync(samplesFile, `${JSON.stringify(s)}\n`);
   }
+  if (keptIdsFile) {
+    for (const k of out.keptIds) appendFileSync(keptIdsFile, `${JSON.stringify(k)}\n`);
+  }
   if (page % 10 === 0) {
     process.stderr.write(`page ${page + 1} after_id ${afterId}: ${JSON.stringify(totals)}\n`);
   }
   afterId = out.nextAfterId;
 }
 process.stdout.write(
-  `${JSON.stringify({ apply, platform, ...totals, nextAfterId: afterId }, null, 2)}\n`,
+  `${JSON.stringify({ apply, platform, keepDropped, ...totals, nextAfterId: afterId }, null, 2)}\n`,
 );
