@@ -88,7 +88,7 @@ describe("publicTitleSql", () => {
   it("fails closed for unscreened rows and rejects odd aliases", () => {
     const sql = publicTitleSql("i");
     expect(sql).toContain("[title under review]");
-    expect(sql).toContain("i.name_screen = 'names-v1'");
+    expect(sql).toContain("i.name_screen = 'names-v2'");
     expect(() => publicTitleSql("i; DROP")).toThrow();
   });
 });
@@ -145,5 +145,92 @@ describe("review findings", () => {
 
   it("masks a name with a double particle", () => {
     expect(mask("Appeal of Gerald de la Voss")).toBe(`Appeal of ${NAME_MASK}`);
+  });
+});
+
+describe("screenTitle names-v2: applicants, letter writers, payroll lines (invented names only)", () => {
+  it.each([
+    [
+      "Add Torvald Oakes to the payroll as a part-time Deputy, rate of pay $15.00 per hour, effective May 4, 2026.",
+      `Add ${NAME_MASK} to the payroll as a part-time Deputy, rate of pay $15.00 per hour, effective May 4, 2026.`,
+    ],
+    [
+      "Add to the payroll Wilhelmina Quarrel Oakes as full-time Correction Officer, rate of pay $17.48 per hour",
+      `Add to the payroll ${NAME_MASK} as full-time Correction Officer, rate of pay $17.48 per hour`,
+    ],
+    [
+      "Remove Gerald Plimpton Jr. from the payroll, effective January 15, 2026, due to his death.",
+      `Remove ${NAME_MASK} from the payroll, effective January 15, 2026, due to his death.`,
+    ],
+    [
+      "Add the following to the payroll as part-time Deputies at $15.00 per hour: Torvald Oakes, effective February 05, 2026, and Ottilie Brandt, effective March 1, 2026.",
+      `Add the following to the payroll as part-time Deputies at $15.00 per hour: ${NAME_MASK}, effective February 05, 2026, and ${NAME_MASK}, effective March 1, 2026.`,
+    ],
+    [
+      "Z-33-2026 4156 East Division Street (Applicant: Stocker Phillip ET AL Map Trust and Stocker Jane ET AL Map Trust)",
+      `Z-33-2026 4156 East Division Street (Applicant: ${NAME_MASK} ET AL Map Trust and ${NAME_MASK} ET AL Map Trust)`,
+    ],
+    [
+      "Variance/Neisen - Section 12, Webster Township",
+      `Variance/${NAME_MASK} - Section 12, Webster Township`,
+    ],
+    [
+      "Quarrel, S, Special Use Permit - 6 Virgil for Vaping in N-3C zone (Hrg 12/1/26)",
+      `${NAME_MASK}, Special Use Permit - 6 Virgil for Vaping in N-3C zone (Hrg 12/1/26)`,
+    ],
+    [
+      "Anzalone, J - Special Use Permit - 462 Niagara for Open Air Market",
+      `${NAME_MASK} - Special Use Permit - 462 Niagara for Open Air Market`,
+    ],
+    [
+      "R Keith, Special Use Permit - 299 Jefferson for Cannabis Establishment",
+      `${NAME_MASK}, Special Use Permit - 299 Jefferson for Cannabis Establishment`,
+    ],
+    [
+      "Letter from Wilhelmina Oakes regarding the proposed data center",
+      `Letter from ${NAME_MASK} regarding the proposed data center`,
+    ],
+    [
+      "Email from Torvald Oakes opposing the rezoning on Quarry Road",
+      `Email from ${NAME_MASK} opposing the rezoning on Quarry Road`,
+    ],
+    [
+      "Consider a request from Torvald Oakes and Ottilie Oakes for a special use permit at 757 Woodland Drive",
+      `Consider a request from ${NAME_MASK} and ${NAME_MASK} for a special use permit at 757 Woodland Drive`,
+    ],
+  ])("%s", (title, expected) => {
+    const r = screenTitle(title);
+    expect(r.flagged).toBe(true);
+    expect(r.masked).toBe(expected);
+  });
+
+  it.each([
+    "Accounts Payable and Payroll Check Registers",
+    "Approve Bills, Payroll, Salary Adjustments and New Hires",
+    "Approval of Payroll Paydate: November 25, 2026 - $1,033,722.59",
+    "Authorize the Comptroller to make General Journal entries in the Payroll account totaling $41.58",
+    "Letter from the Mayor with his recommendation of setting the tax rate",
+    "Letter from the Department of Transportation about the Hollis Creek bridge",
+    "Request from Acme Paving LLC to modify an easement",
+    "Request from Engineering Division to prohibit parking on Vista Avenue",
+    "Variance/Standard for State Aid Operation, Improvement Project 12",
+    "Applicant: City of Springfield",
+    "Z-31-2026 2850 East Barton Street (Applicant: Lone Projects, LLC)",
+    "Consider the 2026 Budget, Special Use Permit Process and Zoning Review",
+  ])("leaves public wording alone: %s", (title) => {
+    const r = screenTitle(title);
+    expect(r.masked).toBe(title);
+    expect(r.flagged).toBe(false);
+  });
+
+  it("does not mask an official named on a payroll line", () => {
+    const off = officialNameKeys(["Torvald Oakes"]);
+    expect(screenTitle("Add Torvald Oakes to the payroll as Clerk", off).flagged).toBe(false);
+  });
+
+  it("reports the new reasons", () => {
+    expect(screenTitle("Add Torvald Oakes to the payroll as a Deputy").reasons).toContain(
+      "payroll",
+    );
   });
 });

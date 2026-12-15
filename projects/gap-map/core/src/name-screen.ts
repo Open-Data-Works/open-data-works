@@ -16,7 +16,7 @@
 import { isKnownWord } from "./fact-finder.js";
 
 /** Bump with any change to the rules, so stored screens are told apart and re-run. */
-export const NAME_SCREEN_VERSION = "names-v1";
+export const NAME_SCREEN_VERSION = "names-v2";
 export const NAME_MASK = "[name withheld]";
 /** What a public surface shows for a title whose screen is missing or out of date. */
 export const TITLE_UNDER_REVIEW = "[title under review]";
@@ -29,6 +29,9 @@ export const NAME_SCREEN_REASONS = [
   "initial", // a middle or first initial ("John Q. Smith", "J. Smith")
   "surname_first", // "ROE, JANE:" respondent form
   "paired_first", // "John and Jane Roe": the first name left of "and"
+  "payroll", // a personnel line: "Add Jane Roe to the payroll as ..."
+  "label", // a name used as the item's label: "Variance/Roe", "Roe, J - Special Use Permit"
+  "et_al", // "Roe Jane ET AL": a party named in a land record
 ] as const;
 export type NameScreenReason = (typeof NAME_SCREEN_REASONS)[number];
 
@@ -119,6 +122,7 @@ const AGENDA_WORDS = new Set(
   petitioner petitioners respondent respondents claimant claimants contact contacts
   thank thanks service years year award awards employee employees volunteer volunteers
   scholarship scholarships donation donations gift gifts proposal proposals bid bids rfp
+  add remove delete hire hiring terminate terminating promote promoting transfer
   mr mrs ms miss dr`
     .split(/\s+/)
     .filter(Boolean),
@@ -136,6 +140,8 @@ const OFFICIAL_TITLE_RE =
  */
 const STRONG_BEFORE = [
   String.raw`\b(?:appeals?|claims?|applications?|petitions?|requests?|complaints?|variances?|permits?|licen[sc]es?|cases?|matters?|hearings?|honou?ring|honou?r|recogni[sz]ing|recognition|retirement|memory|tribute|lawsuit|suit|dispute|violation|citation|nuisance|encroachment)\s+(?:of|by|for|against|regarding)`,
+  String.raw`\brequests?\s+from`,
+  String.raw`\b(?:letters?|e-?mails?|correspondence|written comments?|testimony|statements?)\s+(?:from|by|of)`,
   String.raw`\bon behalf of`,
   String.raw`\b(?:honou?ring|honou?rs|recogni[sz]ing|remembering|celebrating|congratulating|welcoming|thanking)`,
   String.raw`\b(?:applicants?|owners?|property owners?|appellants?|petitioners?|respondents?|residents?|citizens?|claimants?|complainants?|speakers?|submitted by|requested by|filed by)\s*[:\-–—]`,
@@ -163,6 +169,18 @@ const STREET_WORDS = new Set(
     " ",
   ),
 );
+
+/** A personnel line: someone is added to, removed from or paid on the payroll. */
+const PAYROLL_LINE_RE =
+  /\b(?:add|remove|delete|hire|hiring|terminate|terminating|promote|promoting|transfer)\b[^.]{0,200}\b(?:payroll|rate of pay|per hour|salary|annually)\b/i;
+/** Wording right before a name on a payroll line: the verb, "payroll", a list colon, "and", a comma. */
+const PAYROLL_NAME_BEFORE_RE =
+  /(?:\b(?:add|remove|delete|hire|hiring|terminate|terminating|promote|promoting|transfer)\s+|\bpayroll\s*[:,]?\s*|[:,]\s*|\band\s+)$/i;
+/** What follows a name used as a label: a land-use case type. */
+const LABEL_CASE_RE =
+  /^(?:special use|conditional use|variance|rezon|site plan|zoning|appeal|permit|sup\b|cup\b)/i;
+const SLASH_LABEL_RE =
+  /^\s*(?:variance|special use|conditional use|rezoning|rezone|appeal|permit|cup|sup)s?\s*\/\s*/i;
 
 const HONORIFIC_RE = /^(?:Mr|Mrs|Ms|Miss|Dr)$/i;
 const SUFFIX_RE = /^(?:Jr|Sr|II|III|IV)$/i;
@@ -277,6 +295,8 @@ export function screenTitle(title: string, officials?: ReadonlySet<string>): Nam
     }
   }
 
+  addLabelSpans(title, toks, spans, officials);
+
   let i = 0;
   let prevName: { end: number; reason: NameScreenReason } | null = null;
   while (i < toks.length) {
@@ -349,6 +369,71 @@ export function screenTitle(title: string, officials?: ReadonlySet<string>): Nam
   masked += title.slice(at);
   const reasons = [...new Set(spans.map((s) => s.reason))];
   return { flagged: true, masked, reasons, spans: spans.length };
+}
+
+/**
+ * Names used as an item's label, found before the general scan: "Variance/Roe - Section 4",
+ * "Roe, J - Special Use Permit", "J Roe, Special Use Permit", and the parties in "Roe Jane ET AL".
+ */
+function addLabelSpans(
+  title: string,
+  toks: Tok[],
+  spans: Span[],
+  officials: ReadonlySet<string> | undefined,
+): void {
+  const push = (a: Tok, b: Tok, reason: NameScreenReason): void => {
+    const text = title.slice(a.start, b.end);
+    if (isOfficialText(text, officials)) return;
+    spans.push({ start: a.start, end: b.end, reason });
+  };
+  // "Variance/Roe": up to two name words right after the slash.
+  const sl = SLASH_LABEL_RE.exec(title);
+  if (sl) {
+    const at = toks.findIndex((t) => t.start >= sl[0].length);
+    const a = toks[at];
+    if (a && isWordTok(a) && isNameWord(a)) {
+      let b = a;
+      const next = toks[at + 1];
+      if (next && isWordTok(next) && isNameWord(next) && !isAdjoiningSeparator(title, a, next)) {
+        b = next;
+      }
+      if (/^\s*(?:[-–—,]|$)/.test(title.slice(b.end))) push(a, b, "label");
+    }
+  }
+  // "Roe, J - Special Use Permit" and "J Roe, Special Use Permit" at the start of the title.
+  const t0 = toks[0];
+  const t1 = toks[1];
+  const t2 = toks[2];
+  const t3 = toks[3];
+  if (t0 && t1 && t2 && isWordTok(t0) && isNameWord(t0) && t1.text === ",") {
+    // surname "," initial-or-single-letter then a separator and a case type
+    if (isWordTok(t2) && /^\p{Lu}\.?$/u.test(t2.text) && t3) {
+      const rest = title.slice(t2.end).replace(/^\s*[,\-–—]\s*/, "");
+      if (/^\s*[,\-–—]/.test(title.slice(t2.end)) && LABEL_CASE_RE.test(rest)) {
+        push(t0, t2, "label");
+      }
+    }
+  } else if (t0 && t1 && t2 && isWordTok(t0) && /^\p{Lu}\.?$/u.test(t0.text)) {
+    if (isWordTok(t1) && isNameWord(t1) && t2.text === ",") {
+      const rest = title.slice(t2.end).replace(/^\s*/, "");
+      if (LABEL_CASE_RE.test(rest)) push(t0, t1, "label");
+    }
+  }
+  // "Roe Jane ET AL": the one to three name words left of "ET AL" are parties.
+  for (let k = 1; k + 1 < toks.length; k++) {
+    const et = toks[k];
+    const al = toks[k + 1];
+    if (!et || !al || et.word.toLowerCase() !== "et" || al.word.toLowerCase() !== "al") continue;
+    let a = k;
+    while (a > 0 && k - a < 3) {
+      const w = toks[a - 1];
+      if (!w || !isWordTok(w) || !isNameWord(w) || isAdjoiningSeparator(title, w, toks[a] as Tok)) {
+        break;
+      }
+      a--;
+    }
+    if (a < k) push(toks[a] as Tok, toks[k - 1] as Tok, "et_al");
+  }
 }
 
 function isOrgNeighbour(all: Tok[], span: Tok[]): boolean {
@@ -445,8 +530,15 @@ function judgeSpan(
   const firstIsName = isFirstName(firstTok) && !AMBIGUOUS_FIRST_NAMES.has(lower(firstTok));
   const pairedFirst = pairedFirstName(all, idx);
 
+  const payroll =
+    core.length >= 2 &&
+    PAYROLL_LINE_RE.test(title) &&
+    (PAYROLL_NAME_BEFORE_RE.test(title.slice(Math.max(0, firstTok.start - 40), firstTok.start)) ||
+      firstIsName);
+
   let reason: NameScreenReason | null = null;
   if (strong && core.length >= 2) reason = "context";
+  else if (payroll) reason = "payroll";
   else if (role) reason = "role_after";
   else if (honorific) reason = "honorific";
   else if (firstIsName && (core.length >= 2 || weak))
