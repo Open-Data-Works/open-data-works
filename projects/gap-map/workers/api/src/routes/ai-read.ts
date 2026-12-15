@@ -2,8 +2,11 @@ import { Hono } from "hono";
 import {
   AGENDA_AI_MAX_CALL_USD,
   AiReaderError,
+  NAME_SCREEN_AI_MAX_CALL_USD,
   parseAgendaAiRequest,
+  parseNameScreenAiRequest,
   readAgendaWithAi,
+  readTitlesWithAi,
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
 import type { Env } from "../index.js";
@@ -20,6 +23,11 @@ const log = createLogger({ service: "gap-map-api" });
  * the rule reader's items for agreement. Answers the AgendaAiReading (items with page, lines,
  * evidence and confidence; rejected counts; usage; cost_usd) and max_call_usd, the most one call
  * can cost.
+ *
+ * POST /admin/ai-read/name-screen — body { titles: [string] } (≤ NAME_SCREEN_AI_MAX_TITLES): a
+ * batch of agenda titles. Answers the NameScreenAiReading (names found, each grounded in its title,
+ * with evidence band; rejected counts; usage; cost_usd) and max_call_usd. A pilot: it reads and
+ * returns, it masks and stores nothing.
  */
 const route = new Hono<{ Bindings: Env }>();
 
@@ -39,6 +47,27 @@ route.post("/agenda-items", async (c) => {
     if (err instanceof AiReaderError) {
       if (err.status === 502) log.warn("ai read failed", { error: err, error_kind: "ai_read" });
       // cost_usd: what the failed call cost when the model ran (the caller's ledger charges it).
+      return c.json({ error: err.message, cost_usd: err.costUsd }, err.status);
+    }
+    throw err;
+  }
+});
+
+route.post("/name-screen", async (c) => {
+  if (!c.env.AI) return c.json({ error: "Workers AI binding not configured" }, 503);
+  try {
+    const req = parseNameScreenAiRequest(await c.req.json().catch(() => null));
+    const reading = await readTitlesWithAi(c.env.AI, req.titles);
+    log.info("ai read", {
+      reader: reading.reader,
+      count: reading.flags.length,
+      rejected: Object.values(reading.rejected).reduce((s, n) => s + (n ?? 0), 0),
+      cost_usd: reading.costUsd,
+    });
+    return c.json({ ...reading, max_call_usd: NAME_SCREEN_AI_MAX_CALL_USD });
+  } catch (err) {
+    if (err instanceof AiReaderError) {
+      if (err.status === 502) log.warn("ai read failed", { error: err, error_kind: "ai_read" });
       return c.json({ error: err.message, cost_usd: err.costUsd }, err.status);
     }
     throw err;

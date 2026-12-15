@@ -4,7 +4,10 @@ Principal's ruling 2026-12-06: a language model may read a source (a PDF agenda,
 document) when rules alone fall short, under this one framework, so the rules are written once and
 not per source. Code: `projects/gap-map/core/src/ai-reader.ts` (the rules as functions) and
 `ai-reader-check.ts` (the hand check). First reader: AgendaCenter agenda items
-(`core/src/agenda-ai.ts`).
+(`core/src/agenda-ai.ts`). Second reader (a pilot, nothing applied): private names in agenda titles
+(`core/src/name-screen-ai.ts`, `POST /admin/ai-read/name-screen`, run by
+`scripts/name-screen-ai-pilot.mjs` under a hard `AiSpendLedger` budget, scored against a blind
+holdout; sheets with titles stay outside git).
 
 ## The rules
 

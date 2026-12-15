@@ -1631,6 +1631,24 @@ export {
   type RuleItem,
 } from "./agenda-ai.js";
 export {
+  NAME_SCREEN_AI_MAX_CALL_USD,
+  NAME_SCREEN_AI_MAX_OUTPUT_TOKENS,
+  NAME_SCREEN_AI_MAX_TITLES,
+  NAME_SCREEN_AI_READER,
+  NAME_SCREEN_AI_SYSTEM,
+  checkNameScreenAi,
+  nameScreenRates,
+  scoreNameScreenPilot,
+  parseNameScreenAiRequest,
+  readTitlesWithAi,
+  titleLines,
+  type NameScreenAiFlag,
+  type NameScreenJudged,
+  type NameScreenRates,
+  type NameScreenAiReading,
+  type NameScreenAiRejection,
+} from "./name-screen-ai.js";
+export {
   AUTO_ACTIONS,
   DOSSIER_ROLES,
   DOSSIER_VERSION,
