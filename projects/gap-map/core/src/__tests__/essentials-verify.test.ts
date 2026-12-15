@@ -2464,7 +2464,7 @@ describe("categoryGuard: elections, meetings, ordinances, records", () => {
         body: html(
           "Police Records Unit | X",
           "Police Department Records",
-          filler("Accident reports, arrest records and public records request forms. "),
+          `<p>${"Accident reports and arrest records for the department. ".repeat(15)}</p>${filler("Public records request forms: a public records request, a public records request fee. ")}`,
         ),
       },
       "records_narrow",
@@ -2482,6 +2482,33 @@ describe("categoryGuard: elections, meetings, ordinances, records", () => {
       },
       "placeholder_page",
     ],
+    [
+      "a town planning board with the town in its name",
+      "meetings",
+      {
+        url: "https://x.gov/planning",
+        body: html(
+          "Town Planning Board | X",
+          "Town Planning Board",
+          filler("Agendas and minutes. "),
+        ),
+      },
+      "meetings_one_board",
+    ],
+    [
+      "an ordinances page the link labelled but whose title is another subject",
+      "ordinances_code",
+      {
+        url: "https://x.gov/clerk/services",
+        label: "Ordinances",
+        body: html(
+          "City Clerk | X",
+          "City Clerk",
+          filler("The ordinance process: an ordinance is read twice; see each ordinance. "),
+        ),
+      },
+      "body_match_only",
+    ],
   ];
 
   it.each(WRONG)("rejects %s", (_name, category, over, reason) => {
@@ -2489,6 +2516,70 @@ describe("categoryGuard: elections, meetings, ordinances, records", () => {
   });
 
   const RIGHT: [string, VendorCategory, Partial<VerifyPage>][] = [
+    [
+      "a meetings hub saying check back soon but linking minutes",
+      "meetings",
+      {
+        url: "https://x.gov/meetings",
+        body: html(
+          "Public Meetings | X",
+          "Public Meetings",
+          `${filler("Agendas are posted 48 hours ahead. Check back soon. ")}<a href="/DocumentCenter/View/12/January-5-2026">January 5, 2026</a>`,
+        ),
+      },
+    ],
+    [
+      "an elections page on a news-and-events path",
+      "elections",
+      {
+        url: "https://x.gov/government/news-events/elections",
+        body: html("Elections | X", "Elections", filler("Voter registration and polling places. ")),
+      },
+    ],
+    [
+      "a calendar listing and a filtered events listing",
+      "meetings",
+      {
+        url: "https://x.gov/events/?tribe_eventcategory=meetings",
+        body: html(
+          "Public Meetings | X",
+          "Public Meetings",
+          filler("Council agendas and minutes. "),
+        ),
+      },
+    ],
+    [
+      "a meetings hub whose heading holds the next meeting's date",
+      "meetings",
+      {
+        url: "https://x.gov/council",
+        body: html(
+          "City Council Meetings | X",
+          "Next meeting: January 13, 2026",
+          filler("Agendas and minutes. "),
+        ),
+      },
+    ],
+    [
+      "a clerk's records division that takes requests",
+      "public_records",
+      {
+        url: "https://x.gov/clerk/public-records-requests",
+        body: html(
+          "City Clerk - Records Division | X",
+          "Records Division",
+          filler("Submit a public records request to the Records Division. "),
+        ),
+      },
+    ],
+    [
+      "a town council with a board in its name",
+      "meetings",
+      {
+        url: "https://x.gov/council",
+        body: html("Town Council Meetings | X", "Town Council", filler("Agendas and minutes. ")),
+      },
+    ],
     [
       "a state portal on the government's own site",
       "elections",

@@ -503,7 +503,8 @@ const ELECTION_ITEM_RE =
   /\b(notice|results?|canvass|ballot (language|question)|referendum|special election|primary|runoff|general election|candidates?)\b/i;
 const ELECTIONS_ITEM_PATH_RE =
   /\/([\w-]*-)?(news|notices?|posts?|blog|events?|calendar|press-?releases?|newsflash)(-[\w-]*)?\/[^/]+|\/(19|20)\d\d\/\d\d?\/|[?&](eid|event_?id|newsid|articleid|aid)=/i;
-const MEETING_ITEM_PATH_RE = /\/(events?|calendar)\/[^/]*[a-z0-9][^/]*$|[?&](eid|event_?id)=/i;
+const MEETING_ITEM_PATH_RE =
+  /\/(events?|calendar)\/(?!index\b|default\b|list\b|month\b|week\b|day\b|today\b)[^/?]*[a-z0-9][^/?]*\/?$|[?&](eid|event_?id)=/i;
 const MEETING_WORDS_RE = /\b(agendas?|minutes|meetings?|packet|session)\b/i;
 const MEETINGS_GENERAL_RE =
   /\b(city|town|village|borough|township|county)\b.{0,20}\b(council|board|commission)|\bcouncil\b|board of (supervisors|commissioners|trustees|selectmen|aldermen|directors)|\btrustees\b|select ?board|public meetings|meetings? (and|&) agendas|all (boards|committees|meetings)|boards?,? (and|&) commissions|\bcommissioners\b|\bsupervisors\b|\bselectmen\b/i;
@@ -513,9 +514,9 @@ const NARROW_BOARD_RE =
 const MEETING_DOCUMENT_WORDS_RE =
   /\b(agendas?|minutes|packets?|videos?|recordings?|live ?stream(ing)?|broadcasts?|youtube|granicus|legistar|civicclerk|boarddocs|novusagenda|swagit|escribe|municode meetings|agendacenter)\b/i;
 const MEETING_DOCUMENT_HREF_RE =
-  /<a\b[^>]*\bhref\s*=\s*["'][^"']*(\.(pdf|docx?)(\?|#|["'])|granicus|legistar|civicclerk|boarddocs|novusagenda|swagit|escribemeetings|agendacenter|youtube\.com|youtu\.be)/i;
+  /<a\b[^>]*\bhref\s*=\s*["']?[^"'\s>]*(\.(pdf|docx?)(\?|#|["'\s>])|documentcenter\/view|archive\.aspx\?adid|weblink\/|docview\.aspx|drive\.google\.com|granicus|legistar|civicclerk|boarddocs|novusagenda|swagit|escribemeetings|agendacenter|youtube\.com|youtu\.be)/i;
 const PLACEHOLDER_RE =
-  /\b(under construction|coming soon|this page (is )?(currently )?(being|under) (updated|built|developed|construction)|page (is )?being (updated|built)|check back (soon|later)|no (ordinances?|elections?|results|records|documents?|information|items?|meetings?) (found|available|to (display|show)|at this time|posted|yet))\b/i;
+  /\b(under construction|coming soon|this page (is )?(currently )?(being|under) (updated|built|developed|construction)|page (is )?being (updated|built)|no (ordinances?|elections?|results|records|documents?|information|items?|meetings?) (found|available|to (display|show)|at this time|posted|yet))\b/i;
 const PLACEHOLDER_WINDOW = 800;
 const PLACEHOLDER_MAX_TEXT = 2500;
 /** Public-records request process named outright: it keeps an office page. */
@@ -548,11 +549,17 @@ export function categoryGuard(
   outcome: VerifyOutcome,
 ): VerifyOutcome | null {
   const category = page.category;
-  const subject = [f.title.split(SUBJECT_SPLIT_RE)[0] ?? "", f.headings[0] ?? ""];
+  const subject = [
+    decodeDashes(f.title).split(SUBJECT_SPLIT_RE)[0] ?? "",
+    decodeDashes(f.headings[0] ?? ""),
+  ];
   const subjectText = subject.join(" | ");
   // A date sits after the site-name split ("City Council Agenda - March 4, 2025"): read the whole title.
-  const fullSubject = [f.title, f.headings[0] ?? ""].join(" | ");
-  const path = pathnameOf(at) + (safeSearch(at) ?? "");
+  const fullSubject = f.title;
+  // Item addresses are read from the path; only an item id in the query counts (a filtered listing
+  // such as `/events/?category=meetings` is not one event).
+  const path = pathnameOf(at);
+  const itemQuery = /[?&](eid|event_?id|newsid|articleid|aid)=/i.test(safeSearch(at) ?? "");
   const own = page.hostKind === "own_site";
   if (
     (category === "elections" ||
@@ -560,18 +567,20 @@ export function categoryGuard(
       category === "ordinances_code" ||
       category === "public_records") &&
     f.text.length < PLACEHOLDER_MAX_TEXT &&
+    !MEETING_DOCUMENT_HREF_RE.test(page.body) &&
     PLACEHOLDER_RE.test(f.text.slice(0, PLACEHOLDER_WINDOW))
   )
     return { verdict: "rejected", reason: "placeholder_page" };
   if (category === "elections") {
     if (!own && STATE_HOST_RE.test(hostnameOf(at)))
       return { verdict: "rejected", reason: "elections_state_portal" };
-    if (!ELECTIONS_GENERAL_RE.test(subjectText)) {
+    if (!subject.some((x) => ELECTIONS_GENERAL_RE.test(x))) {
       const dated = FULL_DATE_RE.test(fullSubject) || /\b(19|20)\d\d\b/.test(subjectText);
       if (
         ELECTIONS_ITEM_PATH_RE.test(path) ||
+        itemQuery ||
         (dated && ELECTION_ITEM_RE.test(subjectText)) ||
-        /\b(notice of|public notice)\b/i.test(subjectText)
+        /\b(notice of|public notices?)\b/i.test(subjectText)
       )
         return { verdict: "rejected", reason: "elections_single_item" };
     }
@@ -579,10 +588,14 @@ export function categoryGuard(
   if (category === "meetings") {
     if (
       MEETING_ITEM_PATH_RE.test(path) ||
-      (FULL_DATE_RE.test(fullSubject) && MEETING_WORDS_RE.test(fullSubject))
+      itemQuery ||
+      (FULL_DATE_RE.test(f.title) && MEETING_WORDS_RE.test(f.title))
     )
       return { verdict: "rejected", reason: "meetings_single_item" };
-    if (NARROW_BOARD_RE.test(subjectText) && !MEETINGS_GENERAL_RE.test(subjectText))
+    if (
+      NARROW_BOARD_RE.test(subjectText) &&
+      !MEETINGS_GENERAL_RE.test(subjectText.replace(new RegExp(NARROW_BOARD_RE.source, "gi"), " "))
+    )
       return { verdict: "rejected", reason: "meetings_one_board" };
     if (
       f.text.length >= 2 * MIN_TEXT_CHARS &&
@@ -596,14 +609,11 @@ export function categoryGuard(
     if (
       category === "public_records" &&
       RECORDS_NARROW_RE.test(subjectText) &&
-      !RECORDS_GENERAL_RE.test(subjectText)
+      !RECORDS_GENERAL_RE.test(subjectText) &&
+      !RECORDS_GENERAL_RE.test(f.text.slice(0, 600))
     )
       return { verdict: "rejected", reason: "records_narrow" };
-    if (
-      outcome.reason === "body_match" &&
-      !rule.path.test(pathOf(at)) &&
-      !rule.strong.test(page.label ?? "")
-    )
+    if (outcome.reason === "body_match" && !rule.path.test(pathOf(at)))
       return { verdict: "rejected", reason: "body_match_only" };
   }
   return null;

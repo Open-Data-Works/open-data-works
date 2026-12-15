@@ -204,7 +204,7 @@ meeting); `meetings_one_board` (a planning, zoning, library... board with no gov
 no document or meetings portal; a short script-built page is left alone); `body_match_only` (ordinances
 and records confirmed by body mentions alone: no category word in the title or headings, address or the
 link's label); `records_narrow` (a police, court, vital, land... records page that names no request
-process); `placeholder_page` ("coming soon", "under construction", "no records found" on a short page).
+process); `placeholder_page` ("coming soon", "under construction", "no records found" on a short page that links no document); a body-only match is rejected even when the link label names the category.
 Not covered: the 15 "thin or narrow" records pages PR #12 counted against (no further cause in its
 notes); the checks were built from the failure kinds and tested on shapes, not replayed on the seeded
 draw (stored pages are in R2). Old confirmations: `node projects/gap-map/ops/render.mjs
