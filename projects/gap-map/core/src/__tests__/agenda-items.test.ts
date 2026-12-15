@@ -4200,6 +4200,82 @@ describe("reshapeAgendaItems on CivicClerk (vendor audit fixes)", () => {
     expect(again.meetingsChanged).toBe(0);
   });
 
+  it("keepDropped: rows the answer no longer lists stay items, counted and named, never written", async () => {
+    const t = await spoiled(CLIFTON, [
+      ["9026", "Legal", "Action Items"],
+      ["9046", "Miscellaneous", "Resolutions"],
+    ]);
+    const opts = { afterId: 0, limit: 25, platform: "civicclerk" as const, keepDropped: true };
+    const dry = await reshapeAgendaItems(t.db, t.b.r2, { ...opts, dryRun: true });
+    expect(dry).toMatchObject({ rowsDropped: 0, rowsKept: 2 });
+    expect(dry.keptIds.map((k) => k.vendorItemId).sort()).toEqual(["9026", "9046"]);
+    expect(dry.samples.some((s) => s.kind === "dropped")).toBe(false);
+    const done = await reshapeAgendaItems(t.db, t.b.r2, { ...opts, dryRun: false });
+    expect(done.rowsDropped).toBe(0);
+    // The two stay live; the listed items are written as before.
+    expect(t.live()).toEqual(expect.arrayContaining(["9026", "9046", "9032", "9036"]));
+    // Without the flag the same answer still drops them.
+    const plain = await reshapeAgendaItems(t.db, t.b.r2, {
+      afterId: 0,
+      limit: 25,
+      platform: "civicclerk",
+      dryRun: true,
+    });
+    expect(plain).toMatchObject({ rowsDropped: 2, rowsKept: 0, keptIds: [] });
+  });
+
+  it("keepDropped: a meeting with a changed row and a kept row writes the one and leaves the other live", async () => {
+    const t = await spoiled(CLIFTON, [["9026", "Legal", "Action Items"]]);
+    t.run(`UPDATE agenda_items SET title = 'Old title' WHERE vendor_item_id = '9032'`);
+    const opts = { afterId: 0, limit: 25, platform: "civicclerk" as const, keepDropped: true };
+    const done = await reshapeAgendaItems(t.db, t.b.r2, { ...opts, dryRun: false });
+    expect(done).toMatchObject({ rowsDropped: 0, rowsKept: 1, meetingsChanged: 1 });
+    expect(done.keptIds).toEqual([{ meetingId: 20, vendorItemId: "9026" }]);
+    expect(t.live()).toContain("9026");
+    const kept = t.run(`SELECT section FROM agenda_items WHERE vendor_item_id = '9026'`) as {
+      section: string;
+    }[];
+    expect(kept[0]!.section).toBe("Action Items");
+    const written = t.run(`SELECT title FROM agenda_items WHERE vendor_item_id = '9032'`) as {
+      title: string;
+    }[];
+    expect(written[0]!.title).not.toBe("Old title");
+    const runs = t.run(
+      `SELECT detail FROM flow_runs WHERE method = 'reshape' ORDER BY id DESC LIMIT 1`,
+    ) as { detail: string }[];
+    expect(JSON.parse(runs[0]!.detail)).toMatchObject({
+      keepDropped: true,
+      kept: 1,
+      superseded: 0,
+    });
+  });
+
+  it("keepDropped: a meeting with only kept rows is not written and logs no run", async () => {
+    const t = await spoiled(CLIFTON, [["9026", "Legal", "Action Items"]]);
+    const r = await reshapeAgendaItems(t.db, t.b.r2, {
+      afterId: 0,
+      limit: 25,
+      platform: "civicclerk",
+      keepDropped: true,
+      dryRun: false,
+    });
+    expect(r).toMatchObject({ meetingsChanged: 0, rowsKept: 1, rowsDropped: 0 });
+    expect(t.run(`SELECT id FROM flow_runs WHERE method = 'reshape'`)).toEqual([]);
+  });
+
+  it("keepDropped: an answer that lists no item but names a row as no item keeps that row", async () => {
+    const t = await spoiled(CHAFFEE_PLACEHOLDER, [["18054", "See Uploaded Agenda", null]]);
+    const r = await reshapeAgendaItems(t.db, t.b.r2, {
+      afterId: 0,
+      limit: 25,
+      platform: "civicclerk",
+      keepDropped: true,
+      dryRun: false,
+    });
+    expect(r).toMatchObject({ rowsDropped: 0, rowsKept: 1 });
+    expect(t.live()).toEqual(["18054"]);
+  });
+
   it("drops a lone placeholder row though the answer lists no item", async () => {
     const t = await spoiled(CHAFFEE_PLACEHOLDER, [["18054", "See Uploaded Agenda", null]]);
     const opts = { afterId: 0, limit: 25, platform: "civicclerk" as const };

@@ -303,12 +303,13 @@ agendaItems.get("/snapshot/:id", async (c) => {
   });
 });
 
-// POST /admin/agenda-items/reshape {platform?, after_id?, limit?, dry_run?} — re-shapes one
+// POST /admin/agenda-items/reshape {platform?, after_id?, limit?, dry_run?, keep_dropped?} — re-shapes one
 // platform's meetings' items (RESHAPE_PLATFORMS; legistar by default) from their latest stored
 // items answer with today's parser (core reshapeAgendaItems): no request to the platform, same
 // snapshot. Only meetings whose answer is final (read 14+ days after the
 // meeting); the rest are the loader's. dry_run defaults to true: counts and sample rows, writes
-// nothing. ≤ MAX_RESHAPE_PAGE meetings a call, in id order: repeat with after_id = nextAfterId.
+// nothing. keep_dropped (default false): rows the new parse no longer lists stay live and are
+// named in keptIds. ≤ MAX_RESHAPE_PAGE meetings a call, in id order: repeat with after_id = nextAfterId.
 agendaItems.post("/reshape", async (c) => {
   let raw: unknown;
   try {
@@ -331,6 +332,9 @@ agendaItems.post("/reshape", async (c) => {
   )
     return c.json({ error: "after_id ≥ 0 and limit ≥ 1 must be integers" }, 400);
   if (typeof dryRun !== "boolean") return c.json({ error: "dry_run must be a boolean" }, 400);
+  const keepDropped = b["keep_dropped"] ?? false;
+  if (typeof keepDropped !== "boolean")
+    return c.json({ error: "keep_dropped must be a boolean" }, 400);
   const platform = b["platform"] ?? "legistar";
   if (!isReshapePlatform(platform))
     return c.json({ error: `platform must be one of ${RESHAPE_PLATFORMS.join(", ")}` }, 400);
@@ -339,10 +343,12 @@ agendaItems.post("/reshape", async (c) => {
     limit: limit as number,
     dryRun,
     platform,
+    keepDropped,
   });
   log.info("agenda items reshape", {
     platform,
     dry_run: dryRun,
+    keep_dropped: keepDropped,
     scanned: out.scanned,
     not_final: out.notFinal,
     unreadable: out.unreadable,
