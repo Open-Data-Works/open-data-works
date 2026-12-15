@@ -2303,6 +2303,10 @@ describe("parseCivicClerkAgenda: passFail -1 (stored shapes, 2026-12)", () => {
     }
   });
 
+  it("counts only named votes", () => {
+    expect(read({ motionName: "approve", yesVotes: ["", null, "  "] }).outcome).toBe("other");
+  });
+
   it("keeps other what no vote or wording proves approved", () => {
     expect(read({ motionName: "approve" }).outcome).toBe("other");
     expect(read({ motionName: "approve", yesVotes: ["A"], noVotes: ["B", "C"] }).outcome).toBe(
@@ -2314,6 +2318,14 @@ describe("parseCivicClerkAgenda: passFail -1 (stored shapes, 2026-12)", () => {
       "Recommend approval to the town council",
       "Deny",
       "Not approved",
+      "Approve and ref.to Finance",
+      "Approve; ref to committee",
+      "Approve and forward to Council",
+      "Approve recommendations",
+      "Approve postponement",
+      "Approve the deferral",
+      "Motion to approve failed",
+      "Rescind approved contract",
     ]) {
       expect(read({ motionName: name, yesVotes: ["A. Member"] }).outcome).toBe("other");
     }

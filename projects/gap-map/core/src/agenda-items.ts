@@ -2264,7 +2264,11 @@ function civicClerkItem(
   // recorded, a tie or a recommendation stays "other", never guessed.
   const last = motions.length > 0 ? obj(motions[motions.length - 1]) : null;
   const tally = (key: string): number =>
-    last && Array.isArray(last[key]) ? (last[key] as unknown[]).length : 0;
+    new Set(
+      (last && Array.isArray(last[key]) ? (last[key] as unknown[]) : [])
+        .map((p) => str(p, 200))
+        .filter(Boolean),
+    ).size;
   const approvedByVote =
     typeof pf === "number" &&
     pf < 0 &&
@@ -2305,8 +2309,11 @@ function civicClerkItem(
 
 const MOTION_APPROVES_RE =
   /\b(approve|approved|adopt|adopted|grant|granted|accept|accepted|carried|ratify|ratified)\b/;
+// A word that makes the motion something other than the item's own approval: a referral, a
+// recommendation, a deferral, a denial or a failure ("Approve and forward to Council",
+// "Approve postponement", "Motion to approve failed"). Prefix matches catch the noun forms.
 const MOTION_NOT_A_RESULT_RE =
-  /\b(not|deny|denied|disapprove|disapproved|without|table|tabled|defer|deferred|continue|continued|refer|referred|ref\.|recommend|recommendation|rec\.|postpone|postponed|withdraw|withdrawn)(?=\W|$)/;
+  /\b(not|den(y|ied|ial)|disapprov|without|tabl|defer|continu|refer|forward|recommend|postpone|withdr[ae]w|reject|rescind|reconsider|fail)|\b(ref|rec)\b/;
 
 /** A CivicClerk motion name that approves the item itself ("Approve", "Grant as amended"). */
 function motionApproves(name: string | null): boolean {
