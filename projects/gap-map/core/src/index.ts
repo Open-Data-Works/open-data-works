@@ -255,6 +255,38 @@ export {
 } from "./dissolutions.js";
 export type { Dissolution, DissolutionInput, DissolutionResult } from "./dissolutions.js";
 export {
+  BAS_ACTION_DELETED,
+  BAS_ACTION_NEW_ENTITY,
+  BAS_BASE_URL,
+  BAS_HEADER,
+  BAS_NO_SUCCESSOR,
+  BAS_SOURCE,
+  BAS_YEARS,
+  BasInputError,
+  REVIEW_REASONS,
+  basDate,
+  basEntityKind,
+  basFile,
+  buildPrecheckList,
+  deletedEntities,
+  matchDeletedEntities,
+  nameStem,
+  parseBasRows,
+  splitBasText,
+  storeBasSnapshot,
+} from "./dissolution-precheck.js";
+export type {
+  BasChange,
+  BasFile,
+  BasYear,
+  DissolveItem,
+  PrecheckEntry,
+  PrecheckGovernment,
+  PrecheckHit,
+  PrecheckList,
+  ReviewReason,
+} from "./dissolution-precheck.js";
+export {
   TOWNSHIP_PATH_RE,
   bareTownshipLookup,
   dropOfficeWords,

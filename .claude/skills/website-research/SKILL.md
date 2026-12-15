@@ -102,6 +102,13 @@ node projects/gap-map/scripts/research.mjs propose results.json --session <sessi
    news report). The operator records it with `scripts/dissolve.mjs` (migration 0004), which
    sets it inactive.
 
+   **Before a batch**, run `node projects/gap-map/scripts/dissolution-precheck.mjs --out <dir>`
+   (admin key as for the other scripts): it reads the Census BAS boundary-change files (stored raw,
+   `source_snapshots` source `bas_boundary_changes`), matches deleted entities (action X) to active
+   governments and writes `dissolve-candidates.json` and `dissolve-review.json`. These are candidates,
+   not facts: an X row can be a village that became the city we list. Skip a candidate in the queue
+   only after an official record confirms it; the script records nothing (`core/src/dissolution-precheck.ts`).
+
 Model choice (2026-10-13): Haiku researchers are good enough for waves — in a blind calibration
 they found 6 of 6 known sites plus 6 the crawlers missed, and a stronger model confirmed 19 of
 19 of their `none`s. Keep the per-wave spot-check by a stronger model.
