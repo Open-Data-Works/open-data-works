@@ -40,8 +40,12 @@ export const SECRET_PATTERNS = [
 // D1, KV and account ids are 32 hex characters. The placeholders the rules allow
 // (D1_ID_RESOLVED_IN_CI, *_PLACEHOLDER) are not hex, so any 32-hex run is a finding. A run needs
 // a letter and a digit, so a plain number does not trip it; 64-hex hashes are longer and skip.
-const HEX32 = /(?<![0-9A-Za-z-])[0-9a-f]{32}(?![0-9A-Za-z-])/g;
+const HEX32 = /(?<![0-9A-Za-z/.=#-])[0-9a-f]{32}(?![0-9A-Za-z-])/g;
+// Content hashes and blob names also come as 32 hex: a URL path segment (after "/") or a line that
+// says it is a hash. An id never sits in either place.
+const HASH_CONTEXT = /\b(?:md5|sha-?\d*|hash|etag|checksum|digest|blob)\b/i;
 export function hasCloudflareId(line) {
+  if (HASH_CONTEXT.test(line)) return false;
   return (line.match(HEX32) ?? []).some((h) => /[a-f]/.test(h) && /[0-9]/.test(h));
 }
 

@@ -55,6 +55,8 @@ test("cloudflare ids: 32-hex flagged; placeholders, longer hashes and plain numb
   assert.deepEqual(rules("wrangler.toml", 'database_id = "D1_ID_RESOLVED_IN_CI"'), []);
   assert.deepEqual(rules("wrangler.toml", 'id = "MCP_OAUTH_KV_ID_PLACEHOLDER"'), []);
   assert.equal(hasCloudflareId(id + id), false, "a 64-hex hash is not an id");
+  assert.equal(hasCloudflareId(`https://host/stream/${id}.pdf`), false, "a URL blob name");
+  assert.equal(hasCloudflareId(`md5: ${id}`), false, "a labelled hash");
   assert.equal(hasCloudflareId("1".repeat(32)), false);
   assert.equal(hasCloudflareId("a".repeat(32)), false, "needs a digit too");
 });
@@ -65,12 +67,12 @@ test("emails: only project aliases, example.* and placeholders pass", () => {
   assert.equal(isAllowedEmail("jane.doe@example.net"), true);
   assert.equal(isAllowedEmail("a@b.test"), true);
   assert.equal(isAllowedEmail("name.removed@oakvillecity.gov"), true);
-  assert.equal(isAllowedEmail("reports@opendataworks.org"), false);
-  assert.equal(isAllowedEmail("contact@mail.opendataworks.org"), false);
-  assert.equal(isAllowedEmail("jane@gmail.com"), false);
-  assert.equal(isAllowedEmail("clerk@oakvillecity.gov"), false);
-  assert.equal(isAllowedEmail("x@notexample.com"), false);
-  assert.deepEqual(rules("a.ts", "send to jane@gmail.com now"), ["email"]);
+  assert.equal(isAllowedEmail("reports@opendataworks.org"), false); // pr-gate: allow synthetic
+  assert.equal(isAllowedEmail("contact@mail.opendataworks.org"), false); // pr-gate: allow synthetic
+  assert.equal(isAllowedEmail("jane@gmail.com"), false); // pr-gate: allow synthetic
+  assert.equal(isAllowedEmail("clerk@oakvillecity.gov"), false); // pr-gate: allow synthetic
+  assert.equal(isAllowedEmail("x@notexample.com"), false); // pr-gate: allow synthetic
+  assert.deepEqual(rules("a.ts", "send to jane@gmail.com now"), ["email"]); // pr-gate: allow synthetic
   assert.deepEqual(rules("a.ts", "send to contact@opendataworks.org now"), []);
   assert.deepEqual(rules("a.md", "npm i @types/node"), []);
 });
