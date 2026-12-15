@@ -242,24 +242,53 @@ export function checkNameScreenAi(
  * A role phrase that ends right before a name: "Mayor X", "Council Member X", "City Manager X",
  * "Director X", "staff report by X". The pilot's false positives were officials, appointees,
  * presenters and staff, whom a title alone rarely marks; a name inside such a phrase is a public
- * figure. Only the words right before the name count, so "Appeal of X, Director of Y" is not cut.
+ * figure. Only the words right before the name count (a comma ends a phrase), so "Appeal of the
+ * Zoning Administrator, X" is not cut.
+ *
+ * Words that name an office only in government (mayor, commissioner, clerk ...) cut anywhere.
+ * Words that also name private roles (a bar's manager, an HOA president, an applicant's
+ * representative) cut only Capitalized as a title ("Director X", "City Manager X"), never
+ * lower-case mid-sentence, so a private person described by a job is still flagged.
  */
-const ROLE_BEFORE_RE = new RegExp(
-  String.raw`(?:\b(?:mayor|pro tem|councilmember|councilman|councilwoman|council member|councilor|` +
-    String.raw`alderman|alderwoman|alderperson|commissioner|supervisor|selectman|selectwoman|trustee|` +
-    String.raw`board member|committee member|chair|chairman|chairwoman|chairperson|president|sheriff|` +
-    String.raw`chief|manager|administrator|clerk|treasurer|attorney|judge|director|superintendent|` +
-    String.raw`senator|representative|governor|assessor|recorder|auditor|coroner|marshal|constable|` +
-    String.raw`captain|lieutenant|sergeant|deputy|officer)|` +
-    String.raw`\b(?:staff\s+)?(?:report|presentation|presented|update|recommendation|memo)\s+by)` +
-    String.raw`\.?[\s:,-]*(?:(?:mr|mrs|ms|miss|dr)\.?\s+)?$`,
+const ROLE_GOV =
+  String.raw`mayor|pro tem|councilmember|councilman|councilwoman|council member|councilor|` +
+  String.raw`alderman|alderwoman|alderperson|commissioner|supervisor|selectman|selectwoman|trustee|` +
+  String.raw`board member|committee member|sheriff|clerk|treasurer|judge|senator|governor|assessor|` +
+  String.raw`recorder|auditor|coroner|marshal|constable`;
+const ROLE_AMBIGUOUS =
+  String.raw`Chair|Chairman|Chairwoman|Chairperson|President|Chief|Manager|Administrator|Attorney|` +
+  String.raw`Director|Superintendent|Representative|Captain|Lieutenant|Sergeant|Deputy|Officer`;
+const AFTER_ROLE = String.raw`\.?[\s:-]*(?:(?:mr|mrs|ms|miss|dr)\.?\s+)?$`;
+const ROLE_GOV_RE = new RegExp(String.raw`\b(?:${ROLE_GOV})` + AFTER_ROLE, "i");
+const ROLE_TITLE_RE = new RegExp(String.raw`\b(?:${ROLE_AMBIGUOUS})` + AFTER_ROLE, "i");
+const ROLE_REPORT_RE = new RegExp(
+  String.raw`\bstaff\s+(?:report|presentation|update|recommendation|memo)\s+by` + AFTER_ROLE,
   "i",
 );
 
-/** Is the name's first printed occurrence in the title right behind a role phrase? */
+function roleBefore(before: string): boolean {
+  if (ROLE_GOV_RE.test(before) || ROLE_REPORT_RE.test(before)) return true;
+  // The ambiguous word must itself start with a capital: re-test the matched word's case.
+  const m = ROLE_TITLE_RE.exec(before);
+  return m !== null && /^\p{Lu}/u.test(m[0]);
+}
+
+/**
+ * Is every printed occurrence of the name (on word boundaries) right behind a role phrase? One
+ * occurrence outside a role keeps the flag. `title` and `name` are groundingText-folded.
+ */
 function inRolePhrase(title: string, name: string): boolean {
-  const at = title.toLowerCase().indexOf(name.toLowerCase());
-  return at > 0 && ROLE_BEFORE_RE.test(title.slice(Math.max(0, at - 60), at));
+  const t = title.toLowerCase();
+  const n = name.toLowerCase();
+  let seen = 0;
+  for (let at = t.indexOf(n); at !== -1; at = t.indexOf(n, at + 1)) {
+    const prev = at > 0 ? (t[at - 1] ?? "") : "";
+    const next = t[at + n.length] ?? "";
+    if (/\p{L}/u.test(prev) || /\p{L}/u.test(next)) continue; // inside a longer word
+    seen++;
+    if (!roleBefore(title.slice(Math.max(0, at - 60), at))) return false;
+  }
+  return seen > 0;
 }
 
 /**
@@ -275,12 +304,14 @@ export function cutPublicFigureFlags(
   const kept: NameScreenAiFlag[] = [];
   const cut: NameScreenAiCut[] = [];
   for (const f of flags) {
-    const title = titles[f.index] ?? "";
+    // Fold the title and the name alike (curly quotes, dashes) so a PDF's O’Brien still matches.
+    const title = groundingText(titles[f.index] ?? "");
+    const name = groundingText(f.name);
     const roster = officials?.[f.index];
     const why: NameScreenAiCutReason | null =
-      roster && roster.size > 0 && nameKeys(f.name).some((k) => roster.has(k))
+      roster && roster.size > 0 && nameKeys(name).some((k) => roster.has(k))
         ? "roster"
-        : inRolePhrase(title.replace(/\s+/g, " "), f.name)
+        : inRolePhrase(title, name)
           ? "role"
           : null;
     if (why) cut.push({ index: f.index, name: f.name, why });
@@ -301,7 +332,7 @@ export async function readTitlesWithAi(
   const lines = titleLines(titles);
   const ruleMasked = new Map<number, string>();
   for (const l of lines) {
-    const r = screenTitle(l.text);
+    const r = screenTitle(l.text, officials?.[l.id]);
     if (r.flagged) ruleMasked.set(l.id, r.masked);
   }
   const ruleFlagged = ruleMasked;

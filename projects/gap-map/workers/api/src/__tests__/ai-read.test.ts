@@ -173,7 +173,10 @@ describe("POST /admin/ai-read/name-screen", () => {
     expect(body.flags).toEqual([]);
     expect(body.cut).toEqual([{ index: 0, name: "Zork Quillfeather", why: "roster" }]); // pr-gate: allow
     expect(reads).toHaveLength(1);
-    // Another government's roster does not apply, and without ids no roster is read.
+    // An id with no roster rows keeps the flag; without ids no roster is read.
+    const other = await send({ titles, government_ids: ["gov2", "gov2"] }, env);
+    expect((await other.json<{ flags: unknown[] }>()).flags).toHaveLength(1);
+    reads.length = 1;
     const noIds = await send({ titles }, env);
     expect((await noIds.json<{ flags: unknown[] }>()).flags).toHaveLength(1);
     expect(reads).toHaveLength(1);

@@ -8,6 +8,8 @@ import {
   titleLines,
 } from "../name-screen-ai.js";
 import { AiReaderError } from "../ai-reader.js";
+import { nameKeys } from "../name-screen.js";
+import type { NameScreenAiFlag } from "../name-screen-ai.js";
 
 // Synthetic titles only (the PR gate scans test files for real-looking names).
 const titles = [
@@ -220,6 +222,56 @@ describe("cutPublicFigureFlags", () => {
     ]);
   });
 
+  it("does not cut a private person described by a private or ambiguous role", () => {
+    const priv = [
+      "Liquor license, Joe's Bar, manager Zed Quill", // 0 // pr-gate: allow
+      "Rezoning 14 Elm; applicant representative Zed Quill", // 1 // pr-gate: allow
+      "Public comment: presentation by Zed Quill on his property", // 2 // pr-gate: allow
+      "Appeal of the Zoning Administrator, Zed Quill", // 3 // pr-gate: allow
+      "Claim of Zed Quill vs. Officer Zed Quill", // 4 // pr-gate: allow
+      "Officer Zed Quill and Claim of Zed Quill", // 5 // pr-gate: allow
+    ];
+    const f = priv.map((x, i) => ({ ...flag(0, "Zed Quill"), index: i, quote: x })); // pr-gate: allow
+    expect(cutPublicFigureFlags(f, priv).cut).toEqual([]);
+  });
+
+  it("cuts through an honorific, a colon, a name at the end, and a Title Case office", () => {
+    const x = [
+      "Director Dr. Zed Quill",
+      "Mayor: Zed Quill",
+      "Zork Quillfeather and Mayor Zed Quill",
+    ]; // pr-gate: allow
+    const f = [
+      { ...flag(0, "Zed Quill"), index: 0 }, // pr-gate: allow
+      { ...flag(0, "Zed Quill"), index: 1 }, // pr-gate: allow
+      { ...flag(0, "Zed Quill"), index: 2 }, // pr-gate: allow
+    ];
+    expect(cutPublicFigureFlags(f, x).cut.map((c) => c.index)).toEqual([0, 1, 2]);
+  });
+
+  it("folds curly apostrophes and dashes on both the title and the roster side", () => {
+    const x = ["Mayor Pat O’Brien-Quill proclamation", "Appeal of Pat O’Brien"]; // pr-gate: allow
+    const f = [
+      { ...flag(0, "Pat O'Brien-Quill"), index: 0 }, // pr-gate: allow
+      { ...flag(0, "Pat O'Brien"), index: 1 }, // pr-gate: allow
+    ];
+    expect(cutPublicFigureFlags([f[0] as NameScreenAiFlag], x).cut).toHaveLength(1);
+    const roster = [new Set<string>(), new Set(nameKeys("Pat O’Brien"))]; // pr-gate: allow
+    expect(cutPublicFigureFlags([f[1] as NameScreenAiFlag], x, roster).cut[0]?.why).toBe("roster");
+  });
+
+  it("keeps the flag when the roster belongs to another title's government", () => {
+    const x = ["Appeal of Wombat Pellington", "Appeal of Wombat Pellington"]; // pr-gate: allow
+    const f = [
+      { ...flag(0, "Wombat Pellington"), index: 0 }, // pr-gate: allow
+      { ...flag(0, "Wombat Pellington"), index: 1 }, // pr-gate: allow
+    ];
+    const roster = [new Set(["wombat pellington"]), undefined]; // pr-gate: allow
+    const r = cutPublicFigureFlags(f, x, roster);
+    expect(r.cut.map((c) => c.index)).toEqual([0]);
+    expect(r.kept.map((k) => k.index)).toEqual([1]);
+  });
+
   it("matches a roster name by first and last name, ignoring a middle initial", () => {
     const officials = t.map(() => new Set(["zork quillfeather"])); // pr-gate: allow
     const f = [{ ...flag(2, "Zork Q. Quillfeather") }]; // pr-gate: allow
@@ -235,6 +287,13 @@ describe("cutPublicFigureFlags", () => {
 });
 
 describe("readTitlesWithAi with a roster", () => {
+  it("runs the rule screen with the roster too: a roster-only rule hit is not an ai_empty", async () => {
+    const ti = ["Appeal of Zork Quillfeather, 14 Elm Street"]; // pr-gate: allow
+    const ai = scripted({ names: [] });
+    const r = await readTitlesWithAi(ai, ti, [new Set(["zork quillfeather"])]); // pr-gate: allow
+    expect(r.ruleFlagged).toBe(0);
+  });
+
   it("returns the cut flags apart from the kept ones, and counts them", async () => {
     const ti = ["Appeal of Zork Quillfeather, 14 Elm Street", "Staff report by Wombat Pellington"]; // pr-gate: allow
     const ai = scripted({
