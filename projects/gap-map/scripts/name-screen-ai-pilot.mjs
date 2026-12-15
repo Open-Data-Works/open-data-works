@@ -17,6 +17,8 @@
 // verdicts.jsonl: {"id": 1, "private": true|false|null}       (null = unreadable)
 // Prints counts and ids, never titles. The rule screen here runs with no officials list, as in
 // the PR #20 benchmark (production passes each government's roster). Refuses a sheet or output path inside the git checkout.
+// A sheet row with a "government_id" (all rows of a batch, or none) makes the api apply the roster
+// cut; the api's role cut always applies. Readings record the cut names' count and why, not names.
 import { readFileSync, writeFileSync, appendFileSync, existsSync, realpathSync } from "node:fs";
 import { resolve, relative, isAbsolute, dirname, basename, sep } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -50,7 +52,9 @@ function outsideGit(path, what) {
   }
   const rel = relative(realRoot, real);
   if (rel === "" || !(rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel))) {
-    fail(`${what} ${path} is inside the git checkout: titles never go in git, use another directory`);
+    fail(
+      `${what} ${path} is inside the git checkout: titles never go in git, use another directory`,
+    );
   }
   return abs;
 }
@@ -100,9 +104,14 @@ if (cmd === "run") {
     let error = null;
     try {
       // One attempt only: a failed call is never retried automatically (ai-readers.md rule 1).
-      res = await call("POST", "/admin/ai-read/name-screen", { titles: chunk.map((r) => r.title) });
+      const withGov = chunk.every((r) => typeof r.government_id === "string" && r.government_id);
+      res = await call("POST", "/admin/ai-read/name-screen", {
+        titles: chunk.map((r) => r.title),
+        ...(withGov ? { government_ids: chunk.map((r) => r.government_id) } : {}),
+      });
       costUsd = res.costUsd;
-      if (!(res.max_call_usd > 0)) throw new Error("api answer has no max_call_usd (deployed api too old?)");
+      if (!(res.max_call_usd > 0))
+        throw new Error("api answer has no max_call_usd (deployed api too old?)");
       maxCallUsd = res.max_call_usd;
     } catch (err) {
       error = String(err instanceof Error ? err.message : err).slice(0, 300);
@@ -140,6 +149,7 @@ if (cmd === "run") {
           res?.flags.map((f) => ({ id: chunk[f.index].id, name: f.name, evidence: f.evidence })) ??
           [],
         rejected: res?.rejected ?? {},
+        cut: (res?.cut ?? []).map((c) => ({ id: chunk[c.index].id, why: c.why })),
         reader: res?.reader ?? null,
       })}\n`,
     );
@@ -154,7 +164,8 @@ if (cmd === "run") {
   const verdictRows = readJsonl(outsideGit(option(args, "verdicts", ""), "--verdicts"));
   const ids = new Set();
   for (const r of sheet) {
-    if (!Number.isInteger(r.id) || typeof r.title !== "string") fail("sheet rows need an integer id and a title");
+    if (!Number.isInteger(r.id) || typeof r.title !== "string")
+      fail("sheet rows need an integer id and a title");
     if (ids.has(r.id)) fail(`sheet id ${r.id} appears twice`);
     ids.add(r.id);
   }

@@ -40,7 +40,7 @@ interface ItemRow {
  * rows ruled not a person are left out). Raw vote rows are not scanned: that read is the whole
  * vote table of a large tenant on every page.
  */
-async function officialsOf(
+export async function officialsOf(
   db: D1Database,
   governmentIds: string[],
 ): Promise<Map<string, Set<string>>> {

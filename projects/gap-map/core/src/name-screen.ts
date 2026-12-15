@@ -260,7 +260,8 @@ const isFirstName = (t: Tok): boolean => FIRST_NAMES.has(lower(t));
 export function nameKeys(name: string): string[] {
   const parts = name
     .toLowerCase()
-    .replace(/[^\p{L}'’\s-]/gu, " ")
+    .replace(/’/g, "'")
+    .replace(/[^\p{L}'\s-]/gu, " ")
     .split(/\s+/)
     .filter((p) => p && !/^(?:jr|sr|ii|iii|iv|mr|mrs|ms|dr)$/.test(p));
   if (parts.length === 0) return [];

@@ -150,6 +150,46 @@ describe("POST /admin/ai-read/name-screen", () => {
     expect(body.max_call_usd).toBeGreaterThan(body.costUsd);
   });
 
+  it("cuts a name on the title's government roster (one D1 read) and lists it under cut", async () => {
+    const reads: unknown[][] = [];
+    const db = {
+      prepare: () => ({
+        bind: (...a: unknown[]) => {
+          reads.push(a);
+          return { all: async () => ({ results: [{ g: "gov1", n: "Zork Quillfeather" }] }) }; // pr-gate: allow
+        },
+      }),
+    } as unknown as D1Database;
+    const ai = {
+      run: async () => ({
+        response: { names: [{ name: "Zork Quillfeather", line: 0 }] }, // pr-gate: allow
+        usage: { prompt_tokens: 500, completion_tokens: 30 },
+      }),
+    };
+    const env = { ...base, GAPMAP_DB: db, AI: ai };
+    const res = await send({ titles, government_ids: ["gov1", "gov1"] }, env);
+    expect(res.status).toBe(200);
+    const body = await res.json<{ flags: unknown[]; cut: unknown[] }>();
+    expect(body.flags).toEqual([]);
+    expect(body.cut).toEqual([{ index: 0, name: "Zork Quillfeather", why: "roster" }]); // pr-gate: allow
+    expect(reads).toHaveLength(1);
+    // An id with no roster rows keeps the flag; without ids no roster is read.
+    const other = await send({ titles, government_ids: ["gov2", "gov2"] }, env);
+    expect((await other.json<{ flags: unknown[] }>()).flags).toHaveLength(1);
+    reads.length = 1;
+    const noIds = await send({ titles }, env);
+    expect((await noIds.json<{ flags: unknown[] }>()).flags).toHaveLength(1);
+    expect(reads).toHaveLength(1);
+  });
+
+  it("400s government_ids that do not pair with the titles", async () => {
+    const ai = { run: () => Promise.reject(new Error("must not run")) };
+    expect((await send({ titles, government_ids: ["g"] }, { ...base, AI: ai })).status).toBe(400);
+    expect((await send({ titles, government_ids: ["g", 5] }, { ...base, AI: ai })).status).toBe(
+      400,
+    );
+  });
+
   it("an empty answer where the rule screen flagged titles is a priced 502 (ai_empty)", async () => {
     const ai = {
       run: async () => ({

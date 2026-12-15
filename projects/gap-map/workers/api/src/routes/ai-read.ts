@@ -6,6 +6,7 @@ import {
   parseAgendaAiRequest,
   parseNameScreenAiRequest,
   readAgendaWithAi,
+  officialsOf,
   readTitlesWithAi,
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
@@ -24,9 +25,11 @@ const log = createLogger({ service: "gap-map-api" });
  * evidence and confidence; rejected counts; usage; cost_usd) and max_call_usd, the most one call
  * can cost.
  *
- * POST /admin/ai-read/name-screen — body { titles: [string] } (≤ NAME_SCREEN_AI_MAX_TITLES): a
- * batch of agenda titles. Answers the NameScreenAiReading (names found, each grounded in its title,
- * with evidence band; rejected counts; usage; cost_usd) and max_call_usd. A pilot: it reads and
+ * POST /admin/ai-read/name-screen — body { titles: [string], government_ids?: [string] }
+ * (≤ NAME_SCREEN_AI_MAX_TITLES): a batch of agenda titles, optionally with each title's government.
+ * Answers the NameScreenAiReading (names found, each grounded in its title, with evidence band;
+ * `cut`: grounded names left visible because they are on that government's officials roster or in
+ * a role phrase; rejected counts; usage; cost_usd) and max_call_usd. A pilot: it reads and
  * returns, it masks and stores nothing.
  */
 const route = new Hono<{ Bindings: Env }>();
@@ -57,10 +60,18 @@ route.post("/name-screen", async (c) => {
   if (!c.env.AI) return c.json({ error: "Workers AI binding not configured" }, 503);
   try {
     const req = parseNameScreenAiRequest(await c.req.json().catch(() => null));
-    const reading = await readTitlesWithAi(c.env.AI, req.titles);
+    // The roster cut: a name on its government's roster stays visible (one D1 read per call).
+    const ids = req.governmentIds;
+    const rosters = ids ? await officialsOf(c.env.GAPMAP_DB, [...new Set(ids)]) : undefined;
+    const reading = await readTitlesWithAi(
+      c.env.AI,
+      req.titles,
+      ids?.map((g) => rosters?.get(g)),
+    );
     log.info("ai read", {
       reader: reading.reader,
       count: reading.flags.length,
+      cut: reading.cut.length,
       rejected: Object.values(reading.rejected).reduce((s, n) => s + (n ?? 0), 0),
       cost_usd: reading.costUsd,
     });

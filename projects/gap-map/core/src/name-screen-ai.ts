@@ -27,13 +27,13 @@ import {
   type AiTextRunner,
   type AiUsage,
 } from "./ai-reader.js";
-import { screenTitle } from "./name-screen.js";
+import { nameKeys, screenTitle } from "./name-screen.js";
 import { wilson } from "./trust.js";
 
 /** The name-screen reader: bump promptVersion with any prompt, schema or check change. */
 export const NAME_SCREEN_AI_READER: AiReaderSpec = {
   reader: "name-screen",
-  promptVersion: "2026-12-15.1",
+  promptVersion: "2026-12-15.2",
   model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
 };
 /** Most titles one call reads. */
@@ -101,9 +101,22 @@ export type NameScreenAiRejection =
   | "name_too_short"
   | "duplicate";
 
+/** Why a grounded name was cut: it is a public figure, not a private individual. */
+export type NameScreenAiCutReason = "roster" | "role";
+
+/** A grounded name left unflagged because it is on the government's roster or in a role phrase. */
+export interface NameScreenAiCut {
+  index: number;
+  name: string;
+  why: NameScreenAiCutReason;
+}
+
 export interface NameScreenAiReading {
   reader: string;
+  /** Names kept as private individuals (after the roster and role cut). */
   flags: NameScreenAiFlag[];
+  /** Grounded names the cut removed: counted and returned, never masked. */
+  cut: NameScreenAiCut[];
   rejected: Partial<Record<NameScreenAiRejection, number>>;
   /** Titles the rule screen flagged (the independent reader the bands compare against). */
   ruleFlagged: number;
@@ -111,8 +124,14 @@ export interface NameScreenAiReading {
   costUsd: number;
 }
 
-/** Validate POST /admin/ai-read/name-screen: { titles: string[] }. */
-export function parseNameScreenAiRequest(body: unknown): { titles: string[] } {
+/**
+ * Validate POST /admin/ai-read/name-screen: { titles: string[], government_ids?: string[] }.
+ * `government_ids[i]` is title i's government (its roster is looked up for the cut).
+ */
+export function parseNameScreenAiRequest(body: unknown): {
+  titles: string[];
+  governmentIds?: string[];
+} {
   const b = (body ?? {}) as Record<string, unknown>;
   if (
     !Array.isArray(b.titles) ||
@@ -135,7 +154,16 @@ export function parseNameScreenAiRequest(body: unknown): { titles: string[] } {
     }
     return t;
   });
-  return { titles };
+  const ids = b.government_ids;
+  if (ids === undefined) return { titles };
+  if (
+    !Array.isArray(ids) ||
+    ids.length !== titles.length ||
+    ids.some((g: unknown) => typeof g !== "string" || g === "" || g.length > 64)
+  ) {
+    throw new AiReaderError("government_ids must be one non-empty string per title", 400);
+  }
+  return { titles, governmentIds: ids as string[] };
 }
 
 const asStr = (v: unknown): string | null => (typeof v === "string" ? v : null);
@@ -210,15 +238,101 @@ export function checkNameScreenAi(
   return { flags, rejected };
 }
 
-/** Read one batch of titles with the model; every name checked against its title. */
+/**
+ * A role phrase that ends right before a name: "Mayor X", "Council Member X", "City Manager X",
+ * "Director X", "staff report by X". The pilot's false positives were officials, appointees,
+ * presenters and staff, whom a title alone rarely marks; a name inside such a phrase is a public
+ * figure. Only the words right before the name count (a comma ends a phrase), so "Appeal of the
+ * Zoning Administrator, X" is not cut.
+ *
+ * Words that name an office only in government (mayor, commissioner, clerk ...) cut anywhere.
+ * Words that also name private roles (a bar's manager, an HOA president, an applicant's
+ * representative) cut only Capitalized as a title ("Director X", "City Manager X"), never
+ * lower-case mid-sentence, so a private person described by a job is still flagged.
+ */
+const ROLE_GOV =
+  String.raw`mayor|pro tem|councilmember|councilman|councilwoman|council member|councilor|` +
+  String.raw`alderman|alderwoman|alderperson|commissioner|supervisor|selectman|selectwoman|trustee|` +
+  String.raw`board member|committee member|sheriff|clerk|treasurer|judge|senator|governor|assessor|` +
+  String.raw`recorder|auditor|coroner|marshal|constable`;
+const ROLE_AMBIGUOUS =
+  String.raw`Chair|Chairman|Chairwoman|Chairperson|President|Chief|Manager|Administrator|Attorney|` +
+  String.raw`Director|Superintendent|Representative|Captain|Lieutenant|Sergeant|Deputy|Officer`;
+const AFTER_ROLE = String.raw`\.?[\s:-]*(?:(?:mr|mrs|ms|miss|dr)\.?\s+)?$`;
+const ROLE_GOV_RE = new RegExp(String.raw`\b(?:${ROLE_GOV})` + AFTER_ROLE, "i");
+const ROLE_TITLE_RE = new RegExp(String.raw`\b(?:${ROLE_AMBIGUOUS})` + AFTER_ROLE, "i");
+const ROLE_REPORT_RE = new RegExp(
+  String.raw`\bstaff\s+(?:report|presentation|update|recommendation|memo)\s+by` + AFTER_ROLE,
+  "i",
+);
+
+function roleBefore(before: string): boolean {
+  if (ROLE_GOV_RE.test(before) || ROLE_REPORT_RE.test(before)) return true;
+  // The ambiguous word must itself start with a capital: re-test the matched word's case.
+  const m = ROLE_TITLE_RE.exec(before);
+  return m !== null && /^\p{Lu}/u.test(m[0]);
+}
+
+/**
+ * Is every printed occurrence of the name (on word boundaries) right behind a role phrase? One
+ * occurrence outside a role keeps the flag. `title` and `name` are groundingText-folded.
+ */
+function inRolePhrase(title: string, name: string): boolean {
+  const t = title.toLowerCase();
+  const n = name.toLowerCase();
+  let seen = 0;
+  for (let at = t.indexOf(n); at !== -1; at = t.indexOf(n, at + 1)) {
+    const prev = at > 0 ? (t[at - 1] ?? "") : "";
+    const next = t[at + n.length] ?? "";
+    if (/\p{L}/u.test(prev) || /\p{L}/u.test(next)) continue; // inside a longer word
+    seen++;
+    if (!roleBefore(title.slice(Math.max(0, at - 60), at))) return false;
+  }
+  return seen > 0;
+}
+
+/**
+ * The cut: a grounded name stays visible when it matches the government's stored officials roster
+ * (`officials[i]` for title i: officialNameKeys of its roster and roll-call names) or sits in a
+ * role phrase. Pure; the caller counts `cut` beside the flags. `titles` are the lines flags cite.
+ */
+export function cutPublicFigureFlags(
+  flags: readonly NameScreenAiFlag[],
+  titles: readonly string[],
+  officials?: ReadonlyArray<ReadonlySet<string> | undefined>,
+): { kept: NameScreenAiFlag[]; cut: NameScreenAiCut[] } {
+  const kept: NameScreenAiFlag[] = [];
+  const cut: NameScreenAiCut[] = [];
+  for (const f of flags) {
+    // Fold the title and the name alike (curly quotes, dashes) so a PDF's O’Brien still matches.
+    const title = groundingText(titles[f.index] ?? "");
+    const name = groundingText(f.name);
+    const roster = officials?.[f.index];
+    const why: NameScreenAiCutReason | null =
+      roster && roster.size > 0 && nameKeys(name).some((k) => roster.has(k))
+        ? "roster"
+        : inRolePhrase(title, name)
+          ? "role"
+          : null;
+    if (why) cut.push({ index: f.index, name: f.name, why });
+    else kept.push(f);
+  }
+  return { kept, cut };
+}
+
+/**
+ * Read one batch of titles with the model; every name checked against its title, then the roster
+ * and role cut applied. `officials[i]` holds title i's government's roster keys.
+ */
 export async function readTitlesWithAi(
   ai: AiTextRunner,
   titles: readonly string[],
+  officials?: ReadonlyArray<ReadonlySet<string> | undefined>,
 ): Promise<NameScreenAiReading> {
   const lines = titleLines(titles);
   const ruleMasked = new Map<number, string>();
   for (const l of lines) {
-    const r = screenTitle(l.text);
+    const r = screenTitle(l.text, officials?.[l.id]);
     if (r.flagged) ruleMasked.set(l.id, r.masked);
   }
   const ruleFlagged = ruleMasked;
@@ -240,10 +354,17 @@ export async function readTitlesWithAi(
       res.costUsd,
     );
   }
-  const { flags, rejected } = checkNameScreenAi(res.json, lines, ruleMasked);
+  const checked = checkNameScreenAi(res.json, lines, ruleMasked);
+  const { kept: flags, cut } = cutPublicFigureFlags(
+    checked.flags,
+    lines.map((l) => l.text),
+    officials,
+  );
+  const rejected = checked.rejected;
   return {
     reader: aiReaderVersion(NAME_SCREEN_AI_READER),
     flags,
+    cut,
     rejected,
     ruleFlagged: ruleMasked.size,
     usage: res.usage,

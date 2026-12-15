@@ -2,11 +2,14 @@ import { describe, it, expect } from "vitest";
 import {
   NAME_SCREEN_AI_MAX_TITLES,
   checkNameScreenAi,
+  cutPublicFigureFlags,
   parseNameScreenAiRequest,
   readTitlesWithAi,
   titleLines,
 } from "../name-screen-ai.js";
 import { AiReaderError } from "../ai-reader.js";
+import { nameKeys } from "../name-screen.js";
+import type { NameScreenAiFlag } from "../name-screen-ai.js";
 
 // Synthetic titles only (the PR gate scans test files for real-looking names).
 const titles = [
@@ -163,5 +166,144 @@ describe("scoreNameScreenPilot", () => {
     const { nameScreenRates } = await import("../name-screen-ai.js");
     const r = nameScreenRates([{ private: false, rule: false, ai: null }], () => false);
     expect(r).toMatchObject({ tp: 0, recallPct: null, precisionPct: null, recallWilson: null });
+  });
+});
+
+describe("cutPublicFigureFlags", () => {
+  const t = [
+    "Resolution honoring Mayor Zork Quillfeather", // 0 // pr-gate: allow
+    "Staff report by Wombat Pellington on paving", // 1 // pr-gate: allow
+    "Appeal of Wombat Pellington, 14 Elm Street", // 2 // pr-gate: allow
+    "City Manager Zork Quillfeather presents the budget", // 3 // pr-gate: allow
+    "Council Member Wombat Pellington report", // 4 // pr-gate: allow
+    "Public Works Director Zork Quillfeather update", // 5 // pr-gate: allow
+    "Approve variance for Zork Quillfeather and Wombat Pellington", // 6 // pr-gate: allow
+    "Mayoral race: Zork Quillfeather", // 7 // pr-gate: allow
+  ];
+  const flag = (index: number, name: string) => ({
+    index,
+    name,
+    quote: t[index] as string,
+    evidence: "grounded" as const,
+    confidence: 0.5,
+  });
+  const all = [
+    flag(0, "Zork Quillfeather"), // pr-gate: allow
+    flag(1, "Wombat Pellington"), // pr-gate: allow
+    flag(2, "Wombat Pellington"), // pr-gate: allow
+    flag(3, "Zork Quillfeather"), // pr-gate: allow
+    flag(4, "Wombat Pellington"), // pr-gate: allow
+    flag(5, "Zork Quillfeather"), // pr-gate: allow
+    flag(6, "Zork Quillfeather"), // pr-gate: allow
+    flag(6, "Wombat Pellington"), // pr-gate: allow
+    flag(7, "Zork Quillfeather"), // pr-gate: allow
+  ];
+
+  it("cuts a name behind a role phrase, keeps a name with no role", () => {
+    const { kept, cut } = cutPublicFigureFlags(all, t);
+    expect(cut.map((c) => [c.index, c.why])).toEqual([
+      [0, "role"],
+      [1, "role"],
+      [3, "role"],
+      [4, "role"],
+      [5, "role"],
+    ]);
+    expect(kept.map((f) => f.index)).toEqual([2, 6, 6, 7]);
+  });
+
+  it("cuts a name on the government's roster, whatever the title says", () => {
+    const roster = new Set(["wombat pellington"]); // pr-gate: allow
+    const officials = t.map(() => roster);
+    const { kept, cut } = cutPublicFigureFlags(all, t, officials);
+    expect(cut.filter((c) => c.why === "roster").map((c) => c.index)).toEqual([1, 2, 4, 6]); // roster wins over role
+    expect(kept.map((f) => [f.index, f.name])).toEqual([
+      [6, "Zork Quillfeather"], // pr-gate: allow
+      [7, "Zork Quillfeather"], // pr-gate: allow
+    ]);
+  });
+
+  it("does not cut a private person described by a private or ambiguous role", () => {
+    const priv = [
+      "Liquor license, Joe's Bar, manager Zed Quill", // 0 // pr-gate: allow
+      "Rezoning 14 Elm; applicant representative Zed Quill", // 1 // pr-gate: allow
+      "Public comment: presentation by Zed Quill on his property", // 2 // pr-gate: allow
+      "Appeal of the Zoning Administrator, Zed Quill", // 3 // pr-gate: allow
+      "Claim of Zed Quill vs. Officer Zed Quill", // 4 // pr-gate: allow
+      "Officer Zed Quill and Claim of Zed Quill", // 5 // pr-gate: allow
+    ];
+    const f = priv.map((x, i) => ({ ...flag(0, "Zed Quill"), index: i, quote: x })); // pr-gate: allow
+    expect(cutPublicFigureFlags(f, priv).cut).toEqual([]);
+  });
+
+  it("cuts through an honorific, a colon, a name at the end, and a Title Case office", () => {
+    const x = [
+      "Director Dr. Zed Quill", // pr-gate: allow
+      "Mayor: Zed Quill", // pr-gate: allow
+      "Zork Quillfeather and Mayor Zed Quill", // pr-gate: allow
+    ]; // pr-gate: allow
+    const f = [
+      { ...flag(0, "Zed Quill"), index: 0 }, // pr-gate: allow
+      { ...flag(0, "Zed Quill"), index: 1 }, // pr-gate: allow
+      { ...flag(0, "Zed Quill"), index: 2 }, // pr-gate: allow
+    ];
+    expect(cutPublicFigureFlags(f, x).cut.map((c) => c.index)).toEqual([0, 1, 2]);
+  });
+
+  it("folds curly apostrophes and dashes on both the title and the roster side", () => {
+    const x = ["Mayor Pat O’Brien-Quill proclamation", "Appeal of Pat O’Brien"]; // pr-gate: allow
+    const f = [
+      { ...flag(0, "Pat O'Brien-Quill"), index: 0 }, // pr-gate: allow
+      { ...flag(0, "Pat O'Brien"), index: 1 }, // pr-gate: allow
+    ];
+    expect(cutPublicFigureFlags([f[0] as NameScreenAiFlag], x).cut).toHaveLength(1);
+    const roster = [new Set<string>(), new Set(nameKeys("Pat O’Brien"))]; // pr-gate: allow
+    expect(cutPublicFigureFlags([f[1] as NameScreenAiFlag], x, roster).cut[0]?.why).toBe("roster");
+  });
+
+  it("keeps the flag when the roster belongs to another title's government", () => {
+    const x = ["Appeal of Wombat Pellington", "Appeal of Wombat Pellington"]; // pr-gate: allow
+    const f = [
+      { ...flag(0, "Wombat Pellington"), index: 0 }, // pr-gate: allow
+      { ...flag(0, "Wombat Pellington"), index: 1 }, // pr-gate: allow
+    ];
+    const roster = [new Set(["wombat pellington"]), undefined]; // pr-gate: allow
+    const r = cutPublicFigureFlags(f, x, roster);
+    expect(r.cut.map((c) => c.index)).toEqual([0]);
+    expect(r.kept.map((k) => k.index)).toEqual([1]);
+  });
+
+  it("matches a roster name by first and last name, ignoring a middle initial", () => {
+    const officials = t.map(() => new Set(["zork quillfeather"])); // pr-gate: allow
+    const f = [{ ...flag(2, "Zork Q. Quillfeather") }]; // pr-gate: allow
+    expect(cutPublicFigureFlags(f, t, officials).cut).toHaveLength(1);
+  });
+
+  it("an empty or missing roster cuts nothing by roster", () => {
+    expect(cutPublicFigureFlags([flag(2, "Wombat Pellington")], t, [new Set()]).kept).toHaveLength(
+      1,
+    ); // pr-gate: allow
+    expect(cutPublicFigureFlags([flag(2, "Wombat Pellington")], t).kept).toHaveLength(1); // pr-gate: allow
+  });
+});
+
+describe("readTitlesWithAi with a roster", () => {
+  it("runs the rule screen with the roster too: a roster-only rule hit is not an ai_empty", async () => {
+    const ti = ["Appeal of Zork Quillfeather, 14 Elm Street"]; // pr-gate: allow
+    const ai = scripted({ names: [] });
+    const r = await readTitlesWithAi(ai, ti, [new Set(["zork quillfeather"])]); // pr-gate: allow
+    expect(r.ruleFlagged).toBe(0);
+  });
+
+  it("returns the cut flags apart from the kept ones, and counts them", async () => {
+    const ti = ["Appeal of Zork Quillfeather, 14 Elm Street", "Staff report by Wombat Pellington"]; // pr-gate: allow
+    const ai = scripted({
+      names: [
+        { name: "Zork Quillfeather", line: 0 }, // pr-gate: allow
+        { name: "Wombat Pellington", line: 1 }, // pr-gate: allow
+      ],
+    });
+    const r = await readTitlesWithAi(ai, ti, [new Set(["zork quillfeather"]), undefined]); // pr-gate: allow
+    expect(r.flags).toHaveLength(0);
+    expect(r.cut.map((c) => c.why)).toEqual(["roster", "role"]);
   });
 });
