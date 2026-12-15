@@ -260,6 +260,50 @@ describe("essentials ops queries", () => {
     expect(ids()).toEqual([own]);
   });
 
+  it("strict-requeue lists confirmed non-vendor elections, meetings, ordinances and records locations", async () => {
+    const sqlite = await seeded();
+    let n = 0;
+    const add = (
+      gid: string,
+      cid: number,
+      category: string,
+      hostKind: string,
+      verdict = "confirmed",
+    ) =>
+      Number(
+        sqlite
+          .prepare(
+            `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
+               host_kind, method, label, verdict, found_at)
+             VALUES (?, ?, ?, ?, ?, 'strong_label', 'x', ?, '2026-10-14') RETURNING id`,
+          )
+          .get(gid, cid, category, `https://x.gov/${n++}`, hostKind, verdict)?.id,
+      );
+    const own = add("1", 11, "meetings", "own_site");
+    const other = add("1", 11, "elections", "other_site");
+    const records = add("1", 11, "public_records", "own_site");
+    const code = add("1", 11, "ordinances_code", "own_site");
+    add("1", 11, "meetings", "vendor");
+    add("1", 11, "budget_finance", "own_site"); // another category
+    add("1", 11, "elections", "own_site", "pending");
+    add("2", 999, "meetings", "own_site"); // a website lane A dropped
+    const ids = () =>
+      sqlite
+        .prepare(sql("28-essentials-strict-requeue.sql"))
+        .all()
+        .map((r) => (r as { location_id: number }).location_id)
+        .filter((id) => id >= own);
+    expect(ids().sort()).toEqual([own, other, records, code].sort());
+    expect(ids()[0]).toBe(other);
+    sqlite
+      .prepare(
+        `INSERT INTO flow_runs (flow, subject_id, status, method, detail, ran_at)
+         VALUES ('essentials_requeue', '1', 'requeued', 'strict-guards-2026-12', json_object('location_id', ?), '2026-12-15')`,
+      )
+      .all(other);
+    expect(ids()).not.toContain(other);
+  });
+
   it("recrawl-scope lists crawled SharePoint Pages homepages and repeated-slash websites", async () => {
     const { db, sqlite } = await migratedD1();
     const urls: [string, string, string | null][] = [
@@ -321,7 +365,7 @@ describe("essentials ops queries", () => {
 
   it("every layer 2 query file starts with a '-- name — description' line for --list", () => {
     const files = listDir(dir).filter((f) => /^2\d-essentials-/.test(f));
-    expect(files).toHaveLength(8);
+    expect(files).toHaveLength(9);
     for (const f of files)
       expect(readText(new URL(f, dir), "utf8").split("\n")[0]).toMatch(/^-- essentials-[\w-]+ — /);
   });
