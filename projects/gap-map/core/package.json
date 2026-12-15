@@ -16,6 +16,10 @@
       "types": "./dist/agenda-pdf.d.ts",
       "import": "./dist/agenda-pdf.js"
     },
+    "./nightly-job": {
+      "types": "./dist/nightly-job.d.ts",
+      "import": "./dist/nightly-job.js"
+    },
     "./nightly-pack": {
       "types": "./dist/nightly-pack.d.ts",
       "import": "./dist/nightly-pack.js"
@@ -32,11 +36,13 @@
   "dependencies": {
     "@open-data-works/robots": "workspace:*",
     "fflate": "0.8.2",
+    "hyparquet-writer": "0.18.1",
     "unpdf": "2.2.3"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260101.0",
     "typescript": "*",
+    "hyparquet": "1.33.2",
     "vitest": "*"
   }
 }

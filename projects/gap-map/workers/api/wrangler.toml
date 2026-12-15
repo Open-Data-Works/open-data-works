@@ -35,8 +35,17 @@ binding = "AI"
 [triggers]
 crons = ["* * * * *"]
 
+# The nightly public files (core/src/nightly-job.ts) deflate and write the largest zips inside one
+# cron invocation; the default 30 s of CPU is not enough for the votes table. A ceiling only: an
+# invocation that does little costs little.
+[limits]
+cpu_ms = 300000
+
 [vars]
 WEBSITE_VERIFY_BATCH = "40"
+# The nightly public data files, built by the cron from 04:45 UTC (core/src/nightly-job.ts); "0"
+# pauses it. The GitHub workflow nightly-export.yml is the manual fallback.
+NIGHTLY_EXPORT = "1"
 # Layer 2 verification (core/src/essentials-verify-job.ts), odd minutes: that many pending
 # locations per tick, one per host, politely (robots, honest User-Agent, no walls worked around).
 # "0" pauses it. A budget page needing a browser stays pending for scripts/essentials-verify.mjs.

@@ -1,0 +1,692 @@
+// The nightly job inside the Worker (core/src/nightly-job.ts) against an in-memory R2 bucket and
+// scripted page reads: the whole run (start, collect, pack, publish), the files it writes, and
+// the ways it must not misbehave (a second step while one holds the lease, a stale run, an
+// unscreened title, an unchanged database, identical data).
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { parquetReadObjects } from "hyparquet";
+import { unzipSync } from "fflate";
+import { describe, expect, it } from "vitest";
+import { NIGHTLY_DATA_DICTIONARY } from "../nightly-dictionary.js";
+import {
+  NIGHTLY_FILE_NAMES,
+  NIGHTLY_KEEP,
+  NIGHTLY_PACKS,
+  NIGHTLY_FINGERPRINT_SOURCES,
+  type NightlyFingerprint,
+  type NightlyManifest,
+} from "../nightly-fingerprint.js";
+import {
+  COLLECT_BUDGET_UNITS,
+  MAX_STEP_ATTEMPTS,
+  LEASE_MS,
+  PAGES_PER_PART,
+  RUN_MAX_AGE_MS,
+  nightlyStatus,
+  runNightlyStep,
+  type NightlyOutcome,
+  type NightlyReads,
+} from "../nightly-job.js";
+import {
+  V1_DIRECTORY,
+  V1_TABLES,
+  v1CsvHeader,
+  v1CsvLines,
+  type V1Row,
+  type V1Table,
+} from "../release-v1.js";
+import { RELEASE_COLUMNS, shapeReleaseRows, toReleaseCsv } from "../release-export.js";
+
+// ---- an in-memory R2 ---------------------------------------------------------------------
+
+function memoryBucket() {
+  const objects = new Map<string, { body: Uint8Array; etag: string }>();
+  let n = 0;
+  const toBytes = (v: unknown): Uint8Array =>
+    typeof v === "string" ? new TextEncoder().encode(v) : (v as Uint8Array);
+  const object = (key: string) => {
+    const o = objects.get(key);
+    if (!o) return null;
+    return {
+      key,
+      etag: o.etag,
+      size: o.body.length,
+      text: async () => new TextDecoder().decode(o.body),
+      json: async () => JSON.parse(new TextDecoder().decode(o.body)) as unknown,
+      arrayBuffer: async () =>
+        o.body.buffer.slice(o.body.byteOffset, o.body.byteOffset + o.body.length),
+    };
+  };
+  const bucket = {
+    get: async (key: string) => object(key),
+    head: async (key: string) => object(key),
+    put: async (key: string, body: unknown, opts?: { onlyIf?: { etagMatches?: string } }) => {
+      const have = objects.get(key);
+      if (opts?.onlyIf?.etagMatches !== undefined && have?.etag !== opts.onlyIf.etagMatches)
+        return null;
+      objects.set(key, { body: toBytes(body), etag: `e${++n}` });
+      return object(key);
+    },
+    delete: async (keys: string | string[]) => {
+      for (const k of Array.isArray(keys) ? keys : [keys]) objects.delete(k);
+    },
+    list: async (opts?: { prefix?: string; limit?: number }) => ({
+      objects: [...objects.keys()]
+        .filter((k) => k.startsWith(opts?.prefix ?? ""))
+        .sort()
+        .slice(0, opts?.limit ?? 1000)
+        .map((key) => ({ key })),
+      truncated: false,
+    }),
+    createMultipartUpload: async (key: string) => {
+      const parts: Uint8Array[] = [];
+      return {
+        uploadPart: async (partNumber: number, data: Uint8Array) => {
+          parts[partNumber - 1] = data;
+          return { partNumber, etag: `p${partNumber}` };
+        },
+        complete: async () => {
+          const size = parts.reduce((s, p) => s + p.length, 0);
+          const out = new Uint8Array(size);
+          let at = 0;
+          for (const p of parts) {
+            out.set(p, at);
+            at += p.length;
+          }
+          objects.set(key, { body: out, etag: `e${++n}` });
+          return object(key);
+        },
+        abort: async () => {},
+      };
+    },
+  } as unknown as R2Bucket;
+  return { bucket, objects };
+}
+
+// ---- scripted reads ----------------------------------------------------------------------
+
+const rowFor = (table: V1Table, n: number): V1Row => {
+  const row: V1Row = {};
+  for (const c of table.columns) {
+    if (c.name === "government_id") row[c.name] = `${1000 + (n % 7)}`;
+    else if (c.type === "integer") row[c.name] = c.name === table.columns[0]!.name ? n : n % 5;
+    else if (/url/.test(c.name)) row[c.name] = `https://example.gov/${table.name}/${n}`;
+    else row[c.name] = `${c.name} "${n}", café`;
+  }
+  return row;
+};
+
+const directoryRow = (n: number) =>
+  shapeReleaseRows(
+    [
+      {
+        government_id: String(100000 + n)
+          .slice(1)
+          .padStart(6, "0"),
+        census_gid: "39001",
+        name: `Town ${n}, "quoted"`,
+        gov_type: "township",
+        state: "OH",
+        county_name: "ADAMS",
+        fips_state: "39",
+        fips_county: "001",
+        fips_place: null,
+        population: 6000 + n,
+        is_active: 1,
+        website_status: "unresolved",
+        website_url: null,
+        candidate_source: null,
+        candidate_verdict: null,
+        candidate_verified_at: null,
+        not_found_run_id: null,
+        not_found_searched_at: null,
+      },
+    ],
+    [],
+  )[0]!;
+
+/** How many rows each table has; a table pages 1 row per page when `pagesOf` says so. */
+function scripted(rowsOf: Record<string, number>, over: Partial<NightlyReads> = {}) {
+  const calls = { pages: 0 };
+  const reads: NightlyReads = {
+    fingerprint: async () => fingerprintOf(1),
+    nameScreenPending: async () => 0,
+    page: async (_db, table, cursor) => {
+      calls.pages++;
+      const total = rowsOf[table.name] ?? 0;
+      const per = table.name === "meeting_pages" || total > 3000 ? 1 : 1000;
+      const after = cursor && typeof cursor.after === "number" ? cursor.after : 0;
+      const rows: V1Row[] = [];
+      for (let k = after + 1; k <= Math.min(after + per, total); k++)
+        rows.push(table.name === V1_DIRECTORY.name ? directoryRow(k) : rowFor(table, k));
+      const next = after + per < total ? { after: after + per } : null;
+      return { rows, next };
+    },
+    ...over,
+  };
+  return { reads, calls };
+}
+
+const fingerprintOf = (n: number): NightlyFingerprint =>
+  Object.fromEntries(
+    NIGHTLY_PACKS.map((p) => [
+      p.id,
+      Object.fromEntries(
+        NIGHTLY_FINGERPRINT_SOURCES[p.id].map((s) => [s.key, { rows: n, latest: "2026-12-01" }]),
+      ),
+    ]),
+  ) as NightlyFingerprint;
+
+const db = {} as D1Database;
+const ROWS = {
+  governments: 25,
+  meetings: 12,
+  meeting_pages: 7,
+  agenda_items: 40,
+  agenda_item_votes: 33,
+  census_finance: 5,
+};
+
+/** Steps until the run ends (published, unchanged, refused, idle), at most `max` steps. */
+async function drive(
+  bucket: R2Bucket,
+  reads: NightlyReads,
+  at: Date,
+  opts: { start?: boolean; force?: boolean } = { start: true },
+  max = 40,
+): Promise<NightlyOutcome[]> {
+  const out: NightlyOutcome[] = [];
+  for (let i = 0; i < max; i++) {
+    // Each step is a later minute, past any lease the previous one left.
+    const now = new Date(at.getTime() + i * 60_000);
+    const o = await runNightlyStep({ db, bucket, now: () => now, reads }, { ...opts, start: true });
+    out.push(o);
+    if (o.status !== "step") break;
+  }
+  return out;
+}
+
+const sha = (b: Uint8Array | string) => createHash("sha256").update(b).digest("hex");
+const read = async (bucket: R2Bucket, key: string): Promise<Uint8Array> => {
+  const o = await bucket.get(key);
+  if (!o) throw new Error(`missing ${key}`);
+  return new Uint8Array(await o.arrayBuffer());
+};
+const text = async (bucket: R2Bucket, key: string) =>
+  new TextDecoder().decode(await read(bucket, key));
+
+const T0 = new Date("2026-12-16T04:45:00Z");
+
+describe("the dictionary the job carries", () => {
+  it("is exactly release/v1/DATA-DICTIONARY.md (regenerate: node projects/gap-map/scripts/release-v1-docs.mjs)", () => {
+    const file = new URL("../../../../../release/v1/DATA-DICTIONARY.md", import.meta.url);
+    expect(NIGHTLY_DATA_DICTIONARY).toBe(readFileSync(file.pathname, "utf8"));
+  });
+});
+
+describe("a full run", () => {
+  it("collects, packs six zips, and publishes the same layout the script does", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    const outcomes = await drive(bucket, reads, T0);
+    const last = outcomes.at(-1)!;
+    expect(last).toMatchObject({
+      status: "published",
+      date: "2026-12-16",
+      files: 6,
+      skipped: false,
+    });
+
+    // The published set: six zips + manifest, the pointers, and nothing left over from the run.
+    const keys = [...objects.keys()].sort();
+    expect(keys).toEqual(
+      [
+        ...NIGHTLY_FILE_NAMES.map((n) => `2026-12-16/${n}`),
+        "index.json",
+        "latest.json",
+        "state.json",
+      ].sort(),
+    );
+    expect(JSON.parse(await text(bucket, "latest.json"))).toEqual({
+      date: "2026-12-16",
+      built_at: T0.toISOString(),
+    });
+    expect(JSON.parse(await text(bucket, "index.json"))).toEqual({ dates: ["2026-12-16"] });
+    const manifest = JSON.parse(await text(bucket, "2026-12-16/manifest.json")) as NightlyManifest;
+    expect(manifest.build_date).toBe("2026-12-16");
+    expect(manifest.files.map((f) => f.name).sort()).toEqual(
+      NIGHTLY_FILE_NAMES.filter((n) => n !== "manifest.json").sort(),
+    );
+
+    for (const f of manifest.files) {
+      const zip = await read(bucket, `2026-12-16/${f.name}`);
+      expect(zip.length).toBe(f.bytes);
+      expect(sha(zip)).toBe(f.sha256);
+      const members = unzipSync(zip);
+      const pack = NIGHTLY_PACKS.find((p) => p.id === f.pack)!;
+      expect(Object.keys(members).sort()).toEqual(
+        [
+          ...pack.tables.map(
+            (t) => `${[V1_DIRECTORY, ...V1_TABLES].find((x) => x.name === t)!.file}.${f.format}`,
+          ),
+          "DATA-DICTIONARY.md",
+          "VERSION.txt",
+        ].sort(),
+      );
+      expect(new TextDecoder().decode(members["DATA-DICTIONARY.md"])).toBe(NIGHTLY_DATA_DICTIONARY);
+      expect(new TextDecoder().decode(members["VERSION.txt"])).toContain(`build_date: 2026-12-16`);
+      // content_sha256 is the hash over the data members, in pack order, as the script computes it.
+      const content = createHash("sha256");
+      for (const t of pack.tables) {
+        const name = `${[V1_DIRECTORY, ...V1_TABLES].find((x) => x.name === t)!.file}.${f.format}`;
+        content.update(`${name}\0${sha(members[name]!)}\n`);
+      }
+      expect(content.digest("hex")).toBe(f.content_sha256);
+      for (const t of f.tables) expect(t.rows).toBe(ROWS[t.table as keyof typeof ROWS]);
+    }
+  });
+
+  it("writes CSV that equals the script's text and Parquet that reads back to the same rows", async () => {
+    const { bucket } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    await drive(bucket, reads, T0);
+
+    const csvZip = unzipSync(await read(bucket, "2026-12-16/odw-meetings-csv.zip"));
+    const parquetZip = unzipSync(await read(bucket, "2026-12-16/odw-meetings-parquet.zip"));
+    for (const table of V1_TABLES.filter((t) =>
+      NIGHTLY_PACKS[1].tables.some((n) => n === t.name),
+    )) {
+      const rows = Array.from({ length: ROWS[table.name as keyof typeof ROWS] }, (_, i) =>
+        rowFor(table, i + 1),
+      );
+      const csv = new TextDecoder().decode(csvZip[`${table.file}.csv`]);
+      expect(csv).toBe(v1CsvHeader(table) + v1CsvLines(table, rows));
+      const bytes = parquetZip[`${table.file}.parquet`]!;
+      const back = await parquetReadObjects({
+        file: bytes.buffer.slice(
+          bytes.byteOffset,
+          bytes.byteOffset + bytes.byteLength,
+        ) as ArrayBuffer,
+      });
+      expect(back.length).toBe(rows.length);
+      back.forEach((b, i) => {
+        for (const c of table.columns) expect(b[c.name] ?? null).toBe(rows[i]![c.name] ?? null);
+      });
+    }
+
+    // The directory: sorted by government id, CSV equal to toReleaseCsv.
+    const dirCsv = new TextDecoder().decode(
+      unzipSync(await read(bucket, "2026-12-16/odw-directory-csv.zip"))["odw-governments.csv"],
+    );
+    const all = Array.from({ length: ROWS.governments }, (_, i) => directoryRow(i + 1)).sort(
+      (a, b) => ((a.government_id as string) < (b.government_id as string) ? -1 : 1),
+    );
+    expect(dirCsv).toBe(toReleaseCsv(all));
+    expect(dirCsv.split("\r\n")[0]).toBe(RELEASE_COLUMNS.join(","));
+  });
+
+  it("spreads collection over several steps when the budget runs out, and finishes the same", async () => {
+    const { bucket, objects } = memoryBucket();
+    // 1 row per page => 700 pages for the votes alone, more than one step's call budget.
+    const big = { ...ROWS, agenda_item_votes: 3200 };
+    const { reads, calls } = scripted(big);
+    const outcomes = await drive(bucket, reads, T0, { start: true }, 60);
+    expect(outcomes.at(-1)).toMatchObject({ status: "published" });
+    const collectSteps = outcomes.filter((o) => o.status === "step" && o.stage === "collect");
+    expect(collectSteps.length).toBeGreaterThan(1);
+    // No step went past the call budget: pages per step are bounded.
+    expect(calls.pages).toBeGreaterThan(COLLECT_BUDGET_UNITS / PAGES_PER_PART);
+    const manifest = JSON.parse(await text(bucket, "2026-12-16/manifest.json")) as NightlyManifest;
+    const votes = manifest.files
+      .flatMap((f) => f.tables)
+      .find((t) => t.table === "agenda_item_votes");
+    expect(votes?.rows).toBe(3200);
+    expect([...objects.keys()].some((k) => k.startsWith("work/"))).toBe(false);
+  });
+
+  it("splits a zip bigger than one upload part into equal parts", async () => {
+    const { bucket } = memoryBucket();
+    const sizes: number[] = [];
+    const orig = bucket.createMultipartUpload.bind(bucket);
+    bucket.createMultipartUpload = async (key: string, o?: R2MultipartOptions) => {
+      const u = await orig(key, o);
+      const up = u.uploadPart.bind(u);
+      u.uploadPart = (async (n: number, d: Uint8Array) => {
+        if (key.endsWith("odw-meetings-csv.zip")) sizes.push(d.length);
+        return up(n, d);
+      }) as typeof u.uploadPart;
+      return u;
+    };
+    const { reads } = scripted({ ...ROWS, agenda_items: 3000 });
+    // Wide, poorly compressible rows (a seeded generator) so the zip passes one 8 MiB part.
+    let seed = 12345;
+    const noise = (n: number): string => {
+      let out = "";
+      while (out.length < n) {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        out += seed.toString(36);
+      }
+      return out.slice(0, n);
+    };
+    const wide: NightlyReads = {
+      ...reads,
+      page: async (d, t, c) => {
+        const p = await reads.page(d, t, c);
+        return {
+          ...p,
+          rows: p.rows.map((r) =>
+            t.name === "agenda_items" ? { ...r, title: `${String(r["title"])} ${noise(6000)}` } : r,
+          ),
+        };
+      },
+    };
+    await drive(bucket, wide, T0, { start: true }, 80);
+    expect(sizes.length).toBeGreaterThan(1);
+    for (const s of sizes.slice(0, -1)) expect(s).toBe(sizes[0]);
+    expect(sizes.at(-1)!).toBeLessThanOrEqual(sizes[0]!);
+  });
+});
+
+describe("the change check and the upload skip", () => {
+  it("does nothing when the fingerprint is unchanged, and builds when it moves", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    await drive(bucket, reads, T0);
+    const before = [...objects.keys()].sort();
+
+    const next = new Date(T0.getTime() + 86_400_000);
+    const same = await runNightlyStep({ db, bucket, now: () => next, reads }, { start: true });
+    expect(same).toEqual({ status: "unchanged", changed: [] });
+    expect([...objects.keys()].sort()).toEqual(before);
+
+    const moved: NightlyReads = { ...reads, fingerprint: async () => fingerprintOf(2) };
+    const out = await drive(bucket, moved, next);
+    expect(out.at(-1)).toMatchObject({ status: "published", date: "2026-12-17" });
+  });
+
+  it("skips the upload when the data is identical, deleting the new dated files", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    await drive(bucket, reads, T0);
+    const moved: NightlyReads = { ...reads, fingerprint: async () => fingerprintOf(2) };
+    const out = await drive(bucket, moved, new Date(T0.getTime() + 86_400_000));
+    expect(out.at(-1)).toMatchObject({ status: "published", skipped: true, files: 0 });
+    expect([...objects.keys()].some((k) => k.startsWith("2026-12-17/"))).toBe(false);
+    expect((JSON.parse(await text(bucket, "latest.json")) as { date: string }).date).toBe(
+      "2026-12-16",
+    );
+    // The check state moved on, so the next night starts from today's fingerprint.
+    const state = JSON.parse(await text(bucket, "state.json")) as {
+      fingerprint: NightlyFingerprint;
+    };
+    expect(state.fingerprint).toEqual(fingerprintOf(2));
+  });
+
+  it("publishes identical data when forced", async () => {
+    const { bucket } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    await drive(bucket, reads, T0);
+    const out = await drive(bucket, reads, new Date(T0.getTime() + 86_400_000), {
+      start: true,
+      force: true,
+    });
+    expect(out.at(-1)).toMatchObject({ status: "published", date: "2026-12-17", skipped: false });
+  });
+
+  it("keeps the newest NIGHTLY_KEEP dated folders", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted({
+      ...ROWS,
+      governments: 3,
+      meetings: 1,
+      meeting_pages: 1,
+      agenda_items: 1,
+      agenda_item_votes: 1,
+      census_finance: 1,
+    });
+    const dates: string[] = [];
+    for (let d = 0; d < NIGHTLY_KEEP + 2; d++) {
+      const at = new Date(T0.getTime() + d * 86_400_000);
+      dates.push(at.toISOString().slice(0, 10));
+      const moved: NightlyReads = { ...reads, fingerprint: async () => fingerprintOf(d + 1) };
+      // Distinct data each night so nothing is skipped.
+      const changing: NightlyReads = {
+        ...moved,
+        page: async (db2, t, c) => {
+          const p = await reads.page(db2, t, c);
+          return {
+            ...p,
+            rows: p.rows.map((r) => (t.name === "meetings" ? { ...r, title: `night ${d}` } : r)),
+          };
+        },
+      };
+      const out = await drive(bucket, changing, at);
+      expect(out.at(-1)).toMatchObject({ status: "published" });
+    }
+    const index = JSON.parse(await text(bucket, "index.json")) as { dates: string[] };
+    expect(index.dates).toEqual(dates.slice(-NIGHTLY_KEEP));
+    expect([...objects.keys()].some((k) => k.startsWith(`${dates[0]}/`))).toBe(false);
+    expect([...objects.keys()].some((k) => k.startsWith(`${dates.at(-1)}/`))).toBe(true);
+  });
+});
+
+describe("a run that must not proceed, or must not run twice", () => {
+  it("refuses to start while agenda titles are unscreened", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted(ROWS, { nameScreenPending: async () => 12 });
+    const out = await runNightlyStep({ db, bucket, now: () => T0, reads }, { start: true });
+    expect(out).toMatchObject({ status: "refused" });
+    expect(objects.size).toBe(0);
+  });
+
+  it("is idle with no run and no start request", async () => {
+    const { bucket } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    expect(await runNightlyStep({ db, bucket, now: () => T0, reads })).toEqual({ status: "idle" });
+  });
+
+  it("says busy while a step holds the lease, and resumes once it lapses", async () => {
+    const { bucket } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    await runNightlyStep({ db, bucket, now: () => T0, reads }, { start: true }); // start
+    // Hold the lease as another step would.
+    const held = JSON.parse(await text(bucket, "work/state.json")) as { lease_until: string };
+    held.lease_until = new Date(T0.getTime() + LEASE_MS).toISOString();
+    await bucket.put("work/state.json", JSON.stringify(held));
+    const during = new Date(T0.getTime() + 60_000);
+    expect(await runNightlyStep({ db, bucket, now: () => during, reads })).toEqual({
+      status: "busy",
+    });
+    const after = new Date(T0.getTime() + LEASE_MS + 1);
+    const out = await runNightlyStep({ db, bucket, now: () => after, reads });
+    expect(out).toMatchObject({ status: "step", stage: "collect" });
+  });
+
+  it("two steps racing for the lease: exactly one works", async () => {
+    const { bucket } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    await runNightlyStep({ db, bucket, now: () => T0, reads }, { start: true });
+    const at = new Date(T0.getTime() + 60_000);
+    const [a, b] = await Promise.all([
+      runNightlyStep({ db, bucket, now: () => at, reads }),
+      runNightlyStep({ db, bucket, now: () => at, reads }),
+    ]);
+    expect([a.status, b.status].sort()).toEqual(["busy", "step"]);
+  });
+
+  it("drops a run older than a day and its unpublished files", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    await drive(bucket, reads, T0, { start: true }, 3); // started, collecting
+    await bucket.put("2026-12-16/odw-meetings-csv.zip", "partial");
+    const later = new Date(T0.getTime() + RUN_MAX_AGE_MS + 60_000);
+    const out = await runNightlyStep({ db, bucket, now: () => later, reads });
+    expect(out).toMatchObject({ status: "abandoned", date: "2026-12-16" });
+    expect(objects.size).toBe(0);
+  });
+
+  it("keeps the run's state when a step fails, so the next one retries", async () => {
+    const { bucket } = memoryBucket();
+    let boom = true;
+    const { reads } = scripted(ROWS, {
+      page: async (d, t, c) => {
+        if (boom && t.name === "meetings") throw new Error("D1 went away");
+        return scripted(ROWS).reads.page(d, t, c);
+      },
+    });
+    await runNightlyStep({ db, bucket, now: () => T0, reads }, { start: true });
+    await expect(
+      runNightlyStep({ db, bucket, now: () => new Date(T0.getTime() + 60_000), reads }),
+    ).rejects.toThrow("D1 went away");
+    boom = false;
+    const status = await nightlyStatus(bucket);
+    expect(status.run?.stage).toBe("collect");
+    const out = await drive(bucket, reads, new Date(T0.getTime() + 120_000), { start: true });
+    expect(out.at(-1)).toMatchObject({ status: "published" });
+  });
+});
+
+describe("failure and retry safety", () => {
+  it("a publish retried after latest.json was written keeps the live folder and finishes the pointers", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    // Run until the publish stage is next, then make index.json fail the first time.
+    const out: NightlyOutcome[] = [];
+    let at = T0.getTime();
+    const next = () => new Date((at += 60_000));
+    for (;;) {
+      const o = await runNightlyStep({ db, bucket, now: next, reads }, { start: true });
+      out.push(o);
+      const st = (await nightlyStatus(bucket)).run;
+      if (st?.stage === "publish") break;
+    }
+    const realPut = bucket.put.bind(bucket);
+    let failIndex = true;
+    bucket.put = (async (k: string, ...rest: unknown[]) => {
+      if (k === "index.json" && failIndex) throw new Error("r2 hiccup");
+      return (realPut as (...a: unknown[]) => Promise<unknown>)(k, ...rest);
+    }) as typeof bucket.put;
+    await expect(runNightlyStep({ db, bucket, now: next, reads }, { start: true })).rejects.toThrow(
+      "r2 hiccup",
+    );
+    expect(objects.has("latest.json")).toBe(true);
+    failIndex = false;
+    const done = await runNightlyStep({ db, bucket, now: next, reads }, { start: true });
+    expect(done).toMatchObject({ status: "published", skipped: false, files: 6 });
+    for (const n of NIGHTLY_FILE_NAMES) expect(objects.has(`2026-12-16/${n}`)).toBe(true);
+    expect(JSON.parse(await text(bucket, "index.json"))).toEqual({ dates: ["2026-12-16"] });
+  });
+
+  it("refuses a second run on a published date, and the daily start stays idle", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    await drive(bucket, reads, T0);
+    const before = new Map([...objects].map(([k, v]) => [k, v.etag]));
+    const later = new Date(T0.getTime() + 3_600_000);
+    const moved: NightlyReads = { ...reads, fingerprint: async () => fingerprintOf(9) };
+    expect(
+      await runNightlyStep(
+        { db, bucket, now: () => later, reads: moved },
+        { start: true, force: true },
+      ),
+    ).toMatchObject({ status: "refused" });
+    expect(
+      await runNightlyStep(
+        { db, bucket, now: () => later, reads: moved },
+        { start: true, daily: true },
+      ),
+    ).toEqual({ status: "idle" });
+    for (const k of ["2026-12-16/odw-meetings-csv.zip", "latest.json"])
+      expect(objects.get(k)?.etag).toBe(before.get(k));
+  });
+
+  it("the daily start checks once a day: idle after an unchanged check, and a failed start is retried", async () => {
+    const { bucket } = memoryBucket();
+    let boom = true;
+    const { reads } = scripted(ROWS, {
+      fingerprint: async () => {
+        if (boom) throw new Error("d1 timeout");
+        return fingerprintOf(1);
+      },
+    });
+    const opts = { start: true, daily: true };
+    await expect(runNightlyStep({ db, bucket, now: () => T0, reads }, opts)).rejects.toThrow(
+      "d1 timeout",
+    );
+    boom = false;
+    const t1 = new Date(T0.getTime() + 60_000);
+    expect(await runNightlyStep({ db, bucket, now: () => t1, reads }, opts)).toMatchObject({
+      status: "step",
+      stage: "start",
+    });
+    await drive(bucket, reads, new Date(T0.getTime() + 120_000));
+    // Next day: nothing moved, so the check is recorded and the minute after stays idle.
+    const d2 = new Date(T0.getTime() + 86_400_000);
+    expect(await runNightlyStep({ db, bucket, now: () => d2, reads }, opts)).toEqual({
+      status: "unchanged",
+      changed: [],
+    });
+    boom = true; // would throw if the fingerprint were read again
+    expect(
+      await runNightlyStep({ db, bucket, now: () => new Date(d2.getTime() + 60_000), reads }, opts),
+    ).toEqual({ status: "idle" });
+  });
+
+  it("drops a run whose steps keep starting without finishing, keeping nothing it published", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted(ROWS, {
+      page: async () => {
+        throw new Error("permanent");
+      },
+    });
+    await runNightlyStep({ db, bucket, now: () => T0, reads }, { start: true });
+    let last: unknown;
+    for (let i = 1; i <= MAX_STEP_ATTEMPTS + 1; i++) {
+      try {
+        last = await runNightlyStep({
+          db,
+          bucket,
+          now: () => new Date(T0.getTime() + i * 60_000),
+          reads,
+        });
+      } catch {
+        last = "threw";
+      }
+    }
+    expect(last).toMatchObject({ status: "abandoned" });
+    expect(objects.size).toBe(0);
+  });
+
+  it("does not abandon a run under a live lease", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    await runNightlyStep({ db, bucket, now: () => T0, reads }, { start: true });
+    const held = JSON.parse(await text(bucket, "work/state.json")) as { lease_until: string };
+    const much = new Date(T0.getTime() + RUN_MAX_AGE_MS + 60_000);
+    held.lease_until = new Date(much.getTime() + 60_000).toISOString();
+    await bucket.put("work/state.json", JSON.stringify(held));
+    expect(await runNightlyStep({ db, bucket, now: () => much, reads })).toEqual({
+      status: "busy",
+    });
+    expect(objects.has("work/state.json")).toBe(true);
+  });
+});
+
+describe("nightlyStatus", () => {
+  it("reports the run in progress and the latest publication", async () => {
+    const { bucket } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    expect(await nightlyStatus(bucket)).toEqual({ run: null, latest: null, manifest_files: null });
+    await runNightlyStep({ db, bucket, now: () => T0, reads }, { start: true });
+    expect((await nightlyStatus(bucket)).run).toMatchObject({
+      stage: "collect",
+      date: "2026-12-16",
+    });
+    await drive(bucket, reads, new Date(T0.getTime() + 60_000));
+    expect(await nightlyStatus(bucket)).toMatchObject({
+      run: null,
+      latest: { date: "2026-12-16" },
+      manifest_files: 6,
+    });
+  });
+});

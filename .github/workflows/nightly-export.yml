@@ -1,9 +1,10 @@
 name: Nightly public data files
 
+# MANUAL FALLBACK. The nightly files are built by the api Worker's cron from 04:45 UTC
+# (projects/gap-map/core/src/nightly-job.ts); GitHub stopped running this repository's scheduled
+# workflows at the 2026-12-14 cutover. No schedule here on purpose: two publishers would alternate
+# builds whose Parquet bytes differ. Run it by hand only if the Worker job is stuck.
 on:
-  schedule:
-    # After the 04:00 UTC D1 backup (gap-map-backup.yml).
-    - cron: "45 4 * * *"
   workflow_dispatch:
     inputs:
       force:
