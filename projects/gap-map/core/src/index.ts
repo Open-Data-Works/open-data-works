@@ -414,6 +414,15 @@ export {
 } from "./essentials-county.js";
 export { DOCUMENT_LABELS } from "./essentials-verify.js";
 export {
+  AUTO_REQUEUE_THRESHOLD,
+  MAX_AUTO_REQUEUE_BATCH,
+  REQUEUE_COHORTS,
+  autoRequeueBatchSize,
+  autoRequeueEssentials,
+  isAutoRequeueTick,
+} from "./essentials-auto-requeue.js";
+export type { AutoRequeueSummary, RequeueCohort } from "./essentials-auto-requeue.js";
+export {
   ESSENTIALS_VERIFY_VIA,
   RENDER_HELD_STATUS,
   verifyEssentialsBatch,

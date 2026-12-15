@@ -321,7 +321,7 @@ describe("essentials ops queries", () => {
 
   it("every layer 2 query file starts with a '-- name — description' line for --list", () => {
     const files = listDir(dir).filter((f) => /^2\d-essentials-/.test(f));
-    expect(files).toHaveLength(8);
+    expect(files).toHaveLength(9);
     for (const f of files)
       expect(readText(new URL(f, dir), "utf8").split("\n")[0]).toMatch(/^-- essentials-[\w-]+ — /);
   });

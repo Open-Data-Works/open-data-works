@@ -84,4 +84,43 @@ describe("essentials verification cron", () => {
     } as unknown as D1Database;
     await expect(scheduled(at(3), e, ctx)).resolves.toBeUndefined();
   });
+
+  describe("auto-requeue tick", () => {
+    const asksCohort = (sql: string[]) => sql.some((s) => s.includes("notices_news"));
+    const withRequeue = (value?: string, batch = "0") => {
+      const r = env(batch);
+      if (value !== undefined) r.env.ESSENTIALS_AUTO_REQUEUE = value;
+      return r;
+    };
+
+    it("counts pending and reads the first cohort on minute :x4 when enabled", async () => {
+      const { env: e, sql } = withRequeue("20");
+      await scheduled(at(14), e, ctx);
+      expect(sql.some((s) => s.includes("COUNT(*)"))).toBe(true);
+      expect(asksCohort(sql)).toBe(true);
+    });
+
+    it("is off when unset or 0, and does nothing on other minutes", async () => {
+      for (const [value, minute] of [
+        [undefined, 14],
+        ["0", 14],
+        ["20", 12],
+        ["20", 13],
+      ] as const) {
+        const { env: e, sql } = withRequeue(value);
+        await scheduled(at(minute), e, ctx);
+        expect(asksCohort(sql)).toBe(false);
+      }
+    });
+
+    it("logs and carries on when the refill fails", async () => {
+      const { env: e } = withRequeue("20");
+      e.GAPMAP_DB = {
+        prepare: () => {
+          throw new Error("D1 down");
+        },
+      } as unknown as D1Database;
+      await expect(scheduled(at(14), e, ctx)).resolves.toBeUndefined();
+    });
+  });
 });

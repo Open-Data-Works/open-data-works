@@ -231,6 +231,25 @@ browser) judges it. Logs `essentials verify tick` (`checked`, `confirmed`, `reje
 `unreadable`, `held`, `noAnswer`) in Workers Logs. Requeue in chunks of a few thousand, not all at
 once: the queue sorts every pending row.
 
+## The cron refills its own queue (no feeder agent)
+
+`ESSENTIALS_AUTO_REQUEUE` (api `wrangler.toml` `[vars]`; `"0"` or unset is off, max 100 per tick) lets
+the api cron send pre-guard confirmed locations back to `pending` (`autoRequeueEssentials`,
+`core/src/essentials-auto-requeue.ts`). On minute :x4 of every ten (that minute's website job is
+skipped, as for the stale sweep), when fewer than `AUTO_REQUEUE_THRESHOLD` (200) locations are
+pending (the ones the cron could serve: current website, active government, not render-held), it
+takes the next rows of the cohorts in order and requeues them through `requeueLocations`, the code
+of `essentials-requeue.mjs` (flow `essentials_requeue`, method = the reason). Cohorts: notices
+(ops 27, `notices-guards-2026-12`), permits (ops 26, `permits-guards-2026-12`), budget (ops 29,
+confirmed before 2026-12-02, `budget-guards-2026-12`). A location already requeued under the cohort's
+reason, by hand or by the cron, is not listed again; an address verification refuses is logged
+`skipped_refused` under the same reason and left alone. It logs `essentials auto-requeue tick`
+(`pending`, `requeued`, `skippedRefused`, `cohorts`, `exhausted`). The cohort SQL is a verbatim copy
+of the ops queries (a test compares them): to add a cohort (e.g. a new rule's ops query), add its
+file and a `REQUEUE_COHORTS` entry, never a second copy by hand. Turn it on by setting the var to
+e.g. `"100"` in a PR (CI deploys); `"0"` stops it, and `exhausted: true` in the log means every
+cohort is done.
+
 ## Validation run (the lead runs the admin calls)
 
 From a checkout of `main` in a session whose environment injects the admin key (ops-admin skill,
