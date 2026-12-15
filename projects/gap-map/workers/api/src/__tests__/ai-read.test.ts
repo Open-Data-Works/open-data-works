@@ -113,7 +113,7 @@ describe("POST /admin/ai-read/name-screen", () => {
       },
       env,
     );
-  const titles = ["Appeal of Zork Quillfeather, 14 Elm Street", "Approve the budget"];
+  const titles = ["Appeal of Zork Quillfeather, 14 Elm Street", "Approve the budget"]; // pr-gate: allow
 
   it("needs the admin key and the AI binding", async () => {
     const res = await app.request("/admin/ai-read/name-screen", { method: "POST" }, base);
@@ -133,7 +133,7 @@ describe("POST /admin/ai-read/name-screen", () => {
       run: async () => ({
         response: {
           names: [
-            { name: "Zork Quillfeather", line: 0 },
+            { name: "Zork Quillfeather", line: 0 }, // pr-gate: allow
             { name: "Nobody Atall", line: 1 },
           ],
         },
@@ -144,7 +144,7 @@ describe("POST /admin/ai-read/name-screen", () => {
     expect(res.status).toBe(200);
     const body = await res.json<{ costUsd: number; max_call_usd: number }>();
     expect(body).toMatchObject({
-      flags: [{ index: 0, name: "Zork Quillfeather", evidence: "agreed" }],
+      flags: [{ index: 0, name: "Zork Quillfeather", evidence: "agreed" }], // pr-gate: allow
       rejected: { name_not_grounded: 1 },
     });
     expect(body.max_call_usd).toBeGreaterThan(body.costUsd);
@@ -157,7 +157,7 @@ describe("POST /admin/ai-read/name-screen", () => {
         usage: { prompt_tokens: 500, completion_tokens: 5 },
       }),
     };
-    const res = await send({ titles: ["Appeal of John Q. Smith, variance"] }, { ...base, AI: ai });
+    const res = await send({ titles: ["Appeal of John Q. Smith, variance"] }, { ...base, AI: ai }); // pr-gate: allow
     expect(res.status).toBe(502);
     const body = await res.json<{ error: string; cost_usd: number | null }>();
     expect(body.error).toMatch(/^ai_empty/);

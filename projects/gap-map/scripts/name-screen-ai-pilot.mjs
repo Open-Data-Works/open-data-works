@@ -15,9 +15,10 @@
 //
 // sheet.jsonl:    {"id": 1, "title": "...", "pool": "U"}      (one per line)
 // verdicts.jsonl: {"id": 1, "private": true|false|null}       (null = unreadable)
-// Prints counts and ids, never titles. Refuses a sheet or output path inside the git checkout.
-import { readFileSync, writeFileSync, appendFileSync, existsSync } from "node:fs";
-import { resolve, relative, isAbsolute } from "node:path";
+// Prints counts and ids, never titles. The rule screen here runs with no officials list, as in
+// the PR #20 benchmark (production passes each government's roster). Refuses a sheet or output path inside the git checkout.
+import { readFileSync, writeFileSync, appendFileSync, existsSync, realpathSync } from "node:fs";
+import { resolve, relative, isAbsolute, dirname, basename, sep } from "node:path";
 import { execFileSync } from "node:child_process";
 import { adminClient, API_TIMEOUT_MS, option } from "./lib/admin.mjs";
 import { logUncaught } from "./lib/retry.mjs";
@@ -36,20 +37,36 @@ const fail = (m) => {
 };
 
 const repoRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+const realRoot = realpathSync(repoRoot);
 function outsideGit(path, what) {
-  const rel = relative(repoRoot, resolve(path));
-  if (!rel.startsWith("..") && !isAbsolute(rel)) {
-    fail(
-      `${what} ${path} is inside the git checkout: titles never go in git, use another directory`,
-    );
+  if (!path) fail(`${what} is required`);
+  const abs = resolve(path);
+  // Follow symlinks (an existing file or, for a new output, its directory) before comparing.
+  let real = abs;
+  try {
+    real = existsSync(abs) ? realpathSync(abs) : resolve(realpathSync(dirname(abs)), basename(abs));
+  } catch {
+    // a missing directory fails later, when the file is opened
   }
-  return resolve(path);
+  const rel = relative(realRoot, real);
+  if (rel === "" || !(rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel))) {
+    fail(`${what} ${path} is inside the git checkout: titles never go in git, use another directory`);
+  }
+  return abs;
 }
+// Never echoes a line: a JSON error would print part of a title.
 const readJsonl = (path) =>
   readFileSync(path, "utf8")
     .split("\n")
-    .filter((l) => l.trim() !== "")
-    .map((l) => JSON.parse(l));
+    .map((l, i) => [l, i + 1])
+    .filter(([l]) => l.trim() !== "")
+    .map(([l, n]) => {
+      try {
+        return JSON.parse(l);
+      } catch {
+        return fail(`${path} line ${n} is not JSON`);
+      }
+    });
 
 if (cmd === "run") {
   const sheet = readJsonl(outsideGit(option(args, "sheet", ""), "--sheet"));
@@ -57,6 +74,7 @@ if (cmd === "run") {
   const budget = Number(option(args, "budget-usd", ""));
   const batch = Number(option(args, "batch", "20"));
   const limit = Number(option(args, "limit", String(sheet.length)));
+  if (!Number.isInteger(limit) || limit < 0) fail("--limit must be a non-negative integer");
   if (!(budget > 0) || !Number.isFinite(budget)) fail("--budget-usd must be a positive number");
   if (!Number.isInteger(batch) || batch < 1 || batch > NAME_SCREEN_AI_MAX_TITLES) {
     fail(`--batch must be 1-${NAME_SCREEN_AI_MAX_TITLES}`);
@@ -84,6 +102,7 @@ if (cmd === "run") {
       // One attempt only: a failed call is never retried automatically (ai-readers.md rule 1).
       res = await call("POST", "/admin/ai-read/name-screen", { titles: chunk.map((r) => r.title) });
       costUsd = res.costUsd;
+      if (!(res.max_call_usd > 0)) throw new Error("api answer has no max_call_usd (deployed api too old?)");
       maxCallUsd = res.max_call_usd;
     } catch (err) {
       error = String(err instanceof Error ? err.message : err).slice(0, 300);
@@ -132,33 +151,57 @@ if (cmd === "run") {
 } else if (cmd === "score") {
   const sheet = readJsonl(outsideGit(option(args, "sheet", ""), "--sheet"));
   const readings = readJsonl(outsideGit(option(args, "readings", ""), "--readings"));
-  const verdicts = new Map(
-    readJsonl(outsideGit(option(args, "verdicts", ""), "--verdicts")).map((v) => [v.id, v.private]),
-  );
+  const verdictRows = readJsonl(outsideGit(option(args, "verdicts", ""), "--verdicts"));
+  const ids = new Set();
+  for (const r of sheet) {
+    if (!Number.isInteger(r.id) || typeof r.title !== "string") fail("sheet rows need an integer id and a title");
+    if (ids.has(r.id)) fail(`sheet id ${r.id} appears twice`);
+    ids.add(r.id);
+  }
+  const verdicts = new Map();
+  for (const v of verdictRows) {
+    // Only true, false or null: a typo'd field must stop the run, not count as "not private".
+    if (!ids.has(v.id) || !(v.private === true || v.private === false || v.private === null)) {
+      fail(`verdict for id ${v.id} is not {id in the sheet, private: true|false|null}`);
+    }
+    if (verdicts.has(v.id)) fail(`verdict id ${v.id} appears twice`);
+    verdicts.set(v.id, v.private);
+  }
   const ai = new Map(); // id -> best band
   const read = new Set();
+  // A batch the api refused as ai_empty (the model listed nothing where the rule screen found
+  // names) is an AI miss, not a missing reading: scoring it as read with no flags keeps those
+  // misses in the recall, and the count is printed beside the rates.
+  let aiEmptyTitles = 0;
   for (const r of readings) {
-    if (!r.ok) continue;
+    const aiEmpty = !r.ok && typeof r.error === "string" && r.error.includes("ai_empty");
+    if (!r.ok && !aiEmpty) continue;
+    if (aiEmpty) aiEmptyTitles += r.ids.length;
     for (const id of r.ids) read.add(id);
     for (const f of r.flags) {
       if (ai.get(f.id) !== "agreed") ai.set(f.id, f.evidence);
     }
   }
-  const pools = [...new Set(sheet.map((r) => r.pool ?? "all"))];
-  const report = { notRead: sheet.filter((r) => !read.has(r.id)).length, noVerdict: 0 };
+  const readRows = sheet.filter((r) => read.has(r.id));
+  const noVerdict = readRows.filter((r) => !verdicts.has(r.id)).length;
+  if (noVerdict > 0) fail(`${noVerdict} read titles have no verdict: judge them first`);
+  // The worker screens the whitespace-folded title; so does this, so "rule" and "agreed" match.
+  const fold = (t) => t.replace(/\s+/g, " ").trim();
   const rowsFor = (rs) =>
     rs
       .filter((r) => read.has(r.id))
-      .map((r) => {
-        if (!verdicts.has(r.id)) report.noVerdict++;
-        return {
-          private: verdicts.has(r.id) ? verdicts.get(r.id) : null,
-          rule: screenTitle(r.title).flagged,
-          ai: ai.get(r.id) ?? null,
-        };
-      });
-  const result = { ...report, all: scoreNameScreenPilot(rowsFor(sheet)) };
-  for (const p of pools) {
+      .map((r) => ({
+        private: verdicts.get(r.id),
+        rule: screenTitle(fold(r.title)).flagged,
+        ai: ai.get(r.id) ?? null,
+      }));
+  const result = {
+    note: "title-level: a title counts as caught when any name in it was flagged",
+    notRead: sheet.length - readRows.length,
+    aiEmptyTitles,
+    all: scoreNameScreenPilot(rowsFor(sheet)),
+  };
+  for (const p of new Set(sheet.map((r) => r.pool ?? "all"))) {
     result[`pool_${p}`] = scoreNameScreenPilot(
       rowsFor(sheet.filter((r) => (r.pool ?? "all") === p)),
     );

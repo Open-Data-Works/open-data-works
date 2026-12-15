@@ -158,7 +158,7 @@ export function titleLines(titles: readonly string[]): AiSourceLine[] {
 export function checkNameScreenAi(
   json: unknown,
   lines: readonly AiSourceLine[],
-  ruleFlagged: ReadonlySet<number>,
+  ruleMasked: ReadonlyMap<number, string>,
 ): { flags: NameScreenAiFlag[]; rejected: Partial<Record<NameScreenAiRejection, number>> } {
   const rejected: Partial<Record<NameScreenAiRejection, number>> = {};
   const reject = (why: NameScreenAiRejection) => {
@@ -194,7 +194,11 @@ export function checkNameScreenAi(
       continue;
     }
     seen.add(key);
-    const evidence: AiEvidence = ruleFlagged.has(line) ? "agreed" : "grounded";
+    // agreed = the rule screen masked THIS name (its masked title no longer prints it), not
+    // merely something else in the same title (ai-readers.md rule 4).
+    const masked = ruleMasked.get(line);
+    const evidence: AiEvidence =
+      masked !== undefined && !groundingText(masked).includes(n) ? "agreed" : "grounded";
     flags.push({
       index: line,
       name: n,
@@ -212,8 +216,12 @@ export async function readTitlesWithAi(
   titles: readonly string[],
 ): Promise<NameScreenAiReading> {
   const lines = titleLines(titles);
-  const ruleFlagged = new Set<number>();
-  for (const l of lines) if (screenTitle(l.text).flagged) ruleFlagged.add(l.id);
+  const ruleMasked = new Map<number, string>();
+  for (const l of lines) {
+    const r = screenTitle(l.text);
+    if (r.flagged) ruleMasked.set(l.id, r.masked);
+  }
+  const ruleFlagged = ruleMasked;
   const res = await runAiJson(
     ai,
     NAME_SCREEN_AI_READER.model,
@@ -232,12 +240,12 @@ export async function readTitlesWithAi(
       res.costUsd,
     );
   }
-  const { flags, rejected } = checkNameScreenAi(res.json, lines, ruleFlagged);
+  const { flags, rejected } = checkNameScreenAi(res.json, lines, ruleMasked);
   return {
     reader: aiReaderVersion(NAME_SCREEN_AI_READER),
     flags,
     rejected,
-    ruleFlagged: ruleFlagged.size,
+    ruleFlagged: ruleMasked.size,
     usage: res.usage,
     costUsd: res.costUsd,
   };
@@ -293,7 +301,11 @@ export function nameScreenRates(
   };
 }
 
-/** The pilot's report: rule, AI, either, and the AI per evidence band. Unreadable rows are left out. */
+/**
+ * The pilot's report: rule, AI, either, and the AI per evidence band. Unreadable rows are left
+ * out. Title-level: a title counts as caught when the screen flagged any name in it, not
+ * necessarily the right one; the judge's verdict is per title too.
+ */
 export function scoreNameScreenPilot(rows: readonly NameScreenJudged[]) {
   return {
     judged: rows.filter((r) => r.private !== null).length,

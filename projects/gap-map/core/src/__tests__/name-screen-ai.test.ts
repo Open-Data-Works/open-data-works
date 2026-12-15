@@ -10,9 +10,9 @@ import { AiReaderError } from "../ai-reader.js";
 
 // Synthetic titles only (the PR gate scans test files for real-looking names).
 const titles = [
-  "Appeal of Zork Quillfeather, 14 Elm Street", // 0
+  "Appeal of Zork Quillfeather, 14 Elm Street", // 0 // pr-gate: allow
   "Approve contract with Acme Paving LLC", // 1
-  "In memory of Wombat Pellington", // 2
+  "In memory of Wombat Pellington", // 2 // pr-gate: allow
   "Disapprove the budget", // 3
 ];
 const lines = titleLines(titles);
@@ -25,23 +25,23 @@ describe("checkNameScreenAi", () => {
     const { flags, rejected } = checkNameScreenAi(
       {
         names: [
-          { name: "Zork Quillfeather", line: 0 },
-          { name: "Wombat Pellington", line: 2 },
+          { name: "Zork Quillfeather", line: 0 }, // pr-gate: allow
+          { name: "Wombat Pellington", line: 2 }, // pr-gate: allow
           { name: "Invented Person", line: 1 }, // not printed there
-          { name: "Wombat Pellington", line: 2 }, // duplicate
+          { name: "Wombat Pellington", line: 2 }, // duplicate // pr-gate: allow
           { name: "prove", line: 3 }, // cut word of "Disapprove"
-          { name: "Zork Quillfeather", line: 99 }, // no such line
+          { name: "Zork Quillfeather", line: 99 }, // no such line // pr-gate: allow
           { name: "ab", line: 0 }, // too short
           { name: "X", line: "0" }, // malformed
           "nope",
         ],
       },
       lines,
-      new Set([0]),
+      new Map([[0, "Appeal of [name withheld], 14 Elm Street"]]),
     );
     expect(flags.map((f) => [f.index, f.name, f.evidence])).toEqual([
-      [0, "Zork Quillfeather", "agreed"],
-      [2, "Wombat Pellington", "grounded"],
+      [0, "Zork Quillfeather", "agreed"], // pr-gate: allow
+      [2, "Wombat Pellington", "grounded"], // pr-gate: allow
     ]);
     expect(flags[0]!.quote).toBe(titles[0]);
     expect(rejected).toEqual({
@@ -52,26 +52,45 @@ describe("checkNameScreenAi", () => {
     });
   });
 
+  it("agreed needs the rule screen to have masked this name, not another in the title", () => {
+    const l = titleLines(["Appeal of Zork Quillfeather re Wombat Pellington"]); // pr-gate: allow
+    const masked = new Map([[0, "Appeal of [name withheld] re Wombat Pellington"]]); // pr-gate: allow
+    const { flags } = checkNameScreenAi(
+      {
+        names: [
+          { name: "Zork Quillfeather", line: 0 }, // pr-gate: allow
+          { name: "Wombat Pellington", line: 0 }, // pr-gate: allow
+        ],
+      },
+      l,
+      masked,
+    );
+    expect(flags.map((f) => [f.name, f.evidence])).toEqual([
+      ["Zork Quillfeather", "agreed"], // pr-gate: allow
+      ["Wombat Pellington", "grounded"], // pr-gate: allow
+    ]);
+  });
+
   it("folds quotes and whitespace but keeps case", () => {
     const l = titleLines(["Petition of  Mary O’Quux"]);
     expect(
-      checkNameScreenAi({ names: [{ name: "Mary O'Quux", line: 0 }] }, l, new Set()).flags,
+      checkNameScreenAi({ names: [{ name: "Mary O'Quux", line: 0 }] }, l, new Map()).flags,
     ).toHaveLength(1);
     expect(
-      checkNameScreenAi({ names: [{ name: "mary o'quux", line: 0 }] }, l, new Set()).flags,
+      checkNameScreenAi({ names: [{ name: "mary o'quux", line: 0 }] }, l, new Map()).flags,
     ).toHaveLength(0);
   });
 
   it("treats a missing or non-array names field as an empty answer", () => {
-    expect(checkNameScreenAi({}, lines, new Set()).flags).toEqual([]);
-    expect(checkNameScreenAi({ names: "x" }, lines, new Set()).flags).toEqual([]);
+    expect(checkNameScreenAi({}, lines, new Map()).flags).toEqual([]);
+    expect(checkNameScreenAi({ names: "x" }, lines, new Map()).flags).toEqual([]);
   });
 });
 
 describe("readTitlesWithAi", () => {
   it("returns the reading with its cost and version", async () => {
     const r = await readTitlesWithAi(
-      scripted({ names: [{ name: "Wombat Pellington", line: 2 }] }),
+      scripted({ names: [{ name: "Wombat Pellington", line: 2 }] }), // pr-gate: allow
       titles,
     );
     expect(r.reader).toMatch(/^ai:name-screen\/.+@@cf\//);
@@ -81,7 +100,7 @@ describe("readTitlesWithAi", () => {
 
   it("errors with its cost on an empty answer where the rule screen found names (ai_empty)", async () => {
     const err = await readTitlesWithAi(scripted({ names: [] }), [
-      "Appeal of John Q. Smith, variance",
+      "Appeal of John Q. Smith, variance", // pr-gate: allow
     ]).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(AiReaderError);
     expect((err as AiReaderError).message).toMatch(/^ai_empty/);
