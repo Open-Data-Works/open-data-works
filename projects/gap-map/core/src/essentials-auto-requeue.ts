@@ -38,7 +38,9 @@ export const REQUEUE_COHORTS: readonly RequeueCohort[] = [
 FROM essential_locations l
 JOIN government_websites gw ON gw.government_id = l.government_id
   AND gw.status = 'found' AND gw.candidate_id = l.website_candidate_id
+JOIN governments g ON g.id = l.government_id AND g.is_active = 1
 WHERE l.category = 'notices_news' AND l.verdict = 'confirmed' AND l.host_kind <> 'vendor'
+  AND coalesce(l.verified_at, '') < '2026-12-15'
   AND NOT EXISTS (SELECT 1 FROM flow_runs q
                   WHERE q.flow = 'essentials_requeue' AND q.subject_id = l.government_id
                     AND q.method = 'notices-guards-2026-12'
@@ -56,7 +58,9 @@ ORDER BY CASE l.host_kind WHEN 'other_site' THEN 0 ELSE 1 END, l.verified_at, l.
   FROM essential_locations l
   JOIN government_websites gw ON gw.government_id = l.government_id
     AND gw.status = 'found' AND gw.candidate_id = l.website_candidate_id
+  JOIN governments g ON g.id = l.government_id AND g.is_active = 1
   WHERE l.category = 'permits_licensing' AND l.verdict = 'confirmed' AND l.host_kind <> 'vendor'
+    AND coalesce(l.verified_at, '') < '2026-12-10'
 ),
 k AS (
   SELECT id, government_id, w,
@@ -107,8 +111,9 @@ ORDER BY CASE k.why WHEN 'narrow' THEN 0 WHEN 'reports' THEN 1 ELSE 2 END, k.id`
 FROM essential_locations l
 JOIN government_websites gw ON gw.government_id = l.government_id
   AND gw.status = 'found' AND gw.candidate_id = l.website_candidate_id
+JOIN governments g ON g.id = l.government_id AND g.is_active = 1
 WHERE l.category = 'budget_finance' AND l.verdict = 'confirmed' AND l.host_kind <> 'vendor'
-  AND l.verified_at < '2026-12-02'
+  AND coalesce(l.verified_at, '') < '2026-12-02'
   AND NOT EXISTS (SELECT 1 FROM flow_runs q
                   WHERE q.flow = 'essentials_requeue' AND q.subject_id = l.government_id
                     AND q.method = 'budget-guards-2026-12'

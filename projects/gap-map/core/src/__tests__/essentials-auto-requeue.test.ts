@@ -27,6 +27,7 @@ async function seeded() {
   seedGovernments(sqlite, [
     { id: "1", name: "Union Township", status: "found", population: 6000, state: "OH" },
     { id: "2", name: "Sharon Township", status: "found", population: 4000, state: "OH" },
+    { id: "3", name: "Gone Township", status: "found", population: 10, state: "OH" },
   ]);
   for (const [gid, cid] of [
     ["1", 11],
@@ -229,5 +230,31 @@ describe("autoRequeueEssentials", () => {
       requeued: 0,
       exhausted: true,
     });
+  });
+
+  it("leaves out rows verified under the guards and inactive governments", async () => {
+    const { db, add, sqlite } = await seeded();
+    sqlite
+      .prepare(
+        `INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict) VALUES (33, '3', 'https://g.gov/', 'manual', '2026-10-01', 'accepted')`,
+      )
+      .all();
+    sqlite
+      .prepare(
+        `UPDATE government_websites SET website_url = 'https://g.gov/', candidate_id = 33 WHERE government_id = '3'`,
+      )
+      .all();
+    sqlite.prepare(`UPDATE governments SET is_active = 0 WHERE id = '3'`).all();
+    const old = add("1", 11, "notices_news", "News", { verified: "2026-12-01T00:00:00Z" });
+    add("1", 11, "notices_news", "Notices", { verified: "2026-12-15T08:00:00Z" });
+    add("1", 11, "permits_licensing", "Parking Permits", { verified: "2026-12-11T00:00:00Z" });
+    add("3", 33, "notices_news", "News", { verified: "2026-12-01T00:00:00Z" });
+    const r = await autoRequeueEssentials(db, { limit: 10 });
+    expect(r.requeued).toBe(1);
+    expect(r.cohorts).toEqual({ notices: 1 });
+    const row = sqlite.prepare("SELECT verdict FROM essential_locations WHERE id = ?").get(old) as {
+      verdict: string;
+    };
+    expect(row.verdict).toBe("pending");
   });
 });
