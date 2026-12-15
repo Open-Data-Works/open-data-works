@@ -99,6 +99,8 @@ const ORG_OR_PLACE_WORDS = new Set(
   airport airfield terminal trailhead trail greenway
   cemetery memorial legion post chapter lodge temple mosque synagogue cathedral parish diocese
   fire police sheriff rescue ambulance ems volunteer auxiliary
+  wireless energy cablevision communications telecom telephone gas power pharma pharmaceuticals
+  pharmacy tech technologies rock scouts troop pointe
   north south east west northern southern eastern western central upper lower old new
   saint st santa san los las el la del de van von`
     .split(/\s+/)
@@ -122,8 +124,20 @@ const AGENDA_WORDS = new Set(
   petitioner petitioners respondent respondents claimant claimants contact contacts
   thank thanks service years year award awards employee employees volunteer volunteers
   scholarship scholarships donation donations gift gifts proposal proposals bid bids rfp
+  holiday holidays pay hours schedule intent support credit agreement understanding exhibit
+  appendix attachment section article building zone ward district precinct phase area
   decedent deceased deny add remove delete hire hiring terminate terminating promote promoting transfer
   mr mrs ms miss dr`
+    .split(/\s+/)
+    .filter(Boolean),
+);
+
+/** Single-word official titles: capitalized, but never part of a private person's name. */
+const OFFICIAL_TITLE_WORDS = new Set(
+  `mayor councilmember councilman councilwoman councilor alderman alderwoman alderperson commissioner
+  supervisor selectman selectwoman trustee chair chairman chairwoman chairperson president sheriff
+  chief manager administrator clerk treasurer attorney judge director superintendent senator
+  representative governor assessor recorder auditor coroner marshal constable`
     .split(/\s+/)
     .filter(Boolean),
 );
@@ -144,9 +158,9 @@ const STRONG_BEFORE = [
   String.raw`\b(?:filed|submitted)\s+by`,
   String.raw`\b(?:quitclaim\s+)?deeds?\s+to`,
   String.raw`\bleave of absence\s+(?:for|of)`,
-  String.raw`\b(?:presented|awarded)\s+to`,
+  String.raw`\bpresented\s+to`,
   String.raw`\b(?:decedent|deceased)`,
-  String.raw`\b(?:letters?|e-?mails?|correspondence|written comments?|testimony|statements?)\s+(?:from|by|of)`,
+  String.raw`\b(?:letters?|e-?mails?|correspondence|written comments?|testimony)\s+(?:from|by|of)`,
   String.raw`\bon behalf of`,
   String.raw`\b(?:honou?ring|honou?rs|recogni[sz]ing|remembering|celebrating|congratulating|welcoming|thanking)`,
   String.raw`\b(?:applicants?|owners?|property owners?|appellants?|petitioners?|respondents?|residents?|citizens?|claimants?|complainants?|speakers?|submitted by|requested by|filed by)\s*[:\-–—]`,
@@ -165,7 +179,7 @@ const REQUESTING_AFTER_RE =
 
 /** A job title right after a name: the person is staff or an official presenting. */
 const STAFF_AFTER_RE =
-  /^\s*(?:,|-|–|—|\()\s*(?:the\s+)?(?:executive\s+|deputy\s+|assistant\s+|interim\s+|acting\s+|senior\s+|special\s+|county\s+|city\s+|town\s+)*(?:director|coordinator|manager|chief|superintendent|administrator|clerk|attorney|counsel|specialist|officer|supervisor|president|ceo|chair|librarian|engineer|planner|analyst|inspector|lieutenant|captain|sergeant|commissioner|treasurer|secretary|mayor|council|legislator|senator|representative|collector|assistant|aide|staff|consultant)\b/i;
+  /^\s*(?:,|-|–|—|\()\s*(?:the\s+)?(?:executive\s+|deputy\s+|assistant\s+|interim\s+|acting\s+|senior\s+|special\s+|county\s+|city\s+|town\s+|police\s+|fire\s+)*(?:director|coordinator|manager|chief|superintendent|administrator|clerk|attorney|counsel|specialist|officer|supervisor|president|ceo|chair|librarian|engineer|planner|analyst|inspector|lieutenant|captain|sergeant|commissioner|treasurer|secretary|mayor|council|legislator|senator|representative|collector|assistant|aide|staff|consultant)\b/i;
 
 const LEGAL_FORMS = new Set(
   "llc inc corp co ltd lp llp pllc company corporation holdings partners properties enterprises".split(
@@ -180,13 +194,19 @@ const STREET_WORDS = new Set(
 
 /** A personnel line: someone is added to, removed from or paid on the payroll. */
 const PAYROLL_LINE_RE =
-  /\b(?:add|remove|delete|hire|hiring|terminate|terminating|promote|promoting|transfer)\b[^.]{0,200}\b(?:payroll|rate of pay|per hour|salary|annually)\b/i;
+  /\b(?:add|remove|delete|hire|hiring|terminate|terminating|promote|promoting|transfer)\b[^.]{0,200}\b(?:payroll|rate of pay|per hour|annually)\b/i;
+/** Wording that makes a payroll line an appointment: a public role, not an ordinary employee. */
+const PUBLIC_ROLE_LINE_RE =
+  /\b(?:appointments?|reappointments?|appointing|nominations?|confirmations?|swearing)\b/i;
+/** A public job right after a name ("Michael Oakes as Fire Chief"): an appointee, not private. */
+const AS_PUBLIC_ROLE_RE =
+  /^\s+as\s+(?:the\s+)?(?:(?:interim|acting|deputy|assistant|new|city|county|town|village|fire|police)\s+)*(?:chief|director|manager|administrator|superintendent|attorney|clerk|treasurer|engineer)\b/i;
 /** Wording right before a name on a payroll line: the verb, "payroll", a list colon, "and", a comma. */
 const PAYROLL_NAME_BEFORE_RE =
   /(?:\b(?:add|remove|delete|hire|hiring|terminate|terminating|promote|promoting|transfer)\s+|\b(?:resignation|retirement|termination|hire|hiring)\s+of\s+|\bpayroll\s*[:,]?\s*|[:,]\s*|\band\s+)$/i;
 /** What follows a name used as a label: a land-use case type. */
 const LABEL_CASE_RE =
-  /^(?:special use|conditional use|interim use|variance|rezon|site plan|zoning|appeal|permit|petition|letter|e-?mail|correspondence|driveway|fence|setback|fee waiver|waiver|sup\b|cup\b)/i;
+  /^(?:special use|conditional use|interim use|variance|appeal|petition|letter(?!\s+of\s+intent)|e-?mail|correspondence|driveway|fence|setback|fee waiver|waiver)/i;
 const SLASH_LABEL_RE =
   /^\s*(?:(?:special|conditional|interim)\s+use(?:\s+permit)?|variance|rezoning|rezone|appeal|permit|cup|sup)s?\s*\/\s*/i;
 
@@ -227,7 +247,7 @@ function isNameWord(t: Tok): boolean {
   if (isInitial(t)) return true;
   if (!isCapital(t) || t.word.length < 2) return false;
   const w = t.word.toLowerCase().replace(/['’]s$/, "");
-  if (ORG_OR_PLACE_WORDS.has(w) || AGENDA_WORDS.has(w)) return false;
+  if (ORG_OR_PLACE_WORDS.has(w) || AGENDA_WORDS.has(w) || OFFICIAL_TITLE_WORDS.has(w)) return false;
   return !isKnownWord(t.word);
 }
 
@@ -354,7 +374,7 @@ export function screenTitle(title: string, officials?: ReadonlySet<string>): Nam
         !isOfficial(span, officials) &&
         !isOrgNeighbour(toks, span)
       ) {
-        spans.push({ start: (span[0] as Tok).start, end: lastSpan.end, reason: prev.reason });
+        spans.push({ start: (span[0] as Tok).start, end: spanEnd(lastSpan), reason: prev.reason });
         prevName = { end: lastSpan.end, reason: prev.reason };
       }
     }
@@ -365,6 +385,7 @@ export function screenTitle(title: string, officials?: ReadonlySet<string>): Nam
   spans.sort((a, b) => a.start - b.start);
   let masked = "";
   let at = 0;
+  const kept: Span[] = [];
   for (const s of spans) {
     if (s.start < at) {
       // Overlaps a span already masked (a paired first name that is also a surname): extend it.
@@ -373,10 +394,11 @@ export function screenTitle(title: string, officials?: ReadonlySet<string>): Nam
     }
     masked += title.slice(at, s.start) + NAME_MASK;
     at = s.end;
+    kept.push(s);
   }
   masked += title.slice(at);
-  const reasons = [...new Set(spans.map((s) => s.reason))];
-  return { flagged: true, masked, reasons, spans: spans.length };
+  const reasons = [...new Set(kept.map((s) => s.reason))];
+  return { flagged: true, masked, reasons, spans: kept.length };
 }
 
 /**
@@ -428,17 +450,20 @@ function addLabelSpans(
     }
   }
   // "Roe - Petition ...", "26.50 Roe - Driveway Variance", "J Roe - Special Use Permit".
-  const lead = /^\s*(?:\S*\d\S*\s+)?(?:\p{Lu}\.?\s+)?(\p{Lu}[\p{L}'’-]+)\s*[-–—]\s*/u.exec(title);
+  const lead = /^\s*(?:\S*\d\S*\s+)?(?:\p{Lu}\.?\s+)?(\p{Lu}[\p{L}'’-]+)\s*[-–—]\s*/du.exec(title);
   if (lead) {
-    const a = toks.find((t) => t.start >= lead.index + lead[0].indexOf(lead[1] as string));
+    const a = toks.find((t) => t.start >= (lead.indices?.[1]?.[0] ?? 0));
     if (a && isWordTok(a) && isNameWord(a) && LABEL_CASE_RE.test(title.slice(lead[0].length))) {
       push(a, a, "label");
     }
   }
   // "Roe Residence Coastal Development Permit": a homeowner's name on a permit.
-  const res = /^\s*(\p{Lu}[\p{L}'’-]+)\s+Residence\b/u.exec(title);
+  const res =
+    /^\s*(\p{Lu}[\p{L}'’-]+)\s+Residence\s+(?:Coastal|Development|Permit|Variance|Remodel|Addition|Demolition|ADU|Site)/du.exec(
+      title,
+    );
   if (res) {
-    const a = toks.find((t) => t.start >= res[0].indexOf(res[1] as string));
+    const a = toks.find((t) => t.start >= (res.indices?.[1]?.[0] ?? 0));
     if (a && isWordTok(a) && isNameWord(a)) push(a, a, "label");
   }
   // "(Jane Roe) Rezoning Case ...": a name alone in leading parentheses.
@@ -453,11 +478,11 @@ function addLabelSpans(
   }
   // "CE26-00192: ROE, JANE, 12 Elm St. Violation": a case number then SURNAME, FIRST.
   const cs =
-    /^\s*[\w.-]*\d[\w.-]*:\s+((?:\p{Lu}[\p{L}'’-]+\s+){0,2}\p{Lu}[\p{L}'’-]+),\s+(\p{Lu}[\p{L}'’-]+)/u.exec(
+    /^\s*[\w.-]*\d[\w.-]*:\s+((?:\p{Lu}[\p{L}'’-]+\s+){0,2}\p{Lu}[\p{L}'’-]+),\s+(\p{Lu}[\p{L}'’-]+)/du.exec(
       title,
     );
   if (cs && FIRST_NAMES.has((cs[2] ?? "").toLowerCase())) {
-    const a = toks.find((t) => t.start >= cs[0].indexOf(cs[1] as string));
+    const a = toks.find((t) => t.start >= (cs.indices?.[1]?.[0] ?? 0));
     const b = toks.find((t) => t.end === cs[0].length);
     if (a && b) push(a, b, "label");
   }
@@ -469,7 +494,10 @@ function addLabelSpans(
   if (only) {
     const words = toks.filter((t) => isWordTok(t) && !/^\d/.test(t.text));
     const nameToks = words.filter((t) => !/^[ap]m$/i.test(t.word) && !/^\d/.test(t.text));
-    if (nameToks.length >= 2 && nameToks.every(isNameWord)) {
+    const timed = /^\s*\d/.test(title);
+    const firstOk =
+      isFirstName(nameToks[0] as Tok) && !AMBIGUOUS_FIRST_NAMES.has(lower(nameToks[0] as Tok));
+    if (nameToks.length >= 2 && nameToks.every(isNameWord) && (timed || firstOk)) {
       push(nameToks[0] as Tok, nameToks[nameToks.length - 1] as Tok, "label");
     }
   }
@@ -488,6 +516,11 @@ function addLabelSpans(
     }
     if (a < k) push(toks[a] as Tok, toks[k - 1] as Tok, "et_al");
   }
+}
+
+/** Where a name ends: a final period ends the sentence, unless it belongs to an initial or suffix. */
+function spanEnd(t: Tok): number {
+  return t.text.endsWith(".") && !isInitial(t) && !SUFFIX_RE.test(t.word) ? t.end - 1 : t.end;
 }
 
 function isOrgNeighbour(all: Tok[], span: Tok[]): boolean {
@@ -535,12 +568,7 @@ function judgeSpan(
   const firstTok = core[0] as Tok;
   const lastTok = core[core.length - 1] as Tok;
   let start = firstTok.start;
-  const spanLast = span[span.length - 1] as Tok;
-  // A final period ends the sentence, unless it belongs to an initial or a suffix ("J.", "Jr.").
-  const end =
-    spanLast.text.endsWith(".") && !isInitial(spanLast) && !SUFFIX_RE.test(spanLast.word)
-      ? spanLast.end - 1
-      : spanLast.end;
+  const end = spanEnd(span[span.length - 1] as Tok);
 
   // A span of initials alone ("A. B.") or of one word without context is not a name.
   const words = core.filter((t) => !isInitial(t));
@@ -567,12 +595,14 @@ function judgeSpan(
   // Appointees, nominees and resigning members hold public roles: not private (a payroll line is
   // an ordinary employee, so it is not exempt).
   if (
-    !PAYROLL_LINE_RE.test(title) &&
+    !(PAYROLL_LINE_RE.test(title) && !PUBLIC_ROLE_LINE_RE.test(title)) &&
     /\b(?:appointments?|reappointments?|appointing|reappointing|nominations?|nominating|resignations?|resigning|confirmations?|swearing)\b[^.;]{0,40}$/i.test(
       title.slice(Math.max(0, firstTok.start - 60), firstTok.start),
     )
   )
     return null;
+  // An appointment to a public job ("Jane Roe as Fire Chief"): not private.
+  if (AS_PUBLIC_ROLE_RE.test(title.slice(lastTok.end, lastTok.end + 60))) return null;
   // A professional role right after ("Jane Roe, Executive Director"): staff, not a private person.
   if (STAFF_AFTER_RE.test(title.slice(lastTok.end, lastTok.end + 60))) return null;
   // An address ("1109 Oak Avenue") or a clock time ("11:30 A.M."): not a name.
@@ -596,6 +626,7 @@ function judgeSpan(
   const payroll =
     core.length >= 2 &&
     PAYROLL_LINE_RE.test(title) &&
+    !PUBLIC_ROLE_LINE_RE.test(title) &&
     (PAYROLL_NAME_BEFORE_RE.test(title.slice(Math.max(0, firstTok.start - 40), firstTok.start)) ||
       firstIsName);
 
@@ -634,6 +665,9 @@ function pairedFirstName(all: Tok[], idx: number, anyGiven: boolean): Tok | null
   if (!isWordTok(name) || !isCapital(name) || !(anyGiven ? isNameWord(name) : isFirstName(name))) {
     return null;
   }
+  // "Mayor Torvald Oakes and Ottilie Brandt": "and" joins two full names, not a first name to a surname.
+  const before = all[idx - 3];
+  if (anyGiven && before && isWordTok(before) && isNameWord(before)) return null;
   return name;
 }
 

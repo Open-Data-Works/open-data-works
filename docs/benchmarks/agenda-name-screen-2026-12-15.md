@@ -47,3 +47,14 @@ K = candidate-rich, hash%100 80–86, 450 titles):
 - Rule-by-rule gains are now small per rule; further recall needs a different approach (an AI
   reader under `.claude/rules/ai-readers.md` would need the chief's budget) rather than more rules.
 - Redo after any rules change: bump `NAME_SCREEN_VERSION`, redraw fresh pools, re-judge.
+
+## After the independent review
+
+An independent review found the new rules over-masked businesses (single-word labels, "Letter from
+Verizon Wireless", "et al" with pharma companies), officials (a title word taken as part of a name,
+an appointment on a payroll line) and non-people on payroll lines. Fixes: official-title words are
+never name words, appointment wording and "as Fire Chief"-style roles are exempt, label forms keep
+only individual-case types (petition, letter, variance, driveway...), a title that is only a name
+needs a known given name or a time slot, and more business words. The holdout was re-scored once
+more afterwards (so it is no longer pristine): 70 of 118 private names masked (59%, 95% CI 50–68%),
+precision 64% (70 of 110 masked titles; was 58%). Tuning sample: 82% recall.
