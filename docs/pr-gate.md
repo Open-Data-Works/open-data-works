@@ -23,7 +23,7 @@ the CI log.
 
 A line that must hold a flagged value on purpose (the name screen's own test names, a government
 role mailbox a test needs) carries `pr-gate: allow` in a comment. The marker is in the diff, so the
-reviewer sees every exception. Do not use it for a real secret or id.
+reviewer sees every exception. It excuses a name or an email only: a secret or a Cloudflare id on that line still fails.
 
 ## Run it yourself
 

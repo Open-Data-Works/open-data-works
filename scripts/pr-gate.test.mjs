@@ -103,3 +103,41 @@ test("findings carry rule, file and line but never the matched text", () => {
   assert.deepEqual(f, { rule: "secret", file: "x.ts", line: 7 });
   assert.equal(JSON.stringify(f).includes(gh), false);
 });
+
+test("review fixes: unquoted ids, Cloudflare URLs, hash words, diff header spoofing", () => {
+  const id = "0123456789abcdef".repeat(2);
+  assert.equal(hasCloudflareId(`CLOUDFLARE_ACCOUNT_ID=${id}`), true);
+  assert.equal(hasCloudflareId(`https://dash.cloudflare.com/${id}/workers`), true);
+  assert.equal(hasCloudflareId(`https://${id}.r2.cloudflarestorage.com`), true);
+  assert.equal(hasCloudflareId(`{"sha256":"${"0".repeat(64)}","account_id":"${id}"}`), true);
+  assert.equal(hasCloudflareId(`database_id = "${id}" # not a hash`), true);
+  assert.equal(hasCloudflareId(`"md5": "${id}"`), false);
+  // A content line "++ x.png" shows in the diff as "+++ x.png" and must not switch files.
+  const diff = [
+    "--- a/a.ts",
+    "+++ b/a.ts",
+    "@@ -0,0 +1,2 @@",
+    "+++ x.png",
+    `+database_id = "${id}"`,
+  ].join("\n");
+  assert.deepEqual(
+    addedLines(diff).map((l) => l.file),
+    ["a.ts", "a.ts"],
+  );
+});
+
+test("review fixes: the marker never excuses a secret or id; csv; lookalikes", () => {
+  const id = "0123456789abcdef".repeat(2);
+  assert.deepEqual(rules("w.toml", `database_id = "${id}" # pr-gate: allow`), ["cf_id"]);
+  assert.deepEqual(
+    rules("a/__tests__/a.test.ts", `password = "${"Zz9_".repeat(8)}" // pr-gate: allow`),
+    ["secret"],
+  );
+  assert.deepEqual(rules("data/r.csv", '1,"Smith, Ann",Appeal of Gerald Voss,2026'), ["name"]); // pr-gate: allow synthetic
+  assert.deepEqual(rules("x.ts", `const apiToken = "${"Zz9_".repeat(8)}";`), ["secret"]);
+  assert.deepEqual(
+    rules("x.ts", 'export const SESSION_TOKEN_COOKIE = "odw_session_token_cookie";'),
+    [],
+  );
+  assert.deepEqual(rules("a.md", "![logo](logo@2x.png) and git@github.com:org/repo"), []);
+});

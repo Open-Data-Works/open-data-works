@@ -54,7 +54,7 @@ jobs:
       - name: Secret scan (gitleaks)
         run: |
           gitleaks detect --source . --redact --no-banner --verbose \
-            --log-opts "origin/${{ github.base_ref }}..HEAD"
+            --log-opts "origin/${{ github.base_ref || 'main' }}..HEAD"
 
       - name: Build core (the name screen)
         run: pnpm turbo build --filter=@gap-map/core
@@ -63,4 +63,4 @@ jobs:
         run: node --test scripts/pr-gate.test.mjs
 
       - name: Added lines (secrets, Cloudflare ids, emails, private names)
-        run: node scripts/pr-gate.mjs --base "origin/${{ github.base_ref }}"
+        run: node scripts/pr-gate.mjs --base "origin/${{ github.base_ref || 'main' }}"

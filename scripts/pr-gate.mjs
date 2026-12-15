@@ -33,20 +33,28 @@ export const SECRET_PATTERNS = [
   /\bAIza[0-9A-Za-z_-]{35}\b/,
   /\b(?:sk|rk)_live_[A-Za-z0-9]{20,}\b/,
   // Cloudflare API tokens are 40 chars of [A-Za-z0-9_-] assigned to a *_TOKEN / *_KEY name.
-  /\b[A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|API_KEY|APIKEY)[A-Z0-9_]*\s*[=:]\s*["']?(?![A-Z0-9_]*PLACEHOLDER)(?!your[-_])(?!<)(?!\$\{)(?!process\.env)(?!env\.)(?!secrets\.)[A-Za-z0-9+/_-]{24,}/,
+  // Any case (password, apiToken, API_TOKEN); the value must be 24+ chars with a digit, so a
+  // constant naming a cookie or a placeholder word is not a secret.
+  /\b\w*(?:secret|token|password|passwd|api_?key)\w*["']?\s*[=:]\s*["']?(?!\w*PLACEHOLDER)(?!your[-_])(?!<)(?!\$\{)(?!process\.env)(?!env\.)(?!secrets\.)(?=[A-Za-z_+/-]*[0-9])[A-Za-z0-9+/_-]{24,}/i,
 ];
 
 // ── Cloudflare resource ids ─────────────────────────────────────────────────────────────────
 // D1, KV and account ids are 32 hex characters. The placeholders the rules allow
 // (D1_ID_RESOLVED_IN_CI, *_PLACEHOLDER) are not hex, so any 32-hex run is a finding. A run needs
 // a letter and a digit, so a plain number does not trip it; 64-hex hashes are longer and skip.
-const HEX32 = /(?<![0-9A-Za-z/.=#-])[0-9a-f]{32}(?![0-9A-Za-z-])/g;
-// Content hashes and blob names also come as 32 hex: a URL path segment (after "/") or a line that
-// says it is a hash. An id never sits in either place.
-const HASH_CONTEXT = /\b(?:md5|sha-?\d*|hash|etag|checksum|digest|blob)\b/i;
+const HEX32 = /(?<![0-9A-Za-z_-])[0-9a-f]{32}(?![0-9A-Za-z-])/g;
+// Content hashes and blob names also come as 32 hex. Skipped: a hex right after a hash word
+// (md5: ..., "sha256": ...) and a hex inside a URL that is not a Cloudflare one (a file name in
+// a document link). Account ids in Cloudflare URLs and unquoted KEY=<hex> lines stay flagged.
+const HASH_BEFORE = /(?:md5|sha-?\d*|hash|etag|checksum|digest)["']?\s*[:=]?\s*["']?$/i;
 export function hasCloudflareId(line) {
-  if (HASH_CONTEXT.test(line)) return false;
-  return (line.match(HEX32) ?? []).some((h) => /[a-f]/.test(h) && /[0-9]/.test(h));
+  const text = line.replace(/https?:\/\/[^\s"'`)>]+/gi, (u) => (/cloudflare/i.test(u) ? u : " "));
+  for (const m of text.matchAll(HEX32)) {
+    if (!/[a-f]/.test(m[0]) || !/[0-9]/.test(m[0])) continue;
+    if (HASH_BEFORE.test(text.slice(Math.max(0, m.index - 24), m.index))) continue;
+    return true;
+  }
+  return false;
 }
 
 // ── email addresses ─────────────────────────────────────────────────────────────────────────
@@ -61,6 +69,8 @@ const PLACEHOLDER_LOCAL = new Set(["name.removed", "someone"]);
 
 export function isAllowedEmail(addr) {
   const at = addr.lastIndexOf("@");
+  if (/\.(png|jpe?g|gif|webp|svg|avif)$/i.test(addr)) return true; // logo@2x.png
+  if (addr.slice(0, at) === "git") return true; // git@github.com:org/repo
   const local = addr.slice(0, at).toLowerCase();
   const domain = addr.slice(at + 1).toLowerCase();
   if (TEST_DOMAIN.test(domain)) return true;
@@ -78,8 +88,10 @@ export function nameCandidates(line) {
   for (const m of line.matchAll(/"((?:[^"\\]|\\.){6,})"|'((?:[^'\\]|\\.){6,})'|`([^`$]{6,})`/g)) {
     out.push(m[1] ?? m[2] ?? m[3]);
   }
-  if (out.length === 0 && /,|\t/.test(line) && !/[{};=]/.test(line)) {
-    for (const cell of line.split(/[,\t]/)) if (cell.trim().length >= 6) out.push(cell.trim());
+  if (/,|\t/.test(line) && !/[{};=]/.test(line)) {
+    // Also unquoted cells of a delimited row, even when another cell is quoted.
+    for (const cell of line.replace(/"(?:[^"\\]|\\.)*"/g, "").split(/[,\t]/))
+      if (cell.trim().length >= 6) out.push(cell.trim());
   }
   return out.filter((s) => /\s/.test(s.trim()));
 }
@@ -90,8 +102,11 @@ export function addedLines(diff) {
   const out = [];
   let file = null;
   let line = 0;
+  let prev = "";
   for (const raw of diff.split("\n")) {
-    if (raw.startsWith("+++ ")) {
+    const header = raw.startsWith("+++ ") && prev.startsWith("--- ");
+    prev = raw;
+    if (header) {
       file = raw === "+++ /dev/null" ? null : raw.replace(/^\+\+\+ (?:b\/)?/, "");
     } else if (raw.startsWith("@@")) {
       const m = /\+(\d+)/.exec(raw);
@@ -111,12 +126,15 @@ export function addedLines(diff) {
 export function scanAdded(added, screen) {
   const findings = [];
   for (const { file, line, text } of added) {
-    if (SKIP_FILE.test(file) || text.includes(ALLOW_MARKER)) continue;
+    if (SKIP_FILE.test(file)) continue;
+    // The marker excuses a name or an email only, never a secret or a Cloudflare id.
+    const allowed = text.includes(ALLOW_MARKER);
     const hit = (rule) => findings.push({ rule, file, line });
     if (SECRET_PATTERNS.some((re) => re.test(text))) hit("secret");
     if (hasCloudflareId(text)) hit("cf_id");
-    if ((text.match(EMAIL_RE) ?? []).some((a) => !isAllowedEmail(a))) hit("email");
-    if (NAME_FILE.test(file) && nameCandidates(text).some((s) => screen(s).flagged)) hit("name");
+    if (!allowed && (text.match(EMAIL_RE) ?? []).some((a) => !isAllowedEmail(a))) hit("email");
+    if (!allowed && NAME_FILE.test(file) && nameCandidates(text).some((s) => screen(s).flagged))
+      hit("name");
   }
   return findings;
 }
