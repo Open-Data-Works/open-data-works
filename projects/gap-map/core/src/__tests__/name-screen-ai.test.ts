@@ -237,9 +237,9 @@ describe("cutPublicFigureFlags", () => {
 
   it("cuts through an honorific, a colon, a name at the end, and a Title Case office", () => {
     const x = [
-      "Director Dr. Zed Quill",
-      "Mayor: Zed Quill",
-      "Zork Quillfeather and Mayor Zed Quill",
+      "Director Dr. Zed Quill", // pr-gate: allow
+      "Mayor: Zed Quill", // pr-gate: allow
+      "Zork Quillfeather and Mayor Zed Quill", // pr-gate: allow
     ]; // pr-gate: allow
     const f = [
       { ...flag(0, "Zed Quill"), index: 0 }, // pr-gate: allow
