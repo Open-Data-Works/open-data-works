@@ -27,13 +27,13 @@ import {
   type AiTextRunner,
   type AiUsage,
 } from "./ai-reader.js";
-import { screenTitle } from "./name-screen.js";
+import { nameKeys, screenTitle } from "./name-screen.js";
 import { wilson } from "./trust.js";
 
 /** The name-screen reader: bump promptVersion with any prompt, schema or check change. */
 export const NAME_SCREEN_AI_READER: AiReaderSpec = {
   reader: "name-screen",
-  promptVersion: "2026-12-15.1",
+  promptVersion: "2026-12-15.2",
   model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
 };
 /** Most titles one call reads. */
@@ -101,9 +101,22 @@ export type NameScreenAiRejection =
   | "name_too_short"
   | "duplicate";
 
+/** Why a grounded name was cut: it is a public figure, not a private individual. */
+export type NameScreenAiCutReason = "roster" | "role";
+
+/** A grounded name left unflagged because it is on the government's roster or in a role phrase. */
+export interface NameScreenAiCut {
+  index: number;
+  name: string;
+  why: NameScreenAiCutReason;
+}
+
 export interface NameScreenAiReading {
   reader: string;
+  /** Names kept as private individuals (after the roster and role cut). */
   flags: NameScreenAiFlag[];
+  /** Grounded names the cut removed: counted and returned, never masked. */
+  cut: NameScreenAiCut[];
   rejected: Partial<Record<NameScreenAiRejection, number>>;
   /** Titles the rule screen flagged (the independent reader the bands compare against). */
   ruleFlagged: number;
@@ -111,8 +124,14 @@ export interface NameScreenAiReading {
   costUsd: number;
 }
 
-/** Validate POST /admin/ai-read/name-screen: { titles: string[] }. */
-export function parseNameScreenAiRequest(body: unknown): { titles: string[] } {
+/**
+ * Validate POST /admin/ai-read/name-screen: { titles: string[], government_ids?: string[] }.
+ * `government_ids[i]` is title i's government (its roster is looked up for the cut).
+ */
+export function parseNameScreenAiRequest(body: unknown): {
+  titles: string[];
+  governmentIds?: string[];
+} {
   const b = (body ?? {}) as Record<string, unknown>;
   if (
     !Array.isArray(b.titles) ||
@@ -135,7 +154,16 @@ export function parseNameScreenAiRequest(body: unknown): { titles: string[] } {
     }
     return t;
   });
-  return { titles };
+  const ids = b.government_ids;
+  if (ids === undefined) return { titles };
+  if (
+    !Array.isArray(ids) ||
+    ids.length !== titles.length ||
+    ids.some((g: unknown) => typeof g !== "string" || g === "" || g.length > 64)
+  ) {
+    throw new AiReaderError("government_ids must be one non-empty string per title", 400);
+  }
+  return { titles, governmentIds: ids as string[] };
 }
 
 const asStr = (v: unknown): string | null => (typeof v === "string" ? v : null);
@@ -210,10 +238,65 @@ export function checkNameScreenAi(
   return { flags, rejected };
 }
 
-/** Read one batch of titles with the model; every name checked against its title. */
+/**
+ * A role phrase that ends right before a name: "Mayor X", "Council Member X", "City Manager X",
+ * "Director X", "staff report by X". The pilot's false positives were officials, appointees,
+ * presenters and staff, whom a title alone rarely marks; a name inside such a phrase is a public
+ * figure. Only the words right before the name count, so "Appeal of X, Director of Y" is not cut.
+ */
+const ROLE_BEFORE_RE = new RegExp(
+  String.raw`(?:\b(?:mayor|pro tem|councilmember|councilman|councilwoman|council member|councilor|` +
+    String.raw`alderman|alderwoman|alderperson|commissioner|supervisor|selectman|selectwoman|trustee|` +
+    String.raw`board member|committee member|chair|chairman|chairwoman|chairperson|president|sheriff|` +
+    String.raw`chief|manager|administrator|clerk|treasurer|attorney|judge|director|superintendent|` +
+    String.raw`senator|representative|governor|assessor|recorder|auditor|coroner|marshal|constable|` +
+    String.raw`captain|lieutenant|sergeant|deputy|officer)|` +
+    String.raw`\b(?:staff\s+)?(?:report|presentation|presented|update|recommendation|memo)\s+by)` +
+    String.raw`\.?[\s:,-]*(?:(?:mr|mrs|ms|miss|dr)\.?\s+)?$`,
+  "i",
+);
+
+/** Is the name's first printed occurrence in the title right behind a role phrase? */
+function inRolePhrase(title: string, name: string): boolean {
+  const at = title.toLowerCase().indexOf(name.toLowerCase());
+  return at > 0 && ROLE_BEFORE_RE.test(title.slice(Math.max(0, at - 60), at));
+}
+
+/**
+ * The cut: a grounded name stays visible when it matches the government's stored officials roster
+ * (`officials[i]` for title i: officialNameKeys of its roster and roll-call names) or sits in a
+ * role phrase. Pure; the caller counts `cut` beside the flags. `titles` are the lines flags cite.
+ */
+export function cutPublicFigureFlags(
+  flags: readonly NameScreenAiFlag[],
+  titles: readonly string[],
+  officials?: ReadonlyArray<ReadonlySet<string> | undefined>,
+): { kept: NameScreenAiFlag[]; cut: NameScreenAiCut[] } {
+  const kept: NameScreenAiFlag[] = [];
+  const cut: NameScreenAiCut[] = [];
+  for (const f of flags) {
+    const title = titles[f.index] ?? "";
+    const roster = officials?.[f.index];
+    const why: NameScreenAiCutReason | null =
+      roster && roster.size > 0 && nameKeys(f.name).some((k) => roster.has(k))
+        ? "roster"
+        : inRolePhrase(title.replace(/\s+/g, " "), f.name)
+          ? "role"
+          : null;
+    if (why) cut.push({ index: f.index, name: f.name, why });
+    else kept.push(f);
+  }
+  return { kept, cut };
+}
+
+/**
+ * Read one batch of titles with the model; every name checked against its title, then the roster
+ * and role cut applied. `officials[i]` holds title i's government's roster keys.
+ */
 export async function readTitlesWithAi(
   ai: AiTextRunner,
   titles: readonly string[],
+  officials?: ReadonlyArray<ReadonlySet<string> | undefined>,
 ): Promise<NameScreenAiReading> {
   const lines = titleLines(titles);
   const ruleMasked = new Map<number, string>();
@@ -240,10 +323,17 @@ export async function readTitlesWithAi(
       res.costUsd,
     );
   }
-  const { flags, rejected } = checkNameScreenAi(res.json, lines, ruleMasked);
+  const checked = checkNameScreenAi(res.json, lines, ruleMasked);
+  const { kept: flags, cut } = cutPublicFigureFlags(
+    checked.flags,
+    lines.map((l) => l.text),
+    officials,
+  );
+  const rejected = checked.rejected;
   return {
     reader: aiReaderVersion(NAME_SCREEN_AI_READER),
     flags,
+    cut,
     rejected,
     ruleFlagged: ruleMasked.size,
     usage: res.usage,

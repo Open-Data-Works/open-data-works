@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   NAME_SCREEN_AI_MAX_TITLES,
   checkNameScreenAi,
+  cutPublicFigureFlags,
   parseNameScreenAiRequest,
   readTitlesWithAi,
   titleLines,
@@ -163,5 +164,87 @@ describe("scoreNameScreenPilot", () => {
     const { nameScreenRates } = await import("../name-screen-ai.js");
     const r = nameScreenRates([{ private: false, rule: false, ai: null }], () => false);
     expect(r).toMatchObject({ tp: 0, recallPct: null, precisionPct: null, recallWilson: null });
+  });
+});
+
+describe("cutPublicFigureFlags", () => {
+  const t = [
+    "Resolution honoring Mayor Zork Quillfeather", // 0 // pr-gate: allow
+    "Staff report by Wombat Pellington on paving", // 1 // pr-gate: allow
+    "Appeal of Wombat Pellington, 14 Elm Street", // 2 // pr-gate: allow
+    "City Manager Zork Quillfeather presents the budget", // 3 // pr-gate: allow
+    "Council Member Wombat Pellington report", // 4 // pr-gate: allow
+    "Public Works Director Zork Quillfeather update", // 5 // pr-gate: allow
+    "Approve variance for Zork Quillfeather and Wombat Pellington", // 6 // pr-gate: allow
+    "Mayoral race: Zork Quillfeather", // 7 // pr-gate: allow
+  ];
+  const flag = (index: number, name: string) => ({
+    index,
+    name,
+    quote: t[index] as string,
+    evidence: "grounded" as const,
+    confidence: 0.5,
+  });
+  const all = [
+    flag(0, "Zork Quillfeather"), // pr-gate: allow
+    flag(1, "Wombat Pellington"), // pr-gate: allow
+    flag(2, "Wombat Pellington"), // pr-gate: allow
+    flag(3, "Zork Quillfeather"), // pr-gate: allow
+    flag(4, "Wombat Pellington"), // pr-gate: allow
+    flag(5, "Zork Quillfeather"), // pr-gate: allow
+    flag(6, "Zork Quillfeather"), // pr-gate: allow
+    flag(6, "Wombat Pellington"), // pr-gate: allow
+    flag(7, "Zork Quillfeather"), // pr-gate: allow
+  ];
+
+  it("cuts a name behind a role phrase, keeps a name with no role", () => {
+    const { kept, cut } = cutPublicFigureFlags(all, t);
+    expect(cut.map((c) => [c.index, c.why])).toEqual([
+      [0, "role"],
+      [1, "role"],
+      [3, "role"],
+      [4, "role"],
+      [5, "role"],
+    ]);
+    expect(kept.map((f) => f.index)).toEqual([2, 6, 6, 7]);
+  });
+
+  it("cuts a name on the government's roster, whatever the title says", () => {
+    const roster = new Set(["wombat pellington"]); // pr-gate: allow
+    const officials = t.map(() => roster);
+    const { kept, cut } = cutPublicFigureFlags(all, t, officials);
+    expect(cut.filter((c) => c.why === "roster").map((c) => c.index)).toEqual([1, 2, 4, 6]); // roster wins over role
+    expect(kept.map((f) => [f.index, f.name])).toEqual([
+      [6, "Zork Quillfeather"], // pr-gate: allow
+      [7, "Zork Quillfeather"], // pr-gate: allow
+    ]);
+  });
+
+  it("matches a roster name by first and last name, ignoring a middle initial", () => {
+    const officials = t.map(() => new Set(["zork quillfeather"])); // pr-gate: allow
+    const f = [{ ...flag(2, "Zork Q. Quillfeather") }]; // pr-gate: allow
+    expect(cutPublicFigureFlags(f, t, officials).cut).toHaveLength(1);
+  });
+
+  it("an empty or missing roster cuts nothing by roster", () => {
+    expect(cutPublicFigureFlags([flag(2, "Wombat Pellington")], t, [new Set()]).kept).toHaveLength(
+      1,
+    ); // pr-gate: allow
+    expect(cutPublicFigureFlags([flag(2, "Wombat Pellington")], t).kept).toHaveLength(1); // pr-gate: allow
+  });
+});
+
+describe("readTitlesWithAi with a roster", () => {
+  it("returns the cut flags apart from the kept ones, and counts them", async () => {
+    const ti = ["Appeal of Zork Quillfeather, 14 Elm Street", "Staff report by Wombat Pellington"]; // pr-gate: allow
+    const ai = scripted({
+      names: [
+        { name: "Zork Quillfeather", line: 0 }, // pr-gate: allow
+        { name: "Wombat Pellington", line: 1 }, // pr-gate: allow
+      ],
+    });
+    const r = await readTitlesWithAi(ai, ti, [new Set(["zork quillfeather"]), undefined]); // pr-gate: allow
+    expect(r.flags).toHaveLength(0);
+    expect(r.cut.map((c) => c.why)).toEqual(["roster", "role"]);
   });
 });

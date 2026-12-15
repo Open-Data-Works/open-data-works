@@ -1639,9 +1639,12 @@ export {
   checkNameScreenAi,
   nameScreenRates,
   scoreNameScreenPilot,
+  cutPublicFigureFlags,
   parseNameScreenAiRequest,
   readTitlesWithAi,
   titleLines,
+  type NameScreenAiCut,
+  type NameScreenAiCutReason,
   type NameScreenAiFlag,
   type NameScreenJudged,
   type NameScreenRates,
@@ -1885,6 +1888,7 @@ export {
   MAX_NAME_SCREEN_PAGE,
   NameScreenInputError,
   nameScreenStatus,
+  officialsOf,
   screenAgendaTitles,
 } from "./name-screen-run.js";
 export type { NameScreenRun, NameScreenStatus } from "./name-screen-run.js";
