@@ -1187,3 +1187,82 @@ describe("reject rules: county-host contact cards, suspended hosting, aggregator
     }
   });
 });
+
+describe("rejects from the 2026-12-15 hand check (county pages that are not the township's site)", () => {
+  const eden: GovernmentIdentity = { name: "TOWNSHIP OF EDEN", gov_type: "township", state: "IL" };
+  const douglas: GovernmentIdentity = {
+    name: "COUNTY OF DOUGLAS",
+    gov_type: "county",
+    state: "MO",
+  };
+  const siblings = [
+    "Adams",
+    "Allen",
+    "Brookfield",
+    "Bruce",
+    "Dayton",
+    "Deer Park",
+    "Eagle",
+    "Earl",
+  ].map((n) => `${n} Township`);
+  const rosterPage = (own: string, url: string, names: readonly string[] = siblings, pad = 0) =>
+    page(
+      `<html><head><title>${own} | Example County</title></head><body>
+       <h1>${own}</h1><p>Supervisor 815-555-0101. Clerk 815-555-0102. Trustee 815-555-0103.</p>
+       <ul>${names.map((n) => `<li>${n}</li>`).join("")}</ul><p>${"Agenda and minutes. ".repeat(pad)}</p>
+       </body></html>`,
+      { finalUrl: url },
+    );
+
+  it("rejects an association-of-counties host, whoever it describes", () => {
+    for (const host of ["www.mocounties.com", "txcounties.org", "www.wicounties.org"]) {
+      const a = assessHomepage(
+        douglas,
+        page(official("Douglas County — Missouri Association of Counties"), {
+          finalUrl: `https://${host}/douglas-county`,
+        }),
+      );
+      expect(a.verdict).toBe("rejected");
+      expect(a.reasons[0]).toBe("aggregator_site");
+    }
+  });
+  it("leaves a county's own host that merely contains the word alone", () => {
+    const a = assessHomepage(
+      { name: "COUNTY OF DOUGLAS", gov_type: "county", state: "NV" },
+      page(official("Douglas County, Nevada | Official Website"), {
+        finalUrl: "https://www.douglascountynv.gov/",
+      }),
+    );
+    expect(a.reasons).not.toContain("aggregator_site");
+  });
+
+  it("rejects a short county-host page that lists the county's other townships", () => {
+    const a = assessHomepage(
+      eden,
+      rosterPage("Eden Township", "https://www.examplecountyil.gov/315/Eden-Township"),
+    );
+    expect(a.verdict).toBe("rejected");
+    expect(a.reasons[0]).toBe("county_host_roster_page");
+  });
+  it("keeps a county-host township page with its own content, or fewer siblings", () => {
+    const long = rosterPage(
+      "Eden Township",
+      "https://www.examplecountyil.gov/315/Eden-Township",
+      siblings,
+      200,
+    );
+    expect(assessHomepage(eden, long).reasons).not.toContain("county_host_roster_page");
+    const few = rosterPage(
+      "Eden Township",
+      "https://www.examplecountyil.gov/315/Eden-Township",
+      siblings.slice(0, 3),
+    );
+    expect(assessHomepage(eden, few).reasons).not.toContain("county_host_roster_page");
+  });
+  it("never applies off a county host or to a county", () => {
+    const off = rosterPage("Eden Township", "https://www.example-hosting.com/townships/eden");
+    expect(assessHomepage(eden, off).reasons).not.toContain("county_host_roster_page");
+    const county = rosterPage("Douglas County", "https://www.examplecountyil.gov/");
+    expect(assessHomepage(douglas, county).reasons).not.toContain("county_host_roster_page");
+  });
+});

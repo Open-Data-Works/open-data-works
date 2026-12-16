@@ -601,7 +601,41 @@ export function countyContactCard(
  * city-data portals. A listing or a research proposal that lands there cannot vouch for it.
  */
 export const AGGREGATOR_HOSTS =
-  /(?:^|\.)(?:gacities\.com|city-data\.com|usa\.com|ballotpedia\.org|usmayors\.org|naco\.org)$/i;
+  /(?:^|\.)(?:gacities\.com|city-data\.com|usa\.com|ballotpedia\.org|usmayors\.org|naco\.org|[a-z]{2,}counties\.(?:com|org|net))$/i;
+
+/** Whether a host is a county's own (adamscounty.gov, co.mason.wa.us). */
+export const isCountyHost = (host: string): boolean => COUNTY_HOST_RE.test(host);
+
+export const COUNTY_HOST_ROSTER = "county_host_roster_page";
+export const ROSTER_MAX_TEXT = 3_000;
+export const ROSTER_MIN_SIBLINGS = 5;
+const SIBLING_NAME_RE =
+  /\b(?:[A-Z][A-Za-z'.-]+(?: [A-Z][A-Za-z'.-]+){0,2} (?:Township|Twp)|(?:Town|Village|City|Borough) of [A-Z][A-Za-z'.-]+(?: [A-Z][A-Za-z'.-]+){0,2})\b/g;
+
+/**
+ * A short page on a county's host that lists the county's other townships or towns (a sidebar of
+ * "Adams Township, Allen Township, ...") is the county's roster with one government's row open,
+ * not that government's website: the page is shared by all of them (decided 2026-10-15,
+ * website-research skill). Kroschel MN and Eden IL, accepted in October, read this way; a page
+ * with content of its own is longer than ROSTER_MAX_TEXT.
+ */
+export function countyRosterPage(
+  gov: GovernmentIdentity,
+  host: string,
+  text: string,
+  ownNames: readonly string[],
+): boolean {
+  if (gov.gov_type === "county" || !COUNTY_HOST_RE.test(host)) return false;
+  // Markup leaves runs of whitespace; length and names are read on the collapsed text.
+  const flat = decodeEntities(text).replace(/\s+/g, " ").trim();
+  if (flat.length > ROSTER_MAX_TEXT) return false;
+  const others = new Set<string>();
+  for (const m of flat.matchAll(SIBLING_NAME_RE)) {
+    const norm = normalizeText(m[0]);
+    if (!ownNames.some((n) => n.trim().length >= 3 && norm.includes(n))) others.add(norm);
+  }
+  return others.size >= ROSTER_MIN_SIBLINGS;
+}
 
 /** Census name prefixes and the words a site uses for that kind of government. */
 const TYPE_WORDS: readonly [RegExp, readonly string[]][] = [
@@ -1329,6 +1363,16 @@ function judgeHomepage(
       verdict: "rejected",
       score: 0,
       reasons: [COUNTY_HOST_CONTACT, `host:${host.replace(/^www\./, "")}`],
+      title,
+    };
+  }
+
+  // A county's page that lists its other townships beside this one is the county's roster.
+  if (countyRosterPage(gov, host, text, forms.names)) {
+    return {
+      verdict: "rejected",
+      score: 0,
+      reasons: [COUNTY_HOST_ROSTER, `host:${host.replace(/^www\./, "")}`],
       title,
     };
   }
