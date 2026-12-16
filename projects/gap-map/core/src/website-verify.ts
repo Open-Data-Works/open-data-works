@@ -28,6 +28,7 @@ import {
   PLACE_ORG_TITLE,
   placeSiblingFor,
   siblingMismatch,
+  isCountyHost,
   type Assessment,
   type CandidateVerdict,
   type FetchedPage,
@@ -98,6 +99,23 @@ export const UNLOADABLE_EXTERNAL_DAYS = 60;
 const CONNECTION_LEVEL_RE = /^(?:network:(?:timeout|connection|tls|proxy_error)|http_52[0-7])$/;
 export const isConnectionLevel = (reason: string | undefined): boolean =>
   CONNECTION_LEVEL_RE.test(reason ?? "");
+
+/**
+ * Failures that often clear on their own: no answer in time, a refused or reset connection, a
+ * proxy hiccup. A DNS miss, a TLS fault, a 404 and a Cloudflare 52x are not here: they held a day
+ * later in the 2026-12-15 re-check, while 7 of 32 sites lost to a single timeout came back.
+ */
+const TRANSIENT_FAILURE_RE = /^network:(?:timeout|connection|proxy_error)$/;
+export const isTransientFailure = (reason: string | undefined): boolean =>
+  TRANSIENT_FAILURE_RE.test(reason ?? "");
+/** failure_reason of the flow_runs row that records a website kept through its first transient failure. */
+export const DEFERRED_FAILURE = "kept:retry_unreachable";
+/**
+ * A website is withdrawn for a transient failure only when an earlier one was logged at least
+ * RETRY_GAP_MS ago (and within RETRY_WINDOW_MS, so a failure last month does not count).
+ */
+export const RETRY_GAP_MS = 6 * 60 * 60 * 1000;
+export const RETRY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_BODY_BYTES = 2_000_000;
@@ -456,12 +474,22 @@ export function acceptOnSource(source: string, a: Assessment): Assessment {
   const outlived =
     source === "directory" &&
     a.reasons.some((r) => r === PLACE_ORG_TITLE || r === NO_CIVIC_SERVICE);
+  // A state directory listed the URL for a town; the page is a county's own (its title names the
+  // county) on the county's host: a tax-information page, the county homepage (Hackett and
+  // Bergen WI, 2026-12-15). The listing does not make it the town's website.
+  const host = /^host:(.+)$/.exec(a.reasons.find((r) => r.startsWith("host:")) ?? "")?.[1];
+  const countysOwn =
+    source === "directory" &&
+    a.reasons.includes("title_names_other_government") &&
+    host !== undefined &&
+    isCountyHost(host);
   let reason: string | null = null;
   if (source === CISA_SOURCE && blocked) reason = "registry_owner";
   else if (
     LISTED_BY[source] &&
     !nobodys &&
     !outlived &&
+    !countysOwn &&
     (blocked || !a.reasons.some(PAGE_CONTRADICTS))
   )
     reason = LISTED_BY[source] ?? null;
@@ -1388,6 +1416,51 @@ function currentRank(gov: GovernmentRow): number {
   return gov.website_url ? websiteRank(gov.website_url, gov) : 5;
 }
 
+/**
+ * Candidates (ids) whose government's website stays through this check: it failed for a transient
+ * reason (isTransientFailure), through the path that verified it, and no earlier such failure was
+ * logged between RETRY_WINDOW_MS and RETRY_GAP_MS ago. The first failure is logged (flowRun with
+ * DEFERRED_FAILURE); a later one, hours on, withdraws the website.
+ */
+async function deferredWithdrawals(
+  db: D1Database,
+  results: readonly CheckResult[],
+  govs: ReadonlyMap<string, GovernmentRow>,
+  doneIso: string,
+): Promise<Set<number>> {
+  const first = results.filter(
+    (r) =>
+      govs.get(r.candidate.government_id)?.website_candidate_id === r.candidate.id &&
+      r.assessment.verdict === "unreachable" &&
+      isTransientFailure(r.assessment.reasons[0]) &&
+      checkMethod(r.candidate.reasons) === r.via,
+  );
+  if (first.length === 0) return new Set();
+  const done = Date.parse(doneIso);
+  const upTo = new Date(done - RETRY_GAP_MS).toISOString();
+  const since = new Date(done - RETRY_WINDOW_MS).toISOString();
+  const repeated = new Set<string>();
+  const ids = [...new Set(first.map((r) => r.candidate.government_id))];
+  for (let i = 0; i < ids.length; i += D1_MAX_PARAMS - 5) {
+    const slice = ids.slice(i, i + D1_MAX_PARAMS - 5);
+    const { results: rows } = await db
+      .prepare(
+        `SELECT DISTINCT subject_id, note FROM flow_runs
+         WHERE flow = ? AND failure_reason = ? AND ran_at <= ? AND ran_at > ?
+           AND subject_id IN (${slice.map(() => "?").join(", ")})`,
+      )
+      .bind(WEBSITE_VERIFY_FLOW, DEFERRED_FAILURE, upTo, since, ...slice)
+      .all<{ subject_id: string; note: string | null }>();
+    // Per URL: a failure of another candidate of the government says nothing about this one.
+    for (const row of rows) repeated.add(`${row.subject_id} ${row.note ?? ""}`);
+  }
+  return new Set(
+    first
+      .filter((r) => !repeated.has(`${r.candidate.government_id} ${r.candidate.url}`))
+      .map((r) => r.candidate.id),
+  );
+}
+
 /** Records each result: the candidate's verdict, the government's website, siblings, the log. */
 async function writeResults(
   db: D1Database,
@@ -1414,10 +1487,11 @@ async function writeResults(
   // snapshot, like the "keep" branch; the writes are guarded in SQL.
   const losing = new Map<string, number>();
   const condemned: Condemned[] = [];
+  const deferred = await deferredWithdrawals(db, results, govs, doneIso);
   for (const r of results) {
     const { candidate: c, assessment: a } = r;
     const gov = govs.get(c.government_id);
-    if (gov?.website_candidate_id !== c.id || !withdrawsWebsite(a)) continue;
+    if (gov?.website_candidate_id !== c.id || !withdrawsWebsite(a) || deferred.has(c.id)) continue;
     if (a.verdict !== "accepted" && checkMethod(c.reasons) !== r.via) continue; // kept below
     losing.set(c.government_id, c.id);
   }
@@ -1441,18 +1515,36 @@ async function writeResults(
     summary.verdicts[a.verdict] = (summary.verdicts[a.verdict] ?? 0) + 1;
     const gov = govs.get(c.government_id);
     const verifiedVia = checkMethod(c.reasons);
-    if (gov?.website_candidate_id === c.id && a.verdict !== "accepted" && verifiedVia !== r.via) {
+    const retryLater = deferred.has(c.id);
+    if (
+      gov?.website_candidate_id === c.id &&
+      a.verdict !== "accepted" &&
+      (verifiedVia !== r.via || retryLater)
+    ) {
       // A failure through another path than the one that verified this website says more about
       // that path (a Worker timing out on a site that loads from elsewhere) than about the site:
-      // keep the website, log the attempt. Only the verifying path can withdraw it.
+      // keep the website, log the attempt. Only the verifying path can withdraw it. A first
+      // transient failure (a timeout) is kept the same way, until a second one hours later.
       summary.kept++;
+      // A kept transient failure is due again after RETRY_GAP_MS: verified_at is set so the
+      // maintenance re-check (accepted verdicts older than RECHECK_AFTER_DAYS.accepted) picks it
+      // up then, not 90 days on, outside the window in which a second failure counts.
+      const dueIso = new Date(
+        Date.parse(doneIso) - RECHECK_AFTER_DAYS.accepted * 86_400_000 + RETRY_GAP_MS,
+      ).toISOString();
       stmts.push(
-        db
-          .prepare(
-            `UPDATE website_candidates SET verdict = 'accepted' WHERE id = ? AND verdict = 'checking'`,
-          )
-          .bind(c.id),
-        flowRun(db, r, doneIso, `kept:verified_via_${verifiedVia}`),
+        retryLater
+          ? db
+              .prepare(
+                `UPDATE website_candidates SET verdict = 'accepted', verified_at = ? WHERE id = ? AND verdict = 'checking'`,
+              )
+              .bind(dueIso, c.id)
+          : db
+              .prepare(
+                `UPDATE website_candidates SET verdict = 'accepted' WHERE id = ? AND verdict = 'checking'`,
+              )
+              .bind(c.id),
+        flowRun(db, r, doneIso, retryLater ? DEFERRED_FAILURE : `kept:verified_via_${verifiedVia}`),
       );
       continue;
     }

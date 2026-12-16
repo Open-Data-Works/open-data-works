@@ -19,6 +19,10 @@ import {
   verifyWebsiteCandidates,
   websiteUrlFor,
   withdrawsWebsite,
+  isTransientFailure,
+  DEFERRED_FAILURE,
+  RETRY_GAP_MS,
+  RETRY_WINDOW_MS,
 } from "../website-verify.js";
 
 describe("cleanLandingUrl", () => {
@@ -253,6 +257,7 @@ function fakeDb(
     website_url?: string;
   }[],
   stale: Claimed[] = [],
+  priorDeferrals: { subject_id: string; note: string }[] = [],
 ) {
   const prepared: Stmt[] = [];
   let batch: Stmt[] = [];
@@ -273,15 +278,17 @@ function fakeDb(
                 ? sql.includes("verdict = 'rejected' AND verified_at")
                   ? stale
                   : claimed
-                : sql.includes("FROM government_websites")
-                  ? govs.map((g) => ({
-                      government_id: g.id,
-                      candidate_id: g.website_candidate_id,
-                      website_url: g.website_url ?? null,
-                    }))
-                  : sql.includes("FROM governments")
-                    ? govs
-                    : [],
+                : sql.includes("FROM flow_runs")
+                  ? priorDeferrals
+                  : sql.includes("FROM government_websites")
+                    ? govs.map((g) => ({
+                        government_id: g.id,
+                        candidate_id: g.website_candidate_id,
+                        website_url: g.website_url ?? null,
+                      }))
+                    : sql.includes("FROM governments")
+                      ? govs
+                      : [],
           }),
         run: () => Promise.resolve({ meta: { changes: 0 } }),
       };
@@ -356,6 +363,17 @@ describe("acceptOnSource", () => {
         reasons: ["research_confirmed", ...reasons],
       });
     }
+  });
+  it("does not let a state directory vouch for a county's own page on a county host", () => {
+    // Price County WI's property-tax page and Vernon County WI's homepage, listed for a town.
+    const county = ["title_names_other_government", "text_phrase", "host:examplecountywi.gov"];
+    expect(acceptOnSource("directory", { ...blocked, reasons: county }).verdict).toBe(
+      "inconclusive",
+    );
+    // Research cites its own evidence, and a listed page off a county host is unchanged.
+    expect(acceptOnSource("ai", { ...blocked, reasons: county }).verdict).toBe("accepted");
+    const other = ["title_names_other_government", "text_phrase", "host:townofexample.org"];
+    expect(acceptOnSource("directory", { ...blocked, reasons: other }).verdict).toBe("accepted");
   });
   it.each([
     ["name_not_found", "non_government_title"],
@@ -1213,6 +1231,70 @@ describe("how a check was done is recorded and respected", () => {
       "container",
       "http://www.autaugaco.org",
     ]);
+  });
+});
+
+describe("a website is withdrawn only after a second failure, hours apart", () => {
+  // 2026-12-15: 7 of 32 sites lost to one timeout in a re-check came back a day later.
+  const site = [
+    { id: 7, government_id: "100001", url: "http://www.autaugaco.org", source: "census" },
+  ];
+  const gov = [{ ...AUTAUGA, website_candidate_id: 7 }];
+  const failWith = (message: string) =>
+    (() => Promise.reject(new Error(message))) as unknown as typeof fetch;
+  const run = (message: string, prior: { subject_id: string; note: string }[] = []) => {
+    const { db, batch, prepared } = fakeDb(site, gov, [], prior);
+    return verifyWebsiteCandidates(db, fakeBucket().bucket, {
+      limit: 1,
+      candidateIds: [7],
+      fetchImpl: failWith(message),
+      now,
+    }).then((summary) => ({ summary, writes: batch(), prepared }));
+  };
+
+  it("classifies which failures may be retried", () => {
+    for (const r of ["network:timeout", "network:connection", "network:proxy_error"])
+      expect(isTransientFailure(r)).toBe(true);
+    for (const r of ["network:dns", "network:tls", "http_404", "http_520", undefined])
+      expect(isTransientFailure(r)).toBe(false);
+  });
+
+  it("keeps the website on a first timeout and logs it for the second look", async () => {
+    const { summary, writes } = await run("request timed out");
+    expect(summary).toMatchObject({ kept: 1, websitesWithdrawn: 0 });
+    expect(writes.some((s) => s.sql.includes("website_url = NULL"))).toBe(false);
+    // The re-check falls due after the gap, not after the 90 days an accepted verdict waits.
+    const due = writes.find((s) => s.sql.includes("SET verdict = 'accepted', verified_at = ?"))!;
+    expect(Date.parse(due.binds[0] as string)).toBe(
+      now().getTime() - RECHECK_AFTER_DAYS.accepted * 86_400_000 + RETRY_GAP_MS,
+    );
+    const flow = writes.find((s) => s.sql.includes("INSERT INTO flow_runs"))!;
+    expect(flow.binds[4]).toBe(DEFERRED_FAILURE);
+  });
+
+  it("withdraws on a timeout when an earlier one was logged hours ago", async () => {
+    const { summary, writes, prepared } = await run("request timed out", [
+      { subject_id: "100001", note: "http://www.autaugaco.org" },
+    ]);
+    expect(summary).toMatchObject({ kept: 0, websitesWithdrawn: 1 });
+    expect(writes.some((s) => s.sql.includes("website_url = NULL"))).toBe(true);
+    // The look-back is bounded: an earlier failure counts only between the gap and the window.
+    const q = prepared.find((s) => s.sql.includes("FROM flow_runs"))!;
+    expect(q.binds).toContain(DEFERRED_FAILURE);
+    expect(q.binds).toContain(new Date(now().getTime() - RETRY_GAP_MS).toISOString());
+    expect(q.binds).toContain(new Date(now().getTime() - RETRY_WINDOW_MS).toISOString());
+  });
+
+  it("counts only an earlier failure of the same address", async () => {
+    const { summary } = await run("request timed out", [
+      { subject_id: "100001", note: "http://other.example.org" },
+    ]);
+    expect(summary).toMatchObject({ kept: 1, websitesWithdrawn: 0 });
+  });
+
+  it("withdraws at once on a failure that is not transient", async () => {
+    const { summary } = await run("dns failure");
+    expect(summary).toMatchObject({ kept: 0, websitesWithdrawn: 1 });
   });
 });
 
