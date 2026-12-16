@@ -601,16 +601,24 @@ export function countyContactCard(
  * city-data portals. A listing or a research proposal that lands there cannot vouch for it.
  */
 export const AGGREGATOR_HOSTS =
-  /(?:^|\.)(?:gacities\.com|city-data\.com|usa\.com|ballotpedia\.org|usmayors\.org|naco\.org|[a-z]{2,}counties\.(?:com|org|net))$/i;
+  /(?:^|\.)(?:gacities\.com|city-data\.com|usa\.com|ballotpedia\.org|usmayors\.org|naco\.org)$|^(?:www\.)?[a-z]{2,}counties\.(?:com|org|net)$/i;
 
+// The state association's apex (mocounties.com, txcounties.org) is a directory; the per-county
+// subdomains some associations host (alfalfa.okcounties.org) are those counties' own sites.
 /** Whether a host is a county's own (adamscounty.gov, co.mason.wa.us). */
 export const isCountyHost = (host: string): boolean => COUNTY_HOST_RE.test(host);
 
 export const COUNTY_HOST_ROSTER = "county_host_roster_page";
 export const ROSTER_MAX_TEXT = 3_000;
 export const ROSTER_MIN_SIBLINGS = 5;
-const SIBLING_NAME_RE =
-  /\b(?:[A-Z][A-Za-z'.-]+(?: [A-Z][A-Za-z'.-]+){0,2} (?:Township|Twp)|(?:Town|Village|City|Borough) of [A-Z][A-Za-z'.-]+(?: [A-Z][A-Za-z'.-]+){0,2})\b/g;
+// A name word is capitalized and is neither the type word nor a word of ordinary link text, so
+// "Adams Township Allen Township" is two names and "Visit Our Township" none.
+const NAME_WORD =
+  "(?!(?:Township|Twp|Town|Village|City|Borough|The|Our|To|About|Visit|Welcome|Contact|Annual|Elected|Of|And|For|In|On|Your|This|View|Find|Pay)\\b)[A-Z][A-Za-z'.-]+";
+const SIBLING_NAME_RE = new RegExp(
+  `\\b(?:${NAME_WORD}(?: ${NAME_WORD}){0,2} (?:Township|Twp)|(?:Town|Village|City|Borough) of ${NAME_WORD}(?: ${NAME_WORD}){0,2})\\b`,
+  "g",
+);
 
 /**
  * A short page on a county's host that lists the county's other townships or towns (a sidebar of
@@ -625,7 +633,7 @@ export function countyRosterPage(
   text: string,
   ownNames: readonly string[],
 ): boolean {
-  if (gov.gov_type === "county" || !COUNTY_HOST_RE.test(host)) return false;
+  if (gov.gov_type !== "township" || !COUNTY_HOST_RE.test(host)) return false;
   // Markup leaves runs of whitespace; length and names are read on the collapsed text.
   const flat = decodeEntities(text).replace(/\s+/g, " ").trim();
   if (flat.length > ROSTER_MAX_TEXT) return false;

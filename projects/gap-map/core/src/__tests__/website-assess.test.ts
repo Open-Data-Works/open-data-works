@@ -1226,6 +1226,15 @@ describe("rejects from the 2026-12-15 hand check (county pages that are not the 
       expect(a.reasons[0]).toBe("aggregator_site");
     }
   });
+  it("leaves a county's own site on its association's subdomain alone", () => {
+    const a = assessHomepage(
+      { name: "COUNTY OF ALFALFA", gov_type: "county", state: "OK" },
+      page(official("Alfalfa County, Oklahoma | Official Website"), {
+        finalUrl: "https://alfalfa.okcounties.org/",
+      }),
+    );
+    expect(a.reasons).not.toContain("aggregator_site");
+  });
   it("leaves a county's own host that merely contains the word alone", () => {
     const a = assessHomepage(
       { name: "COUNTY OF DOUGLAS", gov_type: "county", state: "NV" },
@@ -1258,6 +1267,29 @@ describe("rejects from the 2026-12-15 hand check (county pages that are not the 
       siblings.slice(0, 3),
     );
     expect(assessHomepage(eden, few).reasons).not.toContain("county_host_roster_page");
+  });
+  it("counts five townships in a list, and not ordinary link text", () => {
+    const five = rosterPage(
+      "Eden Township",
+      "https://www.examplecountyil.gov/eden",
+      siblings.slice(0, 5),
+    );
+    expect(assessHomepage(eden, five).reasons[0]).toBe("county_host_roster_page");
+    const prose = page(
+      `<html><head><title>Eden Township | Example County</title></head><body><p>Supervisor 815-555-0101.
+       Welcome To The Township. Contact Our Township. About The Township. Visit Our Township.
+       Annual Township meeting. Elected Township officials.</p></body></html>`,
+      { finalUrl: "https://www.examplecountyil.gov/eden" },
+    );
+    expect(assessHomepage(eden, prose).reasons).not.toContain("county_host_roster_page");
+  });
+  it("applies to townships only", () => {
+    const town = { name: "CITY OF EDEN", gov_type: "municipal", state: "IL" };
+    const a = assessHomepage(
+      town,
+      rosterPage("City of Eden", "https://www.examplecountyil.gov/eden"),
+    );
+    expect(a.reasons).not.toContain("county_host_roster_page");
   });
   it("never applies off a county host or to a county", () => {
     const off = rosterPage("Eden Township", "https://www.example-hosting.com/townships/eden");

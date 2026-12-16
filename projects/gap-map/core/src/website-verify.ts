@@ -1445,16 +1445,19 @@ async function deferredWithdrawals(
     const slice = ids.slice(i, i + D1_MAX_PARAMS - 5);
     const { results: rows } = await db
       .prepare(
-        `SELECT DISTINCT subject_id FROM flow_runs
+        `SELECT DISTINCT subject_id, note FROM flow_runs
          WHERE flow = ? AND failure_reason = ? AND ran_at <= ? AND ran_at > ?
            AND subject_id IN (${slice.map(() => "?").join(", ")})`,
       )
       .bind(WEBSITE_VERIFY_FLOW, DEFERRED_FAILURE, upTo, since, ...slice)
-      .all<{ subject_id: string }>();
-    for (const row of rows) repeated.add(row.subject_id);
+      .all<{ subject_id: string; note: string | null }>();
+    // Per URL: a failure of another candidate of the government says nothing about this one.
+    for (const row of rows) repeated.add(`${row.subject_id} ${row.note ?? ""}`);
   }
   return new Set(
-    first.filter((r) => !repeated.has(r.candidate.government_id)).map((r) => r.candidate.id),
+    first
+      .filter((r) => !repeated.has(`${r.candidate.government_id} ${r.candidate.url}`))
+      .map((r) => r.candidate.id),
   );
 }
 
@@ -1523,12 +1526,24 @@ async function writeResults(
       // keep the website, log the attempt. Only the verifying path can withdraw it. A first
       // transient failure (a timeout) is kept the same way, until a second one hours later.
       summary.kept++;
+      // A kept transient failure is due again after RETRY_GAP_MS: verified_at is set so the
+      // maintenance re-check (accepted verdicts older than RECHECK_AFTER_DAYS.accepted) picks it
+      // up then, not 90 days on, outside the window in which a second failure counts.
+      const dueIso = new Date(
+        Date.parse(doneIso) - RECHECK_AFTER_DAYS.accepted * 86_400_000 + RETRY_GAP_MS,
+      ).toISOString();
       stmts.push(
-        db
-          .prepare(
-            `UPDATE website_candidates SET verdict = 'accepted' WHERE id = ? AND verdict = 'checking'`,
-          )
-          .bind(c.id),
+        retryLater
+          ? db
+              .prepare(
+                `UPDATE website_candidates SET verdict = 'accepted', verified_at = ? WHERE id = ? AND verdict = 'checking'`,
+              )
+              .bind(dueIso, c.id)
+          : db
+              .prepare(
+                `UPDATE website_candidates SET verdict = 'accepted' WHERE id = ? AND verdict = 'checking'`,
+              )
+              .bind(c.id),
         flowRun(db, r, doneIso, retryLater ? DEFERRED_FAILURE : `kept:verified_via_${verifiedVia}`),
       );
       continue;

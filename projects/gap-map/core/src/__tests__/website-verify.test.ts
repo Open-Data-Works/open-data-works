@@ -257,7 +257,7 @@ function fakeDb(
     website_url?: string;
   }[],
   stale: Claimed[] = [],
-  priorDeferrals: string[] = [],
+  priorDeferrals: { subject_id: string; note: string }[] = [],
 ) {
   const prepared: Stmt[] = [];
   let batch: Stmt[] = [];
@@ -279,7 +279,7 @@ function fakeDb(
                   ? stale
                   : claimed
                 : sql.includes("FROM flow_runs")
-                  ? priorDeferrals.map((subject_id) => ({ subject_id }))
+                  ? priorDeferrals
                   : sql.includes("FROM government_websites")
                     ? govs.map((g) => ({
                         government_id: g.id,
@@ -1242,7 +1242,7 @@ describe("a website is withdrawn only after a second failure, hours apart", () =
   const gov = [{ ...AUTAUGA, website_candidate_id: 7 }];
   const failWith = (message: string) =>
     (() => Promise.reject(new Error(message))) as unknown as typeof fetch;
-  const run = (message: string, prior: string[] = []) => {
+  const run = (message: string, prior: { subject_id: string; note: string }[] = []) => {
     const { db, batch, prepared } = fakeDb(site, gov, [], prior);
     return verifyWebsiteCandidates(db, fakeBucket().bucket, {
       limit: 1,
@@ -1263,13 +1263,19 @@ describe("a website is withdrawn only after a second failure, hours apart", () =
     const { summary, writes } = await run("request timed out");
     expect(summary).toMatchObject({ kept: 1, websitesWithdrawn: 0 });
     expect(writes.some((s) => s.sql.includes("website_url = NULL"))).toBe(false);
-    expect(writes.some((s) => s.sql.includes("SET verdict = 'accepted' WHERE id = ?"))).toBe(true);
+    // The re-check falls due after the gap, not after the 90 days an accepted verdict waits.
+    const due = writes.find((s) => s.sql.includes("SET verdict = 'accepted', verified_at = ?"))!;
+    expect(Date.parse(due.binds[0] as string)).toBe(
+      now().getTime() - RECHECK_AFTER_DAYS.accepted * 86_400_000 + RETRY_GAP_MS,
+    );
     const flow = writes.find((s) => s.sql.includes("INSERT INTO flow_runs"))!;
     expect(flow.binds[4]).toBe(DEFERRED_FAILURE);
   });
 
   it("withdraws on a timeout when an earlier one was logged hours ago", async () => {
-    const { summary, writes, prepared } = await run("request timed out", ["100001"]);
+    const { summary, writes, prepared } = await run("request timed out", [
+      { subject_id: "100001", note: "http://www.autaugaco.org" },
+    ]);
     expect(summary).toMatchObject({ kept: 0, websitesWithdrawn: 1 });
     expect(writes.some((s) => s.sql.includes("website_url = NULL"))).toBe(true);
     // The look-back is bounded: an earlier failure counts only between the gap and the window.
@@ -1277,6 +1283,13 @@ describe("a website is withdrawn only after a second failure, hours apart", () =
     expect(q.binds).toContain(DEFERRED_FAILURE);
     expect(q.binds).toContain(new Date(now().getTime() - RETRY_GAP_MS).toISOString());
     expect(q.binds).toContain(new Date(now().getTime() - RETRY_WINDOW_MS).toISOString());
+  });
+
+  it("counts only an earlier failure of the same address", async () => {
+    const { summary } = await run("request timed out", [
+      { subject_id: "100001", note: "http://other.example.org" },
+    ]);
+    expect(summary).toMatchObject({ kept: 1, websitesWithdrawn: 0 });
   });
 
   it("withdraws at once on a failure that is not transient", async () => {
