@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { nightlyStatus, runNightlyStep } from "@gap-map/core/nightly-job";
 import {
   isSourceId,
@@ -600,12 +600,27 @@ admin.get("/export-v1/count", async (c) => {
   }
 });
 
+/**
+ * An error from the nightly routes, named in the 500 (these routes need the admin key): a bare
+ * "Internal server error" hid why the change check failed after the 2026-12-15 deploy.
+ */
+function nightlyFailure(c: Context, step: string, err: unknown): Response {
+  const name = err instanceof Error ? err.name : typeof err;
+  const message = (err instanceof Error ? err.message : String(err)).slice(0, 500);
+  log.error("nightly export admin route failed", { error: err, error_kind: "nightly_admin", step });
+  return c.json({ error: `${name}: ${message}`, step }, 500);
+}
+
 // GET /admin/export-nightly/fingerprint — the nightly public files' change check
 // (scripts/nightly-export.mjs): per pack, each source table's row count and latest timestamp
 // (core/src/nightly-fingerprint.ts). Aggregates only; reads only. The script compares it with the
 // fingerprint of the last build and stops when nothing moved.
 admin.get("/export-nightly/fingerprint", async (c) => {
-  return c.json(await nightlyFingerprint(c.env.GAPMAP_DB));
+  try {
+    return c.json(await nightlyFingerprint(c.env.GAPMAP_DB));
+  } catch (err) {
+    return nightlyFailure(c, "fingerprint", err);
+  }
 });
 
 // GET /admin/export-nightly/status — the nightly run in R2 (stage, per-table rows collected, files
@@ -622,11 +637,15 @@ admin.get("/export-nightly/status", async (c) => {
 // answers `published`, `unchanged` or `refused`.
 admin.post("/export-nightly/run", async (c) => {
   if (!c.env.EXPORTS) return c.json({ error: "the civic-exports bucket is not bound" }, 503);
-  const out = await runNightlyStep(
-    { db: c.env.GAPMAP_DB, bucket: c.env.EXPORTS },
-    { start: c.req.query("start") === "1", force: c.req.query("force") === "1" },
-  );
-  return c.json(out);
+  try {
+    const out = await runNightlyStep(
+      { db: c.env.GAPMAP_DB, bucket: c.env.EXPORTS },
+      { start: c.req.query("start") === "1", force: c.req.query("force") === "1" },
+    );
+    return c.json(out);
+  } catch (err) {
+    return nightlyFailure(c, "run", err);
+  }
 });
 
 // GET /admin/websites/vendor-origins?state=KY&limit=500&offset=0 — governments whose found website

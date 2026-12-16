@@ -157,6 +157,29 @@ describe("/admin/export-nightly", () => {
     expect(core.runNightlyStep.mock.calls[1]?.[1]).toEqual({ start: false, force: false });
   });
 
+  it("names the error in the 500 instead of hiding it", async () => {
+    core.runNightlyStep.mockRejectedValue(new Error("D1_ERROR: too many SQL variables"));
+    const res = await app.request(
+      "/admin/export-nightly/run?start=1",
+      { method: "POST", headers: AUTH },
+      e(),
+    );
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({
+      error: "Error: D1_ERROR: too many SQL variables",
+      step: "run",
+    });
+    const bad = {
+      ...e(),
+      GAPMAP_DB: {
+        prepare: () => ({ first: () => Promise.reject(new Error("D1 query timed out")) }),
+      } as unknown as D1Database,
+    };
+    const fp = await app.request("/admin/export-nightly/fingerprint", { headers: AUTH }, bad);
+    expect(fp.status).toBe(500);
+    expect(await fp.json()).toEqual({ error: "Error: D1 query timed out", step: "fingerprint" });
+  });
+
   it("answers 503 when the bucket is not bound", async () => {
     const x = e(true);
     expect((await app.request("/admin/export-nightly/status", { headers: AUTH }, x)).status).toBe(
