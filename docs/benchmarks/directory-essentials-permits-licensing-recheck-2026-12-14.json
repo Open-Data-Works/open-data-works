@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "directory",
+  "scope": "Civic essential: Permits & licenses (odw-governments permits_licensing_url), re-check on 2026-12-14 data",
+  "measure": "The location serves the category for this government",
+  "sample": "accuracy-recheck-2026-12-seed20261214",
+  "checked_on": "2026-12-14",
+  "drawn": 90,
+  "judged": 83,
+  "correct": 58,
+  "bar": 0.95,
+  "method": "Seeded draw (seed 20261214, hash of essential_locations id), one confirmed location per government, 90 drawn; one live GET per page with check-fetch.mjs (robots respected, >= 2 s per host). Unreadable pages are not judged; wrong, dead and uncertain count against.",
+  "source": "docs/audits/accuracy-recheck-2026-12-14/README.md",
+  "notes": "Strict reading: borderline pages (real pages on the topic that are not the place the category's guard rules want, such as a single notice, a single permit type, or a one-paragraph template) are counted against. If the borderline pages were counted right: 74/83. Failures by kind: state_single_permit 1; other_body_state_page 1; permits_no_permit_content 2; off_topic_vendor_gis_map 1; placeholder_page 2; committee_or_general_page_no_permit_content 2; borderline_single_permit_kind 10; borderline_zoning_or_board_page_thin_permit_content 6. Not judged 7. One confirmed location per government. The 2026-12-01 audit used one rule set; this check also applied the civic-essentials guard rules, so the two are not strictly comparable."
+}

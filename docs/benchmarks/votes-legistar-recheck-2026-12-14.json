@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "votes",
+  "scope": "Roll-call votes, Legistar, re-check on 2026-12-14 data (53 direct + 16 inherited judged)",
+  "measure": "Member, vote value, whose roll call",
+  "sample": "accuracy-recheck-2026-12-seed20261214",
+  "checked_on": "2026-12-14",
+  "drawn": 70,
+  "judged": 69,
+  "correct": 69,
+  "bar": 0.95,
+  "method": "Seeded draw (seed 20261214, hash of vote id), one live vote per government, on live items not marked misattributed; each vote read against Legistar's live roll call with check-fetch.mjs (robots first, 2 s per host): member once on the roll call, stored value equal, VoteEventItemId equal to the stored source item.",
+  "source": "docs/audits/accuracy-recheck-2026-12-14/README.md",
+  "notes": "1 row not judged (403 wall on one tenant). Checks that we stored what Legistar says now, not what a clerk printed."
+}
