@@ -412,6 +412,19 @@ footer.foot nav {
 .doc table {
   margin: 8px 0;
 }
+.doc table.acc {
+  font-size: 14px;
+}
+.doc table.acc th,
+.doc table.acc td {
+  text-align: left;
+  vertical-align: top;
+  padding: 6px 8px;
+}
+.doc .sub {
+  color: var(--mute);
+  font-weight: normal;
+}
 .report {
   margin: 24px 0 0;
   font-size: 14px;

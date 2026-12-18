@@ -643,6 +643,15 @@ export {
   v1ExportPage,
   v1ExportCount,
 } from "./release-v1.js";
+export {
+  ACCURACY_EXTRAS,
+  ACCURACY_EXTRAS_EARLIER,
+  ACCURACY_EXTRA_BAR,
+  ACCURACY_UNMEASURED,
+  accuracyStatus,
+  renderAccuracyPage,
+} from "./accuracy-page.js";
+export type { AccuracyExtra, AccuracyStatus } from "./accuracy-page.js";
 export type {
   V1Column,
   V1ColumnType,

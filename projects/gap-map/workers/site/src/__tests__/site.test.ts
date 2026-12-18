@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { NIGHTLY_FILE_NAMES } from "@gap-map/core";
+import { NIGHTLY_FILE_NAMES, renderAccuracyPage } from "@gap-map/core";
 import worker, { isPublicApiPath, type Env } from "../index.js";
 
 /** A tiny R2 bucket: key → bytes. */
@@ -204,6 +204,7 @@ describe("static site files", () => {
         "404.html",
         "about.html",
         "accessibility.html",
+        "accuracy.html",
         "contact.html",
         "data.html",
         "explore.html",
@@ -370,5 +371,24 @@ describe("static site files", () => {
       await call(e, "/data/");
       expect(assets).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it("serves /accuracy generated from docs/benchmarks, and links it from the footer, About and Data", () => {
+    const benchDir = join(
+      dirname(fileURLToPath(import.meta.url)),
+      "../../../../../../docs/benchmarks",
+    );
+    const files = readdirSync(benchDir)
+      .filter((f) => f.endsWith(".json"))
+      .map((file) => ({
+        file,
+        json: JSON.parse(readFileSync(join(benchDir, file), "utf8")) as unknown,
+      }));
+    // Stale? Run: pnpm turbo build --filter=@gap-map/core && node projects/gap-map/scripts/release-v1-docs.mjs
+    expect(read("accuracy.html")).toBe(renderAccuracyPage(files));
+    // index.html is an empty shell that layout.js fills.
+    for (const f of pages.filter((p) => p !== "index.html"))
+      expect(read(f), f).toContain('href="/accuracy"');
+    expect(read("layout.js")).toContain('["/accuracy", "Accuracy"]');
   });
 });
