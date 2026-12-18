@@ -25,8 +25,6 @@ interval. Each row shows its bar (95%; 97% for websites).
 | Website directory | Civic essential: Permits & licenses (odw-governments permits_licensing_url) | The location serves the category for this government | 92 / 95 | 96.8% | 91.1–98.9 | 5 | 95% | point passes, lower bound below the bar | [2026-12-01](../../docs/benchmarks/directory-essentials-permits-licensing-2026-12-01.json) |
 | Website directory | Civic essential: Public records (odw-governments public_records_url) | The location serves the category for this government | 96 / 97 | 99.0% | 94.4–99.8 | 3 | 95% | point passes, lower bound below the bar | [2026-12-01](../../docs/benchmarks/directory-essentials-public-records-2026-12-01.json) |
 | Website directory | Official website (odw-governments website_url), v1 directory audit | The URL is the government's official website | 87 / 88 | 98.9% | 93.8–99.8 | 12 | 97% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/directory-v1-2026-12-05.json) |
-| Meetings | Meetings read from governments' own pages, extractor page-v14, 23 states | Meeting date and every published link right | 89 / 91 | 97.8% | 92.3–99.4 | 9 | 95% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v14-2026-12-05.json) |
-| Meetings | Meetings read from governments' own pages, extractor page-v14, 23 states | Meeting date and every published link right | 278 / 292 | 95.2% | 92.1–97.1 | 8 | 95% | point passes, lower bound below the bar | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v14-300-2026-12-05.json) |
 | Meetings | Meetings read from governments' own pages, extractor page-v16, 23 states, document gate (a read agenda or minutes fits the row on its exact date) | Meeting date and every published link right | 287 / 292 | 98.3% | 96.1–99.3 | 8 | 95% | passes (lower bound at or above the bar) | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v16-300-2026-12-05.json) |
 | Meetings | Platform meetings, AgendaCenter (odw-meetings) | Date, time, links and that it is a real meeting | 49 / 50 | 98.0% | 89.5–99.6 | 0 | 95% | point passes, lower bound below the bar | [2026-12-03](../../docs/benchmarks/meetings-vendor-agendacenter-2026-12-03.json) |
 | Meetings | Platform meetings, CivicClerk: the body (board) name field (odw-meetings body) | Body (board or committee) name | 43 / 49 | 87.8% | 75.8–94.3 | 1 | 95% | **below the bar** | [2026-12-03](../../docs/benchmarks/meetings-vendor-body-civicclerk-2026-12-03.json) |
@@ -149,18 +147,20 @@ Every v1 dataset has at least one hand check above.
 - Superseded by: directory-v1-2026-12-05.json (the v1 directory audit, PR #355)
 - Notes: 28 of 300 sites (9%) could not be read by the crawler; if every one were wrong, accuracy would be 90.7%. A fresh directory audit for v1 is in progress and will supersede this one.
 
-### Meetings: Meetings read from governments' own pages, extractor page-v14, 23 states
+### Meetings: Meetings read from governments' own pages, extractor page-v14, 23 states (superseded)
 
 - Sample `all23-page-v14-2026-12-seed20261206`: 100 rows drawn, 91 judged, 89 correct (2026-12-05).
 - Method: Seeded random draw of 100 publishable rows (publishableMeeting gate) across the 23 loaded states; each row read against the government's meetings page and the linked documents; verdict per row recorded in D1 meeting_checks (correct / wrong / dead / unclear). Unclear rows (the checker could not tell from the official page) are not judged.
 - Source of these numbers: D1 civic-directory meeting_checks WHERE sample = 'all23-page-v14-2026-12-seed20261206': 89 correct, 2 wrong, 0 dead, 9 unclear (queried 2026-12-05). ([meetings-selfhosted-page-v14-2026-12-05.json](../../docs/benchmarks/meetings-selfhosted-page-v14-2026-12-05.json))
+- Superseded by: meetings-selfhosted-page-v16-300-2026-12-05.json (page-v16 and the exact-date gate, PRs #368 and #369)
 - Notes: Earlier checks of the same extractor family are in meeting_checks (page-v6 to page-v13); the self-hosted extractor passed the bar only from page-v14. A per-row checks file is not in the repository yet.
 
-### Meetings: Meetings read from governments' own pages, extractor page-v14, 23 states
+### Meetings: Meetings read from governments' own pages, extractor page-v14, 23 states (superseded)
 
 - Sample `all23-page-v14-300-2026-12-seed20261207`: 300 rows drawn, 292 judged, 278 correct (2026-12-05).
 - Method: Each row's meetings page and every published link (agenda, minutes, video) fetched with projects/gap-map/scripts/check-fetch.mjs (our User-Agent, robots.txt obeyed, >= 2 s per host, walls recorded and never worked around); first pages of each document read (pdftotext, page images for scans, docx/doc converted). Three checker agents judged date + links per row against the page and documents, the same rules as the v14 100-row check: correct / wrong (cause=extractor or cause=site) / dead / unclear. Unclear rows (could not read the page or document) are not judged. Verdicts recorded in D1 meeting_checks via POST /admin/meetings/checks.
 - Source of these numbers: D1 civic-directory meeting_checks WHERE sample = 'all23-page-v14-300-2026-12-seed20261207': 278 correct, 13 wrong, 1 dead, 8 unclear (queried 2026-12-05). ([meetings-selfhosted-page-v14-300-2026-12-05.json](../../docs/benchmarks/meetings-selfhosted-page-v14-300-2026-12-05.json))
+- Superseded by: meetings-selfhosted-page-v16-300-2026-12-05.json (page-v16 and the exact-date gate, PRs #368 and #369)
 
 ### Meetings: Meetings read from governments' own pages, extractor page-v14, 23 states, document gate (a read agenda or minutes fits the row) (superseded)
 
@@ -267,7 +267,7 @@ Every v1 dataset has at least one hand check above.
   is extracted; the gate does not yet re-check that the page is still the government's
   confirmed meetings location.
 - Agenda item titles are screened by rules for private individuals' names; a likely name is
-  masked as [name withheld] (rules names-v1). The screen is imperfect: on a held-out
+  masked as [name withheld] (rules names-v2). The screen is imperfect: on a held-out
   sample it masked about three in four private names and also masked some names and words that
   were not private, so some private names may still appear and some public wording is hidden
   (counts: docs/benchmarks). Motions and other text are copied from the platforms as published.

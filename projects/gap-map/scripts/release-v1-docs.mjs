@@ -3,16 +3,22 @@
 //   release/v1/DATA-DICTIONARY.md  from core/src/release-v1.ts + projects/gap-map/migrations/*.sql
 //   release/v1/TRUST.md            from docs/benchmarks/*.json (files with "kind": "accuracy") and the
 //                                  directory coverage in release/v1/manifest-v1.json
+//   projects/gap-map/workers/site/public/accuracy.html  the public /accuracy page (core/src/accuracy-page.ts)
 // Writes local files only; publishes nothing.
 //
 //   pnpm turbo build --filter=@gap-map/core
 //   node projects/gap-map/scripts/release-v1-docs.mjs [--check]
 //
-// --check: write nothing; exit 1 if either file differs from what would be written.
+// --check: write nothing; exit 1 if any file differs from what would be written.
 // The dictionary is also checked by core's test (release-v1.test.ts).
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseMigrations, renderDataDictionary, renderTrustPage } from "../core/dist/index.js";
+import {
+  parseMigrations,
+  renderAccuracyPage,
+  renderDataDictionary,
+  renderTrustPage,
+} from "../core/dist/index.js";
 
 const root = new URL("../../../", import.meta.url).pathname;
 const check = process.argv.includes("--check");
@@ -60,6 +66,7 @@ const outputs = [
   [join(root, "release/v1/DATA-DICTIONARY.md"), dictionary],
   [join(root, "projects/gap-map/core/src/nightly-dictionary.ts"), dictionaryModule],
   [join(root, "release/v1/TRUST.md"), renderTrustPage(benchmarks, directory)],
+  [join(root, "projects/gap-map/workers/site/public/accuracy.html"), renderAccuracyPage(benchmarks)],
 ];
 
 let stale = 0;

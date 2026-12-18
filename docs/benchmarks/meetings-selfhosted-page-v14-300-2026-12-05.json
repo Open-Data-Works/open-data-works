@@ -9,6 +9,7 @@
   "judged": 292,
   "correct": 278,
   "bar": 0.95,
+  "superseded_by": "meetings-selfhosted-page-v16-300-2026-12-05.json (page-v16 and the exact-date gate, PRs #368 and #369)",
   "point": 0.9521,
   "wilson95": [0.9211, 0.9712],
   "verdicts": {

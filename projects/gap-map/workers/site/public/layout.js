@@ -61,6 +61,7 @@ export const REPO_URL = "https://github.com/Open-Data-Works/open-data-works";
 const NAV = [
   ["/explore", "Explore"],
   ["/data", "Data"],
+  ["/accuracy", "Accuracy"],
   ["/about", "About"],
   ["/contact", "Contact"],
 ];
@@ -69,6 +70,7 @@ const FOOTER_LINKS = [
   ["/explore", "Explore"],
   ["/about", "About"],
   ["/data", "Data"],
+  ["/accuracy", "Accuracy"],
   ["/contact", "Contact"],
   ["/terms", "Terms"],
   ["/privacy", "Privacy"],
