@@ -560,6 +560,16 @@ const OFFICE_LIST_WORDS = [
   "magistrate",
 ];
 const PHONE_RE = /\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b/;
+/**
+ * Generators that write a whole site from a prompt (v0, Lovable, Bolt). A town may build its own
+ * site with one; a site that also claims a government web vendor in its footer imitates that
+ * vendor's product (GENERATED_LOOKALIKE).
+ */
+const AI_BUILDER_GENERATOR_RE = /^(?:v0(?:\.app|\.dev)?|lovable(?:\.dev|\.app)?|bolt(?:\.new)?)\b/i;
+/** A footer credit to a government web vendor: "Government Websites by CivicPlus®". */
+const VENDOR_CLAIM_RE =
+  /\b(?:government websites?|powered|website|site|designed|built|hosted) by\s+(civicplus|revize|granicus|govoffice|civiclive|catalis|vision internet|municipal impact|townweb)\b/i;
+export const GENERATED_LOOKALIKE = "generated_lookalike";
 export const COUNTY_HOST_CONTACT = "county_host_contact_page";
 export const CONTACT_CARD_MAX_TEXT = 3_000;
 export const OFFICE_LIST_MIN = 3;
@@ -593,6 +603,30 @@ export function countyContactCard(
   const lower = text.toLowerCase();
   const offices = OFFICE_LIST_WORDS.filter((w) => new RegExp(`\\b${w}s?\\b`).test(lower)).length;
   return CONTACT_PATH_RE.test(pathOf(pageUrl)) || offices >= OFFICE_LIST_MIN;
+}
+
+/**
+ * Words of a government's own business: its meetings, records, laws, money and permits. A county
+ * page about a town that carries none of them is the county's card about the town.
+ */
+const GOVERNMENT_BUSINESS_RE =
+  /\b(?:agendas?|minutes|meetings?|meets|budgets?|ordinances?|resolutions?|forms|permits?|public notices?|levy|levies)\b/i;
+const CARD_EMAIL_RE = /\b[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}\b/i;
+export const NO_GOVERNMENT_BUSINESS = "no_government_business";
+
+/**
+ * A short page on a county's host that names the government but carries none of its business:
+ * a history paragraph and the town's office address (Westfield IL on its county's site, the
+ * 2026-12-18 check). A contact card or officer list only does not count, named or not (PRs #14,
+ * #31). The government's meetings, minutes, budgets, ordinances, forms or permits on the page
+ * keep it; so does a page over CONTACT_CARD_MAX_TEXT.
+ */
+export function countyNoBusinessCard(gov: GovernmentIdentity, host: string, text: string): boolean {
+  if (gov.gov_type === "county" || !COUNTY_HOST_RE.test(host)) return false;
+  const flat = decodeEntities(text).replace(/\s+/g, " ").trim();
+  if (flat.length > CONTACT_CARD_MAX_TEXT) return false;
+  if (!PHONE_RE.test(flat) && !CARD_EMAIL_RE.test(flat)) return false;
+  return !GOVERNMENT_BUSINESS_RE.test(flat);
 }
 
 /**
@@ -1153,6 +1187,51 @@ export function placeSiteMark(gov: GovernmentIdentity, html: string, pageUrl = "
   return marks.find((m) => text.includes(m))?.trim() ?? null;
 }
 
+/** The page's `<meta name="generator">` content, lowercased, or null. */
+export function metaGenerator(html: string): string | null {
+  for (const m of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const tag = m[0];
+    if (!/\bname\s*=\s*["']?generator\b/i.test(tag)) continue;
+    const content = /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(tag);
+    const value = (content?.[1] ?? content?.[2] ?? content?.[3] ?? "").trim();
+    return value ? value.toLowerCase() : null;
+  }
+  return null;
+}
+
+/**
+ * A page written by an AI site builder whose footer credits a government web vendor that did
+ * not build it (Emelle AL: v0.app, "Government Websites by CivicPlus", 2026-12-18 check): who
+ * runs the domain is unknown, so the government goes back to research. Returns the reasons.
+ */
+export function generatedLookalike(head: string, text: string): string[] | null {
+  const generator = metaGenerator(head);
+  if (!generator || !AI_BUILDER_GENERATOR_RE.test(generator)) return null;
+  const vendor = VENDOR_CLAIM_RE.exec(decodeEntities(text).replace(/\s+/g, " "));
+  if (!vendor) return null;
+  return [
+    GENERATED_LOOKALIKE,
+    `generator:${generator.slice(0, 40)}`,
+    `claims_vendor:${vendor[1]!.toLowerCase().replace(/\s+/g, "_")}`,
+  ];
+}
+
+/** The host carries the government's name (HOST_NAME): "cityofgolva.org", "peapackgladstone.org". */
+export function hostNamesGovernment(
+  gov: GovernmentIdentity,
+  host: string,
+  forms: NameForms = nameForms(gov),
+): boolean {
+  const hostCompact = compact(host.replace(/^www\./, "").replace(/\.[a-z]+$/, ""));
+  // "peapackgladstone.org", "cityoftowncountry.org": the whole label, bare or typed.
+  const hostJoined = forms.joinedLabels.some((c) =>
+    new RegExp(
+      `^(?:cityof|townof|villageof|boroughof|countyof|townshipof)?${c}(?:city|town|village|borough|county|township|${gov.state.toLowerCase()})?$`,
+    ).test(hostCompact),
+  );
+  return hostJoined || forms.compacts.some((c) => hostCompact.includes(c));
+}
+
 /** Assesses one fetched page as the website of `gov`. */
 export function assessHomepage(gov: GovernmentIdentity, page: FetchedPage): Assessment {
   const read = judgeHomepage(gov, page, false);
@@ -1300,6 +1379,9 @@ function judgeHomepage(
     };
   }
 
+  const lookalike = generatedLookalike(head, text);
+  if (lookalike) return { verdict: "inconclusive", score: 0, reasons: lookalike, title };
+
   const forms = nameForms(gov);
   const reasons: string[] = [];
   let score = 0;
@@ -1334,13 +1416,7 @@ function judgeHomepage(
     !titleIsDomain &&
     (has(titleNorm, forms.names) ||
       forms.compacts.some((c) => c.length >= 6 && titleCompact.includes(c)));
-  // "peapackgladstone.org", "cityoftowncountry.org": the whole label, bare or typed.
-  const hostJoined = forms.joinedLabels.some((c) =>
-    new RegExp(
-      `^(?:cityof|townof|villageof|boroughof|countyof|townshipof)?${c}(?:city|town|village|borough|county|township|${gov.state.toLowerCase()})?$`,
-    ).test(hostCompact),
-  );
-  const hostName = hostJoined || forms.compacts.some((c) => hostCompact.includes(c));
+  const hostName = hostNamesGovernment(gov, host, forms);
   // "monroechartertownship.org", "cityofmonroe.org": the name typed as a government in the
   // hostname is specific even when the name alone is common.
   // "clintontn.net", "salemor.gov": the whole hostname is the name plus this government's
@@ -1381,6 +1457,16 @@ function judgeHomepage(
       verdict: "rejected",
       score: 0,
       reasons: [COUNTY_HOST_ROSTER, `host:${host.replace(/^www\./, "")}`],
+      title,
+    };
+  }
+
+  // A short county page about the government with none of its business is the county's card.
+  if (!hostName && countyNoBusinessCard(gov, host, text)) {
+    return {
+      verdict: "rejected",
+      score: 0,
+      reasons: [COUNTY_HOST_CONTACT, NO_GOVERNMENT_BUSINESS, `host:${host.replace(/^www\./, "")}`],
       title,
     };
   }

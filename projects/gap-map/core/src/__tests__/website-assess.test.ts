@@ -1105,12 +1105,24 @@ describe("reject rules: county-host contact cards, suspended hosting, aggregator
     );
     expect(a.reasons[0]).toBe("county_host_contact_page");
   });
-  it("keeps a county-host page that names the government", () => {
+  it("keeps a county-host page that names the government and carries its business", () => {
+    const a = assessHomepage(
+      dover,
+      card(
+        "<p>Dover Township trustees 419-555-0101. Clerk. Treasurer. Trustee. " +
+          "The board meets the second Tuesday; agendas and minutes are posted here.</p>",
+      ),
+    );
+    expect(a.reasons).not.toContain("county_host_contact_page");
+  });
+  it("rejects a county-host card that names the government but carries none of its business", () => {
+    // Changed 2026-12-18: a contact card or officer list only does not count, named or not.
     const a = assessHomepage(
       dover,
       card("<p>Dover Township trustees 419-555-0101. Clerk. Treasurer. Trustee.</p>"),
     );
-    expect(a.reasons).not.toContain("county_host_contact_page");
+    expect(a.verdict).toBe("rejected");
+    expect(a.reasons[0]).toBe("county_host_contact_page");
   });
   it("never applies to a county or to a non-county host", () => {
     const body = "<p>Trustee A 419-555-0101. Clerk B. Treasurer C.</p>";
@@ -1149,11 +1161,22 @@ describe("reject rules: county-host contact cards, suspended hosting, aggregator
     expect(a.reasons).toContain("placeholder_page");
   });
   it("keeps a county-host page whose URL names the township, and a two-office list", () => {
-    const body = "<p>Trustee A 419-555-0101. Clerk B. Treasurer C.</p>";
+    const business = " The board meets monthly; minutes are posted.";
+    const body = `<p>Trustee A 419-555-0101. Clerk B. Treasurer C.${business}</p>`;
     const slug = card(body, "https://www.fultoncountyoh.com/township/dover/");
     expect(assessHomepage(dover, slug).reasons).not.toContain("county_host_contact_page");
-    const two = card("<p>Clerk B 419-555-0101. Treasurer C.</p>");
+    const two = card(`<p>Clerk B 419-555-0101. Treasurer C.${business}</p>`);
     expect(assessHomepage(dover, two).reasons).not.toContain("county_host_contact_page");
+  });
+  it("rejects those pages when they carry none of the township's business (2026-12-18)", () => {
+    const body = "<p>Trustee A 419-555-0101. Clerk B. Treasurer C.</p>";
+    const slug = card(body, "https://www.fultoncountyoh.com/township/dover/");
+    expect(assessHomepage(dover, slug).reasons.slice(0, 2)).toEqual([
+      "county_host_contact_page",
+      "no_government_business",
+    ]);
+    const two = card("<p>Clerk B 419-555-0101. Treasurer C.</p>");
+    expect(assessHomepage(dover, two).reasons[0]).toBe("county_host_contact_page");
   });
   it("counts an emailed office list and the co.<name>.<st>.us host form", () => {
     const a = assessHomepage(
@@ -1296,5 +1319,121 @@ describe("rejects from the 2026-12-15 hand check (county pages that are not the 
     expect(assessHomepage(eden, off).reasons).not.toContain("county_host_roster_page");
     const county = rosterPage("Douglas County", "https://www.examplecountyil.gov/");
     expect(assessHomepage(douglas, county).reasons).not.toContain("county_host_roster_page");
+  });
+});
+
+describe("rejects from the 2026-12-18 hand check", () => {
+  const westfield: GovernmentIdentity = {
+    name: "VILLAGE OF WESTFIELD",
+    gov_type: "municipal",
+    state: "IL",
+  };
+  // The shape of the failing page: the county's own chrome, a history paragraph, the village's
+  // office address and phone, nothing of the village's business.
+  const countyCommunityPage = (extra = "") =>
+    page(
+      `<html><head><title>The Official Website of Example County, IL - Westfield</title></head>
+       <body><nav><a>Community</a><a>Economic Development</a><a>Recreation</a>
+       <a>Elected Offices</a><a>Departments</a></nav>
+       <h1>Westfield</h1><h2>History</h2>
+       <p>A post office was established at Westfield in 1840. The village was incorporated in
+       1875. It was the site of a college, from which the village received much of its
+       prosperity.</p>
+       <p>Westfield Illinois Village Offices 415 N Washington St Westfield, IL 62474
+       Phone (217) 555-0111</p><p>Westfield Homecoming Festival Facebook Page</p>${extra}
+       <footer><p>The Mission of Example County Government is to be accountable to its citizens in
+       providing high quality government services.</p>
+       <p>Example County, IL 501 Archer Ave. 217-555-0100</p></footer></body></html>`,
+      { finalUrl: "https://www.examplecountyil.org/westfield" },
+    );
+
+  it("rejects a county-host page with history and an address but none of the village's business", () => {
+    const a = assessHomepage(westfield, countyCommunityPage());
+    expect(a.verdict).toBe("rejected");
+    expect(a.reasons[0]).toBe("county_host_contact_page");
+    expect(a.reasons).toContain("no_government_business");
+  });
+  it("keeps the same county-host page when it carries the village's own business", () => {
+    for (const extra of [
+      "<p>The village board meets the first Monday of the month.</p>",
+      "<p><a>Village Agendas</a> <a>Village Minutes</a></p>",
+      "<p>Village ordinances and the annual budget.</p>",
+      "<p>Building permits: apply at the village office.</p>",
+    ]) {
+      const a = assessHomepage(westfield, countyCommunityPage(extra));
+      expect(a.reasons, extra).not.toContain("county_host_contact_page");
+    }
+  });
+  it("leaves a long county-host page, a page with no contact, and non-county hosts alone", () => {
+    const long = assessHomepage(
+      westfield,
+      countyCommunityPage(`<p>${"Westfield history and its people. ".repeat(120)}</p>`),
+    );
+    expect(long.reasons).not.toContain("county_host_contact_page");
+    const own = assessHomepage(
+      westfield,
+      page(countyCommunityPage().body, { finalUrl: "https://www.westfieldil.org/" }),
+    );
+    expect(own.reasons).not.toContain("county_host_contact_page");
+    const noContact = page(
+      `<html><head><title>Westfield</title></head><body><p>Westfield history.</p></body></html>`,
+      { finalUrl: "https://www.examplecountyil.org/westfield" },
+    );
+    expect(assessHomepage(westfield, noContact).reasons).not.toContain("county_host_contact_page");
+  });
+  it("never applies to the county itself", () => {
+    const county = { name: "EXAMPLE COUNTY", gov_type: "county", state: "IL" };
+    expect(assessHomepage(county, countyCommunityPage()).reasons).not.toContain(
+      "county_host_contact_page",
+    );
+  });
+
+  const emelle: GovernmentIdentity = { name: "TOWN OF EMELLE", gov_type: "municipal", state: "AL" };
+  const generated = (generator: string | null, footer: string) =>
+    page(
+      `<!DOCTYPE html><html><head><title>Emelle, AL | Official Website</title>
+       ${generator === null ? "" : `<meta name="generator" content="${generator}"/>`}</head>
+       <body><nav><a>Agendas &amp; Minutes</a><a>Town Council</a><a>Mayor</a><a>Town Clerk</a>
+       <a>Ordinances &amp; Resolutions</a><a>Budget &amp; Finance</a></nav>
+       <p>Official website of the Town of Emelle, Alabama.</p>
+       <footer><p>${footer}</p></footer></body></html>`,
+      { finalUrl: "https://emelle.org/" },
+    );
+
+  it("holds a site-builder page that claims a government web vendor for research", () => {
+    for (const g of ["v0.app", "v0.dev", "Lovable", "bolt.new"]) {
+      const a = assessHomepage(
+        emelle,
+        generated(g, 'Government Websites by <a href="https://www.civicplus.com/">CivicPlus®</a>'),
+      );
+      expect(a.verdict, g).toBe("inconclusive");
+      expect(a.reasons[0], g).toBe("generated_lookalike");
+      expect(a.reasons, g).toContain(`generator:${g.toLowerCase()}`);
+      expect(a.reasons, g).toContain("claims_vendor:civicplus");
+    }
+  });
+  it("reads the generator whatever the attribute order", () => {
+    const body = generated(null, "Government Websites by CivicPlus®").body!.replace(
+      "</head>",
+      '<meta content="v0.app" name="generator"></head>',
+    );
+    const a = assessHomepage(emelle, page(body, { finalUrl: "https://emelle.org/" }));
+    expect(a.reasons[0]).toBe("generated_lookalike");
+  });
+  it("is never rescued by a listing or research", () => {
+    const a = assessHomepage(emelle, generated("v0.app", "Government Websites by CivicPlus®"));
+    for (const source of ["directory", "ai", "manual"])
+      expect(acceptOnSource(source, a).verdict, source).toBe("inconclusive");
+  });
+  it("keeps a builder site with no vendor claim, and a vendor's site with no builder", () => {
+    // A town may build its own site; only the false vendor claim makes it a look-alike.
+    const own = assessHomepage(emelle, generated("v0.app", "© Town of Emelle"));
+    expect(own.verdict).toBe("accepted");
+    const vendor = assessHomepage(emelle, generated(null, "Government Websites by CivicPlus®"));
+    expect(vendor.verdict).toBe("accepted");
+    for (const g of ["WordPress 6.4", "Wix.com Website Builder", "Squarespace"]) {
+      const a = assessHomepage(emelle, generated(g, "Government Websites by CivicPlus®"));
+      expect(a.verdict, g).toBe("accepted");
+    }
   });
 });
