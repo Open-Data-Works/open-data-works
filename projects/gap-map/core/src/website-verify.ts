@@ -20,6 +20,8 @@ import {
   civicLinkFor,
   contactLinkFor,
   countyMismatch,
+  GENERATED_LOOKALIKE,
+  hostNamesGovernment,
   LINKED_CIVIC,
   linkedCivicService,
   orgTitle,
@@ -417,6 +419,7 @@ export const SIBLING_MISMATCH = "sibling_mismatch:";
 const PAGE_CONTRADICTS = (r: string) =>
   r === "non_government_title" ||
   r === "empty_page" ||
+  r === GENERATED_LOOKALIKE ||
   r.startsWith("not_html:") ||
   r.startsWith(COUNTY_MISMATCH) ||
   r.startsWith(SIBLING_MISMATCH);
@@ -1156,7 +1159,12 @@ export async function verifyWebsiteCandidates(
 
   await writeResults(
     db,
-    await acceptUnloadable(db, fetchFn, await applyCountyGuard(db, results, govs), started),
+    await acceptUnloadable(
+      db,
+      fetchFn,
+      await applyPeerSiteGuard(db, await applyCountyGuard(db, results, govs), govs),
+      started,
+    ),
     govs,
     now().toISOString(),
     summary,
@@ -1290,6 +1298,85 @@ export async function applyCountyGuard(
     return {
       ...r,
       assessment: { ...r.assessment, verdict: "inconclusive" as const, reasons: [reason, ...kept] },
+    };
+  });
+}
+
+/** Reason prefix: the page is on another government's own website (`peer_government_site:<id>`). */
+export const PEER_GOVERNMENT_SITE = "peer_government_site:";
+
+/** The spellings a website_url may store for a host's root: scheme, www. and slash. */
+function rootUrlForms(host: string): string[] {
+  const out: string[] = [];
+  for (const scheme of ["https://", "http://"])
+    for (const www of ["", "www."])
+      for (const slash of ["", "/"]) out.push(`${scheme}${www}${host}${slash}`);
+  return out;
+}
+
+/**
+ * An acceptance on another government's site is rejected (`peer_government_site:<id>`): a page
+ * for a small city on its neighbour's site (Golva ND on the City of Beach's beachnd.com, the
+ * 2026-12-18 check; Desk ruling odw-essentials-standard-strict) is the neighbour's page, whoever
+ * listed it. "Another government's site" is a host whose root is another non-county government's
+ * found website. Exempt: the host's root itself (a joint site), a host that carries this
+ * government's name, a county's host or a county owner (the county-host rules decide: a county
+ * page with the government's own business stays), and pages not read (a wall accepted on its
+ * source's word). Only accepted pages on such hosts are looked up, so most batches run no query.
+ */
+export async function applyPeerSiteGuard(
+  db: D1Database,
+  results: readonly CheckResult[],
+  govs: ReadonlyMap<string, GovernmentRow>,
+): Promise<CheckResult[]> {
+  const suspects = new Map<number, string>();
+  for (const [i, r] of results.entries()) {
+    if (r.assessment.verdict !== "accepted" || !r.page.body) continue;
+    if (r.assessment.reasons.some((x) => x.startsWith("blocked:"))) continue;
+    const gov = govs.get(r.candidate.government_id);
+    const host = bareHost(r.page.finalUrl);
+    if (!gov || !host || gov.gov_type === "county" || isCountyHost(host)) continue;
+    if (atSiteRoot(r.page.finalUrl) || hostNamesGovernment(gov, host)) continue;
+    suspects.set(i, host);
+  }
+  if (suspects.size === 0) return [...results];
+  const hosts = [...new Set(suspects.values())];
+  const perHost = rootUrlForms("x").length;
+  const ownerOf = new Map<string, string[]>();
+  const step = Math.floor(D1_MAX_PARAMS / perHost);
+  for (let i = 0; i < hosts.length; i += step) {
+    const forms = hosts.slice(i, i + step).flatMap(rootUrlForms);
+    const { results: rows } = await db
+      .prepare(
+        `SELECT w.government_id AS id, w.website_url AS url
+         FROM government_websites w JOIN governments g ON g.id = w.government_id
+         WHERE w.status = 'found' AND g.gov_type <> 'county' AND g.is_active = 1
+           AND w.website_url IN (${forms.map(() => "?").join(",")})`,
+      )
+      .bind(...forms)
+      .all<{ id?: string; url?: string }>();
+    for (const row of rows) {
+      const host = row.url ? bareHost(row.url) : null;
+      if (!row.id || !host) continue;
+      ownerOf.set(host, [...(ownerOf.get(host) ?? []), row.id]);
+    }
+  }
+  return results.map((r, i) => {
+    const host = suspects.get(i);
+    if (host === undefined) return r;
+    const peer = (ownerOf.get(host) ?? []).find((id) => id !== r.candidate.government_id);
+    if (peer === undefined) return r;
+    const kept = r.assessment.reasons.filter(
+      (x) => x !== "directory_listed" && x !== "research_confirmed" && x !== "registry_owner",
+    );
+    return {
+      ...r,
+      assessment: {
+        ...r.assessment,
+        verdict: "rejected" as const,
+        score: 0,
+        reasons: [`${PEER_GOVERNMENT_SITE}${peer}`, ...kept],
+      },
     };
   });
 }
@@ -1793,7 +1880,7 @@ export async function recordExternalPages(
   }
   await writeResults(
     db,
-    await applyCountyGuard(db, results, govs),
+    await applyPeerSiteGuard(db, await applyCountyGuard(db, results, govs), govs),
     govs,
     at.toISOString(),
     summary,
@@ -2075,12 +2162,14 @@ interface Alternate {
 /**
  * When verification's rules last changed in a way that can turn an accepted candidate down
  * (#179 same-name sibling guard, #188 parked/placeholder/content-farm pages, #189 dead-host and
- * new-domain pages). An alternate accepted before it is not promoted on that old verdict: it goes
+ * new-domain pages; PRs #14 and #31's county-host rules; the 2026-12-18 county card, generated
+ * look-alike and peer-site rules, set to the day after they were written so nothing checked
+ * before their deploy passes as current). An alternate accepted before it is not promoted on that old verdict: it goes
  * back to `pending` (reason `requeued:promotion_recheck`) and the next run, which claims pending
  * candidates of governments without a website, checks it under the current rules. Move this
  * forward whenever such a rule ships.
  */
-export const ALTERNATE_RULES_SINCE = "2026-11-28T00:42:00Z";
+export const ALTERNATE_RULES_SINCE = "2026-12-19T00:00:00Z";
 
 /** The requeue reason of an alternate sent to be re-checked instead of promoted. */
 export const PROMOTION_RECHECK = "requeued:promotion_recheck";

@@ -49,7 +49,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
   it("hands the website of a dead site to the government's other accepted candidate", async () => {
     const { db, sqlite, site } = await setup(
       `(20, '1', 'https://coeymans.gov/', 'https://coeymans.gov/', 'cisa_dotgov', '2026-10-01',
-        'accepted', '2026-11-28T03:00:00Z', '["title_phrase"]')`,
+        'accepted', '2026-12-19T03:00:00Z', '["title_phrase"]')`,
     );
     const { fn } = web(["coeymans.org"]);
     const s = await verifyWebsiteCandidates(db, bucket, {
@@ -94,9 +94,9 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
   it("does not promote a candidate this run judged otherwise, but the next one down", async () => {
     const { db, site } = await setup(
       `(20, '1', 'https://coeymans.gov/', NULL, 'cisa_dotgov', '2026-10-01', 'accepted',
-        '2026-11-28T03:00:00Z', '[]'),
+        '2026-12-19T03:00:00Z', '[]'),
        (30, '1', 'https://townofcoeymans.example/', NULL, 'ai', '2026-10-01', 'accepted',
-        '2026-11-28T03:00:00Z', '[]')`,
+        '2026-12-19T03:00:00Z', '[]')`,
     );
     const { fn } = web(["coeymans.org", "coeymans.gov"]);
     const s = await verifyWebsiteCandidates(db, bucket, {
@@ -112,7 +112,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
   it("lets a candidate accepted in the same run take the website, not the promotion", async () => {
     const { db, sqlite, site } = await setup(
       `(20, '1', 'https://coeymans.gov/', NULL, 'cisa_dotgov', '2026-10-01', 'accepted',
-        '2026-11-28T03:00:00Z', '[]'),
+        '2026-12-19T03:00:00Z', '[]'),
        (30, '1', 'https://coeymans-ny.gov/', NULL, 'directory', '2026-10-01', 'pending', NULL, NULL)`,
     );
     const { fn } = web(["coeymans.org"]);
@@ -131,7 +131,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
   it("keeps the website when the failure came another way than the one that verified it", async () => {
     const { db, sqlite, site } = await setup(
       `(20, '1', 'https://coeymans.gov/', NULL, 'cisa_dotgov', '2026-10-01', 'accepted',
-        '2026-11-28T03:00:00Z', '[]')`,
+        '2026-12-19T03:00:00Z', '[]')`,
     );
     sqlite.exec(
       `UPDATE website_candidates SET reasons = '["title_phrase","via:container"]' WHERE id = 10`,
@@ -152,7 +152,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
     // unread. The off-site landing withdraws the .org, and must not condemn the .gov.
     const { db, sqlite, site } = await setup(
       `(20, '1', 'https://coeymans.gov/', NULL, 'cisa_dotgov', '2026-10-01', 'accepted',
-        '2026-11-28T03:00:00Z', '["registry_owner","blocked:http_403"]')`,
+        '2026-12-19T03:00:00Z', '["registry_owner","blocked:http_403"]')`,
     );
     // It redirected there at its last check too.
     sqlite.exec("UPDATE website_candidates SET final_url = 'https://coeymans.gov/' WHERE id = 10");
@@ -180,9 +180,9 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
   it("never promotes a copy of another candidate this run found dead", async () => {
     const { db, site } = await setup(
       `(20, '1', 'https://coeymans.gov/', NULL, 'cisa_dotgov', '2026-10-01', 'accepted',
-        '2026-11-28T03:00:00Z', '[]'),
+        '2026-12-19T03:00:00Z', '[]'),
        (25, '1', 'http://www.coeymans.gov', NULL, 'directory', '2026-10-01', 'accepted',
-        '2026-11-28T03:00:00Z', '[]')`,
+        '2026-12-19T03:00:00Z', '[]')`,
     );
     const { fn } = web(["coeymans.org", "coeymans.gov"]);
     const s = await verifyWebsiteCandidates(db, bucket, {
@@ -236,7 +236,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
       `(20, '1', 'https://coeymans.gov/', NULL, 'cisa_dotgov', '2026-10-01', 'accepted',
         '2026-10-08', '[]'),
        (30, '1', 'https://townofcoeymans.example/', NULL, 'ai', '2026-10-01', 'accepted',
-        '2026-11-28T03:00:00Z', '[]')`,
+        '2026-12-19T03:00:00Z', '[]')`,
     );
     const { fn } = web(["coeymans.org"]);
     const s = await verifyWebsiteCandidates(db, bucket, {
@@ -279,7 +279,7 @@ describe("verify promotes another accepted candidate to a withdrawn website (rea
     // coeymans.org taken over by a content farm: the re-check reads it, finds no town.
     const { db, site } = await setup(
       `(20, '1', 'http://coeymans.org/index.php', NULL, 'wikidata', '2026-10-01', 'accepted',
-        '2026-11-28T03:00:00Z', '[]')`,
+        '2026-12-19T03:00:00Z', '[]')`,
     );
     const fn = (() =>
       Promise.resolve(

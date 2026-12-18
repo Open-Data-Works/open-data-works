@@ -1298,3 +1298,143 @@ describe("rejects from the 2026-12-15 hand check (county pages that are not the 
     expect(assessHomepage(douglas, county).reasons).not.toContain("county_host_roster_page");
   });
 });
+
+describe("rejects from the 2026-12-18 hand check", () => {
+  const westfield: GovernmentIdentity = {
+    name: "VILLAGE OF WESTFIELD",
+    gov_type: "municipal",
+    state: "IL",
+  };
+  // The shape of the failing page: the county's own chrome, a history paragraph, the village's
+  // office address and phone, nothing of the village's business.
+  const countyCommunityPage = (extra = "") =>
+    page(
+      `<html><head><title>The Official Website of Example County, IL - Westfield</title></head>
+       <body><nav><a>Community</a><a>Economic Development</a><a>Recreation</a>
+       <a>Elected Offices</a><a>Departments</a></nav>
+       <h1>Westfield</h1><h2>History</h2>
+       <p>A post office was established at Westfield in 1840. The village was incorporated in
+       1875. It was the site of a college, from which the village received much of its
+       prosperity.</p>
+       <p>Westfield Illinois Village Offices 415 N Washington St Westfield, IL 62474
+       Phone (217) 555-0111</p><p>Westfield Homecoming Festival Facebook Page</p>${extra}
+       <footer><p>The Mission of Example County Government is to be accountable to its citizens in
+       providing high quality government services.</p>
+       <p>Example County, IL 501 Archer Ave. 217-555-0100</p></footer></body></html>`,
+      { finalUrl: "https://www.examplecountyil.org/westfield" },
+    );
+
+  it("rejects a county-host page with history and an address but none of the village's business", () => {
+    const a = assessHomepage(westfield, countyCommunityPage());
+    expect(a.verdict).toBe("rejected");
+    expect(a.reasons[0]).toBe("county_host_contact_page");
+    expect(a.reasons).toContain("no_government_business");
+  });
+  it("keeps the same county-host page when it carries the village's own business", () => {
+    for (const extra of [
+      "<p>The village board meets the first Monday of the month.</p>",
+      "<p><a>Village Agendas</a> <a>Village Minutes</a></p>",
+      "<p>Village ordinances and the annual budget.</p>",
+      "<p>Building permits: apply at the village office.</p>",
+    ]) {
+      const a = assessHomepage(westfield, countyCommunityPage(extra));
+      expect(a.reasons, extra).not.toContain("county_host_contact_page");
+    }
+  });
+  it("leaves a long county-host page, a page with no contact, and non-county hosts alone", () => {
+    const long = assessHomepage(
+      westfield,
+      countyCommunityPage(`<p>${"Westfield history and its people. ".repeat(120)}</p>`),
+    );
+    expect(long.reasons).not.toContain("county_host_contact_page");
+    const own = assessHomepage(
+      westfield,
+      page(countyCommunityPage().body, { finalUrl: "https://www.westfieldil.org/" }),
+    );
+    expect(own.reasons).not.toContain("county_host_contact_page");
+    const noContact = page(
+      `<html><head><title>Westfield</title></head><body><p>Westfield history.</p></body></html>`,
+      { finalUrl: "https://www.examplecountyil.org/westfield" },
+    );
+    expect(assessHomepage(westfield, noContact).reasons).not.toContain("county_host_contact_page");
+  });
+  it("keeps a named township page that speaks of its board, officers, meetings or taxes", () => {
+    const harmony: GovernmentIdentity = {
+      name: "TOWNSHIP OF HARMONY",
+      gov_type: "township",
+      state: "PA",
+    };
+    for (const line of [
+      "The Board of Supervisors meet the second Monday.",
+      "Zoning officer and tax collector.",
+      "Township trustees: A, B, C.",
+      "Council: A, B. Clerk: C.",
+      "Elections are held at the township building.",
+    ]) {
+      const a = assessHomepage(
+        harmony,
+        page(
+          `<html><head><title>Harmony Township | Beaver County, PA</title></head><body>
+           <p>Official page of Harmony Township. ${line} Phone 724-555-5040.</p></body></html>`,
+          { finalUrl: "https://www.beavercountypa.gov/harmony-township" },
+        ),
+      );
+      expect(a.reasons, line).not.toContain("county_host_contact_page");
+    }
+  });
+  it("never applies to the county itself", () => {
+    const county = { name: "EXAMPLE COUNTY", gov_type: "county", state: "IL" };
+    expect(assessHomepage(county, countyCommunityPage()).reasons).not.toContain(
+      "county_host_contact_page",
+    );
+  });
+
+  const emelle: GovernmentIdentity = { name: "TOWN OF EMELLE", gov_type: "municipal", state: "AL" };
+  const generated = (generator: string | null, footer: string) =>
+    page(
+      `<!DOCTYPE html><html><head><title>Emelle, AL | Official Website</title>
+       ${generator === null ? "" : `<meta name="generator" content="${generator}"/>`}</head>
+       <body><nav><a>Agendas &amp; Minutes</a><a>Town Council</a><a>Mayor</a><a>Town Clerk</a>
+       <a>Ordinances &amp; Resolutions</a><a>Budget &amp; Finance</a></nav>
+       <p>Official website of the Town of Emelle, Alabama.</p>
+       <footer><p>${footer}</p></footer></body></html>`,
+      { finalUrl: "https://emelle.org/" },
+    );
+
+  it("holds a site-builder page that claims a government web vendor for research", () => {
+    for (const g of ["v0.app", "v0.dev", "Lovable", "bolt.new"]) {
+      const a = assessHomepage(
+        emelle,
+        generated(g, 'Government Websites by <a href="https://www.civicplus.com/">CivicPlus®</a>'),
+      );
+      expect(a.verdict, g).toBe("inconclusive");
+      expect(a.reasons[0], g).toBe("generated_lookalike");
+      expect(a.reasons, g).toContain(`generator:${g.toLowerCase()}`);
+      expect(a.reasons, g).toContain("claims_vendor:civicplus");
+    }
+  });
+  it("reads the generator whatever the attribute order", () => {
+    const body = generated(null, "Government Websites by CivicPlus®").body!.replace(
+      "</head>",
+      '<meta content="v0.app" name="generator"></head>',
+    );
+    const a = assessHomepage(emelle, page(body, { finalUrl: "https://emelle.org/" }));
+    expect(a.reasons[0]).toBe("generated_lookalike");
+  });
+  it("is never rescued by a listing or research", () => {
+    const a = assessHomepage(emelle, generated("v0.app", "Government Websites by CivicPlus®"));
+    for (const source of ["directory", "ai", "manual"])
+      expect(acceptOnSource(source, a).verdict, source).toBe("inconclusive");
+  });
+  it("keeps a builder site with no vendor claim, and a vendor's site with no builder", () => {
+    // A town may build its own site; only the false vendor claim makes it a look-alike.
+    const own = assessHomepage(emelle, generated("v0.app", "© Town of Emelle"));
+    expect(own.verdict).toBe("accepted");
+    const vendor = assessHomepage(emelle, generated(null, "Government Websites by CivicPlus®"));
+    expect(vendor.verdict).toBe("accepted");
+    for (const g of ["WordPress 6.4", "Wix.com Website Builder", "Squarespace"]) {
+      const a = assessHomepage(emelle, generated(g, "Government Websites by CivicPlus®"));
+      expect(a.verdict, g).toBe("accepted");
+    }
+  });
+});
