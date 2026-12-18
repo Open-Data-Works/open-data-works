@@ -1105,24 +1105,12 @@ describe("reject rules: county-host contact cards, suspended hosting, aggregator
     );
     expect(a.reasons[0]).toBe("county_host_contact_page");
   });
-  it("keeps a county-host page that names the government and carries its business", () => {
-    const a = assessHomepage(
-      dover,
-      card(
-        "<p>Dover Township trustees 419-555-0101. Clerk. Treasurer. Trustee. " +
-          "The board meets the second Tuesday; agendas and minutes are posted here.</p>",
-      ),
-    );
-    expect(a.reasons).not.toContain("county_host_contact_page");
-  });
-  it("rejects a county-host card that names the government but carries none of its business", () => {
-    // Changed 2026-12-18: a contact card or officer list only does not count, named or not.
+  it("keeps a county-host page that names the government", () => {
     const a = assessHomepage(
       dover,
       card("<p>Dover Township trustees 419-555-0101. Clerk. Treasurer. Trustee.</p>"),
     );
-    expect(a.verdict).toBe("rejected");
-    expect(a.reasons[0]).toBe("county_host_contact_page");
+    expect(a.reasons).not.toContain("county_host_contact_page");
   });
   it("never applies to a county or to a non-county host", () => {
     const body = "<p>Trustee A 419-555-0101. Clerk B. Treasurer C.</p>";
@@ -1161,22 +1149,11 @@ describe("reject rules: county-host contact cards, suspended hosting, aggregator
     expect(a.reasons).toContain("placeholder_page");
   });
   it("keeps a county-host page whose URL names the township, and a two-office list", () => {
-    const business = " The board meets monthly; minutes are posted.";
-    const body = `<p>Trustee A 419-555-0101. Clerk B. Treasurer C.${business}</p>`;
-    const slug = card(body, "https://www.fultoncountyoh.com/township/dover/");
-    expect(assessHomepage(dover, slug).reasons).not.toContain("county_host_contact_page");
-    const two = card(`<p>Clerk B 419-555-0101. Treasurer C.${business}</p>`);
-    expect(assessHomepage(dover, two).reasons).not.toContain("county_host_contact_page");
-  });
-  it("rejects those pages when they carry none of the township's business (2026-12-18)", () => {
     const body = "<p>Trustee A 419-555-0101. Clerk B. Treasurer C.</p>";
     const slug = card(body, "https://www.fultoncountyoh.com/township/dover/");
-    expect(assessHomepage(dover, slug).reasons.slice(0, 2)).toEqual([
-      "county_host_contact_page",
-      "no_government_business",
-    ]);
+    expect(assessHomepage(dover, slug).reasons).not.toContain("county_host_contact_page");
     const two = card("<p>Clerk B 419-555-0101. Treasurer C.</p>");
-    expect(assessHomepage(dover, two).reasons[0]).toBe("county_host_contact_page");
+    expect(assessHomepage(dover, two).reasons).not.toContain("county_host_contact_page");
   });
   it("counts an emailed office list and the co.<name>.<st>.us host form", () => {
     const a = assessHomepage(
@@ -1380,6 +1357,30 @@ describe("rejects from the 2026-12-18 hand check", () => {
       { finalUrl: "https://www.examplecountyil.org/westfield" },
     );
     expect(assessHomepage(westfield, noContact).reasons).not.toContain("county_host_contact_page");
+  });
+  it("keeps a named township page that speaks of its board, officers, meetings or taxes", () => {
+    const harmony: GovernmentIdentity = {
+      name: "TOWNSHIP OF HARMONY",
+      gov_type: "township",
+      state: "PA",
+    };
+    for (const line of [
+      "The Board of Supervisors meet the second Monday.",
+      "Zoning officer and tax collector.",
+      "Township trustees: A, B, C.",
+      "Council: A, B. Clerk: C.",
+      "Elections are held at the township building.",
+    ]) {
+      const a = assessHomepage(
+        harmony,
+        page(
+          `<html><head><title>Harmony Township | Beaver County, PA</title></head><body>
+           <p>Official page of Harmony Township. ${line} Phone 724-555-5040.</p></body></html>`,
+          { finalUrl: "https://www.beavercountypa.gov/harmony-township" },
+        ),
+      );
+      expect(a.reasons, line).not.toContain("county_host_contact_page");
+    }
   });
   it("never applies to the county itself", () => {
     const county = { name: "EXAMPLE COUNTY", gov_type: "county", state: "IL" };

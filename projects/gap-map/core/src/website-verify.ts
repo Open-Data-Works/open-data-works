@@ -1350,7 +1350,7 @@ export async function applyPeerSiteGuard(
       .prepare(
         `SELECT w.government_id AS id, w.website_url AS url
          FROM government_websites w JOIN governments g ON g.id = w.government_id
-         WHERE w.status = 'found' AND g.gov_type <> 'county'
+         WHERE w.status = 'found' AND g.gov_type <> 'county' AND g.is_active = 1
            AND w.website_url IN (${forms.map(() => "?").join(",")})`,
       )
       .bind(...forms)
@@ -2162,12 +2162,14 @@ interface Alternate {
 /**
  * When verification's rules last changed in a way that can turn an accepted candidate down
  * (#179 same-name sibling guard, #188 parked/placeholder/content-farm pages, #189 dead-host and
- * new-domain pages). An alternate accepted before it is not promoted on that old verdict: it goes
+ * new-domain pages; PRs #14 and #31's county-host rules; the 2026-12-18 county card, generated
+ * look-alike and peer-site rules, set to the day after they were written so nothing checked
+ * before their deploy passes as current). An alternate accepted before it is not promoted on that old verdict: it goes
  * back to `pending` (reason `requeued:promotion_recheck`) and the next run, which claims pending
  * candidates of governments without a website, checks it under the current rules. Move this
  * forward whenever such a rule ships.
  */
-export const ALTERNATE_RULES_SINCE = "2026-11-28T00:42:00Z";
+export const ALTERNATE_RULES_SINCE = "2026-12-19T00:00:00Z";
 
 /** The requeue reason of an alternate sent to be re-checked instead of promoted. */
 export const PROMOTION_RECHECK = "requeued:promotion_recheck";

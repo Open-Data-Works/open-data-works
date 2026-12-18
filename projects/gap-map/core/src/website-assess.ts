@@ -565,7 +565,8 @@ const PHONE_RE = /\(?\b\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b/;
  * site with one; a site that also claims a government web vendor in its footer imitates that
  * vendor's product (GENERATED_LOOKALIKE).
  */
-const AI_BUILDER_GENERATOR_RE = /^(?:v0(?:\.app|\.dev)?|lovable(?:\.dev|\.app)?|bolt(?:\.new)?)\b/i;
+// "Bolt" alone is also Bolt CMS, a real content system: only bolt.new is the AI builder.
+const AI_BUILDER_GENERATOR_RE = /^(?:v0(?:\.app|\.dev)?|lovable(?:\.dev|\.app)?|bolt\.new)\b/i;
 /** A footer credit to a government web vendor: "Government Websites by CivicPlus®". */
 const VENDOR_CLAIM_RE =
   /\b(?:government websites?|powered|website|site|designed|built|hosted) by\s+(civicplus|revize|granicus|govoffice|civiclive|catalis|vision internet|municipal impact|townweb)\b/i;
@@ -606,20 +607,23 @@ export function countyContactCard(
 }
 
 /**
- * Words of a government's own business: its meetings, records, laws, money and permits. A county
- * page about a town that carries none of them is the county's card about the town.
+ * Words of a government's own business or governance: its meetings, board and officers, records,
+ * laws, money, taxes, zoning and permits. A county page about a town that carries none of them
+ * (history and an address only) is the county's card about the town. A named officer list keeps
+ * PR #14's rule: it is not caught here. Words in the county's own navigation count too, so a
+ * county site whose menu says "Agendas & Minutes" is never caught (a known gap, not a false
+ * rejection).
  */
 const GOVERNMENT_BUSINESS_RE =
-  /\b(?:agendas?|minutes|meetings?|meets|budgets?|ordinances?|resolutions?|forms|permits?|public notices?|levy|levies)\b/i;
+  /\b(?:agendas?|minutes|meet|meets|meetings?|budgets?|ordinances?|resolutions?|forms|permits?|notices?|hearings?|levy|levies|tax(?:es)?|zoning|elections?|calendar|council|board|trustees?|supervisors?|commissioners?|selectboard|aldermen|mayor|clerk|treasurer|officers?)\b/i;
 const CARD_EMAIL_RE = /\b[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}\b/i;
 export const NO_GOVERNMENT_BUSINESS = "no_government_business";
 
 /**
  * A short page on a county's host that names the government but carries none of its business:
  * a history paragraph and the town's office address (Westfield IL on its county's site, the
- * 2026-12-18 check). A contact card or officer list only does not count, named or not (PRs #14,
- * #31). The government's meetings, minutes, budgets, ordinances, forms or permits on the page
- * keep it; so does a page over CONTACT_CARD_MAX_TEXT.
+ * 2026-12-18 check). Any word of the government's business or governance on the page
+ * (GOVERNMENT_BUSINESS_RE) keeps it; so does a page over CONTACT_CARD_MAX_TEXT.
  */
 export function countyNoBusinessCard(gov: GovernmentIdentity, host: string, text: string): boolean {
   if (gov.gov_type === "county" || !COUNTY_HOST_RE.test(host)) return false;
