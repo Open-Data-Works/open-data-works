@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "directory",
+  "scope": "Civic essential: Notices & news (odw-governments notices_news_url), re-check on 2026-12-14 data",
+  "measure": "The location serves the category for this government",
+  "sample": "accuracy-recheck-2026-12-seed20261214",
+  "checked_on": "2026-12-14",
+  "drawn": 90,
+  "judged": 87,
+  "correct": 61,
+  "bar": 0.95,
+  "method": "Seeded draw (seed 20261214, hash of essential_locations id), one confirmed location per government, 90 drawn; one live GET per page with check-fetch.mjs (robots respected, >= 2 s per host). Unreadable pages are not judged; wrong, dead and uncertain count against.",
+  "source": "docs/audits/accuracy-recheck-2026-12-14/README.md",
+  "notes": "Strict reading: borderline pages (real pages on the topic that are not the place the category's guard rules want, such as a single notice, a single permit type, or a one-paragraph template) are counted against. If the borderline pages were counted right: 77/87. Failures by kind: dead_404 1; login_wall_password_protected 1; off_topic_bids_forms_page 1; wrong_government_state_agency_page 2; wrong_government_city_site_for_township 1; empty_placeholder_no_posts 3; narrow_single_stale_notice 1; borderline_counted_against 16. Not judged 3. One confirmed location per government. The 2026-12-01 audit used one rule set; this check also applied the civic-essentials guard rules, so the two are not strictly comparable."
+}

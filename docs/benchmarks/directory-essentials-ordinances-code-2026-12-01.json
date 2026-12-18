@@ -11,5 +11,6 @@
   "bar": 0.95,
   "method": "Seed 20261201 (mulberry32 Fisher-Yates) over the governments with a found website; websites: the first 300; essentials: one random current confirmed location per (government, category) until each category had 100. One live GET per item with the project's user agent, robots.txt respected, >= 2 s per host. Unreadable pages (walls, robots, no answer) are not judged; wrong, dead and uncertain count against accuracy.",
   "source": "docs/audits/2026-12-accuracy-audit.md (Results table)",
+  "superseded_by": "directory-essentials-ordinances-code-recheck-2026-12-14.json (re-check on 2026-12-14 data, fresh seed 20261214; stricter guard rules, so not strictly comparable)",
   "notes": "After the wrong-government fixes (docs/audits/2026-12-wrong-government.md), the same sample reads 89/93 = 95.7%."
 }

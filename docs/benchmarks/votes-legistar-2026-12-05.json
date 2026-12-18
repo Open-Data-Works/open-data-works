@@ -11,5 +11,6 @@
   "bar": 0.95,
   "method": "Live votes (LIVE_VOTE_SQL) on publishable items, 25 drawn in the same seeded order, each member's vote read against Legistar's web API.",
   "source": "docs/audits/agenda-items-2026-12.md (Results table) and agenda-items-2026-12/checks.csv",
+  "superseded_by": "votes-legistar-recheck-2026-12-14.json (re-check on 2026-12-14 data, fresh seed 20261214)",
   "notes": "Not checked against printed minutes (Legistar PDFs are closed by robots.txt)."
 }

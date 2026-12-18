@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "meetings",
+  "scope": "Platform meetings, all four platforms pooled, re-check on 2026-12-14 data (odw-meetings)",
+  "measure": "Date, time, links and that it is a real meeting",
+  "sample": "accuracy-recheck-2026-12-seed20261214",
+  "checked_on": "2026-12-14",
+  "drawn": 120,
+  "judged": 112,
+  "correct": 104,
+  "bar": 0.95,
+  "method": "Seeded draw (seed 20261214, hash of meeting id), 30 per platform (AgendaCenter, CivicClerk, Legistar, eScribe) among meetings not withdrawn, skipping ids already in the 2026-12-03 check; each read against the platform's own record or page with check-fetch.mjs. Legistar is checked through its web API (consistency with Legistar, not with the clerk's print).",
+  "source": "docs/audits/accuracy-recheck-2026-12-14/README.md",
+  "notes": "Per platform (correct/judged): agendacenter 28/30; civicclerk 26/30; legistar 28/30; escribe 22/22. Pooled from 30 per platform, so no single platform clears the 60-judged gate. Failures by kind: cancelled_not_flagged 2; minutes_link_is_other_meeting_as_portal_labels_it 2; event_gone_from_platform 1; not_a_meeting_court_hearing_event 1; stale_after_load 1; agenda_link_serves_listing_not_document 1. All 8 unjudged rows are eScribe pages that render empty to a crawler. AgendaCenter times are not stored, so time was not scored there."
+}

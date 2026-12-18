@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "agenda_items",
+  "scope": "Agenda items, CivicClerk, re-check on 2026-12-14 data",
+  "measure": "Title, number, section, outcome, attachments",
+  "sample": "accuracy-recheck-2026-12-seed20261214",
+  "checked_on": "2026-12-14",
+  "drawn": 60,
+  "judged": 60,
+  "correct": 59,
+  "bar": 0.95,
+  "method": "Seeded draw (seed 20261214, same publishing gate as the 2026-12-05 audit, docs/audits/agenda-items-2026-12/sample.sql with the new seed); each item read against the official source (Legistar via its web API, CivicClerk and eScribe via agenda view or PDF) with check-fetch.mjs. A row is right only when every checked field is right.",
+  "source": "docs/audits/accuracy-recheck-2026-12-14/README.md",
+  "notes": "Failures by kind: outcome_other_but_minutes_say_approved 1."
+}

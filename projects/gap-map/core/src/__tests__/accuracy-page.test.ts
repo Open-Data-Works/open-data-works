@@ -125,6 +125,78 @@ describe("renderAccuracyPage", () => {
     expect(html.match(/<tr class="s-/g)).toHaveLength(1 + ACCURACY_EXTRAS.length);
   });
 
+  /**
+   * The field a result measures: its dataset, measure and scope without the "which check" tail
+   * (", re-check on …", ", v1 directory audit", " (after …)", an extractor version), so two checks of one field match.
+   */
+  const fieldOf = (b: { dataset: string; measure: string; scope: string }): string =>
+    [
+      b.dataset,
+      b.measure,
+      b.scope
+        .replace(/, re-check on .*$/, "")
+        .replace(/, (v1 directory audit|both checks combined|rounds .*check|2026 import.*)$/, "")
+        .replace(/ \(after .*\)$/, "")
+        // Extractor versions and the document gate are versions of one self-hosted meetings check.
+        .replace(/, extractor page-v\d+/, "")
+        .replace(/, document gate \(.*\)$/, ""),
+    ].join(" | ");
+  // A pooled check replaces the per-platform checks of the same measure.
+  const POOLED = "all four platforms pooled";
+
+  it("points every superseded result at a check of the same field whose chain ends in a current one", () => {
+    const byFile = new Map(files.map(({ file, json }) => [file, accuracyBenchmarksOf(json)]));
+    for (const [file, results] of byFile)
+      for (const b of results) {
+        let next = b.superseded_by;
+        let from = b;
+        const seen = [file];
+        while (next) {
+          const target = next.split(" ")[0]!;
+          const where = `${seen.join(" -> ")} -> ${target}`;
+          expect(byFile.get(target)?.length, where).toBeTruthy();
+          expect(seen, `cycle at ${target}`).not.toContain(target);
+          seen.push(target);
+          // A file can hold two results (directory-v1); follow the one of the same field.
+          const same = byFile
+            .get(target)!
+            .find(
+              (t) =>
+                fieldOf(t) === fieldOf(from) ||
+                (t.scope.includes(POOLED) &&
+                  t.dataset === from.dataset &&
+                  t.measure === from.measure),
+            );
+          expect(same, `${where}: measures another field`).toBeDefined();
+          from = same!;
+          next = same!.superseded_by;
+        }
+      }
+  });
+
+  it("shows at most one current result per field", () => {
+    const current = files.flatMap(({ file, json }) =>
+      accuracyBenchmarksOf(json)
+        .filter((b) => !b.superseded_by)
+        .map((b) => ({ file, field: fieldOf(b) })),
+    );
+    const dup = current.filter((c, i) => current.findIndex((d) => d.field === c.field) !== i);
+    expect(dup).toEqual([]);
+  });
+
+  it("shows one current official-website result, the latest one", () => {
+    const sites = files
+      .flatMap(({ file, json }) => accuracyBenchmarksOf(json).map((b) => ({ file, b })))
+      .filter(({ b }) => b.measure === "The URL is the government's official website");
+    const current = sites.filter(({ b }) => !b.superseded_by);
+    expect(current).toHaveLength(1);
+    const latest = sites
+      .map(({ b }) => b.checked_on)
+      .sort()
+      .at(-1);
+    expect(current[0]!.b.checked_on).toBe(latest);
+  });
+
   it("escapes text from the benchmark files", () => {
     const html = renderAccuracyPage([{ file: "a.json", json: bench() }]);
     expect(html).toContain("Scope &lt;b&gt;one&lt;/b&gt;");
