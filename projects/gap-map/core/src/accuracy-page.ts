@@ -10,17 +10,27 @@ import { wilson } from "./trust.js";
 export const ACCURACY_REPO_BLOB = "https://github.com/Open-Data-Works/open-data-works/blob/main";
 
 /** How a result stands against its bar. `pass` only when the 95% interval's lower bound clears it. */
-export type AccuracyStatus = "pass" | "beta" | "below" | "spot";
+export type AccuracyStatus = "pass" | "beta" | "below" | "spot" | "unjudged";
+
+/** Lower bound of the 95% Wilson interval in percent, unrounded (wilson() rounds to one decimal). */
+function wilsonLow(k: number, n: number): number {
+  const z = 1.96;
+  const p = k / n;
+  const d = 1 + (z * z) / n;
+  const centre = p + (z * z) / (2 * n);
+  const spread = z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n));
+  return (100 * (centre - spread)) / d;
+}
 
 export function accuracyStatus(b: {
   correct: number;
   judged: number;
   bar: number | null;
 }): AccuracyStatus {
+  if (b.judged === 0) return "unjudged";
   if (b.bar === null) return "spot";
-  const ci = wilson(b.correct, b.judged);
-  if (!ci) return "below";
-  if (ci.low >= b.bar * 100) return "pass";
+  if (b.correct > b.judged) return "below";
+  if (wilsonLow(b.correct, b.judged) >= b.bar * 100) return "pass";
   return (b.correct / b.judged) * 100 >= b.bar * 100 ? "beta" : "below";
 }
 
@@ -29,6 +39,7 @@ const STATUS_TEXT: Record<AccuracyStatus, string> = {
   beta: "Beta: point estimate meets the bar, interval does not",
   below: "Below the bar",
   spot: "Spot check, not gated",
+  unjudged: "Nothing could be judged",
 };
 
 /** A result that exists only as a written benchmark (markdown), registered with its counts. */
@@ -57,7 +68,8 @@ export const ACCURACY_EXTRAS: readonly AccuracyExtra[] = [
     group: "Private-name screen",
     scope: "Rule screen (names-v2) masking private individuals' names in agenda item titles",
     measure: "Share of the titles judged to hold a private name that the screen masked (recall)",
-    sample: "Held-out titles from live agenda items, scored after the rules were frozen",
+    sample:
+      "Held-out titles from live agenda items; re-scored once after an independent review changed the rules, so no longer a pristine holdout",
     checked_on: "2026-12-15",
     correct: 70,
     judged: 118,
@@ -71,14 +83,29 @@ export const ACCURACY_EXTRAS: readonly AccuracyExtra[] = [
     scope:
       "AI reader (Workers AI) pilot for private names in agenda item titles; nothing applied to public titles",
     measure:
-      "Share of the titles judged to hold a private name that the AI reader flagged (recall)",
+      "Share of the titles a model judged to hold a private name that the AI reader flagged (recall)",
     sample: "Fresh holdout of 1,214 judged titles, 71 private",
     checked_on: "2026-12-15",
     correct: 62,
     judged: 71,
     why: "A pilot. Recall is higher but precision is 41.6%, and no band clears the publishing gate (95% on at least 60 judged values), so none is published.",
     file: "name-screen-ai-pilot-2026-12-15.md",
-    quote: "87.3% (77.6-93.2)",
+    quote: "|  62 |  87 |   9 |",
+  },
+];
+
+/** Earlier registered results, replaced by a later one above; listed so the change is visible. */
+export const ACCURACY_EXTRAS_EARLIER: readonly {
+  scope: string;
+  checked_on: string;
+  replaced_by: string;
+  file: string;
+}[] = [
+  {
+    scope: "Rule screen names-v1 (round 1) for private names in agenda item titles",
+    checked_on: "2026-12-14",
+    replaced_by: "agenda-name-screen-2026-12-15.md (rules names-v2)",
+    file: "agenda-name-screen-2026-12-14.md",
   },
 ];
 
@@ -113,7 +140,8 @@ const esc = (v: string): string =>
 const pct1 = (k: number, n: number): string =>
   n === 0 ? "-" : `${(Math.round((k / n) * 1000) / 10).toFixed(1)}%`;
 const bound = (x: number): string => (x === 0 || x === 100 ? String(x) : x.toFixed(1));
-const fileUrl = (file: string): string => `${ACCURACY_REPO_BLOB}/docs/benchmarks/${file}`;
+const fileUrl = (file: string): string =>
+  esc(`${ACCURACY_REPO_BLOB}/docs/benchmarks/${encodeURIComponent(file)}`);
 
 interface Row {
   group: string;
@@ -124,6 +152,7 @@ interface Row {
   checked_on: string;
   correct: number;
   judged: number;
+  drawn: number | null;
   bar: number | null;
   status: AccuracyStatus;
   note: string | undefined;
@@ -134,7 +163,7 @@ function rowHtml(r: Row): string {
   return (
     `<tr class="s-${r.status}"><th scope="row">${esc(r.scope)}<br><span class="sub">${esc(r.measure)}</span></th>` +
     `<td>${esc(r.sample)}<br><span class="sub">${esc(r.checked_on)}</span></td>` +
-    `<td>${r.correct} / ${r.judged}</td><td>${pct1(r.correct, r.judged)}</td>` +
+    `<td>${r.correct} / ${r.judged}${r.drawn !== null && r.drawn > r.judged ? `<br><span class="sub">${r.drawn - r.judged} of ${r.drawn} drawn not judged</span>` : ""}</td><td>${pct1(r.correct, r.judged)}</td>` +
     `<td>${ci ? `${bound(ci.low)}–${bound(ci.high)}%` : "-"}</td>` +
     `<td>${r.bar === null ? "-" : `${Math.round(r.bar * 100)}%`}</td>` +
     `<td><b>${esc(STATUS_TEXT[r.status])}</b>${r.note ? `<br><span class="sub">${esc(r.note)}</span>` : ""}</td>` +
@@ -166,6 +195,7 @@ export function renderAccuracyPage(benchmarks: readonly { file: string; json: un
     checked_on: b.checked_on,
     correct: b.correct,
     judged: b.judged,
+    drawn: b.drawn,
     bar: b.bar,
     status: accuracyStatus(b),
     note: b.notes,
@@ -181,6 +211,7 @@ export function renderAccuracyPage(benchmarks: readonly { file: string; json: un
     checked_on: e.checked_on,
     correct: e.correct,
     judged: e.judged,
+    drawn: null,
     bar: ACCURACY_EXTRA_BAR,
     status: accuracyStatus({ correct: e.correct, judged: e.judged, bar: ACCURACY_EXTRA_BAR }),
     note: e.why,
@@ -197,18 +228,26 @@ export function renderAccuracyPage(benchmarks: readonly { file: string; json: un
       `<tbody>${gr.map(rowHtml).join("")}</tbody></table></div>`,
     );
   }
+  const earlierItems = [
+    ...earlier.map(
+      ({ file, b }) =>
+        `<li>${esc(b.scope)}: ${b.correct} / ${b.judged} (${pct1(b.correct, b.judged)}, ${esc(b.checked_on)}), replaced by <code>${esc(b.superseded_by ?? "")}</code>. ` +
+        `<a href="${fileUrl(file)}" rel="noopener noreferrer">${esc(file)}</a></li>`,
+    ),
+    ...ACCURACY_EXTRAS_EARLIER.map(
+      (e) =>
+        `<li>${esc(e.scope)} (${esc(e.checked_on)}), replaced by <code>${esc(e.replaced_by)}</code>. ` +
+        `<a href="${fileUrl(e.file)}" rel="noopener noreferrer">${esc(e.file)}</a></li>`,
+    ),
+  ];
   const earlierHtml =
-    earlier.length === 0
+    earlierItems.length === 0
       ? ""
       : [
           '<h2 id="earlier">Earlier results, replaced</h2>',
           "<p>Where a later check measured the same thing, the page above shows the later one. These are kept so the change is visible.</p>",
           '<ul class="ol">',
-          ...earlier.map(
-            ({ file, b }) =>
-              `<li>${esc(b.scope)}: ${b.correct} / ${b.judged} (${pct1(b.correct, b.judged)}, ${esc(b.checked_on)}), replaced by <code>${esc(b.superseded_by ?? "")}</code>. ` +
-              `<a href="${fileUrl(file)}" rel="noopener noreferrer">${esc(file)}</a></li>`,
-          ),
+          ...earlierItems,
           "</ul>",
         ].join("\n");
   const unmeasured = [
@@ -218,7 +257,7 @@ export function renderAccuracyPage(benchmarks: readonly { file: string; json: un
       (u) =>
         `<li><b>${esc(u.field)}.</b> ${esc(u.why)} <a href="${ACCURACY_REPO_BLOB}/${u.where}" rel="noopener noreferrer">${esc(u.where)}</a></li>`,
     ),
-    "<li><b>Other fields.</b> A check covers only the fields named in its row. Meeting titles and types, matter fields and item topics have no hand check yet.</li>",
+    "<li><b>Other fields.</b> A check covers only the fields named in its row. Agenda item section headings on the vendor-platform check, CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403 to our crawler), meeting titles and types, matter fields, item types and topics have no hand check yet.</li>",
     "</ul>",
   ].join("\n");
   const title = "Accuracy · Open Data Works";
@@ -258,10 +297,10 @@ export function renderAccuracyPage(benchmarks: readonly { file: string; json: un
         <p class="lead">What we measured, how, and where it falls short. Failures are listed with the passes.</p>
         <h2 id="how">How to read this</h2>
         <ul class="ol">
-          <li>Each result is a seeded random sample of stored rows, each compared by hand with an official source. Accuracy is correct / judged; rows that could not be judged are left out.</li>
+          <li>Each result is a seeded random sample of stored rows, each compared with an official source or the platform record, by a person or, where a row says so, by a script or a model. Accuracy is correct / judged; rows that could not be judged are left out.</li>
           <li>The interval is the 95% Wilson score interval. A result <b>passes</b> only when the whole interval is at or above the bar (95%; 97% for websites). A point estimate above the bar with a lower bound below it is <b>beta</b>: promising, not proven.</li>
           <li>Where two checks measured the same thing, the latest is shown and the earlier one is listed at the end.</li>
-          <li>Every number here is generated from the benchmark file linked beside it.</li>
+          <li>Numbers are generated from the benchmark file linked beside them. The two name-screen results exist only as written reports, so their counts are registered in the code and a test checks each against its report.</li>
         </ul>
         ${body.join("\n        ")}
         ${earlierHtml}

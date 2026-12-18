@@ -645,6 +645,7 @@ export {
 } from "./release-v1.js";
 export {
   ACCURACY_EXTRAS,
+  ACCURACY_EXTRAS_EARLIER,
   ACCURACY_EXTRA_BAR,
   ACCURACY_UNMEASURED,
   accuracyStatus,

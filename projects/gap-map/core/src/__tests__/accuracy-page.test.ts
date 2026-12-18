@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   ACCURACY_EXTRAS,
+  ACCURACY_EXTRAS_EARLIER,
   ACCURACY_EXTRA_BAR,
   ACCURACY_UNMEASURED,
   accuracyStatus,
@@ -44,7 +45,9 @@ describe("accuracyStatus", () => {
     expect(accuracyStatus({ correct: 96, judged: 100, bar: 0.95 })).toBe("beta");
     expect(accuracyStatus({ correct: 90, judged: 100, bar: 0.95 })).toBe("below");
     expect(accuracyStatus({ correct: 30, judged: 30, bar: null })).toBe("spot");
-    expect(accuracyStatus({ correct: 0, judged: 0, bar: 0.95 })).toBe("below");
+    expect(accuracyStatus({ correct: 0, judged: 0, bar: 0.95 })).toBe("unjudged");
+    // The bound is not rounded up to the bar: 1000/1000 has a lower bound of 99.617, under 99.62.
+    expect(accuracyStatus({ correct: 1000, judged: 1000, bar: 0.9962 })).toBe("beta");
   });
 });
 
@@ -55,6 +58,9 @@ describe("accuracy page registry", () => {
       expect(existsSync(path), e.id).toBe(true);
       expect(readFileSync(path, "utf8"), e.id).toContain(e.quote);
       expect(e.correct, e.id).toBeLessThanOrEqual(e.judged);
+      // The report must show the registered count, so a changed count cannot pass unnoticed.
+      expect(readFileSync(path, "utf8"), e.id).toMatch(new RegExp(`\\b${e.correct}\\b`));
+      expect(e.quote, e.id).toMatch(/\d/);
     }
     expect(new Set(ACCURACY_EXTRAS.map((e) => e.id)).size).toBe(ACCURACY_EXTRAS.length);
   });
@@ -67,6 +73,10 @@ describe("accuracy page registry", () => {
     }
     const page = renderAccuracyPage(files);
     for (const e of ACCURACY_EXTRAS) expect(page).toContain(e.file);
+    for (const e of ACCURACY_EXTRAS_EARLIER) {
+      expect(existsSync(join(benchDir, e.file)), e.file).toBe(true);
+      expect(page).toContain(e.file);
+    }
   });
 
   it("names where each unmeasured field is documented", () => {
