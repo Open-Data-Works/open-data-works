@@ -1,5 +1,6 @@
 import { isNightlyDate, isNightlyFileName } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
+import { FINDINGS_PATH, renderFindingsPage } from "./findings-page.js";
 
 const log = createLogger({ service: "gap-map-site" });
 
@@ -139,6 +140,21 @@ export async function serveDataFile(request: Request, env: Env, url: URL): Promi
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    // /findings is rendered from the checked-in registry (core/src/findings.ts), not a static file.
+    if (url.pathname === FINDINGS_PATH || url.pathname === `${FINDINGS_PATH}/`) {
+      if (request.method !== "GET" && request.method !== "HEAD")
+        return Response.json(
+          { error: "Method not allowed" },
+          { status: 405, headers: { Allow: "GET, HEAD" } },
+        );
+      return new Response(request.method === "HEAD" ? null : renderFindingsPage(), {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "public, max-age=300",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
+    }
     if (url.pathname.startsWith("/g/")) {
       // The app shell for a well-formed id; any other /g/ path goes to the assets, which have no
       // such file and answer with 404.html and a real 404 status.

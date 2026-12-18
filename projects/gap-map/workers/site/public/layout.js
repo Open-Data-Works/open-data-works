@@ -62,6 +62,7 @@ const NAV = [
   ["/explore", "Explore"],
   ["/data", "Data"],
   ["/accuracy", "Accuracy"],
+  ["/findings", "Findings"],
   ["/about", "About"],
   ["/contact", "Contact"],
 ];
@@ -71,6 +72,7 @@ const FOOTER_LINKS = [
   ["/about", "About"],
   ["/data", "Data"],
   ["/accuracy", "Accuracy"],
+  ["/findings", "Findings"],
   ["/contact", "Contact"],
   ["/terms", "Terms"],
   ["/privacy", "Privacy"],

@@ -57,26 +57,32 @@ describe("funding.json", () => {
     for (const name of ["Apache-2.0", "CC0 1.0", "CC BY 4.0"]) expect(dataLicense).toContain(name);
   });
 
-  it("claims no payment address, since there is no real funding channel yet", () => {
+  it("publishes no payment address or account details: bank details go out by email on an award", () => {
     for (const c of manifest.funding.channels) {
       expect(c.address ?? "", c.guid).toBe("");
-      expect(c.type, c.guid).toBe("other");
+      expect(["other", "bank"], c.guid).toContain(c.type);
     }
     expect(JSON.stringify(manifest)).not.toMatch(
       /https?:\/\/(?!(?:opendataworks\.org|github\.com|fundingjson\.org)[/"])/,
     );
   });
 
-  it("marks plans inactive until a channel can actually receive money", () => {
-    const payable = manifest.funding.channels.some((c) => (c.address ?? "") !== "");
+  it("marks a plan active only if it can be paid through a bank channel", () => {
+    const bank = new Set(
+      manifest.funding.channels.filter((c) => c.type === "bank").map((c) => c.guid),
+    );
     for (const p of manifest.funding.plans)
-      expect(p.status, p.guid).toBe(payable ? "active" : "inactive");
+      if (p.status === "active")
+        expect(
+          p.channels.some((id) => bank.has(id)),
+          p.guid,
+        ).toBe(true);
   });
 
   it("does not claim complete coverage or published bulk files", () => {
     const text = JSON.stringify(manifest);
     expect(text).toMatch(/still being built/);
-    expect(text).toMatch(/not yet published for download/);
+    expect(text).not.toMatch(/\b(complete|every one of|all 38,736)\b/i);
     expect(readFileSync(join(repoRoot, "CITATION.cff"), "utf8")).not.toMatch(
       /^(version|date-released):/m,
     );

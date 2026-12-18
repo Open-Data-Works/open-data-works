@@ -301,6 +301,7 @@ export function renderAccuracyPage(benchmarks: readonly { file: string; json: un
       <main id="main" class="doc" tabindex="-1">
         <h1 class="page">Accuracy</h1>
         <p class="lead">What we measured, how, and where it falls short. Failures are listed with the passes.</p>
+        <p>Questions answered from this data, with their own hand checks, are on the <a href="/findings">Findings page</a>.</p>
         <h2 id="how">How to read this</h2>
         <ul class="ol">
           <li>Each result is a seeded random sample of stored rows, each compared with an official source or the platform record, by a person or, where a row says so, by a script or a model. Accuracy is correct / judged; rows that could not be judged are left out.</li>
