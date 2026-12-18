@@ -15,7 +15,7 @@ interval. Each row shows its bar (95%; 97% for websites).
 | Dataset | Scope | Measured | Correct / judged | Accuracy | 95% CI | Not judged | Bar | Against the bar | Checked |
 | ------- | ----- | -------- | ---------------: | -------: | ------ | ---------: | --: | --------------- | ------- |
 | Agenda items | Agenda items, CivicClerk, re-check on 2026-12-14 data | Title, number, section, outcome, attachments | 59 / 60 | 98.3% | 91.1–99.7 | 0 | 95% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/agenda-items-civicclerk-recheck-2026-12-14.json) |
-| Agenda items | Agenda items, Escribe, re-check on 2026-12-14 data | Title, number, section, outcome, attachments | 39 / 40 | 97.5% | 87.1–99.6 | 0 | 95% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/agenda-items-escribe-recheck-2026-12-14.json) |
+| Agenda items | Agenda items, eScribe, re-check on 2026-12-14 data | Title, number, section, outcome, attachments | 39 / 40 | 97.5% | 87.1–99.6 | 0 | 95% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/agenda-items-escribe-recheck-2026-12-14.json) |
 | Agenda items | Agenda items, Legistar, re-check on 2026-12-14 data | Title, number, section, outcome, attachments | 52 / 60 | 86.7% | 75.8–93.1 | 0 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/agenda-items-legistar-recheck-2026-12-14.json) |
 | Website directory | No website (website_status confirmed_none), re-check on 2026-12-14 data | The government has no official website | 100 / 100 | 100.0% | 96.3–100 | 0 | 97% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/directory-confirmed-none-recheck-2026-12-14.json) |
 | Website directory | Civic essential: Budget & finance (odw-governments budget_finance_url), re-check on 2026-12-14 data | The location serves the category for this government | 64 / 83 | 77.1% | 67.0–84.8 | 7 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/directory-essentials-budget-finance-recheck-2026-12-14.json) |
@@ -63,7 +63,7 @@ Every v1 dataset has at least one hand check above.
 - Sample `accuracy-recheck-2026-12-seed20261214`: 60 rows drawn, 60 judged, 59 correct (2026-12-14).
 - Method: Seeded draw (seed 20261214, same publishing gate as the 2026-12-05 audit, docs/audits/agenda-items-2026-12/sample.sql with the new seed); each item read against the official source (Legistar via its web API, CivicClerk and eScribe via agenda view or PDF) with check-fetch.mjs. A row is right only when every checked field is right.
 - Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([agenda-items-civicclerk-recheck-2026-12-14.json](../../docs/benchmarks/agenda-items-civicclerk-recheck-2026-12-14.json))
-- Notes: Failures across all platforms by kind: legistar_section_wrong_running_heading 4; legistar_section_missing_under_numbered_parent 2; legistar_number_not_kept 1; legistar_attachments_truncated_at_cap_40_of_61 1; civicclerk_outcome_other_but_minutes_say_approved 1; escribe_attachments_wrong_item_has_none_but_stored_six_files_from_other_items 1.
+- Notes: Failures by kind: outcome_other_but_minutes_say_approved 1.
 
 ### Agenda items: Agenda items, eScribe (superseded)
 
@@ -73,12 +73,12 @@ Every v1 dataset has at least one hand check above.
 - Superseded by: agenda-items-escribe-recheck-2026-12-14.json (re-check on 2026-12-14 data, fresh seed 20261214)
 - Notes: eScribe's agenda view records no outcomes or votes.
 
-### Agenda items: Agenda items, Escribe, re-check on 2026-12-14 data
+### Agenda items: Agenda items, eScribe, re-check on 2026-12-14 data
 
 - Sample `accuracy-recheck-2026-12-seed20261214`: 40 rows drawn, 40 judged, 39 correct (2026-12-14).
 - Method: Seeded draw (seed 20261214, same publishing gate as the 2026-12-05 audit, docs/audits/agenda-items-2026-12/sample.sql with the new seed); each item read against the official source (Legistar via its web API, CivicClerk and eScribe via agenda view or PDF) with check-fetch.mjs. A row is right only when every checked field is right.
 - Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([agenda-items-escribe-recheck-2026-12-14.json](../../docs/benchmarks/agenda-items-escribe-recheck-2026-12-14.json))
-- Notes: Failures across all platforms by kind: legistar_section_wrong_running_heading 4; legistar_section_missing_under_numbered_parent 2; legistar_number_not_kept 1; legistar_attachments_truncated_at_cap_40_of_61 1; civicclerk_outcome_other_but_minutes_say_approved 1; escribe_attachments_wrong_item_has_none_but_stored_six_files_from_other_items 1. 40 drawn, below the 60-judged gate.
+- Notes: Failures by kind: attachments_wrong_item_has_none_but_stored_six_files_from_other_items 1. 40 drawn, below the 60-judged gate.
 
 ### Agenda items: Agenda items, Legistar (superseded)
 
@@ -100,7 +100,7 @@ Every v1 dataset has at least one hand check above.
 - Sample `accuracy-recheck-2026-12-seed20261214`: 60 rows drawn, 60 judged, 52 correct (2026-12-14).
 - Method: Seeded draw (seed 20261214, same publishing gate as the 2026-12-05 audit, docs/audits/agenda-items-2026-12/sample.sql with the new seed); each item read against the official source (Legistar via its web API, CivicClerk and eScribe via agenda view or PDF) with check-fetch.mjs. A row is right only when every checked field is right.
 - Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([agenda-items-legistar-recheck-2026-12-14.json](../../docs/benchmarks/agenda-items-legistar-recheck-2026-12-14.json))
-- Notes: Failures across all platforms by kind: legistar_section_wrong_running_heading 4; legistar_section_missing_under_numbered_parent 2; legistar_number_not_kept 1; legistar_attachments_truncated_at_cap_40_of_61 1; civicclerk_outcome_other_but_minutes_say_approved 1; escribe_attachments_wrong_item_has_none_but_stored_six_files_from_other_items 1. Under a more lenient reading of section calls Legistar would be 58/60.
+- Notes: Failures by kind: section_wrong_running_heading 4; section_missing_under_numbered_parent 2; number_not_kept 1; attachments_truncated_at_cap_40_of_61 1. Under a more lenient reading of section calls Legistar would be 58/60.
 
 ### Website directory: No website (website_status confirmed_none), re-check on 2026-12-14 data
 
@@ -164,7 +164,7 @@ Every v1 dataset has at least one hand check above.
 - Sample `accuracy-recheck-2026-12-seed20261214`: 90 rows drawn, 87 judged, 61 correct (2026-12-14).
 - Method: Seeded draw (seed 20261214, hash of essential_locations id), one confirmed location per government, 90 drawn; one live GET per page with check-fetch.mjs (robots respected, >= 2 s per host). Unreadable pages are not judged; wrong, dead and uncertain count against.
 - Source of these numbers: docs/audits/accuracy-recheck-2026-12-14/README.md ([directory-essentials-notices-news-recheck-2026-12-14.json](../../docs/benchmarks/directory-essentials-notices-news-recheck-2026-12-14.json))
-- Notes: Strict reading: borderline pages (real pages on the topic that are not the place the category's guard rules want, such as a single notice, a single permit type, or a one-paragraph template) are counted against. If the borderline pages were counted right: 77/87. Failures by kind: dead_404 1; login_wall_password_protected 1; off_topic_bids_forms_page 1; wrong_government_state_agency_page 2; wrong_government_city_site_for_township 1; empty_placeholder_no_posts 3; narrow_single_stale_notice 1. Not judged 3. One confirmed location per government. The 2026-12-01 audit used one rule set; this check also applied the civic-essentials guard rules, so the two are not strictly comparable.
+- Notes: Strict reading: borderline pages (real pages on the topic that are not the place the category's guard rules want, such as a single notice, a single permit type, or a one-paragraph template) are counted against. If the borderline pages were counted right: 77/87. Failures by kind: dead_404 1; login_wall_password_protected 1; off_topic_bids_forms_page 1; wrong_government_state_agency_page 2; wrong_government_city_site_for_township 1; empty_placeholder_no_posts 3; narrow_single_stale_notice 1; borderline_counted_against 16. Not judged 3. One confirmed location per government. The 2026-12-01 audit used one rule set; this check also applied the civic-essentials guard rules, so the two are not strictly comparable.
 
 ### Website directory: Civic essential: Ordinances & code (odw-governments ordinances_code_url) (superseded)
 

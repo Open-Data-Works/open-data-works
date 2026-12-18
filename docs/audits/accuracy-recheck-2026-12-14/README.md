@@ -16,7 +16,7 @@ separately. Wrong, dead and uncertain count against accuracy.
 | Band                                                                        | Drawn | Judged | Correct |   Rate | Wilson 95% | Against the bar | Previous check                 |
 | --------------------------------------------------------------------------- | ----: | -----: | ------: | -----: | ---------- | --------------- | ------------------------------ |
 | Agenda items, CivicClerk                                                    |    60 |     60 |      59 |  98.3% | 91.1–99.7  | point passes    | 96.0% (96/100, 12-05)          |
-| Agenda items, Escribe                                                       |    40 |     40 |      39 |  97.5% | 87.1–99.6  | judged < 60     | 100% (100/100, 12-05)          |
+| Agenda items, eScribe                                                       |    40 |     40 |      39 |  97.5% | 87.1–99.6  | judged < 60     | 100% (100/100, 12-05)          |
 | Agenda items, Legistar                                                      |    60 |     60 |      52 |  86.7% | 75.8–93.1  | below bar       | 97.0% (96/99, 12-05)           |
 | No website (website_status confirmed_none)                                  |   100 |    100 |     100 | 100.0% | 96.3–100.0 | point passes    | 99.2% (129/130, 12-07)         |
 | Civic essential: Budget & finance (odw-governments budget_finance_url)      |    90 |     83 |      64 |  77.1% | 67.0–84.8  | below bar       | 90.9% (90/99, 12-01)           |
@@ -25,7 +25,7 @@ separately. Wrong, dead and uncertain count against accuracy.
 | Civic essential: Notices & news (odw-governments notices_news_url)          |    90 |     87 |      61 |  70.1% | 59.8–78.7  | below bar       | 96.9% (93/96)                  |
 | Civic essential: Ordinances & code (odw-governments ordinances_code_url)    |    90 |     55 |      46 |  83.6% | 71.7–91.1  | judged < 60     | 92.7% (89/96)                  |
 | Civic essential: Permits & licenses (odw-governments permits_licensing_url) |    90 |     83 |      58 |  69.9% | 59.3–78.7  | below bar       | 96.8% (92/95)                  |
-| Civic essential: Public records (odw-governments public_records_url)        |    90 |     80 |      61 |  76.2% | 65.9–84.2  | below bar       | 99.0% (96/97)                  |
+| Civic essential: Public records (odw-governments public_records_url)        |    90 |     80 |      61 |  76.3% | 65.9–84.2  | below bar       | 99.0% (96/97)                  |
 | Not yet found (website_status none_found)                                   |   100 |     98 |      96 |  98.0% | 92.9–99.4  | point passes    | (none)                         |
 | Official website (odw-governments website_url)                              |   100 |     84 |      77 |  91.7% | 83.8–95.9  | below bar       | 98.9% (87/88, 12-05)           |
 | Platform meetings, all four platforms pooled (odw-meetings)                 |   120 |    112 |     104 |  92.9% | 86.5–96.3  | below bar       | 87.8%-100% by platform (12-03) |
