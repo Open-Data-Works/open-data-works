@@ -882,7 +882,8 @@ const obj = (v: unknown): Record<string, unknown> =>
 /**
  * The accuracy results a benchmark file holds: an `"kind": "accuracy"` file is one result; the
  * directory benchmark (`"benchmark": "directory-v1"`, scripts/directory-benchmark.mjs) holds two,
- * its website hand check and its confirmed-none check, read from its own summary counts. Anything
+ * its website hand check and its confirmed-none check, read from its own summary counts (each may
+ * carry `superseded_by`, set when a later check replaced it). Anything
  * else holds none. Every result is validated (isAccuracyBenchmark) before it is shown.
  */
 export function accuracyBenchmarksOf(json: unknown): AccuracyBenchmark[] {
@@ -923,6 +924,10 @@ export function accuracyBenchmarksOf(json: unknown): AccuracyBenchmark[] {
       bar: 0.97,
       method: how,
       source: `accuracy.summary of the directory-v1 benchmark (${scalar(method["script"], "")})`,
+      // A later re-check of the same question replaces this one as the headline result.
+      ...(typeof acc["superseded_by"] === "string" && acc["superseded_by"] !== ""
+        ? { superseded_by: acc["superseded_by"] }
+        : {}),
       ...(extra.length ? { notes: extra.join(" ") } : {}),
     });
   }

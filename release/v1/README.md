@@ -67,9 +67,10 @@ Votes by platform and value:
 `other` is a member listed without a vote (`No Vote`, non-voting members, `Chair`, `Present`, …).
 Vote values are as classed after the 2026-12-06 renormalize (`Voting Yes` → yes, `NAYES` → no,
 `Abstain, COI` → abstain). The 2026 Legistar import (494,351 of the 600,968 Legistar votes) was
-hand-checked 120 / 120 against Legistar's live roll calls (95% CI 96.9–100;
-`docs/audits/2026-12-rollcalls-audit.md`); the other 106,617 are from earlier loads. The 2026-12-05
-check (25 / 25) drew from live Legistar votes on publishable items, not from one load. Every check is in [`TRUST.md`](TRUST.md).
+hand-checked 120 / 120 against Legistar's live roll calls on 2026-12-06 (95% CI 96.9–100;
+`docs/audits/2026-12-rollcalls-audit.md`); the other 106,617 are from earlier loads. The latest
+check, a re-check on 2026-12-14 data over all live Legistar votes, judged 69 / 69 (95% CI
+94.7–100) and supersedes the 2026-12-06 and 2026-12-05 (25 / 25) checks. Every check is in [`TRUST.md`](TRUST.md).
 
 Every file comes as CSV (UTF-8, RFC 4180) and Parquet with the same rows. Only rows that pass
 the same publishing gates the api applies are exported. Each meetings-index row names the raw

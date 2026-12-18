@@ -1939,6 +1939,7 @@
     }
   },
   "accuracy": {
+    "superseded_by": "directory-websites-found-recheck-2026-12-15.json (re-check on 2026-12-15 data after PR #14, seed 20261215; the 2026-12-14 re-check read 77/84)",
     "seed": 20261205,
     "n": 100,
     "strata": {

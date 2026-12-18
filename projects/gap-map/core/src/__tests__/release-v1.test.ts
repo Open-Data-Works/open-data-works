@@ -492,9 +492,16 @@ describe("accuracyBenchmarksOf: the directory-v1 benchmark file", () => {
       judged: file.accuracy.summary.judged,
       correct: file.accuracy.summary.pass,
     });
-    const page = renderTrustPage([{ file: "directory-v1-2026-12-05.json", json }]);
+    // The website check is superseded by a later re-check (listed under methods, not in the
+    // table), so check its interval directly against the file's own.
+    expect(got[0]!.superseded_by).toMatch(/^directory-websites-found-recheck-2026-12-15\.json /);
     const [lo, hi] = file.accuracy.summary.wilson95;
-    expect(page).toContain(`${lo!.toFixed(1)}–${hi!.toFixed(1)}`);
+    const wci = wilson(got[0]!.correct, got[0]!.judged)!;
+    expect([wci.low.toFixed(1), wci.high.toFixed(1)]).toEqual([lo!.toFixed(1), hi!.toFixed(1)]);
+    const page = renderTrustPage([{ file: "directory-v1-2026-12-05.json", json }]);
+    expect(page).toContain(
+      "Official website (odw-governments website_url), v1 directory audit (superseded)",
+    );
     // The confirmed_none spot check is superseded (listed under methods, not in the table), so
     // check its interval directly against the file's own.
     const [clo, chi] = file.confirmed_none.summary.wilson95;
@@ -511,6 +518,13 @@ describe("accuracyBenchmarksOf: the directory-v1 benchmark file", () => {
         accuracy: { n: 10, summary: { judged: 11, pass: 9 } }, // judged > drawn: refused
       }),
     ).toEqual([]);
+    // An empty superseded_by is ignored, so the website check stays current.
+    const [current] = accuracyBenchmarksOf({
+      benchmark: "directory-v1",
+      date: "2026-12-05",
+      accuracy: { n: 10, superseded_by: "", summary: { judged: 9, pass: 9 } },
+    });
+    expect(current?.superseded_by).toBeUndefined();
   });
 });
 
@@ -535,21 +549,29 @@ describe("spot checks", () => {
     expect(page).toContain("a larger sample is needed before it is gated against 97%");
     expect(page).toContain("Even 30 / 30 correct would have a lower bound of 88.6%");
   });
-  it("the spot check is superseded by the combined none-check, which is gated at 97%", async () => {
+  it("the spot check is superseded by the combined none-check, itself by the 2026-12-14 re-check", async () => {
     const { readFileSync } = await fs();
     const read = (f: string): unknown =>
       JSON.parse(readFileSync(repo(`docs/benchmarks/${f}`), "utf8"));
     const dir = read("directory-v1-2026-12-05.json");
     const combinedFile = "none-check-combined-2026-12-07.json";
+    const recheckFile = "directory-confirmed-none-recheck-2026-12-14.json";
+    expect((read(combinedFile) as { superseded_by?: string }).superseded_by).toMatch(
+      new RegExp(`^${recheckFile.replace(/\./g, "\\.")} `),
+    );
     expect(accuracyBenchmarksOf(dir)[1]?.superseded_by).toBe(combinedFile);
     const page = renderTrustPage([
       { file: "directory-v1-2026-12-05.json", json: dir },
       { file: "none-check-2026-12-07.json", json: read("none-check-2026-12-07.json") },
       { file: combinedFile, json: read(combinedFile) },
+      { file: recheckFile, json: read(recheckFile) },
     ]);
     const rows = page.split("\n").filter((l) => l.includes("confirmed_none") && l.startsWith("|"));
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toContain("| 129 / 130 | 99.2% | 95.8–99.9 |");
+    expect(rows[0]).toContain("| 100 / 100 | 100.0% | 96.3–100 |");
+    expect(page).toContain(
+      "### Website directory: No website (website_status confirmed_none), both checks combined (superseded)",
+    );
     expect(page).not.toContain("a larger sample is needed before it is gated");
   });
 });
