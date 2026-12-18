@@ -212,9 +212,10 @@ essential location traces to a stored page. The run log (`flow_runs`) is append-
 
 ## Known errors and limits
 
-- **Not every site is right.** The v1 directory audit judged 87 of 88 sampled websites correct
-  (98.9%, 95% CI 93.8–99.8; `release/v1/TRUST.md`). Wrong sites also make layer 2 wrong for
-  that government.
+- **Not every site is right.** The latest check (2026-12-15, seed 20261215) judged 84 of 89
+  sampled websites correct (94.4%, 95% CI 87.5–97.6), below the 97% bar; the five wrong ones are
+  county-host or association pages (`release/v1/TRUST.md`). The earlier v1 audit read 87 of 88.
+  Wrong sites also make layer 2 wrong for that government.
 - **None found is not none.** 8,627 active governments have no site we could find; most are
   small townships. 4,136 are confirmed to have none. Layer 2 records few proven absences (8 to
   180 per category).

@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "directory",
+  "scope": "Not yet found (website_status none_found), re-check on 2026-12-14 data",
+  "measure": "No qualifying official website exists (a miss is a site the directory has not found yet)",
+  "sample": "accuracy-recheck-2026-12-seed20261214",
+  "checked_on": "2026-12-14",
+  "drawn": 100,
+  "judged": 98,
+  "correct": 96,
+  "bar": 0.97,
+  "method": "Seeded draw (seed 20261214, hash of governments rowid, first 100 of status none_found) from active governments; each row read against the live web with projects/gap-map/scripts/check-fetch.mjs (project user agent, robots.txt obeyed, >= 2 s per host) and web search. Unreadable rows are not judged; wrong, dead and uncertain count against. Fresh seed, different from the 2026-12-01..07 draws. Judged in four rounds; at least 2 distinct searches per row.",
+  "source": "docs/audits/accuracy-recheck-2026-12-14/README.md",
+  "notes": "Two misses (a city with its own site, and a township page on its county site that is borderline thin; counted as a miss). 2 rows unclear and not judged (county sites on state-association hosts that returned no answer or a wall). If both unclear rows were misses: 96/100. This measures how many none_found rows still hide a findable site, so the miss rate (2%) is the directory's remaining gap in this band."
+}

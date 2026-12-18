@@ -37,29 +37,31 @@ publishing gates: [`DATA-DICTIONARY.md`](../release/v1/DATA-DICTIONARY.md).
 Each check is a seeded random sample judged by hand against the official source. Correct / judged,
 with the 95% Wilson interval. Full table and methods: [`TRUST.md`](../release/v1/TRUST.md).
 
-| What was checked                                        | Correct / judged |   Accuracy | 95% CI    |
-| ------------------------------------------------------- | ---------------: | ---------: | --------- |
-| Official website (v1 directory audit)                   |          87 / 88 |      98.9% | 93.8–99.8 |
-| No website (confirmed none; 30 + 100 sampled)           |        129 / 130 |      99.2% | 95.8–99.9 |
-| Meetings from own pages (extractor page-v16, 23 states) |        287 / 292 |      98.3% | 96.1–99.3 |
-| Platform meetings: AgendaCenter, Legistar               |     49 / 50 each |      98.0% | 89.5–99.6 |
-| Platform meetings: CivicClerk                           |          48 / 50 |      96.0% | 86.5–98.9 |
-| Platform meetings: eScribe                              |          37 / 37 |     100.0% | 90.6–100  |
-| Agenda items: eScribe                                   |        100 / 100 |     100.0% | 96.3–100  |
-| Agenda items: Legistar (after parser fixes)             |          96 / 99 |      97.0% | 91.5–99.0 |
-| Agenda items: CivicClerk                                |         96 / 100 |      96.0% | 90.2–98.4 |
-| Roll-call votes: Legistar 2026 import                   |        120 / 120 |     100.0% | 96.9–100  |
-| Roll-call votes: CivicClerk                             |          17 / 18 |      94.4% | 74.2–99.0 |
-| Civic essential locations (seven categories)            |   89–96 of 94–99 | 90.9–99.0% | see TRUST |
+| What was checked                                     | Correct / judged |   Accuracy | 95% CI    | Against the bar |
+| ---------------------------------------------------- | ---------------: | ---------: | --------- | --------------- |
+| Official website (re-check, 2026-12-15)              |          84 / 89 |      94.4% | 87.5–97.6 | below 97%       |
+| No website (confirmed none, re-check 2026-12-14)     |        100 / 100 |     100.0% | 96.3–100  | point passes    |
+| Not yet found (none found, re-check 2026-12-14)      |          96 / 98 |      98.0% | 92.9–99.4 | point passes    |
+| Meetings from own pages (page-v16, 23 states)        |        287 / 292 |      98.3% | 96.1–99.3 | passes          |
+| Platform meetings, four platforms pooled             |        104 / 112 |      92.9% | 86.5–96.3 | below 95%       |
+| Agenda items: CivicClerk                             |          59 / 60 |      98.3% | 91.1–99.7 | point passes    |
+| Agenda items: eScribe                                |          39 / 40 |      97.5% | 87.1–99.6 | point passes    |
+| Agenda items: Legistar                               |          52 / 60 |      86.7% | 75.8–93.1 | below 95%       |
+| Roll-call votes: Legistar                            |          69 / 69 |     100.0% | 94.7–100  | point passes    |
+| Roll-call votes: CivicClerk                          |          51 / 52 |      98.1% | 89.9–99.7 | point passes    |
+| Civic essential locations (seven categories, strict) |   46–76 of 55–89 | 69.9–85.4% | see TRUST | below 95%       |
 
-The confirmed-none row pools a 30-row spot check (29 / 30) with a new 100-row check of the
-governments confirmed most recently (100 / 100, CI 96.3–100;
-[`none-check-2026-12-07.md`](benchmarks/none-check-2026-12-07.md)).
+These are the latest checks (re-checks on 2026-12-14 and 2026-12-15 data, fresh seeds). Earlier
+checks of the same fields read higher (official website 87 / 88 on 2026-12-05) and are listed as
+superseded in [`TRUST.md`](../release/v1/TRUST.md) and on [/accuracy](https://opendataworks.org/accuracy).
 
-Our bar is 95% (97% for websites). Most checks pass on the point estimate, but with samples of
-about 100 the lower bound is often below the bar; TRUST.md marks each one. Below the bar on the
-point estimate: budget (90.9%) and ordinances (92.7%) locations, the body-name field of
-CivicClerk (87.8%) and eScribe (91.9%) meetings, and CivicClerk votes (94.4%, 18 judged).
+Our bar is 95% (97% for websites). "Point passes" means the point estimate meets the bar but the
+interval's lower bound does not. Below the bar: official websites (five of 89 wrong, all
+county-host or association pages accepted in October 2026 before the current guards), Legistar
+agenda items (mostly section headings), pooled platform meetings, and every civic-essential
+category under the stricter guard rules the re-check applied (counting borderline pages, such as
+a single notice or one permit type, against). Not yet measured on fresh data: the body-name field
+of CivicClerk (87.8%) and eScribe (91.9%) meetings, both below the bar on 2026-12-03.
 
 ## Also loaded, not in v1
 

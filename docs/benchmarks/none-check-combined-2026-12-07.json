@@ -11,5 +11,6 @@
   "bar": 0.97,
   "method": "The two seeded confirmed_none checks pooled: the 2026-12-05 spot check of the v1 directory audit (29 / 30) and the 2026-12-07 check of the rows confirmed in rounds 12–18 (100 / 100). Each government searched again on the web for an official site.",
   "source": "confirmed_none.summary of directory-v1-2026-12-05.json and docs/benchmarks/none-check-2026-12-07.md",
+  "superseded_by": "directory-confirmed-none-recheck-2026-12-14.json (re-check on 2026-12-14 data, fresh seed 20261214)",
   "notes": "Pooled from two frames: the first drew from all confirmed_none rows on 2026-12-05, the second from the 1,540 rows confirmed 2026-12-05 or later. The one error is in the first sample."
 }

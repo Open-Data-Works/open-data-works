@@ -125,6 +125,38 @@ describe("renderAccuracyPage", () => {
     expect(html.match(/<tr class="s-/g)).toHaveLength(1 + ACCURACY_EXTRAS.length);
   });
 
+  it("points every superseded result at a benchmark file whose chain ends in a current result", () => {
+    const byFile = new Map(files.map(({ file, json }) => [file, accuracyBenchmarksOf(json)]));
+    for (const [file, results] of byFile)
+      for (const b of results) {
+        let next = b.superseded_by;
+        const seen = [file];
+        while (next) {
+          const target = next.split(" ")[0]!;
+          expect(byFile.get(target)?.length, `${seen.join(" -> ")} -> ${target}`).toBeTruthy();
+          expect(seen, `cycle at ${target}`).not.toContain(target);
+          seen.push(target);
+          // A file can hold two results (directory-v1); follow the one with the same measure.
+          const same = byFile.get(target)!.find((t) => t.measure === b.measure);
+          expect(same, `${target} measures something else`).toBeDefined();
+          next = same!.superseded_by;
+        }
+      }
+  });
+
+  it("shows one current official-website result, the latest one", () => {
+    const sites = files
+      .flatMap(({ file, json }) => accuracyBenchmarksOf(json).map((b) => ({ file, b })))
+      .filter(({ b }) => b.measure === "The URL is the government's official website");
+    const current = sites.filter(({ b }) => !b.superseded_by);
+    expect(current).toHaveLength(1);
+    const latest = sites
+      .map(({ b }) => b.checked_on)
+      .sort()
+      .at(-1);
+    expect(current[0]!.b.checked_on).toBe(latest);
+  });
+
   it("escapes text from the benchmark files", () => {
     const html = renderAccuracyPage([{ file: "a.json", json: bench() }]);
     expect(html).toContain("Scope &lt;b&gt;one&lt;/b&gt;");

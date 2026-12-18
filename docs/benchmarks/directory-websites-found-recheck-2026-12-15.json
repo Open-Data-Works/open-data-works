@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "directory",
+  "scope": "Official website (odw-governments website_url), re-check on 2026-12-15 data after PR #14",
+  "measure": "The URL is the government's official website",
+  "sample": "accuracy-recheck-2026-12-seed20261215",
+  "checked_on": "2026-12-15",
+  "drawn": 100,
+  "judged": 89,
+  "correct": 84,
+  "bar": 0.97,
+  "method": "Seeded draw as in the 2026-12-14 re-check (key ((rowid*48271+S) % 2147483647) * ((rowid*16807+S+1) % 2147483647) % 2147483647, S=20261215, ordered by key then rowid, first 100) from active governments with status found, excluding the 100 rows drawn at seed 20261214. Each row read against the live page with projects/gap-map/scripts/check-fetch.mjs (project user agent, robots.txt obeyed, >= 2 s per host). Unreadable rows are not judged; wrong, dead and uncertain count against.",
+  "source": "docs/audits/websites-recheck-2026-12-15.md",
+  "notes": "Failures by kind: county_page_officer_list_only 2; county_page_contact_card 1; county_page_tax_info_only 1; aggregator_association_directory 1. All five were accepted in October 2026 and not re-verified since, so PR #14's guards never ran on them. Not judged: 11 (wall_403 5, robots 2, no_answer 2, wall_200 1, wall_202 1). If every unjudged row were wrong: 84/100. Strict reading (a county election-office page holding a township's budgets and reports counted wrong): 83/89."
+}
