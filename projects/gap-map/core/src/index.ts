@@ -1938,3 +1938,11 @@ export type {
   StandardFile,
   StandardRow,
 } from "./confirm-precheck.js";
+
+export {
+  FINDINGS,
+  FINDING_MIN_SAMPLE,
+  FINDING_MIN_AGREEMENT,
+  findingProblems,
+} from "./findings.js";
+export type { Finding, FindingSample, FindingTable } from "./findings.js";
