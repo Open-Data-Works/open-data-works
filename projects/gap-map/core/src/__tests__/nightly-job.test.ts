@@ -384,7 +384,9 @@ describe("a full run", () => {
     expect(sizes.length).toBeGreaterThan(1);
     for (const s of sizes.slice(0, -1)) expect(s).toBe(sizes[0]);
     expect(sizes.at(-1)!).toBeLessThanOrEqual(sizes[0]!);
-  });
+    // Builds and zips > 8 MiB of poorly compressible rows: about 3 s locally, over the 5 s
+    // default on a busy CI runner (PR #34 failed on a timeout, not an assertion).
+  }, 30_000);
 });
 
 describe("the change check and the upload skip", () => {
