@@ -10,14 +10,14 @@ compatibility_date = "2026-01-01"
 workers_dev = false
 routes = [{ pattern = "opendataworks.org", custom_domain = true }]
 
-# Static files answer by themselves. Three path groups wake the Worker: /v1/* (forwarded to
+# Static files answer by themselves. Four path groups wake the Worker: /findings (rendered from the findings registry in core); /v1/* (forwarded to
 # gap-map-api), /g/* (a government page: the Worker serves the app shell, index.html, for a
 # well-formed id) and /data/* (the nightly public files, read from R2; /data itself is the page). Any other path with no file gets 404.html with a real 404 status.
 [assets]
 directory = "./public"
 binding = "ASSETS"
 not_found_handling = "404-page"
-run_worker_first = ["/v1/*", "/g/*", "/data/*"]
+run_worker_first = ["/v1/*", "/g/*", "/data/*", "/findings", "/findings/"]
 
 # The nightly public data files (scripts/nightly-export.mjs writes them; GET only here). The bucket
 # is created by name and holds only published files.
