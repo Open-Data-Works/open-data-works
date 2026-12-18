@@ -969,14 +969,22 @@ const DATASET_TITLES: Record<AccuracyBenchmark["dataset"], string> = {
   votes: "Roll-call votes",
 };
 
+/**
+ * The fewest judged rows a gated result needs before it can pass or be called beta (the gate is
+ * the bar on at least this many judged values). Fewer is reported as too few, unless the point
+ * estimate is already below the bar.
+ */
+export const ACCURACY_MIN_JUDGED = 60;
+
 function verdict(b: AccuracyBenchmark): string {
   const ci = wilson(b.correct, b.judged);
   if (b.bar === null) return "spot check, not gated";
   const bar = b.bar * 100;
   if (!ci) return "not judged";
+  if ((b.correct / b.judged) * 100 < bar) return "**below the bar**";
+  if (b.judged < ACCURACY_MIN_JUDGED) return `too few judged (< ${ACCURACY_MIN_JUDGED})`;
   if (ci.low >= bar) return "passes (lower bound at or above the bar)";
-  if ((b.correct / b.judged) * 100 >= bar) return "point passes, lower bound below the bar";
-  return "**below the bar**";
+  return "point passes, lower bound below the bar";
 }
 
 const pct1 = (k: number, n: number) => `${(Math.round((k / n) * 1000) / 10).toFixed(1)}%`;
@@ -1058,7 +1066,8 @@ export function renderTrustPage(
     "compared with an official source (the government's page, the posted document, or the",
     "platform's own record); each check's method below says which. Accuracy is correct / judged",
     "(rows that could not be judged are left out and counted separately), with a 95% Wilson score",
-    "interval. Each row shows its bar (95%; 97% for websites).",
+    "interval. Each row shows its bar (95%; 97% for websites); a result needs at least",
+    `${ACCURACY_MIN_JUDGED} judged rows to pass, and with fewer it is marked too few judged unless it is already below.`,
     "",
     "## Accuracy",
     "",

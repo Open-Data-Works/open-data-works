@@ -39,25 +39,27 @@ with the 95% Wilson interval. Full table and methods: [`TRUST.md`](../release/v1
 
 | What was checked                                     | Correct / judged |   Accuracy | 95% CI    | Against the bar |
 | ---------------------------------------------------- | ---------------: | ---------: | --------- | --------------- |
-| Official website (re-check, 2026-12-15)              |          84 / 89 |      94.4% | 87.5–97.6 | below 97%       |
+| Official website (re-check, 2026-12-18)              |          90 / 94 |      95.7% | 89.6–98.3 | below 97%       |
 | No website (confirmed none, re-check 2026-12-14)     |        100 / 100 |     100.0% | 96.3–100  | point passes    |
 | Not yet found (none found, re-check 2026-12-14)      |          96 / 98 |      98.0% | 92.9–99.4 | point passes    |
 | Meetings from own pages (page-v16, 23 states)        |        287 / 292 |      98.3% | 96.1–99.3 | passes          |
 | Platform meetings, four platforms pooled             |        104 / 112 |      92.9% | 86.5–96.3 | below 95%       |
 | Agenda items: CivicClerk                             |          59 / 60 |      98.3% | 91.1–99.7 | point passes    |
-| Agenda items: eScribe                                |          39 / 40 |      97.5% | 87.1–99.6 | point passes    |
+| Agenda items: eScribe                                |          39 / 40 |      97.5% | 87.1–99.6 | too few judged  |
 | Agenda items: Legistar                               |          52 / 60 |      86.7% | 75.8–93.1 | below 95%       |
 | Roll-call votes: Legistar                            |          69 / 69 |     100.0% | 94.7–100  | point passes    |
-| Roll-call votes: CivicClerk                          |          51 / 52 |      98.1% | 89.9–99.7 | point passes    |
+| Roll-call votes: CivicClerk                          |          51 / 52 |      98.1% | 89.9–99.7 | too few judged  |
 | Civic essential locations (seven categories, strict) |   46–76 of 55–89 | 69.9–85.4% | see TRUST | below 95%       |
 
-These are the latest checks (re-checks on 2026-12-14 and 2026-12-15 data, fresh seeds). Earlier
+These are the latest checks (re-checks on 2026-12-14 and 2026-12-18 data, fresh seeds). Earlier
 checks of the same fields read higher (official website 87 / 88 on 2026-12-05) and are listed as
 superseded in [`TRUST.md`](../release/v1/TRUST.md) and on [/accuracy](https://opendataworks.org/accuracy).
 
 Our bar is 95% (97% for websites). "Point passes" means the point estimate meets the bar but the
-interval's lower bound does not. Below the bar: official websites (five of 89 wrong, all
-county-host or association pages accepted in October 2026 before the current guards), Legistar
+interval's lower bound does not; "too few judged" means fewer than 60 rows could be judged, so the
+result is not gated yet. Below the bar: official websites (four of 94 wrong: pages on
+a county's or a neighbouring city's site that are only contact cards, and one site that could
+not be tied to the town), Legistar
 agenda items (mostly section headings), pooled platform meetings, and every civic-essential
 category under the stricter guard rules the re-check applied (counting borderline pages, such as
 a single notice or one permit type, against). Not yet measured on fresh data: the body-name field

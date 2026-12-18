@@ -10,7 +10,7 @@ import {
   accuracyStatus,
   renderAccuracyPage,
 } from "../accuracy-page.js";
-import { accuracyBenchmarksOf } from "../release-v1.js";
+import { ACCURACY_MIN_JUDGED, accuracyBenchmarksOf, renderTrustPage } from "../release-v1.js";
 import { wilson } from "../trust.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../../../..");
@@ -48,6 +48,20 @@ describe("accuracyStatus", () => {
     expect(accuracyStatus({ correct: 0, judged: 0, bar: 0.95 })).toBe("unjudged");
     // The bound is not rounded up to the bar: 1000/1000 has a lower bound of 99.617, under 99.62.
     expect(accuracyStatus({ correct: 1000, judged: 1000, bar: 0.9962 })).toBe("beta");
+  });
+
+  it("gates nothing on fewer than ACCURACY_MIN_JUDGED judged rows, unless the point is already below", () => {
+    expect(ACCURACY_MIN_JUDGED).toBe(60);
+    // 39/40 meets 95% on the point estimate, but 40 judged is too few to gate.
+    expect(accuracyStatus({ correct: 39, judged: 40, bar: 0.95 })).toBe("few");
+    expect(accuracyStatus({ correct: 59, judged: 59, bar: 0.5 })).toBe("few");
+    // Below the bar on the point estimate stays below, however few were judged.
+    expect(accuracyStatus({ correct: 46, judged: 55, bar: 0.95 })).toBe("below");
+    // At exactly the minimum the interval decides again.
+    expect(accuracyStatus({ correct: 59, judged: 60, bar: 0.95 })).toBe("beta");
+    expect(accuracyStatus({ correct: 60, judged: 60, bar: 0.9 })).toBe("pass");
+    // A spot check is never gated.
+    expect(accuracyStatus({ correct: 30, judged: 30, bar: null })).toBe("spot");
   });
 });
 
@@ -106,6 +120,17 @@ describe("renderAccuracyPage", () => {
         expect(wilson(correct!, judged!)!.low, row.slice(0, 80)).toBeGreaterThanOrEqual(bar * 100);
       }
     }
+  });
+
+  it("shows a gated result with too few judged rows as such, in the page and in TRUST.md", () => {
+    const few = { file: "few.json", json: bench({ judged: 40, drawn: 40, correct: 39 }) };
+    const html = renderAccuracyPage([few]);
+    expect(html).toContain('<tr class="s-few">');
+    expect(html).toContain(`Too few judged (fewer than ${ACCURACY_MIN_JUDGED})`);
+    const trust = renderTrustPage([few]);
+    const row = trust.split("\n").find((l) => l.includes("few.json"))!;
+    expect(row).toContain(`too few judged (< ${ACCURACY_MIN_JUDGED})`);
+    expect(row).not.toContain("point passes");
   });
 
   it("shows below-bar and beta results honestly", () => {

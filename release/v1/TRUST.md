@@ -8,14 +8,15 @@ DRAFT, unpublished. Every accuracy number below comes from a seeded random sampl
 compared with an official source (the government's page, the posted document, or the
 platform's own record); each check's method below says which. Accuracy is correct / judged
 (rows that could not be judged are left out and counted separately), with a 95% Wilson score
-interval. Each row shows its bar (95%; 97% for websites).
+interval. Each row shows its bar (95%; 97% for websites); a result needs at least
+60 judged rows to pass, and with fewer it is marked too few judged unless it is already below.
 
 ## Accuracy
 
 | Dataset | Scope | Measured | Correct / judged | Accuracy | 95% CI | Not judged | Bar | Against the bar | Checked |
 | ------- | ----- | -------- | ---------------: | -------: | ------ | ---------: | --: | --------------- | ------- |
 | Agenda items | Agenda items, CivicClerk, re-check on 2026-12-14 data | Title, number, section, outcome, attachments | 59 / 60 | 98.3% | 91.1–99.7 | 0 | 95% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/agenda-items-civicclerk-recheck-2026-12-14.json) |
-| Agenda items | Agenda items, eScribe, re-check on 2026-12-14 data | Title, number, section, outcome, attachments | 39 / 40 | 97.5% | 87.1–99.6 | 0 | 95% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/agenda-items-escribe-recheck-2026-12-14.json) |
+| Agenda items | Agenda items, eScribe, re-check on 2026-12-14 data | Title, number, section, outcome, attachments | 39 / 40 | 97.5% | 87.1–99.6 | 0 | 95% | too few judged (< 60) | [2026-12-14](../../docs/benchmarks/agenda-items-escribe-recheck-2026-12-14.json) |
 | Agenda items | Agenda items, Legistar, re-check on 2026-12-14 data | Title, number, section, outcome, attachments | 52 / 60 | 86.7% | 75.8–93.1 | 0 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/agenda-items-legistar-recheck-2026-12-14.json) |
 | Website directory | No website (website_status confirmed_none), re-check on 2026-12-14 data | The government has no official website | 100 / 100 | 100.0% | 96.3–100 | 0 | 97% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/directory-confirmed-none-recheck-2026-12-14.json) |
 | Website directory | Civic essential: Budget & finance (odw-governments budget_finance_url), re-check on 2026-12-14 data | The location serves the category for this government | 64 / 83 | 77.1% | 67.0–84.8 | 7 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/directory-essentials-budget-finance-recheck-2026-12-14.json) |
@@ -26,12 +27,12 @@ interval. Each row shows its bar (95%; 97% for websites).
 | Website directory | Civic essential: Permits & licenses (odw-governments permits_licensing_url), re-check on 2026-12-14 data | The location serves the category for this government | 58 / 83 | 69.9% | 59.3–78.7 | 7 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/directory-essentials-permits-licensing-recheck-2026-12-14.json) |
 | Website directory | Civic essential: Public records (odw-governments public_records_url), re-check on 2026-12-14 data | The location serves the category for this government | 61 / 80 | 76.3% | 65.9–84.2 | 10 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/directory-essentials-public-records-recheck-2026-12-14.json) |
 | Website directory | Not yet found (website_status none_found), re-check on 2026-12-14 data | No qualifying official website exists (a miss is a site the directory has not found yet) | 96 / 98 | 98.0% | 92.9–99.4 | 2 | 97% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/directory-none-found-recheck-2026-12-14.json) |
-| Website directory | Official website (odw-governments website_url), re-check on 2026-12-15 data after PR #14 | The URL is the government's official website | 84 / 89 | 94.4% | 87.5–97.6 | 11 | 97% | **below the bar** | [2026-12-15](../../docs/benchmarks/directory-websites-found-recheck-2026-12-15.json) |
+| Website directory | Official website (odw-governments website_url), re-check on 2026-12-18 data after PRs #14 and #31 | The URL is the government's official website | 90 / 94 | 95.7% | 89.6–98.3 | 6 | 97% | **below the bar** | [2026-12-18](../../docs/benchmarks/directory-websites-found-recheck-2026-12-18.json) |
 | Meetings | Platform meetings, all four platforms pooled, re-check on 2026-12-14 data (odw-meetings) | Date, time, links and that it is a real meeting | 104 / 112 | 92.9% | 86.5–96.3 | 8 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/meetings-platform-recheck-2026-12-14.json) |
 | Meetings | Meetings read from governments' own pages, extractor page-v16, 23 states, document gate (a read agenda or minutes fits the row on its exact date) | Meeting date and every published link right | 287 / 292 | 98.3% | 96.1–99.3 | 8 | 95% | passes (lower bound at or above the bar) | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v16-300-2026-12-05.json) |
 | Meetings | Platform meetings, CivicClerk: the body (board) name field (odw-meetings body) | Body (board or committee) name | 43 / 49 | 87.8% | 75.8–94.3 | 1 | 95% | **below the bar** | [2026-12-03](../../docs/benchmarks/meetings-vendor-body-civicclerk-2026-12-03.json) |
 | Meetings | Platform meetings, eScribe: the body (board) name field (odw-meetings body) | Body (board or committee) name | 34 / 37 | 91.9% | 78.7–97.2 | 13 | 95% | **below the bar** | [2026-12-03](../../docs/benchmarks/meetings-vendor-body-escribe-2026-12-03.json) |
-| Roll-call votes | Roll-call votes, CivicClerk, re-check on 2026-12-14 data | Member and vote value | 51 / 52 | 98.1% | 89.9–99.7 | 18 | 95% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/votes-civicclerk-recheck-2026-12-14.json) |
+| Roll-call votes | Roll-call votes, CivicClerk, re-check on 2026-12-14 data | Member and vote value | 51 / 52 | 98.1% | 89.9–99.7 | 18 | 95% | too few judged (< 60) | [2026-12-14](../../docs/benchmarks/votes-civicclerk-recheck-2026-12-14.json) |
 | Roll-call votes | Roll-call votes, Legistar, re-check on 2026-12-14 data (53 direct + 16 inherited judged) | Member, vote value, whose roll call | 69 / 69 | 100.0% | 94.7–100 | 1 | 95% | point passes, lower bound below the bar | [2026-12-14](../../docs/benchmarks/votes-legistar-recheck-2026-12-14.json) |
 
 ## Not checked yet
@@ -247,12 +248,20 @@ Every v1 dataset has at least one hand check above.
 - Superseded by: directory-websites-found-recheck-2026-12-15.json (re-check on 2026-12-15 data after PR #14, seed 20261215, disjoint from the 2026-12-14 draw)
 - Notes: Failures by kind: dead_suspended_hosting 1; county_page_contact_card_city_has_own_site 1; county_page_officer_list_only 2; county_page_contact_card_village_has_own_site 1; aggregator_gma_directory 1; uncertain_county_not_confirmed 1. Not judged: 16 (walls, robots, no answer). If every unjudged row were wrong: 77/100. Four of the seven failures are county-host contact cards or officer lists, which the earlier audit's rule also rejects.
 
-### Website directory: Official website (odw-governments website_url), re-check on 2026-12-15 data after PR #14
+### Website directory: Official website (odw-governments website_url), re-check on 2026-12-15 data after PR #14 (superseded)
 
 - Sample `accuracy-recheck-2026-12-seed20261215`: 100 rows drawn, 89 judged, 84 correct (2026-12-15).
 - Method: Seeded draw as in the 2026-12-14 re-check (key ((rowid*48271+S) % 2147483647) * ((rowid*16807+S+1) % 2147483647) % 2147483647, S=20261215, ordered by key then rowid, first 100) from active governments with status found, excluding the 100 rows drawn at seed 20261214. Each row read against the live page with projects/gap-map/scripts/check-fetch.mjs (project user agent, robots.txt obeyed, >= 2 s per host). Unreadable rows are not judged; wrong, dead and uncertain count against.
 - Source of these numbers: docs/audits/websites-recheck-2026-12-15.md ([directory-websites-found-recheck-2026-12-15.json](../../docs/benchmarks/directory-websites-found-recheck-2026-12-15.json))
+- Superseded by: directory-websites-found-recheck-2026-12-18.json (re-check on 2026-12-18 data after PRs #14 and #31, seed 20261218)
 - Notes: Failures by kind: county_page_officer_list_only 2; county_page_contact_card 1; county_page_tax_info_only 1; aggregator_association_directory 1. All five were accepted in October 2026 and not re-verified since, so PR #14's guards never ran on them. Not judged: 11 (wall_403 5, robots 2, no_answer 2, wall_200 1, wall_202 1). If every unjudged row were wrong: 84/100. Strict reading (a county election-office page holding a township's budgets and reports counted wrong): 83/89.
+
+### Website directory: Official website (odw-governments website_url), re-check on 2026-12-18 data after PRs #14 and #31
+
+- Sample `accuracy-recheck-2026-12-seed20261218`: 100 rows drawn, 94 judged, 90 correct (2026-12-18).
+- Method: Seeded draw as in the 2026-12-14 and 2026-12-15 re-checks (key ((rowid*48271+S) % 2147483647) * ((rowid*16807+S+1) % 2147483647) % 2147483647, S=20261218, ordered by key then rowid, first 100) from the 25,497 active governments with government_websites.status found on 2026-12-18; earlier draws not excluded (their sheets are not kept). One GET per URL with projects/gap-map/scripts/check-fetch.mjs (project user agent, robots.txt obeyed, >= 2 s per host; walls recorded, never worked around). Two independent readers (AI assistants, blind to each other) judged every row under the directory-v1 rule (a page devoted to the government on another government's site counts) as refined by PRs #14 and #31 (a contact card, officer list or tax page only does not count); the two disagreements were settled by a third reading. Unreadable rows are not judged; wrong and uncertain count against.
+- Source of these numbers: docs/audits/websites-recheck-2026-12-18.md ([directory-websites-found-recheck-2026-12-18.json](../../docs/benchmarks/directory-websites-found-recheck-2026-12-18.json))
+- Notes: Failures by kind: county_contact_card 2; host_contact_card 1 (a page for the city on a neighbouring city's site; counted wrong under the strict standard, ruling odw-essentials-standard-strict: a page on another government's site is not this government's official website. This is a change of judgement: the 2026-12-05 audit counted the same page right under its devoted-page rule); uncertain_generated_site 1. Not judged: 6 (no_answer 2, wall_403 2, robots_crawl_delay 1, empty_page 1). If every unjudged row were wrong: 90/100. Under the 2026-12-05 judgement (that page counted right): 91/94. Readers agreed on 98 of 100 rows. Two correct rows are county-site pages carrying the government's own business; if the strict reading were extended to every page on another government's site: 88/94.
 
 ### Meetings: Platform meetings, all four platforms pooled, re-check on 2026-12-14 data (odw-meetings)
 
