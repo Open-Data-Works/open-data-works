@@ -4,13 +4,17 @@
 // Nothing is typed into HTML by hand: scripts/release-v1-docs.mjs writes
 // workers/site/public/accuracy.html from renderAccuracyPage, and a test fails when it is stale.
 
-import { accuracyBenchmarksOf, type AccuracyBenchmark } from "./release-v1.js";
+import { ACCURACY_MIN_JUDGED, accuracyBenchmarksOf, type AccuracyBenchmark } from "./release-v1.js";
 import { wilson } from "./trust.js";
 
 export const ACCURACY_REPO_BLOB = "https://github.com/Open-Data-Works/open-data-works/blob/main";
 
-/** How a result stands against its bar. `pass` only when the 95% interval's lower bound clears it. */
-export type AccuracyStatus = "pass" | "beta" | "below" | "spot" | "unjudged";
+/**
+ * How a result stands against its bar. `pass` only when the 95% interval's lower bound clears it,
+ * on at least ACCURACY_MIN_JUDGED judged rows; `few` when fewer were judged and the point estimate
+ * meets the bar.
+ */
+export type AccuracyStatus = "pass" | "beta" | "few" | "below" | "spot" | "unjudged";
 
 /** Lower bound of the 95% Wilson interval in percent, unrounded (wilson() rounds to one decimal). */
 function wilsonLow(k: number, n: number): number {
@@ -30,13 +34,15 @@ export function accuracyStatus(b: {
   if (b.judged === 0) return "unjudged";
   if (b.bar === null) return "spot";
   if (b.correct > b.judged) return "below";
-  if (wilsonLow(b.correct, b.judged) >= b.bar * 100) return "pass";
-  return (b.correct / b.judged) * 100 >= b.bar * 100 ? "beta" : "below";
+  if ((b.correct / b.judged) * 100 < b.bar * 100) return "below";
+  if (b.judged < ACCURACY_MIN_JUDGED) return "few";
+  return wilsonLow(b.correct, b.judged) >= b.bar * 100 ? "pass" : "beta";
 }
 
 const STATUS_TEXT: Record<AccuracyStatus, string> = {
   pass: "Passes",
   beta: "Beta: point estimate meets the bar, interval does not",
+  few: `Too few judged (fewer than ${ACCURACY_MIN_JUDGED}): point estimate meets the bar, not yet gated`,
   below: "Below the bar",
   spot: "Spot check, not gated",
   unjudged: "Nothing could be judged",
@@ -299,7 +305,7 @@ export function renderAccuracyPage(benchmarks: readonly { file: string; json: un
         <h2 id="how">How to read this</h2>
         <ul class="ol">
           <li>Each result is a seeded random sample of stored rows, each compared with an official source or the platform record, by a person or, where a row says so, by a script or a model. Accuracy is correct / judged; rows that could not be judged are left out.</li>
-          <li>The interval is the 95% Wilson score interval. A result <b>passes</b> only when the whole interval is at or above the bar (95%; 97% for websites). A point estimate above the bar with a lower bound below it is <b>beta</b>: promising, not proven.</li>
+          <li>The interval is the 95% Wilson score interval. A result <b>passes</b> only when the whole interval is at or above the bar (95%; 97% for websites). A point estimate above the bar with a lower bound below it is <b>beta</b>: promising, not proven. A result needs at least ${ACCURACY_MIN_JUDGED} judged rows to pass or be beta; with fewer it is <b>too few judged</b>, unless its point estimate is already below the bar.</li>
           <li>Where two checks measured the same thing, the latest is shown and the earlier one is listed at the end.</li>
           <li>Numbers are generated from the benchmark file linked beside them. The two name-screen results exist only as written reports, so their counts are registered in the code and a test checks each against its report.</li>
         </ul>

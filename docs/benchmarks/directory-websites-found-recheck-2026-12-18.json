@@ -1,0 +1,441 @@
+{
+  "kind": "accuracy",
+  "dataset": "directory",
+  "scope": "Official website (odw-governments website_url), re-check on 2026-12-18 data after PRs #14 and #31",
+  "measure": "The URL is the government's official website",
+  "sample": "accuracy-recheck-2026-12-seed20261218",
+  "checked_on": "2026-12-18",
+  "drawn": 100,
+  "judged": 94,
+  "correct": 90,
+  "bar": 0.97,
+  "method": "Seeded draw as in the 2026-12-14 and 2026-12-15 re-checks (key ((rowid*48271+S) % 2147483647) * ((rowid*16807+S+1) % 2147483647) % 2147483647, S=20261218, ordered by key then rowid, first 100) from the 25,497 active governments with government_websites.status found on 2026-12-18; earlier draws not excluded (their sheets are not kept). One GET per URL with projects/gap-map/scripts/check-fetch.mjs (project user agent, robots.txt obeyed, >= 2 s per host; walls recorded, never worked around). Two independent readers (AI assistants, blind to each other) judged every row under the directory-v1 rule (a page devoted to the government on another government's site counts) as refined by PRs #14 and #31 (a contact card, officer list or tax page only does not count); the two disagreements were settled by a third reading. Unreadable rows are not judged; wrong and uncertain count against.",
+  "source": "docs/audits/websites-recheck-2026-12-18.md",
+  "notes": "Failures by kind: county_contact_card 2; host_contact_card 1 (a page for the city on a neighbouring city's site; counted wrong under the strict standard, ruling odw-essentials-standard-strict: a page on another government's site is not this government's official website. This is a change of judgement: the 2026-12-05 audit counted the same page right under its devoted-page rule); uncertain_generated_site 1. Not judged: 6 (no_answer 2, wall_403 2, robots_crawl_delay 1, empty_page 1). If every unjudged row were wrong: 90/100. Under the 2026-12-05 judgement (that page counted right): 91/94. Readers agreed on 98 of 100 rows. Two correct rows are county-site pages carrying the government's own business; they stay correct, as in the directory's own rules (PRs #14 and #31 accept a county-hosted page with the government's own business and reject one that is only a contact card or roster), while a peer government's site is not this government's (88/94 if they were counted wrong).",
+  "readers": {
+    "agreed": 98,
+    "disagreed": 2,
+    "reader_a": {
+      "correct": 92,
+      "wrong": 2,
+      "unjudged": 6
+    },
+    "reader_b": {
+      "correct": 90,
+      "wrong": 4,
+      "unjudged": 6
+    }
+  },
+  "rows": [
+    {
+      "government_id": "208131",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "183856",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "176845",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "166021",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "194891",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "136648",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "134574",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "168652",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "163667",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "194811",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "185811",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "115180",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "208860",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "193513",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "209624",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "168211",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "124153",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "162858",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "111919",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "191589",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "162221",
+      "verdict": "wrong",
+      "kind": "county_contact_card"
+    },
+    {
+      "government_id": "170923",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "132584",
+      "verdict": "unjudged",
+      "kind": "no_answer"
+    },
+    {
+      "government_id": "131688",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "140656",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "201942",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "161983",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "136530",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "170445",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "162234",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "170088",
+      "verdict": "unjudged",
+      "kind": "wall_403"
+    },
+    {
+      "government_id": "191484",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "193725",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "128501",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "133233",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "202500",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "194672",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "115051",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "110894",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "193341",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "109624",
+      "verdict": "unjudged",
+      "kind": "no_answer"
+    },
+    {
+      "government_id": "167174",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "171463",
+      "verdict": "unjudged",
+      "kind": "wall_403"
+    },
+    {
+      "government_id": "161887",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "131750",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "174572",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "184252",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "189993",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "115069",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "169463",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "183911",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "128382",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "126546",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "168760",
+      "verdict": "unjudged",
+      "kind": "robots_crawl_delay"
+    },
+    {
+      "government_id": "161906",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "123138",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "128103",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "184717",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "174042",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "166199",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "172263",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "139090",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "162432",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "132480",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "193784",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "104766",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "193061",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "207601",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "110221",
+      "verdict": "wrong",
+      "kind": "host_contact_card"
+    },
+    {
+      "government_id": "124062",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "104751",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "170532",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "175064",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "171032",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "106328",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "105913",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "124285",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "193161",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "174395",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "175783",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "160715",
+      "verdict": "wrong",
+      "kind": "uncertain_generated_site"
+    },
+    {
+      "government_id": "161810",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "204753",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "130204",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "172563",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "205488",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "189878",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "172531",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "128513",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "190440",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "167459",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "168158",
+      "verdict": "wrong",
+      "kind": "county_contact_card"
+    },
+    {
+      "government_id": "164121",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "129521",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "212072",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "184117",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "211258",
+      "verdict": "unjudged",
+      "kind": "empty_page"
+    },
+    {
+      "government_id": "166265",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "177033",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "193883",
+      "verdict": "correct"
+    }
+  ]
+}
