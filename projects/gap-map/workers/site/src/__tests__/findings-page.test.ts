@@ -64,6 +64,10 @@ describe("/findings", () => {
     const read = (f: string) => readFileSync(join(root, f), "utf8");
     expect(read("public/layout.js").match(/"\/findings", "Findings"/g)).toHaveLength(2);
     expect(read("public/about.html")).toContain('href="/findings"');
+    // /findings and /accuracy link to each other, and the findings footer carries Accuracy.
+    expect(read("public/accuracy.html")).toContain('href="/findings"');
+    const page = renderFindingsPage();
+    expect(page.match(/href="\/accuracy"/g)?.length).toBeGreaterThanOrEqual(2);
     expect(read("public/data.html")).toContain('href="/findings"');
     expect(read("public/sitemap.xml")).toContain("https://opendataworks.org/findings<");
     expect(read("wrangler.toml")).toMatch(/run_worker_first = \[[^\]]*"\/findings"/);
