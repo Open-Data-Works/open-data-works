@@ -15,7 +15,7 @@
     {
       "guid": "open-data-works",
       "name": "Open Data Works",
-      "description": "An open, source-linked directory of U.S. local government, still being built. It starts from the 38,736 counties, municipalities and townships in the 2022 Census of Governments and records the official website of each, with the source and check behind it. In the 2026-12-07 export, websites were resolved (found, or confirmed not to exist) for 29,415 of 38,627 active governments (76.2%). Next is where each civic essential (meetings, budget, ordinances, elections, permits, public records, notices) lives on that website. An index of public meetings, agenda items and recorded votes is built and documented in the v1 release package, but its bulk files are not yet published for download. Every value traces to a stored source file, and accuracy is measured on hand-checked random samples. The code runs on Cloudflare Workers, D1 and R2.",
+      "description": "An open, source-linked directory of U.S. local government, still being built. It starts from the 38,736 counties, municipalities and townships in the 2022 Census of Governments and records the official website of each, with the source and check behind it: on 2026-12-18, 25,497 of 38,603 active governments had a verified official website and 5,540 were confirmed to have none. It then locates where each civic essential (meetings, budget, ordinances, elections, permits, public records, notices) lives on that website, and indexes public meetings, agenda items and recorded votes from the governments' own meeting platforms (316,208 meetings, 616,524 agenda items, 973,222 votes). Every value traces to a stored source file; accuracy is measured on hand-checked random samples and published with its misses at opendataworks.org/accuracy. Free API and nightly bulk files at opendataworks.org/data. The code runs on Cloudflare Workers, D1 and R2.",
       "webpageUrl": {
         "url": "https://opendataworks.org"
       },
@@ -40,29 +40,43 @@
       {
         "guid": "contact-first",
         "type": "other",
-        "description": "No payment channel exists yet: no Open Collective, GitHub Sponsors, bank or payment-provider account. Email the contact address to talk about a grant or a fiscal sponsorship; a channel will be set up with the funder or sponsor."
+        "description": "Email the contact address to talk about a grant, a donation or a fiscal sponsorship."
+      },
+      {
+        "guid": "bank-transfer",
+        "type": "bank",
+        "address": "",
+        "description": "Bank transfer for an agreed grant. No account details are published; they are given by email after an award. Paid to the project's fiscal host once one exists, otherwise to the maintainer."
       }
     ],
     "plans": [
       {
+        "guid": "maintenance-grant",
+        "status": "active",
+        "name": "Maintenance grant",
+        "description": "Plan, not a payment link. A yearly grant for maintainer time and hosting (Cloudflare Workers, D1 and R2): keep every government's website and civic-essential locations re-verified, publish the nightly files and accuracy checks, fix reported errors, and extend the meetings index beyond the large platforms.",
+        "amount": 50000,
+        "currency": "USD",
+        "frequency": "yearly",
+        "channels": ["bank-transfer", "contact-first"]
+      },
+      {
         "guid": "fiscal-sponsorship",
         "status": "inactive",
         "name": "Fiscal sponsorship",
-        "description": "Plan, not a payment link, and marked inactive until a channel exists that can receive money. The project is looking for a fiscal sponsor that can receive grants and donations on its behalf, so the maintainer is not the account holder.",
+        "description": "Plan, not a payment link, and marked inactive until a fiscal host is in place. The project is looking for a fiscal sponsor that can receive grants and donations on its behalf.",
         "amount": 0,
         "currency": "USD",
         "frequency": "other",
         "channels": ["contact-first"]
-      },
+      }
+    ],
+    "history": [
       {
-        "guid": "project-grants",
-        "status": "inactive",
-        "name": "Project grants",
-        "description": "Plan, not a payment link, and marked inactive until a channel exists that can receive money. Grants would pay for maintainer time and hosting (Cloudflare Workers, D1 and R2) to reach the next coverage milestones of the website directory and to keep the data current. No amount is asked yet; the maintainer will agree scope and amount with a funder by email.",
-        "amount": 0,
+        "year": 2026,
+        "income": 0,
         "currency": "USD",
-        "frequency": "other",
-        "channels": ["contact-first"]
+        "description": "No outside funding; hosting and time paid by the maintainer."
       }
     ]
   }
