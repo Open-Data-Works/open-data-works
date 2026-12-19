@@ -51,7 +51,7 @@ with the 95% Wilson interval. Full table and methods: [`TRUST.md`](../release/v1
 | Roll-call votes: CivicClerk                          |          51 / 52 |      98.1% | 89.9–99.7 | too few judged  |
 | Civic essential locations (seven categories, strict) |   46–76 of 55–89 | 69.9–85.4% | see TRUST | below 95%       |
 
-These are the latest checks (re-checks on 2026-12-14, 2026-12-18 and 2026-12-19 data, fresh seeds). Earlier
+These are the latest checks (re-checks on 2026-12-14 and 2026-12-19 data, fresh seeds). Earlier
 checks of the same fields read higher (official website 87 / 88 on 2026-12-05) and are listed as
 superseded in [`TRUST.md`](../release/v1/TRUST.md) and on [/accuracy](https://opendataworks.org/accuracy).
 

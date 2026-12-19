@@ -24,7 +24,8 @@ requeue route (`requeue.mjs`) was not usable: it only takes accepted candidates.
 35 governments got their website back (one accepted candidate is an alternate: its government
 already had a website). The one still unreachable answers HTTP 480 and is not in the external
 checker's queue. So most of those failures were passing outages, not dead sites. `/v1/coverage`
-websites: 25,207 → 25,241.
+websites: 25,207 (2026-12-18) → 25,241 before the draw, a net gain of 34: the cron's own
+verifications in between account for the difference of one.
 
 ## Sample
 
