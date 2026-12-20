@@ -26,8 +26,6 @@ import {
   linkedCivicService,
   orgTitle,
   LISTING_DOUBTS,
-  NO_CIVIC_SERVICE,
-  PLACE_ORG_TITLE,
   placeSiblingFor,
   siblingMismatch,
   isCountyHost,
@@ -471,12 +469,11 @@ export function acceptOnSource(source: string, a: Assessment): Assessment {
     a.reasons.includes("title_names_other_government") &&
     !a.reasons.includes("text_name");
   // A directory listed the URL once; a page with no government evidence that reads as a
-  // festival, tourism or community site, or has no municipal-service word, is not the
-  // government's today (PLACE_ORG_TITLE in website-assess.ts). Research cites a source checked
+  // festival, tourism or community site, has no municipal-service word, or names another
+  // operator as its owner or only contact, is not the government's today (LISTING_DOUBTS in
+  // website-assess.ts). Research cites a source checked
   // when it was proposed and keeps its own rule.
-  const outlived =
-    source === "directory" &&
-    a.reasons.some((r) => r === PLACE_ORG_TITLE || r === NO_CIVIC_SERVICE);
+  const outlived = source === "directory" && a.reasons.some((r) => LISTING_DOUBTS.includes(r));
   // A state directory listed the URL for a town; the page is a county's own (its title names the
   // county) on the county's host: a tax-information page, the county homepage (Hackett and
   // Bergen WI, 2026-12-15). The listing does not make it the town's website.
@@ -582,7 +579,7 @@ async function robotsAllow(fetchFn: typeof fetch, url: URL): Promise<boolean> {
 }
 
 /**
- * A directory listing held back only by a listing doubt (PLACE_ORG_TITLE / NO_CIVIC_SERVICE)
+ * A directory listing held back only by a listing doubt (LISTING_DOUBTS)
  * gets one more look: the homepage's one same-site Government / City Hall / Residents / Council /
  * Departments link (civicLinkFor), or failing that its "Contact" link (contactLinkFor), fetched
  * when robots.txt allows it. When that page reads as the
@@ -2163,13 +2160,14 @@ interface Alternate {
  * When verification's rules last changed in a way that can turn an accepted candidate down
  * (#179 same-name sibling guard, #188 parked/placeholder/content-farm pages, #189 dead-host and
  * new-domain pages; PRs #14 and #31's county-host rules; the 2026-12-18 county card, generated
- * look-alike and peer-site rules, set to the day after they were written so nothing checked
+ * look-alike and peer-site rules; the 2026-12-19 check's county roster card, other-operator
+ * listing doubt and venue-title rules, set to the day after they were written so nothing checked
  * before their deploy passes as current). An alternate accepted before it is not promoted on that old verdict: it goes
  * back to `pending` (reason `requeued:promotion_recheck`) and the next run, which claims pending
  * candidates of governments without a website, checks it under the current rules. Move this
  * forward whenever such a rule ships.
  */
-export const ALTERNATE_RULES_SINCE = "2026-12-19T00:00:00Z";
+export const ALTERNATE_RULES_SINCE = "2026-12-21T00:00:00Z";
 
 /** The requeue reason of an alternate sent to be re-checked instead of promoted. */
 export const PROMOTION_RECHECK = "requeued:promotion_recheck";

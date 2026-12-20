@@ -112,6 +112,87 @@ const CIVIC_WORDS = [
  */
 export const PLACE_ORG_TITLE = "place_org_title";
 export const NO_CIVIC_SERVICE = "no_civic_service";
+/**
+ * `other_operator`: the page names another operator as its owner or only contact: every mailbox
+ * on it is an association's, chamber's, club's or foundation's (CementCommunityAssociation@,
+ * cementoklahoma.com, the 2026-12-19 check: a festival and tourism site on a town's listed URL),
+ * or its copyright line is such an organisation's. Read on the whole page, so it holds on pages
+ * too thin for NO_CIVIC_SERVICE.
+ */
+export const OTHER_OPERATOR = "other_operator";
+const OPERATOR_WORD =
+  "(?:association|assn|assoc|chamber|club|foundation|society|committee|festival|tourism|historical)";
+/**
+ * An organisation's mailbox: the operator word alone or ending the local part after a real word
+ * (cementcommunityassociation@, festival@, info.chamber@), never a surname inside it
+ * (dchambers@, jchamberlain@, clubb@).
+ */
+const OPERATOR_MAILBOX_RE = new RegExp(
+  `(?:^|[a-z0-9]{3}|[._+-])(?:${OPERATOR_WORD}|chamberofcommerce|commerce)$`,
+  "i",
+);
+/** An organisation word in a copyright owner's name ("Cement Chamber of Commerce"). */
+const OPERATOR_IN_NAME_RE = new RegExp(`\\b${OPERATOR_WORD}\\b`, "i");
+/** A copyright mark and the rest of its own text node (never the menu after it). */
+const COPYRIGHT_NODE_RE =
+  /([^<>]{0,40})(?:\u00a9|&copy;|&#169;|&#xa9;|\bcopyright\b)([^<>]{0,120})/gi;
+/** Content or photo credits name who wrote or shot something, not who runs the site. */
+const CREDIT_BEFORE_RE =
+  /\b(?:photos?|photograph\w*|images?|pictures?|content|text|articles?|maps?|courtesy)\b/i;
+const GOVERNMENT_OF_RE = /\b(?:city|town|village|township|borough|county|parish) of\b/i;
+const PAGE_EMAIL_RE = /\b([a-z0-9][a-z0-9._%+-]{0,63})@[a-z0-9-]+(?:\.[a-z0-9-]+)+\b/gi;
+
+/**
+ * Mailbox local parts with the government's own names (compacted) cut out, as separate pieces:
+ * "townofsocietyhill" -> ["townof"], "cementcommunityassociation" -> ["communityassociation"].
+ */
+function mailboxPieces(local: string, ownCompacts: readonly string[]): string[] {
+  let out = local.toLowerCase();
+  for (const c of ownCompacts) if (c.length >= 3) out = out.split(c).join(" ");
+  return out.split(" ").filter(Boolean);
+}
+
+/** A copyright owner's name with the government's own names cut out ("Country Club Hills"). */
+function withoutOwnNameWords(owner: string, ownNames: readonly string[]): string {
+  let out = normalizeText(owner);
+  for (const n of ownNames) if (n.trim().length >= 3) out = out.split(n).join(" ");
+  return out;
+}
+
+/**
+ * Whether the page names another operator as its owner or only contact (OTHER_OPERATOR): every
+ * mailbox on it is an organisation's, or its copyright line names an organisation as owner.
+ * `ownNames` are the government's name forms (nameForms(gov).names); words of its own name
+ * never count (Country Club Hills, Society Hill, chamberlaincityhall@).
+ */
+export function otherOperator(html: string, ownNames: readonly string[] = []): boolean {
+  const ownCompacts = ownNames.map((n) => n.replace(/[^a-z0-9]+/gi, "").toLowerCase());
+  const named = ownNames.map((n) => ` ${n.trim()} `);
+  // The whole body, as visibleText reads it: a builder's footer sits past 300 KB of markup
+  // (cementoklahoma.com, a Wix page).
+  const tagged = html
+    .slice(0, VISIBLE_TEXT_INPUT_MAX)
+    .replace(/<script[\s\S]*?(?:<\/script>|$)/gi, " ")
+    .replace(/<style[\s\S]*?(?:<\/style>|$)/gi, " ")
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, " ");
+  for (const m of decodeEntities(tagged).matchAll(COPYRIGHT_NODE_RE)) {
+    if (CREDIT_BEFORE_RE.test(m[1] ?? "")) continue;
+    // "© 2019-2025 by the Cement Lions Club. All rights reserved." -> "Cement Lions Club"
+    const owner = (m[2] ?? "")
+      .replace(/^[\s:|•·–-]*(?:\d{4}\s*(?:[-–]\s*\d{4})?)?[\s,:|•·–-]*(?:by\s+)?(?:the\s+)?/i, "")
+      .split(/[.,|•·;:]|\s[-–]\s|\ball rights\b/i)[0]!
+      .trim();
+    if (!owner || GOVERNMENT_OF_RE.test(owner)) continue;
+    // A town named like an organisation ("Country Club, Missouri"): its own name is not one.
+    if (OPERATOR_IN_NAME_RE.test(withoutOwnNameWords(owner, named))) return true;
+  }
+  const flat = decodeEntities(visibleText(tagged)).replace(/\s+/g, " ");
+  const boxes = [...flat.matchAll(PAGE_EMAIL_RE)].map((m) => m[1] ?? "");
+  return (
+    boxes.length > 0 &&
+    boxes.every((b) => mailboxPieces(b, ownCompacts).some((p) => OPERATOR_MAILBOX_RE.test(p)))
+  );
+}
 export const LISTING_TEXT_MIN = 1_000;
 const PLACE_ORG_TITLE_RE =
   /\b(?:visit|cable|internet|historic|history|tourist|tourism|festival|days 20\d\d|handbook|ghost towns?|geographic facts|state directory|foundation|recreation center|park district|state park|community club|commercial club|coming soon|under construction|under development|small town america|leisure and sport)\b/;
@@ -119,8 +200,14 @@ const CIVIC_SERVICE_RE =
   /\b(?:pay (?:your |my |a )?(?:water |utility |utilities |sewer )?bills?|utilities|utility billing|sewer|trash|garbage|court fines|municipal court|permits?|elections?|elected officials|city officials|town officials|staff|council|trustees|aldermen|alderman|ordinances?|mayor|clerk|minutes|agendas?|city hall|town hall|village hall|township hall|village board|town board|board of trustees|fire department|police department|budget|property tax|zoning|public notices?)\b/;
 
 /** The listing doubt a page without government evidence raises, if any (see PLACE_ORG_TITLE). */
-function listingDoubt(titleNorm: string, textNorm: string): string | null {
+function listingDoubt(
+  titleNorm: string,
+  textNorm: string,
+  html: string,
+  ownNames: readonly string[],
+): string | null {
   if (PLACE_ORG_TITLE_RE.test(titleNorm)) return PLACE_ORG_TITLE;
+  if (otherOperator(html, ownNames)) return OTHER_OPERATOR;
   if (textNorm.length < LISTING_TEXT_MIN || /\bcounty\b/.test(titleNorm)) return null;
   return CIVIC_SERVICE_RE.test(textNorm) ? null : NO_CIVIC_SERVICE;
 }
@@ -132,7 +219,11 @@ function listingDoubt(titleNorm: string, textNorm: string): string | null {
  * like a government section (civicLinkFor) and clears the doubt when that page reads as the
  * government's own (linkedCivicService): reason `linked_civic:<path>`.
  */
-export const LISTING_DOUBTS: readonly string[] = [PLACE_ORG_TITLE, NO_CIVIC_SERVICE];
+export const LISTING_DOUBTS: readonly string[] = [
+  PLACE_ORG_TITLE,
+  NO_CIVIC_SERVICE,
+  OTHER_OPERATOR,
+];
 export const LINKED_CIVIC = "linked_civic:";
 /** Distinct municipal-service words the linked page needs (a tourism blurb has one or two). */
 export const LINKED_SERVICE_MIN = 3;
@@ -417,6 +508,18 @@ export const FARM_KINDS_MIN = 3;
 const COMMERCIAL_TITLE_RE =
   /\b(?:lawyers|law firm|hotels? (?:in|deals)|hotel deals|host (?:software )?reviews?|personal injury)\b/;
 /**
+ * A commercial venue's title (weddings, a hotel, lodging, a resort) that carries the place's
+ * name: Unity Village MO's listed unityvillage.org is "Unity Village: Weddings, Meetings, Hotel"
+ * (the 2026-12-19 check). With no civic word on the page, the name match alone does not make it
+ * the village's: inconclusive (VENUE_TITLE), back to research, and a listing cannot vouch for it.
+ * A title that calls itself official or "Village of ..." is the government's own.
+ */
+export const VENUE_TITLE = "venue_title";
+const VENUE_TITLE_RE =
+  /\b(?:weddings?|wedding venue|hotels?|lodging|lodge and|resort|banquets?|bed and breakfast|event (?:venue|center|centre)|retreat center|conference center)\b/;
+const GOVERNMENT_SELF_TITLE_RE =
+  /\bofficial\b|\b(?:city|town|village|township|borough|county|parish) of\b/;
+/**
  * A lapsed government domain resold to a commercial topic site that kept the place's name in its
  * title: warrencountygov.com became "Warren County Gov - Substance Abuse Treatment Services"
  * (rehab SEO), adamscounty.com a "Local Business Directory" for another state's Adams County
@@ -577,7 +680,12 @@ export const OFFICE_LIST_MIN = 3;
 
 /** The page's URL path carries the bare name (/township/dover/): a county page about it. */
 function urlNamesGovernment(names: readonly string[], url: string): boolean {
-  const path = ` ${normalizeText(pathOf(url))} `;
+  return pathNamesGovernment(names, pathOf(url));
+}
+
+/** A URL path (decoded) carries the bare name: see urlNamesGovernment. */
+function pathNamesGovernment(names: readonly string[], rawPath: string): boolean {
+  const path = ` ${normalizeText(rawPath)} `;
   return names.some((n) => {
     const bare = n
       .replace(/\b(?:charter|civil|metro|township|twp|city|town|village|borough)\b/g, " ")
@@ -607,30 +715,132 @@ export function countyContactCard(
 }
 
 /**
- * Words of a government's own business or governance: its meetings, board and officers, records,
- * laws, money, taxes, zoning and permits. A county page about a town that carries none of them
- * (history and an address only) is the county's card about the town. A named officer list keeps
- * PR #14's rule: it is not caught here. Words in the county's own navigation count too, so a
- * county site whose menu says "Agendas & Minutes" is never caught (a known gap, not a false
- * rejection).
+ * Business a government's page carries: its agendas, minutes, budgets, ordinances, forms,
+ * permits and notices, as words or as documents (a PDF or Word link). A county page about a
+ * town that carries none of them is the county's card about the town, however it lists the
+ * town's officers or meeting time. Not counted (the 2026-12-19 check, Coates MN on Dakota
+ * County's site): a meeting schedule line ("Council Meetings: Second Monday, 6:30 p.m."), a
+ * roster of the mayor, council and clerk, a tax or election line. An officer list or contact card
+ * alone does not make a website (Desk ruling `odw-essentials-standard-strict`).
  */
 const GOVERNMENT_BUSINESS_RE =
-  /\b(?:agendas?|minutes|meet|meets|meetings?|budgets?|ordinances?|resolutions?|forms|permits?|notices?|hearings?|levy|levies|tax(?:es)?|zoning|elections?|calendar|council|board|trustees?|supervisors?|commissioners?|selectboard|aldermen|mayor|clerk|treasurer|officers?)\b/i;
+  /\b(?:pay (?:your |my |a )?(?:[a-z]+ ){0,3}bills?|utility bill(?:s|ing)?|agendas?|(?<!\d )minutes|packets?|budgets?|ordinances?|resolutions?|forms|permits?|notices?|hearings?|tax levy|levies|(?:19|20)\d\d levy|levy (?:certified|certification|hearing|rate)|documents|newsletters?|annual reports?|financial (?:reports?|statements?)|audits?)\b/i;
+/** A document's address: a file (spaces allowed in the name) or a CMS document center. */
+const DOCUMENT_HREF_RE =
+  /\.(?:pdf|docx?|xlsx?)(?:[?#]|$)|\/(?:DocumentCenter|ArchiveCenter|AgendaCenter)\b|\/Archive\.aspx\b/i;
+const HREF_VALUE_RE = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/gi;
 const CARD_EMAIL_RE = /\b[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}\b/i;
 export const NO_GOVERNMENT_BUSINESS = "no_government_business";
+/** Bound for the county card's own-content read (as judgeHomepage's). */
+const OWN_CONTENT_INPUT_MAX = 300_000;
+/** The host's chrome tags: its menus, banner and footer. */
+const CHROME_TAG_RE = /<(\/?)(nav|header|footer)(?=[\s>/])[^<>]{0,2000}>/gi;
+
+/**
+ * The page's own content: the `<main>` element when there is one, with the site's navigation,
+ * banner and footer removed. A county site's menu ("Public Notices", "Budget & Financial
+ * Reports") is the county's business, not the town's, and its length is not the town's page.
+ * One linear pass over the tags (nesting counted); a chrome element left unclosed is kept.
+ */
+export function ownContentHtml(html: string): string {
+  const h = html.slice(0, OWN_CONTENT_INPUT_MAX);
+  const open = /<main(?=[\s>])[^<>]{0,2000}>/i.exec(h);
+  let body = h;
+  if (open) {
+    const from = open.index + open[0].length;
+    const closeRe = /<\/main/gi;
+    closeRe.lastIndex = from;
+    const close = closeRe.exec(h);
+    body = h.slice(from, close ? close.index : undefined);
+  }
+  let out = "";
+  let kept = 0;
+  let depth = 0;
+  let dropFrom = 0;
+  for (const m of body.matchAll(CHROME_TAG_RE)) {
+    if (m[1] === "") {
+      if (depth === 0) {
+        out += body.slice(kept, m.index);
+        dropFrom = m.index;
+      }
+      depth++;
+    } else if (depth > 0) {
+      depth--;
+      if (depth === 0) {
+        out += " ";
+        kept = m.index + m[0].length;
+      }
+    }
+  }
+  return out + body.slice(depth > 0 ? dropFrom : kept);
+}
+
+/** A URL path with its %-escapes decoded ("/Society%20Hill/Minutes"); as given when malformed. */
+function safeDecode(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
+/** Whether a link is a document or names business (its text or address). */
+function businessLink(href: string, text: string): boolean {
+  return DOCUMENT_HREF_RE.test(href) || GOVERNMENT_BUSINESS_RE.test(text) ||
+    GOVERNMENT_BUSINESS_RE.test(href.replace(/[-_/.]+/g, " "));
+} // prettier-ignore
+
+/**
+ * A business link anywhere on the page that belongs to this government: under the page's own
+ * path (/coates/agendas from /coates) or naming it in its path. A town's own sub-menu or sidebar
+ * on a county CMS sits outside `<main>` or in a `<nav>`; the county's site-wide menu does not
+ * lead under the town's page.
+ */
+function ownBusinessLink(html: string, pageUrl: string, names: readonly string[]): boolean {
+  let base: URL;
+  try {
+    base = new URL(pageUrl);
+  } catch {
+    return false;
+  }
+  const own = safeDecode(base.pathname).replace(/\/+$/, "");
+  for (const { url, text } of anchors(html, pageUrl)) {
+    if (url.hostname.replace(/^www\./, "") !== base.hostname.replace(/^www\./, "")) continue;
+    const path = safeDecode(url.pathname);
+    const under = own.length > 1 && path.toLowerCase().startsWith(`${own.toLowerCase()}/`);
+    // "/franklin-county-forms" is the county's, though Franklin Township shares its name.
+    const notCounty = path.replace(/[a-z0-9]+[-_ ]county\b/gi, " ");
+    if (!under && !pathNamesGovernment(names, notCounty)) continue;
+    if (businessLink(path, text)) return true;
+  }
+  return false;
+}
 
 /**
  * A short page on a county's host that names the government but carries none of its business:
  * a history paragraph and the town's office address (Westfield IL on its county's site, the
- * 2026-12-18 check). Any word of the government's business or governance on the page
- * (GOVERNMENT_BUSINESS_RE) keeps it; so does a page over CONTACT_CARD_MAX_TEXT.
+ * 2026-12-18 check), or its officer roster and meeting time (Coates MN, the 2026-12-19 check).
+ * Read on the page's own content (ownContentHtml): any business word (GOVERNMENT_BUSINESS_RE) or
+ * document link there keeps it, as does a business link of this government's anywhere on the
+ * page (ownBusinessLink); so does own content over CONTACT_CARD_MAX_TEXT.
  */
-export function countyNoBusinessCard(gov: GovernmentIdentity, host: string, text: string): boolean {
+export function countyNoBusinessCard(
+  gov: GovernmentIdentity,
+  host: string,
+  html: string,
+  pageUrl = `https://${host}/`,
+  names: readonly string[] = nameForms(gov).names,
+): boolean {
   if (gov.gov_type === "county" || !COUNTY_HOST_RE.test(host)) return false;
-  const flat = decodeEntities(text).replace(/\s+/g, " ").trim();
+  const own = ownContentHtml(html);
+  const flat = decodeEntities(visibleText(own)).replace(/\s+/g, " ").trim();
   if (flat.length > CONTACT_CARD_MAX_TEXT) return false;
   if (!PHONE_RE.test(flat) && !CARD_EMAIL_RE.test(flat)) return false;
-  return !GOVERNMENT_BUSINESS_RE.test(flat);
+  if (GOVERNMENT_BUSINESS_RE.test(flat)) return false;
+  for (const m of own.matchAll(HREF_VALUE_RE)) {
+    if (DOCUMENT_HREF_RE.test(decodeEntities((m[1] ?? m[2] ?? m[3] ?? "").trim()))) return false;
+  }
+  return !ownBusinessLink(html.slice(0, OWN_CONTENT_INPUT_MAX), pageUrl, names);
 }
 
 /**
@@ -1466,7 +1676,7 @@ function judgeHomepage(
   }
 
   // A short county page about the government with none of its business is the county's card.
-  if (!hostName && countyNoBusinessCard(gov, host, text)) {
+  if (!hostName && countyNoBusinessCard(gov, host, html, page.finalUrl, forms.names)) {
     return {
       verdict: "rejected",
       score: 0,
@@ -1550,7 +1760,15 @@ function judgeHomepage(
     civic >= 1 &&
     UTILITY_TITLE_RE.test(titleNorm) &&
     !NON_GOVERNMENT_TITLE_RE.test(titleNorm.replace(UTILITY_WORDS_RE, " "));
+  // Not on a government domain: a .gov hotel tax page is still the government's.
+  const venue =
+    civic === 0 &&
+    !govDomain &&
+    VENUE_TITLE_RE.test(titleNorm) &&
+    !GOVERNMENT_SELF_TITLE_RE.test(titleNorm);
+  if (venue) reasons.push(VENUE_TITLE);
   const nonGovernment =
+    venue ||
     devOrg ||
     COMMERCIAL_TITLE_RE.test(titleNorm) ||
     (!officialTitle && !utilityTitleOnOwnDomain && NON_GOVERNMENT_TITLE_RE.test(titleNorm));
@@ -1586,7 +1804,7 @@ function judgeHomepage(
     verdict = "inconclusive";
     if (nameEvidence && !governmentEvidence) {
       reasons.unshift("no_government_evidence");
-      const doubt = listingDoubt(titleNorm, textNorm);
+      const doubt = listingDoubt(titleNorm, textNorm, page.body, forms.names);
       if (doubt) reasons.push(doubt);
     }
   }
