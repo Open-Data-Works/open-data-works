@@ -906,6 +906,38 @@ nothing: most such rows are real meetings with agendas. Counted as `placeholders
 `placeholderExamples` in the flow run detail, the api response and the loader's totals. Rows stored
 before the rule stay until a delete is approved.
 
+### Platform moves (governing body gone quiet)
+
+A government that moves its meetings to another platform leaves its old source answering with the
+old meetings, so its page shows stale meetings as if current (Rockport TX: AgendaCenter's City
+Council stops at 2024-10-03, the city moved to CivicClerk). Checked routinely, read-only:
+
+1. **Detect.** `GET /admin/meetings/stale[?days=90][&all=1]` (or ops query
+   `70-meetings-governing-stale`, the same rule as SQL) classifies every government with a
+   loadable source (core `meetings-stale.ts`): `fresh`, `stale` (governing body's latest past
+   meeting older than `days`), `no_governing_body`, `no_meetings`. A stale one is flagged when
+   another body is current (`others_fresh`) or a source still loads (`source_answers`); every
+   source failing (`source_failing`) is a fetch problem, not flagged. The governing body is told by
+   name from one registry (`governing-body-names.ts`: LIKE shapes, include + exclude, the TS
+   matcher and the SQL generated from it). Add a name variant there with a test case; never write
+   a LIKE for it elsewhere. The ops query is generated (`governingStaleOpsSql`): after a registry
+   change paste the new output into the file (its test fails until you do).
+2. **Re-discover.** `node projects/gap-map/scripts/meetings-rediscover.mjs --out results.json`
+   (dry run) reads `GET /admin/meetings/rediscover-queue`: each flagged government's homepage and up
+   to 2 own-site meetings pages, politely, for links into a platform we read that is not yet its
+   source (AgendaCenter only on its own host). `--post --session <link>` posts each as an essentials
+   research item (source `ai`, a `pending` meetings location at the platform's front page, the page
+   that links it as evidence). Outcomes (`REDISCOVERY_OUTCOMES`): `new_platform`, `other_platform`
+   (links a meetings platform we do not read: Granicus, BoardDocs, PrimeGov ...),
+   `known_platforms_only`, `no_platform_link`, `unreachable`, `blocked` (robots or a wall: never
+   worked around).
+3. **Then as for any location:** `essentials-verify.mjs --only-ids <new ids> --category meetings`,
+   `POST /admin/meetings/sources/refresh {"after_id": <first new id - 1>}`, `meetings-load.mjs
+--sources <new sources.tsv> --since <two years back>`.
+
+The old source stays: its older meetings are still true. Showing only the current platform on the
+town page is a page decision, not this flow's.
+
 ## Agenda items (Legistar, CivicClerk, eScribe)
 
 What a meeting takes up and decides (migration 0024, `core/src/agenda-items.ts`; Desk ruling

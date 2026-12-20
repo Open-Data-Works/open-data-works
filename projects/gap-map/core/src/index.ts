@@ -770,6 +770,51 @@ export type {
   ParsedDocument,
   LoadedPage,
 } from "./meetings.js";
+export {
+  GOVERNING_NAME_INCLUDES,
+  GOVERNING_NAME_EXCLUDES,
+  MAX_LIKE_PATTERN_BYTES,
+  governingBodySql,
+  isGoverningBodyName,
+  likeMatches,
+  normalizedBodyName,
+  normalizedNameSql,
+} from "./governing-body-names.js";
+export type { GoverningNameShape, GoverningNameExclude } from "./governing-body-names.js";
+export {
+  GOVERNING_STALE_DAYS,
+  GOVERNING_STALE_REASONS,
+  GOVERNING_STALE_STATUSES,
+  MAX_GOVERNING_STALE_DAYS,
+  MAX_GOVERNING_STALE_PAGE,
+  MIN_GOVERNING_STALE_DAYS,
+  classifyGoverningStaleness,
+  governingStaleAggregateSql,
+  governingStaleOpsSql,
+  governingStaleness,
+  staleCutoff,
+} from "./meetings-stale.js";
+export type {
+  GoverningStaleReason,
+  GoverningStaleReport,
+  GoverningStaleRow,
+  GoverningStaleStatus,
+  GoverningStaleness,
+} from "./meetings-stale.js";
+export {
+  MAX_REDISCOVERY_MEETING_PAGES,
+  MAX_REDISCOVERY_QUEUE,
+  REDISCOVERY_OUTCOMES,
+  UNREAD_MEETING_PLATFORMS,
+  newPlatformLinks,
+  platformPortalUrl,
+  unreadPlatformsOn,
+  platformKey,
+  platformLinksOn,
+  rediscoveryResearchItem,
+  rediscoveryTargets,
+} from "./meetings-rediscover.js";
+export type { PlatformLink, RediscoveryOutcome, RediscoveryTarget } from "./meetings-rediscover.js";
 
 export {
   EVIDENCE_SNAPSHOT_SOURCE,

@@ -1,0 +1,261 @@
+// Re-discovery of meeting platforms for governments whose governing body went quiet in the
+// sources we read (meetings-stale.ts): read the government's homepage (and its own-site meetings
+// pages) for links into a platform the loader reads (`meetingTenant`: Legistar, CivicClerk,
+// eScribe, AgendaCenter) that is not yet one of its sources. Each one is proposed through the
+// essentials research path (POST /admin/essentials/research: a `pending` meetings location with
+// the page that links it as evidence), so verification judges it and the source refresh turns a
+// confirmed one into a meeting source, as for any other location. Nothing here writes; the script
+// (scripts/meetings-rediscover.mjs) fetches politely and posts.
+import { extractOutboundLinksWithText } from "./html.js";
+import { MEETING_PLATFORMS, bareHost, meetingTenant } from "./meetings.js";
+import type { MeetingPlatform } from "./meetings.js";
+import type { GoverningStaleness } from "./meetings-stale.js";
+import { VENDOR_FINGERPRINTS } from "./vendors.js";
+
+/** What re-discovery found for one government (the script's report; completeness-tested). */
+export const REDISCOVERY_OUTCOMES = [
+  "new_platform", // a link into a platform we read that is not yet a source: proposed
+  "other_platform", // no new platform we read, but a link into a meetings platform we do not read
+  "known_platforms_only", // links only into platforms it already has as sources
+  "no_platform_link", // pages read, no link into a platform we read
+  "unreachable", // no page could be read (HTTP error, no answer)
+  "blocked", // robots.txt or a wall refused every page: never worked around
+] as const;
+export type RediscoveryOutcome = (typeof REDISCOVERY_OUTCOMES)[number];
+
+/** Pages read per government: its homepage plus at most this many own-site meetings pages. */
+export const MAX_REDISCOVERY_MEETING_PAGES = 2;
+/** Governments one queue page lists. */
+export const MAX_REDISCOVERY_QUEUE = 200;
+
+/**
+ * Meetings platforms the loader does not read, by link: the layer-2 vendor list for meetings
+ * (vendors.ts) less the four we read, plus hosts seen on governments' meetings pages that the
+ * vendor list does not name. Only says why a government stays stale; nothing is proposed.
+ */
+const READ_VENDOR_LABELS = new Set(["civicplus", "civicclerk", "legistar", "escribemeetings"]);
+export const UNREAD_MEETING_PLATFORMS: readonly { label: string; re: RegExp }[] = [
+  ...VENDOR_FINGERPRINTS.meetings
+    .filter((v) => !READ_VENDOR_LABELS.has(v.label))
+    .map((v) => ({ label: v.label, re: new RegExp(v.pattern, "i") })),
+  { label: "iqm2", re: /\.iqm2\.com/i },
+  { label: "municode_meetings", re: /municodemeetings\.com/i },
+  { label: "civicweb", re: /\.civicweb\.net/i },
+  { label: "diligent", re: /\.diligent\.community/i },
+  { label: "boardbook", re: /boardbook\.org/i },
+  { label: "agendaquick", re: /agendaquick\.com/i },
+];
+
+/** Labels of the meetings platforms we do not read that a page links to (each once, sorted). */
+export function unreadPlatformsOn(html: string, pageUrl: string): string[] {
+  const out = new Set<string>();
+  for (const l of extractOutboundLinksWithText(html, pageUrl)) {
+    if (meetingTenant(l.url)) continue;
+    for (const v of UNREAD_MEETING_PLATFORMS) if (v.re.test(l.url)) out.add(v.label);
+  }
+  return [...out].sort();
+}
+
+/**
+ * The address to propose for a tenant: the platform's own front page for it, not whichever deep
+ * link the page had (a meeting's media page, a calendar filtered to one year), so verification
+ * judges the portal.
+ */
+export function platformPortalUrl(platform: MeetingPlatform, tenant: string): string {
+  switch (platform) {
+    case "civicclerk":
+      return `https://${tenant}.portal.civicclerk.com/`;
+    case "legistar":
+      return `https://${tenant}.legistar.com/Calendar.aspx`;
+    case "escribe":
+      return `https://${tenant}.escribemeetings.com/`;
+    case "agendacenter":
+      return `${tenant}/AgendaCenter`;
+  }
+}
+
+/** A link into a platform we read, as found on one page. */
+export interface PlatformLink {
+  platform: MeetingPlatform;
+  tenant: string;
+  /** The link as the page has it (absolute). */
+  url: string;
+  /** Its visible text. */
+  text: string;
+  /** The page it was found on. */
+  foundOn: string;
+}
+
+/** platform|tenant, with an AgendaCenter tenant keyed by its bare host (www and apex are one). */
+export function platformKey(platform: MeetingPlatform, tenant: string): string {
+  return `${platform}|${platform === "agendacenter" ? (bareHost(tenant) ?? tenant) : tenant.toLowerCase()}`;
+}
+
+/** Every link on a page into a platform we read, one per tenant (the first seen). */
+export function platformLinksOn(html: string, pageUrl: string): PlatformLink[] {
+  const out = new Map<string, PlatformLink>();
+  for (const l of extractOutboundLinksWithText(html, pageUrl)) {
+    const t = meetingTenant(l.url);
+    if (!t) continue;
+    const key = platformKey(t.platform, t.tenant);
+    if (!out.has(key)) out.set(key, { ...t, url: l.url, text: l.text, foundOn: pageUrl });
+  }
+  return [...out.values()];
+}
+
+/**
+ * The links worth proposing: tenants the government has no source for, and AgendaCenter only on
+ * its own website's host (refreshMeetingSources skips any other: a county's AgendaCenter its towns
+ * link to lists the county's boards). One per tenant, in the order found.
+ */
+export function newPlatformLinks(
+  links: readonly PlatformLink[],
+  known: readonly { platform: string; tenant: string }[],
+  websiteUrl: string,
+): PlatformLink[] {
+  const have = new Set(
+    known
+      .filter((k): k is { platform: MeetingPlatform; tenant: string } =>
+        (MEETING_PLATFORMS as readonly string[]).includes(k.platform),
+      )
+      .map((k) => platformKey(k.platform, k.tenant)),
+  );
+  const site = bareHost(websiteUrl);
+  const out = new Map<string, PlatformLink>();
+  for (const l of links) {
+    const key = platformKey(l.platform, l.tenant);
+    if (have.has(key) || out.has(key)) continue;
+    if (l.platform === "agendacenter" && bareHost(l.tenant) !== site) continue;
+    out.set(key, l);
+  }
+  return [...out.values()];
+}
+
+/** One government re-discovery reads (the queue route's item). */
+export interface RediscoveryTarget {
+  government_id: string;
+  name: string;
+  state: string;
+  population: number | null;
+  website_url: string;
+  website_candidate_id: number;
+  /** Its meeting sources (any status). */
+  sources: { platform: string; tenant: string }[];
+  /** Confirmed own-site meetings pages (not on a platform), at most MAX_REDISCOVERY_MEETING_PAGES. */
+  pages: string[];
+  governing_latest: string | null;
+  other_latest: string | null;
+  reason: GoverningStaleness["reason"];
+}
+
+/**
+ * The flagged governments re-discovery reads, with what it needs: the current website and its
+ * candidate id (the research route checks it), existing sources, own-site meetings pages.
+ */
+export async function rediscoveryTargets(
+  db: D1Database,
+  flagged: readonly GoverningStaleness[],
+): Promise<RediscoveryTarget[]> {
+  const out: RediscoveryTarget[] = [];
+  for (let i = 0; i < flagged.length; i += 50) {
+    const chunk = flagged.slice(i, i + 50);
+    const ids = chunk.map((f) => f.government_id);
+    const marks = ids.map(() => "?").join(",");
+    const [sites, sources, pages] = await db.batch<Record<string, unknown>>([
+      db
+        .prepare(
+          `SELECT government_id, website_url, candidate_id FROM government_websites
+           WHERE status = 'found' AND website_url IS NOT NULL AND candidate_id IS NOT NULL
+             AND government_id IN (${marks})`,
+        )
+        .bind(...ids),
+      db
+        .prepare(
+          `SELECT government_id, platform, tenant FROM meeting_sources
+           WHERE government_id IN (${marks}) ORDER BY id`,
+        )
+        .bind(...ids),
+      db
+        .prepare(
+          `SELECT el.government_id, el.url FROM essential_locations el
+           JOIN government_websites gw ON gw.government_id = el.government_id
+            AND gw.status = 'found' AND gw.candidate_id = el.website_candidate_id
+           WHERE el.category = 'meetings' AND el.verdict = 'confirmed'
+             AND el.host_kind = 'own_site' AND el.government_id IN (${marks})
+           ORDER BY el.id`,
+        )
+        .bind(...ids),
+    ]);
+    const site = new Map(
+      (
+        sites!.results as { government_id: string; website_url: string; candidate_id: number }[]
+      ).map((r) => [r.government_id, r]),
+    );
+    const srcOf = new Map<string, { platform: string; tenant: string }[]>();
+    for (const r of sources!.results as {
+      government_id: string;
+      platform: string;
+      tenant: string;
+    }[]) {
+      const list = srcOf.get(r.government_id) ?? [];
+      list.push({ platform: r.platform, tenant: r.tenant });
+      srcOf.set(r.government_id, list);
+    }
+    const pagesOf = new Map<string, string[]>();
+    for (const r of pages!.results as { government_id: string; url: string }[]) {
+      if (meetingTenant(r.url)) continue; // a platform page: its tenant is already a source
+      if (r.url === site.get(r.government_id)?.website_url) continue; // read anyway
+      const list = pagesOf.get(r.government_id) ?? [];
+      if (list.length < MAX_REDISCOVERY_MEETING_PAGES && !list.includes(r.url)) list.push(r.url);
+      pagesOf.set(r.government_id, list);
+    }
+    for (const f of chunk) {
+      const s = site.get(f.government_id);
+      if (!s) continue; // no current website: nothing to read
+      out.push({
+        government_id: f.government_id,
+        name: f.name,
+        state: f.state,
+        population: f.population,
+        website_url: s.website_url,
+        website_candidate_id: s.candidate_id,
+        sources: srcOf.get(f.government_id) ?? [],
+        pages: pagesOf.get(f.government_id) ?? [],
+        governing_latest: f.governing_latest,
+        other_latest: f.other_latest,
+        reason: f.reason,
+      });
+    }
+  }
+  return out;
+}
+
+/** The research file entry (POST /admin/essentials/research) proposing one link. */
+export function rediscoveryResearchItem(
+  target: Pick<RediscoveryTarget, "government_id" | "website_candidate_id" | "governing_latest">,
+  link: PlatformLink,
+): {
+  government_id: string;
+  website_candidate_id: number;
+  category: "meetings";
+  url: string;
+  evidence: { url: string; note: string }[];
+  note: string;
+} {
+  const shown = link.text ? ` ("${link.text.slice(0, 120)}")` : "";
+  return {
+    government_id: target.government_id,
+    website_candidate_id: target.website_candidate_id,
+    category: "meetings",
+    url: platformPortalUrl(link.platform, link.tenant),
+    evidence: [
+      {
+        url: link.foundOn,
+        note: `This page links ${link.url}${shown}, a ${link.platform} meetings portal not yet read for this government.`,
+      },
+    ],
+    note:
+      `Platform re-discovery (scripts/meetings-rediscover.mjs): the governing body's latest ` +
+      `meeting in the sources read is ${target.governing_latest ?? "none"}.`,
+  };
+}
