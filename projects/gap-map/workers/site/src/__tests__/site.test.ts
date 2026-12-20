@@ -1,8 +1,17 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { NIGHTLY_FILE_NAMES, renderAccuracyPage } from "@gap-map/core";
+import {
+  NIGHTLY_FILE_NAMES,
+  SITE_FONT_PRELOADS,
+  SITE_FOOTER_HTML,
+  SITE_HEAD_FONTS_HTML,
+  SITE_HEADER_HTML,
+  SITE_NAV,
+  renderAccuracyPage,
+} from "@gap-map/core";
+import { renderFindingsPage } from "../findings-page.js";
 import worker, { isPublicApiPath, type Env } from "../index.js";
 
 /** A tiny R2 bucket: key → bytes. */
@@ -189,9 +198,66 @@ describe("static site files", () => {
     expect(about).toMatch(/no funding channel yet/);
     const support = about.slice(about.indexOf('id="support"'));
     expect(support).toContain('href="/contact"');
-    // The footer on every content page (index.html gets its footer from layout.js, as does every page with JavaScript) point at the Support section.
-    for (const f of [...pages.filter((p) => p !== "index.html"), "layout.js"])
-      expect(read(f), f).toContain("/about#support");
+    // The footer on every page (static HTML, also on /findings and /accuracy) points at it.
+    expect(SITE_FOOTER_HTML).toContain('href="/about#support"');
+  });
+
+  it("keeps the footer positive: no 'no funding' line, licences moved to /data (ruling odw-site-design-2026-12-20)", () => {
+    const footer = (h: string) =>
+      h.slice(h.indexOf('<footer class="foot"'), h.indexOf("</footer>"));
+    for (const h of [SITE_FOOTER_HTML, ...pages.map(read), renderFindingsPage()]) {
+      const foot = footer(h).replace(/\s+/g, " ");
+      expect(foot).not.toMatch(/no funding|one maintainer|Apache-2\.0|CC0|CC BY/i);
+      expect(foot).toContain(
+        'Free to reuse (<a href="/data#license">licenses</a>) · <a href="/contact">Report an error</a> · <a href="/about#support">Support this work</a>',
+      );
+    }
+    expect(read("data.html")).toContain('id="license"');
+  });
+
+  it("gives every page the same static header and footer, with the font preloads (core/src/site-chrome.ts)", () => {
+    for (const [name, h] of [
+      ...pages.map((f) => [f, read(f)] as const),
+      ["/findings", renderFindingsPage()] as const,
+    ]) {
+      expect(h, name).toContain(SITE_HEADER_HTML);
+      expect(h, name).toContain(SITE_FOOTER_HTML);
+      expect(h, name).toContain(SITE_HEAD_FONTS_HTML);
+      expect(h.indexOf(SITE_HEAD_FONTS_HTML), name).toBeLessThan(h.indexOf("/style.css"));
+    }
+  });
+
+  it("draws the same header links in layout.js as the static header, Menu notes included", () => {
+    const js = read("layout.js");
+    for (const n of SITE_NAV)
+      expect(js).toContain(`["${n.href}", "${n.label}", "${n.description}"]`);
+    expect(js.match(/^ {2}\["\//gm)).toHaveLength(SITE_NAV.length);
+    // The Menu sheet closes by Escape, the scrim and Close, and keeps focus inside while open.
+    for (const t of ['"Escape"', "e.target === sheet", '"Close"', '"Tab"', "button.focus()"])
+      expect(js).toContain(t);
+  });
+
+  it("self-hosts its fonts: no request to Google, every font file and its OFL licence are in /fonts", () => {
+    const all: string[] = [];
+    const walk = (d: string) => {
+      for (const e of readdirSync(d, { withFileTypes: true }))
+        if (e.isDirectory()) walk(join(d, e.name));
+        else if (/\.(html|js|css|json|txt|xml)$/.test(e.name)) all.push(join(d, e.name));
+    };
+    walk(dir);
+    for (const f of all)
+      expect(readFileSync(f, "utf8"), f).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+    const css = read("style.css");
+    const urls = [...css.matchAll(/url\((\/fonts\/[^)]+)\)/g)].map((m) => m[1]!);
+    expect(urls.length).toBe(6);
+    for (const u of [...urls, ...SITE_FONT_PRELOADS]) {
+      expect(u).toMatch(/\.woff2$/);
+      expect(statSync(join(dir, u)).size, u).toBeGreaterThan(10_000);
+    }
+    for (const p of SITE_FONT_PRELOADS) expect(urls).toContain(p);
+    expect(css.match(/font-display: swap/g)).toHaveLength(6);
+    for (const fam of ["atkinson-hyperlegible-next", "schibsted-grotesk", "spline-sans-mono"])
+      expect(read(`fonts/${fam}-OFL.txt`)).toContain("SIL Open Font License, Version 1.1");
   });
 
   it("builds the contact address in layout.js from parts", () => {
@@ -216,10 +282,6 @@ describe("static site files", () => {
     for (const f of pages) {
       const h = read(f);
       expect(h, f).toContain('id="foot"');
-      // Without JavaScript the footer still has the code link, licences and support line.
-      if (f !== "index.html")
-        for (const t of ["github.com/Open-Data-Works", "Apache-2.0", "CC0 1.0", "Support:"])
-          expect(h, `${f} footer ${t}`).toContain(t);
       expect(h, f).toContain('class="skip"');
       expect(h, f).toMatch(/<title>[^<]+<\/title>/);
       for (const m of ["description", "og:title", "og:image", "twitter:card"])
@@ -386,9 +448,7 @@ describe("static site files", () => {
       }));
     // Stale? Run: pnpm turbo build --filter=@gap-map/core && node projects/gap-map/scripts/release-v1-docs.mjs
     expect(read("accuracy.html")).toBe(renderAccuracyPage(files));
-    // index.html is an empty shell that layout.js fills.
-    for (const f of pages.filter((p) => p !== "index.html"))
-      expect(read(f), f).toContain('href="/accuracy"');
-    expect(read("layout.js")).toContain('["/accuracy", "Accuracy"]');
+    for (const f of pages) expect(read(f), f).toContain('href="/accuracy"');
+    expect(read("layout.js")).toContain('["/accuracy", "Accuracy",');
   });
 });

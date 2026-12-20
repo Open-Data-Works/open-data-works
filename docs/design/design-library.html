@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open Data Works design library</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Schibsted+Grotesk:wght@500;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;600;700&family=Hanken+Grotesk:wght@400;600;700;800&family=Spline+Sans+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --paper: #f8f7f3;
+        --surface: #ffffff;
+        --ink: #14171b;
+        --mute: #5a6068;
+        --line: #dcd8cf;
+        --blue: #1b4a8a;
+        --stamp: #b8401a;
+        --ok-bg: #e6eef8;
+        --ok: #1b4a8a;
+        --warn-bg: #f7edd8;
+        --warn: #7a5200;
+        --none-bg: #eceae4;
+        --none: #4f555c;
+        --bad-bg: #f9e3dc;
+        --bad: #9b2c10;
+        --scrim: rgba(20, 23, 27, 0.4);
+        --head: "Schibsted Grotesk";
+        --body: "Atkinson Hyperlegible Next";
+        --mono: "Spline Sans Mono";
+        --r: 4px;
+      }
+      :root[data-theme="dark"] {
+        --paper: #111316;
+        --surface: #1a1d21;
+        --ink: #ecebe6;
+        --mute: #a3a8ae;
+        --line: #2d3137;
+        --blue: #8fb5ec;
+        --stamp: #ef8a5e;
+        --ok-bg: #1b2738;
+        --ok: #8fb5ec;
+        --warn-bg: #2f2713;
+        --warn: #e7c37b;
+        --none-bg: #24272c;
+        --none: #b4b9bf;
+        --bad-bg: #3a1f16;
+        --bad: #f0a487;
+        --scrim: rgba(0, 0, 0, 0.6);
+      }
+      :root[data-pair="b"] {
+        --head: "Bricolage Grotesque";
+        --body: "Public Sans";
+      }
+      :root[data-pair="c"] {
+        --head: "Hanken Grotesk";
+        --body: "Hanken Grotesk";
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.5 var(--body),
+          system-ui,
+          sans-serif;
+      }
+      .wrap {
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 16px 16px 64px;
+      }
+      h1,
+      h2,
+      h3,
+      .head {
+        font-family: var(--head), system-ui, sans-serif;
+        letter-spacing: -0.015em;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.1;
+        margin: 8px 0 6px;
+        font-weight: 800;
+      }
+      h2 {
+        font-size: 22px;
+        margin: 40px 0 4px;
+        font-weight: 700;
+        padding-top: 16px;
+        border-top: 2px solid var(--ink);
+      }
+      h3 {
+        font-size: 16px;
+        margin: 20px 0 8px;
+        font-weight: 700;
+      }
+      p {
+        margin: 6px 0;
+      }
+      .lede {
+        color: var(--mute);
+      }
+      .mono {
+        font-family: var(--mono), ui-monospace, monospace;
+        font-size: 13px;
+      }
+      a {
+        color: var(--blue);
+        text-underline-offset: 3px;
+      }
+      .ctrl {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+        padding: 10px 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      .ctrl span {
+        font-size: 13px;
+        color: var(--mute);
+        margin-right: 2px;
+      }
+      .seg {
+        font: inherit;
+        font-size: 14px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: var(--r);
+        cursor: pointer;
+      }
+      .seg[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--paper);
+        border-color: var(--ink);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+      }
+      .sw {
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        overflow: hidden;
+        background: var(--surface);
+      }
+      .sw .chip {
+        height: 56px;
+        border-bottom: 1px solid var(--line);
+      }
+      .sw div.l {
+        padding: 8px;
+        font-size: 13px;
+      }
+      .sw b {
+        display: block;
+        font-size: 14px;
+      }
+      .sw .ok {
+        color: var(--mute);
+      }
+      .scale div {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        border-bottom: 1px solid var(--line);
+        padding: 8px 0;
+      }
+      .scale small {
+        flex: none;
+        width: 92px;
+        color: var(--mute);
+        font-size: 12px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 16px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      @media (min-width: 700px) {
+        .two {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      /* brand */
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--head), sans-serif;
+        font-weight: 800;
+        font-size: 17px;
+        color: var(--ink);
+        text-decoration: none;
+        letter-spacing: -0.01em;
+      }
+      .mark {
+        width: 18px;
+        height: 18px;
+        border: 2px solid var(--ink);
+        display: grid;
+        grid-template-rows: 1fr 1fr 1fr;
+        padding: 2px;
+        gap: 2px;
+        flex: none;
+      }
+      .mark i {
+        display: block;
+        background: var(--ink);
+      }
+      .mark i:nth-child(2) {
+        width: 70%;
+      }
+      .mark i:nth-child(3) {
+        width: 45%;
+        background: var(--stamp);
+      }
+      .big .mark {
+        width: 44px;
+        height: 44px;
+        border-width: 4px;
+        padding: 5px;
+        gap: 4px;
+      }
+      .big {
+        font-size: 34px;
+        gap: 14px;
+      }
+      /* components */
+      .hdr {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+        background: var(--paper);
+      }
+      .btn {
+        font: inherit;
+        font-weight: 600;
+        font-size: 15px;
+        border-radius: var(--r);
+        padding: 9px 14px;
+        cursor: pointer;
+      }
+      .btn.primary {
+        background: var(--ink);
+        color: var(--paper);
+        border: 1px solid var(--ink);
+      }
+      .btn.secondary {
+        background: transparent;
+        color: var(--ink);
+        border: 1px solid var(--ink);
+      }
+      .btn.quiet {
+        background: var(--surface);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        font-size: 14px;
+        padding: 6px 10px;
+      }
+      .btn:focus-visible,
+      .search input:focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+      label.sl {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      .search {
+        display: flex;
+        border: 2px solid var(--ink);
+        border-radius: var(--r);
+        background: var(--surface);
+      }
+      .search input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 17px;
+        padding: 12px;
+      }
+      .search button {
+        border: 0;
+        background: var(--ink);
+        color: var(--paper);
+        font: inherit;
+        font-weight: 600;
+        padding: 0 16px;
+        border-radius: 0;
+      }
+      .fact {
+        border-left: 3px solid var(--stamp);
+        padding: 2px 0 2px 12px;
+      }
+      .k {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--mute);
+        font-weight: 600;
+      }
+      .res {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid var(--line);
+      }
+      .res li {
+        border-bottom: 1px solid var(--line);
+        padding: 11px 2px;
+      }
+      .res span {
+        display: block;
+        font-size: 13px;
+        color: var(--mute);
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 7px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 3px;
+      }
+      .t-ok {
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .t-warn {
+        background: var(--warn-bg);
+        color: var(--warn);
+      }
+      .t-none {
+        background: var(--none-bg);
+        color: var(--none);
+      }
+      .t-bad {
+        background: var(--bad-bg);
+        color: var(--bad);
+      }
+      .src {
+        font-size: 12px;
+        color: var(--mute);
+        margin-top: 6px;
+      }
+      .ftr {
+        font-size: 13px;
+        color: var(--mute);
+        border-top: 1px solid var(--line);
+        padding: 12px 0 0;
+      }
+      .ftr a {
+        color: var(--mute);
+      }
+      .ftr .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        margin-bottom: 4px;
+      }
+      /* layers */
+      .stack {
+        position: relative;
+        height: 250px;
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        background: var(--paper);
+        overflow: hidden;
+      }
+      .stack .s1 {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        top: 16px;
+        bottom: 16px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 10px;
+      }
+      .stack .scr {
+        position: absolute;
+        inset: 0;
+        background: var(--scrim);
+      }
+      .stack .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+        padding: 6px 14px 10px;
+      }
+      .stack .sheet div {
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+      }
+      .lay {
+        font-size: 12px;
+        color: var(--mute);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+      }
+      td,
+      th {
+        border-bottom: 1px solid var(--line);
+        padding: 7px 6px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--mute);
+      }
+      .space {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .space div {
+        background: var(--blue);
+        opacity: 0.8;
+      }
+      .space figure {
+        margin: 0;
+        text-align: center;
+        font-size: 12px;
+        color: var(--mute);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="ctrl" role="group" aria-label="Preview">
+        <span>Fonts</span>
+        <button class="seg" data-pair="a" aria-pressed="true">A · Schibsted + Atkinson</button>
+        <button class="seg" data-pair="b" aria-pressed="false">B · Bricolage + Public Sans</button>
+        <button class="seg" data-pair="c" aria-pressed="false">C · Hanken</button>
+        <button class="seg" id="theme" aria-pressed="false">Dark</button>
+      </div>
+
+      <p class="k" style="margin-top: 18px">Design library · draft 2026-12-20</p>
+      <h1>Open Data Works</h1>
+      <p class="lede">
+        Only what the site uses: type, colour, shape, layers and the dozen parts on its pages.
+        Switch the fonts and dark mode at the top; every sample on this page follows.
+      </p>
+
+      <h2>Identity</h2>
+      <p>
+        The mark is a record: three lines of a list, the last one in stamp red, the one line that
+        was checked. It reads at 16px in a browser tab and at 44px on a card.
+      </p>
+      <div class="card" style="display: flex; flex-wrap: wrap; gap: 28px; align-items: center">
+        <span class="brand big"
+          ><span class="mark"><i></i><i></i><i></i></span>Open Data Works</span
+        >
+        <span class="brand"
+          ><span class="mark"><i></i><i></i><i></i></span>Open Data Works</span
+        >
+      </div>
+      <p class="lede" style="font-size: 14px">
+        Voice: plain, exact, calm. Numbers carry their date and source. No exclamation marks, no
+        "unlock", no "powered by AI".
+      </p>
+
+      <h2>Type</h2>
+      <p id="pairNote" class="lede"></p>
+      <div class="scale card">
+        <div>
+          <small>Display 40/34</small
+          ><span class="head" style="font-size: 34px; font-weight: 800; line-height: 1.1"
+            >Find any U.S. local government.</span
+          >
+        </div>
+        <div>
+          <small>Page title 26</small
+          ><span class="head" style="font-size: 26px; font-weight: 700">City of Rockport</span>
+        </div>
+        <div>
+          <small>Section 18</small
+          ><span class="head" style="font-size: 18px; font-weight: 700"
+            >Where things are on its website</span
+          >
+        </div>
+        <div>
+          <small>Body 16</small
+          ><span>Its official website, meetings, budget and laws, each with its source.</span>
+        </div>
+        <div>
+          <small>Small 13</small
+          ><span style="font-size: 13px; color: var(--mute)"
+            >Found by crawling the official site, then checked · Dec 16</span
+          >
+        </div>
+        <div><small>Label 12</small><span class="k">From the data</span></div>
+        <div>
+          <small>Numbers</small
+          ><span class="num" style="font-size: 20px">25,241 · $28,683,000 · 92.7%</span>
+        </div>
+        <div>
+          <small>Mono 13</small
+          ><span class="mono">id 194122 · sha256 9f2c…e81a · seed 20261219</span>
+        </div>
+      </div>
+
+      <h2>Colour</h2>
+      <p class="lede">
+        Ink and paper do almost all the work. Civic blue means "you can go there" (links, focus).
+        Stamp red is the signature: the mark and the fact bar, never for errors or buttons. Contrast
+        is measured live against the page colour.
+      </p>
+      <div class="grid" id="swatches"></div>
+      <h3>Status tags</h3>
+      <p style="display: flex; flex-wrap: wrap; gap: 8px">
+        <span class="tag t-ok">Verified</span><span class="tag t-warn">Not found yet</span
+        ><span class="tag t-none">No website</span><span class="tag t-none">Beta</span
+        ><span class="tag t-bad">Below the bar</span>
+      </p>
+
+      <h2>Shape and space</h2>
+      <table>
+        <tr>
+          <th>Token</th>
+          <th>Value</th>
+          <th>Used for</th>
+        </tr>
+        <tr>
+          <td>Corner</td>
+          <td>4px (tags 3px)</td>
+          <td>Every box, button and field. No pills, no circles.</td>
+        </tr>
+        <tr>
+          <td>Rule</td>
+          <td>1px line colour</td>
+          <td>Rows, cards, header and footer edges.</td>
+        </tr>
+        <tr>
+          <td>Strong rule</td>
+          <td>2px ink</td>
+          <td>The search field and section breaks: the two things you should notice.</td>
+        </tr>
+        <tr>
+          <td>Shadow</td>
+          <td>none</td>
+          <td>Depth comes from layers and rules, not shadows or glows.</td>
+        </tr>
+        <tr>
+          <td>Focus</td>
+          <td>3px civic blue outline, 2px gap</td>
+          <td>Keyboard focus on every control.</td>
+        </tr>
+      </table>
+      <h3>Spacing steps</h3>
+      <div class="space card">
+        <figure>
+          <div style="width: 4px; height: 4px"></div>
+          4
+        </figure>
+        <figure>
+          <div style="width: 8px; height: 8px"></div>
+          8
+        </figure>
+        <figure>
+          <div style="width: 12px; height: 12px"></div>
+          12
+        </figure>
+        <figure>
+          <div style="width: 16px; height: 16px"></div>
+          16
+        </figure>
+        <figure>
+          <div style="width: 24px; height: 24px"></div>
+          24
+        </figure>
+        <figure>
+          <div style="width: 40px; height: 40px"></div>
+          40
+        </figure>
+        <figure>
+          <div style="width: 72px; height: 72px"></div>
+          72
+        </figure>
+      </div>
+      <p class="lede" style="font-size: 14px">
+        Page sides 16px on a phone, centred 760px column on desktop.
+      </p>
+
+      <h2>Layers</h2>
+      <p class="lede">
+        Three levels, each one step lighter in light mode and one step lighter in dark mode. Only
+        the menu sheet sits above the page, over a scrim.
+      </p>
+      <div class="two">
+        <div>
+          <div class="stack">
+            <div class="s1">
+              <b class="head">Surface</b>
+              <p class="lay">Cards, fields, the town page sections (white / #1a1d21)</p>
+            </div>
+            <p class="lay" style="position: absolute; bottom: 0; left: 16px">
+              Paper: the page (#f8f7f3 / #111316)
+            </p>
+          </div>
+        </div>
+        <div>
+          <div class="stack">
+            <div class="s1"></div>
+            <div class="scr"></div>
+            <div class="sheet">
+              <div><b>Explore</b></div>
+              <div><b>Data</b></div>
+              <div><b>Findings</b></div>
+            </div>
+            <p class="lay" style="position: absolute; bottom: 4px; left: 14px; color: #fff">
+              Sheet over a scrim: the phone menu
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <h2>Parts in use</h2>
+      <div class="two">
+        <div class="card" style="padding: 0">
+          <div class="hdr">
+            <span class="brand"
+              ><span class="mark"><i></i><i></i><i></i></span>Open Data Works</span
+            ><button class="btn quiet">Menu</button>
+          </div>
+          <div style="padding: 14px"><p class="k">Header, phone</p></div>
+        </div>
+        <div class="card">
+          <p class="k">Buttons</p>
+          <p style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px">
+            <button class="btn primary">Search</button
+            ><button class="btn secondary">Download this town's data</button
+            ><a href="#" style="align-self: center">Report a wrong website</a>
+          </p>
+        </div>
+        <div class="card">
+          <label class="sl" for="q">Town, city, county or township</label>
+          <div class="search">
+            <input id="q" placeholder="e.g. Rockport" /><button>Search</button>
+          </div>
+          <div class="fact" style="margin-top: 16px">
+            <div class="k">From the data</div>
+            92.7% of recorded roll-call votes in 373 local governments this year had no "no" vote.
+            <a href="#">See the finding</a>
+          </div>
+        </div>
+        <div class="card">
+          <p class="k">Search result</p>
+          <ul class="res">
+            <li><b>City of Rockport</b><span>Texas · municipality · pop. 10,436</span></li>
+            <li>
+              <b>City of Rockport</b>
+              <span class="tag t-none" style="display: inline-block">No website</span
+              ><span>Kentucky · municipality · pop. 266</span>
+            </li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 style="margin-top: 0">Where things are on its website</h3>
+          <div class="row"><span>Meetings</span><a href="#">Open</a></div>
+          <div class="row"><span>Budget</span><a href="#">Open</a></div>
+          <div class="row"><span>Permits</span><span class="tag t-warn">Not found yet</span></div>
+          <div class="row"><span>Revenue (2022)</span><span class="num">$28.7M</span></div>
+          <div class="src">Found by crawling the official site, then checked · Dec 16</div>
+        </div>
+        <div class="card">
+          <p class="k">Footer</p>
+          <div class="ftr">
+            <div class="links">
+              <a href="#">About</a><a href="#">Accuracy</a><a href="#">Contact</a
+              ><a href="#">Terms</a><a href="#">Privacy</a><a href="#">Accessibility</a
+              ><a href="#">Code</a>
+            </div>
+            Free to reuse (<a href="#">licenses</a>) · <a href="#">Report an error</a> ·
+            <a href="#">Support this work</a>
+          </div>
+        </div>
+      </div>
+
+      <h2>Fonts: why these</h2>
+      <table>
+        <tr>
+          <th>Pairing</th>
+          <th>Headings</th>
+          <th>Body</th>
+          <th>Feel</th>
+        </tr>
+        <tr>
+          <td><b>A (recommended)</b></td>
+          <td>Schibsted Grotesk, made for a Nordic news group</td>
+          <td>Atkinson Hyperlegible Next, made by the Braille Institute for low-vision readers</td>
+          <td>
+            Newsroom and public service. Distinct letter shapes (1 l I, 0 O) help with ids and
+            numbers.
+          </td>
+        </tr>
+        <tr>
+          <td>B</td>
+          <td>Bricolage Grotesque</td>
+          <td>Public Sans, the U.S. government's own web font</td>
+          <td>Most "official"; headings have more character.</td>
+        </tr>
+        <tr>
+          <td>C</td>
+          <td>Hanken Grotesk for everything</td>
+          <td>Hanken Grotesk</td>
+          <td>Quietest and most neutral; least unique.</td>
+        </tr>
+      </table>
+      <p class="lede" style="font-size: 14px">
+        All are free under the SIL Open Font License. The site would host the files itself (no
+        Google request from visitors). Spline Sans Mono for ids and hashes in every pairing.
+      </p>
+    </div>
+    <script>
+      const toks = [
+        ["Paper", "--paper", "Page background"],
+        ["Surface", "--surface", "Cards and fields"],
+        ["Ink", "--ink", "Text, strong rules, primary button"],
+        ["Mute", "--mute", "Secondary text, sources"],
+        ["Line", "--line", "Rules and borders"],
+        ["Civic blue", "--blue", "Links and focus"],
+        ["Stamp red", "--stamp", "Mark and fact bar only"],
+      ];
+      function lum(h) {
+        const c = [1, 3, 5]
+          .map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+          .map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+      }
+      function ratio(a, b) {
+        const x = lum(a),
+          y = lum(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+      }
+      function swatches() {
+        const cs = getComputedStyle(document.documentElement);
+        const bg = cs.getPropertyValue("--paper").trim();
+        const g = document.getElementById("swatches");
+        g.innerHTML = "";
+        for (const [n, v, u] of toks) {
+          const hex = cs.getPropertyValue(v).trim();
+          const d = document.createElement("div");
+          d.className = "sw";
+          const c = document.createElement("div");
+          c.className = "chip";
+          c.style.background = hex;
+          const l = document.createElement("div");
+          l.className = "l";
+          const text = ["--ink", "--mute", "--blue", "--stamp"].includes(v);
+          const r = ratio(hex, bg);
+          l.innerHTML = '<b></b><span class="mono"></span><div></div><div class="ok"></div>';
+          l.children[0].textContent = n;
+          l.children[1].textContent = hex;
+          l.children[2].textContent = u;
+          l.children[3].textContent = text
+            ? "Contrast " + r.toFixed(1) + ":1 " + (r >= 4.5 ? "AA ✓" : "below AA")
+            : "";
+          d.dataset.ratio = text ? r.toFixed(2) : "";
+          d.append(c, l);
+          g.append(d);
+        }
+      }
+      const notes = {
+        a: "A: Schibsted Grotesk headings, Atkinson Hyperlegible Next body.",
+        b: "B: Bricolage Grotesque headings, Public Sans body.",
+        c: "C: Hanken Grotesk throughout.",
+      };
+      function pair(p) {
+        document.documentElement.dataset.pair = p;
+        document
+          .querySelectorAll("[data-pair]")
+          .forEach(
+            (b) =>
+              b.tagName === "BUTTON" &&
+              b.setAttribute("aria-pressed", String(b.dataset.pair === p)),
+          );
+        document.getElementById("pairNote").textContent = notes[p];
+      }
+      document
+        .querySelectorAll("button[data-pair]")
+        .forEach((b) => (b.onclick = () => pair(b.dataset.pair)));
+      const th = document.getElementById("theme");
+      th.onclick = () => {
+        const d = document.documentElement.dataset.theme !== "dark";
+        document.documentElement.dataset.theme = d ? "dark" : "light";
+        th.setAttribute("aria-pressed", String(d));
+        swatches();
+      };
+      pair("a");
+      swatches();
+    </script>
+  </body>
+</html>
