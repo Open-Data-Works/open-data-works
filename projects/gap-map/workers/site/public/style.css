@@ -852,6 +852,10 @@ thead th {
   font-size: 26px;
   font-variant-numeric: tabular-nums;
 }
+/* Room under the footer for Explore's fixed count bar, so the footer links stay reachable. */
+body[data-page="explore"] .wrap {
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
 .bar {
   position: fixed;
   left: 0;

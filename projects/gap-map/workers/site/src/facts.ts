@@ -108,10 +108,17 @@ export async function serveFacts(
   let counts: HomeFact[] = [];
   let partial = false;
   try {
-    const res = await api.fetch(new Request(new URL("/v1/coverage", request.url)));
+    // The visitor's headers go along (cf-connecting-ip above all): the api rate-limits per
+    // address, and a bare request would put every visitor in one shared bucket.
+    const res = await api.fetch(
+      new Request(new URL("/v1/coverage", request.url), { headers: request.headers }),
+    );
     const body: unknown = res.ok ? await res.json() : null;
     if (isCoverage(body)) counts = coverageFacts(body);
-    else partial = true;
+    else {
+      partial = true;
+      onError(new Error(`coverage answered ${res.status}`));
+    }
   } catch (err) {
     onError(err);
     partial = true;

@@ -102,6 +102,21 @@ describe("home page facts (/facts.json)", () => {
     }
   });
 
+  it("passes the visitor's address to the api (it rate-limits per address) and logs a bad answer", async () => {
+    const { env: e, fetch } = env(() => Promise.resolve(new Response("busy", { status: 429 })));
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    await worker.fetch(
+      new Request("https://site.test/facts.json", {
+        headers: { "cf-connecting-ip": "203.0.113.9" },
+      }),
+      e,
+    );
+    const req = (fetch.mock.calls[0] as unknown as [Request])[0];
+    expect(req.headers.get("cf-connecting-ip")).toBe("203.0.113.9");
+    expect(errors).toHaveBeenCalledTimes(1);
+    errors.mockRestore();
+  });
+
   it("is read-only and answers HEAD without a body", async () => {
     const ok = () => Promise.resolve(Response.json(COVERAGE));
     expect((await get(env(ok).env, "POST")).status).toBe(405);

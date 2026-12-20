@@ -162,7 +162,13 @@ function startFacts(box, input) {
     const f = facts[i];
     text.replaceChildren(`${f.text} `, el("a", { href: f.href }, f.link));
   };
-  const paused = () => document.activeElement === input || input.value.trim() !== "";
+  // Also paused while the fact itself has focus or the pointer (so its link is never swapped
+  // out from under a keyboard user or a click).
+  const paused = () =>
+    document.activeElement === input ||
+    input.value.trim() !== "" ||
+    box.contains(document.activeElement) ||
+    box.matches(":hover");
   const tick = () => {
     if (stopped || paused() || facts.length < 2) return;
     text.classList.add("out");
@@ -486,6 +492,9 @@ async function government(id) {
         ),
       ),
     );
+    // A shared section address (/g/<id>#s-meetings): the sections exist only now.
+    if (location.hash)
+      document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   } catch (err) {
     document.title = "Not found · Open Data Works";
     trackView();
