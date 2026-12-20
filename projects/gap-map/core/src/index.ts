@@ -1839,6 +1839,7 @@ export {
   SECTION_HOLDING,
   SECTION_NOT_FROM,
   UPCOMING_SHOWN,
+  UPCOMING_WINDOW_DAYS,
   displayName,
   exportGovernment,
   foldName,

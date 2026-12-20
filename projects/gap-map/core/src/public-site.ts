@@ -46,6 +46,16 @@ export const MEETINGS_UPCOMING_SHOWN = 2;
  */
 export const isGoverningMeetingBody = (name: string): boolean => isGoverningBodyName(name);
 
+/**
+ * "Upcoming" on the town page counts meetings in this many days only (chief's ruling 2026-12-20):
+ * platforms post a year of placeholder dates, and Rockport must not read "82 scheduled".
+ */
+export const UPCOMING_WINDOW_DAYS = 60;
+const upcomingUntil = (today: string): string =>
+  new Date(Date.parse(`${today}T00:00:00Z`) + UPCOMING_WINDOW_DAYS * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
 /** Meeting sources and (source, board) groups the profile reads at most. */
 export const MEETING_SOURCES_MAX = 10;
 export const MEETING_GROUPS_MAX = 300;
@@ -371,7 +381,7 @@ export interface MeetingBody {
   /** First and last held meeting (YYYY-MM-DD); null when none is held yet. */
   first: string | null;
   last: string | null;
-  /** Meetings scheduled after today, and the next one. */
+  /** Meetings scheduled in the next UPCOMING_WINDOW_DAYS days, and the next one at all. */
   upcoming: number;
   next: string | null;
   /** Platforms the board's meetings were read from. */
@@ -409,7 +419,9 @@ export interface QuietBody {
 }
 
 export interface UpcomingSummary {
+  /** Meetings in the next `window_days` days. */
   count: number;
+  window_days: number;
   next_date: string | null;
   next_body: string | null;
 }
@@ -576,14 +588,16 @@ export function shownMeetings(rows: readonly (Row & { upcoming: number })[]): Ro
 }
 
 /**
- * Published meetings per (source, board name), split at today (?2): the town page's board list and
+ * Published meetings per (source, board name), split at today (?2); `upcoming` counts only those
+ * up to ?3 (today + UPCOMING_WINDOW_DAYS), so a year of placeholders is not "scheduled". The
+ * town page's board list and
  * source lines, and the meetings page's source lines, read every meeting through this one query.
  */
 const MEETING_GROUPS_SQL = `SELECT s.id source_id, s.platform, COALESCE(m.body, m.title, 'Meeting') body,
          COUNT(*) n, SUM(m.meeting_date <= ?2) held,
          MIN(CASE WHEN m.meeting_date <= ?2 THEN m.meeting_date END) first_held,
          MAX(CASE WHEN m.meeting_date <= ?2 THEN m.meeting_date END) last_held,
-         SUM(m.meeting_date > ?2) upcoming,
+         SUM(m.meeting_date > ?2 AND m.meeting_date <= ?3) upcoming,
          MIN(CASE WHEN m.meeting_date > ?2 THEN m.meeting_date END) next
   ${MEETINGS_FROM}
   GROUP BY s.id, COALESCE(m.body, m.title, 'Meeting')
@@ -743,7 +757,7 @@ export async function governmentProfile(
            ORDER BY o.round_date DESC, o.row_no LIMIT 200`,
       )
       .bind(id),
-    db.prepare(MEETING_GROUPS_SQL).bind(id, today),
+    db.prepare(MEETING_GROUPS_SQL).bind(id, today, upcomingUntil(today)),
     db
       .prepare(
         `SELECT m.meeting_date date, COALESCE(m.body, m.title, 'Meeting') body ${MEETINGS_FROM}
@@ -868,6 +882,7 @@ export async function governmentProfile(
       total: total?.n ?? 0,
       all_url: platform?.portal_url ?? null,
       ...summary,
+      upcoming: { ...summary.upcoming, window_days: UPCOMING_WINDOW_DAYS },
     },
   );
   sections.push(meetingsSection);
@@ -1165,7 +1180,7 @@ export async function governmentMeetings(
          ORDER BY s.id LIMIT ${MEETING_SOURCES_MAX}`,
       )
       .bind(id),
-    db.prepare(MEETING_GROUPS_SQL).bind(id, today),
+    db.prepare(MEETING_GROUPS_SQL).bind(id, today, upcomingUntil(today)),
   ]);
   const rows = rowsOf<Row & { source_id: number }>(all);
   const truncated = rows.length > EXPORT_MEETINGS_MAX;
@@ -1374,7 +1389,7 @@ export const SECTION_FIELDS: readonly FieldDoc[] = [
   },
   {
     name: "upcoming",
-    description: "Meetings only: how many are scheduled ahead, and the next date and board.",
+    description: `Meetings only: how many are scheduled in the next ${UPCOMING_WINDOW_DAYS} days, and the next date and board.`,
   },
 ];
 

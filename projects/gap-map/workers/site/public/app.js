@@ -554,7 +554,7 @@ function meetingsBody(s, gov) {
         )
       : null,
     quietBox(s.quiet || [], sources),
-    up.count
+    up.count || up.next_date
       ? el(
           "div",
           { class: "mrow" },
@@ -571,7 +571,7 @@ function meetingsBody(s, gov) {
           el(
             "a",
             { href: `${all}#upcoming`, "data-link": true, class: "nowrap" },
-            `${up.count} scheduled`,
+            `${up.count} in the next ${up.window_days} days`,
           ),
         )
       : null,

@@ -5,7 +5,6 @@
  * source is still current. Pure functions over the grouped rows public-site.ts reads; no SQL.
  * @module
  */
-import { isGoverningBodyName } from "./governing-body-names.js";
 import type {
   MeetingBody,
   MeetingSourceSummary,
@@ -50,16 +49,13 @@ export interface SummarySourceRow {
 }
 
 const TRAILING_NOISE = new Set(["agenda", "agendas", "meeting", "meetings"]);
-/** A board's generic last word, dropped when at least two words remain ("City Council" stays). */
-const TRAILING_GENERIC = new Set(["commission", "committee", "board"]);
 
 /**
- * The key boards are merged by: lower case, `&` read as "and", punctuation folded, trailing
- * "Agenda"/"Meeting(s)" dropped, a trailing Commission/Committee/Board dropped when two or more
- * words remain, and a plural last word made singular. So "Tree & Landscape Committee Agenda"
- * (AgendaCenter) and "Tree and Landscape Committee" (CivicClerk) are one board, "Planning and
- * Zoning" joins "Planning and Zoning Commission", and "Zoning Board of Adjustments" joins "Zoning
- * Board of Adjustment". "Parks Board" stays apart from "Park" (two words are kept).
+ * The key boards are merged by, and nothing looser (chief's ruling 2026-12-20: a "... Board" and
+ * a "... Commission" can be different bodies): lower case, `&` read as "and", punctuation and
+ * spacing folded, and a trailing "Agenda"/"Meeting(s)" dropped. So "Tree & Landscape Committee
+ * Agenda" (AgendaCenter) and "Tree and Landscape Committee" (CivicClerk) are one board, while
+ * "Planning and Zoning" and "Planning and Zoning Commission" stay two.
  */
 export function meetingBodyKey(name: string): string {
   const words = name
@@ -72,17 +68,6 @@ export function meetingBodyKey(name: string): string {
     .split(" ")
     .filter(Boolean);
   while (words.length > 1 && TRAILING_NOISE.has(words.at(-1)!)) words.pop();
-  // "Planning and Zoning Commission" on one platform is "Planning and Zoning" on the other.
-  // Never when what remains is a governing body: "City Council Committee" is not the council.
-  if (
-    words.length > 2 &&
-    TRAILING_GENERIC.has(words.at(-1)!) &&
-    !isGoverningBodyName(words.slice(0, -1).join(" "))
-  )
-    words.pop();
-  const last = words.at(-1);
-  if (last && last.length > 3 && last.endsWith("s") && !last.endsWith("ss"))
-    words[words.length - 1] = last.slice(0, -1);
   return words.join(" ");
 }
 
@@ -106,7 +91,7 @@ export interface MeetingsSummary {
   bodies: MeetingBody[];
   sources: MeetingSourceSummary[];
   quiet: QuietBody[];
-  upcoming: UpcomingSummary;
+  upcoming: Omit<UpcomingSummary, "window_days">;
 }
 
 /**

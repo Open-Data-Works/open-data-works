@@ -116,22 +116,20 @@ const ROCKPORT: MeetingGroupRow[] = [
 describe("meetingBodyKey", () => {
   it.each([
     ["Tree & Landscape Committee Agenda", "Tree and Landscape Committee"],
-    ["Zoning Board of Adjustments", "Zoning Board of Adjustment"],
     ["CITY COUNCIL MEETINGS", "City Council"],
     ["Café  Board", "Cafe Board"],
-    ["Planning and Zoning", "Planning and Zoning Commission"],
-    ["Parks Advisory Board", "Parks Advisory"],
+    ["City Council - Regular", "City  Council: Regular"],
   ])("merges %s with %s", (a, b) => {
     expect(meetingBodyKey(a)).toBe(meetingBodyKey(b));
   });
 
+  // Only exact matches after folding: a "... Board" and a "... Commission" can be different bodies.
   it.each([
     ["City Council", "Planning Commission"],
-    ["Board of Trustees", "Board of Commissioners"],
-    ["Class", "Clas"], // a double s is not a plural
-    ["Planning Commission", "Planning"], // two words are kept
-    ["City Council", "City Commission"],
-    ["City Council Committee", "City Council"], // a council committee is not the council
+    ["Parks and Recreation Board", "Parks and Recreation Commission"],
+    ["Planning and Zoning", "Planning and Zoning Commission"],
+    ["Zoning Board of Adjustments", "Zoning Board of Adjustment"],
+    ["City Council Committee", "City Council"],
   ])("keeps %s apart from %s", (a, b) => {
     expect(meetingBodyKey(a)).not.toBe(meetingBodyKey(b));
   });
@@ -156,9 +154,8 @@ describe("summarizeMeetings", () => {
     });
     const tree = s.bodies.find((b) => b.name.startsWith("Tree"))!;
     expect(tree).toMatchObject({ name: "Tree and Landscape Committee", held: 19 });
-    expect(s.bodies.filter((b) => b.name.startsWith("Zoning"))).toEqual([
-      expect.objectContaining({ name: "Zoning Board of Adjustment", held: 16 }),
-    ]);
+    // A plural is another name: not merged (only exact matches after folding).
+    expect(s.bodies.filter((b) => b.name.startsWith("Zoning")).map((b) => b.held)).toEqual([14, 2]);
     // Most meetings first.
     expect(s.bodies[0]!.name).toBe("City Council");
   });

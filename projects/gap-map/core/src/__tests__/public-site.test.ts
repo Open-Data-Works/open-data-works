@@ -14,6 +14,7 @@ import {
   parseQuery,
   publicCoverage,
   UPCOMING_SHOWN,
+  UPCOMING_WINDOW_DAYS,
   exportGovernment,
   governmentMeetings,
   governmentProfile,
@@ -726,6 +727,16 @@ describe("what we have, and from where", () => {
        VALUES (20, 1, '1', 'agendacenter', 'e20', 'City Council', ?, 1, 'x', 'x')`,
       next,
     );
+    // A placeholder posted far ahead is listed elsewhere but not counted as upcoming.
+    const far = new Date(Date.now() + (UPCOMING_WINDOW_DAYS + 30) * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    run(
+      sqlite,
+      `INSERT INTO meetings (id, meeting_source_id, government_id, platform, vendor_event_id, body, meeting_date, snapshot_id, first_seen_at, updated_at)
+       VALUES (21, 1, '1', 'agendacenter', 'e21', 'City Council', ?, 1, 'x', 'x')`,
+      far,
+    );
     const m = (await governmentProfile(db, "1"))!.sections.find((x) => x.id === "meetings")!;
     // The governing body (governing-body-names.ts) comes first, then the most meetings.
     expect(m.bodies!.map((b) => [b.name, b.held, b.upcoming, b.governing])).toEqual([
@@ -733,18 +744,23 @@ describe("what we have, and from where", () => {
       ["Planning Commission", 7, 0, false],
       ["Cancelled twin", 1, 0, false],
     ]);
-    expect(m.upcoming).toEqual({ count: 1, next_date: next, next_body: "City Council" });
+    expect(m.upcoming).toEqual({
+      count: 1,
+      window_days: UPCOMING_WINDOW_DAYS,
+      next_date: next,
+      next_body: "City Council",
+    });
     expect(m.sources).toEqual([
       expect.objectContaining({
         platform: "agendacenter",
         platform_name: "AgendaCenter",
         host: "daphneal.com",
-        held: 9,
+        held: 10, // every published meeting, the far placeholder too
         read_at: "2026-12-09",
       }),
     ]);
     // Past meetings lead; the upcoming one follows them (shownMeetings).
-    expect(m.rows.at(-1)!["date"]).toBe(next);
+    expect(m.rows.map((r) => r["date"]).slice(-2)).toEqual([next, far]);
     expect(m.rows[0]!["date"]).toBe("2025-08-01");
     expect(m.source).toBe("AgendaCenter meeting portal");
   });
