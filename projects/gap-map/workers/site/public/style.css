@@ -347,18 +347,28 @@ footer.foot {
 footer.foot a {
   color: var(--mute);
 }
+/* Fine print: 24px targets with spacing (WCAG 2.2 target size, minimum), not the 44px of the
+   header, menu and search. Inline links with balanced wrapping, so on a phone they break into two
+   even lines and no link sits alone. */
 footer.foot .links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 14px;
+  text-wrap: balance;
 }
-footer.foot .links a,
+footer.foot .links a {
+  display: inline-block;
+  min-height: 24px;
+  padding: 3px 0;
+  margin-right: 14px;
+}
+footer.foot .links a:last-child {
+  margin-right: 0;
+}
 footer.foot p a {
   display: inline-block;
-  padding: 12px 0;
+  min-height: 24px;
+  padding: 3px 0;
 }
 footer.foot p {
-  margin: 0;
+  margin: 6px 0 0;
 }
 @media (min-width: 760px) {
   footer.foot {

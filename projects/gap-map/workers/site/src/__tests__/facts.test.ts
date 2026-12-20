@@ -9,6 +9,7 @@ import {
   findingFactText,
   findingFacts,
   homeFacts,
+  NATIONAL_COVERAGE_FACTS,
   type CoverageLike,
   type HomeFact,
 } from "../facts.js";
@@ -58,12 +59,29 @@ describe("home page facts (/facts.json)", () => {
     expect(facts.map((f) => f.text)).toEqual([
       "25,241 of 38,603 active local governments have a verified official website, each with its source.",
       "5,557 of 38,603 active local governments are confirmed to have no official website.",
-      "30,000 of 38,603 active local governments have Census finance in the directory.",
     ]);
-    expect(facts[0]!.href).toBe("/accuracy");
-    expect(facts[2]!.href).toBe("/about#coverage");
+    expect(facts.every((f) => f.href === "/accuracy")).toBe(true);
     expect(JSON.stringify(facts)).not.toContain("38,736");
     expect(coverageFacts({ total: 0, items: COVERAGE.items })).toEqual([]);
+  });
+
+  it("uses only national counts: partial sources never become a home fact", () => {
+    expect(Object.keys(NATIONAL_COVERAGE_FACTS).sort()).toEqual(["no_website", "website"]);
+    const partial = [
+      "finance",
+      "site_map",
+      "water",
+      "meetings",
+      "building_permits",
+      "opioid_payments",
+      "something_new",
+      "toString",
+    ];
+    const facts = coverageFacts({
+      total: 38603,
+      items: partial.map((key) => ({ key, label: `with ${key}`, count: 709 })),
+    });
+    expect(facts).toEqual([]);
   });
 
   it("interleaves findings and counts", () => {
@@ -82,7 +100,7 @@ describe("home page facts (/facts.json)", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("public, max-age=300");
     const body = await res.json<{ facts: HomeFact[] }>();
-    expect(body.facts).toHaveLength(FINDINGS.length + 3);
+    expect(body.facts).toHaveLength(FINDINGS.length + 2);
     expect(body.facts[1]!.text).toContain("38,603");
     expect(new URL((fetch.mock.calls[0] as unknown as [Request])[0].url).pathname).toBe(
       "/v1/coverage",

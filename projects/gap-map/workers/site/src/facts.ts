@@ -4,7 +4,7 @@ import { FINDINGS, type Finding } from "@gap-map/core";
  * The home page's "From the data" facts. Nothing here is typed by hand (golden-path rule): each
  * finding fact is the first clause of a published finding's answer (core/src/findings.ts), and
  * each count fact is a live count from GET /v1/coverage. Every fact links to where it is shown in
- * full: the finding, the Accuracy page or the About page's live coverage.
+ * full: the finding or the Accuracy page.
  */
 
 export const FACTS_PATH = "/facts.json";
@@ -41,10 +41,15 @@ export function findingFacts(findings: readonly Finding[] = FINDINGS): HomeFact[
 const fmt = (n: number): string => n.toLocaleString("en-US");
 
 /**
- * Sentences for the coverage keys that read better than the generic one. Any other key (a new
- * coverage item) still becomes a fact through the generic sentence, from its own label.
+ * The coverage counts that may become a home fact, with their sentence: only counts that are
+ * national (every active government was checked). Counts from partial sources (opioid payments
+ * from a few states, water systems, meetings, permits, finance, site maps) are left out, because
+ * "N of 38,603 governments have X" would read as a national fact (chief, 2026-12-20). A new
+ * coverage item stays off the home page until it is added here on purpose.
  */
-const COVERAGE_SENTENCES: Record<string, (n: string, total: string) => HomeFact> = {
+export const NATIONAL_COVERAGE_FACTS: Readonly<
+  Record<string, (n: string, total: string) => HomeFact>
+> = {
   website: (n, total) => ({
     text: `${n} of ${total} active local governments have a verified official website, each with its source.`,
     href: "/accuracy",
@@ -60,16 +65,12 @@ const COVERAGE_SENTENCES: Record<string, (n: string, total: string) => HomeFact>
 export function coverageFacts(c: CoverageLike): HomeFact[] {
   if (!(c.total > 0)) return [];
   const total = fmt(c.total);
-  return c.items
-    .filter((i) => i.count > 0)
-    .map(
-      (i) =>
-        COVERAGE_SENTENCES[i.key]?.(fmt(i.count), total) ?? {
-          text: `${fmt(i.count)} of ${total} active local governments have ${i.label.replace(/^with\s+/, "")} in the directory.`,
-          href: "/about#coverage",
-          link: "See coverage",
-        },
-    );
+  return c.items.flatMap((i) => {
+    const sentence = Object.hasOwn(NATIONAL_COVERAGE_FACTS, i.key)
+      ? NATIONAL_COVERAGE_FACTS[i.key]
+      : undefined;
+    return sentence && i.count > 0 ? [sentence(fmt(i.count), total)] : [];
+  });
 }
 
 /** Findings and live counts interleaved, so the rotation alternates between the two kinds. */
