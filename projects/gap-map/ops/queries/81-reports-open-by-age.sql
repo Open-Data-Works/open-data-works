@@ -12,4 +12,4 @@ SELECT r.status,
 FROM reports r
 WHERE r.status IN ('new', 'triaged', 'fixing')
 GROUP BY r.status, age_band
-ORDER BY CASE r.status WHEN 'new' THEN 0 WHEN 'triaged' THEN 1 ELSE 2 END, age_band;
+ORDER BY CASE r.status WHEN 'new' THEN 0 WHEN 'triaged' THEN 1 ELSE 2 END, MIN(r.created_at) DESC;

@@ -5,6 +5,7 @@
  * source is still current. Pure functions over the grouped rows public-site.ts reads; no SQL.
  * @module
  */
+import { isGoverningBodyName } from "./governing-body-names.js";
 import type {
   MeetingBody,
   MeetingSourceSummary,
@@ -72,7 +73,13 @@ export function meetingBodyKey(name: string): string {
     .filter(Boolean);
   while (words.length > 1 && TRAILING_NOISE.has(words.at(-1)!)) words.pop();
   // "Planning and Zoning Commission" on one platform is "Planning and Zoning" on the other.
-  if (words.length > 2 && TRAILING_GENERIC.has(words.at(-1)!)) words.pop();
+  // Never when what remains is a governing body: "City Council Committee" is not the council.
+  if (
+    words.length > 2 &&
+    TRAILING_GENERIC.has(words.at(-1)!) &&
+    !isGoverningBodyName(words.slice(0, -1).join(" "))
+  )
+    words.pop();
   const last = words.at(-1);
   if (last && last.length > 3 && last.endsWith("s") && !last.endsWith("ss"))
     words[words.length - 1] = last.slice(0, -1);

@@ -131,6 +131,7 @@ describe("meetingBodyKey", () => {
     ["Class", "Clas"], // a double s is not a plural
     ["Planning Commission", "Planning"], // two words are kept
     ["City Council", "City Commission"],
+    ["City Council Committee", "City Council"], // a council committee is not the council
   ])("keeps %s apart from %s", (a, b) => {
     expect(meetingBodyKey(a)).not.toBe(meetingBodyKey(b));
   });

@@ -80,6 +80,11 @@ reportsRoute.post("/", publicLimit("reports", REPORTS_PER_MINUTE, "REPORTS_LIMIT
       return c.json({ error: "We have had many reports today. Please try again tomorrow." }, 503);
     }
     const stored = await recordReport(c.env.GAPMAP_DB, parsed.report, now);
+    if (!stored.ok && stored.error === "daily_cap") {
+      cap.count = REPORTS_DAILY_CAP;
+      log.warn("report refused: daily cap reached", { error_kind: "reports_cap", count: 1 });
+      return c.json({ error: "We have had many reports today. Please try again tomorrow." }, 503);
+    }
     if (!stored.ok) return c.json({ error: "Government not found." }, 404);
     cap.count++;
     log.info("report filed", {
@@ -104,7 +109,8 @@ reportsRoute.post("/", publicLimit("reports", REPORTS_PER_MINUTE, "REPORTS_LIMIT
  */
 reportsRoute.get(
   "/",
-  publicLimit("reports-read", REPORTS_READ_PER_MINUTE, "PROFILE_LIMITER"),
+  // Its own count (the isolate limiter), so a town page's two reads do not halve the page limit.
+  publicLimit("reports-read", REPORTS_READ_PER_MINUTE),
   async (c) => {
     const g = c.req.query("government");
     if (g !== undefined && !GOVERNMENT_ID_RE.test(g))

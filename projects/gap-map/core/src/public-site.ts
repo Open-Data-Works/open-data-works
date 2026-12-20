@@ -575,6 +575,20 @@ export function shownMeetings(rows: readonly (Row & { upcoming: number })[]): Ro
   return [...past, ...next].map(({ upcoming: _upcoming, ...r }) => r);
 }
 
+/**
+ * Published meetings per (source, board name), split at today (?2): the town page's board list and
+ * source lines, and the meetings page's source lines, read every meeting through this one query.
+ */
+const MEETING_GROUPS_SQL = `SELECT s.id source_id, s.platform, COALESCE(m.body, m.title, 'Meeting') body,
+         COUNT(*) n, SUM(m.meeting_date <= ?2) held,
+         MIN(CASE WHEN m.meeting_date <= ?2 THEN m.meeting_date END) first_held,
+         MAX(CASE WHEN m.meeting_date <= ?2 THEN m.meeting_date END) last_held,
+         SUM(m.meeting_date > ?2) upcoming,
+         MIN(CASE WHEN m.meeting_date > ?2 THEN m.meeting_date END) next
+  ${MEETINGS_FROM}
+  GROUP BY s.id, COALESCE(m.body, m.title, 'Meeting')
+  ORDER BY n DESC LIMIT ${MEETING_GROUPS_MAX}`;
+
 /** Latest-snapshot pick: the highest data year, then the newest snapshot. */
 export async function governmentProfile(
   db: D1Database,
@@ -729,19 +743,7 @@ export async function governmentProfile(
            ORDER BY o.round_date DESC, o.row_no LIMIT 200`,
       )
       .bind(id),
-    db
-      .prepare(
-        `SELECT s.id source_id, s.platform, COALESCE(m.body, m.title, 'Meeting') body, COUNT(*) n,
-                  SUM(m.meeting_date <= ?2) held,
-                  MIN(CASE WHEN m.meeting_date <= ?2 THEN m.meeting_date END) first_held,
-                  MAX(CASE WHEN m.meeting_date <= ?2 THEN m.meeting_date END) last_held,
-                  SUM(m.meeting_date > ?2) upcoming,
-                  MIN(CASE WHEN m.meeting_date > ?2 THEN m.meeting_date END) next
-           ${MEETINGS_FROM}
-           GROUP BY s.id, COALESCE(m.body, m.title, 'Meeting')
-           ORDER BY n DESC LIMIT ${MEETING_GROUPS_MAX}`,
-      )
-      .bind(id, today),
+    db.prepare(MEETING_GROUPS_SQL).bind(id, today),
     db
       .prepare(
         `SELECT m.meeting_date date, COALESCE(m.body, m.title, 'Meeting') body ${MEETINGS_FROM}
@@ -1144,7 +1146,7 @@ export async function governmentMeetings(
     .bind(id)
     .first<{ id: string; name: string; gov_type: string; state: string }>();
   if (!gov) return null;
-  const [all, sources] = await db.batch([
+  const [all, sources, groupCounts] = await db.batch([
     db
       .prepare(
         `SELECT s.id source_id, ${MEETING_COLUMNS} ${MEETINGS_FROM}
@@ -1163,6 +1165,7 @@ export async function governmentMeetings(
          ORDER BY s.id LIMIT ${MEETING_SOURCES_MAX}`,
       )
       .bind(id),
+    db.prepare(MEETING_GROUPS_SQL).bind(id, today),
   ]);
   const rows = rowsOf<Row & { source_id: number }>(all);
   const truncated = rows.length > EXPORT_MEETINGS_MAX;
@@ -1192,37 +1195,9 @@ export async function governmentMeetings(
         b.count - a.count,
     );
 
-  // Per-source counts come from the same rows the page lists.
-  const groupRows = new Map<string, MeetingGroupRow>();
-  for (const r of list) {
-    const name = String(r["body"] ?? "Meeting");
-    const k = `${r.source_id}|${name}`;
-    const d = String(r["date"]);
-    const isHeld = d <= today;
-    const g = groupRows.get(k) ?? {
-      source_id: r.source_id,
-      platform: String(r["platform"]),
-      body: name,
-      n: 0,
-      held: 0,
-      first_held: null,
-      last_held: null,
-      upcoming: 0,
-      next: null,
-    };
-    g.n++;
-    if (isHeld) {
-      g.held++;
-      if (g.first_held === null || d < g.first_held) g.first_held = d;
-      if (g.last_held === null || d > g.last_held) g.last_held = d;
-    } else {
-      g.upcoming++;
-      if (g.next === null || d < g.next) g.next = d;
-    }
-    groupRows.set(k, g);
-  }
+  // Per-source counts over every meeting, not only the listed ones (the town page reads the same).
   const summary = summarizeMeetings(
-    [...groupRows.values()],
+    rowsOf<MeetingGroupRow>(groupCounts),
     rowsOf<SummarySourceRow>(sources),
     today,
     isGoverningMeetingBody,

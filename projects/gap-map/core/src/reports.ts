@@ -211,16 +211,18 @@ export async function reportsOnDay(db: D1Database, day: string): Promise<number>
 
 export type RecordReportResult =
   | { ok: true; id: number }
-  | { ok: false; error: "unknown_government" };
+  | { ok: false; error: "unknown_government" | "daily_cap" };
 
 /**
  * Stores one report and its filing event. A government must exist and be active; the id is
- * checked here, not trusted from the page.
+ * checked here, not trusted from the page. The day's cap is checked inside the insert itself, so
+ * many isolates filing at once cannot pass it (the route's cached count is only a fast path).
  */
 export async function recordReport(
   db: D1Database,
   r: NewReport,
   now: Date = new Date(),
+  dailyCap: number = REPORTS_DAILY_CAP,
 ): Promise<RecordReportResult> {
   if (r.governmentId !== null) {
     const g = await db
@@ -230,23 +232,27 @@ export async function recordReport(
     if (!g) return { ok: false, error: "unknown_government" };
   }
   const at = iso(now);
-  // One batch is one transaction in D1, so last_insert_rowid() is the report just inserted.
+  const day = at.slice(0, 10);
+  // One batch is one transaction in D1: the event is written only when the report was (changes()
+  // is the report insert's row count), and last_insert_rowid() is that report.
   const out = await db.batch([
     db
       .prepare(
         `INSERT INTO reports (government_id, section, kind, note, url, status, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, 'new', ?6, ?6) RETURNING id`,
+         SELECT ?1, ?2, ?3, ?4, ?5, 'new', ?6, ?6
+         WHERE (SELECT COUNT(*) FROM reports WHERE created_at >= ?7 AND created_at < ?8) < ?9
+         RETURNING id`,
       )
-      .bind(r.governmentId, r.section, r.kind, r.note, r.url, at),
+      .bind(r.governmentId, r.section, r.kind, r.note, r.url, at, day, nextDay(day), dailyCap),
     db
       .prepare(
         `INSERT INTO report_events (report_id, at, from_status, to_status)
-         VALUES (last_insert_rowid(), ?1, NULL, 'new')`,
+         SELECT last_insert_rowid(), ?1, NULL, 'new' WHERE changes() = 1`,
       )
       .bind(at),
   ]);
-  const id = (out[0] as { results?: { id: number }[] } | undefined)?.results?.[0]?.id ?? 0;
-  return { ok: true, id };
+  const id = (out[0] as { results?: { id: number }[] } | undefined)?.results?.[0]?.id;
+  return id === undefined ? { ok: false, error: "daily_cap" } : { ok: true, id };
 }
 
 // ── Public view ──────────────────────────────────────────────────────────────────────────────
@@ -444,7 +450,7 @@ export interface ReportUpdate {
 
 export type ParsedReportUpdate = { ok: true; update: ReportUpdate } | { ok: false; error: string };
 
-/** What PATCH /admin/reports/:id accepts: `{ status?, public_note? }`, at least one. */
+/** What POST /admin/reports/:id accepts: `{ status?, public_note? }`, at least one. */
 export function parseReportUpdate(body: unknown): ParsedReportUpdate {
   if (!body || typeof body !== "object" || Array.isArray(body))
     return { ok: false, error: "Expected a JSON object." };

@@ -269,6 +269,23 @@ describe("recordReport and the public view", () => {
     expect((await publicReports(db, { limit: -5 })).map((r) => r.id)).toEqual([3]);
   });
 
+  it("refuses past the day's cap inside the insert, and writes no orphan event", async () => {
+    const { db, sqlite } = await seeded();
+    const day = at("2026-12-20T10:00:00Z");
+    expect(await recordReport(db, report(), day, 2)).toEqual({ ok: true, id: 1 });
+    expect(await recordReport(db, report(), day, 2)).toEqual({ ok: true, id: 2 });
+    expect(await recordReport(db, report(), day, 2)).toEqual({ ok: false, error: "daily_cap" });
+    expect(sqlite.prepare(`SELECT report_id FROM report_events ORDER BY id`).all()).toEqual([
+      { report_id: 1 },
+      { report_id: 2 },
+    ]);
+    // A new UTC day starts a new count.
+    expect(await recordReport(db, report(), at("2026-12-21T00:00:01Z"), 2)).toEqual({
+      ok: true,
+      id: 3,
+    });
+  });
+
   it("counts reports per UTC day", async () => {
     const { db } = await seeded();
     await recordReport(db, report(), at("2026-12-19T23:59:59Z"));

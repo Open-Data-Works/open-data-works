@@ -783,6 +783,11 @@ describe("governmentMeetings", () => {
     expect(pc).toEqual([...pc].sort().reverse());
     expect(p.bodies[1]!.meetings[0]).not.toHaveProperty("source_id");
     expect(p.sources).toHaveLength(1);
+    // Source counts cover every meeting, as on the town page, not only the rows listed.
+    const town = (await governmentProfile(db, "1", now))!.sections.find(
+      (x) => x.id === "meetings",
+    )!;
+    expect(p.sources).toEqual(town.sources);
   });
 
   it("is null for an unknown or inactive government, and empty for one with no meetings", async () => {

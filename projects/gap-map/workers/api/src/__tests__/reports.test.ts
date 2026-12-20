@@ -120,6 +120,14 @@ describe("POST /v1/reports", () => {
     expect(core.recordReport).not.toHaveBeenCalled();
   });
 
+  it("answers 503 when the insert itself finds the day's cap reached (other isolates filed)", async () => {
+    core.recordReport.mockResolvedValue({ ok: false, error: "daily_cap" });
+    expect((await post(good)).status).toBe(503);
+    // The cached count now knows: the next filing is refused before the database.
+    expect((await post(good, "3.3.3.3")).status).toBe(503);
+    expect(core.recordReport).toHaveBeenCalledTimes(1);
+  });
+
   it("answers 500 and stores nothing more when the database fails", async () => {
     core.recordReport.mockRejectedValue(new Error("D1 down"));
     const res = await post(good);
