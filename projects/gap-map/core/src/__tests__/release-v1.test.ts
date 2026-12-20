@@ -175,6 +175,16 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
     expect(count).toEqual({ n: 2, governments: 1 });
   });
 
+  it("meetings: a quorum notice is not a meeting (meeting-notices.ts)", async () => {
+    const { db, sqlite } = await seeded();
+    sqlite
+      .prepare(`UPDATE meetings SET body = 'Notice of Quorum: Chamber Banquet' WHERE id = 4`)
+      .all();
+    expect((await page(db, "meetings")).map((r) => r["meeting_id"])).toEqual([1]);
+    sqlite.prepare(`UPDATE meetings SET body = 'Quorum Court' WHERE id = 4`).all();
+    expect((await page(db, "meetings")).map((r) => r["meeting_id"])).toEqual([1, 4]);
+  });
+
   it("agenda items: the api's publishable gate plus a published meeting", async () => {
     const { db } = await seeded();
     const rows = await page(db, "agenda_items");

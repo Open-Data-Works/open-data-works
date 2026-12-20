@@ -13,6 +13,7 @@ import { STATE_NAMES } from "./website-assess.js";
 import type { VendorCategory } from "./vendors.js";
 import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import { isGoverningBodyName } from "./governing-body-names.js";
+import { quorumNoticeSql } from "./meeting-notices.js";
 import {
   PLATFORM_NAMES,
   meetingBodyKey,
@@ -391,7 +392,11 @@ export interface MeetingSourceSummary {
   read_at: string | null;
   /** Last held meeting from this source. */
   last: string | null;
-  /** Set when this source has nothing in QUIET_DAYS while another source is current. */
+  /**
+   * Set (to its last held meeting) when this source has nothing in QUIET_DAYS while another source
+   * is current: a source the government replaced. The page keeps it listed, marked "no longer
+   * updated since".
+   */
   quiet_since: string | null;
   /** Boards this source has gone quiet on while another source still has them. */
   stale_bodies: { name: string; last: string }[];
@@ -539,13 +544,15 @@ const MEETINGS_FROM = `FROM meetings m
   JOIN meeting_sources s ON s.id = m.meeting_source_id
   LEFT JOIN meeting_details d ON d.meeting_id = m.id
   WHERE m.government_id = ?1 AND m.cancelled = 0 AND ${meetingGate("s", "d")}
+    AND NOT ${quorumNoticeSql("m")}
     AND m.meeting_date <= date('now', '+${MEETING_FUTURE_DAYS} days')
     AND m.id = (SELECT MIN(m2.id) FROM meetings m2
                 JOIN meeting_sources s2 ON s2.id = m2.meeting_source_id
                 LEFT JOIN meeting_details d2 ON d2.meeting_id = m2.id
                 WHERE m2.government_id = m.government_id AND m2.meeting_date = m.meeting_date
                   AND COALESCE(m2.body, m2.title, '') = COALESCE(m.body, m.title, '')
-                  AND m2.cancelled = 0 AND ${meetingGate("s2", "d2")})`;
+                  AND m2.cancelled = 0 AND ${meetingGate("s2", "d2")}
+                  AND NOT ${quorumNoticeSql("m2")})`;
 
 const MEETING_COLUMNS = `m.meeting_date date, COALESCE(m.body, m.title) body, m.title,
   m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform`;

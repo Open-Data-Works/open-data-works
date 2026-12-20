@@ -1880,6 +1880,9 @@ export {
 } from "./meetings-summary.js";
 export type { MeetingGroupRow, SummarySourceRow, MeetingsSummary } from "./meetings-summary.js";
 
+// Quorum notices: listed by platforms, not meetings; left out at publish time.
+export { QUORUM_NOTICE_PATTERNS, isQuorumNotice, quorumNoticeSql } from "./meeting-notices.js";
+
 // Reports from the public site: vocabularies, parsing, storage, the public view and triage.
 export {
   REPORTS_ADMIN_MAX,

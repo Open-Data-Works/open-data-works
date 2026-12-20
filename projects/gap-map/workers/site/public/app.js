@@ -496,11 +496,10 @@ function sourceLine(src) {
   const bits = [
     `${src.platform_name}${src.host ? ` (${src.host})` : ""}: we hold ${plural(src.held, "meeting")}`,
     src.read_at ? `read ${dayText(src.read_at)}` : null,
+    // A source another one has replaced (quiet while another is current) stays listed, marked.
+    src.quiet_since ? `no longer updated since ${dayText(src.quiet_since)}` : null,
     ...stale.map((b) => `no ${b.name} meetings since ${monthText(b.last)}`),
     more > 0 ? `${plural(more, "other board")} also moved off it` : null,
-    src.quiet_since && !src.stale_bodies.length
-      ? `nothing since ${monthText(src.quiet_since)}`
-      : null,
   ].filter(Boolean);
   return el("li", { text: bits.join(" · ") });
 }
