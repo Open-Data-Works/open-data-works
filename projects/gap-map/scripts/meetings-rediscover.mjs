@@ -28,7 +28,8 @@
 // per origin (an unreadable one, a wall or a Crawl-delay over MAX_CRAWL_DELAY_MS refuses it, and a
 // redirect to another host is used only if that host's robots.txt allows the page); requests to
 // one host (www and apex together) one at a time, at least 2 s apart (more when Crawl-delay asks);
-// a wall is recorded as `blocked` and never worked around. Each queue page is computed afresh, so
+// a wall is recorded as `blocked` and never worked around. Limit: a redirect to another host is
+// followed by fetch() itself, outside that host's queue (its robots.txt is checked after). Each queue page is computed afresh, so
 // a government whose status changes during a run can be skipped or read twice.
 import { readFileSync, writeFileSync } from "node:fs";
 import { adminClient, option } from "./lib/admin.mjs";
@@ -105,9 +106,12 @@ function robotsFor(origin) {
         if (page === null) return { unreachable: true };
         const kind = robotsAnswer(page);
         if (kind === "wall") return { wall: true };
-        return kind === "file"
-          ? parseRobots(page.body)
-          : { rules: [], delayMs: MIN_DELAY_MS, sitemaps: [] };
+        if (kind !== "file") return { rules: [], delayMs: MIN_DELAY_MS, sitemaps: [] };
+        const robots = parseRobots(page.body);
+        // The host's first page waits the Crawl-delay too (onHost waits MIN_DELAY_MS after this).
+        const extra = Math.min(robots.delayMs, MAX_CRAWL_DELAY_MS) - MIN_DELAY_MS;
+        if (extra > 0) await sleep(extra);
+        return robots;
       }),
     );
   }
@@ -238,7 +242,19 @@ await Promise.all(
   Array.from({ length: Math.min(concurrency, targets.length) }, async () => {
     while (next < targets.length) {
       const i = next++;
-      results[i] = await rediscover(targets[i]);
+      try {
+        results[i] = await rediscover(targets[i]);
+      } catch (err) {
+        // One government's surprise never loses the run's other results.
+        results[i] = {
+          government_id: targets[i].government_id,
+          name: targets[i].name,
+          state: targets[i].state,
+          outcome: "unreachable",
+          error: String(err),
+          proposals: [],
+        };
+      }
       process.stderr.write(
         `${i + 1}/${targets.length} ${targets[i].government_id} ${results[i].outcome}\n`,
       );

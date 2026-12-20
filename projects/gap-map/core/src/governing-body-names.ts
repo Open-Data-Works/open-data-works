@@ -12,9 +12,10 @@
 // through). Tests run the generated SQL on SQLite against the TypeScript reading.
 //
 // The normalized name is padded with a space at each end and its punctuation is spaces, so a
-// shape names whole words with spaces: "% water %" excludes "Water Board" but not "Clearwater
-// City Council"; "% park district %" excludes the park district but not "Park City Council".
-// A word that is often part of a place name (Port, Park) is excluded only in a phrase.
+// shape names whole words with spaces: "% sewer %" excludes "Sewer Commissioners" but not a
+// "Sewerville" council; "% park district %" excludes the park district but not "Park City
+// Council". A word that often starts a place name (Port, Park, Water, Tree) is excluded only in a
+// phrase, or at the start of the name (" park board %": not "Orland Park Board of Trustees").
 //
 // A body named for the governing body's work (a council committee, a youth council, a library
 // board of trustees, a board of police commissioners) is not the governing body. Town meeting is
@@ -148,12 +149,17 @@ export const GOVERNING_NAME_EXCLUDES: readonly GoverningNameExclude[] = [
   { like: "% port commission%", note: "Port Commission" },
   { like: "% of the port %", note: "Board of Commissioners of the Port" },
   { like: "% park district %", note: "Park District Board of Commissioners" },
-  { like: "% park board %", note: "Park Board" },
-  { like: "% park commission%", note: "Park Commission(ers)" },
+  { like: " park board %", note: "Park Board (not Orland Park Board of Trustees)" },
+  { like: " park commission%", note: "Park Commission(ers) (not Winter Park Commission)" },
+  { like: "% of park commissioners %", note: "Board of Park Commissioners" },
   { like: "% parks %", note: "Parks Council" },
   { like: "%recreation%", note: "Recreation Council" },
   { like: "%airport%", note: "Airport Board of Commissioners" },
-  { like: "% water %", note: "Soil and Water Conservation District Board of Supervisors" },
+  { like: "% water board %", note: "Water Board (not Water Valley Board of Aldermen)" },
+  { like: "% of water %", note: "Board of Water Commissioners" },
+  { like: "% water commission%", note: "City Water Commission" },
+  { like: "%waterworks%", note: "Waterworks Board of Trustees" },
+  { like: "%wastewater%", note: "Wastewater Board of Trustees" },
   { like: "% sewer %", note: "Sewer Commissioners" },
   { like: "%drainage%", note: "Drainage Board of Commissioners" },
   { like: "%utilit%", note: "Utilities Board of Trustees" },
@@ -197,7 +203,7 @@ export const GOVERNING_NAME_EXCLUDES: readonly GoverningNameExclude[] = [
   { like: "% transit %", note: "Transit Board of Directors" },
   { like: "%workforce%", note: "Workforce Council" },
   { like: "% parish council of %", note: "a church's parish council" },
-  { like: "% tree %", note: "Tree Board" },
+  { like: " tree %", note: "Tree Board (not Lone Tree City Council)" },
   {
     like: "% council chamber%",
     note: "a meeting held in the Council Chambers (a place, not a body)",
