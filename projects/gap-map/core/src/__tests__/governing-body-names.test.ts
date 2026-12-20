@@ -6,6 +6,7 @@ import {
   governingBodySql,
   isGoverningBodyName,
   likeMatches,
+  orAll,
   normalizedBodyName,
   normalizedNameSql,
 } from "../governing-body-names.js";
@@ -97,6 +98,46 @@ const GOVERNING = [
   "City Council (Regular)",
   "City-Council",
   "Mayor & Council",
+  // Variants the 2026-12-20 review of governments with no recognized governing body found.
+  "City Council/Public Financing Authority",
+  "City Council - Successor Agency - Housing Authority",
+  "City Council and Housing Authority",
+  "City Council / Planning Agency",
+  "City Council and Public Works Authority",
+  "Board of Trustees and Fraser Housing Authority",
+  "Trustees/Planning",
+  "ASSEMBLY REGULAR MEETING",
+  "ASSEMBLY SPECIAL MEETING",
+  "ASSEMBLY WORK SESSION",
+  "Burgess & Commissioners",
+  "Board of Warden and Burgesses",
+  "Board of Town Commissioners",
+  "Legislative Council",
+  "Commissioner Court",
+  "County Commissioner",
+  "County Commissioner & Board of Adjustment",
+  "Commissioners Regular Meeting",
+  "Commissioner Meetings",
+  "Commissioner Board",
+  "BCC Tuesday Hearing",
+  "BOCC Packets",
+  "_Board of Commissioners",
+  "Board",
+  "Full Board",
+  "Regular Board",
+  "Board of a Whole",
+  "Board Meeting Agendas & Minutes",
+  "Regular Session Board Meetings",
+  "Board of Directors",
+  "Governing Board",
+  "Board of Managers",
+  "City of Canyon Commission Meetings",
+  "COMMISSION AGENDAS & MINUTES",
+  "Town of Marineland Commission",
+  "Grant County Court",
+  "Voting Session",
+  "Business Meetings",
+  "Selectboard / Board of Health",
 ];
 
 const NOT_GOVERNING = [
@@ -141,7 +182,6 @@ const NOT_GOVERNING = [
   "Regular HRB Meetings (held the third Monday of each month at 6:00 pm in Council Chambers)",
   "Town Meeting",
   "Convention and Visitor Bureau Board",
-  "Board of Directors",
   "Port Commission",
   "Park District Board of Commissioners",
   "Park Board",
@@ -154,6 +194,22 @@ const NOT_GOVERNING = [
   "School Board of Trustees",
   "Fire District Board of Trustees",
   "Northern Middlesex Council of Government (NMCOG)",
+  // Names a broader shape must still refuse.
+  "Planning Board Meeting",
+  "School Board Meeting",
+  "County Fair Board",
+  "City Court Calendar",
+  "Housing Authority Board of Commissioners",
+  "Planning Commission and City Council Joint Subcommittee",
+  "Redevelopment Authority",
+  "Airport Board",
+  "Library Board of Directors",
+  "Parking Authority",
+  "Tax Abatement",
+  "Zoning Hearing Board",
+  "Board of Health",
+  "Board of Adjustment",
+  "Zoning Administrator",
 ];
 
 describe("isGoverningBodyName", () => {
@@ -234,5 +290,44 @@ describe("governingBodySql", () => {
       .all() as { body: string | null; gov: number }[];
     expect(rows).toHaveLength(names.length);
     for (const r of rows) expect(r.gov === 1, String(r.body)).toBe(isGoverningBodyName(r.body));
+  });
+});
+
+/** Upper bound on SQLite's expression-tree depth: nesting plus the operators chained at each level. */
+function exprDepth(sql: string): number {
+  const walk = (i: number): [number, number] => {
+    let ops = 0;
+    let child = 0;
+    while (i < sql.length && sql[i] !== ")") {
+      if (sql[i] === "'") {
+        i = sql.indexOf("'", i + 1) + 1;
+      } else if (sql[i] === "(") {
+        const [d, next] = walk(i + 1);
+        child = Math.max(child, d);
+        i = next + 1;
+      } else {
+        if (/^ (OR|AND) /.test(sql.slice(i, i + 5))) ops++;
+        i++;
+      }
+    }
+    return [child + ops + 1, i];
+  };
+  return walk(0)[0];
+}
+
+describe("governingBodySql depth", () => {
+  it("stays under D1's expression-tree depth limit of 100 (a flat OR chain of the registry would not)", () => {
+    const sql = governingBodySql("b.nb");
+    expect(exprDepth(sql)).toBeLessThan(60);
+    const flat = GOVERNING_NAME_INCLUDES.map((s) => `b.nb LIKE '${s.like}'`).join(" OR ");
+    expect(exprDepth(`(${flat})`)).toBeGreaterThan(GOVERNING_NAME_INCLUDES.length - 1);
+  });
+
+  it("orAll keeps every term and splits long chains", () => {
+    const terms = Array.from({ length: 50 }, (_, i) => `t${i}`);
+    const out = orAll(terms);
+    for (const t of terms) expect(out).toContain(t);
+    expect(exprDepth(out)).toBeLessThan(20);
+    expect(orAll(["a", "b"])).toBe("a OR b");
   });
 });
