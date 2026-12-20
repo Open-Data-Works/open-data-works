@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Site redesign mockup</title>
+    <style>
+      :root {
+        --bg: #fbfaf7;
+        --card: #ffffff;
+        --ink: #16191d;
+        --mute: #5b6168;
+        --line: #d9d6cf;
+        --acc: #1f4e8c;
+        --acc-ink: #fff;
+        --accbg: #e8eef7;
+        --warnbg: #f6eedd;
+        --warn: #7a5200;
+        --page: #e9e7e1;
+      }
+      :root[data-theme="dark"] {
+        --bg: #121417;
+        --card: #1a1d21;
+        --ink: #e9e7e2;
+        --mute: #a2a7ad;
+        --line: #2c3036;
+        --acc: #8db4ea;
+        --acc-ink: #0d1726;
+        --accbg: #1c2735;
+        --warnbg: #2e2614;
+        --warn: #e6c27a;
+        --page: #08090b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font:
+          15px/1.45 "Public Sans",
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      .top {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+      .top h1 {
+        font-size: 20px;
+        margin: 4px 0 6px;
+      }
+      .top p {
+        margin: 4px 0;
+        color: var(--mute);
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 12px 0;
+      }
+      .bar button {
+        font: inherit;
+        font-size: 14px;
+        padding: 7px 11px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      .bar button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      .stage {
+        display: flex;
+        justify-content: center;
+        padding: 0 16px 24px;
+      }
+      .phone {
+        width: 390px;
+        max-width: 100%;
+        min-height: 760px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        overflow: hidden;
+        position: relative;
+      }
+      .desk-wrap {
+        width: 100%;
+        max-width: 1000px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--bg);
+      }
+      .desk {
+        width: 1200px;
+        transform-origin: 0 0;
+      }
+      .frame {
+        display: none;
+      }
+      .frame.on {
+        display: block;
+      }
+      /* site chrome */
+      .hdr {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+        background: var(--bg);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .mark {
+        width: 18px;
+        height: 18px;
+        border: 2px solid var(--ink);
+        display: grid;
+        grid-template-rows: 1fr 1fr 1fr;
+        padding: 2px;
+        gap: 2px;
+      }
+      .mark i {
+        display: block;
+        background: var(--ink);
+      }
+      .mark i:nth-child(2) {
+        width: 70%;
+      }
+      .mark i:nth-child(3) {
+        width: 45%;
+      }
+      .menubtn {
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        padding: 6px 10px;
+        border-radius: 4px;
+      }
+      .dnav {
+        display: flex;
+        gap: 24px;
+        font-size: 15px;
+      }
+      .dnav a {
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .dnav a.cur {
+        text-decoration: underline;
+        text-underline-offset: 5px;
+        text-decoration-thickness: 2px;
+      }
+      .sheet {
+        position: absolute;
+        inset: 0;
+        background: color-mix(in srgb, var(--ink) 35%, transparent);
+        display: none;
+      }
+      .sheet.open {
+        display: block;
+      }
+      .sheet .panel {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+        padding: 8px 0 12px;
+      }
+      .sheet a {
+        display: block;
+        padding: 13px 20px;
+        font-size: 17px;
+        color: var(--ink);
+        text-decoration: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .sheet a small {
+        display: block;
+        color: var(--mute);
+        font-size: 13px;
+      }
+      .sheet .x {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 4px 16px 8px;
+      }
+      main {
+        padding: 0 16px;
+      }
+      .hero {
+        padding: 72px 0 24px;
+        text-align: left;
+      }
+      .hero h2 {
+        font-size: 28px;
+        line-height: 1.15;
+        margin: 0 0 8px;
+        letter-spacing: -0.02em;
+      }
+      .hero p {
+        margin: 0 0 20px;
+        color: var(--mute);
+      }
+      label.sl {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      .search {
+        display: flex;
+        border: 2px solid var(--ink);
+        border-radius: 4px;
+        background: var(--card);
+      }
+      .search input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 17px;
+        padding: 13px 12px;
+        outline: none;
+      }
+      .search button {
+        border: 0;
+        background: var(--ink);
+        color: var(--bg);
+        font: inherit;
+        font-weight: 600;
+        padding: 0 16px;
+      }
+      .fact {
+        margin-top: 28px;
+        min-height: 64px;
+        border-left: 3px solid var(--acc);
+        padding: 4px 0 4px 12px;
+        color: var(--ink);
+      }
+      .fact .k {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--mute);
+        font-weight: 600;
+      }
+      .fact .t {
+        transition: opacity 0.4s;
+      }
+      .fact a {
+        color: var(--acc);
+      }
+      .results {
+        list-style: none;
+        margin: 12px 0 0;
+        padding: 0;
+        border-top: 1px solid var(--line);
+      }
+      .results li {
+        border-bottom: 1px solid var(--line);
+      }
+      .results a {
+        display: block;
+        padding: 12px 2px;
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .results b {
+        font-weight: 600;
+      }
+      .results span {
+        display: block;
+        font-size: 13px;
+        color: var(--mute);
+      }
+      .tag {
+        display: inline-block;
+        font-size: 12px;
+        padding: 1px 6px;
+        border-radius: 3px;
+        background: var(--warnbg);
+        color: var(--warn);
+        margin-left: 4px;
+      }
+      .ftr {
+        margin-top: 56px;
+        padding: 14px 16px 20px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        color: var(--mute);
+      }
+      .ftr a {
+        color: var(--mute);
+      }
+      .ftr .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        margin-bottom: 6px;
+      }
+      /* gov page */
+      .crumb {
+        font-size: 13px;
+        color: var(--mute);
+        margin: 16px 0 4px;
+      }
+      .gov h2 {
+        font-size: 26px;
+        margin: 0 0 4px;
+        letter-spacing: -0.02em;
+      }
+      .gov .sub {
+        color: var(--mute);
+        margin: 0 0 16px;
+      }
+      .jump {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        margin-bottom: 12px;
+      }
+      .jump a {
+        flex: none;
+        font-size: 13px;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        padding: 5px 9px;
+        color: var(--ink);
+        text-decoration: none;
+        background: var(--card);
+      }
+      .sec {
+        border-top: 1px solid var(--line);
+        padding: 14px 0;
+      }
+      .sec h3 {
+        font-size: 15px;
+        margin: 0 0 8px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        padding: 6px 0;
+        font-size: 14px;
+      }
+      .row a {
+        color: var(--acc);
+      }
+      .src {
+        font-size: 12px;
+        color: var(--mute);
+        margin-top: 6px;
+      }
+      .btn2 {
+        font: inherit;
+        font-size: 14px;
+        border: 1px solid var(--ink);
+        background: transparent;
+        color: var(--ink);
+        border-radius: 4px;
+        padding: 6px 12px;
+      }
+      /* desktop */
+      .desk .hdr {
+        padding: 16px 48px;
+      }
+      .desk main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 0;
+      }
+      .desk .hero {
+        padding: 120px 0 24px;
+      }
+      .desk .hero h2 {
+        font-size: 40px;
+      }
+      .desk .ftr {
+        padding: 18px 48px;
+      }
+      .desk .ftr .inner {
+        max-width: 1100px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .notes {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 0 16px 40px;
+      }
+      .notes h3 {
+        font-size: 16px;
+        margin: 20px 0 6px;
+      }
+      .notes table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+        background: var(--card);
+      }
+      .notes td,
+      .notes th {
+        border: 1px solid var(--line);
+        padding: 6px 8px;
+        text-align: left;
+        vertical-align: top;
+      }
+      .notes li {
+        margin: 4px 0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .fact .t {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top">
+      <h1>Proposed redesign: header, footer, home page and look</h1>
+      <p>
+        Mockup only. Nothing on opendataworks.org has changed. Tap the tabs to see each screen; try
+        typing in the search and opening the menu.
+      </p>
+      <div class="bar" role="tablist" id="tabs">
+        <button data-f="home" aria-pressed="true">Home</button>
+        <button data-f="search">Search results</button>
+        <button data-f="menu">Menu open</button>
+        <button data-f="gov">Town page</button>
+        <button data-f="desk">Desktop</button>
+        <button id="theme" aria-pressed="false">Dark mode</button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <!-- PHONE: home / search / menu share one live frame -->
+      <div class="phone frame on" id="f-phone">
+        <header class="hdr">
+          <a class="brand" href="#" data-go="home"
+            ><span class="mark"><i></i><i></i><i></i></span>Open Data Works</a
+          >
+          <button class="menubtn" id="menubtn" aria-expanded="false">Menu</button>
+        </header>
+        <div class="sheet" id="sheet">
+          <div class="panel">
+            <div class="x">
+              <span class="brand"
+                ><span class="mark"><i></i><i></i><i></i></span>Open Data Works</span
+              ><button class="menubtn" id="closebtn">Close</button>
+            </div>
+            <a href="#">Explore<small>Filter all governments, export a list</small></a>
+            <a href="#">Data<small>Free bulk files and API</small></a>
+            <a href="#">Findings<small>Questions answered from the data</small></a>
+            <a href="#">Accuracy<small>How we check, misses included</small></a>
+            <a href="#">About</a>
+          </div>
+        </div>
+        <main>
+          <section class="hero">
+            <h2>Find any U.S. local government.</h2>
+            <p>Its official website, meetings, budget and laws, each with its source.</p>
+            <label class="sl" for="q">Town, city, county or township</label>
+            <div class="search">
+              <input id="q" autocomplete="off" placeholder="e.g. Rockport" /><button id="go">
+                Search
+              </button>
+            </div>
+            <ul class="results" id="res" hidden></ul>
+            <div class="fact" id="fact" aria-live="polite">
+              <div class="k">From the data</div>
+              <div class="t" id="factText"></div>
+            </div>
+          </section>
+        </main>
+        <footer class="ftr">
+          <div class="links">
+            <a href="#">About</a><a href="#">Accuracy</a><a href="#">Contact</a><a href="#">Terms</a
+            ><a href="#">Privacy</a><a href="#">Accessibility</a><a href="#">Code</a>
+          </div>
+          Free to reuse (<a href="#">licenses</a>) · <a href="#">Report an error</a> ·
+          <a href="#">Support this work</a>
+        </footer>
+      </div>
+
+      <!-- PHONE: government page -->
+      <div class="phone frame" id="f-gov">
+        <header class="hdr">
+          <a class="brand" href="#"
+            ><span class="mark"><i></i><i></i><i></i></span>Open Data Works</a
+          >
+          <button class="menubtn">Search</button>
+        </header>
+        <main class="gov">
+          <div class="crumb">Texas · Municipality · pop. 10,436</div>
+          <h2>City of Rockport</h2>
+          <p class="sub">
+            <a href="#" style="color: var(--acc)">rockporttx.gov</a> · verified Oct 8
+          </p>
+          <nav class="jump">
+            <a href="#">Where things are</a><a href="#">Meetings</a><a href="#">Money</a
+            ><a href="#">Water</a><a href="#">Permits</a>
+          </nav>
+          <div class="sec">
+            <h3>Where things are on its website</h3>
+            <div class="row"><span>Meetings</span><a href="#">Open</a></div>
+            <div class="row"><span>Budget</span><a href="#">Open</a></div>
+            <div class="row"><span>Ordinances</span><a href="#">Open</a></div>
+            <div class="row"><span>Elections</span><a href="#">Open</a></div>
+            <div class="row"><span>Permits</span><span class="tag">Not found yet</span></div>
+            <div class="src">Found by crawling the official site, then checked · Dec 16</div>
+          </div>
+          <div class="sec">
+            <h3>Recent meetings</h3>
+            <div class="row"><span>Apr 13 · Municipal Court</span><a href="#">Agenda</a></div>
+            <div class="row"><span>Apr 8 · Municipal Court</span><a href="#">Agenda</a></div>
+            <div class="row"><a href="#">All 71 meetings</a></div>
+          </div>
+          <div class="sec">
+            <h3>Money</h3>
+            <div class="row"><span>Revenue (2022)</span><b>$28.7M</b></div>
+            <div class="row"><span>Spending (2022)</span><b>$23.3M</b></div>
+            <div class="src">Census of Governments finance, 2022</div>
+          </div>
+          <div class="sec">
+            <button class="btn2">Download this town's data</button> &nbsp;<a
+              href="#"
+              style="font-size: 14px; color: var(--acc)"
+              >Report a wrong website</a
+            >
+          </div>
+        </main>
+        <footer class="ftr">
+          <div class="links">
+            <a href="#">About</a><a href="#">Accuracy</a><a href="#">Contact</a><a href="#">Terms</a
+            ><a href="#">Privacy</a>
+          </div>
+          Free to reuse (<a href="#">licenses</a>) · <a href="#">Report an error</a> ·
+          <a href="#">Support this work</a>
+        </footer>
+      </div>
+
+      <!-- DESKTOP -->
+      <div class="desk-wrap frame" id="f-desk">
+        <div class="desk" id="desk">
+          <header class="hdr">
+            <a class="brand" href="#"
+              ><span class="mark"><i></i><i></i><i></i></span>Open Data Works</a
+            >
+            <nav class="dnav">
+              <a href="#">Explore</a><a href="#">Data</a><a href="#">Findings</a
+              ><a href="#">Accuracy</a><a href="#">About</a>
+            </nav>
+          </header>
+          <main>
+            <section class="hero">
+              <h2>Find any U.S. local government.</h2>
+              <p>Its official website, meetings, budget and laws, each with its source.</p>
+              <label class="sl">Town, city, county or township</label>
+              <div class="search"><input placeholder="e.g. Rockport" /><button>Search</button></div>
+              <div class="fact">
+                <div class="k">From the data</div>
+                <div class="t">
+                  92.7% of recorded roll-call votes in 373 local governments this year had no “no”
+                  vote. <a href="#">See the finding</a>
+                </div>
+              </div>
+            </section>
+          </main>
+          <footer class="ftr" style="margin-top: 160px">
+            <div class="inner">
+              <div class="links">
+                <a href="#">About</a><a href="#">Accuracy</a><a href="#">Contact</a
+                ><a href="#">Terms</a><a href="#">Privacy</a><a href="#">Accessibility</a
+                ><a href="#">Code</a>
+              </div>
+              <div>
+                Free to reuse (<a href="#">licenses</a>) · <a href="#">Report an error</a> ·
+                <a href="#">Support this work</a>
+              </div>
+            </div>
+          </footer>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>What changes, in your words</h3>
+      <table>
+        <tr>
+          <th>You said</th>
+          <th>Proposal</th>
+        </tr>
+        <tr>
+          <td>Header repeats the footer, and they look the same</td>
+          <td>
+            Header = where you go to <i>do</i> something (Explore, Data, Findings, Accuracy, About).
+            Footer = small fine print (Contact, Terms, Privacy, Accessibility, Code). On a phone the
+            header is the name plus one <b>Menu</b> button; on desktop the links sit on one line at
+            the right. The footer is 13px grey text, not a second menu.
+          </td>
+        </tr>
+        <tr>
+          <td>Do the stats help?</td>
+          <td>
+            No. Eight numbers compete with the search. Replace them with
+            <b>one fact at a time</b> under the search, changing every 7 seconds (a finding or a
+            count, each linking to its source). With "reduce motion" on, it shows one random fact
+            and stays still.
+          </td>
+        </tr>
+        <tr>
+          <td>Footer huge, license text</td>
+          <td>
+            License lines move to the Data page. The footer keeps one short line: "Free to reuse:
+            licenses."
+          </td>
+        </tr>
+        <tr>
+          <td>Rounded green looks AI-made</td>
+          <td>
+            Square-ish corners (4px), no glow ring, one ink colour plus one civic blue for links.
+            The big serif logo becomes a small wordmark with a "list" mark. Search box: a plain
+            bordered field with a visible label and a Search button.
+          </td>
+        </tr>
+      </table>
+      <h3>Also found while looking (not design)</h3>
+      <ul>
+        <li>Home says "38,736" governments; 133 of those are inactive. Should say 38,603.</li>
+        <li>
+          Every search result has its own Export button, which crowds the names. Proposal: the
+          result is just the name and state; export lives on the town page ("Download this town's
+          data").
+        </li>
+        <li>Town page: the logo is there, but the menu wraps onto two lines on a phone.</li>
+      </ul>
+      <h3>Open decisions (my recommendation first)</h3>
+      <ol>
+        <li>Accent colour: <b>civic blue (shown)</b>, or keep a darker, flatter green.</li>
+        <li>
+          Rotating fact: <b>every 7 s with fade</b>, or a new random fact only on each visit (no
+          motion).
+        </li>
+        <li>
+          Wordmark: <b>small sans with the list mark (shown)</b>, or keep the serif at a smaller
+          size.
+        </li>
+        <li>
+          Town page: <b>a row of jump links</b> to sections (shown), or leave the long scroll as is.
+        </li>
+      </ol>
+    </div>
+
+    <script>
+      const facts = [
+        [
+          "92.7% of recorded roll-call votes in 373 local governments this year had no “no” vote.",
+          "See the finding",
+        ],
+        [
+          "217 of the 566 councils we index had a data-center item on an agenda in 2026.",
+          "See the finding",
+        ],
+        [
+          "1,151 towns and villages, home to 624,608 people, have no official website.",
+          "See the finding",
+        ],
+        [
+          "25,241 governments have a verified official website, each with its source.",
+          "How we check",
+        ],
+        ["Meeting pages were found on 78% of government sites, budgets on 44%.", "See the finding"],
+      ];
+      let fi = Math.floor(Math.random() * facts.length);
+      const ft = document.getElementById("factText");
+      function showFact() {
+        const [t, l] = facts[fi];
+        ft.innerHTML = "";
+        ft.append(t + " ");
+        const a = document.createElement("a");
+        a.href = "#";
+        a.textContent = l;
+        ft.append(a);
+      }
+      showFact();
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!reduce)
+        setInterval(() => {
+          ft.style.opacity = 0;
+          setTimeout(() => {
+            fi = (fi + 1) % facts.length;
+            showFact();
+            ft.style.opacity = 1;
+          }, 400);
+        }, 7000);
+      const data = [
+        ["City of Rockport", "Texas · municipality · pop. 10,436"],
+        ["Town of Rockport", "Massachusetts · town · pop. 7,140"],
+        ["Town of Rockport", "Maine · town · pop. 3,644"],
+        ["City of Rockport", "Indiana · municipality · pop. 2,248"],
+        ["City of Rockport", "Arkansas · municipality · pop. 862"],
+        ["City of Rockport", "Kentucky · municipality · pop. 266", "No website"],
+      ];
+      const q = document.getElementById("q"),
+        res = document.getElementById("res"),
+        fact = document.getElementById("fact");
+      function render() {
+        const v = q.value.trim().toLowerCase();
+        res.innerHTML = "";
+        if (!v) {
+          res.hidden = true;
+          fact.hidden = false;
+          return;
+        }
+        const m = data.filter(
+          (d) => d[0].toLowerCase().includes(v) || d[1].toLowerCase().includes(v),
+        );
+        res.hidden = false;
+        fact.hidden = true;
+        if (!m.length) {
+          const li = document.createElement("li");
+          li.innerHTML = '<a href="#">No match. Try the county name.</a>';
+          res.append(li);
+          return;
+        }
+        for (const d of m) {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = "#";
+          a.dataset.go = "gov";
+          const b = document.createElement("b");
+          b.textContent = d[0];
+          a.append(b);
+          if (d[2]) {
+            const t = document.createElement("span");
+            t.className = "tag";
+            t.textContent = d[2];
+            t.style.display = "inline-block";
+            a.append(t);
+          }
+          const s = document.createElement("span");
+          s.textContent = d[1];
+          a.append(s);
+          li.append(a);
+          res.append(li);
+        }
+      }
+      q.addEventListener("input", render);
+      document.getElementById("go").addEventListener("click", render);
+      const sheet = document.getElementById("sheet"),
+        mb = document.getElementById("menubtn");
+      function menu(o) {
+        sheet.classList.toggle("open", o);
+        mb.setAttribute("aria-expanded", String(o));
+      }
+      mb.onclick = () => menu(true);
+      document.getElementById("closebtn").onclick = () => menu(false);
+      sheet.addEventListener("click", (e) => {
+        if (e.target === sheet) menu(false);
+      });
+      function go(f) {
+        document
+          .querySelectorAll("#tabs button[data-f]")
+          .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === f)));
+        const phone = ["home", "search", "menu"].includes(f);
+        document.getElementById("f-phone").classList.toggle("on", phone);
+        document.getElementById("f-gov").classList.toggle("on", f === "gov");
+        document.getElementById("f-desk").classList.toggle("on", f === "desk");
+        if (phone) {
+          menu(f === "menu");
+          q.value = f === "search" ? "rockport" : "";
+          render();
+        }
+        if (f === "desk") fitDesk();
+      }
+      document
+        .querySelectorAll("#tabs button[data-f]")
+        .forEach((b) => (b.onclick = () => go(b.dataset.f)));
+      document.addEventListener("click", (e) => {
+        const a = e.target.closest("[data-go]");
+        if (a) {
+          e.preventDefault();
+          go(a.dataset.go === "home" ? "home" : a.dataset.go);
+        }
+      });
+      function fitDesk() {
+        const w = document.getElementById("f-desk").clientWidth;
+        const s = Math.min(1, w / 1200);
+        const d = document.getElementById("desk");
+        d.style.transform = "scale(" + s + ")";
+        document.getElementById("f-desk").style.height = 760 * s + "px";
+      }
+      addEventListener("resize", fitDesk);
+      const th = document.getElementById("theme");
+      th.onclick = () => {
+        const dark = document.documentElement.dataset.theme !== "dark";
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        th.setAttribute("aria-pressed", String(dark));
+      };
+    </script>
+  </body>
+</html>

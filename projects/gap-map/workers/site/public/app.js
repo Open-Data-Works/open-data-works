@@ -5,7 +5,6 @@ import { trackSearch, trackView } from "./analytics.js";
 import { api, el, mailtoHref, renderChrome } from "./layout.js";
 
 const main = document.getElementById("main");
-const topbar = document.getElementById("topbar");
 // The shell serves "/" and every /g/<id>, so the canonical address is set per page here.
 function setCanonical(path) {
   let l = document.querySelector('link[rel="canonical"]');
@@ -63,55 +62,59 @@ function fmt(key, v) {
 }
 
 // ── Home ──────────────────────────────────────────────────────────────────────────────────────
+const TYPE_WORD = { county: "County", municipal: "Municipality", township: "Township" };
+const FACT_MS = 7000;
+const FADE_MS = 400;
+let stopFacts = () => {};
+
 function home() {
   document.title = "Open Data Works";
   setCanonical("/");
-  topbar.classList.add("on-home");
   trackView();
   const results = el("div", { id: "results", "aria-live": "polite" });
   const input = el("input", {
     id: "q",
     type: "search",
-    placeholder: "Search by name",
+    name: "q",
+    placeholder: "e.g. Rockport",
     autocomplete: "off",
     maxlength: "60",
   });
+  const fact = el("div", { class: "fact", id: "fact", hidden: true });
   main.replaceChildren(
     el(
       "section",
-      {},
+      { class: "hero" },
+      el("h1", { text: "Find any U.S. local government." }),
+      el("p", {
+        class: "sub",
+        text: "Its official website, meetings, budget and laws, each with its source.",
+      }),
       el(
-        "div",
-        { class: "hero" },
-        el(
-          "span",
-          { class: "word" },
-          el("span", { class: "mark", "aria-hidden": "true" }),
-          "Open Data Works",
-        ),
-        el("h1", { text: "Find any U.S. local government." }),
-        el("p", {
-          class: "sub",
-          text: "38,736 counties, cities, towns and townships, with their sources.",
-        }),
-      ),
-      el(
-        "div",
-        { class: "sbox" },
-        el("label", { for: "q", class: "hidden" }, "Search by name"),
-        input,
+        "form",
+        { role: "search", action: "/", "aria-label": "Search for a government" },
+        el("label", { for: "q", class: "sl" }, "Town, city, county or township"),
+        el("div", { class: "search" }, input, el("button", { type: "submit" }, "Search")),
       ),
       results,
-      el("div", { class: "stats", id: "stats" }),
+      fact,
     ),
   );
-  void loadStats(document.getElementById("stats"));
+  stopFacts();
+  stopFacts = startFacts(fact, input);
   let timer = null;
   let seq = 0;
-  const run = async () => {
+  const run = async (submitted) => {
     const q = input.value.trim();
     const mine = ++seq;
-    if (q.replace(/\s/g, "").length < MIN_CHARS) return void results.replaceChildren();
+    if (q.replace(/\s/g, "").length < MIN_CHARS) {
+      results.replaceChildren(
+        submitted && q
+          ? el("p", { class: "hint", text: `Type at least ${MIN_CHARS} letters.` })
+          : "",
+      );
+      return;
+    }
     try {
       const data = await api(`/v1/search?q=${encodeURIComponent(q)}`);
       if (mine !== seq) return;
@@ -132,32 +135,88 @@ function home() {
   };
   input.addEventListener("input", () => {
     clearTimeout(timer);
-    timer = setTimeout(() => void run(), DEBOUNCE_MS);
+    if (!input.value.trim()) results.replaceChildren();
+    timer = setTimeout(() => void run(false), DEBOUNCE_MS);
   });
-  input.focus();
+  input.form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    clearTimeout(timer);
+    void run(true);
+  });
 }
 
-// The small coverage line under the search (GET /v1/coverage, cached for 15 minutes). If the
-// request fails the line is simply absent; nothing else on the page depends on it.
-async function loadStats(box) {
-  try {
-    const c = await api("/v1/coverage");
-    box.replaceChildren(
-      ...c.items
-        .filter((i) => i.count > 0)
-        .map((i) =>
-          el("span", {}, el("b", { text: i.count.toLocaleString("en-US") }), ` ${i.label}`),
-        ),
-    );
-  } catch {
-    box.replaceChildren();
-  }
+/**
+ * "From the data": one fact at a time under the search (GET /facts.json: findings from the
+ * registry and live counts). A new fact every 7 seconds with a fade; paused while the search has
+ * focus or text, and hidden while there is text (the results take its place). Under
+ * prefers-reduced-motion it shows one random fact and stays still. Returns a stop function.
+ */
+function startFacts(box, input) {
+  let facts = [];
+  let i = 0;
+  let timer = null;
+  let stopped = false;
+  const text = el("div", { class: "t" });
+  box.replaceChildren(el("div", { class: "k", text: "From the data" }), text);
+  const show = () => {
+    const f = facts[i];
+    text.replaceChildren(`${f.text} `, el("a", { href: f.href }, f.link));
+  };
+  const paused = () => document.activeElement === input || input.value.trim() !== "";
+  const tick = () => {
+    if (stopped || paused() || facts.length < 2) return;
+    text.classList.add("out");
+    setTimeout(() => {
+      if (stopped) return;
+      i = (i + 1) % facts.length;
+      show();
+      text.classList.remove("out");
+    }, FADE_MS);
+  };
+  const sync = () => {
+    box.hidden = !facts.length || input.value.trim() !== "";
+  };
+  input.addEventListener("input", sync);
+  void (async () => {
+    try {
+      const data = await api("/facts.json");
+      facts = (data.facts || []).filter(
+        (f) =>
+          f && typeof f.text === "string" && typeof f.href === "string" && f.href.startsWith("/"),
+      );
+    } catch {
+      facts = [];
+    }
+    if (stopped || !facts.length) return;
+    i = Math.floor(Math.random() * facts.length);
+    show();
+    sync();
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      timer = setInterval(tick, FACT_MS);
+  })();
+  return () => {
+    stopped = true;
+    clearInterval(timer);
+  };
+}
+
+function resultMeta(r) {
+  return [
+    // The label is "<name>, <state name>" (core searchGovernments); the state name is its tail.
+    r.label && r.name && r.label.startsWith(`${r.name}, `)
+      ? r.label.slice(r.name.length + 2)
+      : r.state,
+    (TYPE_WORD[r.gov_type] || r.gov_type || "").toLowerCase(),
+    typeof r.population === "number" ? `pop. ${r.population.toLocaleString("en-US")}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function renderResults(box, items) {
   if (!items.length)
     return void box.replaceChildren(
-      el("div", { class: "none", text: "No match. Try another spelling." }),
+      el("p", { class: "none", text: "No match. Try another spelling, or the county name." }),
     );
   box.replaceChildren(
     el(
@@ -168,23 +227,11 @@ function renderResults(box, items) {
           "li",
           {},
           el(
-            "div",
-            { class: "t" },
-            el(
-              "a",
-              { class: "name", href: `/g/${encodeURIComponent(r.id)}`, "data-link": true },
-              r.label,
-            ),
-            r.no_website ? [" ", el("span", { class: "pill no", text: "No website" })] : null,
-          ),
-          el(
             "a",
-            {
-              class: "btn sec",
-              href: `/v1/governments/${encodeURIComponent(r.id)}/export`,
-              download: true,
-            },
-            "Export",
+            { href: `/g/${encodeURIComponent(r.id)}`, "data-link": true },
+            el("b", { text: r.name || r.label }),
+            r.no_website ? el("span", { class: "tag t-none", text: "No website" }) : null,
+            el("span", { class: "meta", text: resultMeta(r) }),
           ),
         ),
       ),
@@ -285,7 +332,7 @@ function sectionBody(s) {
                         link(r.url, "Open"),
                         r.date ? el("small", { class: "sm", text: ` Confirmed ${r.date}` }) : null,
                       ]
-                    : el("span", { class: "pill no", text: "Not found yet" }),
+                    : el("span", { class: "tag t-warn", text: "Not found yet" }),
                 ),
               ),
             ),
@@ -345,15 +392,20 @@ function sectionBody(s) {
   }
 }
 
-function sectionCard(s) {
+// The API's section titles, except where the page reads better in a resident's words (mockup).
+const SECTION_TITLES = { site_map: "Where things are on its website" };
+const sectionTitle = (s) => SECTION_TITLES[s.id] || s.title;
+const sectionAnchor = (s) => `s-${s.id}`;
+
+function sectionBlock(s) {
   return el(
-    "div",
-    { class: "card" },
+    "section",
+    { class: "gsec", id: sectionAnchor(s), "aria-labelledby": `${sectionAnchor(s)}-h` },
     el(
       "div",
       { class: "sec-h" },
-      el("h2", { text: s.title }),
-      s.status === "none" ? el("span", { class: "pill no", text: "No data" }) : null,
+      el("h2", { id: `${sectionAnchor(s)}-h`, text: sectionTitle(s) }),
+      s.status === "none" ? el("span", { class: "tag t-none", text: "No data" }) : null,
     ),
     sectionBody(s),
     s.note ? el("p", { class: "hint", text: s.note }) : null,
@@ -361,44 +413,78 @@ function sectionCard(s) {
   );
 }
 
+/** "rockporttx.gov · verified 2026-10-08" under the name, from the Website section. */
+function websiteLine(g) {
+  const w = g.sections.find((s) => s.id === "website");
+  const r = w && w.status !== "none" ? w.rows[0] : null;
+  if (!r || !isWebUrl(r.url)) return null;
+  let host = r.url;
+  try {
+    host = new URL(r.url).hostname.replace(/^www\./, "");
+  } catch {
+    /* keep the address as given */
+  }
+  return el(
+    "p",
+    { class: "lead" },
+    link(r.url, host),
+    w.source_date ? ` · verified ${w.source_date}` : "",
+  );
+}
+
 async function government(id) {
-  topbar.classList.remove("on-home");
+  stopFacts();
   main.replaceChildren(el("p", { class: "lead", text: "Loading…" }));
   try {
     const g = await api(`/v1/governments/${encodeURIComponent(id)}`);
     document.title = `${g.name}, ${g.state_name} · Open Data Works`;
     trackView(g.state_name);
     setCanonical(`/g/${encodeURIComponent(g.id)}`);
-    const typeWord =
-      { county: "County", municipal: "Municipality", township: "Township" }[g.gov_type] ||
-      g.gov_type;
+    const typeWord = TYPE_WORD[g.gov_type] || g.gov_type;
     main.replaceChildren(
-      el("h1", { class: "page", text: g.name }),
       el(
-        "p",
-        { class: "lead" },
-        `${typeWord} · ${g.state_name}`,
-        g.population !== null ? ` · population ${g.population.toLocaleString("en-US")} ` : " ",
-        el("small", {
-          text: `(${g.population_source}${g.population_source_date ? `, ${g.population_source_date}` : ""})`,
-        }),
-      ),
-      el(
-        "p",
-        {},
+        "div",
+        { class: "gov" },
         el(
-          "a",
-          {
-            class: "btn",
-            href: `/v1/governments/${encodeURIComponent(g.id)}/export`,
-            download: true,
-          },
-          "Export",
+          "p",
+          { class: "crumb" },
+          `${g.state_name} · ${typeWord}`,
+          g.population !== null
+            ? [
+                ` · pop. ${g.population.toLocaleString("en-US")} `,
+                el("small", {
+                  text: `(${g.population_source}${g.population_source_date ? `, ${g.population_source_date}` : ""})`,
+                }),
+              ]
+            : null,
+        ),
+        el("h1", { class: "page", text: g.name }),
+        websiteLine(g),
+        el(
+          "nav",
+          { class: "jump", "aria-label": "Sections on this page" },
+          g.sections.map((s) => el("a", { href: `#${sectionAnchor(s)}` }, sectionTitle(s))),
+        ),
+        ...g.sections.map(sectionBlock),
+        el(
+          "div",
+          { class: "actions" },
+          el(
+            "a",
+            {
+              class: "btn sec",
+              href: `/v1/governments/${encodeURIComponent(g.id)}/export`,
+              download: true,
+            },
+            "Download this town's data",
+          ),
+          reportLink(g),
+          el("p", {
+            class: "hint",
+            text: "The download is one CSV per section plus a JSON file, in a zip.",
+          }),
         ),
       ),
-      el("p", { class: "hint", text: "One CSV per section plus a JSON file, in a zip." }),
-      ...g.sections.map(sectionCard),
-      reportLink(g),
     );
   } catch (err) {
     document.title = "Not found · Open Data Works";
@@ -427,12 +513,15 @@ function reportLink(g) {
     "p",
     { class: "report" },
     el("a", { href: mailtoHref(subject) }, "Report a wrong website"),
-    " for this government.",
   );
 }
 
 // ── Routing ───────────────────────────────────────────────────────────────────────────────────
+// The path last rendered: a jump link (#s-meetings) fires popstate too, and must only scroll.
+let routedPath = null;
 function route() {
+  if (location.pathname === routedPath) return;
+  routedPath = location.pathname;
   window.scrollTo(0, 0);
   const m = /^\/g\/([A-Za-z0-9]{1,20})\/?$/.exec(location.pathname);
   if (m) void government(m[1]);
@@ -444,6 +533,7 @@ document.addEventListener("click", (e) => {
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
   e.preventDefault();
   history.pushState({}, "", a.getAttribute("href"));
+  routedPath = null;
   route();
 });
 window.addEventListener("popstate", route);

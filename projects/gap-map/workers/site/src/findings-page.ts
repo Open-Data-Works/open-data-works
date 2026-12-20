@@ -1,4 +1,12 @@
-import { FINDINGS, type Finding, type FindingSample, type FindingTable } from "@gap-map/core";
+import {
+  FINDINGS,
+  SITE_FOOTER_HTML,
+  SITE_HEAD_FONTS_HTML,
+  SITE_HEADER_HTML,
+  type Finding,
+  type FindingSample,
+  type FindingTable,
+} from "@gap-map/core";
 
 /**
  * The /findings page, rendered from the checked-in registry (core/src/findings.ts). A later round
@@ -89,14 +97,13 @@ export function renderFindingsPage(findings: readonly Finding[] = FINDINGS): str
     <meta name="twitter:title" content="${esc(title)}" />
     <meta name="twitter:description" content="${esc(desc)}" />
     <meta name="twitter:image" content="https://opendataworks.org/og.png" />
+    ${SITE_HEAD_FONTS_HTML}
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body data-page="findings">
     <a class="skip" href="#main">Skip to main content</a>
     <div class="wrap">
-      <header class="top" id="topbar">
-        <a href="/" class="word"><span class="mark" aria-hidden="true"></span>Open Data Works</a>
-      </header>
+      ${SITE_HEADER_HTML}
       <main id="main" class="doc" tabindex="-1">
         <h1 class="page">Findings</h1>
         <p class="lead">Answers from the data we hold, with the limits stated and the work shown.</p>
@@ -111,23 +118,7 @@ export function renderFindingsPage(findings: readonly Finding[] = FINDINGS): str
         <nav class="toc" aria-label="On this page"><ol class="ol">${toc}</ol></nav>
 ${findings.map(finding).join("\n")}
       </main>
-      <footer class="foot" id="foot">
-        <p>
-          <a href="/">Home</a> · <a href="/about">About</a> · <a href="/data">Data</a> ·
-          <a href="/accuracy">Accuracy</a> · <a href="${FINDINGS_PATH}">Findings</a> · <a href="/contact">Contact</a> ·
-          <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> ·
-          <a href="/accessibility">Accessibility</a> ·
-          <a href="https://github.com/Open-Data-Works/open-data-works">Code</a>
-        </p>
-        <p>
-          Code: Apache-2.0. Website list: CC0 1.0. Other data: CC BY 4.0.
-          <a href="/data#license">Licenses</a>.
-        </p>
-        <p>
-          Support: Open Data Works has one maintainer and no funding channel yet.
-          <a href="/about#support">Support this work</a>.
-        </p>
-      </footer>
+      ${SITE_FOOTER_HTML}
     </div>
     <script type="module" src="/pages.js"></script>
   </body>
