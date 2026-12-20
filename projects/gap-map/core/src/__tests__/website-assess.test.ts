@@ -1105,12 +1105,21 @@ describe("reject rules: county-host contact cards, suspended hosting, aggregator
     );
     expect(a.reasons[0]).toBe("county_host_contact_page");
   });
-  it("keeps a county-host page that names the government", () => {
-    const a = assessHomepage(
+  it("leaves a named county-host officer list to the business rule (2026-12-19)", () => {
+    // PR #14's rule needs a page that never names the government; a named roster with nothing of
+    // the township's business is caught by countyNoBusinessCard instead.
+    const roster = assessHomepage(
       dover,
       card("<p>Dover Township trustees 419-555-0101. Clerk. Treasurer. Trustee.</p>"),
     );
-    expect(a.reasons).not.toContain("county_host_contact_page");
+    expect(roster.reasons).toEqual(
+      expect.arrayContaining(["county_host_contact_page", "no_government_business"]),
+    );
+    const business = assessHomepage(
+      dover,
+      card("<p>Dover Township trustees 419-555-0101. Agendas and minutes of each meeting.</p>"),
+    );
+    expect(business.reasons).not.toContain("county_host_contact_page");
   });
   it("never applies to a county or to a non-county host", () => {
     const body = "<p>Trustee A 419-555-0101. Clerk B. Treasurer C.</p>";
@@ -1148,12 +1157,19 @@ describe("reject rules: county-host contact cards, suspended hosting, aggregator
     const a = assessHomepage(sycamore, page("<title>Hi</title><h1>Website Suspended</h1>"));
     expect(a.reasons).toContain("placeholder_page");
   });
-  it("keeps a county-host page whose URL names the township, and a two-office list", () => {
+  it("a county-host page whose URL names the township, or a two-office list, needs business", () => {
+    // Not PR #14's unnamed card (the URL names it; two offices are not a list), but with no
+    // business of the township's it is the county's card all the same (2026-12-19).
     const body = "<p>Trustee A 419-555-0101. Clerk B. Treasurer C.</p>";
     const slug = card(body, "https://www.fultoncountyoh.com/township/dover/");
-    expect(assessHomepage(dover, slug).reasons).not.toContain("county_host_contact_page");
+    expect(assessHomepage(dover, slug).reasons).toContain("no_government_business");
     const two = card("<p>Clerk B 419-555-0101. Treasurer C.</p>");
-    expect(assessHomepage(dover, two).reasons).not.toContain("county_host_contact_page");
+    expect(assessHomepage(dover, two).reasons).toContain("no_government_business");
+    const withForms = card(
+      "<p>Trustee A 419-555-0101. Clerk B. Zoning forms.</p>",
+      "https://www.fultoncountyoh.com/township/dover/",
+    );
+    expect(assessHomepage(dover, withForms).reasons).not.toContain("county_host_contact_page");
   });
   it("counts an emailed office list and the co.<name>.<st>.us host form", () => {
     const a = assessHomepage(
@@ -1332,7 +1348,6 @@ describe("rejects from the 2026-12-18 hand check", () => {
   });
   it("keeps the same county-host page when it carries the village's own business", () => {
     for (const extra of [
-      "<p>The village board meets the first Monday of the month.</p>",
       "<p><a>Village Agendas</a> <a>Village Minutes</a></p>",
       "<p>Village ordinances and the annual budget.</p>",
       "<p>Building permits: apply at the village office.</p>",
@@ -1358,7 +1373,7 @@ describe("rejects from the 2026-12-18 hand check", () => {
     );
     expect(assessHomepage(westfield, noContact).reasons).not.toContain("county_host_contact_page");
   });
-  it("keeps a named township page that speaks of its board, officers, meetings or taxes", () => {
+  it("rejects a named township page with only its board, officers, meeting time or taxes", () => {
     const harmony: GovernmentIdentity = {
       name: "TOWNSHIP OF HARMONY",
       gov_type: "township",
@@ -1370,6 +1385,30 @@ describe("rejects from the 2026-12-18 hand check", () => {
       "Township trustees: A, B, C.",
       "Council: A, B. Clerk: C.",
       "Elections are held at the township building.",
+    ]) {
+      const a = assessHomepage(
+        harmony,
+        page(
+          `<html><head><title>Harmony Township | Beaver County, PA</title></head><body>
+           <p>Official page of Harmony Township. ${line} Phone 724-555-5040.</p></body></html>`,
+          { finalUrl: "https://www.beavercountypa.gov/harmony-township" },
+        ),
+      );
+      expect(a.reasons, line).toContain("no_government_business");
+    }
+  });
+  it("keeps a named township page that carries its business or documents", () => {
+    const harmony: GovernmentIdentity = {
+      name: "TOWNSHIP OF HARMONY",
+      gov_type: "township",
+      state: "PA",
+    };
+    for (const line of [
+      "Board of Supervisors agendas and minutes.",
+      "Zoning permits: apply at the township building.",
+      "Public notices and hearings.",
+      "2026 budget adopted.",
+      `Supervisors: A, B. <a href="/files/harmony-2025-audit.PDF">2025</a>`,
     ]) {
       const a = assessHomepage(
         harmony,

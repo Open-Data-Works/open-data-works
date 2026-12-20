@@ -35,6 +35,16 @@ export interface GoverningNameExclude extends GoverningNameShape {
   unless?: readonly string[];
 }
 
+/** Leading shapes that let a joint name ("City Council/Housing Authority") through an exclude. */
+const LEAD_COUNCIL: readonly string[] = [
+  " city council %",
+  " town council %",
+  " village council %",
+  " council %",
+  " board of trustees and %",
+  " trustees planning%",
+];
+
 /** Names that are a governing body, unless an exclude says otherwise (normalized: see above). */
 export const GOVERNING_NAME_INCLUDES: readonly GoverningNameShape[] = [
   { like: " council ", note: "Council" },
@@ -70,7 +80,6 @@ export const GOVERNING_NAME_INCLUDES: readonly GoverningNameShape[] = [
   { like: "% village commission %", note: "Florida village commissions" },
   { like: "% borough commission %", note: "Borough Commission" },
   { like: " commission ", note: "a body named just Commission" },
-  { like: " commission meeting%", note: "Commission Meeting(s)" },
   { like: " commissioners ", note: "Commissioners" },
   {
     like: "% commissioners court %",
@@ -111,6 +120,61 @@ export const GOVERNING_NAME_INCLUDES: readonly GoverningNameShape[] = [
   { like: "% mayor commissioners %", note: "Board of Mayor & Commissioners" },
   { like: "% board of directors of the city %", note: "Arkansas Board of Directors of the City" },
   { like: " city board of directors %", note: "Arkansas City Board of Directors" },
+  // Variants found by the 2026-12-20 review of governments with no recognized governing body.
+  { like: " assembly meeting%", note: "Assembly Meeting" },
+  { like: " assembly regular%", note: "ASSEMBLY REGULAR MEETING (Matanuska-Susitna)" },
+  { like: " assembly special%", note: "ASSEMBLY SPECIAL MEETING" },
+  { like: " assembly work%", note: "ASSEMBLY WORK SESSION" },
+  { like: "% burgess commissioners %", note: "Burgess & Commissioners (Walkersville MD)" },
+  { like: "% burgess and commissioners %", note: "Burgess and Commissioners" },
+  { like: "% warden and burgesses %", note: "Board of Warden and Burgesses (Fenwick CT)" },
+  { like: "% wardens and burgesses %", note: "Wardens and Burgesses" },
+  { like: "% board of town commissioners %", note: "Board of Town Commissioners (Bel Air MD)" },
+  { like: "% legislative council %", note: "Legislative Council (Hamden CT)" },
+  { like: "% commissioner court %", note: "Commissioner Court (Erath TX)" },
+  {
+    like: "% county commissioner %",
+    note: "County Commissioner, County Commissioner & Board of X",
+  },
+  { like: " commissioners regular%", note: "Commissioners Regular Meeting (Hancock OH)" },
+  { like: " commissioners special%", note: "Commissioners Special Meeting" },
+  { like: " commissioners meeting%", note: "Commissioners Meeting(s)" },
+  { like: " commissioner meeting%", note: "Commissioner Meetings (Osage KS)" },
+  { like: " commissioner board %", note: "Commissioner Board (Juniata PA)" },
+  { like: " bcc %", note: "BCC Tuesday Hearing, BCC Work Session (Colorado counties)" },
+  { like: " bocc %", note: "BOCC Packets (Clear Creek CO)" },
+  { like: " board ", note: "a body named just Board (Muskegon MI)" },
+  { like: " full board ", note: "Full Board" },
+  { like: " regular board%", note: "Regular Board (Hillside IL), Regular Board Meeting" },
+  { like: " special board%", note: "Special Board Meeting" },
+  { like: " regular session board%", note: "Regular Session Board Meetings (Four Seasons MO)" },
+  { like: " special session board%", note: "Special Session Board Meetings" },
+  { like: " board meeting%", note: "Board Meeting(s) (Park Forest IL)" },
+  { like: " board of a whole ", note: "Board of a Whole (Hillside IL, sic)" },
+  { like: " board of the whole ", note: "Board of the Whole" },
+  { like: " board of directors ", note: "Arkansas city Board of Directors (Hot Springs, Barling)" },
+  { like: " governing board ", note: "Governing Board (Ayden NC)" },
+  { like: " governing body ", note: "Governing Body" },
+  { like: " board of managers %", note: "Board of Managers (Chevy Chase Village MD)" },
+  { like: " city of % commission meeting%", note: "City of Canyon Commission Meetings" },
+  { like: " commission agenda%", note: "COMMISSION AGENDAS & MINUTES (Cactus TX)" },
+  { like: "% county court ", note: "Grant County Court (Oregon county court)" },
+  { like: " trustees planning%", note: "Trustees/Planning (Sagaponack NY)" },
+  { like: " voting session%", note: "Voting Session (Ephrata PA borough council)" },
+  { like: " business meeting%", note: "Business Meetings (Lansdale PA borough council)" },
+  // Leading shapes the joint-name `unless` lists below point at.
+  {
+    like: " city council %",
+    note: "City Council/Housing Authority, City Council - Successor Agency",
+  },
+  { like: " town council %", note: "Town Council and X" },
+  { like: " village council %", note: "Village Council and X" },
+  { like: " board of trustees and %", note: "Board of Trustees and Fraser Housing Authority" },
+  { like: " selectboard %", note: "Selectboard / Board of Health (Deerfield MA)" },
+  {
+    like: " county commissioner %",
+    note: "County Commissioner & Board of Adjustment (Lawrence SD)",
+  },
 ];
 
 /**
@@ -142,9 +206,9 @@ export const GOVERNING_NAME_EXCLUDES: readonly GoverningNameExclude[] = [
   { like: "% police %", note: "Board of Police Commissioners", unless: ["% police jury %"] },
   { like: "% fire %", note: "Board of Fire Commissioners" },
   { like: "% firemen%", note: "Firemen's Board" },
-  { like: "%housing%", note: "Housing Authority Board of Commissioners" },
-  { like: "%redevelopment%", note: "Redevelopment Commission" },
-  { like: "%development%", note: "Workforce Development Council" },
+  { like: "%housing%", note: "Housing Authority Board of Commissioners", unless: LEAD_COUNCIL },
+  { like: "%redevelopment%", note: "Redevelopment Commission", unless: LEAD_COUNCIL },
+  { like: "%development%", note: "Workforce Development Council", unless: LEAD_COUNCIL },
   { like: "%economic%", note: "Economic Council" },
   { like: "% port commission%", note: "Port Commission" },
   { like: "% of the port %", note: "Board of Commissioners of the Port" },
@@ -163,7 +227,7 @@ export const GOVERNING_NAME_EXCLUDES: readonly GoverningNameExclude[] = [
   { like: "% sewer %", note: "Sewer Commissioners" },
   { like: "%drainage%", note: "Drainage Board of Commissioners" },
   { like: "%utilit%", note: "Utilities Board of Trustees" },
-  { like: "% health %", note: "County Board of Health" },
+  { like: "% health %", note: "County Board of Health", unless: [" selectboard %"] },
   { like: "%hospital%", note: "Hospital Board of Trustees" },
   { like: "% school %", note: "School Board of Trustees" },
   { like: "% schools %", note: "Board of Trustees of the Schools" },
@@ -176,10 +240,10 @@ export const GOVERNING_NAME_EXCLUDES: readonly GoverningNameExclude[] = [
   { like: "%disabilit%", note: "County Board of Developmental Disabilities" },
   { like: "%conservation%", note: "Conservation District Board of Supervisors" },
   { like: "%historic%", note: "Historic Council" },
-  { like: "%planning%", note: "Planning Council" },
+  { like: "%planning%", note: "Planning Council", unless: LEAD_COUNCIL },
   { like: "%zoning%", note: "Village Board of Zoning Appeals" },
   { like: "% appeals %", note: "Town Board of Appeals" },
-  { like: "%adjustment%", note: "Board of Adjustment" },
+  { like: "%adjustment%", note: "Board of Adjustment", unless: [" county commissioner %"] },
   { like: "% ethics %", note: "Town Board of Ethics" },
   { like: "% civil service %", note: "Civil Service Commission" },
   { like: "%personnel%", note: "Personnel Council" },
@@ -190,7 +254,7 @@ export const GOVERNING_NAME_EXCLUDES: readonly GoverningNameExclude[] = [
   { like: "% council on %", note: "Council on Domestic Violence" },
   { like: "% council for %", note: "Council for Children" },
   { like: "% commission on %", note: "City Commission on the Status of Women" },
-  { like: "%authority%", note: "an authority's board" },
+  { like: "%authority%", note: "an authority's board", unless: LEAD_COUNCIL },
   { like: "% district %", note: "a district's board (business, library, park)" },
   { like: "%neighborhood%", note: "Neighborhood Council" },
   { like: "% business council %", note: "Business Council" },
@@ -209,6 +273,9 @@ export const GOVERNING_NAME_EXCLUDES: readonly GoverningNameExclude[] = [
     note: "a meeting held in the Council Chambers (a place, not a body)",
   },
   { like: "% finance %", note: "County Board of Finance" },
+  { like: "% fair board %", note: "County Fair Board (a plain Board is governing)" },
+  { like: "%calendar%", note: "City Court Calendar (a court, not a county court)" },
+  { like: "%docket%", note: "Court Docket" },
 ];
 
 /** D1 caps a LIKE pattern at 50 bytes (core/src/__tests__/sqlite-d1.ts). */
@@ -235,6 +302,7 @@ export const NAME_SPACE_CHARS: readonly string[] = [
   "'",
   '"',
   "|",
+  "_",
 ];
 /** Passes of `"  " → " "`: each halves a run of spaces, so 5 passes fold runs of up to 32. */
 const SPACE_FOLD_PASSES = 5;
@@ -289,14 +357,27 @@ export function normalizedNameSql(column: string): string {
   return `CASE WHEN trim(${e}, ' ') = '' THEN '' ELSE ' ' || trim(${e}, ' ') || ' ' END`;
 }
 
+/** Most terms one OR chain holds before orAll splits it: SQLite reads `a OR b OR c` left-deep. */
+const OR_CHAIN_MAX = 8;
+
+/**
+ * Terms joined by OR as a balanced tree. D1 refuses an expression tree deeper than 100
+ * ("Expression tree is too large (maximum depth 100)"), and SQLite parses a flat chain of n terms
+ * n deep, so a flat chain stops working at about 100 shapes; halving keeps the depth ~log n.
+ */
+export function orAll(terms: readonly string[]): string {
+  if (terms.length <= OR_CHAIN_MAX) return terms.join(" OR ");
+  const mid = Math.ceil(terms.length / 2);
+  return `(${orAll(terms.slice(0, mid))}) OR (${orAll(terms.slice(mid))})`;
+}
+
 /**
  * `isGoverningBodyName` as a SQL boolean expression over `name`, a column or alias that already
  * holds `normalizedNameSql` of the body (the predicate names it ~150 times). True for a governing
  * name; false or NULL otherwise. Pure LIKE, no parameters.
  */
 export function governingBodySql(name: string): string {
-  const any = (likes: readonly string[]) =>
-    likes.map((l) => `${name} LIKE ${quote(l)}`).join(" OR ");
+  const any = (likes: readonly string[]) => orAll(likes.map((l) => `${name} LIKE ${quote(l)}`));
   const excludes = GOVERNING_NAME_EXCLUDES.map((x) =>
     x.unless && x.unless.length > 0
       ? `(${name} LIKE ${quote(x.like)} AND NOT (${any(x.unless)}))`
@@ -304,6 +385,6 @@ export function governingBodySql(name: string): string {
   );
   return (
     `(${name} <> '' AND (${any(GOVERNING_NAME_INCLUDES.map((s) => s.like))})` +
-    ` AND NOT (${excludes.join(" OR ")}))`
+    ` AND NOT (${orAll(excludes)}))`
   );
 }

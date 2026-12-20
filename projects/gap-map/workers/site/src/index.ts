@@ -24,6 +24,9 @@ export const PUBLIC_API_PATHS: readonly RegExp[] = [
   /^\/v1\/dictionary$/,
   /^\/v1\/governments\/[A-Za-z0-9]{1,20}$/,
   /^\/v1\/governments\/[A-Za-z0-9]{1,20}\/export$/,
+  /^\/v1\/governments\/[A-Za-z0-9]{1,20}\/meetings$/,
+  // Reports (Desk ruling odw-reports-and-sources-2026-12-20): the public list, and filing one.
+  /^\/v1\/reports$/,
   // Explore (Desk spec 2026-12-14): the form's options, a live count, an instant download, and an
   // emailed export's link (a 48-hex token). Requests are the one POST (REQUEST_PATH below).
   /^\/v1\/explore\/(options|count|export)$/,
@@ -31,8 +34,10 @@ export const PUBLIC_API_PATHS: readonly RegExp[] = [
   /^\/v1\/explore\/requests$/,
 ];
 
-/** The only path that accepts anything but GET/HEAD: asking for a large export by email. */
-export const POST_PATH = "/v1/explore/requests";
+/** The paths that take a POST: asking for a large export by email, and filing a report. */
+export const POST_PATHS: readonly string[] = ["/v1/explore/requests", "/v1/reports"];
+/** Paths that take only a POST (the reports path also serves the public list on GET). */
+const POST_ONLY_PATHS: readonly string[] = ["/v1/explore/requests"];
 
 export function isPublicApiPath(pathname: string): boolean {
   return PUBLIC_API_PATHS.some((re) => re.test(pathname));
@@ -44,8 +49,14 @@ export function isPublicApiPath(pathname: string): boolean {
  */
 export const EVENTS_PATH = "/v1/events";
 
-/** A government page: /g/<id>, with an optional trailing slash. The browser app reads the id itself. */
-export const GOVERNMENT_PAGE = /^\/g\/[A-Za-z0-9]{1,20}\/?$/;
+/**
+ * A government page, /g/<id>, or its full meetings list, /g/<id>/meetings, with an optional
+ * trailing slash. The browser app reads the id itself.
+ */
+export const GOVERNMENT_PAGE = /^\/g\/[A-Za-z0-9]{1,20}(\/meetings)?\/?$/;
+
+/** The public reports page (the browser app renders it from GET /v1/reports). */
+export const REPORTS_PAGE = /^\/reports\/?$/;
 
 /** /data/<latest|YYYY-MM-DD>/<file>: the nightly public files. */
 export const DATA_FILE_PATH = /^\/data\/([^/]+)\/([^/]+)$/;
@@ -161,6 +172,8 @@ export default {
       return serveFacts(request, env.API_SVC, (err) =>
         log.error("coverage for facts failed", { error: err, error_kind: "service_binding" }),
       );
+    if (REPORTS_PAGE.test(url.pathname))
+      return env.ASSETS.fetch(new Request(new URL("/", url), request));
     if (url.pathname.startsWith("/g/")) {
       // The app shell for a well-formed id; any other /g/ path goes to the assets, which have no
       // such file and answer with 404.html and a real 404 status.
@@ -184,13 +197,15 @@ export default {
     if (!isPublicApiPath(url.pathname))
       return Response.json({ error: "Not found" }, { status: 404 });
     const readOnly = request.method === "GET" || request.method === "HEAD";
-    const isPost = request.method === "POST" && url.pathname === POST_PATH;
-    if (url.pathname === POST_PATH ? !isPost : !readOnly) {
+    const takesPost = POST_PATHS.includes(url.pathname);
+    const postOnly = POST_ONLY_PATHS.includes(url.pathname);
+    const allowed = (takesPost && request.method === "POST") || (!postOnly && readOnly);
+    if (!allowed) {
       return Response.json(
         { error: "Method not allowed" },
         {
           status: 405,
-          headers: { Allow: url.pathname === POST_PATH ? "POST" : "GET, HEAD" },
+          headers: { Allow: postOnly ? "POST" : takesPost ? "GET, HEAD, POST" : "GET, HEAD" },
         },
       );
     }

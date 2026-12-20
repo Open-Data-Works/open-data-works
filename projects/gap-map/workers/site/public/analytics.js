@@ -1,6 +1,6 @@
 // The site's analytics beacon. What it records, and what it does not, is written on /privacy and
 // enforced by the server (core/src/site-events.ts, POST /v1/events): searches typed, filters used,
-// exports, outbound and "report" clicks, zero-result searches, errors, and signs of trouble.
+// exports, outbound clicks, Report forms opened, zero-result searches, errors, and signs of trouble.
 // No cookies, no IP address, no user agent: only a random id for this tab (kept in sessionStorage
 // when the browser allows, otherwise in memory) and a device size class chosen from the window
 // width. Nothing is sent when the browser says Do Not Track or Global Privacy Control.
@@ -158,12 +158,11 @@ export function trackHistoryMove() {
   }
 }
 
-// ── Clicks: exports, the report link, links to other websites ───────────────────────────────
+// ── Clicks: exports, links to other websites (the Report sheet tracks itself: report.js) ─────
 function onClick(e) {
   const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
   if (!a) return;
   const href = a.getAttribute("href") || "";
-  if (a.closest(".report")) return track("report", { name: "wrong_website" });
   if (a.hasAttribute("download") || /^\/v1\/governments\/[^/]+\/export$/.test(href)) {
     return track("export", { name: "government" });
   }

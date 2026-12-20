@@ -78,6 +78,7 @@ import { createLogger } from "@open-data-works/logger";
 import type { Env } from "../index.js";
 import { adminAuth } from "../middleware/admin-auth.js";
 import agendaItemsRoute from "./agenda-items.js";
+import { adminReportsRoute } from "./reports.js";
 import aiReadRoute from "./ai-read.js";
 import whisperTestRoute from "./whisper-test.js";
 import censusBpsRoute from "./census-bps.js";
@@ -109,6 +110,7 @@ admin.route("/research-archive", researchArchiveRoute);
 admin.route("/officials", officialsRoute);
 admin.route("/opioid-payments", opioidPaymentsRoute);
 admin.route("/fact-candidates", factCandidatesRoute);
+admin.route("/reports", adminReportsRoute);
 
 /** Parses a JSON object body; anything else (bad JSON, arrays, primitives) becomes {}. */
 async function readJson(req: Request): Promise<Record<string, unknown>> {

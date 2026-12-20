@@ -14,6 +14,7 @@
 // votes, publishableMeeting (link checks + document text) for page meetings. Vendor meetings have
 // no stricter api gate than "listed by a source that is the government's own and not withdrawn".
 
+import { quorumNoticeSql } from "./meeting-notices.js";
 import { agendaItemPublishableSql } from "./agenda-crosscheck.js";
 import { LIVE_VOTE_SQL } from "./agenda-items.js";
 import type { PublishDecision } from "./meetings-links.js";
@@ -345,7 +346,8 @@ export const V1_DIRECTORY: V1Table = {
 // shared, on the website layer 1 still stands behind, from a location layer 2 still confirms. A
 // source whose location was rejected later (another government's portal) keeps status `active`,
 // so the status alone is not enough.
-const MEETING_GATE_SQL = `s.status <> 'shared' AND d.withdrawn_at IS NULL
+// Quorum notices (meeting-notices.ts) are not meetings: left out like a withdrawn row.
+const MEETING_GATE_SQL = `s.status <> 'shared' AND d.withdrawn_at IS NULL AND NOT ${quorumNoticeSql("m")}
          AND EXISTS (SELECT 1 FROM government_websites gw
                      WHERE gw.government_id = s.government_id AND gw.status = 'found'
                        AND gw.candidate_id = s.website_candidate_id)

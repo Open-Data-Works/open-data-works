@@ -11,7 +11,7 @@ import {
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 const NOW = new Date("2026-10-14T12:00:00Z");
-const CURRENT = "2026-12-19T03:00:00Z";
+const CURRENT = "2026-12-21T03:00:00Z";
 const bucket = { put: () => Promise.resolve(null) } as unknown as R2Bucket;
 const HOME = `<html><head><title>Scott Township, Ohio</title></head><body>Scott Township trustees agenda minutes clerk Ohio</body></html>`;
 
