@@ -60,8 +60,13 @@ describe("classifyGoverningStaleness", () => {
     );
     expect(r).toMatchObject({ status: "stale", reason: "source_failing", flagged: false });
   });
-  it("tells no governing body from no meetings", () => {
+  it("flags no governing body only while another body is current", () => {
     expect(classifyGoverningStaleness(row({ other_latest: "2026-12-01" }), AS_OF)).toMatchObject({
+      status: "no_governing_body",
+      reason: "governing_missing",
+      flagged: true,
+    });
+    expect(classifyGoverningStaleness(row({ other_latest: "2026-01-01" }), AS_OF)).toMatchObject({
       status: "no_governing_body",
       reason: null,
       flagged: false,
@@ -165,10 +170,19 @@ describe("governingStaleness", () => {
       other_latest: day(-150),
     });
     expect(by.get("4")).toMatchObject({ reason: "source_failing", flagged: false, reachable: 0 });
-    expect(by.get("5")).toMatchObject({ status: "no_governing_body" });
+    expect(by.get("5")).toMatchObject({
+      status: "no_governing_body",
+      reason: "governing_missing",
+      flagged: true,
+    });
     expect(by.get("6")).toMatchObject({ status: "no_meetings" });
     expect(r.counts).toEqual({ fresh: 1, stale: 3, no_governing_body: 1, no_meetings: 1 });
-    expect(r.reasons).toEqual({ others_fresh: 1, source_answers: 1, source_failing: 1 });
+    expect(r.reasons).toEqual({
+      others_fresh: 1,
+      governing_missing: 1,
+      source_answers: 1,
+      source_failing: 1,
+    });
     expect(r.items.map((i) => i.government_id)).toEqual(["2", "1", "3", "4", "5", "6"]);
     // Every status and reason the report can carry is one the vocabulary lists.
     expect(Object.keys(r.counts)).toEqual([...GOVERNING_STALE_STATUSES]);

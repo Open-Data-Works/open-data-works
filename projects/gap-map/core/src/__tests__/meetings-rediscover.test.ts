@@ -11,6 +11,7 @@ import {
   platformLinksOn,
   rediscoveryResearchItem,
   rediscoveryTargets,
+  researchFiles,
 } from "../meetings-rediscover.js";
 import { governingStaleness } from "../meetings-stale.js";
 import { parseEssentialsResearch } from "../essentials-research.js";
@@ -122,6 +123,18 @@ describe("platformPortalUrl", () => {
     expect(item.url).toBe("https://hapevillega.portal.civicclerk.com/");
     expect(item.evidence[0]!.note).toContain("event/1139/media.");
   });
+  it("keeps a link carrying an address or a token out of the stored note", () => {
+    const [link] = platformLinksOn(
+      '<a href="https://x.portal.civicclerk.com/?email=clerk%40x.gov">Portal</a>',
+      "https://x.gov/",
+    );
+    const item = rediscoveryResearchItem(
+      { government_id: "1", website_candidate_id: 1, governing_latest: null },
+      link!,
+    );
+    expect(item.evidence[0]!.note).not.toContain("%40x.gov");
+    expect(item.evidence[0]!.note).toContain("https://x.portal.civicclerk.com/");
+  });
 });
 
 describe("unreadPlatformsOn", () => {
@@ -176,6 +189,46 @@ describe("rediscoveryResearchItem", () => {
   });
 });
 
+describe("researchFiles", () => {
+  it("never puts one government and category twice in a file, and caps each file", () => {
+    const it = (g: string, url: string) => ({ government_id: g, category: "meetings", url });
+    const files = researchFiles(
+      [it("1", "a"), it("1", "b"), it("2", "c"), it("3", "d"), it("1", "e")],
+      2,
+    );
+    expect(files.map((f) => f.map((x) => x.url))).toEqual([["a", "c"], ["d"], ["b"], ["e"]]);
+    for (const f of files) {
+      const keys = f.map((x) => `${x.government_id}|${x.category}`);
+      expect(new Set(keys).size).toBe(keys.length);
+    }
+    expect(researchFiles([], 100)).toEqual([]);
+  });
+  it("gives files the research route accepts for a government with two new platforms", () => {
+    const links = newPlatformLinks(
+      platformLinksOn(HOME, "https://www.rockporttx.gov/"),
+      [{ platform: "agendacenter", tenant: "https://www.rockporttx.gov" }],
+      "https://www.rockporttx.gov/",
+    );
+    const items = links.map((l) =>
+      rediscoveryResearchItem(
+        { government_id: "194122", website_candidate_id: 1, governing_latest: null },
+        l,
+      ),
+    );
+    expect(items).toHaveLength(3);
+    const session = "https://claude.ai/code/session_x";
+    const all = parseEssentialsResearch({ session, source: "ai", items, none: [] });
+    // Why the files are split: the route refuses one government and category twice in a file.
+    expect(all.ok).toBe(false);
+    expect(all.ok ? "" : all.error).toContain("same government");
+    const files = researchFiles(items, 100);
+    expect(files).toHaveLength(3);
+    for (const f of files) {
+      expect(parseEssentialsResearch({ session, source: "ai", items: f, none: [] }).ok).toBe(true);
+    }
+  });
+});
+
 describe("rediscoveryTargets", () => {
   it("lists each flagged government's website, sources and own-site meetings pages", async () => {
     const { db, sqlite } = await migratedD1();
@@ -223,8 +276,13 @@ describe("rediscoveryTargets", () => {
         website_url: "https://www.rockporttx.gov/",
         website_candidate_id: 10,
         sources: [{ platform: "agendacenter", tenant: "https://www.rockporttx.gov" }],
-        // The AgendaCenter page is a platform (already a source); the homepage is read anyway.
-        pages: ["https://www.rockporttx.gov/129/Meetings", "https://www.rockporttx.gov/130/Boards"],
+        // The stale AgendaCenter's own page is read (it may say where the meetings went); the
+        // homepage is read anyway; a rejected page is not; at most MAX_REDISCOVERY_MEETING_PAGES.
+        pages: [
+          "https://www.rockporttx.gov/AgendaCenter",
+          "https://www.rockporttx.gov/129/Meetings",
+          "https://www.rockporttx.gov/130/Boards",
+        ],
         governing_latest: "2024-10-03",
         other_latest: "2026-12-10",
         reason: "others_fresh",

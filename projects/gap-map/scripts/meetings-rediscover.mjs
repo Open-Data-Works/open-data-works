@@ -25,8 +25,11 @@
 // (meetings-load.mjs --sources ids.tsv --since <date>). The script prints those steps.
 //
 // Etiquette, never relaxed (scripts/lib/polite.mjs): our real User-Agent; robots.txt honoured
-// per host (an unreadable one or a wall refuses the host); at least 2 s between requests to one
-// host (more when Crawl-delay asks); a wall is recorded as `blocked` and never worked around.
+// per origin (an unreadable one, a wall or a Crawl-delay over MAX_CRAWL_DELAY_MS refuses it, and a
+// redirect to another host is used only if that host's robots.txt allows the page); requests to
+// one host (www and apex together) one at a time, at least 2 s apart (more when Crawl-delay asks);
+// a wall is recorded as `blocked` and never worked around. Each queue page is computed afresh, so
+// a government whose status changes during a run can be skipped or read twice.
 import { readFileSync, writeFileSync } from "node:fs";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught } from "./lib/retry.mjs";
@@ -43,9 +46,12 @@ import {
 import {
   MAX_ESSENTIALS_RESEARCH,
   MAX_REDISCOVERY_QUEUE,
+  isMeetingPlatform,
   newPlatformLinks,
+  platformKey,
   platformLinksOn,
   rediscoveryResearchItem,
+  researchFiles,
   unreadPlatformsOn,
 } from "../core/dist/index.js";
 
@@ -85,14 +91,16 @@ async function readQueue() {
 
 // ── Polite fetching ───────────────────────────────────────────────────────────────────────────
 const robotsByOrigin = new Map();
-/** Per origin: the time its next request may start, and a chain so requests run one at a time. */
+/** Per host (www and apex are one server): a chain, so its requests run one at a time, spaced. */
 const hostChain = new Map();
+
+const hostKey = (origin) => new URL(origin).hostname.toLowerCase().replace(/^www\./, "");
 
 function robotsFor(origin) {
   if (!robotsByOrigin.has(origin)) {
     robotsByOrigin.set(
       origin,
-      (async () => {
+      onHost(origin, MIN_DELAY_MS, async () => {
         const page = await get(`${origin}/robots.txt`);
         if (page === null) return { unreachable: true };
         const kind = robotsAnswer(page);
@@ -100,25 +108,40 @@ function robotsFor(origin) {
         return kind === "file"
           ? parseRobots(page.body)
           : { rules: [], delayMs: MIN_DELAY_MS, sitemaps: [] };
-      })(),
+      }),
     );
   }
   return robotsByOrigin.get(origin);
 }
 
-/** Runs `fn` for `origin` after the host's previous request and its delay. */
+/** Runs `fn` on `origin`'s host after the host's previous request and its delay. */
 function onHost(origin, delayMs, fn) {
-  const prev = hostChain.get(origin) ?? Promise.resolve();
+  const key = hostKey(origin);
+  const prev = hostChain.get(key) ?? Promise.resolve();
   const next = prev.then(async () => {
-    const out = await fn();
-    await sleep(Math.min(Math.max(delayMs, MIN_DELAY_MS), MAX_CRAWL_DELAY_MS));
-    return out;
+    try {
+      return await fn();
+    } finally {
+      await sleep(Math.max(delayMs, MIN_DELAY_MS));
+    }
   });
   hostChain.set(
-    origin,
+    key,
     next.catch(() => undefined),
   );
   return next;
+}
+
+/** What robots.txt says about `url`: null when it may be read, else why not. */
+async function robotsRefusal(url) {
+  const origin = new URL(url).origin;
+  const robots = await robotsFor(origin);
+  if (robots.wall) return { blocked: "robots_wall" };
+  if (robots.unreachable) return { unreachable: "robots_no_answer" };
+  // A Crawl-delay longer than we wait is a refusal, as in the crawl and the verifier.
+  if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { blocked: "robots_delay" };
+  if (!allowed(robots, url)) return { blocked: "robots" };
+  return null;
 }
 
 /** One page → {html, finalUrl} | {blocked} | {unreachable}. */
@@ -129,15 +152,18 @@ async function readPage(url) {
   } catch {
     return { unreachable: "bad_url" };
   }
-  // robots.txt is fetched in the host's queue too, so it counts as one of its requests.
-  const robots = await onHost(origin, MIN_DELAY_MS, () => robotsFor(origin));
-  if (robots.wall) return { blocked: "robots_wall" };
-  if (robots.unreachable) return { unreachable: "robots_no_answer" };
-  if (!allowed(robots, url)) return { blocked: "robots" };
+  const refusal = await robotsRefusal(url);
+  if (refusal) return refusal;
+  const robots = await robotsFor(origin);
   const page = await onHost(origin, robots.delayMs, () => get(url));
   if (page === null) return { unreachable: "no_answer" };
   if (isWall(page)) return { blocked: `wall_${page.status}` };
   if (page.status >= 400) return { unreachable: `http_${page.status}` };
+  // A redirect to another host: its robots.txt decides whether we use what came back.
+  if (new URL(page.finalUrl).origin !== origin) {
+    const landed = await robotsRefusal(page.finalUrl);
+    if (landed) return landed;
+  }
   return { html: page.body, finalUrl: page.finalUrl };
 }
 
@@ -192,7 +218,13 @@ async function rediscover(t) {
     };
   }
   if (unread.size > 0) return { ...base, outcome: "other_platform", proposals: [] };
-  return links.length > 0
+  // Links into its own sources only (a county's off-host AgendaCenter is neither).
+  const own = new Set(
+    t.sources
+      .filter((x) => isMeetingPlatform(x.platform))
+      .map((x) => platformKey(x.platform, x.tenant)),
+  );
+  return links.some((l) => own.has(platformKey(l.platform, l.tenant)))
     ? { ...base, outcome: "known_platforms_only", proposals: [] }
     : { ...base, outcome: "no_platform_link", proposals: [] };
 }
@@ -217,27 +249,20 @@ await Promise.all(
 const counts = {};
 for (const r of results) counts[r.outcome] = (counts[r.outcome] ?? 0) + 1;
 const proposals = results.flatMap((r) => r.proposals);
+const report = { ran_at: new Date().toISOString(), counts, proposals: proposals.length, results };
+// Written before anything is posted, so a refused post loses no fetch.
+writeFileSync(outFile, JSON.stringify({ ...report, posted: null }, null, 2));
 let posted = null;
 if (post && proposals.length > 0) {
   posted = [];
-  for (let i = 0; i < proposals.length; i += MAX_ESSENTIALS_RESEARCH) {
-    const body = {
-      session,
-      source: "ai",
-      items: proposals.slice(i, i + MAX_ESSENTIALS_RESEARCH),
-      none: [],
-    };
-    posted.push(await api("POST", "/admin/essentials/research", body));
+  // The route takes one item per government and category a file: a second link goes in the next.
+  for (const items of researchFiles(proposals, MAX_ESSENTIALS_RESEARCH)) {
+    posted.push(
+      await api("POST", "/admin/essentials/research", { session, source: "ai", items, none: [] }),
+    );
+    writeFileSync(outFile, JSON.stringify({ ...report, posted }, null, 2));
   }
 }
-writeFileSync(
-  outFile,
-  JSON.stringify(
-    { ran_at: new Date().toISOString(), counts, proposals: proposals.length, posted, results },
-    null,
-    2,
-  ),
-);
 process.stdout.write(
   `${JSON.stringify({ governments: results.length, counts, proposals: proposals.length, posted: posted?.map((p) => p.counts) ?? null })}\n`,
 );

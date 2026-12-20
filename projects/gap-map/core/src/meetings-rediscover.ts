@@ -11,6 +11,7 @@ import { MEETING_PLATFORMS, bareHost, meetingTenant } from "./meetings.js";
 import type { MeetingPlatform } from "./meetings.js";
 import type { GoverningStaleness } from "./meetings-stale.js";
 import { VENDOR_FINGERPRINTS } from "./vendors.js";
+import { isPrivateUrl } from "./refused-urls.js";
 
 /** What re-discovery found for one government (the script's report; completeness-tested). */
 export const REDISCOVERY_OUTCOMES = [
@@ -23,8 +24,11 @@ export const REDISCOVERY_OUTCOMES = [
 ] as const;
 export type RediscoveryOutcome = (typeof REDISCOVERY_OUTCOMES)[number];
 
-/** Pages read per government: its homepage plus at most this many own-site meetings pages. */
-export const MAX_REDISCOVERY_MEETING_PAGES = 2;
+/**
+ * Pages read per government: its homepage plus at most this many own-site meetings pages. The
+ * stale source's own page counts (an AgendaCenter that says "agendas have moved to ...").
+ */
+export const MAX_REDISCOVERY_MEETING_PAGES = 3;
 /** Governments one queue page lists. */
 export const MAX_REDISCOVERY_QUEUE = 200;
 
@@ -141,7 +145,10 @@ export interface RediscoveryTarget {
   website_candidate_id: number;
   /** Its meeting sources (any status). */
   sources: { platform: string; tenant: string }[];
-  /** Confirmed own-site meetings pages (not on a platform), at most MAX_REDISCOVERY_MEETING_PAGES. */
+  /**
+   * Confirmed own-site meetings pages (an own-site AgendaCenter included), at most
+   * MAX_REDISCOVERY_MEETING_PAGES, the homepage left out (always read).
+   */
   pages: string[];
   governing_latest: string | null;
   other_latest: string | null;
@@ -203,7 +210,6 @@ export async function rediscoveryTargets(
     }
     const pagesOf = new Map<string, string[]>();
     for (const r of pages!.results as { government_id: string; url: string }[]) {
-      if (meetingTenant(r.url)) continue; // a platform page: its tenant is already a source
       if (r.url === site.get(r.government_id)?.website_url) continue; // read anyway
       const list = pagesOf.get(r.government_id) ?? [];
       if (list.length < MAX_REDISCOVERY_MEETING_PAGES && !list.includes(r.url)) list.push(r.url);
@@ -243,6 +249,9 @@ export function rediscoveryResearchItem(
   note: string;
 } {
   const shown = link.text ? ` ("${link.text.slice(0, 120)}")` : "";
+  // The link as the page has it, unless it carries an address or a token (refused-urls.ts): the
+  // research file is stored byte for byte.
+  const linked = isPrivateUrl(link.url) ? platformPortalUrl(link.platform, link.tenant) : link.url;
   return {
     government_id: target.government_id,
     website_candidate_id: target.website_candidate_id,
@@ -251,11 +260,35 @@ export function rediscoveryResearchItem(
     evidence: [
       {
         url: link.foundOn,
-        note: `This page links ${link.url}${shown}, a ${link.platform} meetings portal not yet read for this government.`,
+        note: `This page links ${linked}${shown}, a ${link.platform} meetings portal not yet read for this government.`,
       },
     ],
     note:
       `Platform re-discovery (scripts/meetings-rediscover.mjs): the governing body's latest ` +
       `meeting in the sources read is ${target.governing_latest ?? "none"}.`,
   };
+}
+
+/**
+ * Proposals split into research files the route accepts: it refuses a file that names one
+ * government and category twice, so a government's second link goes in the second file, and so
+ * on; each file holds at most `max` items.
+ */
+export function researchFiles<T extends { government_id: string; category: string }>(
+  items: readonly T[],
+  max: number,
+): T[][] {
+  const rounds: T[][] = [];
+  const seen = new Map<string, number>();
+  for (const it of items) {
+    const key = `${it.government_id}|${it.category}`;
+    const round = seen.get(key) ?? 0;
+    seen.set(key, round + 1);
+    (rounds[round] ??= []).push(it);
+  }
+  return rounds.flatMap((r) => {
+    const out: T[][] = [];
+    for (let i = 0; i < r.length; i += max) out.push(r.slice(i, i + max));
+    return out;
+  });
 }

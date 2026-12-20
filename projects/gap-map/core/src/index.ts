@@ -813,6 +813,7 @@ export {
   platformLinksOn,
   rediscoveryResearchItem,
   rediscoveryTargets,
+  researchFiles,
 } from "./meetings-rediscover.js";
 export type { PlatformLink, RediscoveryOutcome, RediscoveryTarget } from "./meetings-rediscover.js";
 

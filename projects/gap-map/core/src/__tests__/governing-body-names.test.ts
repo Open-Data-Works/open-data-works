@@ -75,6 +75,25 @@ const GOVERNING = [
   "Assembly",
   "  City   Council ",
   "city council",
+  // Place names that hold an exclude word (review, 2026-12-20).
+  "Rockport City Council",
+  "Port Arthur City Council",
+  "Davenport City Council",
+  "Park City Council",
+  "Oak Park Village Board",
+  "Highland Park City Council",
+  "Clearwater City Council",
+  "Watertown Town Council",
+  "Bridgewater Township Council",
+  "Firestone Board of Trustees",
+  "Schoolcraft County Board",
+  "Healthville Town Council",
+  // Whitespace and punctuation both readers fold.
+  "City\u00a0Council",
+  "City\tCouncil",
+  "City Council (Regular)",
+  "City-Council",
+  "Mayor & Council",
 ];
 
 const NOT_GOVERNING = [
@@ -120,6 +139,14 @@ const NOT_GOVERNING = [
   "Town Meeting",
   "Convention and Visitor Bureau Board",
   "Board of Directors",
+  "Port Commission",
+  "Park District Board of Commissioners",
+  "Park Board",
+  "Water Board",
+  "Board of Water Commissioners",
+  "School Board of Trustees",
+  "Fire District Board of Trustees",
+  "Northern Middlesex Council of Government (NMCOG)",
 ];
 
 describe("isGoverningBodyName", () => {
@@ -171,7 +198,11 @@ describe("likeMatches (SQLite LIKE)", () => {
     expect(likeMatches("%ÉLU%", "élu")).toBe(false); // SQLite folds ASCII only
   });
   it("normalizes whitespace like the SQL", () => {
-    expect(normalizedBodyName("\tCity \n Council  ")).toBe("City Council");
+    expect(normalizedBodyName("\tCity \n Council  ")).toBe(" City Council ");
+    expect(normalizedBodyName("Mayor & Council")).toBe(" Mayor Council ");
+    expect(normalizedBodyName("City\u00a0Council")).toBe(" City Council ");
+    expect(normalizedBodyName(" - ")).toBe("");
+    expect(normalizedBodyName(`City${" ".repeat(40)}Council`)).toBe(" City  Council ");
   });
 });
 
@@ -179,7 +210,14 @@ describe("governingBodySql", () => {
   it("agrees with isGoverningBodyName on SQLite (D1's LIKE)", async () => {
     const { sqlite } = await migratedD1();
     sqlite.exec("CREATE TABLE names (body TEXT)");
-    const names = [...GOVERNING, ...NOT_GOVERNING, "City\tCouncil", "City\n\nCouncil"];
+    const names = [
+      ...GOVERNING,
+      ...NOT_GOVERNING,
+      "City\n\nCouncil",
+      `City${" ".repeat(31)}Council`,
+      `City${" ".repeat(40)}Council`,
+      "Board of Fire Commissioners",
+    ];
     for (const n of names) sqlite.prepare("INSERT INTO names (body) VALUES (?)").all(n);
     const rows = sqlite
       .prepare(

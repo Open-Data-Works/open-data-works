@@ -32,6 +32,7 @@ export type GoverningStaleStatus = (typeof GOVERNING_STALE_STATUSES)[number];
 /** Why a stale government is flagged for re-discovery (or why it is not). */
 export const GOVERNING_STALE_REASONS = [
   "others_fresh", // another body met within the window: the governing body went elsewhere
+  "governing_missing", // no governing body at all, another body current: it may never have been here
   "source_answers", // no body is current, but a source still loads: the listing ended
   "source_failing", // every source fails to load: a fetch problem first, not flagged
 ] as const;
@@ -55,7 +56,10 @@ export interface GoverningStaleRow {
 
 export interface GoverningStaleness extends GoverningStaleRow {
   status: GoverningStaleStatus;
-  /** Set for a stale government: why it is flagged, or why not (source_failing). */
+  /**
+   * Why it is flagged, or why not (source_failing): set for a stale government, and for one with
+   * no governing body whose other bodies are current (governing_missing).
+   */
   reason: GoverningStaleReason | null;
   /** Re-discovery should look at it. */
   flagged: boolean;
@@ -73,7 +77,8 @@ const ageDays = (from: string, asOf: string) =>
 
 /**
  * Classifies one government (the brief's rule): flagged when its governing body's latest meeting
- * is older than `days` and either another body is current or a source still loads.
+ * is older than `days` and either another body is current or a source still loads, or when it has
+ * no governing body at all while another body is current.
  */
 export function classifyGoverningStaleness(
   row: GoverningStaleRow,
@@ -83,8 +88,24 @@ export function classifyGoverningStaleness(
   const cutoff = staleCutoff(asOf, days);
   const age = row.governing_latest === null ? null : ageDays(row.governing_latest, asOf);
   if (row.governing_latest === null) {
-    const status = row.other_latest === null ? "no_meetings" : "no_governing_body";
-    return { ...row, status, reason: null, flagged: false, governing_age_days: null };
+    if (row.other_latest === null)
+      return {
+        ...row,
+        status: "no_meetings",
+        reason: null,
+        flagged: false,
+        governing_age_days: null,
+      };
+    // Its source lists other bodies, currently, but never the governing body: a council that
+    // moved before the loaded window, or one that never posted here (Rockport's Municipal Court).
+    const missing = row.other_latest >= cutoff;
+    return {
+      ...row,
+      status: "no_governing_body",
+      reason: missing ? "governing_missing" : null,
+      flagged: missing,
+      governing_age_days: null,
+    };
   }
   if (row.governing_latest >= cutoff)
     return { ...row, status: "fresh", reason: null, flagged: false, governing_age_days: age };
@@ -148,7 +169,7 @@ export interface GoverningStaleReport {
   stale_days: number;
   /** Governments per status. */
   counts: Record<GoverningStaleStatus, number>;
-  /** Stale governments per reason. */
+  /** Governments per reason (stale ones, and no_governing_body ones flagged governing_missing). */
   reasons: Record<GoverningStaleReason, number>;
   /** Every government read, classified, most populous first. */
   items: GoverningStaleness[];
@@ -198,11 +219,13 @@ export function governingStaleOpsSql(days: number = GOVERNING_STALE_DAYS): strin
 ${governingStaleAggregateSql("date('now')")}
 )
 SELECT government_id, name, state, population, governing_latest, other_latest, reachable, sources,
-       CASE WHEN other_latest >= ${cutoff} THEN 'others_fresh' ELSE 'source_answers' END AS reason,
+       CASE WHEN governing_latest IS NULL THEN 'governing_missing'
+            WHEN other_latest >= ${cutoff} THEN 'others_fresh'
+            ELSE 'source_answers' END AS reason,
        CAST(julianday('now', 'start of day') - julianday(governing_latest) AS INTEGER)
          AS governing_age_days
 FROM a
-WHERE governing_latest < ${cutoff}
-  AND (other_latest >= ${cutoff} OR reachable = 1)
+WHERE (governing_latest < ${cutoff} AND (other_latest >= ${cutoff} OR reachable = 1))
+   OR (governing_latest IS NULL AND other_latest >= ${cutoff})
 ORDER BY population DESC, government_id`;
 }

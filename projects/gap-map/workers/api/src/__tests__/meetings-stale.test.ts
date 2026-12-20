@@ -103,12 +103,13 @@ describe("GET /admin/meetings/stale", () => {
       as_of: today,
       stale_days: GOVERNING_STALE_DAYS,
       counts: { fresh: 1, stale: 1, no_governing_body: 1, no_meetings: 0 },
-      reasons: { others_fresh: 1, source_answers: 0, source_failing: 0 },
-      total: 1,
+      reasons: { others_fresh: 1, governing_missing: 1, source_answers: 0, source_failing: 0 },
+      total: 2,
       next_offset: null,
     });
     expect((body["items"] as { government_id: string }[]).map((i) => i.government_id)).toEqual([
       "194122",
+      "3",
     ]);
   });
 
@@ -134,7 +135,9 @@ describe("GET /admin/meetings/stale", () => {
       expect(res.status, q).toBe(400);
     }
     const wide = await app.request("/admin/meetings/stale?days=1000", { headers: AUTH }, env().env);
-    expect((await wide.json<{ total: number }>()).total).toBe(0);
+    // Rockport's council (800 days) is within 1000; the town with no governing body stays flagged.
+    const flagged = await wide.json<{ items: { government_id: string }[] }>();
+    expect(flagged.items.map((i) => i.government_id)).toEqual(["3"]);
   });
 });
 
@@ -145,7 +148,7 @@ describe("GET /admin/meetings/rediscover-queue", () => {
     expect(await res.json()).toEqual({
       as_of: today,
       stale_days: GOVERNING_STALE_DAYS,
-      total: 1,
+      total: 2,
       next_offset: null,
       items: [
         {

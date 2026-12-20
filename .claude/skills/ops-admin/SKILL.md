@@ -58,6 +58,7 @@ for every site while `curl` works (verify-external logged those as `no_answer`, 
 | What did visitors do (raw events, 90 days)? | `50-site-events` (?1 limit, ?2 type or '', ?3 contains or '', ?4 days)                                                                                   |
 | Site visits and events per day              | `51-site-events-daily` (?1 days; raw and rolled-up days together)                                                                                        |
 | What do visitors search for / not find?     | `52-site-searches` (?1 days, ?2 limit, ?3 '1' = only zero-result)                                                                                        |
+| Governing body gone quiet (platform moved)? | `70-meetings-governing-stale` → `scripts/meetings-rediscover.mjs` (civic-essentials skill, "Platform moves")                                             |
 
 Standard status report: `01-coverage` + `07-candidates` + `04-throughput` for 7 days. Report
 counts and population-weighted percentages; milestones are tracked on both.
