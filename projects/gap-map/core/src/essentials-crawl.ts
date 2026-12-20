@@ -706,7 +706,7 @@ export async function recordCrawls(
  * misses were real pages (essentials-research.ts).
  *
  * Which confirmed location: the highest score, except for meetings, where a meetings platform
- * found by research (newest first) comes before any crawl find. Research proposes a platform for
+ * found by research (newest first) comes before every crawl find older than it. Research proposes a platform for
  * meetings when the crawl's find went quiet (meetings-rediscover.ts: Rockport TX moved from its
  * AgendaCenter to CivicClerk); research locations carry no score, so they used to lose to the
  * stale portal (22 governments on 2026-12-20).
@@ -752,7 +752,13 @@ export function refreshEssentialsStatements(
                     WHERE government_id = ?1 AND website_candidate_id = ?3 AND category = ?2
                       AND verdict = 'confirmed'
                     ORDER BY CASE WHEN ?2 = 'meetings' AND method = '${RESEARCH_METHOD}'
-                                   AND host_kind = 'vendor' THEN found_at END DESC,
+                                   AND host_kind = 'vendor'
+                                   AND NOT EXISTS (SELECT 1 FROM essential_locations n
+                                     WHERE n.government_id = ?1 AND n.website_candidate_id = ?3
+                                       AND n.category = ?2 AND n.verdict = 'confirmed'
+                                       AND n.method <> '${RESEARCH_METHOD}'
+                                       AND n.found_at > essential_locations.found_at)
+                              THEN found_at END DESC,
                              score DESC, id LIMIT 1) loc ON 1
          CROSS JOIN (SELECT COUNT(DISTINCT publisher) publishers,
                             SUM(publisher = 'research') research

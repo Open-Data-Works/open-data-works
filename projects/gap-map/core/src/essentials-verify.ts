@@ -642,7 +642,9 @@ const NO_POSTS_WINDOW = 800;
  * list as links to each item. One with no item link is an empty template (2026-12-20 re-check:
  * 2 such pages confirmed, empty raw and rendered; every one judged right linked an item).
  */
-const NEWS_FLASH_URL_RE = /\/(civicalerts\.aspx|m\/newsflash)\b/i;
+/** The listing only: an item page (`?AID=`, `/home/detail/`) is one post, judged by the other checks. */
+const NEWS_FLASH_URL_RE =
+  /\/(civicalerts\.aspx(?![^#]*[?&]aid=)|m\/newsflash(?!\/home\/detail))\b/i;
 const NEWS_FLASH_ITEM_RE =
   /href=["'][^"']*(\/newsflash\/home\/detail\/\d|civicalerts\.aspx\?(?:[^"']*&(?:amp;)?)?aid=\d)/i;
 const NO_POSTS_MAX_TEXT = 2500;

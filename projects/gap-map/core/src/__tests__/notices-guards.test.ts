@@ -170,6 +170,17 @@ describe("notices guards (2026-12-20 re-check)", () => {
     expect(out.verdict).toBe("confirmed");
   });
 
+  it("leaves a News Flash item page to the other checks", () => {
+    const out = checkPage(
+      page({
+        url: "https://www.example-city.gov/CivicAlerts.aspx?AID=412",
+        finalUrl: "https://www.example-city.gov/m/newsflash/home/detail/412",
+        body: newsFlash('<a href="/CivicAlerts.aspx?CID=3">More news</a>'),
+      }),
+    );
+    expect(out.reason).not.toBe("notices_no_posts");
+  });
+
   it("does not count items on a page that is not a News Flash page", () => {
     const out = checkPage(page({ url: "https://village.gov/news" }));
     expect(out.verdict).toBe("confirmed");

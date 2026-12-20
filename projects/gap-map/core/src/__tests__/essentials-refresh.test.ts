@@ -80,6 +80,20 @@ describe("refreshEssentials: which location is published", () => {
     expect(published("meetings")).toBe(newest);
   });
 
+  it("keeps a newer crawl find over an older research find", async () => {
+    const { db, add, published } = await seeded();
+    add("meetings", "https://x.legistar.com/", "research", null, "2025-06-01");
+    const crawl = add(
+      "meetings",
+      "https://x.portal.civicclerk.com/",
+      "vendor_link",
+      0.9,
+      "2026-12-01",
+    );
+    await refreshEssentials(db, "1", 11, "2026-12-20");
+    expect(published("meetings")).toBe(crawl);
+  });
+
   it("ignores a research find that is not confirmed", async () => {
     const { db, add, published } = await seeded();
     const crawl = add("meetings", "https://x.gov/agendacenter", "vendor_link", 0.9);

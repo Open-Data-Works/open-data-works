@@ -61,7 +61,7 @@ const YEAR_RE = /(^|[^\d])(19|20)\d\d([^\d]|$)/;
  * load and dumpster permit pages as towns' permits locations.
  */
 const NARROW_PERMIT_RE =
-  /\b(burn|hvac|dog|fireworks?|sign(?! ?up\b)|tent|parade|special event|liquor|alcohol|well|septic|fence|pool|solicit\w*|peddler|garage sale|yard sale|film|encroachment|excavation|water meter|firearm|concealed|marriage|fishing|hunting|cemetery|parking|vehicles?|manure|heavy load|oversized?|overweight|dumpsters?|roll[- ]?off|raffles?|bingo|taxi\w*|food trucks?|block party|golf carts?|alarms?|noise|driveways?|culverts?|street (opening|cut)|road cut|curb cut|dock|mooring|shellfish|clamming|hawkers?|door[- ]to[- ]door|kennels?|chickens?|livestock|blasting|open fires?|recreational fires?|fire(?= permit)|burial|interment|pistol|handguns?|gun|dredge|dredge (and|&) fill)\b[^.]{0,30}\b(permits?|licen[sc]es?)\b/i;
+  /\b(burn|hvac|dog|fireworks?|sign(?! ?up\b)|tent|parade|special event|liquor|alcohol|well|septic|fence|pool|solicit\w*|peddler|garage sale|yard sale|film|encroachment|excavation|water meter|firearm|concealed|marriage|fishing|hunting|cemetery|parking|vehicles?|manure|heavy load|oversized?|overweight|dumpsters?|roll[- ]?off|raffles?|bingo|taxi\w*|food trucks?|block party|golf carts?|alarms?|noise|driveways?|culverts?|street (opening|cut)|road cut|curb cut|dock|mooring|shellfish|clamming|hawkers?|door[- ]to[- ]door|kennels?|chickens?|livestock|blasting|open fires?|recreational fires?|(?<!(&|and|\/|,) )fire(?= permits?\b)|burial|interment|pistol|handguns?|dredge|dredge (and|&) fill)\b[^.]{0,30}\b(permits?|licen[sc]es?)\b/i;
 
 /** Whether a label, title or heading names one kind of permit or license (`NARROW_PERMIT_RE`). */
 export function namesOnePermitKind(text: string): boolean {

@@ -2146,6 +2146,20 @@ describe("one kind of permit, zoning only, permit reports (2026-12-09)", () => {
   });
 
   const RIGHT: [string, Partial<VerifyPage>][] = [
+    ...["Building & Fire Permits", "Building and Fire Permits", "Gun Barrel City Permits"].map(
+      (t): [string, Partial<VerifyPage>] => [
+        `a general office: ${t}`,
+        {
+          url: "https://www.town-x.gov/permits",
+          label: t,
+          body: html(
+            `${t} | Town of X`,
+            [t, "Contact Us"],
+            filler("Apply for permits with the town office. "),
+          ),
+        },
+      ],
+    ),
     [
       "a fire and building permits office (2026-12-20 kinds added)",
       {
