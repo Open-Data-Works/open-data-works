@@ -24,7 +24,7 @@ WITH c AS (
   JOIN government_websites gw ON gw.government_id = l.government_id
     AND gw.status = 'found' AND gw.candidate_id = l.website_candidate_id
   JOIN governments g ON g.id = l.government_id AND g.is_active = 1
-  WHERE l.category = 'permits_licensing' AND l.verdict = 'confirmed' AND l.host_kind <> 'vendor'
+  WHERE l.category = 'permits_licensing' AND l.verdict = 'confirmed' AND l.verified_at IS NOT NULL AND l.host_kind <> 'vendor'
     AND coalesce(l.verified_at, '') < '2026-12-10'
 ),
 k AS (

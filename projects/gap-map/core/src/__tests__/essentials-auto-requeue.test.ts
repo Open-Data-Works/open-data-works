@@ -312,4 +312,23 @@ describe("autoRequeueEssentials", () => {
     expect(r.cohorts).toEqual({ newsflash: 1 });
     expect([state(sqlite, flash), state(sqlite, meet)]).toEqual(["rechecking", "confirmed"]);
   });
+
+  it("never lists a location already waiting for its recheck, so it cannot hold a later cohort", async () => {
+    const { db, add, sqlite } = await seeded();
+    // In both the notices and the News Flash cohorts.
+    const both = add("1", 11, "notices_news", "News", {
+      url: "https://x.gov/CivicAlerts.aspx",
+      verified: "2026-12-01T00:00:00Z",
+    });
+    const meet = add("2", 22, "meetings", "Agendas");
+    expect(await autoRequeueEssentials(db, { limit: 1 })).toMatchObject({
+      requeued: 1,
+      cohorts: { notices: 1 },
+    });
+    expect(await autoRequeueEssentials(db, { limit: 1 })).toMatchObject({
+      requeued: 1,
+      cohorts: { strict: 1 },
+    });
+    expect([state(sqlite, both), state(sqlite, meet)]).toEqual(["rechecking", "rechecking"]);
+  });
 });

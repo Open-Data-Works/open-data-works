@@ -127,8 +127,8 @@ describe("essentials ops queries", () => {
         sqlite
           .prepare(
             `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
-               host_kind, method, label, verdict, found_at)
-             VALUES (?, ?, ?, ?, ?, 'strong_label', 'FOIA Form', 'unreadable', '2026-10-14') RETURNING id`,
+               host_kind, method, label, verdict, found_at, verified_at)
+             VALUES (?, ?, ?, ?, ?, 'strong_label', 'FOIA Form', 'unreadable', '2026-10-14', '2026-10-14') RETURNING id`,
           )
           .get(gid, cid, category, `https://x.gov/${category}-${hostKind}-${reason}.pdf`, hostKind)
           ?.id,
@@ -178,8 +178,8 @@ describe("essentials ops queries", () => {
         sqlite
           .prepare(
             `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
-               host_kind, method, label, verdict, found_at)
-             VALUES (?, ?, ?, ?, ?, 'strong_label', ?, ?, '2026-10-14') RETURNING id`,
+               host_kind, method, label, verdict, found_at, verified_at)
+             VALUES (?, ?, ?, ?, ?, 'strong_label', ?, ?, '2026-10-14', '2026-10-14') RETURNING id`,
           )
           .get(
             gid,
@@ -235,8 +235,8 @@ describe("essentials ops queries", () => {
         sqlite
           .prepare(
             `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
-               host_kind, method, label, verdict, found_at)
-             VALUES (?, ?, 'notices_news', ?, ?, 'strong_label', 'News', ?, '2026-10-14') RETURNING id`,
+               host_kind, method, label, verdict, found_at, verified_at)
+             VALUES (?, ?, 'notices_news', ?, ?, 'strong_label', 'News', ?, '2026-10-14', '2026-10-14') RETURNING id`,
           )
           .get(gid, cid, `https://x.gov/${n++}`, hostKind, verdict)?.id,
       );
@@ -274,8 +274,8 @@ describe("essentials ops queries", () => {
         sqlite
           .prepare(
             `INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
-               host_kind, method, label, verdict, found_at)
-             VALUES (?, ?, ?, ?, ?, 'strong_label', 'x', ?, '2026-10-14') RETURNING id`,
+               host_kind, method, label, verdict, found_at, verified_at)
+             VALUES (?, ?, ?, ?, ?, 'strong_label', 'x', ?, '2026-10-14', '2026-10-14') RETURNING id`,
           )
           .get(gid, cid, category, `https://x.gov/${n++}`, hostKind, verdict)?.id,
       );

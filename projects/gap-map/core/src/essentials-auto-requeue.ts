@@ -40,7 +40,7 @@ FROM essential_locations l
 JOIN government_websites gw ON gw.government_id = l.government_id
   AND gw.status = 'found' AND gw.candidate_id = l.website_candidate_id
 JOIN governments g ON g.id = l.government_id AND g.is_active = 1
-WHERE l.category = 'notices_news' AND l.verdict = 'confirmed' AND l.host_kind <> 'vendor'
+WHERE l.category = 'notices_news' AND l.verdict = 'confirmed' AND l.verified_at IS NOT NULL AND l.host_kind <> 'vendor'
   AND coalesce(l.verified_at, '') < '2026-12-15'
   AND NOT EXISTS (SELECT 1 FROM flow_runs q
                   WHERE q.flow = 'essentials_requeue' AND q.subject_id = l.government_id
@@ -60,7 +60,7 @@ ORDER BY CASE l.host_kind WHEN 'other_site' THEN 0 ELSE 1 END, l.verified_at, l.
   JOIN government_websites gw ON gw.government_id = l.government_id
     AND gw.status = 'found' AND gw.candidate_id = l.website_candidate_id
   JOIN governments g ON g.id = l.government_id AND g.is_active = 1
-  WHERE l.category = 'permits_licensing' AND l.verdict = 'confirmed' AND l.host_kind <> 'vendor'
+  WHERE l.category = 'permits_licensing' AND l.verdict = 'confirmed' AND l.verified_at IS NOT NULL AND l.host_kind <> 'vendor'
     AND coalesce(l.verified_at, '') < '2026-12-10'
 ),
 k AS (
@@ -113,7 +113,7 @@ FROM essential_locations l
 JOIN government_websites gw ON gw.government_id = l.government_id
   AND gw.status = 'found' AND gw.candidate_id = l.website_candidate_id
 JOIN governments g ON g.id = l.government_id AND g.is_active = 1
-WHERE l.category = 'budget_finance' AND l.verdict = 'confirmed' AND l.host_kind <> 'vendor'
+WHERE l.category = 'budget_finance' AND l.verdict = 'confirmed' AND l.verified_at IS NOT NULL AND l.host_kind <> 'vendor'
   AND coalesce(l.verified_at, '') < '2026-12-02'
   AND NOT EXISTS (SELECT 1 FROM flow_runs q
                   WHERE q.flow = 'essentials_requeue' AND q.subject_id = l.government_id
@@ -134,7 +134,7 @@ JOIN governments g ON g.id = l.government_id AND g.is_active = 1
 WHERE l.category = 'notices_news' AND l.verdict = 'confirmed'
   AND (lower(l.url) LIKE '%/civicalerts.aspx%' OR lower(l.url) LIKE '%/m/newsflash%')
   AND lower(l.url) NOT LIKE '%aid=%' AND lower(l.url) NOT LIKE '%/home/detail%'
-  AND coalesce(l.verified_at, '') < '2026-12-21'
+  AND l.verified_at < '2026-12-20T15:31'
   AND NOT EXISTS (SELECT 1 FROM flow_runs q
                   WHERE q.flow = 'essentials_requeue' AND q.subject_id = l.government_id
                     AND q.method = 'newsflash-2026-12'
@@ -153,7 +153,7 @@ JOIN government_websites gw ON gw.government_id = l.government_id
   AND gw.status = 'found' AND gw.candidate_id = l.website_candidate_id
 JOIN governments g ON g.id = l.government_id AND g.is_active = 1
 WHERE l.category IN ('elections', 'meetings', 'ordinances_code', 'public_records')
-  AND l.verdict = 'confirmed' AND l.host_kind <> 'vendor'
+  AND l.verdict = 'confirmed' AND l.verified_at IS NOT NULL AND l.host_kind <> 'vendor'
   AND coalesce(l.verified_at, '') < '2026-12-16'
   AND NOT EXISTS (SELECT 1 FROM flow_runs q
                   WHERE q.flow = 'essentials_requeue' AND q.subject_id = l.government_id
@@ -180,7 +180,7 @@ export const SKIPPED_REFUSED_STATUS = "skipped_refused";
  * portals the cron rechecked came back `blocked`). The cron never sends their confirmed
  * locations back for a recheck it cannot do; recheck them with essentials-verify.mjs instead.
  */
-export const WORKER_BLOCKED_HOST_RE = /(^|\.)(civicclerk\.com|legistar\.com)$/i;
+export const WORKER_BLOCKED_HOST_RE = /(^|\.)(civicclerk\.com|legistar\.com|legistar1\.com)$/i;
 export const SKIPPED_WORKER_BLOCKED_STATUS = "skipped_worker_blocked";
 
 /** Whether the cron cannot fetch this address itself (WORKER_BLOCKED_HOST_RE). */
