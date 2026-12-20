@@ -704,7 +704,19 @@ export async function recordCrawls(
  * standard check ran in full and found nothing new (its absence) and no guess is live; none_found =
  * any absence; otherwise unresolved. A crawl absence alone never confirms: 16 of 58 pilot crawl
  * misses were real pages (essentials-research.ts).
+ *
+ * Which confirmed location: the highest score, except for meetings, where a meetings platform
+ * found by research (newest first) comes before any crawl find. Research proposes a platform for
+ * meetings when the crawl's find went quiet (meetings-rediscover.ts: Rockport TX moved from its
+ * AgendaCenter to CivicClerk); research locations carry no score, so they used to lose to the
+ * stale portal (22 governments on 2026-12-20).
  */
+/**
+ * essential_locations.method of a research find: essentials-research.ts's
+ * ESSENTIALS_RESEARCH_PUBLISHER (not imported: that module imports this one; a test ties them).
+ */
+export const RESEARCH_METHOD = "research";
+
 export async function refreshEssentials(
   db: D1Database,
   governmentId: string,
@@ -739,7 +751,9 @@ export function refreshEssentialsStatements(
          LEFT JOIN (SELECT id FROM essential_locations
                     WHERE government_id = ?1 AND website_candidate_id = ?3 AND category = ?2
                       AND verdict = 'confirmed'
-                    ORDER BY score DESC, id LIMIT 1) loc ON 1
+                    ORDER BY CASE WHEN ?2 = 'meetings' AND method = '${RESEARCH_METHOD}'
+                                   AND host_kind = 'vendor' THEN found_at END DESC,
+                             score DESC, id LIMIT 1) loc ON 1
          CROSS JOIN (SELECT COUNT(DISTINCT publisher) publishers,
                             SUM(publisher = 'research') research
                      FROM essential_absences

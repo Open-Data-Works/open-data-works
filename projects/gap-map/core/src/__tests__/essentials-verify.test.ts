@@ -2071,6 +2071,43 @@ describe("one kind of permit, zoning only, permit reports (2026-12-09)", () => {
       },
       "single_permit",
     ],
+    // 2026-12-20 re-check (seed 20261220): pages for one kind of permit the kind list missed.
+    ...(
+      [
+        [
+          "burial permits",
+          "Burial Permits",
+          "Burial Permits | Town of X, MA",
+          "Burial permits are issued by the Board of Health to funeral homes. ",
+        ],
+        [
+          "pistol permits",
+          "Pistol Permits",
+          "Pistol Permit Application Process | Town of X, CT",
+          "Apply for a temporary state pistol permit at the resident state trooper's office. ",
+        ],
+        [
+          "dredge and fill permits",
+          "Dredge & Fill Permits",
+          "Dredge & Fill Permits | Town of X, NH",
+          "Dredge and fill permits for work in wetlands are issued by the state. ",
+        ],
+        [
+          "fire permits",
+          "Fire Permits",
+          "Fire Permits - Town of X, Maine",
+          "A fire permit is required for any outdoor burning. ",
+        ],
+      ] as const
+    ).map(([name, label, title, text]): [string, Partial<VerifyPage>, string] => [
+      `one kind (2026-12-20): ${name}`,
+      {
+        url: `https://www.town-x.gov/${label.toLowerCase().replace(/\W+/g, "-")}`,
+        label,
+        body: html(title, [title.split(/ [|-] /)[0]!, "Contact Us"], filler(text)),
+      },
+      "single_permit",
+    ]),
     [
       "Mecosta Twp MI: zoning ordinance, map and plans only",
       {
@@ -2109,6 +2146,18 @@ describe("one kind of permit, zoning only, permit reports (2026-12-09)", () => {
   });
 
   const RIGHT: [string, Partial<VerifyPage>][] = [
+    [
+      "a fire and building permits office (2026-12-20 kinds added)",
+      {
+        url: "https://www.town-x.gov/fire-building-permits",
+        label: "Fire & Building Permits",
+        body: html(
+          "Fire & Building Permits | Town of X",
+          ["Fire & Building Permits", "Building permits", "Fire permits"],
+          filler("Apply for building, electrical and fire permits with the building inspector. "),
+        ),
+      },
+    ],
     [
       "Warrenville IL: building permit information listing kinds of work",
       {
