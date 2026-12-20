@@ -1,5 +1,6 @@
 import { isNightlyDate, isNightlyFileName } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
+import { FACTS_PATH, serveFacts } from "./facts.js";
 import { FINDINGS_PATH, renderFindingsPage } from "./findings-page.js";
 
 const log = createLogger({ service: "gap-map-site" });
@@ -155,6 +156,11 @@ export default {
         },
       });
     }
+    // The home page's rotating facts: findings from the registry plus live coverage counts.
+    if (url.pathname === FACTS_PATH)
+      return serveFacts(request, env.API_SVC, (err) =>
+        log.error("coverage for facts failed", { error: err, error_kind: "service_binding" }),
+      );
     if (url.pathname.startsWith("/g/")) {
       // The app shell for a well-formed id; any other /g/ path goes to the assets, which have no
       // such file and answer with 404.html and a real 404 status.

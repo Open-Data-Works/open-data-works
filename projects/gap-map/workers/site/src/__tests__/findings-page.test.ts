@@ -62,7 +62,7 @@ describe("/findings", () => {
     const { fileURLToPath } = await import("node:url");
     const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
     const read = (f: string) => readFileSync(join(root, f), "utf8");
-    expect(read("public/layout.js").match(/"\/findings", "Findings"/g)).toHaveLength(2);
+    expect(read("public/layout.js").match(/"\/findings", "Findings"/g)).toHaveLength(1);
     expect(read("public/about.html")).toContain('href="/findings"');
     // /findings and /accuracy link to each other, and the findings footer carries Accuracy.
     expect(read("public/accuracy.html")).toContain('href="/findings"');

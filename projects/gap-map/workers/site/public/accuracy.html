@@ -18,6 +18,8 @@
     <meta name="twitter:title" content="Accuracy · Open Data Works" />
     <meta name="twitter:description" content="Every measured accuracy claim for the Open Data Works directory: what was checked, the seeded sample, the result with its 95% interval, the bar, and a link to the benchmark file." />
     <meta name="twitter:image" content="https://opendataworks.org/og.png" />
+    <link rel="preload" href="/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body data-page="accuracy">
@@ -25,7 +27,8 @@
     <a class="skip" href="#main">Skip to main content</a>
     <div class="wrap wide">
       <header class="top" id="topbar">
-        <a href="/" class="word"><span class="mark" aria-hidden="true"></span>Open Data Works</a>
+        <a href="/" class="word"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Open Data Works</a>
+        <nav class="dnav" aria-label="Main"><a href="/explore">Explore</a><a href="/data">Data</a><a href="/findings">Findings</a><a href="/accuracy">Accuracy</a><a href="/about">About</a></nav>
       </header>
       <main id="main" class="doc" tabindex="-1">
         <h1 class="page">Accuracy</h1>
@@ -103,20 +106,8 @@
 </ul>
       </main>
       <footer class="foot" id="foot">
-        <p>
-          <a href="/">Home</a> · <a href="/about">About</a> · <a href="/data">Data</a> ·
-          <a href="/accuracy">Accuracy</a> · <a href="/contact">Contact</a> · <a href="/terms">Terms</a> ·
-          <a href="/privacy">Privacy</a> · <a href="/accessibility">Accessibility</a> ·
-          <a href="https://github.com/Open-Data-Works/open-data-works">Code</a>
-        </p>
-        <p>
-          Code: Apache-2.0. Website list: CC0 1.0. Other data: CC BY 4.0.
-          <a href="/data#license">Licenses</a>.
-        </p>
-        <p>
-          Support: Open Data Works has one maintainer and no funding channel yet.
-          <a href="/about#support">Support this work</a>.
-        </p>
+        <nav class="links" aria-label="Footer"><a href="/about">About</a><a href="/accuracy">Accuracy</a><a href="/contact">Contact</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/accessibility">Accessibility</a><a href="https://github.com/Open-Data-Works/open-data-works" rel="noopener noreferrer">Code</a></nav>
+        <p>Free to reuse (<a href="/data#license">licenses</a>) · <a href="/contact">Report an error</a> · <a href="/about#support">Support this work</a></p>
       </footer>
     </div>
     <script type="module" src="/pages.js"></script>

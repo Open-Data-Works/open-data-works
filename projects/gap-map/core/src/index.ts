@@ -1996,3 +1996,14 @@ export {
   findingProblems,
 } from "./findings.js";
 export type { Finding, FindingSample, FindingTable } from "./findings.js";
+export {
+  SITE_FONT_PRELOADS,
+  SITE_FOOTER_HTML,
+  SITE_FOOTER_LINE,
+  SITE_FOOTER_LINKS,
+  SITE_HEAD_FONTS_HTML,
+  SITE_HEADER_HTML,
+  SITE_NAV,
+  SITE_REPO_URL,
+  SITE_WORDMARK_HTML,
+} from "./site-chrome.js";
