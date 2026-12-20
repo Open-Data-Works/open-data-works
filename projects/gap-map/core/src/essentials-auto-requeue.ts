@@ -14,6 +14,7 @@
  */
 import { recordFlowRun } from "./flow-runs.js";
 import {
+  awaitingVerificationSql,
   ESSENTIALS_REQUEUE_FLOW,
   MAX_REQUEUE_LOCATIONS,
   requeueLocations,
@@ -29,7 +30,7 @@ export interface RequeueCohort {
   sql: string;
 }
 
-/** Pre-guard confirmed cohorts, drained in this order (ops queries 27, 26, 29 and 28). */
+/** Pre-guard confirmed cohorts, drained in this order (ops queries 27, 26, 29, 31 and 28). */
 export const REQUEUE_COHORTS: readonly RequeueCohort[] = [
   {
     name: "notices",
@@ -122,6 +123,25 @@ ORDER BY CASE WHEN lower(coalesce(l.label, '')) LIKE '%budget%' THEN 1 ELSE 0 EN
          l.verified_at, l.id`,
   },
   {
+    // Empty News Flash listings (noticesGuard, 2026-12-20): about 2,200 pages, before `strict`.
+    name: "newsflash",
+    reason: "newsflash-2026-12",
+    sql: `SELECT l.id AS location_id
+FROM essential_locations l
+JOIN government_websites gw ON gw.government_id = l.government_id
+  AND gw.status = 'found' AND gw.candidate_id = l.website_candidate_id
+JOIN governments g ON g.id = l.government_id AND g.is_active = 1
+WHERE l.category = 'notices_news' AND l.verdict = 'confirmed'
+  AND (lower(l.url) LIKE '%/civicalerts.aspx%' OR lower(l.url) LIKE '%/m/newsflash%')
+  AND lower(l.url) NOT LIKE '%aid=%' AND lower(l.url) NOT LIKE '%/home/detail%'
+  AND coalesce(l.verified_at, '') < '2026-12-21'
+  AND NOT EXISTS (SELECT 1 FROM flow_runs q
+                  WHERE q.flow = 'essentials_requeue' AND q.subject_id = l.government_id
+                    AND q.method = 'newsflash-2026-12'
+                    AND json_extract(q.detail, '$.location_id') = l.id)
+ORDER BY l.verified_at, l.id`,
+  },
+  {
     // The 2026-12-15 strict guards (categoryGuard) were never applied to old verdicts: on
     // 2026-12-20 every published elections, meetings, ordinances and records location still
     // carried a verdict from before them (seed-20261220 re-check, docs/audits).
@@ -154,6 +174,23 @@ export const MAX_AUTO_REQUEUE_BATCH = 100;
 export const AUTO_REQUEUE_EVERY_MINUTES = 10;
 export const AUTO_REQUEUE_MINUTE = 4;
 export const SKIPPED_REFUSED_STATUS = "skipped_refused";
+/**
+ * Hosts that answer the api Worker's own fetches with 403 while they serve a person, and the
+ * session-run verifier: CivicClerk portals and Legistar (2026-12-20: 4 of 22 confirmed meetings
+ * portals the cron rechecked came back `blocked`). The cron never sends their confirmed
+ * locations back for a recheck it cannot do; recheck them with essentials-verify.mjs instead.
+ */
+export const WORKER_BLOCKED_HOST_RE = /(^|\.)(civicclerk\.com|legistar\.com)$/i;
+export const SKIPPED_WORKER_BLOCKED_STATUS = "skipped_worker_blocked";
+
+/** Whether the cron cannot fetch this address itself (WORKER_BLOCKED_HOST_RE). */
+export function isWorkerBlocked(url: string): boolean {
+  try {
+    return WORKER_BLOCKED_HOST_RE.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
 
 /** ESSENTIALS_AUTO_REQUEUE: locations per tick; unset, 0 or anything else is off. Capped. */
 export function autoRequeueBatchSize(env: { ESSENTIALS_AUTO_REQUEUE?: string }): number {
@@ -175,6 +212,8 @@ export interface AutoRequeueSummary {
   enough: boolean;
   requeued: number;
   skippedRefused: number;
+  /** Cohort rows on a host that blocks the Worker (WORKER_BLOCKED_HOST_RE), logged and left out. */
+  skippedWorkerBlocked: number;
   /** Per cohort name: requeued here. */
   cohorts: Record<string, number>;
   /** True when no cohort had a location left to send. */
@@ -189,8 +228,8 @@ export async function countServablePending(db: D1Database): Promise<number> {
        FROM essential_locations l
        JOIN government_websites w ON w.government_id = l.government_id
        JOIN governments g ON g.id = l.government_id
-       WHERE l.verdict = 'pending' AND w.status = 'found' AND w.candidate_id = l.website_candidate_id
-         AND g.is_active = 1
+       WHERE ${awaitingVerificationSql("l")} AND w.status = 'found'
+         AND w.candidate_id = l.website_candidate_id AND g.is_active = 1
          AND NOT EXISTS (SELECT 1 FROM flow_runs h
                 WHERE h.flow = 'essentials_verify' AND h.subject_id = l.government_id
                   AND h.status = 'render_held' AND json_extract(h.detail, '$.location_id') = l.id
@@ -215,6 +254,7 @@ export async function autoRequeueEssentials(
     enough: false,
     requeued: 0,
     skippedRefused: 0,
+    skippedWorkerBlocked: 0,
     cohorts: {},
     exhausted: false,
   };
@@ -242,19 +282,28 @@ export async function autoRequeueEssentials(
       .bind(...ids)
       .all<{ id: number; government_id: string; url: string }>();
     const refused = urls.results.filter((u) => refusedUrl(u.url) !== null);
-    for (const u of refused) {
-      // Keeps the row out of this cohort's list from now on; never fetched, never requeued.
-      await recordFlowRun(db, {
-        flow: ESSENTIALS_REQUEUE_FLOW,
-        subjectId: u.government_id,
-        status: SKIPPED_REFUSED_STATUS,
-        method: cohort.reason,
-        detail: { location_id: u.id },
-      });
+    const blocked = urls.results.filter(
+      (u) => refusedUrl(u.url) === null && isWorkerBlocked(u.url),
+    );
+    for (const [rows, status] of [
+      [refused, SKIPPED_REFUSED_STATUS],
+      [blocked, SKIPPED_WORKER_BLOCKED_STATUS],
+    ] as const) {
+      for (const u of rows) {
+        // Keeps the row out of this cohort's list from now on; the cron never requeues it.
+        await recordFlowRun(db, {
+          flow: ESSENTIALS_REQUEUE_FLOW,
+          subjectId: u.government_id,
+          status,
+          method: cohort.reason,
+          detail: { location_id: u.id },
+        });
+      }
     }
-    const refusedIds = new Set(refused.map((u) => u.id));
-    const sendable = ids.filter((id) => !refusedIds.has(id));
+    const skippedIds = new Set([...refused, ...blocked].map((u) => u.id));
+    const sendable = ids.filter((id) => !skippedIds.has(id));
     summary.skippedRefused += refused.length;
+    summary.skippedWorkerBlocked += blocked.length;
     if (sendable.length > 0) {
       const r = await requeueLocations(db, sendable, cohort.reason);
       summary.requeued += r.requeued;

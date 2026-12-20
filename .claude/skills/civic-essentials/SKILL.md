@@ -182,8 +182,12 @@ license, inspection or application (a zoning page of ordinance, map and master p
 `node projects/gap-map/ops/render.mjs essentials-permits-requeue` lists candidates by label (`why`:
 narrow, reports, zoning; 606 / 42 / 1,273 on 2026-12-09; label only); requeue them with `--reason
 permits-guards-2026-12` (narrow and reports first) and run verify. After a rule change, re-judge old verdicts
-with `node projects/gap-map/scripts/essentials-requeue.mjs IDS_FILE --reason <slug>` (verdict back
-to pending, ≤ 200 ids per call, logged as flow `essentials_requeue`), then run verify again. When an
+with `node projects/gap-map/scripts/essentials-requeue.mjs IDS_FILE --reason <slug>` (≤ 200 ids per call, logged as flow `essentials_requeue`), then run verify again. A rejected or
+unreadable location goes back to `pending`; a **confirmed one stays confirmed and published** with
+`verified_at` cleared (a recheck, chief's ruling 2026-12-20): only a definite answer changes it, a
+rejection on a readable page, a 404/410 seen twice, or the other-government hold. A wall, 403, no
+answer or server error is an attempt (`recheck_retry`); after three the location leaves the queue
+still confirmed with its old date (`kept`). When an
 audit (a hand check or a stronger-model spot-check) finds a judged location wrong, add `--reject`:
 it becomes `rejected` and stops counting (flow `essentials_reject`). Never edit verdicts with SQL.
 
@@ -261,7 +265,10 @@ takes the next rows of the cohorts in order and requeues them through `requeueLo
 of `essentials-requeue.mjs` (flow `essentials_requeue`, method = the reason). Cohorts: notices
 (ops 27, `notices-guards-2026-12`), permits (ops 26, `permits-guards-2026-12`), budget (ops 29,
 confirmed before 2026-12-02, `budget-guards-2026-12`), strict (ops 28, elections, meetings, ordinances and records
-confirmed before 2026-12-16, `strict-guards-2026-12`). A location already requeued under the cohort's
+confirmed before 2026-12-16, `strict-guards-2026-12`), with News Flash listings (ops 31,
+`newsflash-2026-12`) drained before strict. A cohort row on a host that blocks the Worker
+(CivicClerk, Legistar: `WORKER_BLOCKED_HOST_RE`) is logged `skipped_worker_blocked` and never
+sent to the cron; recheck those with `essentials-verify.mjs` from a session. A location already requeued under the cohort's
 reason, by hand or by the cron, is not listed again; an address verification refuses is logged
 `skipped_refused` under the same reason and left alone. It logs `essentials auto-requeue tick`
 (`pending`, `requeued`, `skippedRefused`, `cohorts`, `exhausted`). The cohort SQL is a verbatim copy

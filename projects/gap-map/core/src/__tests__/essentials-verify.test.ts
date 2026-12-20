@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
 import {
   MAX_VERIFY_REPORTS,
+  MAX_VERIFY_TRIES,
+  RECHECK_KEPT_STATUS,
+  RECHECK_RETRY_STATUS,
   VERIFY_ACCESS,
   VERIFY_REASONS,
   checkPage,
@@ -773,9 +776,17 @@ describe("verifyQueue", () => {
       "https://union.gov/budget",
     ]);
     sqlite
-      .prepare(`UPDATE essential_locations SET verdict = 'confirmed' WHERE id = ?`)
+      .prepare(
+        `UPDATE essential_locations SET verdict = 'confirmed', verified_at = '2026-10-14' WHERE id = ?`,
+      )
       .all(meetings);
     expect(await verifyQueue(db)).toHaveLength(2);
+    // A confirmed location sent back for a recheck (verified_at cleared) is served again.
+    sqlite.prepare(`UPDATE essential_locations SET verified_at = NULL WHERE id = ?`).all(meetings);
+    expect(await verifyQueue(db)).toHaveLength(3);
+    sqlite
+      .prepare(`UPDATE essential_locations SET verified_at = '2026-10-14' WHERE id = ?`)
+      .all(meetings);
     // Lane A withdraws a website: its locations leave the queue.
     sqlite
       .prepare(`UPDATE government_websites SET candidate_id = 99 WHERE government_id = '2'`)
@@ -1521,40 +1532,195 @@ describe("no-answer attempts", () => {
 });
 
 describe("requeueLocations", () => {
-  it("sends judged locations back to pending, re-derives, logs, and leaves pending ones alone", async () => {
+  it("sends a confirmed location back for a recheck, still published; others back to pending", async () => {
     const { db, sqlite, meetings, budget, other } = await withPending();
     const { bucket } = mockBucket();
     await recordVerifications(db, bucket, [rep(meetings)], "c");
-    expect(
-      sqlite.prepare(`SELECT verdict FROM essential_locations WHERE id = ?`).get(meetings),
-    ).toEqual({ verdict: "confirmed" });
+    const before = sqlite
+      .prepare(`SELECT verdict, verified_at, evidence_r2_key FROM essential_locations WHERE id = ?`)
+      .get(meetings) as { verdict: string; verified_at: string; evidence_r2_key: string };
+    expect(before.verdict).toBe("confirmed");
     const out = await requeueLocations(db, [meetings, budget, 9999], "vendor_rule");
     // budget was already pending, 9999 does not exist.
     expect(out).toEqual({ requeued: 1, skipped: 2 });
+    // Still confirmed, evidence kept, only the verification date cleared: it stays published.
     expect(
       sqlite
         .prepare(
           `SELECT verdict, verified_at, evidence_r2_key FROM essential_locations WHERE id = ?`,
         )
         .get(meetings),
-    ).toEqual({ verdict: "pending", verified_at: null, evidence_r2_key: null });
+    ).toEqual({ verdict: "confirmed", verified_at: null, evidence_r2_key: before.evidence_r2_key });
     expect(
       sqlite
         .prepare(
-          `SELECT status FROM government_essentials WHERE government_id = '1' AND category = 'meetings'`,
+          `SELECT status, location_id FROM government_essentials WHERE government_id = '1' AND category = 'meetings'`,
         )
         .get(),
-    ).toEqual({ status: "unresolved" });
+    ).toEqual({ status: "found", location_id: meetings });
     expect(
-      sqlite.prepare(`SELECT method FROM flow_runs WHERE flow = 'essentials_requeue'`).all(),
-    ).toEqual([{ method: "vendor_rule" }]);
+      sqlite
+        .prepare(`SELECT method, detail FROM flow_runs WHERE flow = 'essentials_requeue'`)
+        .all(),
+    ).toEqual([
+      {
+        method: "vendor_rule",
+        detail: JSON.stringify({
+          location_id: meetings,
+          was: "confirmed",
+          verified_at: before.verified_at,
+        }),
+      },
+    ]);
     expect((await verifyQueue(db)).map((l) => l.location_id)).toContain(meetings);
+    // Already waiting for its recheck: not requeued twice.
+    expect((await requeueLocations(db, [meetings], "again")).requeued).toBe(0);
+    // A rejected location goes back to pending as before.
+    sqlite
+      .prepare(
+        `UPDATE essential_locations SET verdict = 'rejected', verified_at = '2026-10-14' WHERE id = ?`,
+      )
+      .all(budget);
+    expect((await requeueLocations(db, [budget], "x")).requeued).toBe(1);
+    expect(
+      sqlite
+        .prepare(`SELECT verdict, verified_at FROM essential_locations WHERE id = ?`)
+        .get(budget),
+    ).toEqual({ verdict: "pending", verified_at: null });
     // A location of a website lane A has changed is not touched.
     await recordVerifications(db, bucket, [rep(other)], "c");
     sqlite
       .prepare(`UPDATE government_websites SET candidate_id = 99 WHERE government_id = '2'`)
       .all();
     expect((await requeueLocations(db, [other], "x")).requeued).toBe(0);
+  });
+
+  describe("a recheck of a confirmed location (chief's ruling 2026-12-20)", () => {
+    const rechecking = async () => {
+      const w = await withPending();
+      await recordVerifications(w.db, mockBucket().bucket, [rep(w.meetings)], "c");
+      const v = (
+        w.sqlite
+          .prepare(`SELECT verified_at FROM essential_locations WHERE id = ?`)
+          .get(w.meetings) as {
+          verified_at: string;
+        }
+      ).verified_at;
+      await requeueLocations(w.db, [w.meetings], "recheck");
+      const state = () =>
+        w.sqlite
+          .prepare(
+            `SELECT l.verdict, l.verified_at, e.status, e.location_id FROM essential_locations l
+             JOIN government_essentials e ON e.government_id = l.government_id AND e.category = l.category
+             WHERE l.id = ?`,
+          )
+          .get(w.meetings) as {
+          verdict: string;
+          verified_at: string | null;
+          status: string;
+          location_id: number;
+        };
+      const statuses = () =>
+        (
+          w.sqlite
+            .prepare(`SELECT status FROM flow_runs WHERE flow = 'essentials_verify' ORDER BY id`)
+            .all() as { status: string }[]
+        ).map((r) => r.status);
+      return { ...w, verifiedAt: v, state, statuses };
+    };
+    const blocked = (id: number) => rep(id, { access: "blocked_waf", status: 403, body: "" });
+
+    it.each([
+      ["a 403 wall", (id: number) => blocked(id)],
+      ["no answer", (id: number) => rep(id, { access: "no_answer", status: 0, body: "" })],
+      ["a server error", (id: number) => rep(id, { status: 503, body: "" })],
+    ])(
+      "keeps it published through %s, then leaves it confirmed after MAX_VERIFY_TRIES",
+      async (_n, answer) => {
+        const w = await rechecking();
+        for (let i = 1; i <= MAX_VERIFY_TRIES; i++) {
+          const sum = await recordVerifications(
+            w.db,
+            mockBucket().bucket,
+            [answer(w.meetings)],
+            "cron",
+          );
+          expect(sum).toMatchObject({ unreadable: 0, rejected: 0 });
+          const st = w.state();
+          expect(st).toMatchObject({
+            verdict: "confirmed",
+            status: "found",
+            location_id: w.meetings,
+          });
+          // Queued until the last attempt; then its old verification date comes back.
+          expect(st.verified_at).toBe(i < MAX_VERIFY_TRIES ? null : w.verifiedAt);
+        }
+        expect(w.statuses().slice(1)).toEqual([
+          ...Array<string>(MAX_VERIFY_TRIES).fill(RECHECK_RETRY_STATUS),
+          RECHECK_KEPT_STATUS,
+        ]);
+        expect((await verifyQueue(w.db)).map((l) => l.location_id)).not.toContain(w.meetings);
+      },
+    );
+
+    it("rejects it on a readable page that fails the check", async () => {
+      const w = await rechecking();
+      await recordVerifications(
+        w.db,
+        mockBucket().bucket,
+        [
+          rep(w.meetings, {
+            body:
+              "<html><title>Parks</title><h1>Parks</h1><p>" +
+              "Trails and picnic shelters. ".repeat(20) +
+              "</p></html>",
+          }),
+        ],
+        "cron",
+      );
+      expect(w.state()).toMatchObject({ verdict: "rejected", status: "unresolved" });
+    });
+
+    it("rejects it only on the second 404", async () => {
+      const w = await rechecking();
+      const gone = rep(w.meetings, { status: 404, body: "Not found" });
+      await recordVerifications(w.db, mockBucket().bucket, [gone], "cron");
+      expect(w.state()).toMatchObject({ verdict: "confirmed", verified_at: null, status: "found" });
+      await recordVerifications(w.db, mockBucket().bucket, [gone], "cron");
+      expect(w.state()).toMatchObject({ verdict: "rejected" });
+    });
+
+    it("confirms it again with a new date on a good page", async () => {
+      const w = await rechecking();
+      await recordVerifications(
+        w.db,
+        mockBucket().bucket,
+        [rep(w.meetings, { fetchedAt: "2026-12-21T00:00:00.000Z" })],
+        "cron",
+      );
+      expect(w.state()).toMatchObject({
+        verdict: "confirmed",
+        verified_at: "2026-12-21T00:00:00.000Z",
+      });
+    });
+
+    it("counts attempts from the latest requeue only", async () => {
+      const w = await rechecking();
+      for (let i = 0; i < MAX_VERIFY_TRIES; i++)
+        await recordVerifications(w.db, mockBucket().bucket, [blocked(w.meetings)], "cron");
+      expect(w.state().verified_at).toBe(w.verifiedAt);
+      await requeueLocations(w.db, [w.meetings], "recheck-2");
+      await recordVerifications(w.db, mockBucket().bucket, [blocked(w.meetings)], "cron");
+      expect(w.state()).toMatchObject({ verdict: "confirmed", verified_at: null });
+    });
+
+    it("leaves a new (pending) location's unreadable verdict as before", async () => {
+      const w = await withPending();
+      await recordVerifications(w.db, mockBucket().bucket, [blocked(w.budget)], "cron");
+      expect(
+        w.sqlite.prepare(`SELECT verdict FROM essential_locations WHERE id = ?`).get(w.budget),
+      ).toEqual({ verdict: "unreadable" });
+    });
   });
 
   it("rejects a judged location an audit found wrong, keeping the row, and logs it", async () => {

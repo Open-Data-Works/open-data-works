@@ -136,6 +136,26 @@ export const MAX_VERIFY_QUEUE = 200;
 /** Fetch attempts that got no answer before a location is given up on (unreadable). */
 export const MAX_VERIFY_TRIES = 3;
 
+/**
+ * Which locations wait for verification (`l` is essential_locations): new proposals (`pending`)
+ * and confirmed locations sent back for a recheck (`requeueLocations`), which keep `confirmed`
+ * with `verified_at` cleared so they stay published while they wait (chief's ruling 2026-12-20:
+ * a 403 or no answer must not unpublish a confirmed page).
+ */
+export const awaitingVerificationSql = (l: string): string =>
+  `(${l}.verdict = 'pending' OR (${l}.verdict = 'confirmed' AND ${l}.verified_at IS NULL))`;
+
+/**
+ * On a recheck of a confirmed location, the answers that change nothing yet: the page could not
+ * be read (a wall, a 403, robots, no answer, a server error, an empty or non-HTML answer). Each
+ * is an attempt; after MAX_VERIFY_TRIES the location stays confirmed (`kept`). A 404 or 410 counts
+ * only when seen RECHECK_NOT_FOUND_TIMES; a rejection on a readable page and the other-government
+ * hold count at once.
+ */
+export const RECHECK_NOT_FOUND_TIMES = 2;
+export const RECHECK_RETRY_STATUS = "recheck_retry";
+export const RECHECK_KEPT_STATUS = "kept";
+
 export { isHomepageEcho, pageFeatures } from "./page-features.js";
 export type { EchoPage, PageFeatures } from "./page-features.js";
 
@@ -1168,6 +1188,8 @@ export interface EssentialsVerifySummary {
 
 interface PendingRow {
   id: number;
+  /** `pending`, or `confirmed` for a recheck (verified_at cleared by requeueLocations). */
+  verdict?: string;
   method: string;
   label: string | null;
   host_kind: string;
@@ -1273,17 +1295,23 @@ export async function recordVerifications(
     const loc = await db
       .prepare(
         `SELECT l.id, l.government_id, l.website_candidate_id, l.category, l.url, l.method,
-                l.label, l.host_kind, g.name AS gov_name, g.gov_type, g.state, w.website_url
+                l.label, l.host_kind, l.verdict, g.name AS gov_name, g.gov_type, g.state,
+                w.website_url
          FROM essential_locations l
          JOIN government_websites w ON w.government_id = l.government_id
          JOIN governments g ON g.id = l.government_id
-         WHERE l.id = ? AND l.verdict = 'pending' AND w.status = 'found'
+         WHERE l.id = ? AND ${awaitingVerificationSql("l")} AND w.status = 'found'
            AND w.candidate_id = l.website_candidate_id`,
       )
       .bind(r.locationId)
       .first<PendingRow>();
     if (!loc || !(ESSENTIAL_CATEGORIES as readonly string[]).includes(loc.category)) {
       summary.skipped++;
+      continue;
+    }
+    const recheck = loc.verdict === "confirmed";
+    if (r.access === "no_answer" && recheck) {
+      await recheckAttempt(db, loc, via, "no_answer", 0, summary, now);
       continue;
     }
     if (r.access === "no_answer") {
@@ -1361,6 +1389,10 @@ export async function recordVerifications(
     const held =
       outcome.verdict === "confirmed" ? await otherGovernmentHold(db, loc, r, indexes) : null;
     if (held !== null) outcome = { verdict: "unreadable", reason: "other_government" };
+    if (recheck && (await recheckWaits(db, loc, outcome))) {
+      await recheckAttempt(db, loc, via, outcome.reason, r.status, summary, now);
+      continue;
+    }
     let key: string | null = null;
     // An address carrying an email or a token is not kept, not even in the evidence's metadata
     // (the proposed one, or where a sign-in redirect ended: `?login_hint=<email>`).
@@ -1402,7 +1434,7 @@ export async function recordVerifications(
     await db
       .prepare(
         `UPDATE essential_locations SET verdict = ?, verified_at = ?, evidence_r2_key = ?
-         WHERE id = ? AND verdict = 'pending'`,
+         WHERE id = ? AND ${awaitingVerificationSql("essential_locations")}`,
       )
       .bind(outcome.verdict, r.fetchedAt, key, loc.id)
       .run();
@@ -1428,6 +1460,118 @@ export async function recordVerifications(
     summary[outcome.verdict]++;
   }
   return summary;
+}
+
+/**
+ * Whether a recheck's answer leaves the confirmed location as it is for now: anything but a
+ * rejection on a readable page or the other-government hold; a 404/410 until it has been seen
+ * RECHECK_NOT_FOUND_TIMES.
+ */
+async function recheckWaits(
+  db: D1Database,
+  loc: PendingRow,
+  outcome: VerifyOutcome,
+): Promise<boolean> {
+  if (outcome.verdict === "confirmed") return false;
+  if (outcome.verdict === "unreadable") return outcome.reason !== "other_government";
+  if (outcome.reason !== "not_found") return false;
+  const seen = await db
+    .prepare(
+      `SELECT COUNT(*) n FROM flow_runs
+       WHERE flow = ? AND subject_id = ? AND status = ?
+         AND json_extract(detail, '$.location_id') = ? AND json_extract(detail, '$.reason') = 'not_found'
+         AND id > coalesce((SELECT MAX(id) FROM flow_runs
+                            WHERE flow = ? AND subject_id = ? AND status = 'requeued'
+                              AND json_extract(detail, '$.location_id') = ?), 0)`,
+    )
+    .bind(
+      ESSENTIALS_VERIFY_FLOW,
+      loc.government_id,
+      RECHECK_RETRY_STATUS,
+      loc.id,
+      ESSENTIALS_REQUEUE_FLOW,
+      loc.government_id,
+      loc.id,
+    )
+    .first<{ n: number }>();
+  return (seen?.n ?? 0) + 1 < RECHECK_NOT_FOUND_TIMES;
+}
+
+/**
+ * One failed attempt at rechecking a confirmed location: logged, the location stays confirmed and
+ * queued; after MAX_VERIFY_TRIES attempts since its requeue it leaves the queue still confirmed,
+ * with the verified_at of its last real verification (`kept`).
+ */
+async function recheckAttempt(
+  db: D1Database,
+  loc: PendingRow,
+  via: string,
+  reason: string,
+  httpStatus: number,
+  summary: EssentialsVerifySummary,
+  now: () => Date,
+): Promise<void> {
+  const prior = await db
+    .prepare(
+      `SELECT COUNT(*) n FROM flow_runs
+       WHERE flow = ? AND subject_id = ? AND status = ?
+         AND json_extract(detail, '$.location_id') = ?
+         AND id > coalesce((SELECT MAX(id) FROM flow_runs
+                            WHERE flow = ? AND subject_id = ? AND status = 'requeued'
+                              AND json_extract(detail, '$.location_id') = ?), 0)`,
+    )
+    .bind(
+      ESSENTIALS_VERIFY_FLOW,
+      loc.government_id,
+      RECHECK_RETRY_STATUS,
+      loc.id,
+      ESSENTIALS_REQUEUE_FLOW,
+      loc.government_id,
+      loc.id,
+    )
+    .first<{ n: number }>();
+  const attempt = (prior?.n ?? 0) + 1;
+  const detail = {
+    website_candidate_id: loc.website_candidate_id,
+    location_id: loc.id,
+    category: loc.category,
+    reason,
+    http_status: httpStatus,
+    attempt,
+  };
+  await recordFlowRun(db, {
+    flow: ESSENTIALS_VERIFY_FLOW,
+    subjectId: loc.government_id,
+    status: RECHECK_RETRY_STATUS,
+    method: via,
+    detail,
+  });
+  summary.noAnswer++;
+  if (attempt < MAX_VERIFY_TRIES) return;
+  // The verified_at the requeue cleared (requeueLocations logs it).
+  const last = await db
+    .prepare(
+      `SELECT json_extract(detail, '$.verified_at') at FROM flow_runs
+       WHERE flow = ? AND subject_id = ? AND status = 'requeued'
+         AND json_extract(detail, '$.location_id') = ?
+       ORDER BY id DESC LIMIT 1`,
+    )
+    .bind(ESSENTIALS_REQUEUE_FLOW, loc.government_id, loc.id)
+    .first<{ at: string | null }>();
+  await db
+    .prepare(
+      `UPDATE essential_locations SET verified_at = ?
+       WHERE id = ? AND verdict = 'confirmed' AND verified_at IS NULL`,
+    )
+    .bind(last?.at ?? now().toISOString(), loc.id)
+    .run();
+  await recordFlowRun(db, {
+    flow: ESSENTIALS_VERIFY_FLOW,
+    subjectId: loc.government_id,
+    status: RECHECK_KEPT_STATUS,
+    method: via,
+    detail,
+  });
 }
 
 /** Where the rendered copy of a verified page is kept: beside the raw page's key. */
@@ -1495,7 +1639,8 @@ export async function verifyQueue(
          FROM essential_locations l
          JOIN government_websites w ON w.government_id = l.government_id
          JOIN governments g ON g.id = l.government_id
-         WHERE l.verdict = 'pending' AND w.status = 'found' AND w.candidate_id = l.website_candidate_id
+         WHERE ${awaitingVerificationSql("l")} AND w.status = 'found'
+           AND w.candidate_id = l.website_candidate_id
            AND g.is_active = 1 AND (?1 IS NULL OR g.state = ?1) AND (?2 IS NULL OR l.category = ?2)
            ${held}
          ORDER BY (SELECT COUNT(*) FROM flow_runs f
@@ -1659,7 +1804,7 @@ export async function requeueLocations(
   for (const id of locationIds) {
     const loc = await db
       .prepare(
-        `SELECT l.government_id, l.website_candidate_id, l.verdict, l.url
+        `SELECT l.government_id, l.website_candidate_id, l.verdict, l.url, l.verified_at
          FROM essential_locations l
          JOIN government_websites w ON w.government_id = l.government_id
          WHERE l.id = ? AND w.status = 'found' AND w.candidate_id = l.website_candidate_id`,
@@ -1670,23 +1815,45 @@ export async function requeueLocations(
         website_candidate_id: number;
         verdict: string;
         url: string;
+        verified_at: string | null;
       }>();
     // A refused address goes nowhere near a fetch again: reject it instead (--reject).
-    if (!loc || loc.verdict === "pending" || refusedUrl(loc.url) !== null) continue;
-    await db
-      .prepare(
-        `UPDATE essential_locations SET verdict = 'pending', verified_at = NULL,
-           evidence_r2_key = NULL WHERE id = ?`,
-      )
-      .bind(id)
-      .run();
-    await refreshEssentials(db, loc.government_id, loc.website_candidate_id, now().toISOString());
+    if (
+      !loc ||
+      loc.verdict === "pending" ||
+      loc.verified_at === null ||
+      refusedUrl(loc.url) !== null
+    )
+      continue;
+    if (loc.verdict === "confirmed") {
+      // A recheck: still confirmed and published while it waits (awaitingVerificationSql); only a
+      // definite answer changes it (recordVerifications).
+      await db
+        .prepare(
+          `UPDATE essential_locations SET verified_at = NULL WHERE id = ? AND verdict = 'confirmed'`,
+        )
+        .bind(id)
+        .run();
+    } else {
+      await db
+        .prepare(
+          `UPDATE essential_locations SET verdict = 'pending', verified_at = NULL,
+             evidence_r2_key = NULL WHERE id = ?`,
+        )
+        .bind(id)
+        .run();
+      await refreshEssentials(db, loc.government_id, loc.website_candidate_id, now().toISOString());
+    }
     await recordFlowRun(db, {
       flow: ESSENTIALS_REQUEUE_FLOW,
       subjectId: loc.government_id,
       status: "requeued",
       method: reason,
-      detail: { location_id: id, was: loc.verdict },
+      detail: {
+        location_id: id,
+        was: loc.verdict,
+        ...(loc.verified_at ? { verified_at: loc.verified_at } : {}),
+      },
     });
     requeued++;
   }
