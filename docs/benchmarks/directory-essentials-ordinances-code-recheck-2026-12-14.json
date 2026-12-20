@@ -11,5 +11,6 @@
   "bar": 0.95,
   "method": "Seeded draw (seed 20261214, hash of essential_locations id), one confirmed location per government, 90 drawn; one live GET per page with check-fetch.mjs (robots respected, >= 2 s per host). Unreadable pages are not judged; wrong, dead and uncertain count against.",
   "source": "docs/audits/accuracy-recheck-2026-12-14/README.md",
+  "superseded_by": "directory-essentials-ordinances-code-recheck-2026-12-20.json (re-check on 2026-12-20 data, fresh seed 20261220)",
   "notes": "Strict reading: borderline pages (real pages on the topic that are not the place the category's guard rules want, such as a single notice, a single permit type, or a one-paragraph template) are counted against. If the borderline pages were counted right: 51/55. Failures by kind: label_matched_content_off_topic (audit pattern 4) 3; empty_or_placeholder_page (audit pattern 3) 1; borderline_counted_against 5. Not judged 35. One confirmed location per government. The 2026-12-01 audit used one rule set; this check also applied the civic-essentials guard rules, so the two are not strictly comparable. 14 of the unjudged rows are Municode (crawling paused) and 17 are vendor sites that answer 403, so the vendor-hosted half of the band is largely unmeasured."
 }
