@@ -10,8 +10,10 @@ only; no item text.
 | (a) name variant the registry missed              |    39 | shapes added to `governing-body-names.ts`, with tests |
 | (b)/(c) still unrecognized after the registry fix |    44 | sampled 12 (every 4th by id), see below               |
 
-After the change, the same ops query (70) on production data returns `governing_missing` 44
-(was 83), `others_fresh` 47 (was 49), `source_answers` 75 (was 74); total 166 (was 206).
+Measured with the first version of the shapes (before the independent review narrowed several),
+the same ops query (70) on production data returned `governing_missing` 44
+(was 83), `others_fresh` 47 (was 49), `source_answers` 75 (was 74); total 166 (was 206). The narrowing drops Town of Marineland FL from the fixed set (about 45 left);
+re-run query 70 after deploy for the exact figure.
 
 (a) variants: a council/trustees joint with an authority, agency or planning body ("City
 Council/Public Financing Authority", "Board of Trustees and Fraser Housing Authority"); Assembly
@@ -32,6 +34,7 @@ so no sources were added and no meetings loaded. These list only planning, zonin
 bodies on the AgendaCenter; the council's meetings are not on a platform we read, or are on the
 site as documents (class c). Not individually verified by hand; the other 32 were not read.
 
-Left unrecognized on purpose: "Commissioners of Oxford" (MD), "Board of Commissioners & Bldg.
+Left unrecognized on purpose (a broader shape matched real non-governing bodies): "Town of
+Marineland Commission" (FL), "Commissioners of Oxford" (MD), "Board of Commissioners & Bldg.
 Authority" (Morgan County GA), category-named sources ("Ordinances, Resolutions", "Legal Notices",
 "Agenda Center", "City Government") and sources with no body name.

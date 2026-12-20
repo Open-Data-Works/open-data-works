@@ -133,7 +133,6 @@ const GOVERNING = [
   "Board of Managers",
   "City of Canyon Commission Meetings",
   "COMMISSION AGENDAS & MINUTES",
-  "Town of Marineland Commission",
   "Grant County Court",
   "Voting Session",
   "Business Meetings",
@@ -210,6 +209,19 @@ const NOT_GOVERNING = [
   "Board of Health",
   "Board of Adjustment",
   "Zoning Administrator",
+  "Trustees of the Governor Stoughton Trust",
+  "Trustees of Public Funds",
+  "Trustees of Soldiers' Memorials",
+  "Plan Commission Meeting",
+  "Traffic Commission Agendas and Minutes",
+  "Shade Tree Commission Agenda",
+  "Town of Riverview - Mountain Ambulance Service Commission",
+  "Town of East Windsor Charter Revision Commission",
+  "Lincoln Apartments, LLC Board of Managers",
+  "County Court at Law",
+  "County Court at Law No. 2",
+  "Board of Trustees of the Development Authority",
+  "Trustees Housing Authority",
 ];
 
 describe("isGoverningBodyName", () => {

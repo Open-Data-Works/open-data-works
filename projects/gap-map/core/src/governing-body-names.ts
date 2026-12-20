@@ -41,8 +41,8 @@ const LEAD_COUNCIL: readonly string[] = [
   " town council %",
   " village council %",
   " council %",
-  " board of trustees %",
-  " trustees %",
+  " board of trustees and %",
+  " trustees planning%",
 ];
 
 /** Names that are a governing body, unless an exclude says otherwise (normalized: see above). */
@@ -155,13 +155,11 @@ export const GOVERNING_NAME_INCLUDES: readonly GoverningNameShape[] = [
   { like: " board of directors ", note: "Arkansas city Board of Directors (Hot Springs, Barling)" },
   { like: " governing board ", note: "Governing Board (Ayden NC)" },
   { like: " governing body ", note: "Governing Body" },
-  { like: "% board of managers %", note: "Board of Managers (Chevy Chase Village MD)" },
-  { like: "% commission meeting%", note: "City of Canyon Commission Meetings" },
-  { like: "% commission agenda%", note: "COMMISSION AGENDAS & MINUTES (Cactus TX)" },
-  { like: "% town of % commission %", note: "Town of Marineland Commission" },
-  { like: "% city of % commission %", note: "City of X Commission" },
-  { like: "% county court %", note: "Grant County Court (Oregon county court)" },
-  { like: " trustees %", note: "Trustees/Planning (Sagaponack NY)" },
+  { like: " board of managers %", note: "Board of Managers (Chevy Chase Village MD)" },
+  { like: " city of % commission meeting%", note: "City of Canyon Commission Meetings" },
+  { like: " commission agenda%", note: "COMMISSION AGENDAS & MINUTES (Cactus TX)" },
+  { like: "% county court ", note: "Grant County Court (Oregon county court)" },
+  { like: " trustees planning%", note: "Trustees/Planning (Sagaponack NY)" },
   { like: " voting session%", note: "Voting Session (Ephrata PA borough council)" },
   { like: " business meeting%", note: "Business Meetings (Lansdale PA borough council)" },
   // Leading shapes the joint-name `unless` lists below point at.
@@ -171,7 +169,7 @@ export const GOVERNING_NAME_INCLUDES: readonly GoverningNameShape[] = [
   },
   { like: " town council %", note: "Town Council and X" },
   { like: " village council %", note: "Village Council and X" },
-  { like: " board of trustees %", note: "Board of Trustees and Fraser Housing Authority" },
+  { like: " board of trustees and %", note: "Board of Trustees and Fraser Housing Authority" },
   { like: " selectboard %", note: "Selectboard / Board of Health (Deerfield MA)" },
   {
     like: " county commissioner %",
