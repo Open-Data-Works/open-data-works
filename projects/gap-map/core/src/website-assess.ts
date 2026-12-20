@@ -517,6 +517,17 @@ const COMMERCIAL_TITLE_RE =
 export const VENUE_TITLE = "venue_title";
 const VENUE_TITLE_RE =
   /\b(?:weddings?|wedding venue|hotels?|lodging|lodge and|resort|banquets?|bed and breakfast|event (?:venue|center|centre)|retreat center|conference center)\b/;
+/**
+ * A church's or ministry's title that carries the place's name: unityvillagechapel.org, "Unity
+ * Village Chapel | A Spiritual CommUnity" (2026-12-20, promoted as Unity Village MO's website
+ * when its venue site was withdrawn). Read on the title with the government's own names removed,
+ * so Chapel Hill, Church Point or Church Hill keep their titles; a title that calls itself
+ * official or "<Type> of" is the government's own. Not "parish": Louisiana's counties are
+ * parishes, and towns there title their sites with their parish.
+ */
+export const RELIGIOUS_TITLE = "religious_title";
+const RELIGIOUS_TITLE_RE =
+  /\b(?:chapels?|churche?s?|ministry|ministries|spiritual|congregations?)\b/;
 const GOVERNMENT_SELF_TITLE_RE =
   /\bofficial\b|\b(?:city|town|village|township|borough|county|parish) of\b/;
 /**
@@ -1767,11 +1778,18 @@ function judgeHomepage(
     VENUE_TITLE_RE.test(titleNorm) &&
     !GOVERNMENT_SELF_TITLE_RE.test(titleNorm);
   if (venue) reasons.push(VENUE_TITLE);
+  // The title without the government's own names: Church Point's or Electric City's name is
+  // not a church's or a utility's title.
+  const titleNotOwn = forms.names.reduce((t, n) => t.split(n).join(" "), titleNorm);
+  const religious =
+    !GOVERNMENT_SELF_TITLE_RE.test(titleNorm) && RELIGIOUS_TITLE_RE.test(titleNotOwn);
+  if (religious) reasons.push(RELIGIOUS_TITLE);
   const nonGovernment =
     venue ||
+    religious ||
     devOrg ||
     COMMERCIAL_TITLE_RE.test(titleNorm) ||
-    (!officialTitle && !utilityTitleOnOwnDomain && NON_GOVERNMENT_TITLE_RE.test(titleNorm));
+    (!officialTitle && !utilityTitleOnOwnDomain && NON_GOVERNMENT_TITLE_RE.test(titleNotOwn));
   const otherGovernment = !titlePhrase && namesOtherGovernment(titleNorm, forms, gov.gov_type);
   // A chamber of commerce titled with the county's name ("Fleming County Chamber of Commerce",
   // "Union County Chamber of Commerce - Marysville, Ohio" for Union County OR) is the chamber's
