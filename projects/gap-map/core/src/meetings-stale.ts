@@ -11,6 +11,7 @@
 // future placeholders say nothing about the past). The same rules as SQL, for the routine check,
 // are ops/queries/70-meetings-governing-stale.sql (generated: governingStaleOpsSql).
 import { governingBodySql, normalizedNameSql } from "./governing-body-names.js";
+import { quorumNoticeSql } from "./meeting-notices.js";
 
 /** Days after which a governing body's latest meeting is stale (the brief: 90). */
 export const GOVERNING_STALE_DAYS = 90;
@@ -146,6 +147,7 @@ export function governingStaleAggregateSql(today: string = "?1"): string {
   JOIN src ON src.id = m.meeting_source_id
   LEFT JOIN meeting_details d ON d.meeting_id = m.id
   WHERE m.cancelled = 0 AND d.withdrawn_at IS NULL AND m.meeting_date <= ${today}
+    AND NOT ${quorumNoticeSql("m")}
   GROUP BY 1, 2
 ), bg AS (
   SELECT b.government_id, b.latest, CASE WHEN ${gov} THEN 1 ELSE 0 END AS governing FROM b

@@ -61,8 +61,8 @@ export const EVENT_TYPES = {
     privacy: "which other websites you follow a link to",
   },
   report: {
-    meaning: "The Report a wrong website link was used.",
-    privacy: "when you use the report link",
+    meaning: "A Report form was opened on a town page (name: the part of the page it is about).",
+    privacy: "when you open a Report form",
   },
   error: {
     meaning: "The page hit an error or the API failed (a short message).",

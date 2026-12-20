@@ -87,6 +87,7 @@ const MIGRATIONS = [
   "0033_site_events.sql",
   "0034_export_requests.sql",
   "0035_agenda_title_name_screen.sql",
+  "0036_reports.sql",
 ];
 
 const builtin = (name: string) => import(/* @vite-ignore */ `node:${name}`);

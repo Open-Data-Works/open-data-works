@@ -12,7 +12,8 @@ export type LimiterBinding =
   | "COVERAGE_LIMITER"
   | "EVENTS_LIMITER"
   | "EXPLORE_LIMITER"
-  | "EXPLORE_REQUEST_LIMITER";
+  | "EXPLORE_REQUEST_LIMITER"
+  | "REPORTS_LIMITER";
 
 /**
  * Rate limit for the public read routes. With the Cloudflare Rate Limiting binding for the route

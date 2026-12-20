@@ -1,0 +1,10 @@
+# Gitleaks settings for the PR gate (.github/workflows/pr-gate.yml). The default rules stay on.
+# One allowance: "Bearer proxy-injected" is the documented placeholder in skill examples; the
+# session's network proxy swaps in the real key, so no secret is ever written in the repo.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented placeholder token, not a secret"
+regexTarget = "match"
+regexes = ['''Bearer proxy-injected''']

@@ -143,5 +143,14 @@ namespace_id = "7107"
   limit = 3
   period = 60
 
+# POST /v1/reports: the site's Report sheet (routes/reports.ts). Five a minute per client is
+# plenty for a person; a day's total is capped in code (core REPORTS_DAILY_CAP).
+[[ratelimits]]
+name = "REPORTS_LIMITER"
+namespace_id = "7108"
+  [ratelimits.simple]
+  limit = 5
+  period = 60
+
 [observability]
 enabled = true
