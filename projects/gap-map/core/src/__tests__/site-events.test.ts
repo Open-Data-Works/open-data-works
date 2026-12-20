@@ -61,7 +61,7 @@ describe("event registry", () => {
       filter: /Which filters you use/,
       export: /When you start an export/,
       outbound: /When you follow a link to another website/,
-      report: /Report a wrong website/,
+      report: /When you open a Report form/,
       error: /Errors in your browser/,
       frustration: /Signs that something was hard/,
     };

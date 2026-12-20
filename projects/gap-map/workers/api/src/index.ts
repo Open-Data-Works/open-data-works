@@ -22,6 +22,7 @@ import eventsRoute from "./routes/events.js";
 import exploreRoute from "./routes/explore.js";
 import keyHashRoute from "./routes/key-hash.js";
 import publicRoute from "./routes/public.js";
+import reportsRoute from "./routes/reports.js";
 import trustRoute from "./routes/trust.js";
 
 const log = createLogger({ service: "gap-map-api" });
@@ -80,6 +81,8 @@ export interface Env {
   REPORT_FROM?: string;
   EXPLORE_LIMITER?: RateLimit;
   EXPLORE_REQUEST_LIMITER?: RateLimit;
+  /** Rate limit for POST /v1/reports (the site's Report sheet). */
+  REPORTS_LIMITER?: RateLimit;
 }
 
 export const app = new Hono<{ Bindings: Env }>();
@@ -108,6 +111,7 @@ app.get("/health", async (c) => {
 app.route("/v1/key-hash", keyHashRoute);
 app.route("/v1/events", eventsRoute);
 app.route("/v1/explore", exploreRoute);
+app.route("/v1/reports", reportsRoute);
 app.route("/v1", publicRoute);
 app.route("/admin", adminRoute);
 app.route("/", trustRoute);

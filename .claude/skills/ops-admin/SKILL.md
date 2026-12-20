@@ -59,6 +59,7 @@ for every site while `curl` works (verify-external logged those as `no_answer`, 
 | Site visits and events per day              | `51-site-events-daily` (?1 days; raw and rolled-up days together)                                                                                        |
 | What do visitors search for / not find?     | `52-site-searches` (?1 days, ?2 limit, ?3 '1' = only zero-result)                                                                                        |
 | Governing body gone quiet (platform moved)? | `70-meetings-governing-stale` → `scripts/meetings-rediscover.mjs` (civic-essentials skill, "Platform moves")                                             |
+| Reports waiting for triage                  | `80-reports-new` (?1 limit); open by age: `81-reports-open-by-age`; medians: `82-reports-response-times` (?1 days)                                       |
 
 Standard status report: `01-coverage` + `07-candidates` + `04-throughput` for 7 days. Report
 counts and population-weighted percentages; milestones are tracked on both.
@@ -484,6 +485,43 @@ its sentence there. Never add a cookie, an IP, a user agent or a full URL to an 
   (`.github/scripts/wire-report-email.mjs`) fills `destination_address` and `REPORT_TO` at deploy, or
   removes the binding when the secret is unset. `REPORT_FROM` (wrangler.toml `[vars]`) must be an address
   on the zone that has Email Routing enabled. Check with: `11-recent` (?2 = `analytics_report`).
+
+## Reports (the site's Report sheet; part of the routine)
+
+Visitors report something on a town page as missing, wrong, out of date, or "more data here we
+could read" (Desk ruling odw-reports-and-sources-2026-12-20). Code: `core/src/reports.ts` (rules,
+vocabularies, public view, triage), `workers/api/src/routes/reports.ts` (`POST /v1/reports`,
+`GET /v1/reports`, `/admin/reports`), `workers/site/public/report.js` (the sheet). Tables
+`reports` and `report_events` (every status change; migration 0036).
+
+**Statuses** (`USER_REPORT_STATUSES`): `new` → `triaged` (seen; the first response) → `fixing` →
+`fixed` | `no_change` | `duplicate`. The first move out of `new` sets `triaged_at`; entering a
+resolved status sets `resolved_at`. Both are public as "days to first response / to resolve" on the
+town page and on `/reports`, so triage promptly.
+
+**Privacy.** `note` and `url` are the reporter's own words and may hold personal data: read them, never
+copy them to the Desk, a commit, a PR or a public note. The public sees only kind, section, date,
+status, response times and our `public_note`.
+
+**Triage (each heartbeat or chief check-in, and at least daily):**
+
+1. List new ones: query `80-reports-new` ('50'), or `GET /admin/reports?status=new`
+   (`?status=open` for everything not resolved).
+2. For each, set a status and, when it helps a reader, a short public note in our own words:
+   `curl -s -X POST -H "Authorization: Bearer proxy-injected" -H "content-type: application/json" \
+"$(cat ~/.config/gap-map/api_url)/admin/reports/<id>" -d '{"status":"triaged"}'`.
+   Resolve with `{"status":"fixed","public_note":"Council meetings now read from CivicClerk."}`,
+   `{"status":"no_change","public_note":"The website is right: …"}` or `{"status":"duplicate"}`.
+   An empty `public_note` clears it.
+3. Turn a real problem into work: a Desk task for the lane that owns it (website → lane A's
+   candidate rule, never a direct `website_url` write; essentials or meetings → lane B), set the
+   report `fixing`, and `fixed` once the fix passes its checks and is live.
+4. Watch the backlog: `81-reports-open-by-age` (anything in `8-30 days` or `31+ days` is late) and
+   `82-reports-response-times` ('90'), which match the medians on `/reports`.
+
+A day's filings are capped (`REPORTS_DAILY_CAP`, the route answers 503 past it and logs
+`error_kind: reports_cap`); a filled honeypot is answered 202 and stored nowhere
+(`error_kind: report_honeypot`, info level). Filing failures log `error_kind: db`.
 
 ## Trust pages (receipts and status)
 

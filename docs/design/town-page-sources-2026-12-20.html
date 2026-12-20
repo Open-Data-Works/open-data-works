@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Town page sources mockup</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Schibsted+Grotesk:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --paper: #f8f7f3;
+        --surface: #fff;
+        --ink: #14171b;
+        --mute: #5a6068;
+        --line: #dcd8cf;
+        --blue: #1b4a8a;
+        --stamp: #b8401a;
+        --ok-bg: #e6eef8;
+        --ok: #1b4a8a;
+        --warn-bg: #f7edd8;
+        --warn: #7a5200;
+        --none-bg: #eceae4;
+        --none: #4f555c;
+        --scrim: rgba(20, 23, 27, 0.4);
+        --page: #e7e5df;
+      }
+      :root[data-theme="dark"] {
+        --paper: #111316;
+        --surface: #1a1d21;
+        --ink: #ecebe6;
+        --mute: #a3a8ae;
+        --line: #2d3137;
+        --blue: #8fb5ec;
+        --stamp: #ef8a5e;
+        --ok-bg: #1b2738;
+        --ok: #8fb5ec;
+        --warn-bg: #2f2713;
+        --warn: #e7c37b;
+        --none-bg: #24272c;
+        --none: #b4b9bf;
+        --scrim: rgba(0, 0, 0, 0.6);
+        --page: #08090b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font:
+          16px/1.5 "Atkinson Hyperlegible Next",
+          system-ui,
+          sans-serif;
+      }
+      h1,
+      h2,
+      h3,
+      .brand {
+        font-family: "Schibsted Grotesk", system-ui, sans-serif;
+        letter-spacing: -0.015em;
+      }
+      a {
+        color: var(--blue);
+        text-underline-offset: 3px;
+      }
+      .top {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+      .top h1 {
+        font-size: 20px;
+        margin: 4px 0;
+      }
+      .top p {
+        margin: 4px 0;
+        color: var(--mute);
+        font-size: 15px;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 10px 0;
+      }
+      .bar button {
+        font: inherit;
+        font-size: 14px;
+        padding: 7px 11px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: 4px;
+      }
+      .bar button[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--paper);
+        border-color: var(--ink);
+      }
+      .stage {
+        display: flex;
+        justify-content: center;
+        padding: 0 16px 24px;
+      }
+      .phone {
+        width: 390px;
+        max-width: 100%;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        overflow: hidden;
+        position: relative;
+      }
+      .hdr {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 800;
+        font-size: 17px;
+      }
+      .mark {
+        width: 18px;
+        height: 18px;
+        border: 2px solid var(--ink);
+        display: grid;
+        grid-template-rows: 1fr 1fr 1fr;
+        padding: 2px;
+        gap: 2px;
+      }
+      .mark i {
+        background: var(--ink);
+      }
+      .mark i:nth-child(2) {
+        width: 70%;
+      }
+      .mark i:nth-child(3) {
+        width: 45%;
+        background: var(--stamp);
+      }
+      .btnq {
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: 4px;
+        padding: 8px 12px;
+        min-height: 44px;
+      }
+      main {
+        padding: 0 16px 24px;
+      }
+      .crumb {
+        font-size: 13px;
+        color: var(--mute);
+        margin: 14px 0 2px;
+      }
+      h2.t {
+        font-size: 26px;
+        margin: 0;
+      }
+      .sub {
+        color: var(--mute);
+        margin: 2px 0 14px;
+        font-size: 15px;
+      }
+      .glance {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: 4px;
+        padding: 12px;
+      }
+      .glance h3 {
+        font-size: 15px;
+        margin: 0 0 8px;
+      }
+      .gl {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 0;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .gl:first-of-type {
+        border-top: 0;
+      }
+      .k {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--mute);
+        font-weight: 600;
+      }
+      .tag {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 3px;
+        white-space: nowrap;
+      }
+      .read {
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .link {
+        background: var(--none-bg);
+        color: var(--none);
+      }
+      .nf {
+        background: var(--warn-bg);
+        color: var(--warn);
+      }
+      .sec {
+        border-top: 2px solid var(--ink);
+        margin-top: 22px;
+        padding-top: 12px;
+      }
+      .sh {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .sh h3 {
+        font-size: 18px;
+        margin: 0;
+      }
+      .how {
+        font-size: 14px;
+        color: var(--mute);
+        margin: 6px 0 10px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+      }
+      .row small {
+        display: block;
+        color: var(--mute);
+        font-size: 13px;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+      }
+      .warnbox {
+        background: var(--warn-bg);
+        color: var(--ink);
+        border-left: 3px solid var(--warn);
+        padding: 8px 10px;
+        font-size: 14px;
+        margin: 8px 0;
+      }
+      .rep {
+        font: inherit;
+        font-size: 14px;
+        background: none;
+        border: 0;
+        color: var(--blue);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        padding: 10px 0;
+        min-height: 44px;
+        cursor: pointer;
+      }
+      .more {
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      .sheet {
+        position: absolute;
+        inset: 0;
+        background: var(--scrim);
+        display: none;
+        align-items: flex-end;
+      }
+      .sheet.open {
+        display: flex;
+      }
+      .panel {
+        background: var(--paper);
+        width: 100%;
+        border-top: 1px solid var(--line);
+        padding: 14px 16px 18px;
+        border-radius: 6px 6px 0 0;
+      }
+      .panel h3 {
+        font-size: 18px;
+        margin: 0 0 2px;
+      }
+      .panel .ctx {
+        font-size: 13px;
+        color: var(--mute);
+        margin-bottom: 10px;
+      }
+      .choices {
+        display: grid;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .choices label {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: 4px;
+        padding: 10px;
+        min-height: 44px;
+        font-size: 15px;
+      }
+      .panel textarea,
+      .panel input[type="url"] {
+        width: 100%;
+        font: inherit;
+        font-size: 15px;
+        border: 1px solid var(--ink);
+        border-radius: 4px;
+        background: var(--surface);
+        color: var(--ink);
+        padding: 8px;
+        margin: 4px 0 10px;
+      }
+      .panel .fl {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .act {
+        display: flex;
+        gap: 8px;
+      }
+      .primary {
+        font: inherit;
+        font-weight: 600;
+        background: var(--ink);
+        color: var(--paper);
+        border: 1px solid var(--ink);
+        border-radius: 4px;
+        padding: 10px 16px;
+        min-height: 44px;
+      }
+      .thanks {
+        display: none;
+        font-size: 15px;
+      }
+      .notes {
+        max-width: 900px;
+        margin: 0 auto;
+        padding: 0 16px 40px;
+        font-size: 15px;
+      }
+      .notes h3 {
+        font-size: 16px;
+        margin: 18px 0 6px;
+      }
+      .notes li {
+        margin: 4px 0;
+      }
+      .frame {
+        display: none;
+      }
+      .frame.on {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top">
+      <h1>Town page: where each fact came from, and "Report"</h1>
+      <p>
+        Mockup for Rockport TX. Meeting counts are illustrative until the CivicClerk load finishes.
+        Nothing live has changed. Tap the tabs; tap any "Report" link to open the report sheet.
+      </p>
+      <div class="bar" id="tabs">
+        <button data-f="top" aria-pressed="true">Top of page</button>
+        <button data-f="meet" aria-pressed="false">Meetings</button>
+        <button data-f="money" aria-pressed="false">Budget and money</button>
+        <button id="theme" aria-pressed="false">Dark mode</button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="phone">
+        <header class="hdr">
+          <span class="brand"
+            ><span class="mark"><i></i><i></i><i></i></span>Open Data Works</span
+          ><button class="btnq">Menu</button>
+        </header>
+        <main>
+          <div class="frame on" id="f-top">
+            <div class="crumb">Texas · Municipality · pop. 10,436</div>
+            <h2 class="t">City of Rockport</h2>
+            <p class="sub"><a href="#">rockporttx.gov</a> · checked Oct 8</p>
+            <div class="glance">
+              <h3>What we have, and from where</h3>
+              <div class="gl">
+                <span>Meetings</span><span class="tag read">Read · 2 sources</span>
+              </div>
+              <div class="gl"><span>Budget</span><span class="tag link">Linked only</span></div>
+              <div class="gl"><span>Ordinances</span><span class="tag link">Linked only</span></div>
+              <div class="gl"><span>Elections</span><span class="tag link">Linked only</span></div>
+              <div class="gl"><span>Permits</span><span class="tag nf">Not found yet</span></div>
+              <div class="gl">
+                <span>Public records</span><span class="tag nf">Not found yet</span>
+              </div>
+              <div class="gl">
+                <span>Finance, jobs, water</span><span class="tag read">Read · federal data</span>
+              </div>
+              <p style="font-size: 13px; color: var(--mute); margin: 8px 0 0">
+                <b>Read</b>: we copied the records and keep the source file. <b>Linked only</b>: we
+                found the page and send you there; we have not read it.
+              </p>
+            </div>
+            <button class="rep" data-ctx="the whole page">Report something on this page</button>
+          </div>
+
+          <div class="frame" id="f-meet">
+            <section class="sec">
+              <div class="sh">
+                <h3>Meetings</h3>
+                <span class="tag read">Read</span>
+              </div>
+              <p class="how">
+                Read from the city's two meeting sites. We keep every meeting they list and check
+                them weekly.
+              </p>
+              <div class="row">
+                <span>City Council<small>Jan 2024 – Dec 8, 2026</small></span
+                ><span class="num">130</span>
+              </div>
+              <div class="row">
+                <span>Planning and Zoning<small>Jan 2024 – Dec 2026</small></span
+                ><span class="num">76</span>
+              </div>
+              <div class="row">
+                <span>Convention and Visitor Bureau<small>Nov 2024 – Nov 2026</small></span
+                ><span class="num">22</span>
+              </div>
+              <div class="row">
+                <span>Municipal Court<small>Jan 2026 – Apr 13, 2026</small></span
+                ><span class="num">13</span>
+              </div>
+              <div class="row">
+                <span>Zoning Board of Adjustment<small>Mar 2024 – Oct 2026</small></span
+                ><span class="num">18</span>
+              </div>
+              <div class="row">
+                <span>Parks Advisory Board<small>Jan 2024 – Jul 2024</small></span
+                ><span class="num">4</span>
+              </div>
+              <div class="warnbox">
+                Parks Advisory Board: nothing since Jul 2024 on either site. It may have stopped
+                meeting or post elsewhere.
+              </div>
+              <div class="row">
+                <span>Upcoming<small>Next: City Council, Jan 12</small></span
+                ><a href="#">3 scheduled</a>
+              </div>
+              <p class="more"><a href="#">See all 319 meetings</a> (on this site)</p>
+              <p class="how" style="margin-top: 10px">
+                <b>Sources</b><br />CivicClerk (rockporttx.portal.civicclerk.com): lists 192 since
+                Oct 2024, we hold 192 · read Dec 20<br />AgendaCenter (rockporttx.gov): lists 127,
+                we hold 127 · read Dec 20 · no council agendas since Oct 2024
+              </p>
+              <button class="rep" data-ctx="Meetings">Report a missing or wrong meeting</button>
+            </section>
+          </div>
+
+          <div class="frame" id="f-money">
+            <section class="sec">
+              <div class="sh">
+                <h3>Budget</h3>
+                <span class="tag link">Linked only</span>
+              </div>
+              <p class="how">
+                The city publishes its budget on ClearGov. We link to it but have not read it, so no
+                budget figures from the city are on this page.
+              </p>
+              <div class="row">
+                <span>City budget site</span><a href="#">rockport-tx.cleargov.com</a>
+              </div>
+              <button class="rep" data-ctx="Budget">
+                Report: wrong link, or budget is somewhere else
+              </button>
+            </section>
+            <section class="sec">
+              <div class="sh">
+                <h3>Finance</h3>
+                <span class="tag read">Read · Census</span>
+              </div>
+              <p class="how">
+                From the U.S. Census Bureau's survey of government finances, 2022. Not from the
+                city's own budget.
+              </p>
+              <div class="row"><span>Revenue</span><span class="num">$28.7M</span></div>
+              <div class="row"><span>Spending</span><span class="num">$23.3M</span></div>
+              <div class="row"><span>Debt</span><span class="num">$36.3M</span></div>
+              <button class="rep" data-ctx="Finance">Report a wrong figure</button>
+            </section>
+          </div>
+        </main>
+
+        <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+          <div class="panel">
+            <div id="form">
+              <h3 id="sh-t">Report something</h3>
+              <div class="ctx" id="ctx">City of Rockport · Meetings</div>
+              <div class="choices">
+                <label><input type="radio" name="k" checked /> Something is missing</label>
+                <label><input type="radio" name="k" /> Something is wrong</label>
+                <label><input type="radio" name="k" /> It's out of date</label>
+                <label><input type="radio" name="k" /> There's more data here we could read</label>
+              </div>
+              <label class="fl" for="note">What did you see? (optional)</label>
+              <textarea
+                id="note"
+                rows="2"
+                placeholder="e.g. Council agendas are on CivicClerk now"
+              ></textarea>
+              <label class="fl" for="url">A link that shows it (optional)</label>
+              <input id="url" type="url" placeholder="https://" />
+              <div class="act">
+                <button class="primary" id="send">Send report</button
+                ><button class="btnq" id="cancel">Cancel</button>
+              </div>
+              <p style="font-size: 12px; color: var(--mute); margin: 8px 0 0">
+                No name or email needed. Reports are reviewed and fixes go through the same checks
+                as everything else.
+              </p>
+            </div>
+            <div class="thanks" id="thanks">
+              <h3>Thank you</h3>
+              <p>We got it. Fixes show up here after they pass our checks.</p>
+              <button class="btnq" id="done">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes">
+      <h3>What this adds</h3>
+      <ul>
+        <li>
+          <b>"What we have, and from where"</b> at the top of every town page: each topic marked
+          <b>Read</b> (we copied the records and keep the source), <b>Linked only</b> (we found the
+          page, we haven't read it) or <b>Not found yet</b>. So "we link ClearGov" never looks like
+          "we have their budget".
+        </li>
+        <li>
+          <b>Every section names its source</b> and says what it is <i>not</i> (Finance: "from the
+          Census, not the city's own budget").
+        </li>
+        <li>
+          <b>Meetings by board</b> with date ranges and counts, the full list on our site, and per
+          source "lists N, we hold N". A board that has gone quiet gets a plain warning.
+        </li>
+        <li>
+          <b>Report</b> on every section: four choices, an optional note and link, no email. Reports
+          land in one queue I triage; each becomes a fix task or a "no change, because…" note.
+        </li>
+      </ul>
+      <h3>Needs your OK</h3>
+      <ul>
+        <li>
+          A new database table for reports (a migration), with rate limits and the same privacy
+          rules as the rest: no names, emails or IP addresses stored.
+        </li>
+      </ul>
+      <h3>Open decisions (recommendation first)</h3>
+      <ol>
+        <li>Report choices: <b>the four shown</b>, or a single free-text box.</li>
+        <li>
+          "See all meetings": <b>a page on our site</b> grouped by board, newest first, or keep
+          linking out.
+        </li>
+        <li>
+          Who sees reports: <b>only you and me</b> for now, or a public "reported issues" list on
+          each page later.
+        </li>
+      </ol>
+    </div>
+    <script>
+      const go = (f) => {
+        document
+          .querySelectorAll("#tabs [data-f]")
+          .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.f === f)));
+        ["top", "meet", "money"].forEach((x) =>
+          document.getElementById("f-" + x).classList.toggle("on", x === f),
+        );
+      };
+      document
+        .querySelectorAll("#tabs [data-f]")
+        .forEach((b) => (b.onclick = () => go(b.dataset.f)));
+      const sheet = document.getElementById("sheet");
+      function open(ctx) {
+        document.getElementById("ctx").textContent = "City of Rockport · " + ctx;
+        document.getElementById("form").style.display = "block";
+        document.getElementById("thanks").style.display = "none";
+        sheet.classList.add("open");
+        document.querySelector(".choices input").focus();
+      }
+      function close() {
+        sheet.classList.remove("open");
+      }
+      document.querySelectorAll(".rep").forEach((b) => (b.onclick = () => open(b.dataset.ctx)));
+      document.getElementById("cancel").onclick = close;
+      document.getElementById("done").onclick = close;
+      sheet.addEventListener("click", (e) => {
+        if (e.target === sheet) close();
+      });
+      addEventListener("keydown", (e) => {
+        if (e.key === "Escape") close();
+      });
+      document.getElementById("send").onclick = () => {
+        document.getElementById("form").style.display = "none";
+        document.getElementById("thanks").style.display = "block";
+      };
+      const th = document.getElementById("theme");
+      th.onclick = () => {
+        const d = document.documentElement.dataset.theme !== "dark";
+        document.documentElement.dataset.theme = d ? "dark" : "light";
+        th.setAttribute("aria-pressed", String(d));
+      };
+    </script>
+  </body>
+</html>

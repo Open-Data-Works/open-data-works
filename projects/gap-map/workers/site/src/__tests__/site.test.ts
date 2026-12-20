@@ -4,6 +4,12 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
   NIGHTLY_FILE_NAMES,
+  REPORT_HONEYPOT_FIELD,
+  REPORT_KINDS,
+  REPORT_KIND_LABELS,
+  REPORT_NOTE_MAX,
+  REPORT_SECTIONS,
+  REPORT_URL_MAX,
   SITE_FONT_PRELOADS,
   SITE_FOOTER_HTML,
   SITE_HEAD_FONTS_HTML,
@@ -64,10 +70,13 @@ describe("gap-map-site", () => {
       "/v1/explore/count?state=AL",
       "/v1/explore/export?state=AL&format=json",
       `/v1/explore/download/${"a".repeat(48)}`,
+      "/v1/governments/161097/meetings",
+      "/v1/reports",
+      "/v1/reports?government=161097",
     ]) {
       expect(await (await call(e, p)).text()).toBe("api");
     }
-    expect(api).toHaveBeenCalledTimes(9);
+    expect(api).toHaveBeenCalledTimes(12);
   });
 
   it("does not forward anything else under /v1 or /admin", async () => {
@@ -130,6 +139,34 @@ describe("gap-map-site", () => {
     }
     expect((await call(e, "/v1/key-hash", "POST")).status).toBe(404);
     expect(api).toHaveBeenCalledTimes(1);
+  });
+
+  it("forwards a report (POST) and the public reports list (GET), nothing else there", async () => {
+    const { env: e, api } = env();
+    expect(await (await call(e, "/v1/reports", "POST")).text()).toBe("api");
+    expect(await (await call(e, "/v1/reports", "GET")).text()).toBe("api");
+    for (const m of ["PUT", "DELETE", "PATCH"]) {
+      const res = await call(e, "/v1/reports", m);
+      expect(res.status, m).toBe(405);
+      expect(res.headers.get("allow")).toBe("GET, HEAD, POST");
+    }
+    for (const p of ["/v1/reports/1", "/v1/reports/"])
+      expect((await call(e, p, "POST")).status, p).not.toBe(200);
+    expect((await call(e, "/v1/governments/1/meetings", "POST")).status).toBe(405);
+    expect(api).toHaveBeenCalledTimes(2);
+  });
+
+  it("serves the app shell for a town's meetings list and the reports page", async () => {
+    const { env: e, assets } = env();
+    for (const p of ["/g/161097/meetings", "/g/161097/meetings/", "/reports", "/reports/"]) {
+      expect(await (await call(e, p)).text(), p).toBe("asset");
+      const req = (assets.mock.calls.at(-1) as unknown as [Request])[0];
+      expect(new URL(req.url).pathname, p).toBe("/");
+    }
+    // Anything else below /g/<id>/ goes to the assets as asked (no such file: 404).
+    await call(e, "/g/161097/other");
+    const req = (assets.mock.calls.at(-1) as unknown as [Request])[0];
+    expect(new URL(req.url).pathname).toBe("/g/161097/other");
   });
 
   it("answers 503, not a stack trace, when the api binding fails", async () => {
@@ -450,5 +487,38 @@ describe("static site files", () => {
     expect(read("accuracy.html")).toBe(renderAccuracyPage(files));
     for (const f of pages) expect(read(f), f).toContain('href="/accuracy"');
     expect(read("layout.js")).toContain('["/accuracy", "Accuracy",');
+  });
+});
+
+describe("the Report sheet (public/report.js)", () => {
+  it("offers exactly core's kinds, words, sections, honeypot and limits", async () => {
+    // A plain browser module with no types: imported by a computed path.
+    const path = "../../public/report.js";
+    const sheet = (await import(/* @vite-ignore */ path)) as {
+      REPORT_KINDS: [string, string][];
+      SECTION_LABELS: Record<string, string>;
+      HONEYPOT: string;
+      NOTE_MAX: number;
+      URL_MAX: number;
+    };
+    expect(sheet.REPORT_KINDS).toEqual(REPORT_KINDS.map((k) => [k, REPORT_KIND_LABELS[k]]));
+    expect(Object.keys(sheet.SECTION_LABELS).sort()).toEqual([...REPORT_SECTIONS].sort());
+    expect(sheet.HONEYPOT).toBe(REPORT_HONEYPOT_FIELD);
+    expect(sheet.NOTE_MAX).toBe(REPORT_NOTE_MAX);
+    expect(sheet.URL_MAX).toBe(REPORT_URL_MAX);
+  });
+
+  it("the town page has no mailto report link left, and writes no reporter text into the page", () => {
+    const app = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "../../public/app.js"),
+      "utf8",
+    );
+    expect(app).not.toContain("mailtoHref");
+    // The public list shows our public_note, never the reporter's note or url.
+    const start = app.indexOf("function reportItem(");
+    expect(start).toBeGreaterThan(0);
+    const item = app.slice(start, app.indexOf("\nfunction ", start + 1));
+    expect(item).toContain("r.public_note");
+    expect(item).not.toMatch(/r\.note\b|r\.url\b/);
   });
 });

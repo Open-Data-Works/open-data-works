@@ -13,12 +13,20 @@ import {
   SECTION_FIELDS,
   exportGovernment,
   foldName,
+  governmentMeetings,
   governmentProfile,
   publicCoverage,
+  REPORT_BODY_MAX_BYTES,
+  REPORT_KINDS,
+  REPORT_SECTIONS,
+  REPORT_STATS_DAYS,
+  REPORTS_PUBLIC_MAX,
+  UPCOMING_SHOWN,
   type Coverage,
   searchGovernments,
 } from "@gap-map/core";
 import type { Env } from "../index.js";
+import { REPORTS_PER_MINUTE, REPORTS_READ_PER_MINUTE } from "./reports.js";
 import { PUBLIC_WINDOW_MS, publicLimit } from "../middleware/public-limit.js";
 import {
   EXPLORE_COUNT_PER_MINUTE,
@@ -66,6 +74,39 @@ export function publicRouteDocs() {
       ],
       per_minute: PROFILE_PER_MINUTE,
       response: `A government record with its sections; meetings show the last ${MEETINGS_SHOWN} and the true total.`,
+    },
+    {
+      method: "GET",
+      path: "/v1/governments/{id}/meetings",
+      summary: "Every published meeting of one government, by board, newest first.",
+      params: [{ name: "id", description: "Census government id." }],
+      per_minute: PROFILE_PER_MINUTE,
+      response: `{ total, upcoming: { shown, more }, bodies: [{ name, count, meetings }], sources }; the next ${UPCOMING_SHOWN} upcoming meetings, up to ${EXPORT_MEETINGS_MAX} in all.`,
+    },
+    {
+      method: "POST",
+      path: "/v1/reports",
+      summary:
+        "Report something on a town page: missing, wrong, out of date, or more data to read. No name or email.",
+      params: [
+        {
+          name: "government_id, section, kind, note, url",
+          description: `JSON body, at most ${REPORT_BODY_MAX_BYTES} bytes. kind: ${REPORT_KINDS.join(", ")}. section: ${REPORT_SECTIONS.join(", ")}. note and url optional.`,
+        },
+      ],
+      per_minute: REPORTS_PER_MINUTE,
+      response: "HTTP 202. The note and link are kept private; only our reply is published.",
+    },
+    {
+      method: "GET",
+      path: "/v1/reports",
+      summary: "Reports filed and what we did about them, with response times.",
+      params: [
+        { name: "government", description: "Optional: one government's reports." },
+        { name: "limit", description: `Optional: how many, ${REPORTS_PUBLIC_MAX} at most.` },
+      ],
+      per_minute: REPORTS_READ_PER_MINUTE,
+      response: `{ summary, reports, labels }; medians cover reports filed in the last ${REPORT_STATS_DAYS} days.`,
     },
     {
       method: "GET",
@@ -209,6 +250,19 @@ publicRoute.get(
     if (!profile) return c.json({ error: "Government not found." }, 404);
     c.header("Cache-Control", "public, max-age=300");
     return c.json(profile);
+  },
+);
+
+publicRoute.get(
+  "/governments/:id/meetings",
+  publicLimit("meetings", PROFILE_PER_MINUTE, "PROFILE_LIMITER"),
+  async (c) => {
+    const id = c.req.param("id");
+    if (!GOVERNMENT_ID_RE.test(id)) return c.json({ error: "Government not found." }, 404);
+    const page = await governmentMeetings(c.env.GAPMAP_DB, id);
+    if (!page) return c.json({ error: "Government not found." }, 404);
+    c.header("Cache-Control", "public, max-age=300");
+    return c.json(page);
   },
 );
 

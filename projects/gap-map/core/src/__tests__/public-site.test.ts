@@ -13,7 +13,10 @@ import {
   indexWords,
   parseQuery,
   publicCoverage,
+  UPCOMING_SHOWN,
+  UPCOMING_WINDOW_DAYS,
   exportGovernment,
+  governmentMeetings,
   governmentProfile,
   matchScore,
   queryTrigrams,
@@ -653,5 +656,165 @@ describe("field dictionary", () => {
       ...SECTION_DOCS.flatMap((d) => d.columns),
     ])
       expect(f.description.length).toBeGreaterThan(0);
+  });
+});
+
+describe("what we have, and from where", () => {
+  it("marks meetings Read, located essentials Linked only, the rest Not found yet, federal data Read", async () => {
+    const { db } = await seeded();
+    const p = (await governmentProfile(db, "1"))!;
+    expect(p.topics.map((t) => [t.label, t.status, t.detail, t.section])).toEqual([
+      ["Meetings", "read", null, "meetings"],
+      ["Budget", "not_found", null, "site_map"],
+      ["Ordinances", "not_found", null, "site_map"],
+      ["Elections", "not_found", null, "site_map"],
+      ["Permits", "not_found", null, "site_map"],
+      ["Public records", "not_found", null, "site_map"],
+      ["Notices", "not_found", null, "site_map"],
+      ["Finance", "read", "federal data", "finance"],
+    ]);
+  });
+
+  it("says Linked only for a located page we have not read, and nothing for a town with no website", async () => {
+    const { db, sqlite } = await seeded();
+    run(
+      sqlite,
+      `INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url, host_kind, method, verdict, verified_at, found_at)
+       VALUES (2, '1', 1, 'budget_finance', 'https://daphne.cleargov.com/', 'vendor', 'module_path', 'confirmed', '2026-10-28', '2026-10-20')`,
+    );
+    run(
+      sqlite,
+      `INSERT INTO government_essentials VALUES ('1', 'budget_finance', 1, 'found', 2, '2026-10-28')`,
+    );
+    // No meetings on a platform we read: a located meetings page is Linked only.
+    run(sqlite, `UPDATE meeting_sources SET status = 'shared' WHERE id = 1`);
+    const p = (await governmentProfile(db, "1"))!;
+    const by = Object.fromEntries(p.topics.map((t) => [t.id, t.status]));
+    expect(by).toMatchObject({
+      meetings: "linked",
+      budget_finance: "linked",
+      permits_licensing: "not_found",
+    });
+    const none = (await governmentProfile(db, "3"))!;
+    expect(none.topics.every((t) => t.status === "not_found")).toBe(true);
+    expect(none.topics.at(-1)).toMatchObject({
+      id: "federal",
+      label: "Federal data",
+      detail: null,
+    });
+  });
+
+  it("names what each section holds and what it is not", async () => {
+    const { db } = await seeded();
+    const p = (await governmentProfile(db, "1"))!;
+    const by = Object.fromEntries(p.sections.map((x) => [x.id, x]));
+    expect(by["finance"]).toMatchObject({ holding: "read" });
+    expect(by["finance"]!.not_from).toContain("not the government's own budget");
+    expect(by["site_map"]).toMatchObject({ holding: "linked" });
+    expect(by["site_map"]!.not_from).toContain("we have not read them");
+    expect(by["meetings"]).toMatchObject({ holding: "read", not_from: null });
+    expect(by["website"]).toMatchObject({ holding: null, not_from: null });
+    // An empty section claims nothing.
+    expect(by["employment"]).toMatchObject({ status: "none", holding: null, not_from: null });
+  });
+
+  it("groups meetings by board, per source, and counts what is scheduled", async () => {
+    const { db, sqlite } = await seeded();
+    const next = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    run(
+      sqlite,
+      `INSERT INTO meetings (id, meeting_source_id, government_id, platform, vendor_event_id, body, meeting_date, snapshot_id, first_seen_at, updated_at)
+       VALUES (20, 1, '1', 'agendacenter', 'e20', 'City Council', ?, 1, 'x', 'x')`,
+      next,
+    );
+    // A placeholder posted far ahead is listed elsewhere but not counted as upcoming.
+    const far = new Date(Date.now() + (UPCOMING_WINDOW_DAYS + 30) * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    run(
+      sqlite,
+      `INSERT INTO meetings (id, meeting_source_id, government_id, platform, vendor_event_id, body, meeting_date, snapshot_id, first_seen_at, updated_at)
+       VALUES (21, 1, '1', 'agendacenter', 'e21', 'City Council', ?, 1, 'x', 'x')`,
+      far,
+    );
+    const m = (await governmentProfile(db, "1"))!.sections.find((x) => x.id === "meetings")!;
+    // The governing body (governing-body-names.ts) comes first, then the most meetings.
+    expect(m.bodies!.map((b) => [b.name, b.held, b.upcoming, b.governing])).toEqual([
+      ["City Council", 0, 1, true],
+      ["Planning Commission", 7, 0, false],
+      ["Cancelled twin", 1, 0, false],
+    ]);
+    expect(m.upcoming).toEqual({
+      count: 1,
+      window_days: UPCOMING_WINDOW_DAYS,
+      next_date: next,
+      next_body: "City Council",
+    });
+    expect(m.sources).toEqual([
+      expect.objectContaining({
+        platform: "agendacenter",
+        platform_name: "AgendaCenter",
+        host: "daphneal.com",
+        held: 10, // every published meeting, the far placeholder too
+        read_at: "2026-12-09",
+      }),
+    ]);
+    // Past meetings lead; the upcoming one follows them (shownMeetings).
+    expect(m.rows.map((r) => r["date"]).slice(-2)).toEqual([next, far]);
+    expect(m.rows[0]!["date"]).toBe("2025-08-01");
+    expect(m.source).toBe("AgendaCenter meeting portal");
+  });
+});
+
+describe("governmentMeetings", () => {
+  it("lists held meetings by board, newest first, and only the next few upcoming", async () => {
+    const { db, sqlite } = await seeded();
+    const now = new Date("2026-12-20T12:00:00Z");
+    for (let i = 0; i < UPCOMING_SHOWN + 3; i++)
+      run(
+        sqlite,
+        `INSERT INTO meetings (id, meeting_source_id, government_id, platform, vendor_event_id, body, meeting_date, snapshot_id, first_seen_at, updated_at)
+         VALUES (?, 1, '1', 'agendacenter', ?, 'Planning Commission Agenda', ?, 1, 'x', 'x')`,
+        30 + i,
+        `u${i}`,
+        `2027-0${i + 1}-15`,
+      );
+    const p = (await governmentMeetings(db, "1", now))!;
+    expect(p).toMatchObject({
+      id: "1",
+      name: "City of Daphne",
+      state_name: "Alabama",
+      truncated: false,
+    });
+    expect(p.total).toBe(8 + UPCOMING_SHOWN + 3);
+    expect(p.upcoming.shown.map((r) => r["date"])).toEqual(
+      Array.from({ length: UPCOMING_SHOWN }, (_, i) => `2027-0${i + 1}-15`),
+    );
+    expect(p.upcoming.more).toBe(3);
+    expect(p.bodies.map((b) => [b.name, b.count])).toEqual([
+      ["Cancelled twin", 1],
+      ["Planning Commission", 7],
+    ]);
+    const pc = p.bodies[1]!.meetings.map((r) => r["date"]);
+    expect(pc).toEqual([...pc].sort().reverse());
+    expect(p.bodies[1]!.meetings[0]).not.toHaveProperty("source_id");
+    expect(p.sources).toHaveLength(1);
+    // Source counts cover every meeting, as on the town page, not only the rows listed.
+    const town = (await governmentProfile(db, "1", now))!.sections.find(
+      (x) => x.id === "meetings",
+    )!;
+    expect(p.sources).toEqual(town.sources);
+  });
+
+  it("is null for an unknown or inactive government, and empty for one with no meetings", async () => {
+    const { db } = await seeded();
+    expect(await governmentMeetings(db, "nope")).toBeNull();
+    expect(await governmentMeetings(db, "5")).toBeNull();
+    expect(await governmentMeetings(db, "3")).toMatchObject({
+      total: 0,
+      bodies: [],
+      upcoming: { shown: [], more: 0 },
+      sources: [],
+    });
   });
 });
