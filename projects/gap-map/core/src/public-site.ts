@@ -12,6 +12,14 @@ import { buildZip, type ZipEntry } from "./zip.js";
 import { STATE_NAMES } from "./website-assess.js";
 import type { VendorCategory } from "./vendors.js";
 import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
+import { isGoverningBodyName } from "./governing-body-names.js";
+import {
+  PLATFORM_NAMES,
+  meetingBodyKey,
+  summarizeMeetings,
+  type MeetingGroupRow,
+  type SummarySourceRow,
+} from "./meetings-summary.js";
 
 // ── Limits ────────────────────────────────────────────────────────────────────────────────────
 
@@ -31,6 +39,15 @@ export const MEETINGS_SHOWN = 5;
  * fill the list with placeholders.
  */
 export const MEETINGS_UPCOMING_SHOWN = 2;
+/**
+ * Whether a board name is the government's own council or board, so its silence is warned about
+ * first: the meetings lane's governing-body name registry (governing-body-names.ts).
+ */
+export const isGoverningMeetingBody = (name: string): boolean => isGoverningBodyName(name);
+
+/** Meeting sources and (source, board) groups the profile reads at most. */
+export const MEETING_SOURCES_MAX = 10;
+export const MEETING_GROUPS_MAX = 300;
 /** The export carries at most this many meetings, newest first. */
 export const EXPORT_MEETINGS_MAX = 2000;
 /** Meetings dated more than this many days ahead are source errors (Contra Costa 2199-09-09). */
@@ -323,9 +340,84 @@ export interface Section {
   checked: string | null;
   note: string | null;
   rows: Row[];
+  /**
+   * How we hold this section's facts: `read` (we copied the records and keep the source),
+   * `linked` (we found the page and link to it; we have not read it), or null (neither applies).
+   */
+  holding: Holding | null;
+  /** What the section is not, where it matters ("From the Census, not the city's own budget."). */
+  not_from: string | null;
   /** Meetings only: the full count and where all of them live. */
   total?: number;
   all_url?: string | null;
+  /** Meetings only: one entry per board, most meetings first. */
+  bodies?: MeetingBody[];
+  /** Meetings only: one entry per meeting platform we read for this government. */
+  sources?: MeetingSourceSummary[];
+  /** Meetings only: boards with nothing in QUIET_DAYS while another board or source is current. */
+  quiet?: QuietBody[];
+  /** Meetings only: what is scheduled ahead. */
+  upcoming?: UpcomingSummary;
+}
+
+export type Holding = "read" | "linked";
+
+/** One board's meetings across every source (names folded with meetingBodyKey). */
+export interface MeetingBody {
+  name: string;
+  /** Meetings held (dated today or earlier). */
+  held: number;
+  /** First and last held meeting (YYYY-MM-DD); null when none is held yet. */
+  first: string | null;
+  last: string | null;
+  /** Meetings scheduled after today, and the next one. */
+  upcoming: number;
+  next: string | null;
+  /** Platforms the board's meetings were read from. */
+  platforms: string[];
+  /** True when the name reads as the government's own council or board. */
+  governing: boolean;
+}
+
+export interface MeetingSourceSummary {
+  platform: string;
+  /** The platform's name for people (CivicClerk, Legistar, AgendaCenter). */
+  platform_name: string;
+  host: string | null;
+  portal_url: string;
+  /** Meetings we publish from this source. */
+  held: number;
+  /** Date of the last read (YYYY-MM-DD). */
+  read_at: string | null;
+  /** Last held meeting from this source. */
+  last: string | null;
+  /** Set when this source has nothing in QUIET_DAYS while another source is current. */
+  quiet_since: string | null;
+  /** Boards this source has gone quiet on while another source still has them. */
+  stale_bodies: { name: string; last: string }[];
+}
+
+export interface QuietBody {
+  name: string;
+  last: string;
+  governing: boolean;
+}
+
+export interface UpcomingSummary {
+  count: number;
+  next_date: string | null;
+  next_body: string | null;
+}
+
+/** One row of the "What we have, and from where" block. */
+export interface Topic {
+  id: string;
+  label: string;
+  status: "read" | "linked" | "not_found";
+  /** A few words after the status ("2 sources", "federal data"), or null. */
+  detail: string | null;
+  /** The section on the page that holds it. */
+  section: SectionId;
 }
 
 export interface GovernmentProfile {
@@ -338,6 +430,8 @@ export interface GovernmentProfile {
   population: number | null;
   population_source: string;
   population_source_date: string | null;
+  /** "What we have, and from where": one row per topic, derived from the sections. */
+  topics: Topic[];
   sections: Section[];
 }
 
@@ -384,10 +478,36 @@ function section(
     source_date: sourceDate,
     checked: rows.length ? null : checked,
     note: null,
+    holding: rows.length ? (SECTION_HOLDING[id] ?? null) : null,
+    not_from: rows.length ? (SECTION_NOT_FROM[id] ?? null) : null,
     rows,
     ...extra,
   };
 }
+
+/** How each section holds its facts when it has rows (Section.holding). */
+export const SECTION_HOLDING: Partial<Record<SectionId, Holding>> = {
+  site_map: "linked",
+  meetings: "read",
+  officials: "read",
+  finance: "read",
+  employment: "read",
+  building_permits: "read",
+  drinking_water: "read",
+  opioid_payments: "read",
+};
+
+/** What a section is not, where a reader could take it for something else (Section.not_from). */
+export const SECTION_NOT_FROM: Partial<Record<SectionId, string>> = {
+  site_map: "We found these pages and link to them; we have not read them.",
+  officials: "Office titles only, never names.",
+  finance: "From the Census survey of government finances, not the government's own budget.",
+  employment: "From the Census survey of public employment, not the government's payroll records.",
+  building_permits: "From the Census permits survey, not the government's own permit office.",
+  drinking_water: "From the EPA's records, not the water system's own reports.",
+  opioid_payments:
+    "From the settlement administrators' payment tables, not the government's books.",
+};
 
 const SOURCE_LABEL: Record<string, string> = {
   census_gus: "Census of Governments",
@@ -452,7 +572,9 @@ export function shownMeetings(rows: readonly (Row & { upcoming: number })[]): Ro
 export async function governmentProfile(
   db: D1Database,
   id: string,
+  now: Date = new Date(),
 ): Promise<GovernmentProfile | null> {
+  const today = now.toISOString().slice(0, 10);
   const gov = await db
     .prepare(
       `SELECT g.id, g.name, g.gov_type, g.state, g.county_name, g.population, g.is_active,
@@ -482,111 +604,144 @@ export async function governmentProfile(
   if (!gov || gov.is_active !== 1) return null;
   const found = gov.website_status === "found" && gov.candidate_id !== null;
 
-  const [cand, absences, essentials, mCount, mRows, mAll, titles, fin, emp, bps, water, opioid] =
-    await db.batch([
-      db
-        .prepare(
-          `SELECT url, final_url, source, verified_at, http_status FROM website_candidates
+  const [
+    cand,
+    absences,
+    essentials,
+    mCount,
+    mRows,
+    mAll,
+    titles,
+    fin,
+    emp,
+    bps,
+    water,
+    opioid,
+    mGroups,
+    mNext,
+  ] = await db.batch([
+    db
+      .prepare(
+        `SELECT url, final_url, source, verified_at, http_status FROM website_candidates
            WHERE id = ?1 AND government_id = ?2`,
-        )
-        .bind(gov.candidate_id ?? -1, id),
-      db
-        .prepare(
-          `SELECT publisher, source, note, found_at FROM website_absences
+      )
+      .bind(gov.candidate_id ?? -1, id),
+    db
+      .prepare(
+        `SELECT publisher, source, note, found_at FROM website_absences
            WHERE government_id = ?1 ORDER BY found_at DESC, publisher`,
-        )
-        .bind(id),
-      db
-        .prepare(
-          `SELECT ge.category, el.url, el.verdict, el.verified_at, el.found_at, el.method
+      )
+      .bind(id),
+    db
+      .prepare(
+        `SELECT ge.category, el.url, el.verdict, el.verified_at, el.found_at, el.method
            FROM government_essentials ge
            JOIN government_websites w ON w.government_id = ge.government_id
                                      AND w.candidate_id = ge.website_candidate_id
            JOIN essential_locations el ON el.id = ge.location_id
            WHERE ge.government_id = ?1 AND ge.status = 'found'`,
-        )
-        .bind(id),
-      db.prepare(`SELECT COUNT(*) n, MAX(s.last_fetched_at) read_at ${MEETINGS_FROM}`).bind(id),
-      db
-        .prepare(
-          `SELECT * FROM (SELECT ${MEETING_COLUMNS}, 0 upcoming ${MEETINGS_FROM}
+      )
+      .bind(id),
+    db.prepare(`SELECT COUNT(*) n, MAX(s.last_fetched_at) read_at ${MEETINGS_FROM}`).bind(id),
+    db
+      .prepare(
+        `SELECT * FROM (SELECT ${MEETING_COLUMNS}, 0 upcoming ${MEETINGS_FROM}
              AND m.meeting_date <= date('now')
              ORDER BY m.meeting_date DESC, m.id DESC LIMIT ${MEETINGS_SHOWN})
            UNION ALL
            SELECT * FROM (SELECT ${MEETING_COLUMNS}, 1 upcoming ${MEETINGS_FROM}
              AND m.meeting_date > date('now')
              ORDER BY m.meeting_date ASC, m.id ASC LIMIT ${MEETINGS_UPCOMING_SHOWN})`,
-        )
-        .bind(id),
-      db
-        .prepare(
-          `SELECT s.portal_url, s.platform FROM meeting_sources s
+      )
+      .bind(id),
+    db
+      .prepare(
+        `SELECT s.id, s.portal_url, s.platform, s.last_fetched_at FROM meeting_sources s
            WHERE s.government_id = ?1 AND s.status = 'active'
              AND EXISTS (SELECT 1 FROM government_websites gw
                          WHERE gw.government_id = s.government_id AND gw.status = 'found'
                            AND gw.candidate_id = s.website_candidate_id)
              AND EXISTS (SELECT 1 FROM essential_locations el
                          WHERE el.id = s.essential_location_id AND el.verdict = 'confirmed')
-           ORDER BY s.id LIMIT 1`,
-        )
-        .bind(id),
-      db
-        .prepare(
-          `SELECT t.office_title title, MAX(COALESCE(t.verified_at, t.updated_at)) checked, t.source
+           ORDER BY s.id LIMIT ${MEETING_SOURCES_MAX}`,
+      )
+      .bind(id),
+    db
+      .prepare(
+        `SELECT t.office_title title, MAX(COALESCE(t.verified_at, t.updated_at)) checked, t.source
            FROM official_terms t JOIN officials o ON o.id = t.official_id
            WHERE t.government_id = ?1 AND o.status <> 'retired' AND t.office_title IS NOT NULL
              AND (t.end_date IS NULL OR t.end_date >= date('now'))
            GROUP BY t.office_title ORDER BY t.office_title LIMIT ${OFFICIAL_TITLES_MAX}`,
-        )
-        .bind(id),
-      db
-        .prepare(
-          `SELECT f.data_year, f.total_revenue, f.total_expenditure, f.debt_outstanding, f.imputed,
+      )
+      .bind(id),
+    db
+      .prepare(
+        `SELECT f.data_year, f.total_revenue, f.total_expenditure, f.debt_outstanding, f.imputed,
                   f.snapshot_id, s.source, s.fetched_at
            FROM src_census_finance f JOIN source_snapshots s ON s.id = f.snapshot_id
            WHERE f.government_id = ?1 ORDER BY f.data_year DESC, f.snapshot_id DESC LIMIT 1`,
-        )
-        .bind(id),
-      db
-        .prepare(
-          `SELECT e.ft_employees, e.ft_payroll, e.pt_employees, e.pt_payroll, s.source, s.fetched_at
+      )
+      .bind(id),
+    db
+      .prepare(
+        `SELECT e.ft_employees, e.ft_payroll, e.pt_employees, e.pt_payroll, s.source, s.fetched_at
            FROM src_census_employment e JOIN source_snapshots s ON s.id = e.snapshot_id
            WHERE e.government_id = ?1 AND e.function_code = '000'
            ORDER BY e.snapshot_id DESC LIMIT 1`,
-        )
-        .bind(id),
-      db
-        .prepare(
-          `SELECT b.period, (b.units_1 + b.units_2 + b.units_3_4 + b.units_5p) units,
+      )
+      .bind(id),
+    db
+      .prepare(
+        `SELECT b.period, (b.units_1 + b.units_2 + b.units_3_4 + b.units_5p) units,
                   (b.value_1 + b.value_2 + b.value_3_4 + b.value_5p) value, s.source, s.fetched_at
            FROM src_census_bps b JOIN source_snapshots s ON s.id = b.snapshot_id
            WHERE b.government_id = ?1
            ORDER BY b.period DESC, b.snapshot_id DESC LIMIT 24`,
-        )
-        .bind(id),
-      db
-        .prepare(
-          `SELECT w.name, w.pwsid, w.population_served, w.violations_5y, w.health_violations_5y,
+      )
+      .bind(id),
+    db
+      .prepare(
+        `SELECT w.name, w.pwsid, w.population_served, w.violations_5y, w.health_violations_5y,
                   w.owner_type, w.match_method, s.source, s.fetched_at
            FROM src_epa_water_systems w JOIN source_snapshots s ON s.id = w.snapshot_id
            WHERE w.government_id = ?1
              AND w.snapshot_id = (SELECT MAX(w2.snapshot_id) FROM src_epa_water_systems w2
                                   WHERE w2.government_id = ?1)
            ORDER BY w.population_served DESC, w.pwsid`,
-        )
-        .bind(id),
-      db
-        .prepare(
-          `SELECT o.settlement, o.round_label, o.round_date, o.amount_kind, o.amount_cents,
+      )
+      .bind(id),
+    db
+      .prepare(
+        `SELECT o.settlement, o.round_label, o.round_date, o.amount_kind, o.amount_cents,
                   s.source, s.fetched_at
            FROM src_opioid_payments o JOIN source_snapshots s ON s.id = o.snapshot_id
            WHERE o.government_id = ?1 AND o.match_status = 'matched' AND o.amount_kind <> 'projected'
              AND o.snapshot_id = (SELECT MAX(o2.snapshot_id) FROM src_opioid_payments o2
                                   WHERE o2.government_id = ?1)
            ORDER BY o.round_date DESC, o.row_no LIMIT 200`,
-        )
-        .bind(id),
-    ]);
+      )
+      .bind(id),
+    db
+      .prepare(
+        `SELECT s.id source_id, s.platform, COALESCE(m.body, m.title, 'Meeting') body, COUNT(*) n,
+                  SUM(m.meeting_date <= ?2) held,
+                  MIN(CASE WHEN m.meeting_date <= ?2 THEN m.meeting_date END) first_held,
+                  MAX(CASE WHEN m.meeting_date <= ?2 THEN m.meeting_date END) last_held,
+                  SUM(m.meeting_date > ?2) upcoming,
+                  MIN(CASE WHEN m.meeting_date > ?2 THEN m.meeting_date END) next
+           ${MEETINGS_FROM}
+           GROUP BY s.id, COALESCE(m.body, m.title, 'Meeting')
+           ORDER BY n DESC LIMIT ${MEETING_GROUPS_MAX}`,
+      )
+      .bind(id, today),
+    db
+      .prepare(
+        `SELECT m.meeting_date date, COALESCE(m.body, m.title, 'Meeting') body ${MEETINGS_FROM}
+             AND m.meeting_date > ?2 ORDER BY m.meeting_date, m.id LIMIT 1`,
+      )
+      .bind(id, today),
+  ]);
 
   const sections: Section[] = [];
 
@@ -680,19 +835,33 @@ export async function governmentProfile(
 
   // Meetings
   const total = rowsOf<{ n: number; read_at: string | null }>(mCount)[0];
-  const platform = rowsOf<{ portal_url: string; platform: string }>(mAll)[0];
+  const meetingSources = rowsOf<SummarySourceRow>(mAll);
+  const platform = meetingSources[0];
   const meetingRows = shownMeetings(rowsOf<Row & { upcoming: number }>(mRows));
-  sections.push(
-    section(
-      "meetings",
-      "Meetings",
-      platform ? `${platform.platform} meeting portal` : "Meeting platforms",
-      day(total?.read_at),
-      meetingRows,
-      "No meetings on a platform we read (Legistar, CivicClerk, AgendaCenter).",
-      { total: total?.n ?? 0, all_url: platform?.portal_url ?? null },
-    ),
+  const nextMeeting = rowsOf<{ date: string; body: string }>(mNext)[0] ?? null;
+  const summary = summarizeMeetings(
+    rowsOf<MeetingGroupRow>(mGroups),
+    meetingSources,
+    today,
+    isGoverningMeetingBody,
+    nextMeeting,
   );
+  const meetingsSection = section(
+    "meetings",
+    "Meetings",
+    meetingSources.length
+      ? `${[...new Set(meetingSources.map((x) => PLATFORM_NAMES[x.platform] ?? x.platform))].join(" and ")} meeting ${meetingSources.length > 1 ? "portals" : "portal"}`
+      : "Meeting platforms",
+    day(total?.read_at),
+    meetingRows,
+    "No meetings on a platform we read (Legistar, CivicClerk, AgendaCenter).",
+    {
+      total: total?.n ?? 0,
+      all_url: platform?.portal_url ?? null,
+      ...summary,
+    },
+  );
+  sections.push(meetingsSection);
 
   // Officials: office titles only
   const t = rowsOf<{ title: string; checked: string | null; source: string }>(titles);
@@ -865,6 +1034,7 @@ export async function governmentProfile(
   return {
     id: gov.id,
     name: displayName(gov.name),
+    topics: profileTopics(sections, found),
     gov_type: gov.gov_type,
     state: gov.state,
     state_name: stateName(gov.state),
@@ -873,6 +1043,197 @@ export async function governmentProfile(
     population_source: SOURCE_LABEL[gov.pop_source] ?? gov.pop_source,
     population_source_date: day(gov.pop_date),
     sections,
+  };
+}
+
+/** The federal and national datasets the "What we have" block groups in one row, in page order. */
+export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[] = [
+  { section: "finance", word: "finance" },
+  { section: "employment", word: "jobs" },
+  { section: "building_permits", word: "housing permits" },
+  { section: "drinking_water", word: "water" },
+  { section: "opioid_payments", word: "opioid payments" },
+];
+
+/**
+ * "What we have, and from where": the civic essentials (Read when we copied records, Linked only
+ * when we located the page, Not found yet otherwise) and the federal data, from the sections
+ * already built, so the block can never claim more than the page shows.
+ */
+export function profileTopics(sections: readonly Section[], hasWebsite: boolean): Topic[] {
+  const by = new Map(sections.map((x) => [x.id, x] as const));
+  const siteMap = by.get("site_map");
+  const located = new Set(
+    (siteMap?.status === "data" ? siteMap.rows : [])
+      .filter((r) => r["status"] === "found")
+      .map((r) => r["category"]),
+  );
+  const meetings = by.get("meetings");
+  const topics: Topic[] = ESSENTIAL_CATEGORIES.map((cat): Topic => {
+    const label = CATEGORY_LABELS[cat];
+    if (cat === "meetings" && meetings?.status === "data") {
+      const n = meetings.sources?.filter((x) => x.held > 0).length ?? 0;
+      return {
+        id: cat,
+        label,
+        status: "read",
+        detail: n > 1 ? `${n} sources` : null,
+        section: "meetings",
+      };
+    }
+    return {
+      id: cat,
+      label,
+      status: hasWebsite && located.has(label) ? "linked" : "not_found",
+      detail: null,
+      section: "site_map",
+    };
+  });
+  const federal = FEDERAL_TOPIC_PARTS.filter((p) => by.get(p.section)?.status === "data");
+  const words = federal.map((p) => p.word).join(", ");
+  topics.push({
+    id: "federal",
+    label: federal.length ? words.charAt(0).toUpperCase() + words.slice(1) : "Federal data",
+    status: federal.length ? "read" : "not_found",
+    detail: federal.length ? "federal data" : null,
+    section: federal[0]?.section ?? "finance",
+  });
+  return topics;
+}
+
+// ── All meetings (/g/:id/meetings) ───────────────────────────────────────────────────────────
+
+/** The all-meetings page lists this many upcoming meetings (the soonest) and counts the rest. */
+export const UPCOMING_SHOWN = 5;
+
+export interface MeetingsPage {
+  id: string;
+  name: string;
+  gov_type: string;
+  state_name: string;
+  /** Published meetings in all (held and upcoming, within MEETING_FUTURE_DAYS). */
+  total: number;
+  /** True when the list stopped at EXPORT_MEETINGS_MAX (the export has the same cap). */
+  truncated: boolean;
+  upcoming: { shown: Row[]; more: number };
+  /** Held meetings by board, newest first; boards with the most recent meeting first. */
+  bodies: { name: string; count: number; meetings: Row[] }[];
+  sources: Section["sources"];
+}
+
+/**
+ * Every published meeting of one government, grouped by board (meetingBodyKey), newest first.
+ * Upcoming meetings are a separate short list (the next UPCOMING_SHOWN), so a platform's year of
+ * placeholder dates never pushes the held meetings down. Null for an unknown government.
+ */
+export async function governmentMeetings(
+  db: D1Database,
+  id: string,
+  now: Date = new Date(),
+): Promise<MeetingsPage | null> {
+  const today = now.toISOString().slice(0, 10);
+  const gov = await db
+    .prepare(`SELECT id, name, gov_type, state FROM governments WHERE id = ?1 AND is_active = 1`)
+    .bind(id)
+    .first<{ id: string; name: string; gov_type: string; state: string }>();
+  if (!gov) return null;
+  const [all, sources] = await db.batch([
+    db
+      .prepare(
+        `SELECT s.id source_id, ${MEETING_COLUMNS} ${MEETINGS_FROM}
+         ORDER BY m.meeting_date DESC, m.id DESC LIMIT ${EXPORT_MEETINGS_MAX + 1}`,
+      )
+      .bind(id),
+    db
+      .prepare(
+        `SELECT s.id, s.portal_url, s.platform, s.last_fetched_at FROM meeting_sources s
+         WHERE s.government_id = ?1 AND s.status = 'active'
+           AND EXISTS (SELECT 1 FROM government_websites gw
+                       WHERE gw.government_id = s.government_id AND gw.status = 'found'
+                         AND gw.candidate_id = s.website_candidate_id)
+           AND EXISTS (SELECT 1 FROM essential_locations el
+                       WHERE el.id = s.essential_location_id AND el.verdict = 'confirmed')
+         ORDER BY s.id LIMIT ${MEETING_SOURCES_MAX}`,
+      )
+      .bind(id),
+  ]);
+  const rows = rowsOf<Row & { source_id: number }>(all);
+  const truncated = rows.length > EXPORT_MEETINGS_MAX;
+  const list = rows.slice(0, EXPORT_MEETINGS_MAX);
+  const strip = ({ source_id: _s, ...r }: Row & { source_id: number }): Row => r;
+  const ahead = list.filter((r) => String(r["date"]) > today).reverse();
+  const held = list.filter((r) => String(r["date"]) <= today);
+
+  const groups = new Map<string, { names: Map<string, number>; meetings: Row[] }>();
+  for (const r of held) {
+    const name = String(r["body"] ?? "Meeting");
+    const key = meetingBodyKey(name);
+    let g = groups.get(key);
+    if (!g) groups.set(key, (g = { names: new Map(), meetings: [] }));
+    g.names.set(name, (g.names.get(name) ?? 0) + 1);
+    g.meetings.push(strip(r));
+  }
+  const bodies = [...groups.values()]
+    .map((g) => ({
+      name: [...g.names.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]![0],
+      count: g.meetings.length,
+      meetings: g.meetings,
+    }))
+    .sort(
+      (a, b) =>
+        String(b.meetings[0]?.["date"]).localeCompare(String(a.meetings[0]?.["date"])) ||
+        b.count - a.count,
+    );
+
+  // Per-source counts come from the same rows the page lists.
+  const groupRows = new Map<string, MeetingGroupRow>();
+  for (const r of list) {
+    const name = String(r["body"] ?? "Meeting");
+    const k = `${r.source_id}|${name}`;
+    const d = String(r["date"]);
+    const isHeld = d <= today;
+    const g = groupRows.get(k) ?? {
+      source_id: r.source_id,
+      platform: String(r["platform"]),
+      body: name,
+      n: 0,
+      held: 0,
+      first_held: null,
+      last_held: null,
+      upcoming: 0,
+      next: null,
+    };
+    g.n++;
+    if (isHeld) {
+      g.held++;
+      if (g.first_held === null || d < g.first_held) g.first_held = d;
+      if (g.last_held === null || d > g.last_held) g.last_held = d;
+    } else {
+      g.upcoming++;
+      if (g.next === null || d < g.next) g.next = d;
+    }
+    groupRows.set(k, g);
+  }
+  const summary = summarizeMeetings(
+    [...groupRows.values()],
+    rowsOf<SummarySourceRow>(sources),
+    today,
+    isGoverningMeetingBody,
+  );
+
+  return {
+    id: gov.id,
+    name: displayName(gov.name),
+    gov_type: gov.gov_type,
+    state_name: stateName(gov.state),
+    total: list.length,
+    truncated,
+    upcoming: {
+      shown: ahead.slice(0, UPCOMING_SHOWN).map(strip),
+      more: Math.max(0, ahead.length - UPCOMING_SHOWN),
+    },
+    bodies,
+    sources: summary.sources,
   };
 }
 
@@ -985,6 +1346,11 @@ export const GOVERNMENT_FIELDS: readonly FieldDoc[] = [
   { name: "population", description: "Resident population, or null when unknown." },
   { name: "population_source", description: "Where the population comes from." },
   { name: "population_source_date", description: "Date of that source (YYYY-MM-DD)." },
+  {
+    name: "topics",
+    description:
+      "What we have, and from where: per topic (meetings, budget, ... and federal data) read, linked or not_found, with the section holding it.",
+  },
   { name: "sections", description: "One object per section below, always in the same order." },
 ];
 
@@ -1003,6 +1369,31 @@ export const SECTION_FIELDS: readonly FieldDoc[] = [
   { name: "rows", description: "The values; the columns are listed per section below." },
   { name: "total", description: "Meetings only: how many meetings are recorded in all." },
   { name: "all_url", description: "Meetings only: the portal listing all of them, or null." },
+  {
+    name: "holding",
+    description:
+      "read (we copied the records and keep the source), linked (we located the page, not read it), or null.",
+  },
+  { name: "not_from", description: "What the section is not, where it matters, or null." },
+  {
+    name: "bodies",
+    description:
+      "Meetings only: per board, meetings held, first and last held date, upcoming count, next date, platforms.",
+  },
+  {
+    name: "sources",
+    description:
+      "Meetings only: per platform we read, its address, meetings we hold, read date, and boards it went quiet on.",
+  },
+  {
+    name: "quiet",
+    description:
+      "Meetings only: boards with nothing in about six months while another board or source is current.",
+  },
+  {
+    name: "upcoming",
+    description: "Meetings only: how many are scheduled ahead, and the next date and board.",
+  },
 ];
 
 /**

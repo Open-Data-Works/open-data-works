@@ -888,3 +888,288 @@ body[data-page="explore"] .wrap {
 .mail .btn {
   margin-top: 8px;
 }
+
+/* Town page: "What we have, and from where", section sources, meetings by board, reports
+   (Desk ruling odw-reports-and-sources-2026-12-20; docs/design/town-page-sources-2026-12-20.html). */
+.tag.t-read {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.glance {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--r);
+  padding: 12px;
+  margin: 4px 0 4px;
+}
+.glance h2 {
+  font-size: 15px;
+  margin: 0 0 6px;
+}
+.glance ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.glance li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.glance li:first-child {
+  border-top: 0;
+}
+.glance li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--ink);
+  text-decoration-color: var(--line);
+}
+.glance .sm {
+  margin: 8px 0 0;
+}
+.how {
+  font-size: 14px;
+  color: var(--mute);
+  margin: 0 0 10px;
+}
+.how ul.srcs {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+.how ul.srcs li {
+  margin: 2px 0;
+}
+.rep {
+  font: inherit;
+  font-size: 14px;
+  background: none;
+  border: 0;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 10px 0;
+  min-height: 44px;
+  cursor: pointer;
+  text-align: left;
+}
+.rep:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.mrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+.mrow small {
+  display: block;
+  color: var(--mute);
+  font-size: 13px;
+}
+.mrow .num {
+  font-weight: 600;
+}
+details.more-boards summary {
+  cursor: pointer;
+  padding: 10px 0;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--blue);
+}
+.warnbox {
+  background: var(--warn-bg);
+  color: var(--ink);
+  border-left: 3px solid var(--warn);
+  padding: 8px 10px;
+  font-size: 14px;
+  margin: 8px 0;
+}
+.warnbox p {
+  margin: 0;
+}
+.warnbox p + p {
+  margin-top: 6px;
+}
+.more {
+  font-size: 14px;
+  margin: 8px 0;
+}
+
+/* The Report sheet: a bottom sheet over a scrim (the Menu sheet comes from the top). */
+.rsheet {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: var(--scrim);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.rsheet[hidden] {
+  display: none;
+}
+.rsheet .panel {
+  background: var(--paper);
+  width: 100%;
+  max-width: 560px;
+  max-height: 100%;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  border-radius: 6px 6px 0 0;
+  padding: 14px 16px 18px;
+}
+@media (min-width: 760px) {
+  .rsheet {
+    align-items: center;
+  }
+  .rsheet .panel {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+}
+.rsheet h2 {
+  font-size: 18px;
+  margin: 0 0 2px;
+}
+.rsheet .ctx {
+  font-size: 13px;
+  color: var(--mute);
+  margin: 0 0 10px;
+}
+.rsheet .choices {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+.rsheet .choices legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+.rsheet .choices label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--r);
+  padding: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.rsheet .choices label:has(input:checked) {
+  border-color: var(--ink);
+}
+.rsheet .fl {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rsheet textarea,
+.rsheet input[type="url"] {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid var(--ink);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 8px;
+  margin: 4px 0 10px;
+}
+.rsheet .hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.rsheet .err {
+  color: var(--bad);
+  background: var(--bad-bg);
+  border-radius: var(--r);
+  padding: 8px 10px;
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+.rsheet .act {
+  display: flex;
+  gap: 8px;
+}
+.rsheet .sm {
+  margin: 10px 0 0;
+}
+
+/* Reports: on a town page and on /reports. */
+ul.rpts {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+li.rpt {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+  font-size: 15px;
+}
+.rpt-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.rpt .pnote {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+@media (min-width: 760px) {
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 10px 12px;
+}
+.stat b {
+  display: block;
+  font-family: var(--head);
+  font-size: 26px;
+  line-height: 1.1;
+}
+.stat span {
+  font-size: 13px;
+  color: var(--mute);
+}
+ul.bystatus {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 14px;
+}
+ul.bystatus li span {
+  color: var(--mute);
+  margin-right: 6px;
+}

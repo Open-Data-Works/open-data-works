@@ -2,7 +2,8 @@
 // Everything from the API is written with textContent (never innerHTML), and links are only made
 // for http(s) addresses.
 import { trackSearch, trackView } from "./analytics.js";
-import { api, el, mailtoHref, renderChrome } from "./layout.js";
+import { api, el, renderChrome } from "./layout.js";
+import { REPORT_KINDS, SECTION_LABELS, openReport, reportButton } from "./report.js";
 
 const main = document.getElementById("main");
 // The shell serves "/" and every /g/<id>, so the canonical address is set per page here.
@@ -297,7 +298,7 @@ function plainTable(rows) {
   );
 }
 
-function sectionBody(s) {
+function sectionBody(s, gov) {
   if (s.status === "none")
     return el("div", { class: "none", text: s.checked || "Nothing recorded." });
   const rows = s.rows;
@@ -345,48 +346,8 @@ function sectionBody(s) {
           ),
         ),
       );
-    case "meetings": {
-      const table = el(
-        "div",
-        { class: "tw" },
-        el(
-          "table",
-          {},
-          el(
-            "tbody",
-            {},
-            rows.map((m) =>
-              el(
-                "tr",
-                {},
-                el("td", { style: "white-space:nowrap", text: m.date }),
-                el(
-                  "td",
-                  {},
-                  m.body || m.title || "Meeting",
-                  [
-                    ["Agenda", m.agenda_url],
-                    ["Minutes", m.minutes_url],
-                    ["Video", m.video_url],
-                  ]
-                    .filter(([, u]) => isWebUrl(u))
-                    .flatMap(([t, u], i) => [
-                      i === 0 ? el("br") : " · ",
-                      link(u, t, { class: "sm" }),
-                    ]),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      const more = s.all_url
-        ? el("p", { style: "margin:8px 0 0" }, link(s.all_url, `All ${s.total} meetings`))
-        : s.total > rows.length
-          ? el("p", { class: "sm", text: `${s.total} meetings in all.` })
-          : null;
-      return el("div", {}, table, more);
-    }
+    case "meetings":
+      return meetingsBody(s, gov);
     case "officials":
       return el(
         "ul",
@@ -403,7 +364,28 @@ const SECTION_TITLES = { site_map: "Where things are on its website" };
 const sectionTitle = (s) => SECTION_TITLES[s.id] || s.title;
 const sectionAnchor = (s) => `s-${s.id}`;
 
-function sectionBlock(s) {
+/** The words of each section's Report button (mockup), or a plain default. */
+const REPORT_PROMPTS = {
+  website: "Report a wrong website",
+  site_map: "Report a wrong link, or a page that is somewhere else",
+  meetings: "Report a missing or wrong meeting",
+  officials: "Report a missing or wrong office",
+  finance: "Report a wrong figure",
+  employment: "Report a wrong figure",
+  building_permits: "Report a wrong figure",
+  drinking_water: "Report a wrong water system",
+  opioid_payments: "Report a wrong payment",
+};
+
+const HOLDING_TAG = { read: ["Read", ""], linked: ["Linked only", "t-none"] };
+
+function holdingTag(s) {
+  if (s.status === "none") return el("span", { class: "tag t-none", text: "No data" });
+  const t = HOLDING_TAG[s.holding];
+  return t ? el("span", { class: `tag ${t[1]}`.trim(), text: t[0] }) : null;
+}
+
+function sectionBlock(s, gov) {
   return el(
     "section",
     { class: "gsec", id: sectionAnchor(s), "aria-labelledby": `${sectionAnchor(s)}-h` },
@@ -411,11 +393,185 @@ function sectionBlock(s) {
       "div",
       { class: "sec-h" },
       el("h2", { id: `${sectionAnchor(s)}-h`, text: sectionTitle(s) }),
-      s.status === "none" ? el("span", { class: "tag t-none", text: "No data" }) : null,
+      holdingTag(s),
     ),
-    sectionBody(s),
+    s.not_from ? el("p", { class: "how", text: s.not_from }) : null,
+    sectionBody(s, gov),
     s.note ? el("p", { class: "hint", text: s.note }) : null,
     srcLine(s),
+    reportButton(REPORT_PROMPTS[s.id] || "Report something in this section", {
+      governmentId: gov.id,
+      governmentName: gov.name,
+      section: s.id,
+    }),
+  );
+}
+
+// ── "What we have, and from where" ──────────────────────────────────────────────────────────
+const TOPIC_TAG = {
+  read: ["Read", "t-read"],
+  linked: ["Linked only", "t-none"],
+  not_found: ["Not found yet", "t-warn"],
+};
+
+function topicsBlock(g) {
+  if (!Array.isArray(g.topics) || !g.topics.length) return null;
+  return el(
+    "section",
+    { class: "glance", "aria-labelledby": "glance-h" },
+    el("h2", { id: "glance-h", text: "What we have, and from where" }),
+    el(
+      "ul",
+      {},
+      g.topics.map((t) => {
+        const [word, cls] = TOPIC_TAG[t.status] || TOPIC_TAG.not_found;
+        return el(
+          "li",
+          {},
+          el("a", { href: `#s-${t.section}` }, t.label),
+          el("span", { class: `tag ${cls}`, text: t.detail ? `${word} · ${t.detail}` : word }),
+        );
+      }),
+    ),
+    el(
+      "p",
+      { class: "sm" },
+      el("b", { text: "Read" }),
+      ": we copied the records and keep the source file. ",
+      el("b", { text: "Linked only" }),
+      ": we found the page and send you there; we have not read it.",
+    ),
+  );
+}
+
+// ── Meetings ────────────────────────────────────────────────────────────────────────────────
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const isDay = (d) => typeof d === "string" && /^\d{4}-\d{2}-\d{2}/.test(d);
+/** "Dec 8, 2026" */
+export function dayText(d) {
+  if (!isDay(d)) return "";
+  return `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}, ${d.slice(0, 4)}`;
+}
+/** "Oct 2024" */
+export function monthText(d) {
+  if (!isDay(d)) return "";
+  return `${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+}
+/** "Jan 2024 – Dec 8, 2026": a range of held meetings, the last one exact. */
+function rangeText(first, last) {
+  if (!isDay(first)) return "";
+  if (!isDay(last) || first === last) return dayText(first);
+  return `${monthText(first)} – ${dayText(last)}`;
+}
+const plural = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+/** Boards listed before the rest fold under "more boards". */
+const BOARDS_SHOWN = 6;
+
+function boardRow(b) {
+  const range = rangeText(b.first, b.last);
+  return el(
+    "div",
+    { class: "mrow" },
+    el(
+      "span",
+      {},
+      b.name,
+      el("small", {
+        text: range || (b.next ? `Next ${dayText(b.next)}` : ""),
+      }),
+    ),
+    el("span", {
+      class: "num",
+      text: b.held ? b.held.toLocaleString("en-US") : b.upcoming ? `${b.upcoming} ahead` : "0",
+    }),
+  );
+}
+
+function sourceLine(src) {
+  const bits = [
+    `${src.platform_name}${src.host ? ` (${src.host})` : ""}: we hold ${plural(src.held, "meeting")}`,
+    src.read_at ? `read ${dayText(src.read_at)}` : null,
+    ...src.stale_bodies.map((b) => `no ${b.name} meetings since ${monthText(b.last)}`),
+    src.quiet_since && !src.stale_bodies.length
+      ? `nothing since ${monthText(src.quiet_since)}`
+      : null,
+  ].filter(Boolean);
+  return el("li", { text: bits.join(" · ") });
+}
+
+function quietBox(quiet, sources) {
+  if (!quiet.length) return null;
+  const where = sources.length > 1 ? "on either site" : "on its meeting site";
+  return el(
+    "div",
+    { class: "warnbox", role: "note" },
+    quiet.map((q) =>
+      el("p", {
+        text: `${q.name}: nothing since ${monthText(q.last)} ${where}. ${
+          q.governing
+            ? "The governing body may have moved its meetings to another site."
+            : "It may have stopped meeting or post elsewhere."
+        }`,
+      }),
+    ),
+  );
+}
+
+function meetingsBody(s, gov) {
+  const bodies = s.bodies || [];
+  const sources = s.sources || [];
+  const shown = bodies.slice(0, BOARDS_SHOWN);
+  const rest = bodies.slice(BOARDS_SHOWN);
+  const up = s.upcoming || { count: 0 };
+  const all = `/g/${encodeURIComponent(gov.id)}/meetings`;
+  return el(
+    "div",
+    {},
+    el("p", {
+      class: "how",
+      text: `Read from ${sources.length > 1 ? `${sources.length} meeting sites` : "its meeting site"}. We keep every meeting they list and check them again regularly.`,
+    }),
+    shown.map(boardRow),
+    rest.length
+      ? el(
+          "details",
+          { class: "more-boards" },
+          el("summary", {}, `${plural(rest.length, "more board")}`),
+          rest.map(boardRow),
+        )
+      : null,
+    quietBox(s.quiet || [], sources),
+    up.count
+      ? el(
+          "div",
+          { class: "mrow" },
+          el(
+            "span",
+            {},
+            "Upcoming",
+            up.next_date
+              ? el("small", {
+                  text: `Next: ${up.next_body ? `${up.next_body}, ` : ""}${dayText(up.next_date)}`,
+                })
+              : null,
+          ),
+          el("a", { href: `${all}#upcoming`, "data-link": true }, `${up.count} scheduled`),
+        )
+      : null,
+    el(
+      "p",
+      { class: "more" },
+      el("a", { href: all, "data-link": true }, `See all ${plural(s.total, "meeting")}`),
+      " (on this site)",
+    ),
+    sources.length
+      ? el(
+          "div",
+          { class: "how" },
+          el("b", { text: "Sources" }),
+          el("ul", { class: "srcs" }, sources.map(sourceLine)),
+        )
+      : null,
   );
 }
 
@@ -466,12 +622,20 @@ async function government(id) {
         ),
         el("h1", { class: "page", text: g.name }),
         websiteLine(g),
+        topicsBlock(g),
+        reportButton("Report something on this page", {
+          governmentId: g.id,
+          governmentName: g.name,
+          section: "page",
+        }),
         el(
           "nav",
           { class: "jump", "aria-label": "Sections on this page" },
           g.sections.map((s) => el("a", { href: `#${sectionAnchor(s)}` }, sectionTitle(s))),
+          el("a", { href: "#s-reports" }, "Reports"),
         ),
-        ...g.sections.map(sectionBlock),
+        ...g.sections.map((s) => sectionBlock(s, g)),
+        reportsBlock(g),
         el(
           "div",
           { class: "actions" },
@@ -484,7 +648,6 @@ async function government(id) {
             },
             "Download this town's data",
           ),
-          reportLink(g),
           el("p", {
             class: "hint",
             text: "The download is one CSV per section plus a JSON file, in a zip.",
@@ -496,32 +659,320 @@ async function government(id) {
     if (location.hash)
       document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   } catch (err) {
-    document.title = "Not found · Open Data Works";
-    trackView();
-    main.replaceChildren(
-      el("h1", {
-        class: "page",
-        text: err.status === 404 ? "Government not found" : "Briefly unavailable",
-      }),
+    notFound(err);
+  }
+}
+
+// ── Reports filed for this government ───────────────────────────────────────────────────────
+const KIND_WORDS = Object.fromEntries(REPORT_KINDS);
+/** Tag colour by status: waiting (warn), fixed (read), the rest neutral. */
+const STATUS_CLASS = { new: "t-warn", fixed: "t-read" };
+
+/** Status words from the api (GET /v1/reports labels), so the page never hard-codes them. */
+const statusWords = (labels) => Object.fromEntries(labels.statuses.map((x) => [x.key, x.label]));
+
+function responseText(r) {
+  const d = (n) => (n < 1 ? "under a day" : plural(Math.round(n), "day"));
+  if (r.days_to_resolution !== null) return `Resolved in ${d(r.days_to_resolution)}`;
+  if (r.days_to_first_response !== null) return `First response in ${d(r.days_to_first_response)}`;
+  return "Waiting for a first response";
+}
+
+/** One report as the public sees it: never the reporter's note or link. */
+function reportItem(r, withGovernment, words) {
+  const word = words[r.status] || r.status;
+  const cls = STATUS_CLASS[r.status] || "t-none";
+  return el(
+    "li",
+    { class: "rpt" },
+    el(
+      "div",
+      { class: "rpt-h" },
       el(
-        "p",
-        { class: "lead" },
-        err.status === 404 ? "Check the address, or " : "Try again shortly, or ",
-        el("a", { href: "/", "data-link": true }, "search by name"),
-        ".",
+        "span",
+        {},
+        el("b", { text: KIND_WORDS[r.kind] || r.kind }),
+        ` · ${SECTION_LABELS[r.section] || r.section}`,
       ),
+      el("span", { class: `tag ${cls}`, text: word }),
+    ),
+    withGovernment && r.government_id
+      ? el(
+          "div",
+          {},
+          el(
+            "a",
+            { href: `/g/${encodeURIComponent(r.government_id)}`, "data-link": true },
+            `${r.government_name || r.government_id}${r.state ? `, ${r.state}` : ""}`,
+          ),
+        )
+      : null,
+    el("div", { class: "sm", text: `Filed ${dayText(r.filed)} · ${responseText(r)}` }),
+    r.public_note ? el("p", { class: "pnote", text: `Our note: ${r.public_note}` }) : null,
+  );
+}
+
+function reportsBlock(g) {
+  const box = el("div", {}, el("p", { class: "sm", text: "Loading reports…" }));
+  void (async () => {
+    try {
+      const data = await api(`/v1/reports?government=${encodeURIComponent(g.id)}&limit=20`);
+      box.replaceChildren(
+        data.reports.length
+          ? el(
+              "ul",
+              { class: "rpts" },
+              data.reports.map((r) => reportItem(r, false, statusWords(data.labels))),
+            )
+          : el("p", { class: "none", text: "No reports filed for this page yet." }),
+        el(
+          "p",
+          { class: "sm" },
+          "What you write in a report stays private; we show its kind, its status and our answer. ",
+          el("a", { href: "/reports", "data-link": true }, "All reports and response times"),
+        ),
+      );
+    } catch {
+      box.replaceChildren(el("p", { class: "sm", text: "Reports are briefly unavailable." }));
+    }
+  })();
+  return el(
+    "section",
+    { class: "gsec", id: "s-reports", "aria-labelledby": "s-reports-h" },
+    el("div", { class: "sec-h" }, el("h2", { id: "s-reports-h", text: "Reports" })),
+    box,
+  );
+}
+
+// ── All meetings (/g/<id>/meetings) ─────────────────────────────────────────────────────────
+function docLinks(m) {
+  return [
+    ["Agenda", m.agenda_url],
+    ["Minutes", m.minutes_url],
+    ["Video", m.video_url],
+  ]
+    .filter(([, u]) => isWebUrl(u))
+    .flatMap(([t, u], i) => [i === 0 ? null : " · ", link(u, t, { class: "sm" })]);
+}
+
+function meetingTable(rows, withBody) {
+  return el(
+    "div",
+    { class: "tw" },
+    el(
+      "table",
+      {},
+      el(
+        "tbody",
+        {},
+        rows.map((m) =>
+          el(
+            "tr",
+            {},
+            el("td", { class: "num", style: "white-space:nowrap", text: dayText(m.date) }),
+            el(
+              "td",
+              {},
+              withBody ? el("div", { text: m.body || m.title || "Meeting" }) : null,
+              withBody || m.title === m.body || !m.title
+                ? null
+                : el("div", { class: "sm", text: m.title }),
+              docLinks(m),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+const boardAnchor = (i) => `b-${i}`;
+
+async function meetingsPage(id) {
+  stopFacts();
+  main.replaceChildren(el("p", { class: "lead", text: "Loading…" }));
+  try {
+    const p = await api(`/v1/governments/${encodeURIComponent(id)}/meetings`);
+    document.title = `Meetings: ${p.name}, ${p.state_name} · Open Data Works`;
+    trackView(p.state_name);
+    setCanonical(`/g/${encodeURIComponent(p.id)}/meetings`);
+    const back = `/g/${encodeURIComponent(p.id)}`;
+    const sources = p.sources || [];
+    main.replaceChildren(
+      el(
+        "div",
+        { class: "gov" },
+        el(
+          "p",
+          { class: "crumb" },
+          el("a", { href: back, "data-link": true }, p.name),
+          ` · ${p.state_name}`,
+        ),
+        el("h1", { class: "page", text: "All meetings" }),
+        el("p", {
+          class: "lead",
+          text: `${plural(p.total, "meeting")} we hold for ${p.name}, by board, newest first.${p.truncated ? " The list stops at the newest; the download has the same limit." : ""}`,
+        }),
+        sources.length
+          ? el(
+              "div",
+              { class: "how" },
+              el("b", { text: "Sources" }),
+              el("ul", { class: "srcs" }, sources.map(sourceLine)),
+            )
+          : null,
+        p.bodies.length > 1
+          ? el(
+              "nav",
+              { class: "jump", "aria-label": "Boards" },
+              p.upcoming.shown.length ? el("a", { href: "#upcoming" }, "Upcoming") : null,
+              p.bodies.map((b, i) => el("a", { href: `#${boardAnchor(i)}` }, b.name)),
+            )
+          : null,
+        p.upcoming.shown.length
+          ? el(
+              "section",
+              { class: "gsec", id: "upcoming", "aria-labelledby": "upcoming-h" },
+              el("h2", { id: "upcoming-h", text: "Upcoming" }),
+              meetingTable(p.upcoming.shown, true),
+              p.upcoming.more
+                ? el("p", {
+                    class: "hint",
+                    text: `And ${plural(p.upcoming.more, "more meeting")} scheduled further ahead (often placeholders a platform posts a year in advance).`,
+                  })
+                : null,
+            )
+          : null,
+        p.bodies.length
+          ? p.bodies.map((b, i) =>
+              el(
+                "section",
+                { class: "gsec", id: boardAnchor(i), "aria-labelledby": `${boardAnchor(i)}-h` },
+                el(
+                  "div",
+                  { class: "sec-h" },
+                  el("h2", { id: `${boardAnchor(i)}-h`, text: b.name }),
+                  el("span", { class: "sm num", text: plural(b.count, "meeting") }),
+                ),
+                meetingTable(b.meetings, false),
+              ),
+            )
+          : el("p", { class: "none", text: "No meetings held yet on a platform we read." }),
+        el(
+          "div",
+          { class: "actions" },
+          el("a", { class: "btn sec", href: back, "data-link": true }, "Back to the town page"),
+          reportButton("Report a missing or wrong meeting", {
+            governmentId: p.id,
+            governmentName: p.name,
+            section: "meetings_list",
+          }),
+        ),
+      ),
+    );
+    if (location.hash)
+      document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  } catch (err) {
+    notFound(err);
+  }
+}
+
+// ── Reports (/reports) ──────────────────────────────────────────────────────────────────────
+const daysText = (n) => (n === null ? "–" : n < 1 ? "under 1" : String(n));
+
+async function reportsPage() {
+  stopFacts();
+  document.title = "Reports · Open Data Works";
+  setCanonical("/reports");
+  trackView();
+  main.replaceChildren(el("p", { class: "lead", text: "Loading…" }));
+  try {
+    const d = await api("/v1/reports?limit=100");
+    const s = d.summary;
+    const open = d.labels.statuses
+      .filter((x) => x.open)
+      .reduce((n, x) => n + s.by_status[x.key], 0);
+    main.replaceChildren(
+      el(
+        "div",
+        { class: "doc" },
+        el("h1", { class: "page", text: "Reports" }),
+        el("p", {
+          class: "lead",
+          text: "What people told us is missing, wrong or out of date, and what we did about it. What a reporter writes stays private; we show the kind of report, its status and our answer.",
+        }),
+        el(
+          "div",
+          { class: "stats" },
+          stat(s.total.toLocaleString("en-US"), "reports in all"),
+          stat(open.toLocaleString("en-US"), "still open"),
+          stat(daysText(s.median_days_to_first_response), "median days to a first response"),
+          stat(daysText(s.median_days_to_resolution), "median days to resolve"),
+        ),
+        el("p", {
+          class: "sm",
+          text: `Medians cover the ${s.filed_in_window.toLocaleString("en-US")} reports filed in the last ${s.window_days} days${s.waiting_in_window ? `; ${s.waiting_in_window} of them still wait for a first response` : ""}.`,
+        }),
+        el(
+          "ul",
+          { class: "bystatus" },
+          d.labels.statuses.map((x) =>
+            el(
+              "li",
+              {},
+              el("span", { text: x.label }),
+              el("b", { class: "num", text: String(s.by_status[x.key]) }),
+            ),
+          ),
+        ),
+        el("h2", { text: "Newest first" }),
+        d.reports.length
+          ? el(
+              "ul",
+              { class: "rpts" },
+              d.reports.map((r) => reportItem(r, true, statusWords(d.labels))),
+            )
+          : el("p", { class: "none", text: "No reports yet." }),
+        el(
+          "p",
+          { class: "sm" },
+          "To report something, use the Report links on any town page. ",
+          el("a", { href: "/privacy" }, "What we keep"),
+        ),
+      ),
+    );
+  } catch {
+    main.replaceChildren(
+      el("h1", { class: "page", text: "Reports" }),
+      el("p", { class: "lead", text: "Briefly unavailable. Try again shortly." }),
     );
   }
 }
 
-// "Report a wrong website": opens the visitor's own email program with the subject filled in.
-// Nothing is sent by the site; the click is counted anonymously (see /privacy).
-function reportLink(g) {
-  const subject = `Wrong website: ${g.name}, ${g.state_name} (id ${g.id})`;
+function stat(value, label) {
   return el(
-    "p",
-    { class: "report" },
-    el("a", { href: mailtoHref(subject) }, "Report a wrong website"),
+    "div",
+    { class: "stat" },
+    el("b", { class: "num", text: value }),
+    el("span", { text: label }),
+  );
+}
+
+function notFound(err) {
+  document.title = "Not found · Open Data Works";
+  trackView();
+  main.replaceChildren(
+    el("h1", {
+      class: "page",
+      text: err.status === 404 ? "Government not found" : "Briefly unavailable",
+    }),
+    el(
+      "p",
+      { class: "lead" },
+      err.status === 404 ? "Check the address, or " : "Try again shortly, or ",
+      el("a", { href: "/", "data-link": true }, "search by name"),
+      ".",
+    ),
   );
 }
 
@@ -532,8 +983,10 @@ function route() {
   if (location.pathname === routedPath) return;
   routedPath = location.pathname;
   window.scrollTo(0, 0);
-  const m = /^\/g\/([A-Za-z0-9]{1,20})\/?$/.exec(location.pathname);
-  if (m) void government(m[1]);
+  const m = /^\/g\/([A-Za-z0-9]{1,20})(\/meetings)?\/?$/.exec(location.pathname);
+  if (m && m[2]) void meetingsPage(m[1]);
+  else if (m) void government(m[1]);
+  else if (/^\/reports\/?$/.test(location.pathname)) void reportsPage();
   else home();
 }
 

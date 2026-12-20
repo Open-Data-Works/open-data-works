@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const core = vi.hoisted(() => ({
   searchGovernments: vi.fn(),
   governmentProfile: vi.fn(),
+  governmentMeetings: vi.fn(),
   exportGovernment: vi.fn(),
   publicCoverage: vi.fn(),
 }));
@@ -90,6 +91,20 @@ describe("GET /v1/governments/:id", () => {
       expect((await get(`/v1/governments/${encodeURIComponent(id)}`)).status).toBe(404);
     }
     expect(core.governmentProfile).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /v1/governments/:id/meetings", () => {
+  it("returns the meetings page, 404 for an unknown or malformed id", async () => {
+    core.governmentMeetings.mockResolvedValue({ id: "1", total: 3, bodies: [] });
+    const res = await get("/v1/governments/1/meetings");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toContain("max-age=300");
+    expect(await res.json()).toEqual({ id: "1", total: 3, bodies: [] });
+    core.governmentMeetings.mockResolvedValue(null);
+    expect((await get("/v1/governments/2/meetings")).status).toBe(404);
+    expect((await get("/v1/governments/a-b/meetings")).status).toBe(404);
+    expect(core.governmentMeetings).toHaveBeenCalledTimes(2);
   });
 });
 
