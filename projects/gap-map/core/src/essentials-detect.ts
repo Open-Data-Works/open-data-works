@@ -361,10 +361,10 @@ export const CATEGORY_RULES: Record<VendorCategory, CategoryRule> = {
   },
   public_records: {
     strong:
-      /\b(public records?( requests?)?|open records?|records? requests?|foia|foil|freedom of (information|access)|right[- ]to[- ]know|opra|data practices|sunshine (law|act|request)|public information (act|requests?)|request (a |for )?(public )?(records?|information))\b/i,
+      /\b(public records?( requests?)?|open records?|records? requests?|foia|foil|freedom of (information|access)|right[- ]to[- ]know|opra|data practices|sunshine (law|act|request)|public information (act|requests?)|request(ing)? (a |for )?(public )?(records?|information))\b/i,
     // Ambiguous alone: the press office is also "public information".
     weak: /\b(public information|information (and|&) records|records)\b/i,
-    path: /(public-?records?|open-?records?|records?-?request|foia|foil\b|right-?to-?know|opra|data-?practices|public-?information|freedom-?of-?(information|access)|sunshine|nextrequest|govqa|justfoia|mycusthelp)/,
+    path: /(public-?records?|open-?records?|records?-?request|request(ing)?-?(public-?)?records?|foia|foil\b|right-?to-?know|opra|data-?practices|public-?information|freedom-?of-?(information|access)|sunshine|nextrequest|govqa|justfoia|mycusthelp)/,
     // The press office is not the request process; court, land and vital records are other
     // offices' searches, not a request for the government's records.
     exclude:

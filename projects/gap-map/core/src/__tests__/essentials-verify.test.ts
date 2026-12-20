@@ -2566,6 +2566,22 @@ describe("categoryGuard: elections, meetings, ordinances, records", () => {
 
   const RIGHT: [string, VendorCategory, Partial<VerifyPage>][] = [
     [
+      // 2026-12-20 re-check: a city clerk's Texas Public Information Act page, judged right,
+      // was rejected as body_match_only: "Requesting" did not read as "request".
+      "a records page titled Requesting Records & Information",
+      "public_records",
+      {
+        url: "https://www.x.tx.us/102/Requesting-Records-Information",
+        body: html(
+          "Requesting Records & Information | X, TX",
+          "Requesting Records & Information",
+          filler(
+            "The City Clerk administers the Texas Public Information Act. Submit your request online. ",
+          ),
+        ),
+      },
+    ],
+    [
       "a meetings hub saying check back soon but linking minutes",
       "meetings",
       {
