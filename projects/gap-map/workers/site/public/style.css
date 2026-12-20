@@ -1173,3 +1173,12 @@ ul.bystatus li span {
   color: var(--mute);
   margin-right: 6px;
 }
+.nowrap {
+  white-space: nowrap;
+}
+.rsheet .choices input[type="radio"] {
+  accent-color: var(--blue);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}

@@ -119,6 +119,8 @@ describe("meetingBodyKey", () => {
     ["Zoning Board of Adjustments", "Zoning Board of Adjustment"],
     ["CITY COUNCIL MEETINGS", "City Council"],
     ["Café  Board", "Cafe Board"],
+    ["Planning and Zoning", "Planning and Zoning Commission"],
+    ["Parks Advisory Board", "Parks Advisory"],
   ])("merges %s with %s", (a, b) => {
     expect(meetingBodyKey(a)).toBe(meetingBodyKey(b));
   });
@@ -127,6 +129,8 @@ describe("meetingBodyKey", () => {
     ["City Council", "Planning Commission"],
     ["Board of Trustees", "Board of Commissioners"],
     ["Class", "Clas"], // a double s is not a plural
+    ["Planning Commission", "Planning"], // two words are kept
+    ["City Council", "City Commission"],
   ])("keeps %s apart from %s", (a, b) => {
     expect(meetingBodyKey(a)).not.toBe(meetingBodyKey(b));
   });
@@ -208,8 +212,19 @@ describe("summarizeMeetings", () => {
       last_held: "2026-12-01",
       first_held: "2025-01-01",
     });
-    const s = summarizeMeetings([...stale, current], SOURCES, TODAY, (n) => n === "City Council");
+    const workshop = group({
+      source_id: 2,
+      body: "City Council Workshop",
+      held: 1,
+      last_held: "2025-07-29",
+      first_held: "2025-07-29",
+    });
+    const s = summarizeMeetings([...stale, current, workshop], SOURCES, TODAY, (n) =>
+      n.startsWith("City Council"),
+    );
     expect(s.bodies[0]).toMatchObject({ name: "City Council", governing: true });
+    // Only the busiest governing board leads; a one-off workshop keeps its place by count.
+    expect(s.bodies.at(-1)).toMatchObject({ name: "City Council Workshop", governing: true });
     expect(s.quiet[0]).toEqual({ name: "City Council", last: "2024-10-03", governing: true });
   });
 

@@ -49,12 +49,16 @@ export interface SummarySourceRow {
 }
 
 const TRAILING_NOISE = new Set(["agenda", "agendas", "meeting", "meetings"]);
+/** A board's generic last word, dropped when at least two words remain ("City Council" stays). */
+const TRAILING_GENERIC = new Set(["commission", "committee", "board"]);
 
 /**
  * The key boards are merged by: lower case, `&` read as "and", punctuation folded, trailing
- * "Agenda"/"Meeting(s)" dropped and a plural last word made singular. So "Tree & Landscape
- * Committee Agenda" (AgendaCenter) and "Tree and Landscape Committee" (CivicClerk) are one board,
- * and "Zoning Board of Adjustments" joins "Zoning Board of Adjustment".
+ * "Agenda"/"Meeting(s)" dropped, a trailing Commission/Committee/Board dropped when two or more
+ * words remain, and a plural last word made singular. So "Tree & Landscape Committee Agenda"
+ * (AgendaCenter) and "Tree and Landscape Committee" (CivicClerk) are one board, "Planning and
+ * Zoning" joins "Planning and Zoning Commission", and "Zoning Board of Adjustments" joins "Zoning
+ * Board of Adjustment". "Parks Board" stays apart from "Park" (two words are kept).
  */
 export function meetingBodyKey(name: string): string {
   const words = name
@@ -67,6 +71,8 @@ export function meetingBodyKey(name: string): string {
     .split(" ")
     .filter(Boolean);
   while (words.length > 1 && TRAILING_NOISE.has(words.at(-1)!)) words.pop();
+  // "Planning and Zoning Commission" on one platform is "Planning and Zoning" on the other.
+  if (words.length > 2 && TRAILING_GENERIC.has(words.at(-1)!)) words.pop();
   const last = words.at(-1);
   if (last && last.length > 3 && last.endsWith("s") && !last.endsWith("ss"))
     words[words.length - 1] = last.slice(0, -1);
@@ -146,13 +152,11 @@ export function summarizeMeetings(
     b.governing = isGoverning(b.name);
     return b;
   });
-  merged.sort(
-    (a, b) =>
-      Number(b.governing) - Number(a.governing) ||
-      b.held - a.held ||
-      b.upcoming - a.upcoming ||
-      (a.name < b.name ? -1 : 1),
-  );
+  // Most meetings first, except that the busiest governing board (the council) leads; a
+  // one-off "City Council Workshop" keeps its place by count.
+  merged.sort((a, b) => b.held - a.held || b.upcoming - a.upcoming || (a.name < b.name ? -1 : 1));
+  const lead = merged.findIndex((b) => b.governing);
+  if (lead > 0) merged.unshift(...merged.splice(lead, 1));
 
   // Is anything current? Quiet only means something when another board or source is not.
   const lastOf = (b: { last: string | null }) => b.last ?? "";

@@ -181,7 +181,7 @@ describe("median", () => {
 async function seeded() {
   const { db, sqlite } = await migratedD1();
   seedGovernments(sqlite, [
-    { id: "1", name: "City of Rockport", state: "TX", status: "found", population: 10436 },
+    { id: "1", name: "CITY OF ROCKPORT", state: "TX", status: "found", population: 10436 },
     { id: "2", name: "City of Gone", state: "AR", population: 10 },
   ]);
   sqlite.prepare(`UPDATE governments SET is_active = 0 WHERE id = '2'`).all();
@@ -242,7 +242,7 @@ describe("recordReport and the public view", () => {
     expect(list[0]).toEqual({
       id: 1,
       government_id: "1",
-      government_name: "City of Rockport",
+      government_name: "City of Rockport", // Census capitals tidied, as on the town page
       state: "TX",
       section: "meetings",
       kind: "missing",
@@ -386,7 +386,7 @@ describe("updateReport, history and response times", () => {
     expect(all[0]).toMatchObject({
       note: "Council agendas moved",
       url: "https://rockporttx.portal.civicclerk.com/",
-      government_name: "City of Rockport",
+      government_name: "CITY OF ROCKPORT",
     });
     expect(await adminReports(db, { limit: 1 })).toHaveLength(1);
   });

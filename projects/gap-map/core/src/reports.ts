@@ -10,7 +10,7 @@
  * Nothing that identifies a reporter is stored: no name, email, IP address or user agent.
  * @module
  */
-import { SECTION_IDS } from "./public-site.js";
+import { SECTION_IDS, displayName } from "./public-site.js";
 
 // ── Vocabularies ─────────────────────────────────────────────────────────────────────────────
 
@@ -328,7 +328,7 @@ export async function publicReports(
   return results.map((r) => ({
     id: r.id,
     government_id: r.government_id,
-    government_name: r.name,
+    government_name: r.name === null ? null : displayName(r.name),
     state: r.state,
     section: r.section,
     kind: r.kind,

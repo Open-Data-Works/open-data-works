@@ -487,11 +487,17 @@ function boardRow(b) {
   );
 }
 
+/** Boards named on a source line before the rest are counted. */
+const STALE_SHOWN = 2;
+
 function sourceLine(src) {
+  const stale = src.stale_bodies.slice(0, STALE_SHOWN);
+  const more = src.stale_bodies.length - stale.length;
   const bits = [
     `${src.platform_name}${src.host ? ` (${src.host})` : ""}: we hold ${plural(src.held, "meeting")}`,
     src.read_at ? `read ${dayText(src.read_at)}` : null,
-    ...src.stale_bodies.map((b) => `no ${b.name} meetings since ${monthText(b.last)}`),
+    ...stale.map((b) => `no ${b.name} meetings since ${monthText(b.last)}`),
+    more > 0 ? `${plural(more, "other board")} also moved off it` : null,
     src.quiet_since && !src.stale_bodies.length
       ? `nothing since ${monthText(src.quiet_since)}`
       : null,
@@ -501,19 +507,27 @@ function sourceLine(src) {
 
 function quietBox(quiet, sources) {
   if (!quiet.length) return null;
-  const where = sources.length > 1 ? "on either site" : "on its meeting site";
+  const where = sources.length > 1 ? "on any site we read" : "on its meeting site";
+  const governing = quiet.filter((q) => q.governing);
+  const others = quiet.filter((q) => !q.governing);
   return el(
     "div",
     { class: "warnbox", role: "note" },
-    quiet.map((q) =>
+    governing.map((q) =>
       el("p", {
-        text: `${q.name}: nothing since ${monthText(q.last)} ${where}. ${
-          q.governing
-            ? "The governing body may have moved its meetings to another site."
-            : "It may have stopped meeting or post elsewhere."
-        }`,
+        text: `${q.name}: nothing since ${monthText(q.last)} ${where}, while other boards are current. The governing body may have moved its meetings to another site.`,
       }),
     ),
+    others.length
+      ? el(
+          "p",
+          {},
+          el("b", { text: "Nothing in six months or more " }),
+          `${where}: `,
+          others.map((q) => `${q.name} (last ${monthText(q.last)})`).join(", "),
+          ". They may have stopped meeting or post elsewhere.",
+        )
+      : null,
   );
 }
 
@@ -555,7 +569,11 @@ function meetingsBody(s, gov) {
                 })
               : null,
           ),
-          el("a", { href: `${all}#upcoming`, "data-link": true }, `${up.count} scheduled`),
+          el(
+            "a",
+            { href: `${all}#upcoming`, "data-link": true, class: "nowrap" },
+            `${up.count} scheduled`,
+          ),
         )
       : null,
     el(
