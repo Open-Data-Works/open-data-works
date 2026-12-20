@@ -25,6 +25,12 @@ export const SEARCH_CANDIDATES = 300;
 export const SEARCH_MAX_TRIGRAMS = 8;
 /** The government page shows this many meetings and links to the rest. */
 export const MEETINGS_SHOWN = 5;
+/**
+ * Of those, at most this many upcoming ones, after the most recent past ones: a platform that
+ * schedules a year ahead (Rockport's CivicClerk, Planning and Zoning through 2027-12) must not
+ * fill the list with placeholders.
+ */
+export const MEETINGS_UPCOMING_SHOWN = 2;
 /** The export carries at most this many meetings, newest first. */
 export const EXPORT_MEETINGS_MAX = 2000;
 /** Meetings dated more than this many days ahead are source errors (Contra Costa 2199-09-09). */
@@ -424,6 +430,24 @@ const MEETINGS_FROM = `FROM meetings m
 const MEETING_COLUMNS = `m.meeting_date date, COALESCE(m.body, m.title) body, m.title,
   m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform`;
 
+/**
+ * The meetings the government page lists: the most recent past ones first (newest first), then
+ * at most MEETINGS_UPCOMING_SHOWN upcoming ones (soonest first), MEETINGS_SHOWN in all. `rows`
+ * carry `upcoming` (1 for a date after today), which is dropped.
+ */
+export function shownMeetings(rows: readonly (Row & { upcoming: number })[]): Row[] {
+  const date = (r: Row) => String(r["date"] ?? "");
+  const next = rows
+    .filter((r) => r.upcoming === 1)
+    .sort((a, b) => date(a).localeCompare(date(b)))
+    .slice(0, MEETINGS_UPCOMING_SHOWN);
+  const past = rows
+    .filter((r) => r.upcoming !== 1)
+    .sort((a, b) => date(b).localeCompare(date(a)))
+    .slice(0, MEETINGS_SHOWN - next.length);
+  return [...past, ...next].map(({ upcoming: _upcoming, ...r }) => r);
+}
+
 /** Latest-snapshot pick: the highest data year, then the newest snapshot. */
 export async function governmentProfile(
   db: D1Database,
@@ -485,7 +509,13 @@ export async function governmentProfile(
       db.prepare(`SELECT COUNT(*) n, MAX(s.last_fetched_at) read_at ${MEETINGS_FROM}`).bind(id),
       db
         .prepare(
-          `SELECT ${MEETING_COLUMNS} ${MEETINGS_FROM} ORDER BY m.meeting_date DESC, m.id DESC LIMIT ${MEETINGS_SHOWN}`,
+          `SELECT * FROM (SELECT ${MEETING_COLUMNS}, 0 upcoming ${MEETINGS_FROM}
+             AND m.meeting_date <= date('now')
+             ORDER BY m.meeting_date DESC, m.id DESC LIMIT ${MEETINGS_SHOWN})
+           UNION ALL
+           SELECT * FROM (SELECT ${MEETING_COLUMNS}, 1 upcoming ${MEETINGS_FROM}
+             AND m.meeting_date > date('now')
+             ORDER BY m.meeting_date ASC, m.id ASC LIMIT ${MEETINGS_UPCOMING_SHOWN})`,
         )
         .bind(id),
       db
@@ -651,7 +681,7 @@ export async function governmentProfile(
   // Meetings
   const total = rowsOf<{ n: number; read_at: string | null }>(mCount)[0];
   const platform = rowsOf<{ portal_url: string; platform: string }>(mAll)[0];
-  const meetingRows = rowsOf<Row>(mRows);
+  const meetingRows = shownMeetings(rowsOf<Row & { upcoming: number }>(mRows));
   sections.push(
     section(
       "meetings",

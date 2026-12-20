@@ -1,0 +1,170 @@
+import { describe, expect, it } from "vitest";
+import {
+  GOVERNING_STALE_DAYS,
+  MAX_GOVERNING_STALE_DAYS,
+  MIN_GOVERNING_STALE_DAYS,
+} from "@gap-map/core";
+import { app, type Env } from "../index.js";
+import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
+
+const AUTH = { Authorization: `Bearer ${TEST_ADMIN_KEY}` };
+const today = new Date().toISOString().slice(0, 10);
+const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+
+const ROWS = [
+  {
+    government_id: "194122",
+    name: "Rockport",
+    state: "TX",
+    population: 4000,
+    governing_latest: daysAgo(800),
+    other_latest: daysAgo(10),
+    reachable: 1,
+    sources: "agendacenter:https://www.rockporttx.gov",
+  },
+  {
+    government_id: "2",
+    name: "Freshtown",
+    state: "CO",
+    population: 9000,
+    governing_latest: daysAgo(3),
+    other_latest: null,
+    reachable: 1,
+    sources: "legistar:fresh",
+  },
+  {
+    government_id: "3",
+    name: "Planning Only",
+    state: "OH",
+    population: 100,
+    governing_latest: null,
+    other_latest: daysAgo(2),
+    reachable: 1,
+    sources: "agendacenter:https://p.gov",
+  },
+];
+
+/** A D1 stand-in: the aggregate query answers ROWS; the queue's batch answers the website. */
+function env() {
+  const binds: unknown[][] = [];
+  const stmt = (text: string) => ({
+    bind: (...b: unknown[]) => {
+      binds.push(b);
+      return {
+        text,
+        all: () => Promise.resolve({ results: text.includes("WITH src AS") ? ROWS : [] }),
+      };
+    },
+  });
+  const batch = (stmts: { text: string }[]) =>
+    Promise.resolve(
+      stmts.map((s) => ({
+        results: s.text.includes("FROM government_websites")
+          ? [
+              {
+                government_id: "194122",
+                website_url: "https://www.rockporttx.gov/",
+                candidate_id: 13615,
+              },
+            ]
+          : s.text.includes("FROM meeting_sources")
+            ? [
+                {
+                  government_id: "194122",
+                  platform: "agendacenter",
+                  tenant: "https://www.rockporttx.gov",
+                },
+              ]
+            : [],
+      })),
+    );
+  const db = { prepare: stmt, batch } as unknown as D1Database;
+  const e: Env = {
+    ADMIN_KEY_SHA256: TEST_ADMIN_KEY_SHA256,
+    GAPMAP_DB: db,
+    SOURCES: {} as R2Bucket,
+  };
+  return { env: e, binds };
+}
+
+describe("GET /admin/meetings/stale", () => {
+  it("requires the admin key", async () => {
+    const res = await app.request("/admin/meetings/stale", {}, env().env);
+    expect(res.status).toBe(401);
+  });
+
+  it("counts every government and lists the flagged ones", async () => {
+    const e = env();
+    const res = await app.request("/admin/meetings/stale", { headers: AUTH }, e.env);
+    expect(res.status).toBe(200);
+    const body = await res.json<Record<string, unknown>>();
+    expect(e.binds[0]).toEqual([today]);
+    expect(body).toMatchObject({
+      as_of: today,
+      stale_days: GOVERNING_STALE_DAYS,
+      counts: { fresh: 1, stale: 1, no_governing_body: 1, no_meetings: 0 },
+      reasons: { others_fresh: 1, governing_missing: 1, source_answers: 0, source_failing: 0 },
+      total: 2,
+      next_offset: null,
+    });
+    expect((body["items"] as { government_id: string }[]).map((i) => i.government_id)).toEqual([
+      "194122",
+      "3",
+    ]);
+  });
+
+  it("lists every government with all=1, paged", async () => {
+    const res = await app.request(
+      "/admin/meetings/stale?all=1&limit=2",
+      { headers: AUTH },
+      env().env,
+    );
+    const body = await res.json<{ items: { government_id: string }[]; next_offset: number }>();
+    expect(body.items.map((i) => i.government_id)).toEqual(["2", "194122"]);
+    expect(body.next_offset).toBe(2);
+  });
+
+  it("checks days and offset", async () => {
+    for (const q of [
+      `days=${MIN_GOVERNING_STALE_DAYS - 1}`,
+      `days=${MAX_GOVERNING_STALE_DAYS + 1}`,
+      "days=abc",
+      "offset=-1",
+    ]) {
+      const res = await app.request(`/admin/meetings/stale?${q}`, { headers: AUTH }, env().env);
+      expect(res.status, q).toBe(400);
+    }
+    const wide = await app.request("/admin/meetings/stale?days=1000", { headers: AUTH }, env().env);
+    // Rockport's council (800 days) is within 1000; the town with no governing body stays flagged.
+    const flagged = await wide.json<{ items: { government_id: string }[] }>();
+    expect(flagged.items.map((i) => i.government_id)).toEqual(["3"]);
+  });
+});
+
+describe("GET /admin/meetings/rediscover-queue", () => {
+  it("lists flagged governments with their website, candidate and sources", async () => {
+    const res = await app.request("/admin/meetings/rediscover-queue", { headers: AUTH }, env().env);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      as_of: today,
+      stale_days: GOVERNING_STALE_DAYS,
+      total: 2,
+      next_offset: null,
+      items: [
+        {
+          government_id: "194122",
+          name: "Rockport",
+          state: "TX",
+          population: 4000,
+          website_url: "https://www.rockporttx.gov/",
+          website_candidate_id: 13615,
+          sources: [{ platform: "agendacenter", tenant: "https://www.rockporttx.gov" }],
+          pages: [],
+          governing_latest: daysAgo(800),
+          other_latest: daysAgo(10),
+          reason: "others_fresh",
+        },
+      ],
+    });
+  });
+});

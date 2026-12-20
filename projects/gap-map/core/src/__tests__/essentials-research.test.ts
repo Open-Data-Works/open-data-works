@@ -8,6 +8,8 @@ import {
   MAX_ESSENTIALS_RESEARCH_QUEUE,
   essentialsResearchQueue,
   parseEssentialsResearch,
+  ESSENTIALS_RESEARCH_SOURCES,
+  ESSENTIALS_RESEARCH_NONE_SOURCES,
   recordEssentialsResearch,
   researchHostKind,
   searchedSite,
@@ -145,6 +147,23 @@ describe("parseEssentialsResearch", () => {
     expect(r.value.source).toBe("ai");
     expect(r.value.none[0]!.queries).toEqual(["site:union.gov election"]);
     expect(r.value.items[0]!.evidence).toHaveLength(1);
+  });
+
+  it("takes every listed source; a scan records found pages only, never a none", () => {
+    for (const source of ESSENTIALS_RESEARCH_SOURCES) {
+      const items = parseEssentialsResearch({ ...ok, none: [], source });
+      expect(items.ok, source).toBe(true);
+      const withNone = parseEssentialsResearch({ ...ok, source });
+      expect(withNone.ok, source).toBe(
+        (ESSENTIALS_RESEARCH_NONE_SOURCES as readonly string[]).includes(source),
+      );
+    }
+    expect(ESSENTIALS_RESEARCH_SOURCES).toContain("scan");
+    expect(ESSENTIALS_RESEARCH_NONE_SOURCES).not.toContain("scan");
+    for (const s of ESSENTIALS_RESEARCH_NONE_SOURCES)
+      expect(ESSENTIALS_RESEARCH_SOURCES).toContain(s);
+    const bad = parseEssentialsResearch({ ...ok, source: "robot" });
+    expect(bad.ok ? "" : bad.error).toContain("ai, manual, scan");
   });
 
   it.each([

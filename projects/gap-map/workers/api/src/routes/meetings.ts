@@ -36,6 +36,13 @@ import {
   parseDocTexts,
   recordDocTexts,
   storeMeetingDocument,
+  GOVERNING_STALE_DAYS,
+  MAX_GOVERNING_STALE_DAYS,
+  MAX_GOVERNING_STALE_PAGE,
+  MAX_REDISCOVERY_QUEUE,
+  MIN_GOVERNING_STALE_DAYS,
+  governingStaleness,
+  rediscoveryTargets,
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
 import type { Env } from "../index.js";
@@ -311,6 +318,71 @@ meetings.post("/reshape", async (c) => {
     count: out.written,
   });
   return c.json(out);
+});
+
+/** `?days=` (default GOVERNING_STALE_DAYS), or an error message. */
+function staleDays(raw: string | undefined): number | string {
+  if (raw === undefined) return GOVERNING_STALE_DAYS;
+  const n = /^\d{1,5}$/.test(raw) ? Number(raw) : NaN;
+  return Number.isInteger(n) && n >= MIN_GOVERNING_STALE_DAYS && n <= MAX_GOVERNING_STALE_DAYS
+    ? n
+    : `days must be an integer from ${MIN_GOVERNING_STALE_DAYS} to ${MAX_GOVERNING_STALE_DAYS}`;
+}
+
+/** `?limit=&offset=` within `max`, or an error message. */
+function page(c: { req: { query: (k: string) => string | undefined } }, max: number) {
+  const rawOffset = c.req.query("offset") ?? "0";
+  if (!/^\d{1,7}$/.test(rawOffset)) return "offset must be a non-negative integer";
+  const limit = Math.min(
+    Math.max(Number.parseInt(c.req.query("limit") ?? "100", 10) || 100, 1),
+    max,
+  );
+  return { limit, offset: Number(rawOffset) };
+}
+
+// GET /admin/meetings/stale?days=90&all=1&limit=100&offset=0 — governments whose governing body's
+// latest meeting (by name: governing-body-names.ts) is older than `days` while a source still
+// loads or another body is current (core meetings-stale.ts). Counts cover every government with a
+// loadable source; `items` lists the flagged ones (all=1: every government), most populous first.
+// Read-only; the same rule as ops query 70-meetings-governing-stale.
+meetings.get("/stale", async (c) => {
+  const days = staleDays(c.req.query("days"));
+  if (typeof days === "string") return c.json({ error: days }, 400);
+  const p = page(c, MAX_GOVERNING_STALE_PAGE);
+  if (typeof p === "string") return c.json({ error: p }, 400);
+  const report = await governingStaleness(c.env.GAPMAP_DB, { days });
+  const listed = c.req.query("all") === "1" ? report.items : report.items.filter((i) => i.flagged);
+  const items = listed.slice(p.offset, p.offset + p.limit);
+  return c.json({
+    as_of: report.as_of,
+    stale_days: report.stale_days,
+    counts: report.counts,
+    reasons: report.reasons,
+    total: listed.length,
+    items,
+    next_offset: p.offset + items.length < listed.length ? p.offset + items.length : null,
+  });
+});
+
+// GET /admin/meetings/rediscover-queue?days=90&limit=100&offset=0 — the flagged governments of
+// /stale with what re-discovery reads (scripts/meetings-rediscover.mjs): current website and its
+// candidate id, existing sources, own-site meetings pages. Read-only.
+meetings.get("/rediscover-queue", async (c) => {
+  const days = staleDays(c.req.query("days"));
+  if (typeof days === "string") return c.json({ error: days }, 400);
+  const p = page(c, MAX_REDISCOVERY_QUEUE);
+  if (typeof p === "string") return c.json({ error: p }, 400);
+  const report = await governingStaleness(c.env.GAPMAP_DB, { days });
+  const flagged = report.items.filter((i) => i.flagged);
+  const slice = flagged.slice(p.offset, p.offset + p.limit);
+  const items = await rediscoveryTargets(c.env.GAPMAP_DB, slice);
+  return c.json({
+    as_of: report.as_of,
+    stale_days: report.stale_days,
+    total: flagged.length,
+    items,
+    next_offset: p.offset + slice.length < flagged.length ? p.offset + slice.length : null,
+  });
 });
 
 // GET /admin/meetings/status — read-only counts of the meetings index (sources by platform and

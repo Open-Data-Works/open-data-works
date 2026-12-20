@@ -501,6 +501,7 @@ export {
   ESSENTIALS_RESEARCH_PUBLISHER,
   ESSENTIALS_RESEARCH_SNAPSHOT_SOURCE,
   ESSENTIALS_RESEARCH_SOURCES,
+  ESSENTIALS_RESEARCH_NONE_SOURCES,
   ESSENTIALS_RESEARCH_STATUSES,
   MAX_ESSENTIALS_RESEARCH,
   MAX_ESSENTIALS_RESEARCH_QUEUE,
@@ -512,6 +513,7 @@ export {
 } from "./essentials-research.js";
 export type {
   EssentialsResearchInput,
+  EssentialsResearchSource,
   EssentialsResearchQueueItem,
   EssentialsResearchResult,
   EssentialsResearchStatus,
@@ -770,6 +772,52 @@ export type {
   ParsedDocument,
   LoadedPage,
 } from "./meetings.js";
+export {
+  GOVERNING_NAME_INCLUDES,
+  GOVERNING_NAME_EXCLUDES,
+  MAX_LIKE_PATTERN_BYTES,
+  governingBodySql,
+  isGoverningBodyName,
+  likeMatches,
+  normalizedBodyName,
+  normalizedNameSql,
+} from "./governing-body-names.js";
+export type { GoverningNameShape, GoverningNameExclude } from "./governing-body-names.js";
+export {
+  GOVERNING_STALE_DAYS,
+  GOVERNING_STALE_REASONS,
+  GOVERNING_STALE_STATUSES,
+  MAX_GOVERNING_STALE_DAYS,
+  MAX_GOVERNING_STALE_PAGE,
+  MIN_GOVERNING_STALE_DAYS,
+  classifyGoverningStaleness,
+  governingStaleAggregateSql,
+  governingStaleOpsSql,
+  governingStaleness,
+  staleCutoff,
+} from "./meetings-stale.js";
+export type {
+  GoverningStaleReason,
+  GoverningStaleReport,
+  GoverningStaleRow,
+  GoverningStaleStatus,
+  GoverningStaleness,
+} from "./meetings-stale.js";
+export {
+  MAX_REDISCOVERY_MEETING_PAGES,
+  MAX_REDISCOVERY_QUEUE,
+  REDISCOVERY_OUTCOMES,
+  UNREAD_MEETING_PLATFORMS,
+  newPlatformLinks,
+  platformPortalUrl,
+  unreadPlatformsOn,
+  platformKey,
+  platformLinksOn,
+  rediscoveryResearchItem,
+  rediscoveryTargets,
+  researchFiles,
+} from "./meetings-rediscover.js";
+export type { PlatformLink, RediscoveryOutcome, RediscoveryTarget } from "./meetings-rediscover.js";
 
 export {
   EVIDENCE_SNAPSHOT_SOURCE,
@@ -1777,6 +1825,8 @@ export {
   EXPORT_MEETINGS_MAX,
   GOVERNMENT_FIELDS,
   MEETINGS_SHOWN,
+  MEETINGS_UPCOMING_SHOWN,
+  shownMeetings,
   SEARCH_LIMIT,
   SEARCH_MAX_CHARS,
   SEARCH_MIN_CHARS,
