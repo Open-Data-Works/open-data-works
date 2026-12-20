@@ -40,8 +40,21 @@ export const ESSENTIALS_RESEARCH_FLOW = "essentials_research";
 export const ESSENTIALS_RESEARCH_SNAPSHOT_SOURCE = "essentials_research";
 /** essential_absences.publisher and essential_locations.method of research. */
 export const ESSENTIALS_RESEARCH_PUBLISHER = "research";
-/** Who did the research (flow_runs.method). */
-export const ESSENTIALS_RESEARCH_SOURCES = ["ai", "manual"] as const;
+/**
+ * Who did the research (flow_runs.method, and the snapshot's note): `ai` an agent session that
+ * searched and read pages, `manual` a person, `scan` a script that read a government's own pages
+ * for links with no model (scripts/meetings-rediscover.mjs, core meetings-rediscover.ts).
+ */
+export const ESSENTIALS_RESEARCH_SOURCES = ["ai", "manual", "scan"] as const;
+/**
+ * Sources that may record a "none": a link scan reads a few pages, so it never proves that a
+ * category is absent from a site.
+ */
+export const ESSENTIALS_RESEARCH_NONE_SOURCES: readonly EssentialsResearchSource[] = [
+  "ai",
+  "manual",
+];
+export type EssentialsResearchSource = (typeof ESSENTIALS_RESEARCH_SOURCES)[number];
 /** Entries (items + none) per request. */
 export const MAX_ESSENTIALS_RESEARCH = 100;
 /** Governments per queue page. */
@@ -90,7 +103,7 @@ export interface EssentialsResearchNone {
 export interface EssentialsResearchInput {
   /** Where the research happened (the agent session's link); the snapshot's source_url. */
   session: string;
-  source: (typeof ESSENTIALS_RESEARCH_SOURCES)[number];
+  source: EssentialsResearchSource;
   items: EssentialsResearchItem[];
   none: EssentialsResearchNone[];
 }
@@ -149,6 +162,11 @@ export function parseEssentialsResearch(body: unknown): Parsed {
   if (!Array.isArray(items) || !Array.isArray(none))
     return { ok: false, error: "items and none must be arrays" };
   if (items.length + none.length === 0) return { ok: false, error: "nothing to record" };
+  if (none.length > 0 && !(ESSENTIALS_RESEARCH_NONE_SOURCES as readonly string[]).includes(source))
+    return {
+      ok: false,
+      error: `source ${source} records found pages only; a "none" needs one of: ${ESSENTIALS_RESEARCH_NONE_SOURCES.join(", ")}`,
+    };
   if (items.length + none.length > MAX_ESSENTIALS_RESEARCH)
     return { ok: false, error: `at most ${MAX_ESSENTIALS_RESEARCH} items + none per request` };
 

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   CATEGORY_LABELS,
   MEETINGS_SHOWN,
+  MEETINGS_UPCOMING_SHOWN,
+  shownMeetings,
   GOVERNMENT_FIELDS,
   SECTION_DOCS,
   SECTION_FIELDS,
@@ -386,6 +388,55 @@ describe("governmentProfile", () => {
     expect(m.total).toBe(8); // 7 dates + the live twin; not the withdrawn, cancelled or far-future ones
     expect(m.all_url).toBe("http://www.daphneal.com/AgendaCenter");
     expect(m.source_date).toBe("2026-12-09");
+  });
+
+  it("lists recent past meetings first, then at most a few upcoming ones (Rockport)", async () => {
+    const { db, sqlite } = await seeded();
+    const ahead = (days: number) =>
+      new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    // A platform that schedules a year ahead: the year-ahead rows must not lead the list.
+    const future: [number, number][] = [
+      [20, 365],
+      [21, 30],
+      [22, 7],
+      [23, 200],
+    ];
+    for (const [id, days] of future) {
+      run(
+        sqlite,
+        `INSERT INTO meetings (id, meeting_source_id, government_id, platform, vendor_event_id, body, meeting_date, snapshot_id, first_seen_at, updated_at)
+         VALUES (?, 1, '1', 'agendacenter', ?, 'Planning and Zoning Commission', ?, 1, 'x', 'x')`,
+        id,
+        `f${id}`,
+        ahead(days),
+      );
+    }
+    const m = (await governmentProfile(db, "1"))!.sections.find((s) => s.id === "meetings")!;
+    expect(m.rows.map((r) => r["date"])).toEqual([
+      "2025-08-01",
+      "2025-07-10",
+      "2025-06-10",
+      ahead(7),
+      ahead(30),
+    ]);
+    expect(m.rows.every((r) => !("upcoming" in r))).toBe(true);
+    expect(m.total).toBe(12); // every published meeting still counts, upcoming ones included
+  });
+
+  it("shownMeetings fills with past meetings when fewer are upcoming", () => {
+    const row = (date: string, upcoming: number) => ({ date, upcoming });
+    expect(
+      shownMeetings([row("2026-01-01", 0), row("2026-03-01", 0), row("2027-01-01", 1)]).map(
+        (r) => r["date"],
+      ),
+    ).toEqual(["2026-03-01", "2026-01-01", "2027-01-01"]);
+    const many = Array.from({ length: 9 }, (_, i) => row(`2026-0${i + 1}-01`, 0));
+    expect(shownMeetings(many)).toHaveLength(MEETINGS_SHOWN);
+    const ahead = Array.from({ length: 6 }, (_, i) => row(`2027-0${i + 1}-01`, 1));
+    expect(shownMeetings(ahead).map((r) => r["date"])).toEqual(
+      ["2027-01-01", "2027-02-01"].slice(0, MEETINGS_UPCOMING_SHOWN),
+    );
+    expect(shownMeetings([])).toEqual([]);
   });
 
   it("gives office titles only, never a name", async () => {

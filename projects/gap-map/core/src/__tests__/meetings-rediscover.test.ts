@@ -181,7 +181,7 @@ describe("rediscoveryResearchItem", () => {
     expect(item.note).toContain("2024-10-03");
     const parsed = parseEssentialsResearch({
       session: "https://claude.ai/code/session_x",
-      source: "ai",
+      source: "scan",
       items: [item],
       none: [],
     });
@@ -217,14 +217,16 @@ describe("researchFiles", () => {
     );
     expect(items).toHaveLength(3);
     const session = "https://claude.ai/code/session_x";
-    const all = parseEssentialsResearch({ session, source: "ai", items, none: [] });
+    const all = parseEssentialsResearch({ session, source: "scan", items, none: [] });
     // Why the files are split: the route refuses one government and category twice in a file.
     expect(all.ok).toBe(false);
     expect(all.ok ? "" : all.error).toContain("same government");
     const files = researchFiles(items, 100);
     expect(files).toHaveLength(3);
     for (const f of files) {
-      expect(parseEssentialsResearch({ session, source: "ai", items: f, none: [] }).ok).toBe(true);
+      expect(parseEssentialsResearch({ session, source: "scan", items: f, none: [] }).ok).toBe(
+        true,
+      );
     }
   });
 });

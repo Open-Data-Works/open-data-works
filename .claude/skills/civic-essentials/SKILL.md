@@ -929,7 +929,7 @@ Council stops at 2024-10-03, the city moved to CivicClerk). Checked routinely, r
    (dry run) reads `GET /admin/meetings/rediscover-queue`: each flagged government's homepage and up
    to 3 own-site meetings pages (its stale AgendaCenter page included: it may say where the meetings went), politely, for links into a platform we read that is not yet its
    source (AgendaCenter only on its own host). `--post --session <link>` posts each as an essentials
-   research item (source `ai`, a `pending` meetings location at the platform's front page, the page
+   research item (source `scan`: a link scan, no model; it never records a "none"; a `pending` meetings location at the platform's front page, the page
    that links it as evidence; a government's second link goes in the next file, as the route takes one
    government and category per file). Outcomes (`REDISCOVERY_OUTCOMES`): `new_platform`, `other_platform`
    (links a meetings platform we do not read: Granicus, BoardDocs, PrimeGov ...),

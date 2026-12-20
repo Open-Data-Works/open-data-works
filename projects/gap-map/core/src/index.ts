@@ -501,6 +501,7 @@ export {
   ESSENTIALS_RESEARCH_PUBLISHER,
   ESSENTIALS_RESEARCH_SNAPSHOT_SOURCE,
   ESSENTIALS_RESEARCH_SOURCES,
+  ESSENTIALS_RESEARCH_NONE_SOURCES,
   ESSENTIALS_RESEARCH_STATUSES,
   MAX_ESSENTIALS_RESEARCH,
   MAX_ESSENTIALS_RESEARCH_QUEUE,
@@ -512,6 +513,7 @@ export {
 } from "./essentials-research.js";
 export type {
   EssentialsResearchInput,
+  EssentialsResearchSource,
   EssentialsResearchQueueItem,
   EssentialsResearchResult,
   EssentialsResearchStatus,
@@ -1823,6 +1825,8 @@ export {
   EXPORT_MEETINGS_MAX,
   GOVERNMENT_FIELDS,
   MEETINGS_SHOWN,
+  MEETINGS_UPCOMING_SHOWN,
+  shownMeetings,
   SEARCH_LIMIT,
   SEARCH_MAX_CHARS,
   SEARCH_MIN_CHARS,

@@ -14,7 +14,7 @@
 //       (dry run: reads the queue, fetches, writes results; nothing is posted)
 //   node projects/gap-map/scripts/meetings-rediscover.mjs --out results.json --post
 //       --session <this session's link>
-//       (also posts every new link as an essentials research item: a `pending` meetings location
+//       (also posts every new link as an essentials research item from source `scan` (no model): a `pending` meetings location
 //        with the page that links it as evidence, stored raw like any research file)
 //
 // --queue reads the targets from a file shaped like the queue route's `items` instead of the api.
@@ -274,7 +274,7 @@ if (post && proposals.length > 0) {
   // The route takes one item per government and category a file: a second link goes in the next.
   for (const items of researchFiles(proposals, MAX_ESSENTIALS_RESEARCH)) {
     posted.push(
-      await api("POST", "/admin/essentials/research", { session, source: "ai", items, none: [] }),
+      await api("POST", "/admin/essentials/research", { session, source: "scan", items, none: [] }),
     );
     writeFileSync(outFile, JSON.stringify({ ...report, posted }, null, 2));
   }
