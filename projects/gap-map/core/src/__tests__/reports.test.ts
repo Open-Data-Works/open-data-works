@@ -84,7 +84,7 @@ describe("parseReport", () => {
     [{ ...good, url: "javascript:alert(1)" }, "web address"],
     [{ ...good, url: "data:text/html,hi" }, "web address"],
     [{ ...good, url: "x.gov" }, "web address"],
-    [{ ...good, url: "https://user:pw@x.gov/" }, "web address"],
+    [{ ...good, url: "https://user:pw@x.gov/" }, "web address"], // credentials in a URL are refused; pr-gate: allow
     [{ ...good, url: `https://x.gov/${"a".repeat(REPORT_URL_MAX)}` }, "web address"],
   ])("refuses %j", (body, msg) => {
     const r = parseReport(body);
