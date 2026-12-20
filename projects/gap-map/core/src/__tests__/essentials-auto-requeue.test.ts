@@ -96,6 +96,7 @@ describe("cohort queries match the ops queries", () => {
       notices: "27-essentials-notices-requeue.sql",
       permits: "26-essentials-permits-requeue.sql",
       budget: "29-essentials-budget-requeue.sql",
+      strict: "28-essentials-strict-requeue.sql",
     };
     expect(REQUEUE_COHORTS.map((c) => c.name)).toEqual(Object.keys(files));
     for (const c of REQUEUE_COHORTS) expect(c.sql).toBe(opsSql(files[c.name]!));
@@ -131,7 +132,9 @@ describe("autoRequeueEssentials", () => {
     const p1 = add("1", 11, "permits_licensing", "Parking Permits");
     const b1 = add("1", 11, "budget_finance", "Finance Office");
     add("1", 11, "budget_finance", "Budget", { verified: "2026-12-05T00:00:00Z" }); // judged under the guards
-    add("1", 11, "meetings", "Agenda"); // no cohort
+    const m1 = add("1", 11, "meetings", "Agenda"); // strict cohort, last
+    add("1", 11, "meetings", "Agendas", { verified: "2026-12-16T00:00:00Z" }); // judged under the guards
+    add("1", 11, "permits_licensing", "Building Permits"); // no cohort
     const r1 = await autoRequeueEssentials(db, { limit: 2 });
     expect(r1).toMatchObject({
       requeued: 2,
@@ -160,8 +163,12 @@ describe("autoRequeueEssentials", () => {
     ]);
     // Next tick carries on with the next cohorts.
     const r2 = await autoRequeueEssentials(db, { limit: 5 });
-    expect(r2).toMatchObject({ requeued: 2, cohorts: { permits: 1, budget: 1 }, exhausted: false });
-    expect([verdict(p1), verdict(b1)]).toEqual(["pending", "pending"]);
+    expect(r2).toMatchObject({
+      requeued: 3,
+      cohorts: { permits: 1, budget: 1, strict: 1 },
+      exhausted: false,
+    });
+    expect([verdict(p1), verdict(b1), verdict(m1)]).toEqual(["pending", "pending", "pending"]);
     // Everything listed is now pending (and under the threshold): nothing left.
     const r3 = await autoRequeueEssentials(db, { limit: 5 });
     expect(r3).toMatchObject({ requeued: 0, exhausted: true });

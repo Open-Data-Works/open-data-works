@@ -11,5 +11,6 @@
   "bar": 0.95,
   "method": "Seeded draw (seed 20261214, hash of essential_locations id), one confirmed location per government, 90 drawn; one live GET per page with check-fetch.mjs (robots respected, >= 2 s per host). Unreadable pages are not judged; wrong, dead and uncertain count against.",
   "source": "docs/audits/accuracy-recheck-2026-12-14/README.md",
+  "superseded_by": "directory-essentials-budget-finance-recheck-2026-12-20.json (re-check on 2026-12-20 data, fresh seed 20261220)",
   "notes": "Strict reading: borderline pages (real pages on the topic that are not the place the category's guard rules want, such as a single notice, a single permit type, or a one-paragraph template) are counted against. Failures by kind: dead_404 2; notice_or_hearing_post_not_budget_page 5; office_page_no_budget_documents 5; vendor_login_page_gworks 2; label_matched_off_topic 3; empty_placeholder_no_documents 1; vendor_portal_uncertain_cleargov_projects 1. Not judged 7. One confirmed location per government. The 2026-12-01 audit used one rule set; this check also applied the civic-essentials guard rules, so the two are not strictly comparable."
 }

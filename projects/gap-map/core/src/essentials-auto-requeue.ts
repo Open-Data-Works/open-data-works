@@ -29,7 +29,7 @@ export interface RequeueCohort {
   sql: string;
 }
 
-/** Pre-guard confirmed cohorts, drained in this order (ops queries 27, 26 and 29). */
+/** Pre-guard confirmed cohorts, drained in this order (ops queries 27, 26, 29 and 28). */
 export const REQUEUE_COHORTS: readonly RequeueCohort[] = [
   {
     name: "notices",
@@ -120,6 +120,26 @@ WHERE l.category = 'budget_finance' AND l.verdict = 'confirmed' AND l.host_kind 
                     AND json_extract(q.detail, '$.location_id') = l.id)
 ORDER BY CASE WHEN lower(coalesce(l.label, '')) LIKE '%budget%' THEN 1 ELSE 0 END,
          l.verified_at, l.id`,
+  },
+  {
+    // The 2026-12-15 strict guards (categoryGuard) were never applied to old verdicts: on
+    // 2026-12-20 every published elections, meetings, ordinances and records location still
+    // carried a verdict from before them (seed-20261220 re-check, docs/audits).
+    name: "strict",
+    reason: "strict-guards-2026-12",
+    sql: `SELECT l.id AS location_id
+FROM essential_locations l
+JOIN government_websites gw ON gw.government_id = l.government_id
+  AND gw.status = 'found' AND gw.candidate_id = l.website_candidate_id
+JOIN governments g ON g.id = l.government_id AND g.is_active = 1
+WHERE l.category IN ('elections', 'meetings', 'ordinances_code', 'public_records')
+  AND l.verdict = 'confirmed' AND l.host_kind <> 'vendor'
+  AND coalesce(l.verified_at, '') < '2026-12-16'
+  AND NOT EXISTS (SELECT 1 FROM flow_runs q
+                  WHERE q.flow = 'essentials_requeue' AND q.subject_id = l.government_id
+                    AND q.method = 'strict-guards-2026-12'
+                    AND json_extract(q.detail, '$.location_id') = l.id)
+ORDER BY CASE l.host_kind WHEN 'other_site' THEN 0 ELSE 1 END, l.verified_at, l.id`,
   },
 ];
 /** Requeue only while fewer than this many locations wait for verification. */

@@ -1,0 +1,435 @@
+{
+  "kind": "accuracy",
+  "dataset": "directory",
+  "scope": "Civic essential: Budget & finance (odw-governments budget_finance_url), re-check on 2026-12-20 data",
+  "measure": "The location serves the category for this government",
+  "sample": "accuracy-recheck-2026-12-seed20261220",
+  "checked_on": "2026-12-20",
+  "drawn": 80,
+  "judged": 74,
+  "correct": 61,
+  "bar": 0.95,
+  "method": "Seeded draw from the 10,012 governments whose budget & finance essential is published (government_essentials status found, its confirmed location): key ((location id + 20261220) * 2654435761) % 4294967291, ordered by key then id, first 80. One GET per URL with projects/gap-map/scripts/check-fetch.mjs (project user agent, robots.txt obeyed, >= 2 s per host; walls recorded, never worked around; Municode not fetched while its crawling is paused). Two independent readers (AI assistants, blind to each other) judged every row from an extract of the stored page under the strict rules; a third reader (a stronger model) re-judged disputed and failed-as-empty rows with the page also rendered once in a browser (scripts/lib/render.mjs etiquette). Unreadable rows are not judged; wrong and uncertain count against.",
+  "source": "docs/audits/accuracy-recheck-2026-12-20/README.md",
+  "notes": "Strict reading (ruling odw-essentials-standard-strict): borderline pages are counted against; 2 of the failures were marked borderline (if counted right: 63/74). Failures by kind: other 3; narrow 3; no_documents 2; off_topic 2; single_item 1; wrong_government 1; state_portal 1 (uncertain 2 included). Not judged 6: unreadable_page 5; no_answer 1. Readers: two blind readers agreed on 79 of 80; 12 rows (every disagreement and every row either reader failed as empty, placeholder, single item, off topic or other) were read a third time with the page as a browser rendered it, and the third reading stands. Replayed offline on the fetched bytes, the verifier on this branch rejects 1 of the 13 failing rows (404s included) and 0 of the 61 correct ones; the rest it still confirms. On 2026-12-20, 1,466 of the 10,012 published locations in this category carried a verdict given before 2026-12-16, so most were never judged under the newest guards.",
+  "readers": {
+    "agreed": 79,
+    "disagreed": 1,
+    "third_readings": 12
+  },
+  "rows": [
+    {
+      "government_id": "189727",
+      "location_id": 18244,
+      "verdict": "uncertain",
+      "kind": "other"
+    },
+    {
+      "government_id": "245779",
+      "location_id": 59444,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "133851",
+      "location_id": 41733,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "135133",
+      "location_id": 114174,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "167674",
+      "location_id": 85517,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "204608",
+      "location_id": 78752,
+      "verdict": "wrong",
+      "kind": "single_item"
+    },
+    {
+      "government_id": "170800",
+      "location_id": 32384,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "186259",
+      "location_id": 114784,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "169125",
+      "location_id": 125730,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "161429",
+      "location_id": 97073,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "208833",
+      "location_id": 79362,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "208908",
+      "location_id": 32994,
+      "verdict": "not_judged"
+    },
+    {
+      "government_id": "185901",
+      "location_id": 105435,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "113532",
+      "location_id": 8518,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "194260",
+      "location_id": 80959,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "100709",
+      "location_id": 111213,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "161633",
+      "location_id": 3350,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "111840",
+      "location_id": 104448,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "128284",
+      "location_id": 126340,
+      "verdict": "wrong",
+      "kind": "narrow"
+    },
+    {
+      "government_id": "166370",
+      "location_id": 37785,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "128157",
+      "location_id": 46147,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "170212",
+      "location_id": 125353,
+      "verdict": "wrong",
+      "kind": "narrow"
+    },
+    {
+      "government_id": "209091",
+      "location_id": 118588,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "212958",
+      "location_id": 54509,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "130895",
+      "location_id": 47744,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "184118",
+      "location_id": 102474,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "193787",
+      "location_id": 113420,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "162428",
+      "location_id": 16503,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "101963",
+      "location_id": 95709,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "176515",
+      "location_id": 7154,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "208066",
+      "location_id": 57703,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "173873",
+      "location_id": 39992,
+      "verdict": "wrong",
+      "kind": "narrow"
+    },
+    {
+      "government_id": "100703",
+      "location_id": 50938,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "102549",
+      "location_id": 33227,
+      "verdict": "wrong",
+      "kind": "wrong_government"
+    },
+    {
+      "government_id": "207715",
+      "location_id": 30643,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "167309",
+      "location_id": 97916,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "161824",
+      "location_id": 113043,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "245766",
+      "location_id": 9361,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "202063",
+      "location_id": 121405,
+      "verdict": "wrong",
+      "kind": "no_documents"
+    },
+    {
+      "government_id": "136734",
+      "location_id": 92748,
+      "verdict": "wrong",
+      "kind": "other"
+    },
+    {
+      "government_id": "172388",
+      "location_id": 114640,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "173926",
+      "location_id": 39615,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "209334",
+      "location_id": 118821,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "128510",
+      "location_id": 112056,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "131872",
+      "location_id": 8374,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "168838",
+      "location_id": 19320,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "209658",
+      "location_id": 63104,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "204923",
+      "location_id": 45393,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "173842",
+      "location_id": 27682,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "106721",
+      "location_id": 25098,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "208036",
+      "location_id": 57936,
+      "verdict": "wrong",
+      "kind": "off_topic"
+    },
+    {
+      "government_id": "128421",
+      "location_id": 59533,
+      "verdict": "not_judged"
+    },
+    {
+      "government_id": "166487",
+      "location_id": 114263,
+      "verdict": "not_judged"
+    },
+    {
+      "government_id": "194920",
+      "location_id": 50184,
+      "verdict": "wrong",
+      "kind": "off_topic"
+    },
+    {
+      "government_id": "133842",
+      "location_id": 104914,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "211826",
+      "location_id": 115860,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "205677",
+      "location_id": 58546,
+      "verdict": "uncertain",
+      "kind": "other"
+    },
+    {
+      "government_id": "208796",
+      "location_id": 29889,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "194881",
+      "location_id": 37264,
+      "verdict": "not_judged"
+    },
+    {
+      "government_id": "103094",
+      "location_id": 19553,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "170210",
+      "location_id": 27915,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "170464",
+      "location_id": 119664,
+      "verdict": "not_judged"
+    },
+    {
+      "government_id": "211215",
+      "location_id": 6633,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "109123",
+      "location_id": 118677,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "136552",
+      "location_id": 50417,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "175905",
+      "location_id": 21760,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "110118",
+      "location_id": 25941,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "102875",
+      "location_id": 105147,
+      "verdict": "wrong",
+      "kind": "no_documents"
+    },
+    {
+      "government_id": "115067",
+      "location_id": 120274,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "161624",
+      "location_id": 53611,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "161645",
+      "location_id": 24954,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "136043",
+      "location_id": 35900,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "209059",
+      "location_id": 40081,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "124279",
+      "location_id": 105757,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "209223",
+      "location_id": 48443,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "202434",
+      "location_id": 88046,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "124245",
+      "location_id": 127649,
+      "verdict": "not_judged"
+    },
+    {
+      "government_id": "203980",
+      "location_id": 30732,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "225852",
+      "location_id": 70335,
+      "verdict": "correct"
+    },
+    {
+      "government_id": "176860",
+      "location_id": 63570,
+      "verdict": "wrong",
+      "kind": "state_portal"
+    }
+  ]
+}

@@ -488,7 +488,9 @@ export function checkPage(page: VerifyPage): VerifyOutcome {
   if (outcome.verdict !== "confirmed") return outcome;
   if (page.category === "permits_licensing") return permitsGuard(features, page.label) ?? outcome;
   if (page.category === "notices_news")
-    return noticesGuard(features, hostnameOf(at), page.hostKind) ?? outcome;
+    return (
+      noticesGuard(features, hostnameOf(at), page.hostKind, { url: at, body: page.body }) ?? outcome
+    );
   return categoryGuard(page, at, features, outcome) ?? outcome;
 }
 
@@ -633,8 +635,18 @@ function safeSearch(url: string): string | null {
  * is short; a notices page with one empty section or filter has more).
  */
 const NO_POSTS_RE =
-  /\b(there (are|is) (currently )?)?(no|zero) (current |recent |new |active |upcoming |public )?(posts?|notices?|news|announcements?|articles?|items?|press releases?|stories)( items?)? (found|available|to (display|show)|at this time|posted|yet|currently)\b|\bthere (are|is) (currently )?no (current |recent |new |active |upcoming |public )?(posts?|notices?|news|announcements?|articles?|items?)\s*[.!]|\bnothing (to (display|show)|has been posted)\b/i;
+  /\b(there (are|is) (currently )?)?(no|zero) (current |recent |new |active |open |pending |upcoming )?(public )?(posts?|notices?|news|announcements?|articles?|items?|press releases?|stories)( items?)? (found|available|to (display|show)|at this time|posted|yet|currently)\b|\bthere (are|is) (currently )?no (current |recent |new |active |upcoming |public )?(posts?|notices?|news|announcements?|articles?|items?)\s*[.!]|\bnothing (to (display|show)|has been posted)\b/i;
 const NO_POSTS_WINDOW = 800;
+/**
+ * A CivicPlus News Flash page (CivicAlerts.aspx, /m/newsflash) and its items: the server builds the
+ * list as links to each item. One with no item link is an empty template (2026-12-20 re-check:
+ * 2 such pages confirmed, empty raw and rendered; every one judged right linked an item).
+ */
+/** The listing only: an item page (`?AID=`, `/home/detail/`) is one post, judged by the other checks. */
+const NEWS_FLASH_URL_RE =
+  /\/(civicalerts\.aspx(?![^#]*[?&]aid=)|m\/newsflash(?!\/home\/detail))\b/i;
+const NEWS_FLASH_ITEM_RE =
+  /href=["'][^"']*(\/newsflash\/home\/detail\/\d|civicalerts\.aspx\?(?:[^"']*&(?:amp;)?)?aid=\d)/i;
 const NO_POSTS_MAX_TEXT = 2500;
 /** A page about bids, proposals or forms: it names notices only as one more link. */
 const BIDS_FORMS_SUBJECT_RE =
@@ -648,17 +660,21 @@ const NOTICES_SUBJECT_RE =
  * confirmed; null keeps it.
  *
  * - `notices_state_agency`: the page is on a state's host and is not the government's own site.
- * - `notices_no_posts`: the page says near its top that it holds no posts or notices.
+ * - `notices_no_posts`: the page says near its top that it holds no posts or notices, or it is a
+ *   CivicPlus News Flash page that links no item.
  * - `notices_off_topic`: its title and first heading name bids, proposals or forms and no notices.
  */
 export function noticesGuard(
   f: PageFeatures,
   host: string,
   hostKind: string | undefined,
+  page?: { url: string; body: string },
 ): VerifyOutcome | null {
   if (hostKind !== "own_site" && STATE_HOST_RE.test(host))
     return { verdict: "rejected", reason: "notices_state_agency" };
   if (f.text.length < NO_POSTS_MAX_TEXT && NO_POSTS_RE.test(f.text.slice(0, NO_POSTS_WINDOW)))
+    return { verdict: "rejected", reason: "notices_no_posts" };
+  if (page && NEWS_FLASH_URL_RE.test(page.url) && !NEWS_FLASH_ITEM_RE.test(page.body))
     return { verdict: "rejected", reason: "notices_no_posts" };
   const subject = [f.title.split(/\s[|–—»:-]\s/)[0] ?? "", f.headings[0] ?? ""];
   if (

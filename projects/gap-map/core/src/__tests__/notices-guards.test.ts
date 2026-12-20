@@ -138,3 +138,61 @@ describe("notices guards (2026-12-14 re-check)", () => {
       expect(VERIFY_REASONS).toContain(r);
   });
 });
+
+describe("notices guards (2026-12-20 re-check)", () => {
+  // A CivicPlus News Flash page: its items are server-built links to /m/newsflash/home/detail/<id>
+  // (older sites: CivicAlerts.aspx?AID=<id>). 2026-12-20 check: two of these were confirmed with
+  // no item at all, raw or rendered; every one judged right linked at least one item.
+  const newsFlash = (items: string) =>
+    `<html><head><title>News Flash • Union City, MI</title></head><body><h1>News Flash</h1>` +
+    `<p>News Flash provides the latest community news, announcements, and updates. Browse recent ` +
+    `articles or use the category filters to view news related to specific topics.</p>${items}` +
+    `<p>${filler()}</p></body></html>`;
+
+  it("rejects a News Flash page that lists no item", () => {
+    const out = checkPage(
+      page({
+        url: "https://www.example-city.gov/CivicAlerts.aspx",
+        finalUrl: "https://www.example-city.gov/m/newsflash",
+        body: newsFlash(""),
+      }),
+    );
+    expect(out).toEqual({ verdict: "rejected", reason: "notices_no_posts" });
+  });
+
+  it.each([
+    '<a href="/m/newsflash/home/detail/1129">Leaf pickup starts Monday</a>',
+    '<a href="https://www.example-city.gov/CivicAlerts.aspx?AID=412">Water main flushing</a>',
+  ])("keeps a News Flash page with an item: %s", (item) => {
+    const out = checkPage(
+      page({ url: "https://www.example-city.gov/m/newsflash?cat=1", body: newsFlash(item) }),
+    );
+    expect(out.verdict).toBe("confirmed");
+  });
+
+  it("leaves a News Flash item page to the other checks", () => {
+    const out = checkPage(
+      page({
+        url: "https://www.example-city.gov/CivicAlerts.aspx?AID=412",
+        finalUrl: "https://www.example-city.gov/m/newsflash/home/detail/412",
+        body: newsFlash('<a href="/CivicAlerts.aspx?CID=3">More news</a>'),
+      }),
+    );
+    expect(out.reason).not.toBe("notices_no_posts");
+  });
+
+  it("does not count items on a page that is not a News Flash page", () => {
+    const out = checkPage(page({ url: "https://village.gov/news" }));
+    expect(out.verdict).toBe("confirmed");
+  });
+
+  it.each(["NO OPEN PUBLIC NOTICES AT THIS TIME", "There are no pending notices at this time."])(
+    "rejects an empty template: %s",
+    (msg) => {
+      const out = checkPage(
+        page({ body: html("Public Notices | X", "Public Notices", `${msg} ${filler()}`) }),
+      );
+      expect(out).toEqual({ verdict: "rejected", reason: "notices_no_posts" });
+    },
+  );
+});

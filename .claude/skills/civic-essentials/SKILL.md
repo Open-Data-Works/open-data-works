@@ -209,7 +209,9 @@ Not covered: the 15 "thin or narrow" records pages PR #12 counted against (no fu
 notes); the checks were built from the failure kinds and tested on shapes, not replayed on the seeded
 draw (stored pages are in R2). Old confirmations: `node projects/gap-map/ops/render.mjs
 essentials-strict-requeue` (ids, 1,000 a call, other sites first), then `essentials-requeue.mjs IDS_FILE
---reason strict-guards-2026-12`; the cron re-verifies. Redraw a fresh sample after the requeue drains.
+--reason strict-guards-2026-12`; the cron re-verifies. Since 2026-12-20 the cron drains this cohort by itself (`strict`, below):
+the seed-20261220 re-check found every published location of the four categories still carried a pre-guard verdict
+(docs/audits/accuracy-recheck-2026-12-20). Redraw a fresh sample after the requeue drains.
 
 **Wrong-government guard (budget and code).** A budget or code page that passes the content check
 but names another government of the state (a county's finance page or code credited to a town, the
@@ -226,7 +228,7 @@ candidates, a person judges each (precision 88%, docs/audits/2026-12-wrong-gover
 What it measures: that the page _serves_ the category, not that it is the _best_ page (BZA minutes
 confirm "meetings"). On the pilot's readable pages: 85% of the hand-checked pages confirm, 50%
 of the detector's judged-wrong picks still confirm. A later layer (research, or a preference for
-the listing page) picks among confirmed locations; `refreshEssentials` takes the highest score.
+the listing page) picks among confirmed locations; `refreshEssentials` takes the highest score, except for meetings, where a confirmed research find on a vendor portal (platform re-discovery) comes first, newest first.
 
 Dry run without the admin key: `--locations locs.tsv --out verify.json` (location id,
 government id, candidate, category, url per line); the fetched pages go to the file.
@@ -258,7 +260,8 @@ pending (the ones the cron could serve: current website, active government, not 
 takes the next rows of the cohorts in order and requeues them through `requeueLocations`, the code
 of `essentials-requeue.mjs` (flow `essentials_requeue`, method = the reason). Cohorts: notices
 (ops 27, `notices-guards-2026-12`), permits (ops 26, `permits-guards-2026-12`), budget (ops 29,
-confirmed before 2026-12-02, `budget-guards-2026-12`). A location already requeued under the cohort's
+confirmed before 2026-12-02, `budget-guards-2026-12`), strict (ops 28, elections, meetings, ordinances and records
+confirmed before 2026-12-16, `strict-guards-2026-12`). A location already requeued under the cohort's
 reason, by hand or by the cron, is not listed again; an address verification refuses is logged
 `skipped_refused` under the same reason and left alone. It logs `essentials auto-requeue tick`
 (`pending`, `requeued`, `skippedRefused`, `cohorts`, `exhausted`). The cohort SQL is a verbatim copy
