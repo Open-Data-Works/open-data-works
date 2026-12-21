@@ -21,7 +21,7 @@ JOIN government_websites gw ON gw.government_id = l.government_id
   AND gw.status = 'found' AND gw.candidate_id = l.website_candidate_id
 JOIN governments g ON g.id = l.government_id AND g.is_active = 1
 WHERE l.category IN ('elections', 'meetings', 'ordinances_code', 'public_records')
-  AND l.verdict = 'confirmed' AND l.host_kind <> 'vendor'
+  AND l.verdict = 'confirmed' AND l.verified_at IS NOT NULL AND l.host_kind <> 'vendor'
   AND coalesce(l.verified_at, '') < '2026-12-16'
   AND NOT EXISTS (SELECT 1 FROM flow_runs q
                   WHERE q.flow = 'essentials_requeue' AND q.subject_id = l.government_id
