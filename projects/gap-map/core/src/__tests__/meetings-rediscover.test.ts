@@ -408,7 +408,9 @@ describe("discoveryTargets", () => {
       after: parseDiscoveryCursor(first.next_cursor!)!,
       limit: 1,
     });
-    expect(second.total).toBe(2);
+    // Only the first page counts the queue (the count reads all of it).
+    expect(first.total).toBe(3);
+    expect(second.total).toBeNull();
     expect(second.items.map((i) => i.government_id)).toEqual(["3"]);
   });
 
@@ -417,7 +419,7 @@ describe("discoveryTargets", () => {
     const full = await discoveryTargets(db, { limit: 3 });
     expect(full.next_cursor).toBe(discoveryCursor(null, "7"));
     const done = await discoveryTargets(db, { after: parseDiscoveryCursor("null:7")!, limit: 3 });
-    expect(done).toEqual({ total: 3, items: [], next_cursor: null });
+    expect(done).toEqual({ total: null, items: [], next_cursor: null });
   });
 });
 

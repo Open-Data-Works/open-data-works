@@ -53,7 +53,14 @@ function env(opts: { noSources?: boolean } = {}) {
       binds.push(b);
       return {
         text,
-        all: () => Promise.resolve({ results: text.includes("WITH src AS") ? ROWS : [] }),
+        all: () =>
+          Promise.resolve({
+            results: text.includes("WITH src AS")
+              ? ROWS
+              : text.includes("ORDER BY g.population IS NULL")
+                ? [{ government_id: "194122", name: "Rockport", state: "TX", population: 4000 }]
+                : [],
+          }),
       };
     },
   });
@@ -186,7 +193,8 @@ describe("GET /admin/meetings/rediscover-queue", () => {
     expect(body).toEqual({
       scope: "no_source",
       as_of: today,
-      total: 5,
+      total: null, // counted on the first page only
+
       next_cursor: "4000:194122",
       items: [
         {
