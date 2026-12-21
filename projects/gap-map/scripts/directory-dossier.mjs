@@ -19,7 +19,7 @@
 //                             forms each, default 2) — then settled without a
 //                             model where the rules allow (a site the homepage rules accept, a
 //                             wall); the rest get a step-4 brief (the four fixed web searches)
-//       [--concurrency N]     governments worked at once (default 1); the fetcher still makes one
+//       [--concurrency N]     governments worked at once (default 8 with --standard, else 1); the fetcher still makes one
 //                             request at a time per host, 2 s apart
 //       [--resolve-file FILE] [--stub-origin URL]  tests only: a JSON {host: true|false} in
 //                             place of DNS, and a stub serving the probe and platform addresses
@@ -47,6 +47,7 @@ import { promises as dns } from "node:dns";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
+import { defaultConcurrency } from "./lib/dossier-pace.mjs";
 import { createPoliteFetcher, extensionOf } from "./lib/polite-fetch.mjs";
 import {
   DOSSIER_VERSION,
@@ -98,7 +99,7 @@ const standard = args.includes("--standard");
 const v3 = standard && args.includes("--v3");
 const probeLimit = Number(option(args, "probe-limit", "6"));
 const probeFetchLimit = Number(option(args, "probe-fetch-limit", "12"));
-const concurrency = Number(option(args, "concurrency", "1"));
+const concurrency = Number(option(args, "concurrency", String(defaultConcurrency(standard))));
 const platformLabels = Number(option(args, "platform-labels", String(PLATFORM_LABELS)));
 const limit = Number(option(args, "limit", "45"));
 const offset = Number(option(args, "offset", "0"));
