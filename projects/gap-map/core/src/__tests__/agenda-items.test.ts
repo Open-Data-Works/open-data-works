@@ -26,6 +26,7 @@ import {
   isAgendaPlaceholder,
   isItemNumber,
   itemsUrlMatchesMeeting,
+  legistarItemNumber,
   legistarVotesUrl,
   listAgendaMeetings,
   listPendingRollcalls,
@@ -139,6 +140,116 @@ describe("isItemNumber", () => {
     "xiv",
     null,
   ])("%s is not", (n) => expect(isItemNumber(n)).toBe(false));
+});
+
+// Accuracy re-check 2026-12-21 (docs/audits/accuracy-recheck-2026-12-21): numbers Legistar prints
+// with a consent asterisk or with spaces between their parts were stored as no number at all.
+describe("legistarItemNumber", () => {
+  it.each([
+    // Galveston Co TX: "ALL ITEMS MARKED WITH A SINGLE ASTERISK (*) ARE PART OF THE CONSENT AGENDA"
+    ["*24.", "24."],
+    ["*a.", "a."],
+    // The asterisk after the number (Lee's Summit MO "8.*", "16.1*")
+    ["8.*", "8."],
+    ["16.1*", "16.1"],
+    // Spaces between the parts (Mount Vernon NY "28 - A"; "5. A.")
+    ["28 - A", "28-A"],
+    ["5. A.", "5.A."],
+    ["VIII. 2", "VIII.2"],
+    // Already a number: unchanged
+    ["2.13", "2.13"],
+    ["E.-1.", "E.-1."],
+    [" 4. ", "4."],
+  ])("%s reads as %s", (raw, n) => {
+    expect(legistarItemNumber(raw)).toBe(n);
+    expect(isItemNumber(legistarItemNumber(raw))).toBe(true);
+  });
+  it.each([
+    // Not numbers before, not numbers now: a word heading's label, bullets, times, bare marks
+    ["SEC. 1.", "SEC. 1."],
+    ["No. 5", "No. 5"],
+    ["Pg. 2", "Pg. 2"],
+    ["AM - 1", "AM - 1"],
+    ["Mr. 2", "Mr. 2"],
+    ["*", "*"],
+    ["**", "**"],
+    ["•", "•"],
+    ["10:15 AM", "10:15 AM"],
+    ["Item 1 - A", "Item 1 - A"],
+    ["A 1.", "A 1."],
+    ["", null],
+    [null, null],
+  ])("%s stays %s", (raw, n) => {
+    expect(legistarItemNumber(raw)).toBe(n);
+  });
+
+  it("keeps a consent-marked number when parsing (Galveston Co TX shape, snapshot 136696)", () => {
+    const row = (
+      id: number,
+      seq: number,
+      no: string | null,
+      matter: number | null,
+      title: string,
+    ) => ({
+      EventItemId: id,
+      EventItemAgendaSequence: seq,
+      EventItemAgendaNumber: no,
+      EventItemMatterId: matter,
+      EventItemTitle: title,
+      EventItemPassedFlag: matter ? 1 : null,
+      EventItemPassedFlagName: matter ? "Pass" : null,
+      EventItemActionName: matter ? "approved" : null,
+    });
+    const p = parseLegistarItems(
+      JSON.stringify([
+        row(1, 1, null, null, "Consent Agenda"),
+        row(2, 2, "*1.", 101, "Approval of the accounts payable"),
+        row(3, 3, "*2.", 102, "Order for payroll"),
+        row(4, 4, "3.", 103, "Discussion of the budget"),
+        row(5, 5, "28 - A", 104, "An ordinance granting a leave of absence"),
+      ]),
+    );
+    expect(p.items.map((i) => [i.vendorItemId, i.itemNumber])).toEqual([
+      ["2", "1."],
+      ["3", "2."],
+      ["4", "3."],
+      ["5", "28-A"],
+    ]);
+  });
+
+  it("puts consent-marked rows under their numbered heading (Ledyard CT shape, snapshot 22981)", () => {
+    const row = (
+      id: number,
+      seq: number,
+      no: string | null,
+      matter: number | null,
+      title: string,
+    ) => ({
+      EventItemId: id,
+      EventItemAgendaSequence: seq,
+      EventItemAgendaNumber: no,
+      EventItemMatterId: matter,
+      EventItemTitle: title,
+    });
+    const p = parseLegistarItems(
+      JSON.stringify([
+        row(1, 1, null, null, "WORKING DRAFT"),
+        row(2, 2, "I.", null, "CALL TO ORDER"),
+        row(3, 3, "VIII.", null, "UPDATE ON THE SCHOOL ROOF PROJECT"),
+        row(4, 4, "1.", 201, "Update and discussion of the roof projects"),
+        row(5, 5, "*2.", 202, "MOTION to approve an invoice"),
+        row(6, 6, "*3.", 203, "MOTION to approve another invoice"),
+        row(7, 7, "IX.", null, "ADJOURNMENT"),
+      ]),
+    );
+    expect(
+      p.items.filter((i) => i.matterId).map((i) => [i.vendorItemId, i.itemNumber, i.section]),
+    ).toEqual([
+      ["4", "VIII.1", "UPDATE ON THE SCHOOL ROOF PROJECT"],
+      ["5", "VIII.2", "UPDATE ON THE SCHOOL ROOF PROJECT"],
+      ["6", "VIII.3", "UPDATE ON THE SCHOOL ROOF PROJECT"],
+    ]);
+  });
 });
 
 describe("parseLegistarItems", () => {

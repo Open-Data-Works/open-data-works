@@ -1,6 +1,6 @@
 // The public findings (/findings): answered questions, each with its numbers, coverage, caveats,
 // hand check and the exact SQL. One registry renders the page; a later round adds entries here,
-// never HTML (.claude/rules/golden-path.md). Source of the first round: Desk drafts/odw-findings-1.
+// never HTML (.claude/rules/golden-path.md). Sources: Desk drafts/odw-findings-1 (f1-f4) and drafts/odw-v-findings-2 (f5-f7).
 //
 // Wording rules (Desk, 2026-12-18): never overclaim; say "in the governments we index" wherever
 // the coverage says so; "had an item on" a moratorium, never "adopted"; counts only, no private
@@ -53,6 +53,23 @@ export interface Finding {
   /** How to check it from the public files. */
   reproduce: { summary: string; steps: string[] };
 }
+
+/**
+ * The roll calls of f5: Legistar roll calls in 2026, each the vote taken on one source item
+ * (f1's key), with how many agenda items carry it. Legistar only: CivicClerk records no shared
+ * vote id, and its motion names ("Approve") are too generic to tell one item's vote from another's.
+ */
+const F5_ROLL_CALLS = `WITH m AS (SELECT ai.government_id, ai.meeting_id, lower(ai.title) t, v.agenda_item_id, v.motion_seq, COALESCE(MAX(v.source_vendor_item_id), ai.vendor_item_id) src, SUM(v.vote='yes') y, SUM(v.vote='no') n FROM agenda_item_votes v JOIN agenda_items ai ON ai.id=v.agenda_item_id JOIN meetings mt ON mt.id=ai.meeting_id WHERE ai.platform='legistar' AND ai.superseded_at IS NULL AND (v.attribution IS NULL OR v.attribution!='misattributed') AND mt.meeting_date BETWEEN '2026-01-01' AND '2026-12-20' GROUP BY v.agenda_item_id, v.motion_seq HAVING y+n>0),
+d AS (SELECT government_id, COUNT(*) items, MAX(t) t, MAX(n) n FROM m GROUP BY meeting_id, src, motion_seq)`;
+
+/** f5's zoning and land-use words, matched in the lower-cased item title. */
+const F5_ZONING = `(t LIKE '%rezon%' OR t LIKE '%zoning%' OR t LIKE '%special use%' OR t LIKE '%conditional use%' OR t LIKE '%variance%' OR t LIKE '%annex%' OR t LIKE '%subdivision%')`;
+
+/**
+ * A city's own council, read from the meeting's body name (f6 and f7). "_" is LIKE's one
+ * character, standing for the space around "and" / "&" in a body named for the mayor and council.
+ */
+const CITY_COUNCIL_BODY = `(lower(m.body) LIKE '%city council%' OR lower(m.body) LIKE '%town council%' OR lower(m.body) LIKE '%village council%' OR lower(m.body) LIKE '%common council%' OR lower(m.body) LIKE '%borough council%' OR lower(m.body) LIKE '%municipal council%' OR lower(m.body) LIKE '%mayor_and_council%' OR lower(m.body) LIKE '%mayor_&_council%' OR lower(m.body) = 'council') AND lower(m.body) NOT LIKE '%committee%' AND lower(m.body) NOT LIKE '%youth%'`;
 
 export const FINDINGS: readonly Finding[] = [
   {
@@ -289,6 +306,193 @@ SELECT band, (SELECT COUNT(*) FROM sites x WHERE x.band=e.band) sites, COUNT(*) 
         "Download odw-directory-csv.zip from /data/latest/ and open odw-governments.csv.",
         "Keep rows with is_active = 1 and website_status = found; band them by population (250k, 50k, 10k, 2.5k).",
         "For each essential, count rows where its status column (meetings_status, budget_finance_status, and so on) is found, and divide by the rows in the band.",
+      ],
+    },
+  },
+  {
+    id: "f5-split-votes",
+    question: "Which local decisions draw the most split votes?",
+    answer:
+      "Zoning and land-use votes split about twice as often as the rest: in the 140 local governments whose 2026 Legistar roll calls we index, 12.1% of zoning and land-use roll calls had at least one member voting no, against 6.6% of all roll calls on a single item.",
+    readAt: "2026-12-21",
+    period: "Meetings 2026-01-01 to 2026-12-20.",
+    coverage:
+      "140 of 38,603 active general-purpose governments (0.4%), those on Legistar with 2026 roll calls loaded; summed population 40.9M, with county and city overlap. Legistar users are mostly larger counties and cities, so this is not a random sample of U.S. governments. CivicClerk governments are left out (see caveats).",
+    caveats: [
+      "The kind of decision is read from words in the item's title, first match wins, in the order of the table's definitions: zoning and land use (rezon, zoning, special use, conditional use, variance, annex, subdivision), then budget and appropriations, taxes, appointments, minutes, contracts and agreements. A title can name two kinds; it counts once. The rule-based topic tag stored with each item was not used: a spot check found it mislabels many items.",
+      "Only roll calls on one item are counted (62,993 of them): a consent vote that Legistar copies onto many items is left out, because its items are of mixed kinds.",
+      "Only Legistar: it records which item a vote was taken on, so a vote shared by many items can be told apart. CivicClerk records no such id, and its motion names (often just 'Approve') cannot separate one item's vote from another's, so its votes are not in this number.",
+      "It holds within governments: of the 91 governments with at least 10 zoning roll calls, 59 split more often on zoning than on their other items, 31 less often.",
+      "A split vote is one with at least one no. Abstentions, recusals and absences are ignored. Taxes (11.3%) and budgets (8.9%) also split more than average; minutes almost never do (0.4%).",
+    ],
+    keyNumbers: [
+      { label: "Single-item roll calls", value: "62,993, 4,149 split (6.6%)" },
+      { label: "Zoning and land use", value: "4,659 roll calls, 562 split (12.1%)" },
+      { label: "Governments", value: "140 (130 with a zoning roll call)" },
+      {
+        label: "Governments that split more on zoning",
+        value: "59 of 91 with 10+ zoning roll calls",
+      },
+    ],
+    tables: [
+      {
+        caption: "Share of single-item roll calls with at least one no, by kind of decision",
+        columns: ["Kind (from the title)", "Roll calls", "Split"],
+        rows: [
+          ["Zoning and land use", "4,659", "12.1%"],
+          ["Taxes", "1,834", "11.3%"],
+          ["Budget and appropriations", "6,514", "8.9%"],
+          ["Everything else", "31,728", "6.6%"],
+          ["Contracts and agreements", "12,775", "4.7%"],
+          ["Appointments", "2,428", "4.1%"],
+          ["Minutes", "3,055", "0.4%"],
+          ["All", "62,993", "6.6%"],
+        ],
+      },
+    ],
+    sample: {
+      seed: 20261221,
+      n: 32,
+      agree: 32,
+      wilson95: [89.3, 100],
+      method:
+        "33 zoning and land-use roll calls with at least one no, one per item; for each, Legistar's record (/eventitems/{id}/votes) was fetched again on 2026-12-21. Agree means the record shows the same yes and no counts and the item is a zoning or land-use decision. 1 record (City of Columbia, MO) answered 403, a wall, and was not retried or counted, so 32 were judged; all 32 agreed. Seeded order: ORDER BY ((<agenda item id>*1103515245 + <seed>) % 2147483647); fetched with projects/gap-map/scripts/check-fetch.mjs (robots.txt read first, honest User-Agent).",
+    },
+    sql: `${F5_ROLL_CALLS},
+c AS (SELECT *, CASE WHEN ${F5_ZONING} THEN '1 zoning and land use' WHEN t LIKE '%budget%' OR t LIKE '%appropriat%' THEN '2 budget and appropriations' WHEN t LIKE '%tax%' THEN '3 taxes' WHEN t LIKE '%appoint%' THEN '4 appointments' WHEN t LIKE '%minutes%' THEN '5 minutes' WHEN t LIKE '%contract%' OR t LIKE '%agreement%' THEN '6 contracts and agreements' ELSE '7 everything else' END kind FROM d WHERE items=1)
+SELECT kind, COUNT(*) rollcalls, SUM(n>0) split, COUNT(DISTINCT government_id) govs FROM c GROUP BY kind UNION ALL SELECT 'all', COUNT(*), SUM(n>0), COUNT(DISTINCT government_id) FROM c ORDER BY 1;
+
+-- Within governments:
+${F5_ROLL_CALLS},
+c AS (SELECT government_id, n, ${F5_ZONING} z FROM d WHERE items=1),
+g AS (SELECT government_id, SUM(z) zr, SUM(z AND n>0) zs, SUM(NOT z) orc, SUM(NOT z AND n>0) os FROM c GROUP BY government_id)
+SELECT COUNT(*) govs, SUM(zr>=10) with_10_zoning, SUM(zr>=10 AND zs*orc > os*zr) zoning_split_more, SUM(zr>=10 AND zs*orc < os*zr) zoning_split_less FROM g`,
+    reproduce: {
+      summary:
+        "Titles and votes are in the public Meetings files, which hold only rows that pass their publication gates. They lack Legistar's source item id that this count uses to tell a consent vote copied onto many items from a vote on one item, so the public-file version counts per item and includes consent votes.",
+      steps: [
+        "Download odw-meetings-csv.zip from /data/latest/ and open odw-votes.csv, odw-agenda-items.csv and odw-meetings.csv.",
+        "Keep Legistar items on meetings dated in 2026 and their yes and no votes; group by item_id and motion_seq, and mark a group split when any vote is no.",
+        "Sort each item into a kind by the words above, in that order, from its lower-cased title, and compare the share split per kind.",
+      ],
+    },
+  },
+  {
+    id: "f6-meeting-times",
+    question: "When do city councils meet: after work or during the day?",
+    answer:
+      "Most councils of cities under 250,000 meet at 5 p.m. or later (270 of the 314 we index with meeting times); only 3 of the 20 cities of 250,000 or more do.",
+    readAt: "2026-12-21",
+    period: "Meetings 2026-01-01 to 2026-12-15.",
+    coverage:
+      "334 cities, towns and villages (of 19,445 active municipalities, 1.7%; 24.8M residents) whose council meetings come from CivicClerk (231), Legistar (95) or eScribe (8), the platforms that publish a start time, with at least 3 timed council meetings in the period. Places on AgendaCenter, the largest platform we read, are not in it: it gives no time. Counties are left out.",
+    caveats: [
+      "A city is counted as meeting after work when more than half of its council meetings start at 5 p.m. or later, and in the morning when more than half start before noon. Times are local, as the platform lists them; a listed 12:00 a.m. is treated as no time. Meetings marked cancelled, or no longer listed by the platform, are left out.",
+      "A council meeting is any meeting whose body name is the city's council (City, Town, Village, Common, Borough or Municipal Council, Mayor-and-Council, or just Council), including work sessions and special meetings; committees and youth councils are left out. Some platforms file a subcommittee or a quorum notice under the council's name, so a few such meetings are counted (2 of the 40 checked).",
+      "Counted by meetings instead of cities, 13% of the big cities' council meetings start at 5 p.m. or later (130 of 965), against 74% to 82% in the smaller bands.",
+      "These are platform users with timed listings, not a random sample of U.S. cities.",
+    ],
+    keyNumbers: [
+      { label: "Cities", value: "334" },
+      { label: "Under 250k, councils mostly at 5 p.m. or later", value: "270 of 314 (86%)" },
+      { label: "250k and over, mostly at 5 p.m. or later", value: "3 of 20" },
+      { label: "Council meetings read", value: "11,471" },
+    ],
+    tables: [
+      {
+        caption: "Cities by when most of their council meetings start, by population",
+        columns: ["Population", "Cities", "5 p.m. or later", "Before noon", "Afternoon or mixed"],
+        rows: [
+          ["250k and over", "20", "3", "4", "13"],
+          ["50k to 250k", "94", "73", "3", "18"],
+          ["10k to 50k", "151", "138", "3", "10"],
+          ["Under 10k", "69", "59", "1", "9"],
+        ],
+      },
+    ],
+    sample: {
+      seed: 20261221,
+      n: 40,
+      agree: 37,
+      wilson95: [80.1, 97.4],
+      method:
+        "40 council meetings drawn from all those counted (drawn earlier on the read day, before cancelled-and-withdrawn and active-government filters were added to the SQL; none of the 40 is withdrawn or in an inactive government); for each, the platform's record (CivicClerk /v1/Events/{id}, Legistar /v1/{client}/events/{id}, the eScribe meeting page) was fetched again on 2026-12-21. Agree means the record shows the same date and start time and is a meeting of the city's council. All 40 were judged. The 3 misses: a listing now 30 minutes later than our copy, a quorum notice filed under the council, and a council audit subcommittee filed under the council. Seeded order: ORDER BY ((<meeting id>*1103515245 + <seed>) % 2147483647); fetched with projects/gap-map/scripts/check-fetch.mjs (robots.txt read first, honest User-Agent).",
+    },
+    sql: `WITH c AS (SELECT m.government_id, m.meeting_time t, CASE WHEN g.population>=250000 THEN '1: 250k+' WHEN g.population>=50000 THEN '2: 50k-250k' WHEN g.population>=10000 THEN '3: 10k-50k' ELSE '4: <10k' END band FROM meetings m JOIN governments g ON g.id=m.government_id LEFT JOIN meeting_details md ON md.meeting_id=m.id WHERE g.gov_type='municipal' AND g.is_active=1 AND md.withdrawn_at IS NULL AND m.cancelled=0 AND m.meeting_date BETWEEN '2026-01-01' AND '2026-12-15' AND m.meeting_time IS NOT NULL AND m.meeting_time<>'00:00' AND ${CITY_COUNCIL_BODY}),
+gg AS (SELECT government_id, band, COUNT(*) n, SUM(t>='17:00') ev, SUM(t<'12:00') mo FROM c GROUP BY 1,2 HAVING COUNT(*)>=3)
+SELECT band, COUNT(*) cities, SUM(2*ev>n) mostly_5pm_or_later, SUM(2*mo>n) mostly_before_noon, SUM(2*ev<=n AND 2*mo<=n) afternoon_or_mixed, SUM(n) meetings, SUM(ev) meetings_5pm_or_later FROM gg GROUP BY band ORDER BY band`,
+    reproduce: {
+      summary:
+        "Body, date, start time and cancelled are columns of the public meetings file, and population, type and is_active are in the directory file. The public meetings file holds only meetings from sources we still read on the government's current website, so a count from it can be a little smaller.",
+      steps: [
+        "Download odw-meetings-csv.zip and odw-directory-csv.zip from /data/latest/; open odw-meetings.csv and odw-governments.csv and join them on government_id.",
+        "Keep active municipal rows, cancelled = 0, meeting_date from 2026-01-01 to 2026-12-15, a meeting_time that is not empty or 00:00, and a body that is the council by the rule in the caveats.",
+        "Per government with at least 3 such meetings, count the share starting at 17:00 or later and before 12:00; band by population.",
+      ],
+    },
+  },
+  {
+    id: "f7-council-cadence",
+    question: "How often do city councils meet?",
+    answer:
+      "Most city councils we index meet about twice a month or more: 657 of 955 (69%) met on 23 or more days in 2026, and the typical count rises with size, from 22 days in towns under 2,500 to 29 in cities of 50,000 or more.",
+    readAt: "2026-12-21",
+    period:
+      "Meeting days 2026-01-01 to 2026-12-15 (11.5 months, so twice a month is about 23 days).",
+    coverage:
+      "955 cities, towns and villages (of 19,445 active municipalities, 4.9%; 34.3M residents) whose council meetings we read from AgendaCenter (642), CivicClerk (216), Legistar (88), eScribe (7) or two of them (2), and whose council appears in our copy both by 2026-01-31 and from 2026-11-15, so a source added or dropped mid-year does not shorten the count. Counties are left out.",
+    caveats: [
+      "A meeting day is a date with any council meeting, regular or not: work sessions, special meetings and hearings count, and two meetings on one date count once. Meetings the listing marks as cancelled, or that the platform no longer lists, are left out; a cancelled meeting whose listing does not say so still counts.",
+      "A council meeting is any meeting whose body name is the city's council (City, Town, Village, Common, Borough or Municipal Council, Mayor-and-Council, or just Council); committees and youth councils are left out.",
+      "Counts are a little low rather than high: our copy can trail the platform by a few days (meetings on December 14 and 15 were often not loaded yet), a joint meeting filed under another heading is missed, and a city that posts some council agendas elsewhere is undercounted.",
+      "The typical count is the median city in each population band (the mean of the two middle cities when the band has an even count). Places that post on these platforms all year may meet more often than places that do not.",
+    ],
+    keyNumbers: [
+      { label: "Cities", value: "955" },
+      { label: "Met on 23 or more days", value: "657 (69%)" },
+      { label: "Met on fewer than 12 days", value: "8" },
+      { label: "Median days, 50k and over", value: "29" },
+      { label: "Median days, under 2,500", value: "22" },
+    ],
+    tables: [
+      {
+        caption: "Council meeting days in 2026 (to December 15), by population",
+        columns: [
+          "Population",
+          "Cities",
+          "Median days",
+          "Under 12",
+          "12 to 22",
+          "23 to 34",
+          "35 or more",
+        ],
+        rows: [
+          ["50k and over", "151", "29", "0", "22", "73", "56"],
+          ["10k to 50k", "416", "26", "2", "95", "242", "77"],
+          ["2.5k to 10k", "294", "23", "1", "123", "150", "20"],
+          ["Under 2.5k", "94", "22", "5", "50", "37", "2"],
+        ],
+      },
+    ],
+    sample: {
+      seed: 20261221,
+      n: 36,
+      agree: 34,
+      wilson95: [81.9, 98.5],
+      method:
+        "36 cities drawn from those counted (drawn earlier on the read day, before the withdrawn and active-government filters were added to the SQL; all 36 are still counted); for each, the platform's 2026 listing (the AgendaCenter page, Legistar /v1/{client}/events for the period, every page of CivicClerk /v1/Events for the period) was fetched again on 2026-12-21 and its council meeting days counted by the same body rule. Agree means our count is within 2 days of the platform's. All 36 were judged: 22 matched exactly, 12 were 1 or 2 days short (mostly meetings on December 14 and 15 not loaded yet), and 2 were 3 days short (three agendas posted on the platform but missing from our copy; three joint council meetings filed under a general heading). Seeded order: ORDER BY ((<government id>*1103515245 + <seed>) % 2147483647); fetched with projects/gap-map/scripts/check-fetch.mjs (robots.txt read first, honest User-Agent).",
+    },
+    sql: `WITH c AS (SELECT m.government_id, m.meeting_date d FROM meetings m JOIN governments g ON g.id=m.government_id LEFT JOIN meeting_details md ON md.meeting_id=m.id WHERE g.gov_type='municipal' AND g.is_active=1 AND md.withdrawn_at IS NULL AND m.cancelled=0 AND m.meeting_date BETWEEN '2026-01-01' AND '2026-12-15' AND ${CITY_COUNCIL_BODY}),
+gg AS (SELECT c.government_id, COUNT(DISTINCT c.d) days, CASE WHEN g.population>=50000 THEN '1: 50k+' WHEN g.population>=10000 THEN '2: 10k-50k' WHEN g.population>=2500 THEN '3: 2.5k-10k' ELSE '4: <2.5k' END band FROM c JOIN governments g ON g.id=c.government_id GROUP BY c.government_id HAVING MIN(c.d)<='2026-01-31' AND MAX(c.d)>='2026-11-15'),
+r AS (SELECT band, days, ROW_NUMBER() OVER (PARTITION BY band ORDER BY days) rn, COUNT(*) OVER (PARTITION BY band) cnt FROM gg)
+SELECT band, cnt cities, AVG(CASE WHEN rn IN ((cnt+1)/2, (cnt+2)/2) THEN days END) median_days, SUM(days<=11) under_12, SUM(days BETWEEN 12 AND 22) d12_22, SUM(days BETWEEN 23 AND 34) d23_34, SUM(days>=35) d35_plus FROM r GROUP BY band ORDER BY band`,
+    reproduce: {
+      summary:
+        "Body, date and cancelled are columns of the public meetings file (which already leaves out meetings the platform no longer lists), and population, type and is_active are in the directory file. The public meetings file holds only meetings from sources we still read on the government's current website, so a count from it can be a little smaller.",
+      steps: [
+        "Download odw-meetings-csv.zip and odw-directory-csv.zip from /data/latest/; open odw-meetings.csv and odw-governments.csv and join them on government_id.",
+        "Keep active municipal rows, cancelled = 0, meeting_date from 2026-01-01 to 2026-12-15, and a body that is the council by the rule in the caveats.",
+        "Per government, keep those with a council meeting on or before 2026-01-31 and on or after 2026-11-15; count distinct meeting dates and take the median per population band.",
       ],
     },
   },
