@@ -1,0 +1,347 @@
+{
+  "kind": "accuracy",
+  "dataset": "agenda_items",
+  "scope": "Agenda items, Legistar, re-check on 2026-12-21 data after the headings fix and reshape",
+  "measure": "Title, number, section, outcome, attachments",
+  "sample": "accuracy-recheck-seed20261223",
+  "checked_on": "2026-12-21",
+  "drawn": 60,
+  "judged": 59,
+  "correct": 52,
+  "bar": 0.95,
+  "method": "Seeded draw from the live agenda items of the platform (superseded_at IS NULL): key ((id*48271 + 20261223) mod 2147483647) * ((id*16807 + 20261224) mod 2147483647) mod 2147483647, ordered by key then id, leaving out 120 ids drawn by earlier checks, first 60 (GET /admin/check-sample). Each source fetched once with projects/gap-map/scripts/check-harness.mjs fetch (check-fetch.mjs etiquette: project user agent, robots.txt obeyed, >= 2 s per host; walls recorded, never worked around). 1 rows were settled by the harness's certain rules (core/src/check-harness.ts TRIAGE_RULES: nothing_to_read); the other 59 were judged by two readers blind to each other, with a third reading of 59. Unreadable rows are not judged; wrong and uncertain count against.",
+  "source": "docs/audits/legistar-reshape-2026-12-21/README.md",
+  "notes": "Failures by kind: section_wrong_heading 3; attachments_stale 1; number_missing 1; outcome_stale 1; section_minutes_copy 1. Not judged 1: wall_403 1. If every one were wrong: 52/60. Readers agreed on 59 of 59 rows they read. The two readers are the same model; the builder of the parser change read all 59 rows against the whole agenda, and that reading stands (it moved 3 verdicts). The reshape changed 4.5% of live rows and 4 of the 59 judged, so most of the difference from the check before it (42/60) is not its effect.",
+  "readers": {
+    "rows": 59,
+    "agreed": 59,
+    "disagreed": 0,
+    "third_readings": 59
+  },
+  "run_card": {
+    "rows": 60,
+    "decided_by_rule": {
+      "nothing_to_read": 1
+    },
+    "reader_rows": 59,
+    "reader_rows_before": 60,
+    "reader_row_saving_pct": 1.7,
+    "shadow": {
+      "legistar_nearest_heading": {
+        "called": 7,
+        "agreed": 7,
+        "disagreed": []
+      }
+    }
+  },
+  "rows": [
+    {
+      "agenda_item_id": 488350,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 75939,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 897281,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 856543,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 835022,
+      "verdict": "wrong",
+      "kind": "section_wrong_heading",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 516650,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 506161,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 671375,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 75540,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 509583,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 471112,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 768998,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 755138,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 1058099,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 1064449,
+      "verdict": "wrong",
+      "kind": "outcome_stale",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 20824,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 902540,
+      "verdict": "wrong",
+      "kind": "section_minutes_copy",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 489688,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 481383,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 475878,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 733689,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 894175,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 1059594,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 464925,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 533654,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 640344,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 617494,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 533080,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 122003,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 479177,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 514851,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 482972,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 69148,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 791774,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 711968,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 153901,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 582116,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 573176,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 679357,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 85240,
+      "verdict": "wrong",
+      "kind": "attachments_stale",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 893368,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 505777,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 562953,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 72745,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 520348,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 77400,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 783616,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 507502,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 546756,
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "agenda_item_id": 488378,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 661011,
+      "verdict": "wrong",
+      "kind": "section_wrong_heading",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 95296,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 819993,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 489522,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 542260,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 528282,
+      "verdict": "wrong",
+      "kind": "number_missing",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 522988,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 42037,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 505362,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "agenda_item_id": 517594,
+      "verdict": "wrong",
+      "kind": "section_wrong_heading",
+      "decided_by": "third"
+    }
+  ]
+}
