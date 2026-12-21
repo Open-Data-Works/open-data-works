@@ -15,7 +15,8 @@ description: Findings editor. ALWAYS invoke this skill when adding, changing or 
 2. Hand check: a seeded sample (`ORDER BY ((<id>*1103515245 + <seed>) % 2147483647)`), at least
    `FINDING_MIN_SAMPLE` (30) rows **judged** against the original source, agreement at least
    `FINDING_MIN_AGREEMENT` (90%). Rows behind a wall (403) are not retried or counted: `n` is the
-   rows judged, and the method says how many were drawn. Fetch with `scripts/check-fetch.mjs`.
+   rows judged, and the method says how many were drawn. Run it with the `accuracy-check` skill
+   (`scripts/check-harness.mjs --type rows`: the seeded draw from the sample SQL's rows, fetch, tally).
 3. Add the entry. `wilson95` must equal `wilson(agree, n)` from `trust.ts` (a test checks it).
 4. Wording: never overclaim; "in the governments we index" wherever coverage says so; "had an item
    on" a moratorium, never "adopted"; counts only, no names of private individuals or officials.
