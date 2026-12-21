@@ -815,6 +815,7 @@ export {
   nextDiscoverStage,
   nextDiscoverWork,
   sourcesTsv,
+  parseSourcesTsv,
   unreadSources,
 } from "./meetings-discover.js";
 export type { DiscoverChunk, DiscoverStage, DiscoverState } from "./meetings-discover.js";

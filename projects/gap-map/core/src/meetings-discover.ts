@@ -8,6 +8,7 @@
 // --apply). The state file records the stage each chunk reached, so a stopped run resumes at the
 // stage it stopped in. Pure helpers only; the script does the calls.
 import { AGENDA_ITEM_PLATFORMS } from "./agenda-items.js";
+import { isMeetingPlatform, type MeetingPlatform } from "./meetings.js";
 import type { RediscoveryScope } from "./meetings-rediscover.js";
 
 /** A chunk's stages, in order. `done`: every stage ran. */
@@ -133,6 +134,30 @@ export function unreadSources(
 /** One line per source, as meetings-load.mjs --sources reads it. */
 export function sourcesTsv(sources: readonly { id: number; platform: string; tenant: string }[]) {
   return sources.map((s) => `${s.id}\t${s.platform}\t${s.tenant}\n`).join("");
+}
+
+/**
+ * The sources a `meetings-load.mjs --sources` file lists, in order: every line (blank lines and
+ * `#` comments skipped), only `platform`'s when given, and no more than `limit` only when one is
+ * given. A bad line throws. (On 2026-12-21 a default limit of 50 silently cut each discovery
+ * chunk's list, leaving 82 new sources never loaded.)
+ */
+export function parseSourcesTsv(
+  text: string,
+  opts: { platform?: string; limit?: number } = {},
+): { id: number; platform: MeetingPlatform; tenant: string }[] {
+  const sources = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith("#"))
+    .map((l) => {
+      const [id, p, tenant] = l.split("\t");
+      if (!/^\d+$/.test(id ?? "") || !isMeetingPlatform(p) || !tenant)
+        throw new Error(`bad sources line: ${l}`);
+      return { id: Number(id), platform: p, tenant };
+    })
+    .filter((s) => opts.platform === undefined || s.platform === opts.platform);
+  return opts.limit === undefined ? sources : sources.slice(0, opts.limit);
 }
 
 /**
