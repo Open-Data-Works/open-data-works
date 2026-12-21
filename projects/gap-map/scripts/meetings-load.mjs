@@ -9,7 +9,8 @@
 //       [--limit 50] [--since YYYY-MM-DD] [--hosts 1] [--api URL] [--secret-file PATH]
 //       (--limit may exceed one sources page: pages are read with offset until it is met)
 //   node projects/gap-map/scripts/meetings-load.mjs --sources sources.tsv [--out DIR] [--since ...]
-//       (exactly the sources listed: tab-separated id, platform, tenant per line, e.g. to re-load
+//       (exactly the sources listed, all of them unless --limit is given: tab-separated id,
+//        platform, tenant per line, e.g. to re-load
 //        the few a fix touched. With --out it is a dry run, no admin key: raw responses and a
 //        summary.json of parsed counts are written to DIR, nothing is posted)
 //
@@ -56,6 +57,7 @@ import {
   MEETING_DATE_FLAGS,
   checkMeetingDates,
   isMeetingPlatform,
+  parseSourcesTsv,
   meetingListingUrl,
   meetingLoadQueue,
   nextListingUrl,
@@ -75,7 +77,8 @@ const platform = option(args, "platform", undefined);
 const state = option(args, "state", undefined)?.toUpperCase();
 /** GET /admin/meetings/sources page size (core MAX_MEETING_SOURCES_PAGE). */
 const SOURCES_PAGE = MAX_MEETING_SOURCES_PAGE;
-const limit = Number(option(args, "limit", "50"));
+const limitArg = option(args, "limit", undefined);
+const limit = Number(limitArg ?? "50");
 const yearAgo = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
 const since = option(args, "since", yearAgo);
 const sweep = !args.includes("--no-sweep");
@@ -361,17 +364,11 @@ async function loadSource(source) {
 let sources;
 if (dryRun) mkdirSync(outDir, { recursive: true });
 if (sourcesFile !== undefined) {
-  sources = readFileSync(sourcesFile, "utf8")
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l && !l.startsWith("#"))
-    .map((l) => {
-      const [id, p, tenant] = l.split("\t");
-      if (!isMeetingPlatform(p) || !tenant) throw new Error(`bad sources line: ${l}`);
-      return { id: Number(id), platform: p, tenant };
-    })
-    .filter((s) => !platform || s.platform === platform)
-    .slice(0, limit);
+  // Every listed source unless --limit is given (parseSourcesTsv).
+  sources = parseSourcesTsv(readFileSync(sourcesFile, "utf8"), {
+    ...(platform === undefined ? {} : { platform }),
+    ...(limitArg === undefined ? {} : { limit }),
+  });
 } else {
   if (args.includes("--refresh")) {
     let afterId = 0;
