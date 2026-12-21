@@ -22,6 +22,7 @@ const row = (over: Partial<GoverningStaleRow> = {}): GoverningStaleRow => ({
   governing_latest: null,
   other_latest: null,
   reachable: 1,
+  holds: 0,
   sources: "agendacenter:https://www.example.gov",
   ...over,
 });
@@ -71,7 +72,21 @@ describe("classifyGoverningStaleness", () => {
       reason: null,
       flagged: false,
     });
-    expect(classifyGoverningStaleness(row(), AS_OF).status).toBe("no_meetings");
+  });
+  it("flags a source that answers but holds no meeting, not a failing or upcoming-only one", () => {
+    expect(classifyGoverningStaleness(row(), AS_OF)).toMatchObject({
+      status: "no_meetings",
+      reason: "source_empty",
+      flagged: true,
+      governing_age_days: null,
+    });
+    // Nothing loads: a fetch problem first. Only upcoming or cancelled meetings: not empty.
+    for (const over of [{ reachable: 0 }, { holds: 1 }])
+      expect(classifyGoverningStaleness(row(over), AS_OF)).toMatchObject({
+        status: "no_meetings",
+        reason: null,
+        flagged: false,
+      });
   });
   it("honours a wider window", () => {
     const r = classifyGoverningStaleness(row({ governing_latest: "2026-07-01" }), AS_OF, 180);
@@ -93,8 +108,10 @@ async function seeded() {
     { id: "6", name: "Empty", status: "found", population: 500 },
     { id: "7", name: "Shared Town", status: "found", population: 8000 },
     { id: "8", name: "Moved Website", status: "found", population: 7000 },
+    { id: "9", name: "Upcoming Only", status: "found", population: 400 },
+    { id: "10", name: "All Withdrawn", status: "found", population: 300 },
   ]);
-  for (const id of ["1", "2", "3", "4", "5", "6", "7", "8"]) {
+  for (const id of ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]) {
     const cid = Number(id) * 10;
     sqlite.exec(`
       INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
@@ -145,6 +162,11 @@ async function seeded() {
   meeting("7", "Library Board", day(-1));
   meeting("8", "Town Council", day(-500));
   meeting("8", "Library Board", day(-1));
+  meeting("9", "City Council", day(14));
+  meeting("10", "City Council", day(-20));
+  sqlite.exec(`INSERT INTO meeting_details (meeting_id, last_seen_at, last_seen_snapshot_id,
+                 withdrawn_at, withdrawn_snapshot_id, updated_at)
+               VALUES (${n}, '2026-12-01', 2, '2026-12-02', 2, '2026-12-02')`);
   return { db, sqlite };
 }
 
@@ -154,7 +176,7 @@ describe("governingStaleness", () => {
     const r = await governingStaleness(db);
     const by = new Map(r.items.map((i) => [i.government_id, i]));
     // 7 is shared, 8's source is on a website layer 1 no longer stands behind: neither is read.
-    expect([...by.keys()].sort()).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect([...by.keys()].sort()).toEqual(["1", "10", "2", "3", "4", "5", "6", "9"]);
     expect(by.get("1")).toMatchObject({
       status: "stale",
       reason: "others_fresh",
@@ -175,15 +197,18 @@ describe("governingStaleness", () => {
       reason: "governing_missing",
       flagged: true,
     });
-    expect(by.get("6")).toMatchObject({ status: "no_meetings" });
-    expect(r.counts).toEqual({ fresh: 1, stale: 3, no_governing_body: 1, no_meetings: 1 });
+    for (const id of ["6", "10"])
+      expect(by.get(id)).toMatchObject({ reason: "source_empty", flagged: true, holds: 0 });
+    expect(by.get("9")).toMatchObject({ status: "no_meetings", flagged: false, holds: 1 });
+    expect(r.counts).toEqual({ fresh: 1, stale: 3, no_governing_body: 1, no_meetings: 3 });
     expect(r.reasons).toEqual({
       others_fresh: 1,
       governing_missing: 1,
       source_answers: 1,
       source_failing: 1,
+      source_empty: 2,
     });
-    expect(r.items.map((i) => i.government_id)).toEqual(["2", "1", "3", "4", "5", "6"]);
+    expect(r.items.map((i) => i.government_id)).toEqual(["2", "1", "3", "4", "5", "6", "9", "10"]);
     // Every status and reason the report can carry is one the vocabulary lists.
     expect(Object.keys(r.counts)).toEqual([...GOVERNING_STALE_STATUSES]);
     expect(Object.keys(r.reasons)).toEqual([...GOVERNING_STALE_REASONS]);

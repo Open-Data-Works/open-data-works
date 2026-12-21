@@ -34,7 +34,8 @@ export const MAX_REDISCOVERY_QUEUE = 200;
 
 /**
  * Which governments the queue lists (`GET /admin/meetings/rediscover-queue?scope=`):
- * `stale` — flagged by meetings-stale.ts (a governing body gone quiet in the sources we read);
+ * `stale` — flagged by meetings-stale.ts (a governing body gone quiet in the sources we read, or
+ * a source that answers but holds no meeting);
  * `no_source` — a found website and no meeting source at all (discovery: the first platform).
  */
 export const REDISCOVERY_SCOPES = ["stale", "no_source"] as const;
@@ -370,8 +371,11 @@ export function rediscoveryResearchItem(
       target.reason === "no_source"
         ? "Platform discovery (scripts/meetings-rediscover.mjs --scope no_source): no meeting " +
           "source yet for this government."
-        : `Platform re-discovery (scripts/meetings-rediscover.mjs): the governing body's latest ` +
-          `meeting in the sources read is ${target.governing_latest ?? "none"}.`,
+        : target.reason === "source_empty"
+          ? "Platform re-discovery (scripts/meetings-rediscover.mjs): a meeting source answers " +
+            "but holds no meeting."
+          : `Platform re-discovery (scripts/meetings-rediscover.mjs): the governing body's latest ` +
+            `meeting in the sources read is ${target.governing_latest ?? "none"}.`,
   };
 }
 

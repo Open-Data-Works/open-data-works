@@ -928,7 +928,10 @@ Council stops at 2024-10-03, the city moved to CivicClerk). Checked routinely, r
    meeting older than `days`), `no_governing_body`, `no_meetings`. A stale one is flagged when
    another body is current (`others_fresh`) or a source still loads (`source_answers`), and a
    government with no governing body at all is flagged while another body is current
-   (`governing_missing`: a council that moved before the loaded window, or never posted there); every
+   (`governing_missing`: a council that moved before the loaded window, or never posted there), and
+   so is one whose source loads but holds no meeting of any date (`source_empty`, status
+   `no_meetings`: agendas posted elsewhere now, or a dormant portal; upcoming-only or cancelled-only
+   sources are not empty); every
    source failing (`source_failing`) is a fetch problem, not flagged. The governing body is told by
    name from one registry (`governing-body-names.ts`: LIKE shapes over the name with punctuation
    made spaces and a space at each end, so `% water %` is a word and Clearwater City Council stays

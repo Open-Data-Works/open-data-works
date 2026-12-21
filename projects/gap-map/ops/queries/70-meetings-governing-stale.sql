@@ -1,15 +1,19 @@
--- meetings-governing-stale — governments whose governing body's latest meeting is over 90 days old while another body is current or a source still loads, or that have no governing body while another body is current: the sign of a platform move (Rockport TX). Flagged only, most populous first.
+-- meetings-governing-stale — governments whose source answers but holds no meeting, or whose governing body's latest meeting is over 90 days old while another body is current or a source still loads, or that have no governing body while another body is current: the sign of a platform move (Rockport TX). Flagged only, most populous first.
 -- GENERATED from core/src/meetings-stale.ts governingStaleOpsSql() (the body names from
 -- core/src/governing-body-names.ts): do not edit the SQL by hand; change the registry and paste
 -- the new output (core/src/__tests__/meetings-stale.test.ts fails until this file matches). The api's
 -- GET /admin/meetings/stale applies the same rule and also counts the governments not flagged.
 -- reason: others_fresh (another body met in the last 90 days), governing_missing (no governing
--- body at all, another body current) or source_answers (no body is
--- current, but a source still loads). Next step: scripts/meetings-rediscover.mjs. Params: none.
+-- body at all, another body current), source_empty (a source loads but holds no meeting of any
+-- date) or source_answers (no body is current, but a source still loads). Next step:
+-- scripts/meetings-rediscover.mjs. Params: none.
 WITH a AS (
 WITH src AS (
   SELECT ms.id, ms.government_id, ms.platform || ':' || ms.tenant AS label,
-         CASE WHEN ms.status = 'active' AND ms.last_outcome = 'loaded' THEN 1 ELSE 0 END AS ok
+         CASE WHEN ms.status = 'active' AND ms.last_outcome = 'loaded' THEN 1 ELSE 0 END AS ok,
+         EXISTS (SELECT 1 FROM meetings h
+                 LEFT JOIN meeting_details hd ON hd.meeting_id = h.id
+                 WHERE h.meeting_source_id = ms.id AND hd.withdrawn_at IS NULL) AS holds
   FROM meeting_sources ms
   JOIN governments g ON g.id = ms.government_id AND g.is_active = 1
   JOIN government_websites gw
@@ -33,16 +37,18 @@ WITH src AS (
          max(CASE WHEN governing = 0 THEN latest END) AS other_latest
   FROM bg GROUP BY 1
 ), r AS (
-  SELECT government_id, max(ok) AS reachable, group_concat(label, ', ') AS sources
+  SELECT government_id, max(ok) AS reachable, max(holds) AS holds,
+         group_concat(label, ', ') AS sources
   FROM src GROUP BY 1
 )
 SELECT g.id AS government_id, g.name, g.state, g.population,
-       k.governing_latest, k.other_latest, r.reachable, r.sources
+       k.governing_latest, k.other_latest, r.reachable, r.holds, r.sources
 FROM r JOIN governments g ON g.id = r.government_id
 LEFT JOIN k ON k.government_id = r.government_id
 )
 SELECT government_id, name, state, population, governing_latest, other_latest, reachable, sources,
-       CASE WHEN governing_latest IS NULL THEN 'governing_missing'
+       CASE WHEN governing_latest IS NULL AND other_latest IS NULL THEN 'source_empty'
+            WHEN governing_latest IS NULL THEN 'governing_missing'
             WHEN other_latest >= date('now', '-90 days') THEN 'others_fresh'
             ELSE 'source_answers' END AS reason,
        CAST(julianday('now', 'start of day') - julianday(governing_latest) AS INTEGER)
@@ -50,4 +56,5 @@ SELECT government_id, name, state, population, governing_latest, other_latest, r
 FROM a
 WHERE (governing_latest < date('now', '-90 days') AND (other_latest >= date('now', '-90 days') OR reachable = 1))
    OR (governing_latest IS NULL AND other_latest >= date('now', '-90 days'))
+   OR (governing_latest IS NULL AND other_latest IS NULL AND reachable = 1 AND holds = 0)
 ORDER BY population DESC, government_id

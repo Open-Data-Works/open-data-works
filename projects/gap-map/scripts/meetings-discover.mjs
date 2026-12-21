@@ -18,8 +18,8 @@
 //       [--since YYYY-MM-DD] [--max-minutes 110]
 //
 // --scope no_source (default) reads the governments with no meeting source yet (keyset cursor);
-// --scope stale the governments whose governing-body meetings went stale, i.e. those that may have
-// moved platform (offset). One state file reads one scope: start a new file for the other.
+// --scope stale the governments whose governing-body meetings went stale, or whose source answers
+// but holds no meeting, i.e. those that may have moved platform (offset). One state file reads one scope: start a new file for the other.
 //
 // --state is the run's memory (core DiscoverState: each chunk's cursor, stage, counts and the
 // running tally of meetings platforms we do not read). Start it again with the same --state after
