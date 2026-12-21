@@ -1019,7 +1019,24 @@ function restartSections<T extends { itemNumber: string | null; matterId: string
     // Approving the minutes heads the minutes it approves (West Allis WI: "C. APPROVAL OF
     // MINUTES" over "1. July 2, 2026 AARB Minutes."); other acts head nothing.
     const named = headingText(title);
-    const act = ACT_RE.test(named) && !MINUTES_HEADING_RE.test(named);
+    // An opening act heads the rows printed right under it when they restart in another kind
+    // and its own numbering resumes after them (Deltona FL: "3. INVOCATION AND PLEDGE TO THE
+    // FLAG:" over "A.", then "4."; Rutherford Co NC: "I. Call To Order" over "A. Pledge of
+    // Allegiance" ... "D. Agenda Approval", then "II."). The rows stay items. Vicksburg MS's
+    // "4. Adopt Agenda", with "Routine Agenda:" printed before its "A.", heads nothing.
+    // The rows under it must be acts too (the pledge, approving the agenda; Deltona's
+    // invocation): Sonoma Co CA's "I. 9:00 A.M. CALL TO ORDER" heads no "1. Proclamation".
+    const firstChild = headingText(titleOf(next).trim());
+    const opening =
+      OPENING_ACT_RE.test(named) &&
+      (OPENING_ACT_RE.test(firstChild) ||
+        ACT_RE.test(firstChild) ||
+        /^agenda (approval|adoption)\b/i.test(firstChild)) &&
+      !decided(head) &&
+      restarts &&
+      adjacent() &&
+      resumes();
+    const act = ACT_RE.test(named) && !MINUTES_HEADING_RE.test(named) && !opening;
     if (act || (title !== "" && !looksLikeRowHeading(title))) continue;
     // A run that numbers itself from 1 under its own letters is proof too, matter or not (Contra
     // Costa: "6. PRESENTATIONS" over "PR.1", "PR.2", proclamations with no matter); "PR.3" first,
@@ -1065,6 +1082,17 @@ function restartSections<T extends { itemNumber: string | null; matterId: string
   return { headers, parent, continued, decidedHeads };
 }
 
+/**
+ * A row between items that notes what happens, not a label over them: "Close Public Hearing",
+ * "Open Public Hearing", "ITEM #13 MOVED FROM REGULAR CALENDAR TO CONSENT CALENDAR BY ADDENDUM".
+ */
+const NOTE_LABEL_RE =
+  /^(open|opens|close|closes|closed|reopen|continue[sd]?|items?\s*(#|nos?\.?)?\s*\d)\b|\baddendum\b|\badded\b|\bmoved\b/i;
+
+/** An act that opens a meeting: "Call to Order", "INVOCATION AND PLEDGE", "Roll Call". */
+const OPENING_ACT_RE =
+  /^(call(ing)? (the meeting |meeting )?to order|invocation|pledge|prayer|opening|moment of silence|roll call)\b/i;
+
 /** A break in the meeting, the whole title: "LUNCH", "Lunch Break", "RECESS", "Break". */
 const BREAK_RE = /^((lunch|dinner)( break| recess)?|break|recess)$/i;
 
@@ -1093,6 +1121,25 @@ function looksLikeRowHeading(title: string): boolean {
   const t = untimed.replace(START_TIME_RE, "");
   if (t !== untimed && /[a-z]/.test(t.replace(/\([^)]*\)/g, ""))) return false;
   if (!/[A-Za-z]/.test(t) || /^page ?break$/i.test(t) || /https?:|@|www\./i.test(t)) return false;
+  // An office with its number heads what it sponsors, like a department (Harris Co TX:
+  // "Commissioner, Precinct 4" after "County Judge").
+  if (OFFICE_LABEL_RE.test(t)) return true;
+  // The items a heading spans, printed after its name (Riverside CA: "CLOSED SESSIONS - Item #
+  // 9-14", "PUBLIC HEARING - Item # 8"): the name decides.
+  const ranged = t.replace(ITEM_RANGE_RE, "");
+  if (ranged !== t && ranged !== "") return looksLikeRowHeading(ranged);
+  // A name in capitals with a note in parentheses after it (Mat-Su AK: "AGENCY REPORTS (MSB
+  // 2.12.082; Seven minutes per person)", "INTRODUCTIONS (For Public Hearing 10/20/26, ...)").
+  // A note that reads as an instruction is not ("TIME ALLOCATION (Items will not be heard prior
+  // to the time stated)").
+  const noted = /^([^a-z()]*[A-Z][^a-z()]*?)\s*\(([^()]*)\)$/.exec(t);
+  if (
+    noted &&
+    !/\b(will|shall|may|must|cannot|not)\b/i.test(noted[2]!) &&
+    looksLikeHeading(noted[1]!.replace(/[^A-Z &/,'-]/g, ""))
+  ) {
+    return looksLikeRowHeading(noted[1]!);
+  }
   if (/^(note|notes|please)\b/i.test(t)) return false;
   if (/\d{1,2}:\d{2}|\d[-/]\d|\b\d{1,2} ?[ap]\.? ?m\b|^\W*\d/i.test(t)) return false;
   if (!/[a-z]/.test(t)) return t.length <= 200;
@@ -1108,14 +1155,73 @@ function looksLikeRowHeading(title: string): boolean {
     const capitalised = words.filter((w) => /^[A-Z]/.test(w)).length;
     if (words.length > 0 && capitalised / words.length >= 0.6) return t.length <= 200;
   }
-  // A note is not ("TIME ALLOCATION (Items will not be heard prior to the time stated)").
+  // A note is not ("TIME ALLOCATION (Items will not be heard prior to the time stated)"). A name
+  // of a few capitalised words may end with a period (Westchester Co NY: "Acquisition &
+  // Contract.").
+  const titled =
+    /^[^.?!]+\.$/.test(t) &&
+    t.split(/\s+/).length <= 4 &&
+    !ACT_RE.test(t) &&
+    (t.match(/[A-Za-z]+/g) ?? []).every((w) => /^[A-Z]/.test(w));
   return (
     t.length <= 80 &&
     !/\d/.test(t) &&
-    !/[.?!]$/.test(t) &&
+    (titled || !/[.?!]$/.test(t)) &&
     !/\b(will|shall|may|must|cannot)\b/i.test(t)
   );
 }
+
+/** Office titles that agendas print as sponsor rows, with or without a district number. */
+const OFFICE_TITLE =
+  "(?:commissioner|council\\s?(?:member|man|woman)|councilor|supervisor|alder(?:man|woman|person)?|constable|justice of the peace|legislator|trustee)";
+/** "Commissioner, Precinct 4", "Precinct 2 Commissioner", "Supervisor, District 3", "Ward 5 Alderman". */
+const OFFICE_LABEL_RE = new RegExp(
+  `^(?:${OFFICE_TITLE},?\\s+(?:precinct|district|ward|pct\\.?)\\s*(?:no\\.?\\s*|#\\s*)?\\d{1,2}|(?:precinct|district|ward)\\s*(?:no\\.?\\s*|#\\s*)?\\d{1,2},?\\s+${OFFICE_TITLE})$`,
+  "i",
+);
+
+/** The items a heading spans, after its name: " - Item # 9-14", " - Items 3 through 5", " (Item #8)". */
+const ITEM_RANGE_RE =
+  /\s*(?:[-\u2013\u2014:]\s*)?\(?\s*items?\s*(?:#|nos?\.?)?\s*\d{1,3}(?:\s*(?:[-\u2013\u2014,&]|through|to|and)\s*\d{1,3})*\s*\)?$/i;
+
+/** A person's title before a surname: "Chairman", "Supervisor", "Vice Chair", "Mr.". */
+const PERSON_TITLE =
+  "(?:(?:vice[- ])?chair(?:man|woman|person)?|supervisor|commissioner|council\\s?(?:member|man|woman)|councilor|alder(?:man|woman|person)|legislator|(?:vice[- ])?mayor|president|trustee|select(?:man|woman)|judge|mr\\.?|mrs\\.?|ms\\.?|dr\\.?)";
+/** A surname, with a first name or initial before it: "Doe", "Jane Doe", "J. Doe", "O'Neil-Smith". */
+const PERSON_NAME =
+  "(?:[A-Z]\\.\\s?|[A-Z][a-z'\u2019]+\\s)?[A-Z][a-z'\u2019]+(?:-[A-Z][a-z'\u2019]+)?";
+const PERSON_TITLE_RE = new RegExp(`^${PERSON_TITLE}\\s+`, "i");
+const PERSON_NAME_RE = new RegExp(`^${PERSON_NAME}$`);
+const INITIAL_NAME_RE = new RegExp(`^[A-Z]\\.\\s?${PERSON_NAME}$`);
+/** "Chairman Doe", "Supervisor Jane Roe", "R. Doe". */
+function isPerson(p: string): boolean {
+  const titled = PERSON_TITLE_RE.exec(p);
+  return titled ? PERSON_NAME_RE.test(p.slice(titled[0].length)) : INITIAL_NAME_RE.test(p);
+}
+/** Words a section's name ends with, never a surname ("Supervisor Reports", "Mayor Comments"). */
+const NOT_A_NAME_RE =
+  /\b(reports?|comments?|items?|matters?|business|announcements?|updates?|communications?|office|department|court|agenda|session|committee|board|council|precinct|district|ward|presentations?|proclamations?|recognitions?|appointments?|minutes|calendar|hearings?|remarks|concerns|requests?)\b/i;
+
+/**
+ * A row that names only the people who bring the items after it (Fresno Co CA: "Chairman Doe",
+ * "Supervisor Roe and Supervisor Poe" between department rows; Westchester Co NY: "R. Doe" under
+ * "Acquisition & Contract."): it heads nothing and ends nothing; the items stay under the heading
+ * above it. An office with a district number is a heading (OFFICE_LABEL_RE).
+ */
+function isPersonLabel(title: string): boolean {
+  const t = headingText(title).replace(/[.:]$/, "");
+  if (t === "" || NOT_A_NAME_RE.test(t)) return false;
+  const people = t.split(/\s*(?:,\s*(?:and\s+)?|\s+and\s+|\s*&\s*)/);
+  return people.length <= 4 && people.every((p) => isPerson(p.trim()));
+}
+
+/**
+ * How to attend, not a heading over items (Mat-Su AK: "WAYS TO PARTICIPATE IN THE ASSEMBLY
+ * MEETING IF YOU CANNOT ATTEND IN PERSON:"; Ledyard CT: "In-Person: Council Chambers Town Hall
+ * Annex Remote: ..."): it heads nothing and ends nothing.
+ */
+const ATTENDANCE_NOTICE_RE =
+  /^(ways to (participate|attend|watch|view|join|comment)|how to (participate|attend|watch|view|join|comment)|in[- ]person\b|remote(ly)?\b|virtual(ly)?\b|teleconference\b|zoom\b|(public )?(participation|attendance)\b|watch (the )?(meeting|live)|observe\b|telephonic\b|join (the|this) meeting)/i;
 
 /** A trailing time allotment: " - 25 minutes", "(10 Minutes)", "(Limited to 15 Minutes)". */
 const TIME_ALLOTMENT_RE =
@@ -1225,17 +1331,51 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
   sequenceOf: (r: T) => unknown,
   titleOf: (r: T) => string,
   decided: (r: T) => boolean,
+  /**
+   * Where a row with no sequence of its own reads its heading (a minutes-only row, placed after
+   * its minutes neighbour): it takes the headings in force there and changes none.
+   */
+  placeOf: (r: T) => number | null = () => null,
 ): {
   /** `outerRow`: the unnumbered row that printed `outer`. */
   headingOf: Map<T, { outer: string | null; inner: string | null; outerRow: T | null }>;
   numberedHeads: Set<T>;
   bareItems: Set<T>;
 } {
-  const ordered = rows
+  const sequenced = rows
     .map((r, i) => ({ r, i, s: sequenceOf(r) }))
     .filter((x): x is { r: T; i: number; s: number } => typeof x.s === "number")
     .sort((a, b) => a.s - b.s || a.i - b.i)
     .map((x) => x.r);
+  const passive = new Set<T>();
+  const ordered = rows
+    .map((r, i) => {
+      const s = sequenceOf(r);
+      if (typeof s === "number") return { r, i, s };
+      const at = sequenced.length > 0 ? placeOf(r) : null;
+      if (at === null) return null;
+      passive.add(r);
+      return { r, i, s: at };
+    })
+    .filter((x): x is { r: T; i: number; s: number } => x !== null)
+    .sort((a, b) => a.s - b.s || a.i - b.i)
+    .map((x) => x.r);
+  // An agenda laid out in sections numbers them at its top level ("I.", "II.", ... over unnumbered
+  // or differently numbered items): a heading row of that level ends any unnumbered heading above
+  // it (Ledyard CT: "In-Person: ..." above "I. CALL TO ORDER" heads nothing after it). Only when
+  // no row of that level is a matter: Riverside CA numbers its matters "3", "4" under
+  // "COMMUNICATIONS", and a numbered act there ("1. Roll Call") leaves the heading as it is.
+  const numberedInOrder = sequenced.filter((r) => isItemNumber(r.itemNumber));
+  const kinds = numberKinds(numberedInOrder);
+  const kindCase = (r: T) =>
+    `${kinds.get(r)!}:${/[a-z]/.test(numberStem(r.itemNumber!)) ? "lower" : "upper"}`;
+  const top = numberedInOrder[0] ? kindCase(numberedInOrder[0]) : null;
+  // Digits at the top level are as often bare items as sections (Ann Arbor MI: "1 Policy Agenda
+  // Feedback" under "UNFINISHED BUSINESS"): only roman numerals or letters count.
+  const topIsSections =
+    top !== null &&
+    !top.startsWith("digit") &&
+    !numberedInOrder.some((r) => r.matterId && kindCase(r) === top);
   const headingOf = new Map<
     T,
     { outer: string | null; inner: string | null; outerRow: T | null }
@@ -1263,6 +1403,11 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
       inner: inner?.name ?? null,
       outerRow: outer === null ? null : outerRow,
     });
+    if (passive.has(r)) continue;
+    if (numbered && topIsSections && !r.matterId && kindCase(r) === top) {
+      closeRun();
+      outer = null;
+    }
     if (!numbered && r.matterId && inner) numberedHeads.add(inner.row);
     if (numbered && outer !== null) {
       if (run.length === 0) runOk = /^(1|a|i)$/i.test(numberStem(r.itemNumber!));
@@ -1313,7 +1458,21 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
       }
       continue;
     }
-    if (!looksLikeRowHeading(title)) continue;
+    // How to attend, and the people who bring the items after them, head nothing and end
+    // nothing.
+    if (
+      unnumbered(r.itemNumber) &&
+      (ATTENDANCE_NOTICE_RE.test(headingText(title)) || isPersonLabel(title))
+    )
+      continue;
+    // A numbered row in capitals heads the unnumbered matters under it whatever digits its name
+    // holds (Ledyard CT: "X. PREPARATIONS FOR FISCAL YEAR 2027/2028 BUDGET UPDATE"); a time is
+    // no name.
+    const capsName =
+      numbered &&
+      looksLikeHeading(title.replace(/[\d/#.,:-]/g, "")) &&
+      !/\d{1,2}:\d{2}/.test(title);
+    if (!looksLikeRowHeading(title) && !capsName) continue;
     const name = rowHeadingName(title);
     if (!name) continue;
     if (numbered) inner = { name, row: r };
@@ -1425,8 +1584,36 @@ export function parseLegistarItems(text: string): ParsedAgenda {
   // Presentations" with nothing under it this time); acts ("Call To Order") stay items. A row that
   // names a group of items ("D. Action Items") is a heading in any agenda, sectioned or not.
   const sectioned = [...headers].some((h) => !byNumber.suffixOnly.has(h));
+  // A row with no agenda sequence (the minutes') reads its heading where the minutes print it:
+  // after the nearest row above it in EventItemMinutesSequence that has an agenda place (Newark NJ: "7Ma"–"7Mq" motions, minutes-only, printed under the
+  // agenda's last heading "MOTIONS", not under "7. RESOLUTIONS").
+  const minutesOf = (r: Row): number | null => {
+    const v = r.raw.EventItemMinutesSequence;
+    return typeof v === "number" && Number.isFinite(v) ? v : null;
+  };
+  const anchors = rows
+    .filter((r) => seqOfRow(r) !== null && minutesOf(r) !== null)
+    .sort((a, b) => minutesOf(a)! - minutesOf(b)!);
+  const placeOf = (r: Row): number | null => {
+    const own = seqOfRow(r);
+    if (own !== null) return own;
+    // A minutes copy of an agenda row (Round Rock's second reading of H.1) is left where it
+    // was, under nothing: only a matter the agenda does not list reads the minutes' place.
+    if (r.matterId && seqOfMatter.has(r.matterId)) return null;
+    const m = minutesOf(r);
+    if (m === null) return null;
+    let above: Row | null = null;
+    for (const a of anchors) if (minutesOf(a)! < m) above = a;
+    return above ? seqOfRow(above)! + 0.5 : null;
+  };
   // Headings printed as rows of their own (no number, or a number over un-numbered matters).
-  const running = runningHeadings(rows, (r) => r.raw.EventItemAgendaSequence, titleOf, isDecided);
+  const running = runningHeadings(
+    rows,
+    (r) => r.raw.EventItemAgendaSequence,
+    titleOf,
+    isDecided,
+    placeOf,
+  );
   for (const r of running.numberedHeads) headers.add(r);
   for (const r of rows) {
     const stem = isItemNumber(r.itemNumber) ? numberStem(r.itemNumber!) : null;
@@ -1440,12 +1627,9 @@ export function parseLegistarItems(text: string): ParsedAgenda {
   // "E.-1."). Where the site numbers items under a letter printed after them (its Board of
   // Adjustment: "NEW BUSINESS" over "F.-1.", "F.-2.", then "F. ADJOURNMENT"), the unnumbered
   // heading counts if it is printed below the last numbered heading above the item.
-  const seqOf = (r: Row): number | null => {
-    const v = r.raw.EventItemAgendaSequence;
-    return typeof v === "number" && Number.isFinite(v) ? v : null;
-  };
+  const seqOf = placeOf;
   const numberedHeaders = rows.filter(
-    (r) => headers.has(r) && isItemNumber(r.itemNumber) && seqOf(r) !== null,
+    (r) => headers.has(r) && isItemNumber(r.itemNumber) && seqOfRow(r) !== null,
   );
   const subheadingOf = (r: Row): string | null => {
     const h = running.headingOf.get(r);
@@ -1472,6 +1656,64 @@ export function parseLegistarItems(text: string): ParsedAgenda {
     // meeting's title) is no nearer than the item's own heading.
     return above !== null && outerAt > above ? h.outer.slice(0, MAX_TEXT) : null;
   };
+  // Unnumbered label rows printed under a numbered section, over the items after them: the
+  // departments of a consent calendar (Contra Costa CA: "9. CONSENT CALENDAR", then "Airport",
+  // "C.1", ..., "Sheriff", "C.198"; Napa CA "Public Works"), the committees of a business
+  // section (West Allis WI: "N. NEW AND PREVIOUS MATTERS", "ECONOMIC DEVELOPMENT COMMITTEE"),
+  // the readings of a hearing section (North Port FL: "ORDINANCE - Second Reading:"). The
+  // item's section is then "PARENT — Label", as for a consent heading's numbered subheadings
+  // (Brazoria Co TX). Only where the section prints two labels or more (one row between items is
+  // a note: "Close Public Hearing"), and never a person, a notice or an act.
+  const isLabel = (r: Row): boolean => {
+    if (r.matterId || !unnumbered(r.itemNumber) || isDecided(r) || seqOfRow(r) === null)
+      return false;
+    const title = titleOf(r).trim();
+    const named = headingText(title);
+    return (
+      looksLikeRowHeading(title) &&
+      !/:\s*\S/.test(title) &&
+      !ATTENDANCE_NOTICE_RE.test(named) &&
+      !isPersonLabel(title) &&
+      !ACT_RE.test(named) &&
+      !isCeremony(title) &&
+      !isBreakTitle(title) &&
+      !isTransition(title) &&
+      !isSectionEnd(title, null) &&
+      !CONTINUED_HEADING_RE.test(title) &&
+      !NOTE_LABEL_RE.test(named)
+    );
+  };
+  const labels = rows.filter(isLabel).sort((a, b) => seqOfRow(a)! - seqOfRow(b)!);
+  /** The rows each numbered heading heads (restartSections or numbering), for the label count. */
+  const headedBy = new Map<Row, Row[]>();
+  for (const r of rows) {
+    if (!isItemNumber(r.itemNumber) || headers.has(r) || seqOfRow(r) === null) continue;
+    const p = restart.parent.get(r) ?? byNumber.headerOf(r);
+    if (p) headedBy.set(p, [...(headedBy.get(p) ?? []), r]);
+  }
+  const labelOf = (r: Row, parent: Row | null): string | null => {
+    const at = seqOfRow(r);
+    const pAt = parent ? seqOfRow(parent) : null;
+    if (at === null || pAt === null || pAt >= at) return null;
+    const last = Math.max(...(headedBy.get(parent!) ?? [r]).map((x) => seqOfRow(x)!));
+    const within = labels.filter((l) => seqOfRow(l)! > pAt && seqOfRow(l)! < last);
+    if (within.length < 2) return null;
+    // The nearest label above the item, unless a numbered row is printed between them (the
+    // label then belongs to that row's run).
+    const nearest = within.filter((l) => seqOfRow(l)! < at).pop();
+    if (!nearest) return null;
+    const between = rows.some((x) => {
+      const xAt = seqOfRow(x);
+      return (
+        xAt !== null &&
+        xAt > seqOfRow(nearest)! &&
+        xAt < at &&
+        isItemNumber(x.itemNumber) &&
+        headers.has(x)
+      );
+    });
+    return between ? null : rowHeadingName(titleOf(nearest));
+  };
   const sectionOf = (r: Row): string | null => {
     const numbered = isItemNumber(r.itemNumber);
     // A row under a word heading ("PRES-1" under "PRES") is that heading's, not a restarted child
@@ -1486,7 +1728,12 @@ export function parseLegistarItems(text: string): ParsedAgenda {
       : numbered
         ? byNumber.sectionOf(r)
         : null;
-    if (fromNumber) return (!up && subheadingOf(r)) || fromNumber;
+    if (fromNumber) {
+      const sub = !up && subheadingOf(r);
+      if (sub) return sub;
+      const label = labelOf(r, up ?? byNumber.headerOf(r));
+      return label ? `${fromNumber} \u2014 ${label}`.slice(0, MAX_TEXT) : fromNumber;
+    }
     // A numbered row sits only under an unnumbered heading, and a numbered row with no matter is
     // an act or heading of its own (Washoe "1. CALL TO ORDER" is not under the notices block).
     const h = running.headingOf.get(r);
@@ -1509,7 +1756,12 @@ export function parseLegistarItems(text: string): ParsedAgenda {
   };
   // Numbers that run on across headings stay as printed, when that leaves them unique (an agenda
   // that also restarts its numbers under some heading is prefixed throughout: "G.1", "D.23").
-  const children = [...restart.parent.keys()].map((r) => numberStem(r.itemNumber!).toLowerCase());
+  // Only the items' numbers count: lettered headings repeated under each section ("A. Consent
+  // Calendar Items" under "V.", "A. Items for Review" under "VI.") are dropped, so their letters
+  // do not stop Newport Beach CA's 1.–17. from staying as printed.
+  const children = [...restart.parent.keys()]
+    .filter((r) => !headers.has(r))
+    .map((r) => numberStem(r.itemNumber!).toLowerCase());
   const asPrinted = restart.continued && new Set(children).size === children.length;
   const numberOf = (r: Row): string | null => {
     const parentRow = restart.parent.get(r);
