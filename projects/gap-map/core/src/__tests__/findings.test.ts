@@ -8,12 +8,15 @@ import {
 } from "../findings.js";
 
 describe("findings registry (golden path: one registry renders /findings)", () => {
-  it("has the four ready findings of round 1, with unique ids", () => {
+  it("has the ready findings of rounds 1 and 2, with unique ids", () => {
     expect(FINDINGS.map((f) => f.id)).toEqual([
       "f1-unanimous",
       "f2-datacenters",
       "f3-no-website",
       "f4-essentials",
+      "f5-split-votes",
+      "f6-meeting-times",
+      "f7-council-cadence",
     ]);
   });
 
@@ -45,8 +48,14 @@ describe("findings registry (golden path: one registry renders /findings)", () =
     const text = JSON.stringify(FINDINGS).toLowerCase();
     // A moratorium item is not an adopted moratorium.
     expect(text).not.toMatch(/adopted a moratorium|governments adopted|moratoriums? adopted/);
-    // The two findings that count agenda items say whose agendas.
-    for (const id of ["f1-unanimous", "f2-datacenters"]) {
+    // The findings that count agenda items or meetings say whose.
+    for (const id of [
+      "f1-unanimous",
+      "f2-datacenters",
+      "f5-split-votes",
+      "f6-meeting-times",
+      "f7-council-cadence",
+    ]) {
       const f = FINDINGS.find((x) => x.id === id)!;
       expect(`${f.answer} ${f.coverage}`).toMatch(/we index|indexed|loaded/);
     }
