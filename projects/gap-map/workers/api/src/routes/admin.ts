@@ -86,6 +86,7 @@ import dissolutionPrecheckRoute from "./dissolution-precheck.js";
 import censusEmploymentRoute from "./census-employment.js";
 import censusFinanceRoute from "./census-finance.js";
 import epaWaterRoute from "./epa-water.js";
+import checkSampleRoute from "./check-sample.js";
 import factCandidatesRoute from "./fact-candidates.js";
 import essentialsRoute from "./essentials.js";
 import meetingsRoute from "./meetings.js";
@@ -110,6 +111,7 @@ admin.route("/research-archive", researchArchiveRoute);
 admin.route("/officials", officialsRoute);
 admin.route("/opioid-payments", opioidPaymentsRoute);
 admin.route("/fact-candidates", factCandidatesRoute);
+admin.route("/check-sample", checkSampleRoute);
 admin.route("/reports", adminReportsRoute);
 
 /** Parses a JSON object body; anything else (bad JSON, arrays, primitives) becomes {}. */

@@ -1,0 +1,338 @@
+#!/usr/bin/env node
+// The accuracy-check harness (core/src/check-harness.ts; .claude/skills/accuracy-check/SKILL.md).
+// One working folder per check, OUTSIDE the repository (it holds page and item text, which stays
+// out of git); only the benchmark JSON (ids and verdicts) is written into the repo.
+//
+//   draw    --dir D --type websites|essentials|agenda_items --seed S --n N
+//           [--category C] [--platform legistar] [--exclude FILE] [--api URL] [--secret-file P]
+//   draw    --dir D --type rows --rows FILE --seed S --n N [--key lcg1|lcg2|knuth] [--id-field id]
+//             (a finding's sample: FILE is its sample SQL's result, a JSON array of objects)
+//   fetch   --dir D [--min-delay-ms 3000] [--retry]   (check-fetch.mjs etiquette; resumable;
+//             --retry asks again for no answer, 429 and 5xx)
+//   triage  --dir D                          (certain verdicts; packets.jsonl for the readers)
+//   third   --dir D --a A.json --b B.json [--on-fail]   (third-packets.jsonl)
+//   tally   --dir D --a A.json --b B.json [--third T.json]
+//           [--benchmark OUT.json --checked-on YYYY-MM-DD --scope TEXT --source PATH
+//            [--sample NAME] [--id-name location_id]]
+//
+// Reader files: a JSON array of {n, verdict: correct|wrong|uncertain|unreadable, kind?}, one
+// per packet. Readers see packets.jsonl only: never the triage, never each other's answers.
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join, relative, resolve, isAbsolute, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { adminClient, option } from "./lib/admin.mjs";
+import { createPoliteFetcher, extensionOf } from "./lib/polite-fetch.mjs";
+import {
+  CHECK_TYPES,
+  MAX_CHECK_SAMPLE,
+  SEED_KEYS,
+  benchmarkOf,
+  combineVerdicts,
+  drawSeeded,
+  fetchUrlOf,
+  findingSampleOf,
+  parseReaderAnswers,
+  readerPacket,
+  tallyCheck,
+  thirdReadingNeeded,
+  triageRow,
+} from "../core/dist/index.js";
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const args = process.argv.slice(2);
+const cmd = args[0];
+const fail = (msg) => {
+  process.stderr.write(`${msg}\n`);
+  process.exit(2);
+};
+const readJson = (p) => JSON.parse(readFileSync(p, "utf8"));
+const writeJson = (p, v) => writeFileSync(p, `${JSON.stringify(v, null, 1)}\n`);
+
+/** The working folder: required, created, and never inside the repository. */
+function workDir() {
+  const d = option(args, "dir", undefined);
+  if (!d) fail("--dir DIR is required (a folder outside the repository)");
+  const abs = resolve(d);
+  const inside = (p) => {
+    const rel = relative(realpathSync(REPO), p);
+    return !(rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel));
+  };
+  const refuse = () =>
+    fail(`--dir ${d} is inside the repository; sheets with page text stay out of git`);
+  // Checked before the folder is made (nothing is created in the repo) and after (symlinks).
+  if (inside(abs)) refuse();
+  mkdirSync(abs, { recursive: true });
+  if (inside(realpathSync(abs))) refuse();
+  return abs;
+}
+
+function intArg(name, { required = true } = {}) {
+  const v = option(args, name, undefined);
+  if (v === undefined) {
+    if (required) fail(`--${name} is required`);
+    return undefined;
+  }
+  if (!/^\d+$/.test(v)) fail(`--${name} must be a positive integer`);
+  return Number(v);
+}
+
+function sample(dir) {
+  const p = join(dir, "sample.json");
+  if (!existsSync(p)) fail(`${p} not found: run draw first`);
+  return readJson(p);
+}
+
+function excludeSet() {
+  const f = option(args, "exclude", undefined);
+  if (!f) return new Set();
+  const text = readFileSync(f, "utf8").trim();
+  const ids = text.startsWith("[") ? JSON.parse(text) : text.split(/\s+/);
+  return new Set(ids.map(Number).filter((x) => Number.isInteger(x)));
+}
+
+async function draw() {
+  const dir = workDir();
+  const type = option(args, "type", undefined);
+  const seed = intArg("seed");
+  const n = intArg("n");
+  if (n < 1 || (type !== "rows" && n > MAX_CHECK_SAMPLE))
+    fail(`--n must be from 1 to ${MAX_CHECK_SAMPLE}`);
+  const exclude = excludeSet();
+  let out;
+  if (type === "rows") {
+    const file = option(args, "rows", undefined);
+    if (!file) fail("--rows FILE is required for --type rows");
+    const key = option(args, "key", "lcg1");
+    if (!SEED_KEYS.includes(key)) fail(`--key must be one of ${SEED_KEYS.join(", ")}`);
+    const idField = option(args, "id-field", "id");
+    const all = readJson(file);
+    if (!Array.isArray(all)) fail("--rows must hold a JSON array");
+    const idOf = (r) => {
+      const v = Number(r?.[idField]);
+      if (!Number.isInteger(v) || v < 0) fail(`row without an integer ${idField}`);
+      return v;
+    };
+    const rows = drawSeeded(all, { kind: key, seed, n, idOf, exclude }).map((r) => ({
+      ...r,
+      row_id: idOf(r),
+    }));
+    out = {
+      type,
+      seed,
+      n,
+      ...(rows.length < n ? { exhausted: true } : {}),
+      key,
+      frame: `rows of ${file}`,
+      drawn_at: new Date().toISOString(),
+      rows,
+    };
+  } else {
+    if (!CHECK_TYPES.includes(type))
+      fail(`--type must be one of ${[...CHECK_TYPES, "rows"].join(", ")}`);
+    const call = adminClient(args);
+    const asked = Math.min(MAX_CHECK_SAMPLE, n + exclude.size);
+    const qs = new URLSearchParams({ type, seed: String(seed), n: String(asked) });
+    for (const k of ["category", "platform"]) {
+      const v = option(args, k, undefined);
+      if (v !== undefined) qs.set(k, v);
+    }
+    const res = await call("GET", `/admin/check-sample?${qs}`);
+    const rows = res.rows.filter((r) => !exclude.has(Number(r.row_id))).slice(0, n);
+    if (rows.length < n && res.rows.length === asked)
+      fail(
+        `only ${rows.length} rows left after --exclude within ${MAX_CHECK_SAMPLE}; exclude fewer`,
+      );
+    out = { ...res, n, rows, ...(rows.length < n ? { exhausted: true } : {}) };
+  }
+  // The packet number is ours: a source column named n is kept as source_n.
+  out.rows = out.rows.map(({ n: sourceN, ...r }, i) => ({
+    ...r,
+    ...(sourceN === undefined ? {} : { source_n: sourceN }),
+    n: i + 1,
+  }));
+  // The ids left out, so the method text's "leaving out" can be followed.
+  if (exclude.size) out.excluded_ids = [...exclude].sort((x, y) => x - y);
+  writeJson(join(dir, "sample.json"), out);
+  process.stdout.write(`drew ${out.rows.length} rows (${type}, seed ${seed}) into ${dir}\n`);
+}
+
+async function fetchAll() {
+  const dir = workDir();
+  const s = sample(dir);
+  const minDelay = intArg("min-delay-ms", { required: false }) ?? 0;
+  const pages = join(dir, "pages");
+  mkdirSync(pages, { recursive: true });
+  const fp = join(dir, "fetch.json");
+  const done = existsSync(fp) ? readJson(fp) : [];
+  // --retry: ask again for answers that can pass (no answer, a 429, a server error). A robots
+  // block, a wall (any status) or a 404 is an answer: never retried.
+  const retry = args.includes("--retry");
+  const passing = (o) => o === "no_answer" || /^http_(429|5\d\d)$/.test(o);
+  const byUrl = new Map(done.filter((f) => !(retry && passing(f.outcome))).map((f) => [f.url, f]));
+  // New files take a number past every one used before (fetch.json and pages/): a retried URL's
+  // old entry leaves fetch.json, but its file stays.
+  const used = [...done.map((f) => f.file), ...readdirSync(pages).map((f) => `pages/${f}`)]
+    .map((f) => /^pages\/(\d+)\./.exec(f ?? "")?.[1])
+    .filter((x) => x !== undefined)
+    .map(Number);
+  let next = used.length ? Math.max(...used) + 1 : 0;
+  const urls = [...new Set(s.rows.map((r) => fetchUrlOf(s.type, r)).filter((u) => u !== null))];
+  const { politeFetch } = createPoliteFetcher({ minDelayMs: minDelay });
+  for (const url of urls) {
+    if (byUrl.has(url)) continue;
+    const got = await politeFetch(url);
+    const entry = { url, outcome: got.outcome };
+    if (got.body) {
+      entry.file = `pages/${next++}.${extensionOf(got.contentType, got.finalUrl)}`;
+      entry.finalUrl = got.finalUrl;
+      entry.contentType = got.contentType;
+      entry.fetchedAt = got.fetchedAt;
+      writeFileSync(join(dir, entry.file), got.body);
+    }
+    byUrl.set(url, entry);
+    writeJson(fp, [...byUrl.values()]);
+    process.stdout.write(`${entry.outcome}\t${url}\n`);
+  }
+  writeJson(fp, [...byUrl.values()]);
+}
+
+function triage() {
+  const dir = workDir();
+  const s = sample(dir);
+  const fp = join(dir, "fetch.json");
+  const fetched = new Map((existsSync(fp) ? readJson(fp) : []).map((f) => [f.url, f]));
+  const out = [];
+  const packets = [];
+  for (const row of s.rows) {
+    const url = fetchUrlOf(s.type, row);
+    const f = url ? fetched.get(url) : undefined;
+    if (url && !f) fail(`row ${row.n}: ${url} not fetched yet; run fetch first`);
+    const got = f
+      ? { ...f, ...(f.file ? { body: readFileSync(join(dir, f.file), "utf8") } : {}) }
+      : null;
+    const t = triageRow(s.type, row, got);
+    out.push({ n: row.n, row_id: row.row_id, triage: t });
+    if (!t.decided) packets.push(readerPacket(s.type, row.n, row, got));
+  }
+  writeJson(join(dir, "triage.json"), out);
+  writeFileSync(
+    join(dir, "packets.jsonl"),
+    packets.map((p) => JSON.stringify(p)).join("\n") + "\n",
+  );
+  writeJson(
+    join(dir, "answers-template.json"),
+    packets.map((p) => ({ n: p.n, verdict: "", kind: "" })),
+  );
+  const decided = out.filter((x) => x.triage.decided);
+  const byRule = {};
+  for (const x of decided) byRule[x.triage.rule] = (byRule[x.triage.rule] ?? 0) + 1;
+  process.stdout.write(
+    `${out.length} rows: ${decided.length} settled by rule ${JSON.stringify(byRule)}, ` +
+      `${packets.length} for the readers (packets.jsonl)\n`,
+  );
+}
+
+function readers(dir) {
+  const t = readJson(join(dir, "triage.json"));
+  const expected = t.filter((x) => !x.triage.decided).map((x) => x.n);
+  const a = option(args, "a", undefined);
+  const b = option(args, "b", undefined);
+  if (!a || !b) fail("--a and --b (the two readers' answers) are required");
+  return {
+    t,
+    expected,
+    A: parseReaderAnswers(readJson(a), expected),
+    B: parseReaderAnswers(readJson(b), expected),
+  };
+}
+
+function third() {
+  const dir = workDir();
+  const { A, B } = readers(dir);
+  const need = thirdReadingNeeded(A, B, { onFail: args.includes("--on-fail") });
+  const packets = readFileSync(join(dir, "packets.jsonl"), "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => JSON.parse(l))
+    .filter((p) => need.includes(p.n));
+  writeJson(join(dir, "third-needed.json"), need);
+  writeFileSync(
+    join(dir, "third-packets.jsonl"),
+    packets.map((p) => JSON.stringify(p)).join("\n") + "\n",
+  );
+  process.stdout.write(`${need.length} rows need a third reading (third-packets.jsonl)\n`);
+}
+
+function tally() {
+  const dir = workDir();
+  const s = sample(dir);
+  const { t, expected, A, B } = readers(dir);
+  const tf = option(args, "third", undefined);
+  const thirdJson = tf ? readJson(tf) : [];
+  const T = parseReaderAnswers(
+    thirdJson,
+    Array.isArray(thirdJson) ? thirdJson.map((x) => x?.n) : [],
+  );
+  const stray = T.filter((x) => !expected.includes(x.n)).map((x) => x.n);
+  if (stray.length) fail(`third reading of rows the readers did not read: ${stray.join(", ")}`);
+  // Every row `third` asked for (third-needed.json, with --on-fail too) needs its third reading.
+  const neededFile = join(dir, "third-needed.json");
+  const needed = existsSync(neededFile) ? readJson(neededFile) : [];
+  const unread = needed.filter((n) => !T.some((x) => x.n === n));
+  if (unread.length) fail(`third reading missing for rows: ${unread.join(", ")}`);
+  const verdicts = combineVerdicts({ rows: t, readerA: A, readerB: B, third: T });
+  const shadows = t
+    .filter((x) => x.triage.shadow)
+    .map((x) => ({ n: x.n, shadow: x.triage.shadow }));
+  const result = tallyCheck(verdicts, { a: A, b: B, thirdCount: T.length }, shadows);
+  writeJson(join(dir, "tally.json"), { ...result, verdicts });
+  if (s.type === "rows")
+    writeJson(join(dir, "finding-sample.json"), { seed: s.seed, ...findingSampleOf(result) });
+  const out = option(args, "benchmark", undefined);
+  if (out) {
+    if (s.type === "rows")
+      fail("--benchmark is for the routed check types; a finding takes finding-sample.json");
+    const need = (k) => option(args, k, undefined) ?? fail(`--${k} is required with --benchmark`);
+    const idName = option(args, "id-name", "row_id");
+    const b = benchmarkOf({
+      type: s.type,
+      seed: s.seed,
+      checkedOn: need("checked-on"),
+      scope: need("scope"),
+      source: need("source"),
+      ...(option(args, "sample", undefined) ? { sample: option(args, "sample", undefined) } : {}),
+      ...(s.category ? { category: s.category } : {}),
+      tally: result,
+      verdicts,
+      idName,
+      rowIds: verdicts.map((v) => s.rows.find((r) => r.n === v.n)?.[idName] ?? v.row_id),
+      ...(s.excluded_ids?.length ? { excluded: s.excluded_ids.length } : {}),
+      ...(s.exhausted ? { exhausted: true } : {}),
+    });
+    writeJson(out, b);
+    process.stdout.write(`benchmark written to ${out}\n`);
+  }
+  const w = result.wilson ? `${result.wilson.low}-${result.wilson.high}` : "n/a";
+  process.stdout.write(
+    `${result.correct}/${result.judged} correct (${result.pct ?? "n/a"}%, Wilson ${w}); ` +
+      `drawn ${result.drawn}; reader rows ${result.runCard.reader_rows} of ${result.runCard.rows}\n`,
+  );
+  for (const [rule, x] of Object.entries(result.shadow))
+    process.stdout.write(
+      `shadow ${rule}: agreed ${x.agreed} of ${x.called}` +
+        (x.disagreed.length ? ` (disagreed on rows ${x.disagreed.join(", ")})` : "") +
+        "\n",
+    );
+}
+
+const commands = { draw, fetch: fetchAll, triage, third, tally };
+if (!commands[cmd])
+  fail(`usage: check-harness.mjs ${Object.keys(commands).join("|")} --dir DIR ...`);
+await commands[cmd]();
