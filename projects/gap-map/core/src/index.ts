@@ -807,7 +807,11 @@ export {
   MAX_REDISCOVERY_MEETING_PAGES,
   MAX_REDISCOVERY_QUEUE,
   REDISCOVERY_OUTCOMES,
+  REDISCOVERY_SCOPES,
   UNREAD_MEETING_PLATFORMS,
+  discoveryCursor,
+  discoveryTargets,
+  parseDiscoveryCursor,
   newPlatformLinks,
   platformPortalUrl,
   unreadPlatformsOn,
@@ -817,7 +821,12 @@ export {
   rediscoveryTargets,
   researchFiles,
 } from "./meetings-rediscover.js";
-export type { PlatformLink, RediscoveryOutcome, RediscoveryTarget } from "./meetings-rediscover.js";
+export type {
+  PlatformLink,
+  RediscoveryOutcome,
+  RediscoveryScope,
+  RediscoveryTarget,
+} from "./meetings-rediscover.js";
 
 export {
   EVIDENCE_SNAPSHOT_SOURCE,

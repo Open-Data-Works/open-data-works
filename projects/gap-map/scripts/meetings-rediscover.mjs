@@ -10,7 +10,9 @@
 // as `other_platform`: why the government stays stale.
 //
 //   node projects/gap-map/scripts/meetings-rediscover.mjs --out results.json
-//       [--queue queue.json] [--days 90] [--limit 200] [--concurrency 4]
+//       [--scope stale|no_source] [--queue queue.json] [--days 90] [--offset 0 | --after CURSOR]
+//       [--limit 200]
+//       [--concurrency 4]
 //       (dry run: reads the queue, fetches, writes results; nothing is posted)
 //   node projects/gap-map/scripts/meetings-rediscover.mjs --out results.json --post
 //       --session <this session's link>
@@ -18,6 +20,11 @@
 //        with the page that links it as evidence, stored raw like any research file)
 //
 // --queue reads the targets from a file shaped like the queue route's `items` instead of the api.
+// --scope no_source (discovery) reads every government with a found website and no meeting source
+// yet instead of the stale ones, most populous first. A long run goes in chunks (background jobs
+// stop at 2 h): `--limit M` reads M governments and the summary's `next` says where the next chunk
+// starts (`--after <cursor>` for no_source, keyset, so governments leaving the queue mid-run skip
+// nothing; `--offset N` for stale and --queue files). `next` null: the queue is read to its end.
 //
 // After --post, the proposals go the way of every meetings location: verify them
 // (essentials-verify.mjs --category meetings), turn confirmed ones into sources
@@ -47,6 +54,7 @@ import {
 import {
   MAX_ESSENTIALS_RESEARCH,
   MAX_REDISCOVERY_QUEUE,
+  REDISCOVERY_SCOPES,
   isMeetingPlatform,
   newPlatformLinks,
   platformKey,
@@ -61,12 +69,33 @@ const args = process.argv.slice(2);
 const outFile = option(args, "out", undefined);
 const queueFile = option(args, "queue", undefined);
 const days = option(args, "days", undefined);
+const scope = option(args, "scope", "stale");
+const offset0 = Number(option(args, "offset", "0"));
+const after0 = option(args, "after", undefined);
 const limit = Number(option(args, "limit", "1000"));
 const concurrency = Math.max(1, Number(option(args, "concurrency", "4")));
 const post = args.includes("--post");
 const session = option(args, "session", undefined);
 if (!outFile) {
   process.stderr.write("--out <results.json> is required\n");
+  process.exit(2);
+}
+if (!REDISCOVERY_SCOPES.includes(scope) || (scope === "no_source" && days !== undefined)) {
+  process.stderr.write(
+    `--scope must be one of ${REDISCOVERY_SCOPES.join(", ")} (--days: stale only)\n`,
+  );
+  process.exit(2);
+}
+if (!Number.isInteger(offset0) || offset0 < 0 || !Number.isInteger(limit) || limit < 1) {
+  process.stderr.write("--offset must be an integer ≥ 0 and --limit ≥ 1\n");
+  process.exit(2);
+}
+if (after0 !== undefined && (scope !== "no_source" || queueFile)) {
+  process.stderr.write("--after (a next cursor) applies to --scope no_source read from the api\n");
+  process.exit(2);
+}
+if (scope === "no_source" && !queueFile && args.includes("--offset")) {
+  process.stderr.write("--scope no_source pages by --after <cursor>, not --offset\n");
   process.exit(2);
 }
 if (post && !session) {
@@ -76,18 +105,39 @@ if (post && !session) {
 const api = queueFile && !post ? null : adminClient(args);
 
 // ── Targets ───────────────────────────────────────────────────────────────────────────────────
+/** Where the next chunk starts (`--offset` or `--after`), or null when the queue is read to its end. */
+let resumeAt = null;
+
 async function readQueue() {
-  if (queueFile) return JSON.parse(readFileSync(queueFile, "utf8")).slice(0, limit);
+  if (queueFile) {
+    const all = JSON.parse(readFileSync(queueFile, "utf8"));
+    const items = all.slice(offset0, offset0 + limit);
+    resumeAt = offset0 + items.length < all.length ? { offset: offset0 + items.length } : null;
+    return items;
+  }
   const items = [];
-  let offset = 0;
-  while (offset !== null && items.length < limit) {
-    const q = new URLSearchParams({ limit: String(MAX_REDISCOVERY_QUEUE), offset: String(offset) });
+  // stale pages by offset, no_source by keyset (governments leave it while a run goes on).
+  let at = scope === "no_source" ? { after: after0 } : { offset: offset0 };
+  while (at !== null && items.length < limit) {
+    const size = Math.min(MAX_REDISCOVERY_QUEUE, limit - items.length);
+    const q = new URLSearchParams({ scope, limit: String(size) });
+    if (at.offset !== undefined) q.set("offset", String(at.offset));
+    if (at.after) q.set("after", at.after);
     if (days) q.set("days", days);
     const page = await api("GET", `/admin/meetings/rediscover-queue?${q}`);
     items.push(...page.items);
-    offset = page.next_offset;
+    // The route's own position, not ours: it may list fewer items than positions it passed.
+    at =
+      scope === "no_source"
+        ? page.next_cursor === null
+          ? null
+          : { after: page.next_cursor }
+        : page.next_offset === null
+          ? null
+          : { offset: page.next_offset };
   }
-  return items.slice(0, limit);
+  resumeAt = at;
+  return items;
 }
 
 // ── Polite fetching ───────────────────────────────────────────────────────────────────────────
@@ -219,6 +269,7 @@ async function rediscover(t) {
       ...base,
       outcome: "new_platform",
       proposals: fresh.map((l) => rediscoveryResearchItem(t, l)),
+      proposed_platforms: fresh.map((l) => l.platform),
     };
   }
   if (unread.size > 0) return { ...base, outcome: "other_platform", proposals: [] };
@@ -235,7 +286,10 @@ async function rediscover(t) {
 
 // ── Run ───────────────────────────────────────────────────────────────────────────────────────
 const targets = await readQueue();
-process.stderr.write(`governments ${targets.length}, ${concurrency} at a time\n`);
+process.stderr.write(
+  `scope ${scope}, from ${after0 ?? offset0}: governments ${targets.length}, ` +
+    `${concurrency} at a time\n`,
+);
 const results = new Array(targets.length);
 let next = 0;
 await Promise.all(
@@ -265,7 +319,27 @@ await Promise.all(
 const counts = {};
 for (const r of results) counts[r.outcome] = (counts[r.outcome] ?? 0) + 1;
 const proposals = results.flatMap((r) => r.proposals);
-const report = { ran_at: new Date().toISOString(), counts, proposals: proposals.length, results };
+// Counts only, for the report: new links per platform we read, governments per platform we don't.
+const byPlatform = {};
+for (const r of results) {
+  for (const p of r.proposed_platforms ?? []) byPlatform[p] = (byPlatform[p] ?? 0) + 1;
+}
+const unreadPlatforms = {};
+for (const r of results) {
+  for (const u of r.unread_platforms ?? []) unreadPlatforms[u] = (unreadPlatforms[u] ?? 0) + 1;
+}
+const report = {
+  ran_at: new Date().toISOString(),
+  scope,
+  from: after0 ?? offset0,
+  // Pass as --after (no_source) or --offset to read the next chunk; null: the queue is done.
+  next: resumeAt,
+  counts,
+  proposals: proposals.length,
+  proposals_by_platform: byPlatform,
+  unread_platforms: unreadPlatforms,
+  results,
+};
 // Written before anything is posted, so a refused post loses no fetch.
 writeFileSync(outFile, JSON.stringify({ ...report, posted: null }, null, 2));
 let posted = null;
@@ -280,7 +354,7 @@ if (post && proposals.length > 0) {
   }
 }
 process.stdout.write(
-  `${JSON.stringify({ governments: results.length, counts, proposals: proposals.length, posted: posted?.map((p) => p.counts) ?? null })}\n`,
+  `${JSON.stringify({ governments: results.length, next: resumeAt, counts, proposals: proposals.length, proposals_by_platform: byPlatform, unread_platforms: unreadPlatforms, posted: posted?.map((p) => p.counts) ?? null })}\n`,
 );
 if (posted) {
   process.stdout.write(
