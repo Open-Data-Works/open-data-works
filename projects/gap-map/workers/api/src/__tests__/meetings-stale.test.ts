@@ -45,9 +45,10 @@ const ROWS = [
 ];
 
 /** A D1 stand-in: the aggregate query answers ROWS; the queue's batch answers the website. */
-function env() {
+function env(opts: { noSources?: boolean } = {}) {
   const binds: unknown[][] = [];
   const stmt = (text: string) => ({
+    text, // an unbound statement in a batch (the no_source count)
     bind: (...b: unknown[]) => {
       binds.push(b);
       return {
@@ -59,23 +60,27 @@ function env() {
   const batch = (stmts: { text: string }[]) =>
     Promise.resolve(
       stmts.map((s) => ({
-        results: s.text.includes("FROM government_websites")
-          ? [
-              {
-                government_id: "194122",
-                website_url: "https://www.rockporttx.gov/",
-                candidate_id: 13615,
-              },
-            ]
-          : s.text.includes("FROM meeting_sources")
-            ? [
-                {
-                  government_id: "194122",
-                  platform: "agendacenter",
-                  tenant: "https://www.rockporttx.gov",
-                },
-              ]
-            : [],
+        results: s.text.includes("COUNT(*) AS n")
+          ? [{ n: 5 }]
+          : s.text.includes("ORDER BY g.population IS NULL")
+            ? [{ government_id: "194122", name: "Rockport", state: "TX", population: 4000 }]
+            : s.text.includes("FROM government_websites")
+              ? [
+                  {
+                    government_id: "194122",
+                    website_url: "https://www.rockporttx.gov/",
+                    candidate_id: 13615,
+                  },
+                ]
+              : s.text.includes("FROM meeting_sources") && !opts.noSources
+                ? [
+                    {
+                      government_id: "194122",
+                      platform: "agendacenter",
+                      tenant: "https://www.rockporttx.gov",
+                    },
+                  ]
+                : [],
       })),
     );
   const db = { prepare: stmt, batch } as unknown as D1Database;
@@ -146,6 +151,7 @@ describe("GET /admin/meetings/rediscover-queue", () => {
     const res = await app.request("/admin/meetings/rediscover-queue", { headers: AUTH }, env().env);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
+      scope: "stale",
       as_of: today,
       stale_days: GOVERNING_STALE_DAYS,
       total: 2,
@@ -166,5 +172,57 @@ describe("GET /admin/meetings/rediscover-queue", () => {
         },
       ],
     });
+  });
+
+  it("lists governments with no source for scope=no_source, paged by cursor", async () => {
+    const e = env({ noSources: true });
+    const res = await app.request(
+      "/admin/meetings/rediscover-queue?scope=no_source&limit=1&after=5000:2",
+      { headers: AUTH },
+      e.env,
+    );
+    expect(res.status).toBe(200);
+    const body = await res.json<Record<string, unknown>>();
+    expect(body).toEqual({
+      scope: "no_source",
+      as_of: today,
+      total: 5,
+      next_cursor: "4000:194122",
+      items: [
+        {
+          government_id: "194122",
+          name: "Rockport",
+          state: "TX",
+          population: 4000,
+          website_url: "https://www.rockporttx.gov/",
+          website_candidate_id: 13615,
+          sources: [],
+          pages: [],
+          governing_latest: null,
+          other_latest: null,
+          reason: "no_source",
+        },
+      ],
+    });
+    // The keyset (population, population, id) then the limit.
+    expect(e.binds).toContainEqual([5000, 5000, "2", 1]);
+  });
+
+  it("refuses an unknown scope, a bad cursor, and paging that belongs to the other scope", async () => {
+    for (const q of [
+      "scope=all",
+      "scope=no_source&days=30",
+      "scope=no_source&offset=0",
+      "scope=no_source&after=abc",
+      "scope=no_source&after=5000:1;x",
+      "after=5000:2",
+    ]) {
+      const res = await app.request(
+        `/admin/meetings/rediscover-queue?${q}`,
+        { headers: AUTH },
+        env().env,
+      );
+      expect(res.status, q).toBe(400);
+    }
   });
 });

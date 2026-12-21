@@ -945,6 +945,12 @@ Council stops at 2024-10-03, the city moved to CivicClerk). Checked routinely, r
    (links a meetings platform we do not read: Granicus, BoardDocs, PrimeGov ...),
    `known_platforms_only`, `no_platform_link`, `unreachable`, `blocked` (robots or a wall: never
    worked around).
+   **Discovery (no source yet):** `--scope no_source` reads every government with a found website
+   and no meeting source of any status (`?scope=no_source`, core `discoveryTargets`; ~22,700 on
+   2026-12-21), most populous first, the same way. Run it in chunks (`--limit M`; background jobs
+   stop at 2 h): the summary's `next` is where the next chunk starts (`--after <cursor>`: keyset,
+   so governments that gain a source mid-run skip nothing; `null` when the queue is read). The
+   summary counts proposals per platform and governments per unread platform.
 3. **Then as for any location:** `essentials-verify.mjs --only-ids <new ids> --category meetings`,
    `POST /admin/meetings/sources/refresh {"after_id": <first new id - 1>}`, `meetings-load.mjs
 --sources <new sources.tsv> --since <two years back>`.

@@ -33,6 +33,14 @@ export const MAX_REDISCOVERY_MEETING_PAGES = 3;
 export const MAX_REDISCOVERY_QUEUE = 200;
 
 /**
+ * Which governments the queue lists (`GET /admin/meetings/rediscover-queue?scope=`):
+ * `stale` — flagged by meetings-stale.ts (a governing body gone quiet in the sources we read);
+ * `no_source` — a found website and no meeting source at all (discovery: the first platform).
+ */
+export const REDISCOVERY_SCOPES = ["stale", "no_source"] as const;
+export type RediscoveryScope = (typeof REDISCOVERY_SCOPES)[number];
+
+/**
  * Meetings platforms the loader does not read, by link: the layer-2 vendor list for meetings
  * (vendors.ts) less the four we read, plus hosts seen on governments' meetings pages that the
  * vendor list does not name. Only says why a government stays stale; nothing is proposed.
@@ -152,8 +160,15 @@ export interface RediscoveryTarget {
   pages: string[];
   governing_latest: string | null;
   other_latest: string | null;
-  reason: GoverningStaleness["reason"];
+  /** Why it is listed: its staleness reason, or `no_source` (scope no_source). */
+  reason: GoverningStaleness["reason"] | "no_source";
 }
+
+/** What rediscoveryTargets needs of each listed government. */
+type ListedGovernment = Pick<
+  RediscoveryTarget,
+  "government_id" | "name" | "state" | "population" | "governing_latest" | "other_latest" | "reason"
+>;
 
 /**
  * The flagged governments re-discovery reads, with what it needs: the current website and its
@@ -161,7 +176,7 @@ export interface RediscoveryTarget {
  */
 export async function rediscoveryTargets(
   db: D1Database,
-  flagged: readonly GoverningStaleness[],
+  flagged: readonly ListedGovernment[],
 ): Promise<RediscoveryTarget[]> {
   const out: RediscoveryTarget[] = [];
   for (let i = 0; i < flagged.length; i += 50) {
@@ -236,9 +251,91 @@ export async function rediscoveryTargets(
   return out;
 }
 
+/** Active governments with a found website and no meeting source (any status) of any platform. */
+const NO_SOURCE_FROM = `FROM government_websites gw
+  JOIN governments g ON g.id = gw.government_id AND g.is_active = 1
+  WHERE gw.status = 'found' AND gw.website_url IS NOT NULL AND gw.candidate_id IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM meeting_sources ms WHERE ms.government_id = gw.government_id)`;
+
+/**
+ * Where the next page of scope `no_source` starts: the last listed government's population (or
+ * `null`) and id, as `<population|null>:<id>`. Keyset, not offset: governments leave the queue
+ * while a run goes on (another lane adds a source), and an offset would then skip the ones that
+ * moved up.
+ */
+export function discoveryCursor(population: number | null, governmentId: string): string {
+  return `${population ?? "null"}:${governmentId}`;
+}
+
+/** A cursor from discoveryCursor, or null when it is not one. */
+export function parseDiscoveryCursor(
+  raw: string,
+): { population: number | null; government_id: string } | null {
+  const m = /^(null|\d{1,10}):([0-9A-Za-z_-]{1,40})$/.exec(raw);
+  if (!m) return null;
+  return { population: m[1] === "null" ? null : Number(m[1]), government_id: m[2]! };
+}
+
+/**
+ * One page of scope `no_source`, most populous first (unknown population last, then by id): what
+ * re-discovery reads for a government that has no meeting source yet. `after` is the previous
+ * page's `next_cursor` (none for the first page); `total` counts the whole queue now.
+ */
+export async function discoveryTargets(
+  db: D1Database,
+  opts: { after?: { population: number | null; government_id: string }; limit: number },
+): Promise<{ total: number; items: RediscoveryTarget[]; next_cursor: string | null }> {
+  const a = opts.after;
+  const [keyset, keyBinds]: [string, unknown[]] = !a
+    ? ["", []]
+    : a.population === null
+      ? ["AND g.population IS NULL AND g.id > ?", [a.government_id]]
+      : [
+          `AND (g.population IS NULL OR g.population < ?
+                OR (g.population = ? AND g.id > ?))`,
+          [a.population, a.population, a.government_id],
+        ];
+  const [count, rows] = await db.batch<Record<string, unknown>>([
+    db.prepare(`SELECT COUNT(*) AS n ${NO_SOURCE_FROM}`),
+    db
+      .prepare(
+        `SELECT g.id AS government_id, g.name, g.state, g.population ${NO_SOURCE_FROM} ${keyset}
+         ORDER BY g.population IS NULL, g.population DESC, g.id LIMIT ?`,
+      )
+      .bind(...keyBinds, opts.limit),
+  ]);
+  const total = Number((count!.results[0] as { n: number } | undefined)?.n ?? 0);
+  const listed = (
+    rows!.results as {
+      government_id: string;
+      name: string;
+      state: string;
+      population: number | null;
+    }[]
+  ).map((r) => ({
+    ...r,
+    governing_latest: null,
+    other_latest: null,
+    reason: "no_source" as const,
+  }));
+  // Listed rows, not returned items, set the cursor: rediscoveryTargets drops a government whose
+  // website changed between the two reads, and the next page must still start after it.
+  const last = listed[listed.length - 1];
+  const items = await rediscoveryTargets(db, listed);
+  return {
+    total,
+    items,
+    next_cursor:
+      last && listed.length === opts.limit
+        ? discoveryCursor(last.population, last.government_id)
+        : null,
+  };
+}
+
 /** The research file entry (POST /admin/essentials/research) proposing one link. */
 export function rediscoveryResearchItem(
-  target: Pick<RediscoveryTarget, "government_id" | "website_candidate_id" | "governing_latest">,
+  target: Pick<RediscoveryTarget, "government_id" | "website_candidate_id" | "governing_latest"> &
+    Partial<Pick<RediscoveryTarget, "reason">>,
   link: PlatformLink,
 ): {
   government_id: string;
@@ -264,8 +361,11 @@ export function rediscoveryResearchItem(
       },
     ],
     note:
-      `Platform re-discovery (scripts/meetings-rediscover.mjs): the governing body's latest ` +
-      `meeting in the sources read is ${target.governing_latest ?? "none"}.`,
+      target.reason === "no_source"
+        ? "Platform discovery (scripts/meetings-rediscover.mjs --scope no_source): no meeting " +
+          "source yet for this government."
+        : `Platform re-discovery (scripts/meetings-rediscover.mjs): the governing body's latest ` +
+          `meeting in the sources read is ${target.governing_latest ?? "none"}.`,
   };
 }
 
