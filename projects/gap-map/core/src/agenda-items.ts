@@ -568,6 +568,29 @@ const ABBREVIATION_RE = /^(?:a\.m|p\.m|e\.g|i\.e|u\.s|n\.b|c\.f)\.?$/i;
 const ROMAN_RE = /^(?:X{0,3}(?:IX|IV|V?I{0,3})|x{0,3}(?:ix|iv|v?i{0,3}))$/;
 
 /**
+ * A Legistar `EventItemAgendaNumber` read as the item's number. Two printings hid real numbers
+ * (accuracy re-check 2026-12-21): a consent asterisk before or after the number (Galveston Co TX
+ * "*24.", "ALL ITEMS MARKED WITH A SINGLE ASTERISK (*) ARE PART OF THE CONSENT AGENDA"; "8.*",
+ * "16.1*"), and spaces between the parts ("28 - A", "5. A."). The asterisk marks consent, not the
+ * number, so it is dropped; the spaces are closed up. Only when the result is an item number and
+ * every part is short (digits, a roman numeral or one or two letters): "SEC. 1." stays as it was.
+ * Anything else is returned trimmed, as before.
+ */
+export function legistarItemNumber(raw: unknown): string | null {
+  const n = str(raw, 40);
+  if (n === null) return null;
+  const unstarred = n.replace(/^\*(?=[A-Za-z0-9(])|(?<=[A-Za-z0-9.)])\*$/, "");
+  const parts = unstarred.split(/\s*(?:\.-|[.-])\s*/).filter((p) => p !== "");
+  const closed = unstarred.replace(/\s*(\.-|[.-])\s*/g, "$1").replace(/\s+$/, "");
+  const shortParts = parts.every(
+    (p) => /^\(?\d{1,4}[A-Za-z]?\)?$/.test(p) || /^[A-Za-z]{1,2}\)?$/.test(p) || ROMAN_RE.test(p),
+  );
+  for (const candidate of [unstarred, closed])
+    if (candidate !== n && isItemNumber(candidate) && shortParts) return candidate;
+  return n;
+}
+
+/**
  * An empty section heading's title: ALL CAPS, short, no digits ("PUBLIC SAFETY SERVICES",
  * "ADJOURNMENT"). A capitalised item that names a number ("ORDINANCE NO. 5 AMENDING ZONING") is
  * not one.
@@ -1366,7 +1389,7 @@ export function parseLegistarItems(text: string): ParsedAgenda {
     const mid = raw.EventItemMatterId;
     return {
       raw,
-      itemNumber: str(raw.EventItemAgendaNumber, 40),
+      itemNumber: legistarItemNumber(raw.EventItemAgendaNumber),
       matterId: typeof mid === "number" && mid > 0 ? String(mid) : null,
     };
   });

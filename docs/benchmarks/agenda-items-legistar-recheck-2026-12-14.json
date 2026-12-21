@@ -11,5 +11,6 @@
   "bar": 0.95,
   "method": "Seeded draw (seed 20261214, same publishing gate as the 2026-12-05 audit, docs/audits/agenda-items-2026-12/sample.sql with the new seed); each item read against the official source (Legistar via its web API, CivicClerk and eScribe via agenda view or PDF) with check-fetch.mjs. A row is right only when every checked field is right.",
   "source": "docs/audits/accuracy-recheck-2026-12-14/README.md",
-  "notes": "Failures by kind: section_wrong_running_heading 4; section_missing_under_numbered_parent 2; number_not_kept 1; attachments_truncated_at_cap_40_of_61 1. Under a more lenient reading of section calls Legistar would be 58/60."
+  "notes": "Failures by kind: section_wrong_running_heading 4; section_missing_under_numbered_parent 2; number_not_kept 1; attachments_truncated_at_cap_40_of_61 1. Under a more lenient reading of section calls Legistar would be 58/60.",
+  "superseded_by": "agenda-items-legistar-recheck-2026-12-21.json (re-check on 2026-12-21 data, fresh seed 20261221, two readers and a stricter section reading)"
 }
