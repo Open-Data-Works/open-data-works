@@ -6,6 +6,7 @@ import {
   SEED_KEYS,
   SHADOW_RULES,
   TRIAGE_RULES,
+  asParsedRow,
   benchmarkOf,
   checkSampleProblems,
   checkSampleSql,
@@ -502,6 +503,36 @@ describe("triageRow", () => {
 
   it("every rule is exercised (completeness)", () => {
     expect([...seen].sort()).toEqual([...TRIAGE_RULES].sort());
+  });
+});
+
+describe("asParsedRow (triage --as-parsed)", () => {
+  it("judges this branch's parse of the live answer, keeping the row's ids", () => {
+    const stored = legistarRow({ section: "OLD BUSINESS", item_number: "9.", title: "Old title" });
+    const row = asParsedRow(stored, SECTIONED);
+    expect(row).toMatchObject({
+      row_id: 1,
+      vendor_item_id: "2",
+      item_number: "2.",
+      section: "CONSENT AGENDA",
+      title: "Approve the contract",
+      outcome: "passed",
+      attachment_ids: ["10"],
+      as_parsed: true,
+    });
+    // Readers see the parse, not the stored row: no difference from the live answer is left.
+    const now = triageRow("agenda_items", row, page(SECTIONED));
+    const before = triageRow("agenda_items", stored, page(SECTIONED));
+    expect(!now.decided && now.reason).toBe("sectioned agenda: section and number need a reader");
+    expect(!before.decided && before.reason).toBe(
+      "differs from the live answer: title, number, section",
+    );
+  });
+
+  it("leaves the row as stored when the answer is unreadable or does not list it", () => {
+    const stored = legistarRow({ vendor_item_id: "99" });
+    expect(asParsedRow(stored, FLAT)).toEqual({ ...stored, as_parsed: false });
+    expect(asParsedRow(legistarRow(), "<html>")).toEqual({ ...legistarRow(), as_parsed: false });
   });
 });
 

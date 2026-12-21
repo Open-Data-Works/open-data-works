@@ -425,6 +425,35 @@ export function legistarDifferences(row: CheckRow, live: ParsedAgendaItem): stri
   return diff;
 }
 
+/**
+ * A drawn Legistar row as the parser on this branch reads the live answer, for checking a parser
+ * change before it is deployed (`check-harness.mjs triage --as-parsed`): number, section, title,
+ * outcome and attachments come from the parse, ids stay. Unchanged (marked `as_parsed: false`)
+ * when the answer cannot be read or the parse does not list the row. A reshape that applies the
+ * same parser writes these values to the same rows, so the verdicts carry over once the stored
+ * rows equal them.
+ */
+export function asParsedRow(row: CheckRow, body: string): CheckRow {
+  let parsed: ReturnType<typeof parseLegistarItems>;
+  try {
+    parsed = parseLegistarItems(body);
+  } catch {
+    return { ...row, as_parsed: false };
+  }
+  const id = idText(row["vendor_item_id"]);
+  const live = parsed.items.find((i) => i.vendorItemId === id);
+  if (!live) return { ...row, as_parsed: false };
+  return {
+    ...row,
+    item_number: live.itemNumber,
+    section: live.section,
+    title: live.title,
+    outcome: live.outcome,
+    attachment_ids: live.attachments.map((a) => a.vendorAttachmentId),
+    as_parsed: true,
+  };
+}
+
 function triageLegistar(row: CheckRow, body: string): Triage {
   let raw: unknown;
   let parsed: ReturnType<typeof parseLegistarItems>;

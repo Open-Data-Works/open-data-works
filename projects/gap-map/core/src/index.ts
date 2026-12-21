@@ -2124,6 +2124,7 @@ export {
   SHADOW_RULES,
   THIRD_READING_ON,
   TRIAGE_RULES,
+  asParsedRow,
   benchmarkOf,
   checkSampleProblems,
   checkSampleSql,
@@ -2162,3 +2163,7 @@ export type {
   Triage,
   TriageRule,
 } from "./check-harness.js";
+
+// Parser replay (scripts/agenda-items-replay.mjs): a parser change measured on stored answers.
+export { REPLAY_FIELDS, diffParsedAgendas, tallyReplay } from "./agenda-replay.js";
+export type { ReplayDiff, ReplayField, ReplayTally } from "./agenda-replay.js";
