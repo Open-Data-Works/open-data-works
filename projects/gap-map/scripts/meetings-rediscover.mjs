@@ -40,7 +40,7 @@
 // a government whose status changes during a run can be skipped or read twice.
 import { readFileSync, writeFileSync } from "node:fs";
 import { adminClient, option } from "./lib/admin.mjs";
-import { logUncaught } from "./lib/retry.mjs";
+import { logUncaught, withRetry } from "./lib/retry.mjs";
 import {
   allowed,
   get,
@@ -124,7 +124,9 @@ async function readQueue() {
     if (at.offset !== undefined) q.set("offset", String(at.offset));
     if (at.after) q.set("after", at.after);
     if (days) q.set("days", days);
-    const page = await api("GET", `/admin/meetings/rediscover-queue?${q}`);
+    // A read: retried on a 5xx or no answer (D1 answered 500 once mid-run, 2026-12-21).
+    const path = `/admin/meetings/rediscover-queue?${q}`;
+    const page = await withRetry(`GET ${path}`, () => api("GET", path));
     items.push(...page.items);
     // The route's own position, not ours: it may list fewer items than positions it passed.
     at =
