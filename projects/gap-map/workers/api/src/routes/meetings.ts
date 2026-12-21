@@ -42,6 +42,7 @@ import {
   MAX_REDISCOVERY_QUEUE,
   REDISCOVERY_SCOPES,
   discoveryTargets,
+  isRefreshSince,
   parseDiscoveryCursor,
   MIN_GOVERNING_STALE_DAYS,
   governingStaleness,
@@ -61,8 +62,9 @@ async function readBody(req: { json: () => Promise<unknown> }): Promise<unknown>
   }
 }
 
-// POST /admin/meetings/sources/refresh {after_id?, limit?} — turn meetings locations (layer 2) on
-// supported platforms into meeting sources. Paged: repeat with the returned next_after_id until null.
+// POST /admin/meetings/sources/refresh {after_id?, limit?, since?} — turn meetings locations
+// (layer 2) on supported platforms into meeting sources. Paged: repeat with the returned
+// nextAfterId until null. `since` (ISO time) reads only locations confirmed at or after it.
 meetings.post("/sources/refresh", async (c) => {
   const raw = await readBody(c.req);
   const b = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
@@ -70,9 +72,13 @@ meetings.post("/sources/refresh", async (c) => {
   const limit = b["limit"] ?? MEETING_REFRESH_PAGE;
   if (!Number.isInteger(afterId) || !Number.isInteger(limit))
     return c.json({ error: "after_id and limit must be integers" }, 400);
+  const since = b["since"];
+  if (since !== undefined && !isRefreshSince(since))
+    return c.json({ error: "since must be an ISO timestamp (YYYY-MM-DDTHH:MM:SSZ)" }, 400);
   const out = await refreshMeetingSources(c.env.GAPMAP_DB, {
     afterId: afterId as number,
     limit: limit as number,
+    ...(since === undefined ? {} : { since }),
   });
   log.info("meeting sources refreshed", { ...out, count: out.changed });
   return c.json(out);

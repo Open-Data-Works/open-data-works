@@ -1376,6 +1376,14 @@ export interface MeetingSourceRefresh {
   nextAfterId: number | null;
 }
 
+/** An ISO timestamp `since` may name (what Date#toISOString writes, or a bare date). */
+const SINCE_RE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?Z?)?$/;
+
+/** True when `s` is a timestamp refreshMeetingSources accepts as `since`. */
+export function isRefreshSince(s: unknown): s is string {
+  return typeof s === "string" && SINCE_RE.test(s);
+}
+
 function tenantKey(platform: MeetingPlatform, tenant: string): string {
   return `${platform}|${platform === "agendacenter" ? bareHost(tenant) : tenant}`;
 }
@@ -1402,19 +1410,28 @@ const REPOINT = `(website_candidate_id IS NOT excluded.website_candidate_id
  * tenant that more than one government's locations name is recorded `shared` and never loaded:
  * nothing tells whose meetings its listing holds. Resumable by `afterId`; re-running changes
  * nothing, except to move a source to the government's current website and location.
+ *
+ * `since` (ISO time) reads only the locations confirmed at or after it: what one discovery chunk
+ * verified, in place of every confirmed location (~18k, a D1 load the essentials cron shares). A
+ * tenant one of them makes shared is marked shared on every claimant's source, as a full pass
+ * would. Only a full pass moves sources whose own location was rejected or whose website changed.
  */
 export async function refreshMeetingSources(
   db: D1Database,
-  opts: { afterId?: number; limit?: number; now?: Date } = {},
+  opts: { afterId?: number; limit?: number; since?: string; now?: Date } = {},
 ): Promise<MeetingSourceRefresh> {
   const limit = Math.min(Math.max(opts.limit ?? MEETING_REFRESH_PAGE, 1), MEETING_REFRESH_PAGE);
+  if (opts.since !== undefined && !isRefreshSince(opts.since))
+    throw new Error(`since must be an ISO timestamp, not ${JSON.stringify(opts.since)}`);
+  const since = opts.since ?? null;
   const { results } = await db
     .prepare(
       `SELECT el.id, el.government_id, el.website_candidate_id, el.url, gw.website_url
        ${CURRENT_MEETINGS_LOCATIONS} AND el.id > ?
+       ${since === null ? "" : "AND el.verified_at >= ?"}
        ORDER BY el.id LIMIT ?`,
     )
-    .bind(opts.afterId ?? 0, limit)
+    .bind(...(since === null ? [opts.afterId ?? 0, limit] : [opts.afterId ?? 0, since, limit]))
     .all<{
       id: number;
       government_id: string;
@@ -1449,6 +1466,8 @@ export async function refreshMeetingSources(
   // claim on it. Every host spelling of a tenant is searched (x.legistar.com / x.legistar1.com,
   // x.portal / x.api.civicclerk.com, www / bare AgendaCenter host).
   const claimants = new Map<string, Set<string>>();
+  // With `since`, the other claimants' locations, so a tenant newly shared is marked on them too.
+  const claimantRows = new Map<string, (typeof results)[number][]>();
   // Substrings, not LIKE patterns: D1 refuses a LIKE pattern over 50 bytes, which `%tenant.%` passes
   // for a tenant of ~47+ characters. instr() has no such cap; lower() keeps LIKE's ASCII
   // case-insensitivity, and instr() treats `_` and `%` in a tenant literally.
@@ -1469,11 +1488,12 @@ export async function refreshMeetingSources(
     const chunk = needles.slice(i, i + 80);
     const { results: others } = await db
       .prepare(
-        `SELECT DISTINCT el.government_id, el.url, gw.website_url ${CURRENT_MEETINGS_LOCATIONS}
+        `SELECT DISTINCT el.id, el.government_id, el.website_candidate_id, el.url, gw.website_url
+           ${CURRENT_MEETINGS_LOCATIONS}
            AND (${chunk.map(() => "instr(lower(el.url), ?) > 0").join(" OR ")})`,
       )
       .bind(...chunk)
-      .all<{ government_id: string; url: string; website_url: string | null }>();
+      .all<(typeof results)[number]>();
     for (const o of others) {
       const t = meetingTenant(o.url);
       if (!t) continue;
@@ -1483,6 +1503,24 @@ export async function refreshMeetingSources(
       const key = tenantKey(t.platform, t.tenant);
       if (!claimants.has(key)) claimants.set(key, new Set());
       claimants.get(key)!.add(o.government_id);
+      if (since !== null) {
+        if (!claimantRows.has(key)) claimantRows.set(key, []);
+        claimantRows.get(key)!.push(o);
+      }
+    }
+  }
+  if (since !== null) {
+    // Each newly shared tenant's other claimants join this page's upserts (as shared).
+    const seen = new Set(wanted.map((w) => w.row.id));
+    for (const w of [...wanted]) {
+      const key = tenantKey(w.platform, w.tenant);
+      if ((claimants.get(key)?.size ?? 1) < 2) continue;
+      for (const o of claimantRows.get(key) ?? []) {
+        if (seen.has(o.id)) continue;
+        seen.add(o.id);
+        const t = meetingTenant(o.url)!;
+        wanted.push({ row: o, ...t, host: new URL(o.url).hostname.toLowerCase() });
+      }
     }
   }
 
