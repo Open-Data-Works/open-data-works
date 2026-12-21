@@ -39,7 +39,7 @@ The same five steps for every government, so each has a known cost and a clear s
 (`core/src/standard-search.ts`). Steps 1, 2, 3 and 5 are scripted; the model does only step 4.
 
 ```
-node projects/gap-map/scripts/directory-dossier.mjs --standard --out DIR --limit 20 [--offset n]
+node projects/gap-map/scripts/directory-dossier.mjs --standard --out DIR --limit 20 [--offset n]   # 8 governments at once (--concurrency); ~16 s each, was 72 s
 ```
 
 1. **Registries**: earlier candidates (CISA .gov, Wikidata, state directories, leagues and township
