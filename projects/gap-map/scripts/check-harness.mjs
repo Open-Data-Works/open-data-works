@@ -300,14 +300,24 @@ function tally() {
   const unread = needed.filter((n) => !T.some((x) => x.n === n));
   if (unread.length) fail(`third reading missing for rows: ${unread.join(", ")}`);
   const verdicts = combineVerdicts({ rows: t, readerA: A, readerB: B, third: T });
-  const shadows = t
-    .filter((x) => x.triage.shadow)
-    .map((x) => ({ n: x.n, shadow: x.triage.shadow }));
+  // A pre-deploy check (triage --as-parsed) judged this branch's parse, not the stored data: it
+  // is no benchmark, and its shadow calls compare the parser with itself, so they do not count.
+  const asParsed = t.some((x) => x.as_parsed !== undefined);
+  const shadows = asParsed
+    ? []
+    : t.filter((x) => x.triage.shadow).map((x) => ({ n: x.n, shadow: x.triage.shadow }));
   const result = tallyCheck(verdicts, { a: A, b: B, thirdCount: T.length }, shadows);
   writeJson(join(dir, "tally.json"), { ...result, verdicts });
   if (s.type === "rows")
     writeJson(join(dir, "finding-sample.json"), { seed: s.seed, ...findingSampleOf(result) });
   const out = option(args, "benchmark", undefined);
+  if (asParsed) {
+    const stored = t.filter((x) => x.as_parsed === false).length;
+    process.stdout.write(
+      `pre-deploy check (--as-parsed): not a benchmark; shadow calls not counted; ${stored} rows the parse did not list were judged as stored\n`,
+    );
+    if (out) fail("--benchmark: an --as-parsed check measures the branch, not published data");
+  }
   if (out) {
     if (s.type === "rows")
       fail("--benchmark is for the routed check types; a finding takes finding-sample.json");

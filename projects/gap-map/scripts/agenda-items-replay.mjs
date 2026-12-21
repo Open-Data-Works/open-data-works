@@ -38,8 +38,14 @@ const inside = (p) => {
   const rel = relative(realpathSync(REPO), p);
   return !(rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel));
 };
-if (inside(dir)) fail(`--dir ${dirArg} is inside the repository; answers stay out of git`);
+// Through any symlink too: the nearest folder that exists decides where answers land.
+let real = dir;
+while (!existsSync(real) && dirname(real) !== real) real = dirname(real);
+if (inside(dir) || inside(realpathSync(real)))
+  fail(`--dir ${dirArg} is inside the repository; answers stay out of git`);
 mkdirSync(join(dir, "answers"), { recursive: true });
+if (inside(realpathSync(dir)))
+  fail(`--dir ${dirArg} is inside the repository; answers stay out of git`);
 
 const idsArg = option(args, "ids", undefined);
 const oldArg = option(args, "old", undefined);
@@ -49,6 +55,8 @@ const ids = readFileSync(idsArg, "utf8")
   .filter((x) => /^\d+$/.test(x));
 if (ids.length === 0) fail(`no snapshot ids in ${idsArg}`);
 const platform = option(args, "platform", "legistar");
+// The group is the answer's host tenant, which only Legistar's parse ignores.
+if (platform !== "legistar") fail("--platform: only legistar is replayed today");
 const samples = Number(option(args, "samples", "0"));
 const pauseMs = Number(option(args, "pause-ms", "250"));
 const old = await import(pathToFileURL(resolve(oldArg)).href);
@@ -87,9 +95,16 @@ for (const [n, id] of ids.entries()) {
   }
   const group = tenantOf(snap.source_url);
   let diff;
+  let before;
   try {
-    const before = old.parseAgendaItems(platform, group, snap.body);
+    before = old.parseAgendaItems(platform, group, snap.body);
+  } catch {
+    before = null;
+  }
+  try {
+    // An answer only the new build cannot read is a regression, counted apart (newFailed).
     const after = parseAgendaItems(platform, group, snap.body);
+    if (before === null) throw new Error("unreadable before");
     diff = diffParsedAgendas(before, after);
     if (changedRows.length < samples) {
       const a = new Map(before.items.map((i) => [i.vendorItemId, i]));
@@ -108,7 +123,7 @@ for (const [n, id] of ids.entries()) {
         changedRows.push({ snapshot: Number(id), vendorItemId: vid, added: true });
     }
   } catch {
-    diff = "unreadable";
+    diff = before === null ? "unreadable" : "new_failed";
   }
   diffs.push({ group, diff, snapshot: Number(id) });
   if ((n + 1) % 100 === 0) process.stderr.write(`${n + 1}/${ids.length}\n`);
@@ -118,7 +133,7 @@ const tally = tallyReplay(diffs);
 const meetings = diffs
   .filter(
     (d) =>
-      d.diff !== "unreadable" &&
+      typeof d.diff !== "string" &&
       d.diff.changed.size + d.diff.dropped.length + d.diff.added.length > 0,
   )
   .map((d) => ({

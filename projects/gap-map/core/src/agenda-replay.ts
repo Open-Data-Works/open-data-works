@@ -59,8 +59,10 @@ export function diffParsedAgendas(before: ParsedAgenda, after: ParsedAgenda): Re
 /** The replay's totals over many answers. */
 export interface ReplayTally {
   answers: number;
-  /** Answers either reading could not parse (counted, not compared). */
+  /** Answers the old reading could not parse (counted, not compared). */
   unreadable: number;
+  /** Answers the old reading parsed and the new one could not: a regression, never noise. */
+  newFailed: number;
   /** Answers with any dropped, added or changed row. */
   meetingsChanged: number;
   rowsDropped: number;
@@ -75,7 +77,7 @@ export interface ReplayTally {
 
 /** Adds up the diffs; `group` names each answer's tenant (or any grouping). */
 export function tallyReplay(
-  diffs: { group: string; diff: ReplayDiff | "unreadable" }[],
+  diffs: { group: string; diff: ReplayDiff | "unreadable" | "new_failed" }[],
 ): ReplayTally {
   const byField = Object.fromEntries(REPLAY_FIELDS.map((f) => [f, 0])) as Record<
     ReplayField,
@@ -86,6 +88,7 @@ export function tallyReplay(
     { group: string; meetings: number; rows: number; dropped: number; added: number }
   >();
   let unreadable = 0;
+  let newFailed = 0;
   let meetingsChanged = 0;
   let rowsDropped = 0;
   let rowsAdded = 0;
@@ -93,6 +96,10 @@ export function tallyReplay(
   for (const { group, diff } of diffs) {
     if (diff === "unreadable") {
       unreadable++;
+      continue;
+    }
+    if (diff === "new_failed") {
+      newFailed++;
       continue;
     }
     const moved = diff.changed.size + diff.dropped.length + diff.added.length;
@@ -112,6 +119,7 @@ export function tallyReplay(
   return {
     answers: diffs.length,
     unreadable,
+    newFailed,
     meetingsChanged,
     rowsDropped,
     rowsAdded,

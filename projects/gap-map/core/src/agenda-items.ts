@@ -1089,6 +1089,13 @@ function restartSections<T extends { itemNumber: string | null; matterId: string
 const NOTE_LABEL_RE =
   /^(open|opens|close|closes|closed|reopen|continue[sd]?|items?\s*(#|nos?\.?)?\s*\d)\b|\baddendum\b|\badded\b|\bmoved\b/i;
 
+/**
+ * A step of the business under a section, not a group of its items: "Staff Presentation", "Public
+ * Testimony", "Council Discussion", "Questions of Staff".
+ */
+const PROCEDURE_LABEL_RE =
+  /^((staff|applicant|public|council|board|commission|appellant)('s)? )?(report|presentation|testimony|comments?|discussion|deliberations?|questions?( (of|for) staff)?|rebuttal|motion|vote|input)[.:]?$/i;
+
 /** An act that opens a meeting: "Call to Order", "INVOCATION AND PLEDGE", "Roll Call". */
 const OPENING_ACT_RE =
   /^(call(ing)? (the meeting |meeting )?to order|invocation|pledge|prayer|opening|moment of silence|roll call)\b/i;
@@ -1126,8 +1133,11 @@ function looksLikeRowHeading(title: string): boolean {
   if (OFFICE_LABEL_RE.test(t)) return true;
   // The items a heading spans, printed after its name (Riverside CA: "CLOSED SESSIONS - Item #
   // 9-14", "PUBLIC HEARING - Item # 8"): the name decides.
+  // Only a name in capitals: "Close Public Hearing - Item 8" is a note on one item.
   const ranged = t.replace(ITEM_RANGE_RE, "");
-  if (ranged !== t && ranged !== "") return looksLikeRowHeading(ranged);
+  if (ranged !== t && ranged !== "") {
+    return !/[a-z]/.test(ranged) && looksLikeRowHeading(ranged);
+  }
   // A name in capitals with a note in parentheses after it (Mat-Su AK: "AGENCY REPORTS (MSB
   // 2.12.082; Seven minutes per person)", "INTRODUCTIONS (For Public Hearing 10/20/26, ...)").
   // A note that reads as an instruction is not ("TIME ALLOCATION (Items will not be heard prior
@@ -1157,11 +1167,16 @@ function looksLikeRowHeading(title: string): boolean {
   }
   // A note is not ("TIME ALLOCATION (Items will not be heard prior to the time stated)"). A name
   // of a few capitalised words may end with a period (Westchester Co NY: "Acquisition &
-  // Contract.").
+  // Contract."; Windham ME: "New Business.", "Council Correspondence."); a note on what happened
+  // may not ("Item Withdrawn.", "Hearing Closed.").
   const titled =
     /^[^.?!]+\.$/.test(t) &&
     t.split(/\s+/).length <= 4 &&
     !ACT_RE.test(t) &&
+    !NOTE_LABEL_RE.test(t) &&
+    !/\b(withdrawn|closed|opened|continued|tabled|postponed|deferred|cancell?ed|removed|pulled|approved|adopted|denied|failed|passed)\b/i.test(
+      t,
+    ) &&
     (t.match(/[A-Za-z]+/g) ?? []).every((w) => /^[A-Z]/.test(w));
   return (
     t.length <= 80 &&
@@ -1189,12 +1204,21 @@ const PERSON_TITLE =
   "(?:(?:vice[- ])?chair(?:man|woman|person)?|supervisor|commissioner|council\\s?(?:member|man|woman)|councilor|alder(?:man|woman|person)|legislator|(?:vice[- ])?mayor|president|trustee|select(?:man|woman)|judge|mr\\.?|mrs\\.?|ms\\.?|dr\\.?)";
 /** A surname, with a first name or initial before it: "Doe", "Jane Doe", "J. Doe", "O'Neil-Smith". */
 const PERSON_NAME =
-  "(?:[A-Z]\\.\\s?|[A-Z][a-z'\u2019]+\\s)?[A-Z][a-z'\u2019]+(?:-[A-Z][a-z'\u2019]+)?";
-const PERSON_TITLE_RE = new RegExp(`^${PERSON_TITLE}\\s+`, "i");
-const PERSON_NAME_RE = new RegExp(`^${PERSON_NAME}$`);
-const INITIAL_NAME_RE = new RegExp(`^[A-Z]\\.\\s?${PERSON_NAME}$`);
-/** "Chairman Doe", "Supervisor Jane Roe", "R. Doe". */
+  "(?:\\p{Lu}\\.\\s?|\\p{Lu}[\\p{Ll}'\u2019]+\\s)?\\p{Lu}[\\p{Ll}'\u2019]+(?:-\\p{Lu}[\\p{Ll}'\u2019]+)?";
+const PERSON_TITLE_RE = new RegExp(`^${PERSON_TITLE}\\s+`, "iu");
+const PERSON_NAME_RE = new RegExp(`^${PERSON_NAME}$`, "u");
+const INITIAL_NAME_RE = new RegExp(`^\\p{Lu}\\.\\s?${PERSON_NAME}$`, "u");
+/**
+ * Words that name what a section holds, never a surname: "B. Resolutions", "A. Bids", "Vice Chair
+ * Election" are sections, not people. Nouns ending like "-ions", "-ances", "-ments" are read the
+ * same way.
+ */
+const SECTION_WORD_RE =
+  /^(bids|claims|licen[cs]es|bills|permits|grants|awards|contracts|petitions|purchases|transfers|budget|finance|personnel|other|general|miscellaneous|unfinished|old|new|consent|discussion|action|approvals?|elections?|nominations?|appointments?|reports?|minutes|hearings?|ordinances|resolutions|business|correspondence|announcements|communications|proclamations|presentations)$|(ions|ances|ences|ments|ings|ities|ures)$/i;
+/** "Chairman Doe", "Supervisor Jane Roe", "R. Doe", "Supervisor Pe\u00f1a". */
 function isPerson(p: string): boolean {
+  const last = p.split(/\s+/).pop() ?? "";
+  if (SECTION_WORD_RE.test(last)) return false;
   const titled = PERSON_TITLE_RE.exec(p);
   return titled ? PERSON_NAME_RE.test(p.slice(titled[0].length)) : INITIAL_NAME_RE.test(p);
 }
@@ -1221,7 +1245,7 @@ function isPersonLabel(title: string): boolean {
  * Annex Remote: ..."): it heads nothing and ends nothing.
  */
 const ATTENDANCE_NOTICE_RE =
-  /^(ways to (participate|attend|watch|view|join|comment)|how to (participate|attend|watch|view|join|comment)|in[- ]person\b|remote(ly)?\b|virtual(ly)?\b|teleconference\b|zoom\b|(public )?(participation|attendance)\b|watch (the )?(meeting|live)|observe\b|telephonic\b|join (the|this) meeting)/i;
+  /^(ways to (participate|attend|watch|view|join|comment)|how to (participate|attend|watch|view|join|comment)|in[- ]person\s*:|(remote|virtual|zoom|telephonic|teleconference)(ly)? (participation|attendance|access|meeting|option|instructions)\b|(remote|virtual|zoom|teleconference)\s*:|watch (the )?(meeting|live)\b|observe (the|this) meeting|join (the|this) meeting)/i;
 
 /** A trailing time allotment: " - 25 minutes", "(10 Minutes)", "(Limited to 15 Minutes)". */
 const TIME_ALLOTMENT_RE =
@@ -1395,6 +1419,8 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
   };
   let outer: string | null = null;
   let outerRow: T | null = null;
+  let outerAfterTop = false;
+  let seenTop = false;
   let inner: { name: string; row: T } | null = null;
   for (const r of ordered) {
     const numbered = isItemNumber(r.itemNumber);
@@ -1404,9 +1430,17 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
       outerRow: outer === null ? null : outerRow,
     });
     if (passive.has(r)) continue;
+    // A heading opened before the agenda's sections began ends at a section that reads as one: a
+    // name in capitals ("I. MOTION CONSENT AGENDA") or the opening act ("A. Call To Order").
+    // Plain rows of the top level printed right under it ("PROCLAMATIONS", then "A. Proclamation
+    // ...", "B. ...") are its items.
     if (numbered && topIsSections && !r.matterId && kindCase(r) === top) {
-      closeRun();
-      outer = null;
+      const named = headingText(titleOf(r));
+      if (outerAfterTop || looksLikeHeading(named) || isCeremony(titleOf(r))) {
+        closeRun();
+        outer = null;
+      }
+      seenTop = true;
     }
     if (!numbered && r.matterId && inner) numberedHeads.add(inner.row);
     if (numbered && outer !== null) {
@@ -1471,7 +1505,9 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     const capsName =
       numbered &&
       looksLikeHeading(title.replace(/[\d/#.,:-]/g, "")) &&
-      !/\d{1,2}:\d{2}/.test(title);
+      !/\d{1,2}:\d{2}/.test(title) &&
+      // A document it names is an item ("ORDINANCE NO. 2026-15 FIRST READING").
+      !/\b(ordinance|resolution|bill|case|file|contract|agreement|no\.|#)\s*#?\s*\d/i.test(title);
     if (!looksLikeRowHeading(title) && !capsName) continue;
     const name = rowHeadingName(title);
     if (!name) continue;
@@ -1481,6 +1517,7 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
       closeRun();
       outer = name;
       outerRow = r;
+      outerAfterTop = seenTop;
       inner = null;
     }
   }
@@ -1680,7 +1717,8 @@ export function parseLegistarItems(text: string): ParsedAgenda {
       !isTransition(title) &&
       !isSectionEnd(title, null) &&
       !CONTINUED_HEADING_RE.test(title) &&
-      !NOTE_LABEL_RE.test(named)
+      !NOTE_LABEL_RE.test(named) &&
+      !PROCEDURE_LABEL_RE.test(named)
     );
   };
   const labels = rows.filter(isLabel).sort((a, b) => seqOfRow(a)! - seqOfRow(b)!);

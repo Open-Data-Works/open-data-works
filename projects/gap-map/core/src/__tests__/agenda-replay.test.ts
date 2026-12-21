@@ -71,10 +71,12 @@ describe("tallyReplay", () => {
       { group: "b", diff: two },
       { group: "a", diff: none },
       { group: "c", diff: "unreadable" },
+      { group: "d", diff: "new_failed" },
     ]);
     expect(t).toMatchObject({
-      answers: 4,
+      answers: 5,
       unreadable: 1,
+      newFailed: 1,
       meetingsChanged: 2,
       rowsDropped: 1,
       rowsAdded: 0,

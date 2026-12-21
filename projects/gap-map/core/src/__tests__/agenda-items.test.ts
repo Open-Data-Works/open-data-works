@@ -6175,4 +6175,115 @@ describe("Legistar headings, part 2 (tasks/odw-v-legistar-headings-2)", () => {
       ]);
     });
   });
+
+  describe("over-matches the review found (none of these is a label, notice or heading change)", () => {
+    it("a lettered section heading is not a person ('B. Resolutions'), nor a titled election", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "B. Resolutions" },
+        { id: 2, seq: 2, title: "Resolution one", matter: 10 },
+        { id: 3, seq: 3, title: "C. Ordinances" },
+        { id: 4, seq: 4, title: "Ordinance one", matter: 11 },
+        { id: 5, seq: 5, title: "NEW BUSINESS" },
+        { id: 6, seq: 6, title: "Vice Chair Election" },
+        { id: 7, seq: 7, title: "Elect a vice chair", matter: 12 },
+      ]);
+      expect(s.get(2)![1]).toBe("B. Resolutions");
+      expect(s.get(4)![1]).toBe("C. Ordinances");
+      expect(s.get(7)![1]).toBe("Vice Chair Election");
+    });
+
+    it("a person label with a non-ASCII name heads nothing, as an ASCII one", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "Board of Supervisors" },
+        { id: 2, seq: 2, title: "Supervisor Pe\u00f1a" },
+        { id: 3, seq: 3, title: "Proclaim a day", matter: 10 },
+      ]);
+      expect(s.get(3)![1]).toBe("Board of Supervisors");
+    });
+
+    it("a name ending in a period is a heading (Windham ME: 'New Business.')", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "I.", title: "Roll Call of Members." },
+        { id: 2, seq: 2, num: "II.", title: "New Business." },
+        { id: 3, seq: 3, title: "Approve the contract", matter: 10 },
+      ]);
+      expect(s.get(3)![1]).toBe("New Business.");
+    });
+
+    it("a heading above the sections ends at a capitals section or the call to order", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "PRESENTATIONS" },
+        { id: 2, seq: 2, title: "\u2022 Recognition of a retiring judge" },
+        { id: 3, seq: 3, num: "I.", title: "MOTION CONSENT AGENDA" },
+        { id: 4, seq: 4, num: "A.", title: "Approve the minutes", matter: 10 },
+        { id: 5, seq: 5, num: "II.", title: "ADJOURN" },
+      ]);
+      expect(String(s.get(4)?.[1])).not.toMatch(/Recognition|PRESENTATIONS/);
+      const t = byId([
+        { id: 1, seq: 1, title: "Joint Meeting with the Council" },
+        { id: 2, seq: 2, num: "A.", title: "Call To Order" },
+        { id: 3, seq: 3, num: "B.", title: "Consideration of Minutes" },
+        { id: 4, seq: 4, title: "MINUTES OF THE MEETING", matter: 10 },
+      ]);
+      expect(t.get(4)![1]).not.toBe("Joint Meeting with the Council");
+    });
+
+    it("lettered rows with no matter stay under the unnumbered heading they start under", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "PROCLAMATIONS" },
+        { id: 2, seq: 2, num: "A.", title: "Proclamation one" },
+        { id: 3, seq: 3, num: "B.", title: "Proclamation two" },
+        { id: 4, seq: 4, title: "CONSENT AGENDA" },
+        { id: 5, seq: 5, title: "Approve the contract", matter: 10 },
+      ]);
+      expect(s.get(2)).toEqual(["A.", "PROCLAMATIONS"]);
+      expect(s.get(3)).toEqual(["B.", "PROCLAMATIONS"]);
+      expect(s.get(5)![1]).toBe("CONSENT AGENDA");
+    });
+
+    it("a numbered document reference in capitals is an item, not a heading", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "1.", title: "ORDINANCE NO. 2026-15 FIRST READING" },
+        { id: 2, seq: 2, title: "Staff memo", matter: 10 },
+        { id: 3, seq: 3, num: "2.", title: "Adjourn" },
+      ]);
+      expect(s.get(1)?.[0]).toBe("1.");
+    });
+
+    it("a note naming one item, and a short note ending in a period, are not headings", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "PUBLIC HEARINGS" },
+        { id: 2, seq: 2, title: "Close Public Hearing - Item 8" },
+        { id: 3, seq: 3, title: "Hearing one", matter: 10 },
+        { id: 4, seq: 4, title: "CONSENT AGENDA" },
+        { id: 5, seq: 5, title: "Item Withdrawn." },
+        { id: 6, seq: 6, title: "Approve the contract", matter: 11 },
+      ]);
+      expect(s.get(3)![1]).toBe("PUBLIC HEARINGS");
+      expect(s.get(6)![1]).toBe("CONSENT AGENDA");
+    });
+
+    it("'PUBLIC PARTICIPATION' is a heading, not an attendance notice", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "CONSENT AGENDA" },
+        { id: 2, seq: 2, title: "Approve the contract", matter: 10 },
+        { id: 3, seq: 3, title: "PUBLIC PARTICIPATION" },
+        { id: 4, seq: 4, title: "Speaker request", matter: 11 },
+      ]);
+      expect(s.get(4)![1]).toBe("PUBLIC PARTICIPATION");
+    });
+
+    it("the steps of a hearing are not labels under its section", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "7.", title: "PUBLIC HEARINGS" },
+        { id: 2, seq: 2, title: "Staff Presentation" },
+        { id: 3, seq: 3, num: "7.1", title: "Hearing one", matter: 10 },
+        { id: 4, seq: 4, title: "Public Testimony" },
+        { id: 5, seq: 5, num: "7.2", title: "Hearing two", matter: 11 },
+        { id: 6, seq: 6, num: "7.3", title: "Hearing three", matter: 12 },
+      ]);
+      expect(s.get(3)![1]).toBe("PUBLIC HEARINGS");
+      expect(s.get(5)![1]).toBe("PUBLIC HEARINGS");
+    });
+  });
 });
