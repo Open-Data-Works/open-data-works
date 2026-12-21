@@ -1,0 +1,286 @@
+{
+  "kind": "accuracy",
+  "dataset": "agenda_items",
+  "scope": "Agenda items, Legistar, re-check on 2026-12-21 data",
+  "measure": "Title, number, section, outcome, attachments",
+  "sample": "accuracy-recheck-2026-12-seed20261221",
+  "checked_on": "2026-12-21",
+  "drawn": 62,
+  "judged": 60,
+  "correct": 42,
+  "bar": 0.95,
+  "method": "Seeded draw from the live Legistar items (superseded_at IS NULL): key ((id*48271 + 20261221) mod 2147483647) * ((id*16807 + 20261222) mod 2147483647) mod 2147483647, ordered by key then id; the first 60, and the next 2 in place of 2 whose answers were walled (403). Each meeting's live answer fetched once from Legistar's web API (/events/<id>/eventitems?Attachments=1) with projects/gap-map/scripts/check-fetch.mjs (project user agent, robots.txt obeyed, >= 3 s apart). Two readers (AI assistants, blind to each other) judged every row from the stored values and the live agenda in order, under one written rubric (title, number as printed or composed from a restarting outline, the nearest heading the item sits under, outcome by the loader's rule, public attachment count, a real item not a heading); the builder read every row either reader failed, every disagreement and every row a reader could not judge, and that third reading stands. A row is right only when every field is right.",
+  "source": "docs/audits/accuracy-recheck-2026-12-21/README.md",
+  "notes": "Strict reading: an item under a subheading that we file under the subheading's parent only is counted wrong (4 rows), as are 2 rows under a numbered call-to-order; counting those 6 right gives 48/60. Failures by kind: section_running_heading 4; section_parent_only 4; section_person_name 2; number_consent_asterisk 2; section_missing_numbered_parent 2; number_prefixed_not_printed 2; not_an_item 1; heading_not_item 1. Readers agreed on 58 of 60 verdicts. Not judged 2: wall_403 2. The two number_consent_asterisk rows are fixed in code on this branch (legistarItemNumber); they change in D1 only after deploy and a reshape. The 2026-12-14 draw (seed 20261214), re-judged the same way on today's data, scores 51/60 strict, 52/60 lenient: the letter-suffixed sections and the 40-attachment cap fixed by #13 are right now; running headings, person-name headings and two hidden numbers are not.",
+  "readers": {
+    "agreed": 58,
+    "disagreed": 2,
+    "third_readings": 19
+  },
+  "rows": [
+    {
+      "agenda_item_id": 462439,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 852692,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 556690,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 676425,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 611236,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 479278,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 497401,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 481408,
+      "verdict": "wrong",
+      "kind": "section_person_name"
+    },
+    {
+      "agenda_item_id": 579868,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 136722,
+      "verdict": "wrong",
+      "kind": "number_consent_asterisk"
+    },
+    {
+      "agenda_item_id": 771969,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 85032,
+      "verdict": "wrong",
+      "kind": "section_missing_numbered_parent"
+    },
+    {
+      "agenda_item_id": 541565,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 896348,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 500165,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 511846,
+      "verdict": "wrong",
+      "kind": "section_running_heading"
+    },
+    {
+      "agenda_item_id": 751526,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 584467,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 580771,
+      "verdict": "wrong",
+      "kind": "not_an_item"
+    },
+    {
+      "agenda_item_id": 76382,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 917951,
+      "verdict": "wrong",
+      "kind": "section_missing_numbered_parent",
+      "lenient": "right"
+    },
+    {
+      "agenda_item_id": 699157,
+      "verdict": "wrong",
+      "kind": "section_parent_only",
+      "lenient": "right"
+    },
+    {
+      "agenda_item_id": 71174,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 622207,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 507000,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 438911,
+      "verdict": "wrong",
+      "kind": "section_person_name"
+    },
+    {
+      "agenda_item_id": 466930,
+      "verdict": "wrong",
+      "kind": "section_running_heading"
+    },
+    {
+      "agenda_item_id": 853866,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 736811,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 561381,
+      "verdict": "wrong",
+      "kind": "section_parent_only",
+      "lenient": "right"
+    },
+    {
+      "agenda_item_id": 662941,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 70908,
+      "verdict": "wrong",
+      "kind": "section_parent_only",
+      "lenient": "right"
+    },
+    {
+      "agenda_item_id": 515343,
+      "verdict": "wrong",
+      "kind": "section_running_heading"
+    },
+    {
+      "agenda_item_id": 1063072,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 479680,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 140981,
+      "verdict": "wrong",
+      "kind": "number_prefixed_not_printed"
+    },
+    {
+      "agenda_item_id": 478387,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 903518,
+      "verdict": "wrong",
+      "kind": "section_running_heading"
+    },
+    {
+      "agenda_item_id": 525662,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 903352,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 665135,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 918209,
+      "verdict": "wrong",
+      "kind": "heading_not_item",
+      "lenient": "right"
+    },
+    {
+      "agenda_item_id": 75344,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 511106,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 573698,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 791493,
+      "verdict": "wrong",
+      "kind": "number_consent_asterisk"
+    },
+    {
+      "agenda_item_id": 578833,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 800176,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 68412,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 758252,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 915787,
+      "verdict": "wrong",
+      "kind": "section_parent_only",
+      "lenient": "right"
+    },
+    {
+      "agenda_item_id": 858291,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 617487,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 782428,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 58815,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 473370,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 804299,
+      "verdict": "wrong",
+      "kind": "number_prefixed_not_printed"
+    },
+    {
+      "agenda_item_id": 102276,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 158537,
+      "verdict": "correct"
+    },
+    {
+      "agenda_item_id": 543306,
+      "verdict": "correct"
+    }
+  ]
+}

@@ -9,6 +9,9 @@ import {
   platformPortalUrl,
   unreadPlatformsOn,
   platformLinksOn,
+  discoveryCursor,
+  discoveryTargets,
+  parseDiscoveryCursor,
   rediscoveryResearchItem,
   rediscoveryTargets,
   researchFiles,
@@ -189,6 +192,18 @@ describe("rediscoveryResearchItem", () => {
   });
 });
 
+describe("rediscoveryResearchItem for a government with no source", () => {
+  it("says no source yet, not a latest meeting", () => {
+    const [link] = platformLinksOn(HOME, "https://www.rockporttx.gov/");
+    const item = rediscoveryResearchItem(
+      { government_id: "1", website_candidate_id: 1, governing_latest: null, reason: "no_source" },
+      link!,
+    );
+    expect(item.note).toContain("no meeting source yet");
+    expect(item.note).not.toContain("latest");
+  });
+});
+
 describe("researchFiles", () => {
   it("never puts one government and category twice in a file, and caps each file", () => {
     const it = (g: string, url: string) => ({ government_id: g, category: "meetings", url });
@@ -291,6 +306,134 @@ describe("rediscoveryTargets", () => {
       },
     ]);
     expect(targets[0]!.pages.length).toBeLessThanOrEqual(MAX_REDISCOVERY_MEETING_PAGES);
+  });
+});
+
+describe("discoveryTargets", () => {
+  async function seeded() {
+    const { db, sqlite } = await migratedD1();
+    seedGovernments(sqlite, [
+      { id: "1", name: "Has Source", state: "TX", status: "found", population: 9000 },
+      { id: "2", name: "Big Town", state: "TX", status: "found", population: 5000 },
+      { id: "3", name: "Small Town", state: "OH", status: "found", population: 50 },
+      { id: "4", name: "No Site", state: "OH", status: "unresolved", population: 7000 },
+      { id: "5", name: "Gone", state: "OH", status: "found", population: 8000 },
+      { id: "6", name: "Failing Source", state: "CO", status: "found", population: 6000 },
+      { id: "7", name: "Unknown Size", state: "CO", status: "found" },
+    ]);
+    sqlite.exec(`
+      INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict) VALUES
+        (11, '1', 'https://one.gov/', 'manual', '2026-10-01', 'accepted'),
+        (12, '2', 'https://big.gov/', 'manual', '2026-10-01', 'accepted'),
+        (13, '3', 'https://small.gov/', 'manual', '2026-10-01', 'accepted'),
+        (15, '5', 'https://gone.gov/', 'manual', '2026-10-01', 'accepted'),
+        (16, '6', 'https://fail.gov/', 'manual', '2026-10-01', 'accepted'),
+        (17, '7', 'https://unknown.gov/', 'manual', '2026-10-01', 'accepted');
+      UPDATE government_websites SET website_url = (SELECT url FROM website_candidates c
+          WHERE c.government_id = government_websites.government_id),
+        candidate_id = (SELECT id FROM website_candidates c
+          WHERE c.government_id = government_websites.government_id)
+        WHERE status = 'found';
+      UPDATE governments SET is_active = 0 WHERE id = '5';
+      UPDATE governments SET population = NULL WHERE id = '7';
+      INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
+          host_kind, method, verdict, found_at) VALUES
+        (1, '2', 12, 'meetings', 'https://big.gov/Meetings', 'own_site', 'strong_label',
+         'confirmed', '2026-10-01'),
+        (2, '2', 12, 'meetings', 'https://other.example/big', 'third_party', 'strong_label',
+         'confirmed', '2026-10-01'),
+        (3, '3', 13, 'meetings', 'https://small.gov/Old', 'own_site', 'weak_label',
+         'rejected', '2026-10-01');
+      INSERT INTO meeting_sources (id, government_id, website_candidate_id, essential_location_id,
+          platform, tenant, portal_url, status, last_outcome, created_at) VALUES
+        (1, '1', 11, NULL, 'legistar', 'one', 'https://one.legistar.com/', 'active', 'loaded',
+         '2026-10-01'),
+        (2, '6', 16, NULL, 'civicclerk', 'fail', 'https://fail.portal.civicclerk.com/',
+         'failing', 'fetch_failed', '2026-10-01');
+    `);
+    return db;
+  }
+
+  it("lists active governments with a found website and no source of any status", async () => {
+    const db = await seeded();
+    const out = await discoveryTargets(db, { limit: 10 });
+    expect(out.total).toBe(3);
+    expect(out.next_cursor).toBeNull();
+    // Most populous first, unknown population last; only own-site confirmed meetings pages.
+    expect(out.items).toEqual([
+      {
+        government_id: "2",
+        name: "Big Town",
+        state: "TX",
+        population: 5000,
+        website_url: "https://big.gov/",
+        website_candidate_id: 12,
+        sources: [],
+        pages: ["https://big.gov/Meetings"],
+        governing_latest: null,
+        other_latest: null,
+        reason: "no_source",
+      },
+      expect.objectContaining({ government_id: "3", pages: [] }),
+      expect.objectContaining({ government_id: "7", population: null }),
+    ]);
+  });
+
+  it("pages by keyset, across the unknown-population tail", async () => {
+    const db = await seeded();
+    const ids = [];
+    let after: ReturnType<typeof parseDiscoveryCursor> | undefined;
+    for (let n = 0; n < 5; n++) {
+      const page = await discoveryTargets(db, { ...(after ? { after } : {}), limit: 1 });
+      ids.push(...page.items.map((i) => i.government_id));
+      if (page.next_cursor === null) break;
+      after = parseDiscoveryCursor(page.next_cursor);
+    }
+    expect(ids).toEqual(["2", "3", "7"]);
+  });
+
+  it("skips nothing when governments leave the queue between pages", async () => {
+    const db = await seeded();
+    const first = await discoveryTargets(db, { limit: 1 });
+    expect(first.items.map((i) => i.government_id)).toEqual(["2"]);
+    // Big Town gains a source (it leaves the queue); an offset of 1 would now skip Small Town.
+    await db
+      .prepare(
+        `INSERT INTO meeting_sources (government_id, website_candidate_id, platform, tenant,
+           portal_url, status, created_at)
+         VALUES ('2', 12, 'legistar', 'big', 'https://big.legistar.com/', 'active', '2026-12-21')`,
+      )
+      .run();
+    const second = await discoveryTargets(db, {
+      after: parseDiscoveryCursor(first.next_cursor!)!,
+      limit: 1,
+    });
+    expect(second.total).toBe(2);
+    expect(second.items.map((i) => i.government_id)).toEqual(["3"]);
+  });
+
+  it("gives a cursor after a full page, and none once the queue is read", async () => {
+    const db = await seeded();
+    const full = await discoveryTargets(db, { limit: 3 });
+    expect(full.next_cursor).toBe(discoveryCursor(null, "7"));
+    const done = await discoveryTargets(db, { after: parseDiscoveryCursor("null:7")!, limit: 3 });
+    expect(done).toEqual({ total: 3, items: [], next_cursor: null });
+  });
+});
+
+describe("discoveryCursor", () => {
+  it("round-trips and refuses anything else", () => {
+    expect(parseDiscoveryCursor(discoveryCursor(5000, "194122"))).toEqual({
+      population: 5000,
+      government_id: "194122",
+    });
+    expect(parseDiscoveryCursor(discoveryCursor(null, "7"))).toEqual({
+      population: null,
+      government_id: "7",
+    });
+    for (const bad of ["", "5000", ":7", "-1:7", "x:7", "5000:7;DROP", "1.5:7"]) {
+      expect(parseDiscoveryCursor(bad), bad).toBeNull();
+    }
   });
 });
 

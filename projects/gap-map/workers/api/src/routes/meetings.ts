@@ -40,6 +40,9 @@ import {
   MAX_GOVERNING_STALE_DAYS,
   MAX_GOVERNING_STALE_PAGE,
   MAX_REDISCOVERY_QUEUE,
+  REDISCOVERY_SCOPES,
+  discoveryTargets,
+  parseDiscoveryCursor,
   MIN_GOVERNING_STALE_DAYS,
   governingStaleness,
   rediscoveryTargets,
@@ -364,19 +367,45 @@ meetings.get("/stale", async (c) => {
   });
 });
 
-// GET /admin/meetings/rediscover-queue?days=90&limit=100&offset=0 — the flagged governments of
-// /stale with what re-discovery reads (scripts/meetings-rediscover.mjs): current website and its
-// candidate id, existing sources, own-site meetings pages. Read-only.
+// GET /admin/meetings/rediscover-queue?scope=stale&days=90&limit=100&offset=0 — the governments
+// re-discovery reads (scripts/meetings-rediscover.mjs) with its current website and candidate id,
+// existing sources, own-site meetings pages. scope=stale (default): the flagged governments of
+// /stale, paged by offset. scope=no_source&after=<next_cursor>: every government with a found
+// website and no meeting source, most populous first, paged by keyset (`days` and `offset` do not
+// apply). Read-only.
 meetings.get("/rediscover-queue", async (c) => {
-  const days = staleDays(c.req.query("days"));
-  if (typeof days === "string") return c.json({ error: days }, 400);
+  const scope = c.req.query("scope") ?? "stale";
+  if (!(REDISCOVERY_SCOPES as readonly string[]).includes(scope)) {
+    return c.json({ error: `scope must be one of: ${REDISCOVERY_SCOPES.join(", ")}` }, 400);
+  }
   const p = page(c, MAX_REDISCOVERY_QUEUE);
   if (typeof p === "string") return c.json({ error: p }, 400);
+  if (scope === "no_source") {
+    if (c.req.query("days") !== undefined || c.req.query("offset") !== undefined) {
+      return c.json({ error: "days and offset apply only to scope=stale (use after)" }, 400);
+    }
+    const rawAfter = c.req.query("after");
+    const after = rawAfter === undefined ? undefined : parseDiscoveryCursor(rawAfter);
+    if (after === null) {
+      return c.json({ error: "after must be a next_cursor from the previous page" }, 400);
+    }
+    const out = await discoveryTargets(c.env.GAPMAP_DB, {
+      ...(after ? { after } : {}),
+      limit: p.limit,
+    });
+    return c.json({ scope, as_of: new Date().toISOString().slice(0, 10), ...out });
+  }
+  if (c.req.query("after") !== undefined) {
+    return c.json({ error: "after applies only to scope=no_source" }, 400);
+  }
+  const days = staleDays(c.req.query("days"));
+  if (typeof days === "string") return c.json({ error: days }, 400);
   const report = await governingStaleness(c.env.GAPMAP_DB, { days });
   const flagged = report.items.filter((i) => i.flagged);
   const slice = flagged.slice(p.offset, p.offset + p.limit);
   const items = await rediscoveryTargets(c.env.GAPMAP_DB, slice);
   return c.json({
+    scope,
     as_of: report.as_of,
     stale_days: report.stale_days,
     total: flagged.length,
