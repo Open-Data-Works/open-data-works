@@ -111,6 +111,28 @@ describe("POST /admin/meetings/sources/refresh", () => {
     );
     expect(bad.status).toBe(400);
   });
+
+  it("reads only locations confirmed since `since`, and refuses one that is not a timestamp", async () => {
+    const e = env();
+    const res = await app.request(
+      "/admin/meetings/sources/refresh",
+      {
+        method: "POST",
+        headers: AUTH,
+        body: JSON.stringify({ after_id: 0, since: "2026-12-21T08:20:22.000Z" }),
+      },
+      e.env,
+    );
+    expect(res.status).toBe(200);
+    expect(e.sql[0]!.text).toContain("el.verified_at >= ?");
+    expect(e.sql[0]!.binds).toEqual([0, "2026-12-21T08:20:22.000Z", MEETING_REFRESH_PAGE]);
+    const bad = await app.request(
+      "/admin/meetings/sources/refresh",
+      { method: "POST", headers: AUTH, body: JSON.stringify({ since: "last week" }) },
+      e.env,
+    );
+    expect(bad.status).toBe(400);
+  });
 });
 
 describe("POST /admin/meetings/responses", () => {

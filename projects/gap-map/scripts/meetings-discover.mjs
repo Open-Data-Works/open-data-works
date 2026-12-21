@@ -7,7 +7,7 @@
 //   scan     meetings-rediscover.mjs --scope <scope> --after|--offset <next> --limit <chunk> --post
 //   verify   essentials-verify.mjs --category meetings --via container (the pending meetings queue;
 //            from the container: CivicClerk and Legistar refuse Worker IPs)
-//   sources  POST /admin/meetings/sources/refresh, every page (confirmed locations → sources)
+//   sources  POST /admin/meetings/sources/refresh since the chunk began (new confirmed locations → sources)
 //   load     meetings-load.mjs --sources <the sources no load has read yet> --since <2 years back>
 //   agenda   agenda-items-load.mjs --ids <those sources' unread meetings in the default window>
 //   screen   agenda-name-screen.mjs --apply
@@ -181,10 +181,13 @@ const stages = {
   },
   async sources(chunk) {
     const sum = { scanned: 0, changed: 0, noTenant: 0, offSite: 0, shared: 0 };
+    // Only the locations confirmed since the chunk began (its own verify, and the cron's): a full
+    // pass reads every confirmed location (~18k) per chunk, load D1 shares with the essentials cron.
+    const since = chunk.started_at ?? undefined;
     let afterId = 0;
     while (afterId !== null) {
       const r = await withRetry(`refresh after ${afterId}`, () =>
-        api("POST", "/admin/meetings/sources/refresh", { after_id: afterId }),
+        api("POST", "/admin/meetings/sources/refresh", { after_id: afterId, since }),
       );
       for (const k of Object.keys(sum)) sum[k] += r[k] ?? 0;
       afterId = r.nextAfterId;

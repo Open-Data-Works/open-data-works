@@ -955,6 +955,41 @@ describe("refreshMeetingSources / listMeetingSources", () => {
     expect(pages.reduce((t, p) => t + p.changed, 0)).toBe(6);
   });
 
+  it("with since, reads only locations confirmed since then, and marks a newly shared tenant on every claimant", async () => {
+    const { db, sqlite } = await seeded();
+    await refreshMeetingSources(db);
+    sqlite.prepare(`UPDATE essential_locations SET verified_at = '2026-12-01T00:00:00.000Z'`).all();
+    // Before the chunk: confirmed, never refreshed. After it: government 3 names Seattle's Legistar.
+    const add = (id: number, gid: string, cid: number, url: string, at: string) =>
+      sqlite
+        .prepare(
+          `INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
+                                            host_kind, method, verdict, verified_at, found_at)
+           VALUES (?, ?, ?, 'meetings', ?, 'vendor', 'vendor_link', 'confirmed', ?, '2026-12-01')`,
+        )
+        .all(id, gid, cid, url, at);
+    add(400, "2", 22, "https://carp.escribemeetings.com/", "2026-12-21T07:59:59.000Z");
+    add(401, "3", 33, "https://seattle.legistar.com/", "2026-12-21T08:00:00.000Z");
+    const r = await refreshMeetingSources(db, { since: "2026-12-21T08:00:00.000Z" });
+    // shared counts locations: 401 and government 1's two (101, 102).
+    expect(r).toMatchObject({ scanned: 1, changed: 2, shared: 3, nextAfterId: null });
+    expect(
+      sqlite
+        .prepare(
+          `SELECT government_id, status FROM meeting_sources
+           WHERE platform = 'legistar' AND tenant = 'seattle' ORDER BY government_id`,
+        )
+        .all(),
+    ).toEqual([
+      { government_id: "1", status: "shared" },
+      { government_id: "3", status: "shared" },
+    ]);
+    expect(
+      sqlite.prepare(`SELECT COUNT(*) AS n FROM meeting_sources WHERE platform = 'escribe'`).get(),
+    ).toEqual({ n: 0 });
+    await expect(refreshMeetingSources(db, { since: "yesterday" })).rejects.toThrow(/since/);
+  });
+
   it("moves a source to the new website when layer 1 changes it", async () => {
     const { db, sqlite } = await seeded();
     await refreshMeetingSources(db);

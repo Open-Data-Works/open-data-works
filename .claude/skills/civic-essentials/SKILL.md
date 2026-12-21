@@ -954,7 +954,8 @@ Council stops at 2024-10-03, the city moved to CivicClerk). Checked routinely, r
    **The whole discovery as one job:** `ADMIN_SECRET=proxy-injected node
 projects/gap-map/scripts/meetings-discover.mjs --state <file> --session <link> [--chunks N]
 [--chunk 2500] [--max-minutes 105]` runs each chunk through scan (`--post`), verify (the pending
-   meetings queue from the container, repeated while a pass is full), the source refresh, the
+   meetings queue from the container, repeated while a pass is full), the source refresh of the
+   locations confirmed since the chunk began (`since`; a full pass reads ~18k locations), the
    load of exactly the sources no load has read yet (`--since` two years back), agenda items for
    their unread meetings (AgendaCenter left out: gated) and the name screen (`--apply`). The state
    file holds each chunk's cursor, stage and counts plus the tally of platforms we do not read; run
