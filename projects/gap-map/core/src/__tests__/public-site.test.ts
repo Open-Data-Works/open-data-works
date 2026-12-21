@@ -334,6 +334,14 @@ describe("publicCoverage", () => {
     });
     for (const i of c.items) expect(i.label.length).toBeGreaterThan(0);
   });
+
+  it("does not count a government whose meeting source holds no meeting", async () => {
+    const { db, sqlite } = await seeded();
+    run(sqlite, `PRAGMA foreign_keys = OFF`); // only the meetings go; what hangs off them is not read here
+    run(sqlite, `DELETE FROM meetings`);
+    const c = await publicCoverage(db);
+    expect(c.items.find((i) => i.key === "meetings")?.count).toBe(0);
+  });
 });
 
 describe("governmentProfile", () => {
