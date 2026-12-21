@@ -4,6 +4,9 @@ import { prettyJSON } from "hono/pretty-json";
 import { createLogger } from "@open-data-works/logger";
 import {
   R2TransientError,
+  D1_OVERLOADED_KIND,
+  D1_OVERLOADED_RETRY_AFTER_S,
+  isD1Overloaded,
   cleanupSiteEvents,
   processNextExport,
   purgeExports,
@@ -130,6 +133,21 @@ app.onError((err, c) => {
     c.header("Retry-After", "30");
     return c.json(
       { error: "storage is briefly unavailable; try again", error_kind: err.errorKind },
+      503,
+    );
+  }
+  // D1's own back-pressure (core d1-overload.ts): nothing failed for good, the caller waits and
+  // tries again (the scripts' withRetry backs off longer, with jitter, on db_overloaded).
+  if (isD1Overloaded(err)) {
+    log.warn("d1 overloaded", {
+      error: err,
+      error_kind: D1_OVERLOADED_KIND,
+      path: c.req.path,
+      method: c.req.method,
+    });
+    c.header("Retry-After", String(D1_OVERLOADED_RETRY_AFTER_S));
+    return c.json(
+      { error: "the database is busy; try again shortly", error_kind: D1_OVERLOADED_KIND },
       503,
     );
   }

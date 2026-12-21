@@ -16,7 +16,6 @@ import {
   bpsMonthlyFiles,
   censusBpsSnapshotFile,
   censusBpsStatus,
-  isD1Overloaded,
   parseBpsFile,
   splitCsvLine,
   storeCensusBpsSnapshot,
@@ -25,6 +24,7 @@ import {
   type BpsFile,
   type BpsRow,
 } from "../census-bps.js";
+import { isD1Overloaded } from "../d1-overload.js";
 import { storeSourceSnapshot } from "../sources.js";
 import { migratedD1 } from "./sqlite-d1.js";
 

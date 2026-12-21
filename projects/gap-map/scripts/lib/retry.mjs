@@ -1,6 +1,6 @@
 // Calls to the api from the lane-B scripts: a gateway hiccup or a deploy in flight (HTML 502,
 // a reset connection, a Worker restart) must not crash a long run and lose the pages it fetched.
-// Retries transient failures with a growing pause; a 4xx (other than 429) is the caller's bug
+// Retries transient failures with a growing, jittered pause (longer when D1 is overloaded); a 4xx (other than 429) is the caller's bug
 // and is thrown at once. Every attempt that fails is logged to stderr as ONE line (status and the
 // start of the message), and counted in `retryStats` for the scripts' printed totals.
 
@@ -34,25 +34,51 @@ export function isTransient(err) {
   return true; // network error, or a non-JSON body from a gateway
 }
 
+/**
+ * Whether the api said D1 is overloaded (a 503 with error_kind db_overloaded, core d1-overload.ts):
+ * the database is busy with every writer at once, so this caller should wait longer than for a
+ * hiccup.
+ */
+export function isOverloaded(err) {
+  return /\bdb_overloaded\b|D1 DB is overloaded/i.test(String(err?.message ?? err));
+}
+
+/** Tries at least this many times when D1 is overloaded (waits about 10, 20, 40, 80, 160 s). */
+export const OVERLOADED_TRIES = 6;
+/** First wait after an overload: D1 counts its resources over a 10 s window. */
+export const OVERLOADED_PAUSE_MS = 10_000;
+
+/**
+ * The wait before try `attempt + 1`: growing (×3 for a hiccup, ×2 from 10 s for an overload), and
+ * jittered to between half and all of that, so callers that failed together do not retry together.
+ */
+export function retryPauseMs(attempt, err, pauseMs = 5000, random = Math.random) {
+  const full = isOverloaded(err)
+    ? Math.max(pauseMs, OVERLOADED_PAUSE_MS) * 2 ** (attempt - 1)
+    : pauseMs * 3 ** (attempt - 1);
+  return Math.round(full / 2 + (random() * full) / 2);
+}
+
 export async function withRetry(
   label,
   fn,
-  { tries = 4, pauseMs = 5000, attemptMs = 150_000 } = {},
+  { tries = 4, pauseMs = 5000, attemptMs = 150_000, random = Math.random } = {},
 ) {
   for (let attempt = 1; ; attempt++) {
     try {
       return await withDeadline(fn(), attemptMs, label);
     } catch (err) {
-      const last = attempt >= tries || !isTransient(err);
+      const limit = isOverloaded(err) ? Math.max(tries, OVERLOADED_TRIES) : tries;
+      const last = attempt >= limit || !isTransient(err);
       retryStats.failedAttempts++;
       const reason = `${String(err?.message ?? err)
         .replace(/\s+/g, " ")
         .slice(0, 240)}${err?.cause?.code ? ` (${err.cause.code})` : ""}`;
       process.stderr.write(
-        `${label}: attempt ${attempt}/${tries} failed${last ? " (giving up)" : ""}: ${reason}\n`,
+        `${label}: attempt ${attempt}/${limit} failed${last ? " (giving up)" : ""}: ${reason}\n`,
       );
       if (last) throw err;
-      await sleep(pauseMs * 3 ** (attempt - 1));
+      await sleep(retryPauseMs(attempt, err, pauseMs, random));
     }
   }
 }

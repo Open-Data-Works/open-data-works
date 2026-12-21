@@ -279,12 +279,13 @@ export function parseDiscoveryCursor(
 /**
  * One page of scope `no_source`, most populous first (unknown population last, then by id): what
  * re-discovery reads for a government that has no meeting source yet. `after` is the previous
- * page's `next_cursor` (none for the first page); `total` counts the whole queue now.
+ * page's `next_cursor` (none for the first page); `total` counts the whole queue now, on the first
+ * page only (null on the others).
  */
 export async function discoveryTargets(
   db: D1Database,
   opts: { after?: { population: number | null; government_id: string }; limit: number },
-): Promise<{ total: number; items: RediscoveryTarget[]; next_cursor: string | null }> {
+): Promise<{ total: number | null; items: RediscoveryTarget[]; next_cursor: string | null }> {
   const a = opts.after;
   const [keyset, keyBinds]: [string, unknown[]] = !a
     ? ["", []]
@@ -295,18 +296,23 @@ export async function discoveryTargets(
                 OR (g.population = ? AND g.id > ?))`,
           [a.population, a.population, a.government_id],
         ];
-  const [count, rows] = await db.batch<Record<string, unknown>>([
-    db.prepare(`SELECT COUNT(*) AS n ${NO_SOURCE_FROM}`),
-    db
-      .prepare(
-        `SELECT g.id AS government_id, g.name, g.state, g.population ${NO_SOURCE_FROM} ${keyset}
+  // The count reads the whole queue (about 50k rows, 2026-12-21): only the first page pays it, so
+  // a 2,500-government chunk does not read it 13 times (the run overloaded D1).
+  const page = db
+    .prepare(
+      `SELECT g.id AS government_id, g.name, g.state, g.population ${NO_SOURCE_FROM} ${keyset}
          ORDER BY g.population IS NULL, g.population DESC, g.id LIMIT ?`,
-      )
-      .bind(...keyBinds, opts.limit),
-  ]);
-  const total = Number((count!.results[0] as { n: number } | undefined)?.n ?? 0);
+    )
+    .bind(...keyBinds, opts.limit);
+  const [rows, count] = a
+    ? [await page.all<Record<string, unknown>>(), null]
+    : await db.batch<Record<string, unknown>>([
+        page,
+        db.prepare(`SELECT COUNT(*) AS n ${NO_SOURCE_FROM}`),
+      ]);
+  const total = count ? Number((count.results[0] as { n: number } | undefined)?.n ?? 0) : null;
   const listed = (
-    rows!.results as {
+    rows.results as {
       government_id: string;
       name: string;
       state: string;
