@@ -573,7 +573,8 @@ const ROMAN_RE = /^(?:X{0,3}(?:IX|IV|V?I{0,3})|x{0,3}(?:ix|iv|v?i{0,3}))$/;
  * "*24.", "ALL ITEMS MARKED WITH A SINGLE ASTERISK (*) ARE PART OF THE CONSENT AGENDA"; "8.*",
  * "16.1*"), and spaces between the parts ("28 - A", "5. A."). The asterisk marks consent, not the
  * number, so it is dropped; the spaces are closed up. Only when the result is an item number and
- * every part is short (digits, a roman numeral or one or two letters): "SEC. 1." stays as it was.
+ * every part is short (digits, one letter or a roman numeral): "SEC. 1.", "No. 5" and "AM - 1" stay
+ * as they were (a word's abbreviation is no outline mark).
  * Anything else is returned trimmed, as before.
  */
 export function legistarItemNumber(raw: unknown): string | null {
@@ -583,7 +584,7 @@ export function legistarItemNumber(raw: unknown): string | null {
   const parts = unstarred.split(/\s*(?:\.-|[.-])\s*/).filter((p) => p !== "");
   const closed = unstarred.replace(/\s*(\.-|[.-])\s*/g, "$1").replace(/\s+$/, "");
   const shortParts = parts.every(
-    (p) => /^\(?\d{1,4}[A-Za-z]?\)?$/.test(p) || /^[A-Za-z]{1,2}\)?$/.test(p) || ROMAN_RE.test(p),
+    (p) => /^\(?\d{1,4}[A-Za-z]?\)?$/.test(p) || /^[A-Za-z]\)?$/.test(p) || ROMAN_RE.test(p),
   );
   for (const candidate of [unstarred, closed])
     if (candidate !== n && isItemNumber(candidate) && shortParts) return candidate;

@@ -167,6 +167,10 @@ describe("legistarItemNumber", () => {
   it.each([
     // Not numbers before, not numbers now: a word heading's label, bullets, times, bare marks
     ["SEC. 1.", "SEC. 1."],
+    ["No. 5", "No. 5"],
+    ["Pg. 2", "Pg. 2"],
+    ["AM - 1", "AM - 1"],
+    ["Mr. 2", "Mr. 2"],
     ["*", "*"],
     ["**", "**"],
     ["•", "•"],
@@ -210,6 +214,40 @@ describe("legistarItemNumber", () => {
       ["3", "2."],
       ["4", "3."],
       ["5", "28-A"],
+    ]);
+  });
+
+  it("puts consent-marked rows under their numbered heading (Ledyard CT shape, snapshot 22981)", () => {
+    const row = (
+      id: number,
+      seq: number,
+      no: string | null,
+      matter: number | null,
+      title: string,
+    ) => ({
+      EventItemId: id,
+      EventItemAgendaSequence: seq,
+      EventItemAgendaNumber: no,
+      EventItemMatterId: matter,
+      EventItemTitle: title,
+    });
+    const p = parseLegistarItems(
+      JSON.stringify([
+        row(1, 1, null, null, "WORKING DRAFT"),
+        row(2, 2, "I.", null, "CALL TO ORDER"),
+        row(3, 3, "VIII.", null, "UPDATE ON THE SCHOOL ROOF PROJECT"),
+        row(4, 4, "1.", 201, "Update and discussion of the roof projects"),
+        row(5, 5, "*2.", 202, "MOTION to approve an invoice"),
+        row(6, 6, "*3.", 203, "MOTION to approve another invoice"),
+        row(7, 7, "IX.", null, "ADJOURNMENT"),
+      ]),
+    );
+    expect(
+      p.items.filter((i) => i.matterId).map((i) => [i.vendorItemId, i.itemNumber, i.section]),
+    ).toEqual([
+      ["4", "VIII.1", "UPDATE ON THE SCHOOL ROOF PROJECT"],
+      ["5", "VIII.2", "UPDATE ON THE SCHOOL ROOF PROJECT"],
+      ["6", "VIII.3", "UPDATE ON THE SCHOOL ROOF PROJECT"],
     ]);
   });
 });
