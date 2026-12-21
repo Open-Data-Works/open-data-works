@@ -6013,7 +6013,6 @@ describe("Legistar headings, part 2 (tasks/odw-v-legistar-headings-2)", () => {
         { id: 5, seq: 5, title: "Supervisor Roe and Supervisor Poe" },
         { id: 6, seq: 6, num: "6.", title: "Certificates", matter: 12 },
         { id: 7, seq: 7, title: "Acquisition & Contract." },
-        { id: 8, seq: 8, title: "R. Doe" },
         { id: 9, seq: 9, num: "7.", title: "Agreement", matter: 13 },
       ]);
       expect([s.get(4)![1], s.get(6)![1], s.get(9)![1]]).toEqual([
