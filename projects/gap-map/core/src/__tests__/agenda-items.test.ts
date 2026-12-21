@@ -5860,3 +5860,507 @@ describe("an item with many attachments (tasks/odw-build-legistar-sections)", ()
     expect(parsed.items[0]!.attachments).toHaveLength(MAX_ITEM_ATTACHMENTS);
   });
 });
+
+describe("Legistar headings, part 2 (tasks/odw-v-legistar-headings-2)", () => {
+  // Shapes read from the stored answers behind the 2026-12-21 re-check's failures
+  // (docs/audits/accuracy-recheck-2026-12-21); titles and names here are placeholders.
+  type R = {
+    id: number;
+    seq: number | null;
+    num?: string | null;
+    title: string;
+    matter?: number | null;
+    flag?: number | null;
+    minutes?: number | null;
+  };
+  const parse = (rows: R[]) =>
+    parseLegistarItems(
+      JSON.stringify(
+        rows.map((r) => ({
+          EventItemId: r.id,
+          EventItemAgendaSequence: r.seq,
+          EventItemMinutesSequence: r.minutes ?? null,
+          EventItemAgendaNumber: r.num ?? null,
+          EventItemTitle: r.title,
+          EventItemMatterId: r.matter ?? null,
+          EventItemPassedFlag: r.flag ?? null,
+        })),
+      ),
+    ).items;
+  const byId = (rows: R[]) =>
+    new Map(parse(rows).map((i) => [Number(i.vendorItemId), [i.itemNumber, i.section]]));
+
+  describe("1. running headings that another heading has closed", () => {
+    it("ends an unnumbered heading at the next top-level numbered heading (Ledyard CT)", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "In-Person: Council Chambers Town Hall Annex Remote: see below" },
+        { id: 2, seq: 2, num: "IX.", title: "COMMUNICATIONS" },
+        { id: 3, seq: 3, title: "Correspondence list", matter: 10 },
+        { id: 4, seq: 4, num: "X.", title: "PREPARATIONS FOR FISCAL YEAR 2027/2028 BUDGET UPDATE" },
+        { id: 5, seq: 5, num: ".", title: "Discussion of the budget plan", matter: 11 },
+        { id: 6, seq: 6, num: "XI.", title: "ADJOURNMENT" },
+      ]);
+      expect(s.get(3)![1]).toBe("COMMUNICATIONS");
+      expect(s.get(5)![1]).toBe("PREPARATIONS FOR FISCAL YEAR 2027/2028 BUDGET UPDATE");
+    });
+
+    it("does not take an attendance notice for a heading (Mat-Su AK)", () => {
+      const s = byId([
+        {
+          id: 1,
+          seq: 1,
+          title: "WAYS TO PARTICIPATE IN THE ASSEMBLY MEETING IF YOU CANNOT ATTEND IN PERSON:",
+        },
+        { id: 2, seq: 2, num: "I.", title: "CALL TO ORDER" },
+        { id: 3, seq: 3, num: "II.", title: "NEW BUSINESS" },
+        {
+          id: 4,
+          seq: 4,
+          num: "A.",
+          title: "INTRODUCTIONS (For Public Hearing 10/20/26, Assembly Chambers)",
+        },
+        { id: 5, seq: 5, title: "An Ordinance appropriating funds", matter: 10 },
+        { id: 6, seq: 6, num: "B.", title: "MAYORAL NOMINATIONS" },
+        { id: 7, seq: 7, num: "III.", title: "ADJOURNMENT" },
+      ]);
+      expect(s.get(5)![1]).toBe("INTRODUCTIONS (For Public Hearing 10/20/26, Assembly Chambers)");
+    });
+
+    it("heads items with an 'Item # n-m' range row (Riverside CA)", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "COMMUNICATIONS" },
+        { id: 2, seq: 2, num: "3", title: "City Manager updates", matter: 10 },
+        { id: 3, seq: 3, title: "PRESENTATIONS - Item # 4-5" },
+        { id: 4, seq: 4, num: "4", title: "Department overview", matter: 11 },
+        { id: 5, seq: 5, num: "5", title: "Handbook update", matter: 12 },
+        { id: 6, seq: 6, title: "3 P.M." },
+        { id: 7, seq: 7, title: "PUBLIC HEARING - Item # 6" },
+        { id: 8, seq: 8, num: "6", title: "Urgency ordinance", matter: 13 },
+        { id: 9, seq: 9, title: "CLOSED SESSIONS - Item # 7-8" },
+        { id: 10, seq: 10, num: "7", title: "Conference with counsel", matter: 14 },
+      ]);
+      expect([s.get(2)![1], s.get(4)![1], s.get(8)![1], s.get(10)![1]]).toEqual([
+        "COMMUNICATIONS",
+        "PRESENTATIONS - Item # 4-5",
+        "PUBLIC HEARING - Item # 6",
+        "CLOSED SESSIONS - Item # 7-8",
+      ]);
+    });
+
+    it("gives a minutes-only row the heading of its minutes neighbour (Newark NJ)", () => {
+      const s = byId([
+        { id: 1, seq: 1, minutes: 1, num: "7.", title: "RESOLUTIONS" },
+        {
+          id: 2,
+          seq: 2,
+          minutes: 2,
+          num: "7-a",
+          title: "Dept: Administration",
+          matter: 10,
+          flag: 1,
+        },
+        { id: 3, seq: 3, minutes: 3, num: "8.", title: "COMMUNICATIONS" },
+        { id: 4, seq: 4, minutes: 4, num: "8-a", title: "An ordinance", matter: 11, flag: 1 },
+        { id: 5, seq: 5, minutes: 5, title: "MOTIONS" },
+        {
+          id: 6,
+          seq: null,
+          minutes: 6,
+          num: "7Ma",
+          title: "A motion requesting a study",
+          matter: 12,
+          flag: 1,
+        },
+        {
+          id: 7,
+          seq: null,
+          minutes: 7,
+          num: "7Mb",
+          title: "A motion of thanks",
+          matter: 13,
+          flag: 1,
+        },
+        { id: 8, seq: 6, minutes: 8, num: "12.", title: "ADJOURNMENT", flag: 1 },
+      ]);
+      expect([s.get(6)![1], s.get(7)![1]]).toEqual(["MOTIONS", "MOTIONS"]);
+      expect(s.get(2)![1]).toBe("RESOLUTIONS");
+    });
+  });
+
+  describe("2. office and person labels", () => {
+    it("reads an office label with a number as a heading (Harris Co TX)", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "County Judge" },
+        { id: 2, seq: 2, num: "466.", title: "Request for approval A", matter: 10 },
+        { id: 3, seq: 3, title: "Commissioner, Precinct 4" },
+        { id: 4, seq: 4, num: "469.", title: "Request for approval B", matter: 11 },
+        { id: 5, seq: 5, title: "Precinct 2 Commissioner" },
+        { id: 6, seq: 6, num: "470.", title: "Request for approval C", matter: 12 },
+      ]);
+      expect([s.get(2)![1], s.get(4)![1], s.get(6)![1]]).toEqual([
+        "County Judge",
+        "Commissioner, Precinct 4",
+        "Precinct 2 Commissioner",
+      ]);
+    });
+
+    it("does not take a person's label for a heading (Fresno Co CA, Westchester Co NY)", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "Board of Supervisors" },
+        { id: 2, seq: 2, num: "4.", title: "Retirement plaque", matter: 10 },
+        { id: 3, seq: 3, title: "Chairman Doe" },
+        { id: 4, seq: 4, num: "5.", title: "Resolution of intention", matter: 11 },
+        { id: 5, seq: 5, title: "Supervisor Roe and Supervisor Poe" },
+        { id: 6, seq: 6, num: "6.", title: "Certificates", matter: 12 },
+        { id: 7, seq: 7, title: "Acquisition & Contract." },
+        { id: 9, seq: 9, num: "7.", title: "Agreement", matter: 13 },
+      ]);
+      expect([s.get(4)![1], s.get(6)![1], s.get(9)![1]]).toEqual([
+        "Board of Supervisors",
+        "Board of Supervisors",
+        "Acquisition & Contract.",
+      ]);
+    });
+
+    it("keeps a numbered heading that names a person (Hernando Co FL 'L. CHAIRMAN ...')", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "K.", title: "PUBLIC WORKS DIRECTOR" },
+        { id: 2, seq: 2, num: "1.", title: "Deed", matter: 10 },
+        { id: 3, seq: 3, num: "L.", title: "CHAIRMAN DOE" },
+        { id: 4, seq: 4, title: "Discussion", matter: 11 },
+      ]);
+      expect(s.get(4)![1]).toBe("CHAIRMAN DOE");
+    });
+  });
+
+  describe("3. the nearest label under a numbered section", () => {
+    it("files consent items under their department label (Contra Costa CA, Napa CA)", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "9.", title: "CONSENT CALENDAR" },
+        { id: 2, seq: 2, title: "Airport" },
+        { id: 3, seq: 3, num: "C.1", title: "Lease", matter: 10 },
+        { id: 4, seq: 4, num: "C.2", title: "Grant", matter: 11 },
+        { id: 5, seq: 5, title: "page break" },
+        { id: 6, seq: 6, title: "Sheriff" },
+        { id: 7, seq: 7, num: "C.3", title: "Contract", matter: 12 },
+        { id: 8, seq: 8, num: "10.", title: "ADJOURN" },
+      ]);
+      expect([s.get(3)![1], s.get(4)![1], s.get(7)![1]]).toEqual([
+        "CONSENT CALENDAR — Airport",
+        "CONSENT CALENDAR — Airport",
+        "CONSENT CALENDAR — Sheriff",
+      ]);
+    });
+
+    it("files restarted letters under their label (Kane Co IL)", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "10.", title: "Preliminary County Board Agenda:" },
+        { id: 2, seq: 2, title: "Agriculture" },
+        { id: 3, seq: 3, num: "A.", title: "Deed", matter: 10 },
+        { id: 4, seq: 4, title: "Energy/Environmental" },
+        { id: 5, seq: 5, num: "A.", title: "Advertising", matter: 11 },
+        { id: 6, seq: 6, num: "B.", title: "Agreement", matter: 12 },
+        { id: 7, seq: 7, num: "11.", title: "Executive Session" },
+      ]);
+      expect([s.get(3), s.get(6)]).toEqual([
+        ["10.A", "Preliminary County Board Agenda: — Agriculture"],
+        ["10.B", "Preliminary County Board Agenda: — Energy/Environmental"],
+      ]);
+    });
+
+    it("files running numbers under a committee label in capitals (West Allis WI)", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "N.", title: "NEW AND PREVIOUS MATTERS" },
+        { id: 2, seq: 2, title: "ADMINISTRATION COMMITTEE" },
+        { id: 3, seq: 3, title: "PUBLIC WORKS COMMITTEE" },
+        { id: 4, seq: 4, num: "49.", title: "Ordinance", matter: 10 },
+        { id: 5, seq: 5, title: "ECONOMIC DEVELOPMENT COMMITTEE" },
+        { id: 6, seq: 6, num: "54.", title: "Resolution", matter: 11 },
+        { id: 7, seq: 7, num: "O.", title: "ADJOURNMENT" },
+      ]);
+      expect([s.get(4)![1], s.get(6)![1]]).toEqual([
+        "NEW AND PREVIOUS MATTERS — PUBLIC WORKS COMMITTEE",
+        "NEW AND PREVIOUS MATTERS — ECONOMIC DEVELOPMENT COMMITTEE",
+      ]);
+    });
+
+    it("does not take a single note row under a section for a label", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "5.", title: "PUBLIC HEARINGS" },
+        { id: 2, seq: 2, num: "A.", title: "Rezoning", matter: 10 },
+        { id: 3, seq: 3, title: "Close Public Hearing" },
+        { id: 4, seq: 4, num: "B.", title: "Variance", matter: 11 },
+        { id: 5, seq: 5, num: "6.", title: "ADJOURNMENT" },
+      ]);
+      expect([s.get(2)![1], s.get(4)![1]]).toEqual(["PUBLIC HEARINGS", "PUBLIC HEARINGS"]);
+    });
+  });
+
+  describe("4. rows under an opening act whose numbering resumes", () => {
+    it("files letters under '3. INVOCATION' and keeps them items (Deltona FL)", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "1.", title: "CALL TO ORDER:" },
+        { id: 2, seq: 2, num: "2.", title: "ROLL CALL:" },
+        { id: 3, seq: 3, num: "3.", title: "INVOCATION AND PLEDGE TO THE FLAG:" },
+        { id: 4, seq: 4, num: "A.", title: "Invocation presented", matter: 10 },
+        { id: 5, seq: 5, num: "4.", title: "ADDITIONS AND DELETIONS:" },
+      ]);
+      expect(s.get(4)).toEqual(["3.A", "INVOCATION AND PLEDGE TO THE FLAG:"]);
+    });
+
+    it("files acts under 'I. Call to Order' and keeps them items (Rutherford Co NC)", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "I.", title: "Call To Order" },
+        { id: 2, seq: 2, num: "A.", title: "Pledge of Allegiance" },
+        { id: 3, seq: 3, num: "B.", title: "Agenda Approval", flag: 1 },
+        { id: 4, seq: 4, num: "II.", title: "Public Comments" },
+        { id: 5, seq: 5, num: "III.", title: "Adjourn", flag: 1 },
+      ]);
+      expect(s.get(2)).toEqual(["I.A", "Call To Order"]);
+      expect(s.get(3)).toEqual(["I.B", "Call To Order"]);
+      expect(s.has(1)).toBe(false);
+    });
+
+    it("leaves an act alone when a heading is printed between it and the letters (Vicksburg MS)", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "4.", title: "Adopt Agenda", flag: 1 },
+        { id: 2, seq: 2, title: "Routine Agenda:" },
+        { id: 3, seq: 3, num: "A.", title: "Claims", matter: 10 },
+        { id: 4, seq: 4, num: "5.", title: "Adjourn" },
+      ]);
+      expect(s.get(3)).toEqual(["A.", "Routine Agenda:"]);
+    });
+
+    it("files numbers under a lettered heading with a parenthetical (Mat-Su 'A. AGENCY REPORTS (...)')", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "VI.", title: "REPORTS/CORRESPONDENCE" },
+        {
+          id: 2,
+          seq: 2,
+          num: "A.",
+          title: "AGENCY REPORTS (MSB 2.12.082; Seven minutes per person)",
+        },
+        { id: 3, seq: 3, num: "1.", title: "Reports From Cities" },
+        { id: 4, seq: 4, num: "2.", title: "School District" },
+        { id: 5, seq: 5, num: "B.", title: "COMMITTEE REPORTS" },
+        { id: 6, seq: 6, num: "1.", title: "Joint Committees" },
+        { id: 7, seq: 7, num: "VII.", title: "ADJOURNMENT" },
+      ]);
+      expect(s.get(3)).toEqual(["A.1", "AGENCY REPORTS (MSB 2.12.082; Seven minutes per person)"]);
+    });
+  });
+
+  describe("5. numbers that run on across lettered headings", () => {
+    it("keeps the printed numbers (Newport Beach CA)", () => {
+      const s = byId([
+        { id: 20, seq: 0, num: "I.", title: "CALL MEETING TO ORDER" },
+        { id: 21, seq: 0.5, num: "II.", title: "ROLL CALL" },
+        { id: 1, seq: 1, num: "V.", title: "CONSENT CALENDAR" },
+        { id: 2, seq: 2, num: "A.", title: "Consent Calendar Items" },
+        { id: 3, seq: 3, num: "1.", title: "Minutes", matter: 10 },
+        { id: 4, seq: 4, num: "2.", title: "Financial Report", matter: 11 },
+        { id: 5, seq: 5, num: "VI.", title: "CURRENT BUSINESS" },
+        { id: 6, seq: 6, num: "A.", title: "Items for Review and Possible Action" },
+        { id: 7, seq: 7, num: "3.", title: "Art placement", matter: 12 },
+        { id: 8, seq: 8, num: "B.", title: "Monthly Reports" },
+        { id: 9, seq: 9, num: "4.", title: "Subcommittee", matter: 13 },
+        { id: 10, seq: 10, num: "5.", title: "Liaison", matter: 14 },
+        { id: 11, seq: 11, num: "VII.", title: "ADJOURNMENT" },
+      ]);
+      expect([s.get(3), s.get(7), s.get(10)]).toEqual([
+        ["1.", "Consent Calendar Items"],
+        ["3.", "Items for Review and Possible Action"],
+        ["5.", "Monthly Reports"],
+      ]);
+    });
+  });
+
+  describe("over-matches the review found (none of these is a label, notice or heading change)", () => {
+    it("a lettered section heading is not a person ('B. Resolutions'), nor a titled election", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "B. Resolutions" },
+        { id: 2, seq: 2, title: "Resolution one", matter: 10 },
+        { id: 3, seq: 3, title: "C. Ordinances" },
+        { id: 4, seq: 4, title: "Ordinance one", matter: 11 },
+        { id: 5, seq: 5, title: "NEW BUSINESS" },
+        { id: 6, seq: 6, title: "Vice Chair Election" },
+        { id: 7, seq: 7, title: "Elect a vice chair", matter: 12 },
+      ]);
+      expect(s.get(2)![1]).toBe("B. Resolutions");
+      expect(s.get(4)![1]).toBe("C. Ordinances");
+      expect(s.get(7)![1]).toBe("Vice Chair Election");
+    });
+
+    it("a person label with a non-ASCII name heads nothing, as an ASCII one", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "Board of Supervisors" },
+        { id: 2, seq: 2, title: "Supervisor Pe\u00f1a" },
+        { id: 3, seq: 3, title: "Proclaim a day", matter: 10 },
+      ]);
+      expect(s.get(3)![1]).toBe("Board of Supervisors");
+    });
+
+    it("a name ending in a period is a heading (Windham ME: 'New Business.')", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "I.", title: "Roll Call of Members." },
+        { id: 2, seq: 2, num: "II.", title: "New Business." },
+        { id: 3, seq: 3, title: "Approve the contract", matter: 10 },
+      ]);
+      expect(s.get(3)![1]).toBe("New Business.");
+    });
+
+    it("a heading above the sections ends at a capitals section or the call to order", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "PRESENTATIONS" },
+        { id: 2, seq: 2, title: "\u2022 Recognition of a retiring judge" },
+        { id: 3, seq: 3, num: "I.", title: "MOTION CONSENT AGENDA" },
+        { id: 4, seq: 4, num: "A.", title: "Approve the minutes", matter: 10 },
+        { id: 5, seq: 5, num: "II.", title: "ADJOURN" },
+      ]);
+      expect(String(s.get(4)?.[1])).not.toMatch(/Recognition|PRESENTATIONS/);
+      const t = byId([
+        { id: 1, seq: 1, title: "Joint Meeting with the Council" },
+        { id: 2, seq: 2, num: "A.", title: "Call To Order" },
+        { id: 3, seq: 3, num: "B.", title: "Consideration of Minutes" },
+        { id: 4, seq: 4, title: "MINUTES OF THE MEETING", matter: 10 },
+      ]);
+      expect(t.get(4)![1]).not.toBe("Joint Meeting with the Council");
+    });
+
+    it("lettered rows with no matter stay under the unnumbered heading they start under", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "PROCLAMATIONS" },
+        { id: 2, seq: 2, num: "A.", title: "Proclamation one" },
+        { id: 3, seq: 3, num: "B.", title: "Proclamation two" },
+        { id: 4, seq: 4, title: "CONSENT AGENDA" },
+        { id: 5, seq: 5, title: "Approve the contract", matter: 10 },
+      ]);
+      expect(s.get(2)).toEqual(["A.", "PROCLAMATIONS"]);
+      expect(s.get(3)).toEqual(["B.", "PROCLAMATIONS"]);
+      expect(s.get(5)![1]).toBe("CONSENT AGENDA");
+    });
+
+    it("a numbered document reference in capitals is an item, not a heading", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "1.", title: "ORDINANCE NO. 2026-15 FIRST READING" },
+        { id: 2, seq: 2, title: "Staff memo", matter: 10 },
+        { id: 3, seq: 3, num: "2.", title: "Adjourn" },
+      ]);
+      expect(s.get(1)?.[0]).toBe("1.");
+    });
+
+    it("a note naming one item, and a short note ending in a period, are not headings", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "PUBLIC HEARINGS" },
+        { id: 2, seq: 2, title: "Close Public Hearing - Item 8" },
+        { id: 3, seq: 3, title: "Hearing one", matter: 10 },
+        { id: 4, seq: 4, title: "CONSENT AGENDA" },
+        { id: 5, seq: 5, title: "Item Withdrawn." },
+        { id: 6, seq: 6, title: "Approve the contract", matter: 11 },
+      ]);
+      expect(s.get(3)![1]).toBe("PUBLIC HEARINGS");
+      expect(s.get(6)![1]).toBe("CONSENT AGENDA");
+    });
+
+    it("'PUBLIC PARTICIPATION' is a heading, not an attendance notice", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "CONSENT AGENDA" },
+        { id: 2, seq: 2, title: "Approve the contract", matter: 10 },
+        { id: 3, seq: 3, title: "PUBLIC PARTICIPATION" },
+        { id: 4, seq: 4, title: "Speaker request", matter: 11 },
+      ]);
+      expect(s.get(4)![1]).toBe("PUBLIC PARTICIPATION");
+    });
+
+    it("the steps of a hearing are not labels under its section", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "7.", title: "PUBLIC HEARINGS" },
+        { id: 2, seq: 2, title: "Staff Presentation" },
+        { id: 3, seq: 3, num: "7.1", title: "Hearing one", matter: 10 },
+        { id: 4, seq: 4, title: "Public Testimony" },
+        { id: 5, seq: 5, num: "7.2", title: "Hearing two", matter: 11 },
+        { id: 6, seq: 6, num: "7.3", title: "Hearing three", matter: 12 },
+      ]);
+      expect(s.get(3)![1]).toBe("PUBLIC HEARINGS");
+      expect(s.get(5)![1]).toBe("PUBLIC HEARINGS");
+    });
+  });
+
+  describe("over-matches and under-matches the second review found", () => {
+    it("a heading above the sections ends at a later section named as one", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "PROCLAMATIONS" },
+        { id: 2, seq: 2, num: "A.", title: "Proclamation one" },
+        { id: 3, seq: 3, num: "B.", title: "Proclamation two" },
+        { id: 4, seq: 4, num: "C.", title: "Approval of Minutes" },
+        { id: 5, seq: 5, title: "Minutes of the last meeting", matter: 10 },
+        { id: 6, seq: 6, num: "D.", title: "Unfinished Business" },
+        { id: 7, seq: 7, title: "Ordinance amending a chapter", matter: 11 },
+        { id: 8, seq: 8, num: "E.", title: "Staff Update on Road Program" },
+        { id: 9, seq: 9, num: "F.", title: "Adjournment" },
+      ]);
+      expect(s.get(2)![1]).toBe("PROCLAMATIONS");
+      expect(s.get(8)?.[1] ?? null).not.toBe("PROCLAMATIONS");
+    });
+
+    it("a surname ending in -ings is a person; singular section words are not", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "DEPARTMENT ITEMS" },
+        { id: 2, seq: 2, title: "Supervisor Jennings" },
+        { id: 3, seq: 3, title: "Matter one", matter: 10 },
+        { id: 4, seq: 4, title: "NEW BUSINESS" },
+        { id: 5, seq: 5, title: "B. Resolution" },
+        { id: 6, seq: 6, title: "Matter two", matter: 11 },
+        { id: 7, seq: 7, title: "D. Appeals" },
+        { id: 8, seq: 8, title: "Matter three", matter: 12 },
+      ]);
+      expect(s.get(3)![1]).toBe("DEPARTMENT ITEMS");
+      expect(s.get(6)![1]).toBe("B. Resolution");
+      expect(s.get(8)![1]).toBe("D. Appeals");
+    });
+
+    it("a numbered document reference in capitals is an item whatever its digits", () => {
+      for (const title of [
+        "ORDINANCE NO. 15 FIRST READING",
+        "RESOLUTION 2026.15 APPROVING BUDGET",
+      ]) {
+        const s = byId([
+          { id: 1, seq: 1, num: "1.", title: "CALL TO ORDER" },
+          { id: 2, seq: 2, num: "2.", title },
+          { id: 3, seq: 3, title: "Staff memo", matter: 10 },
+        ]);
+        expect(s.get(2)?.[0]).toBe("2.");
+      }
+    });
+
+    it("a bare 'Discussion' is a label; 'Staff Presentation' is not", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "1.", title: "CALL TO ORDER" },
+        { id: 2, seq: 2, num: "2.", title: "NEW BUSINESS" },
+        { id: 3, seq: 3, title: "Action" },
+        { id: 4, seq: 4, num: "2.a", title: "Matter one", matter: 10 },
+        { id: 5, seq: 5, title: "Information" },
+        { id: 6, seq: 6, num: "2.b", title: "Matter two", matter: 11 },
+        { id: 7, seq: 7, title: "Discussion" },
+        { id: 8, seq: 8, num: "2.c", title: "Matter three", matter: 12 },
+      ]);
+      expect(s.get(8)![1]).toBe("NEW BUSINESS — Discussion");
+    });
+
+    it("a mixed-case heading with its item span, and 'Closed Session.', are headings", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "Consent Calendar - Items 1-3" },
+        { id: 2, seq: 2, title: "Matter one", matter: 10 },
+        { id: 3, seq: 3, title: "Old Business." },
+        { id: 4, seq: 4, title: "Matter two", matter: 11 },
+        { id: 5, seq: 5, title: "Closed Session." },
+        { id: 6, seq: 6, title: "Matter three", matter: 12 },
+        { id: 7, seq: 7, title: "Discussion on Item 5" },
+        { id: 8, seq: 8, title: "Matter four", matter: 13 },
+      ]);
+      expect(s.get(2)![1]).toBe("Consent Calendar - Items 1-3");
+      expect(s.get(6)![1]).toBe("Closed Session.");
+      expect(s.get(8)![1]).toBe("Closed Session.");
+    });
+  });
+});

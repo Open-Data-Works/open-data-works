@@ -9,7 +9,8 @@
 //             (a finding's sample: FILE is its sample SQL's result, a JSON array of objects)
 //   fetch   --dir D [--min-delay-ms 3000] [--retry]   (check-fetch.mjs etiquette; resumable;
 //             --retry asks again for no answer, 429 and 5xx)
-//   triage  --dir D                          (certain verdicts; packets.jsonl for the readers)
+//   triage  --dir D [--as-parsed]            (certain verdicts; packets.jsonl for the readers;
+//                                             --as-parsed: judge this branch's parse, pre-deploy)
 //   third   --dir D --a A.json --b B.json [--on-fail]   (third-packets.jsonl)
 //   tally   --dir D --a A.json --b B.json [--third T.json]
 //           [--benchmark OUT.json --checked-on YYYY-MM-DD --scope TEXT --source PATH
@@ -31,6 +32,7 @@ import { adminClient, option } from "./lib/admin.mjs";
 import { createPoliteFetcher, extensionOf } from "./lib/polite-fetch.mjs";
 import {
   CHECK_TYPES,
+  asParsedRow,
   MAX_CHECK_SAMPLE,
   SEED_KEYS,
   benchmarkOf,
@@ -205,6 +207,7 @@ async function fetchAll() {
 
 function triage() {
   const dir = workDir();
+  const asParsed = args.includes("--as-parsed");
   const s = sample(dir);
   const fp = join(dir, "fetch.json");
   const fetched = new Map((existsSync(fp) ? readJson(fp) : []).map((f) => [f.url, f]));
@@ -217,9 +220,18 @@ function triage() {
     const got = f
       ? { ...f, ...(f.file ? { body: readFileSync(join(dir, f.file), "utf8") } : {}) }
       : null;
-    const t = triageRow(s.type, row, got);
-    out.push({ n: row.n, row_id: row.row_id, triage: t });
-    if (!t.decided) packets.push(readerPacket(s.type, row.n, row, got));
+    // --as-parsed (agenda items): judge this branch's parse of the live answer, not the stored
+    // row, to check a parser change before deploy (core asParsedRow).
+    const judged =
+      asParsed && s.type === "agenda_items" && got?.body ? asParsedRow(row, got.body) : row;
+    const t = triageRow(s.type, judged, got);
+    out.push({
+      n: row.n,
+      row_id: row.row_id,
+      triage: t,
+      ...(asParsed && s.type === "agenda_items" ? { as_parsed: judged.as_parsed === true } : {}),
+    });
+    if (!t.decided) packets.push(readerPacket(s.type, row.n, judged, got));
   }
   writeJson(join(dir, "triage.json"), out);
   writeFileSync(
@@ -288,14 +300,24 @@ function tally() {
   const unread = needed.filter((n) => !T.some((x) => x.n === n));
   if (unread.length) fail(`third reading missing for rows: ${unread.join(", ")}`);
   const verdicts = combineVerdicts({ rows: t, readerA: A, readerB: B, third: T });
-  const shadows = t
-    .filter((x) => x.triage.shadow)
-    .map((x) => ({ n: x.n, shadow: x.triage.shadow }));
+  // A pre-deploy check (triage --as-parsed) judged this branch's parse, not the stored data: it
+  // is no benchmark, and its shadow calls compare the parser with itself, so they do not count.
+  const asParsed = t.some((x) => x.as_parsed !== undefined);
+  const shadows = asParsed
+    ? []
+    : t.filter((x) => x.triage.shadow).map((x) => ({ n: x.n, shadow: x.triage.shadow }));
   const result = tallyCheck(verdicts, { a: A, b: B, thirdCount: T.length }, shadows);
   writeJson(join(dir, "tally.json"), { ...result, verdicts });
   if (s.type === "rows")
     writeJson(join(dir, "finding-sample.json"), { seed: s.seed, ...findingSampleOf(result) });
   const out = option(args, "benchmark", undefined);
+  if (asParsed) {
+    const stored = t.filter((x) => x.as_parsed === false).length;
+    process.stdout.write(
+      `pre-deploy check (--as-parsed): not a benchmark; shadow calls not counted; ${stored} rows the parse did not list were judged as stored\n`,
+    );
+    if (out) fail("--benchmark: an --as-parsed check measures the branch, not published data");
+  }
   if (out) {
     if (s.type === "rows")
       fail("--benchmark is for the routed check types; a finding takes finding-sample.json");
