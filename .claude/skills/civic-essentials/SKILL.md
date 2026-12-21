@@ -951,6 +951,18 @@ Council stops at 2024-10-03, the city moved to CivicClerk). Checked routinely, r
    stop at 2 h): the summary's `next` is where the next chunk starts (`--after <cursor>`: keyset,
    so governments that gain a source mid-run skip nothing; `null` when the queue is read). The
    summary counts proposals per platform and governments per unread platform.
+   **The whole discovery as one job:** `ADMIN_SECRET=proxy-injected node
+projects/gap-map/scripts/meetings-discover.mjs --state <file> --session <link> [--chunks N]
+[--chunk 2500] [--max-minutes 105]` runs each chunk through scan (`--post`), verify (the pending
+   meetings queue from the container, repeated while a pass is full), the source refresh, the
+   load of exactly the sources no load has read yet (`--since` two years back), agenda items for
+   their unread meetings (AgendaCenter left out: gated) and the name screen (`--apply`). The state
+   file holds each chunk's cursor, stage and counts plus the tally of platforms we do not read; run
+   it again with the same file and it resumes at the stage it stopped in (core
+   `meetings-discover.ts`). Nothing in it judges: verdicts are the verifier's. `--scope stale`
+   runs the same stages over the stale queue (platform moves); one state file reads one scope.
+   The loads read 3 hosts at a time: 8 overloaded D1 on 2026-12-21. Run it from the container
+   (CivicClerk and Legistar refuse Worker IPs), not from a Worker cron.
 3. **Then as for any location:** `essentials-verify.mjs --only-ids <new ids> --category meetings`,
    `POST /admin/meetings/sources/refresh {"after_id": <first new id - 1>}`, `meetings-load.mjs
 --sources <new sources.tsv> --since <two years back>`.

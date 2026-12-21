@@ -804,6 +804,20 @@ export type {
   GoverningStaleness,
 } from "./meetings-stale.js";
 export {
+  DISCOVER_STAGES,
+  addUnreadTally,
+  agendaMeetingsFor,
+  discoverNext,
+  discoverScanArgs,
+  discoverScope,
+  emptyDiscoverState,
+  nextDiscoverStage,
+  nextDiscoverWork,
+  sourcesTsv,
+  unreadSources,
+} from "./meetings-discover.js";
+export type { DiscoverChunk, DiscoverStage, DiscoverState } from "./meetings-discover.js";
+export {
   MAX_REDISCOVERY_MEETING_PAGES,
   MAX_REDISCOVERY_QUEUE,
   REDISCOVERY_OUTCOMES,
