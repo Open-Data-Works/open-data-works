@@ -126,6 +126,22 @@ describe("platformPortalUrl", () => {
     expect(item.url).toBe("https://hapevillega.portal.civicclerk.com/");
     expect(item.evidence[0]!.note).toContain("event/1139/media.");
   });
+  it("says in the note that the source holds no meeting", () => {
+    const [link] = platformLinksOn(
+      '<a href="https://x.portal.civicclerk.com/">Portal</a>',
+      "https://x.gov/",
+    );
+    const item = rediscoveryResearchItem(
+      {
+        government_id: "1",
+        website_candidate_id: 1,
+        governing_latest: null,
+        reason: "source_empty",
+      },
+      link!,
+    );
+    expect(item.note).toContain("no meeting was loaded from it");
+  });
   it("keeps a link carrying an address or a token out of the stored note", () => {
     const [link] = platformLinksOn(
       '<a href="https://x.portal.civicclerk.com/?email=clerk%40x.gov">Portal</a>',

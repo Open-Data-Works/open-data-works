@@ -20,6 +20,7 @@ const ROWS = [
     governing_latest: daysAgo(800),
     other_latest: daysAgo(10),
     reachable: 1,
+    holds: 1,
     sources: "agendacenter:https://www.rockporttx.gov",
   },
   {
@@ -30,6 +31,7 @@ const ROWS = [
     governing_latest: daysAgo(3),
     other_latest: null,
     reachable: 1,
+    holds: 1,
     sources: "legistar:fresh",
   },
   {
@@ -40,12 +42,24 @@ const ROWS = [
     governing_latest: null,
     other_latest: daysAgo(2),
     reachable: 1,
+    holds: 1,
     sources: "agendacenter:https://p.gov",
+  },
+  {
+    government_id: "4",
+    name: "Emptyville",
+    state: "UT",
+    population: 50,
+    governing_latest: null,
+    other_latest: null,
+    reachable: 1,
+    holds: 0,
+    sources: "legistar:empty",
   },
 ];
 
 /** A D1 stand-in: the aggregate query answers ROWS; the queue's batch answers the website. */
-function env(opts: { noSources?: boolean } = {}) {
+function env(opts: { noSources?: boolean; site?: string } = {}) {
   const binds: unknown[][] = [];
   const stmt = (text: string) => ({
     text, // an unbound statement in a batch (the no_source count)
@@ -74,7 +88,7 @@ function env(opts: { noSources?: boolean } = {}) {
             : s.text.includes("FROM government_websites")
               ? [
                   {
-                    government_id: "194122",
+                    government_id: opts.site ?? "194122",
                     website_url: "https://www.rockporttx.gov/",
                     candidate_id: 13615,
                   },
@@ -114,14 +128,21 @@ describe("GET /admin/meetings/stale", () => {
     expect(body).toMatchObject({
       as_of: today,
       stale_days: GOVERNING_STALE_DAYS,
-      counts: { fresh: 1, stale: 1, no_governing_body: 1, no_meetings: 0 },
-      reasons: { others_fresh: 1, governing_missing: 1, source_answers: 0, source_failing: 0 },
-      total: 2,
+      counts: { fresh: 1, stale: 1, no_governing_body: 1, no_meetings: 1 },
+      reasons: {
+        others_fresh: 1,
+        governing_missing: 1,
+        source_answers: 0,
+        source_failing: 0,
+        source_empty: 1,
+      },
+      total: 3,
       next_offset: null,
     });
     expect((body["items"] as { government_id: string }[]).map((i) => i.government_id)).toEqual([
       "194122",
       "3",
+      "4",
     ]);
   });
 
@@ -149,7 +170,7 @@ describe("GET /admin/meetings/stale", () => {
     const wide = await app.request("/admin/meetings/stale?days=1000", { headers: AUTH }, env().env);
     // Rockport's council (800 days) is within 1000; the town with no governing body stays flagged.
     const flagged = await wide.json<{ items: { government_id: string }[] }>();
-    expect(flagged.items.map((i) => i.government_id)).toEqual(["3"]);
+    expect(flagged.items.map((i) => i.government_id)).toEqual(["3", "4"]);
   });
 });
 
@@ -161,7 +182,7 @@ describe("GET /admin/meetings/rediscover-queue", () => {
       scope: "stale",
       as_of: today,
       stale_days: GOVERNING_STALE_DAYS,
-      total: 2,
+      total: 3,
       next_offset: null,
       items: [
         {
@@ -179,6 +200,16 @@ describe("GET /admin/meetings/rediscover-queue", () => {
         },
       ],
     });
+  });
+
+  it("carries a source_empty government into the queue with its reason", async () => {
+    const res = await app.request(
+      "/admin/meetings/rediscover-queue",
+      { headers: AUTH },
+      env({ site: "4" }).env,
+    );
+    const body = await res.json<{ items: { government_id: string; reason: string }[] }>();
+    expect(body.items).toMatchObject([{ government_id: "4", reason: "source_empty" }]);
   });
 
   it("lists governments with no source for scope=no_source, paged by cursor", async () => {

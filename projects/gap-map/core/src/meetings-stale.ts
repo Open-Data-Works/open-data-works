@@ -1,6 +1,7 @@
 // Governing body gone quiet (meetings index): governments whose governing body's latest meeting in
 // the sources we read is old while the source still answers, or while another of their bodies is
-// current. The usual cause is a platform move (Rockport TX moved from its CivicPlus AgendaCenter
+// current; or whose source answers but holds no meeting at all (a city that moved its agendas
+// elsewhere, a dormant portal). The usual cause is a platform move (Rockport TX moved from its CivicPlus AgendaCenter
 // to CivicClerk in 2024: the AgendaCenter's City Council stops at 2024-10-03, its Municipal Court
 // runs on), so the town page shows stale meetings as if current. Flagged governments go to
 // re-discovery (scripts/meetings-rediscover.mjs). Read-only.
@@ -36,6 +37,7 @@ export const GOVERNING_STALE_REASONS = [
   "governing_missing", // no governing body at all, another body current: it may never have been here
   "source_answers", // no body is current, but a source still loads: the listing ended
   "source_failing", // every source fails to load: a fetch problem first, not flagged
+  "source_empty", // a source loads, but we hold no meeting from any source (only the loaded window is read)
 ] as const;
 export type GoverningStaleReason = (typeof GOVERNING_STALE_REASONS)[number];
 
@@ -51,6 +53,11 @@ export interface GoverningStaleRow {
   other_latest: string | null;
   /** 1 when at least one source's last load succeeded. */
   reachable: number;
+  /**
+   * 1 when a source holds a meeting of any date, cancelled or upcoming ones too (not withdrawn
+   * ones): a source with only those is not empty.
+   */
+  holds: number;
   /** The government's meeting sources (platform:tenant, comma-separated). */
   sources: string;
 }
@@ -58,8 +65,9 @@ export interface GoverningStaleRow {
 export interface GoverningStaleness extends GoverningStaleRow {
   status: GoverningStaleStatus;
   /**
-   * Why it is flagged, or why not (source_failing): set for a stale government, and for one with
-   * no governing body whose other bodies are current (governing_missing).
+   * Why it is flagged, or why not (source_failing): set for a stale government, for one with no
+   * governing body whose other bodies are current (governing_missing), and for one whose source
+   * holds no meeting (source_empty).
    */
   reason: GoverningStaleReason | null;
   /** Re-discovery should look at it. */
@@ -78,8 +86,9 @@ const ageDays = (from: string, asOf: string) =>
 
 /**
  * Classifies one government (the brief's rule): flagged when its governing body's latest meeting
- * is older than `days` and either another body is current or a source still loads, or when it has
- * no governing body at all while another body is current.
+ * is older than `days` and either another body is current or a source still loads, when it has
+ * no governing body at all while another body is current, or when a source loads and no source of
+ * it holds any meeting.
  */
 export function classifyGoverningStaleness(
   row: GoverningStaleRow,
@@ -89,14 +98,16 @@ export function classifyGoverningStaleness(
   const cutoff = staleCutoff(asOf, days);
   const age = row.governing_latest === null ? null : ageDays(row.governing_latest, asOf);
   if (row.governing_latest === null) {
-    if (row.other_latest === null)
+    if (row.other_latest === null) {
+      const empty = row.holds === 0 && row.reachable === 1;
       return {
         ...row,
         status: "no_meetings",
-        reason: null,
-        flagged: false,
+        reason: empty ? "source_empty" : null,
+        flagged: empty,
         governing_age_days: null,
       };
+    }
     // Its source lists other bodies, currently, but never the governing body: a council that
     // moved before the loaded window, or one that never posted here (Rockport's Municipal Court).
     const missing = row.other_latest >= cutoff;
@@ -133,7 +144,10 @@ export function governingStaleAggregateSql(today: string = "?1"): string {
   const gov = governingBodySql("b.nb");
   return `WITH src AS (
   SELECT ms.id, ms.government_id, ms.platform || ':' || ms.tenant AS label,
-         CASE WHEN ms.status = 'active' AND ms.last_outcome = 'loaded' THEN 1 ELSE 0 END AS ok
+         CASE WHEN ms.status = 'active' AND ms.last_outcome = 'loaded' THEN 1 ELSE 0 END AS ok,
+         EXISTS (SELECT 1 FROM meetings h
+                 LEFT JOIN meeting_details hd ON hd.meeting_id = h.id
+                 WHERE h.meeting_source_id = ms.id AND hd.withdrawn_at IS NULL) AS holds
   FROM meeting_sources ms
   JOIN governments g ON g.id = ms.government_id AND g.is_active = 1
   JOIN government_websites gw
@@ -157,11 +171,12 @@ export function governingStaleAggregateSql(today: string = "?1"): string {
          max(CASE WHEN governing = 0 THEN latest END) AS other_latest
   FROM bg GROUP BY 1
 ), r AS (
-  SELECT government_id, max(ok) AS reachable, group_concat(label, ', ') AS sources
+  SELECT government_id, max(ok) AS reachable, max(holds) AS holds,
+         group_concat(label, ', ') AS sources
   FROM src GROUP BY 1
 )
 SELECT g.id AS government_id, g.name, g.state, g.population,
-       k.governing_latest, k.other_latest, r.reachable, r.sources
+       k.governing_latest, k.other_latest, r.reachable, r.holds, r.sources
 FROM r JOIN governments g ON g.id = r.government_id
 LEFT JOIN k ON k.government_id = r.government_id`;
 }
@@ -171,7 +186,10 @@ export interface GoverningStaleReport {
   stale_days: number;
   /** Governments per status. */
   counts: Record<GoverningStaleStatus, number>;
-  /** Governments per reason (stale ones, and no_governing_body ones flagged governing_missing). */
+  /**
+   * Governments per reason (stale ones, no_governing_body ones flagged governing_missing, and
+   * no_meetings ones flagged source_empty).
+   */
   reasons: Record<GoverningStaleReason, number>;
   /** Every government read, classified, most populous first. */
   items: GoverningStaleness[];
@@ -221,7 +239,8 @@ export function governingStaleOpsSql(days: number = GOVERNING_STALE_DAYS): strin
 ${governingStaleAggregateSql("date('now')")}
 )
 SELECT government_id, name, state, population, governing_latest, other_latest, reachable, sources,
-       CASE WHEN governing_latest IS NULL THEN 'governing_missing'
+       CASE WHEN governing_latest IS NULL AND other_latest IS NULL THEN 'source_empty'
+            WHEN governing_latest IS NULL THEN 'governing_missing'
             WHEN other_latest >= ${cutoff} THEN 'others_fresh'
             ELSE 'source_answers' END AS reason,
        CAST(julianday('now', 'start of day') - julianday(governing_latest) AS INTEGER)
@@ -229,5 +248,6 @@ SELECT government_id, name, state, population, governing_latest, other_latest, r
 FROM a
 WHERE (governing_latest < ${cutoff} AND (other_latest >= ${cutoff} OR reachable = 1))
    OR (governing_latest IS NULL AND other_latest >= ${cutoff})
+   OR (governing_latest IS NULL AND other_latest IS NULL AND reachable = 1 AND holds = 0)
 ORDER BY population DESC, government_id`;
 }
