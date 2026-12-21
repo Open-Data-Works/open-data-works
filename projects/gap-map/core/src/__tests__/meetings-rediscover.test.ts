@@ -140,7 +140,7 @@ describe("platformPortalUrl", () => {
       },
       link!,
     );
-    expect(item.note).toContain("answers but holds no meeting");
+    expect(item.note).toContain("no meeting was loaded from it");
   });
   it("keeps a link carrying an address or a token out of the stored note", () => {
     const [link] = platformLinksOn(

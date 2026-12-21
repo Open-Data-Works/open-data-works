@@ -372,8 +372,8 @@ export function rediscoveryResearchItem(
         ? "Platform discovery (scripts/meetings-rediscover.mjs --scope no_source): no meeting " +
           "source yet for this government."
         : target.reason === "source_empty"
-          ? "Platform re-discovery (scripts/meetings-rediscover.mjs): a meeting source answers " +
-            "but holds no meeting."
+          ? "Platform re-discovery (scripts/meetings-rediscover.mjs): a meeting source answers, " +
+            "but no meeting was loaded from it (only the loaded window is read)."
           : `Platform re-discovery (scripts/meetings-rediscover.mjs): the governing body's latest ` +
             `meeting in the sources read is ${target.governing_latest ?? "none"}.`,
   };

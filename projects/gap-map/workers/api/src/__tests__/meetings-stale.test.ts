@@ -59,7 +59,7 @@ const ROWS = [
 ];
 
 /** A D1 stand-in: the aggregate query answers ROWS; the queue's batch answers the website. */
-function env(opts: { noSources?: boolean } = {}) {
+function env(opts: { noSources?: boolean; site?: string } = {}) {
   const binds: unknown[][] = [];
   const stmt = (text: string) => ({
     text, // an unbound statement in a batch (the no_source count)
@@ -88,7 +88,7 @@ function env(opts: { noSources?: boolean } = {}) {
             : s.text.includes("FROM government_websites")
               ? [
                   {
-                    government_id: "194122",
+                    government_id: opts.site ?? "194122",
                     website_url: "https://www.rockporttx.gov/",
                     candidate_id: 13615,
                   },
@@ -200,6 +200,16 @@ describe("GET /admin/meetings/rediscover-queue", () => {
         },
       ],
     });
+  });
+
+  it("carries a source_empty government into the queue with its reason", async () => {
+    const res = await app.request(
+      "/admin/meetings/rediscover-queue",
+      { headers: AUTH },
+      env({ site: "4" }).env,
+    );
+    const body = await res.json<{ items: { government_id: string; reason: string }[] }>();
+    expect(body.items).toMatchObject([{ government_id: "4", reason: "source_empty" }]);
   });
 
   it("lists governments with no source for scope=no_source, paged by cursor", async () => {

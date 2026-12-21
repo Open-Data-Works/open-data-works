@@ -929,7 +929,7 @@ Council stops at 2024-10-03, the city moved to CivicClerk). Checked routinely, r
    another body is current (`others_fresh`) or a source still loads (`source_answers`), and a
    government with no governing body at all is flagged while another body is current
    (`governing_missing`: a council that moved before the loaded window, or never posted there), and
-   so is one whose source loads but holds no meeting of any date (`source_empty`, status
+   so is one whose source loads but gave us no meeting (only the loaded window is read) (`source_empty`, status
    `no_meetings`: agendas posted elsewhere now, or a dormant portal; upcoming-only or cancelled-only
    sources are not empty); every
    source failing (`source_failing`) is a fetch problem, not flagged. The governing body is told by

@@ -37,7 +37,7 @@ export const GOVERNING_STALE_REASONS = [
   "governing_missing", // no governing body at all, another body current: it may never have been here
   "source_answers", // no body is current, but a source still loads: the listing ended
   "source_failing", // every source fails to load: a fetch problem first, not flagged
-  "source_empty", // a source loads, but none of its sources holds a meeting of any date
+  "source_empty", // a source loads, but we hold no meeting from any source (only the loaded window is read)
 ] as const;
 export type GoverningStaleReason = (typeof GOVERNING_STALE_REASONS)[number];
 

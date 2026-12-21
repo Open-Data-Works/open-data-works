@@ -1,11 +1,11 @@
--- meetings-governing-stale — governments whose source answers but holds no meeting, or whose governing body's latest meeting is over 90 days old while another body is current or a source still loads, or that have no governing body while another body is current: the sign of a platform move (Rockport TX). Flagged only, most populous first.
+-- meetings-governing-stale — governments whose source answers but we hold no meeting from it, or whose governing body's latest meeting is over 90 days old while another body is current or a source still loads, or that have no governing body while another body is current: the sign of a platform move (Rockport TX). Flagged only, most populous first.
 -- GENERATED from core/src/meetings-stale.ts governingStaleOpsSql() (the body names from
 -- core/src/governing-body-names.ts): do not edit the SQL by hand; change the registry and paste
 -- the new output (core/src/__tests__/meetings-stale.test.ts fails until this file matches). The api's
 -- GET /admin/meetings/stale applies the same rule and also counts the governments not flagged.
 -- reason: others_fresh (another body met in the last 90 days), governing_missing (no governing
--- body at all, another body current), source_empty (a source loads but holds no meeting of any
--- date) or source_answers (no body is current, but a source still loads). Next step:
+-- body at all, another body current), source_empty (a source loads but we hold no meeting from
+-- it: only the loaded window is read) or source_answers (no body is current, but a source still loads). Next step:
 -- scripts/meetings-rediscover.mjs. Params: none.
 WITH a AS (
 WITH src AS (
