@@ -1280,7 +1280,8 @@ const COVERAGE_ITEMS: readonly { key: string; label: string; sql: string }[] = [
           JOIN governments g ON g.id = w.government_id AND g.is_active = 1`,
   },
   {
-    // Sources the loader still reads (the release gate's source conditions), not a scan of meetings.
+    // Sources the loader still reads (the release gate's source conditions) that hold at least one
+    // meeting: a source never loaded, or loaded empty, is not a government "with meetings".
     key: "meetings",
     label: "with meetings",
     sql: `SELECT COUNT(DISTINCT s.government_id) n FROM meeting_sources s
@@ -1290,7 +1291,8 @@ const COVERAGE_ITEMS: readonly { key: string; label: string; sql: string }[] = [
                         WHERE gw.government_id = s.government_id AND gw.status = 'found'
                           AND gw.candidate_id = s.website_candidate_id)
             AND EXISTS (SELECT 1 FROM essential_locations el
-                        WHERE el.id = s.essential_location_id AND el.verdict = 'confirmed')`,
+                        WHERE el.id = s.essential_location_id AND el.verdict = 'confirmed')
+            AND EXISTS (SELECT 1 FROM meetings m WHERE m.meeting_source_id = s.id)`,
   },
   {
     key: "building_permits",
