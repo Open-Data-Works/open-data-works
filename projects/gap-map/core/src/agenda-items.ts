@@ -1410,8 +1410,25 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
   const top = numberedInOrder[0] ? kindCase(numberedInOrder[0]) : null;
   // Digits at the top level are as often bare items as sections (Ann Arbor MI: "1 Policy Agenda
   // Feedback" under "UNFINISHED BUSINESS"): only roman numerals or letters count.
+  // Letters that start again under each unnumbered heading are that heading's own list, not the
+  // agenda's sections (Fontana CA: "CONSENT CALENDAR:", "A. Approval of Minutes", then "NEW
+  // BUSINESS:", "A. None"): two first marks, each printed right under an unnumbered heading.
+  const ownLists =
+    sequenced.filter((r, i) => {
+      const head = sequenced[i - 1];
+      return (
+        head !== undefined &&
+        isItemNumber(r.itemNumber) &&
+        /^[ai]$/i.test(numberStem(r.itemNumber!)) &&
+        kindCase(r) === top &&
+        unnumbered(head.itemNumber) &&
+        !head.matterId &&
+        looksLikeRowHeading(titleOf(head))
+      );
+    }).length >= 2;
   const topIsSections =
     top !== null &&
+    !ownLists &&
     !top.startsWith("digit") &&
     !numberedInOrder.some((r) => r.matterId && kindCase(r) === top);
   const headingOf = new Map<

@@ -760,6 +760,43 @@ describe("parseLegistarItems", () => {
     ).toEqual({ "2": "CALL TO ORDER" });
   });
 
+  it("never ends an unnumbered heading at its own first lettered row (Fontana CA: A. starts again under each)", () => {
+    const rows = [
+      lrow(1, 1, null, "CALL TO ORDER/ROLL CALL:"),
+      lrow(2, 2, "A.", "Call To Order/Roll Call:"),
+      lrow(3, 3, null, "PUBLIC COMMUNICATIONS:"),
+      lrow(4, 4, "A.", "Public Communications:"),
+      lrow(5, 5, null, "CONSENT CALENDAR:"),
+      lrow(6, 6, "A.", "Approval of Minutes", undefined, { EventItemPassedFlag: 1 }),
+      lrow(7, 7, "CC-A", "Approval of the minutes of the last meeting", 10),
+      lrow(8, 8, null, "Approve Consent Calendar Item as recommended by staff."),
+      lrow(9, 9, null, "PUBLIC HEARINGS:"),
+      lrow(10, 10, "PH-A", "Design review of a warehouse", 11),
+      lrow(11, 11, null, "UNFINISHED BUSINESS:"),
+      lrow(12, 12, "A.", "None"),
+      lrow(13, 13, null, "NEW BUSINESS:"),
+      lrow(14, 14, "A.", "None"),
+      lrow(15, 15, null, "ADJOURNMENT:"),
+      lrow(16, 16, "A.", "Adjournment"),
+    ];
+    expect(sectionsOf(rows)).toMatchObject({
+      "7": "CONSENT CALENDAR:",
+      "10": "PUBLIC HEARINGS:",
+      "12": "UNFINISHED BUSINESS:",
+      "14": "NEW BUSINESS:",
+    });
+    // One run of letters over the whole agenda is its sections: they still end a heading above.
+    expect(
+      sectionsOf([
+        lrow(1, 1, null, "CONSENT CALENDAR:"),
+        lrow(2, 2, "A.", "CALL TO ORDER"),
+        lrow(3, 3, "B.", "OLD BUSINESS"),
+        lrow(4, 4, null, "Appeal of a parking fine", 10),
+        lrow(5, 5, "C.", "ADJOURNMENT"),
+      ])["4"],
+    ).toBe("OLD BUSINESS");
+  });
+
   it("ends a section at its end marker (Clark Co: END CONSENT AGENDA; End of Consent Items)", () => {
     expect(
       sectionsOf([
