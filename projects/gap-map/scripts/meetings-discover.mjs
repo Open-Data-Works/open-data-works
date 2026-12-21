@@ -218,7 +218,8 @@ const stages = {
       "--hosts",
       String(WRITE_HOSTS),
     ]);
-    chunk.counts.load = { sources: found.length, ...summary(stdout, "done ") };
+    // The loader's own count follows the list's, so a source left out shows as listed > sources.
+    chunk.counts.load = { listed: found.length, ...summary(stdout, "done ") };
   },
   async agenda(chunk, n) {
     const from = new Date(Date.now() - 60 * DAY).toISOString().slice(0, 10);

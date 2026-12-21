@@ -11,6 +11,7 @@ import {
   nextDiscoverStage,
   nextDiscoverWork,
   sourcesTsv,
+  parseSourcesTsv,
   unreadSources,
   type DiscoverChunk,
   type DiscoverStage,
@@ -113,6 +114,30 @@ describe("sourcesTsv", () => {
       "19457\tlegistar\thillsboroughcounty\n19471\tagendacenter\thttps://www.anokacountymn.gov\n",
     );
     expect(sourcesTsv([])).toBe("");
+  });
+});
+
+describe("parseSourcesTsv", () => {
+  const many = Array.from({ length: 132 }, (_, i) => ({
+    id: 1000 + i,
+    platform: i % 2 ? "civicclerk" : "agendacenter",
+    tenant: `t${i}`,
+  }));
+
+  it("reads every listed source when no limit is given (a chunk lists more than 50)", () => {
+    const read = parseSourcesTsv(`# chunk 9\n${sourcesTsv(many)}\n`);
+    expect(read).toHaveLength(132);
+    expect(read[131]).toEqual({ id: 1131, platform: "civicclerk", tenant: "t131" });
+  });
+
+  it("keeps one platform's, and cuts to a limit only when one is given", () => {
+    expect(parseSourcesTsv(sourcesTsv(many), { platform: "civicclerk" })).toHaveLength(66);
+    expect(parseSourcesTsv(sourcesTsv(many), { limit: 50 })).toHaveLength(50);
+  });
+
+  it("refuses a bad line", () => {
+    expect(() => parseSourcesTsv("12\tgranicus\tx\n")).toThrow(/bad sources line/);
+    expect(() => parseSourcesTsv("x\tlegistar\tseattle\n")).toThrow(/bad sources line/);
   });
 });
 
