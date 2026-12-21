@@ -1517,7 +1517,6 @@ export {
   bpsMonthlyFiles,
   censusBpsSnapshotFile,
   censusBpsStatus,
-  isD1Overloaded,
   parseBpsFile,
   splitCsvLine,
   storeCensusBpsSnapshot,
@@ -1842,6 +1841,8 @@ export {
   isR2InternalError,
   putWithRetry,
 } from "./r2-put.js";
+
+export { D1_OVERLOADED_KIND, D1_OVERLOADED_RETRY_AFTER_S, isD1Overloaded } from "./d1-overload.js";
 
 export {
   CATEGORY_LABELS,

@@ -677,12 +677,6 @@ export async function upsertCensusBps(
   return { upserted: rows.length, joined };
 }
 
-/** D1 is overloaded or rate limiting (error 7429): worth a retry after a pause. */
-export function isD1Overloaded(err: unknown): boolean {
-  const m = String((err as { message?: unknown })?.message ?? err);
-  return /\b7429\b|overloaded|too many requests/i.test(m);
-}
-
 export interface BpsSnapshotStatus {
   id: number;
   filename: string;
