@@ -229,7 +229,7 @@ function triage() {
       n: row.n,
       row_id: row.row_id,
       triage: t,
-      ...(asParsed ? { as_parsed: judged.as_parsed === true } : {}),
+      ...(asParsed && s.type === "agenda_items" ? { as_parsed: judged.as_parsed === true } : {}),
     });
     if (!t.decided) packets.push(readerPacket(s.type, row.n, judged, got));
   }

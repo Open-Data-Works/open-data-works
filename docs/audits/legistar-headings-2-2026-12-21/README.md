@@ -81,3 +81,12 @@ build differs from the build before the review on one row (Ashe Co NC, as main r
 the replay counts answers only the new build cannot read apart (`newFailed`), refuses a folder
 inside the repository through a symlink, and `tally` refuses `--benchmark` and leaves shadow calls
 out for an `--as-parsed` check.
+
+A second review of those fixes found six more, each now tested and fixed: a heading opened above
+the sections now ends at a later section named as one or after its own matters; "-ings" surnames
+("Supervisor Jennings") are people again and singular section words after a letter ("B.
+Resolution", "D. Appeals") are not; a numbered document reference ("ORDINANCE NO. 15 ...") is an
+item whatever its digits; a bare "Discussion" is a label again; mixed-case headings with an item span
+("Consent Calendar - Items 1-3") and "Closed Session." are headings. The replay counts above are
+from the final build; it still differs from the build before the reviews on the one Ashe Co row,
+and none of the 58 judged rows changed.

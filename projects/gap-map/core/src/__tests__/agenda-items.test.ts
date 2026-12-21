@@ -6286,4 +6286,82 @@ describe("Legistar headings, part 2 (tasks/odw-v-legistar-headings-2)", () => {
       expect(s.get(5)![1]).toBe("PUBLIC HEARINGS");
     });
   });
+
+  describe("over-matches and under-matches the second review found", () => {
+    it("a heading above the sections ends at a later section named as one", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "PROCLAMATIONS" },
+        { id: 2, seq: 2, num: "A.", title: "Proclamation one" },
+        { id: 3, seq: 3, num: "B.", title: "Proclamation two" },
+        { id: 4, seq: 4, num: "C.", title: "Approval of Minutes" },
+        { id: 5, seq: 5, title: "Minutes of the last meeting", matter: 10 },
+        { id: 6, seq: 6, num: "D.", title: "Unfinished Business" },
+        { id: 7, seq: 7, title: "Ordinance amending a chapter", matter: 11 },
+        { id: 8, seq: 8, num: "E.", title: "Staff Update on Road Program" },
+        { id: 9, seq: 9, num: "F.", title: "Adjournment" },
+      ]);
+      expect(s.get(2)![1]).toBe("PROCLAMATIONS");
+      expect(s.get(8)?.[1] ?? null).not.toBe("PROCLAMATIONS");
+    });
+
+    it("a surname ending in -ings is a person; singular section words are not", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "DEPARTMENT ITEMS" },
+        { id: 2, seq: 2, title: "Supervisor Jennings" },
+        { id: 3, seq: 3, title: "Matter one", matter: 10 },
+        { id: 4, seq: 4, title: "NEW BUSINESS" },
+        { id: 5, seq: 5, title: "B. Resolution" },
+        { id: 6, seq: 6, title: "Matter two", matter: 11 },
+        { id: 7, seq: 7, title: "D. Appeals" },
+        { id: 8, seq: 8, title: "Matter three", matter: 12 },
+      ]);
+      expect(s.get(3)![1]).toBe("DEPARTMENT ITEMS");
+      expect(s.get(6)![1]).toBe("B. Resolution");
+      expect(s.get(8)![1]).toBe("D. Appeals");
+    });
+
+    it("a numbered document reference in capitals is an item whatever its digits", () => {
+      for (const title of [
+        "ORDINANCE NO. 15 FIRST READING",
+        "RESOLUTION 2026.15 APPROVING BUDGET",
+      ]) {
+        const s = byId([
+          { id: 1, seq: 1, num: "1.", title: "CALL TO ORDER" },
+          { id: 2, seq: 2, num: "2.", title },
+          { id: 3, seq: 3, title: "Staff memo", matter: 10 },
+        ]);
+        expect(s.get(2)?.[0]).toBe("2.");
+      }
+    });
+
+    it("a bare 'Discussion' is a label; 'Staff Presentation' is not", () => {
+      const s = byId([
+        { id: 1, seq: 1, num: "1.", title: "CALL TO ORDER" },
+        { id: 2, seq: 2, num: "2.", title: "NEW BUSINESS" },
+        { id: 3, seq: 3, title: "Action" },
+        { id: 4, seq: 4, num: "2.a", title: "Matter one", matter: 10 },
+        { id: 5, seq: 5, title: "Information" },
+        { id: 6, seq: 6, num: "2.b", title: "Matter two", matter: 11 },
+        { id: 7, seq: 7, title: "Discussion" },
+        { id: 8, seq: 8, num: "2.c", title: "Matter three", matter: 12 },
+      ]);
+      expect(s.get(8)![1]).toBe("NEW BUSINESS — Discussion");
+    });
+
+    it("a mixed-case heading with its item span, and 'Closed Session.', are headings", () => {
+      const s = byId([
+        { id: 1, seq: 1, title: "Consent Calendar - Items 1-3" },
+        { id: 2, seq: 2, title: "Matter one", matter: 10 },
+        { id: 3, seq: 3, title: "Old Business." },
+        { id: 4, seq: 4, title: "Matter two", matter: 11 },
+        { id: 5, seq: 5, title: "Closed Session." },
+        { id: 6, seq: 6, title: "Matter three", matter: 12 },
+        { id: 7, seq: 7, title: "Discussion on Item 5" },
+        { id: 8, seq: 8, title: "Matter four", matter: 13 },
+      ]);
+      expect(s.get(2)![1]).toBe("Consent Calendar - Items 1-3");
+      expect(s.get(6)![1]).toBe("Closed Session.");
+      expect(s.get(8)![1]).toBe("Closed Session.");
+    });
+  });
 });

@@ -44,7 +44,7 @@ while (!existsSync(real) && dirname(real) !== real) real = dirname(real);
 if (inside(dir) || inside(realpathSync(real)))
   fail(`--dir ${dirArg} is inside the repository; answers stay out of git`);
 mkdirSync(join(dir, "answers"), { recursive: true });
-if (inside(realpathSync(dir)))
+if (inside(realpathSync(dir)) || inside(realpathSync(join(dir, "answers"))))
   fail(`--dir ${dirArg} is inside the repository; answers stay out of git`);
 
 const idsArg = option(args, "ids", undefined);
@@ -101,10 +101,17 @@ for (const [n, id] of ids.entries()) {
   } catch {
     before = null;
   }
+  let after = null;
   try {
-    // An answer only the new build cannot read is a regression, counted apart (newFailed).
-    const after = parseAgendaItems(platform, group, snap.body);
-    if (before === null) throw new Error("unreadable before");
+    after = parseAgendaItems(platform, group, snap.body);
+  } catch {
+    after = null;
+  }
+  // An answer only the new build cannot read is a regression, counted apart (newFailed); a bug
+  // in the comparison below is not caught here, so it stops the run instead of hiding in a count.
+  if (before === null) diff = "unreadable";
+  else if (after === null) diff = "new_failed";
+  else {
     diff = diffParsedAgendas(before, after);
     if (changedRows.length < samples) {
       const a = new Map(before.items.map((i) => [i.vendorItemId, i]));
@@ -122,8 +129,6 @@ for (const [n, id] of ids.entries()) {
       for (const vid of diff.added)
         changedRows.push({ snapshot: Number(id), vendorItemId: vid, added: true });
     }
-  } catch {
-    diff = before === null ? "unreadable" : "new_failed";
   }
   diffs.push({ group, diff, snapshot: Number(id) });
   if ((n + 1) % 100 === 0) process.stderr.write(`${n + 1}/${ids.length}\n`);

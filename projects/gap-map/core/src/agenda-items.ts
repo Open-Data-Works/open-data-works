@@ -1094,7 +1094,11 @@ const NOTE_LABEL_RE =
  * Testimony", "Council Discussion", "Questions of Staff".
  */
 const PROCEDURE_LABEL_RE =
-  /^((staff|applicant|public|council|board|commission|appellant)('s)? )?(report|presentation|testimony|comments?|discussion|deliberations?|questions?( (of|for) staff)?|rebuttal|motion|vote|input)[.:]?$/i;
+  /^((staff|applicant|public|council|board|commission|appellant)('s)? (report|presentation|testimony|comments?|discussion|deliberations?|questions?|rebuttal|motion|vote|input)|questions? (of|for) staff|rebuttal)[.:]?$/i;
+
+/** A document named by its number: "ORDINANCE NO. 15", "RESOLUTION 2026.15", "BILL #7". */
+const DOCUMENT_REF_RE =
+  /\b(ordinance|resolution|bill|case|file|contract|agreement|no\.|#)\s*(no\.?\s*)?#?\s*\d/i;
 
 /** An act that opens a meeting: "Call to Order", "INVOCATION AND PLEDGE", "Roll Call". */
 const OPENING_ACT_RE =
@@ -1136,7 +1140,14 @@ function looksLikeRowHeading(title: string): boolean {
   // Only a name in capitals: "Close Public Hearing - Item 8" is a note on one item.
   const ranged = t.replace(ITEM_RANGE_RE, "");
   if (ranged !== t && ranged !== "") {
-    return !/[a-z]/.test(ranged) && looksLikeRowHeading(ranged);
+    // In mixed case only with a span of items ("Consent Calendar - Items 1-3"), never a note.
+    const span = /items|#|\d\s*(?:[-\u2013\u2014,&]|through|to|and)\s*\d/i.test(
+      t.slice(ranged.length),
+    );
+    return (
+      (!/[a-z]/.test(ranged) || (span && !NOTE_LABEL_RE.test(ranged))) &&
+      looksLikeRowHeading(ranged)
+    );
   }
   // A name in capitals with a note in parentheses after it (Mat-Su AK: "AGENCY REPORTS (MSB
   // 2.12.082; Seven minutes per person)", "INTRODUCTIONS (For Public Hearing 10/20/26, ...)").
@@ -1173,8 +1184,8 @@ function looksLikeRowHeading(title: string): boolean {
     /^[^.?!]+\.$/.test(t) &&
     t.split(/\s+/).length <= 4 &&
     !ACT_RE.test(t) &&
-    !NOTE_LABEL_RE.test(t) &&
-    !/\b(withdrawn|closed|opened|continued|tabled|postponed|deferred|cancell?ed|removed|pulled|approved|adopted|denied|failed|passed)\b/i.test(
+    (/\bsession\.$/i.test(t) || !NOTE_LABEL_RE.test(t)) &&
+    !/\b(withdrawn|continued|tabled|postponed|deferred|cancell?ed|removed|pulled|approved|adopted|denied|failed|passed)\b|\b(closed|opened)\.$/i.test(
       t,
     ) &&
     (t.match(/[A-Za-z]+/g) ?? []).every((w) => /^[A-Z]/.test(w));
@@ -1214,13 +1225,16 @@ const INITIAL_NAME_RE = new RegExp(`^\\p{Lu}\\.\\s?${PERSON_NAME}$`, "u");
  * same way.
  */
 const SECTION_WORD_RE =
-  /^(bids|claims|licen[cs]es|bills|permits|grants|awards|contracts|petitions|purchases|transfers|budget|finance|personnel|other|general|miscellaneous|unfinished|old|new|consent|discussion|action|approvals?|elections?|nominations?|appointments?|reports?|minutes|hearings?|ordinances|resolutions|business|correspondence|announcements|communications|proclamations|presentations)$|(ions|ances|ences|ments|ings|ities|ures)$/i;
+  /^(bids?|claims?|licen[cs]es?|bills?|permits?|grants?|awards?|contracts?|petitions?|purchases?|transfers?|budgets?|finance|personnel|other|general|miscellaneous|unfinished|old|new|consent|discussion|action|approvals?|elections?|nominations?|appointments?|reports?|minutes|hearings?|ordinances?|resolutions?|business|correspondence|announcements?|communications?|proclamations?|presentations?|appeals?|zoning|legislation|taxe?s?|planning|variances?|subdivisions?|easements?|leases?|deeds?|bonds?|fees?|rates?|policies|policy|projects?)$/i;
+/** Endings of section nouns, read only after a bare initial ("B. Legislation", not a surname). */
+const SECTION_SUFFIX_RE = /(ions?|ances?|ences?|ments?|ities|ures?)$/i;
 /** "Chairman Doe", "Supervisor Jane Roe", "R. Doe", "Supervisor Pe\u00f1a". */
 function isPerson(p: string): boolean {
   const last = p.split(/\s+/).pop() ?? "";
   if (SECTION_WORD_RE.test(last)) return false;
   const titled = PERSON_TITLE_RE.exec(p);
-  return titled ? PERSON_NAME_RE.test(p.slice(titled[0].length)) : INITIAL_NAME_RE.test(p);
+  if (titled) return PERSON_NAME_RE.test(p.slice(titled[0].length));
+  return INITIAL_NAME_RE.test(p) && !SECTION_SUFFIX_RE.test(last);
 }
 /** Words a section's name ends with, never a surname ("Supervisor Reports", "Mayor Comments"). */
 const NOT_A_NAME_RE =
@@ -1421,6 +1435,8 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
   let outerRow: T | null = null;
   let outerAfterTop = false;
   let seenTop = false;
+  // A matter under the heading: a row of the top level after it starts the next section.
+  let matterSinceOuter = false;
   let inner: { name: string; row: T } | null = null;
   for (const r of ordered) {
     const numbered = isItemNumber(r.itemNumber);
@@ -1436,12 +1452,21 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     // ...", "B. ...") are its items.
     if (numbered && topIsSections && !r.matterId && kindCase(r) === top) {
       const named = headingText(titleOf(r));
-      if (outerAfterTop || looksLikeHeading(named) || isCeremony(titleOf(r))) {
+      if (
+        outerAfterTop ||
+        matterSinceOuter ||
+        looksLikeHeading(named) ||
+        isCeremony(titleOf(r)) ||
+        SECTION_NAME_RE.test(named) ||
+        MINUTES_HEADING_RE.test(named) ||
+        looksLikeItemGroup(named)
+      ) {
         closeRun();
         outer = null;
       }
       seenTop = true;
     }
+    if (r.matterId && outer !== null) matterSinceOuter = true;
     if (!numbered && r.matterId && inner) numberedHeads.add(inner.row);
     if (numbered && outer !== null) {
       if (run.length === 0) runOk = /^(1|a|i)$/i.test(numberStem(r.itemNumber!));
@@ -1502,12 +1527,12 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     // A numbered row in capitals heads the unnumbered matters under it whatever digits its name
     // holds (Ledyard CT: "X. PREPARATIONS FOR FISCAL YEAR 2027/2028 BUDGET UPDATE"); a time is
     // no name.
+    // A numbered row naming a document is an item ("ORDINANCE NO. 15 FIRST READING").
+    if (numbered && DOCUMENT_REF_RE.test(title)) continue;
     const capsName =
       numbered &&
       looksLikeHeading(title.replace(/[\d/#.,:-]/g, "")) &&
-      !/\d{1,2}:\d{2}/.test(title) &&
-      // A document it names is an item ("ORDINANCE NO. 2026-15 FIRST READING").
-      !/\b(ordinance|resolution|bill|case|file|contract|agreement|no\.|#)\s*#?\s*\d/i.test(title);
+      !/\d{1,2}:\d{2}/.test(title);
     if (!looksLikeRowHeading(title) && !capsName) continue;
     const name = rowHeadingName(title);
     if (!name) continue;
@@ -1518,6 +1543,7 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
       outer = name;
       outerRow = r;
       outerAfterTop = seenTop;
+      matterSinceOuter = false;
       inner = null;
     }
   }
