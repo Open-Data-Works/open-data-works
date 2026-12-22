@@ -212,6 +212,36 @@ describe("placeSiblingFor — the verifier, which knows the county's same-named 
   });
 });
 
+describe("a same-named TOWN OF beside a TOWNSHIP OF (South Dakota, Indiana; 2026-12-22)", () => {
+  // Five South Dakota townships were settled and accepted on the towns' sites. Synthetic page.
+  const gov = { name: "TOWNSHIP OF HAYTI", gov_type: "township", state: "SD" };
+  const page = (title: string, body: string) =>
+    `<html><head><title>${title}</title></head><body>${body}</body></html>`;
+  const town = page(
+    "Town of Hayti, South Dakota",
+    "Town Board minutes. Finance officer. Ordinances",
+  );
+  it("names the town when only the town is on the page", () => {
+    expect(placeSiblingFor(gov, town, ["TOWN OF HAYTI"])).toBe("TOWN OF HAYTI");
+    const meets = page("Hayti", "The Town of Hayti Board meets monthly. Town Clerk.");
+    expect(placeSiblingFor(gov, meets, ["TOWN OF HAYTI"])).toBe("TOWN OF HAYTI");
+  });
+  it("keeps a page that names the township, and a page on the township's typed host", () => {
+    const own = page("Town of Hayti", "Hayti Township Board meets in March.");
+    expect(placeSiblingFor(gov, own, ["TOWN OF HAYTI"])).toBeNull();
+    expect(placeSiblingFor(gov, town, ["TOWN OF HAYTI"], "https://haytitownship.org/")).toBeNull();
+    expect(placeSiblingFor(gov, page("Hayti", "Township Trustee"), ["TOWN OF HAYTI"])).toBeNull();
+  });
+  it("still reads 'town' as the township's own word where no TOWN OF shares the name", () => {
+    expect(placeSiblingFor(gov, town, ["CITY OF HAYTI"])).toBeNull();
+    expect(placeSiblingFor(gov, town, [])).toBeNull();
+  });
+  it("never holds a TOWN OF government to it", () => {
+    const wi = { name: "TOWN OF HAYTI", gov_type: "township", state: "WI" };
+    expect(placeSiblingFor(wi, town, ["TOWNSHIP OF HAYTI"])).toBeNull();
+  });
+});
+
 describe("placeSiteMark — the settle, which does not know the county's governments", () => {
   it("finds the city's marks on the two cities' homepages", () => {
     expect(placeSiteMark(HENDRICKS_TWP, HENDRICKS_HTML)).not.toBeNull();

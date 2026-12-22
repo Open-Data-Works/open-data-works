@@ -29,6 +29,7 @@ import {
   LISTING_DOUBTS,
   placeSiblingFor,
   siblingMismatch,
+  stateMismatch,
   isCountyHost,
   type Assessment,
   type CandidateVerdict,
@@ -434,6 +435,8 @@ export const RESEARCH_SOURCES: readonly string[] = ["ai", "manual"];
 export const COUNTY_MISMATCH = "county_mismatch:";
 /** Reason prefix: the page is a same-named government of another kind in this county. */
 export const SIBLING_MISMATCH = "sibling_mismatch:";
+/** Reason prefix: the page is a same-named government of another state (stateMismatch). */
+export const STATE_MISMATCH = "state_mismatch:";
 
 /** Inconclusive reasons research cannot settle: the page itself says it is something else. */
 const PAGE_CONTRADICTS = (r: string) =>
@@ -442,7 +445,8 @@ const PAGE_CONTRADICTS = (r: string) =>
   r === GENERATED_LOOKALIKE ||
   r.startsWith("not_html:") ||
   r.startsWith(COUNTY_MISMATCH) ||
-  r.startsWith(SIBLING_MISMATCH);
+  r.startsWith(SIBLING_MISMATCH) ||
+  r.startsWith(STATE_MISMATCH);
 
 /**
  * Sources that name a URL for a government after looking: research (ai, manual) and a state
@@ -1362,7 +1366,9 @@ async function auditRejectedSites(
 
 /**
  * An acceptance that is another government of the same name becomes inconclusive (a listing or
- * research cannot vouch for it, see PAGE_CONTRADICTS), in two ways:
+ * research cannot vouch for it, see PAGE_CONTRADICTS), in three ways:
+ * - `state_mismatch:<state>`: another state's (stateMismatch). DeKalb TX was stored with DeKalb
+ *   IL's site. Read from the page alone, so it holds for every government.
  * - `county_mismatch:<county>`: another county's government with this exact Census name. Jackson
  *   Township, Pickaway County OH was stored with the site of Jackson Township, Franklin County
  *   (jacksontwpfranklinoh.gov).
@@ -1371,7 +1377,8 @@ async function auditRejectedSites(
  *   Town of Port Washington's site, matched by the CISA registry (2026-11-27). Also a township
  *   whose page does not name the township itself when the county has a same-named city, village
  *   or borough (placeSiblingFor): Hendricks Township MN on the City of Hendricks' site (2026-12-12).
- * Only accepted pages are checked, and only governments with such a namesake are looked up.
+ * Only accepted pages are checked, and only governments with such a namesake are looked up. A
+ * wall accepted on its source's word is never held to the state rule: its page is the wall's.
  */
 export async function applyCountyGuard(
   db: D1Database,
@@ -1425,18 +1432,21 @@ export async function applyCountyGuard(
     // A block page (403, challenge) accepted on its source's word says nothing of whose site it
     // is: only a page we read is held to the township rule.
     const read = !r.assessment.reasons.some((x) => x.startsWith("blocked:"));
+    const state = read && gov ? stateMismatch(r.page.body, gov, r.page.finalUrl) : null;
     const sibling =
-      !other && gov
+      !state && !other && gov
         ? (siblingMismatch(r.assessment.title, gov, namesakes) ??
           (read ? placeSiblingFor(gov, r.page.body ?? "", namesakes, r.page.finalUrl) : null))
         : null;
-    if (!other && !sibling) return r;
+    if (!state && !other && !sibling) return r;
     const kept = r.assessment.reasons.filter(
       (x) => x !== "directory_listed" && x !== "research_confirmed" && x !== "registry_owner",
     );
-    const reason = other
-      ? `${COUNTY_MISMATCH}${other.toLowerCase()}`
-      : `${SIBLING_MISMATCH}${(sibling ?? "").toLowerCase()}`;
+    const reason = state
+      ? `${STATE_MISMATCH}${state.toLowerCase()}`
+      : other
+        ? `${COUNTY_MISMATCH}${other.toLowerCase()}`
+        : `${SIBLING_MISMATCH}${(sibling ?? "").toLowerCase()}`;
     return {
       ...r,
       assessment: { ...r.assessment, verdict: "inconclusive" as const, reasons: [reason, ...kept] },
@@ -2440,7 +2450,8 @@ interface Alternate {
  * new-domain pages; PRs #14 and #31's county-host rules; the 2026-12-18 county card, generated
  * look-alike and peer-site rules; the 2026-12-19 check's county roster card, other-operator
  * listing doubt and venue-title rules; titles read past the first 300,000 characters, which can
- * name a chamber or another government; set to the day after they were written so nothing checked
+ * name a chamber or another government; the 2026-12-22 sweep's other-state and town-for-township
+ * rules; set to the day after they were written so nothing checked
  * before their deploy passes as current). An alternate accepted before it is not promoted on that old verdict: it goes
  * back to `pending` (reason `requeued:promotion_recheck`) and the next run, which claims pending
  * candidates of governments without a website, checks it under the current rules. Move this
