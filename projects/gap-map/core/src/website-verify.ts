@@ -36,6 +36,7 @@ import {
 } from "./website-assess.js";
 import { CISA_SOURCE, isVendorOriginHost, websiteHostRank, websiteRank } from "./cisa-dotgov.js";
 import { robotsAllowsPath, type RobotsRule } from "./robots-match.js";
+import { EXTERNAL_WEEKLY_RETRY_DAYS, type EXTERNAL_WEEKLY_SCOPE } from "./external-weekly.js";
 
 export const WEBSITE_VERIFY_FLOW = "website_verify";
 export const MAX_VERIFY_BATCH = 50;
@@ -2101,15 +2102,19 @@ export const EXTERNAL_RETRY_DAYS = 7;
  *    the last EXTERNAL_RETRY_DAYS that got no answer or that robots.txt refused waits too);
  *  - websites accepted as unloadable (UNLOADABLE_REASON) due their shorter re-check: the outside
  *    attempt is half the evidence for keeping them.
+ * The weekly scope (scripts/external-weekly.mjs) is the first kind only, and of it a registered
+ * .gov (cisa_dotgov) or an address that sent the Worker a 520 or 526.
  */
 export async function externalQueue(
   db: D1Database,
   afterId: number,
   limit: number,
   now: Date = new Date(),
+  scope?: typeof EXTERNAL_WEEKLY_SCOPE,
 ): Promise<ExternalQueueItem[]> {
   const day = 24 * 60 * 60 * 1000;
-  const retryAfter = new Date(now.getTime() - EXTERNAL_RETRY_DAYS * day).toISOString();
+  const retryDays = scope ? EXTERNAL_WEEKLY_RETRY_DAYS : EXTERNAL_RETRY_DAYS;
+  const retryAfter = new Date(now.getTime() - retryDays * day).toISOString();
   const staleBefore = new Date(now.getTime() - RECHECK_AFTER_DAYS.accepted * day).toISOString();
   const { results } = await db
     .prepare(
@@ -2118,7 +2123,14 @@ export async function externalQueue(
                    THEN c.final_url ELSE c.url END AS fetch_url
        FROM website_candidates c JOIN governments g ON g.id = c.government_id
        LEFT JOIN government_websites w ON w.government_id = g.id
-       WHERE c.id > ?1 AND g.is_active = 1
+       WHERE c.id > ?1 AND g.is_active = 1${
+         scope
+           ? `
+         AND c.verdict IN ('inconclusive', 'unreachable')
+         AND (c.source = 'cisa_dotgov' OR c.reasons LIKE '["http_520"%'
+              OR c.reasons LIKE '["http_526"%')`
+           : ""
+       }
          AND ((COALESCE(w.status, 'unresolved') <> 'found'
                AND ((c.verdict = 'inconclusive'
                      AND (c.reasons LIKE '["blocked:%' OR c.reasons LIKE '["empty_page"%'))

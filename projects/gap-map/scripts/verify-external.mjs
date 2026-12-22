@@ -17,13 +17,15 @@
 // browser-like User-Agent and never read robots.txt.
 //
 //   node projects/gap-map/scripts/verify-external.mjs [--via NAME] [--concurrency 16] [--limit N]
-//       [--ids 101,102] [--api URL] [--secret-file PATH]     (admin key: see lib/admin.mjs)
+//       [--ids 101,102] [--scope weekly] [--api URL] [--secret-file PATH]     (admin key: see lib/admin.mjs)
 //
 // Re-runnable: it walks the queue by candidate id; candidates that become accepted leave it.
 // --ids narrows a run to those candidate ids (comma list): the walk starts just below the lowest
 // and stops once past the highest, and listed ids the queue does not hold are named and skipped
 // (the queue decides what may be checked from outside; --ids only narrows it). --ids takes no
 // --limit, and a missing value exits 2 rather than running the whole queue.
+// --scope weekly asks only for the weekly check's part of the queue (external-weekly.mjs, which
+// is what to schedule); an api that does not know the scope stops the run.
 import { adminClient, option } from "./lib/admin.mjs";
 import {
   allowed,
@@ -39,6 +41,11 @@ const via = option(args, "via", "container");
 const concurrency = Number(option(args, "concurrency", "16"));
 const limit = Number(option(args, "limit", "0")) || Infinity;
 const ids = parseIds(option(args, "ids", undefined));
+const scope = option(args, "scope", undefined);
+if (scope !== "weekly" && args.some((a) => a === "--scope" || a.startsWith("--scope="))) {
+  process.stderr.write("--scope takes one value after a space: weekly\n");
+  process.exit(2);
+}
 const apiCall = adminClient(args);
 
 /**
@@ -212,10 +219,13 @@ const found = new Set();
 let after = ids ? Math.min(...ids) - 1 : 0;
 let seen = 0;
 while (seen < limit && after < maxId) {
-  const { items, next_after } = await apiCall(
+  const page = await apiCall(
     "GET",
-    `/admin/websites/external-queue?after=${after}&limit=200`,
+    `/admin/websites/external-queue?after=${after}&limit=200${scope ? `&scope=${scope}` : ""}`,
   );
+  // An api from before the scope existed would hand over the whole queue.
+  if (scope && page.scope !== scope) throw new Error(`this api has no ${scope} scope yet`);
+  const { items, next_after } = page;
   if (items.length === 0) break;
   const listed = ids ? items.filter((i) => ids.has(i.id)) : items;
   for (const i of listed) found.add(i.id);

@@ -1152,6 +1152,7 @@ export {
   tagAgendaItem,
 } from "./agenda-items.js";
 export * from "./agenda-reread.js";
+export * from "./external-weekly.js";
 export {
   CIVICCLERK_VOTE_LISTS,
   VOTE_RAW_CLASSES,

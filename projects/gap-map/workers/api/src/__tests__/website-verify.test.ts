@@ -250,6 +250,14 @@ describe("external check routes", () => {
     expect(await res.json()).toEqual({ items: [], next_after: null });
   });
 
+  it("echoes the weekly scope and refuses one it does not know", async () => {
+    const get = (scope: string) =>
+      app.request(`/admin/websites/external-queue?scope=${scope}`, { headers: AUTH }, env().env);
+    const res = await get("weekly");
+    expect(await res.json()).toEqual({ items: [], next_after: null, scope: "weekly" });
+    expect((await get("daily")).status).toBe(400);
+  });
+
   it.each([
     [{ pages: [] }, /via/],
     [{ via: "Not A Slug!", pages: [] }, /via/],

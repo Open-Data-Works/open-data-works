@@ -1,0 +1,113 @@
+import { describe, it, expect } from "vitest";
+import {
+  EXTERNAL_WEEKLY_SCOPE,
+  externalWeeklyReport,
+  type ExternalTotals,
+  type ExternalWeeklyRun,
+} from "../external-weekly.js";
+import { externalQueue } from "../website-verify.js";
+import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+
+const NOW = new Date("2026-12-23T12:00:00Z");
+const totals = (t: Partial<ExternalTotals> = {}): ExternalTotals => ({
+  fetched: 30,
+  noAnswer: 45,
+  blockedByRobots: 5,
+  reported: 30,
+  websitesFound: 2,
+  verdicts: { accepted: 2, inconclusive: 28 },
+  ...t,
+});
+const report = (r: Partial<ExternalWeeklyRun> = {}) =>
+  externalWeeklyReport({
+    now: NOW,
+    minutes: 3.6,
+    due: 80,
+    limit: 200,
+    checker: totals(),
+    checkerExit: 0,
+    ...r,
+  });
+
+describe("externalWeeklyReport", () => {
+  it("says what was due, tried and found in one line", () => {
+    expect(report()).toEqual({
+      problem: false,
+      line:
+        "Outside check 2026-12-23: 80 due, 80 tried, 0 left | 2 websites found | " +
+        "verdicts: accepted 2, inconclusive 28 | no answer 45, robots.txt said no 5 | 4 min",
+    });
+  });
+  it("is quiet when nothing is due", () => {
+    const none = totals({ fetched: 0, noAnswer: 0, blockedByRobots: 0, verdicts: {} });
+    expect(report({ due: 0, checker: none })).toMatchObject({ problem: false });
+  });
+  it("names the limit when more was due than one run takes", () => {
+    expect(report({ due: 300, limit: 80 }).line).toContain(
+      "300 due, 80 tried, 220 left (limit 80)",
+    );
+  });
+  it.each<[Partial<ExternalWeeklyRun>, RegExp]>([
+    [
+      { checker: null, checkerExit: null },
+      /^PROBLEM \(the checker ended without a summary\) .*no counts/,
+    ],
+    [{ checkerExit: 1 }, /^PROBLEM \(the checker exited 1\)/],
+    [{ checkerExit: null }, /^PROBLEM \(the checker exited killed\)/],
+    [{ checker: totals({ fetched: 0 }) }, /^PROBLEM \(none of 45 sites answered/],
+    [
+      { checker: totals({ fetched: 0, noAnswer: 0, blockedByRobots: 0 }) },
+      /^PROBLEM \(nothing was tried\)/,
+    ],
+  ])("asks for a look: %j", (run, line) => {
+    const r = report(run);
+    expect(r.problem).toBe(true);
+    expect(r.line).toMatch(line);
+    expect(r.line).not.toContain("\n");
+  });
+});
+
+describe("externalQueue, weekly scope (real SQL)", () => {
+  it("holds registered .gov and 520/526 addresses of governments without a website", async () => {
+    const { db, sqlite } = await migratedD1();
+    seedGovernments(sqlite, [
+      { id: "1", name: "TOWN OF COEYMANS", state: "NY", county: "ALBANY" },
+      { id: "2", name: "TOWN OF BERNE", state: "NY", county: "ALBANY" },
+    ]);
+    const row = (
+      [id, gov, source, verdict, reason]: [number, string, string, string, string],
+      extra = "",
+      at = "2026-11-01",
+    ) =>
+      sqlite.exec(`INSERT INTO website_candidates
+        (id, government_id, url, source, found_at, verdict, verified_at, reasons) VALUES
+        (${id}, '${gov}', 'https://site${id}.example/', '${source}', '2026-10-01', '${verdict}',
+         '${at}', '["${reason}"${extra}]')`);
+    row([1, "1", "cisa_dotgov", "inconclusive", "blocked:http_403"]);
+    row([2, "1", "census", "unreachable", "http_520"]);
+    row([3, "1", "directory", "unreachable", "http_526"]);
+    row([4, "1", "census", "inconclusive", "blocked:http_403"]); // not a .gov
+    row([5, "1", "census", "unreachable", "http_522"]);
+    row([6, "1", "cisa_dotgov", "unreachable", "network:dns"]); // no such host from anywhere
+    row([7, "1", "cisa_dotgov", "rejected", "parked_domain"]);
+    row([8, "2", "cisa_dotgov", "unreachable", "http_526"]); // has a website
+    row([9, "2", "census", "accepted", "title_phrase"], `,"via:container"`, "2026-08-01");
+    // Six days ago and an hour: due again, though last week's run was less than 7 days back.
+    row(
+      [10, "1", "cisa_dotgov", "inconclusive", "blocked:http_403"],
+      `,"via:container"`,
+      "2026-12-17T11:00:00.000Z",
+    );
+    row(
+      [11, "1", "cisa_dotgov", "inconclusive", "blocked:http_403"],
+      `,"via:container"`,
+      "2026-12-20T11:00:00.000Z",
+    );
+    sqlite.exec(`INSERT INTO government_websites (government_id, website_url, status, candidate_id, updated_at)
+      VALUES ('2', 'https://site9.example/', 'found', 9, '2026-08-01')`);
+    const ids = async (scope?: typeof EXTERNAL_WEEKLY_SCOPE) =>
+      (await externalQueue(db, 0, 50, NOW, scope)).map((i) => i.id);
+    expect(await ids(EXTERNAL_WEEKLY_SCOPE)).toEqual([1, 2, 3, 10]);
+    expect(await ids()).toEqual([1, 2, 3, 4, 5, 9]);
+  });
+});
