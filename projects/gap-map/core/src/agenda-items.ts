@@ -1952,8 +1952,9 @@ export function parseLegistarItems(text: string): ParsedAgenda {
   const placeOf = (r: Row): number | null => {
     const own = seqOfRow(r);
     if (own !== null) return own;
-    // A minutes copy of an agenda row (Round Rock's second reading of H.1) is left where it
-    // was, under nothing: only a matter the agenda does not list reads the minutes' place.
+    // A minutes copy of an agenda row (Round Rock's second reading of H.1) has no
+    // place here (sectionFor reads its item's section): only a matter the agenda does not list
+    // reads the minutes' place.
     if (r.matterId && seqOfMatter.has(r.matterId)) return null;
     const m = minutesOf(r);
     if (m === null) return null;
@@ -2162,6 +2163,27 @@ export function parseLegistarItems(text: string): ParsedAgenda {
     outcomeFromAction(str(r.raw.EventItemActionName)) !== null;
   const minutesOnly = (r: Row) =>
     sequenced && typeof r.raw.EventItemAgendaSequence !== "number" && !recordsResult(r);
+  // A row the minutes add for a matter the agenda lists once is that item again, so it sits in the
+  // item's section (Desk ruling 2026-12-22; blind readers failed "no section" in four checks). A
+  // matter listed twice does not say which row it repeats.
+  const agendaRowsOf = new Map<string, Row[]>();
+  for (const r of rows)
+    if (r.matterId && seqOfRow(r) !== null)
+      agendaRowsOf.set(r.matterId, [...(agendaRowsOf.get(r.matterId) ?? []), r]);
+  const sectionFor = (r: Row): string | null => {
+    const own = sectionOf(r);
+    if (own !== null || !r.matterId || seqOfRow(r) !== null) return own;
+    const listed = agendaRowsOf.get(r.matterId) ?? [];
+    if (listed.length !== 1) return null;
+    // Moved, pulled or removed on the night ("Moved to Old Business", Columbia MO): the copy is
+    // where it went, not where it was listed.
+    const action = str(listed[0]!.raw.EventItemActionName) ?? "";
+    if (/^(moved to (?!approv|adopt|amend)|removed\b|pulled\b)/i.test(action)) return null;
+    // A consent block is voted as one: an item with a vote of its own was pulled from it, and the
+    // minutes print it elsewhere (New Braunfels TX, Santa Clara CA).
+    const section = sectionOf(listed[0]!);
+    return /\bconsent\b/i.test(section ?? "") ? null : section;
+  };
   const items: ParsedAgendaItem[] = [];
   let dropped = 0;
   for (const row of rows) {
@@ -2217,7 +2239,7 @@ export function parseLegistarItems(text: string): ParsedAgenda {
       vendorItemId: id,
       itemNumber: numbered ? numberOf(row) : null,
       sequence: typeof seq === "number" && Number.isInteger(seq) ? seq : null,
-      section: sectionOf(row),
+      section: sectionFor(row),
       title,
       matterId: row.matterId,
       matterFile: str(e.EventItemMatterFile, 100),
