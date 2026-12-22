@@ -1041,6 +1041,7 @@ export function benchmarkOf(input: {
   verdicts: readonly FinalVerdict[];
   idName: string;
   rowIds?: readonly unknown[];
+  /** Who broke ties and what the score hides: goes into the notes, which /accuracy shows. */
   readerNote?: string;
   /** Ids of earlier draws left out before taking the first n (listed in the check's sample.json). */
   excluded?: number;
@@ -1063,7 +1064,6 @@ export function benchmarkOf(input: {
     ruled
       ? `${ruled} rows were settled by the harness's certain rules (core/src/check-harness.ts TRIAGE_RULES: ${Object.keys(t.runCard.decided_by_rule).join(", ")}); the other ${t.readers.rows} were judged by two readers blind to each other, with a third reading of ${t.readers.third_readings}.`
       : `Every row was judged by two readers blind to each other, with a third reading of ${t.readers.third_readings}.`,
-    input.readerNote ?? "",
     "Unreadable rows are not judged; wrong and uncertain count against.",
   ]
     .filter((s) => s !== "")
@@ -1074,6 +1074,7 @@ export function benchmarkOf(input: {
       ? `Not judged ${t.drawn - t.judged}: ${kindsText(t.notJudgedKinds)}. If every one were wrong: ${t.worstCase.correct}/${t.worstCase.of}.`
       : "",
     `Readers agreed on ${t.readers.agreed} of ${t.readers.rows} rows they read.`,
+    input.readerNote ?? "",
   ]
     .filter((s) => s !== "")
     .join(" ");

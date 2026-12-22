@@ -42,12 +42,13 @@ export interface EvidencePage extends EvidenceUrl {
 /** Characters of a document's page 1 shown to a reader. */
 export const PACKET_DOC_CHARS = 1500;
 /** Characters of the head and of the foot (address, copyright) of a page. */
-export const PACKET_SITE_HEAD = 1200;
+export const PACKET_SITE_HEAD = 1000;
+export const PACKET_PORTAL_HEAD = 300;
 export const PACKET_SITE_FOOT = 700;
 /** Links on the government's own site into meetings, agendas or the platform. */
-export const PACKET_SITE_LINKS = 15;
+export const PACKET_SITE_LINKS = 8;
 /** Events of a portal's listing shown to a reader. */
-export const PACKET_PORTAL_EVENTS = 12;
+export const PACKET_PORTAL_EVENTS = 6;
 /** Days before the source's latest meeting the portal listing is asked for. */
 const PORTAL_WINDOW_DAYS = 45;
 
@@ -281,7 +282,7 @@ function siteView(p: EvidencePage, tenant: string | null): Record<string, unknow
   };
 }
 
-function portalView(p: EvidencePage, tenant: string | null): Record<string, unknown> {
+function portalView(p: EvidencePage): Record<string, unknown> {
   const base = { role: p.role, url: p.url, outcome: p.outcome };
   if (p.outcome !== "fetched" || p.body === undefined) return base;
   const v = parsed(p.body);
@@ -290,7 +291,18 @@ function portalView(p: EvidencePage, tenant: string | null): Record<string, unkn
     : typeof v === "object" && v !== null && Array.isArray((v as Record<string, unknown>)["value"])
       ? ((v as Record<string, unknown>)["value"] as unknown[])
       : null;
-  if (events === null) return siteView(p, tenant);
+  // A portal page (AgendaCenter, eScribe): who runs it is in its title, head and foot; its boards
+  // are the row's `bodies`.
+  if (events === null) {
+    const all = plain(p.body);
+    return {
+      ...base,
+      finalUrl: p.finalUrl ?? p.url,
+      title: pageFeatures(p.body).title,
+      head: all.slice(0, PACKET_PORTAL_HEAD),
+      foot: all.length > PACKET_PORTAL_HEAD ? all.slice(-PACKET_SITE_FOOT) : "",
+    };
+  }
   return {
     ...base,
     events: events
@@ -316,7 +328,7 @@ export function meetingSourcePacket(
     stored: storedOf(row),
     pages: evidence.map((p) =>
       p.role === "portal"
-        ? portalView(p, tenant)
+        ? portalView(p)
         : p.role === "site"
           ? siteView(p, tenant)
           : documentView(p),

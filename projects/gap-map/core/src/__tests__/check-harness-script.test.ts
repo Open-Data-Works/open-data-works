@@ -18,6 +18,26 @@ const asked: string[] = [];
 /** Paths that answer 503 until taken out (fetch --retry). */
 const down = new Set<string>();
 
+/** A one-page PDF that shows one line of text. */
+function onePagePdf(line: string): string {
+  const ops = `BT /F1 12 Tf 72 720 Td (${line}) Tj ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [4 0 R] /Count 1 >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 3 0 R >> >> >>",
+    `<< /Length ${ops.length} >>\nstream\n${ops}\nendstream`,
+  ];
+  let out = "%PDF-1.4\n";
+  const at = objects.map((o, i) => {
+    const offset = out.length;
+    out += `${i + 1} 0 obj\n${o}\nendobj\n`;
+    return `${String(offset).padStart(10, "0")} 00000 n \n`;
+  });
+  const xref = out.length;
+  return `${out}xref\n0 6\n0000000000 65535 f \n${at.join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+}
+
 function run(args: string[]) {
   const env: NodeJS.ProcessEnv = { ...process.env, ADMIN_SECRET: "test-key" };
   for (const k of ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NODE_USE_ENV_PROXY"])
@@ -76,6 +96,11 @@ beforeAll(async () => {
     if (url === "/gone") {
       res.statusCode = 404;
       res.end("not here");
+      return;
+    }
+    if (url === "/agenda.pdf") {
+      res.setHeader("content-type", "application/pdf");
+      res.end(onePagePdf("Agenda of page one"));
       return;
     }
     res.setHeader("content-type", "text/html");
@@ -191,7 +216,12 @@ describe("check-harness.mjs", () => {
     }).map((x) => ({ row_id: x.id, platform: "legistar" }));
     const given = [...inOrder, { row_id: 9, platform: "escribe" }];
     writeFileSync(file, JSON.stringify(given));
+    // One row of three asked: a cut paste, unless the caller says the frame is that small.
     r = await run([...args, ...more, "--d1-rows", file]);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toMatch(/1 escribe rows for the 3 asked/);
+    expect(existsSync(join(dir, "sample.json"))).toBe(false);
+    r = await run([...args, ...more, "--d1-rows", file, "--frame-complete", "escribe"]);
     expect(r.code, r.stderr).toBe(0);
     expect(r.stdout).toMatch(/escribe: the frame holds 1 of the 3 asked/);
     const sample = JSON.parse(readFileSync(join(dir, "sample.json"), "utf8")) as {
@@ -209,7 +239,51 @@ describe("check-harness.mjs", () => {
     expect(r.stderr).toMatch(/not in the seed's order/);
     r = await run([...args, "--since", "2026-12-21T08:00:00Z"]);
     expect(r.stderr).toMatch(/--strata/);
+    // The route's own checks hold for handed-in rows too.
+    r = await run([...args, "--strata", "legistar=1", "--d1-rows", file]);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toMatch(/since must be/);
+    r = await run([...args, ...more.slice(0, 2), "--strata", "legistarr=1", "--d1-rows", file]);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toMatch(/platform must be one of/);
   });
+
+  it("meetings: fetches the record and the agenda, and the packet holds the agenda's page 1", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "check-"));
+    const file = join(dir, "rows.json");
+    writeFileSync(
+      file,
+      JSON.stringify([
+        {
+          row_id: 9,
+          platform: "escribe",
+          tenant: "pub-x",
+          vendor_event_id: "e1",
+          detail_url: `${base}/meeting`,
+          agenda_url: `${base}/agenda.pdf`,
+          minutes_url: null,
+        },
+      ]),
+    );
+    let r = await run([
+      ...["draw", "--dir", dir, "--type", "meetings", "--seed", "20261222"],
+      ...["--since", "2026-12-21T08:00:00Z", "--strata", "escribe=1", "--d1-rows", file],
+    ]);
+    expect(r.code, r.stderr).toBe(0);
+    r = await run(["fetch", "--dir", dir, "--min-delay-ms", "1"]);
+    expect(r.code, r.stderr).toBe(0);
+    r = await run(["triage", "--dir", dir]);
+    expect(r.code, r.stderr).toBe(0);
+    const packet = JSON.parse(readFileSync(join(dir, "packets.jsonl"), "utf8")) as {
+      n: number;
+      pages: { role: string; outcome: string }[];
+    };
+    expect(packet.pages.map((x) => [x.role, x.outcome])).toEqual([
+      ["record", "fetched"],
+      ["agenda", "fetched"],
+    ]);
+    expect(JSON.stringify(packet)).toContain("Agenda of page one");
+  }, 60_000);
 
   it("draws, fetches, triages, tallies and writes the benchmark", async () => {
     const dir = mkdtempSync(join(tmpdir(), "check-"));

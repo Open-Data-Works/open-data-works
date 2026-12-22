@@ -9,7 +9,8 @@
 //           --strata agendacenter=36,civicclerk=28 [--exclude FILE]
 //             (sources first loaded since then, or their meetings; so many rows per platform)
 //           [--print-sql | --d1-rows FILE]   (while the route is not deployed: print the draw's own
-//             SQL, run it through the D1 connector, hand back its rows; their seeded order is checked)
+//             SQL, run it through the D1 connector, hand back its rows; their seeded order is checked; a platform with
+//             fewer rows than asked is refused unless --frame-complete names it)
 //   draw    --dir D --type rows --rows FILE --seed S --n N [--key lcg1|lcg2|knuth] [--id-field id]
 //             (a finding's sample: FILE is its sample SQL's result, a JSON array of objects)
 //   fetch   --dir D [--min-delay-ms 3000] [--retry]   (check-fetch.mjs etiquette; resumable;
@@ -19,7 +20,7 @@
 //   third   --dir D --a A.json --b B.json [--on-fail]   (third-packets.jsonl)
 //   tally   --dir D --a A.json --b B.json [--third T.json]
 //           [--benchmark OUT.json --checked-on YYYY-MM-DD --scope TEXT --source PATH
-//            [--sample NAME] [--id-name location_id]]
+//            [--sample NAME] [--id-name location_id] [--reader-note TEXT]]
 //
 // Reader files: a JSON array of {n, verdict: correct|wrong|uncertain|unreadable, kind?}, one
 // per packet. Readers see packets.jsonl only: never the triage, never each other's answers.
@@ -42,6 +43,7 @@ import {
   SEED_KEYS,
   benchmarkOf,
   combineVerdicts,
+  checkSampleProblems,
   checkSampleSql,
   drawSeeded,
   evidencePacket,
@@ -139,6 +141,12 @@ async function drawMeetings(dir, type, seed) {
     platform,
     since,
   }));
+  for (const q of queries) {
+    const problems = checkSampleProblems(q);
+    if (problems.length) fail(`${q.platform}: ${problems.join("; ")}`);
+  }
+  // Handed-in rows cannot show whether a short stratum is the whole frame or a cut paste.
+  const complete = new Set((option(args, "frame-complete", "") ?? "").split(",").filter(Boolean));
   if (args.includes("--print-sql")) {
     for (const q of queries) process.stdout.write(`${JSON.stringify(checkSampleSql(q))}\n`);
     return;
@@ -171,6 +179,10 @@ async function drawMeetings(dir, type, seed) {
     const kept = got.filter((r) => !exclude.has(Number(r.row_id))).slice(0, n);
     if (kept.length < n) {
       if (got.length === q.n) fail(`${platform}: only ${kept.length} rows left after --exclude`);
+      if (given && !complete.has(platform))
+        fail(
+          `--d1-rows: ${got.length} ${platform} rows for the ${q.n} asked. Rows are missing, or the frame is that small: count it, then pass --frame-complete ${platform}`,
+        );
       exhausted = true;
       process.stdout.write(`${platform}: the frame holds ${kept.length} of the ${n} asked\n`);
     }
@@ -471,6 +483,9 @@ function tally() {
       rowIds: verdicts.map((v) => s.rows.find((r) => r.n === v.n)?.[idName] ?? v.row_id),
       ...(s.excluded_ids?.length ? { excluded: s.excluded_ids.length } : {}),
       ...(s.exhausted ? { exhausted: true } : {}),
+      ...(option(args, "reader-note", undefined)
+        ? { readerNote: option(args, "reader-note", undefined) }
+        : {}),
       ...(s.since ? { since: s.since } : {}),
       ...(s.strata ? { strata: s.strata } : {}),
     });

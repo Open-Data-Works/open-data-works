@@ -1,0 +1,491 @@
+{
+  "kind": "accuracy",
+  "dataset": "meetings",
+  "scope": "Meetings of the sources first loaded on 2026-12-21, all four platforms pooled (odw-meetings)",
+  "measure": "Date, body, links open the right document, and it is a real meeting",
+  "sample": "new-meetings-check-2026-12-seed20261222",
+  "checked_on": "2026-12-22",
+  "drawn": 90,
+  "judged": 89,
+  "correct": 86,
+  "bar": 0.95,
+  "method": "Seeded draw from the meetings not withdrawn of active sources of the platform whose first meeting was first seen since 2026-12-21T08:00:00Z: key ((meetings.id*48271 + 20261222) mod 2147483647) * ((meetings.id*16807 + 20261223) mod 2147483647) mod 2147483647, ordered by key then id, first 90 (GET /admin/check-sample). Drawn per platform, the first rows of each in key order: agendacenter 30, civicclerk 30, legistar 20, escribe 10; the platforms' shares of the sample are not their shares of the data. Each source fetched once with projects/gap-map/scripts/check-harness.mjs fetch (check-fetch.mjs etiquette: project user agent, robots.txt obeyed, >= 2 s per host; walls recorded, never worked around). Every row was judged by two readers blind to each other, with a third reading of 4. Unreadable rows are not judged; wrong and uncertain count against.",
+  "source": "docs/audits/new-meetings-check-2026-12-22/README.md",
+  "notes": "Failures by kind: cancelled_not_flagged 1; minutes_link_other_meeting 1; other_government 1. Not judged 1: other 1. If every one were wrong: 86/90. Readers agreed on 88 of 90 rows they read. Every document link could be opened on 51 rows: 48 of those are correct (94.1%, below the bar). On 26 rows (Legistar, eScribe) robots.txt or a wall kept us from the documents, and 13 rows have none; those were judged on the platform's own record, and an unopened link does not count against a row. The readers were two different models; the session that built and ran the check gave the third readings. The draw ran as one query equal to the route's SQL, because the route was not deployed yet.",
+  "readers": {
+    "rows": 90,
+    "agreed": 88,
+    "disagreed": 2,
+    "third_readings": 4
+  },
+  "run_card": {
+    "rows": 90,
+    "decided_by_rule": {},
+    "reader_rows": 90,
+    "reader_rows_before": 90,
+    "reader_row_saving_pct": 0,
+    "shadow": {
+      "meeting_record_and_agenda": {
+        "called": 12,
+        "agreed": 10,
+        "disagreed": [15, 58]
+      }
+    }
+  },
+  "rows": [
+    {
+      "meeting_id": 783816,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 798378,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 768167,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 816717,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 784579,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 781307,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 812985,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 769663,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 770332,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 801063,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 762463,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 819467,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 764978,
+      "verdict": "wrong",
+      "kind": "minutes_link_other_meeting",
+      "decided_by": "third"
+    },
+    {
+      "meeting_id": 762297,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 775996,
+      "verdict": "wrong",
+      "kind": "other_government",
+      "decided_by": "third"
+    },
+    {
+      "meeting_id": 817357,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 782615,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 782634,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 782075,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 792698,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 788431,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 787100,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 769413,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 798657,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 799587,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 792608,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 798608,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 768219,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 760197,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 776483,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 797845,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 757673,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 741022,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 736082,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 810779,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 738132,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 738528,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 800927,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 808481,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 820908,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 773022,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 770005,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 779351,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 736988,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 811862,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 741683,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 810234,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 777473,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 740189,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 754382,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 779442,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 797667,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 806661,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 791342,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 770799,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 771609,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 801694,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 741635,
+      "verdict": "wrong",
+      "kind": "cancelled_not_flagged",
+      "decided_by": "third"
+    },
+    {
+      "meeting_id": 740161,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 742396,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 752640,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 799757,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 748640,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 749204,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 745373,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 748629,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 752471,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 749215,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 748769,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 749075,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 746490,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 748761,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 749083,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 747549,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 751354,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "meeting_id": 750295,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 747571,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 750273,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 745527,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 748576,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 764606,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 790730,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 790656,
+      "verdict": "not_judged",
+      "kind": "other",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 790678,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 790726,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 764471,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 764611,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 790721,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 790333,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "meeting_id": 790650,
+      "verdict": "correct",
+      "decided_by": "readers"
+    }
+  ]
+}
