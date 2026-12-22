@@ -6912,6 +6912,47 @@ describe("Legistar headings, part 4 (tasks/odw-v-legistar-check-3)", () => {
       expect(s["a petition"]).toBe("PUBLIC HEARINGS");
     });
 
+    it("only up to its printed last number, suffixed or not", () => {
+      const s = bySection(
+        agenda([
+          [null, "CONSENT AGENDA (1 - 2)", undefined, 1],
+          ["1.", "matter one", 1],
+          ["2A.", "matter two", 2],
+          ["3A.", "matter three", 3],
+        ]),
+      );
+      expect(s["matter two"]).toBe("CONSENT AGENDA (1 - 2)");
+      expect(s["matter three"]).toBeNull();
+    });
+
+    it("but not a voted motion that names items, prints a span or ends in (S)", () => {
+      for (const motion of [
+        "Motion to approve Items 1-2",
+        "MOTION TO EXCUSE ABSENT MEMBER(S)",
+        "APPROVAL OF ALL CONSENT ITEMS",
+      ]) {
+        const s = bySection(
+          agenda([
+            [null, "NEW BUSINESS"],
+            ["1.", "matter one", 1],
+            ["2.", "matter two", 2],
+            [null, motion, undefined, 1],
+            ["3.", "matter three", 3],
+          ]),
+        );
+        expect(s["matter three"], motion).toBe("NEW BUSINESS");
+      }
+      const dashed = bySection(
+        agenda([
+          ["-", "NEW BUSINESS"],
+          ["1.", "matter one", 1],
+          ["-", "COUNCIL VOTE TO EXTEND", undefined, 1],
+          ["2.", "matter two", 2],
+        ]),
+      );
+      expect(dashed["matter two"]).toBe("NEW BUSINESS");
+    });
+
     it("but not a voted act or motion", () => {
       const s = bySection(
         agenda([
@@ -7086,6 +7127,19 @@ describe("Legistar headings, part 4 (tasks/odw-v-legistar-check-3)", () => {
       expect(items.map((i) => i.title)).toEqual(["matter one", "matter two"]);
     });
 
+    it("but not a district printed after a numbered item with no file", () => {
+      const items = agenda([
+        [null, "PUBLIC HEARINGS"],
+        ["1.", "Rezoning of Elm Street"],
+        [null, "Ward 2"],
+        ["2.", "matter two", 2],
+        [null, "Ward 4"],
+        ["3.", "matter three", 3],
+      ]);
+      expect(items.map((i) => i.itemNumber)).toEqual(["1.", "2.", "3."]);
+      expect(items.slice(1).map((i) => i.section)).toEqual(["PUBLIC HEARINGS", "PUBLIC HEARINGS"]);
+    });
+
     it("but not a district printed after an item as its place", () => {
       const s = bySection(
         agenda([
@@ -7116,6 +7170,54 @@ describe("Legistar headings, part 4 (tasks/odw-v-legistar-check-3)", () => {
     expect(s["matter three"]).toBe("APPOINTMENTS");
   });
 
+  it("7b. a committee named before its chair is still a heading", () => {
+    const s = bySection(
+      agenda([
+        [null, "FINANCE, CHAIR ROE"],
+        ["1.", "matter one", 1],
+        [null, "RESOLUTIONS"],
+        ["2.", "matter two", 2],
+        [null, "FINANCE"],
+        ["3.", "matter three", 3],
+      ]),
+    );
+    expect(s["matter three"]).toBe("FINANCE");
+  });
+
+  it("approving the agenda does not head the files after it", () => {
+    const items = agenda([
+      ["1.", "Call to Order"],
+      ["2.", "Approval of Agenda"],
+      ["A.", "matter one", 1],
+      ["B.", "matter two", 2],
+      ["3.", "Adjourn"],
+    ]);
+    expect(items.map((i) => i.title)).toContain("Approval of Agenda");
+    expect(items.find((i) => i.title === "matter one")?.section).not.toBe("Approval of Agenda");
+  });
+
+  it("the document's title, its first line, heads nothing (Maui Co HI)", () => {
+    const s = bySection(
+      agenda([
+        [null, "A G E N D A"],
+        [null, "matter one", 1],
+        [null, "NEW BUSINESS"],
+        [null, "matter two", 2],
+      ]),
+    );
+    expect(s["matter one"]).toBeNull();
+    expect(s["matter two"]).toBe("NEW BUSINESS");
+    // Printed after other rows it may be a section of its own.
+    const later = bySection(
+      agenda([
+        [null, "PUBLIC COMMENT"],
+        [null, "AGENDA"],
+        ["1.", "matter one", 1],
+      ]),
+    );
+    expect(later["matter one"]).toBe("AGENDA");
+  });
+
   describe("8. a row of the minutes", () => {
     it("a 'Non Agenda' item sits under nothing (Coral Gables FL)", () => {
       const items = parse([
@@ -7128,6 +7230,18 @@ describe("Legistar headings, part 4 (tasks/odw-v-legistar-check-3)", () => {
   });
 
   describe("9. rows that are not items", () => {
+    it("keeps an item that starts with such a verb and prints a contact or link", () => {
+      const titles = [
+        "Use Permit UP-1, new restaurant. Staff: planner@example.org, 555-555-0100",
+        "Use of Force Policy update, documents at www.example.org",
+        "Call for a special election; notice at https://example.org/e",
+        "Join Regional Water Compact (https://example.org)",
+        "Watch Commander staffing report (www.example.org)",
+      ];
+      const items = agenda(titles.map((t, i) => [`${i + 1}.`, t]));
+      expect(items.map((i) => i.title)).toEqual(titles);
+    });
+
     it("drops numbered lines on how to attend or comment (Napa Co CA)", () => {
       const titles = agenda([
         [null, "How to Watch or Listen to the Meetings"],

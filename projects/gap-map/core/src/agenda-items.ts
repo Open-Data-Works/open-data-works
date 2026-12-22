@@ -1048,6 +1048,7 @@ function restartSections<T extends { itemNumber: string | null; matterId: string
     // Approval of Payments" right over "A.", a matter, then "6.").
     const overFile =
       /^(approv|accept|adopt)/i.test(named) &&
+      !OWN_ACT_RE.test(named) &&
       !decided(head) &&
       restarts &&
       next.matterId !== null &&
@@ -1277,7 +1278,7 @@ const VOTED_GROUP_RE =
   /^(?!.*[a-z])(.*\b(ACTION|CONSENT|ROUTINE) ITEMS|.*\w\(S\)|CONSENT (AGENDA|CALENDAR)\b.*)[.:]?$/;
 
 /** The members a committee's heading names as its chairs: "FINANCE:  ROE, CHR.  POE, VICE CHR.". */
-const CHAIR_RE = /(?:^|[:.])\s*(\p{Lu}[\p{Lu}'\u2019 -]*),\s*(?:VICE\s+)?CH(?:AI)?R\b/gu;
+const CHAIR_RE = /[:.]\s*(\p{Lu}[\p{Lu}'\u2019 -]*),\s*(?:VICE\s+)?CH(?:AI)?R\b/gu;
 
 /**
  * The last item number a heading says it covers: 18 for "ROUTINE ACTION ITEMS (4 \u2013 18):" and 40
@@ -1294,11 +1295,14 @@ function lastOfSpan(title: string): number | null {
 /**
  * A numbered line on how to attend or comment, not an item: "Attend in-person at ...", "Call the
  * Zoom phone number 1-555-555-0100", "Email your comment to clerk@..." (Napa Co CA). It must both
- * tell the reader what to do and give the address, link or phone number to do it with.
+ * say how to take part and give the address, link or phone number to do it with; a verb alone is
+ * not enough ("Use Permit ... Staff: planner@example.org").
  */
 function isAttendanceLine(title: string): boolean {
   return (
-    /^(attend|watch|listen|join|call|dial|use|e-?mail|via zoom)\b/i.test(title.trim()) &&
+    /^(attend in[- ]person|(watch|listen|join|attend|view)( (the |this )?(live )?(meeting|stream))? (on|via|online|by|using)\b|(use|call|dial) (into )?the (zoom|webex|teams|attendee|webinar|meeting)\b|e-?mail your comments?\b|via zoom\b)/i.test(
+      title.trim(),
+    ) &&
     /https?:|www\.|\S@\S|\bin[- ]person at\b|\bmeeting id\b|\b\d{3}[-. ]\d{3}[-. ]\d{4}\b/i.test(
       title,
     )
@@ -1582,7 +1586,8 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     !top.startsWith("digit") &&
     !numberedInOrder.some((r) => r.matterId && kindCase(r) === top);
   // A district heads the items after it when the agenda prints it before them: right under
-  // another heading. After an item it says where that item is.
+  // another heading. After an item it says where that item is, so a numbered row before it must
+  // read as a section, not as an item with no file ("1. Rezoning of Elm Street", "Ward 2").
   const districts = new Set(
     sequenced.filter(
       (r) =>
@@ -1591,8 +1596,16 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
   );
   const firstDistrict = sequenced.findIndex((r) => districts.has(r));
   const beforeDistrict = sequenced[firstDistrict - 1];
-  if (!beforeDistrict || beforeDistrict.matterId || !looksLikeRowHeading(titleOf(beforeDistrict)))
-    districts.clear();
+  const before = beforeDistrict ? headingText(titleOf(beforeDistrict)) : "";
+  const headsDistricts =
+    beforeDistrict !== undefined &&
+    !beforeDistrict.matterId &&
+    (unnumbered(beforeDistrict.itemNumber)
+      ? looksLikeRowHeading(titleOf(beforeDistrict))
+      : looksLikeHeading(before) || SECTION_NAME_RE.test(before) || looksLikeItemGroup(before));
+  if (!headsDistricts) districts.clear();
+  // "A G E N D A" as the first line printed is the document's title, not a section (Maui Co HI).
+  const firstPrinted = sequenced.find((r) => titleOf(r).trim() !== "");
   // Members named as a committee's chairs, then alone on a row over what they bring (Columbus OH).
   const chairs = new Set<string>();
   for (const r of sequenced)
@@ -1629,7 +1642,7 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
   let lastCovered: number | null = null;
   for (const r of ordered) {
     const numbered = isItemNumber(r.itemNumber);
-    if (lastCovered !== null && numbered && Number(numberStem(r.itemNumber!)) > lastCovered) {
+    if (lastCovered !== null && numbered && parseInt(numberStem(r.itemNumber!), 10) > lastCovered) {
       closeRun();
       outer = null;
       lastCovered = null;
@@ -1690,6 +1703,12 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     // Breaks and moves to another body head nothing and end nothing, decided or not.
     if (isBreakTitle(title) || isTransition(title)) continue;
     if (unnumbered(r.itemNumber) && chairs.has(headingText(title))) continue;
+    if (
+      r === firstPrinted &&
+      r.itemNumber === null &&
+      /^A\s?G\s?E\s?N\s?D\s?A$/i.test(headingText(title))
+    )
+      continue;
     // A decided act ("Roll Call", action "Present"; "ADJOURN", passed) still ends the heading. A
     // consent block's motion row heads the block (Castle Rock CO: "-", "CONSENT CALENDAR",
     // "Approved on the Consent Calendar"); numbered, it is an item of its own (restartSections).
@@ -1714,9 +1733,11 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     const named = headingText(title);
     const dashed = r.itemNumber !== null && !SECTION_MARK_RE.test(r.itemNumber.trim());
     const votedName =
-      span !== null ||
-      VOTED_GROUP_RE.test(named) ||
-      (dashed && looksLikeHeading(named) && !ACT_RE.test(named) && !NOTE_LABEL_RE.test(named));
+      !ACT_RE.test(named) &&
+      !/\b(vote|motion)\b/i.test(named) &&
+      (span !== null ||
+        VOTED_GROUP_RE.test(named) ||
+        (dashed && looksLikeHeading(named) && !NOTE_LABEL_RE.test(named)));
     if (
       decided(r) &&
       !voted &&
@@ -1799,7 +1820,7 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
       closeRun();
       outer = name;
       outerRow = r;
-      lastCovered = span;
+      lastCovered = votedName ? span : null;
       closedByAct = null;
       outerAfterTop = seenTop;
       matterSinceOuter = false;
