@@ -203,7 +203,7 @@ async function getOrTwin(item) {
     ? twin.hostname.slice(4)
     : `www.${twin.hostname}`;
   const second = await politeGet(twin.toString());
-  return second.page && second.page.status < 400 ? second : got;
+  return second.page && second.page.status < 400 ? { page: { ...second.page, twin: true } } : got;
 }
 
 const withScheme = (u) => (/^https?:\/\//i.test(u) ? u : `http://${u.trim()}`);

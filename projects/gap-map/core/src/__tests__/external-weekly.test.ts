@@ -5,7 +5,7 @@ import {
   type ExternalTotals,
   type ExternalWeeklyRun,
 } from "../external-weekly.js";
-import { AUDIT_HOST_ONLY, externalQueue } from "../website-verify.js";
+import { AUDIT_HOST_ONLY, externalQueue, recordExternalPages } from "../website-verify.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 const NOW = new Date("2026-12-23T12:00:00Z");
@@ -136,5 +136,42 @@ describe("externalQueue, weekly scope (real SQL)", () => {
       [2, false],
       [4, false],
     ]);
+  });
+});
+
+describe("a page from the www twin", () => {
+  const post = async (body: string) => {
+    const { db, sqlite } = await migratedD1();
+    seedGovernments(sqlite, [{ id: "1", name: "TOWN OF COEYMANS", state: "NY", county: "ALBANY" }]);
+    sqlite.exec(`INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict, verified_at, reasons)
+      VALUES (1, '1', 'https://www.coeymans.gov/', 'census', '2026-10-01', 'unreachable', '2026-11-01', '["network:connection"]')`);
+    const page = {
+      status: 200,
+      finalUrl: "https://coeymans.gov/",
+      contentType: "text/html",
+      body,
+    };
+    const bucket = { put: () => Promise.resolve(null) } as unknown as R2Bucket;
+    const s = await recordExternalPages(
+      db,
+      bucket,
+      [{ candidateId: 1, page, twin: true }],
+      "container",
+      () => NOW,
+    );
+    return { s, row: sqlite.prepare("SELECT verdict FROM website_candidates").get() };
+  };
+  it("answers for the listed host", async () => {
+    const { row } = await post(
+      "<title>Town of Coeymans, New York</title><body>Town of Coeymans town board agenda minutes clerk</body>",
+    );
+    expect(row).toEqual({ verdict: "accepted" });
+  });
+  it("never against it: a parked twin is no answer", async () => {
+    const { s, row } = await post(
+      "<title>coeymans.gov</title><body>This domain is parked free, courtesy of GoDaddy. Buy this domain</body>",
+    );
+    expect(row).toEqual({ verdict: "unreachable" });
+    expect(s).toMatchObject({ checked: 0, noAnswer: 1 });
   });
 });

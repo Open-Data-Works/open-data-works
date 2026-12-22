@@ -434,7 +434,7 @@ function parseRobotsBlocked(raw: unknown): RobotsBlocked[] | null {
 }
 
 // POST /admin/websites/external {via, pages: [{candidate_id, status, final_url, content_type,
-// body}], no_answer?: [candidate_id], blocked_by_robots?: [{candidate_id, reason, blocked_url?}]}
+// body, twin?}], no_answer?: [candidate_id], blocked_by_robots?: [{candidate_id, reason, blocked_url?}]}
 // — judge pages fetched outside Cloudflare with the cron's rules and writes; log the attempts that
 // got no answer and the pages robots.txt did not allow (verdicts untouched).
 admin.post("/websites/external", async (c) => {
@@ -490,6 +490,7 @@ admin.post("/websites/external", async (c) => {
     const contentType = p["content_type"];
     pages.push({
       candidateId: id,
+      twin: p["twin"] === true,
       page: {
         status,
         finalUrl,

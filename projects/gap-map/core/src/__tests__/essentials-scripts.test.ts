@@ -2509,6 +2509,8 @@ describe("external-weekly.mjs, with verify-external.mjs under it", () => {
   let refusePost = false;
   let count = 0;
   let hiccups = 0;
+  let locked = false;
+  let twinFlags: unknown[] = [];
   let listedHost = "";
   let tried = new Set<number>();
 
@@ -2522,6 +2524,11 @@ describe("external-weekly.mjs, with verify-external.mjs under it", () => {
       const u = new URL(req.url ?? "", "http://x");
       asked.push(`${req.method} ${u.pathname}${u.search}`);
       res.setHeader("content-type", "application/json");
+      if (locked) {
+        res.statusCode = 401;
+        res.end(JSON.stringify({ error: "unauthorized" }));
+        return;
+      }
       if (req.method === "GET") {
         const after = Number(u.searchParams.get("after"));
         const items = Array.from({ length: count }, (_, i) => i + 1)
@@ -2548,7 +2555,10 @@ describe("external-weekly.mjs, with verify-external.mjs under it", () => {
           res.end(JSON.stringify({ error: "no" }));
           return;
         }
-        const { pages } = JSON.parse(body) as { pages: { candidate_id: number }[] };
+        const { pages } = JSON.parse(body) as {
+          pages: { candidate_id: number; twin?: boolean }[];
+        };
+        twinFlags.push(...pages.map((p) => p.twin));
         for (const p of pages) tried.add(p.candidate_id);
         const verdicts = { accepted: pages.length };
         res.end(JSON.stringify({ checked: pages.length, websitesFound: pages.length, verdicts }));
@@ -2565,6 +2575,8 @@ describe("external-weekly.mjs, with verify-external.mjs under it", () => {
   beforeEach(() => {
     [siteHits, asked, scopeKnown, refusePost, count, hiccups] = [[], [], true, false, 3, 0];
     listedHost = "127.0.0.1";
+    locked = false;
+    twinFlags = [];
     tried = new Set();
   });
   afterAll(() => {
@@ -2617,7 +2629,15 @@ describe("external-weekly.mjs, with verify-external.mjs under it", () => {
     const r = await run();
     expect(r.code, r.stderr).toBe(0);
     expect(siteHits).toContain("/c1");
+    expect(twinFlags).toEqual([true]);
     expect(last(r.stdout)).toMatch(/1 due, 1 tried, 0 left \\| 1 websites found/);
+  }, 60_000);
+
+  it("still ends with a report when the api refuses its key", async () => {
+    locked = true;
+    const r = await run();
+    expect(r.code).toBe(1);
+    expect(last(r.stdout)).toMatch(/^PROBLEM \(the api did not list the work: .*401.*not started$/);
   }, 60_000);
 
   it("--count asks no site and writes nothing", async () => {
@@ -2632,7 +2652,7 @@ describe("external-weekly.mjs, with verify-external.mjs under it", () => {
     scopeKnown = false;
     const r = await run();
     expect(r.code).toBe(3);
-    expect(r.stderr).toMatch(/no weekly scope/);
+    expect(last(r.stdout)).toMatch(/^PROBLEM \(this api has no weekly scope yet\)/);
     expect(siteHits).toEqual([]);
     const direct = await runNode(
       [join(SCRIPTS, "verify-external.mjs"), "--api", apiUrl, "--scope", "weekly"],

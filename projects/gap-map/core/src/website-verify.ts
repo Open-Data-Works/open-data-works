@@ -1937,6 +1937,8 @@ async function writeResults(
 export interface ExternalPage {
   candidateId: number;
   page: FetchedPage;
+  /** The page is the `www.` twin's: the listed host itself never answered. */
+  twin?: boolean;
 }
 
 /** Most pages one external report may carry (keeps one request inside a Worker's budget). */
@@ -2009,11 +2011,18 @@ export async function recordExternalPages(
   );
   const at = now();
   const results: CheckResult[] = [];
-  for (const { candidateId, page } of usable) {
+  const silent = [...noAnswer];
+  for (const { candidateId, page, twin } of usable) {
     const c = byId.get(candidateId);
     const gov = c && govs.get(c.government_id);
     const url = c && normalizeCandidateUrl(c.url);
     if (!c || !gov || !url) continue;
+    // A twin can answer for the listed address, never against it: a parked or foreign one leaves
+    // the listed host at "no answer".
+    if (twin && assessHomepage(gov, page).verdict === "rejected") {
+      silent.push(candidateId);
+      continue;
+    }
     results.push(await assessAndStore(c, gov, url, page, bucket, at, via));
   }
   await writeResults(
@@ -2025,7 +2034,7 @@ export async function recordExternalPages(
   );
   // The attempt is history worth keeping (a re-run skips it for a while), but a failure on the
   // fetching side says nothing about the site, so no verdict changes.
-  const tried = noAnswer.map((id) => byId.get(id)).filter((c) => c !== undefined);
+  const tried = silent.map((id) => byId.get(id)).filter((c) => c !== undefined);
   if (tried.length > 0) {
     await db.batch(
       tried.map((c) =>

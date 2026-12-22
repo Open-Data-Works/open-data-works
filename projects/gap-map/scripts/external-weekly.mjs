@@ -40,14 +40,21 @@ if (!(Number.isInteger(limit) && limit >= 1 && limit <= EXTERNAL_WEEKLY_MAX))
   fail(`--limit must be a whole number from 1 to ${EXTERNAL_WEEKLY_MAX}`);
 
 const now = new Date();
+/** The report is the last line on stdout even when nothing could start. */
+const notStarted = (why, code = 1) => {
+  const day = now.toISOString().slice(0, 10);
+  process.stdout.write(`PROBLEM (${why.replace(/\s+/g, " ")}) Outside check ${day}: not started\n`);
+  process.exit(code);
+};
 const admin = adminClient(args);
 let due = 0;
 for (let after = 0; after !== null; ) {
   const path = `/admin/websites/external-queue?after=${after}&limit=500&scope=${EXTERNAL_WEEKLY_SCOPE}`;
-  const page = await withRetry(`GET ${path}`, () => admin("GET", path));
+  const page = await withRetry(`GET ${path}`, () => admin("GET", path)).catch((e) =>
+    notStarted(`the api did not list the work: ${String(e?.message ?? e).slice(0, 200)}`),
+  );
   // An api from before the scope existed would hand over the whole queue.
-  if (page.scope !== EXTERNAL_WEEKLY_SCOPE)
-    fail("not started: this api has no weekly scope yet", 3);
+  if (page.scope !== EXTERNAL_WEEKLY_SCOPE) notStarted("this api has no weekly scope yet", 3);
   due += page.items.length;
   after = page.next_after;
 }
