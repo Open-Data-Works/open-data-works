@@ -85,6 +85,33 @@ describe("a title that opens with the government's own name and goes on in a sen
     expect(a.reasons[0]).toBe("non_government_title");
     expect(a.verdict).toBe("inconclusive");
   });
+  it("still holds back an organisation that says in its sentence who it is", () => {
+    const ROOKS = gov("COUNTY OF ROOKS", "county", "KS");
+    for (const [host, title] of [
+      [
+        "rookscounty.com",
+        "Rooks County, Kansas | The Rooks County Economic Development Authority helps new and growing businesses find sites, grants and workers",
+      ],
+      [
+        "rookscountykansas.com",
+        "Rooks County - Your visitors bureau guide to hotels, dining, hunting, fishing, events and trails across the county",
+      ],
+    ] as const) {
+      const a = assessHomepage(
+        ROOKS,
+        at(`https://${host}/`, html([title], "Rooks County, Kansas")),
+      );
+      expect(a.verdict, host).toBe("inconclusive");
+    }
+  });
+  it("does not join the words around the name into another name", () => {
+    const GRETNA = gov("CITY OF GRETNA", "municipality", "NE");
+    const body = html(
+      ["Economic Development - City of Gretna - Council"],
+      "City of Gretna, Nebraska",
+    );
+    expect(assessHomepage(GRETNA, at("https://www.gretnane.org/", body)).verdict).toBe("accepted");
+  });
   it("needs the government's business on the page", () => {
     const t =
       "Mitchell County - The Mitchell County Economic Development Corporation helps businesses start, grow and relocate to Beloit and the valley";
@@ -123,6 +150,8 @@ describe("a government whose name is an organisation's initials", () => {
   });
   it("still holds back its development authority", () => {
     const body = html(["Ida Township Downtown Development Authority"], "Ida Township");
+    const twice = html(["Ida Township", "Ida Township"], "Ida Township");
+    expect(assessHomepage(IDA, at("https://idatownshipmi.gov/", twice)).verdict).toBe("accepted");
     const initials = html(["Ida Township IDA"], "Ida Township");
     expect(assessHomepage(IDA, at("https://idatownshipida.org/", initials)).verdict).toBe(
       "inconclusive",
@@ -194,7 +223,7 @@ describe("a short name the site writes as one word", () => {
   const on = (title: string) =>
     assessHomepage(
       LE_RAY,
-      at("https://www.townofleray.gov/", html([title], "Evans Mills, New York")),
+      at("https://www.townofleray.gov/", html([title], "Jefferson County, New York")),
     );
   it("is this government's own (Town of LeRay)", () => {
     expect(on("Home | Town of LeRay | Connecting Residents").verdict).toBe("accepted");

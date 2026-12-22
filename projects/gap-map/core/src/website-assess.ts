@@ -1482,9 +1482,15 @@ function withoutOwnSentences(titles: readonly string[], forms: NameForms, state:
   const typed = new Set(forms.phrases.flatMap((p) => states.map((st) => compact(p) + st)));
   const segments = titles.flatMap((t) => decodeEntities(t).split(/\s+[-–—|:]\s+/));
   if (!typed.has(compact(normalizeText(segments[0] ?? "")))) return titles.join(" | ");
-  return segments
-    .filter((seg) => normalizeText(seg).trim().split(" ").length < TITLE_SENTENCE_WORDS)
-    .join(" | ");
+  // "The Village of DeGraff is ...", "Mitchell County Kansas, located in ...": the name, then a verb
+  // about the place. "The Rooks County Economic Development Authority helps ..." names who runs it.
+  const aboutPlace = (seg: string) => {
+    const words = normalizeText(seg).trim().replace(/^the /, "").split(" ");
+    if (words.length < TITLE_SENTENCE_WORDS) return false;
+    const verb = words.findIndex((w) => /^(?:is|was|located)$/.test(w));
+    return verb > 0 && typed.has(words.slice(0, verb).join(""));
+  };
+  return segments.filter((seg) => !aboutPlace(seg)).join(" | ");
 }
 
 /**
@@ -1510,6 +1516,13 @@ function isOwnNameGov(host: string, forms: NameForms, state: string): boolean {
   const own = forms.phrases.map(compact);
   return own.some((c) => [c, c + st].includes(compact(label)));
 }
+
+/**
+ * A normalized title with each typed name cut out, a bar in its place: names said twice in a row
+ * both go, and the words around one never join into another name.
+ */
+const withoutPhrases = (title: string, phrases: readonly string[]): string =>
+  phrases.reduce((t, n) => t.replace(new RegExp(`\\b${n.trim()}\\b`, "g"), "|"), title);
 
 /** Assesses one fetched page as the website of `gov`. */
 export function assessHomepage(gov: GovernmentIdentity, page: FetchedPage): Assessment {
@@ -1831,7 +1844,7 @@ function judgeHomepage(
   const devOrg =
     // Without the typed name: "Ida Township" is no industrial development authority, and its
     // "Ida Township IDA" still is.
-    DEV_ORG_TITLE_RE.test(forms.phrases.reduce((t, n) => t.split(n).join(" "), ownerTitle)) ||
+    DEV_ORG_TITLE_RE.test(withoutPhrases(ownerTitle, forms.phrases)) ||
     (ECON_DEV_RE.test(visitTitle) && !GOVERNMENT_TITLE_RE.test(titleNorm));
   // A village's only site can be titled for its utility on the village's own typed domain
   // (villageofhumboldt.com, "Village of Humboldt Water Department": the Village Code and board
@@ -1851,9 +1864,12 @@ function judgeHomepage(
   if (venue) reasons.push(VENUE_TITLE);
   // The title without the government's own names: Church Point's or Electric City's name is
   // not a church's or a utility's title.
-  const titleNotOwn = forms.names
-    .reduce((t, n) => t.split(n).join(" "), ownerTitle)
-    .replace(RESIDENTS_VISITORS_RE, " ");
+  const bareTitle = forms.names.reduce((t, n) => t.split(n).join(" "), ownerTitle);
+  // The menu heading only on the government's own domain: a tourism site has one too.
+  const titleNotOwn =
+    govDomain || isOwnNameHost(host, forms, gov.state)
+      ? bareTitle.replace(RESIDENTS_VISITORS_RE, " ")
+      : bareTitle;
   const religious =
     !GOVERNMENT_SELF_TITLE_RE.test(titleNorm) && RELIGIOUS_TITLE_RE.test(titleNotOwn);
   if (religious) reasons.push(RELIGIOUS_TITLE);
