@@ -11,6 +11,8 @@
 // Item type and topic come from the platform's matter type plus keyword rules (`rules-v1`), never
 // an LLM call; `topic_tag_source` records which tagger set the topic so a better one can replace
 // it later, and it is not published.
+import { mergeSectionMoves } from "./reshape-gate.js";
+import type { LostSection, SectionMoves } from "./reshape-gate.js";
 import { AI_CONFIDENCE, isAiEvidence, isAiReaderVersion, type AiEvidence } from "./ai-reader.js";
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
@@ -1107,6 +1109,9 @@ const OPENING_ACT_RE =
 /** A break in the meeting, the whole title: "LUNCH", "Lunch Break", "RECESS", "Break". */
 const BREAK_RE = /^((lunch|dinner)( break| recess)?|break|recess)$/i;
 
+/** "ADOPTION OF AGENDA", "ADOPTION OF THE INFORMATION PACKETS": an act that heads nothing. */
+const OWN_ACT_RE = /^adoption of (the )?(agenda|information packets?)\b/i;
+
 /** "Approval of Minutes", "APPROVAL OF THE MINUTES": an act that heads the minutes under it. */
 const MINUTES_HEADING_RE = /^approv\w* (of )?(the )?(prior |previous )?minutes\b/i;
 
@@ -1454,7 +1459,7 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
   let seenTop = false;
   // A matter under the heading: a row of the top level after it starts the next section.
   let matterSinceOuter = false;
-  let inner: { name: string; row: T } | null = null;
+  let inner: { name: string; row: T; stays: boolean } | null = null;
   for (const r of ordered) {
     const numbered = isItemNumber(r.itemNumber);
     headingOf.set(r, {
@@ -1484,7 +1489,7 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
       seenTop = true;
     }
     if (r.matterId && outer !== null) matterSinceOuter = true;
-    if (!numbered && r.matterId && inner) numberedHeads.add(inner.row);
+    if (!numbered && r.matterId && inner && !inner.stays) numberedHeads.add(inner.row);
     if (numbered && outer !== null) {
       if (run.length === 0) runOk = /^(1|a|i)$/i.test(numberStem(r.itemNumber!));
       if (r.matterId) runOk = false;
@@ -1499,8 +1504,17 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     // A decided act ("Roll Call", action "Present"; "ADJOURN", passed) still ends the heading. A
     // consent block's motion row heads the block (Castle Rock CO: "-", "CONSENT CALENDAR",
     // "Approved on the Consent Calendar"); numbered, it is an item of its own (restartSections).
+    // A numbered heading that records a vote heads the unnumbered matters under it as an undecided
+    // one does, and stays an item, so its result is kept (Ashe Co NC: "III. Consent Agenda",
+    // approved, over its minutes and leases; Hernando Co FL: "F. STANDARD AGENDA").
+    // Not a heading's own list (Fontana CA: "A. Approval of Minutes", adopted, over "CC-A" under
+    // "CONSENT CALENDAR:").
+    // Nor an act voted for itself (Hernando Co FL: "D. ADOPTION OF THE INFORMATION PACKETS INTO
+    // EVIDENCE", over two elections).
+    const voted = numbered && !ownLists && decided(r) && !OWN_ACT_RE.test(titleOf(r) ?? "");
     if (
       decided(r) &&
+      !voted &&
       !(unnumbered(r.itemNumber) && (isCeremony(title) || looksLikeItemGroup(headingText(title))))
     )
       continue;
@@ -1553,7 +1567,7 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     if (!looksLikeRowHeading(title) && !capsName) continue;
     const name = rowHeadingName(title);
     if (!name) continue;
-    if (numbered) inner = { name, row: r };
+    if (numbered) inner = { name, row: r, stays: voted };
     else if (unnumbered(r.itemNumber)) {
       // Only a row with no number at all: a bullet or a time ("•", "9:30 a.m. -") is a list line.
       closeRun();
@@ -4643,6 +4657,10 @@ export interface ReshapeResult {
   /** The kept rows' ids (meeting and vendor item id; no text). */
   keptIds: { meetingId: number; vendorItemId: string }[];
   rowsListed: number;
+  /** Rows whose section is lost, moved or gained, per tenant (reshape-gate.ts). */
+  sectionMoves: SectionMoves[];
+  /** Every row that loses its section, never capped: what the gate samples from. */
+  lostSections: LostSection[];
   samples: ReshapeChange[];
   /** The last meeting id scanned: the next page's after_id; null when the scan is done. */
   nextAfterId: number | null;
@@ -4719,6 +4737,8 @@ export async function reshapeAgendaItems(
     rowsKept: 0,
     keptIds: [],
     rowsListed: 0,
+    sectionMoves: [],
+    lostSections: [],
     samples: [],
     nextAfterId: meetings.length === limit ? meetings[meetings.length - 1]!.id : null,
   };
@@ -4746,6 +4766,7 @@ export async function reshapeAgendaItems(
   // D1 caps the queries one invocation may run: a page stops once its writes pass a budget, and
   // the next page starts after the last meeting it finished.
   let statements = 0;
+  const moves: SectionMoves[] = [];
   for (const m of meetings) {
     if (statements > budget) {
       out.nextAfterId = meetings[out.scanned - 1]!.id;
@@ -4853,6 +4874,22 @@ export async function reshapeAgendaItems(
           before: { itemNumber: r.item_number, section: r.section },
           after,
         });
+        if (r.section !== it.section) {
+          moves.push({
+            tenant: m.tenant,
+            lost: it.section === null ? 1 : 0,
+            moved: r.section !== null && it.section !== null ? 1 : 0,
+            gained: r.section === null ? 1 : 0,
+          });
+          if (r.section !== null && it.section === null)
+            out.lostSections.push({
+              meetingId: m.id,
+              vendorItemId: it.vendorItemId,
+              snapshotId: answer.snapshot_id,
+              tenant: m.tenant,
+              before: r.section,
+            });
+        }
       }
     }
     // As shapeAgendaItems: an answer listing nothing marks nothing but the rows it names as no
@@ -4909,6 +4946,7 @@ export async function reshapeAgendaItems(
       },
     });
   }
+  out.sectionMoves = mergeSectionMoves([moves]);
   return out;
 }
 

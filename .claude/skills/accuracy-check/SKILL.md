@@ -38,7 +38,9 @@ node projects/gap-map/scripts/release-v1-docs.mjs     # regenerate TRUST.md and 
 - **Reader answers:** a JSON array of `{n, verdict, kind?}`, one per packet; the verdict is one of
   `READER_VERDICTS` (correct, wrong, uncertain, unreadable). Wrong and uncertain count against; unreadable is not judged. Give
   each reader the check's written rubric and `packets.jsonl` only, never `triage.json`, never the
-  other reader's file.
+  other reader's file. When the check judges a parser or other code change, at least one of the two
+  readers runs on a different model from the change's author. If the author does the third reading,
+  the benchmark's notes say so (as 2026-12-21's do).
 - **Tally** refuses a disagreement without a third reading. It writes `tally.json` (with the run
   card: rows settled by each rule, reader rows before and after) and, with `--benchmark`, a file
   `isAccuracyBenchmark` accepts, with ids and verdicts only. For a finding (`--type rows`) it

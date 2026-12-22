@@ -10,17 +10,31 @@
 //
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-items-reshape.mjs
 //       [--apply] [--platform legistar|civicclerk] [--after-id 0] [--limit 25] [--max-pages N] [--max-minutes 110]
-//       [--samples FILE] [--keep-dropped] [--kept-ids FILE]
+//       [--samples FILE] [--keep-dropped] [--kept-ids FILE] [--gate FILE] [--seed 20261222]
 //
-// Without --apply it is a dry run: meetings and rows that would change. --samples FILE appends
+// Without --apply it is a dry run: meetings and rows that would change, and the sections lost,
+// moved and gained per tenant. THE GATE (core/src/reshape-gate.ts): --gate FILE on a dry run of
+// every meeting writes a seeded sample of the rows that lose their section. Read each against its
+// stored answer (GET /admin/agenda-items/snapshot/:id) and set its verdict to "right" or "wrong".
+// --apply needs that file and refuses unless enough losses are right; it dry-runs each page
+// first and stops before writing one with a loss the gate's dry run did not list. The file holds
+// section text: keep it out of git. --samples FILE appends
 // every sample row the pages return (JSON lines), for hand checks. --keep-dropped is the no-drop
 // mode: rows the new parse no longer lists stay live, only the rest is written; --kept-ids FILE
 // appends their ids (meeting and item id, no text) as JSON lines for a later judgement. A run stopped by --max-minutes
 // prints nextAfterId: pass it back as --after-id to resume.
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { adminClient, API_TIMEOUT_MS, option } from "./lib/admin.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
-import { MAX_RESHAPE_PAGE, isReshapePlatform, RESHAPE_PLATFORMS } from "../core/dist/index.js";
+import {
+  MAX_RESHAPE_PAGE,
+  RESHAPE_PLATFORMS,
+  isReshapePlatform,
+  lossesOutsideGate,
+  mergeSectionMoves,
+  reshapeGateOf,
+  reshapeGateProblem,
+} from "../core/dist/index.js";
 
 logUncaught();
 const args = process.argv.slice(2);
@@ -41,21 +55,48 @@ if (![afterId, limit, maxPages, maxMinutes].every((n) => Number.isInteger(n) && 
   process.stderr.write("--after-id, --limit, --max-pages and --max-minutes must be integers ≥ 0\n");
   process.exit(2);
 }
+const gateFile = option(args, "gate", undefined);
+const seed = Number(option(args, "seed", "20261222"));
+if (!Number.isInteger(seed)) {
+  process.stderr.write("--seed must be an integer\n");
+  process.exit(2);
+}
+let gate = null;
+if (apply) {
+  let problem = "--apply needs --gate FILE: a dry run's sample of lost sections, read and judged";
+  if (gateFile) {
+    try {
+      gate = JSON.parse(readFileSync(gateFile, "utf8"));
+      problem = reshapeGateProblem(gate, { platform, keepDropped });
+    } catch (err) {
+      problem = `cannot read ${gateFile}: ${err.message}`;
+    }
+  }
+  if (problem) {
+    process.stderr.write(`${problem}; nothing was written\n`);
+    process.exit(2);
+  }
+} else if (gateFile && existsSync(gateFile)) {
+  // It may hold verdicts someone read for.
+  process.stderr.write(`${gateFile} exists: name a new gate file\n`);
+  process.exit(2);
+}
+const firstAfterId = afterId;
 const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
 const deadline = Date.now() + maxMinutes * 60_000;
-// An api that has not been redeployed ignores keep_dropped and would drop rows on --apply: probe
-// once with a dry run and stop unless it answers with the no-drop fields.
-if (keepDropped) {
+// An api that has not been redeployed ignores keep_dropped (and would drop rows on --apply) or
+// reports no lost sections: probe once with a dry run and stop unless it answers with the fields.
+{
   const probe = await call("POST", "/admin/agenda-items/reshape", {
     platform,
     after_id: afterId,
     limit: 1,
     dry_run: true,
-    keep_dropped: true,
+    keep_dropped: keepDropped,
   });
-  if (!Array.isArray(probe.keptIds) || typeof probe.rowsKept !== "number") {
+  if (![probe.keptIds, probe.lostSections, probe.sectionMoves].every(Array.isArray)) {
     process.stderr.write(
-      "the api does not know keep_dropped yet (deploy first); nothing was written\n",
+      "the api does not report kept rows or lost sections yet (deploy first); nothing was written\n",
     );
     process.exit(1);
   }
@@ -72,17 +113,32 @@ const totals = {
   rowsKept: 0,
   rowsListed: 0,
 };
-for (let page = 0; page < maxPages && afterId !== null; page++) {
-  if (Date.now() > deadline) break;
-  const out = await withRetry(`reshape page after ${afterId}`, () =>
+let moves = [];
+const lost = [];
+let stopped = null;
+const reshapePage = (dryRun) =>
+  withRetry(`reshape page after ${afterId}`, () =>
     call("POST", "/admin/agenda-items/reshape", {
       platform,
       after_id: afterId,
       limit,
-      dry_run: !apply,
+      dry_run: dryRun,
       keep_dropped: keepDropped,
     }),
   );
+for (let page = 0; page < maxPages && afterId !== null; page++) {
+  if (Date.now() > deadline) break;
+  let out = await reshapePage(true);
+  if (apply && out.meetingsChanged > 0) {
+    const unknown = lossesOutsideGate(gate, out.lostSections);
+    if (unknown.length > 0) {
+      stopped = `${unknown.length} rows on this page lose a section the gate's dry run did not list: dry-run and judge again`;
+      break;
+    }
+    out = await reshapePage(false);
+  }
+  moves = mergeSectionMoves([moves, out.sectionMoves]);
+  lost.push(...out.lostSections);
   totals.pages++;
   for (const k of Object.keys(totals)) if (k !== "pages") totals[k] += out[k];
   if (samplesFile) {
@@ -96,6 +152,15 @@ for (let page = 0; page < maxPages && afterId !== null; page++) {
   }
   afterId = out.nextAfterId;
 }
+if (!apply && gateFile) {
+  const complete = firstAfterId === 0 && afterId === null;
+  const out = reshapeGateOf({ platform, keepDropped, complete, seed, lost });
+  writeFileSync(gateFile, `${JSON.stringify(out, null, 2)}\n`, { flag: "wx" });
+  process.stderr.write(
+    `${gateFile}: ${out.sample.length} of ${lost.length} lost sections to judge${complete ? "" : " (NOT a full run: --apply will refuse it; run again from the start with more --max-minutes)"}\n`,
+  );
+}
 process.stdout.write(
-  `${JSON.stringify({ apply, platform, keepDropped, ...totals, nextAfterId: afterId }, null, 2)}\n`,
+  `${JSON.stringify({ apply, platform, keepDropped, ...totals, sectionsLost: lost.length, sectionsByTenant: moves, stopped, nextAfterId: afterId }, null, 2)}\n`,
 );
+if (stopped) process.exitCode = 1;

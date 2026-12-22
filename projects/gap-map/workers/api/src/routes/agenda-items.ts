@@ -309,7 +309,8 @@ agendaItems.get("/snapshot/:id", async (c) => {
 // snapshot. Only meetings whose answer is final (read 14+ days after the
 // meeting); the rest are the loader's. dry_run defaults to true: counts and sample rows, writes
 // nothing. keep_dropped (default false): rows the new parse no longer lists stay live and are
-// named in keptIds. ≤ MAX_RESHAPE_PAGE meetings a call, in id order: repeat with after_id = nextAfterId.
+// named in keptIds. sectionMoves counts sections lost, moved and
+// gained per tenant; lostSections lists every row left without one. ≤ MAX_RESHAPE_PAGE meetings a call, in id order: repeat with after_id = nextAfterId.
 agendaItems.post("/reshape", async (c) => {
   let raw: unknown;
   try {
@@ -353,6 +354,7 @@ agendaItems.post("/reshape", async (c) => {
     not_final: out.notFinal,
     unreadable: out.unreadable,
     meetings_changed: out.meetingsChanged,
+    sections_lost: out.lostSections.length,
     count: out.rowsChanged + out.rowsDropped + out.rowsListed,
   });
   return c.json(out);
