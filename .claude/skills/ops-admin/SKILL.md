@@ -130,6 +130,14 @@ content, so an unchanged page is not stored twice), and `core/src/website-assess
 | `inconclusive` | WAF block / challenge, empty shell, name without government evidence, a library/utility/tourism/news title, or a title naming another government, or `county_mismatch:<county>` (a same-named government's page: the page names that county, never its own), or `generated_lookalike` (an AI site builder's page, `generator:<name>`, whose footer credits a government web vendor that did not build it, `claims_vendor:<vendor>`; no listing or research vouches for it)                                                                                                                                                                                                                                                                                                                                                                                                  | research it (below)            |
 | `checking`     | claimed by a run; `verified_at` is the claim time; reclaimed after 15m                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | —                              |
 
+**Not a government's own site (2026-12-22 sweep).** `rejected`: `aggregator_site` also covers guides
+that give every place a page (travelok.com, encyclopediaofarkansas.net, USGenWeb);
+`unofficial_site` (the page says it is not the government's); `placeholder_page` also a host's or
+builder's starter page; `parked_domain` also an expired registration's page. `inconclusive`:
+`other_operator_site` (the copyright line names a chamber of commerce, tourism body or historical
+society as owner, no line names the government, and the page carries little government business);
+no listing or research vouches for it.
+
 **How every check is recorded (so it can be repeated, not rediscovered).**
 
 - Candidate: `source` + `source_ref` say where the URL came from (snapshot, Wikidata QID, AI
