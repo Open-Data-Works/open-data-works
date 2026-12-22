@@ -19,7 +19,7 @@ import {
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 // The accepted rows below are dated after ALTERNATE_RULES_SINCE: checked under the current rules.
-const NOW = new Date("2026-12-21T12:00:00Z");
+const NOW = new Date("2026-12-23T12:00:00Z");
 const bucket = { put: () => Promise.resolve(null) } as unknown as R2Bucket;
 const VILLAGE = `<html><head><title>Village of Shortsville, New York</title></head><body>Village of Shortsville board of trustees agenda minutes clerk New York</body></html>`;
 const BAKERY = `<html><head><title>Account | Midstate Bakery Distributors Inc</title></head><body>Sign in to your bakery account</body></html>`;
@@ -51,13 +51,13 @@ async function setup() {
        'census', '2026-10-01', 'inconclusive', '2026-11-09T03:40:18Z',
        'Account | Midstate Bakery Distributors Inc', '["no_government_evidence","host_name","via:worker"]'),
       (48016, '109554', 'http://www.villageofshortsvilleny.us/', 'http://www.villageofshortsvilleny.us/',
-       'directory', '2026-10-01', 'accepted', '2026-12-21T08:28:31Z',
+       'directory', '2026-10-01', 'accepted', '2026-12-23T08:28:31Z',
        'Account | Midstate Bakery Distributors Inc', '["directory_listed","no_government_evidence","host_name","via:worker"]'),
       (91603, '109554', 'http://villageofshortsvilleny.us/', 'http://www.villageofshortsvilleny.us/',
-       'directory', '2026-10-01', 'accepted', '2026-12-21T08:28:31Z',
+       'directory', '2026-10-01', 'accepted', '2026-12-23T08:28:31Z',
        'Account | Midstate Bakery Distributors Inc', '["same_site_as:48016","directory_listed","no_government_evidence","via:worker"]'),
       (133458, '109554', 'https://villageofshortsvilleny.us/', 'https://villageofshortsvilleny.us/',
-       'ai', '2026-12-05', 'accepted', '2026-12-21T10:32:04Z',
+       'ai', '2026-12-05', 'accepted', '2026-12-23T10:32:04Z',
        'Village of Shortsville, New York', '["title_phrase","host_name","text_phrase","civic_words","state","via:worker"]');
     INSERT INTO government_websites (government_id, website_url, status, candidate_id, updated_at)
       VALUES ('109554', 'http://www.villageofshortsvilleny.us/', 'found', 48016, '2026-12-05');
