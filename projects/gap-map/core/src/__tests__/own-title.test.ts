@@ -223,7 +223,7 @@ describe("a short name the site writes as one word", () => {
   const on = (title: string) =>
     assessHomepage(
       LE_RAY,
-      at("https://www.townofleray.gov/", html([title], "Jefferson County, New York")),
+      at("https://www.townofleray.gov/", html([title], "The town clerk, New York")),
     );
   it("is this government's own (Town of LeRay)", () => {
     expect(on("Home | Town of LeRay | Connecting Residents").verdict).toBe("accepted");
