@@ -37,6 +37,7 @@ import {
 } from "./website-assess.js";
 import { CISA_SOURCE, isVendorOriginHost, websiteHostRank, websiteRank } from "./cisa-dotgov.js";
 import { robotsAllowsPath, type RobotsRule } from "./robots-match.js";
+import { EXTERNAL_WEEKLY_RETRY_DAYS, type EXTERNAL_WEEKLY_SCOPE } from "./external-weekly.js";
 
 export const WEBSITE_VERIFY_FLOW = "website_verify";
 export const MAX_VERIFY_BATCH = 50;
@@ -2034,6 +2035,8 @@ async function writeResults(
 export interface ExternalPage {
   candidateId: number;
   page: FetchedPage;
+  /** The page is the `www.` twin's: the listed host itself never answered. */
+  twin?: boolean;
 }
 
 /** Most pages one external report may carry (keeps one request inside a Worker's budget). */
@@ -2106,11 +2109,18 @@ export async function recordExternalPages(
   );
   const at = now();
   const results: CheckResult[] = [];
-  for (const { candidateId, page } of usable) {
+  const silent = [...noAnswer];
+  for (const { candidateId, page, twin } of usable) {
     const c = byId.get(candidateId);
     const gov = c && govs.get(c.government_id);
     const url = c && normalizeCandidateUrl(c.url);
     if (!c || !gov || !url) continue;
+    // A twin can answer for the listed address, never against it: a parked or foreign one leaves
+    // the listed host at "no answer".
+    if (twin && assessHomepage(gov, page).verdict === "rejected") {
+      silent.push(candidateId);
+      continue;
+    }
     results.push(await assessAndStore(c, gov, url, page, bucket, at, via));
   }
   await writeResults(
@@ -2126,7 +2136,7 @@ export async function recordExternalPages(
   );
   // The attempt is history worth keeping (a re-run skips it for a while), but a failure on the
   // fetching side says nothing about the site, so no verdict changes.
-  const tried = noAnswer.map((id) => byId.get(id)).filter((c) => c !== undefined);
+  const tried = silent.map((id) => byId.get(id)).filter((c) => c !== undefined);
   if (tried.length > 0) {
     await db.batch(
       tried.map((c) =>
@@ -2183,6 +2193,8 @@ export interface ExternalQueueItem {
   url: string;
   /** The address to fetch: the last landing URL for a government's current website. */
   fetch_url: string;
+  /** Whether the `www.` twin may stand in when the host does not connect (fetchCandidate's rule). */
+  www_twin: boolean;
   source: string;
   government: string;
   state: string;
@@ -2203,24 +2215,44 @@ export const EXTERNAL_RETRY_DAYS = 7;
  *    the last EXTERNAL_RETRY_DAYS that got no answer or that robots.txt refused waits too);
  *  - websites accepted as unloadable (UNLOADABLE_REASON) due their shorter re-check: the outside
  *    attempt is half the evidence for keeping them.
+ * The weekly scope (scripts/external-weekly.mjs) is the first kind only, and of it a registered
+ * .gov (cisa_dotgov, or another source's listing of the same site: one fetch serves both, and only
+ * the first keeps the plain reason) or an address that sent the Worker a 520 or 526.
  */
 export async function externalQueue(
   db: D1Database,
   afterId: number,
   limit: number,
   now: Date = new Date(),
+  scope?: typeof EXTERNAL_WEEKLY_SCOPE,
 ): Promise<ExternalQueueItem[]> {
   const day = 24 * 60 * 60 * 1000;
-  const retryAfter = new Date(now.getTime() - EXTERNAL_RETRY_DAYS * day).toISOString();
+  const retryDays = scope ? EXTERNAL_WEEKLY_RETRY_DAYS : EXTERNAL_RETRY_DAYS;
+  const retryAfter = new Date(now.getTime() - retryDays * day).toISOString();
   const staleBefore = new Date(now.getTime() - RECHECK_AFTER_DAYS.accepted * day).toISOString();
   const { results } = await db
     .prepare(
       `SELECT c.id, c.url, c.source, g.name AS government, g.state,
+              w.candidate_id IS NULL AND NOT EXISTS (
+                SELECT 1 FROM website_candidates h
+                WHERE h.government_id = c.government_id AND h.verdict = 'rejected'
+                  AND h.reasons LIKE '%"${AUDIT_HOST_ONLY}"%') AS www_twin,
               CASE WHEN w.candidate_id = c.id AND c.final_url IS NOT NULL
                    THEN c.final_url ELSE c.url END AS fetch_url
        FROM website_candidates c JOIN governments g ON g.id = c.government_id
        LEFT JOIN government_websites w ON w.government_id = g.id
-       WHERE c.id > ?1 AND g.is_active = 1
+       WHERE c.id > ?1 AND g.is_active = 1${
+         scope
+           ? `
+         AND c.verdict IN ('inconclusive', 'unreachable')
+         AND (c.source = '${CISA_SOURCE}' OR c.reasons LIKE '["http_520"%'
+              OR c.reasons LIKE '["http_526"%'
+              OR EXISTS (SELECT 1 FROM website_candidates r
+                         WHERE r.government_id = c.government_id AND r.source = '${CISA_SOURCE}'
+                           AND ${SITE_KEY_SQL.replace("url", "r.url")}
+                             = ${SITE_KEY_SQL.replace("url", "c.url")}))`
+           : ""
+       }
          AND ((COALESCE(w.status, 'unresolved') <> 'found'
                AND ((c.verdict = 'inconclusive'
                      AND (c.reasons LIKE '["blocked:%' OR c.reasons LIKE '["empty_page"%'))
@@ -2259,7 +2291,11 @@ export async function externalQueue(
       new Date(now.getTime() - UNLOADABLE_RECHECK_DAYS * day).toISOString(),
     )
     .all<ExternalQueueItem>();
-  return results.map((r) => ({ ...r, fetch_url: cleanLandingUrl(r.fetch_url) }));
+  return results.map((r) => ({
+    ...r,
+    www_twin: Boolean(r.www_twin),
+    fetch_url: cleanLandingUrl(r.fetch_url),
+  }));
 }
 
 /** Most candidates one requeue request may send back. */

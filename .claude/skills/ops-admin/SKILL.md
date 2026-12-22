@@ -205,6 +205,10 @@ agent session, `node projects/gap-map/scripts/verify-external.mjs` walks
 `via:container`). Fetches with no HTTP answer are not reported. Run it after a backlog drains.
 `--ids 101,102` narrows a run to those candidate ids (ids the queue does not hold are named and
 skipped).
+**Weekly, in one command:** `node projects/gap-map/scripts/external-weekly.mjs` runs it on the narrow
+`scope=weekly` part of the queue: governments without a website, and only their registered .gov or
+an address that sent the Worker a 520/526 (at most 200 a run). Its last line is the report; it starts with
+`PROBLEM` (exit 1) when someone has to look. `--count` only says how many are due.
 It fetches like every lane-B script (`scripts/lib/polite.mjs`): our real User-Agent, robots.txt
 read first and obeyed on every redirect hop, ≥ 2 s per host. A page robots.txt does not allow is
 never fetched: it is logged `blocked_by_robots` (`disallowed`, `robots_unreachable` for a 5xx

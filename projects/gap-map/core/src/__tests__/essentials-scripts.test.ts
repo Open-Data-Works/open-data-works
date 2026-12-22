@@ -2498,3 +2498,177 @@ describe("meetings-rediscover.mjs --scope stale", () => {
     expect(asked.map((q) => q.get("offset"))).toEqual(["0", "200", "400"]);
   });
 });
+
+describe("external-weekly.mjs, with verify-external.mjs under it", () => {
+  const servers: Server[] = [];
+  let apiUrl = "";
+  let siteBase = "";
+  let siteHits: string[] = [];
+  let asked: string[] = [];
+  let scopeKnown = true;
+  let refusePost = false;
+  let count = 0;
+  let hiccups = 0;
+  let locked = false;
+  let twinFlags: unknown[] = [];
+  let listedHost = "";
+  let tried = new Set<number>();
+
+  beforeAll(async () => {
+    const site = createServer((req, res) => {
+      siteHits.push(req.url ?? "");
+      res.statusCode = req.url === "/robots.txt" ? 404 : 200;
+      res.end("<title>Township</title>");
+    });
+    const api = createServer((req, res) => {
+      const u = new URL(req.url ?? "", "http://x");
+      asked.push(`${req.method} ${u.pathname}${u.search}`);
+      res.setHeader("content-type", "application/json");
+      if (locked) {
+        res.statusCode = 401;
+        res.end(JSON.stringify({ error: "unauthorized" }));
+        return;
+      }
+      if (req.method === "GET") {
+        const after = Number(u.searchParams.get("after"));
+        const items = Array.from({ length: count }, (_, i) => i + 1)
+          .filter((id) => id > after && !tried.has(id))
+          .slice(0, 2)
+          .map((id) => {
+            const url = `${siteBase.replace("127.0.0.1", listedHost)}/c${id}`;
+            return { id, url, fetch_url: url, www_twin: listedHost !== "127.0.0.1" };
+          });
+        const scope = scopeKnown ? { scope: u.searchParams.get("scope") } : {};
+        res.end(JSON.stringify({ items, next_after: items.at(-1)?.id ?? null, ...scope }));
+        return;
+      }
+      let body = "";
+      req.on("data", (d: Buffer) => (body += d.toString()));
+      req.on("end", () => {
+        if (hiccups-- > 0) {
+          res.statusCode = 502;
+          res.end("<html>Bad gateway</html>");
+          return;
+        }
+        if (refusePost) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: "no" }));
+          return;
+        }
+        const { pages } = JSON.parse(body) as {
+          pages: { candidate_id: number; twin?: boolean }[];
+        };
+        twinFlags.push(...pages.map((p) => p.twin));
+        for (const p of pages) tried.add(p.candidate_id);
+        const verdicts = { accepted: pages.length };
+        res.end(JSON.stringify({ checked: pages.length, websitesFound: pages.length, verdicts }));
+      });
+    });
+    for (const s of [site, api]) {
+      await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
+      servers.push(s);
+    }
+    const [sitePort, apiPort] = servers.map((s) => (s.address() as AddressInfo).port);
+    siteBase = `http://127.0.0.1:${sitePort}`;
+    apiUrl = `http://127.0.0.1:${apiPort}`;
+  });
+  beforeEach(() => {
+    [siteHits, asked, scopeKnown, refusePost, count, hiccups] = [[], [], true, false, 3, 0];
+    listedHost = "127.0.0.1";
+    locked = false;
+    twinFlags = [];
+    tried = new Set();
+  });
+  afterAll(() => {
+    for (const s of servers) {
+      s.closeAllConnections();
+      s.close();
+    }
+  });
+  const run = (...more: string[]) =>
+    runNode([join(SCRIPTS, "external-weekly.mjs"), "--api", apiUrl, ...more], TREE, {
+      ADMIN_SECRET: "test",
+    });
+  const last = (out: string) => out.trimEnd().split("\n").at(-1);
+
+  it("checks what is due, in the weekly scope only, and ends with the report", async () => {
+    const r = await run();
+    expect(r.code, r.stderr).toBe(0);
+    expect(asked.filter((a) => a.startsWith("GET")).every((a) => a.endsWith("&scope=weekly"))).toBe(
+      true,
+    );
+    expect(last(r.stdout)).toMatch(
+      /^Outside check \d{4}-\d\d-\d\d: 3 due, 3 tried, 0 left \| 3 websites found \| verdicts: accepted 3 \|/,
+    );
+  }, 60_000);
+
+  it("stops at --limit and says what is left", async () => {
+    const r = await run("--limit", "1");
+    expect(r.code, r.stderr).toBe(0);
+    expect(siteHits.filter((u) => u !== "/robots.txt")).toEqual(["/c1"]);
+    expect(last(r.stdout)).toMatch(/3 due, 1 tried, 2 left \(limit 1\)/);
+  }, 60_000);
+
+  it("reports a PROBLEM when the checker fails", async () => {
+    refusePost = true;
+    const r = await run();
+    expect(r.code).toBe(1);
+    expect(last(r.stdout)).toMatch(/^PROBLEM \(the checker ended without a summary\)/);
+  }, 60_000);
+
+  it("sends a batch again after a gateway hiccup", async () => {
+    hiccups = 1;
+    const r = await run();
+    expect(r.code, r.stderr).toBe(0);
+    expect(last(r.stdout)).toMatch(/3 due, 3 tried, 0 left/);
+  }, 60_000);
+
+  it("reads the twin of a host that never answers", async () => {
+    listedHost = "www.localhost"; // no such name; its twin, localhost, serves the page
+    count = 1;
+    const r = await run();
+    expect(r.code, r.stderr).toBe(0);
+    expect(siteHits).toContain("/c1");
+    expect(twinFlags).toEqual([true]);
+    expect(last(r.stdout)).toMatch(/1 due, 1 tried, 0 left \\| 1 websites found/);
+  }, 60_000);
+
+  it("still ends with a report when the api refuses its key", async () => {
+    locked = true;
+    const r = await run();
+    expect(r.code).toBe(1);
+    expect(last(r.stdout)).toMatch(/^PROBLEM \(the api did not list the work: .*401.*not started$/);
+  }, 60_000);
+
+  it("--count asks no site and writes nothing", async () => {
+    const r = await run("--count");
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stdout).toBe("due 3\n");
+    expect(siteHits).toEqual([]);
+    expect(asked.some((a) => a.startsWith("POST"))).toBe(false);
+  }, 60_000);
+
+  it("does not run on an api that would hand over the whole queue", async () => {
+    scopeKnown = false;
+    const r = await run();
+    expect(r.code).toBe(3);
+    expect(last(r.stdout)).toMatch(/^PROBLEM \(this api has no weekly scope yet\)/);
+    expect(siteHits).toEqual([]);
+    const direct = await runNode(
+      [join(SCRIPTS, "verify-external.mjs"), "--api", apiUrl, "--scope", "weekly"],
+      TREE,
+      { ADMIN_SECRET: "test" },
+    );
+    expect(direct.code).not.toBe(0);
+    expect(siteHits).toEqual([]);
+  }, 60_000);
+
+  it.each([[["--limit"]], [["--limit", "0"]], [["--limit", "201"]], [["--ids", "5"]]])(
+    "exits 2 on %j before any request",
+    async (more) => {
+      const r = await run(...more);
+      expect(r.code).toBe(2);
+      expect(asked).toEqual([]);
+    },
+  );
+});

@@ -17,14 +17,17 @@
 // browser-like User-Agent and never read robots.txt.
 //
 //   node projects/gap-map/scripts/verify-external.mjs [--via NAME] [--concurrency 16] [--limit N]
-//       [--ids 101,102] [--api URL] [--secret-file PATH]     (admin key: see lib/admin.mjs)
+//       [--ids 101,102] [--scope weekly] [--api URL] [--secret-file PATH]     (admin key: see lib/admin.mjs)
 //
 // Re-runnable: it walks the queue by candidate id; candidates that become accepted leave it.
 // --ids narrows a run to those candidate ids (comma list): the walk starts just below the lowest
 // and stops once past the highest, and listed ids the queue does not hold are named and skipped
 // (the queue decides what may be checked from outside; --ids only narrows it). --ids takes no
 // --limit, and a missing value exits 2 rather than running the whole queue.
+// --scope weekly asks only for the weekly check's part of the queue (external-weekly.mjs, which
+// is what to schedule); an api that does not know the scope stops the run.
 import { adminClient, option } from "./lib/admin.mjs";
+import { withRetry } from "./lib/retry.mjs";
 import {
   allowed,
   parseRobots,
@@ -39,7 +42,15 @@ const via = option(args, "via", "container");
 const concurrency = Number(option(args, "concurrency", "16"));
 const limit = Number(option(args, "limit", "0")) || Infinity;
 const ids = parseIds(option(args, "ids", undefined));
-const apiCall = adminClient(args);
+const scope = option(args, "scope", undefined);
+if (scope !== "weekly" && args.some((a) => a === "--scope" || a.startsWith("--scope="))) {
+  process.stderr.write("--scope takes one value after a space: weekly\n");
+  process.exit(2);
+}
+const admin = adminClient(args);
+// A deploy or a busy D1 must not end a run half way. A page posted twice is judged twice, the same.
+const apiCall = (method, path, body) =>
+  withRetry(`${method} ${path}`, () => admin(method, path, body));
 
 /**
  * The --ids set, or null when the option is absent. Exits 2 on anything but positive integers,
@@ -178,6 +189,23 @@ async function politeGet(startUrl) {
   return { noAnswer: true }; // a redirect loop: no page came back
 }
 
+/**
+ * The page, or its `www.` twin's when the listed host itself never answers and the twin serves a
+ * page (lexingtonva.gov redirects to itself forever; www.lexingtonva.gov is the city's site): the
+ * cron's rule (fetchCandidate). Only where the queue allows it.
+ */
+async function getOrTwin(item) {
+  const url = withScheme(item.fetch_url ?? item.url);
+  const got = await politeGet(url);
+  if (!got.noAnswer || !item.www_twin) return got;
+  const twin = new URL(url);
+  twin.hostname = twin.hostname.startsWith("www.")
+    ? twin.hostname.slice(4)
+    : `www.${twin.hostname}`;
+  const second = await politeGet(twin.toString());
+  return second.page && second.page.status < 400 ? { page: { ...second.page, twin: true } } : got;
+}
+
 const withScheme = (u) => (/^https?:\/\//i.test(u) ? u : `http://${u.trim()}`);
 
 const totals = {
@@ -212,10 +240,13 @@ const found = new Set();
 let after = ids ? Math.min(...ids) - 1 : 0;
 let seen = 0;
 while (seen < limit && after < maxId) {
-  const { items, next_after } = await apiCall(
+  const page = await apiCall(
     "GET",
-    `/admin/websites/external-queue?after=${after}&limit=200`,
+    `/admin/websites/external-queue?after=${after}&limit=200${scope ? `&scope=${scope}` : ""}`,
   );
+  // An api from before the scope existed would hand over the whole queue.
+  if (scope && page.scope !== scope) throw new Error(`this api has no ${scope} scope yet`);
+  const { items, next_after } = page;
   if (items.length === 0) break;
   const listed = ids ? items.filter((i) => ids.has(i.id)) : items;
   for (const i of listed) found.add(i.id);
@@ -226,7 +257,7 @@ while (seen < limit && after < maxId) {
     Array.from({ length: Math.min(concurrency, work.length) }, async () => {
       while (next < work.length) {
         const item = work[next++];
-        const got = await politeGet(withScheme(item.fetch_url ?? item.url));
+        const got = await getOrTwin(item);
         if (got.noAnswer) {
           totals.noAnswer++;
           unanswered.push(item.id);

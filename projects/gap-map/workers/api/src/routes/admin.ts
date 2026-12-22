@@ -18,6 +18,7 @@ import {
   REQUEUE_REASON_RE,
   recordExternalPages,
   directoryStatus,
+  EXTERNAL_WEEKLY_SCOPE,
   externalQueue,
   MAX_EXTERNAL_PAGES,
   ROBOTS_BLOCK_REASONS,
@@ -385,13 +386,21 @@ admin.post("/websites/lift-audit", async (c) => {
   return c.json(summary);
 });
 
-// GET /admin/websites/external-queue?after=<id>&limit=<n> — candidates the external checker
-// (scripts/verify-external.mjs) should fetch: blocked or unreachable from Cloudflare's network.
+// GET /admin/websites/external-queue?after=<id>&limit=<n>[&scope=weekly] — candidates the external
+// checker (scripts/verify-external.mjs) should fetch: blocked or unreachable from Cloudflare's
+// network. `scope` narrows it to the weekly check's part and is echoed, so a caller can tell.
 admin.get("/websites/external-queue", async (c) => {
   const after = Number.parseInt(c.req.query("after") ?? "0", 10) || 0;
   const limit = Number.parseInt(c.req.query("limit") ?? "200", 10) || 200;
-  const items = await externalQueue(c.env.GAPMAP_DB, after, limit);
-  return c.json({ items, next_after: items.length > 0 ? items[items.length - 1]!.id : null });
+  const scope = c.req.query("scope");
+  if (scope !== undefined && scope !== EXTERNAL_WEEKLY_SCOPE)
+    return c.json({ error: `scope must be ${EXTERNAL_WEEKLY_SCOPE}` }, 400);
+  const items = await externalQueue(c.env.GAPMAP_DB, after, limit, undefined, scope);
+  return c.json({
+    items,
+    next_after: items.length > 0 ? items[items.length - 1]!.id : null,
+    ...(scope ? { scope } : {}),
+  });
 });
 
 /** Bytes of each externally fetched page kept: the assessor reads the first 300 KB. */
@@ -425,7 +434,7 @@ function parseRobotsBlocked(raw: unknown): RobotsBlocked[] | null {
 }
 
 // POST /admin/websites/external {via, pages: [{candidate_id, status, final_url, content_type,
-// body}], no_answer?: [candidate_id], blocked_by_robots?: [{candidate_id, reason, blocked_url?}]}
+// body, twin?}], no_answer?: [candidate_id], blocked_by_robots?: [{candidate_id, reason, blocked_url?}]}
 // — judge pages fetched outside Cloudflare with the cron's rules and writes; log the attempts that
 // got no answer and the pages robots.txt did not allow (verdicts untouched).
 admin.post("/websites/external", async (c) => {
@@ -481,6 +490,7 @@ admin.post("/websites/external", async (c) => {
     const contentType = p["content_type"];
     pages.push({
       candidateId: id,
+      twin: p["twin"] === true,
       page: {
         status,
         finalUrl,
