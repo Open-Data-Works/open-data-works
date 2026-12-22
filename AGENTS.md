@@ -110,4 +110,4 @@ or an agent session with the deploy token: `wrangler r2 object get
 civic-ledger-backups/backups/<name> --file <name> --remote` for every part and the `.sha256`,
 `cat <file>.sql.gz.part-* > <file>.sql.gz`, `sha256sum --check <file>.sql.gz.sha256`,
 `gunzip <file>.sql.gz`, then `wrangler d1 execute <database>
---remote --file backup.sql` into a new, empty database (never over `civic-directory`; ask first).
+--remote --file <file>.sql` into a new, empty database (never over `civic-directory`; ask first).
