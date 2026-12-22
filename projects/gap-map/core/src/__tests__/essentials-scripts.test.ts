@@ -2516,6 +2516,12 @@ describe("external-weekly.mjs, with verify-external.mjs under it", () => {
 
   beforeAll(async () => {
     const site = createServer((req, res) => {
+      // Some machines resolve every *.localhost name to themselves (CI's runners, at times), so a
+      // host that never answers is one the server hangs up on, not one without a DNS record.
+      if (req.headers.host?.startsWith("www.")) {
+        req.socket.destroy();
+        return;
+      }
       siteHits.push(req.url ?? "");
       res.statusCode = req.url === "/robots.txt" ? 404 : 200;
       res.end("<title>Township</title>");
@@ -2624,7 +2630,7 @@ describe("external-weekly.mjs, with verify-external.mjs under it", () => {
   }, 60_000);
 
   it("reads the twin of a host that never answers", async () => {
-    listedHost = "www.localhost"; // no such name; its twin, localhost, serves the page
+    listedHost = "www.localhost"; // hung up on; its twin, localhost, serves the page
     count = 1;
     const r = await run();
     expect(r.code, r.stderr).toBe(0);
