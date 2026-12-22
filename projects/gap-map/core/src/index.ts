@@ -943,6 +943,7 @@ export {
   recordDocTexts,
   storeMeetingDocument,
 } from "./meetings-doc-text.js";
+export { docSaysCancelled } from "./doc-cancelled.js";
 export type {
   DocTextGovernment,
   DocTextInput,
