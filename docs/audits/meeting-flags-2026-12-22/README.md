@@ -16,10 +16,11 @@ First check, on the material the rules were tuned on:
 
 Then on fresh rows, never used for tuning:
 
-| Rule                                                                |  Read | Hits | Right | Share | Wilson 95% | Verdict          |
-| ------------------------------------------------------------------- | ----: | ---: | ----: | ----: | ---------: | ---------------- |
-| (a) cancelled, from page 1 (`docSaysCancelled`), CivicClerk agendas | 2,956 |   30 |    30 |  100% |  88.6-100% | Passes, few hits |
-| (b) minutes' date, CivicClerk and AgendaCenter                      |   774 |   16 |    14 | 87.5% | 64.0-96.5% | Not ready        |
+| Rule                                                         |   Read | Hits |     Right | Share | Wilson 95% | Verdict       |
+| ------------------------------------------------------------ | -----: | ---: | --------: | ----: | ---------: | ------------- |
+| (a) cancelled, from page 1 (`docSaysCancelled`), first 3,000 |  2,956 |   30 |        30 |  100% |  88.6-100% | Too few hits  |
+| (a) the same rule, frozen, on the other 28,108 agendas       | 27,655 |  183 | 94 of 100 | 94.0% | 87.5-97.2% | **Not ready** |
+| (b) minutes' date, CivicClerk and AgendaCenter               |    774 |   16 |        14 | 87.5% | 64.0-96.5% | Not ready     |
 
 **Neither known failure is caught.** 741635 (CivicClerk) and 764978 (AgendaCenter) can only be seen in
 their documents, as far as the stored rows show: no text of either is stored, and their titles and
@@ -100,14 +101,12 @@ sections on fresh rows below.
 
 ## Proposed, not done
 
-1. **Read what is already in R2.** Done for a sample of 3,000, see "Stored agendas" below: the rule passes.
+1. **Read what is already in R2.** Done for all of them, see "All stored agendas"
+   below: the rule does not pass.
 2. **A minutes sample for (b).** Done, see "Fresh minutes" below: the rule does not pass.
 3. **Where a text-based result would live.** `meetings.cancelled` and the links are overwritten by every
-   load, so neither can hold it. It needs a migration, which needs approval: a table
-   `meeting_doc_findings` (meeting_id, kind `cancelled` or `minutes_other_meeting`, document URL,
-   snapshot_id, rule version, date found, status), unique on meeting, kind and URL. Pages would treat an
-   active `cancelled` finding like the flag, and leave out a minutes link only while the row still has
-   the URL the finding names. Nothing is deleted, and a finding can be switched off.
+   load, so neither can hold it. See "Design: a findings table" below. It needs a migration, which needs
+   approval.
 
 ## Fresh minutes: rule (b) on platform documents
 
@@ -149,8 +148,7 @@ and the fetched minutes, then run once, unchanged, over CivicClerk agenda PDFs i
 - A code review then found invented inputs on which a held meeting would be called cancelled ("not
   cancelled", one session, another body, a condition). The rule was tightened for them; over the same 2,956
   texts it gives the same 30 hits.
-- At this rate about 320 of the 31,326 stored agendas (Wilson 220-450) are for a cancelled meeting that we
-  show as held.
+- This sample suggested about 320 hits in all stored agendas. Reading them all gave 213.
 - Limits: 30 hits are fewer than the 60 asked for, so the lower bound is 88.6%. One blind reader. Only
   CivicClerk, and only agendas stored for the agenda-items cross-check: 741635 has no stored PDF and is still not caught.
 
@@ -158,8 +156,75 @@ Hits, by meeting id: 29687, 48286, 50531, 63871, 64218, 66066, 66395, 75534, 964
 103918, 110534, 110578, 110672, 116457, 129397, 155459, 299903, 316082, 316544, 317881, 380072, 380094,
 380108, 389639, 392419, 393723, 394300.
 
-**Nothing is applied from this.** The flag column is rewritten by every load, so these results need the
-table in proposal 3.
+**Nothing is applied from this.**
+
+## All stored agendas: the rule is not ready
+
+The chief then asked for the rest: 28,108 more agendas, one per meeting, with the rule frozen at commit
+3ce2c7b. All were read with no failed reads; 27,655 have readable text and 453 are scans.
+
+- **183 hits (0.7%) from 41 governments.** The platform flags none of them as cancelled. With the first sample: 213
+  hits in 30,611 readable agendas.
+- **94 of 100 sampled hits are right (94.0%, Wilson 87.5-97.2%), below the 95% bar.** The rule was not changed
+  after this, and the result is not pooled with the first 30.
+- All 6 wrong hits have one cause: **only part of the meeting is cancelled.** Four are one city's agendas where
+  the 4:00 PM special meeting is cancelled and the listed 5:30 PM meeting is held (378213, 378217, 378220,
+  378231). In one only the in-person format is cancelled (92074), in one an information session (138706). Two unjudged hits
+  from that city have the same wording and are likely wrong too (378197, 378237).
+- **It misses many.** Of 214 non-hits that contain "cancel", 100 were read: 34 are for a cancelled meeting
+  (34%, 25.5-43.7), so about 73 of the 214. The rule finds roughly 70% of the cancellations whose page 1 says
+  "cancel". Scans and other wordings are not counted.
+- Sample: hits taken in turn from each government, so that no large one dominates; it is not a plain random
+  share of all hits. Non-hits are a plain random draw. Mixed on two sheets, one blind reader per sheet.
+- Not used in either sample: meetings whose minutes had served for tuning.
+
+Judged hits: 999, 29490, 48046, 48269, 50655, 50671, 50673, 50696, 63870, 64338, 64423, 65037, 65946, 66348, 66690,
+66692, 76204, 76303, 77397, 78588, 78602, 78607, 78713, 88455, 92074, 96256, 96259, 96260, 96430, 103798,
+103799, 103809, 103917, 110439, 110553, 110670, 110679, 122533, 122534, 122545, 129410, 129414, 138706,
+139918, 140000, 146664, 150635, 150644, 150726, 153184, 153188, 153190, 154214, 155277, 158450, 164618,
+164624, 164693, 164696, 165500, 180842, 183256, 306560, 307272, 307273, 307479, 316453, 316880, 317318,
+317890, 378213, 378217, 378220, 378231, 380084, 380105, 382318, 382891, 382895, 382921, 387491, 388650,
+388674, 389083, 389099, 389410, 389791, 391777, 391826, 391828, 391938, 392411, 393733, 393741, 393749,
+393752, 394274, 394290, 394326, 394489.
+
+Judged non-hits: 18388, 33370, 33518, 33528, 34265, 49738, 49739, 49754, 49758, 49760, 49769, 49773, 49774, 49805, 49812,
+49814, 49824, 49838, 49844, 49848, 49850, 49857, 51665, 52080, 52897, 64213, 66685, 67240, 90347, 92091,
+94414, 96158, 97670, 99072, 104356, 104601, 109331, 110680, 111535, 111881, 111894, 116447, 116468, 117199,
+117587, 120716, 122692, 122718, 122720, 122739, 122854, 123238, 123244, 123245, 123248, 123252, 123264,
+123309, 123311, 125611, 126672, 131377, 139951, 140012, 146671, 146690, 148222, 150424, 153896, 161759,
+165933, 165940, 170471, 180821, 181550, 181553, 182209, 182213, 182216, 298695, 300856, 305264, 306559,
+316083, 316449, 317069, 317077, 317081, 317313, 377663, 378408, 378439, 381557, 381874, 382442, 387334,
+387380, 387449, 388210, 392825.
+
+**What would work now:** a reviewed list. 130 of the 213 hits have been read (124 right); a reader can confirm the other
+83, and only confirmed ones are ever shown. A rule that runs without review needs a fix for part-meeting notices and a test on
+agendas stored after today, because every agenda stored so far has now been used.
+
+## Design: a findings table
+
+No migration is written. `meeting_doc_findings`, one row per meeting, kind and document:
+
+| Column                               | Meaning                                                                 |
+| ------------------------------------ | ----------------------------------------------------------------------- |
+| `meeting_id`                         | The meeting                                                             |
+| `kind`                               | `cancelled` or `minutes_other_meeting`                                  |
+| `document_url`, `snapshot_id`        | The document as linked, and the stored file it was read from            |
+| `quote`                              | The notice's words, so a reviewer and a reader of the page can check it |
+| `rule_version`                       | Which rule found it                                                     |
+| `status`                             | `proposed`, `confirmed`, `rejected` or `withdrawn`                      |
+| `reviewed_by`, `reviewed_at`, `note` | The reader's or person's verdict                                        |
+| `found_at`                           | When it was found                                                       |
+
+- **Unique** on meeting, kind and document URL, so a rerun updates its own row and never touches a verdict.
+- **How a load keeps it:** loads go on writing `meetings.cancelled` from the platform's record and never touch
+  this table. A meeting shows as cancelled when the flag is set _or_ it has a `confirmed` cancelled finding.
+- **When it lapses:** if the meeting's date, or the URL of the document, no longer matches, the finding stops
+  counting and goes back to `proposed`. A cancelled meeting can be put back on.
+- **Who reviews:** a blind reader confirms or rejects each `proposed` row, and the chief reads what the reader
+  finds unclear. Nothing `proposed` is public. A rule may confirm by itself only after it passes 95% on at
+  least 60 fresh hits.
+- **Never deletes:** a wrong finding is set to `rejected` or `withdrawn`, and the page goes back to the
+  platform's record.
 
 ## Applied to production
 
@@ -184,7 +249,9 @@ minutes, was checked apart: its minutes say the meeting was cancelled.
   platform, the other two rules in full.
 - Fresh rows: 73 read for minutes and 70 for stored agendas, one blind reader each, about 290,000 reader
   tokens. Seeds: `odw-agenda-pdf-cancelled-2026-12-22` for the draw, `odw-agenda-pdf-sheet-2026-12-22` for the sheet.
-- Mechanize next: run `docSaysCancelled` when the agenda cross-check stores a PDF, once there is a place to
+- All stored agendas: 28,108 read in 50 minutes at 3 at a time; 200 rows judged by two readers, about
+  281,000 reader tokens. Seed: `odw-agenda-pdf-full-2026-12-22`.
+- Mechanize next: propose findings with `docSaysCancelled` when the agenda cross-check stores a PDF, once there is a place to
   keep the answer.
 - Also: a report after each load of new flags that also have minutes, a video or decided items,
   since those contradict a cancellation.
