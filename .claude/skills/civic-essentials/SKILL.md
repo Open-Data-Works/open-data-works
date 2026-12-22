@@ -270,7 +270,8 @@ confirmed before 2026-12-16, `strict-guards-2026-12`), with News Flash listings 
 (CivicClerk, Legistar: `WORKER_BLOCKED_HOST_RE`) is logged `skipped_worker_blocked` and never
 sent to the cron; recheck those with `essentials-verify.mjs` from a session. A location already requeued under the cohort's
 reason, by hand or by the cron, is not listed again; an address verification refuses is logged
-`skipped_refused` under the same reason and left alone. It logs `essentials auto-requeue tick`
+`skipped_refused` under the same reason and left alone. A cohort found empty is not read again for
+`COHORT_RECHECK_HOURS` (24; flow `essentials_requeue_cohort`): each read costs the whole category. It logs `essentials auto-requeue tick`
 (`pending`, `requeued`, `skippedRefused`, `cohorts`, `exhausted`). The cohort SQL is a verbatim copy
 of the ops queries (a test compares them): to add a cohort (e.g. a new rule's ops query), add its
 file and a `REQUEUE_COHORTS` entry, never a second copy by hand. Turn it on by setting the var to
