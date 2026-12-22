@@ -3916,6 +3916,66 @@ describe("listAgendaMeetings", () => {
   });
 });
 
+describe("listAgendaMeetings: a slice of ids, and a widening gap after failures", () => {
+  const q = {
+    platform: null,
+    state: null,
+    since: "2026-10-01",
+    until: "2026-12-31",
+    pendingOnly: true,
+    afterId: 0,
+    limit: 100,
+  };
+
+  it("looks no further than throughId, with a platform and a state too", async () => {
+    const { db } = await seeded();
+    const ids = async (over: object) =>
+      (await listAgendaMeetings(db, { ...q, ...over })).map((r) => r.meetingId);
+    expect(await ids({ throughId: 20 })).toEqual([10, 20]);
+    expect(await ids({ throughId: 20, afterId: 10 })).toEqual([20]);
+    expect(
+      await ids({ throughId: 30, platform: "escribe", state: "CA", retryOn: "2026-12-22" }),
+    ).toEqual([30]);
+  });
+
+  it("asks again 1, 2, 4, 8, then 16 days after the last failure since the meeting settled", async () => {
+    const { db, sqlite } = await seeded();
+    const fail = (at: string, status = "fetch_failed", method = "items") =>
+      sqlite
+        .prepare(
+          `INSERT INTO flow_runs (flow, subject_id, status, method, ran_at)
+           VALUES (?, 'meeting:20', ?, ?, ?)`,
+        )
+        .all(AGENDA_ITEMS_FLOW, status, method, at);
+    const listed = async (retryOn?: string) =>
+      (await listAgendaMeetings(db, { ...q, ...(retryOn ? { retryOn } : {}) })).some(
+        (r) => r.meetingId === 20,
+      );
+    // Held 2026-11-02, settled 11-16. A failure before that, or of a roll call, does not count.
+    fail("2026-11-10T19:00:00Z");
+    fail("2026-11-16T19:00:00Z", "fetch_failed", "votes");
+    expect(await listed("2026-11-16")).toBe(true);
+    const at = ["2026-11-16", "2026-11-17", "2026-11-19", "2026-11-23", "2026-12-01", "2026-12-17"];
+    const back = [
+      "2026-11-17",
+      "2026-11-19",
+      "2026-11-23",
+      "2026-12-01",
+      "2026-12-17",
+      "2027-01-02",
+    ];
+    const dayBefore = (d: string) =>
+      new Date(Date.parse(d) - 86_400_000).toISOString().slice(0, 10);
+    for (const [i, day] of at.entries()) {
+      fail(`${day}T19:20:00Z`, i % 2 ? "parse_failed" : "fetch_failed");
+      expect(await listed(dayBefore(back[i]!))).toBe(false);
+      expect(await listed(back[i])).toBe(true);
+    }
+    // Without the option it is asked for every time, as before.
+    expect(await listed()).toBe(true);
+  });
+});
+
 describe("agendaItemsStatus", () => {
   it("counts items, outcomes, votes, attachments, tags and loads", async () => {
     const { db } = await seeded();

@@ -1157,6 +1157,20 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    it). Never run it while a full (non-`--pending`) Legistar loader run is going:
    a read landing between its select and its write would be overwritten by the older answer.
 
+   **Daily re-read** (outcomes and roll calls arrive with the minutes): one command, nothing to
+   judge. `ADMIN_SECRET=proxy-injected GAPMAP_API_URL=... node projects/gap-map/scripts/agenda-reread.mjs`
+   (build core first; run it as a background command, it can take almost two hours). It reads the
+   meetings held 14 to 42 days ago with no read since they settled, then runs the name screen
+   whatever the load did, and its last line is the report: send that line. `PROBLEM` (exit 1) means
+   someone has to look. Exit 3 means it did not start because another load, roll-call pass or
+   reshape wrote in the last few minutes; a reshape's dry run writes nothing and is not seen, so
+   never schedule the two together. To resume, run it again, the same day or the next. A platform
+   that refuses 5 clients in a row (403, 429, a challenge) is asked no more that day (core
+   `RefusalStop`, in every loader run; `meetings-discover.mjs` then ends after its name screen):
+   never retry it another way. A meeting that keeps failing is
+   asked for again after 1, 2, 4, 8, then 16 days (`--backoff`). `--count` lists what is due and
+   asks no platform. The rules are in `core/src/agenda-reread.ts`.
+
    **Roll-call pass** (Legistar), for the roll calls the loader's cap leaves out:
    `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-rollcalls.mjs` with
    `[--max-minutes 50] [--state CO] [--since D] [--until D] [--limit N]`. One request per item at

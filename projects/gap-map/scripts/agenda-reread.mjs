@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+// The daily re-read of agenda items (.claude/skills/civic-essentials/SKILL.md, "Agenda items"):
+// meetings held 14 to 42 days ago that have not been read since their minutes were due. One command
+// for a scheduled session; the last line it prints is the report, and starts with PROBLEM (exit 1)
+// when someone has to look.
+//
+//   ADMIN_SECRET=proxy-injected GAPMAP_API_URL=https://... node projects/gap-map/scripts/agenda-reread.mjs
+//       [--platform legistar] [--max-minutes 100] [--count]
+//
+// 1. Does not start (exit 3) when an agenda load, roll-call pass or reshape wrote in the last few minutes. A
+//    reshape's dry run writes nothing, so it is not seen: do not schedule this beside one.
+// 2. agenda-items-load.mjs --pending --backoff on the window (core rereadWindow), politely as ever,
+//    stopping a platform that refuses REFUSALS_TO_STOP clients in a row. AgendaCenter is not read.
+// 3. agenda-name-screen.mjs --apply, whatever the load did: a new title is hidden until it is
+//    screened, and the nightly export refuses to publish while one waits.
+//
+// Resume: run it again, the same day or the next. A meeting leaves the list once it is read.
+// --count lists what is due by platform and stops: no platform is asked and nothing is written.
+import { spawnSync } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { adminClient, option } from "./lib/admin.mjs";
+import { logUncaught, withRetry } from "./lib/retry.mjs";
+import {
+  MAX_AGENDA_MEETINGS_PAGE,
+  REREAD_ID_SPAN,
+  REREAD_KILL_MINUTES,
+  REREAD_MAX_MINUTES,
+  REREAD_SCREEN_MINUTES,
+  isAgendaItemPlatform,
+  rereadReport,
+  rereadWindow,
+} from "../core/dist/index.js";
+
+logUncaught();
+const here = dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const platform = option(args, "platform", undefined);
+const maxMinutes = Number(option(args, "max-minutes", String(REREAD_MAX_MINUTES)));
+const fail = (msg, code = 2) => {
+  process.stderr.write(`${msg}\n`);
+  process.exit(code);
+};
+if (platform !== undefined && (!isAgendaItemPlatform(platform) || platform === "agendacenter"))
+  fail("--platform must be legistar, civicclerk or escribe");
+if (!(maxMinutes > 0 && maxMinutes <= REREAD_MAX_MINUTES))
+  fail(`--max-minutes must be above 0 and at most ${REREAD_MAX_MINUTES}`);
+
+const now = new Date();
+const { since, until } = rereadWindow(now);
+const admin = adminClient(args);
+const get = (path) => withRetry(`GET ${path}`, () => admin("GET", path));
+
+if (args.includes("--count")) {
+  const due = {};
+  for (let after = 0; after !== null; ) {
+    const page = await get(
+      `/admin/agenda-items/meetings?since=${since}&until=${until}&pending=1&backoff=1` +
+        `&span=${REREAD_ID_SPAN}&limit=${MAX_AGENDA_MEETINGS_PAGE}&after_id=${after}` +
+        (platform ? `&platform=${platform}` : ""),
+    );
+    for (const m of page.items)
+      if (m.platform !== "agendacenter") due[m.platform] = (due[m.platform] ?? 0) + 1;
+    after = page.next_after_id;
+  }
+  process.stdout.write(`due ${since} .. ${until} ${JSON.stringify(due)}\n`);
+  process.exit(0);
+}
+
+const { busy, last, minutes } = await get("/admin/agenda-items/busy");
+if (busy)
+  fail(
+    `not started: another agenda load, roll-call pass or reshape wrote (${last.method}) at ${last.ranAt}, less than ${minutes} minutes ago`,
+    3,
+  );
+
+/** Passed on to both scripts: where the api is and its key. */
+const connection = ["api", "secret-file"].flatMap((k) => {
+  const v = option(args, k, undefined);
+  return v === undefined ? [] : [`--${k}`, v];
+});
+/** A script's stdout, shown as it was printed, and its exit code (null when killed). */
+function run(script, scriptArgs, timeoutMinutes) {
+  const r = spawnSync(process.execPath, [join(here, script), ...scriptArgs, ...connection], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "inherit"],
+    maxBuffer: 64 * 1024 * 1024,
+    timeout: timeoutMinutes * 60_000,
+  });
+  process.stdout.write(r.stdout ?? "");
+  return { stdout: r.stdout ?? "", code: r.status };
+}
+const parse = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+};
+
+const load = run(
+  "agenda-items-load.mjs",
+  [
+    ...["--pending", "--backoff", "--since", since, "--until", until],
+    ...["--span", String(REREAD_ID_SPAN), "--hosts", "3", "--max-votes", "60"],
+    ...["--max-minutes", String(maxMinutes)],
+    ...(platform ? ["--platform", platform] : []),
+  ],
+  REREAD_KILL_MINUTES,
+);
+const doneLine = load.stdout.split("\n").findLast((l) => l.startsWith("done {"));
+const screened = run("agenda-name-screen.mjs", ["--apply"], REREAD_SCREEN_MINUTES);
+const s = parse(screened.stdout);
+
+const { line, problem } = rereadReport({
+  now,
+  minutes: (Date.now() - now.getTime()) / 60_000,
+  loader: doneLine ? parse(doneLine.slice("done ".length)) : null,
+  loaderExit: load.code,
+  screen: s ? { screened: s.screened, pending: s.status.pending } : null,
+});
+process.stdout.write(`${line}\n`);
+if (problem) process.exitCode = 1;

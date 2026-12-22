@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  AGENDA_BUSY_MINUTES,
   AGENDA_ITEMS_FLOW,
   AGENDA_ITEM_PLATFORMS,
   AGENDA_SNAPSHOT_SOURCES,
@@ -88,6 +89,64 @@ describe("GET /admin/agenda-items/meetings", () => {
       env().env,
     );
     expect(res.status).toBe(400);
+  });
+});
+
+describe("GET /admin/agenda-items/meetings in slices of ids", () => {
+  const get = (q: string, e = env()) =>
+    app.request(
+      `/admin/agenda-items/meetings?since=2026-10-01&until=2026-12-31&${q}`,
+      { headers: AUTH },
+      e.env,
+    );
+  /** The stand-in, with a last meeting id. */
+  const withLastId = (id: number | null) => {
+    const e = env();
+    const prepare = e.env.GAPMAP_DB.prepare.bind(e.env.GAPMAP_DB);
+    e.env.GAPMAP_DB.prepare = ((text: string) =>
+      /MAX\(id\)/.test(text)
+        ? { first: () => Promise.resolve({ id }) }
+        : prepare(text)) as unknown as D1Database["prepare"];
+    return e;
+  };
+
+  it("an empty slice goes on to the next one until the last meeting id", async () => {
+    const e = withLastId(120_000);
+    const next = async (after: number) => {
+      const res = await get(`span=50000&after_id=${after}`, e);
+      return (await res.json<{ next_after_id: number | null }>()).next_after_id;
+    };
+    expect(await next(0)).toBe(50_000);
+    expect(await next(50_000)).toBe(100_000);
+    expect(await next(100_000)).toBeNull();
+    expect(e.sql[0]!.binds.at(-1)).toBe(50_000);
+    expect(await (await get("span=50000", withLastId(null))).json()).toMatchObject({
+      next_after_id: null,
+    });
+  });
+
+  it("backoff passes today", async () => {
+    const e = env();
+    await get("pending=1&backoff=1", e);
+    expect(e.sql[0]!.binds.at(-1)).toBe(new Date().toISOString().slice(0, 10));
+  });
+
+  it.each(["span=0", "span=x", "backoff=yes"])("refuses %s", async (q) => {
+    expect((await get(q)).status).toBe(400);
+  });
+});
+
+describe("GET /admin/agenda-items/busy", () => {
+  it("requires the admin key and answers from the last few minutes only", async () => {
+    expect((await app.request("/admin/agenda-items/busy", {}, env().env)).status).toBe(401);
+    const e = env();
+    const before = Date.now();
+    const res = await app.request("/admin/agenda-items/busy", { headers: AUTH }, e.env);
+    expect(await res.json()).toEqual({ busy: false, last: null, minutes: AGENDA_BUSY_MINUTES });
+    const [since, flow] = e.sql[0]!.binds as [string, string];
+    expect(flow).toBe(AGENDA_ITEMS_FLOW);
+    const age = before - Date.parse(since);
+    expect(Math.abs(age - AGENDA_BUSY_MINUTES * 60_000)).toBeLessThan(5_000);
   });
 });
 

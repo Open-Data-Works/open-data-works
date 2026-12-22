@@ -14,6 +14,9 @@
 //       [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--platform legistar] [--state CO]
 //       [--pending] [--limit 500] [--max-votes 60] [--hosts 6]
 //       [--after-id 0] [--not-read-since 2026-12-02T15:45:00Z] [--max-minutes 110]
+//       [--backoff]   (with --pending: a meeting whose reads keep failing is asked for again after
+//       1, 2, 4, 8, then 16 days, not every run)
+//       [--span 50000]   (list the meetings this many ids at a time, with a pause in between)
 //       [--ids meeting-ids.txt]   (only these meetings: one id per line, e.g. a pilot sample)
 //   AgendaCenter is read only with --platform agendacenter (its agendas are PDFs, packets to 20 MB).
 //       [--reader ai --budget-usd 1.5]  read the PDFs with the AI reader (core/src/agenda-ai.ts,
@@ -44,7 +47,8 @@
 // challenge page) is recorded as a fetch failure and never worked around; no cookie or credential
 // is ever sent. Different hosts are read side by side (--hosts at a time), one request at a time
 // per host; every Legistar tenant is on webapi.legistar.com, so Legistar is read one request at a
-// time overall.
+// time overall. A platform that refuses REFUSALS_TO_STOP clients in a row (core RefusalStop) is asked
+// no more in this run: the rest stays pending and the script exits 1. One refusing city never trips it.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
@@ -63,6 +67,8 @@ import {
   MAX_AGENDA_PDF_BYTES,
   MAX_LISTING_PAGES,
   MAX_MEETING_RESPONSE_BYTES,
+  REFUSALS_TO_STOP,
+  RefusalStop,
   agendaItemsUrl,
   isAgendaItemPlatform,
   legistarVotesUrl,
@@ -100,6 +106,10 @@ const maxVotes = Number(option(args, "max-votes", "60"));
 const hostSlots = Number(option(args, "hosts", "6"));
 const perTenant = Number(option(args, "per-tenant", "3"));
 const pending = args.includes("--pending");
+const backoff = args.includes("--backoff");
+const span = option(args, "span", undefined);
+/** Between two listing requests when --span spreads them out. */
+const SPAN_PAUSE_MS = 1000;
 const startAfterId = Number(option(args, "after-id", "0"));
 const notReadSince = option(args, "not-read-since", undefined);
 const maxMinutes = Number(option(args, "max-minutes", "0"));
@@ -135,6 +145,8 @@ if (reader === "ai" && !(Number(budgetUsd) > 0))
   fail("--reader ai needs --budget-usd (a positive number): AI calls are billed");
 if (reader !== "ai" && budgetUsd !== undefined) fail("--budget-usd goes with --reader ai");
 const ledger = reader === "ai" ? new AiSpendLedger(Number(budgetUsd)) : null;
+if (backoff && !pending) fail("--backoff goes with --pending");
+if (span !== undefined && !/^[1-9]\d{0,6}$/.test(span)) fail("--span must be a positive integer");
 if (!Number.isFinite(maxMinutes) || maxMinutes < 0) fail("--max-minutes must be a number ≥ 0");
 if (notReadSince !== undefined && Number.isNaN(Date.parse(notReadSince)))
   fail("--not-read-since must be an ISO time (2026-12-02T15:45:00Z)");
@@ -238,13 +250,17 @@ async function fetchRaw(url, accept, post, binary = false) {
 async function robotsFor(origin) {
   if (robotsByHost.get(origin)?.until < Date.now()) robotsByHost.delete(origin);
   if (!robotsByHost.has(origin)) {
+    // After a refused robots.txt it is asked for again: no sooner than any other request.
+    const wait = (lastHitByHost.get(origin) ?? 0) + MIN_ROBOTS_GAP_MS - Date.now();
+    if (wait > 0) await sleep(wait);
     const r = await fetchRaw(`${origin}/robots.txt`, "text/plain,*/*;q=0.5");
     if (!r) return null;
     lastHitByHost.set(origin, Date.now());
     if (r.status >= 500) {
       robotsByHost.set(origin, { unreachable: true, until: Date.now() + 300_000 });
     } else {
-      if (r.status === 429) return null;
+      // Asked again next time, as no answer is, but counted as the refusal it is.
+      if (r.status === 429) return { refused: true };
       const text = r.status === 200 && !/<html/i.test(r.body.slice(0, 500)) ? r.body : "";
       robotsByHost.set(origin, parseRobots(text));
     }
@@ -252,16 +268,40 @@ async function robotsFor(origin) {
   return robotsByHost.get(origin);
 }
 
+/** Between two requests for the same robots.txt, when the first was refused. */
+const MIN_ROBOTS_GAP_MS = 2_000;
+const refusals = new RefusalStop();
+
+/** Clients whose robots.txt was refused (429): left alone for the rest of the run. */
+const refusedClients = new Set();
+const leftAlone = (p, tenant) => refusals.stopped(p) || refusedClients.has(`${p}|${tenant}`);
+
+/**
+ * politeFetch for one client of a platform, counted toward the platform's stop. {failure:
+ * "left_alone"} means the client or its platform refused earlier and nothing was asked.
+ */
+async function fetchFor(p, tenant, req, accept, binary = false) {
+  if (leftAlone(p, tenant)) return { failure: "left_alone" };
+  const r = await politeFetch(req, accept, binary, () => leftAlone(p, tenant));
+  if (r.failure === "left_alone") return r;
+  if (r.refused) refusedClients.add(`${p}|${tenant}`);
+  refusals.note(p, tenant, r.page ? null : r.refused ? "wall_429" : r.failure);
+  return r;
+}
+
 /** {page} or {failure}. `req` is {method, url, contentType?, body?} (core meetingFetchRequest). */
-async function politeFetch(req, accept, binary = false) {
+async function politeFetch(req, accept, binary = false, isLeftAlone = () => false) {
   const origin = new URL(req.url).origin;
   const robots = await robotsFor(origin);
   if (!robots) return { failure: "no_answer" };
+  if (robots.refused) return { failure: "no_answer", refused: true };
   if (robots.unreachable) return { failure: "robots_unreachable" };
   if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { failure: "robots_crawl_delay" };
   if (!allowed(robots, req.url)) return { failure: "robots" };
   const wait = (lastHitByHost.get(origin) ?? 0) + robots.delayMs - Date.now();
   if (wait > 0) await sleep(wait);
+  // Another host's queue may have met the last refusal during the wait.
+  if (isLeftAlone()) return { failure: "left_alone" };
   lastHitByHost.set(origin, Date.now());
   requestsByHost.set(origin, (requestsByHost.get(origin) ?? 0) + 1);
   const page = await fetchRaw(req.url, accept, req.method === "POST" ? req : undefined, binary);
@@ -293,7 +333,13 @@ const acceptFor = (p) =>
 // ── Totals ─────────────────────────────────────────────────────────────────────────────────
 
 const totals = {
+  // Listed to read; started; started without an answer we could store; not started, and the date of
+  // the oldest of those.
+  due: 0,
   meetings: 0,
+  meetingsFailed: 0,
+  left: 0,
+  oldestLeft: null,
   itemResponses: 0,
   items: 0,
   inserted: 0,
@@ -327,9 +373,9 @@ async function listingMeetings(p, tenant) {
   const out = [];
   let url = meetingListingUrl(p, tenant, since);
   for (let page = 0; url && page < MAX_LISTING_PAGES[p]; page++) {
-    const r = await politeFetch(meetingFetchRequest(p, url), JSON_ACCEPT);
+    const r = await fetchFor(p, tenant, meetingFetchRequest(p, url), JSON_ACCEPT);
     if (!r.page) {
-      countFailure(r.failure);
+      if (r.failure !== "left_alone") countFailure(r.failure);
       return { meetings: out, failure: r.failure };
     }
     if (p === "civicclerk") {
@@ -427,18 +473,51 @@ async function readWithAi(bytes, rule) {
   return { post: agendaAiPost(rule, reading), lines };
 }
 
+// ── Meetings left for the next run ─────────────────────────────────────────────────────────
+
+/** A meeting this run did not read: still pending, so the next run lists it again. */
+function leave(m) {
+  totals.left++;
+  if (m.meetingDate && (totals.oldestLeft === null || m.meetingDate < totals.oldestLeft))
+    totals.oldestLeft = m.meetingDate;
+}
+
 // ── One meeting ────────────────────────────────────────────────────────────────────────────
 
 async function loadMeeting(m) {
   totals.meetings++;
+  // CivicClerk: the listing that names this meeting's agenda did not come, which says nothing about
+  // the agenda. Recorded as the meeting's failure, so --backoff widens its gap too.
+  if (!m.agendaRef && m.listingFailure) {
+    m.failed = true;
+    if (!dryRun && m.listingFailure !== "no_answer")
+      await api("POST", "/admin/agenda-items/responses", {
+        meeting_id: m.meetingId,
+        kind: "items",
+        url: meetingListingUrl(m.platform, m.tenant, since),
+        failure: m.listingFailure,
+      });
+    return;
+  }
   if (!m.agendaRef) {
     totals.noAgenda++;
     return;
   }
   const pdf = m.platform === "agendacenter";
   const url = pdf ? m.agendaRef : agendaItemsUrl(m.platform, m.tenant, m.agendaRef);
-  const r = await politeFetch({ method: "GET", url }, acceptFor(m.platform), pdf);
+  const r = await fetchFor(
+    m.platform,
+    m.tenant,
+    { method: "GET", url },
+    acceptFor(m.platform),
+    pdf,
+  );
+  if (r.failure === "left_alone") {
+    totals.meetings--;
+    return leave(m);
+  }
   if (!r.page) {
+    m.failed = true;
     countFailure(r.failure);
     if (dryRun) summary.push({ ...m, url, outcome: "fetch_failed", reason: r.failure });
     // No answer at all says nothing about the site: not posted, retried next run.
@@ -530,6 +609,7 @@ async function loadMeeting(m) {
     });
     if (out.outcome !== "loaded") {
       totals.parseFailed++;
+      m.failed = true;
       return;
     }
     totals.items += out.items ?? 0;
@@ -543,7 +623,12 @@ async function loadMeeting(m) {
   totals.votesSkipped += Math.max(0, voteItemIds.length - maxVotes);
   for (const itemId of voteItemIds.slice(0, maxVotes)) {
     const vurl = legistarVotesUrl(m.tenant, itemId);
-    const v = await politeFetch({ method: "GET", url: vurl }, JSON_ACCEPT);
+    const v = await fetchFor(m.platform, m.tenant, { method: "GET", url: vurl }, JSON_ACCEPT);
+    // Left to the roll-call pass (scripts/agenda-rollcalls.mjs), as those past the cap are.
+    if (v.failure === "left_alone") {
+      totals.votesSkipped++;
+      continue;
+    }
     if (!v.page) {
       countFailure(v.failure);
       if (!dryRun && v.failure !== "no_answer")
@@ -621,6 +706,8 @@ async function meetingsToLoad() {
     if (platform) q.set("platform", platform);
     if (state) q.set("state", state);
     if (pending) q.set("pending", "1");
+    if (backoff) q.set("backoff", "1");
+    if (span) q.set("span", span);
     const page = await api("GET", `/admin/agenda-items/meetings?${q.toString()}`);
     rows.push(
       ...page.items.filter(
@@ -635,6 +722,7 @@ async function meetingsToLoad() {
       ),
     );
     afterId = page.next_after_id ?? null;
+    if (span && afterId !== null) await sleep(SPAN_PAUSE_MS);
   }
   rows.splice(limit);
   // CivicClerk: the agendaId each event's item tree is keyed by, from the tenant's listing.
@@ -645,9 +733,12 @@ async function meetingsToLoad() {
     else byTenant.set(m.tenant, [...(byTenant.get(m.tenant) ?? []), m]);
   }
   await inParallel([...byTenant.keys()], async (tenant) => {
-    const { meetings } = await listingMeetings("civicclerk", tenant);
+    const { meetings, failure } = await listingMeetings("civicclerk", tenant);
     const refs = new Map(meetings.map((x) => [x.vendorEventId, x.agendaRef]));
-    for (const m of byTenant.get(tenant)) m.agendaRef = refs.get(m.vendorEventId) ?? null;
+    for (const m of byTenant.get(tenant)) {
+      m.agendaRef = refs.get(m.vendorEventId) ?? null;
+      if (failure) m.listingFailure = failure;
+    }
   });
   return rows;
 }
@@ -670,6 +761,7 @@ async function inParallel(items, fn) {
 }
 
 const meetings = await meetingsToLoad();
+totals.due = meetings.length;
 const hostOf = (m) =>
   m.platform === "legistar"
     ? "webapi.legistar.com"
@@ -691,16 +783,27 @@ await inParallel([...queues.values()], async (queue) => {
   for (const m of queue) {
     if (timeUp()) {
       stopped++;
+      leave(m);
+      continue;
+    }
+    if (
+      leftAlone(m.platform, m.tenant) &&
+      (m.agendaRef || !m.listingFailure || m.listingFailure === "left_alone")
+    ) {
+      leave(m);
       continue;
     }
     try {
       await loadMeeting(m);
     } catch (err) {
       countFailure("script_error");
+      m.failed = true;
       process.stderr.write(
         `meeting ${m.meetingId ?? m.vendorEventId} (${m.platform} ${m.tenant}): ${err.message}\n`,
       );
     }
+    // Counted once per meeting, however many of its steps failed.
+    if (m.failed) totals.meetingsFailed++;
     // A resume point only when one host is read (Legistar): host queues run side by side, so
     // the highest id done elsewhere says nothing about a slower queue.
     if (m.meetingId) lastDone = Math.max(lastDone, m.meetingId);
@@ -714,6 +817,11 @@ if (stopped > 0)
   process.stdout.write(
     `stopped after ${maxMinutes} min with ${stopped} meetings left: resume with the same --not-read-since\n`,
   );
+const refusedBy = refusals.platforms();
+if (refusedBy.length > 0)
+  process.stdout.write(
+    `PROBLEM ${refusedBy.join(", ")} refused ${REFUSALS_TO_STOP} clients in a row: not asked again in this run\n`,
+  );
 const requests = Object.fromEntries(requestsByHost);
 if (dryRun)
   writeFileSync(
@@ -721,5 +829,6 @@ if (dryRun)
     JSON.stringify({ since, until, totals, requests, summary }, null, 1),
   );
 process.stdout.write(
-  `done ${JSON.stringify({ ...totals, requests: [...requestsByHost.values()].reduce((a, b) => a + b, 0) })}\n`,
+  `done ${JSON.stringify({ ...totals, refusedBy, requests: [...requestsByHost.values()].reduce((a, b) => a + b, 0) })}\n`,
 );
+if (refusedBy.length > 0) process.exitCode = 1;

@@ -105,14 +105,15 @@ const scope = discoverScope(state, askedScope);
 const save = () => writeFileSync(stateFile, JSON.stringify(state, null, 2));
 
 /** Runs one of the scripts beside this one; its stdout is returned, its stderr passes through. */
-function run(script, scriptArgs) {
+function run(script, scriptArgs, accept = () => false) {
   process.stderr.write(`→ ${script} ${scriptArgs.join(" ")}\n`);
   const r = spawnSync(process.execPath, [join(here, script), ...scriptArgs, ...passThrough], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
     maxBuffer: 64 * 1024 * 1024,
   });
-  if (r.status !== 0) throw new Error(`${script} exited ${r.status ?? r.signal}`);
+  if (r.status !== 0 && !accept(r.stdout))
+    throw new Error(`${script} exited ${r.status ?? r.signal}`);
   return r.stdout;
 }
 /** The last line of a script's stdout that is a JSON object (its summary). */
@@ -246,7 +247,10 @@ const stages = {
     if (ids.length === 0) return;
     const file = join(workDir, `chunk-${n}-meetings.txt`);
     writeFileSync(file, `${ids.join("\n")}\n`);
-    const stdout = run("agenda-items-load.mjs", [
+    // Exit 1 with a platform that refused is an answer: its meetings stay for the daily re-read, the
+    // titles already loaded are screened, and the run ends before the next chunk asks it again.
+    const refused = (out) => (summary(out, "done ")?.refusedBy ?? []).length > 0;
+    const loadArgs = [
       "--ids",
       file,
       "--since",
@@ -259,7 +263,8 @@ const stages = {
       String(Math.max(1, Math.floor((deadline - Date.now()) / 60_000))),
       "--hosts",
       String(WRITE_HOSTS),
-    ]);
+    ];
+    const stdout = run("agenda-items-load.mjs", loadArgs, refused);
     const s = summary(stdout, "done ");
     chunk.counts.agenda = { meetings: ids.length, ...s };
     // Stopped for time before every meeting was read: the stage reruns (and skips what it read).
@@ -311,6 +316,9 @@ try {
       chunk.stage = nextDiscoverStage(chunk.stage);
       save();
     }
+    const refusedBy = chunk.counts.agenda?.refusedBy ?? [];
+    if (chunk.stage === "done" && refusedBy.length > 0)
+      throw new Error(`${refusedBy.join(", ")} refused several clients in a row; ended the run`);
   }
 } catch (err) {
   if (!(err instanceof OutOfTime)) {
