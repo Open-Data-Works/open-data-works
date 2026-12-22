@@ -14,6 +14,7 @@ import { WEBSITE_STATUSES, refreshNoneStatusStatement } from "./website-absence.
 import {
   ACCEPT_SCORE,
   assessHomepage,
+  isGeoBlockPage,
   clientRedirectTarget,
   carriesAds,
   atSiteRoot,
@@ -1121,8 +1122,10 @@ async function assessAndStore(
   /** Set to follow a civic link (followCivicLink); pages fetched elsewhere are judged as given. */
   fetchFn: typeof fetch | null = null,
 ): Promise<CheckResult> {
-  const page = { ...fetched, finalUrl: cleanLandingUrl(fetched.finalUrl) };
-  let assessed = assessHomepage(gov, page);
+  const read = { ...fetched, finalUrl: cleanLandingUrl(fetched.finalUrl) };
+  let assessed = assessHomepage(gov, read);
+  // A location block stands in front of the site; it is not where the site lives.
+  const page = isGeoBlockPage(read) ? { ...read, finalUrl: url } : read;
   let linked: FetchedPage | null = null;
   if (fetchFn)
     ({ assessment: assessed, linked } = await readErrorHomepage(fetchFn, gov, page, assessed));
@@ -1292,7 +1295,7 @@ export async function verifyWebsiteCandidates(
       fetchFn,
       await applyPeerSiteGuard(
         db,
-        await applyCountyGuard(db, await applyParkedGuard(db, results), govs),
+        await applyCountyGuard(db, await applyParkedGuard(db, results, govs), govs),
         govs,
       ),
       started,
@@ -1526,22 +1529,29 @@ const VOUCHED: readonly string[] = ["registry_owner", ...Object.values(LISTED_BY
  * the external checker looks at it) until some check reads it.
  *
  * "Once read" is this candidate's own last check, whose mark every later failure keeps, or, for a
- * candidate no check has settled, another listing of the exact host (www. and bare hosts can
- * differ: chillicotheoh.gov was parked, www.chillicotheoh.gov is the city's). Another listing's
- * parking does not outweigh a researcher, who looked at the site and cited who names it.
+ * candidate no check has settled, another listing on the exact host, whatever its path (www. and
+ * bare hosts can differ: chillicotheoh.gov was parked, www.chillicotheoh.gov is the city's). A
+ * mark copied from the site's other listing (`same_site_as:`) counts for a registered .gov only.
+ * Another listing's parking does not outweigh a researcher, who looked at the site and cited who
+ * names it, nor a website the government already has.
  */
 export async function applyParkedGuard(
   db: D1Database,
   results: readonly CheckResult[],
+  govs: ReadonlyMap<string, GovernmentRow>,
 ): Promise<CheckResult[]> {
   const onSource = (r: CheckResult) =>
     r.assessment.verdict === "accepted" &&
     r.assessment.reasons.some((x) => VOUCHED.includes(x)) &&
     r.assessment.reasons.some((x) => x.startsWith("blocked:"));
-  const own = (r: CheckResult) => PARKED_BEFORE_RE.test(r.candidate.reasons ?? "");
-  // Read as naming the government, or vouched for: a sibling's older row does not undo it.
+  const own = ({ candidate: c }: CheckResult) =>
+    PARKED_BEFORE_RE.test(c.reasons ?? "") &&
+    (c.source === CISA_SOURCE || !(c.reasons ?? "").includes('"same_site_as:'));
+  // The government's website now or until a requeue, read as naming the government, or vouched
+  // for: a sibling's older row does not undo it.
   const settled = (c: ClaimedCandidate) =>
-    /"(?:title|text)_(?:phrase|name)"/.test(c.reasons ?? "") ||
+    govs.get(c.government_id)?.website_candidate_id === c.id ||
+    /"(?:(?:title|text)_(?:phrase|name)|host_name|requeued:[^"]*)"/.test(c.reasons ?? "") ||
     VOUCHED.some((x) => (c.reasons ?? "").includes(`"${x}"`));
   const asked = results.filter(
     (r) =>
@@ -1550,6 +1560,8 @@ export async function applyParkedGuard(
       !settled(r.candidate) &&
       !RESEARCH_SOURCES.includes(r.candidate.source),
   );
+  const hostOf = (gov: string, url: string) =>
+    `${gov} ${exactHost(normalizeCandidateUrl(url) ?? url) ?? url}`;
   const parked = new Set<string>();
   const ids = [...new Set(asked.map((r) => r.candidate.government_id))];
   for (let i = 0; i < ids.length; i += D1_MAX_PARAMS) {
@@ -1558,17 +1570,15 @@ export async function applyParkedGuard(
       .prepare(
         `SELECT government_id, url FROM website_candidates
          WHERE (reasons LIKE '%"parked_domain"%' OR reasons LIKE '%"${FORMERLY_PARKED}"%')
+           AND reasons NOT LIKE '%"same_site_as:%'
            AND government_id IN (${slice.map(() => "?").join(",")})`,
       )
       .bind(...slice)
       .all<{ government_id?: string; url?: string }>();
-    for (const x of rows)
-      if (x.government_id && x.url) parked.add(`${x.government_id} ${exactSiteKey(x.url)}`);
+    for (const x of rows) if (x.government_id && x.url) parked.add(hostOf(x.government_id, x.url));
   }
   const held = new Set(
-    asked.filter((r) =>
-      parked.has(`${r.candidate.government_id} ${exactSiteKey(r.candidate.url)}`),
-    ),
+    asked.filter((r) => parked.has(hostOf(r.candidate.government_id, r.candidate.url))),
   );
   return results.map((r) => {
     const a = r.assessment;
@@ -1613,6 +1623,8 @@ export async function acceptUnloadable(
       !RESEARCH_SOURCES.includes(c.source) ||
       !(c.source_ref ?? "").endsWith(UNLOADABLE_REF) ||
       r.assessment.verdict !== "unreachable" ||
+      // Parked when we last read it: the evidence may be older than the parking.
+      r.assessment.reasons.includes(FORMERLY_PARKED) ||
       !isConnectionLevel(r.assessment.reasons[0])
     )
       continue;
@@ -2099,7 +2111,7 @@ export async function recordExternalPages(
     db,
     await applyPeerSiteGuard(
       db,
-      await applyCountyGuard(db, await applyParkedGuard(db, results), govs),
+      await applyCountyGuard(db, await applyParkedGuard(db, results, govs), govs),
       govs,
     ),
     govs,

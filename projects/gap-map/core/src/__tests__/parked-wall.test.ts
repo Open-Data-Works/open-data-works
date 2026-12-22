@@ -3,6 +3,7 @@
 import { describe, it, expect } from "vitest";
 import {
   FORMERLY_PARKED,
+  UNLOADABLE_REF,
   externalQueue,
   recordExternalPages,
   verifyWebsiteCandidates,
@@ -88,13 +89,62 @@ describe("a formerly parked site behind a wall", () => {
     );
     expect(row(10).verdict).toBe("inconclusive");
   });
-  it("holds for the same host listed by a directory (Randall IA)", async () => {
+  it("holds for the same host listed by a directory (randalliowa.com)", async () => {
     const { row, check } = await setup(
       `(9, '1', 'http://www.coeymans.org', 'census', '2026-10-01', 'rejected', '2026-10-08', '["parked_domain","via:container"]'),
        (10, '1', 'http://www.coeymans.org/', 'directory', '2026-10-12', 'pending', NULL, NULL)`,
     );
     await check(10, WALL);
     expect(row(10)).toMatchObject({ verdict: "inconclusive" });
+  });
+});
+
+describe("whose parking counts", () => {
+  const CENSUS_PARKED = `(9, '1', 'http://www.coeymans.org', 'census', '2026-10-01', 'rejected', '2026-10-08', '["parked_domain"]')`;
+  it("holds a listing of a page under the parked host", async () => {
+    const { row, check } = await setup(
+      `${CENSUS_PARKED}, (10, '1', 'http://www.coeymans.org/index.html', 'directory', '2026-10-12', 'pending', NULL, NULL)`,
+    );
+    await check(10, WALL);
+    expect(row(10).verdict).toBe("inconclusive");
+  });
+  it.each([
+    ["cisa_dotgov", "inconclusive"],
+    ["directory", "accepted"],
+    ["ai", "accepted"],
+  ])("a mark copied from the other listing of the site: %s is %s", async (source, verdict) => {
+    const { row, check } = await setup(
+      `(10, '1', 'https://coeymans.gov/', '${source}', '2026-10-01', 'rejected', '2026-10-08', '["same_site_as:9","parked_domain"]')`,
+    );
+    await check(10, WALL);
+    expect(row(10).verdict).toBe(verdict);
+  });
+  it.each([
+    ["the current website, accepted on its host", '["host_name","civic_words","state"]', true],
+    ["a website sent back for another look", '["requeued:x"]', false],
+  ])("keeps %s", async (_, reasons, current) => {
+    const { row, check } = await setup(
+      `${CENSUS_PARKED}, (10, '1', 'https://www.coeymans.org/', 'directory', '2026-10-09', '${current ? "accepted" : "pending"}', '2026-10-20', '${reasons}')`,
+      current ? { url: "https://www.coeymans.org/", id: 10 } : undefined,
+    );
+    await check(10, WALL);
+    expect(row(10).verdict).toBe("accepted");
+  });
+  it("is not undone by old research on a site that will not load", async () => {
+    const { sqlite, row, check } = await setup(
+      `(10, '1', 'https://coeymans.org/', 'ai', '2026-10-01', 'rejected', '2026-10-08', '["parked_domain"]')`,
+    );
+    sqlite.exec(`UPDATE website_candidates SET source_ref = 'snapshot:1${UNLOADABLE_REF}';
+      INSERT INTO flow_runs (flow, subject_id, status, note, ran_at)
+        VALUES ('website_verify', '1', 'no_answer', 'https://coeymans.org/', '2026-12-20')`);
+    const dead = (input: RequestInfo | URL) =>
+      (input instanceof Request ? input.url : input.toString()).startsWith(
+        "https://cloudflare-dns.com/",
+      )
+        ? Promise.resolve(Response.json({ Status: 0, Answer: [{ type: 1, data: "192.0.2.1" }] }))
+        : Promise.reject(new Error("timed out"));
+    await check(10, dead);
+    expect(row(10).verdict).toBe("unreachable");
   });
 });
 
@@ -109,7 +159,7 @@ describe("a site behind a wall that was not parked", () => {
     accepted(
       `(10, '1', 'https://coeymans.gov/', 'cisa_dotgov', '2026-10-01', 'pending', NULL, NULL)`,
     ));
-  it("is not judged by another host's parking, not even its bare one (Chillicothe OH)", () =>
+  it("is not judged by another host's parking, not even its bare one (two hosts, two sites)", () =>
     accepted(
       `(9, '1', 'https://coeymans.gov/', 'cisa_dotgov', '2026-10-01', 'rejected', '2026-10-08', '["parked_domain"]'),
        (10, '1', 'https://www.coeymans.gov/', 'directory', '2026-10-09', 'pending', NULL, NULL)`,
@@ -128,5 +178,27 @@ describe("a site behind a wall that was not parked", () => {
     // Twice: the first wall replaces the page's evidence with the directory's word.
     for (let i = 0; i < 2; i++) await check(10, WALL);
     expect(row(10).verdict).toBe("accepted");
+  });
+});
+
+describe("a location block", () => {
+  it("is a wall in front of a registered .gov, never its address", async () => {
+    const { sqlite, row, check } = await setup(
+      `(10, '1', 'https://coeymans.gov/', 'cisa_dotgov', '2026-10-01', 'pending', NULL, NULL)`,
+    );
+    const blocked = (() => {
+      const r = new Response("<title>Access restricted</title>", {
+        headers: { "content-type": "text/html" },
+      });
+      Object.defineProperty(r, "url", { value: "https://geoblocked.im/" });
+      return Promise.resolve(r);
+    }) as unknown as typeof fetch;
+    await check(10, blocked);
+    expect(row(10)).toEqual({
+      verdict: "accepted",
+      reasons: ["registry_owner", "blocked:location", "via:worker"],
+    });
+    const site = sqlite.prepare("SELECT website_url FROM government_websites").get();
+    expect(site).toEqual({ website_url: "https://coeymans.gov/" });
   });
 });
