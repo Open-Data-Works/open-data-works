@@ -745,7 +745,7 @@ export function readerPacket(
   for (const [k, v] of Object.entries(row)) if (k !== "row_id" && k !== "k") stored[k] = v;
   const base = { n, stored, finalUrl: fetched.finalUrl ?? null };
   const body = fetched.body ?? "";
-  if (type === "agenda_items") return { ...base, agenda: legistarWindow(row, body) };
+  if (type === "agenda_items") return { ...base, ...legistarWindow(row, body) };
   if (!isWebPage(fetched))
     return {
       ...base,
@@ -770,13 +770,21 @@ export function readerPacket(
   };
 }
 
-function legistarWindow(row: CheckRow, body: string): Record<string, unknown>[] {
+/**
+ * The agenda around the judged row: PACKET_AGENDA_WINDOW rows on each side, and above them every
+ * row without a matter file. A section's heading is one of those, and it can stand hundreds of
+ * matters above its item (two rows of the 2026-12-21 check could not be judged for that).
+ */
+function legistarWindow(
+  row: CheckRow,
+  body: string,
+): { agenda: Record<string, unknown>[]; rowsLeftOutAbove: number } {
   let rows: Record<string, unknown>[] = [];
   try {
     const v: unknown = JSON.parse(body);
     if (Array.isArray(v)) rows = v as Record<string, unknown>[];
   } catch {
-    return [];
+    return { agenda: [], rowsLeftOutAbove: 0 };
   }
   const ordered = rows
     .map((r, i) => ({ r, i }))
@@ -794,7 +802,9 @@ function legistarWindow(row: CheckRow, body: string): Record<string, unknown>[] 
     ordered.findIndex((r) => String(r["EventItemId"]) === id),
   );
   const from = Math.max(0, at - PACKET_AGENDA_WINDOW);
-  return ordered.slice(from, at + PACKET_AGENDA_WINDOW + 1).map((r) => ({
+  const above = ordered.slice(0, from).filter((r) => !r["EventItemMatterId"]);
+  const shown = [...above, ...ordered.slice(from, at + PACKET_AGENDA_WINDOW + 1)];
+  const agenda = shown.map((r) => ({
     judged: String(r["EventItemId"]) === id,
     seq: r["EventItemAgendaSequence"] ?? null,
     number: r["EventItemAgendaNumber"] ?? null,
@@ -814,6 +824,7 @@ function legistarWindow(row: CheckRow, body: string): Record<string, unknown>[] 
         : [],
     ),
   }));
+  return { agenda, rowsLeftOutAbove: from - above.length };
 }
 
 // ── Readers and tally ───────────────────────────────────────────────────────────────────────

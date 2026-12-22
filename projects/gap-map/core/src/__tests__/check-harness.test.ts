@@ -600,6 +600,27 @@ describe("readerPacket", () => {
     // In agenda order (sequence), not the answer's order.
     expect(agenda.map((r) => r.seq)).toEqual([...agenda.map((r) => r.seq)].sort((a, b) => a - b));
   });
+
+  it("keeps every row without a matter above the window, where the item's heading can be", () => {
+    const many = Array.from({ length: 120 }, (_, i) => ({
+      ...lrow(i + 1, i + 1, `${i + 1}.`, `Item ${i + 1}`),
+      EventItemMatterId: 1000 + i,
+    }));
+    // Two headings far above the judged row: no matter, or the platform's 0.
+    Object.assign(many[2]!, { EventItemMatterId: null, EventItemTitle: "CONSENT AGENDA" });
+    Object.assign(many[9]!, { EventItemMatterId: 0, EventItemTitle: "Public works" });
+    const p = readerPacket(
+      "agenda_items",
+      1,
+      legistarRow({ vendor_item_id: "100" }),
+      page(JSON.stringify(many)),
+    );
+    const agenda = p["agenda"] as { judged: boolean; title: string }[];
+    expect(agenda.slice(0, 2).map((r) => r.title)).toEqual(["CONSENT AGENDA", "Public works"]);
+    expect(agenda.findIndex((r) => r.judged)).toBe(2 + PACKET_AGENDA_WINDOW);
+    // The reader is told how many rows above are not shown: 59 above the window, 2 of them kept.
+    expect(p["rowsLeftOutAbove"]).toBe(57);
+  });
 });
 
 describe("readers and tally", () => {
