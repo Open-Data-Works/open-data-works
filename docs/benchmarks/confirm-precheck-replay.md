@@ -68,12 +68,13 @@ Two random names per platform, our User-Agent, robots.txt first:
 | ------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | WordPress.com | redirect to `wordpress.com/typo/?subdomain=<name>` (robots.txt disallows it) | **Yes.** Three existing sites closed to crawlers were disallowed on their own host, with no redirect; a deleted one answered 410                      |
 | Google Sites  | redirect to Google's sign-in page, read before as a page that answered       | **No.** The sign-in page says nothing about what is behind it. We knew no private site's address to compare, so this rests on the made-up names alone |
-| GovOffice     | its own `/404.htm`, served with status 200                                   | Yes: the address serves only a 404                                                                                                                    |
+| GovOffice     | its own `/404.htm`, served with status 200                                   | Yes, when that 404 page is served; a wall or server error there is not read as absent. No private GovOffice site was compared                         |
 | Weebly        | 404                                                                          | Yes (unchanged)                                                                                                                                       |
 
 So WordPress's typo redirect and GovOffice's 404 page are `absent`; a Google sign-in is a gap and
 keeps needs-model. A platform page that answered but was not read (only `--v3` reads them) is now a
-gap too: the false WordPress wall had been hiding that such a page raised no reason at all.
+gap too, as is a platform guess whose host failed or did not answer: the false WordPress wall had
+been hiding that these raised no reason at all.
 
 ## Replay
 

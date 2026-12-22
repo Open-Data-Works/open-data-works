@@ -490,6 +490,9 @@ export interface StepResult {
 }
 
 const WALL_RE = /^(?:wall_|http_40[36]$|robots$)/;
+/** The host failed or did not answer: nothing was learned about the address. */
+const FAILED_RE =
+  /^(?:http_5\d\d|no_answer|robots_unreachable|robots_crawl_delay|too_many_redirects)$/;
 
 /** Steps 1, 2, 3 and 5 of a dossier, as recorded with a not found. */
 export function scriptedSteps(
@@ -518,6 +521,8 @@ export function scriptedSteps(
     // A platform page that answered but was not read (only --v3 reads them) may be its site.
     if (f.role === "platform" && f.outcome === "fetched" && !f.read)
       s.gaps.push(`hosting platform: ${f.url} answered but was not read`);
+    if (f.role === "platform" && FAILED_RE.test(f.outcome))
+      s.gaps.push(`hosting platform: ${f.url} could not be read (${f.outcome})`);
     if (f.outcome === "fetched") s.answered++;
     if (WALL_RE.test(f.outcome)) s.walls.push(f.url);
     if (f.outcome === "fetched" && (f.read?.namesGovernment || f.role === "county_page"))

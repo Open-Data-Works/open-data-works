@@ -390,6 +390,24 @@ describe("guessed hosting-platform addresses (tasks/odw-v-precheck-hosting-wall)
     });
   });
 
+  it("keeps a blocked GovOffice 404 page a wall, and a failing one a gap", () => {
+    const url = "https://exampletownship.govoffice.com/";
+    const at = (outcome: string) =>
+      platform(f({ url, role: "platform", outcome, finalUrl: `${url}404.htm` }));
+    expect(at("wall_403").walls).toEqual([url]);
+    expect(at("wall_403").absent).toBeUndefined();
+    expect(at("http_500").gaps).toEqual([expect.stringContaining("http_500")]);
+    expect(at("http_500").absent).toBeUndefined();
+  });
+
+  it.each(["http_503", "no_answer", "robots_unreachable"])(
+    "makes a %s platform guess a gap",
+    (o) => {
+      const s = platform(f({ url: WP, role: "platform", outcome: o }));
+      expect(s.gaps).toEqual([expect.stringContaining(o)]);
+    },
+  );
+
   it("makes a platform page that answered but was not read a gap: it may be the site", () => {
     const s = platform(f({ url: WP, role: "platform", finalUrl: WP }));
     expect(s.answered).toBe(1);

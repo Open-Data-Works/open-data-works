@@ -467,7 +467,7 @@ export function autoHandle(d: Dossier): AutoHandling {
  * Null for everything else, and for any address not guessed (a listed address is not judged here).
  */
 export function guessedPlatformAnswer(
-  f: Pick<DossierFetch, "role" | "url" | "finalUrl">,
+  f: Pick<DossierFetch, "role" | "url" | "outcome" | "finalUrl">,
 ): "absent" | "unknown" | null {
   if (f.role !== "platform" || !f.finalUrl) return null;
   let asked: URL;
@@ -489,7 +489,9 @@ export function guessedPlatformAnswer(
   if (
     /^[a-z0-9-]+\.govoffice\.com$/.test(asked.hostname) &&
     final.hostname === asked.hostname &&
-    final.pathname === "/404.htm"
+    final.pathname === "/404.htm" &&
+    // Only a 404 page that was served: a firewall or a server error there is not an answer.
+    (f.outcome === "fetched" || f.outcome === "http_404")
   )
     return "absent";
   if (asked.hostname === "sites.google.com" && final.hostname === "accounts.google.com")
