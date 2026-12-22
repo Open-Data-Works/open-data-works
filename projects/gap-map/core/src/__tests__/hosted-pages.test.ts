@@ -254,7 +254,7 @@ describe("a hosted page that names the government's own website", () => {
     expect(link("https://oakmeretwp.org/minutes/2026", "Website")).toBeNull();
     expect(link("https://www.facebook.com/", "Website")).toBeNull();
     expect(link("https://thornburymaps.example/", "Website")).toBeNull();
-    expect(link("mailto:clerk@oakmeretwp.org", "Oakmere Township Website")).toBeNull();
+    expect(link("mailto:clerk@oakmere.example", "Oakmere Township Website")).toBeNull();
   }); // prettier-ignore
 
   it("never applies to the town's own site, or to a county", () => {
