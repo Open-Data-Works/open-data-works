@@ -8,6 +8,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { drawSeeded } from "../check-harness.js";
 import { isAccuracyBenchmark } from "../release-v1.js";
 
 const SCRIPT = resolve(__dirname, "../../../scripts/check-harness.mjs");
@@ -167,6 +168,47 @@ describe("check-harness.mjs", () => {
     };
     expect(s.rows.map((x) => x.n)).toEqual([1, 2, 3, 4]);
     expect(s.rows.every((x) => x.source_n === 7)).toBe(true);
+  });
+
+  it("meetings: prints the draw's SQL, and refuses rows that are not in the seed's order", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "check-"));
+    const file = join(dir, "rows.json");
+    const args = ["draw", "--dir", dir, "--type", "meetings", "--seed", "20261222"];
+    const more = ["--since", "2026-12-21T08:00:00Z", "--strata", "legistar=2,escribe=3"];
+    let r = await run([...args, ...more, "--print-sql"]);
+    expect(r.code, r.stderr).toBe(0);
+    const printed = r.stdout.trim().split("\n");
+    expect(printed.map((l) => (JSON.parse(l) as { binds: unknown[] }).binds)).toEqual([
+      ["legistar", "2026-12-21T08:00:00Z", 2],
+      ["escribe", "2026-12-21T08:00:00Z", 3],
+    ]);
+
+    const inOrder = drawSeeded([{ id: 5 }, { id: 6 }, { id: 7 }], {
+      kind: "lcg2",
+      seed: 20261222,
+      n: 3,
+      idOf: (x) => x.id,
+    }).map((x) => ({ row_id: x.id, platform: "legistar" }));
+    const given = [...inOrder, { row_id: 9, platform: "escribe" }];
+    writeFileSync(file, JSON.stringify(given));
+    r = await run([...args, ...more, "--d1-rows", file]);
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stdout).toMatch(/escribe: the frame holds 1 of the 3 asked/);
+    const sample = JSON.parse(readFileSync(join(dir, "sample.json"), "utf8")) as {
+      strata: Record<string, number>;
+      rows: { n: number; row_id: number }[];
+    };
+    expect(sample.strata).toEqual({ legistar: 2, escribe: 1 });
+    expect(sample.rows.map((x) => x.row_id)).toEqual(
+      [...inOrder.slice(0, 2), given[3]!].map((x) => x.row_id),
+    );
+
+    writeFileSync(file, JSON.stringify([...inOrder].reverse()));
+    r = await run([...args, ...more, "--d1-rows", file]);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toMatch(/not in the seed's order/);
+    r = await run([...args, "--since", "2026-12-21T08:00:00Z"]);
+    expect(r.stderr).toMatch(/--strata/);
   });
 
   it("draws, fetches, triages, tallies and writes the benchmark", async () => {

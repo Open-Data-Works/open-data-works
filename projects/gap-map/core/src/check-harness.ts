@@ -29,6 +29,16 @@ import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import type { VendorCategory } from "./vendors.js";
 import { extractOutboundLinksWithText } from "./html.js";
 import { pageFeatures } from "./page-features.js";
+import {
+  meetingEvidence,
+  meetingPacket,
+  meetingRecordAndAgenda,
+  meetingSourceEvidence,
+  meetingSourcePacket,
+  type EvidencePage,
+  type EvidenceUrl,
+} from "./check-meetings.js";
+import { MEETING_PLATFORMS, isRefreshSince, type MeetingPlatform } from "./meetings.js";
 import { isAccuracyBenchmark, type AccuracyBenchmark } from "./release-v1.js";
 import { wilson } from "./trust.js";
 
@@ -128,8 +138,24 @@ export function drawSeeded<T>(
 // ── Check types ─────────────────────────────────────────────────────────────────────────────
 
 /** The checks the route draws (findings draw from a rows file: their frames are their own SQL). */
-export const CHECK_TYPES = ["websites", "essentials", "agenda_items"] as const;
+export const CHECK_TYPES = [
+  "websites",
+  "essentials",
+  "agenda_items",
+  "meeting_sources",
+  "meetings",
+] as const;
 export type CheckType = (typeof CHECK_TYPES)[number];
+/**
+ * Types judged on several pages (check-meetings.ts), drawn per platform from the sources first
+ * loaded since a time: `since` and `platform` are required.
+ */
+export const MEETING_CHECK_TYPES = ["meeting_sources", "meetings"] as const;
+export type MeetingCheckType = (typeof MEETING_CHECK_TYPES)[number];
+export function isMeetingCheckType(v: unknown): v is MeetingCheckType {
+  return typeof v === "string" && (MEETING_CHECK_TYPES as readonly string[]).includes(v);
+}
+
 /** Types the script handles: the routed ones plus `rows` (a finding's sample, from a file). */
 export type HarnessType = CheckType | "rows";
 
@@ -181,6 +207,23 @@ export const CHECK_TYPE_SPECS: Record<CheckType, CheckTypeSpec> = {
     bar: 0.95,
     frame: "live agenda items of the platform (superseded_at IS NULL)",
   },
+  meeting_sources: {
+    dataset: "meetings",
+    key: "lcg2",
+    keyId: "meeting_sources.id",
+    measure: "The meetings portal belongs to this government",
+    bar: 0.95,
+    frame: "active meeting sources of the platform whose first meeting was first seen since",
+  },
+  meetings: {
+    dataset: "meetings",
+    key: "lcg2",
+    keyId: "meetings.id",
+    measure: "Date, body, links open the right document, and it is a real meeting",
+    bar: 0.95,
+    frame:
+      "meetings not withdrawn of active sources of the platform whose first meeting was first seen since",
+  },
 };
 
 export interface CheckSampleQuery {
@@ -188,7 +231,9 @@ export interface CheckSampleQuery {
   seed: number;
   n: number;
   category?: VendorCategory;
-  platform?: CheckAgendaPlatform;
+  platform?: CheckAgendaPlatform | MeetingPlatform;
+  /** Meetings types: only sources with no meeting first seen before this UTC time. */
+  since?: string;
 }
 
 /** A query's problems, or [] (the route answers 400 with them). */
@@ -198,6 +243,7 @@ export function checkSampleProblems(q: {
   n?: unknown;
   category?: unknown;
   platform?: unknown;
+  since?: unknown;
 }): string[] {
   const out: string[] = [];
   if (!isCheckType(q.type)) out.push(`type must be one of ${CHECK_TYPES.join(", ")}`);
@@ -211,9 +257,27 @@ export function checkSampleProblems(q: {
   if (q.type === "agenda_items") {
     if (!(CHECK_AGENDA_PLATFORMS as readonly unknown[]).includes(q.platform))
       out.push(`platform must be one of ${CHECK_AGENDA_PLATFORMS.join(", ")}`);
-  } else if (q.platform !== undefined) out.push("platform is for type agenda_items only");
+  } else if (isMeetingCheckType(q.type)) {
+    if (!(MEETING_PLATFORMS as readonly unknown[]).includes(q.platform))
+      out.push(`platform must be one of ${MEETING_PLATFORMS.join(", ")}`);
+  } else if (q.platform !== undefined)
+    out.push(`platform is for types agenda_items, ${MEETING_CHECK_TYPES.join(", ")} only`);
+  if (isMeetingCheckType(q.type)) {
+    if (!isRefreshSince(q.since)) out.push("since must be an ISO UTC time (2026-12-21T08:00:00Z)");
+  } else if (q.since !== undefined)
+    out.push(`since is for types ${MEETING_CHECK_TYPES.join(", ")} only`);
   return out;
 }
+
+/**
+ * A source loaded for the first time since `since`: it holds a meeting and none first seen before.
+ * An older source is left at its first old meeting (index on meeting_source_id), so the cost is
+ * about the new sources' own meetings.
+ */
+const NEW_SOURCE_SQL = `s.platform = ? AND s.status = 'active'
+    AND EXISTS (SELECT 1 FROM meetings x WHERE x.meeting_source_id = s.id)
+    AND NOT EXISTS (SELECT 1 FROM meetings x WHERE x.meeting_source_id = s.id
+      AND x.first_seen_at < ?)`;
 
 /**
  * The draw's SQL: the frame keyed and cut to n first, then the columns joined for those rows only
@@ -276,6 +340,51 @@ ORDER BY f.k, f.item_id`,
         binds: [q.platform!, q.n],
       };
     }
+    case "meeting_sources": {
+      const k = seedKeySql("lcg2", "s.id", q.seed);
+      return {
+        sql: `WITH f AS (
+  SELECT s.id AS source_id, ${k} AS k
+  FROM meeting_sources s
+  WHERE ${NEW_SOURCE_SQL}
+  ORDER BY k, source_id LIMIT ?)
+SELECT f.source_id AS row_id, f.source_id, s.government_id, g.name, g.state, g.gov_type,
+       g.county_name, g.population, s.platform, s.tenant, s.portal_url, gw.website_url,
+       (SELECT COUNT(*) FROM meetings m WHERE m.meeting_source_id = s.id) AS meetings,
+       (SELECT MAX(m.meeting_date) FROM meetings m WHERE m.meeting_source_id = s.id) AS latest_date,
+       (SELECT json_group_array(b) FROM (SELECT DISTINCT m.body AS b FROM meetings m
+         WHERE m.meeting_source_id = s.id AND m.body IS NOT NULL ORDER BY b LIMIT 15)) AS bodies,
+       (SELECT m.agenda_url FROM meetings m WHERE m.meeting_source_id = s.id
+         AND m.agenda_url IS NOT NULL ORDER BY m.meeting_date DESC, m.id LIMIT 1) AS agenda_url
+FROM f JOIN meeting_sources s ON s.id = f.source_id
+JOIN governments g ON g.id = s.government_id
+LEFT JOIN government_websites gw ON gw.government_id = s.government_id
+ORDER BY f.k, f.source_id`,
+        binds: [q.platform!, q.since!, q.n],
+      };
+    }
+    case "meetings": {
+      const k = seedKeySql("lcg2", "m.id", q.seed);
+      return {
+        sql: `WITH src AS (
+  SELECT s.id FROM meeting_sources s WHERE ${NEW_SOURCE_SQL}),
+f AS (
+  SELECT m.id AS meeting_id, ${k} AS k
+  FROM src CROSS JOIN meetings m ON m.meeting_source_id = src.id
+  LEFT JOIN meeting_details d ON d.meeting_id = m.id
+  WHERE d.withdrawn_at IS NULL
+  ORDER BY k, meeting_id LIMIT ?)
+SELECT f.meeting_id AS row_id, f.meeting_id, s.id AS source_id, m.government_id, g.name, g.state,
+       g.gov_type, s.platform, s.tenant, s.portal_url, m.vendor_event_id, m.body, m.title,
+       m.meeting_date, m.meeting_time, m.cancelled, m.agenda_url, m.minutes_url, m.video_url,
+       m.detail_url, m.first_seen_at
+FROM f JOIN meetings m ON m.id = f.meeting_id
+JOIN meeting_sources s ON s.id = m.meeting_source_id
+JOIN governments g ON g.id = m.government_id
+ORDER BY f.k, f.meeting_id`,
+        binds: [q.platform!, q.since!, q.n],
+      };
+    }
   }
 }
 
@@ -294,10 +403,19 @@ export function fetchUrlOf(type: HarnessType, row: CheckRow): string | null {
       return null;
     }
   }
+  if (isMeetingCheckType(type)) return evidenceUrlsOf(type, row)[0]?.url ?? null;
   const url = row["url"];
   if (typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
   if (type === "essentials" && pausedHost(url)) return null;
   return url;
+}
+
+/** Every page a row is judged on, its main one first (one page, except the meetings types). */
+export function evidenceUrlsOf(type: HarnessType, row: CheckRow): EvidenceUrl[] {
+  if (type === "meeting_sources") return meetingSourceEvidence(row);
+  if (type === "meetings") return meetingEvidence(row);
+  const url = fetchUrlOf(type, row);
+  return url === null ? [] : [{ role: "record", url }];
 }
 
 /**
@@ -353,7 +471,11 @@ export interface ShadowCall {
   verdict: "correct" | "wrong";
 }
 
-export const SHADOW_RULES = ["legistar_nearest_heading", "legistar_not_an_item"] as const;
+export const SHADOW_RULES = [
+  "legistar_nearest_heading",
+  "legistar_not_an_item",
+  "meeting_record_and_agenda",
+] as const;
 export type ShadowRule = (typeof SHADOW_RULES)[number];
 /** The judged rows (all agreeing) a shadow rule needs before it may decide rows by itself. */
 export const SHADOW_GRADUATION_ROWS = 60;
@@ -391,6 +513,42 @@ export function triageRow(type: HarnessType, row: CheckRow, fetched: CheckFetch 
   }
   if (type === "agenda_items") return triageLegistar(row, fetched.body ?? "");
   return { decided: false, reason: "page to read" };
+}
+
+/**
+ * The meetings types' triage. The only certain case is that nothing could be read; everything else
+ * goes to the readers, a dead link included (they see each page's outcome).
+ */
+export function triageEvidence(
+  type: MeetingCheckType,
+  row: CheckRow,
+  evidence: readonly EvidencePage[],
+): Triage {
+  if (evidence.length === 0) return auto("not_judged", "not_fetched", "not_fetched");
+  if (evidence.every((p) => p.outcome !== "fetched") && !evidence.some((p) => isDead(p.outcome)))
+    return auto("not_judged", evidence[0]!.outcome, "nothing_to_read");
+  const sure = type === "meetings" && meetingRecordAndAgenda(row, evidence);
+  return {
+    decided: false,
+    reason: "pages to read",
+    ...(sure
+      ? { shadow: { rule: "meeting_record_and_agenda" as const, verdict: "correct" as const } }
+      : {}),
+  };
+}
+
+const isDead = (outcome: string) => outcome === "http_404" || outcome === "http_410";
+
+/** The reader's packet for a meetings type. */
+export function evidencePacket(
+  type: MeetingCheckType,
+  n: number,
+  row: CheckRow,
+  evidence: readonly EvidencePage[],
+): Record<string, unknown> {
+  return type === "meeting_sources"
+    ? meetingSourcePacket(n, row, evidence)
+    : meetingPacket(n, row, evidence);
 }
 
 /** A vendor id as text (D1 may hand a numeric id back as a number). */
@@ -888,12 +1046,19 @@ export function benchmarkOf(input: {
   excluded?: number;
   /** The frame held fewer rows than asked: the sample is the whole frame. */
   exhausted?: boolean;
+  /** Meetings types: the frame's start, and the rows drawn per platform. */
+  since?: string;
+  strata?: Record<string, number>;
 }): AccuracyBenchmark & Record<string, unknown> {
   const spec = CHECK_TYPE_SPECS[input.type];
   const t = input.tally;
   const ruled = Object.values(t.runCard.decided_by_rule).reduce((s, x) => s + x, 0);
+  const strata = Object.entries(input.strata ?? {});
   const method = [
-    `Seeded draw from the ${spec.frame}${input.category ? ` (${input.category})` : ""}: ${seedKeyText(spec.key, spec.keyId, input.seed)}, ordered by key then id, ${input.excluded ? `leaving out ${input.excluded} ids drawn by earlier checks, ` : ""}${input.exhausted ? `all ${t.drawn} rows of the frame` : `first ${t.drawn}`} (GET /admin/check-sample).`,
+    `Seeded draw from the ${spec.frame}${input.since ? ` ${input.since}` : ""}${input.category ? ` (${input.category})` : ""}: ${seedKeyText(spec.key, spec.keyId, input.seed)}, ordered by key then id, ${input.excluded ? `leaving out ${input.excluded} ids drawn by earlier checks, ` : ""}${input.exhausted ? `all ${t.drawn} rows of the frame` : `first ${t.drawn}`} (GET /admin/check-sample).`,
+    strata.length
+      ? `Drawn per platform, the first rows of each in key order: ${strata.map(([p, c]) => `${p} ${c}`).join(", ")}; the platforms' shares of the sample are not their shares of the data.`
+      : "",
     "Each source fetched once with projects/gap-map/scripts/check-harness.mjs fetch (check-fetch.mjs etiquette: project user agent, robots.txt obeyed, >= 2 s per host; walls recorded, never worked around).",
     ruled
       ? `${ruled} rows were settled by the harness's certain rules (core/src/check-harness.ts TRIAGE_RULES: ${Object.keys(t.runCard.decided_by_rule).join(", ")}); the other ${t.readers.rows} were judged by two readers blind to each other, with a third reading of ${t.readers.third_readings}.`

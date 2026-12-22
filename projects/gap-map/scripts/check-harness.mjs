@@ -5,6 +5,11 @@
 //
 //   draw    --dir D --type websites|essentials|agenda_items --seed S --n N
 //           [--category C] [--platform legistar] [--exclude FILE] [--api URL] [--secret-file P]
+//   draw    --dir D --type meeting_sources|meetings --since 2026-12-21T08:00:00Z --seed S
+//           --strata agendacenter=36,civicclerk=28 [--exclude FILE]
+//             (sources first loaded since then, or their meetings; so many rows per platform)
+//           [--print-sql | --d1-rows FILE]   (while the route is not deployed: print the draw's own
+//             SQL, run it through the D1 connector, hand back its rows; their seeded order is checked)
 //   draw    --dir D --type rows --rows FILE --seed S --n N [--key lcg1|lcg2|knuth] [--id-field id]
 //             (a finding's sample: FILE is its sample SQL's result, a JSON array of objects)
 //   fetch   --dir D [--min-delay-ms 3000] [--retry]   (check-fetch.mjs etiquette; resumable;
@@ -37,15 +42,25 @@ import {
   SEED_KEYS,
   benchmarkOf,
   combineVerdicts,
+  checkSampleSql,
   drawSeeded,
-  fetchUrlOf,
+  evidencePacket,
+  evidenceUrlsOf,
   findingSampleOf,
+  isMeetingCheckType,
   parseReaderAnswers,
   readerPacket,
   tallyCheck,
   thirdReadingNeeded,
+  triageEvidence,
   triageRow,
+  CHECK_TYPE_SPECS,
+  seedKeyText,
 } from "../core/dist/index.js";
+import { pdfPageOneText } from "../core/dist/pdf-text.js";
+
+/** Sites a fetch reads side by side. */
+const FETCH_SITES = 8;
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const args = process.argv.slice(2);
@@ -99,10 +114,91 @@ function excludeSet() {
   return new Set(ids.map(Number).filter((x) => Number.isInteger(x)));
 }
 
+/** `--strata a=3,b=2` → [["a", 3], ["b", 2]]. */
+function strataArg() {
+  const v = option(args, "strata", undefined);
+  if (!v) fail("--strata PLATFORM=N[,PLATFORM=N] is required for the meetings types");
+  const out = v.split(",").map((x) => {
+    const m = /^([a-z]+)=([1-9]\d*)$/.exec(x.trim());
+    if (!m) fail(`--strata: ${x} is not PLATFORM=N`);
+    return [m[1], Number(m[2])];
+  });
+  if (new Set(out.map(([p]) => p)).size !== out.length) fail("--strata names a platform twice");
+  return out;
+}
+
+/** The meetings types: one draw per platform, pooled; each stratum is cut in key order. */
+async function drawMeetings(dir, type, seed) {
+  const since = option(args, "since", undefined);
+  const strata = strataArg();
+  const exclude = excludeSet();
+  const queries = strata.map(([platform, n]) => ({
+    type,
+    seed,
+    n: Math.min(MAX_CHECK_SAMPLE, n + exclude.size),
+    platform,
+    since,
+  }));
+  if (args.includes("--print-sql")) {
+    for (const q of queries) process.stdout.write(`${JSON.stringify(checkSampleSql(q))}\n`);
+    return;
+  }
+  const file = option(args, "d1-rows", undefined);
+  const given = file ? readJson(file) : null;
+  if (given && !Array.isArray(given)) fail("--d1-rows must hold a JSON array of rows");
+  const call = given ? null : adminClient(args);
+  const rows = [];
+  const drawn = {};
+  let exhausted = false;
+  for (const [i, [platform, n]] of strata.entries()) {
+    const q = queries[i];
+    let got;
+    if (given) {
+      got = given.filter((r) => r.platform === platform);
+      const { key } = CHECK_TYPE_SPECS[type];
+      const ordered = drawSeeded(got, {
+        kind: key,
+        seed,
+        n: got.length || 1,
+        idOf: (r) => r.row_id,
+      });
+      if (ordered.some((r, k) => r.row_id !== got[k].row_id))
+        fail(`--d1-rows: the ${platform} rows are not in the seed's order: not this draw`);
+    } else {
+      const qs = new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)]));
+      got = (await call("GET", `/admin/check-sample?${qs}`)).rows;
+    }
+    const kept = got.filter((r) => !exclude.has(Number(r.row_id))).slice(0, n);
+    if (kept.length < n) {
+      if (got.length === q.n) fail(`${platform}: only ${kept.length} rows left after --exclude`);
+      exhausted = true;
+      process.stdout.write(`${platform}: the frame holds ${kept.length} of the ${n} asked\n`);
+    }
+    drawn[platform] = kept.length;
+    rows.push(...kept);
+  }
+  const spec = CHECK_TYPE_SPECS[type];
+  writeJson(join(dir, "sample.json"), {
+    type,
+    seed,
+    n: rows.length,
+    since,
+    strata: drawn,
+    ...(exhausted ? { exhausted_strata: true } : {}),
+    ...(exclude.size ? { excluded_ids: [...exclude].sort((x, y) => x - y) } : {}),
+    key: seedKeyText(spec.key, spec.keyId, seed),
+    frame: spec.frame,
+    drawn_at: new Date().toISOString(),
+    rows: rows.map((r, i) => ({ ...r, n: i + 1 })),
+  });
+  process.stdout.write(`drew ${rows.length} rows (${type}, seed ${seed}) into ${dir}\n`);
+}
+
 async function draw() {
   const dir = workDir();
   const type = option(args, "type", undefined);
   const seed = intArg("seed");
+  if (isMeetingCheckType(type)) return drawMeetings(dir, type, seed);
   const n = intArg("n");
   if (n < 1 || (type !== "rows" && n > MAX_CHECK_SAMPLE))
     fail(`--n must be from 1 to ${MAX_CHECK_SAMPLE}`);
@@ -185,10 +281,9 @@ async function fetchAll() {
     .filter((x) => x !== undefined)
     .map(Number);
   let next = used.length ? Math.max(...used) + 1 : 0;
-  const urls = [...new Set(s.rows.map((r) => fetchUrlOf(s.type, r)).filter((u) => u !== null))];
+  const urls = [...new Set(s.rows.flatMap((r) => evidenceUrlsOf(s.type, r).map((e) => e.url)))];
   const { politeFetch } = createPoliteFetcher({ minDelayMs: minDelay });
-  for (const url of urls) {
-    if (byUrl.has(url)) continue;
+  const readOne = async (url) => {
     const got = await politeFetch(url);
     const entry = { url, outcome: got.outcome };
     if (got.body) {
@@ -201,11 +296,38 @@ async function fetchAll() {
     byUrl.set(url, entry);
     writeJson(fp, [...byUrl.values()]);
     process.stdout.write(`${entry.outcome}\t${url}\n`);
+  };
+  // One request at a time per site, a vendor's tenants together (x.api.civicclerk.com and
+  // y.api.civicclerk.com are one site); up to FETCH_SITES sites side by side.
+  const bySite = new Map();
+  for (const url of urls.filter((u) => !byUrl.has(u))) {
+    const site = new URL(url).hostname.toLowerCase().split(".").slice(-2).join(".");
+    bySite.set(site, [...(bySite.get(site) ?? []), url]);
   }
+  const queue = [...bySite.values()];
+  await Promise.all(
+    Array.from({ length: FETCH_SITES }, async () => {
+      for (let list = queue.shift(); list; list = queue.shift())
+        for (const url of list) await readOne(url);
+    }),
+  );
   writeJson(fp, [...byUrl.values()]);
 }
 
-function triage() {
+/** A fetched answer with its body, and a PDF's page-1 text for the meetings types. */
+async function evidenceOf(dir, e, f) {
+  if (!f.file) return { ...e, ...f };
+  const bytes = readFileSync(join(dir, f.file));
+  if (!bytes.subarray(0, 1024).toString("latin1").includes("%PDF-"))
+    return { ...e, ...f, body: bytes.toString("utf8") };
+  const pdfText = await pdfPageOneText(bytes).then(
+    (p) => p.text,
+    () => "",
+  );
+  return { ...e, ...f, pdfText };
+}
+
+async function triage() {
   const dir = workDir();
   const asParsed = args.includes("--as-parsed");
   const s = sample(dir);
@@ -214,7 +336,19 @@ function triage() {
   const out = [];
   const packets = [];
   for (const row of s.rows) {
-    const url = fetchUrlOf(s.type, row);
+    if (isMeetingCheckType(s.type)) {
+      const evidence = [];
+      for (const e of evidenceUrlsOf(s.type, row)) {
+        const f = fetched.get(e.url);
+        if (!f) fail(`row ${row.n}: ${e.url} not fetched yet; run fetch first`);
+        evidence.push(await evidenceOf(dir, e, f));
+      }
+      const t = triageEvidence(s.type, row, evidence);
+      out.push({ n: row.n, row_id: row.row_id, triage: t });
+      if (!t.decided) packets.push(evidencePacket(s.type, row.n, row, evidence));
+      continue;
+    }
+    const url = evidenceUrlsOf(s.type, row)[0]?.url ?? null;
     const f = url ? fetched.get(url) : undefined;
     if (url && !f) fail(`row ${row.n}: ${url} not fetched yet; run fetch first`);
     const got = f
@@ -337,6 +471,8 @@ function tally() {
       rowIds: verdicts.map((v) => s.rows.find((r) => r.n === v.n)?.[idName] ?? v.row_id),
       ...(s.excluded_ids?.length ? { excluded: s.excluded_ids.length } : {}),
       ...(s.exhausted ? { exhausted: true } : {}),
+      ...(s.since ? { since: s.since } : {}),
+      ...(s.strata ? { strata: s.strata } : {}),
     });
     writeJson(out, b);
     process.stdout.write(`benchmark written to ${out}\n`);
