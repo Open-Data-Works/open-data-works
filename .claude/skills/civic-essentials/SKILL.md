@@ -882,8 +882,13 @@ verdict, note}]}` (≤ 50 a post; unknown ids refuse the post; a target the samp
 --platform <p> [--samples FILE]` (dry run: meetings that would change, sample rows), then
      with `--apply` (`POST /admin/meetings/reshape`, dry run by default, ≤ 200 meetings a call,
      resumable with `--after-id`). It re-parses the stored answer each row was written from
-     (`meetings.snapshot_id`), writes only body and title, keeps the snapshot, skips a row a load
+     (`meetings.snapshot_id`), writes only body and title (or the flag, below), keeps the snapshot, skips a row a load
      changed meanwhile, and logs flow `meetings_reshape`.
+   - **Cancelled meetings:** `meetings.cancelled` is what the platform's own record says (title, body,
+     document labels), decided only by `core/src/meeting-flags.ts`; every load rewrites it. After a
+     change there, run the same script with `--field cancelled` (writes only the flag). Never set the
+     flag from a document's text: the next load would undo it, and the text rules are not ready
+     (`docs/audits/meeting-flags-2026-12-22/README.md`).
 5. **Measure** with `GET /admin/meetings/status` (read-only): sources by platform and status, last
    fetch, meetings with agenda / minutes / video, upcoming, details, withdrawn, documents by kind,
    `meetings_load` runs of the last 7 days, extractions and check verdicts per sample.

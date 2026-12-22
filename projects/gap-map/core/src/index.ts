@@ -734,6 +734,8 @@ export {
   recordMeetingSnapshot,
   reshapeMeetings,
   MAX_MEETING_RESHAPE_PAGE,
+  MEETING_RESHAPE_FIELDS,
+  isMeetingReshapeField,
   MEETINGS_RESHAPE_FLOW,
   refreshMeetingSources,
   isRefreshSince,

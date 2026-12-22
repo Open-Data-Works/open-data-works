@@ -11,6 +11,7 @@ import {
   MeetingCheckError,
   MeetingInputError,
   isMeetingPlatform,
+  isMeetingReshapeField,
   isStateCode,
   listMeetingSources,
   meetingsIndexStatus,
@@ -30,6 +31,7 @@ import {
   refreshMeetingSources,
   reshapeMeetings,
   MAX_MEETING_RESHAPE_PAGE,
+  MEETING_RESHAPE_FIELDS,
   DocTextError,
   MAX_MEETING_DOCUMENT_BYTES,
   MeetingDocumentError,
@@ -288,8 +290,9 @@ meetings.post("/doc-texts", async (c) => {
   }
 });
 
-// POST /admin/meetings/reshape {platform, after_id?, limit?, dry_run?} — re-shapes one platform's
-// meetings' body and title from the stored listing answer each row was written from, with today's
+// POST /admin/meetings/reshape {platform, field?, after_id?, limit?, dry_run?} — re-shapes one
+// platform's meetings' body and title (field "text", the default) or cancelled flag (field
+// "cancelled", core meeting-flags.ts) from the stored listing answer each row was written from, with today's
 // parser (core reshapeMeetings): no request to the platform, same snapshot. dry_run defaults to
 // true: counts and sample rows, writes nothing. ≤ MAX_MEETING_RESHAPE_PAGE meetings a call, in id
 // order: repeat with after_id = nextAfterId until null (scripts/meetings-reshape.mjs).
@@ -303,6 +306,7 @@ meetings.post("/reshape", async (c) => {
   const afterId = b["after_id"] ?? 0;
   const limit = b["limit"] ?? MAX_MEETING_RESHAPE_PAGE;
   const dryRun = b["dry_run"] ?? true;
+  const field = b["field"] ?? "text";
   if (!isMeetingPlatform(platform))
     return c.json({ error: `platform must be one of ${MEETING_PLATFORMS.join(", ")}` }, 400);
   if (
@@ -313,14 +317,18 @@ meetings.post("/reshape", async (c) => {
   )
     return c.json({ error: "after_id ≥ 0 and limit ≥ 1 must be integers" }, 400);
   if (typeof dryRun !== "boolean") return c.json({ error: "dry_run must be a boolean" }, 400);
+  if (!isMeetingReshapeField(field))
+    return c.json({ error: `field must be one of ${MEETING_RESHAPE_FIELDS.join(", ")}` }, 400);
   const out = await reshapeMeetings(c.env.GAPMAP_DB, c.env.SOURCES, {
     platform,
     afterId: afterId as number,
     limit: limit as number,
     dryRun,
+    field,
   });
   log.info("meetings reshape", {
     platform,
+    field,
     dry_run: dryRun,
     scanned: out.scanned,
     unreadable: out.unreadable,

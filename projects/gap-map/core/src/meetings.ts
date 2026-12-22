@@ -18,6 +18,7 @@
  */
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { recordSaysCancelled, titleSaysCancelled } from "./meeting-flags.js";
 import { isHomePage, tenantOfOther, tenantSpells } from "./meeting-ownership.js";
 import type { MeetingHoldReason } from "./meeting-ownership.js";
 import type { GovName } from "./other-government.js";
@@ -767,7 +768,9 @@ export function parseLegistarEvents(text: string): ParsedListing {
     const cancelled =
       CANCELLED_RE.test(str(e.EventAgendaStatusName) ?? "") ||
       (CANCELLED_RE.test(head.split(" ").slice(0, 5).join(" ")) &&
-        !/\bcancel\w*\s+of\b/i.test(head));
+        !/\bcancel\w*\s+of\b/i.test(head)) ||
+      // Some tenants keep a body for it: "Rules Committee - CANCELLED" (meeting-flags.ts).
+      recordSaysCancelled({ date, body: str(e.EventBodyName) });
     const modified = str(e.EventLastModifiedUtc);
     const agendaUrl = httpUrl(e.EventAgendaFile);
     const minutesUrl = httpUrl(e.EventMinutesFile);
@@ -881,7 +884,7 @@ export function parseCivicClerkEvents(text: string, tenant: string): ParsedListi
       meetingDate: date,
       // eventDate alone carries no reliable time.
       meetingTime: str(e.startDateTime) ? clockTime(start!.slice(11, 16)) : null,
-      cancelled: CANCELLED_RE.test(title ?? ""),
+      cancelled: titleSaysCancelled(title, date),
       agendaUrl: fileOf("agenda", "agenda packet"),
       minutesUrl: fileOf("minutes"),
       videoUrl,
@@ -1002,7 +1005,7 @@ export function parseAgendaCenterPage(html: string, origin: string): ParsedListi
         title,
         meetingDate: date,
         meetingTime: null,
-        cancelled: CANCELLED_RE.test(title ?? ""),
+        cancelled: titleSaysCancelled(title, date),
         agendaUrl,
         minutesUrl,
         videoUrl: video,
@@ -1086,7 +1089,10 @@ export function parseEscribeMeetings(text: string, tenant: string): ParsedListin
     };
     const name = escapedText(e.MeetingName);
     const type = escapedText(e.MeetingType);
-    const cancelled = CANCELLED_RE.test(name ?? "") || CANCELLED_RE.test(type ?? "");
+    // A tenant may leave the name and list a "Notice of Cancellation" document instead.
+    const cancelled =
+      titleSaysCancelled(type, date) ||
+      recordSaysCancelled({ date, title: name, documentLabels: documents.map((d) => d.label) });
     meetings.push({
       vendorEventId: id,
       body: type && !CANCELLED_RE.test(type) ? bodyName(type) : null,
@@ -2665,10 +2671,25 @@ export const MAX_MEETING_RESHAPE_SAMPLES = 40;
 /** flow_runs.flow of an applied reshape page (apart from the loader's meetings_load). */
 export const MEETINGS_RESHAPE_FLOW = "meetings_reshape";
 
+/** What a reshape writes: a row's body and title, or its cancelled flag. Never both at once. */
+export const MEETING_RESHAPE_FIELDS = ["text", "cancelled"] as const;
+export type MeetingReshapeField = (typeof MEETING_RESHAPE_FIELDS)[number];
+
+export function isMeetingReshapeField(v: unknown): v is MeetingReshapeField {
+  return typeof v === "string" && (MEETING_RESHAPE_FIELDS as readonly string[]).includes(v);
+}
+
+/** A row's reshaped values; `cancelled` only when that is the field being reshaped. */
+export interface MeetingReshapeValues {
+  body: string | null;
+  title: string | null;
+  cancelled?: boolean;
+}
+
 export interface MeetingReshapeChange {
   meetingId: number;
-  before: { body: string | null; title: string | null };
-  after: { body: string | null; title: string | null };
+  before: MeetingReshapeValues;
+  after: MeetingReshapeValues;
 }
 
 export interface MeetingReshapeResult {
@@ -2677,10 +2698,13 @@ export interface MeetingReshapeResult {
   scanned: number;
   /** Meetings whose stored answer is missing, unparseable, or no longer lists them. */
   unreadable: number;
-  /** Meetings whose body or title differs from today's parse of their own stored answer. */
+  /** Meetings whose reshaped field differs from today's parse of their own stored answer. */
   changed: number;
   bodyChanged: number;
   titleChanged: number;
+  /** field "cancelled": meetings the listing says were cancelled whose row does not, and the reverse. */
+  cancelledSet: number;
+  cancelledCleared: number;
   /** Changed meetings actually written (dry run: 0; a row a load changed meanwhile is skipped). */
   written: number;
   samples: MeetingReshapeChange[];
@@ -2693,20 +2717,28 @@ export interface MeetingReshapeResult {
  * last written from (meetings.snapshot_id) with today's parser: no request to the platform, and
  * the row keeps that snapshot (it is still where the value comes from). A row whose values did
  * not change keeps the first snapshot that gave them, so re-parsing it gives what a re-read would
- * give, parser changes aside. Only body and title are written (the vendor audit's fixes); every
- * other column stays the loader's. A write applies only if the row still holds what was read, so a
+ * give, parser changes aside. Only one field is written: body and title (the vendor audit's fixes;
+ * the default), or the cancelled flag (meeting-flags.ts); every other column stays the loader's. A
+ * document the platform listed after that answer is not in it: the next load reads it. A write applies only if the row still holds what was read, so a
  * load landing in between is never overwritten. Pages by meeting id.
  */
 export async function reshapeMeetings(
   db: D1Database,
   bucket: R2Bucket,
-  opts: { platform: MeetingPlatform; afterId: number; limit: number; dryRun: boolean },
+  opts: {
+    platform: MeetingPlatform;
+    afterId: number;
+    limit: number;
+    dryRun: boolean;
+    field?: MeetingReshapeField;
+  },
   now: Date = new Date(),
 ): Promise<MeetingReshapeResult> {
+  const field = opts.field ?? "text";
   const limit = Math.min(Math.max(opts.limit, 1), MAX_MEETING_RESHAPE_PAGE);
   const { results: rows } = await db
     .prepare(
-      `SELECT m.id, m.vendor_event_id, m.body, m.title, m.snapshot_id, s.tenant, ss.r2_key
+      `SELECT m.id, m.vendor_event_id, m.body, m.title, m.cancelled, m.snapshot_id, s.tenant, ss.r2_key
        FROM meetings m
        JOIN meeting_sources s ON s.id = m.meeting_source_id
        LEFT JOIN source_snapshots ss ON ss.id = m.snapshot_id AND ss.source = ?3
@@ -2719,6 +2751,7 @@ export async function reshapeMeetings(
       vendor_event_id: string;
       body: string | null;
       title: string | null;
+      cancelled: number;
       snapshot_id: number;
       tenant: string;
       r2_key: string | null;
@@ -2731,6 +2764,8 @@ export async function reshapeMeetings(
     changed: 0,
     bodyChanged: 0,
     titleChanged: 0,
+    cancelledSet: 0,
+    cancelledCleared: 0,
     written: 0,
     samples: [],
     nextAfterId: rows.length === limit ? rows[rows.length - 1]!.id : null,
@@ -2763,6 +2798,30 @@ export async function reshapeMeetings(
       out.unreadable++;
       continue;
     }
+    if (field === "cancelled") {
+      const was = r.cancelled === 1;
+      if (was === parsed.cancelled) continue;
+      out.changed++;
+      if (parsed.cancelled) out.cancelledSet++;
+      else out.cancelledCleared++;
+      if (out.samples.length < MAX_MEETING_RESHAPE_SAMPLES) {
+        const text = { body: r.body, title: r.title };
+        out.samples.push({
+          meetingId: r.id,
+          before: { ...text, cancelled: was },
+          after: { ...text, cancelled: parsed.cancelled },
+        });
+      }
+      writes.push(
+        db
+          .prepare(
+            `UPDATE meetings SET cancelled = ?1, updated_at = ?2
+             WHERE id = ?3 AND cancelled = ?4 AND snapshot_id = ?5`,
+          )
+          .bind(parsed.cancelled ? 1 : 0, at, r.id, r.cancelled, r.snapshot_id),
+      );
+      continue;
+    }
     const bodyDiffers = r.body !== parsed.body;
     const titleDiffers = r.title !== parsed.title;
     if (!bodyDiffers && !titleDiffers) continue;
@@ -2793,12 +2852,15 @@ export async function reshapeMeetings(
     status: "loaded",
     method: "reshape",
     detail: {
+      field,
       afterId: opts.afterId,
       scanned: out.scanned,
       changed: out.changed,
       written: out.written,
       bodyChanged: out.bodyChanged,
       titleChanged: out.titleChanged,
+      cancelledSet: out.cancelledSet,
+      cancelledCleared: out.cancelledCleared,
     },
   });
   return out;

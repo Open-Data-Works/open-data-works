@@ -1,0 +1,103 @@
+# Cancelled meetings and wrong minutes links: which rules are ready
+
+Counts and ids only (ruling `odw-no-private-names`); reader sheets stayed outside git. Follows
+[the check of new meetings](../new-meetings-check-2026-12-22/README.md). Nothing was fetched from a
+platform and nothing was written to production.
+
+## Result
+
+| Rule                                                        | Hits | Judged | Right | Share | Wilson 95% | Verdict   |
+| ----------------------------------------------------------- | ---: | -----: | ----: | ----: | ---------: | --------- |
+| (a) cancelled, read from the platform's own record          |  501 |     96 |    95 | 99.0% | 94.3-99.8% | Ready     |
+| (a) cancelled, read from document text (`not_held`)         |   10 |     10 |     9 | 90.0% | 59.6-98.2% | Not ready |
+| (b) minutes that name another meeting's date (`other_date`) |   48 |     48 |    44 | 91.7% | 80.4-96.7% | Not ready |
+
+**Neither known failure is caught.** 741635 (CivicClerk) and 764978 (AgendaCenter) can only be seen in
+their documents. No text of either is stored, and their titles and document labels are plain.
+
+## What is stored
+
+| Platform     | Document texts stored | Of them readable |
+| ------------ | --------------------: | ---------------: |
+| AgendaCenter |                    29 |               18 |
+| CivicClerk   |                     1 |                0 |
+| Legistar     |                     0 |                0 |
+| eScribe      |                     0 |                0 |
+| Self-hosted  |                 7,553 |            4,852 |
+
+These are document URLs, not meetings. The texts come from the check of self-hosted documents
+(`/admin/meetings/doc-texts`), so the platform rows are strays. Also stored: 31,326 CivicClerk agenda
+PDFs, raw in R2, which no route can read back; agenda items for CivicClerk, Legistar and eScribe, which
+hold item titles and not the first page.
+
+## Rule (a): the platform's record
+
+`core/src/meeting-flags.ts`, used by all four listing parsers. It adds misspellings ("Cancelation",
+"CANCELLD"), Spanish, "- Cancel", Legistar bodies ("… - CANCELLED") and the "Notice of Cancellation"
+document that eScribe lists on a meeting it never renames. A title in a newly read spelling, or any
+document label, that names a date must name this meeting's. The cancellation of a thing (taxes, a
+contract) no longer counts.
+
+Dry run over the 24,369 stored rows (a row per meeting and matching document) that are flagged or mention
+a cancellation in their title, body or a document label:
+
+| Platform     | Flags to set | To clear | Judged | Right |
+| ------------ | -----------: | -------: | -----: | ----: |
+| AgendaCenter |          251 |        7 |     40 |    39 |
+| eScribe      |          187 |        0 |     30 |    30 |
+| Legistar     |           57 |        0 |     20 |    20 |
+| CivicClerk   |            6 |        0 |      6 |     6 |
+
+- Weighted by platform the score is 98.7%. The miss, 171650, was judged unclear, not wrong: a notice for
+  "March and April" on a March 31 row.
+- The 7 to clear are all "Request for Cancellation of Taxes". They were read by the builder, not blind.
+- The rule still misses some. Of 18 unflagged rows mixed in as decoys, the reader called 8 cancelled.
+- Cross-check of the 501: 1 has minutes (219435), 3 have a video link, none has a decided item.
+
+**Limits.** The rule was tuned on this same list, so the check is blind but not a fresh holdout. It
+judges what the platform's record says, not the documents. One reader, no second.
+
+**How it shows.** It sets the existing `meetings.cancelled`, whose source is the row's own listing
+snapshot. Public pages already hide cancelled meetings, so these 501 would leave the lists.
+
+- **Merging changes production by itself:** each later load writes the flag for the meetings it reads.
+- For the rest, after the deploy: `meetings-reshape.mjs --platform <p> --field cancelled`, a dry run
+  unless `--apply` is given. It may show fewer than 501, because a stored listing can be older than the
+  notice.
+
+## Rules on document text
+
+**(b) is not ready.** Of the 4 not right, one is a stale header on the right minutes (3452511), two name
+a date that may be a typo (3245787, 3267125) and one opens with notices of other meetings (3507604).
+Requiring a larger gap between the dates does not help: over 7 days, 21 of 24 are right.
+
+Two misreadings were fixed first, both found on this same material: a scanner's "l3th", and spaces inside
+"4 /3/2024". That took the hits from 50 to 48 and changed no other verdict among 7,671 row-documents. The classifier
+still only holds back self-hosted rows, as before; there a wrong hit hides a row and never changes one.
+
+**Text-based (a) is not used for the flag.** One of its 10 hits is a notice for another date (3444211).
+
+All of this is self-hosted text. None of it shows how the rules do on platform documents.
+
+## Proposed, not done
+
+1. **Read what is already in R2.** A read route for the 31,326 stored CivicClerk agenda PDFs would test
+   text-based (a) with no request to CivicClerk. This comes first.
+2. **A minutes sample for (b).** At the self-hosted rate (48 hits in 2,716 readable minutes) 60 hits need about
+   3,400 readable minutes from CivicClerk and AgendaCenter, more with scans. Start with 500 from each to
+   learn the real rate. Leave out Legistar agendas (robots.txt) and eScribe documents (403).
+3. **Where a text-based result would live.** `meetings.cancelled` and the links are overwritten by every
+   load, so neither can hold it. It needs a migration, which needs approval: a table
+   `meeting_doc_findings` (meeting_id, kind `cancelled` or `minutes_other_meeting`, document URL,
+   snapshot_id, rule version, date found, status), unique on meeting, kind and URL. Pages would treat an
+   active `cancelled` finding like the flag, and leave out a minutes link only while the row still has
+   the URL the finding names. Nothing is deleted, and a finding can be switched off.
+
+## Run card and what to mechanize next
+
+- 212 rows read once each by three blind readers: 114 for the record (18 decoys), 73 for (b) (25 decoys),
+  25 for text-based (a) (15 decoys). Decoys were in random order and not announced. 382,000 reader tokens.
+- Seeds: `odw-v-meeting-flags-2026-12-22` and `odw-v-meeting-flags-c`; the record's hits stratified by
+  platform, the other two rules in full.
+- Mechanize next: a report after each load of new flags that also have minutes, a video or decided items,
+  since those contradict a cancellation.

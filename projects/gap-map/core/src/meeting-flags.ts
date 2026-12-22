@@ -1,0 +1,168 @@
+/**
+ * Whether a platform's own record says a meeting was cancelled (tasks/odw-v-meeting-flags, after
+ * the 2026-12-22 check of new meetings). The listing parsers (meetings.ts) set `cancelled` with
+ * `recordSaysCancelled`; before, each tested its title with one pattern that knew two spellings.
+ * In production on 2026-12-22 that pattern
+ *   - missed "Cancelation", "CANCELLD", "_CANCELED_", "NOTICEOFCANCELLATION", "... - Cancel" and
+ *     Spanish notices, Legistar bodies ("Rules Committee - CANCELLED"), and the "Notice of
+ *     Cancellation" document eScribe lists on a meeting it never renames;
+ *   - flagged held meetings whose title is a business item ("Request for Cancellation of Taxes").
+ * The flag comes from the listing itself, so the next load gives the same answer, and
+ * reshapeMeetings applies it to stored rows with no new read.
+ *
+ * Conservative: a title in a newly read spelling, or a document's label, that names dates must name
+ * the meeting's own (titleSaysCancelled has the exception and why). Postponed and
+ * rescheduled meetings are not read as cancelled unless the record also says cancelled.
+ * @module
+ */
+
+const MONTHS = [
+  "jan(?:uary)?",
+  "feb(?:ruary)?",
+  "mar(?:ch)?",
+  "apr(?:il)?",
+  "may",
+  "june?",
+  "july?",
+  "aug(?:ust)?",
+  "sept?(?:ember)?",
+  "oct(?:ober)?",
+  "nov(?:ember)?",
+  "dec(?:ember)?",
+];
+
+/**
+ * A cancellation word, spelled as platforms' clerks spell it: cancelled, canceled, cancellled,
+ * cancelld, cancele, cancellation, cancelation, cxld, cancelada, cancelación. It may run on from
+ * the word before it ("NOTICEOFCANCELLATION", "2026CANCELED").
+ */
+const CANCEL_WORD =
+  "(?:cancel{1,3}(?:ed|d|ation|e)(?![a-z])|cxld(?![a-z])|cancelad[oa](?![a-z])|cancelaci[oó]n(?![a-z]))";
+const CANCEL_WORD_RE = new RegExp(CANCEL_WORD, "i");
+/** The plural names a schedule or a page section as often as a meeting: only "Meeting Cancellations". */
+const MEETING_CANCELLATIONS_RE = /\bmeeting cancel{1,2}ations\b/i;
+/** "Cancel" alone counts only as a label: "CANCEL - Sewer Committee", "May 2026 - Cancel", "Cancel Notice". */
+const CANCEL_LABEL_RE =
+  /^\W*cancel\s*[-–—:]|[-–—:]\s*cancel\W*$|\bcancel notice\b|\bnotice to cancel\b/i;
+
+/**
+ * The cancellation of a thing, which a held meeting takes up: "Request for Cancellation of Taxes",
+ * "Public hearing on cancellation of franchise agreement". Up to three words may stand between.
+ */
+const CANCELLED_THING_RE =
+  /\bcancel{1,2}ations?\s+of\s+(?:[\w'&-]+\s+){0,3}?(?:tax(?:es)?|assessments?|contracts?|agreements?|leases?|franchises?|warrants?|che(?:ck|que)s|bonds?|debts?|liens?|permits?|licen[cs]es?|polic(?:y|ies)|easements?|elections?|encumbrances?|purchase orders?)\b/gi;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** The full dates a title or label names, as YYYY-MM-DD ("November 9, 2026", "11.18.25", "2026-11-09"). */
+function fullDates(text: string): string[] {
+  const out: string[] = [];
+  const add = (y: string, m: number, d: string) => {
+    const day = Number(d);
+    if (m >= 1 && m <= 12 && day >= 1 && day <= 31)
+      out.push(`${y.length === 2 ? `20${y}` : y}-${pad(m)}-${pad(day)}`);
+  };
+  MONTHS.forEach((name, i) => {
+    const re = new RegExp(
+      `(?<![a-z])${name}\\.?\\s{0,3}(\\d{1,2})(?:st|nd|rd|th)?,?\\s{1,3}(\\d{4})(?!\\d)`,
+      "gi",
+    );
+    for (const m of text.matchAll(re)) add(m[2]!, i + 1, m[1]!);
+  });
+  for (const m of text.matchAll(/(?<!\d)(\d{4})([-/. ])(\d{1,2})\2(\d{1,2})(?!\d)/g))
+    add(m[1]!, Number(m[3]), m[4]!);
+  for (const m of text.matchAll(/(?<![\d./-])(\d{1,2})([-/.])(\d{1,2})\2(\d{4}|\d{2})(?!\d)/g))
+    add(m[4]!, Number(m[1]), m[3]!);
+  return out;
+}
+
+/** The months a text names in words (1-12). "may" is a month only beside a number: "may be cancelled". */
+function namedMonths(text: string): number[] {
+  return MONTHS.flatMap((name, i) => {
+    const re =
+      i === 4 ? /(?<![a-z])may\.?\s{1,3}\d/i : new RegExp(`(?<![a-z])${name}(?![a-z])`, "i");
+    return re.test(text) ? [i + 1] : [];
+  });
+}
+
+/**
+ * Whether the text's dates leave room for the meeting on `date`: it names no date, or it names
+ * this one. The same month and day in another year is a year typo ("01.01.25" on a January 1, 2026
+ * meeting). With no full date, a month named in words must be the meeting's.
+ */
+function datesAllow(text: string, date: string): boolean {
+  const dates = fullDates(text);
+  if (dates.length > 0) return dates.some((d) => d.slice(5) === date.slice(5));
+  const months = namedMonths(text);
+  return months.length === 0 || months.includes(Number(date.slice(5, 7)));
+}
+
+/** Underscores as spaces ("*OML_CANCELED_March 4, 2026"), runs of white space as one. */
+const plain = (text: string) => text.replace(/[_\s]+/g, " ").trim();
+
+/**
+ * The spellings the parsers have always read ("cancelled", "canceled", "cancellation" as words of
+ * their own). A title in one of them stays flagged whatever dates it names: on the stored rows, the
+ * other date is mostly the next meeting's ("Cancelled. Next meeting January 6, 2027"), a posting
+ * date or a new date, so the date test would have dropped about 140 flags, most of them right.
+ */
+const PLAIN_CANCELLED_RE = /\bcancel(?:l?ed|lation)\b/i;
+
+/** The line without the things a held meeting cancels, or null when no cancellation is left. */
+function cancellation(line: string): string | null {
+  const rest = line.replace(CANCELLED_THING_RE, " ");
+  return CANCEL_WORD_RE.test(rest) ||
+    MEETING_CANCELLATIONS_RE.test(rest) ||
+    CANCEL_LABEL_RE.test(rest)
+    ? rest
+    : null;
+}
+
+/** Whether a meeting's title says the meeting on `date` was cancelled. */
+export function titleSaysCancelled(title: string | null, date: string): boolean {
+  if (!title) return false;
+  const rest = cancellation(plain(title));
+  if (rest === null) return false;
+  return (
+    PLAIN_CANCELLED_RE.test(title.replace(CANCELLED_THING_RE, " ")) ||
+    datesAllow(plain(title), date)
+  );
+}
+
+/**
+ * Whether the label of a document listed on a meeting is a notice that the meeting on `date` was
+ * cancelled. A document can be another meeting's, so its dates always count.
+ */
+export function labelSaysCancelled(label: string | null, date: string): boolean {
+  if (!label) return false;
+  const line = plain(label);
+  return cancellation(line) !== null && datesAllow(line, date);
+}
+
+/**
+ * Whether a body's name carries the cancellation: "Rules Committee - CANCELLED", "NOTICE OF
+ * MEETING CANCELLATION". A body is a standing name ("Viewable Agendas & Cancellations"), so the
+ * word must be set off at its end, or the name must be a notice's.
+ */
+const BODY_CANCELLED_RE = new RegExp(
+  `[-–—:(]\\s*${CANCEL_WORD}\\W*$|^\\W*notice of (?:meeting )?${CANCEL_WORD}\\W*$`,
+  "i",
+);
+
+/** What a listing says about one meeting. */
+export interface CancellationRecord {
+  date: string;
+  title?: string | null;
+  body?: string | null;
+  /** The labels of the documents listed on the meeting. */
+  documentLabels?: readonly (string | null)[];
+}
+
+/** Whether a platform's listing says the meeting was cancelled: its title, body or a document's label. */
+export function recordSaysCancelled(r: CancellationRecord): boolean {
+  return (
+    titleSaysCancelled(r.title ?? null, r.date) ||
+    (!!r.body && BODY_CANCELLED_RE.test(plain(r.body))) ||
+    (r.documentLabels ?? []).some((l) => labelSaysCancelled(l, r.date))
+  );
+}

@@ -283,12 +283,15 @@ const MISSPELT_MONTHS: [RegExp, string][] = [
 /**
  * The text as dates are read from it: a scanner's letter O among digits ("12/O4/2O25", La Paz
  * County AZ) as a zero, a comma set off by spaces ("February 3 , 2025": pdf.js items joined with
- * spaces) closed up, misspelt month names and ordinal words before "of" ("the third day of") read.
+ * spaces) and spaces around a date's slashes ("4 /3/2024") closed up, a scanner's l before a digit
+ * ("the l3th day") as a one, misspelt month names and ordinal words before "of" ("the third day of") read.
  */
 function forDates(text: string): string {
   let out = text
     .replace(/(?<=\d)[Oo](?=[\d/.-])|(?<=[\d/.-])[Oo](?=\d)/g, "0")
-    .replace(/(?<=\d)\s+,\s*(?=\d)/g, ", ");
+    .replace(/(?<=\d)\s+,\s*(?=\d)/g, ", ")
+    .replace(/\bl(?=\d(?:st|nd|rd|th)\b)/g, "1")
+    .replace(/(?<![\d/])(\d{1,2})\s?\/\s?(\d{1,2})\s?\/\s?(\d{4}|\d{2})(?![\d/])/g, "$1/$2/$3");
   for (const [re, month] of MISSPELT_MONTHS) out = out.replace(re, month);
   const number = (tens: string | undefined, unit: string): string => {
     const lower = unit.toLowerCase();

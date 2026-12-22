@@ -1356,6 +1356,106 @@ describe("reshapeMeetings (stored answers, no new read)", () => {
     expect(rest).toMatchObject({ scanned: 2, nextAfterId: null });
     expect(first.changed + rest.changed).toBe(1);
   });
+
+  describe('field "cancelled"', () => {
+    const flag = { ...opts, field: "cancelled" as const };
+    // The flag put back as an older parser left it: 4816 is cancelled in the answer, 4817 is not.
+    async function misflagged() {
+      const t = await spoiled();
+      t.run(`UPDATE meetings SET cancelled = (vendor_event_id = '4817')
+             WHERE vendor_event_id IN ('4816', '4817')`);
+      const flags = () =>
+        t.run(`SELECT vendor_event_id id, cancelled c, body FROM meetings
+               WHERE vendor_event_id IN ('4816', '4817') ORDER BY 1`) as {
+          id: string;
+          c: number;
+          body: string | null;
+        }[];
+      return { ...t, flags };
+    }
+
+    it("dry run: counts flags to set and to clear, writes nothing", async () => {
+      const t = await misflagged();
+      const r = await reshapeMeetings(t.db, t.b.r2, { ...flag, dryRun: true });
+      expect(r).toMatchObject({
+        changed: 2,
+        cancelledSet: 1,
+        cancelledCleared: 1,
+        bodyChanged: 0,
+        written: 0,
+      });
+      expect(r.samples.map((c) => [c.before.cancelled, c.after.cancelled])).toContainEqual([
+        false,
+        true,
+      ]);
+      expect(t.flags().map((f) => f.c)).toEqual([0, 1]);
+    });
+
+    it("writes the flag alone; the default field never touches it", async () => {
+      const t = await misflagged();
+      const text = await reshapeMeetings(t.db, t.b.r2, { ...opts, dryRun: true });
+      expect(text).toMatchObject({ changed: 1, bodyChanged: 1, cancelledSet: 0 });
+      const r = await reshapeMeetings(t.db, t.b.r2, { ...flag, dryRun: false });
+      expect(r).toMatchObject({ changed: 2, written: 2 });
+      expect(t.flags().map((f) => f.c)).toEqual([1, 0]);
+      expect(t.flags()[1]!.body).toBe("General");
+      const again = await reshapeMeetings(t.db, t.b.r2, { ...flag, dryRun: false });
+      expect(again.changed).toBe(0);
+    });
+  });
+});
+
+describe("the cancelled flag, read from the platform's own record (meeting-flags.ts)", () => {
+  it("Legistar: a body that carries the cancellation", () => {
+    const at = { EventDate: "2026-02-03T00:00:00" };
+    const out = parseLegistarEvents(
+      JSON.stringify([
+        { ...at, EventId: 1, EventBodyName: "*Sample Committee - CANCELLED" },
+        { ...at, EventId: 2, EventBodyName: "NOTICE OF MEETING CANCELLATION" },
+        { ...at, EventId: 3, EventBodyName: "Sample Committee" },
+      ]),
+    );
+    expect(out.meetings.map((m) => m.cancelled)).toEqual([true, true, false]);
+  });
+
+  it("CivicClerk: a spelling the first pattern missed, never a business item", () => {
+    const event = (id: number, eventName: string) => ({
+      id,
+      eventName,
+      startDateTime: "2026-02-03T18:00:00Z",
+    });
+    const out = parseCivicClerkEvents(
+      JSON.stringify({
+        value: [
+          event(1, "Sample Board Cancelation Notice"),
+          event(2, "Request for Cancellation of Taxes"),
+          event(3, "Sample Board Cancelation Notice 1-6-26"),
+        ],
+      }),
+      "samplest",
+    );
+    expect(out.meetings.map((m) => m.cancelled)).toEqual([true, false, false]);
+  });
+
+  it("eScribe: a cancellation notice among the documents, held to the meeting's date", () => {
+    const event = (ID: string, Title: string) => ({
+      ID,
+      StartDate: "2026/01/05 18:00:00",
+      MeetingName: "Sample Board",
+      MeetingDocumentLink: [{ Type: "Other", Url: "/FileStream.ashx?DocumentId=1", Title }],
+    });
+    const out = parseEscribeMeetings(
+      JSON.stringify({
+        d: [
+          event("a", "Notice of Cancellation"),
+          event("b", "Cancellation Notice 01-12-2026"),
+          event("c", "Staff report"),
+        ],
+      }),
+      "pub-x",
+    );
+    expect(out.meetings.map((m) => m.cancelled)).toEqual([true, false, false]);
+  });
 });
 
 describe("recordMeetingSnapshot", () => {
