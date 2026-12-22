@@ -1,7 +1,7 @@
 // scripts/website-rules-replay.mjs end to end against a local api, with the real core as the new
 // build and a wrapper around it as the old one. No network.
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -15,13 +15,17 @@ const LOST = WITHDRAWALS_PER_DAY + 5;
 const RIGHT = 1;
 const GAINED = 2;
 const AUDITED = 3;
+/** Turned down by both builds; a wall the new build meets where the old one read a page. */
+const DOWN = 4;
+const WALL = 5;
 const lostIds = Array.from({ length: LOST }, (_, i) => 100 + i);
-const ids = [RIGHT, GAINED, AUDITED, ...lostIds];
+const ids = [RIGHT, GAINED, AUDITED, DOWN, WALL, ...lostIds];
 const name = (id: number) =>
   `Oakmere${"abcdefghij"[id % 10]}${"klmnopqrst"[Math.floor(id / 10) % 10]}`;
 const page = (id: number) => {
   const nav = "<nav>Agendas Minutes Clerk Zoning</nav><p>Ohio</p>";
-  const title = lostIds.includes(id) ? "City of Elsewhere" : `City of ${name(id)}`;
+  if (id === WALL) return "<title>Just a moment...</title>Checking your browser";
+  const title = id === DOWN || lostIds.includes(id) ? "City of Elsewhere" : `City of ${name(id)}`;
   return `<title>${title}</title>${nav}`;
 };
 
@@ -96,13 +100,16 @@ function run(dir: string, old: string, ...more: string[]) {
 
 /** An older build: kept every wrong page, and turned down two it should not have. */
 function oldBuild(dir: string): string {
-  const file = join(dir, "old.mjs");
-  const core = JSON.stringify(resolve(tree.scripts, "../core/dist/index.js"));
+  const file = join(dir, "website-verify.js");
+  writeFileSync(join(dir, "package.json"), '{"type":"module"}');
+  const core = JSON.stringify(resolve(tree.scripts, "../core/dist/website-verify.js"));
   writeFileSync(
     file,
     `import { recordExternalPages as judge } from ${core};
-     const retitle = (body, id) => ${JSON.stringify([GAINED, AUDITED])}.includes(id)
+     export { withdrawsWebsite } from ${core};
+     const retitle = (body, id) => ${JSON.stringify([GAINED, AUDITED, DOWN])}.includes(id)
        ? body.replace(/<title>[^<]*/, "<title>City of Elsewhere")
+       : id === ${WALL} ? ${JSON.stringify(page(RIGHT))}.replace(/<title>[^<]*/, "<title>City of " + names[id])
        : body.replace(/<title>[^<]*/, "<title>City of " + names[id]);
      const names = ${JSON.stringify(Object.fromEntries(ids.map((id) => [id, name(id)])))};
      export const recordExternalPages = (db, bucket, pages, via) => judge(db, bucket, pages.map((p) =>
@@ -119,23 +126,46 @@ describe("website-rules-replay.mjs", () => {
     expect(r.code, r.err).toBe(0);
     const line = r.out.trim();
     expect(line.split("\n")).toHaveLength(1);
-    expect(line).toContain(`replay: ${ids.length - 1} websites, 1 audited pages; gained 1, `);
+    expect(line).toContain(
+      `replay: ${ids.length - 1} of ${ids.length} websites and 1 audited pages; gained 1, `,
+    );
     expect(line).toContain(`lost ${LOST} (`);
     for (const id of lostIds) expect(line).toContain(`${id}`);
     expect(line).toContain(`audited pages newly accepted 1 (${AUDITED})`);
+    // A page the new build meets as a wall is kept live, so it is not lost.
+    expect(line).not.toMatch(new RegExp(`[(, ]${WALL}[,)]`));
+    expect(line).toContain("; 1 websites turned down by both; 1 with no stored page");
     expect(asked.every((a) => a.startsWith("GET "))).toBe(true);
     const report = JSON.parse(readFileSync(join(dir, "replay.json"), "utf8")) as {
       changed: { id: number }[];
+      turned_down_by_both: { id: number }[];
     };
-    expect(report.changed).toHaveLength(LOST + 2);
+    expect(report.turned_down_by_both.map((c) => c.id)).toEqual([DOWN]);
     expect(report.changed.some((c) => c.id === RIGHT)).toBe(false);
 
     // A rerun is offline, and --limit draws websites only: the audited page is always replayed.
     asked.length = 0;
     const again = await run(dir, old, "--limit", "4");
-    expect(again.out).toContain("replay: 4 websites, 1 audited pages;");
+    expect(again.out).toContain(
+      `replay: sample of 4 of ${ids.length} websites and 1 audited pages;`,
+    );
     expect(asked).toEqual([]);
   }, 60_000);
+
+  it("refuses to compare a build with itself, or one older than its source", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "rules-replay-"));
+    const same = await run(dir, join(tree.scripts, "../core/dist/index.js"));
+    expect(same.code).toBe(2);
+    expect(same.err).toContain("the same build");
+    const src = join(tree.scripts, "../core/src");
+    mkdirSync(src, { recursive: true });
+    const edited = join(src, "edited-after-build.ts");
+    writeFileSync(edited, "export {};\n");
+    const stale = await run(dir, oldBuild(dir));
+    rmSync(edited);
+    expect(stale.code).toBe(2);
+    expect(stale.err).toContain("newer than its build");
+  });
 
   it("refuses to keep page text inside a git checkout", async () => {
     const r = await run(resolve(__dirname, "pages"), "x.mjs");

@@ -3,17 +3,20 @@
 // website-verify.ts) does to the websites we already list, before it ships. Reads the pages stored
 // at each website's last check, judges them with two builds of core, and prints one line:
 //
-//   replay: 4,620 websites, 167 audited pages; gained 11, lost 0; audited pages newly accepted 0
+//   replay: 24,900 of 25,197 websites and 167 audited pages; gained 11, lost 0; audited pages
+//   newly accepted 0; 61 websites turned down by both; 297 with no stored page
 //
-// gained = websites the old rules would withdraw and the new ones keep; lost = the reverse, with
-// their candidate ids. Writes nothing to the directory: it only reads the api, and each build's
-// own recordExternalPages runs against an in-memory database (lib/local-d1.mjs), so the rules, the
-// source rules and the county, namesake, peer-site and parked-site guards are the live ones.
+// lost = websites the old rules keep and the new ones would withdraw at the next re-check, with
+// their candidate ids; gained = the reverse. "Keep" is each build's own withdrawsWebsite, so a page
+// that turns into a wall is not lost, as live. Writes nothing to the directory: it only reads the
+// api, and each build's own recordExternalPages runs against an in-memory database
+// (lib/local-d1.mjs), so the rules, the source rules and the county, namesake, peer-site and
+// parked-site guards are the live ones.
 //
 //   D=/tmp/.../rules-replay             # outside the repo: page text stays out of git
 //   git worktree add $D/old origin/main && (cd $D/old && pnpm install --offline --frozen-lockfile \
 //     && pnpm turbo build --filter=@gap-map/core)
-//   pnpm turbo build --filter=@gap-map/core
+//   pnpm --filter @gap-map/core build     # after every rule edit; a stale build is refused
 //   node projects/gap-map/scripts/website-rules-replay.mjs --dir $D \
 //     --old $D/old/projects/gap-map/core/dist/index.js [--limit 5000] [--pause-ms 100]
 //
@@ -21,15 +24,18 @@
 // Pages are fetched one at a time and kept in --dir, so a rerun is offline; delete the folder to
 // start from today's directory. $D/replay.json holds every changed page with both sets of reasons.
 //
-// Not replayed: a site accepted on a linked page (a directory's civic link, an error homepage), and
-// one judged on a page we could not read. Those read the same with both builds.
+// "Turned down by both" cannot count as lost: those websites stand on something the stored page
+// alone does not show, such as a linked page (a directory's civic link, an error homepage). Their ids,
+// and any change in their reasons, are in replay.json.
 import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   realpathSync,
   renameSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -65,17 +71,37 @@ for (const start of [dir, realpathSync(real)])
   for (let at = start, up = ""; at !== up; up = at, at = dirname(at))
     if (existsSync(join(at, ".git")))
       fail(`--dir ${dirArg} is inside a git checkout (${at}); page text stays out of git`);
-if (!existsSync(NEW)) fail("build core first: pnpm turbo build --filter=@gap-map/core");
+if (!existsSync(NEW)) fail("build core first: pnpm --filter @gap-map/core build");
+
+const under = (folder, ext) =>
+  existsSync(folder)
+    ? readdirSync(folder, { recursive: true })
+        .map(String)
+        .filter((f) => f.endsWith(ext) && !f.includes("__tests__"))
+        .sort()
+        .map((f) => join(folder, f))
+    : [];
+const newest = (files) => Math.max(0, ...files.map((f) => statSync(f).mtimeMs));
+if (newest(under(resolve(dirname(NEW), "../src"), ".ts")) > newest(under(dirname(NEW), ".js")))
+  fail("core/src is newer than its build: pnpm --filter @gap-map/core build");
+const digest = (module) =>
+  under(dirname(module), ".js")
+    .reduce((h, f) => h.update(readFileSync(f)), createHash("sha256"))
+    .digest("hex");
 
 const builds = {};
 for (const [name, path] of [
   ["old", resolve(oldArg)],
   ["new", NEW],
 ]) {
-  if (!existsSync(path)) fail(`--${name}: no such module ${path}`);
-  builds[name] = (await import(pathToFileURL(path).href)).recordExternalPages;
-  if (typeof builds[name] !== "function") fail(`${path} exports no recordExternalPages`);
+  const rules = join(dirname(path), "website-verify.js");
+  if (!existsSync(path) || !existsSync(rules)) fail(`--${name}: no core build at ${path}`);
+  const { recordExternalPages, withdrawsWebsite } = await import(pathToFileURL(rules).href);
+  if (!recordExternalPages || !withdrawsWebsite) fail(`${rules} is not a core build`);
+  builds[name] = { recordExternalPages, withdrawsWebsite };
 }
+if (digest(resolve(oldArg)) === digest(NEW))
+  fail("--old and this checkout are the same build: nothing to compare");
 mkdirSync(join(dir, "pages"), { recursive: true });
 
 let client;
@@ -115,19 +141,20 @@ const governments = await listed("governments.json", "/admin/export/page", (p) =
 const stored = await listed("stored-pages.json", "/admin/websites/stored-pages", (p) => p.items);
 const known = new Set(governments.map((g) => g.id));
 const order = (c) => createHash("sha256").update(`${c.id}`).digest("hex");
+const found = governments.filter((g) => g.website_url).length;
+const listedSites = stored.filter((c) => !c.audited).length;
 const websites = stored
   .filter((c) => !c.audited)
   .map((c) => [order(c), c])
   .sort(([a], [b]) => (a < b ? -1 : 1))
   .slice(0, limit)
   .map(([, c]) => c);
-const chosen = [...websites, ...stored.filter((c) => c.audited)].filter((c) =>
-  known.has(c.government_id),
-);
+const wanted = [...websites, ...stored.filter((c) => c.audited)];
+const chosen = wanted.filter((c) => known.has(c.government_id));
 
 const pageFile = (c) => join(dir, "pages", `${c.id}.gz`);
 const have = [];
-let missing = 0;
+let missing = wanted.length - chosen.length;
 for (const [n, c] of chosen.entries()) {
   if (!existsSync(pageFile(c))) {
     try {
@@ -145,8 +172,8 @@ for (const [n, c] of chosen.entries()) {
 }
 if (!have.some((c) => !c.audited)) fail("no stored website page to replay");
 
-/** Every page judged by one build: candidate id → {verdict, reasons}. */
-async function judge(recordExternalPages) {
+/** Every page judged by one build: candidate id → {verdict, reasons, keeps}. */
+async function judge({ recordExternalPages, withdrawsWebsite }) {
   const { db, sqlite } = localD1();
   sqlite.exec(`INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
                VALUES (1, 'census_gus', 'replay', 'replay', 'replay', 0, '2026-01-01')`);
@@ -206,7 +233,10 @@ async function judge(recordExternalPages) {
     sqlite
       .prepare("SELECT id, verdict, reasons FROM website_candidates")
       .all()
-      .map((r) => [r.id, { verdict: r.verdict, reasons: JSON.parse(r.reasons ?? "[]") }]),
+      .map((r) => {
+        const judged = { verdict: r.verdict, reasons: JSON.parse(r.reasons ?? "[]") };
+        return [r.id, { ...judged, keeps: !withdrawsWebsite(judged) }];
+      }),
   );
 }
 
@@ -216,30 +246,55 @@ const unjudged = have.filter((c) =>
   [before, after].some((m) => m.get(c.id).verdict === "checking"),
 ).length;
 const nameOf = new Map(governments.map((g) => [g.id, `${g.name}, ${g.state}`]));
-const changed = have
-  .filter((c) => before.get(c.id).verdict !== after.get(c.id).verdict)
-  .map((c) => ({
-    id: c.id,
-    government: nameOf.get(c.government_id),
-    url: c.final_url,
-    audited: Boolean(c.audited),
-    old: before.get(c.id),
-    new: after.get(c.id),
-  }));
-const accepted = (side, audited) =>
-  changed.filter((x) => x.audited === audited && x[side].verdict === "accepted");
-const gained = accepted("new", false);
-const lost = accepted("old", false);
-const back = accepted("new", true);
+const row = (c) => ({
+  id: c.id,
+  government: nameOf.get(c.government_id),
+  url: c.final_url,
+  audited: Boolean(c.audited),
+  old: before.get(c.id),
+  new: after.get(c.id),
+});
+const changed = have.map(row).filter((x) => JSON.stringify(x.old) !== JSON.stringify(x.new));
+const sites = changed.filter((x) => !x.audited);
+const gained = sites.filter((x) => !x.old.keeps && x.new.keeps);
+const lost = sites.filter((x) => x.old.keeps && !x.new.keeps);
+const back = changed.filter(
+  (x) => x.audited && x.old.verdict !== "accepted" && x.new.verdict === "accepted",
+);
+const down = have.filter((c) => !c.audited && !before.get(c.id).keeps && !after.get(c.id).keeps);
 const audited = have.filter((c) => c.audited).length;
+const replayed = have.length - audited;
 save(
   join(dir, "replay.json"),
-  `${JSON.stringify({ websites: have.length - audited, audited, missing, unjudged, changed }, null, 1)}\n`,
+  `${JSON.stringify(
+    {
+      found,
+      replayed,
+      audited,
+      missing,
+      unjudged,
+      lost: lost.map((x) => x.id),
+      gained: gained.map((x) => x.id),
+      audited_accepted: back.map((x) => x.id),
+      turned_down_by_both: down.map(row),
+      changed,
+    },
+    null,
+    1,
+  )}\n`,
 );
 const n = (x) => x.toLocaleString("en-US");
 const ids = (list) => (list.length ? ` (${list.map((x) => x.id).join(", ")})` : "");
+const unstored = Math.max(0, found - listedSites);
+const notes = [
+  down.length && `${n(down.length)} websites turned down by both`,
+  unstored && `${n(unstored)} with no stored page`,
+  missing && `${n(missing)} pages missing`,
+  unjudged && `${n(unjudged)} not judged`,
+].filter(Boolean);
 process.stdout.write(
-  `replay: ${n(have.length - audited)} websites, ${n(audited)} audited pages; gained ${n(gained.length)}, ` +
+  `replay: ${websites.length < listedSites ? "sample of " : ""}${n(replayed)} of ${n(found)} websites ` +
+    `and ${n(audited)} audited pages; gained ${n(gained.length)}, ` +
     `lost ${n(lost.length)}${ids(lost)}; audited pages newly accepted ${n(back.length)}${ids(back)}` +
-    `${missing ? `; ${n(missing)} pages missing` : ""}${unjudged ? `; ${n(unjudged)} not judged` : ""}\n`,
+    `${notes.map((x) => `; ${x}`).join("")}\n`,
 );

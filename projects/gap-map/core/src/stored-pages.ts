@@ -1,6 +1,6 @@
 /**
  * The pages behind the directory's websites, as last checked: what scripts/website-rules-replay.mjs
- * re-judges when the website rules change. Two kinds: the page each found website was accepted on,
+ * re-judges when the website rules change. Two kinds: each found website's page,
  * and the pages an audit rejected (which must not come back). Reads only.
  * @module
  */
@@ -24,9 +24,12 @@ export interface StoredPage {
   audited: number;
 }
 
+const AUDITED_SQL = `(+c.verdict = 'rejected' AND c.reasons LIKE '%"${AUDIT_PREFIX}%')`;
+// A website is listed whatever its candidate's latest verdict: a re-check that met a wall keeps the
+// website on an inconclusive candidate. `+c.verdict` keeps SQLite on the id range (one ordered
+// read per page) instead of gathering and sorting every candidate of a verdict.
 const PAGE_SQL = `c.evidence_r2_key IS NOT NULL AND c.http_status IS NOT NULL AND c.final_url IS NOT NULL
-  AND ((c.verdict = 'accepted' AND w.candidate_id = c.id AND w.status = 'found')
-    OR (c.verdict = 'rejected' AND c.reasons LIKE '%"${AUDIT_PREFIX}%'))`;
+  AND ((w.candidate_id = c.id AND w.status = 'found') OR ${AUDITED_SQL})`;
 
 /** One keyset page of the stored pages, by candidate id. `next_after` is null at the end. */
 export async function listStoredPages(
@@ -38,7 +41,7 @@ export async function listStoredPages(
   const { results } = await db
     .prepare(
       `SELECT c.id, c.government_id, c.url, c.source, c.source_ref, c.http_status, c.final_url,
-              c.reasons, c.verdict = 'rejected' AS audited
+              c.reasons, ${AUDITED_SQL} AS audited
        FROM website_candidates c
        JOIN governments g ON g.id = c.government_id AND g.is_active = 1
        LEFT JOIN government_websites w ON w.government_id = c.government_id

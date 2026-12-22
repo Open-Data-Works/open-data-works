@@ -187,6 +187,17 @@ describe("POST /admin/sources/:source/load", () => {
       expect(res.status, path).toBe(status);
     }
     expect((await app.request("/admin/websites/stored-pages/7", {}, e)).status).toBe(401);
+    const page = {
+      ...e,
+      GAPMAP_DB: {
+        prepare: () => ({ bind: () => ({ first: () => Promise.resolve({ key: "k7" }) }) }),
+      } as unknown as D1Database,
+      SOURCES: {
+        get: (key: string) => Promise.resolve({ text: () => Promise.resolve(`stored at ${key}`) }),
+      } as unknown as R2Bucket,
+    };
+    const one = await app.request("/admin/websites/stored-pages/7", { headers: AUTH }, page);
+    expect(await one.json()).toEqual({ id: 7, body: "stored at k7" });
   });
 
   it("lists vendor-origin websites and refuses a malformed state", async () => {
