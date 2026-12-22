@@ -6624,6 +6624,40 @@ describe("Legistar headings, part 3 (tasks/odw-v-legistar-headings-3)", () => {
       expect(s.get(4)).toBeNull();
     });
 
+    it("never goes back to a meeting's or a body's title", () => {
+      const s = read([
+        [1, null, "REGULAR MEETING"],
+        [2, "A.", "6:00 PM Regular Meeting - Call to Order"],
+        [3, "1.", "matter one", 10],
+        [4, "B.", "NEW BUSINESS"],
+        [5, "1.", "matter two", 11],
+      ]);
+      expect(s.get(2)).toBeNull();
+      expect(s.get(3)).toBeNull();
+      const t = read([
+        [1, null, "BOARD OF COMMISSIONERS"],
+        [2, "I.", "Call to Order"],
+        [3, "II.", "9:00 AM Board of Commissioners Proclamation"],
+        [4, "1.", "matter one", 10],
+      ]);
+      expect(t.get(3)).toBeNull();
+      expect(t.get(4)).toBeNull();
+    });
+
+    it.each(["END OF PUBLIC HEARING", "No Public Hearings"])(
+      "does not go back past '%s'",
+      (end) => {
+        const s = read([
+          [1, null, "PUBLIC HEARING"],
+          [2, "I.", "CALL TO ORDER"],
+          [3, null, end],
+          [4, "II.", "6:05 PM Public Hearing on the Proposed Budget"],
+          [5, "III.", "ADJOURNMENT"],
+        ]);
+        expect(s.get(4)).toBeNull();
+      },
+    );
+
     it("a timed row about something else still ends the heading", () => {
       const s = read([
         [1, "A.", "CALL TO ORDER"],
@@ -6640,14 +6674,32 @@ describe("Legistar headings, part 3 (tasks/odw-v-legistar-headings-3)", () => {
       const s = read([
         [1, "4.", "COMMENTS"],
         [2, "5.", "GENERAL BUSINESS ITEMS"],
-        [3, "5.a", "Adoption of Bylaws", undefined, 1],
-        [4, null, "Bylaws", 10],
+        [3, "5.a", "Adoption of Board Bylaws", undefined, 1],
+        [4, null, "Board Bylaws", 10],
         [5, "6.", "STUDY SESSION"],
         [6, "6.a", "System update"],
       ]);
       expect(s.get(3)).toBe("GENERAL BUSINESS ITEMS");
       expect(s.get(4)).toBe("GENERAL BUSINESS ITEMS");
     });
+
+    it.each(["Resolutions", "ORDINANCES", "Second Reading", "Contracts and Agreements"])(
+      "a voted '%s' over its matters still heads them",
+      (group) => {
+        for (const files of [1, 2]) {
+          const s = read([
+            [1, "5.", "NEW BUSINESS"],
+            [2, "5.a", group, undefined, 1],
+            [3, null, "Contract with the vendor", 10],
+            ...(files === 2 ? [[4, null, "Second matter", 11] as Row] : []),
+            [5, "5.b", "Other matter", 12],
+            [6, "6.", "REPORTS"],
+          ]);
+          expect(s.get(3)).toBe(group);
+          if (files === 2) expect(s.get(4)).toBe(group);
+        }
+      },
+    );
 
     it("a voted row that names a group, or has no heading above it, still heads", () => {
       const s = read([

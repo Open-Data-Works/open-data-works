@@ -1339,17 +1339,32 @@ function headingText(title: string): string {
  * soon thereafter" under "PUBLIC HEARING AGENDA" (Charlotte Co FL), "III. 6:05 PM Public Hearing
  * on the budget" under "PUBLIC HEARING" (Ashe Co NC). Such a row is the heading's own item, not
  * the next section. A timed row that is a heading itself ("9:00 A.M. PUBLIC HEARINGS") is not one.
+ * Only a section's name counts, never a meeting's title ("REGULAR MEETING", then "A. 6:00 PM
+ * Regular Meeting - Call to Order") or a body's.
  */
 function restatesHeading(title: string, heading: string): boolean {
   const row = rowHeadingName(title);
   const rest = row.replace(START_TIME_RE, "");
-  if (rest === row || looksLikeRowHeading(title)) return false;
+  if (rest === row || looksLikeRowHeading(title) || /\bto order\b/i.test(rest)) return false;
+  const section = headingText(heading).replace(/\s+(agenda|calendar)[.:]?$/i, "");
+  if (!SECTION_NAME_RE.test(section)) return false;
   const words = (x: string) =>
     (x.toLowerCase().match(/[a-z]+/g) ?? []).map((w) => w.replace(/s$/, ""));
-  const name = words(headingText(heading));
-  if (/^(agenda|calendar)$/.test(name[name.length - 1] ?? "")) name.pop();
   const said = words(rest);
-  return name.length > 0 && name.every((w, i) => said[i] === w);
+  return words(section).every((w, i) => said[i] === w);
+}
+
+/**
+ * Whether a file says the name of the row it is printed under: "Adoption of Board of Health
+ * Bylaws" over "Board of Health Bylaws", "City Manager Report" over "City Manager Written
+ * Report". Two of the row's words at least, and more than half of them.
+ */
+function saysItsName(file: string, row: string): boolean {
+  const words = (x: string) => new Set(x.toLowerCase().match(/[a-z]{4,}/g) ?? []);
+  const said = words(file);
+  const name = [...words(row)];
+  const shared = name.filter((w) => said.has(w)).length;
+  return shared >= 2 && shared > name.length / 2;
 }
 
 /** A leading start time: "9:00 A.M. ", "9:30 A.M. - ", "1:30 PM " (before letters). */
@@ -1578,6 +1593,7 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     // ("PLEDGE OF ALLEGIANCE" over Clark Co's items 1-6). A numbered one ("1. Roll Call" in a
     // "CLOSED SESSION") leaves the heading as it is. An end marker ends it.
     if (unnumbered(r.itemNumber) && (isCeremony(title) || isSectionEnd(title, outer))) {
+      closedByAct = null;
       closeRun();
       outer = null;
       inner = null;
@@ -1598,6 +1614,7 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     const empty = statement?.[1]!.replace(/[.:]$/, "") ?? null;
     if (empty !== null && (SECTION_NAME_RE.test(empty) || looksLikeItemGroup(empty))) {
       if (unnumbered(r.itemNumber)) {
+        closedByAct = null;
         closeRun();
         outer = null;
         inner = null;
@@ -1624,14 +1641,21 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     const name = rowHeadingName(title);
     if (!name) continue;
     if (numbered) {
-      // A voted row numbered under a printed heading is an item of it, not a heading: the file
-      // printed under it sits where it does (Arapahoe Co CO: "5.a Adoption of ... Bylaws",
-      // approved, over the bylaws, under "5. GENERAL BUSINESS ITEMS"). One that names a group
-      // ("5.a Consent Agenda", "Approval of Minutes") still heads.
+      // A voted row numbered under a printed heading, over one file that says its name, is an
+      // item and its file, not a heading: the file sits where the row does (Arapahoe Co CO:
+      // "5.a Adoption of ... Bylaws", approved, over the bylaws, under "5. GENERAL BUSINESS
+      // ITEMS"). Any other voted row heads its matters as before ("5.a Resolutions"), as does one
+      // that names a group ("Consent Agenda", "Approval of Minutes").
       const named = headingText(title);
       const group =
         looksLikeItemGroup(named) || SECTION_NAME_RE.test(named) || MINUTES_HEADING_RE.test(named);
-      const parent = voted && !group ? numberedHeadingOf(r) : null;
+      const under: T[] = [];
+      for (const x of voted && !group ? ordered.slice(ordered.indexOf(r) + 1) : []) {
+        if (isItemNumber(x.itemNumber)) break;
+        if (x.matterId) under.push(x);
+      }
+      const ownFile = under.length === 1 && saysItsName(titleOf(under[0]!), named);
+      const parent = ownFile ? numberedHeadingOf(r) : null;
       inner = { name: parent ?? name, row: r, stays: voted };
     } else if (unnumbered(r.itemNumber)) {
       // Only a row with no number at all: a bullet or a time ("•", "9:30 a.m. -") is a list line.
