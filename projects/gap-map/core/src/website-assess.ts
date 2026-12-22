@@ -1273,33 +1273,83 @@ const KIND_WORD = "(?:charter township|township|twp|city|town|village|borough|co
 /** What makes a state's name after a comma a county or a place instead ("Clinton, Indiana County"). */
 const STATE_AS_PLACE = `(?!\\s+(?:co\\b|${KIND_WORD}|river|street|avenue|road))`;
 
+/** Each state's land neighbours: a border township's post office can be in one of them. */
+const BORDERS: Readonly<Record<string, string>> = {
+  AL: "FL GA MS TN", AZ: "CA CO NM NV UT", AR: "LA MO MS OK TN TX", CA: "AZ NV OR",
+  CO: "AZ KS NE NM OK UT WY", CT: "MA NY RI", DE: "MD NJ PA", FL: "AL GA", GA: "AL FL NC SC TN",
+  ID: "MT NV OR UT WA WY", IL: "IA IN KY MO WI", IN: "IL KY MI OH", IA: "IL MN MO NE SD WI",
+  KS: "CO MO NE OK", KY: "IL IN MO OH TN VA WV", LA: "AR MS TX", ME: "NH", MD: "DE PA VA WV",
+  MA: "CT NH NY RI VT", MI: "IN OH WI", MN: "IA ND SD WI", MS: "AL AR LA TN",
+  MO: "AR IA IL KS KY NE OK TN", MT: "ID ND SD WY", NE: "CO IA KS MO SD WY", NV: "AZ CA ID OR UT",
+  NH: "MA ME VT", NJ: "DE NY PA", NM: "AZ CO OK TX UT", NY: "CT MA NJ PA VT", NC: "GA SC TN VA",
+  ND: "MN MT SD", OH: "IN KY MI PA WV", OK: "AR CO KS MO NM TX", OR: "CA ID NV WA",
+  PA: "DE MD NJ NY OH WV", RI: "CT MA", SC: "GA NC", SD: "IA MN MT ND NE WY",
+  TN: "AL AR GA KY MO MS NC VA", TX: "AR LA NM OK", UT: "AZ CO ID NM NV WY", VT: "MA NH NY",
+  VA: "KY MD NC TN WV", WA: "ID OR", WV: "KY MD OH PA VA", WI: "IA IL MI MN",
+  WY: "CO ID MT NE SD UT",
+}; // prettier-ignore
+
+/** Traditional abbreviations, as written with a point or after a comma ("Alba, Tex."). */
+const OLD_ABBREVIATIONS: Readonly<Record<string, string>> = {
+  AL: "Ala", AZ: "Ariz", AR: "Ark", CA: "Calif", CO: "Colo", CT: "Conn", DE: "Del", FL: "Fla",
+  IL: "Ill", IN: "Ind", KS: "Kan|Kans", KY: "Ken", MA: "Mass", MI: "Mich", MN: "Minn", MS: "Miss",
+  MT: "Mont", NE: "Neb|Nebr", NV: "Nev", ND: "N\\.? ?Dak", OK: "Okla", OR: "Ore", PA: "Penn|Penna",
+  SD: "S\\.? ?Dak", TN: "Tenn", TX: "Tex", WA: "Wash", WV: "W\\.? ?Va", WI: "Wis|Wisc",
+  WY: "Wyo",
+}; // prettier-ignore
+/** ", Tx" / ", Tex" / "Mich.": our state written neither in full nor as a capital code. */
+function abbreviatesState(raw: string, state: string): boolean {
+  const code = [...state].map((c) => `[${c}${c.toLowerCase()}]`).join("");
+  const dotted = `${state.charAt(0)}\\.\\s?${state.charAt(1)}\\.`;
+  const old = OLD_ABBREVIATIONS[state];
+  return new RegExp(
+    `,\\s*${code}\\b|\\b${dotted}${old ? `|\\b(?:${old})\\.|,\\s*(?:${old})\\b` : ""}`,
+  ).test(raw);
+}
+
 /** Whether text names the state: its name, its code in capitals, or a ZIP code of its own. */
 function namesState(raw: string, state: string): boolean {
   const name = STATE_NAMES[state] ?? "";
   let norm = normalizeText(raw);
   if (state === "VA") norm = norm.replace(/ west virginia /g, " ");
   if (norm.includes(` ${name} `) || new RegExp(`\\b${state}\\b`).test(raw)) return true;
+  if (abbreviatesState(raw, state)) return true;
   return [...raw.matchAll(/\b\d{5}\b/g)].some((m) => zipIn(state, m[0]));
 }
 
-/** A host that carries the state: "chippewatownshipmi.org", "dekalbtexas.com", "x.mi.us". */
+/** A host that carries the state: "chippewatownshipmi.org", "lawrencemitownship.org", "x.mi.us". */
+const HOST_KIND_TAIL_RE = /(?:gov|township|twp|city|town|village|borough|county)$/;
 function hostNamesState(pageUrl: string, state: string): boolean {
   const labels = (hostOf(pageUrl) ?? "").split(".");
   const code = state.toLowerCase();
   const name = compact(STATE_NAMES[state] ?? "");
   return labels
     .slice(0, -1)
-    .some((l) => compact(l).includes(name) || compact(l).replace(/gov$/, "").endsWith(code));
+    .some(
+      (l) =>
+        compact(l).includes(name) ||
+        compact(l).endsWith(code) ||
+        compact(l).replace(HOST_KIND_TAIL_RE, "").endsWith(code),
+    );
 }
+
+/** How far before a ZIP code the government's typed name still makes the address its own. */
+const ADDRESS_WINDOW = 110;
+/** What ends a line about the government: a copyright mark, a bar, a credit, a payment. */
+const NOT_OUR_ADDRESS_RE =
+  /[\u00a9|]|\bcopyright\b|\b(?:by|design\w*|pay\w*|bills?|checks?|remit\w*|bank|llc|inc|chamber)\b/i;
 
 /**
  * A same-named government of another state, not this one: Chippewa Township MI was stored with
  * chippewatwp.com ("Chippewa Township, OH"), DeKalb TX with DeKalb IL's site (2026-12-22, the
  * same address listed for governments of two states). Returns that state's code, or null, when
  * - the title puts this government's name in another state ("DeKalb, IL"), never naming ours; or
- * - every address on the page (a state with a ZIP code of its own) is in other states, and the
- *   page never names ours in words, by code or by ZIP.
- * A host that carries our state is never held to it.
+ * - the page never names our state (in words, by code, abbreviation or ZIP), and the government's
+ *   typed name is followed by an address in another whose post office has the same name ("Village
+ *   of Brocton, 34 West Main Street, Brocton, NY 14716"). Any other town's address may be a web
+ *   vendor's, a payment box's or a post office across the border. Never for a bordering state
+ *   (Union City IN and OH) or a .gov host.
+ * A host that carries our state is never held to either.
  */
 export function stateMismatch(html: string, gov: GovernmentIdentity, pageUrl = ""): string | null {
   if (!ZIP_PREFIXES[gov.state] || hostNamesState(pageUrl, gov.state)) return null;
@@ -1318,6 +1368,8 @@ export function stateMismatch(html: string, gov: GovernmentIdentity, pageUrl = "
       );
       for (const m of titles.matchAll(re)) {
         const code = m[1] ? STATE_CODE_OF.get(m[1].toLowerCase()) : m[2];
+        // "WASHINGTON, CO." is the county.
+        if (m[2]?.toUpperCase() === "CO" && titles[m.index + m[0].length] === ".") continue;
         // A code counts in capitals only: "Dekalb, in the heart of" is not Indiana.
         if (code && code === code.toUpperCase() && code !== gov.state) return code;
       }
@@ -1325,13 +1377,28 @@ export function stateMismatch(html: string, gov: GovernmentIdentity, pageUrl = "
   }
   const text = flat(visibleText(html));
   if (namesState(`${titles} | ${text}`, gov.state)) return null;
-  const others = [
-    ...[...text.matchAll(CODE_ZIP_RE)].map((m) => [m[1] ?? "", m[2] ?? ""] as const),
-    ...[...text.matchAll(NAME_ZIP_RE)].map(
-      (m) => [STATE_CODE_OF.get((m[1] ?? "").toLowerCase()) ?? "", m[2] ?? ""] as const,
-    ),
+  if (/\.gov$/.test(hostOf(pageUrl) ?? "")) return null;
+  const addresses = [
+    ...[...text.matchAll(CODE_ZIP_RE)].map((m) => ({ at: m.index, state: m[1]!, zip: m[2]! })),
+    ...[...text.matchAll(NAME_ZIP_RE)].map((m) => ({
+      at: m.index,
+      state: STATE_CODE_OF.get(m[1]!.toLowerCase()) ?? "",
+      zip: m[2]!,
+    })),
   ];
-  return others.find(([state, zip]) => zipIn(state, zip))?.[0] ?? null;
+  const { names, phrases } = nameForms(gov);
+  for (const { at, state, zip } of addresses) {
+    if (!zipIn(state, zip) || (BORDERS[gov.state] ?? "").includes(state)) continue;
+    const before = text.slice(Math.max(0, at - ADDRESS_WINDOW), at);
+    if (NOT_OUR_ADDRESS_RE.test(before)) continue;
+    const near = normalizeText(before);
+    if (
+      names.some((n) => near.endsWith(` ${n.trim()} `)) &&
+      phrases.some((p) => near.includes(` ${p.trim()} `))
+    )
+      return state;
+  }
+  return null;
 }
 
 /**

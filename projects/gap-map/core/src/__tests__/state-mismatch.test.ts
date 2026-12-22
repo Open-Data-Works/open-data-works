@@ -47,31 +47,63 @@ describe("stateMismatch: the title puts the name in another state", () => {
   it("needs our own name before the state, and a capital state code", () => {
     expect(stateMismatch(page("Agendas, IL", "x"), DEKALB)).toBeNull();
     expect(stateMismatch(page("Dekalb, in the heart of it", "x"), DEKALB)).toBeNull();
+    const wash = { name: "COUNTY OF WASHINGTON", gov_type: "county", state: "PA" };
+    expect(stateMismatch(page("WASHINGTON, CO. OFFICES", "x"), wash)).toBeNull();
     expect(stateMismatch(page("DEKALB, OR HOW WE GREW", "x"), DEKALB)).toBeNull();
   });
 });
 
-describe("stateMismatch: every address on the page is in another state", () => {
+describe("stateMismatch: the government's own address is in another state", () => {
   it("reads an address in another state when the page never names ours", () => {
-    const html = page("Chippewa Township", "14228 Main Rd, Doylestown, OH 44230");
-    expect(stateMismatch(html, CHIPPEWA)).toBe("OH");
-    const spelled = page("Chippewa Township", "Doylestown, Ohio&nbsp;44230-0001");
-    expect(stateMismatch(spelled, CHIPPEWA)).toBe("OH");
+    const html = page(
+      "Chippewa Township",
+      "Chippewa Township Hall 14228 Main Rd, Chippewa, PA 15401",
+    );
+    expect(stateMismatch(html, CHIPPEWA)).toBe("PA");
+    const spelled = page("Home", "Chippewa Township, Chippewa, Pennsylvania&nbsp;15401-0001");
+    expect(stateMismatch(spelled, CHIPPEWA)).toBe("PA");
   });
   it("is silent when the page names our state anywhere, in words, by code, ZIP or address", () => {
-    const with_ = (s: string) => page("Chippewa Township", `Web design, Toledo, OH 43604. ${s}`);
-    for (const own of ["State of Michigan", "Barbeau, MI", "MI 49710", "Barbeau 49710"])
+    const with_ = (s: string) =>
+      page("Home", `Chippewa Township, 14228 Main Rd, Chippewa, PA 15401. ${s}`);
+    for (const own of [
+      "State of Michigan",
+      "Barbeau, MI",
+      "MI 49710",
+      "Barbeau 49710",
+      "Barbeau, Mi",
+      "barbeau, mi",
+      "Barbeau, Mich.",
+    ])
       expect(stateMismatch(with_(own), CHIPPEWA), own).toBeNull();
     const host = "https://chippewatownshipmi.org/";
     expect(stateMismatch(with_(""), CHIPPEWA, host)).toBeNull();
     expect(stateMismatch(with_(""), CHIPPEWA, "https://chippewa.mi.us/")).toBeNull();
-    expect(stateMismatch(with_(""), CHIPPEWA, "https://chippewatwp.com/")).toBe("OH");
+    expect(stateMismatch(with_(""), CHIPPEWA, "https://chippewamitownship.org/")).toBeNull();
+    expect(stateMismatch(with_(""), CHIPPEWA, "https://www.chippewa.gov/")).toBeNull();
+    expect(stateMismatch(with_(""), CHIPPEWA, "https://chippewatwp.com/")).toBe("PA");
+  });
+  it("ignores a vendor's, a payment box's, a lawmaker's and a border post office's address", () => {
+    for (const other of [
+      "Chippewa Township | Official Website. Website by Acme, Troy, PA 15401",
+      "Chippewa Township: pay taxes to PO Box 1, Lodi, PA 15401",
+      "Make checks payable to Chippewa Township, PO Box 1, Lodi, PA 15401",
+      "Chippewa Township. Write to Congress, Washington, DC 20515",
+      "Chippewa Township, PO Box 4, Toledo, OH 43604",
+      "Mail water bills to: Chippewa Township, PO Box 4, Chippewa, PA 15401",
+      "© 2025 Chippewa Township | Acme LLC, 150 Oak Blvd, Chippewa, PA 15401",
+      "© 2025 Chippewa Township. Created by Acme, Boise, ID 83702",
+      "Chippewa Township Code of Ordinances, Codebook, Tallahassee, FL 32316",
+      "Chippewa Township. 1 Main St, Chippewa, OH 44230",
+      `Chippewa Township. ${"Trustees meet monthly. ".repeat(8)} Lodi, PA 15401`,
+    ])
+      expect(stateMismatch(page("Chippewa Township", other), CHIPPEWA), other).toBeNull();
   });
   it("ignores a code whose ZIP is not that state's", () => {
     expect(
       stateMismatch(page("Chippewa Township", "Form ID 12345, PO 44230"), CHIPPEWA),
     ).toBeNull();
-    expect(stateMismatch(page("Chippewa Township", "Order OH 90210"), CHIPPEWA)).toBeNull();
+    expect(stateMismatch(page("Home", "Chippewa Township OH 90210"), CHIPPEWA)).toBeNull();
   });
   it("is silent for a page with no address, and for an unknown state", () => {
     expect(stateMismatch(page("Chippewa Township", "Trustees meet monthly"), CHIPPEWA)).toBeNull();
@@ -79,8 +111,11 @@ describe("stateMismatch: every address on the page is in another state", () => {
     expect(stateMismatch(page("Chippewa", "Doylestown, OH 44230"), pr)).toBeNull();
   });
   it("does not vouch by script text", () => {
-    const html = page("Chippewa Township", "<script>var s='Michigan'</script>Rittman, OH 44270");
-    expect(stateMismatch(html, CHIPPEWA)).toBe("OH");
+    const html = page(
+      "Home",
+      "<script>var s='Michigan'</script>Chippewa Township, Chippewa, PA 15401",
+    );
+    expect(stateMismatch(html, CHIPPEWA)).toBe("PA");
   });
 });
 

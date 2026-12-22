@@ -52,6 +52,7 @@ for every site while `curl` works (verify-external logged those as `no_answer`, 
 | Which candidate source is worth running?    | `07-candidates`                                                                                                                                          |
 | Why were candidates rejected?               | `08-rejections` (?1 source or '', ?2 limit)                                                                                                              |
 | Verdict reasons; verification backlog       | `12-verify-reasons`                                                                                                                                      |
+| Same website in two states (one is wrong)?  | `13-website-two-states` (monthly, or after a bulk load; read each page, then audit the wrong government's candidate)                                     |
 | Everything about one government             | `10-find-unit` (?1 name, ?2 state) → `09-unit` (?1 id)                                                                                                   |
 | The directory as CSV/JSON (read-only)       | `30-export-directory` (?1 after id, ?2 page size) → `scripts/export-directory.mjs`                                                                       |
 | Release files: CSV + Parquet + manifest     | build core, then `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/export-release.mjs --version V` (read-only; see `docs/release-checklist.md`) |
