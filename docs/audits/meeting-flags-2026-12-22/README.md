@@ -196,9 +196,37 @@ Judged non-hits: 18388, 33370, 33518, 33528, 34265, 49738, 49739, 49754, 49758, 
 316083, 316449, 317069, 317077, 317081, 317313, 377663, 378408, 378439, 381557, 381874, 382442, 387334,
 387380, 387449, 388210, 392825.
 
-**What would work now:** a reviewed list. 130 of the 213 hits have been read (124 right); a reader can confirm the other
-83, and only confirmed ones are ever shown. A rule that runs without review needs a fix for part-meeting notices and a test on
-agendas stored after today, because every agenda stored so far has now been used.
+A rule that runs without review needs a fix for part-meeting notices and a test on agendas stored after today,
+because every agenda stored so far has now been used.
+
+## The reviewed list
+
+Every hit, and every non-hit whose page 1 contains "cancel", has now been read against the listed meeting's
+body and day, one blind reader per sheet. The last 200 were also judged against its start time; of the earlier
+"cancelled" ones, those whose page names another time were read again.
+
+| Source                           | Read | Cancelled | Only a part |       Wrong | Unsure |
+| -------------------------------- | ---: | --------: | ----------: | ----------: | -----: |
+| All hits of the rule             |  213 |       202 |           7 |           1 |      3 |
+| All non-hits containing "cancel" |  247 |        62 | not counted | not counted |      0 |
+
+- **264 meetings are confirmed cancelled.** The platform flags none of them.
+- The rule found 202 of the 264 (77%); the 62 it missed are mostly stamps and wordings it does not know. Agendas
+  that are scans (497) or that never say "cancel" on page 1 were not read, so this is not every cancelled meeting.
+- **Second look at the 10 close calls**, from the full PDF, the minutes, video and decided items on record and the
+  body's other meetings that day. Eight are cancelled: five are large stamps across the agenda, which look
+  like stray words in the extracted text. Two are now unsure: 64423 (the notice is for a special meeting, which the platform lists
+  separately that evening as 64422) and 387491 (the notice names one of the two bodies in the listing).
+- **The same evidence check on every confirmed meeting** found nine with minutes or a video. One is now unsure:
+  64338 has a recording although its agenda says cancelled. Three have minutes that fit a cancellation: a notice
+  (88455), "No Meeting was held" (170477) and an empty form (180821). Five have livestream links from one town, whose notices name the day (four show a posting date two weeks or more ahead) (103831, 103902, 103906, 103918, 103936); the videos were not opened.
+- None of the 264 has a decided agenda item.
+- The three unsure ones must not be shown. Counting them as not right, 202 of 213 hits are right (94.8%), which
+  agrees with the sample: the rule is not ready to run without review.
+- The list (meeting id, snapshot id, verdict, source) is on the Desk, `notes/odw-cancelled-reviewed`. Nothing is
+  written to production; showing it needs the table below.
+- For any later rule: a stamp is easy to see on the page and hard to see in its text, and a second listing of the
+  same body on the same day must be checked.
 
 ## Design: a findings table
 
@@ -250,7 +278,10 @@ minutes, was checked apart: its minutes say the meeting was cancelled.
 - Fresh rows: 73 read for minutes and 70 for stored agendas, one blind reader each, about 290,000 reader
   tokens. Seeds: `odw-agenda-pdf-cancelled-2026-12-22` for the draw, `odw-agenda-pdf-sheet-2026-12-22` for the sheet.
 - All stored agendas: 28,108 read in 50 minutes at 3 at a time; 200 rows judged by two readers, about
-  281,000 reader tokens. Seed: `odw-agenda-pdf-full-2026-12-22`.
+  281,000 reader tokens. Seed: `odw-agenda-pdf-full-2026-12-22`. The last sheet: 104 rows, one reader, about 135,000 tokens,
+  seed `odw-cancelled-rest-2026-12-22`. Then 117 non-hits, one reader, about 169,000
+  tokens, seed `odw-cancelled-rest117-2026-12-22`, and 14 full PDFs and 3 minutes files read by the builder, who knew
+  the first verdicts.
 - Mechanize next: propose findings with `docSaysCancelled` when the agenda cross-check stores a PDF, once there is a place to
   keep the answer.
 - Also: a report after each load of new flags that also have minutes, a video or decided items,
