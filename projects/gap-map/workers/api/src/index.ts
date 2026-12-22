@@ -483,6 +483,12 @@ export async function scheduled(
       if (summary.checked > 0 || summary.reclaimed > 0) {
         log.info("website verify tick", { ...summary, count: summary.checked });
       }
+      if (summary.held > 0) {
+        log.warn("website withdrawals held for review: the day's cap is spent", {
+          count: summary.held,
+          error_kind: "withdrawal_cap",
+        });
+      }
     })
     .catch((err: unknown) => {
       log.error("website verify tick failed", { error: err, error_kind: "website_verify" });

@@ -53,6 +53,7 @@ for every site while `curl` works (verify-external logged those as `no_answer`, 
 | Why were candidates rejected?               | `08-rejections` (?1 source or '', ?2 limit)                                                                                                              |
 | Verdict reasons; verification backlog       | `12-verify-reasons`                                                                                                                                      |
 | Same website in two states (one is wrong)?  | `13-website-two-states` (monthly, or after a bulk load; read each page, then audit the wrong government's candidate)                                     |
+| Websites a rule would withdraw, held back?  | `14-websites-held` (?1 limit; "Withdrawal cap" below)                                                                                                    |
 | Everything about one government             | `10-find-unit` (?1 name, ?2 state) → `09-unit` (?1 id)                                                                                                   |
 | The directory as CSV/JSON (read-only)       | `30-export-directory` (?1 after id, ?2 page size) → `scripts/export-directory.mjs`                                                                       |
 | Release files: CSV + Parquet + manifest     | build core, then `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/export-release.mjs --version V` (read-only; see `docs/release-checklist.md`) |
@@ -168,6 +169,18 @@ concurrent run re-accepted its candidate kept it through later failures: Fulton 
 Richmondville NY carried Schoharie County's homepage on `inconclusive` candidates for six weeks.
 Check: `SELECT count(*) FROM government_websites w JOIN website_candidates c ON c.id =
 w.candidate_id WHERE w.status = 'found' AND c.verdict <> 'accepted'` should be 0.
+
+**Withdrawal cap.** Scheduled checks (the cron, and pages posted by `verify-external.mjs`) withdraw
+at most `WITHDRAWALS_PER_DAY` websites a UTC day for what a page says. Past that the website and its
+accepted verdict stay, and the hold is logged (`flow_runs` flow `website_withdrawal`, subject = the
+day, status `withdrawn` or `held`; the check itself says `held:withdrawal_cap`). Dead sites (no
+answer, 4xx, 5xx) are neither counted nor held. `status.mjs` says it in one line, with the commonest
+reason; the api logs `error_kind: withdrawal_cap`. Read that line daily while the 90-day re-check
+runs. When something is held, list it with `14-websites-held`: many with one reason is a rule's
+mistake, so fix the rule first. Then settle each: a
+wrong site with `reject.mjs`, a right one by checking it again by id (`POST /admin/websites/verify
+{candidate_ids}`). The Worker never decides a hold whose `method` is `container`: a wrong one still
+goes to `reject.mjs`, a right one needs nothing and stays listed until its next 90-day re-check.
 
 **Promotion.** Whenever a website is withdrawn (a failed re-check, a requeue, an audit reject),
 the government's best remaining accepted candidate takes over at once (`websiteRank`, oldest

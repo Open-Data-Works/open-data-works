@@ -7,7 +7,13 @@
  * @module
  */
 import { RESOLVED_STATUSES, WEBSITE_JOIN, WEBSITE_STATUS_SQL } from "./website-absence.js";
-import { UNLOADABLE_REASON, WEBSITE_VERIFY_FLOW } from "./website-verify.js";
+import {
+  HELD_BY_CAP,
+  UNLOADABLE_REASON,
+  WEBSITE_VERIFY_FLOW,
+  WITHDRAWAL_FLOW,
+  WITHDRAWALS_PER_DAY,
+} from "./website-verify.js";
 import { NOT_FOUND_REPEAT_DAYS } from "./standard-search.js";
 import { WEBSITE_RESEARCH_FLOW } from "./website-research.js";
 
@@ -80,6 +86,15 @@ export interface DirectoryStatus {
     method: string | null;
     checks: number;
   }[];
+  /** Websites scheduled checks withdrew today, and those held past the cap that still wait. */
+  withdrawals: {
+    today: number;
+    cap: number;
+    held: number;
+    /** The commonest reason among the held: one rule's mistake shows as one reason. */
+    held_top_reason: string | null;
+    held_top_count: number;
+  };
   sources: { source: string; snapshots: number; latest_at: string; latest_rows: number | null }[];
 }
 
@@ -89,7 +104,7 @@ export async function directoryStatus(
 ): Promise<DirectoryStatus> {
   const hourAgo = new Date(now.getTime() - 60 * 60 * 1000).toISOString();
   const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
-  const [coverage, queue, activity, sources] = await db.batch([
+  const [coverage, queue, activity, sources, withdrawals] = await db.batch([
     db.prepare(
       `SELECT g.gov_type, ${COVERAGE_COLUMNS}
        ${COVERAGE_FROM} WHERE g.is_active = 1 GROUP BY g.gov_type
@@ -120,6 +135,26 @@ export async function directoryStatus(
                ORDER BY t.id DESC LIMIT 1) latest_rows
        FROM source_snapshots s GROUP BY s.source ORDER BY s.source`,
     ),
+    // Through idx_flow_runs_subject's flow prefix: this flow's few rows only.
+    db
+      .prepare(
+        `WITH held AS (
+           SELECT failure_reason reason, json_extract(detail, '$.candidate_id') candidate_id, MAX(id)
+           FROM flow_runs WHERE flow = ?1 AND status = 'held' GROUP BY 2),
+         waiting AS (
+           SELECT h.reason, COUNT(*) n FROM held h
+           CROSS JOIN website_candidates c ON c.id = h.candidate_id
+             AND c.reasons LIKE '%"${HELD_BY_CAP}"%'
+           JOIN government_websites w ON w.government_id = c.government_id
+             AND w.candidate_id = c.id
+           GROUP BY 1)
+         SELECT (SELECT COUNT(*) FROM flow_runs
+                 WHERE flow = ?1 AND subject_id = ?2 AND status = 'withdrawn') today,
+                COALESCE((SELECT SUM(n) FROM waiting), 0) held,
+                (SELECT reason FROM waiting ORDER BY n DESC, reason LIMIT 1) held_top_reason,
+                COALESCE((SELECT MAX(n) FROM waiting), 0) held_top_count`,
+      )
+      .bind(WITHDRAWAL_FLOW, now.toISOString().slice(0, 10)),
   ]);
   const rows = <T>(r: D1Result | undefined) => (r?.results ?? []) as T[];
   const q = rows<DirectoryStatus["queue"]>(queue)[0];
@@ -128,6 +163,15 @@ export async function directoryStatus(
     coverage: rows<CoverageRow>(coverage),
     queue: q ?? { pending: 0, checking: 0, last_check_at: null },
     activity: rows<DirectoryStatus["activity"][number]>(activity),
+    withdrawals: {
+      ...(rows<Omit<DirectoryStatus["withdrawals"], "cap">>(withdrawals)[0] ?? {
+        today: 0,
+        held: 0,
+        held_top_reason: null,
+        held_top_count: 0,
+      }),
+      cap: WITHDRAWALS_PER_DAY,
+    },
     sources: rows<DirectoryStatus["sources"][number]>(sources),
   };
 }
