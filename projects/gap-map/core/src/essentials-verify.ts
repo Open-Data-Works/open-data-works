@@ -141,6 +141,11 @@ export const MAX_VERIFY_TRIES = 3;
  * and confirmed locations sent back for a recheck (`requeueLocations`), which keep `confirmed`
  * with `verified_at` cleared so they stay published while they wait (chief's ruling 2026-12-20:
  * a 403 or no answer must not unpublish a confirmed page).
+ *
+ * A query that looks for the few waiting rows joins the other tables with CROSS JOIN, which makes
+ * SQLite read essential_locations first, by its (verdict, ...) indexes. Left to choose, D1 started
+ * from all ~25,000 found websites and read ~211,000 rows to serve ~150 (measured 2026-12-22; ~16,000
+ * with CROSS JOIN), on every verify tick.
  */
 export const awaitingVerificationSql = (l: string): string =>
   `(${l}.verdict = 'pending' OR (${l}.verdict = 'confirmed' AND ${l}.verified_at IS NULL))`;
@@ -1637,8 +1642,8 @@ export async function verifyQueue(
         `SELECT l.id AS location_id, l.government_id, l.website_candidate_id, l.category, l.url,
                 w.website_url
          FROM essential_locations l
-         JOIN government_websites w ON w.government_id = l.government_id
-         JOIN governments g ON g.id = l.government_id
+         CROSS JOIN government_websites w ON w.government_id = l.government_id
+         CROSS JOIN governments g ON g.id = l.government_id
          WHERE ${awaitingVerificationSql("l")} AND w.status = 'found'
            AND w.candidate_id = l.website_candidate_id
            AND g.is_active = 1 AND (?1 IS NULL OR g.state = ?1) AND (?2 IS NULL OR l.category = ?2)

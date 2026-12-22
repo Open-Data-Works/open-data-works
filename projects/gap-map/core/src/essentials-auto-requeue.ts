@@ -162,6 +162,17 @@ WHERE l.category IN ('elections', 'meetings', 'ordinances_code', 'public_records
 ORDER BY CASE l.host_kind WHEN 'other_site' THEN 0 ELSE 1 END, l.verified_at, l.id`,
   },
 ];
+
+/**
+ * A cohort whose query found nothing is not asked again for this long. The cutoffs are fixed dates, so
+ * a finished cohort seldom gains a row: a website lane A puts back, or a recheck another cohort asked
+ * for that got no answer and returned with its old date. Such a row waits up to this long. Each asking
+ * reads the whole category: four finished ones cost ~370,000 rows a tick on 2026-12-22.
+ */
+export const COHORT_RECHECK_HOURS = 24;
+/** flow_runs flow that remembers it: subject = the cohort's reason slug. */
+export const COHORT_FLOW = "essentials_requeue_cohort";
+export const COHORT_EXHAUSTED_STATUS = "exhausted";
 /** Requeue only while fewer than this many locations wait for verification. */
 export const AUTO_REQUEUE_THRESHOLD = 200;
 /**
@@ -216,7 +227,7 @@ export interface AutoRequeueSummary {
   skippedWorkerBlocked: number;
   /** Per cohort name: requeued here. */
   cohorts: Record<string, number>;
-  /** True when no cohort had a location left to send. */
+  /** True when no cohort had a location left to send (asked now, or within COHORT_RECHECK_HOURS). */
   exhausted: boolean;
 }
 
@@ -226,8 +237,8 @@ export async function countServablePending(db: D1Database): Promise<number> {
     .prepare(
       `SELECT COUNT(*) AS n
        FROM essential_locations l
-       JOIN government_websites w ON w.government_id = l.government_id
-       JOIN governments g ON g.id = l.government_id
+       CROSS JOIN government_websites w ON w.government_id = l.government_id
+       CROSS JOIN governments g ON g.id = l.government_id
        WHERE ${awaitingVerificationSql("l")} AND w.status = 'found'
          AND w.candidate_id = l.website_candidate_id AND g.is_active = 1
          AND NOT EXISTS (SELECT 1 FROM flow_runs h
@@ -239,13 +250,26 @@ export async function countServablePending(db: D1Database): Promise<number> {
   return row?.n ?? 0;
 }
 
+/** Reasons of the cohorts found empty within COHORT_RECHECK_HOURS. */
+async function recentlyExhausted(db: D1Database, now: Date): Promise<Set<string>> {
+  const since = new Date(now.getTime() - COHORT_RECHECK_HOURS * 3_600_000).toISOString();
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT subject_id FROM flow_runs WHERE flow = ? AND status = ? AND ran_at > ?`,
+    )
+    .bind(COHORT_FLOW, COHORT_EXHAUSTED_STATUS, since)
+    .all<{ subject_id: string }>();
+  return new Set(results.map((r) => r.subject_id));
+}
+
 /**
  * When fewer than `threshold` locations are pending, send up to `limit` of the next cohort
- * locations back to pending. Cohorts drain in order; a cohort that is empty hands on to the next.
+ * locations back to pending. Cohorts drain in order; a cohort that is empty hands on to the next and
+ * is not read again for COHORT_RECHECK_HOURS.
  */
 export async function autoRequeueEssentials(
   db: D1Database,
-  opts: { limit: number; threshold?: number },
+  opts: { limit: number; threshold?: number; now?: Date },
 ): Promise<AutoRequeueSummary> {
   const limit = Math.min(Math.max(opts.limit, 0), MAX_AUTO_REQUEUE_BATCH, MAX_REQUEUE_LOCATIONS);
   const threshold = opts.threshold ?? AUTO_REQUEUE_THRESHOLD;
@@ -264,15 +288,24 @@ export async function autoRequeueEssentials(
     summary.enough = true;
     return summary;
   }
+  const finished = await recentlyExhausted(db, opts.now ?? new Date());
   let room = limit;
   let sawAny = false;
   for (const cohort of REQUEUE_COHORTS) {
     if (room <= 0) break;
+    if (finished.has(cohort.reason)) continue;
     const { results } = await db
       .prepare(`${cohort.sql}\nLIMIT ?`)
       .bind(room)
       .all<{ location_id: number }>();
-    if (results.length === 0) continue;
+    if (results.length === 0) {
+      await recordFlowRun(db, {
+        flow: COHORT_FLOW,
+        subjectId: cohort.reason,
+        status: COHORT_EXHAUSTED_STATUS,
+      });
+      continue;
+    }
     sawAny = true;
     const ids = results.map((r) => r.location_id);
     const urls = await db

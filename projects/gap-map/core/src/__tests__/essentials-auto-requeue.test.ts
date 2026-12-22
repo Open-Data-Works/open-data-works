@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   AUTO_REQUEUE_THRESHOLD,
+  COHORT_FLOW,
+  COHORT_RECHECK_HOURS,
   MAX_AUTO_REQUEUE_BATCH,
   REQUEUE_COHORTS,
   autoRequeueBatchSize,
@@ -9,6 +11,7 @@ import {
   countServablePending,
   isAutoRequeueTick,
 } from "../essentials-auto-requeue.js";
+import { verifyQueue } from "../essentials-verify.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 const dir = new URL("../../../ops/queries/", import.meta.url);
@@ -330,5 +333,101 @@ describe("autoRequeueEssentials", () => {
       cohorts: { strict: 1 },
     });
     expect([state(sqlite, both), state(sqlite, meet)]).toEqual(["rechecking", "rechecking"]);
+  });
+
+  it("does not read a finished cohort again for a day, then does", async () => {
+    const { db, add, sqlite } = await seeded();
+    const read: string[] = [];
+    const spied = spy(db, read);
+    const cohortReads = () =>
+      REQUEUE_COHORTS.filter((c) => read.some((q) => q.startsWith(c.sql))).map((c) => c.name);
+    const meet = add("1", 11, "meetings", "Agendas");
+    const more = add("2", 22, "meetings", "Agendas");
+    const t0 = new Date();
+    const later = (h: number) => new Date(t0.getTime() + h * 3_600_000);
+
+    await autoRequeueEssentials(spied, { limit: 1, now: t0 });
+    expect(cohortReads()).toEqual(["notices", "permits", "budget", "newsflash", "strict"]);
+    expect(
+      sqlite.prepare("SELECT subject_id FROM flow_runs WHERE flow = ?").all(COHORT_FLOW),
+    ).toHaveLength(4);
+
+    // Only the cohort that still had a row is read; finding it empty finishes it too.
+    read.length = 0;
+    expect(await autoRequeueEssentials(spied, { limit: 1, now: later(1) })).toMatchObject({
+      requeued: 1,
+      cohorts: { strict: 1 },
+      exhausted: false,
+    });
+    expect(cohortReads()).toEqual(["strict"]);
+    expect([state(sqlite, meet), state(sqlite, more)]).toEqual(["rechecking", "rechecking"]);
+    expect(await autoRequeueEssentials(spied, { limit: 1, now: later(2) })).toMatchObject({
+      exhausted: true,
+    });
+    read.length = 0;
+    expect(await autoRequeueEssentials(spied, { limit: 1, now: later(3) })).toMatchObject({
+      requeued: 0,
+      exhausted: true,
+    });
+    expect(cohortReads()).toEqual([]);
+
+    // A website put back adds an old location: found once the day is over.
+    const back = add("1", 11, "notices_news", "News");
+    expect(
+      await autoRequeueEssentials(spied, { limit: 1, now: later(COHORT_RECHECK_HOURS + 1) }),
+    ).toMatchObject({ cohorts: { notices: 1 } });
+    expect(state(sqlite, back)).toBe("rechecking");
+  });
+});
+
+/** `db`, noting each statement prepared. */
+function spy(db: D1Database, read: string[]): D1Database {
+  return new Proxy(db, {
+    get(target, key) {
+      if (key === "prepare")
+        return (sql: string) => {
+          read.push(sql);
+          return target.prepare(sql);
+        };
+      const v = Reflect.get(target, key) as unknown;
+      return typeof v === "function" ? (v.bind(target) as unknown) : v;
+    },
+  });
+}
+
+describe("the waiting locations are found by their own index", () => {
+  it("reads essential_locations first, for the count and the queue, and answers as a plain join", async () => {
+    const { db, add, sqlite } = await seeded();
+    const waiting = [
+      add("1", 11, "meetings", "a", { verdict: "pending" }),
+      add("2", 22, "elections", "b", { verdict: "pending" }),
+      add("2", 22, "public_records", "c"),
+    ];
+    sqlite
+      .prepare("UPDATE essential_locations SET verified_at = NULL WHERE id = ?")
+      .all(waiting[2]);
+    add("1", 11, "meetings", "judged");
+    add("1", 11, "meetings", "no", { verdict: "rejected" });
+    const sql: string[] = [];
+    const spied = spy(db, sql);
+    expect(await countServablePending(spied)).toBe(3);
+    const queue = await verifyQueue(spied, { limit: 10, skipRenderHeld: true });
+    expect(queue.map((q) => q.location_id)).toEqual([waiting[0], waiting[1], waiting[2]]);
+    expect(sql).toHaveLength(2);
+    for (const q of sql) {
+      const args = q.includes("?4") ? [null, null, 10, 0] : [];
+      const plan = sqlite
+        .prepare(`EXPLAIN QUERY PLAN ${q}`)
+        .all(...args)
+        .map((r) => String(r["detail"]));
+      const at = (re: RegExp) => plan.findIndex((d) => re.test(d));
+      expect(at(/SEARCH l USING INDEX idx_essential_locations_/), plan.join("\n")).toBeGreaterThan(
+        -1,
+      );
+      expect(at(/\bl\b/)).toBeLessThan(at(/\bw\b/));
+      expect(plan.some((d) => /SCAN (l|w|g)\b|idx_government_websites_status/.test(d))).toBe(false);
+      const plain = q.replaceAll("CROSS JOIN", "JOIN");
+      expect(sqlite.prepare(q).all(...args)).toEqual(sqlite.prepare(plain).all(...args));
+    }
   });
 });
