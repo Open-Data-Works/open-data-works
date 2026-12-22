@@ -25,8 +25,13 @@
  */
 import { LIVE_LEAD_VERDICTS } from "./website-absence.js";
 
-/** Recorded on every scripted none. Bump with any change to the checks below. */
-export const PRECHECK_VERSION = "confirm-precheck-v1";
+/**
+ * Recorded on every scripted none. Bump with any change to the checks below. v2 (2026-12-22): a
+ * guessed WordPress.com address that does not exist is absent, not a wall; a guessed Google Sites
+ * address that asks for sign-in, or a platform page that answered but was not read, is a gap
+ * (directory-dossier.ts, guessedPlatformAnswer).
+ */
+export const PRECHECK_VERSION = "confirm-precheck-v2";
 /** website_absences.source / flow run method of a scripted none (publisher stays `research`). */
 export const PRECHECK_SOURCE = "script_precheck";
 
@@ -99,6 +104,8 @@ export interface FreshStep {
   walls: string[];
   gaps: string[];
   lapsed?: string[];
+  /** Guessed platform addresses that do not exist: no evidence of a site, so never a reason. */
+  absent?: string[];
 }
 export const FRESH_STEP_NAMES = [
   "registries",
@@ -268,7 +275,8 @@ export function parsePrecheckRecord(raw: unknown): PrecheckRecord | null {
       !strs(s["naming"]) ||
       !strs(s["walls"]) ||
       !strs(s["gaps"]) ||
-      (s["lapsed"] !== undefined && !strs(s["lapsed"]))
+      (s["lapsed"] !== undefined && !strs(s["lapsed"])) ||
+      (s["absent"] !== undefined && !strs(s["absent"]))
     )
       return null;
     out[name] = {
@@ -278,6 +286,7 @@ export function parsePrecheckRecord(raw: unknown): PrecheckRecord | null {
       walls: s["walls"],
       gaps: s["gaps"],
       ...(s["lapsed"] !== undefined ? { lapsed: s["lapsed"] } : {}),
+      ...(s["absent"] !== undefined ? { absent: s["absent"] } : {}),
     };
   }
   return {

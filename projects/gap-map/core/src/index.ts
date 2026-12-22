@@ -1743,6 +1743,7 @@ export {
   countyHostsToRead,
   dossierLeads,
   dossierText,
+  guessedPlatformAnswer,
   infoboxWebsite,
   linksNaming,
   newestMeetingYear,

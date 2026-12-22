@@ -21,6 +21,7 @@
  */
 import { PROBE_TLDS, probeHostnames, type ProbeHost } from "./address-probe.js";
 import {
+  guessedPlatformAnswer,
   COUNTY_WORD,
   autoHandle,
   bareName,
@@ -484,9 +485,14 @@ export interface StepResult {
   gaps: string[];
   /** Listed addresses that lapsed (lapsedListing): not the site, recorded with a not found. */
   lapsed?: string[];
+  /** Guessed platform addresses the platform itself says do not exist (guessedPlatformAnswer). */
+  absent?: string[];
 }
 
 const WALL_RE = /^(?:wall_|http_40[36]$|robots$)/;
+/** The host failed or did not answer: nothing was learned about the address. */
+const FAILED_RE =
+  /^(?:http_5\d\d|no_answer|robots_unreachable|robots_crawl_delay|too_many_redirects)$/;
 
 /** Steps 1, 2, 3 and 5 of a dossier, as recorded with a not found. */
 export function scriptedSteps(
@@ -503,6 +509,20 @@ export function scriptedSteps(
     if (step === "web_search") continue;
     const s = steps[step];
     s.checked++;
+    const guessed = guessedPlatformAnswer(f);
+    if (guessed === "absent") {
+      (s.absent ??= []).push(f.url);
+      continue;
+    }
+    if (guessed === "unknown") {
+      s.gaps.push(`hosting platform: ${f.url} asks for sign-in (missing or private: cannot tell)`);
+      continue;
+    }
+    // A platform page that answered but was not read (only --v3 reads them) may be its site.
+    if (f.role === "platform" && f.outcome === "fetched" && !f.read)
+      s.gaps.push(`hosting platform: ${f.url} answered but was not read`);
+    if (f.role === "platform" && FAILED_RE.test(f.outcome))
+      s.gaps.push(`hosting platform: ${f.url} could not be read (${f.outcome})`);
     if (f.outcome === "fetched") s.answered++;
     if (WALL_RE.test(f.outcome)) s.walls.push(f.url);
     if (f.outcome === "fetched" && (f.read?.namesGovernment || f.role === "county_page"))
