@@ -1556,6 +1556,11 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", () => {
          if (u.pathname === "/robots.txt") return new Response("", { status: 404 });
          const city = u.hostname.split(".")[0];
          if (process.env.FAKE_REFUSING.split(",").includes(city)) return new Response("Access Denied", { status: 403 });
+         if (city === "endless" && u.href.includes("2025-12-22")) {
+           const more = new URL(u);
+           more.searchParams.set("$skip", String(Number(u.searchParams.get("$skip") ?? 0) + 15));
+           return Response.json({ value: [], "@odata.nextLink": more.href });
+         }
          const second = u.searchParams.has("$skip");
          if (second && city === "broken") return new Response("oops", { status: 500 });
          const next = new URL(u);
@@ -1572,6 +1577,7 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", () => {
         const answer = () => {
           if (path.includes("/busy"))
             return { busy, last: busy ? { ranAt: "2026-12-22T19:17:00.000Z" } : null, minutes: 5 };
+          if (path.includes("/late")) return { sources: 9, late: 4 };
           if (path.includes("/due")) return { items: due, next_after_id: null };
           posted.push({ path, body: JSON.parse(text) as Record<string, unknown> });
           return path.endsWith("/responses")
@@ -1637,6 +1643,17 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", () => {
     const r = await reload();
     expect(completes().map((b) => b.meeting_source_id)).toEqual([2]);
     expect(last(r.stdout)).toContain("2 due, 1 read whole, 0 left");
+  });
+
+  it("reads the month alone when the year is longer than a load reads", async () => {
+    due = [source(1, "endless", { since: "2025-12-22", full: true })];
+    const r = await reload();
+    const month = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+    expect(completes()).toMatchObject([{ meeting_source_id: 1, since: month }]);
+    expect((completes()[0]!.listed_ids as string[]).length).toBe(2);
+    expect(last(r.stdout)).toMatch(
+      /^PROBLEM \(1 listings longer than a load reads\).* 1 read whole/,
+    );
   });
 
   it("stops at five clients refusing in a row, not counting those that refused before", async () => {
@@ -2009,6 +2026,43 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
     expect(pages.length).toBeGreaterThanOrEqual(5);
     expect(pages.length).toBeLessThanOrEqual(7);
     expect(legistarAsked()).toHaveLength(2);
+  }, 60_000);
+
+  it("meetings-discover.mjs ends the run when its listing load was refused", async () => {
+    const state = join(TREE, "discover-load.json");
+    const at = "2026-12-22T00:00:00.000Z";
+    writeFileSync(
+      state,
+      JSON.stringify({
+        version: 1,
+        scope: "no_source",
+        unread_platforms: {},
+        chunks: [
+          {
+            from: null,
+            next: "next-government",
+            stage: "screen",
+            started_at: at,
+            finished: { load: at, agenda: at },
+            counts: { load: { listed: 9, refusedBy: ["civicclerk"] }, agenda: { meetings: 0 } },
+            sources: [],
+          },
+        ],
+      }),
+    );
+    const r = await runNode(
+      [
+        join(SCRIPTS, "meetings-discover.mjs"),
+        ...["--state", state, "--session", "https://session.example/", "--chunks", "5"],
+      ],
+      TREE,
+      childEnv(),
+    );
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("civicclerk refused several clients in a row; ended the run");
+    expect((JSON.parse(readFileSync(state, "utf8")) as { chunks: unknown[] }).chunks).toHaveLength(
+      1,
+    );
   }, 60_000);
 
   it("meetings-discover.mjs still screens after a refusal, then ends the run", async () => {

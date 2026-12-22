@@ -697,12 +697,13 @@ document text; local-government copyright varies by state.
    `ADMIN_SECRET=proxy-injected GAPMAP_API_URL=... node projects/gap-map/scripts/meetings-reload.mjs`
    (run it in the background: up to 100 minutes, killed at 115). It lists every source not read whole
    for `RELOAD_AFTER_DAYS` (6) days, the oldest first, from 30 days back to as far ahead as the
-   platform lists, and a year back when the source's last full load is 28 days old; a failing source
+   platform lists, and a year back once in 28 days (each source on its own days); a failing source
    is asked after 1, 2, 4, 8, then 16 days. The last line is the report; `PROBLEM` (exit 1) says why
    someone has to look. Exit 3: another load wrote in the last 5 minutes. A stopped run is resumed by
    running it again. `--count` says what is due and asks no platform; `--sweep-dry-run FILE` marks
-   nothing (the sources stay due). Until the first pass has been through every source the report says
-   PROBLEM (a source still waits): run it again. New sources come from `--refresh` or
+   nothing (the sources stay due). The report also counts the sources not read whole for 8 days, failing ones included. Until
+   the first pass has been through every source it says PROBLEM (a source still waits): run it again.
+   `agenda-reread.mjs` and this never run together (each sees the other as busy). New sources come from `--refresh` or
    `meetings-discover.mjs`, not from this. Rules: `core/src/meetings-reload.ts`.
 3. **Dry run first** (no admin key, nothing written): `--sources sources.tsv --out DIR` with lines
    `id<TAB>platform<TAB>tenant`; read `DIR/summary.json`. The same `--sources` file without
@@ -723,8 +724,9 @@ document text; local-government copyright varies by state.
    the meeting is new, changed or restored, so `last_seen_at` is **not** when it was last listed.
    **When was a meeting last confirmed?** Not withdrawn: its source's latest `flow_runs` row with flow
    `meetings_complete`, status `swept` and a window (`detail.since`, `detail.until`) that covers its
-   date, at `ran_at`. A `skipped` one (`suspicious`, `empty_listing`, `evidence_not_own`; AgendaCenter
-   always, `platform`) read the listing whole but left what it did not list unmarked. Before
+   date, and no `detail.heldUndetailed`, at `ran_at`. A `skipped` one (`suspicious`, `empty_listing`, `evidence_not_own`; AgendaCenter
+   always, `platform`) read the listing whole but left what it did not list unmarked: whether a
+   meeting was on it is in the stored page (`detail.snapshotId`, the last page of the load). Before
    2026-12-22 there are no such rows. A load cut short sends nothing, and a saved sweep whose source
    was asked again since is refused (`newer_load`). `--no-sweep`
    skips it. A Legistar listing over 1,000 events can shift between pages (`$skip`), so a meeting

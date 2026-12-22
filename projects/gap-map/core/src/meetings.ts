@@ -93,8 +93,9 @@ export const MEETINGS_LOAD_FLOW = "meetings_load";
 /**
  * One run per complete load of a source: every page of its listing read. Status = the sweep's
  * outcome, method `full` (FULL_DAYS_BACK or more back) or `recent`. A meeting that is not withdrawn
- * was last confirmed by its source's latest `swept` run whose window covers it (a `skipped` one
- * leaves meetings it did not list unmarked, and AgendaCenter is never swept).
+ * was last confirmed by its source's latest `swept` run whose window covers it and whose detail has
+ * no `heldUndetailed` (that, or a `skipped` run, left meetings it did not list unmarked;
+ * AgendaCenter is never swept).
  */
 export const MEETINGS_COMPLETE_FLOW = "meetings_complete";
 /** Days back of a full listing. */

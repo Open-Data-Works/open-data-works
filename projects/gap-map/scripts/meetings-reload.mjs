@@ -10,8 +10,8 @@
 //
 // 1. Does not start (exit 3) when a meetings or agenda load wrote in the last few minutes.
 // 2. meetings-load.mjs --due: the sources not read whole for RELOAD_AFTER_DAYS days, the oldest
-//    first, from 30 days back to as far ahead as the platform lists, and a year back every 28 days
-//    (core meetings-reload.ts). Politely as ever, stopping a platform that refuses REFUSALS_TO_STOP
+//    first, from 30 days back to as far ahead as the platform lists, and a year back once in
+//    28 days (core meetings-reload.ts). Politely as ever, stopping a platform that refuses REFUSALS_TO_STOP
 //    clients in a row. Meetings a whole listing no longer has are marked withdrawn; with
 //    --sweep-dry-run they are only said and saved, and the sources stay due.
 //
@@ -117,6 +117,9 @@ const { line, problem } = reloadReport({
   minutes: (Date.now() - now.getTime()) / 60_000,
   loader: doneLine ? JSON.parse(doneLine.slice("done ".length)) : null,
   loaderExit: load.code,
+  late: await get(`/admin/meetings/late${platform ? `?platform=${platform}` : ""}`).catch(
+    () => null,
+  ),
 });
 process.stdout.write(`${line}\n`);
 if (problem) process.exitCode = 1;

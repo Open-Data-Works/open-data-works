@@ -21,6 +21,8 @@ import {
   agendaStatusTotals,
   isAgendaItemPlatform,
   isStateCode,
+  MEETINGS_LOAD_FLOW,
+  AGENDA_ITEMS_FLOW,
   lastAgendaWrite,
   listAgendaMeetings,
   listPendingRollcalls,
@@ -114,11 +116,14 @@ agendaItems.get("/meetings", async (c) => {
   return c.json({ items, next_after_id: next });
 });
 
-// GET /admin/agenda-items/busy — has an agenda load or reshape written in the last
+// GET /admin/agenda-items/busy — has an agenda load, reshape or meetings load written in the last
 // AGENDA_BUSY_MINUTES? The daily re-read (scripts/agenda-reread.mjs) does not start when it has.
 agendaItems.get("/busy", async (c) => {
   const since = new Date(Date.now() - AGENDA_BUSY_MINUTES * 60_000).toISOString();
-  const last = await lastAgendaWrite(c.env.GAPMAP_DB, since);
+  const last = await lastAgendaWrite(c.env.GAPMAP_DB, since, [
+    AGENDA_ITEMS_FLOW,
+    MEETINGS_LOAD_FLOW, // the same platforms, each script on its own 2 s clock
+  ]);
   return c.json({ busy: last !== null, last, minutes: AGENDA_BUSY_MINUTES });
 });
 

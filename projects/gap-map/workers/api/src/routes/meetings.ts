@@ -9,6 +9,7 @@ import {
   AGENDA_ITEMS_FLOW,
   MAX_DUE_SOURCES_PAGE,
   MEETINGS_LOAD_FLOW,
+  countLateMeetingSources,
   lastAgendaWrite,
   listDueMeetingSources,
   MAX_MEETING_SOURCES_PAGE,
@@ -132,6 +133,15 @@ meetings.get("/due", async (c) => {
   });
   const next = items.length === MAX_DUE_SOURCES_PAGE ? items.at(-1)!.id : null;
   return c.json({ items, next_after_id: next });
+});
+
+// GET /admin/meetings/late[?platform=legistar] — how many sources are read at all, and how many
+// were last read whole RELOAD_LATE_DAYS or more ago, failing ones included.
+meetings.get("/late", async (c) => {
+  const platform = c.req.query("platform") ?? null;
+  if (platform !== null && !isMeetingPlatform(platform))
+    return c.json({ error: `platform must be one of ${MEETING_PLATFORMS.join(", ")}` }, 400);
+  return c.json(await countLateMeetingSources(c.env.GAPMAP_DB, { now: new Date(), platform }));
 });
 
 // GET /admin/meetings/busy — has a meetings or agenda load written in the last AGENDA_BUSY_MINUTES?

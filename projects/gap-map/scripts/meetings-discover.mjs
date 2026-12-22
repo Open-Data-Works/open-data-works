@@ -316,7 +316,13 @@ try {
       chunk.stage = nextDiscoverStage(chunk.stage);
       save();
     }
-    const refusedBy = chunk.counts.agenda?.refusedBy ?? [];
+    // By the listing load (what it left unread is found again) or the agenda load.
+    const refusedBy = [
+      ...new Set([
+        ...(chunk.counts.load?.refusedBy ?? []),
+        ...(chunk.counts.agenda?.refusedBy ?? []),
+      ]),
+    ];
     if (chunk.stage === "done" && refusedBy.length > 0)
       throw new Error(`${refusedBy.join(", ")} refused several clients in a row; ended the run`);
   }
