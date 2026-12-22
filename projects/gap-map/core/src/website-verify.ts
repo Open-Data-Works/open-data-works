@@ -10,6 +10,7 @@
  * returns rows claimed more than STALE_CLAIM_MS ago to `pending`.
  * @module
  */
+import { HOSTED_PAGE_REF, PROBE_SOURCE } from "./address-probe.js";
 import { WEBSITE_STATUSES, refreshNoneStatusStatement } from "./website-absence.js";
 import {
   ACCEPT_SCORE,
@@ -1845,9 +1846,6 @@ async function heldWithdrawals(
   return new Set(judged.slice(left).map((r) => r.candidate.id));
 }
 
-/** Source of a website a hosted page names (OWN_SITE): a guess, judged on its own page alone. */
-const HOSTED_PAGE_SOURCE = "guess";
-
 /** One ledger row; the subject is the day, so a day's count is an index seek. */
 function withdrawalRow(
   db: D1Database,
@@ -2135,7 +2133,7 @@ async function writeResults(
             `INSERT INTO website_candidates (government_id, url, source, source_ref, found_at)
              VALUES (?, ?, ?, ?, ?) ON CONFLICT (government_id, url) DO NOTHING`,
           )
-          .bind(c.government_id, lead, HOSTED_PAGE_SOURCE, `hosted_page:${c.id}`, doneIso),
+          .bind(c.government_id, lead, PROBE_SOURCE, `${HOSTED_PAGE_REF}${c.id}`, doneIso),
       );
     stmts.push(flowRun(db, r, doneIso));
   }

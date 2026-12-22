@@ -89,6 +89,12 @@ describe("the host's menu, banner and footer are not the page's own content", ()
     expect(ownContentHtml(`<script>"<main>"</script>keep<!-- <nav> -->`)).toBe(" keep ");
   });
 
+  it("ends an unclosed banner where the content opens", () => {
+    const h = `<div id="header"><div><img></div><div id="content"><p>Budget</p></div></div><p>End</p>`;
+    expect(ownContentHtml(h)).toContain("Budget");
+    expect(ownContentHtml(h)).toContain("End");
+  });
+
   it("stays fast on hostile input", () => {
     const t = Date.now();
     for (const bad of ["<div ", `<div role="main">`, `<div id="menubar">`, "<script>", "<!--"])
@@ -116,6 +122,18 @@ describe("a county's page about a town with none of its business", () => {
     const nd = { ...town, state: "ND" };
     expect(judge(CL_URL, "Oakmere Township - Thornbury County, ND", body, nd).reasons.slice(0, 2)).toEqual(card);
   }); // prettier-ignore
+
+  it("keeps the town's own tax and assessment documents", () => {
+    for (const text of ["2026 tax rates", "Special assessment policy", "Tax levy ordinance"]) {
+      const body = civicPlus(`${OFFICERS}<a href="/DocumentCenter/View/12">${text}</a>`);
+      expect(judge(CP_URL, CP_TITLE, body).verdict, text).toBe("accepted");
+    }
+  });
+
+  it("does not take a commented-out main column for one", () => {
+    const body = `<!-- <main> --><h1>Oakmere Township</h1><p>${HISTORY}</p>${OFFICERS}`;
+    expect(judge(CP_URL, CP_TITLE, body).reasons).not.toContain(NO_GOVERNMENT_BUSINESS);
+  });
 
   it("turns down a population and the council's names, with no phone or email (Livonia IN)", () => {
     const livonia = { name: "TOWN OF OAKMERE", gov_type: "municipal", state: "IN" };
@@ -204,15 +222,29 @@ describe("a hosted page that names the government's own website", () => {
     expect(link("http://www.otpa.example/", "Website")).toBeNull();
   }); // prettier-ignore
 
-  it("leaves alone the front of a town's site kept in a folder of a web host (Jakin GA)", () => {
-    const at = "http://www.webhost.example/oakmere/";
-    const pages = ["about", "council", "contact"].map((p) => `<a href="./html/${p}.html">${p}</a>`);
-    const own = `<a href="https://oakmeretwp.org/">www.oakmeretwp.org</a>`;
-    expect(ownSiteNamed(town, pages.join("") + own, at)).toBeNull();
-    expect(ownSiteNamed(town, pages.slice(1).join("") + own, at)).toBe("https://oakmeretwp.org/");
-    // A folder shared by every town (smcgov.org/lafco/) is not the town's.
-    const shared = "https://www.thornbury.example/towns/oakmere";
-    expect(ownSiteNamed(town, pages.join("") + own, shared)).toBe("https://oakmeretwp.org/");
+  it("never takes the site of another kind of government of the same name", () => {
+    expect(link("https://cityofoakmere.org/", "City of Oakmere website")).toBeNull();
+    expect(link("https://cityofoakmere.org/", "cityofoakmere.org")).toBeNull();
+    expect(link("https://oakmerevillage.org/", "Website")).toBeNull();
+    expect(link("https://oakmere.org/", "Oakmere Borough Website")).toBeNull();
+    // A Minnesota township is "Oakmere Town" too; a village's page links the village.
+    expect(link("https://townofoakmere.org/", "Website")).toBe("https://townofoakmere.org/");
+    const html = `<a href="https://villageofoakmere.org/">Village Website</a>`;
+    const village = { ...town, name: "VILLAGE OF OAKMERE", gov_type: "municipal" as const };
+    expect(ownSiteNamed(village, html, CP_URL)).toBe("https://villageofoakmere.org/");
+  });
+
+  it("leaves a town's own site on a platform alone, whatever other address it prints", () => {
+    const body = `<h1>Town of Oakmere</h1><p>Oakmere Township, Pennsylvania. Council meetings and minutes.</p>
+      <a href="https://www.oakmeretwp.org/">www.oakmeretwp.org</a>`;
+    const a = judge("https://www.in.gov/towns/oakmere/", "Oakmere Township", body);
+    expect(a.reasons).not.toContain(NAMES_OWN_SITE);
+  });
+
+  it("proposes only a public host name, never a number or a port", () => {
+    expect(link("http://169.254.169.254:8080/", "Oakmere Township Website")).toBeNull();
+    expect(link("http://169.254.169.254/", "Oakmere Township Website")).toBeNull();
+    expect(link("https://oakmeretwp.org:8443/", "Website")).toBeNull();
   });
 
   it("ignores other sites named after the town, and hosts that do not carry its name", () => {

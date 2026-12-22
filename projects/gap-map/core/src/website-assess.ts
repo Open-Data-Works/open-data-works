@@ -301,12 +301,16 @@ const CIVIC_LINK_TEXT_RE =
 const ANCHOR_RE = /<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi;
 const HREF_RE = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/i;
 
+/** The page's closed links. Cut at the last `</a`: past it, each unclosed `<a>` scans to the end. */
+const anchorTags = (html: string) =>
+  html.slice(0, html.toLowerCase().lastIndexOf("</a") + 100).matchAll(ANCHOR_RE);
+
 const bareHostOf = (url: string) => hostOf(url)?.replace(/^www\./, "") ?? null;
 
 /** Absolute http(s) URLs of a page's links, with their visible text (normalized). */
 function anchors(html: string, baseUrl: string): { url: URL; text: string }[] {
   const out: { url: URL; text: string }[] = [];
-  for (const m of html.slice(0, 300_000).matchAll(ANCHOR_RE)) {
+  for (const m of anchorTags(html.slice(0, 300_000))) {
     const h = HREF_RE.exec(m[1] ?? "");
     const href = decodeEntities((h?.[1] ?? h?.[2] ?? h?.[3] ?? "").trim());
     if (!href) continue;
@@ -882,11 +886,21 @@ const BLOCK_TAG_RE =
 const CHROME_ATTR_RE =
   /(?:^|\s)(?:role\s*=\s*["']?(?:navigation|banner|contentinfo)\b|id\s*=\s*["']?(?:menu-?bar|(?:top|main|left|site|primary|secondary)-?(?:nav|menu)(?:igation|bar)?|navigation|navbar|(?:site|page)?-?(?:header|footer)|pubWrapper|breadcrumbs?|(?:siteLinks|gbs|bannerContainer|footerContainer|headerContainer|siteSidebar)TS|divToolbars)["'\s/]|id\s*=\s*["']?(?:menu-?bar|navigation|navbar|header|footer)$)/i;
 
+/** The page without its scripts and comments: a tag inside one opens nothing. */
+const markupOnly = (html: string): string =>
+  html
+    .slice(0, OWN_CONTENT_INPUT_MAX)
+    .replace(/<script\b[\s\S]*?(?:<\/script>|$)/gi, " ")
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, " ");
+
 /** Whether the page marks its main column (`<main>` or role="main"). */
 const marksMainColumn = (html: string): boolean => {
-  const h = html.slice(0, OWN_CONTENT_INPUT_MAX);
+  const h = markupOnly(html);
   return MAIN_OPEN_RE.test(h) || ROLE_MAIN_RE.test(h);
 };
+/** An element that opens the content: chrome still open there was never closed. */
+const CONTENT_ATTR_RE =
+  /(?:^|\s)(?:role\s*=\s*["']?main\b|id\s*=\s*["']?(?:(?:main|page|site)?[-_]?content|main)(?:["'\s/]|$))/i;
 
 /** The text inside the element opened by `open`: to its matching close, or to the end. */
 function elementBody(h: string, open: RegExpExecArray): string {
@@ -910,11 +924,7 @@ function elementBody(h: string, open: RegExpExecArray): string {
  * (CHROME_ATTR_RE). One linear pass over the tags; a chrome element left unclosed is kept.
  */
 export function ownContentHtml(html: string): string {
-  // Scripts and comments first: a tag inside one opens nothing.
-  const h = html
-    .slice(0, OWN_CONTENT_INPUT_MAX)
-    .replace(/<script\b[\s\S]*?(?:<\/script>|$)/gi, " ")
-    .replace(/<!--[\s\S]*?(?:-->|$)/g, " ");
+  const h = markupOnly(html);
   const open = MAIN_OPEN_RE.exec(h) ?? ROLE_MAIN_RE.exec(h);
   // The title is not content: it can name the host ("The Official Website of Example County").
   const body = open
@@ -929,6 +939,12 @@ export function ownContentHtml(html: string): string {
   for (const m of body.matchAll(BLOCK_TAG_RE)) {
     const name = m[2]!.toLowerCase();
     if (depth > 0) {
+      if (!m[1] && CONTENT_ATTR_RE.test(m[3] ?? "")) {
+        out += " ";
+        kept = m.index;
+        depth = 0;
+        continue;
+      }
       if (name !== tag) continue;
       depth += m[1] ? -1 : 1;
       if (depth === 0) {
@@ -954,8 +970,12 @@ function safeDecode(path: string): string {
   }
 }
 
-/** A host's own records about a place, not the place's: tax rolls, statements, census profiles. */
-const HOST_RECORD_RE = /\b(?:assessment|assessor|tax(?:es|ation)?|census|plat|parcels?)\b/i;
+/**
+ * A host's own records about a place, not the place's: its tax roll, statements and census profile.
+ * Never a bare "tax" or "assessment": "Tax levy ordinance", "2026 tax rates" are the town's.
+ */
+const HOST_RECORD_RE =
+  /\b(?:assessment (?:books?|rolls?)|assessors?|tax (?:statements?|office|rolls?|maps?|equalization)|census|plat (?:books?|maps?)|parcels?)\b/i;
 /**
  * Whether a link leads to such a record, by its words or its address: "Assessment book", or
  * "/County Offices/Tax Office/Meeting Sheets.docx" (Long Creek Township ND).
@@ -1080,7 +1100,7 @@ export function hostedNoBusinessCard(
   if (GOVERNMENT_BUSINESS_RE.test(flat) || OFFICE_NOTICE_RE.test(flat)) return false;
   const self = SELF_OFFICIAL_RE.exec(flat);
   if (self && has(normalizeText(flat.slice(self.index, self.index + 120)), names)) return false;
-  for (const m of own.matchAll(ANCHOR_RE)) {
+  for (const m of anchorTags(own)) {
     const h = HREF_RE.exec(m[1] ?? "");
     const href = decodeEntities((h?.[1] ?? h?.[2] ?? h?.[3] ?? "").trim());
     const words = visibleText(m[2] ?? "");
@@ -1109,31 +1129,51 @@ export const OWN_SITE = "own_site:";
 const SITE_WORDS_RE =
   /^ (?:visit )?(?:the |our )?(?:official )?(?:(?:city|town|village|township|borough)(?: of)?(?: s)? )?(?:official )?(?:web ?site|web ?page|home ?page) $/;
 
-/** Pages below its own folder that make a page the front of a site of its own. */
-const OWN_SECTION_MIN = 3;
+/** The words for a kind of government, in text and in host names. */
+const KIND_WORDS = "city|town|village|township|twp|borough|boro|county";
+const KIND_IN_TEXT_RE = new RegExp(`\\b(?:${KIND_WORDS})\\b`, "g");
+/** What a host name says beside the place's: "cityof", "twp", "boropa". */
+const KIND_IN_HOST_RE = new RegExp(`^(?:the)?(${KIND_WORDS})(?:of)?(?:[a-z]{2})?$`);
+/** The kind words a government may go by; a Minnesota township is also "Ashland Town". */
+const KINDS_OF: Record<string, readonly string[]> = {
+  city: ["city"],
+  town: ["town"],
+  village: ["village"],
+  township: ["township", "twp", "town"],
+  borough: ["borough", "boro"],
+};
 /**
- * Whether the page is the front of a site kept in a folder named for it on a web host (Jakin GA:
- * ircusa.com/jakin/ links /jakin/html/city_council.html and eight more): the town's website, though
- * it prints another address in its footer.
+ * Whether a link's words or host say another kind of government of the same name: the City of
+ * Oakmere's site is not the Township of Oakmere's.
  */
-function frontsOwnSection(html: string, pageUrl: string, names: readonly string[]): boolean {
-  const base = new URL(pageUrl);
-  const folder = base.pathname.replace(/[^/]*$/, "");
-  if (COUNTY_HOST_RE.test(base.hostname) || !pathNamesGovernment(names, folder)) return false;
-  const pages = anchors(html, pageUrl)
-    .map(({ url }) => url)
-    .filter((u) => u.hostname === base.hostname && u.pathname.startsWith(folder))
-    .map((u) => u.pathname)
-    .filter((p) => p !== base.pathname && p !== folder && !/^index\./.test(p.slice(folder.length)));
-  return new Set(pages).size >= OWN_SECTION_MIN;
+function namesOtherKind(
+  gov: GovernmentIdentity,
+  words: string,
+  to: string,
+  names: readonly string[],
+): boolean {
+  const own = /^(city|town|village|township|borough)\b/i.exec(gov.name)?.[1]?.toLowerCase();
+  if (!own) return false;
+  const mine = [...KINDS_OF[own]!, ...(gov.gov_type === "township" ? KINDS_OF["township"]! : [])];
+  const inText = words.match(KIND_IN_TEXT_RE) ?? [];
+  const label = compact(to.replace(/\.[a-z.]+$/, ""));
+  const inHost = names
+    .map((n) => KIND_IN_HOST_RE.exec(label.replace(compact(n), ""))?.[1])
+    .filter((k) => k !== undefined);
+  return [...inText, ...inHost].some((k) => !mine.includes(k));
 }
+/** A public web address: a name with a letters-only ending and no port. */
+const PUBLIC_HOST_RE = /^[a-z0-9.-]+\.[a-z]{2,}$/i;
 
 /**
  * The government's own website as a page about it on another body's site names it ("Website:
  * bristolborough.com" on Bucks County's, 2026-12-22), or null. Only a link to the root of another
  * host, whose text is the name and the words for a site, or whose host carries the name and whose
  * text is its address or the words for a site: a parks, library or bill-payment site named after
- * the town has other words. The page itself must be a deeper page of a host that does not carry the name.
+ * the town has other words. Never the site of another kind of government of the same name
+ * (namesOtherKind). The page itself must be a deeper page of a host without the name; the caller asks
+ * only about hosts known to be another body's (hostedBy), so a town's own site on a platform
+ * (in.gov/towns, a web host) is not lost for printing its other address.
  */
 export function ownSiteNamed(
   gov: GovernmentIdentity,
@@ -1144,16 +1184,17 @@ export function ownSiteNamed(
   const host = bareHostOf(pageUrl);
   if (gov.gov_type === "county" || !host || pathOf(pageUrl).length <= 1) return null;
   if (hostNamesGovernment(gov, host, forms)) return null;
-  if (frontsOwnSection(html, pageUrl, forms.names)) return null;
   for (const { url, text } of anchors(ownContentHtml(html), pageUrl)) {
     const to = bareHostOf(url.toString());
     if (!to || to === host || url.pathname.length > 1 || url.search) continue;
+    if (url.port || !PUBLIC_HOST_RE.test(to)) continue;
     if (COUNTY_HOST_RE.test(to) || SEARCH_HOSTS.test(to)) continue;
     if (SOCIAL_HOSTS.test(to) || AGGREGATOR_HOSTS.test(to) || REFERENCE_HOSTS.test(to)) continue;
     // "Town of Love Valley's website": the name with a possessive is still the name.
     const words = [...forms.phrases, ...forms.names]
       .flatMap((n) => [n, `${n.trimEnd()}s `])
       .reduce((t, n) => t.split(n).join(" "), text);
+    if (namesOtherKind(gov, words, to, forms.names)) continue;
     const site = SITE_WORDS_RE.test(` ${words.replace(/\s+/g, " ").trim()} `);
     // "Grosse Pointe Woods Website" names whose site it is, so its host need not (gpwmi.us).
     if (site && words !== text) return `${url.origin}/`;
@@ -2418,9 +2459,10 @@ function judgeHomepage(
     };
   }
 
+  const hosted = hostName ? null : hostedBy(gov, host, page.finalUrl, titles);
   // A page about the government on another body's site that links the government's own website is
   // not that website, whatever else it carries: the address is a lead, checked like any candidate.
-  const ownSite = ownSiteNamed(gov, html, page.finalUrl, forms);
+  const ownSite = hosted ? ownSiteNamed(gov, html, page.finalUrl, forms) : null;
   if (ownSite) {
     return {
       verdict: "rejected",
@@ -2431,7 +2473,6 @@ function judgeHomepage(
   }
 
   // A page about the government on another body's site with none of its business is a card.
-  const hosted = hostName ? null : hostedBy(gov, host, page.finalUrl, titles);
   if (hosted && hostedNoBusinessCard(html, page.finalUrl, forms.names)) {
     return {
       verdict: "rejected",

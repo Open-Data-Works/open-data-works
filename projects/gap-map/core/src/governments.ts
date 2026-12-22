@@ -7,7 +7,7 @@
  * verdict `pending`) — the Census URL is a lead to verify, not a fact.
  * @module
  */
-import { PROBE_PUBLISHER, PROBE_SOURCE } from "./address-probe.js";
+import { HOSTED_PAGE_REF, PROBE_PUBLISHER, PROBE_SOURCE } from "./address-probe.js";
 import { STRONG_PROBE_PUBLISHER, WEBSITE_JOIN, WEBSITE_STATUS_SQL } from "./website-absence.js";
 
 export const GOV_TYPES = ["county", "municipal", "township"] as const;
@@ -291,8 +291,10 @@ export async function listGovernments(
     where.push(`NOT EXISTS (SELECT 1 FROM website_absences a
                             WHERE a.government_id = g.id AND a.publisher IN (?, ?))
                 AND NOT EXISTS (SELECT 1 FROM website_candidates c
-                                WHERE c.government_id = g.id AND c.source = ?)`);
-    binds.push(PROBE_PUBLISHER, STRONG_PROBE_PUBLISHER, PROBE_SOURCE);
+                                WHERE c.government_id = g.id AND c.source = ?
+                                  AND COALESCE(c.source_ref, '') NOT LIKE ?)`);
+    // A guess a hosted page named (website-verify.ts) is no proof the addresses were probed.
+    binds.push(PROBE_PUBLISHER, STRONG_PROBE_PUBLISHER, PROBE_SOURCE, `${HOSTED_PAGE_REF}%`);
   }
   const limit = Math.max(1, Math.min(Math.floor(f.limit), MAX_GOVERNMENT_LIST));
   const offset = Math.max(0, Math.floor(f.offset ?? 0));
