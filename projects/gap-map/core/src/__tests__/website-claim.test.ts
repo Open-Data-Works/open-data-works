@@ -98,3 +98,38 @@ describe("the pending website candidates", () => {
     expect((await run(false)).checked).toBe(1);
   });
 });
+
+describe("the re-check of old rejections", () => {
+  it("passes over audits and department domains, and takes the rest", async () => {
+    const { db, sqlite } = await migratedD1();
+    seedGovernments(sqlite, [{ id: "1", name: "TOWN OF NEWTOWN" }]);
+    const rejected = [
+      [1, "https://old.example/", '["parked_domain","via:worker"]'],
+      [2, "https://newtownsheriff.gov/", '["department_domain","department_of:1"]'],
+      [3, "https://audited.example/", '["audit:not_official"]'],
+      [4, "https://bare.example/", null],
+    ] as const;
+    for (const [id, url, reasons] of rejected)
+      sqlite
+        .prepare(
+          `INSERT INTO website_candidates
+             (id, government_id, url, source, found_at, verdict, verified_at, reasons)
+           VALUES (?, '1', ?, 'manual', '2026-01-01', 'rejected', '2026-01-01T00:00:00Z', ?)`,
+        )
+        .all(id, url, reasons);
+    const fetched: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      fetched.push(url);
+      return new Response("", { status: 404 });
+    }) as unknown as typeof fetch;
+    const bucket = { put: async () => ({}) } as unknown as R2Bucket;
+    const summary = await verifyWebsiteCandidates(db, bucket, {
+      limit: 10,
+      recheckStale: true,
+      fetchImpl,
+      now: () => new Date("2026-12-22T00:00:00Z"),
+    });
+    expect(summary.rechecked).toBe(2);
+    expect(fetched.sort()).toEqual(["https://bare.example/", "https://old.example/"]);
+  });
+});
