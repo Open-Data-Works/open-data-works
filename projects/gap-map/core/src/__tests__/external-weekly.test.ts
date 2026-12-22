@@ -5,7 +5,7 @@ import {
   type ExternalTotals,
   type ExternalWeeklyRun,
 } from "../external-weekly.js";
-import { externalQueue } from "../website-verify.js";
+import { AUDIT_HOST_ONLY, externalQueue } from "../website-verify.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 const NOW = new Date("2026-12-23T12:00:00Z");
@@ -43,9 +43,9 @@ describe("externalWeeklyReport", () => {
     expect(report({ due: 0, checker: none })).toMatchObject({ problem: false });
   });
   it("names the limit when more was due than one run takes", () => {
-    expect(report({ due: 300, limit: 80 }).line).toContain(
-      "300 due, 80 tried, 220 left (limit 80)",
-    );
+    const r = report({ due: 300, limit: 80 });
+    expect(r.problem).toBe(true);
+    expect(r.line).toMatch(/^PROBLEM \(300 due is more .*80 tried, 220 left \(limit 80\)/);
   });
   it.each<[Partial<ExternalWeeklyRun>, RegExp]>([
     [
@@ -107,7 +107,34 @@ describe("externalQueue, weekly scope (real SQL)", () => {
       VALUES ('2', 'https://site9.example/', 'found', 9, '2026-08-01')`);
     const ids = async (scope?: typeof EXTERNAL_WEEKLY_SCOPE) =>
       (await externalQueue(db, 0, 50, NOW, scope)).map((i) => i.id);
-    expect(await ids(EXTERNAL_WEEKLY_SCOPE)).toEqual([1, 2, 3, 10]);
-    expect(await ids()).toEqual([1, 2, 3, 4, 5, 9]);
+    // The registry's .gov, listed by the census too: one fetch served both, and only the census
+    // row says why it failed.
+    row([12, "1", "census", "unreachable", "network:timeout"]);
+    sqlite.exec("UPDATE website_candidates SET url = 'http://www.site6.example' WHERE id = 12");
+    expect(await ids(EXTERNAL_WEEKLY_SCOPE)).toEqual([1, 2, 3, 10, 12]);
+    expect(await ids()).toEqual([1, 2, 3, 4, 5, 9, 12]);
+  });
+
+  it("lets the www twin stand in, except for a current website or a host judged by itself", async () => {
+    const { db, sqlite } = await migratedD1();
+    seedGovernments(sqlite, [
+      { id: "1", name: "TOWN OF COEYMANS", state: "NY", county: "ALBANY" },
+      { id: "2", name: "TOWN OF BERNE", state: "NY", county: "ALBANY" },
+      { id: "3", name: "TOWN OF KNOX", state: "NY", county: "ALBANY" },
+    ]);
+    sqlite.exec(`
+      INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict, verified_at, reasons) VALUES
+        (1, '1', 'https://a.example/', 'census', '2026-10-01', 'unreachable', '2026-11-01', '["network:connection"]'),
+        (2, '2', 'https://b.example/', 'census', '2026-10-01', 'unreachable', '2026-11-01', '["network:connection"]'),
+        (3, '2', 'https://www.b.example/', 'census', '2026-10-01', 'rejected', '2026-11-01', '["audit:x","${AUDIT_HOST_ONLY}"]'),
+        (4, '3', 'https://c.example/', 'census', '2026-08-01', 'accepted', '2026-08-01', '["title_phrase","via:container"]');
+      INSERT INTO government_websites (government_id, website_url, status, candidate_id, updated_at)
+        VALUES ('3', 'https://c.example/', 'found', 4, '2026-08-01');`);
+    const items = await externalQueue(db, 0, 50, NOW);
+    expect(items.map((i) => [i.id, i.www_twin])).toEqual([
+      [1, true],
+      [2, false],
+      [4, false],
+    ]);
   });
 });

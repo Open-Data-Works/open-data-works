@@ -50,6 +50,8 @@ export function externalWeeklyReport(run: ExternalWeeklyRun): { line: string; pr
     const asked = c.fetched + c.noAnswer;
     if (c.fetched === 0 && asked >= MIN_TRIES_ALL_SILENT)
       why.push(`none of ${n(asked)} sites answered: check this side's network`);
+    // It walks up from the lowest id, so next week would try the same first ones again.
+    if (due > EXTERNAL_WEEKLY_MAX) why.push(`${n(due)} due is more than one run ever reaches`);
     if (due > 0 && asked + c.blockedByRobots === 0) why.push("nothing was tried");
   }
   const tried = c ? c.fetched + c.noAnswer + c.blockedByRobots : 0;

@@ -2082,6 +2082,8 @@ export interface ExternalQueueItem {
   url: string;
   /** The address to fetch: the last landing URL for a government's current website. */
   fetch_url: string;
+  /** Whether the `www.` twin may stand in when the host does not connect (fetchCandidate's rule). */
+  www_twin: boolean;
   source: string;
   government: string;
   state: string;
@@ -2103,7 +2105,8 @@ export const EXTERNAL_RETRY_DAYS = 7;
  *  - websites accepted as unloadable (UNLOADABLE_REASON) due their shorter re-check: the outside
  *    attempt is half the evidence for keeping them.
  * The weekly scope (scripts/external-weekly.mjs) is the first kind only, and of it a registered
- * .gov (cisa_dotgov) or an address that sent the Worker a 520 or 526.
+ * .gov (cisa_dotgov, or another source's listing of the same site: one fetch serves both, and only
+ * the first keeps the plain reason) or an address that sent the Worker a 520 or 526.
  */
 export async function externalQueue(
   db: D1Database,
@@ -2119,6 +2122,10 @@ export async function externalQueue(
   const { results } = await db
     .prepare(
       `SELECT c.id, c.url, c.source, g.name AS government, g.state,
+              w.candidate_id IS NULL AND NOT EXISTS (
+                SELECT 1 FROM website_candidates h
+                WHERE h.government_id = c.government_id AND h.verdict = 'rejected'
+                  AND h.reasons LIKE '%"${AUDIT_HOST_ONLY}"%') AS www_twin,
               CASE WHEN w.candidate_id = c.id AND c.final_url IS NOT NULL
                    THEN c.final_url ELSE c.url END AS fetch_url
        FROM website_candidates c JOIN governments g ON g.id = c.government_id
@@ -2127,8 +2134,12 @@ export async function externalQueue(
          scope
            ? `
          AND c.verdict IN ('inconclusive', 'unreachable')
-         AND (c.source = 'cisa_dotgov' OR c.reasons LIKE '["http_520"%'
-              OR c.reasons LIKE '["http_526"%')`
+         AND (c.source = '${CISA_SOURCE}' OR c.reasons LIKE '["http_520"%'
+              OR c.reasons LIKE '["http_526"%'
+              OR EXISTS (SELECT 1 FROM website_candidates r
+                         WHERE r.government_id = c.government_id AND r.source = '${CISA_SOURCE}'
+                           AND ${SITE_KEY_SQL.replace("url", "r.url")}
+                             = ${SITE_KEY_SQL.replace("url", "c.url")}))`
            : ""
        }
          AND ((COALESCE(w.status, 'unresolved') <> 'found'
@@ -2169,7 +2180,11 @@ export async function externalQueue(
       new Date(now.getTime() - UNLOADABLE_RECHECK_DAYS * day).toISOString(),
     )
     .all<ExternalQueueItem>();
-  return results.map((r) => ({ ...r, fetch_url: cleanLandingUrl(r.fetch_url) }));
+  return results.map((r) => ({
+    ...r,
+    www_twin: Boolean(r.www_twin),
+    fetch_url: cleanLandingUrl(r.fetch_url),
+  }));
 }
 
 /** Most candidates one requeue request may send back. */

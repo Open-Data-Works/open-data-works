@@ -2508,6 +2508,8 @@ describe("external-weekly.mjs, with verify-external.mjs under it", () => {
   let scopeKnown = true;
   let refusePost = false;
   let count = 0;
+  let hiccups = 0;
+  let listedHost = "";
   let tried = new Set<number>();
 
   beforeAll(async () => {
@@ -2525,7 +2527,10 @@ describe("external-weekly.mjs, with verify-external.mjs under it", () => {
         const items = Array.from({ length: count }, (_, i) => i + 1)
           .filter((id) => id > after && !tried.has(id))
           .slice(0, 2)
-          .map((id) => ({ id, url: `${siteBase}/c${id}`, fetch_url: `${siteBase}/c${id}` }));
+          .map((id) => {
+            const url = `${siteBase.replace("127.0.0.1", listedHost)}/c${id}`;
+            return { id, url, fetch_url: url, www_twin: listedHost !== "127.0.0.1" };
+          });
         const scope = scopeKnown ? { scope: u.searchParams.get("scope") } : {};
         res.end(JSON.stringify({ items, next_after: items.at(-1)?.id ?? null, ...scope }));
         return;
@@ -2533,6 +2538,11 @@ describe("external-weekly.mjs, with verify-external.mjs under it", () => {
       let body = "";
       req.on("data", (d: Buffer) => (body += d.toString()));
       req.on("end", () => {
+        if (hiccups-- > 0) {
+          res.statusCode = 502;
+          res.end("<html>Bad gateway</html>");
+          return;
+        }
         if (refusePost) {
           res.statusCode = 400;
           res.end(JSON.stringify({ error: "no" }));
@@ -2553,7 +2563,8 @@ describe("external-weekly.mjs, with verify-external.mjs under it", () => {
     apiUrl = `http://127.0.0.1:${apiPort}`;
   });
   beforeEach(() => {
-    [siteHits, asked, scopeKnown, refusePost, count] = [[], [], true, false, 3];
+    [siteHits, asked, scopeKnown, refusePost, count, hiccups] = [[], [], true, false, 3, 0];
+    listedHost = "127.0.0.1";
     tried = new Set();
   });
   afterAll(() => {
@@ -2591,6 +2602,22 @@ describe("external-weekly.mjs, with verify-external.mjs under it", () => {
     const r = await run();
     expect(r.code).toBe(1);
     expect(last(r.stdout)).toMatch(/^PROBLEM \(the checker ended without a summary\)/);
+  }, 60_000);
+
+  it("sends a batch again after a gateway hiccup", async () => {
+    hiccups = 1;
+    const r = await run();
+    expect(r.code, r.stderr).toBe(0);
+    expect(last(r.stdout)).toMatch(/3 due, 3 tried, 0 left/);
+  }, 60_000);
+
+  it("reads the twin of a host that never answers", async () => {
+    listedHost = "www.localhost"; // no such name; its twin, localhost, serves the page
+    count = 1;
+    const r = await run();
+    expect(r.code, r.stderr).toBe(0);
+    expect(siteHits).toContain("/c1");
+    expect(last(r.stdout)).toMatch(/1 due, 1 tried, 0 left \\| 1 websites found/);
   }, 60_000);
 
   it("--count asks no site and writes nothing", async () => {
