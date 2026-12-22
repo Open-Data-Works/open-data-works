@@ -93,6 +93,8 @@ describe("POST /admin/meetings/sources/refresh", () => {
       noTenant: 0,
       offSite: 0,
       shared: 0,
+      held: 0,
+      holds: [],
       nextAfterId: null,
     });
     expect(e.sql[0]!.binds).toEqual([7, 10]);

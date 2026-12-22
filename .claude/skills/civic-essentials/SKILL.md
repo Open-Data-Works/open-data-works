@@ -665,10 +665,19 @@ document text; local-government copyright varies by state.
    `v8` CivicClerk hosts (other APIs). A tenant several governments' locations name (a county CivicClerk its towns link to)
    is kept with status `shared` and never loaded: nothing tells whose meetings its listing holds.
    When layer 1 changes a website, the next refresh moves the source to it; a location layer 2
-   later rejects moves it to another confirmed location of the tenant, else stops it. Limit:
-   `shared` needs both governments covered — a town whose county has no confirmed location yet
-   loads the county's tenant as its own, and rows already loaded are not withdrawn when the tenant
-   later turns `shared`; check `shared` sources' meetings before publishing. A refresh page reads at most
+   later rejects moves it to another confirmed location of the tenant, else stops it. A **sole**
+   claimant is held as `shared` too when the portal looks to be another government's
+   (`core/src/meeting-ownership.ts`; the answer's `holds` names each with its reason):
+   `subpage_of_other` (AgendaCenter; its website is a page on a host whose homepage is another
+   government's website) or `tenant_other` (the vendor tenant is another government's name in the
+   state). Judged again on every pass that reads the location, so never hide or release a source by
+   hand-editing `status`: a pass that finds no such evidence sets it back to `active`. (One exception:
+   the newer row of an AgendaCenter site recorded twice, which no pass writes to.) Read each `held`
+   line a refresh prints. Limits: a sole claimant still loads a portal the tenant does not tell apart: a
+   coded or shortened tenant, a same-named city, town or township (`townofavon` for the City of Avon), a
+   tenant with no type word that is also its own name (`fresno` for the county), or another state's
+   government. Rows already loaded are kept, only hidden. `www.x.gov` and `x.gov` are one AgendaCenter source, under the spelling
+   recorded first. A refresh page reads at most
    `MEETING_REFRESH_PAGE` (100) locations: 500-location pages failed with HTTP 500 in production.
 2. **Load.** `node projects/gap-map/scripts/meetings-load.mjs [--platform legistar] [--state CO]
    [--limit 50] [--since YYYY-MM-DD] [--hosts 8]` (`GET /admin/meetings/sources?state=&offset=` pages past 500;

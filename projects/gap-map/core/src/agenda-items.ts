@@ -3143,7 +3143,9 @@ async function loadMeeting(
     );
   }
   if (m.status === "shared") {
-    throw new AgendaInputError(`meeting ${id}'s source is shared by several governments`);
+    throw new AgendaInputError(
+      `meeting ${id}'s source is shared by several governments, or held as another's`,
+    );
   }
   return m as MeetingRef & { platform: AgendaItemPlatform };
 }
