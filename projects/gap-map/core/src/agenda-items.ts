@@ -4812,14 +4812,17 @@ export async function reshapeAgendaItems(
       out.notFinal++;
       continue;
     }
+    // An R2 error fails the page, and the caller asks again: counted as unreadable it would leave
+    // the meeting out of a gate, or unwritten, without a word.
+    const obj = await bucket.get(answer.r2_key);
+    if (!obj) {
+      out.unreadable++;
+      continue;
+    }
+    const body = await obj.text();
     let parsed: ParsedAgenda;
     try {
-      const obj = await bucket.get(answer.r2_key);
-      if (!obj) {
-        out.unreadable++;
-        continue;
-      }
-      parsed = parseAgendaItems(platform, m.tenant, await obj.text());
+      parsed = parseAgendaItems(platform, m.tenant, body);
     } catch {
       out.unreadable++;
       continue;

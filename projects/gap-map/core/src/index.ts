@@ -2191,7 +2191,6 @@ export type { ReplayDiff, ReplayField, ReplayTally } from "./agenda-replay.js";
 // The gate before a reshape is applied (scripts/agenda-items-reshape.mjs --gate).
 export {
   GATE_VERDICTS,
-  JUDGED_CHANGES,
   RESHAPE_GATE,
   RESHAPE_GATE_ID_RE,
   SECTION_CHANGES,
@@ -2205,7 +2204,6 @@ export {
 } from "./reshape-gate.js";
 export type {
   GateVerdict,
-  JudgedChange,
   PassedGate,
   ReshapeGate,
   SectionChange,

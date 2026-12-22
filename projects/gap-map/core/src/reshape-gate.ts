@@ -1,7 +1,7 @@
 // The gate before a reshape is applied (chief, 2026-12-21; the Legistar reshape after #56 took a
 // correct section off 47 Fontana CA rows that the dry run's totals did not show). A dry run lists
 // every row whose section it would lose, move or gain, and every row it would drop or list; a
-// seeded sample of each judged kind, spread over the tenants, is read against the source, and a
+// seeded sample of each kind, spread over the tenants, is read against the source, and a
 // reshape writes only with a gate in which every kind is at least RESHAPE_GATE.minRight right.
 // The rule is enforced where the write happens: reshapeAgendaItems takes a PassedGate, which only
 // passGate makes, and refuses a meeting whose row changes are not the gate's, so no script and no
@@ -11,15 +11,15 @@
 import { seededShuffle } from "./directory-benchmark.js";
 import { sha256Hex } from "./sources.js";
 
-/** The changes a reader judges: a section taken off, replaced, or given to a row that had none. */
-export const JUDGED_CHANGES = ["lost", "moved", "gained"] as const;
-export type JudgedChange = (typeof JUDGED_CHANGES)[number];
-/** "dropped": no longer an item; "listed": an item now. Compared row by row, not sampled. */
-export const SECTION_CHANGES = [...JUDGED_CHANGES, "dropped", "listed"] as const;
+/**
+ * The changes a reader judges: a section taken off, replaced, or given to a row that had none; a
+ * row "dropped" (no longer an item) or "listed" (an item now, under its new section).
+ */
+export const SECTION_CHANGES = ["lost", "moved", "gained", "dropped", "listed"] as const;
 export type SectionChangeKind = (typeof SECTION_CHANGES)[number];
 
 export const RESHAPE_GATE = {
-  /** Rows to read of each judged kind (all of them when there are fewer). */
+  /** Rows to read of each kind (all of them when there are fewer). */
   sample: 30,
   /** Share of each kind's judged rows that must be right. */
   minRight: 0.95,
@@ -42,7 +42,8 @@ export type SectionMoves = { tenant: string } & Record<SectionChangeKind, number
 
 /**
  * "right": the change is right (lost: the old section was not the item's; moved and gained: the
- * new one is). "wrong": anything else.
+ * new one is; dropped: the row is no item; listed: it is one, and its section is right). "wrong":
+ * anything else.
  */
 export const GATE_VERDICTS = ["right", "wrong"] as const;
 export type GateVerdict = (typeof GATE_VERDICTS)[number];
@@ -95,7 +96,7 @@ function acrossTenants(rows: readonly SectionChange[], seed: number): SectionCha
   return out;
 }
 
-/** The gate of a dry run: a seeded sample of each judged kind, verdicts still to fill in. */
+/** The gate of a dry run: a seeded sample of each kind, verdicts still to fill in. */
 export function reshapeGateOf(input: {
   platform: string;
   keepDropped: boolean;
@@ -116,7 +117,7 @@ export function reshapeGateOf(input: {
     complete: input.complete,
     seed: input.seed,
     rows,
-    sample: JUDGED_CHANGES.flatMap((kind) =>
+    sample: SECTION_CHANGES.flatMap((kind) =>
       acrossTenants(
         rows.filter((r) => r.kind === kind),
         input.seed,
@@ -169,7 +170,7 @@ export function reshapeGateProblem(
     !drawn.every((x, i) => changeKey(x) === changeKey(sample[i]!))
   )
     return `the sample is not the ${drawn.length} rows its seed draws from the dry run's changes`;
-  for (const kind of JUDGED_CHANGES) {
+  for (const kind of SECTION_CHANGES) {
     const judged = sample.filter((x) => x.kind === kind);
     const unread = judged.filter(
       (x) => !(GATE_VERDICTS as readonly unknown[]).includes(x.verdict),

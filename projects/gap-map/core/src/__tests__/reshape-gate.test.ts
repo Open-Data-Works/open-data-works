@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   GATE_VERDICTS,
-  JUDGED_CHANGES,
   RESHAPE_GATE,
   RESHAPE_GATE_ID_RE,
   SECTION_CHANGES,
@@ -13,7 +12,12 @@ import {
   sectionMovesOf,
   storeReshapeGate,
 } from "../reshape-gate.js";
-import type { GateVerdict, JudgedChange, ReshapeGate, SectionChange } from "../reshape-gate.js";
+import type {
+  GateVerdict,
+  ReshapeGate,
+  SectionChange,
+  SectionChangeKind,
+} from "../reshape-gate.js";
 
 const BEFORE = { lost: "OLD", moved: "OLD", gained: null, dropped: "OLD", listed: null } as const;
 const AFTER = { lost: null, moved: "NEW", gained: "NEW", dropped: null, listed: "NEW" } as const;
@@ -31,7 +35,7 @@ const run = { platform: "legistar", keepDropped: true };
 const gateOf = (r: SectionChange[], complete = true) =>
   reshapeGateOf({ ...run, complete, seed: 5, rows: r });
 /** Every row right but the first `wrong` of `kind`. */
-const judged = (g: ReshapeGate, kind?: JudgedChange, wrong = 0): ReshapeGate => {
+const judged = (g: ReshapeGate, kind?: SectionChangeKind, wrong = 0): ReshapeGate => {
   let left = wrong;
   return {
     ...g,
@@ -44,7 +48,7 @@ const judged = (g: ReshapeGate, kind?: JudgedChange, wrong = 0): ReshapeGate => 
 const of = (g: ReshapeGate, kind: string) => g.sample.filter((x) => x.kind === kind);
 
 describe("reshapeGateOf", () => {
-  it("draws each judged kind, the same rows whatever order they come in", () => {
+  it("draws each kind, the same rows whatever order they come in", () => {
     const all = [...rows("lost", 80), ...rows("moved", 50), ...rows("gained", 4)];
     const a = gateOf(all);
     expect(a).toEqual(gateOf(all.slice().reverse()));
@@ -67,22 +71,22 @@ describe("reshapeGateOf", () => {
     expect(new Set(g.sample.map((x) => x.vendorItemId)).size).toBe(30);
   });
 
-  it("keeps dropped and listed rows, and samples neither", () => {
-    const g = gateOf([...rows("dropped", 3), ...rows("listed", 3)]);
-    expect(g.rows).toHaveLength(6);
-    expect(g.sample).toEqual([]);
+  it("samples dropped and listed rows too: a parser that stops listing items is read", () => {
+    const g = gateOf([...rows("dropped", 12_000), ...rows("listed", 3)]);
+    expect(of(g, "dropped")).toHaveLength(RESHAPE_GATE.sample);
+    expect(of(g, "listed")).toHaveLength(3);
   });
 
   it("knows its kinds and verdicts", () => {
-    expect([...SECTION_CHANGES]).toEqual([...JUDGED_CHANGES, "dropped", "listed"]);
+    expect([...SECTION_CHANGES]).toEqual(["lost", "moved", "gained", "dropped", "listed"]);
     expect([...GATE_VERDICTS]).toEqual(["right", "wrong"]);
   });
 });
 
 describe("reshapeGateProblem", () => {
-  const all = () => gateOf(JUDGED_CHANGES.flatMap((k) => rows(k, 80)));
+  const all = () => gateOf(SECTION_CHANGES.flatMap((k) => rows(k, 80)));
 
-  it.each([...JUDGED_CHANGES])("passes %s rows at 95%% right and refuses below", (kind) => {
+  it.each([...SECTION_CHANGES])("passes %s rows at 95%% right and refuses below", (kind) => {
     expect(reshapeGateProblem(judged(all(), kind, 1), run)).toBeNull();
     expect(reshapeGateProblem(judged(all(), kind, 2), run)).toContain(
       `28 of 30 sampled ${kind} rows`,
@@ -114,7 +118,7 @@ describe("reshapeGateProblem", () => {
 
   it("refuses a sample that is not the one its seed draws", () => {
     const g = judged(all());
-    const refused = /not the 90 rows its seed draws/;
+    const refused = /not the 150 rows its seed draws/;
     expect(reshapeGateProblem({ ...g, sample: g.sample.slice(1) }, run)).toMatch(refused);
     expect(reshapeGateProblem({ ...g, sample: [] }, run)).toMatch(refused);
     expect(reshapeGateProblem({ ...g, sample: [g.sample[1]!, ...g.sample.slice(1)] }, run)).toMatch(

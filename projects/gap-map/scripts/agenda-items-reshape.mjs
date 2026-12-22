@@ -15,7 +15,7 @@
 // Without --apply it is a dry run: meetings and rows that would change, and the sections lost,
 // moved and gained per tenant. THE GATE (core/src/reshape-gate.ts): --gate FILE on a dry run of
 // every meeting writes every row whose section changes and a seeded sample of each kind (lost,
-// moved, gained), spread over the tenants. Read each sampled row in its stored answer (GET
+// moved, gained, dropped, listed), spread over the tenants. Read each sampled row in its stored answer (GET
 // /admin/agenda-items/snapshot/:id) and set its verdict to "right" or "wrong". --apply needs that
 // file: it posts it to POST /admin/agenda-items/reshape/gate, which refuses it unless each kind is
 // right often enough, and names the stored gate on every write; the api writes no meeting whose

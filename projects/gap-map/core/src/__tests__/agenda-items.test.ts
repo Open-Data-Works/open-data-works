@@ -4788,6 +4788,18 @@ describe("reshapeAgendaItems (stored answers, no new read)", () => {
     expect(g.unreadable).toBe(g.scanned);
   });
 
+  it("fails the page on an R2 error: the meeting is never quietly left out of a gate", async () => {
+    const t = await spoiled();
+    const down = { get: () => Promise.reject(new Error("R2 internal error")) };
+    await expect(
+      reshapeAgendaItems(t.db, down as unknown as R2Bucket, {
+        afterId: 0,
+        limit: 25,
+        dryRun: true,
+      }),
+    ).rejects.toThrow("R2 internal error");
+  });
+
   it("sees a change in any column it writes, and in a file, and skips a malformed date", async () => {
     const t = await spoiled();
     // Undo the spoiling above, then spoil only columns outside number/section/title.

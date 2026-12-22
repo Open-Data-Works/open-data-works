@@ -1125,11 +1125,11 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    the changes, counting per tenant the rows whose section is lost or moved. Then `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-items-reshape.mjs
    [--platform legistar|civicclerk] [--samples FILE] [--keep-dropped] [--kept-ids FILE]` (dry run: meetings and rows that would change, sample rows) and with
    `--apply --gate FILE`. **The gate (every reshape):** the dry run returns every row whose section
-   is lost, moved or gained, prints them per tenant, and with `--gate FILE` writes them with a seeded
+   is lost, moved or gained and every row dropped or listed, prints them per tenant, and with `--gate FILE` writes them with a seeded
    sample of each kind (`RESHAPE_GATE` in `core/src/reshape-gate.ts`: 30 a kind, or all when fewer,
    one tenant after another so a big one cannot fill it). Read each sampled row in its whole stored
    agenda and set `verdict` to `right` (lost: the old section was not the item's; moved and gained:
-   the new one is) or `wrong`. `--apply` posts the file to `POST /admin/agenda-items/reshape/gate`,
+   the new one is; dropped: the row is no item; listed: it is one, under the right section) or `wrong`. `--apply` posts the file to `POST /admin/agenda-items/reshape/gate`,
    which refuses it unless the sample is the one its seed draws, every row is judged and each kind is
    at least 95% right, and stores it in R2 (`gates/agenda-reshape/<sha256>.json`). The write itself is
    gated: `dry_run: false` needs that `gate_id`, and a meeting with any section change, dropped or
