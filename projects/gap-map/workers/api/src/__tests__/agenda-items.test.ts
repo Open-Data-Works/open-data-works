@@ -548,6 +548,28 @@ describe("POST /admin/agenda-items/reshape", () => {
     expect(await r.json()).toMatchObject({ rowsKept: 0, keptIds: [] });
   });
 
+  it("writes nothing without a stored gate that passed", async () => {
+    const none = post({ dry_run: false });
+    expect((await none.res).status).toBe(400);
+    expect(await (await none.res).json()).toMatchObject({
+      error: expect.stringContaining("needs gate_id") as string,
+    });
+    expect(none.e.sql).toEqual([]);
+    const e = env();
+    e.env.SOURCES = { get: () => Promise.resolve(null) } as unknown as R2Bucket;
+    const unknown = await app.request(
+      "/admin/agenda-items/reshape",
+      {
+        method: "POST",
+        headers: AUTH,
+        body: JSON.stringify({ dry_run: false, gate_id: "a".repeat(64) }),
+      },
+      e.env,
+    );
+    expect(unknown.status).toBe(400);
+    expect(e.sql).toEqual([]);
+  });
+
   it("re-shapes the platform it is asked for", async () => {
     const { e, res } = post({ platform: "civicclerk" });
     expect((await res).status).toBe(200);

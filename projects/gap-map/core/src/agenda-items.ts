@@ -11,8 +11,7 @@
 // Item type and topic come from the platform's matter type plus keyword rules (`rules-v1`), never
 // an LLM call; `topic_tag_source` records which tagger set the topic so a better one can replace
 // it later, and it is not published.
-import { mergeSectionMoves } from "./reshape-gate.js";
-import type { LostSection, SectionMoves } from "./reshape-gate.js";
+import type { PassedGate, SectionChange } from "./reshape-gate.js";
 import { AI_CONFIDENCE, isAiEvidence, isAiReaderVersion, type AiEvidence } from "./ai-reader.js";
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
@@ -4673,10 +4672,16 @@ export interface ReshapeResult {
   /** The kept rows' ids (meeting and vendor item id; no text). */
   keptIds: { meetingId: number; vendorItemId: string }[];
   rowsListed: number;
-  /** Rows whose section is lost, moved or gained, per tenant (reshape-gate.ts). */
-  sectionMoves: SectionMoves[];
-  /** Every row that loses its section, never capped: what the gate samples from. */
-  lostSections: LostSection[];
+  /**
+   * Every row whose section is lost, moved or gained, and every row dropped or listed, never
+   * capped: what the gate samples from and an apply is held to (reshape-gate.ts).
+   */
+  sectionChanges: SectionChange[];
+  /**
+   * A write that met a meeting with changes its gate does not hold: that meeting and those after
+   * it were not written, and nextAfterId points before it. Null otherwise.
+   */
+  refused: { meetingId: number; rows: SectionChange[] } | null;
   samples: ReshapeChange[];
   /** The last meeting id scanned: the next page's after_id; null when the scan is done. */
   nextAfterId: number | null;
@@ -4702,7 +4707,8 @@ export function isReshapePlatform(value: unknown): value is ReshapePlatform {
  * loader's (--pending re-reads them). With dryRun, only counts and samples; otherwise the
  * changed meetings are written through the same path as a fresh read (shapeAgendaItems) and
  * logged as flow_runs method 'reshape' (never 'items', so the loader's own bookkeeping is
- * untouched). Legistar roll calls (their own answers) are not touched; CivicClerk votes come in
+ * untouched). It writes only with a passed gate (reshape-gate.ts), and only meetings whose section
+ * changes, row by row, are the gate's. Legistar roll calls (their own answers) are not touched; CivicClerk votes come in
  * the items answer and are re-written from the same one. A row the answer names as no item
  * (ParsedAgenda.notItems) is dropped even when the answer lists no item. Pages by meeting id.
  */
@@ -4712,7 +4718,6 @@ export async function reshapeAgendaItems(
   opts: {
     afterId: number;
     limit: number;
-    dryRun: boolean;
     platform?: ReshapePlatform;
     statementBudget?: number;
     /**
@@ -4723,10 +4728,13 @@ export async function reshapeAgendaItems(
      * are the record of what to judge.
      */
     keepDropped?: boolean;
-  },
+  } & ({ dryRun: true } | { dryRun: false; gate: PassedGate }),
   now: Date = new Date(),
 ): Promise<ReshapeResult> {
   const platform = opts.platform ?? "legistar";
+  const gate = opts.dryRun ? null : opts.gate;
+  if (gate && (gate.platform !== platform || gate.keepDropped !== (opts.keepDropped === true)))
+    throw new Error("the reshape's gate is for another platform or mode");
   const limit = Math.min(Math.max(opts.limit, 1), MAX_RESHAPE_PAGE);
   const budget = Math.min(
     opts.statementBudget ?? RESHAPE_STATEMENT_BUDGET,
@@ -4753,8 +4761,8 @@ export async function reshapeAgendaItems(
     rowsKept: 0,
     keptIds: [],
     rowsListed: 0,
-    sectionMoves: [],
-    lostSections: [],
+    sectionChanges: [],
+    refused: null,
     samples: [],
     nextAfterId: meetings.length === limit ? meetings[meetings.length - 1]!.id : null,
   };
@@ -4782,7 +4790,6 @@ export async function reshapeAgendaItems(
   // D1 caps the queries one invocation may run: a page stops once its writes pass a budget, and
   // the next page starts after the last meeting it finished.
   let statements = 0;
-  const moves: SectionMoves[] = [];
   for (const m of meetings) {
     if (statements > budget) {
       out.nextAfterId = meetings[out.scanned - 1]!.id;
@@ -4863,7 +4870,25 @@ export async function reshapeAgendaItems(
       }
     }
     let changed = 0;
-    let keptHere = 0;
+    let rowsChanged = 0;
+    const kept: ReshapeResult["keptIds"] = [];
+    const changes: SectionChange[] = [];
+    const rowSamples: ReshapeChange[] = [];
+    const change = (
+      kind: SectionChange["kind"],
+      vendorItemId: string,
+      before: string | null,
+      after: string | null,
+    ) =>
+      changes.push({
+        kind,
+        meetingId: m.id,
+        vendorItemId,
+        snapshotId: answer.snapshot_id,
+        tenant: m.tenant,
+        before,
+        after,
+      });
     for (const it of parsedItems) {
       const r = stored.get(it.vendorItemId);
       const after = { itemNumber: it.itemNumber, section: it.section };
@@ -4874,8 +4899,8 @@ export async function reshapeAgendaItems(
       };
       if (!r || r.superseded_at !== null) {
         changed++;
-        out.rowsListed++;
-        sample({
+        change("listed", it.vendorItemId, r?.section ?? null, asStored(it.section));
+        rowSamples.push({
           ...base,
           kind: "listed",
           before: r ? { itemNumber: r.item_number, section: r.section } : null,
@@ -4883,30 +4908,22 @@ export async function reshapeAgendaItems(
         });
       } else if (storedItemDiffers(r, it, fileOf, written)) {
         changed++;
-        out.rowsChanged++;
-        sample({
+        rowsChanged++;
+        rowSamples.push({
           ...base,
           kind: "changed",
           before: { itemNumber: r.item_number, section: r.section },
           after,
         });
-        if (r.section !== it.section) {
-          moves.push({
-            tenant: m.tenant,
-            dropped: 0,
-            lost: it.section === null ? 1 : 0,
-            moved: r.section !== null && it.section !== null ? 1 : 0,
-            gained: r.section === null ? 1 : 0,
-          });
-          if (r.section !== null && it.section === null)
-            out.lostSections.push({
-              meetingId: m.id,
-              vendorItemId: it.vendorItemId,
-              snapshotId: answer.snapshot_id,
-              tenant: m.tenant,
-              before: r.section,
-            });
-        }
+        // As stored (storedItemDiffers): a cut character is no change of section.
+        const now = asStored(it.section);
+        if (r.section !== now)
+          change(
+            now === null ? "lost" : r.section === null ? "gained" : "moved",
+            it.vendorItemId,
+            r.section,
+            now,
+          );
       }
     }
     // As shapeAgendaItems: an answer listing nothing marks nothing but the rows it names as no
@@ -4916,16 +4933,12 @@ export async function reshapeAgendaItems(
         if (r.superseded_at !== null || listed.has(r.vendor_item_id)) continue;
         if (parsedItems.length === 0 && !notItems.has(r.vendor_item_id)) continue;
         if (opts.keepDropped) {
-          out.rowsKept++;
-          keptHere++;
-          out.keptIds.push({ meetingId: m.id, vendorItemId: r.vendor_item_id });
+          kept.push({ meetingId: m.id, vendorItemId: r.vendor_item_id });
           continue;
         }
         changed++;
-        out.rowsDropped++;
-        if (r.section !== null)
-          moves.push({ tenant: m.tenant, lost: 0, moved: 0, gained: 0, dropped: 1 });
-        sample({
+        change("dropped", r.vendor_item_id, r.section, null);
+        rowSamples.push({
           meetingId: m.id,
           vendorItemId: r.vendor_item_id,
           title: r.title.slice(0, 120),
@@ -4935,8 +4948,23 @@ export async function reshapeAgendaItems(
         });
       }
     }
+    const outside = gate?.outside(changes) ?? [];
+    if (outside.length > 0) {
+      // Checked here, on the rows about to be written, not on an earlier dry run's.
+      out.scanned--;
+      out.refused = { meetingId: m.id, rows: outside };
+      out.nextAfterId = out.scanned > 0 ? meetings[out.scanned - 1]!.id : opts.afterId;
+      break;
+    }
+    out.rowsKept += kept.length;
+    out.keptIds.push(...kept);
     if (changed === 0) continue;
     out.meetingsChanged++;
+    out.rowsChanged += rowsChanged;
+    out.rowsListed += changes.filter((c) => c.kind === "listed").length;
+    out.rowsDropped += changes.filter((c) => c.kind === "dropped").length;
+    out.sectionChanges.push(...changes);
+    rowSamples.forEach(sample);
     if (opts.dryRun) continue;
     const fileCount = parsedItems.reduce((n, i) => n + i.attachments.length, 0);
     statements += 5 + Math.ceil(parsedItems.length / 4) + Math.ceil(fileCount / 16);
@@ -4961,11 +4989,11 @@ export async function reshapeAgendaItems(
         superseded: shaped.superseded,
         attachments: shaped.attachments,
         keepDropped: opts.keepDropped === true,
-        kept: keptHere,
+        kept: kept.length,
+        gate: gate!.id,
       },
     });
   }
-  out.sectionMoves = mergeSectionMoves([moves]);
   return out;
 }
 
@@ -5001,6 +5029,11 @@ function rulesOwned(source: string | null): boolean {
   return source === null || source.startsWith("rules-") || source === MATTER_TYPE_SOURCE;
 }
 
+/** A text as D1 keeps it: one capped mid-character (half an emoji) has U+FFFD in its place. */
+function asStored(x: string | null): string | null {
+  return x === null ? null : new TextDecoder().decode(new TextEncoder().encode(x));
+}
+
 /**
  * Whether writing `it` would change the stored row: every column upsertItems writes (the rules'
  * tags only where the rules own them), and every file the answer lists (files are upserted,
@@ -5012,9 +5045,7 @@ function storedItemDiffers(
   fileOf: Map<string, { label: string | null; url: string | null }>,
   written: Set<string>,
 ): boolean {
-  // As stored: a text capped mid-character (half an emoji) is kept with U+FFFD in its place.
-  const w = (x: string | null) =>
-    x === null ? null : new TextDecoder().decode(new TextEncoder().encode(x));
+  const w = asStored;
   if (
     r.item_number !== w(it.itemNumber) ||
     r.sequence !== it.sequence ||
