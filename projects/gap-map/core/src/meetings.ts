@@ -32,6 +32,17 @@ export const MEETING_PLATFORM_VENDOR: Record<MeetingPlatform, string> = {
 };
 
 /**
+ * What every URL `meetingTenant` reads for a platform holds, lower case, also inside a link wrapper:
+ * a SQL prefilter for the locations worth parsing.
+ */
+export const PLATFORM_URL_MARKER: Record<MeetingPlatform, string> = {
+  legistar: "legistar",
+  civicclerk: "civicclerk",
+  agendacenter: "agendacenter",
+  escribe: "escribemeetings",
+};
+
+/**
  * `meeting_documents.kind` (migration 0021): what a document a platform lists for a meeting is.
  * A packet is the agenda with its attachments (Legistar/CivicClerk "Agenda Packet", eScribe
  * "Merged"); `other` keeps what a platform lists under no kind we name (eScribe "Additional
@@ -79,12 +90,12 @@ export const MEETINGS_LOAD_FLOW = "meetings_load";
 export const MAX_MEETING_RESPONSE_BYTES = 8_000_000;
 export const MAX_MEETING_SOURCES_PAGE = 500;
 /**
- * Most meetings locations one sources refresh reads. A 500-location page (two 80-needle instr()
- * scans of essential_locations for shared tenants; then LIKE patterns, which D1 also caps at 50
- * bytes, so a long tenant may have been the real cause) failed with HTTP 500 in production on
- * 2026-12-01 from after_id 18199 on, while 250, 100 and 50 answered in under a second.
+ * Most meetings locations one sources refresh reads. Each page also scans every location on a
+ * platform (~22,000 rows, 0.1 s on 2026-12-22), so small pages cost more in all. 250 is the largest
+ * page seen to answer in production: 500 failed with HTTP 500 on 2026-12-01 from after_id 18199 on
+ * (then two 80-needle instr() scans a page, or a LIKE pattern over D1's 50 bytes; both are gone).
  */
-export const MEETING_REFRESH_PAGE = 100;
+export const MEETING_REFRESH_PAGE = 250;
 /** Legistar Web API page size (its server maximum). */
 export const LEGISTAR_PAGE_SIZE = 1000;
 
@@ -1463,36 +1474,23 @@ export async function refreshMeetingSources(
 
   // Which governments name each tenant, across every current confirmed location (not this page),
   // with the same rules as above: a town's off-site link into its county's AgendaCenter is no
-  // claim on it. Every host spelling of a tenant is searched (x.legistar.com / x.legistar1.com,
+  // claim on it. Every host spelling of a tenant counts (x.legistar.com / x.legistar1.com,
   // x.portal / x.api.civicclerk.com, www / bare AgendaCenter host).
   const claimants = new Map<string, Set<string>>();
   // With `since`, the other claimants' locations, so a tenant newly shared is marked on them too.
   const claimantRows = new Map<string, (typeof results)[number][]>();
-  // Substrings, not LIKE patterns: D1 refuses a LIKE pattern over 50 bytes, which `%tenant.%` passes
-  // for a tenant of ~47+ characters. instr() has no such cap; lower() keeps LIKE's ASCII
-  // case-insensitivity, and instr() treats `_` and `%` in a tenant literally.
-  const needles = [
-    ...new Set(
-      wanted.flatMap((w) => {
-        // No "//" before the tenant: a wrapped link (unwrapLinkWrapper) spells it %2F%2F or __,
-        // and Proofpoint v2 also escapes the tenant's own hyphens as -2D.
-        if (w.platform !== "agendacenter") {
-          return [`${w.tenant}.`, `${w.tenant.replace(/-/g, "-2D")}.`].map((n) => n.toLowerCase());
-        }
-        const bare = bareHost(w.tenant)!;
-        return [`//${bare}/`, `//www.${bare}/`].map((n) => n.toLowerCase());
-      }),
-    ),
-  ];
-  for (let i = 0; i < needles.length; i += 80) {
-    const chunk = needles.slice(i, i + 80);
+  // One scan of the locations that can name a platform at all, matched here: asking for this page's
+  // tenants by name read every confirmed meetings location once or twice a page.
+  if (wanted.length > 0) {
     const { results: others } = await db
       .prepare(
-        `SELECT DISTINCT el.id, el.government_id, el.website_candidate_id, el.url, gw.website_url
+        `SELECT el.id, el.government_id, el.website_candidate_id, el.url, gw.website_url
            ${CURRENT_MEETINGS_LOCATIONS}
-           AND (${chunk.map(() => "instr(lower(el.url), ?) > 0").join(" OR ")})`,
+           AND (${Object.values(PLATFORM_URL_MARKER)
+             .map((m) => `instr(lower(el.url), '${m}') > 0`)
+             .join(" OR ")})
+         ORDER BY el.id`,
       )
-      .bind(...chunk)
       .all<(typeof results)[number]>();
     for (const o of others) {
       const t = meetingTenant(o.url);

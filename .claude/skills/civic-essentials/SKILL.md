@@ -669,7 +669,7 @@ document text; local-government copyright varies by state.
    `shared` needs both governments covered — a town whose county has no confirmed location yet
    loads the county's tenant as its own, and rows already loaded are not withdrawn when the tenant
    later turns `shared`; check `shared` sources' meetings before publishing. A refresh page reads at most
-   `MEETING_REFRESH_PAGE` (100) locations: 500-location pages failed with HTTP 500 in production.
+   `MEETING_REFRESH_PAGE` (250) locations: 500-location pages failed with HTTP 500 in production.
 2. **Load.** `node projects/gap-map/scripts/meetings-load.mjs [--platform legistar] [--state CO]
    [--limit 50] [--since YYYY-MM-DD] [--hosts 8]` (`GET /admin/meetings/sources?state=&offset=` pages past 500;
    the loader reads every page before loading) fetches each source from the agent container (CivicClerk refuses Worker
