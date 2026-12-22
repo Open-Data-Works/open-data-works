@@ -2463,6 +2463,38 @@ describe("withdrawn meetings", () => {
     expect(withdrawn(sqlite)).toEqual([]);
   });
 
+  it("still marks the ones with a details row when only the old ones are held", async () => {
+    const { db, sqlite, sourceId, post } = await undetailed(11);
+    const events = JSON.parse(LEGISTAR) as { EventId: number }[];
+    const third = await post(
+      sourceId,
+      legistarUrl,
+      JSON.stringify(events.filter((e) => e.EventId !== 6899)),
+      new Date("2026-12-16T10:00:00Z"),
+    );
+    const input = {
+      meetingSourceId: sourceId,
+      since: "2025-12-16",
+      until: null,
+      loadedFrom: third.loadedAt,
+      snapshotId: third.snapshotId!,
+    };
+    const now = new Date("2026-12-16T10:05:00Z");
+    const held = { seen: 4, undetailed: 0, heldUndetailed: 11, listed: 4 };
+    expect(await recordMeetingListingComplete(db, { ...input, dryRun: true }, now)).toEqual({
+      ...held,
+      outcome: "would_sweep",
+      withdrawn: 0,
+      unseen: 1,
+    });
+    expect(await recordMeetingListingComplete(db, input, now)).toEqual({
+      ...held,
+      outcome: "swept",
+      withdrawn: 1,
+    });
+    expect(withdrawn(sqlite)).toMatchObject([{ vendor_event_id: "6899" }]);
+  });
+
   it("a dry run says what it would mark and writes nothing", async () => {
     const { sqlite, sweep } = await undetailed(2);
     const rows = () => sqlite.prepare(`SELECT * FROM meeting_details ORDER BY meeting_id`).all();

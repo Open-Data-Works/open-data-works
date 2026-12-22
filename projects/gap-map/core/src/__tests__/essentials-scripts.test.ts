@@ -545,6 +545,17 @@ describe("meetings-load.mjs: what a sweep marks, source by source", () => {
         asked.push({ path: req.url ?? "", body });
         res.setHeader("content-type", "application/json");
         const id = body.meeting_source_id;
+        if (id === 4) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: "meeting source 4 is shared by several governments" }));
+          return;
+        }
+        if (id === 5) {
+          res.end(
+            JSON.stringify({ outcome: "swept", withdrawn: 2, undetailed: 0, heldUndetailed: 39 }),
+          );
+          return;
+        }
         const dry = body.dry_run === true && !old;
         const answer = (req.url ?? "").endsWith("/responses")
           ? {
@@ -603,6 +614,44 @@ describe("meetings-load.mjs: what a sweep marks, source by source", () => {
     expect(done.stdout).toContain("sweep 2 civicclerk bb: held by the 25% rule");
     expect(asked.every((a) => a.path.endsWith("/complete") && !("dry_run" in a.body))).toBe(true);
     expect(completes()[0]).toMatchObject({ meeting_source_id: 1, snapshot_id: 9 });
+  }, 60_000);
+
+  it("applies the rest when one saved sweep is refused, and exits 1", async () => {
+    const line = (id: number) =>
+      JSON.stringify({ platform: "civicclerk", tenant: "t", body: { meeting_source_id: id } });
+    const file = join(dir, "refused.jsonl");
+    writeFileSync(file, `${[1, 4, 1].map(line).join("\n")}\n`);
+    const r = await load(["--apply-sweeps", file], { FAKE_OFFLINE: "1" });
+    expect(r.code).toBe(1);
+    expect(r.stderr).toMatch(/source 4 .*shared/);
+    expect(completes().map((b) => b.meeting_source_id)).toEqual([1, 4, 1]);
+    expect(r.stdout).toMatch(/^done .*"failures":1.*"withdrawn":8/m);
+  }, 60_000);
+
+  it("says when only the meetings with no details row are held", async () => {
+    const file = join(dir, "part.jsonl");
+    writeFileSync(
+      file,
+      JSON.stringify({ platform: "civicclerk", tenant: "dd", body: { meeting_source_id: 5 } }),
+    );
+    const r = await load(["--apply-sweeps", file]);
+    expect(r.stdout).toContain("sweep 5 civicclerk dd: marked 2 (0 with no details row)\n");
+    expect(r.stdout).toContain(
+      "sweep 5 civicclerk dd: held by the 25% rule, 39 with no details row\n",
+    );
+  }, 60_000);
+
+  it("refuses a sweep option without its file, before asking anything", async () => {
+    for (const args of [
+      ["--sources", "sources.tsv", "--sweep-dry-run"],
+      ["--sources", "sources.tsv", "--sweep-dry-run", "--platform", "civicclerk"],
+      ["--sources", "sources.tsv", "--apply-sweeps"],
+    ]) {
+      const r = await load(args);
+      expect(r.code, args.join(" ")).toBe(2);
+      expect(r.stderr).toMatch(/needs a FILE/);
+    }
+    expect(asked).toEqual([]);
   }, 60_000);
 
   it("stops at once when the api does not know dry runs", async () => {

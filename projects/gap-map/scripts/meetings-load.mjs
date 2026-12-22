@@ -116,6 +116,15 @@ if (dryRun && sourcesFile === undefined) {
   process.stderr.write("--out (dry run) needs --sources FILE\n");
   process.exit(2);
 }
+for (const [flag, file] of [
+  ["--sweep-dry-run", sweepsFile],
+  ["--apply-sweeps", applyFile],
+])
+  if (args.includes(flag) && (file === undefined || file.startsWith("--"))) {
+    // Without it the run would be an ordinary one, and mark.
+    process.stderr.write(`${flag} needs a FILE\n`);
+    process.exit(2);
+  }
 if (sweepsFile !== undefined && (dryRun || !sweep || applyFile !== undefined)) {
   process.stderr.write("--sweep-dry-run goes without --out, --no-sweep and --apply-sweeps\n");
   process.exit(2);
@@ -388,10 +397,14 @@ async function postSweep(source, body) {
   totals.withdrawn += done.withdrawn ?? 0;
   const say = (text) =>
     process.stdout.write(`sweep ${source.id} ${source.platform} ${source.tenant}: ${text}\n`);
+  const share = Math.round(WITHDRAWAL_MAX_SHARE * 100);
   if (done.reason === "suspicious") {
     totals.suspicious++;
-    const share = Math.round(WITHDRAWAL_MAX_SHARE * 100);
     say(`held by the ${share}% rule, ${done.unseen} of ${done.unseen + done.listed} not listed`);
+  }
+  if (done.heldUndetailed) {
+    totals.suspicious++;
+    say(`held by the ${share}% rule, ${done.heldUndetailed} with no details row`);
   }
   const marked = dry ? (done.outcome === "would_sweep" ? done.unseen : 0) : (done.withdrawn ?? 0);
   if (dry) totals.wouldWithdraw += marked;
@@ -404,10 +417,15 @@ async function postSweep(source, body) {
 if (applyFile !== undefined) {
   for (const line of readFileSync(applyFile, "utf8").split("\n").filter(Boolean)) {
     const { platform: p, tenant, body } = JSON.parse(line);
-    await postSweep({ id: body.meeting_source_id, platform: p, tenant }, body);
+    try {
+      await postSweep({ id: body.meeting_source_id, platform: p, tenant }, body);
+    } catch (err) {
+      totals.failures++;
+      process.stderr.write(`source ${body.meeting_source_id} (${p} ${tenant}): ${err.message}\n`);
+    }
   }
   process.stdout.write(`done ${JSON.stringify(totals)}\n`);
-  process.exit(0);
+  process.exit(totals.failures > 0 ? 1 : 0);
 }
 
 let sources;

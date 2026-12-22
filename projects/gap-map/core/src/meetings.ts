@@ -2260,9 +2260,9 @@ export interface MeetingListingCompleteResult {
   outcome: (typeof MEETING_COMPLETE_OUTCOMES)[number];
   /** Why nothing was swept: platform | empty_listing | evidence_not_own | suspicious. */
   reason?: string;
-  /** With `suspicious` or `would_sweep`: the meetings the load did not list (none were marked). */
+  /** `suspicious`: the meetings the load did not list. `would_sweep`: those a sweep would mark. */
   unseen?: number;
-  /** With `suspicious`: the window's meetings the load did list. */
+  /** When something is held: the window's meetings the load did list. */
   listed?: number;
   /** Meetings of the source this load listed. */
   seen: number;
@@ -2270,6 +2270,8 @@ export interface MeetingListingCompleteResult {
   withdrawn: number;
   /** Of the meetings marked (or that would be), those that had no details row. */
   undetailed?: number;
+  /** Unlisted meetings with no details row, not marked because they are too many (the 25% rule). */
+  heldUndetailed?: number;
 }
 
 /**
@@ -2341,21 +2343,30 @@ export async function recordMeetingListingComplete(
   const window = [src.id, input.since, input.until] as const;
   const counts = await db
     .prepare(
-      `SELECT SUM(${lastSeen} < ?4) unseen, SUM(${lastSeen} >= ?4) listed,
-              SUM(${lastSeen} < ?4 AND d.meeting_id IS NULL) undetailed
+      `SELECT SUM(${lastSeen} < ?4 AND d.meeting_id IS NOT NULL) detailed,
+              SUM(${lastSeen} < ?4 AND d.meeting_id IS NULL) undetailed,
+              SUM(${lastSeen} >= ?4) listed
        ${inWindow}`,
     )
     .bind(...window, seenFrom)
-    .first<Record<"unseen" | "listed" | "undetailed", number | null>>();
-  const unseen = counts?.unseen ?? 0;
+    .first<Record<"detailed" | "undetailed" | "listed", number | null>>();
+  const detailed = counts?.detailed ?? 0;
+  const old = counts?.undetailed ?? 0;
   const listed = counts?.listed ?? 0;
   // A partial answer (a tenant capping or ignoring the window) must not withdraw half its meetings.
-  if (unseen > WITHDRAWAL_FREE_COUNT && unseen > (unseen + listed) * WITHDRAWAL_MAX_SHARE) {
+  const tooMany = (n: number) =>
+    n > WITHDRAWAL_FREE_COUNT && n > (n + listed) * WITHDRAWAL_MAX_SHARE;
+  // Meetings with no details row pile up from before 0021: too many of them hold only themselves.
+  const holdOld = tooMany(detailed + old);
+  if (tooMany(detailed) || (holdOld && detailed === 0)) {
+    const unseen = detailed + old;
     return { outcome: "skipped", reason: "suspicious", seen, withdrawn: 0, unseen, listed };
   }
+  const held = holdOld ? { heldUndetailed: old, listed } : {};
   if (input.dryRun === true) {
-    const undetailed = counts?.undetailed ?? 0;
-    return { outcome: "would_sweep", seen, withdrawn: 0, unseen, undetailed };
+    const undetailed = holdOld ? 0 : old;
+    const unseen = detailed + undetailed;
+    return { outcome: "would_sweep", seen, withdrawn: 0, unseen, undetailed, ...held };
   }
   const at = now.toISOString();
   const [marked, added] = await db.batch([
@@ -2371,13 +2382,13 @@ export async function recordMeetingListingComplete(
         `INSERT INTO meeting_details (meeting_id, last_seen_at, last_seen_snapshot_id,
                                       withdrawn_at, withdrawn_snapshot_id, updated_at)
          SELECT m.id, ss.fetched_at, m.snapshot_id, ?5, ?6, ?5
-         ${inWindow} AND d.meeting_id IS NULL AND ss.fetched_at < ?4`,
+         ${inWindow} AND d.meeting_id IS NULL AND ss.fetched_at < ?4 AND ?7 = 0`,
       )
-      .bind(...window, seenFrom, at, input.snapshotId),
+      .bind(...window, seenFrom, at, input.snapshotId, holdOld ? 1 : 0),
   ]);
   const undetailed = added?.meta?.changes ?? 0;
   const withdrawn = (marked?.meta?.changes ?? 0) + undetailed;
-  return { outcome: "swept", seen, withdrawn, undetailed };
+  return { outcome: "swept", seen, withdrawn, undetailed, ...held };
 }
 
 /** One page the loader read, as the api answered it (MeetingLoadResult). */
