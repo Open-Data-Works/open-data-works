@@ -200,6 +200,28 @@ describe("classifyFresh", () => {
   });
 });
 
+describe("guessed platform addresses that do not exist (v2)", () => {
+  const absent = ["https://exampletownship.wordpress.com/"];
+  const withPlatforms = (over: Partial<FreshSteps["steps"]["registries"]>) =>
+    fresh({ steps: { ...fresh().steps, hosting_platforms: step(over) } });
+
+  it("are no reason for a model, but never hide a wall or gap beside them", () => {
+    expect(classifyFresh(withPlatforms({ absent }), NOW).outcome).toBe("clearly_none");
+    const walled = classifyFresh(withPlatforms({ absent, walls: ["https://x/"] }), NOW);
+    expect(walled.reasons).toEqual(["hosting_platforms: a wall was met"]);
+    expect(classifyFresh(withPlatforms({ absent, gaps: ["sign-in"] }), NOW).outcome).toBe(
+      "needs_model",
+    );
+  });
+
+  it("stay on the record, and a malformed list is refused", () => {
+    const r = buildPrecheckRecord(facts(), withPlatforms({ absent }));
+    expect(parsePrecheckRecord(JSON.parse(JSON.stringify(r)))).toEqual(r);
+    const bad = withPlatforms({ absent: [3] as unknown as string[] });
+    expect(parsePrecheckRecord({ ...r, fresh: bad })).toBeNull();
+  });
+});
+
 describe("auditSample", () => {
   const ids = Array.from({ length: 200 }, (_, i) => String(i + 1));
   it("draws 10% (at least 10), the same for the same seed, each id once", () => {

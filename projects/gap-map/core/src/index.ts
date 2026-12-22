@@ -1794,6 +1794,7 @@ export {
   RETRY_SPELLING_OUTCOMES,
   platformLeads,
   scriptedSteps,
+  guessedPlatformAnswer,
   settle,
   settleAll,
   standardProbeHosts,

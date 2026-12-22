@@ -20,6 +20,7 @@ import {
   nameVariants,
   platformLeads,
   scriptedSteps,
+  guessedPlatformAnswer,
   settle,
   settleAll,
   otherHostSpelling,
@@ -312,6 +313,68 @@ describe("scriptedSteps", () => {
       gaps: ["address probe: x"],
     });
     expect(steps.hosting_platforms).toMatchObject({ checked: 1, answered: 1, naming: [] });
+  });
+});
+
+describe("guessed hosting-platform addresses (tasks/odw-v-precheck-hosting-wall)", () => {
+  const WP = "https://exampletownship.wordpress.com/";
+  const TYPO = "https://wordpress.com/typo/?subdomain=exampletownship";
+  const GOOGLE = "https://sites.google.com/view/exampletownship/";
+  const SIGN_IN = `https://accounts.google.com/v3/signin/identifier?continue=${GOOGLE}&service=wise`;
+  const wp = (over: Partial<DossierFetch> = {}) =>
+    f({ url: WP, role: "platform", outcome: "robots", finalUrl: TYPO, ...over });
+  const platform = (x: DossierFetch) => scriptedSteps(dossier(TWP, [x])).hosting_platforms;
+
+  it("reads WordPress.com's typo redirect for the same name as absent, not a wall", () => {
+    expect(platform(wp())).toEqual({
+      checked: 1,
+      answered: 0,
+      naming: [],
+      walls: [],
+      gaps: [],
+      absent: [WP],
+    });
+    // Should its robots.txt ever allow the typo page, the page is still not a site.
+    expect(platform(wp({ outcome: "fetched" }))).toMatchObject({ answered: 0, absent: [WP] });
+  });
+
+  it.each<[string, Partial<DossierFetch>]>([
+    ["a site that disallows crawlers on its own host", { finalUrl: WP }],
+    ["a login page", { finalUrl: "https://wordpress.com/log-in?redirect_to=x" }],
+    ["a typo page for another name", { finalUrl: "https://wordpress.com/typo/?subdomain=other" }],
+    ["a typo page naming nothing", { finalUrl: "https://wordpress.com/typo/" }],
+    [
+      "a look-alike host",
+      { finalUrl: "https://wordpress.com.example/typo/?subdomain=exampletownship" },
+    ],
+    ["a refused page", { outcome: "wall_403", finalUrl: WP }],
+  ])("keeps %s a wall", (_name, over) => {
+    const s = platform(wp(over));
+    expect(s.walls).toEqual([WP]);
+    expect(s.absent).toBeUndefined();
+  });
+
+  it("keeps a robots answer with no final address a wall", () => {
+    expect(platform(f({ url: WP, role: "platform", outcome: "robots" })).walls).toEqual([WP]);
+  });
+
+  it("keeps a Google Sites sign-in unread: a gap, never absent and never a page that answered", () => {
+    const s = platform(f({ url: GOOGLE, role: "platform", finalUrl: SIGN_IN }));
+    expect(s).toMatchObject({ checked: 1, answered: 0, naming: [], walls: [] });
+    expect(s.absent).toBeUndefined();
+    expect(s.gaps).toEqual([expect.stringContaining("cannot tell")]);
+    // A public Google Site answers on its own address and counts as before.
+    expect(platform(f({ url: GOOGLE, role: "platform", finalUrl: GOOGLE }))).toMatchObject({
+      answered: 1,
+      gaps: [],
+    });
+  });
+
+  it("judges guesses only: a listed address keeps its wall", () => {
+    const listed = wp({ role: "candidate" });
+    expect(guessedPlatformAnswer(listed)).toBeNull();
+    expect(scriptedSteps(dossier(TWP, [listed])).registries.walls).toEqual([WP]);
+    expect(guessedPlatformAnswer(wp({ finalUrl: "not a url" }))).toBeNull();
   });
 });
 
