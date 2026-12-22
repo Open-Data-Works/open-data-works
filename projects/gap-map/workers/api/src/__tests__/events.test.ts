@@ -232,6 +232,23 @@ describe("analytics cron ticks", () => {
     expect(core.verifyWebsiteCandidates).toHaveBeenCalledTimes(1);
   });
 
+  it("reads the website queue the cheap way, and the complete way every tenth minute", async () => {
+    core.runDailyReport.mockResolvedValue({ status: "already_done", day: "2026-12-13" });
+    core.verifyWebsiteCandidates.mockResolvedValue({ checked: 0, reclaimed: 0 });
+    for (const [time, complete] of [
+      ["2026-12-14T15:03:00Z", false],
+      ["2026-12-14T15:20:00Z", true],
+    ] as const) {
+      core.verifyWebsiteCandidates.mockClear();
+      await scheduled(at(time), e(), ctx);
+      expect(core.verifyWebsiteCandidates).toHaveBeenCalledTimes(1);
+      expect(core.verifyWebsiteCandidates.mock.calls[0]?.[2]).toMatchObject({
+        recheckStale: complete,
+        quickClaim: !complete,
+      });
+    }
+  });
+
   it("builds the sender only when the binding and a real destination are both present", async () => {
     expect(reportSender({})).toBeNull();
     const send = vi.fn(() => Promise.resolve({ messageId: "m" }));

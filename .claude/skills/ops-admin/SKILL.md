@@ -111,7 +111,8 @@ and evidence and updates `governments` if accepted.
 ## Website verification (the job)
 
 `core/src/website-verify.ts`, run by gap-map-api's cron every minute:
-`WEBSITE_VERIFY_BATCH` candidates per tick (wrangler.toml `[vars]`, `"0"` pauses it). Each
+`WEBSITE_VERIFY_BATCH` candidates per tick (wrangler.toml `[vars]`, `"0"` pauses it). A government
+the Census file just added (no `government_websites` row yet) is picked up on a tenth-minute tick. Each
 candidate is fetched once (redirects, one meta-refresh hop, and one alternate after a failure:
 `www.` toggled when the name does not resolve, the other scheme after a TLS error). A Workers
 HTTP 530 is checked against public DNS: no record → dead (`network:dns`); resolves → live but

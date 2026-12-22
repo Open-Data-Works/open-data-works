@@ -10,7 +10,7 @@
  * returns rows claimed more than STALE_CLAIM_MS ago to `pending`.
  * @module
  */
-import { refreshNoneStatusStatement } from "./website-absence.js";
+import { WEBSITE_STATUSES, refreshNoneStatusStatement } from "./website-absence.js";
 import {
   ACCEPT_SCORE,
   assessHomepage,
@@ -128,6 +128,11 @@ export interface VerifyOptions {
   candidateIds?: readonly number[];
   /** When fewer than `limit` are pending, top the batch up with verdicts due a re-check. */
   recheckStale?: boolean;
+  /**
+   * Look for pending candidates the cheap way (`QUICK_PENDING_SQL`), which misses a government without
+   * a `government_websites` row. For the cron, which looks the complete way every tenth minute.
+   */
+  quickClaim?: boolean;
   /** Simultaneous fetches. Workers allow 6 open connections per invocation. */
   concurrency?: number;
   fetchImpl?: typeof fetch;
@@ -818,6 +823,28 @@ export function checkMethod(reasons: string | readonly string[] | null): FetchMe
   return via ? via.slice(4) : "worker";
 }
 
+/**
+ * The next pending candidates (`?` is the limit). Candidates of governments that already have a
+ * website wait: they are alternates, checked only if that website is later withdrawn.
+ */
+export const PENDING_SQL = `SELECT id FROM website_candidates WHERE verdict = 'pending'
+  AND government_id NOT IN (SELECT government_id FROM government_websites WHERE status = 'found')
+  ORDER BY verdict, government_id, id LIMIT ?`;
+
+/**
+ * The same candidates in the same order, for governments with a `government_websites` row (all
+ * 38,736 on 2026-12-22; one a Census reload adds has none until layer 1 records something).
+ * PENDING_SQL collects every government with a website and tries every waiting alternate against
+ * them: 56,320 rows to find nothing, on nearly every tick. This starts from the governments without
+ * a website and looks up their candidates: 13,596 rows (live, 2026-12-22). CROSS JOIN fixes that order.
+ */
+export const QUICK_PENDING_SQL = `SELECT c.id FROM government_websites w
+  CROSS JOIN website_candidates c ON c.verdict = 'pending' AND c.government_id = w.government_id
+  WHERE w.status IN (${WEBSITE_STATUSES.filter((s) => s !== "found")
+    .map((s) => `'${s}'`)
+    .join(", ")})
+  ORDER BY c.government_id, c.id LIMIT ?`;
+
 async function claim(
   db: D1Database,
   opts: VerifyOptions,
@@ -846,15 +873,10 @@ async function claim(
     )
     .bind(staleBefore)
     .run();
-  // Index-ordered (idx_candidates_pending). Candidates of governments that already have a
-  // website wait: they are alternates, checked only if that website is later withdrawn.
   const { results } = await db
     .prepare(
       `UPDATE website_candidates SET verdict = 'checking', verified_at = ?
-       WHERE id IN (SELECT id FROM website_candidates WHERE verdict = 'pending'
-                      AND government_id NOT IN
-                        (SELECT government_id FROM government_websites WHERE status = 'found')
-                    ORDER BY verdict, government_id LIMIT ?)
+       WHERE id IN (${opts.quickClaim ? QUICK_PENDING_SQL : PENDING_SQL})
        RETURNING ${RETURNED}`,
     )
     .bind(nowIso, limit)

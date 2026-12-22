@@ -473,7 +473,12 @@ export async function scheduled(
   const limit = verifyBatchSize(env);
   if (limit === 0) return;
   const recheckStale = minute % RECHECK_EVERY_MINUTES === 0;
-  const run = verifyWebsiteCandidates(env.GAPMAP_DB, env.SOURCES, { limit, recheckStale })
+  // Between re-checks the queue is read the cheap way (QUICK_PENDING_SQL).
+  const run = verifyWebsiteCandidates(env.GAPMAP_DB, env.SOURCES, {
+    limit,
+    recheckStale,
+    quickClaim: !recheckStale,
+  })
     .then((summary) => {
       if (summary.checked > 0 || summary.reclaimed > 0) {
         log.info("website verify tick", { ...summary, count: summary.checked });
