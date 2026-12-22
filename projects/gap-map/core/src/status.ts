@@ -8,6 +8,7 @@
  */
 import { RESOLVED_STATUSES, WEBSITE_JOIN, WEBSITE_STATUS_SQL } from "./website-absence.js";
 import {
+  HELD_BY_CAP,
   UNLOADABLE_REASON,
   WEBSITE_VERIFY_FLOW,
   WITHDRAWAL_FLOW,
@@ -137,11 +138,15 @@ export async function directoryStatus(
     // Through idx_flow_runs_subject's flow prefix: this flow's few rows only.
     db
       .prepare(
-        `WITH waiting AS (
-           SELECT f.failure_reason reason, COUNT(*) n FROM flow_runs f
-           JOIN website_candidates c ON c.id = json_extract(f.detail, '$.candidate_id')
-           WHERE f.flow = ?1 AND f.status = 'held'
-             AND c.verdict = 'accepted' AND c.verified_at = f.ran_at
+        `WITH held AS (
+           SELECT failure_reason reason, json_extract(detail, '$.candidate_id') candidate_id, MAX(id)
+           FROM flow_runs WHERE flow = ?1 AND status = 'held' GROUP BY 2),
+         waiting AS (
+           SELECT h.reason, COUNT(*) n FROM held h
+           JOIN website_candidates c ON c.id = h.candidate_id
+             AND c.verdict = 'accepted' AND c.reasons LIKE '%"${HELD_BY_CAP}"%'
+           JOIN government_websites w ON w.government_id = c.government_id
+             AND w.candidate_id = c.id
            GROUP BY 1)
          SELECT (SELECT COUNT(*) FROM flow_runs
                  WHERE flow = ?1 AND subject_id = ?2 AND status = 'withdrawn') today,

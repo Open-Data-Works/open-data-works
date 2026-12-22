@@ -100,7 +100,6 @@ const CIVIC_WORDS = [
   "selectmen", "board of", "town hall", "city hall", "village hall", "township hall",
   "municipal", "treasurer", "assessor", "zoning", "public notice", "public notices",
   "permits", "departments", "government", "elected officials", "board meeting",
-  "public meetings", "boards and commissions",
 ]; // prettier-ignore
 
 /**
@@ -1088,6 +1087,8 @@ export interface NameForms {
    * runs inside "downtowncountryclub".
    */
   joinedLabels: string[];
+  /** The name typed for two governments at once, run together ("townandvillageofcastile"). */
+  jointTitles: string[];
 }
 
 /** Splits a Census UNIT_NAME into the forms a website would use for it. */
@@ -1154,6 +1155,7 @@ export function nameForms(gov: GovernmentIdentity): NameForms {
   }
   const names = [...variants].filter((v) => v.length > 0);
   const phrases: string[] = [];
+  const joint: string[] = [];
   for (const n of [...names, ...joined]) {
     for (const w of words) {
       phrases.push(` ${w} of ${n} `, ` ${n} ${w} `);
@@ -1161,10 +1163,10 @@ export function nameForms(gov: GovernmentIdentity): NameForms {
       const section = /^(.+) (section \d+)$/.exec(n);
       if (section) phrases.push(` ${section[1]} ${w} ${section[2]} `);
       // One site for two governments of a name: "Town and Village of Castile", "DeTour Village
-      // and Township". The word next to the name is the other one's; ours is joined to it.
+      // and Township". A whole title only (isRespelledTitle): their joint library is not theirs.
       if (JOINT_KINDS.includes(w))
         for (const k of JOINT_KINDS)
-          if (k !== w) phrases.push(` ${w} and ${k} of ${n} `, ` ${n} ${k} and ${w} `);
+          if (k !== w) joint.push(`${w} and ${k} of ${n}`, `${n} ${k} and ${w}`);
     }
   }
   const stateName = STATE_NAMES[gov.state] ?? "";
@@ -1183,6 +1185,7 @@ export function nameForms(gov: GovernmentIdentity): NameForms {
     compacts: names.map(compact).filter((c) => c.length >= 4),
     generic,
     joinedLabels: [...joined].map(compact),
+    jointTitles: joint.map(compact),
   };
 }
 
@@ -1290,6 +1293,20 @@ function namesOtherGovernment(
   return Object.entries(LEVEL_WORDS).some(([level, words]) => level !== govType && levelHit(words));
 }
 
+/** Menu entries of a government's own site; each needs the other. */
+const OWN_MENU = [[" public meetings "], [" boards and commissions "]] as const;
+
+/** A title that is a government's name and nothing of an office's: "Portal | Vanderburgh County, IN". */
+function isBareTitle(titleNorm: string, typed: string, state: string): boolean {
+  const rest = titleNorm
+    .replaceAll(` ${typed} `, "  ")
+    .replaceAll(` ${STATE_NAMES[state] ?? state.toLowerCase()} `, "  ")
+    .replaceAll(` ${state.toLowerCase()} `, "  ");
+  return /^(?: |\b(?:portal|home|homepage|page|official|website|site|welcome|to|the)\b)*$/.test(
+    rest,
+  );
+}
+
 /** The site's title cut off by its builder: "Town Of Northumberla" on Northumberland's. */
 const CUT_NAME_MIN = 8;
 const isCutName = (titleNorm: string, place: string, forms: NameForms): boolean =>
@@ -1311,13 +1328,18 @@ function isMergedInitials(place: string, textNorm: string, forms: NameForms): bo
 }
 
 /**
- * A title that is the typed name in another spelling, and nothing more: spaced differently ("Town
+ * A title that is the typed name, alone or jointly with a namesake's ("Town and Village of
+ * Castile"), in another spelling, and nothing more: spaced differently ("Town
  * of Jean Lafitte" for the Census's JEAN LA FITTE), or, when it also says the state, one vowel off
  * ("Town of Pottawattomie Park, Indiana" for POTTAWATTAMIE).
  */
 const RESPELLED_MIN = 12;
+const VOWEL_OFF_MIN = 12;
 function isRespelledTitle(titles: readonly string[], forms: NameForms, state: string): boolean {
-  const typed = forms.phrases.map(compact);
+  const typed = [...forms.phrases.map(compact), ...forms.jointTitles];
+  // One vowel off a short name is another place (Elmira and Almira are both Michigan townships).
+  const long = forms.compacts.filter((c) => c.length >= VOWEL_OFF_MIN);
+  const vowelOff = typed.filter((c) => long.some((n) => c.includes(n)));
   const states = [STATE_NAMES[state], state.toLowerCase()].filter((x) => x !== undefined);
   return titles
     .flatMap((t) => decodeEntities(t).split(/\s+[-–—|:]\s+/))
@@ -1327,7 +1349,8 @@ function isRespelledTitle(titles: readonly string[], forms: NameForms, state: st
       const own = compact(st ? words.slice(0, -st.length) : words);
       // A handle run together ("cityofsteele") is a host's or an account's name, not a title.
       if (own.length < RESPELLED_MIN || !words.includes(" ")) return false;
-      return typed.some((c) => c === own || (st !== undefined && isOneVowelOff(c, own)));
+      if (typed.includes(own)) return true;
+      return st !== undefined && vowelOff.some((c) => isOneVowelOff(c, own));
     });
 }
 
@@ -1758,20 +1781,27 @@ export function namesOwnTownship(
 }
 
 /**
- * A front page that sends visitors to the town's site or the village's, by two pictures whose alt
- * text is all it says ("Town of Fredonia, WI homepage", "Village of Fredonia, WI homepage").
+ * A front page that sends visitors to the town's site or the village's by two linked pictures with
+ * the same words but the name ("Town of Fredonia, WI homepage", "Village of Fredonia, WI
+ * homepage"), and says next to nothing else. The village's own site may carry the town's logo.
  */
+const PORTAL_MAX_TEXT = 1_000;
 function isPortalToBoth(gov: GovernmentIdentity, sibling: string, html: string): boolean {
-  const alts = [...html.matchAll(/<img\b[^>]*?\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map((m) =>
-    normalizeText(m[1] ?? m[2] ?? ""),
-  );
-  const named = (g: GovernmentIdentity) => {
-    const { phrases } = nameForms(g);
-    return alts.filter((alt) => phrases.some((p) => alt.startsWith(p)));
-  };
+  const linked =
+    /<a\b[^>]*>(?:(?!<\/a>)[\s\S]){0,2000}?<img\b[^>]*?\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+  const alts = [...html.matchAll(linked)].map((m) => normalizeText(m[1] ?? m[2] ?? ""));
+  if (alts.length < 2) return false;
+  if (visibleText(html).replace(/\s+/g, " ").length > PORTAL_MAX_TEXT) return false;
+  const named = (g: GovernmentIdentity) =>
+    alts.flatMap((alt) => {
+      const name = nameForms(g).phrases.find((p) => alt.startsWith(p));
+      return name ? [{ alt, rest: alt.slice(name.length) }] : [];
+    });
   // A township is also "town": the Town of Gayville's logo is not the township's picture.
   const theirs = named({ name: sibling, gov_type: "", state: gov.state });
-  return theirs.length > 0 && named(gov).some((alt) => !theirs.includes(alt));
+  return named(gov).some(
+    (o) => !theirs.some((t) => t.alt === o.alt) && theirs.some((t) => t.rest === o.rest),
+  );
 }
 
 /**
@@ -2255,6 +2285,12 @@ function judgeHomepage(
     reasons.includes("gov_domain") ||
     titlePhrase ||
     (textPhrase && civic >= 1) ||
+    // A government's menu on the host that is its name and nothing more (rutherfordton.net): a
+    // newspaper or a homeowners' association may list both too, on a host of its own.
+    (civic >= 1 &&
+      isOwnNameHost(host, forms, gov.state) &&
+      has(textNorm, OWN_MENU[0]) &&
+      has(textNorm, OWN_MENU[1])) ||
     /\bofficial\b/.test(titleNorm);
   const officialTitle = titlePhrase || /\bofficial\b/.test(titleNorm);
   // Who the title says runs the site: a sentence after the government's own name on the
@@ -2315,7 +2351,9 @@ function judgeHomepage(
       (typed, place) =>
         initials ||
         // Our own host serves both: "the City of Evansville and Vanderburgh County".
-        (hostName && forms.phrases.some((p) => textNorm.includes(`${p}and ${typed} `))) ||
+        (hostName &&
+          isBareTitle(titleNorm, typed, gov.state) &&
+          forms.phrases.some((p) => textNorm.includes(`${p}and ${typed} `))) ||
         (hostName && isCutName(titleNorm, place, forms)),
     );
   // A chamber of commerce titled with the county's name ("Fleming County Chamber of Commerce",

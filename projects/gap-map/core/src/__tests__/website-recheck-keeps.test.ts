@@ -27,6 +27,10 @@ const read = (
   });
 const NAV = "<nav>Agendas Minutes Clerk Assessor Zoning</nav>";
 
+const TWO_PICTURES = `<title>Portal Page | Oakmere, WI</title>
+    <a href="/1"><img src="t.png" alt="Town of Oakmere, WI homepage"></a>
+    <a href="/2"><img src="v.png" alt="Village of Oakmere, WI homepage"></a>`;
+
 describe("one site for two governments", () => {
   const town = gov("TOWN OF OAKMERE", "township", "NY");
   it("reads a joint title in either order as this government's", () => {
@@ -69,9 +73,7 @@ describe("one site for two governments", () => {
     );
   });
 
-  const TWO = `<title>Portal Page | Oakmere, WI</title>
-    <a href="/1"><img src="t.png" alt="Town of Oakmere, WI homepage"></a>
-    <a href="/2"><img src="v.png" alt="Village of Oakmere, WI homepage"></a>`;
+  const TWO = TWO_PICTURES;
   it("keeps the front page that sends visitors to the town or the village", () => {
     const wi = gov("TOWN OF OAKMERE", "township", "WI");
     const url = "https://www.oakmerewi.gov/1372/Portal-Page";
@@ -144,5 +146,63 @@ describe("the government's own title and menu", () => {
         .verdict;
     expect(at("Departments Public Meetings Boards &amp; Commissions")).toBe("accepted");
     expect(at("Events Lodging Public Meetings")).toBe("inconclusive");
+  });
+});
+
+// Wrong pages the first version of these rules let in (independent review, 2026-12-22).
+describe("the wrong pages beside them stay out", () => {
+  it("does not take a short name one vowel off: it is another place", () => {
+    const g = gov("TOWNSHIP OF OSMIRA", "township", "MI");
+    const a = read(g, "https://asmiratownship.org/", "Asmira Township, Michigan", NAV);
+    expect(a.reasons).toContain("title_names_other_government");
+    expect(a.verdict).not.toBe("accepted");
+  });
+  it("does not take a newspaper or a league for its menu", () => {
+    const g = gov("CITY OF OAKMERETON", "municipal", "OH");
+    const menu =
+      "<nav>Government Sports Departments Public Notices Public Meetings Boards and Commissions</nav>";
+    for (const [host, title] of [
+      ["oakmeretonobserver.com", "Oakmereton Observer"],
+      ["oakmeretonleague.org", "Oakmereton Citizens League"],
+      ["oakmeretontownhomes.com", "Oakmereton Townhomes Association"],
+    ] as const) {
+      const less = menu
+        .replace("Government Sports Departments ", "Government ")
+        .replace(" Public Notices", "");
+      expect(read(g, `https://${host}/`, title, less).verdict, title).not.toBe("accepted");
+    }
+  });
+  it("does not take a club or service of both governments", () => {
+    const town = gov("TOWN OF OAKMERE", "township", "NY");
+    for (const title of [
+      "Town and Village of Oakmere Historical Society",
+      "Historical Society of the Town and Village of Oakmere",
+      "Oakmere Village and Town Library",
+    ])
+      expect(
+        read(town, "https://oakmerehistory.org/", title, "<p>History Museum New York</p>").verdict,
+        title,
+      ).not.toBe("accepted");
+  });
+  it("does not take the county's own office for the city", () => {
+    const city = gov("CITY OF OAKMERE", "municipal", "IN");
+    const body = `${NAV}<p>Serving the City of Oakmere and Thornbury County, Indiana.</p>`;
+    for (const office of ["Area Plan Commission", "Health Department", "Farm Bureau"])
+      expect(
+        read(city, "https://www.oakmereplan.org/", `Thornbury County ${office}`, body).verdict,
+        office,
+      ).not.toBe("accepted");
+  });
+  it("does not take the village's own site for a portal because it links the town", () => {
+    const wi = gov("TOWN OF OAKMERE", "township", "WI");
+    const at = (html: string) =>
+      placeSiblingFor(wi, html, ["VILLAGE OF OAKMERE"], "https://www.oakmerewi.gov/");
+    const logos = `<title>Oakmere, WI</title><a href="/"><img alt="Village of Oakmere Logo"></a>
+      <a href="https://town.example/"><img alt="Town of Oakmere logo"></a>`;
+    expect(at(`${logos}<p>${"Village Board news and minutes. ".repeat(60)}</p>`)).toBe(
+      "VILLAGE OF OAKMERE",
+    );
+    expect(at(TWO_PICTURES.replace(/<\/?a[^>]*>/g, ""))).toBe("VILLAGE OF OAKMERE");
+    expect(at(TWO_PICTURES)).toBeNull();
   });
 });

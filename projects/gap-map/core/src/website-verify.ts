@@ -903,18 +903,19 @@ const RETURNED = "id, government_id, url, source, evidence_r2_key, final_url, re
 /** How a page was fetched: from the Worker on Cloudflare, or from outside it. */
 export type FetchMethod = "worker" | "container" | (string & {});
 
+/** A candidate's stored reasons; none when they are missing or not a list. */
+function parseReasons(reasons: string | null): string[] {
+  try {
+    const parsed: unknown = JSON.parse(reasons ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 /** The method a stored check used (its `via:` reason); checks before #62 were all the Worker's. */
 export function checkMethod(reasons: string | readonly string[] | null): FetchMethod {
-  let list: readonly string[] = [];
-  if (Array.isArray(reasons)) list = reasons as readonly string[];
-  else if (typeof reasons === "string") {
-    try {
-      const parsed: unknown = JSON.parse(reasons);
-      if (Array.isArray(parsed)) list = parsed.filter((x): x is string => typeof x === "string");
-    } catch {
-      list = [];
-    }
-  }
+  const list = typeof reasons === "string" ? parseReasons(reasons) : (reasons ?? []);
   const via = list.find((r) => r.startsWith("via:"));
   return via ? via.slice(4) : "worker";
 }
@@ -1803,7 +1804,7 @@ async function deferredWithdrawals(
 /** The ledger of websites a scheduled check withdrew, or held back past the day's cap. */
 export const WITHDRAWAL_FLOW = "website_withdrawal";
 export const WITHDRAWAL_STATUSES = ["withdrawn", "held"] as const;
-/** flow_runs.failure_reason on the check of a website held back by the cap. */
+/** On a website held back by the cap: the check's failure_reason, and a mark in its candidate's reasons. */
 export const HELD_BY_CAP = "held:withdrawal_cap";
 /**
  * Websites a UTC day's scheduled checks may withdraw on what a page says. The re-check reads every
@@ -1932,17 +1933,18 @@ async function writeResults(
     const verifiedVia = checkMethod(c.reasons);
     const retryLater = deferred.has(c.id);
     if (held.has(c.id)) {
-      // Past the day's cap: the website and its accepted verdict stay as they were. verified_at is
-      // the hold's own time, which is how a hold still waiting is told from one since re-checked
-      // (ops query 14-websites-held).
+      // Past the day's cap: the website and its accepted verdict stay as they were, marked
+      // HELD_BY_CAP. The next check that decides it writes its own reasons over the mark; one that
+      // decides nothing (`kept`) leaves it, so the hold stays on the list (14-websites-held).
       summary.held++;
+      const was = parseReasons(c.reasons).filter((x) => x !== HELD_BY_CAP);
       stmts.push(
         db
           .prepare(
-            `UPDATE website_candidates SET verdict = 'accepted', verified_at = ?
+            `UPDATE website_candidates SET verdict = 'accepted', verified_at = ?, reasons = ?
              WHERE id = ? AND verdict IN ('checking', 'accepted')`,
           )
-          .bind(doneIso, c.id),
+          .bind(doneIso, JSON.stringify([...was, HELD_BY_CAP]), c.id),
         flowRun(db, r, doneIso, HELD_BY_CAP),
         withdrawalRow(db, r, "held", doneIso),
       );

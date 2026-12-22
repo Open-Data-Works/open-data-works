@@ -164,6 +164,39 @@ describe("a day's scheduled re-checks withdraw at most the cap (real SQL)", () =
     expect((await directoryStatus(t.db, TODAY)).withdrawals.held).toBe(EXTRA);
   });
 
+  it("keeps a hold on the list when the check by id cannot decide it", async () => {
+    // Verified outside Cloudflare: the Worker's own look never withdraws it (`kept`).
+    const t = await setup(TOTAL, "container");
+    const pages = t.ids.map((i) => ({
+      candidateId: i,
+      page: {
+        status: 200,
+        finalUrl: `https://site${i}.example/`,
+        contentType: "text/html",
+        body: WRONG,
+      },
+    }));
+    await recordExternalPages(t.db, bucket, pages, "container", () => TODAY);
+    const ids = t.sqlite
+      .prepare(query())
+      .all("200")
+      .map((r) => Number(r["candidate_id"]));
+    expect(ids).toHaveLength(EXTRA);
+    const later = new Date(TODAY.getTime() + 60_000);
+    expect(await t.recheck(answer(200, WRONG), later, ids)).toMatchObject({ kept: EXTRA });
+    expect((await directoryStatus(t.db, later)).withdrawals.held).toBe(EXTRA);
+    // Held a second time, it is still one website on the list.
+    await recordExternalPages(
+      t.db,
+      bucket,
+      pages.filter((p) => ids.includes(p.candidateId)),
+      "container",
+      () => later,
+    );
+    expect((await directoryStatus(t.db, later)).withdrawals.held).toBe(EXTRA);
+    expect(t.sqlite.prepare(query()).all("200")).toHaveLength(EXTRA);
+  });
+
   it("reports the held in the status and lists them until each is looked at", async () => {
     const t = await setup();
     expect((await directoryStatus(t.db, TODAY)).withdrawals).toEqual({

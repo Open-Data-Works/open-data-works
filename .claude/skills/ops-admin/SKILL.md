@@ -177,9 +177,10 @@ day, status `withdrawn` or `held`; the check itself says `held:withdrawal_cap`).
 answer, 4xx, 5xx) are neither counted nor held. `status.mjs` says it in one line, with the commonest
 reason; the api logs `error_kind: withdrawal_cap`. Read that line daily while the 90-day re-check
 runs. When something is held, list it with `14-websites-held`: many with one reason is a rule's
-mistake, so fix the rule first. Then settle each by id (`POST /admin/websites/verify
-{candidate_ids}` is not capped: it withdraws a wrong site and clears a right one) or with
-`reject.mjs`. The schedule never settles a hold itself before its next 90-day re-check.
+mistake, so fix the rule first. Then settle each: a
+wrong site with `reject.mjs`, a right one by checking it again by id (`POST /admin/websites/verify
+{candidate_ids}`). The Worker never decides a hold whose `method` is `container`: a wrong one still
+goes to `reject.mjs`, a right one needs nothing and stays listed until its next 90-day re-check.
 
 **Promotion.** Whenever a website is withdrawn (a failed re-check, a requeue, an audit reject),
 the government's best remaining accepted candidate takes over at once (`websiteRank`, oldest
