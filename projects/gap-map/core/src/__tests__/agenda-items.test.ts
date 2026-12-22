@@ -6520,3 +6520,152 @@ describe("Legistar headings, part 2 (tasks/odw-v-legistar-headings-2)", () => {
     });
   });
 });
+
+describe("Legistar headings, part 3 (tasks/odw-v-legistar-headings-3)", () => {
+  // Shapes read from stored answers; every title is a placeholder.
+  type Row = [
+    seq: number,
+    num: string | null,
+    title: string,
+    matter?: number | undefined,
+    flag?: number,
+  ];
+  const read = (rows: Row[]) =>
+    new Map(
+      parseLegistarItems(
+        JSON.stringify(
+          rows.map(([seq, num, title, matter, flag]) => ({
+            EventItemId: seq,
+            EventItemAgendaSequence: seq,
+            EventItemAgendaNumber: num,
+            EventItemTitle: title,
+            EventItemMatterId: matter ?? null,
+            EventItemPassedFlag: flag ?? null,
+          })),
+        ),
+      ).items.map((i) => [i.sequence, i.section]),
+    );
+  const dashes = "-".repeat(40);
+
+  describe("1. an end marker ends the department printed above it (Kane Co IL)", () => {
+    const board = (marker: string): Row[] => [
+      [1, "10.", "New Business"],
+      [2, "11.", "Preliminary Board Agenda:"],
+      [3, null, `${dashes} CONSENT AGENDA ${dashes}`],
+      [4, null, "Finance"],
+      [5, "A.", "matter one", 10, 1],
+      [6, null, "Transportation"],
+      [7, "A.", "matter two", 11, 1],
+      [8, null, marker],
+      [9, "A.", "matter three", 12, 1],
+      [10, "B.", "matter four", 13, 1],
+      [11, "12.", "Committee Reports"],
+    ];
+
+    it("gives the rows after it the numbered heading", () => {
+      const s = read(board(`${dashes}END OF CONSENT AGENDA ${dashes}`));
+      expect(s.get(5)).toBe("Preliminary Board Agenda: — Finance");
+      expect(s.get(7)).toBe("Preliminary Board Agenda: — Transportation");
+      expect(s.get(9)).toBe("Preliminary Board Agenda:");
+      expect(s.get(10)).toBe("Preliminary Board Agenda:");
+    });
+
+    it("reads a marker that names the department itself", () => {
+      expect(read(board("End of Transportation")).get(9)).toBe("Preliminary Board Agenda:");
+    });
+
+    it("a label printed after the marker heads its own rows", () => {
+      const rows = board("END CONSENT AGENDA");
+      rows.splice(8, 1, [9, null, "Public Works"]);
+      expect(read(rows).get(10)).toBe("Preliminary Board Agenda: — Public Works");
+    });
+  });
+
+  describe("2. a timed row that says the open heading again goes on with it", () => {
+    it("keeps the heading for the matter under it (Charlotte Co FL)", () => {
+      const s = read([
+        [1, null, "REGULAR AGENDA"],
+        [2, "S.", "Regular Agenda"],
+        [3, "1.", "matter one", 10],
+        [4, null, "PUBLIC HEARING AGENDA"],
+        [5, "T.", "10:00 A.M. Public Hearing or soon thereafter, as the agenda allows."],
+        [6, "1.", "matter two", 11],
+        [7, null, "PRESENTATION AGENDA"],
+        [8, "U.", "10:00 A.M. Presentation or soon thereafter, as the agenda allows."],
+        [9, "AA.", "Administrator Comments"],
+      ]);
+      expect(s.get(6)).toBe("PUBLIC HEARING AGENDA");
+      expect(s.get(5)).toBe("PUBLIC HEARING AGENDA");
+      expect(s.get(8)).toBe("PRESENTATION AGENDA");
+      expect(s.get(9)).toBeNull();
+    });
+
+    it("finds the heading again after an opening act (Ashe Co NC)", () => {
+      const s = read([
+        [1, null, "PUBLIC HEARING"],
+        [2, "I.", "6:00 PM - Meeting Called to Order"],
+        [3, "II.", "Pledge of Allegiance/Opening Prayer"],
+        [4, "III.", "6:05 PM Public Hearing on the Proposed Budget"],
+        [5, "IV.", "Closing remarks"],
+        [6, "X.", "Adjournment", undefined, 1],
+      ]);
+      expect(s.get(4)).toBe("PUBLIC HEARING");
+      expect(s.get(5)).toBeNull();
+      expect(s.get(6)).toBeNull();
+    });
+
+    it("does not go back to a heading another section has closed", () => {
+      const s = read([
+        [1, null, "PUBLIC HEARING"],
+        [2, "I.", "CALL TO ORDER"],
+        [3, "II.", "NEW BUSINESS"],
+        [4, "III.", "6:05 PM Public Hearing on the Proposed Budget"],
+      ]);
+      expect(s.get(4)).toBeNull();
+    });
+
+    it("a timed row about something else still ends the heading", () => {
+      const s = read([
+        [1, "A.", "CALL TO ORDER"],
+        [2, null, "PUBLIC HEARING AGENDA"],
+        [3, "B.", "10:00 A.M. Budget workshop"],
+        [4, "1.", "matter one", 10],
+      ]);
+      expect(s.get(4)).not.toBe("PUBLIC HEARING AGENDA");
+    });
+  });
+
+  describe("5. a voted item under a numbered heading is an item, not a heading (Arapahoe Co CO)", () => {
+    it("gives the file under it the numbered heading", () => {
+      const s = read([
+        [1, "4.", "COMMENTS"],
+        [2, "5.", "GENERAL BUSINESS ITEMS"],
+        [3, "5.a", "Adoption of Bylaws", undefined, 1],
+        [4, null, "Bylaws", 10],
+        [5, "6.", "STUDY SESSION"],
+        [6, "6.a", "System update"],
+      ]);
+      expect(s.get(3)).toBe("GENERAL BUSINESS ITEMS");
+      expect(s.get(4)).toBe("GENERAL BUSINESS ITEMS");
+    });
+
+    it("a voted row that names a group, or has no heading above it, still heads", () => {
+      const s = read([
+        [1, "5.", "BUSINESS"],
+        [2, "5.a", "Consent Agenda", undefined, 1],
+        [3, null, "matter one", 10],
+        [4, "5.b", "Approval of Minutes", undefined, 1],
+        [5, null, "minutes file", 11],
+        [6, "6.", "REPORTS"],
+        [7, "6.a", "System update"],
+      ]);
+      expect(s.get(3)).toBe("Consent Agenda");
+      expect(s.get(5)).toBe("Approval of Minutes");
+      const t = read([
+        [1, "III.", "Resolutions", undefined, 1],
+        [2, null, "matter one", 10],
+      ]);
+      expect(t.get(2)).toBe("Resolutions");
+    });
+  });
+});

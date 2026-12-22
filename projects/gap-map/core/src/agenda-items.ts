@@ -1334,6 +1334,24 @@ function headingText(title: string): string {
   return rowHeadingName(title).replace(START_TIME_RE, "");
 }
 
+/**
+ * Whether a timed row says an unnumbered heading's name again: "T. 10:00 A.M. Public Hearing or
+ * soon thereafter" under "PUBLIC HEARING AGENDA" (Charlotte Co FL), "III. 6:05 PM Public Hearing
+ * on the budget" under "PUBLIC HEARING" (Ashe Co NC). Such a row is the heading's own item, not
+ * the next section. A timed row that is a heading itself ("9:00 A.M. PUBLIC HEARINGS") is not one.
+ */
+function restatesHeading(title: string, heading: string): boolean {
+  const row = rowHeadingName(title);
+  const rest = row.replace(START_TIME_RE, "");
+  if (rest === row || looksLikeRowHeading(title)) return false;
+  const words = (x: string) =>
+    (x.toLowerCase().match(/[a-z]+/g) ?? []).map((w) => w.replace(/s$/, ""));
+  const name = words(headingText(heading));
+  if (/^(agenda|calendar)$/.test(name[name.length - 1] ?? "")) name.pop();
+  const said = words(rest);
+  return name.length > 0 && name.every((w, i) => said[i] === w);
+}
+
 /** A leading start time: "9:00 A.M. ", "9:30 A.M. - ", "1:30 PM " (before letters). */
 const START_TIME_RE = /^\d{1,2}:\d{2}\s*[ap]\.?\s?m\.?\s*(?:[-\u2013\u2014]\s*)?(?=[A-Za-z])/i;
 
@@ -1384,11 +1402,15 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
    * its minutes neighbour): it takes the headings in force there and changes none.
    */
   placeOf: (r: T) => number | null = () => null,
+  /** The name of the numbered heading a numbered row is printed under. */
+  numberedHeadingOf: (r: T) => string | null = () => null,
 ): {
   /** `outerRow`: the unnumbered row that printed `outer`. */
   headingOf: Map<T, { outer: string | null; inner: string | null; outerRow: T | null }>;
   numberedHeads: Set<T>;
   bareItems: Set<T>;
+  /** Timed top-level rows that say their unnumbered heading's name again: its items. */
+  restated: Set<T>;
 } {
   const sequenced = rows
     .map((r, i) => ({ r, i, s: sequenceOf(r) }))
@@ -1467,11 +1489,26 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
   let outerRow: T | null = null;
   let outerAfterTop = false;
   let seenTop = false;
+  // The heading an opening act of the top level closed ("PUBLIC HEARING", then "II. Pledge"): a
+  // timed row that says its name again goes back to it (restatesHeading).
+  let closedByAct: { name: string; row: T } | null = null;
+  const restated = new Set<T>();
   // A matter under the heading: a row of the top level after it starts the next section.
   let matterSinceOuter = false;
   let inner: { name: string; row: T; stays: boolean } | null = null;
   for (const r of ordered) {
     const numbered = isItemNumber(r.itemNumber);
+    const atTop = numbered && topIsSections && !r.matterId && kindCase(r) === top;
+    if (atTop && !passive.has(r)) {
+      if (outer === null && closedByAct && restatesHeading(titleOf(r), closedByAct.name)) {
+        outer = closedByAct.name;
+        outerRow = closedByAct.row;
+        outerAfterTop = true;
+      }
+      if (outer !== null && restatesHeading(titleOf(r), outer)) restated.add(r);
+      // Only an act between them: any other section in between ends the heading for good.
+      if (!isCeremony(titleOf(r))) closedByAct = null;
+    }
     headingOf.set(r, {
       outer,
       inner: inner?.name ?? null,
@@ -1482,9 +1519,12 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     // name in capitals ("I. MOTION CONSENT AGENDA") or the opening act ("A. Call To Order").
     // Plain rows of the top level printed right under it ("PROCLAMATIONS", then "A. Proclamation
     // ...", "B. ...") are its items.
-    if (numbered && topIsSections && !r.matterId && kindCase(r) === top) {
+    if (atTop) {
       const named = headingText(titleOf(r));
-      if (
+      if (restated.has(r)) {
+        // Its own item: the heading goes on, up to the next row of the top level.
+        outerAfterTop = true;
+      } else if (
         outerAfterTop ||
         matterSinceOuter ||
         looksLikeHeading(named) ||
@@ -1493,6 +1533,8 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
         MINUTES_HEADING_RE.test(named) ||
         looksLikeItemGroup(named)
       ) {
+        if (outer !== null && outerRow && isCeremony(titleOf(r)))
+          closedByAct = { name: outer, row: outerRow };
         closeRun();
         outer = null;
       }
@@ -1581,19 +1623,29 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     if (!looksLikeRowHeading(title) && !capsName) continue;
     const name = rowHeadingName(title);
     if (!name) continue;
-    if (numbered) inner = { name, row: r, stays: voted };
-    else if (unnumbered(r.itemNumber)) {
+    if (numbered) {
+      // A voted row numbered under a printed heading is an item of it, not a heading: the file
+      // printed under it sits where it does (Arapahoe Co CO: "5.a Adoption of ... Bylaws",
+      // approved, over the bylaws, under "5. GENERAL BUSINESS ITEMS"). One that names a group
+      // ("5.a Consent Agenda", "Approval of Minutes") still heads.
+      const named = headingText(title);
+      const group =
+        looksLikeItemGroup(named) || SECTION_NAME_RE.test(named) || MINUTES_HEADING_RE.test(named);
+      const parent = voted && !group ? numberedHeadingOf(r) : null;
+      inner = { name: parent ?? name, row: r, stays: voted };
+    } else if (unnumbered(r.itemNumber)) {
       // Only a row with no number at all: a bullet or a time ("•", "9:30 a.m. -") is a list line.
       closeRun();
       outer = name;
       outerRow = r;
+      closedByAct = null;
       outerAfterTop = seenTop;
       matterSinceOuter = false;
       inner = null;
     }
   }
   closeRun();
-  return { headingOf, numberedHeads, bareItems };
+  return { headingOf, numberedHeads, bareItems, restated };
 }
 
 /**
@@ -1721,6 +1773,10 @@ export function parseLegistarItems(text: string): ParsedAgenda {
     titleOf,
     isDecided,
     placeOf,
+    (r) => {
+      const up = restart.parent.get(r);
+      return (up ? titleOf(up).slice(0, MAX_TEXT) : byNumber.sectionOf(r)) || null;
+    },
   );
   for (const r of running.numberedHeads) headers.add(r);
   for (const r of rows) {
@@ -1792,7 +1848,12 @@ export function parseLegistarItems(text: string): ParsedAgenda {
       !PROCEDURE_LABEL_RE.test(named)
     );
   };
-  const labels = rows.filter(isLabel).sort((a, b) => seqOfRow(a)! - seqOfRow(b)!);
+  // "End of Transportation" after the label "Transportation" ends it, and is no label itself.
+  const labels: Row[] = [];
+  for (const r of rows.filter(isLabel).sort((a, b) => seqOfRow(a)! - seqOfRow(b)!)) {
+    const above = labels[labels.length - 1];
+    if (!above || !isSectionEnd(titleOf(r), titleOf(above))) labels.push(r);
+  }
   /** The rows each numbered heading heads (restartSections or numbering), for the label count. */
   const headedBy = new Map<Row, Row[]>();
   for (const r of rows) {
@@ -1809,6 +1870,8 @@ export function parseLegistarItems(text: string): ParsedAgenda {
     if (within.length < 2) return null;
     // The nearest label above the item, unless a numbered row is printed between them (the
     // label then belongs to that row's run).
+    // An end marker between them ends the label too (Kane Co IL: "Transportation", its items,
+    // "---END OF CONSENT AGENDA---", then items of the numbered heading alone).
     const nearest = within.filter((l) => seqOfRow(l)! < at).pop();
     if (!nearest) return null;
     const between = rows.some((x) => {
@@ -1817,8 +1880,9 @@ export function parseLegistarItems(text: string): ParsedAgenda {
         xAt !== null &&
         xAt > seqOfRow(nearest)! &&
         xAt < at &&
-        isItemNumber(x.itemNumber) &&
-        headers.has(x)
+        (isItemNumber(x.itemNumber)
+          ? headers.has(x)
+          : !x.matterId && isSectionEnd(titleOf(x), titleOf(nearest)))
       );
     });
     return between ? null : rowHeadingName(titleOf(nearest));
@@ -1853,7 +1917,7 @@ export function parseLegistarItems(text: string): ParsedAgenda {
     // BUSINESS"); "1. CALL TO ORDER" and "8. PUBLIC HEARING" are not.
     // Only under a section's own name: a meeting's title ("REGULAR SESSION") heads no act.
     const title = titleOf(r);
-    if (r.matterId) return h.outer;
+    if (r.matterId || running.restated.has(r)) return h.outer;
     // Only under a section's own name ("UNFINISHED BUSINESS"), never a meeting's title
     // ("REGULAR SESSION") or a body's ("BUDGET AND FINANCE COMMITTEE").
     return running.bareItems.has(r) &&
