@@ -461,6 +461,13 @@ export {
 } from "./essentials-verify-job.js";
 export type { VerifyJobSummary } from "./essentials-verify-job.js";
 export {
+  MEETING_HOLD_REASONS,
+  isHomePage,
+  tenantOfOther,
+  tenantSpells,
+} from "./meeting-ownership.js";
+export type { MeetingHoldReason } from "./meeting-ownership.js";
+export {
   COUNTY_MARK,
   NameIndex,
   OTHER_GOVERNMENT_SIGNALS,

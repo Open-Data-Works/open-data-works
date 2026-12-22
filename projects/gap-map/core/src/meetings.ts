@@ -18,6 +18,9 @@
  */
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
+import { isHomePage, tenantOfOther, tenantSpells } from "./meeting-ownership.js";
+import type { MeetingHoldReason } from "./meeting-ownership.js";
+import type { GovName } from "./other-government.js";
 
 /** Platforms with a reader. Each maps to its `VENDOR_FINGERPRINTS.meetings` label. */
 export const MEETING_PLATFORMS = ["legistar", "civicclerk", "agendacenter", "escribe"] as const;
@@ -64,8 +67,9 @@ export const MAX_MEETING_DOCUMENTS = 25;
 
 /**
  * `meeting_sources.status`: failing after a load could not fetch or parse it; shared when more than
- * one government's meetings location names the tenant (a county portal its towns link to), so the
- * listing cannot be attributed to one government and is not loaded.
+ * one government's meetings location names the tenant (a county portal its towns link to), or its
+ * only claimant looks not to own it (meeting-ownership.ts), so the listing cannot be attributed to
+ * one government and is not loaded.
  */
 export const MEETING_SOURCE_STATUSES = ["active", "failing", "shared"] as const;
 export type MeetingSourceStatus = (typeof MEETING_SOURCE_STATUSES)[number];
@@ -1362,6 +1366,17 @@ async function removeStoredPlaceholders(
 
 // ── D1: sources ─────────────────────────────────────────────────────────────────────────────
 
+/** A location whose portal the evidence gives to another government (meeting-ownership.ts). */
+export interface MeetingSourceHold {
+  governmentId: string;
+  locationId: number;
+  platform: MeetingPlatform;
+  tenant: string;
+  reason: MeetingHoldReason;
+  /** The government the portal looks to be. */
+  otherGovernmentId: string;
+}
+
 export interface MeetingSourceRefresh {
   scanned: number;
   /** Sources added, or moved to the government's current website (layer 1 changed it). */
@@ -1372,6 +1387,9 @@ export interface MeetingSourceRefresh {
   offSite: number;
   /** Locations whose tenant other governments' locations name too (recorded, never loaded). */
   shared: number;
+  /** Sole claimants recorded `shared` because the portal is another government's (`holds`). */
+  held: number;
+  holds: MeetingSourceHold[];
   /** Cursor for the next call: the last essential_locations.id read, or null when done. */
   nextAfterId: number | null;
 }
@@ -1404,11 +1422,141 @@ const REPOINT = `(website_candidate_id IS NOT excluded.website_candidate_id
                  WHERE x.id = meeting_sources.essential_location_id AND x.verdict = 'confirmed'))`;
 
 /**
+ * The locations, of governments that alone claim their tenant, whose portal is another
+ * government's (meeting-ownership.ts):
+ *   subpage_of_other  AgendaCenter: the claimant's website is a page on a host whose homepage is
+ *                     another government's website. A path alone is not enough: some governments
+ *                     own a site whose homepage has one (lampasas.org/1/Home).
+ *   tenant_other      Legistar, CivicClerk, eScribe: the tenant is another government's name in
+ *                     the claimant's state and not the claimant's.
+ * Reads only the hosts and states a location puts in doubt, which is few of them.
+ */
+async function heldLocations(
+  db: D1Database,
+  locations: {
+    governmentId: string;
+    locationId: number;
+    platform: MeetingPlatform;
+    tenant: string;
+    websiteUrl: string | null;
+  }[],
+): Promise<MeetingSourceHold[]> {
+  const holds: MeetingSourceHold[] = [];
+  const hold = (l: (typeof locations)[number], reason: MeetingHoldReason, other: string) =>
+    holds.push({
+      governmentId: l.governmentId,
+      locationId: l.locationId,
+      platform: l.platform,
+      tenant: l.tenant,
+      reason,
+      otherGovernmentId: other,
+    });
+
+  const subpages = locations.filter(
+    (l) => l.platform === "agendacenter" && l.websiteUrl !== null && !isHomePage(l.websiteUrl),
+  );
+  const hosts = [...new Set(subpages.map((l) => bareHost(l.tenant)!))];
+  const ownerOf = new Map<string, string>();
+  for (let i = 0; i < hosts.length; i += 40) {
+    const needles = hosts.slice(i, i + 40).flatMap((h) => [`//${h}`, `//www.${h}`]);
+    const { results } = await db
+      .prepare(
+        `SELECT gw.government_id, gw.website_url FROM government_websites gw
+         JOIN governments g ON g.id = gw.government_id AND g.is_active = 1
+         WHERE gw.status = 'found'
+           AND (${needles.map(() => "instr(lower(gw.website_url), ?) > 0").join(" OR ")})
+         ORDER BY gw.government_id`,
+      )
+      .bind(...needles)
+      .all<{ government_id: string; website_url: string }>();
+    for (const r of results) {
+      const h = bareHost(r.website_url);
+      if (h !== null && !ownerOf.has(h) && isHomePage(r.website_url))
+        ownerOf.set(h, r.government_id);
+    }
+  }
+  for (const l of subpages) {
+    // Never the claimant itself: its own website is a page there, not the homepage.
+    const owner = ownerOf.get(bareHost(l.tenant)!);
+    if (owner !== undefined) hold(l, "subpage_of_other", owner);
+  }
+
+  const vendor = locations.filter((l) => l.platform !== "agendacenter");
+  const govs = new Map<string, GovName & { state: string }>();
+  const ids = [...new Set(vendor.map((l) => l.governmentId))];
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const { results } = await db
+      .prepare(
+        `SELECT id, name, gov_type AS govType, state FROM governments
+         WHERE id IN (${chunk.map(() => "?").join(",")})`,
+      )
+      .bind(...chunk)
+      .all<GovName & { state: string }>();
+    for (const g of results) govs.set(g.id, g);
+  }
+  const states = new Map<string, GovName[]>();
+  for (const l of vendor) {
+    const g = govs.get(l.governmentId);
+    if (!g || tenantSpells(l.tenant, g.state, g)) continue;
+    let all = states.get(g.state);
+    if (!all) {
+      const { results } = await db
+        .prepare(
+          `SELECT id, name, gov_type AS govType FROM governments
+           WHERE state = ? AND is_active = 1 ORDER BY id`,
+        )
+        .bind(g.state)
+        .all<GovName>();
+      states.set(g.state, (all = results));
+    }
+    const other = tenantOfOther(l.tenant, g.state, g, all);
+    if (other) hold(l, "tenant_other", other.id);
+  }
+  return holds;
+}
+
+/**
+ * The tenant each government's AgendaCenter site is already recorded under, by
+ * `government|tenantKey`: www.x.gov and x.gov are one site, so a location that spells the host the
+ * other way updates that row instead of adding a second source with the same meetings. The oldest
+ * row wins (three sites were loaded under both before this); else the first location's spelling.
+ */
+async function agendaCenterSpellings(
+  db: D1Database,
+  wanted: readonly { row: { government_id: string }; platform: MeetingPlatform; tenant: string }[],
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const sites = wanted.filter((w) => w.platform === "agendacenter");
+  const keep = (governmentId: string, tenant: string) => {
+    const key = `${governmentId}|${tenantKey("agendacenter", tenant)}`;
+    if (!out.has(key)) out.set(key, tenant);
+  };
+  const ids = [...new Set(sites.map((w) => w.row.government_id))];
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const { results } = await db
+      .prepare(
+        `SELECT government_id, tenant FROM meeting_sources
+         WHERE platform = 'agendacenter' AND government_id IN (${chunk.map(() => "?").join(",")})
+         ORDER BY id`,
+      )
+      .bind(...chunk)
+      .all<{ government_id: string; tenant: string }>();
+    for (const r of results) keep(r.government_id, r.tenant);
+  }
+  for (const w of sites) keep(w.row.government_id, w.tenant);
+  return out;
+}
+
+/**
  * Turns meetings locations (layer 2) into meeting sources: every CONFIRMED location on the website
  * layer 1 currently stands behind, whose URL is a supported platform. AgendaCenter must be on the
  * government's own site (a county's AgendaCenter its towns link to lists the county's boards). A
  * tenant that more than one government's locations name is recorded `shared` and never loaded:
- * nothing tells whose meetings its listing holds. Resumable by `afterId`; re-running changes
+ * nothing tells whose meetings its listing holds. So is a sole claimant's when the portal looks to be
+ * another government's (heldLocations): judged afresh on every pass that reads the location, so the
+ * hold lasts while the evidence does and ends with it. Resumable by `afterId`; re-running changes
  * nothing, except to move a source to the government's current website and location.
  *
  * `since` (ISO time) reads only the locations confirmed at or after it: what one discovery chunk
@@ -1524,12 +1672,29 @@ export async function refreshMeetingSources(
     }
   }
 
+  const claimedByOthers = (w: (typeof wanted)[number]) =>
+    (claimants.get(tenantKey(w.platform, w.tenant))?.size ?? 1) > 1;
+  const holds = await heldLocations(
+    db,
+    wanted
+      .filter((w) => !claimedByOthers(w))
+      .map((w) => ({
+        governmentId: w.row.government_id,
+        locationId: w.row.id,
+        platform: w.platform,
+        tenant: w.tenant,
+        websiteUrl: w.row.website_url,
+      })),
+  );
+  const held = new Set(holds.map((h) => h.locationId));
+  const spelling = await agendaCenterSpellings(db, wanted);
+
   let shared = 0;
   const statements: D1PreparedStatement[] = [];
   for (const w of wanted) {
-    const key = tenantKey(w.platform, w.tenant);
-    const isShared = (claimants.get(key)?.size ?? 1) > 1;
-    if (isShared) shared++;
+    const byOthers = claimedByOthers(w);
+    if (byOthers) shared++;
+    const isShared = byOthers || held.has(w.row.id);
     const r = w.row;
     statements.push(
       db
@@ -1551,7 +1716,7 @@ export async function refreshMeetingSources(
           r.website_candidate_id,
           r.id,
           w.platform,
-          w.tenant,
+          spelling.get(`${r.government_id}|${tenantKey(w.platform, w.tenant)}`) ?? w.tenant,
           r.url,
           isShared ? "shared" : "active",
           at,
@@ -1571,6 +1736,8 @@ export async function refreshMeetingSources(
     noTenant,
     offSite,
     shared,
+    held: holds.length,
+    holds,
     nextAfterId: results.length === limit ? results[results.length - 1]!.id : null,
   };
 }
