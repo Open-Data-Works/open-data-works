@@ -282,5 +282,6 @@
       "agenda_item_id": 543306,
       "verdict": "correct"
     }
-  ]
+  ],
+  "superseded_by": "agenda-items-legistar-reshape-2026-12-21.json (after the headings fix and reshape, fresh seed 20261223)"
 }
