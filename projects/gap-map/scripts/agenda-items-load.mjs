@@ -14,8 +14,8 @@
 //       [--since YYYY-MM-DD] [--until YYYY-MM-DD] [--platform legistar] [--state CO]
 //       [--pending] [--limit 500] [--max-votes 60] [--hosts 6]
 //       [--after-id 0] [--not-read-since 2026-12-02T15:45:00Z] [--max-minutes 110]
-//       [--backoff]   (with --pending: a meeting whose reads keep failing is asked for again after
-//       1, 2, 4, 8, then 16 days, not every run)
+//       [--backoff]   (with --pending: a meeting whose reads keep failing, or keep finding no
+//       agenda, is asked for again after 1, 2, 4, 8, then 16 days, not every run)
 //       [--span 50000]   (list the meetings this many ids at a time, with a pause in between)
 //       [--oldest-first]   (the oldest meetings first across all hosts, so a run stopped by
 //       --max-minutes leaves the newest; Legistar, one host, keeps one of the --hosts slots)
@@ -67,6 +67,7 @@ import {
 } from "./lib/polite.mjs";
 import {
   AGENDA_ITEM_PLATFORMS,
+  AGENDA_SETTLE_DAYS,
   MAX_AGENDA_MEETINGS_PAGE,
   MAX_AGENDA_PDF_BYTES,
   MAX_LISTING_PAGES,
@@ -459,10 +460,10 @@ async function findAgendaRef(m) {
     await listCity(m.tenant, city, since, until);
   }
   m.agendaRef = city.refs.get(m.vendorEventId) ?? null;
-  if (city.failure) {
-    m.listingFailure = city.failure;
-    m.listingUrl = city.url;
-  }
+  m.listingUrl = city.url;
+  if (city.failure) m.listingFailure = city.failure;
+  else if (!m.agendaRef)
+    m.noAgendaReason = city.refs.has(m.vendorEventId) ? "no_agenda" : "not_listed";
 }
 
 // ── The AI reader (--reader ai) ────────────────────────────────────────────────────────────
@@ -540,6 +541,9 @@ function leave(m) {
 /** What loadMeeting answers when the platform stopped being asked while this meeting waited. */
 const LEFT = "left";
 
+/** Meetings held on or before this day have settled. */
+const settledBy = dayFrom(new Date().toISOString().slice(0, 10), -AGENDA_SETTLE_DAYS);
+
 async function loadMeeting(m) {
   totals.meetings++;
   // CivicClerk: the listing that names this meeting's agenda did not come, which says nothing about
@@ -557,6 +561,15 @@ async function loadMeeting(m) {
   }
   if (!m.agendaRef) {
     totals.noAgenda++;
+    // Recorded once the meeting has settled, so --backoff asks for it less and less often. Before
+    // that, an agenda not out yet says nothing.
+    if (!dryRun && m.noAgendaReason && m.meetingDate <= settledBy)
+      await api("POST", "/admin/agenda-items/responses", {
+        meeting_id: m.meetingId,
+        kind: "items",
+        url: m.listingUrl,
+        failure: m.noAgendaReason,
+      });
     return;
   }
   const pdf = m.platform === "agendacenter";

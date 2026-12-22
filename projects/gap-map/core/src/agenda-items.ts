@@ -108,7 +108,12 @@ export type AgendaVoteAttribution = (typeof AGENDA_VOTE_ATTRIBUTIONS)[number];
 /** SQL condition on an agenda_item_votes alias `v`: the vote is one readers count. */
 export const LIVE_VOTE_SQL = "(v.attribution IS NULL OR v.attribution != 'misattributed')";
 
-export const AGENDA_LOAD_OUTCOMES = ["loaded", "parse_failed", "fetch_failed"] as const;
+export const AGENDA_LOAD_OUTCOMES = [
+  "loaded",
+  "parse_failed",
+  "fetch_failed",
+  "no_agenda",
+] as const;
 export type AgendaLoadOutcome = (typeof AGENDA_LOAD_OUTCOMES)[number];
 
 /** Most items kept from one meeting (a 1,000-row agenda is a parser or platform fault). */
@@ -4097,7 +4102,14 @@ function attachmentStatements(
   );
 }
 
-/** A fetch the loader could not make (a wall, robots, 404): logged, nothing else changes. */
+/**
+ * Reasons that are the platform's answer, not a failure to get one: CivicClerk lists the event with
+ * no agenda (or a file only), or lists it no more. Logged with the status `no_agenda`.
+ */
+export const NO_AGENDA_REASONS = ["no_agenda", "not_listed"] as const;
+const isNoAgenda = (reason: string) => (NO_AGENDA_REASONS as readonly string[]).includes(reason);
+
+/** Items the loader could not get (a wall, robots, 404, no agenda): logged, nothing else changes. */
 export async function recordAgendaFetchFailure(
   db: D1Database,
   input: AgendaFailureInput,
@@ -4121,7 +4133,7 @@ export async function recordAgendaFetchFailure(
   await recordFlowRun(db, {
     flow: AGENDA_ITEMS_FLOW,
     subjectId: `meeting:${m.id}`,
-    status: "fetch_failed",
+    status: input.kind === "items" && isNoAgenda(input.reason) ? "no_agenda" : "fetch_failed",
     method: input.kind,
     failureReason: input.reason,
     detail: {
@@ -4213,7 +4225,8 @@ export interface AgendaMeetingsQuery {
   /** Only meetings not read AGENDA_SETTLE_DAYS or more after they were held. */
   pendingOnly: boolean;
   /**
-   * Today (YYYY-MM-DD): leave out a meeting whose reads since it settled keep failing until the gap
+   * Today (YYYY-MM-DD): leave out a meeting whose reads since it settled keep failing, or keep
+   * finding no agenda, until the gap
    * after the last one has passed (1, 2, 4, 8, then 16 days). Omitted = ask every time.
    */
   retryOn?: string;
@@ -4242,7 +4255,7 @@ export async function listAgendaMeetings(
       ? ""
       : `AND NOT EXISTS (
                SELECT 1 FROM flow_runs f WHERE f.flow = ?1 AND f.subject_id = 'meeting:' || m.id
-                 AND f.status IN ('fetch_failed', 'parse_failed') AND f.method = 'items'
+                 AND f.status IN ('fetch_failed', 'parse_failed', 'no_agenda') AND f.method = 'items'
                  AND substr(f.ran_at, 1, 10) >= date(m.meeting_date, '+${AGENDA_SETTLE_DAYS} days')
                GROUP BY f.subject_id
                HAVING date(substr(MAX(f.ran_at), 1, 10),
