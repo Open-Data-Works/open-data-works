@@ -151,6 +151,18 @@ describe("website-rules-replay.mjs", () => {
       `replay: sample of 4 of ${ids.length} websites and 1 audited pages;`,
     );
     expect(asked).toEqual([]);
+
+    // --hosted adds every page that may sit on another body's site, whatever the sample.
+    const file = join(dir, "stored-pages.json");
+    const rows = JSON.parse(readFileSync(file, "utf8")) as { id: number; final_url: string }[];
+    const hosted = rows.find((x) => x.id === RIGHT)!;
+    hosted.final_url = "https://www.thornburycounty.example/towns/one";
+    writeFileSync(file, JSON.stringify(rows));
+    const wide = await run(dir, old, "--hosted", "--limit", "0");
+    expect(wide.out).toContain(
+      `replay: sample of 1 of ${ids.length} websites (1 maybe on another body's site) and 1 audited`,
+    );
+    expect(asked).toEqual([]);
   }, 60_000);
 
   it("refuses to compare a build with itself, or one older than its source", async () => {

@@ -10,6 +10,7 @@
  * returns rows claimed more than STALE_CLAIM_MS ago to `pending`.
  * @module
  */
+import { HOSTED_PAGE_REF, PROBE_SOURCE } from "./address-probe.js";
 import { WEBSITE_STATUSES, refreshNoneStatusStatement } from "./website-absence.js";
 import {
   ACCEPT_SCORE,
@@ -32,6 +33,7 @@ import {
   siblingMismatch,
   stateMismatch,
   isCountyHost,
+  OWN_SITE,
   type Assessment,
   type CandidateVerdict,
   type FetchedPage,
@@ -2120,6 +2122,19 @@ async function writeResults(
           ),
         ),
     );
+    // A page on another body's site named the government's own website: a lead, never an
+    // acceptance. The cron checks it like any guess once the government has no website.
+    const ownSite = a.reasons.find((x) => x.startsWith(OWN_SITE))?.slice(OWN_SITE.length);
+    const lead = ownSite ? normalizeCandidateUrl(ownSite) : null;
+    if (lead)
+      stmts.push(
+        db
+          .prepare(
+            `INSERT INTO website_candidates (government_id, url, source, source_ref, found_at)
+             VALUES (?, ?, ?, ?, ?) ON CONFLICT (government_id, url) DO NOTHING`,
+          )
+          .bind(c.government_id, lead, PROBE_SOURCE, `${HOSTED_PAGE_REF}${c.id}`, doneIso),
+      );
     stmts.push(flowRun(db, r, doneIso));
   }
   if (stmts.length === 0) return;

@@ -22,6 +22,8 @@ import { STATE_NAMES, nameForms, type GovernmentIdentity } from "./website-asses
 import { normalizeCandidateUrl } from "./website-verify.js";
 
 export const PROBE_SOURCE = "guess";
+/** source_ref prefix of a guess that no probe made: a page on another body's site named it. */
+export const HOSTED_PAGE_REF = "hosted_page:";
 export { PROBE_PUBLISHER } from "./website-absence.js";
 /** source_snapshots.source of a stored probe results file. */
 export const PROBE_SNAPSHOT_SOURCE = "address_probe";

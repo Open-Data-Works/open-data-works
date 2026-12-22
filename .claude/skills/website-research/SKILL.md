@@ -217,6 +217,9 @@ node projects/gap-map/scripts/directory-dossier.mjs --out DIR --ids <list|file> 
    directory entry with only the office's address, phone and officer name
    (portercountyin.gov/Directory.aspx?did=90) carries none of the civic essentials, so a
    government whose only web presence is such a card has no website (decided 2026-10-14).
+   Judge the page's own content, footer read but not counted: the host's menu, banner, footer and
+   tax or assessment files are the host's business. If the page links the government's own website,
+   propose that address, not the page (the verifier does the same: `hosted_page_names_own_site`).
    A page shared by several governments is not any one of them's website (decided 2026-10-15): a
    county page with a section per township (officers, meeting place, fire district), such as
    Shawnee County KS's snco.gov townships page, Stafford KS, Blackford IN's

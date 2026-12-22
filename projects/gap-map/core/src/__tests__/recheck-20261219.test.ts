@@ -75,9 +75,12 @@ describe("a county page with the city's roster and meeting time (Coates MN)", ()
     }
   });
 
-  it("keeps a page whose own content is long, and never reads the county's chrome as content", () => {
+  it("reads a long page by its own content too, and never the county's chrome as content", () => {
+    // Long history in a marked main column was kept until Overton Township PA (2026-12-22): its
+    // length is the page's own, and it still carries none of the city's business.
     const long = `<p>${"Coates history and its people. ".repeat(120)}</p>`;
-    expect(assessHomepage(coates, coatesPage(long)).reasons).not.toContain(
+    expect(assessHomepage(coates, coatesPage(long)).reasons).toContain("county_host_contact_page");
+    expect(assessHomepage(coates, coatesPage(`${long}<p>Agendas</p>`)).reasons).not.toContain(
       "county_host_contact_page",
     );
     expect(ownContentHtml(coatesPage().body!)).not.toContain("Public Notices");

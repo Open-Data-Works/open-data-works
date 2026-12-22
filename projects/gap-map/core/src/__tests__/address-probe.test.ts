@@ -143,6 +143,12 @@ describe("recordProbe (real SQL)", () => {
     // The probe's settled governments leave the worklist; the undecided one stays.
     const left = await listGovernments(db, { unprobed: true, limit: 10 });
     expect(left.map((g) => g.id)).toEqual(["3"]);
+    // A guess a county's page named is no probe: the government stays on the worklist.
+    sqlite.exec(`INSERT INTO website_candidates (government_id, url, source, source_ref, found_at)
+      VALUES ('3', 'https://c.example/', 'guess', 'hosted_page:9', '2026-12-22')`);
+    expect((await listGovernments(db, { unprobed: true, limit: 10 })).map((g) => g.id)).toEqual([
+      "3",
+    ]);
   });
 
   it("records no absence from a run whose calibration was too weak", async () => {
