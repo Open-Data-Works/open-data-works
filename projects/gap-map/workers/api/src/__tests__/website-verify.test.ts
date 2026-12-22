@@ -38,7 +38,8 @@ function env(batch?: string) {
 }
 
 const claimLimit = (sql: { text: string; binds: unknown[] }[]) =>
-  sql.find((s) => s.text.includes("ORDER BY verdict, government_id"))?.binds[1];
+  sql.find((s) => /SET verdict = 'checking'[^]*government_id(?:, c?\.?id)? LIMIT \?/.test(s.text))
+    ?.binds[1];
 
 const ctx = {
   waitUntil: () => {},
@@ -55,9 +56,11 @@ describe("website verification cron", () => {
   });
 
   it("claims one batch per tick", async () => {
-    const { env: e, sql } = env("12");
-    await scheduled(controller, e, ctx);
-    expect(claimLimit(sql)).toBe(12);
+    for (const minute of ["01", "10"]) {
+      const { env: e, sql } = env("12");
+      await scheduled(at(`2026-10-08T01:${minute}:00Z`), e, ctx);
+      expect(claimLimit(sql)).toBe(12);
+    }
   });
 
   it("scans for re-checks only every 10th minute", async () => {
