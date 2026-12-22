@@ -63,7 +63,10 @@ import {
   MAX_DISSOLUTIONS,
   refreshStateNoneStatus,
   MAX_PROBE_RESULTS,
+  MAX_STORED_PAGE_LIST,
   MAX_VENDOR_ORIGIN_LIST,
+  listStoredPages,
+  readStoredPage,
   vendorOriginWebsites,
   RELEASE_PAGE_MAX,
   releaseExportPage,
@@ -660,6 +663,30 @@ admin.post("/export-nightly/run", async (c) => {
   } catch (err) {
     return nightlyFailure(c, "run", err);
   }
+});
+
+// GET /admin/websites/stored-pages?after=<candidate id>&limit=1000 — the pages behind the found
+// websites and the audit-rejected ones, by candidate id, for scripts/website-rules-replay.mjs
+// (re-judges them when the website rules change). Reads only. Page on until next_after is null.
+admin.get("/websites/stored-pages", async (c) => {
+  const after = c.req.query("after") ?? "0";
+  const limit = c.req.query("limit") ?? String(MAX_STORED_PAGE_LIST);
+  if (![after, limit].every((x) => /^\d{1,12}$/.test(x)) || Number(limit) < 1)
+    return c.json(
+      { error: "after and limit must be non-negative integers, limit at least 1" },
+      400,
+    );
+  const page = await listStoredPages(c.env.GAPMAP_DB, Number(after), Number(limit));
+  return c.json({ ...page, max_limit: MAX_STORED_PAGE_LIST });
+});
+
+// GET /admin/websites/stored-pages/<candidate id> — that page as stored (JSON: {id, body}).
+admin.get("/websites/stored-pages/:id", async (c) => {
+  const id = c.req.param("id");
+  if (!/^\d{1,12}$/.test(id)) return c.json({ error: "id must be a candidate id" }, 400);
+  const body = await readStoredPage(c.env.GAPMAP_DB, c.env.SOURCES, Number(id));
+  if (body === null) return c.json({ error: "no stored page for this candidate" }, 404);
+  return c.json({ id: Number(id), body });
 });
 
 // GET /admin/websites/vendor-origins?state=KY&limit=500&offset=0 — governments whose found website

@@ -173,6 +173,22 @@ describe("POST /admin/sources/:source/load", () => {
     expect(await badType.text()).toContain("township");
   });
 
+  it("lists stored pages for the rules replay, and refuses a malformed cursor or id", async () => {
+    const { env: e } = env(null);
+    const ok = await app.request("/admin/websites/stored-pages?after=5", { headers: AUTH }, e);
+    expect(await ok.json()).toEqual({ items: [], next_after: null, max_limit: 1000 });
+    for (const [path, status] of [
+      ["?after=x", 400],
+      ["?limit=0", 400],
+      ["/x", 400],
+      ["/7", 404],
+    ] as const) {
+      const res = await app.request(`/admin/websites/stored-pages${path}`, { headers: AUTH }, e);
+      expect(res.status, path).toBe(status);
+    }
+    expect((await app.request("/admin/websites/stored-pages/7", {}, e)).status).toBe(401);
+  });
+
   it("lists vendor-origin websites and refuses a malformed state", async () => {
     const { env: e } = env();
     const ok = await app.request(

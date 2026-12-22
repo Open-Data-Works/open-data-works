@@ -332,6 +332,13 @@ Each check also appends a `flow_runs` row (`flow = 'website_verify'`, subject = 
 id, status = verdict, failure_reason = first reason code). Tune rules from `12-verify-reasons`
 and `08-rejections`; a rule change ships with a test in `core/src/__tests__/website-assess.test.ts`.
 
+**Replay before a rule change ships.** `node projects/gap-map/scripts/website-rules-replay.mjs --dir DIR
+--old OLD/projects/gap-map/core/dist/index.js [--limit N]` judges the pages stored at each found
+website's last check, and every audit-rejected page, with two builds of core, and prints one line:
+gained, lost (with candidate ids) and audited pages newly accepted. It writes nothing to the
+directory; DIR must be outside the repository. How to build OLD is at the top of the script. Read
+every lost id, and every audited page that comes back, before the PR; put the line in the PR.
+
 ## Website research (AI candidates)
 
 Governments the automatic sources cannot settle are researched on the web, most populous

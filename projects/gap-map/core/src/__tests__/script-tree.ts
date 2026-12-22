@@ -11,6 +11,7 @@ const CORE = resolve(__dirname, "../..");
 export function buildScriptTree(): { scripts: string; cleanup: () => void } {
   const tree = mkdtempSync(join(tmpdir(), "gapmap-scripts-"));
   cpSync(resolve(CORE, "../scripts"), join(tree, "scripts"), { recursive: true });
+  cpSync(resolve(CORE, "../migrations"), join(tree, "migrations"), { recursive: true });
   cpSync(join(CORE, "package.json"), join(tree, "core/package.json"));
   symlinkSync(join(CORE, "node_modules"), join(tree, "core/node_modules"), "dir");
   const tsc = spawnSync(
