@@ -889,7 +889,7 @@ verdict, note}]}` (≤ 50 a post; unknown ids refuse the post; a target the samp
      every load rewrites it. After a
      change there, run the same script with `--field cancelled` (writes only the flag). Never set the
      flag from a document's text: the next load would undo it. `scripts/agenda-pdf-cancelled.mjs`
-     lists what stored agenda PDFs say (read-only); no rule may hide a minutes link
+     lists what stored agenda PDFs say (read-only, and only 94% right: each hit needs a reader); no rule may hide a minutes link
      (`docs/audits/meeting-flags-2026-12-22/README.md`).
 5. **Measure** with `GET /admin/meetings/status` (read-only): sources by platform and status, last
    fetch, meetings with agenda / minutes / video, upcoming, details, withdrawn, documents by kind,

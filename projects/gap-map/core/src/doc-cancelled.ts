@@ -1,8 +1,9 @@
 /**
  * Whether a meeting document's page 1 says the meeting on `date` was cancelled (tasks/odw-v-
  * meeting-flags). Nothing writes a flag from it: every load rewrites `meetings.cancelled`.
- * scripts/agenda-pdf-cancelled.mjs runs it over stored agenda PDFs; blind check 30 of 30
- * (docs/audits/meeting-flags-2026-12-22).
+ * scripts/agenda-pdf-cancelled.mjs runs it over stored agenda PDFs. NOT READY to act on its own: 94 of
+ * 100 fresh hits were right, below 95%. It takes a notice about one part of the meeting ("4:00 PM
+ * Special Meeting - Cancelled") for the whole (docs/audits/meeting-flags-2026-12-22).
  *
  * Narrower than classifyDocText's `not_held` (meetings-doc-text.ts), which only holds a link back
  * and so also takes postponements and date changes. Conservative:
