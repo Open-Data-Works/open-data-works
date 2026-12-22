@@ -679,7 +679,7 @@ document text; local-government copyright varies by state.
    tenant with no type word that is also its own name (`fresno` for the county), or another state's
    government. Rows already loaded are kept, only hidden. `www.x.gov` and `x.gov` are one AgendaCenter source, under the spelling
    recorded first. A refresh page reads at most
-   `MEETING_REFRESH_PAGE` (100) locations: 500-location pages failed with HTTP 500 in production.
+   `MEETING_REFRESH_PAGE` (250) locations: 500-location pages failed with HTTP 500 in production.
 2. **Load.** `node projects/gap-map/scripts/meetings-load.mjs [--platform legistar] [--state CO]
    [--limit 50] [--since YYYY-MM-DD] [--hosts 8]` (`GET /admin/meetings/sources?state=&offset=` pages past 500;
    the loader reads every page before loading) fetches each source from the agent container (CivicClerk refuses Worker

@@ -2628,7 +2628,7 @@ describe("review fixes: withdrawal safety", () => {
 
   it("reads at most MEETING_REFRESH_PAGE locations per refresh, whatever the caller asks", async () => {
     const { db, sqlite } = await seeded();
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 300; i++) {
       sqlite
         .prepare(
           `INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
@@ -2637,7 +2637,8 @@ describe("review fixes: withdrawal safety", () => {
         )
         .all(1000 + i, `https://www.seattle.gov/meetings/${i}`);
     }
-    expect(MEETING_REFRESH_PAGE).toBeLessThanOrEqual(100);
+    // The largest page seen to answer in production (500 did not).
+    expect(MEETING_REFRESH_PAGE).toBeLessThanOrEqual(250);
     const r = await refreshMeetingSources(db, { limit: 10_000 });
     expect(r.scanned).toBe(MEETING_REFRESH_PAGE);
     expect(r.nextAfterId).not.toBeNull();
