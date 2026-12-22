@@ -67,18 +67,19 @@ export function rereadWindow(now: Date): { since: string; until: string } {
 /**
  * The last write of an agenda load, roll-call pass or reshape (flow_runs `agenda_items_load`: methods items, votes,
  * reshape) at or after `since`, or null. Reads idx_flow_runs_recent only. A reshape's dry run
- * writes nothing, so it cannot be seen here.
+ * writes nothing, so it cannot be seen here. `flows`: look for other flows' runs too.
  */
 export async function lastAgendaWrite(
   db: D1Database,
   since: string,
+  flows: readonly string[] = [AGENDA_ITEMS_FLOW],
 ): Promise<{ method: string | null; ranAt: string } | null> {
   const row = await db
     .prepare(
       `SELECT method, ran_at FROM flow_runs INDEXED BY idx_flow_runs_recent
-       WHERE ran_at >= ?1 AND flow = ?2 ORDER BY ran_at DESC LIMIT 1`,
+       WHERE ran_at >= ?1 AND flow IN (SELECT value FROM json_each(?2)) ORDER BY ran_at DESC LIMIT 1`,
     )
-    .bind(since, AGENDA_ITEMS_FLOW)
+    .bind(since, JSON.stringify(flows))
     .first<{ method: string | null; ran_at: string }>();
   return row ? { method: row.method, ranAt: row.ran_at } : null;
 }

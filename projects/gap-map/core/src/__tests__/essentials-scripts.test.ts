@@ -563,6 +563,7 @@ describe("meetings-load.mjs: what a sweep marks, source by source", () => {
               loadedAt: "2026-12-22T10:00:00.000Z",
               snapshotId: 9,
               nextUrl: null,
+              listedIds: ["1"],
             }
           : id === 2
             ? { outcome: "skipped", reason: "suspicious", withdrawn: 0, unseen: 189, listed: 420 }
@@ -1520,6 +1521,173 @@ describe("agenda-items-load.mjs resume options (matcher-v2)", () => {
   });
 });
 
+describe("meetings-reload.mjs, with meetings-load.mjs --due under it", () => {
+  let api: Server;
+  let port = 0;
+  let busy = false;
+  let due: Record<string, unknown>[] = [];
+  const posted: { path: string; body: Record<string, unknown> }[] = [];
+  const preload = join(TREE, "fake-reload.mjs");
+  const log = join(TREE, "reload.log");
+  const source = (id: number, tenant: string, more: Record<string, unknown> = {}) => ({
+    id,
+    platform: "civicclerk",
+    tenant,
+    lastComplete: "2026-12-10",
+    since: "2026-11-22",
+    full: false,
+    failing: false,
+    ...more,
+  });
+
+  beforeAll(async () => {
+    // Every city lists two pages of one meeting; "broken" answers its second page with a 500, and
+    // the cities in FAKE_REFUSING refuse.
+    writeFileSync(
+      preload,
+      `import { appendFileSync } from "node:fs";
+       const real = globalThis.fetch;
+       const timer = globalThis.setTimeout;
+       globalThis.setTimeout = (fn, ms, ...a) => timer(fn, ms <= 2000 ? 0 : ms, ...a);
+       globalThis.fetch = async (url, init) => {
+         const u = new URL(String(url));
+         if (u.hostname === "127.0.0.1") return real(url, init);
+         appendFileSync(process.env.FAKE_LOG, u.href + "\\n");
+         if (u.pathname === "/robots.txt") return new Response("", { status: 404 });
+         const city = u.hostname.split(".")[0];
+         if (process.env.FAKE_REFUSING.split(",").includes(city)) return new Response("Access Denied", { status: 403 });
+         if (city === "endless" && u.href.includes("2025-12-22")) {
+           const more = new URL(u);
+           more.searchParams.set("$skip", String(Number(u.searchParams.get("$skip") ?? 0) + 15));
+           return Response.json({ value: [], "@odata.nextLink": more.href });
+         }
+         const second = u.searchParams.has("$skip");
+         if (second && city === "broken") return new Response("oops", { status: 500 });
+         const next = new URL(u);
+         next.searchParams.set("$skip", "15");
+         return Response.json({ value: [], ...(second ? {} : { "@odata.nextLink": next.href }) });
+       };`,
+    );
+    api = createServer((req, res) => {
+      let text = "";
+      req.on("data", (d: Buffer) => (text += d.toString()));
+      req.on("end", () => {
+        res.setHeader("content-type", "application/json");
+        const path = req.url ?? "";
+        const answer = () => {
+          if (path.includes("/busy"))
+            return { busy, last: busy ? { ranAt: "2026-12-22T19:17:00.000Z" } : null, minutes: 5 };
+          if (path.includes("/late")) return { sources: 9, late: 4 };
+          if (path.includes("/due")) return { items: due, next_after_id: null };
+          posted.push({ path, body: JSON.parse(text) as Record<string, unknown> });
+          return path.endsWith("/responses")
+            ? {
+                outcome: "loaded",
+                loadedAt: "2026-12-22T10:00:00.000Z",
+                snapshotId: 9,
+                nextUrl: null,
+                listedIds: [String(posted.length)],
+              }
+            : { outcome: "swept", withdrawn: 1, undetailed: 0 };
+        };
+        res.end(JSON.stringify(answer()));
+      });
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    port = (api.address() as AddressInfo).port;
+  });
+  beforeEach(() => {
+    busy = false;
+    due = [];
+    posted.length = 0;
+    writeFileSync(log, "");
+  });
+  afterAll(() => {
+    api.closeAllConnections();
+    api.close();
+  });
+  const reload = (more: string[] = [], refusing = "") =>
+    runNode([join(SCRIPTS, "meetings-reload.mjs"), ...more], TREE, {
+      ...process.env,
+      NODE_OPTIONS: `--import ${preload}`,
+      NODE_USE_ENV_PROXY: "0",
+      ADMIN_SECRET: "x",
+      GAPMAP_API_URL: `http://127.0.0.1:${port}`,
+      FAKE_LOG: log,
+      FAKE_REFUSING: refusing,
+    });
+  const completes = () => posted.filter((p) => p.path.endsWith("/complete")).map((p) => p.body);
+  const last = (stdout: string) => stdout.trim().split("\n").at(-1)!;
+
+  it("reads each due source from its own day, the oldest first, and sweeps by all its pages' ids", async () => {
+    due = [
+      source(1, "newer"),
+      source(2, "older", { lastComplete: "2026-12-09", since: "2025-12-22" }),
+    ];
+    const r = await reload();
+    expect(r.stderr).not.toContain("Error");
+    expect(r.code).toBe(0);
+    expect(completes()).toMatchObject([
+      { meeting_source_id: 2, since: "2025-12-22", listed_ids: ["1", "2"] },
+      { meeting_source_id: 1, since: "2026-11-22", listed_ids: ["4", "5"] },
+    ]);
+    const asked = readFileSync(log, "utf8");
+    expect(asked).toMatch(/older\.\S*2025-12-22/);
+    expect(last(r.stdout)).toMatch(
+      /^Meetings reload \S+: 2 due, 2 read whole, 0 left \|.* 2 withdrawn/,
+    );
+  });
+
+  it("never sweeps a source whose later page failed: a part of the listing is not the listing", async () => {
+    due = [source(1, "broken"), source(2, "fine")];
+    const r = await reload();
+    expect(completes().map((b) => b.meeting_source_id)).toEqual([2]);
+    expect(last(r.stdout)).toContain("2 due, 1 read whole, 0 left");
+  });
+
+  it("sends no sweep of a listing longer than a load reads, and says so", async () => {
+    due = [source(1, "endless", { since: "2025-12-22", full: true })];
+    const r = await reload();
+    expect(completes()).toEqual([]);
+    expect(last(r.stdout)).toMatch(
+      /^PROBLEM \(1 listings longer than a load reads\).* 0 read whole/,
+    );
+  });
+
+  it("stops at five clients refusing in a row, not counting those that refused before", async () => {
+    const cities = ["a", "b", "c", "d", "e", "f"];
+    due = cities.map((c, i) => source(i + 1, c, { failing: true }));
+    const known = await reload([], cities.join(","));
+    expect(last(known.stdout)).not.toContain("refused");
+    due = [...cities.map((c, i) => source(i + 1, c)), source(9, "waiting")];
+    const r = await reload([], cities.join(","));
+    expect(r.code).toBe(1);
+    expect(last(r.stdout)).toMatch(/^PROBLEM \(civicclerk refused 5 clients in a row/);
+    expect(last(r.stdout)).toContain("7 due, 0 read whole, 2 left");
+    expect(readFileSync(log, "utf8")).not.toContain("waiting.");
+  });
+
+  it("starts no source after its minutes, and leaves the rest due", async () => {
+    due = [source(1, "one"), source(2, "two")];
+    const r = await reload(["--max-minutes", "0.000001"]);
+    expect(last(r.stdout)).toContain("2 due, 0 read whole, 2 left");
+    expect(r.code).toBe(1); // a source of 2026-12-10 still waits
+    expect(readFileSync(log, "utf8")).toBe("");
+  });
+
+  it("does not start beside another load, and --count asks no platform", async () => {
+    due = [source(1, "one", { full: true })];
+    const count = await reload(["--count"]);
+    expect(count.stdout).toBe('due {"civicclerk":{"sources":1,"full":1,"oldest":"2026-12-10"}}\n');
+    busy = true;
+    expect((await reload()).code).toBe(3);
+    expect((await reload(["--sweep-dry-run"])).code).toBe(2);
+    expect((await reload(["--platform", "x"])).code).toBe(2);
+    expect(readFileSync(log, "utf8")).toBe("");
+    expect(posted).toEqual([]);
+  });
+});
+
 describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.mjs under it", () => {
   let api: Server;
   let port = 0;
@@ -1856,6 +2024,43 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
     expect(pages.length).toBeGreaterThanOrEqual(5);
     expect(pages.length).toBeLessThanOrEqual(7);
     expect(legistarAsked()).toHaveLength(2);
+  }, 60_000);
+
+  it("meetings-discover.mjs ends the run when its listing load was refused", async () => {
+    const state = join(TREE, "discover-load.json");
+    const at = "2026-12-22T00:00:00.000Z";
+    writeFileSync(
+      state,
+      JSON.stringify({
+        version: 1,
+        scope: "no_source",
+        unread_platforms: {},
+        chunks: [
+          {
+            from: null,
+            next: "next-government",
+            stage: "screen",
+            started_at: at,
+            finished: { load: at, agenda: at },
+            counts: { load: { listed: 9, refusedBy: ["civicclerk"] }, agenda: { meetings: 0 } },
+            sources: [],
+          },
+        ],
+      }),
+    );
+    const r = await runNode(
+      [
+        join(SCRIPTS, "meetings-discover.mjs"),
+        ...["--state", state, "--session", "https://session.example/", "--chunks", "5"],
+      ],
+      TREE,
+      childEnv(),
+    );
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain("civicclerk refused several clients in a row; ended the run");
+    expect((JSON.parse(readFileSync(state, "utf8")) as { chunks: unknown[] }).chunks).toHaveLength(
+      1,
+    );
   }, 60_000);
 
   it("meetings-discover.mjs still screens after a refusal, then ends the run", async () => {

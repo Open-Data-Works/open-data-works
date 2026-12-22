@@ -5,6 +5,13 @@
 // (core/src/meetings.ts) plus the shared snapshot and run logs. GET /status is read-only.
 import { Hono } from "hono";
 import {
+  AGENDA_BUSY_MINUTES,
+  AGENDA_ITEMS_FLOW,
+  MAX_DUE_SOURCES_PAGE,
+  MEETINGS_LOAD_FLOW,
+  countLateMeetingSources,
+  lastAgendaWrite,
+  listDueMeetingSources,
   MAX_MEETING_SOURCES_PAGE,
   MEETING_PLATFORMS,
   MEETING_REFRESH_PAGE,
@@ -109,6 +116,45 @@ meetings.get("/sources", async (c) => {
   return c.json({ items, next_offset: items.length === limit ? offset + limit : null });
 });
 
+// GET /admin/meetings/due[?platform=legistar][&after_id=0] — the sources the daily reload lists
+// today, and from which day (core listDueMeetingSources), in id order: page on with after_id =
+// next_after_id until it is null, and read every page before loading any.
+meetings.get("/due", async (c) => {
+  const platform = c.req.query("platform") ?? null;
+  if (platform !== null && !isMeetingPlatform(platform))
+    return c.json({ error: `platform must be one of ${MEETING_PLATFORMS.join(", ")}` }, 400);
+  const after = c.req.query("after_id") ?? "0";
+  if (!/^\d{1,10}$/.test(after))
+    return c.json({ error: "after_id must be a non-negative integer" }, 400);
+  const items = await listDueMeetingSources(c.env.GAPMAP_DB, {
+    now: new Date(),
+    platform,
+    afterId: Number(after),
+  });
+  const next = items.length === MAX_DUE_SOURCES_PAGE ? items.at(-1)!.id : null;
+  return c.json({ items, next_after_id: next });
+});
+
+// GET /admin/meetings/late[?platform=legistar] — how many sources are read at all, and how many
+// were last read whole RELOAD_LATE_DAYS or more ago, failing ones included.
+meetings.get("/late", async (c) => {
+  const platform = c.req.query("platform") ?? null;
+  if (platform !== null && !isMeetingPlatform(platform))
+    return c.json({ error: `platform must be one of ${MEETING_PLATFORMS.join(", ")}` }, 400);
+  return c.json(await countLateMeetingSources(c.env.GAPMAP_DB, { now: new Date(), platform }));
+});
+
+// GET /admin/meetings/busy — has a meetings or agenda load written in the last AGENDA_BUSY_MINUTES?
+// The daily reload (scripts/meetings-reload.mjs) does not start when one has.
+meetings.get("/busy", async (c) => {
+  const since = new Date(Date.now() - AGENDA_BUSY_MINUTES * 60_000).toISOString();
+  const last = await lastAgendaWrite(c.env.GAPMAP_DB, since, [
+    MEETINGS_LOAD_FLOW,
+    AGENDA_ITEMS_FLOW,
+  ]);
+  return c.json({ busy: last !== null, last, minutes: AGENDA_BUSY_MINUTES });
+});
+
 // POST /admin/meetings/responses {meeting_source_id, url, content_type, body} — one raw listing
 // response: stored in R2 + source_snapshots, then parsed into meetings rows. Or
 // {meeting_source_id, url, failure} for a fetch the loader could not make (scripts/meetings-load.mjs).
@@ -139,8 +185,9 @@ meetings.post("/responses", async (c) => {
   }
 });
 
-// POST /admin/meetings/complete {meeting_source_id, since, until, loaded_from, snapshot_id} — the
-// loader read a source's whole listing: meetings in the window it no longer lists are marked
+// POST /admin/meetings/complete {meeting_source_id, since, until, loaded_from, loaded_through,
+// listed_ids, snapshot_id} — the loader read a source's whole listing: recorded as a complete load
+// (flow_runs meetings_complete), and meetings in the window that are not in listed_ids are marked
 // withdrawn (meeting_details.withdrawn_at; rows are kept). Legistar, CivicClerk, eScribe only.
 meetings.post("/complete", async (c) => {
   const parsed = parseMeetingComplete(await readBody(c.req));

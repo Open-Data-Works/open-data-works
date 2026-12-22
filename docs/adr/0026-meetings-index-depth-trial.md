@@ -228,6 +228,10 @@ does not.
   `EventLastModifiedUtc`; CivicClerk on date; AgendaCenter is one page. Each load updates
   `meeting_details.last_seen_*`. **Monthly** full 12-month reload sets `withdrawn_at` on meetings
   it no longer sees (rows are kept, never deleted).
+- **Update 2026-12-22:** the reload is `scripts/meetings-reload.mjs`, one command a day: every source
+  again after 6 days, 30 days back to as far ahead as the platform lists, a year back every 28 days.
+  `meeting_details.last_seen_*` is no longer moved for unchanged meetings (a pass rewrote 308,000
+  rows); a complete load is one `flow_runs` row (`meetings_complete`).
 - **Run from CI** (GitHub Actions cron), not a Worker: CivicClerk refuses Worker IPs. Legistar and
   AgendaCenter could later move to a Worker cron.
 - **Refresh sources weekly** before the reload, so layer-1/2 changes flow in.

@@ -7,7 +7,7 @@
 //   ADMIN_SECRET=proxy-injected GAPMAP_API_URL=https://... node projects/gap-map/scripts/agenda-reread.mjs
 //       [--platform legistar] [--max-minutes 100] [--count] [--progress-minutes 3]
 //
-// 1. Does not start (exit 3) when an agenda load, roll-call pass or reshape wrote in the last few minutes. A
+// 1. Does not start (exit 3) when an agenda or meetings load, roll-call pass or reshape wrote in the last few minutes. A
 //    reshape's dry run writes nothing, so it is not seen: do not schedule this beside one.
 // 2. agenda-items-load.mjs --pending --backoff on the window (core rereadWindow), politely as ever,
 //    the oldest meetings first, with a line on how far it is every few minutes,
@@ -72,7 +72,7 @@ if (args.includes("--count")) {
 const { busy, last, minutes } = await get("/admin/agenda-items/busy");
 if (busy)
   fail(
-    `not started: another agenda load, roll-call pass or reshape wrote (${last.method}) at ${last.ranAt}, less than ${minutes} minutes ago`,
+    `not started: another agenda or meetings load, roll-call pass or reshape wrote at ${last.ranAt}, less than ${minutes} minutes ago`,
     3,
   );
 
