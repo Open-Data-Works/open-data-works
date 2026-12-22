@@ -862,48 +862,84 @@ const GOVERNMENT_BUSINESS_RE =
 /** A document's address: a file (spaces allowed in the name) or a CMS document center. */
 const DOCUMENT_HREF_RE =
   /\.(?:pdf|docx?|xlsx?)(?:[?#]|$)|\/(?:DocumentCenter|ArchiveCenter|AgendaCenter)\b|\/Archive\.aspx\b/i;
-const HREF_VALUE_RE = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>"']+))/gi;
 const CARD_EMAIL_RE = /\b[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}\b/i;
 export const NO_GOVERNMENT_BUSINESS = "no_government_business";
 /** Bound for the county card's own-content read (as judgeHomepage's). */
 const OWN_CONTENT_INPUT_MAX = 300_000;
-/** The host's chrome tags: its menus, banner and footer. */
-const CHROME_TAG_RE = /<(\/?)(nav|header|footer)(?=[\s>/])[^<>]{0,2000}>/gi;
+/** A page's main column: `<main>`, or the ARIA role CivicPlus and most themes put on a div. */
+const MAIN_OPEN_RE = /<(main)(?=[\s>])[^<>]{0,2000}>/i;
+const ROLE_MAIN_RE =
+  /<(div|section|article|td)\s(?:[^<>]{0,2000}\s)?role\s*=\s*["']?main\b[^<>]{0,2000}>/i;
+/** Tags that can hold a site's chrome. */
+const BLOCK_TAG_RE =
+  /<(\/?)(nav|header|footer|div|ul|table|section|aside)(?=[\s>/])([^<>]{0,2000})>/gi;
+/**
+ * What marks a plain element as the host's menu, banner or footer: its ARIA role, or an id the
+ * site templates use for one (CivicLive's `menubar`, `header`, `footer` and `pubWrapper`; Revize's
+ * and CivicPlus's containers). Ids only, never a class: a class such as `header` also marks a
+ * heading in the page's own content.
+ */
+const CHROME_ATTR_RE =
+  /(?:^|\s)(?:role\s*=\s*["']?(?:navigation|banner|contentinfo)\b|id\s*=\s*["']?(?:menu-?bar|(?:top|main|left|site|primary|secondary)-?(?:nav|menu)(?:igation|bar)?|navigation|navbar|(?:site|page)?-?(?:header|footer)|pubWrapper|breadcrumbs?|(?:siteLinks|gbs|bannerContainer|footerContainer|headerContainer|siteSidebar)TS|divToolbars)["'\s/]|id\s*=\s*["']?(?:menu-?bar|navigation|navbar|header|footer)$)/i;
+
+/** Whether the page marks its main column (`<main>` or role="main"). */
+const marksMainColumn = (html: string): boolean => {
+  const h = html.slice(0, OWN_CONTENT_INPUT_MAX);
+  return MAIN_OPEN_RE.test(h) || ROLE_MAIN_RE.test(h);
+};
+
+/** The text inside the element opened by `open`: to its matching close, or to the end. */
+function elementBody(h: string, open: RegExpExecArray): string {
+  const from = open.index + open[0].length;
+  const tags = new RegExp(`<(/?)${open[1]}(?=[\\s>/])[^<>]{0,2000}>`, "gi");
+  tags.lastIndex = from;
+  let depth = 1;
+  for (let m = tags.exec(h); m; m = tags.exec(h)) {
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return h.slice(from, m.index);
+  }
+  return h.slice(from);
+}
 
 /**
- * The page's own content: the `<main>` element when there is one, with the site's navigation,
- * banner and footer removed. A county site's menu ("Public Notices", "Budget & Financial
- * Reports") is the county's business, not the town's, and its length is not the town's page.
- * One linear pass over the tags (nesting counted); a chrome element left unclosed is kept.
+ * The page's own content: its main column when it marks one (MAIN_OPEN_RE, ROLE_MAIN_RE), with
+ * the site's navigation, banner and footer removed. A county site's menu ("Public Notices",
+ * "Budget & Financial Reports") is the county's business, not the town's, and its length is not
+ * the town's page. CivicPlus and CivicLive build that chrome from plain divs (Overton Township PA
+ * and Long Creek Township ND, 2026-12-22), so an element also counts as chrome by its role or id
+ * (CHROME_ATTR_RE). One linear pass over the tags; a chrome element left unclosed is kept.
  */
 export function ownContentHtml(html: string): string {
-  const h = html.slice(0, OWN_CONTENT_INPUT_MAX);
-  const open = /<main(?=[\s>])[^<>]{0,2000}>/i.exec(h);
-  let body = h;
-  if (open) {
-    const from = open.index + open[0].length;
-    const closeRe = /<\/main/gi;
-    closeRe.lastIndex = from;
-    const close = closeRe.exec(h);
-    body = h.slice(from, close ? close.index : undefined);
-  }
+  // Scripts and comments first: a tag inside one opens nothing.
+  const h = html
+    .slice(0, OWN_CONTENT_INPUT_MAX)
+    .replace(/<script\b[\s\S]*?(?:<\/script>|$)/gi, " ")
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, " ");
+  const open = MAIN_OPEN_RE.exec(h) ?? ROLE_MAIN_RE.exec(h);
+  // The title is not content: it can name the host ("The Official Website of Example County").
+  const body = open
+    ? elementBody(h, open)
+    : h.replace(/<title\b[^<>]{0,500}>[^<]{0,5000}<\/title>/i, " ");
   let out = "";
   let kept = 0;
+  // The chrome element being dropped: its tag, where it opened, and how deep its own tag nests.
+  let tag = "";
   let depth = 0;
   let dropFrom = 0;
-  for (const m of body.matchAll(CHROME_TAG_RE)) {
-    if (m[1] === "") {
-      if (depth === 0) {
-        out += body.slice(kept, m.index);
-        dropFrom = m.index;
-      }
-      depth++;
-    } else if (depth > 0) {
-      depth--;
+  for (const m of body.matchAll(BLOCK_TAG_RE)) {
+    const name = m[2]!.toLowerCase();
+    if (depth > 0) {
+      if (name !== tag) continue;
+      depth += m[1] ? -1 : 1;
       if (depth === 0) {
         out += " ";
         kept = m.index + m[0].length;
       }
+    } else if (!m[1] && (/^(?:nav|header|footer)$/.test(name) || CHROME_ATTR_RE.test(m[3] ?? ""))) {
+      out += body.slice(kept, m.index);
+      dropFrom = m.index;
+      tag = name;
+      depth = 1;
     }
   }
   return out + body.slice(depth > 0 ? dropFrom : kept);
@@ -917,6 +953,15 @@ function safeDecode(path: string): string {
     return path;
   }
 }
+
+/** A host's own records about a place, not the place's: tax rolls, statements, census profiles. */
+const HOST_RECORD_RE = /\b(?:assessment|assessor|tax(?:es|ation)?|census|plat|parcels?)\b/i;
+/**
+ * Whether a link leads to such a record, by its words or its address: "Assessment book", or
+ * "/County Offices/Tax Office/Meeting Sheets.docx" (Long Creek Township ND).
+ */
+const hostRecord = (href: string, words: string): boolean =>
+  HOST_RECORD_RE.test(`${words} ${safeDecode(href).replace(/[-_/.+]+/g, " ")}`);
 
 /** Whether a link is a document or names business (its text or address). */
 function businessLink(href: string, text: string): boolean {
@@ -945,19 +990,107 @@ function ownBusinessLink(html: string, pageUrl: string, names: readonly string[]
     // "/franklin-county-forms" is the county's, though Franklin Township shares its name.
     const notCounty = path.replace(/[a-z0-9]+[-_ ]county\b/gi, " ");
     if (!under && !pathNamesGovernment(names, notCounty)) continue;
-    if (businessLink(path, text)) return true;
+    if (businessLink(path, text) && !hostRecord(path, text)) return true;
   }
   return false;
 }
 
+/** A county's association of its townships (mcta.info, "Morrow County Township Association"). */
+const TOWNSHIP_ASSOCIATION_RE =
+  /\bcounty (?:association of townships?|townships? (?:trustees? )?association)\b/i;
+/** A state portal's page about each of its cities or counties (georgia.gov/cities-counties/). */
+const STATE_PORTAL_PLACE_RE =
+  /^https?:\/\/(?:www\.)?(?:georgia\.gov\/cities-counties|maine\.gov\/local)\/./i;
+export const ASSOCIATION_HOST_CONTACT = "association_host_contact_page";
+export const STATE_HOST_CONTACT = "state_host_contact_page";
+
 /**
- * A short page on a county's host that names the government but carries none of its business:
- * a history paragraph and the town's office address (Westfield IL on its county's site, the
- * 2026-12-18 check), or its officer roster and meeting time (Coates MN, the 2026-12-19 check).
- * Read on the page's own content (ownContentHtml): any business word (GOVERNMENT_BUSINESS_RE) or
- * document link there keeps it, as does a business link of this government's anywhere on the
- * page (ownBusinessLink); so does own content over CONTACT_CARD_MAX_TEXT.
+ * The body whose site hosts this page about the government, as the reason a card there is turned
+ * down for; null when the host is not known to be another body's. Known only by the host or the
+ * title: a county under a name that does not say so (montcalm.us, leelanau.gov) is not recognised,
+ * nor are the states' own platforms for town sites (local.wv.gov, in.gov/towns), where the page
+ * is the government's own.
  */
+export function hostedBy(
+  gov: GovernmentIdentity,
+  host: string,
+  pageUrl: string,
+  titles: readonly string[] = [],
+): string | null {
+  if (gov.gov_type === "county") return null;
+  if (COUNTY_HOST_RE.test(host)) return COUNTY_HOST_CONTACT;
+  if (STATE_PORTAL_PLACE_RE.test(pageUrl)) return STATE_HOST_CONTACT;
+  // Not at the root: that is the association's own homepage, judged by its title.
+  if (pathOf(pageUrl).length > 1 && titles.some((t) => TOWNSHIP_ASSOCIATION_RE.test(t)))
+    return ASSOCIATION_HOST_CONTACT;
+  return null;
+}
+
+/**
+ * Whether the page sits on a site that may be another body's: a county's host, or a deeper page of
+ * a host that does not carry the government's name. Wider than hostedBy, for picking the pages a
+ * change to the hosted-page rules could touch (scripts/website-rules-replay.mjs --hosted).
+ */
+export function maybeHosted(gov: GovernmentIdentity, pageUrl: string): boolean {
+  const host = hostOf(pageUrl);
+  if (gov.gov_type === "county" || !host) return false;
+  if (COUNTY_HOST_RE.test(host)) return true;
+  return pathOf(pageUrl).length > 1 && !hostNamesGovernment(gov, host);
+}
+
+/** Own content shorter than this shows nothing either way (a frameset, a script shell). */
+const CARD_MIN_TEXT = 80;
+/** Words of a card without a phone or an email: officers, a meeting, a census count. */
+const CARD_WORDS_RE =
+  /\b(?:council ?(?:members?|m[ae]n|persons?)?|trustees?|supervisors?|clerk|treasurer|mayor|board|population|census|township|town of|village of|city of)\b/i;
+/**
+ * A link to the government's own rules or doings under words GOVERNMENT_BUSINESS_RE does not read
+ * in running text ("Zoning Regulations" on Auglaize County OH's township pages).
+ */
+const OWN_RULES_LINK_RE =
+  /\b(?:regulations?|by-?laws?|(?:city|town|village|municipal|zoning|building) codes?|charter|zoning map|meetings?|applications?|announcements?|news)\b/i;
+/** The town office's own notice: "Holiday Closings: July 3 2026" (Pamplin VA). */
+const OFFICE_NOTICE_RE = /\b(?:holiday|office) (?:closings?|closures?)\b/i;
+/** The page says it is the government's own site ("Welcome to the official website of ..."). */
+const SELF_OFFICIAL_RE = /\bofficial (?:web ?site|site|web ?page|home ?page) (?:of|for)\b/i;
+
+/**
+ * A page on another body's site (a county's, a township association's, a state portal's) that
+ * names the government but carries none of its business: a history paragraph and the town's office
+ * address (Westfield IL on its county's site, the 2026-12-18 check), its officer roster and
+ * meeting time (Coates MN, the 2026-12-19 check), a population and the council's names with no
+ * phone (Livonia IN, the 2026-12-22 check). Read on the page's own content (ownContentHtml): any
+ * business word (GOVERNMENT_BUSINESS_RE) or document link there keeps it, as does a business link
+ * of this government's anywhere on the page (ownBusinessLink). Its own content over
+ * CONTACT_CARD_MAX_TEXT keeps it too, unless the page marks its main column: then the length is
+ * surely the page's own, and a long history is still no business (Overton Township PA, 2026-12-22).
+ */
+export function hostedNoBusinessCard(
+  html: string,
+  pageUrl: string,
+  names: readonly string[],
+): boolean {
+  const own = ownContentHtml(html);
+  const flat = decodeEntities(visibleText(own)).replace(/\s+/g, " ").trim();
+  if (flat.length > CONTACT_CARD_MAX_TEXT && !marksMainColumn(html)) return false;
+  if (!PHONE_RE.test(flat) && !CARD_EMAIL_RE.test(flat)) {
+    if (flat.length < CARD_MIN_TEXT || !CARD_WORDS_RE.test(flat)) return false;
+    if (!has(normalizeText(flat), names)) return false;
+  }
+  if (GOVERNMENT_BUSINESS_RE.test(flat) || OFFICE_NOTICE_RE.test(flat)) return false;
+  const self = SELF_OFFICIAL_RE.exec(flat);
+  if (self && has(normalizeText(flat.slice(self.index, self.index + 120)), names)) return false;
+  for (const m of own.matchAll(ANCHOR_RE)) {
+    const h = HREF_RE.exec(m[1] ?? "");
+    const href = decodeEntities((h?.[1] ?? h?.[2] ?? h?.[3] ?? "").trim());
+    const words = visibleText(m[2] ?? "");
+    if (hostRecord(href, words)) continue;
+    if (OWN_RULES_LINK_RE.test(words) || DOCUMENT_HREF_RE.test(href)) return false;
+  }
+  return !ownBusinessLink(html.slice(0, OWN_CONTENT_INPUT_MAX), pageUrl, names);
+}
+
+/** hostedNoBusinessCard on a county's own host (COUNTY_HOST_RE). */
 export function countyNoBusinessCard(
   gov: GovernmentIdentity,
   host: string,
@@ -966,15 +1099,72 @@ export function countyNoBusinessCard(
   names: readonly string[] = nameForms(gov).names,
 ): boolean {
   if (gov.gov_type === "county" || !COUNTY_HOST_RE.test(host)) return false;
-  const own = ownContentHtml(html);
-  const flat = decodeEntities(visibleText(own)).replace(/\s+/g, " ").trim();
-  if (flat.length > CONTACT_CARD_MAX_TEXT) return false;
-  if (!PHONE_RE.test(flat) && !CARD_EMAIL_RE.test(flat)) return false;
-  if (GOVERNMENT_BUSINESS_RE.test(flat)) return false;
-  for (const m of own.matchAll(HREF_VALUE_RE)) {
-    if (DOCUMENT_HREF_RE.test(decodeEntities((m[1] ?? m[2] ?? m[3] ?? "").trim()))) return false;
+  return hostedNoBusinessCard(html, pageUrl, names);
+}
+
+/** Reason of a hosted page that links the government's own website; OWN_SITE carries the address. */
+export const NAMES_OWN_SITE = "hosted_page_names_own_site";
+export const OWN_SITE = "own_site:";
+/** A link that is only the words for a government's site: "Website", "Official Web Site". */
+const SITE_WORDS_RE =
+  /^ (?:visit )?(?:the |our )?(?:official )?(?:(?:city|town|village|township|borough)(?: of)?(?: s)? )?(?:official )?(?:web ?site|web ?page|home ?page) $/;
+
+/** Pages below its own folder that make a page the front of a site of its own. */
+const OWN_SECTION_MIN = 3;
+/**
+ * Whether the page is the front of a site kept in a folder named for it on a web host (Jakin GA:
+ * ircusa.com/jakin/ links /jakin/html/city_council.html and eight more): the town's website, though
+ * it prints another address in its footer.
+ */
+function frontsOwnSection(html: string, pageUrl: string, names: readonly string[]): boolean {
+  const base = new URL(pageUrl);
+  const folder = base.pathname.replace(/[^/]*$/, "");
+  if (COUNTY_HOST_RE.test(base.hostname) || !pathNamesGovernment(names, folder)) return false;
+  const pages = anchors(html, pageUrl)
+    .map(({ url }) => url)
+    .filter((u) => u.hostname === base.hostname && u.pathname.startsWith(folder))
+    .map((u) => u.pathname)
+    .filter((p) => p !== base.pathname && p !== folder && !/^index\./.test(p.slice(folder.length)));
+  return new Set(pages).size >= OWN_SECTION_MIN;
+}
+
+/**
+ * The government's own website as a page about it on another body's site names it ("Website:
+ * bristolborough.com" on Bucks County's, 2026-12-22), or null. Only a link to the root of another
+ * host, whose text is the name and the words for a site, or whose host carries the name and whose
+ * text is its address or the words for a site: a parks, library or bill-payment site named after
+ * the town has other words. The page itself must be a deeper page of a host that does not carry the name.
+ */
+export function ownSiteNamed(
+  gov: GovernmentIdentity,
+  html: string,
+  pageUrl: string,
+  forms: NameForms = nameForms(gov),
+): string | null {
+  const host = bareHostOf(pageUrl);
+  if (gov.gov_type === "county" || !host || pathOf(pageUrl).length <= 1) return null;
+  if (hostNamesGovernment(gov, host, forms)) return null;
+  if (frontsOwnSection(html, pageUrl, forms.names)) return null;
+  for (const { url, text } of anchors(ownContentHtml(html), pageUrl)) {
+    const to = bareHostOf(url.toString());
+    if (!to || to === host || url.pathname.length > 1 || url.search) continue;
+    if (COUNTY_HOST_RE.test(to) || SEARCH_HOSTS.test(to)) continue;
+    if (SOCIAL_HOSTS.test(to) || AGGREGATOR_HOSTS.test(to) || REFERENCE_HOSTS.test(to)) continue;
+    // "Town of Love Valley's website": the name with a possessive is still the name.
+    const words = [...forms.phrases, ...forms.names]
+      .flatMap((n) => [n, `${n.trimEnd()}s `])
+      .reduce((t, n) => t.split(n).join(" "), text);
+    const site = SITE_WORDS_RE.test(` ${words.replace(/\s+/g, " ").trim()} `);
+    // "Grosse Pointe Woods Website" names whose site it is, so its host need not (gpwmi.us).
+    if (site && words !== text) return `${url.origin}/`;
+    if (!hostNamesGovernment(gov, to, forms)) continue;
+    const address =
+      compact(text)
+        .replace(/^https?/, "")
+        .replace(/^www/, "") === compact(to);
+    if (site || address) return `${url.origin}/`;
   }
-  return !ownBusinessLink(html.slice(0, OWN_CONTENT_INPUT_MAX), pageUrl, names);
+  return null;
 }
 
 /**
@@ -2228,12 +2418,25 @@ function judgeHomepage(
     };
   }
 
-  // A short county page about the government with none of its business is the county's card.
-  if (!hostName && countyNoBusinessCard(gov, host, html, page.finalUrl, forms.names)) {
+  // A page about the government on another body's site that links the government's own website is
+  // not that website, whatever else it carries: the address is a lead, checked like any candidate.
+  const ownSite = ownSiteNamed(gov, html, page.finalUrl, forms);
+  if (ownSite) {
     return {
       verdict: "rejected",
       score: 0,
-      reasons: [COUNTY_HOST_CONTACT, NO_GOVERNMENT_BUSINESS, `host:${host.replace(/^www\./, "")}`],
+      reasons: [NAMES_OWN_SITE, `${OWN_SITE}${ownSite}`, `host:${host.replace(/^www\./, "")}`],
+      title,
+    };
+  }
+
+  // A page about the government on another body's site with none of its business is a card.
+  const hosted = hostName ? null : hostedBy(gov, host, page.finalUrl, titles);
+  if (hosted && hostedNoBusinessCard(html, page.finalUrl, forms.names)) {
+    return {
+      verdict: "rejected",
+      score: 0,
+      reasons: [hosted, NO_GOVERNMENT_BUSINESS, `host:${host.replace(/^www\./, "")}`],
       title,
     };
   }

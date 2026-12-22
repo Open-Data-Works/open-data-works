@@ -32,6 +32,7 @@ import {
   siblingMismatch,
   stateMismatch,
   isCountyHost,
+  OWN_SITE,
   type Assessment,
   type CandidateVerdict,
   type FetchedPage,
@@ -1844,6 +1845,9 @@ async function heldWithdrawals(
   return new Set(judged.slice(left).map((r) => r.candidate.id));
 }
 
+/** Source of a website a hosted page names (OWN_SITE): a guess, judged on its own page alone. */
+const HOSTED_PAGE_SOURCE = "guess";
+
 /** One ledger row; the subject is the day, so a day's count is an index seek. */
 function withdrawalRow(
   db: D1Database,
@@ -2120,6 +2124,19 @@ async function writeResults(
           ),
         ),
     );
+    // A page on another body's site named the government's own website: a lead, never an
+    // acceptance. The cron checks it like any guess once the government has no website.
+    const ownSite = a.reasons.find((x) => x.startsWith(OWN_SITE))?.slice(OWN_SITE.length);
+    const lead = ownSite ? normalizeCandidateUrl(ownSite) : null;
+    if (lead)
+      stmts.push(
+        db
+          .prepare(
+            `INSERT INTO website_candidates (government_id, url, source, source_ref, found_at)
+             VALUES (?, ?, ?, ?, ?) ON CONFLICT (government_id, url) DO NOTHING`,
+          )
+          .bind(c.government_id, lead, HOSTED_PAGE_SOURCE, `hosted_page:${c.id}`, doneIso),
+      );
     stmts.push(flowRun(db, r, doneIso));
   }
   if (stmts.length === 0) return;

@@ -19,10 +19,12 @@
 //     && pnpm turbo build --filter=@gap-map/core)
 //   pnpm --filter @gap-map/core build     # after every rule edit; a stale build is refused
 //   node projects/gap-map/scripts/website-rules-replay.mjs --dir $D \
-//     --old $D/old/projects/gap-map/core/dist/index.js [--limit 5000] [--pause-ms 100]
+//     --old $D/old/projects/gap-map/core/dist/index.js [--limit 5000] [--hosted] [--pause-ms 100]
 //
 // Build OLD from today's origin/main each time: an older one can hide a loss.
 // --limit N: a fixed sample of N websites (the same ones each run); the audited pages always all.
+// --hosted: every page that may sit on another body's site (core's maybeHosted) as well, so
+//   "--hosted --limit 3000" is all of those and N of the others. For a change to the hosted-page rules.
 // Pages are fetched one at a time and kept in --dir, so a rerun is offline; delete the folder to
 // start from today's directory. $D/replay.json holds every changed page with both sets of reasons.
 //
@@ -64,6 +66,7 @@ const dirArg = option(args, "dir", undefined);
 const oldArg = option(args, "old", undefined);
 if (!dirArg || !oldArg) fail("--dir DIR (outside any git checkout) and --old MODULE are required");
 const limit = count("limit", undefined);
+const hostedToo = args.includes("--hosted");
 const pauseMs = count("pause-ms", "100");
 const dir = resolve(dirArg);
 // Through any symlink too: the nearest folder that exists decides where pages land.
@@ -145,12 +148,22 @@ const known = new Set(governments.map((g) => g.id));
 const order = (c) => createHash("sha256").update(`${c.id}`).digest("hex");
 const found = governments.filter((g) => g.website_url).length;
 const listedSites = stored.filter((c) => !c.audited).length;
-const websites = stored
-  .filter((c) => !c.audited)
-  .map((c) => [order(c), c])
-  .sort(([a], [b]) => (a < b ? -1 : 1))
-  .slice(0, limit)
-  .map(([, c]) => c);
+const govOf = new Map(governments.map((g) => [g.id, g]));
+const { maybeHosted } = await import(pathToFileURL(join(dirname(NEW), "website-assess.js")).href);
+const isHosted = (c) => {
+  const g = govOf.get(c.government_id);
+  return hostedToo && g !== undefined && maybeHosted(g, c.final_url ?? c.url);
+};
+const hosted = stored.filter((c) => !c.audited && isHosted(c));
+const websites = [
+  ...hosted,
+  ...stored
+    .filter((c) => !c.audited && !isHosted(c))
+    .map((c) => [order(c), c])
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .slice(0, limit)
+    .map(([, c]) => c),
+];
 const wanted = [...websites, ...stored.filter((c) => c.audited)];
 const chosen = wanted.filter((c) => known.has(c.government_id));
 
@@ -307,6 +320,7 @@ const notes = [
 ].filter(Boolean);
 process.stdout.write(
   `replay: ${websites.length < listedSites ? "sample of " : ""}${n(replayed)} of ${n(found)} websites ` +
+    `${hostedToo ? `(${n(hosted.length)} maybe on another body's site) ` : ""}` +
     `and ${n(audited)} audited pages; gained ${n(gained.length)}, ` +
     `lost ${n(lost.length)}${ids(lost)}; audited pages newly accepted ${n(back.length)}${ids(back)}` +
     `${notes.map((x) => `; ${x}`).join("")}\n`,
