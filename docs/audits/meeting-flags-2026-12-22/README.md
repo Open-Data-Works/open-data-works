@@ -201,8 +201,9 @@ because every agenda stored so far has now been used.
 
 ## The reviewed list
 
-Every hit, and every non-hit whose page 1 contains "cancel", has now been read against the listed meeting: its
-body, day and start time. One blind reader per sheet.
+Every hit, and every non-hit whose page 1 contains "cancel", has now been read against the listed meeting's
+body and day, one blind reader per sheet. The last 200 were also judged against its start time; of the earlier
+"cancelled" ones, those whose page names another time were read again.
 
 | Source                           | Read | Cancelled | Only a part |       Wrong | Unsure |
 | -------------------------------- | ---: | --------: | ----------: | ----------: | -----: |
