@@ -281,6 +281,15 @@ spelling gets its own check instead of a copied verdict. Requeue any candidate o
 that was accepted only as a copy of the bad one (`same_site_as:<id>`, its page title the bad
 site's). A hijacked domain (the same spam at every spelling) gets the plain audit.
 
+**Open the government pages before rejecting a chamber, tourism, shared or department site.** The
+home page does not settle it. Open its city, village, county, government, council, minutes,
+ordinances, notices or budget links, and reject only when no inner page carries the government's own
+business (minutes, agendas, budgets, ordinances, notices, forms); names and phone numbers alone are
+not business. Four rejections judged from the home page were lifted on 2026-12-22: Sugar Mountain NC
+(`seesugar.com/village`, council minutes), Keosauqua IA (`keosauqua.com/council-and-boards`, council
+and resolutions), Baxley GA (`baxley.org/government`, agendas and budgets) and Burkesville KY
+(`cityofburkesville.org`, council meeting notices).
+
 **Never reject a candidate to replace a raw hosting origin.** `government_websites.website_url`
 is the page's final URL (`websiteUrlFor`), not the candidate's `url`. A website shown as
 `ky-independence.civicplus.com` or `bisgreengovprd.wpenginepowered.com` is usually the candidate
