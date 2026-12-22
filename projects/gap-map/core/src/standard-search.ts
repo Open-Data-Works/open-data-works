@@ -21,6 +21,7 @@
  */
 import { PROBE_TLDS, probeHostnames, type ProbeHost } from "./address-probe.js";
 import {
+  guessedPlatformAnswer,
   COUNTY_WORD,
   autoHandle,
   bareName,
@@ -490,44 +491,6 @@ export interface StepResult {
 
 const WALL_RE = /^(?:wall_|http_40[36]$|robots$)/;
 
-/**
- * What a hosting platform's redirect says about an address we guessed (step 5), judged by where it
- * ended. Measured on made-up names, 2026-12-22 (docs/benchmarks/confirm-precheck-replay.md):
- *
- * - `absent`: WordPress.com sends `<label>.wordpress.com` to `wordpress.com/typo/?subdomain=<label>`
- *   when no such site exists. The typo page is disallowed by robots.txt, so it is never fetched and
- *   the outcome reads `robots`, but the redirect is the answer. A real site that keeps crawlers out
- *   is disallowed on its own host, with no redirect: that stays a wall.
- * - `unknown`: Google Sites sends a made-up name to Google's sign-in page, which says nothing about
- *   whether a restricted site is behind it. Never read as absent, nor as a page that answered.
- *
- * Null for everything else, and for any address not guessed (a listed address is not judged here).
- */
-export function guessedPlatformAnswer(
-  f: Pick<DossierFetch, "role" | "url" | "finalUrl">,
-): "absent" | "unknown" | null {
-  if (f.role !== "platform" || !f.finalUrl) return null;
-  let asked: URL;
-  let final: URL;
-  try {
-    asked = new URL(f.url);
-    final = new URL(f.finalUrl);
-  } catch {
-    return null;
-  }
-  const label = /^([a-z0-9-]+)\.wordpress\.com$/.exec(asked.hostname)?.[1];
-  if (
-    label !== undefined &&
-    final.hostname === "wordpress.com" &&
-    /^\/typo\/?$/.test(final.pathname) &&
-    final.searchParams.get("subdomain") === label
-  )
-    return "absent";
-  if (asked.hostname === "sites.google.com" && final.hostname === "accounts.google.com")
-    return "unknown";
-  return null;
-}
-
 /** Steps 1, 2, 3 and 5 of a dossier, as recorded with a not found. */
 export function scriptedSteps(
   d: Dossier,
@@ -552,6 +515,9 @@ export function scriptedSteps(
       s.gaps.push(`hosting platform: ${f.url} asks for sign-in (missing or private: cannot tell)`);
       continue;
     }
+    // A platform page that answered but was not read (only --v3 reads them) may be its site.
+    if (f.role === "platform" && f.outcome === "fetched" && !f.read)
+      s.gaps.push(`hosting platform: ${f.url} answered but was not read`);
     if (f.outcome === "fetched") s.answered++;
     if (WALL_RE.test(f.outcome)) s.walls.push(f.url);
     if (f.outcome === "fetched" && (f.read?.namesGovernment || f.role === "county_page"))

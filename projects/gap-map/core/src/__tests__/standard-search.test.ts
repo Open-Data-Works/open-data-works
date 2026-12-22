@@ -3,7 +3,12 @@
 // site the homepage rules accept, or a wall), never a none or a not found.
 import { describe, expect, it } from "vitest";
 import type { Dossier, DossierFetch, DossierSubject, PageRead } from "../directory-dossier.js";
-import { DOSSIER_ROLES, readPage } from "../directory-dossier.js";
+import {
+  DOSSIER_ROLES,
+  dossierText,
+  guessedPlatformAnswer,
+  readPage,
+} from "../directory-dossier.js";
 import {
   GOVERNMENTS_PER_RESEARCHER,
   RESEARCHERS_PER_WAVE,
@@ -20,7 +25,6 @@ import {
   nameVariants,
   platformLeads,
   scriptedSteps,
-  guessedPlatformAnswer,
   settle,
   settleAll,
   otherHostSpelling,
@@ -363,11 +367,42 @@ describe("guessed hosting-platform addresses (tasks/odw-v-precheck-hosting-wall)
     expect(s).toMatchObject({ checked: 1, answered: 0, naming: [], walls: [] });
     expect(s.absent).toBeUndefined();
     expect(s.gaps).toEqual([expect.stringContaining("cannot tell")]);
-    // A public Google Site answers on its own address and counts as before.
-    expect(platform(f({ url: GOOGLE, role: "platform", finalUrl: GOOGLE }))).toMatchObject({
+    // A public Google Site that was read counts as before.
+    const open = f({
+      url: GOOGLE,
+      role: "platform",
+      finalUrl: GOOGLE,
+      read: read({ namesGovernment: false }),
+    });
+    expect(platform(open)).toMatchObject({
       answered: 1,
       gaps: [],
     });
+  });
+
+  it("reads GovOffice's 404 page, served as a 200, as absent", () => {
+    const url = "https://exampletownship.govoffice.com/";
+    const missing = `${url}404.htm?aspxerrorpath=/index.asp`;
+    expect(platform(f({ url, role: "platform", finalUrl: missing }))).toMatchObject({
+      answered: 0,
+      gaps: [],
+      absent: [url],
+    });
+  });
+
+  it("makes a platform page that answered but was not read a gap: it may be the site", () => {
+    const s = platform(f({ url: WP, role: "platform", finalUrl: WP }));
+    expect(s.answered).toBe(1);
+    expect(s.gaps).toEqual([expect.stringContaining("not read")]);
+  });
+
+  it("tells a researcher plainly, without the word robots", () => {
+    const text = dossierText(
+      dossier(TWP, [wp(), f({ url: GOOGLE, role: "platform", finalUrl: SIGN_IN })]),
+    );
+    expect(text).toContain(`${WP} → no such site on the platform`);
+    expect(text).toContain(`${GOOGLE} → sign-in page`);
+    expect(text).not.toContain("robots");
   });
 
   it("judges guesses only: a listed address keeps its wall", () => {

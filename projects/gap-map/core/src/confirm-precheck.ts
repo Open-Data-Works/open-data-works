@@ -28,7 +28,8 @@ import { LIVE_LEAD_VERDICTS } from "./website-absence.js";
 /**
  * Recorded on every scripted none. Bump with any change to the checks below. v2 (2026-12-22): a
  * guessed WordPress.com address that does not exist is absent, not a wall; a guessed Google Sites
- * address that asks for sign-in is a gap (standard-search.ts, guessedPlatformAnswer).
+ * address that asks for sign-in, or a platform page that answered but was not read, is a gap
+ * (directory-dossier.ts, guessedPlatformAnswer).
  */
 export const PRECHECK_VERSION = "confirm-precheck-v2";
 /** website_absences.source / flow run method of a scripted none (publisher stays `research`). */

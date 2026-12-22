@@ -52,3 +52,58 @@ instead of 429. At the same average cost per government (about $0.30): $56 inste
 - A scripted none rests on the stored search (a model's four searches) plus the directory voices
   and a fresh scripted check. It adds no new web search. That is weaker than an independent
   re-search, which is why it is limited to the cases above and audited.
+
+# Guessed hosting-platform addresses: replay on the 94 not founds of 2026-12-21
+
+2026-12-22, precheck v2. Counts only. The 2026-12-21 dossiers were not kept, and the stored results
+file (snapshot 346900) holds no final addresses, so the 94 were fetched again with
+`directory-dossier.mjs --standard` (1,591 polite fetches, no web search, no model) and the same
+fetches were classified by the old and the new rules.
+
+## What the platforms answer for a name that does not exist
+
+Two random names per platform, our User-Agent, robots.txt first:
+
+| Platform      | A made-up name                                                               | Can it be told from a private or blocked site?                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| WordPress.com | redirect to `wordpress.com/typo/?subdomain=<name>` (robots.txt disallows it) | **Yes.** Three existing sites closed to crawlers were disallowed on their own host, with no redirect; a deleted one answered 410                      |
+| Google Sites  | redirect to Google's sign-in page, read before as a page that answered       | **No.** The sign-in page says nothing about what is behind it. We knew no private site's address to compare, so this rests on the made-up names alone |
+| GovOffice     | its own `/404.htm`, served with status 200                                   | Yes: the address serves only a 404                                                                                                                    |
+| Weebly        | 404                                                                          | Yes (unchanged)                                                                                                                                       |
+
+So WordPress's typo redirect and GovOffice's 404 page are `absent`; a Google sign-in is a gap and
+keeps needs-model. A platform page that answered but was not read (only `--v3` reads them) is now a
+gap too: the false WordPress wall had been hiding that such a page raised no reason at all.
+
+## Replay
+
+| Guessed address, over the 94          | Addresses |
+| ------------------------------------- | --------: |
+| WordPress: typo redirect, now absent  |       170 |
+| WordPress: disallowed on its own host |         2 |
+| WordPress: a page answered, or 410    |        16 |
+| Google Sites: sign-in, cannot tell    |       186 |
+| Google Sites: a page answered         |         2 |
+
+| Of the 94                                 | Old rules | New rules |
+| ----------------------------------------- | --------: | --------: |
+| Fresh stage: a wall on a hosting platform |        94 |         2 |
+| Fresh stage: a gap on a hosting platform  |         0 |        94 |
+| Fresh stage: a gap in the parent pages    |        94 |        94 |
+| **Clearly none**                          |     **0** |     **0** |
+
+**No government newly becomes clearly none**, so there was no sample to hand-check and nothing to
+record. The WordPress wall was the first reason listed, not the only one. Of the 59 that pass the
+stored checks, even with every gap ignored only 4 would pass the fresh stage: 46 have a guessed
+address whose page names the government (mostly a same-named place), and 33 meet a wall.
+
+## Why the fresh stage passed no one
+
+For a township or town, the parent-pages step can hardly come out clean: a county page naming it
+counts as "a page names the government", and finding no such page is recorded as a gap ("no county
+page names it"). Both send it to a model. With two Google Sites guesses per government the
+hosting-platform step now does the same. Loosening either is a decision, not a fix, and is not made
+here.
+
+One of the two Google Sites that answered looks like the real site of a government recorded as not
+found; the other says it is for a game. Pages that answer do need reading.
