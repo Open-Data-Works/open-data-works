@@ -1277,8 +1277,11 @@ const DISTRICT_ROW_RE =
 const VOTED_GROUP_RE =
   /^(?!.*[a-z])(.*\b(ACTION|CONSENT|ROUTINE) ITEMS|.*\w\(S\)|CONSENT (AGENDA|CALENDAR)\b.*)[.:]?$/;
 
+/** A voted row that is an act of its own wherever the word stands: "COUNCIL VOTE TO EXTEND". */
+const VOTED_ACT_RE = /\b(vote|motion|excus\w*|remov\w*|(executive|closed) session)\b/i;
+
 /** The members a committee's heading names as its chairs: "FINANCE:  ROE, CHR.  POE, VICE CHR.". */
-const CHAIR_RE = /[:.]\s*(\p{Lu}[\p{Lu}'\u2019 -]*),\s*(?:VICE\s+)?CH(?:AI)?R\b/gu;
+const CHAIR_RE = /[:.]\s*(\p{Lu}[\p{Lu}'\u2019 -]*),\s*(?:VICE\s+)?CH(?:AI)?R(?=[.,;]|\s*$)/gu;
 
 /**
  * The last item number a heading says it covers: 18 for "ROUTINE ACTION ITEMS (4 \u2013 18):" and 40
@@ -1300,7 +1303,7 @@ function lastOfSpan(title: string): number | null {
  */
 function isAttendanceLine(title: string): boolean {
   return (
-    /^(attend in[- ]person|(watch|listen|join|attend|view)( (the |this )?(live )?(meeting|stream))? (on|via|online|by|using)\b|(use|call|dial) (into )?the (zoom|webex|teams|attendee|webinar|meeting)\b|e-?mail your comments?\b|via zoom\b)/i.test(
+    /^(attend in[- ]person|(watch|listen|join|attend|view)( (the |this )?(live )?(meeting|stream))? (on|via|online|by (calling|phone)|using)\b|(use|call|dial) (into )?the (zoom|webex|teams|attendee|webinar)\b|e-?mail your comments?\b|via zoom\b)/i.test(
       title.trim(),
     ) &&
     /https?:|www\.|\S@\S|\bin[- ]person at\b|\bmeeting id\b|\b\d{3}[-. ]\d{3}[-. ]\d{4}\b/i.test(
@@ -1596,13 +1599,21 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
   );
   const firstDistrict = sequenced.findIndex((r) => districts.has(r));
   const beforeDistrict = sequenced[firstDistrict - 1];
+  // A numbered row over its districts holds a file before the next numbered row.
+  const holdsFile = (row: T): boolean => {
+    const next = sequenced.slice(sequenced.indexOf(row) + 1);
+    const stop = next.find((x) => x.matterId || isItemNumber(x.itemNumber));
+    return stop !== undefined && stop.matterId !== null && !isItemNumber(stop.itemNumber);
+  };
   const before = beforeDistrict ? headingText(titleOf(beforeDistrict)) : "";
   const headsDistricts =
     beforeDistrict !== undefined &&
     !beforeDistrict.matterId &&
     (unnumbered(beforeDistrict.itemNumber)
       ? looksLikeRowHeading(titleOf(beforeDistrict))
-      : looksLikeHeading(before) || SECTION_NAME_RE.test(before) || looksLikeItemGroup(before));
+      : (looksLikeHeading(before) && holdsFile(beforeDistrict)) ||
+        SECTION_NAME_RE.test(before) ||
+        looksLikeItemGroup(before));
   if (!headsDistricts) districts.clear();
   // "A G E N D A" as the first line printed is the document's title, not a section (Maui Co HI).
   const firstPrinted = sequenced.find((r) => titleOf(r).trim() !== "");
@@ -1734,7 +1745,7 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     const dashed = r.itemNumber !== null && !SECTION_MARK_RE.test(r.itemNumber.trim());
     const votedName =
       !ACT_RE.test(named) &&
-      !/\b(vote|motion)\b/i.test(named) &&
+      !VOTED_ACT_RE.test(named) &&
       (span !== null ||
         VOTED_GROUP_RE.test(named) ||
         (dashed && looksLikeHeading(named) && !NOTE_LABEL_RE.test(named)));
@@ -1816,7 +1827,8 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
       // Only a row with no number at all: a bullet or a time ("•", "9:30 a.m. -") is a list line.
       // A numbered heading over nothing but its districts is still a heading (DeKalb Co GA: "I. ITEMS
       // FOR DECISION BY THE BOARD" over "Board of Commissioners - District 2").
-      if (districts.has(r) && inner && !inner.stays) numberedHeads.add(inner.row);
+      if (districts.has(r) && inner && !inner.stays && holdsFile(inner.row))
+        numberedHeads.add(inner.row);
       closeRun();
       outer = name;
       outerRow = r;

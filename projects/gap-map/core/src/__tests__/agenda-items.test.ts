@@ -6930,6 +6930,9 @@ describe("Legistar headings, part 4 (tasks/odw-v-legistar-check-3)", () => {
         "Motion to approve Items 1-2",
         "MOTION TO EXCUSE ABSENT MEMBER(S)",
         "APPROVAL OF ALL CONSENT ITEMS",
+        "EXCUSE ABSENT MEMBER(S)",
+        "REMOVAL OF CONSENT ITEMS",
+        "Removal of Items 1-2",
       ]) {
         const s = bySection(
           agenda([
@@ -6942,15 +6945,17 @@ describe("Legistar headings, part 4 (tasks/odw-v-legistar-check-3)", () => {
         );
         expect(s["matter three"], motion).toBe("NEW BUSINESS");
       }
-      const dashed = bySection(
-        agenda([
-          ["-", "NEW BUSINESS"],
-          ["1.", "matter one", 1],
-          ["-", "COUNCIL VOTE TO EXTEND", undefined, 1],
-          ["2.", "matter two", 2],
-        ]),
-      );
-      expect(dashed["matter two"]).toBe("NEW BUSINESS");
+      for (const act of ["COUNCIL VOTE TO EXTEND", "EXECUTIVE SESSION"]) {
+        const dashed = bySection(
+          agenda([
+            ["-", "NEW BUSINESS"],
+            ["1.", "matter one", 1],
+            ["-", act, undefined, 1],
+            ["2.", "matter two", 2],
+          ]),
+        );
+        expect(dashed["matter two"], act).toBe("NEW BUSINESS");
+      }
     });
 
     it("but not a voted act or motion", () => {
@@ -7127,6 +7132,31 @@ describe("Legistar headings, part 4 (tasks/odw-v-legistar-check-3)", () => {
       expect(items.map((i) => i.title)).toEqual(["matter one", "matter two"]);
     });
 
+    it("and drops no numbered item with no file, in capitals or under a real section", () => {
+      const caps = agenda([
+        ["1.", "REZONING OF ELM STREET"],
+        [null, "Ward 2"],
+        ["2.", "REZONING OF OAK STREET"],
+        [null, "Ward 4"],
+        ["3.", "ADJOURN"],
+      ]);
+      expect(caps).toHaveLength(3);
+      const sectioned = agenda([
+        ["I.", "PUBLIC HEARINGS"],
+        [null, "District 1"],
+        ["1.", "Rezoning of Elm Street"],
+        [null, "District 2"],
+        ["2.", "Rezoning of Oak Street"],
+        [null, "District 3"],
+        ["3.", "matter three", 3],
+      ]);
+      expect(sectioned.map((i) => i.title)).toEqual([
+        "Rezoning of Elm Street",
+        "Rezoning of Oak Street",
+        "matter three",
+      ]);
+    });
+
     it("but not a district printed after a numbered item with no file", () => {
       const items = agenda([
         [null, "PUBLIC HEARINGS"],
@@ -7171,17 +7201,19 @@ describe("Legistar headings, part 4 (tasks/odw-v-legistar-check-3)", () => {
   });
 
   it("7b. a committee named before its chair is still a heading", () => {
-    const s = bySection(
-      agenda([
-        [null, "FINANCE, CHAIR ROE"],
-        ["1.", "matter one", 1],
-        [null, "RESOLUTIONS"],
-        ["2.", "matter two", 2],
-        [null, "FINANCE"],
-        ["3.", "matter three", 3],
-      ]),
-    );
-    expect(s["matter three"]).toBe("FINANCE");
+    for (const first of ["FINANCE, CHAIR ROE", "COMMITTEE REPORTS: FINANCE, CHAIR ROE"]) {
+      const s = bySection(
+        agenda([
+          [null, first],
+          ["1.", "matter one", 1],
+          [null, "RESOLUTIONS"],
+          ["2.", "matter two", 2],
+          [null, "FINANCE"],
+          ["3.", "matter three", 3],
+        ]),
+      );
+      expect(s["matter three"], first).toBe("FINANCE");
+    }
   });
 
   it("approving the agenda does not head the files after it", () => {
@@ -7237,6 +7269,8 @@ describe("Legistar headings, part 4 (tasks/odw-v-legistar-check-3)", () => {
         "Call for a special election; notice at https://example.org/e",
         "Join Regional Water Compact (https://example.org)",
         "Watch Commander staffing report (www.example.org)",
+        "Watch by Night program report www.example.org",
+        "Use the meeting room fee schedule at www.example.org",
       ];
       const items = agenda(titles.map((t, i) => [`${i + 1}.`, t]));
       expect(items.map((i) => i.title)).toEqual(titles);

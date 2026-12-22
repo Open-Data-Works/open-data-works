@@ -2,7 +2,7 @@
 
 Counts and ids only (ruling `odw-no-private-names`). Item text and agendas stayed outside git.
 
-The 2026-12-22 check judged 118 rows and failed 21 (`docs/audits/legistar-check-2026-12-22/`, #80).
+The 2026-12-22 check judged 118 rows and failed 21 (audit note and benchmark in #80).
 This change settles the 14 that a rule can settle. **It was written against that sample, so the
 sample says nothing about accuracy after the change.** Only a fresh draw, after deploy and reshape,
 can.
@@ -13,7 +13,8 @@ can.
 
 | Rows           | Rule                                                                                                                   |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 459869, 917817 | an unnumbered heading that records a vote heads its items when it prints their span, or its name says it holds several |
+| 459869         | an unnumbered heading that records a vote heads its items when it prints their span, or its name says it holds several |
+| 917817         | where a dash marks the agenda's headings, a voted dash row in capitals is one too, unless it names an act              |
 | 460271         | "SEC. 4." marks a section; a start time may follow a section's name                                                    |
 | 571576         | an undecided "Approval of ..." right over a lettered file that restarts heads it                                       |
 | 557502         | sections and items both numbered 1, 2, 3, only when the whole agenda fits                                              |
@@ -58,8 +59,10 @@ row each.
   purpose. Blind readers have marked it wrong in four checks (902942, 86163, 902540, 486127), so
   that choice is worth another look.
 
-An independent review found two rules that could drop real items (a place name after an item with no
-file; "Use Permit ..." with a contact) and four weaker spots. All are fixed, each with a test.
+An independent review ran twice. The first pass found two rules that could drop real items (a place
+name after an item with no file; "Use Permit ..." with a contact) and four weaker spots. The second
+found variants of four of them. Every input it reported is now a test or parses as before. None of
+these shapes is in the replayed answers, so the replay did not show them.
 
 ## Before the stored rows change
 
