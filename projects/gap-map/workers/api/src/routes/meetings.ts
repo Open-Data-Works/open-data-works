@@ -40,6 +40,7 @@ import {
   MAX_GOVERNING_STALE_DAYS,
   MAX_GOVERNING_STALE_PAGE,
   MAX_REDISCOVERY_QUEUE,
+  MAX_STALE_REDISCOVERY_QUEUE,
   REDISCOVERY_SCOPES,
   discoveryTargets,
   isRefreshSince,
@@ -376,7 +377,8 @@ meetings.get("/stale", async (c) => {
 // GET /admin/meetings/rediscover-queue?scope=stale&days=90&limit=100&offset=0 — the governments
 // re-discovery reads (scripts/meetings-rediscover.mjs) with its current website and candidate id,
 // existing sources, own-site meetings pages. scope=stale (default): the flagged governments of
-// /stale, paged by offset. scope=no_source&after=<next_cursor>: every government with a found
+// /stale, paged by offset; every read recomputes the list, so ask for all of it at once (limit up to
+// MAX_STALE_REDISCOVERY_QUEUE). scope=no_source&after=<next_cursor>: every government with a found
 // website and no meeting source, most populous first, paged by keyset (`days` and `offset` do not
 // apply). Read-only.
 meetings.get("/rediscover-queue", async (c) => {
@@ -384,7 +386,7 @@ meetings.get("/rediscover-queue", async (c) => {
   if (!(REDISCOVERY_SCOPES as readonly string[]).includes(scope)) {
     return c.json({ error: `scope must be one of: ${REDISCOVERY_SCOPES.join(", ")}` }, 400);
   }
-  const p = page(c, MAX_REDISCOVERY_QUEUE);
+  const p = page(c, scope === "stale" ? MAX_STALE_REDISCOVERY_QUEUE : MAX_REDISCOVERY_QUEUE);
   if (typeof p === "string") return c.json({ error: p }, 400);
   if (scope === "no_source") {
     if (c.req.query("days") !== undefined || c.req.query("offset") !== undefined) {

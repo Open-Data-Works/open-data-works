@@ -21,7 +21,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { detectCrawl } from "../essentials-crawl.js";
 import { checkPage } from "../essentials-verify.js";
 
@@ -2169,4 +2169,84 @@ describe("officials-roster-pages.mjs --probe: polite fetching, nothing stored", 
     }
     expect(readFileSync(join(dir, "pages", "1.html"), "utf8")).toContain("Stanley T. Grot");
   }, 60_000);
+});
+
+describe("meetings-rediscover.mjs --scope stale", () => {
+  const FLAGGED = 450;
+  let api: Server;
+  let apiBase = "";
+  let asked: URLSearchParams[] = [];
+  let routeMax = 5000;
+
+  /** A government whose address the script refuses (`bad_url`), so no page is fetched. */
+  const target = (i: number) => ({
+    government_id: String(i),
+    name: `Town ${i}`,
+    state: "TX",
+    population: 1,
+    website_url: "not a url",
+    sources: [],
+    pages: [],
+  });
+  const range = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => from + i);
+
+  beforeAll(async () => {
+    api = createServer((req, res) => {
+      const q = new URL(req.url ?? "", "http://x").searchParams;
+      asked.push(q);
+      const offset = Number(q.get("offset") ?? "0");
+      const end = Math.min(offset + Math.min(Number(q.get("limit")), routeMax), FLAGGED);
+      res.setHeader("content-type", "application/json");
+      res.end(
+        JSON.stringify({
+          items: Array.from({ length: end - offset }, (_, i) => target(offset + i)),
+          next_offset: end < FLAGGED ? end : null,
+        }),
+      );
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    apiBase = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
+  });
+  afterAll(() => {
+    api.closeAllConnections();
+    api.close();
+  });
+  beforeEach(() => {
+    asked = [];
+    routeMax = 5000;
+  });
+
+  async function scan(...args: string[]) {
+    const out = join(mkdtempSync(join(TREE, "rediscover-")), "out.json");
+    const r = await runNode(
+      [join(SCRIPTS, "meetings-rediscover.mjs"), "--api", apiBase, "--out", out, ...args],
+      TREE,
+      { ADMIN_SECRET: "test-key" },
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const report = JSON.parse(readFileSync(out, "utf8")) as {
+      next: unknown;
+      results: { government_id: string }[];
+    };
+    return { next: report.next, ids: report.results.map((x) => Number(x.government_id)) };
+  }
+
+  it("reads the whole stale list in one call", async () => {
+    expect(await scan()).toEqual({ next: null, ids: range(0, FLAGGED) });
+    expect(asked).toHaveLength(1);
+  });
+
+  it("keeps --offset and --limit, and says where the next chunk starts", async () => {
+    expect(await scan("--offset", "100", "--limit", "250")).toEqual({
+      next: { offset: 350 },
+      ids: range(100, 350),
+    });
+    expect(asked).toHaveLength(1);
+  });
+
+  it("still pages an api that lists fewer at a time (a deploy behind the script)", async () => {
+    routeMax = 200;
+    expect((await scan()).ids).toEqual(range(0, FLAGGED));
+    expect(asked.map((q) => q.get("offset"))).toEqual(["0", "200", "400"]);
+  });
 });

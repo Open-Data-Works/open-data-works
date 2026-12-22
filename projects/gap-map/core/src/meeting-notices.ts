@@ -39,6 +39,14 @@ export function isQuorumNotice(
 }
 
 /**
+ * One text column's half of the test as SQL (NULL is no notice): true when it holds a phrase. A
+ * query that groups by body applies it to `body` once per group and to `title` per row.
+ */
+export function quorumPhraseSql(column: string): string {
+  return `(${QUORUM_NOTICE_PATTERNS.map((p) => `COALESCE(${column}, '') LIKE '${p}'`).join(" OR ")})`;
+}
+
+/**
  * The same test as SQL for a `meetings` alias: true for a quorum notice. Publish gates add
  * `AND NOT ${quorumNoticeSql("m")}`. The patterns are constants, so they are inlined.
  */
