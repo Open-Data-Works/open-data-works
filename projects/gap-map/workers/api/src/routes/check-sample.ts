@@ -22,6 +22,8 @@ const intOrRaw = (v: string | undefined): unknown =>
 
 // GET /admin/check-sample?type=websites|essentials|agenda_items&seed=YYYYMMDD&n=80
 //     [&category=<essential category>] [&platform=legistar]
+// GET /admin/check-sample?type=meeting_sources|meetings&seed=&n=&platform=<meeting platform>
+//     &since=<ISO UTC time: sources first loaded since then>
 checkSample.get("/", async (c) => {
   const q = {
     type: c.req.query("type"),
@@ -29,6 +31,7 @@ checkSample.get("/", async (c) => {
     n: intOrRaw(c.req.query("n")),
     category: c.req.query("category"),
     platform: c.req.query("platform"),
+    since: c.req.query("since"),
   };
   const problems = checkSampleProblems(q);
   if (problems.length) return c.json({ error: problems.join("; ") }, 400);
@@ -51,6 +54,7 @@ checkSample.get("/", async (c) => {
     n: query.n,
     ...(query.category ? { category: query.category } : {}),
     ...(query.platform ? { platform: query.platform } : {}),
+    ...(query.since ? { since: query.since } : {}),
     key: seedKeyText(spec.key, spec.keyId, query.seed),
     frame: spec.frame,
     drawn_at: new Date().toISOString(),

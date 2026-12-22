@@ -55,6 +55,18 @@ describe("GET /admin/check-sample", () => {
     expect(calls[0]!.sql).not.toMatch(/\b(INSERT|UPDATE|DELETE|REPLACE|DROP|ALTER|CREATE)\b/i);
   });
 
+  it("passes a meetings draw's platform and since as binds", async () => {
+    const { env: e, calls } = env([{ row_id: 7 }]);
+    const res = await app.request(
+      "/admin/check-sample?type=meetings&seed=20261222&n=30&platform=civicclerk&since=2026-12-21T08:00:00Z",
+      { headers: AUTH },
+      e,
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ since: "2026-12-21T08:00:00Z" });
+    expect(calls[0]!.binds).toEqual(["civicclerk", "2026-12-21T08:00:00Z", 30]);
+  });
+
   it("refuses a bad type, seed, size, category or platform without touching D1", async () => {
     for (const qs of [
       "type=everything&seed=1&n=1",
@@ -65,6 +77,8 @@ describe("GET /admin/check-sample", () => {
       "type=essentials&seed=1&n=1&category=parks",
       "type=agenda_items&seed=1&n=1",
       "type=websites&seed=1&n=1&platform=legistar",
+      "type=meetings&seed=1&n=1&platform=legistar",
+      "type=meeting_sources&seed=1&n=1&platform=legistar&since=today",
     ]) {
       const { env: e, calls } = env();
       const res = await app.request(`/admin/check-sample?${qs}`, { headers: AUTH }, e);

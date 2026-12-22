@@ -1,0 +1,480 @@
+{
+  "kind": "accuracy",
+  "dataset": "meetings",
+  "scope": "Meeting sources first loaded on 2026-12-21, all four platforms pooled: whose portal it is",
+  "measure": "The meetings portal belongs to this government",
+  "sample": "new-meetings-check-2026-12-seed20261222",
+  "checked_on": "2026-12-22",
+  "drawn": 90,
+  "judged": 90,
+  "correct": 90,
+  "bar": 0.95,
+  "method": "Seeded draw from the active meeting sources of the platform whose first meeting was first seen since 2026-12-21T08:00:00Z: key ((meeting_sources.id*48271 + 20261222) mod 2147483647) * ((meeting_sources.id*16807 + 20261223) mod 2147483647) mod 2147483647, ordered by key then id, first 90 (GET /admin/check-sample). Drawn per platform, the first rows of each in key order: agendacenter 36, civicclerk 28, legistar 20, escribe 6; the platforms' shares of the sample are not their shares of the data. Each source fetched once with projects/gap-map/scripts/check-harness.mjs fetch (check-fetch.mjs etiquette: project user agent, robots.txt obeyed, >= 2 s per host; walls recorded, never worked around). Every row was judged by two readers blind to each other, with a third reading of 1. Unreadable rows are not judged; wrong and uncertain count against.",
+  "source": "docs/audits/new-meetings-check-2026-12-22/README.md",
+  "notes": "Readers agreed on 90 of 90 rows they read. Both readers were uncertain about one of the 90 (source 19494). The session that built and ran the check settled it as correct with a page they did not have: the government's own agendas page, which links the portal. Without that the score is 89/90 and its lower bound (94.0%) is below the bar. The readers were two different models. For 26 of the 90 (Legistar, eScribe) robots.txt or a wall kept us from the newest agenda. The draw ran as one query equal to the route's SQL, because the route was not deployed yet. A separate scan of all 630 new sources, not part of this score, found 1 portal of another government and 3 that mix several; none was drawn.",
+  "readers": {
+    "rows": 90,
+    "agreed": 90,
+    "disagreed": 0,
+    "third_readings": 1
+  },
+  "run_card": {
+    "rows": 90,
+    "decided_by_rule": {},
+    "reader_rows": 90,
+    "reader_rows_before": 90,
+    "reader_row_saving_pct": 0
+  },
+  "rows": [
+    {
+      "source_id": 19477,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22162,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22642,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 25868,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22693,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 29044,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22294,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22195,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22143,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22154,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 32310,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22621,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 29047,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22290,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22274,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 25846,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19608,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22186,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 25859,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22577,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22267,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22281,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19511,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22674,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22144,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22275,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22691,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22593,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19603,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22710,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22703,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22643,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22266,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22630,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 25825,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19515,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22662,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 35526,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22178,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 35519,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22526,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22567,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19548,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19525,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19536,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19589,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22296,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19582,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 32292,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19489,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19531,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 25858,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19583,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19539,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19575,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22260,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19507,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22491,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22669,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22113,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19496,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22117,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22663,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19555,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22543,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19460,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22292,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19457,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19488,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19476,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19479,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19528,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19519,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22515,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19553,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19537,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19577,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19503,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19491,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22093,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22227,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19466,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19562,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19462,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22482,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19494,
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "source_id": 19470,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 19550,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22576,
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "source_id": 22481,
+      "verdict": "correct",
+      "decided_by": "readers"
+    }
+  ]
+}

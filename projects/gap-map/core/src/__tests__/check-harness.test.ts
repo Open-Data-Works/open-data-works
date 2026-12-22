@@ -498,7 +498,11 @@ describe("triageRow", () => {
     );
     expect(n).toMatchObject({ decided: false });
     expect(n).not.toHaveProperty("shadow");
-    expect(SHADOW_RULES).toEqual(["legistar_nearest_heading", "legistar_not_an_item"]);
+    expect(SHADOW_RULES).toEqual([
+      "legistar_nearest_heading",
+      "legistar_not_an_item",
+      "meeting_record_and_agenda",
+    ]);
   });
 
   it("every rule is exercised (completeness)", () => {

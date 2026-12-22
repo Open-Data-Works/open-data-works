@@ -20,6 +20,9 @@ D=/tmp/.../check-essentials-meetings-20261222      # outside the repo
 $H draw   --dir $D --type essentials --category meetings --seed 20261222 --n 80 [--exclude ids.txt]
 $H draw   --dir $D --type websites --seed 20261222 --n 100
 $H draw   --dir $D --type agenda_items --platform legistar --seed 20261222 --n 60
+$H draw   --dir $D --type meeting_sources --since 2026-12-21T08:00:00Z --seed 20261222 \
+          --strata agendacenter=36,civicclerk=28,legistar=20,escribe=6      # new portals: whose are they?
+$H draw   --dir $D --type meetings --since ... --seed ... --strata ...       # the meetings of new sources
 $H draw   --dir $D --type rows --rows finding-sample.json --seed 20261222 --n 40   # a finding
 $H fetch  --dir $D            # check-fetch etiquette; resumable; Municode never fetched while paused
 $H triage --dir $D            # certain verdicts; packets.jsonl for the readers
@@ -35,6 +38,17 @@ node projects/gap-map/scripts/release-v1-docs.mjs     # regenerate TRUST.md and 
 - **Seed:** the date (YYYYMMDD). Each type keeps its historical key (`SEED_KEYS`), so the same seed
   reproduces an earlier draw: essentials (seed 20261220) and websites (seed 20261219) were
   reproduced on D1 when the harness was built.
+- **Meetings types:** drawn per platform (`--strata`) from sources first loaded since `--since`. A
+  row is judged on several pages: a source on its portal, the own site and its newest agenda; a
+  meeting on the platform's record and page 1 of its agenda and minutes. Until the route is
+  deployed, `--print-sql` prints the draw's SQL for the D1 connector and `--d1-rows FILE` takes its
+  rows (refused when not in the seed's order, or short without `--frame-complete PLATFORM`). A sample finds a rate, not every bad source: also
+  scan the whole frame for the pattern (`docs/audits/new-meetings-check-2026-12-22/README.md`).
+- **D1 reads:** run the harness's own SQL. An ad-hoc frame query that referenced one CTE twice read
+  30 million rows on 2026-12-22; look at `rows_read` on a narrow version first.
+- **Who breaks ties:** say it with `--reader-note` (it goes into the benchmark's notes, which
+  /accuracy shows). Add there anything that would change the status, such as a third reading that
+  used a page the readers did not have.
 - **Reader answers:** a JSON array of `{n, verdict, kind?}`, one per packet; the verdict is one of
   `READER_VERDICTS` (correct, wrong, uncertain, unreadable). Wrong and uncertain count against; unreadable is not judged. Give
   each reader the check's written rubric and `packets.jsonl` only, never `triage.json`, never the
