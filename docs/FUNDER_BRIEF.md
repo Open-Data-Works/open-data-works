@@ -39,7 +39,7 @@ with the 95% Wilson interval. Full table and methods: [`TRUST.md`](../release/v1
 
 | What was checked                                     | Correct / judged |   Accuracy | 95% CI    | Against the bar |
 | ---------------------------------------------------- | ---------------: | ---------: | --------- | --------------- |
-| Official website (re-check, 2026-12-19)              |          86 / 89 |      96.6% | 90.6–98.8 | below 97%       |
+| Official website (re-check, 2026-12-22)              |        252 / 261 |      96.6% | 93.6–98.2 | below 97%       |
 | No website (confirmed none, re-check 2026-12-14)     |        100 / 100 |     100.0% | 96.3–100  | point passes    |
 | Not yet found (none found, re-check 2026-12-14)      |          96 / 98 |      98.0% | 92.9–99.4 | point passes    |
 | Meetings from own pages (page-v16, 23 states)        |        287 / 292 |      98.3% | 96.1–99.3 | passes          |
@@ -51,14 +51,14 @@ with the 95% Wilson interval. Full table and methods: [`TRUST.md`](../release/v1
 | Roll-call votes: CivicClerk                          |          51 / 52 |      98.1% | 89.9–99.7 | too few judged  |
 | Civic essential locations (seven categories, strict) |   46–76 of 55–89 | 69.9–85.4% | see TRUST | below 95%       |
 
-These are the latest checks (re-checks on 2026-12-14 and 2026-12-19 data, fresh seeds). Earlier
+These are the latest checks (re-checks on 2026-12-14 and 2026-12-22 data, fresh seeds). Earlier
 checks of the same fields read higher (official website 87 / 88 on 2026-12-05) and are listed as
 superseded in [`TRUST.md`](../release/v1/TRUST.md) and on [/accuracy](https://opendataworks.org/accuracy).
 
 Our bar is 95% (97% for websites). "Point passes" means the point estimate meets the bar but the
 interval's lower bound does not; "too few judged" means fewer than 60 rows could be judged, so the
-result is not gated yet. Below the bar: official websites (three of 89 wrong: a county page that is only a
-contact card, a community association's site and a hotel sharing the village's name), Legistar
+result is not gated yet. Below the bar: official websites (nine of 261 wrong or not confirmed, five of them pages
+about the place on a county's or a township association's site), Legistar
 agenda items (mostly section headings), pooled platform meetings, and every civic-essential
 category under the stricter guard rules the re-check applied (counting borderline pages, such as
 a single notice or one permit type, against). Not yet measured on fresh data: the body-name field

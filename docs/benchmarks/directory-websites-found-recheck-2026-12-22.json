@@ -1,0 +1,1581 @@
+{
+  "kind": "accuracy",
+  "dataset": "directory",
+  "scope": "Official website (odw-governments website_url), re-check on 2026-12-22 data after the wrong-website cleanup (PRs #99, #100, #101)",
+  "measure": "The URL is the government's official website",
+  "sample": "accuracy-recheck-2026-12-seed20261222",
+  "checked_on": "2026-12-22",
+  "drawn": 300,
+  "judged": 261,
+  "correct": 252,
+  "bar": 0.97,
+  "method": "Seeded draw from the active governments with government_websites.status found: key ((governments.rowid*48271 + 20261222) mod 2147483647) * ((governments.rowid*16807 + 20261223) mod 2147483647) mod 2147483647, ordered by key then id, leaving out 9 ids drawn by earlier checks, first 300 (GET /admin/check-sample). Each source fetched once with projects/gap-map/scripts/check-harness.mjs fetch (check-fetch.mjs etiquette: project user agent, robots.txt obeyed, >= 2 s per host; walls recorded, never worked around). 39 rows were settled by the harness's certain rules (core/src/check-harness.ts TRIAGE_RULES: nothing_to_read, dead_page); the other 261 were judged by two readers blind to each other, with a third reading of 11. Unreadable rows are not judged; wrong and uncertain count against.",
+  "source": "docs/audits/websites-recheck-2026-12-22.md",
+  "notes": "Failures by kind: county_profile_page 2; association_contact_page 1; county_directory_page 1; county_tax_page 1; dead_404 1; operator_not_shown 1; private_community_site 1; stale_site_with_injected_gambling_links 1. Not judged 39: wall_403 27; no_answer 8; wall_202 2; blank-page 1; http_409 1. If every one were wrong: 252/300. Readers agreed on 257 of 261 rows they read. Close calls counted both ways: 248 to 255 of 261 (95.0% to 97.7%). The third reader is the AI session that ran the check; it used the whole stored page. For two rows both readers had called uncertain, text past the end of the readers' excerpt settled it as right: the county in one, the government's own copyright line in the other (caught by the independent review). Each government's county was added to the readers' sheets. The 9 ids left out were drawn by the 2026-12-14, 2026-12-15 or 2026-12-19 checks; no row of the 2026-12-05 or 2026-12-18 checks, or listed by the 2026-12-22 cleanup, fell in this draw. No id list was kept for the 2026-12-01 audit, the cleanup's 150-row blind sample or the pages the cleanup judged by rule, so some of those may be judged again here.",
+  "readers": {
+    "rows": 261,
+    "agreed": 257,
+    "disagreed": 4,
+    "third_readings": 11
+  },
+  "run_card": {
+    "rows": 300,
+    "decided_by_rule": {
+      "nothing_to_read": 38,
+      "dead_page": 1
+    },
+    "reader_rows": 261,
+    "reader_rows_before": 300,
+    "reader_row_saving_pct": 13
+  },
+  "rows": [
+    {
+      "government_id": "161839",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "193888",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "128028",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "169170",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "161066",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "174446",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "191554",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "176423",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "114938",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "131754",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "177023",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "131696",
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "government_id": "112286",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "225612",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "131340",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "113505",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "174292",
+      "verdict": "not_judged",
+      "kind": "wall_202",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "161817",
+      "verdict": "wrong",
+      "kind": "dead_404",
+      "decided_by": "rule:dead_page"
+    },
+    {
+      "government_id": "109648",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "133221",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "160785",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "170654",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "131283",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "131384",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "190532",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "172557",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "170645",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "132994",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "135968",
+      "verdict": "not_judged",
+      "kind": "no_answer",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "162180",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "164741",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "166864",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "136399",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "109545",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "164320",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "161062",
+      "verdict": "not_judged",
+      "kind": "http_409",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "170950",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "164729",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "128668",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "190976",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "130765",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "128117",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "109518",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "166830",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "163559",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "194057",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "172313",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "208051",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "176835",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "131292",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "167820",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "170453",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "170407",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "169713",
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "government_id": "109488",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "191185",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "106491",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "100244",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "194713",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "184226",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "135033",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "165737",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "161420",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "169706",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "208213",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "168632",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "115194",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "130015",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "101951",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "138635",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "192045",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "171091",
+      "verdict": "not_judged",
+      "kind": "no_answer",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "162661",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "160832",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "111613",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "113706",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "164335",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "132725",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "123086",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "209760",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "239780",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "170960",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "163166",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "174536",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "136748",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "186662",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "110890",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "164477",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "203915",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "130261",
+      "verdict": "wrong",
+      "kind": "operator_not_shown",
+      "decided_by": "third"
+    },
+    {
+      "government_id": "221122",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "136958",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "111889",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "212085",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "171152",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "176271",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "104722",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "161425",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "209114",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "138613",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "126960",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "176675",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "166884",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "169153",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "173485",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "135813",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "170315",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "170434",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "208853",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "129075",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "104688",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "165767",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "110061",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "169999",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "173656",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "169439",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "135102",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "124273",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "133199",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "131234",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "164253",
+      "verdict": "not_judged",
+      "kind": "no_answer",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "191598",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "129431",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "161790",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "191367",
+      "verdict": "wrong",
+      "kind": "county_profile_page",
+      "decided_by": "third"
+    },
+    {
+      "government_id": "205694",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "166316",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "172535",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "171102",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "129284",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "202475",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "174006",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "208856",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "102363",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "133609",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "171282",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "176870",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "124985",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "191205",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "205655",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "209315",
+      "verdict": "not_judged",
+      "kind": "no_answer",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "109170",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "161178",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "160686",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "110092",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "165749",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "124869",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "132748",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "205133",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "160870",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "193413",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "165861",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "177357",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "187673",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "209349",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "209589",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "170199",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "162287",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "211755",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "204959",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "163699",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "166139",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "128526",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "131290",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "208967",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "108360",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "204834",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "161472",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "113610",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "106874",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "106395",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "211673",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "106383",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "165899",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "169493",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "168746",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "170373",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "190410",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "209808",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "184258",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "169438",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "204630",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "132493",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "173627",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "215831",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "174383",
+      "verdict": "correct",
+      "decided_by": "third"
+    },
+    {
+      "government_id": "103885",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "163611",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "185819",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "130223",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "191076",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "161193",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "166929",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "205556",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "173859",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "130178",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "172318",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "170135",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "209772",
+      "verdict": "wrong",
+      "kind": "stale_site_with_injected_gambling_links",
+      "decided_by": "third"
+    },
+    {
+      "government_id": "124231",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "131335",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "183808",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "114555",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "167146",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "174953",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "192270",
+      "verdict": "not_judged",
+      "kind": "blank-page",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "136501",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "166212",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "129473",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "106972",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "222222",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "185311",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "170341",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "127635",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "131359",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "213623",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "124925",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "102243",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "162439",
+      "verdict": "not_judged",
+      "kind": "no_answer",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "184770",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "177488",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "204427",
+      "verdict": "wrong",
+      "kind": "county_profile_page",
+      "decided_by": "third"
+    },
+    {
+      "government_id": "123733",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "164315",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "204833",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "166580",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "112077",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "162254",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "124214",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "165817",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "173097",
+      "verdict": "wrong",
+      "kind": "association_contact_page",
+      "decided_by": "third"
+    },
+    {
+      "government_id": "204896",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "184584",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "140641",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "198293",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "201631",
+      "verdict": "not_judged",
+      "kind": "no_answer",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "135287",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "193737",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "211347",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "183757",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "184091",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "211863",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "186978",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "161126",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "109582",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "102558",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "106000",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "207651",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "125321",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "171082",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "212200",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "138623",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "172699",
+      "verdict": "not_judged",
+      "kind": "no_answer",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "131455",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "162567",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "106440",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "166773",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "208444",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "162454",
+      "verdict": "wrong",
+      "kind": "private_community_site",
+      "decided_by": "third"
+    },
+    {
+      "government_id": "162220",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "107729",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "170308",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "170263",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "127609",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "175910",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "191243",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "133805",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "160547",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "126954",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "160791",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "225780",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "167537",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "161712",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "184736",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "108364",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "212213",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "131439",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "185969",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "111625",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "171358",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "133652",
+      "verdict": "not_judged",
+      "kind": "wall_202",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "164695",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "171698",
+      "verdict": "wrong",
+      "kind": "county_tax_page",
+      "decided_by": "third"
+    },
+    {
+      "government_id": "170989",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "191403",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "123165",
+      "verdict": "not_judged",
+      "kind": "wall_403",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "208302",
+      "verdict": "not_judged",
+      "kind": "no_answer",
+      "decided_by": "rule:nothing_to_read"
+    },
+    {
+      "government_id": "209266",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "217010",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "201733",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "171438",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "175682",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "205260",
+      "verdict": "wrong",
+      "kind": "county_directory_page",
+      "decided_by": "third"
+    },
+    {
+      "government_id": "102402",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "169483",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "172484",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "129424",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "103798",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "110846",
+      "verdict": "correct",
+      "decided_by": "readers"
+    },
+    {
+      "government_id": "101817",
+      "verdict": "correct",
+      "decided_by": "readers"
+    }
+  ]
+}

@@ -212,10 +212,10 @@ essential location traces to a stored page. The run log (`flow_runs`) is append-
 
 ## Known errors and limits
 
-- **Not every site is right.** The latest check (2026-12-19, seed 20261219) judged 86 of 89
-  sampled websites correct (96.6%, 95% CI 90.6–98.8), below the 97% bar; the three wrong ones are
-  a county page that is only a contact card, a community association's site and a hotel that
-  shares the village's name (`release/v1/TRUST.md`). Earlier checks read 90 of 94 (2026-12-18),
+- **Not every site is right.** The latest check (2026-12-22, seed 20261222) judged 252 of 261
+  sampled websites correct (96.6%, 95% CI 93.6–98.2), below the 97% bar; 39 more could not be read.
+  Five of the nine misses are pages about the place on a county's or a township association's site
+  (`release/v1/TRUST.md`). Earlier checks read 86 of 89 (2026-12-19), 90 of 94 (2026-12-18),
   84 of 89 (2026-12-15) and 87 of 88 (the v1 audit, 2026-12-05).
   Wrong sites also make layer 2 wrong for that government.
 - **Civic-essential locations are below the bar.** The 2026-12-14 re-check, under the
