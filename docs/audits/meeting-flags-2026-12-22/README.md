@@ -57,7 +57,7 @@ a cancellation in their title, body or a document label:
   "March and April" on a March 31 row.
 - The 7 to clear are all "Request for Cancellation of Taxes". They were read by the builder, not blind.
 - The rule still misses some. Of 18 unflagged rows mixed in as decoys, the reader called 8 cancelled.
-- An independent review of the code then found wrong flags on made-up labels and titles (another day
+- Two independent reviews of the code then found wrong flags on made-up labels and titles (another day
   with no year, reports that mention cancellations, boards named after taxes). The rule was tightened; the
   dry run gives the same 501 and 7, so the blind check still applies.
 - Cross-check of the 501: 1 has minutes (219435), 3 have a video link, none has a decided item.

@@ -45,13 +45,23 @@ const MEETING_CANCELLATIONS_RE = /\bmeeting cancel{1,2}ations\b/i;
 const CANCEL_LABEL_RE =
   /^\W*cancel\s*[-–—:]|[-–—:]\s*cancel\W*$|\bcancel notice\b|\bnotice to cancel\b/i;
 
+/** Words for a meeting or the body that holds it. */
+const MEETING_WORDS =
+  "(?:meetings?|hearings?|sessions?|workshops?|boards?|commissions?|(?:sub)?committees?|councils?|authorit(?:y|ies)|reuni[oó]n)";
+
 /**
  * The cancellation of a thing, which a held meeting takes up: "Request for Cancellation of Taxes",
  * "Public hearing on cancellation of franchise agreement". Up to three words may stand between. Not
  * when the phrase goes on to name a meeting or its body: "Cancellation of Tax Board Meeting".
  */
-const CANCELLED_THING_RE =
-  /\bcancel{1,2}ations?\s+of\s+(?:[\w'&-]+\s+){0,3}?(?:tax(?:es)?|assessments?|contracts?|agreements?|leases?|franchises?|warrants?|che(?:ck|que)s|bonds?|debts?|liens?|permits?|licen[cs]es?|polic(?:y|ies)|easements?|elections?|encumbrances?|purchase orders?)\b(?!(?:\s+(?!(?:at|by|for|from|on|to|with)\b)[\w'&]+){0,4}?\s+(?:meetings?|hearings?|sessions?|workshops?|boards?|commissions?|committees?|councils?|authorit(?:y|ies))\b)/gi;
+const CANCELLED_THING_RE = new RegExp(
+  // The words between never name a meeting, its body or a reason: "Cancellation of Board of
+  // Elections", "Cancellation of Meeting Due to Election".
+  `\\bcancel{1,2}ations?\\s+of\\s+(?:(?!(?:${MEETING_WORDS}|due|for|because)\\b)(?=[\\w'&-]*\\w)[\\w'&-]+\\s+){0,3}?` +
+    "(?:tax(?:es)?|assessments?|contracts?|agreements?|leases?|franchises?|warrants?|che(?:ck|que)s|bonds?|debts?|liens?|permits?|licen[cs]es?|polic(?:y|ies)|easements?|elections?|encumbrances?|purchase orders?)\\b" +
+    `(?!(?:[\\s,/]+(?!(?:at|between|by|for|from|on|per|to|with)\\b)[\\w'&]+){0,4}?[\\s,/]+${MEETING_WORDS}\\b)`,
+  "gi",
+);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -99,6 +109,11 @@ function namedDays(text: string): string[] {
   for (const m of text.matchAll(/(?<![\d/.-])(\d{1,2})[-/.](\d{1,2})(?![\d/]|[-.]\d)/g))
     add(Number(m[1]), Number(m[2]));
   for (const m of text.matchAll(/(?<!\d)20\d{2}(\d{2})(\d{2})(?!\d)/g))
+    add(Number(m[1]), Number(m[2]));
+  // "11042026", "110426", "11 04 2026".
+  for (const m of text.matchAll(/(?<!\d)(\d{2})(\d{2})(?:20)?\d{2}(?!\d)/g))
+    add(Number(m[1]), Number(m[2]));
+  for (const m of text.matchAll(/(?<!\d)(\d{1,2}) (\d{1,2}) (?:20)?\d{2}(?!\d)/g))
     add(Number(m[1]), Number(m[2]));
   return out;
 }
@@ -156,8 +171,6 @@ export function titleSaysCancelled(title: string | null, date: string): boolean 
   );
 }
 
-const MEETING_WORDS =
-  "(?:meetings?|hearings?|sessions?|workshops?|boards?|commissions?|committees?|councils?|reuni[oó]n)";
 const CANCELLATION_NOUN = "(?:cancel{1,3}ation|cancelaci[oó]n)";
 /**
  * A label that is itself a notice, not a report or item that mentions a cancellation ("Cancelled
@@ -170,11 +183,15 @@ const NOTICE_LABEL_RE = new RegExp(
     `${CANCELLATION_NOUN}\\s+(?:of|de)\\s+(?:${MONTHS.join("|")})(?![a-z])`,
     `${CANCEL_WORD}\\s(?:[^\\s]+\\s){0,8}?${MEETING_WORDS}\\b`,
     `^\\W*${CANCEL_WORD}\\s*(?:[-–—:;,.|]|$)`,
-    `${CANCEL_WORD}\\W*(?:\\(pdf\\))?\\W*$`,
+    `${CANCEL_WORD}\\W*(?:\\(pdf\\)\\W*)?$`,
     `${MEETING_WORDS}\\s+(?:(?:is|was|has|been)\\s+){0,2}${CANCEL_WORD}`,
   ].join("|"),
   "i",
 );
+
+/** A paper about a cancellation, not a notice of one: "Cancellation Policy", "Tax Cancellation Request". */
+const OTHER_PAPER_RE =
+  /\b(?:resolutions?|ordinances?|polic(?:y|ies)|reports?|requests?|contracts?|agreements?|che(?:ck|que)s?|warrants?|registers?|projects?|invoices?|permits?)\b/i;
 
 /**
  * Whether the label of a document listed on a meeting is a notice that the meeting on `date` was
@@ -184,7 +201,7 @@ export function labelSaysCancelled(label: string | null, date: string): boolean 
   if (!label) return false;
   const line = plain(label);
   const rest = cancellation(line);
-  if (rest === null || !datesAllow(line, date)) return false;
+  if (rest === null || OTHER_PAPER_RE.test(line) || !datesAllow(line, date)) return false;
   return (
     NOTICE_LABEL_RE.test(rest) || MEETING_CANCELLATIONS_RE.test(rest) || CANCEL_LABEL_RE.test(rest)
   );

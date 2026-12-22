@@ -27,12 +27,15 @@ describe.each([
     "Cancelación de la reunión ordinaria (PDF)",
     "Notice of Cancellation of Regular Meeting",
     "Cancellation Notice for 11-18-2026 and 12-02-2026",
-    "Request for Cancellation of Taxes || CANCELLED",
     // The body's own name holds a word for a thing that can be cancelled.
     "Notice of Cancellation of Board of Tax Assessment Meeting",
     "Cancellation of Assessment Appeals Board Meeting",
     "Notice of Cancellation of Election Commission Meeting",
-    "Notice of Cancelation of Planning and Permit Hearing",
+    "Notice of Cancellation of Board of Elections",
+    "Cancellation of Elections/Voter Registration Board Meeting",
+    // A reason, not the thing cancelled.
+    "Cancellation of Meeting Due to Election",
+    "Notice of Cancellation of Meeting - Election Day",
     // Days without a year, and other ways to write one.
     "Cancelation Notice - November 18",
     "Notice of Cancelation 11/18",
@@ -56,6 +59,11 @@ describe.each([
     "Notice of Cancelation 11/4",
     "Notice of Cancelation - 4 November 2026",
     "Cancelation Notice 20261104",
+    "Cancelation Notice 11042026",
+    "Cancelation Notice 110426",
+    "Cancelation Notice 11 04 2026",
+    // The other party to a contract is not the body that meets.
+    "Cancellation of Contract between Sample City and Water Authority",
     // Words that only look like it.
     "Schedule of Agendas & Cancellations",
     "Cancel on aging meeting agenda",
@@ -77,6 +85,12 @@ describe.each([
 describe("labelSaysCancelled reads notices only", () => {
   it.each([
     "Cancelled Checks Report",
+    "Cancellation Policy (PDF)",
+    "Contract Cancellation Letter",
+    "Tax Cancellation Request",
+    "Resolution Declaring Election Cancelled",
+    "Cancelled Check Register - Council",
+    "Resolution - Cancellation of Holiday Week Meeting",
     "Report - Cancelled Projects",
     "Public Hearing on cancelled contract",
     "Resolution approving cancellation of the interlocal",
@@ -91,6 +105,20 @@ describe("labelSaysCancelled reads notices only", () => {
 });
 
 describe("a title in today's spelling, against a label", () => {
+  it.each([
+    "Request for Cancellation of Taxes || CANCELLED",
+    "Notice of Cancellation of Planning and Permit Hearing",
+  ])("flags a title that also names a thing: %s", (t) =>
+    expect(titleSaysCancelled(t, D)).toBe(true),
+  );
+
+  it("stays fast on hostile input", () => {
+    const start = Date.now();
+    labelSaysCancelled(`cancelled ${"!".repeat(100_000)}x`, D);
+    titleSaysCancelled(`cancellation of ${"a ".repeat(50_000)}`, D);
+    expect(Date.now() - start).toBeLessThan(2000);
+  });
+
   it.each(["Cancelled. Next meeting January 6, 2027", "CANCELLED - POSTED 11/12/2026 @ 1:41 PM"])(
     "flags the title whatever dates it names, never the label: %s",
     (t) => {
