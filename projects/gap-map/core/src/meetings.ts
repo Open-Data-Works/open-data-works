@@ -1095,7 +1095,8 @@ export function parseEscribeMeetings(text: string, tenant: string): ParsedListin
       recordSaysCancelled({ date, title: name, documentLabels: documents.map((d) => d.label) });
     meetings.push({
       vendorEventId: id,
-      body: type && !CANCELLED_RE.test(type) ? bodyName(type) : null,
+      body:
+        type && !CANCELLED_RE.test(type) && !titleSaysCancelled(type, date) ? bodyName(type) : null,
       title: name,
       meetingDate: date,
       meetingTime: start && start.length >= 16 ? clockTime(start.slice(11, 16)) : null,

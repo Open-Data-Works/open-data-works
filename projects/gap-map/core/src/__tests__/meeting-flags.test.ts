@@ -28,6 +28,16 @@ describe.each([
     "Notice of Cancellation of Regular Meeting",
     "Cancellation Notice for 11-18-2026 and 12-02-2026",
     "Request for Cancellation of Taxes || CANCELLED",
+    // The body's own name holds a word for a thing that can be cancelled.
+    "Notice of Cancellation of Board of Tax Assessment Meeting",
+    "Cancellation of Assessment Appeals Board Meeting",
+    "Notice of Cancellation of Election Commission Meeting",
+    "Notice of Cancelation of Planning and Permit Hearing",
+    // Days without a year, and other ways to write one.
+    "Cancelation Notice - November 18",
+    "Notice of Cancelation 11/18",
+    "Cancelation Notice 18 November 2026",
+    "Cancelation Notice 20261118",
   ])("cancelled: %s", (t) => expect(saysCancelled(t, D)).toBe(true));
 
   it.each([
@@ -42,6 +52,10 @@ describe.each([
     "10.18.26 Cancelation Notice",
     "Sample Board Meeting Cancelation October",
     "Letter re cancel 11.4.2026 meeting and reschedule to 11.18.2026",
+    "Cancelation Notice - November 4",
+    "Notice of Cancelation 11/4",
+    "Notice of Cancelation - 4 November 2026",
+    "Cancelation Notice 20261104",
     // Words that only look like it.
     "Schedule of Agendas & Cancellations",
     "Cancel on aging meeting agenda",
@@ -58,6 +72,22 @@ describe.each([
     expect(saysCancelled("Cancelled; items may move", D)).toBe(true);
     expect(saysCancelled("Notice of Cancelation May 2026", D)).toBe(false);
   });
+});
+
+describe("labelSaysCancelled reads notices only", () => {
+  it.each([
+    "Cancelled Checks Report",
+    "Report - Cancelled Projects",
+    "Public Hearing on cancelled contract",
+    "Resolution approving cancellation of the interlocal",
+    "Cancellation Notice - November 4",
+  ])("not a notice of this meeting: %s", (t) => expect(labelSaysCancelled(t, D)).toBe(false));
+  it.each([
+    "Sample Committee Cancellation 11-18-26",
+    "Cancellation Due to Lack of Quorum",
+    "Cancellation Notice of November 18, 2026",
+    "SAMPLE CITY NOTICE OF CANCELLATION OF SPECIAL CITY COUNCIL MEETING ON NOVEMBER 18, 2026",
+  ])("a notice: %s", (t) => expect(labelSaysCancelled(t, D)).toBe(true));
 });
 
 describe("a title in today's spelling, against a label", () => {

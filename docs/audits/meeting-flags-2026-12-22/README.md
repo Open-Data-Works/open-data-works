@@ -13,7 +13,9 @@ platform and nothing was written to production.
 | (b) minutes that name another meeting's date (`other_date`) |   48 |     48 |    44 | 91.7% | 80.4-96.7% | Not ready |
 
 **Neither known failure is caught.** 741635 (CivicClerk) and 764978 (AgendaCenter) can only be seen in
-their documents. No text of either is stored, and their titles and document labels are plain.
+their documents, as far as the stored rows show: no text of either is stored, and their titles and
+document labels are plain. The raw CivicClerk listing also has a file name, which the row does not keep
+when the file has a type; for 741635 it was not checked.
 
 ## What is stored
 
@@ -32,11 +34,14 @@ hold item titles and not the first page.
 
 ## Rule (a): the platform's record
 
-`core/src/meeting-flags.ts`, used by all four listing parsers. It adds misspellings ("Cancelation",
+`core/src/meeting-flags.ts`, called by all four listing parsers: on titles for AgendaCenter and
+CivicClerk, on the body for Legistar, and on type, name and document labels for eScribe. Legistar's
+agenda status and comment keep the old pattern, because neither is in D1 to test a wider one on; labels
+on the other platforms gave no new flag. It adds misspellings ("Cancelation",
 "CANCELLD"), Spanish, "- Cancel", Legistar bodies ("… - CANCELLED") and the "Notice of Cancellation"
 document that eScribe lists on a meeting it never renames. A title in a newly read spelling, or any
 document label, that names a date must name this meeting's. The cancellation of a thing (taxes, a
-contract) no longer counts.
+contract) no longer counts, unless the phrase goes on to name a meeting ("… of Tax Board Meeting").
 
 Dry run over the 24,369 stored rows (a row per meeting and matching document) that are flagged or mention
 a cancellation in their title, body or a document label:
@@ -52,6 +57,9 @@ a cancellation in their title, body or a document label:
   "March and April" on a March 31 row.
 - The 7 to clear are all "Request for Cancellation of Taxes". They were read by the builder, not blind.
 - The rule still misses some. Of 18 unflagged rows mixed in as decoys, the reader called 8 cancelled.
+- An independent review of the code then found wrong flags on made-up labels and titles (another day
+  with no year, reports that mention cancellations, boards named after taxes). The rule was tightened; the
+  dry run gives the same 501 and 7, so the blind check still applies.
 - Cross-check of the 501: 1 has minutes (219435), 3 have a video link, none has a decided item.
 
 **Limits.** The rule was tuned on this same list, so the check is blind but not a fresh holdout. It

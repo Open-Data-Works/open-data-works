@@ -1437,6 +1437,28 @@ describe("the cancelled flag, read from the platform's own record (meeting-flags
     expect(out.meetings.map((m) => m.cancelled)).toEqual([true, false, false]);
   });
 
+  it("AgendaCenter: a new spelling, held to the meeting's date, never a business item", () => {
+    const row = (n: number, title: string) =>
+      `<tr class="catAgendaRow"><p><a href="/AgendaCenter/ViewFile/Agenda/_11022026-${n}">${title}</a></p></tr>`;
+    const page =
+      '<a aria-controls="category-panel-7" href="#">Sample Board</a><span id="section7">' +
+      row(1, "Sample Board Cancelation Notice") +
+      row(2, "Request for Cancellation of Taxes") +
+      row(3, "Sample Board CANCELLD October 5, 2026") +
+      row(4, "Notice of Cancellation of Tax Board Meeting") +
+      "</span>";
+    const out = parseAgendaCenterPage(page, "https://x.gov");
+    expect(out.meetings.map((m) => m.cancelled)).toEqual([true, false, false, true]);
+  });
+
+  it("eScribe: a meeting type in a new spelling flags the meeting and is no body", () => {
+    const d = [
+      { ID: "a", StartDate: "2026/01/05 18:00:00", MeetingType: "Sample Board - CANCELLD" },
+    ];
+    const [m] = parseEscribeMeetings(JSON.stringify({ d }), "pub-x").meetings;
+    expect(m).toMatchObject({ cancelled: true, body: null });
+  });
+
   it("eScribe: a cancellation notice among the documents, held to the meeting's date", () => {
     const event = (ID: string, Title: string) => ({
       ID,

@@ -884,8 +884,9 @@ verdict, note}]}` (≤ 50 a post; unknown ids refuse the post; a target the samp
      resumable with `--after-id`). It re-parses the stored answer each row was written from
      (`meetings.snapshot_id`), writes only body and title (or the flag, below), keeps the snapshot, skips a row a load
      changed meanwhile, and logs flow `meetings_reshape`.
-   - **Cancelled meetings:** `meetings.cancelled` is what the platform's own record says (title, body,
-     document labels), decided only by `core/src/meeting-flags.ts`; every load rewrites it. After a
+   - **Cancelled meetings:** `meetings.cancelled` is what the platform's own record says, read with
+     `core/src/meeting-flags.ts` (Legistar's status and comment are still tested in its parser);
+     every load rewrites it. After a
      change there, run the same script with `--field cancelled` (writes only the flag). Never set the
      flag from a document's text: the next load would undo it, and the text rules are not ready
      (`docs/audits/meeting-flags-2026-12-22/README.md`).

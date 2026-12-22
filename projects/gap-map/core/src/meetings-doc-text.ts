@@ -291,7 +291,7 @@ function forDates(text: string): string {
     .replace(/(?<=\d)[Oo](?=[\d/.-])|(?<=[\d/.-])[Oo](?=\d)/g, "0")
     .replace(/(?<=\d)\s+,\s*(?=\d)/g, ", ")
     .replace(/\bl(?=\d(?:st|nd|rd|th)\b)/g, "1")
-    .replace(/(?<![\d/])(\d{1,2})\s?\/\s?(\d{1,2})\s?\/\s?(\d{4}|\d{2})(?![\d/])/g, "$1/$2/$3");
+    .replace(/(?<![\d/])(\d{1,2})\s?\/\s?(\d{1,2})\s?\/\s?(\d{4})(?![\d/])/g, "$1/$2/$3");
   for (const [re, month] of MISSPELT_MONTHS) out = out.replace(re, month);
   const number = (tens: string | undefined, unit: string): string => {
     const lower = unit.toLowerCase();

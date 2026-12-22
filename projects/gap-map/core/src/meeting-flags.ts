@@ -47,10 +47,11 @@ const CANCEL_LABEL_RE =
 
 /**
  * The cancellation of a thing, which a held meeting takes up: "Request for Cancellation of Taxes",
- * "Public hearing on cancellation of franchise agreement". Up to three words may stand between.
+ * "Public hearing on cancellation of franchise agreement". Up to three words may stand between. Not
+ * when the phrase goes on to name a meeting or its body: "Cancellation of Tax Board Meeting".
  */
 const CANCELLED_THING_RE =
-  /\bcancel{1,2}ations?\s+of\s+(?:[\w'&-]+\s+){0,3}?(?:tax(?:es)?|assessments?|contracts?|agreements?|leases?|franchises?|warrants?|che(?:ck|que)s|bonds?|debts?|liens?|permits?|licen[cs]es?|polic(?:y|ies)|easements?|elections?|encumbrances?|purchase orders?)\b/gi;
+  /\bcancel{1,2}ations?\s+of\s+(?:[\w'&-]+\s+){0,3}?(?:tax(?:es)?|assessments?|contracts?|agreements?|leases?|franchises?|warrants?|che(?:ck|que)s|bonds?|debts?|liens?|permits?|licen[cs]es?|polic(?:y|ies)|easements?|elections?|encumbrances?|purchase orders?)\b(?!(?:\s+(?!(?:at|by|for|from|on|to|with)\b)[\w'&]+){0,4}?\s+(?:meetings?|hearings?|sessions?|workshops?|boards?|commissions?|committees?|councils?|authorit(?:y|ies))\b)/gi;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -76,6 +77,32 @@ function fullDates(text: string): string[] {
   return out;
 }
 
+/**
+ * The days a text names, as MM-DD, with or without a year: the full dates, "November 4", "4 November
+ * 2026", "11/4", "11-4", "20261104".
+ */
+function namedDays(text: string): string[] {
+  const out = fullDates(text).map((d) => d.slice(5));
+  const add = (m: number, day: number) => {
+    if (m >= 1 && m <= 12 && day >= 1 && day <= 31) out.push(`${pad(m)}-${pad(day)}`);
+  };
+  MONTHS.forEach((name, i) => {
+    const after = new RegExp(`(?<![a-z])${name}\\.?\\s{0,3}(\\d{1,2})(?!\\d)`, "gi");
+    const before = new RegExp(
+      `(?<![\\d/.-])(\\d{1,2})(?:st|nd|rd|th)?\\s{1,3}(?:of\\s)?${name}(?![a-z])`,
+      "gi",
+    );
+    for (const m of text.matchAll(after)) add(i + 1, Number(m[1]));
+    // "November 4 December" names November 4, not 4 December.
+    for (const m of text.replace(after, " ").matchAll(before)) add(i + 1, Number(m[1]));
+  });
+  for (const m of text.matchAll(/(?<![\d/.-])(\d{1,2})[-/.](\d{1,2})(?![\d/]|[-.]\d)/g))
+    add(Number(m[1]), Number(m[2]));
+  for (const m of text.matchAll(/(?<!\d)20\d{2}(\d{2})(\d{2})(?!\d)/g))
+    add(Number(m[1]), Number(m[2]));
+  return out;
+}
+
 /** The months a text names in words (1-12). "may" is a month only beside a number: "may be cancelled". */
 function namedMonths(text: string): number[] {
   return MONTHS.flatMap((name, i) => {
@@ -88,11 +115,11 @@ function namedMonths(text: string): number[] {
 /**
  * Whether the text's dates leave room for the meeting on `date`: it names no date, or it names
  * this one. The same month and day in another year is a year typo ("01.01.25" on a January 1, 2026
- * meeting). With no full date, a month named in words must be the meeting's.
+ * meeting). With no day named, a month named in words must be the meeting's.
  */
 function datesAllow(text: string, date: string): boolean {
-  const dates = fullDates(text);
-  if (dates.length > 0) return dates.some((d) => d.slice(5) === date.slice(5));
+  const days = namedDays(text);
+  if (days.length > 0) return days.includes(date.slice(5));
   const months = namedMonths(text);
   return months.length === 0 || months.includes(Number(date.slice(5, 7)));
 }
@@ -129,6 +156,26 @@ export function titleSaysCancelled(title: string | null, date: string): boolean 
   );
 }
 
+const MEETING_WORDS =
+  "(?:meetings?|hearings?|sessions?|workshops?|boards?|commissions?|committees?|councils?|reuni[oó]n)";
+const CANCELLATION_NOUN = "(?:cancel{1,3}ation|cancelaci[oó]n)";
+/**
+ * A label that is itself a notice, not a report or item that mentions a cancellation ("Cancelled
+ * Checks Report", "Resolution approving cancellation of the interlocal"): it says cancellation
+ * (of a meeting, if of anything), or sets the word off at either end, or ties it to a meeting.
+ */
+const NOTICE_LABEL_RE = new RegExp(
+  [
+    `${CANCELLATION_NOUN}(?![a-z])(?!\\s+(?:of|de)\\s+[a-z])`,
+    `${CANCELLATION_NOUN}\\s+(?:of|de)\\s+(?:${MONTHS.join("|")})(?![a-z])`,
+    `${CANCEL_WORD}\\s(?:[^\\s]+\\s){0,8}?${MEETING_WORDS}\\b`,
+    `^\\W*${CANCEL_WORD}\\s*(?:[-–—:;,.|]|$)`,
+    `${CANCEL_WORD}\\W*(?:\\(pdf\\))?\\W*$`,
+    `${MEETING_WORDS}\\s+(?:(?:is|was|has|been)\\s+){0,2}${CANCEL_WORD}`,
+  ].join("|"),
+  "i",
+);
+
 /**
  * Whether the label of a document listed on a meeting is a notice that the meeting on `date` was
  * cancelled. A document can be another meeting's, so its dates always count.
@@ -136,7 +183,11 @@ export function titleSaysCancelled(title: string | null, date: string): boolean 
 export function labelSaysCancelled(label: string | null, date: string): boolean {
   if (!label) return false;
   const line = plain(label);
-  return cancellation(line) !== null && datesAllow(line, date);
+  const rest = cancellation(line);
+  if (rest === null || !datesAllow(line, date)) return false;
+  return (
+    NOTICE_LABEL_RE.test(rest) || MEETING_CANCELLATIONS_RE.test(rest) || CANCEL_LABEL_RE.test(rest)
+  );
 }
 
 /**

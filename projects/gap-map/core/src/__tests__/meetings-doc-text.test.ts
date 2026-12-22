@@ -51,6 +51,10 @@ describe("classifyDocText", () => {
     expect(classifyDocText(row({ meeting_date: "2025-10-13" }), portVue, l3th)).toEqual({
       verdict: "fits",
     });
+    // Spaced two-digit numbers are lots and votes as often as dates.
+    expect(
+      classifyDocText(row(), portVue, "PORT VUE BOROUGH COUNCIL Lots 4 / 5 / 26 reviewed"),
+    ).not.toMatchObject({ verdict: "contradicts" });
     // The same forms naming another day still contradict.
     expect(
       classifyDocText(row(), portVue, "PORT VUE BOROUGH COUNCIL minutes of 3 / 3 / 2025 meeting"),
