@@ -810,7 +810,9 @@ export function websiteUrlFor(
  * (websiteHostRank 2): a forwarding domain, a shortener or another body's host keeps the landing.
  * The candidate's scheme and host (the address that answered, http when the source gave none),
  * with the landing's path and query: a stale deep path the redirect left behind is not kept.
- * Null otherwise (the landing stands).
+ * On wixsite.com the first path segment is the site's name at Wix, not a page: worthcountymo.us
+ * lands on <account>.wixsite.com/worthcountymo and has no /worthcountymo of its own (Worth County
+ * MO, Herndon PA), so it is dropped. Null otherwise (the landing stands).
  */
 function ownDomainBehindOrigin(
   finalUrl: string,
@@ -827,6 +829,7 @@ function ownDomainBehindOrigin(
     const front = new URL(own);
     out.protocol = front.protocol;
     out.host = front.host;
+    if (landed.endsWith(".wixsite.com")) out.pathname = out.pathname.replace(/^\/[^/]+/, "") || "/";
     out.username = "";
     out.password = "";
     return out.toString();
