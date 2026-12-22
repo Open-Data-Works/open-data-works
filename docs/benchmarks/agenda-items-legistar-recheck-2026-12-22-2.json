@@ -1,7 +1,7 @@
 {
   "kind": "accuracy",
   "dataset": "agenda_items",
-  "scope": "Agenda items, Legistar, fresh check after headings part 4 and the reshape of 2026-12-22",
+  "scope": "Agenda items, Legistar, re-check on 2026-12-22 data after headings part 4 and the reshape",
   "measure": "Title, number, section, outcome, attachments",
   "sample": "accuracy-recheck-seed20261229",
   "checked_on": "2026-12-22",
