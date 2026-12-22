@@ -173,6 +173,33 @@ describe("POST /admin/sources/:source/load", () => {
     expect(await badType.text()).toContain("township");
   });
 
+  it("lists stored pages for the rules replay, and refuses a malformed cursor or id", async () => {
+    const { env: e } = env(null);
+    const ok = await app.request("/admin/websites/stored-pages?after=5", { headers: AUTH }, e);
+    expect(await ok.json()).toEqual({ items: [], next_after: null, max_limit: 1000 });
+    for (const [path, status] of [
+      ["?after=x", 400],
+      ["?limit=0", 400],
+      ["/x", 400],
+      ["/7", 404],
+    ] as const) {
+      const res = await app.request(`/admin/websites/stored-pages${path}`, { headers: AUTH }, e);
+      expect(res.status, path).toBe(status);
+    }
+    expect((await app.request("/admin/websites/stored-pages/7", {}, e)).status).toBe(401);
+    const page = {
+      ...e,
+      GAPMAP_DB: {
+        prepare: () => ({ bind: () => ({ first: () => Promise.resolve({ key: "k7" }) }) }),
+      } as unknown as D1Database,
+      SOURCES: {
+        get: (key: string) => Promise.resolve({ text: () => Promise.resolve(`stored at ${key}`) }),
+      } as unknown as R2Bucket,
+    };
+    const one = await app.request("/admin/websites/stored-pages/7", { headers: AUTH }, page);
+    expect(await one.json()).toEqual({ id: 7, body: "stored at k7" });
+  });
+
   it("lists vendor-origin websites and refuses a malformed state", async () => {
     const { env: e } = env();
     const ok = await app.request(

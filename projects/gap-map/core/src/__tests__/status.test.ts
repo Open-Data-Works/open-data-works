@@ -68,6 +68,9 @@ describe("directoryStatus", () => {
       ["SCAN s USING COVERING INDEX idx_source_snapshots_source"],
     ]);
     for (const step of scans[4]!) expect(step).toMatch(/^SCAN (h|held|waiting)\b/);
+    // A SEARCH can still read a whole flow: the not-found lookup must seek by government too.
+    const seek = "SEARCH flow_runs USING INDEX idx_flow_runs_subject (flow=? AND subject_id=?)";
+    expect(plans[0]!.filter((step) => step === seek)).toHaveLength(2);
     // The newest snapshot of a source is one seek, not a sort of all of them.
     expect(plans[3]!.join("\n")).not.toContain("TEMP B-TREE");
   });
