@@ -315,6 +315,16 @@ Anchorage) whose one site serves both names.
 }
 ```
 
+### A chamber, tourism, shared or department site (decided 2026-12-22)
+
+Do not turn one down, or ask for its rejection, from its home page. Open its city, village, county,
+government, council, minutes, ordinances, notices or budget links first. It is out only when no inner
+page carries the government's own business (minutes, agendas, budgets, ordinances, notices, forms);
+names and phone numbers alone are not business. When one inner page does, propose that page. Four
+right sites were rejected from the home page alone: Sugar Mountain NC (`seesugar.com/village`),
+Keosauqua IA (`keosauqua.com/council-and-boards`), Baxley GA (`baxley.org/government`) and
+Burkesville KY (`cityofburkesville.org`).
+
 ### A site no path can load (decided 2026-10-14)
 
 Some sites exist but answer none of our paths: a shared vendor host that times out or returns 503
