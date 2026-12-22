@@ -24,8 +24,8 @@ describe("a CMS's starter page", () => {
   it.each([
     ["first post", `<a>Case Township</a> <a>Sample Page</a> ${POST} Twenty Twenty-Five`],
     [
-      "sample page",
-      "<p>This is an example page. It&#8217;s different from a blog post because it will stay in one place.</p>",
+      "sample page whole",
+      "<p>This is an example page. It&#8217;s different from a blog post because it will stay in one place. Hi there! I&#8217;m a bike messenger by day. You should go to your dashboard to delete this page. Have fun!</p>",
     ],
   ])("is a placeholder: %s", (_, body) => {
     expect(read(body)).toMatchObject({
@@ -35,6 +35,8 @@ describe("a CMS's starter page", () => {
   });
   it.each([
     ["civic words", `<nav>Board Agendas Minutes Clerk</nav>${POST}`],
+    ["when it meets", `<p>Meetings are the second Monday at 7 pm at the fire hall.</p>${POST}`],
+    ["a street address", `<p>123 Main Street, Onaway, Michigan 49765. Tuesday 9 to 12.</p>${POST}`],
     ["a phone number", `Case Township Hall 989-555-0100 ${POST}`],
     ["an address", `Case Township, 1 Main St, Millersburg, MI 49759 ${POST}`],
     ["content of its own", `${POST}${"Case Township was settled by farmers. ".repeat(40)}`],

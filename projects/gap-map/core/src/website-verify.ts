@@ -546,7 +546,7 @@ export async function fetchCandidate(
     // says nothing about the listed address.
     const limit = i > 0 && !unresolved ? 400 : 500;
     if (second.status !== null && second.status !== 530 && second.status < limit) {
-      page = second;
+      page = i > 0 && !unresolved ? { ...second, twinFor: page } : second;
       break;
     }
   }
@@ -554,7 +554,8 @@ export async function fetchCandidate(
     const target = clientRedirectTarget(page.body, page.finalUrl);
     if (target && target !== page.finalUrl) {
       const hop = await fetchPage(fetchFn, target);
-      if (hop.status !== null && hop.status < 400) page = hop;
+      if (hop.status !== null && hop.status < 400)
+        page = page.twinFor ? { ...hop, twinFor: page.twinFor } : hop;
     }
     page = await markSoft404(fetchFn, page);
   }
@@ -1122,8 +1123,13 @@ async function assessAndStore(
   /** Set to follow a civic link (followCivicLink); pages fetched elsewhere are judged as given. */
   fetchFn: typeof fetch | null = null,
 ): Promise<CheckResult> {
-  const read = { ...fetched, finalUrl: cleanLandingUrl(fetched.finalUrl) };
+  let read = { ...fetched, finalUrl: cleanLandingUrl(fetched.finalUrl) };
   let assessed = assessHomepage(gov, read);
+  // A parked or foreign twin says nothing about a host that did not connect today.
+  if (fetched.twinFor && assessed.verdict === "rejected") {
+    read = { ...fetched.twinFor, finalUrl: cleanLandingUrl(fetched.twinFor.finalUrl) };
+    assessed = assessHomepage(gov, read);
+  }
   // A location block stands in front of the site; it is not where the site lives.
   const page = isGeoBlockPage(read) ? { ...read, finalUrl: url } : read;
   let linked: FetchedPage | null = null;

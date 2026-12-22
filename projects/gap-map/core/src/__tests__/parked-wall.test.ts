@@ -181,24 +181,49 @@ describe("a site behind a wall that was not parked", () => {
   });
 });
 
-describe("a location block", () => {
-  it("is a wall in front of a registered .gov, never its address", async () => {
-    const { sqlite, row, check } = await setup(
-      `(10, '1', 'https://coeymans.gov/', 'cisa_dotgov', '2026-10-01', 'pending', NULL, NULL)`,
+describe("a www twin that is parked", () => {
+  it("says nothing about the listed host, which was only down", async () => {
+    const { row, check } = await setup(
+      `(10, '1', 'https://www.coeymans.gov/', 'cisa_dotgov', '2026-10-01', 'pending', NULL, NULL)`,
     );
-    const blocked = (() => {
-      const r = new Response("<title>Access restricted</title>", {
-        headers: { "content-type": "text/html" },
-      });
-      Object.defineProperty(r, "url", { value: "https://geoblocked.im/" });
+    const lander = (input: RequestInfo | URL) => {
+      const u = new URL(input instanceof Request ? input.url : input.toString());
+      if (u.hostname !== "coeymans.gov") return Promise.reject(new Error("connection reset"));
+      const r = new Response(
+        "<title>coeymans.gov</title><body>This domain is parked free, courtesy of GoDaddy. Buy this domain</body>",
+        { headers: { "content-type": "text/html" } },
+      );
+      Object.defineProperty(r, "url", { value: u.toString() });
       return Promise.resolve(r);
-    }) as unknown as typeof fetch;
-    await check(10, blocked);
-    expect(row(10)).toEqual({
-      verdict: "accepted",
-      reasons: ["registry_owner", "blocked:location", "via:worker"],
-    });
-    const site = sqlite.prepare("SELECT website_url FROM government_websites").get();
-    expect(site).toEqual({ website_url: "https://coeymans.gov/" });
+    };
+    await check(10, lander);
+    expect(row(10)).toMatchObject({ verdict: "unreachable" });
+    await check(10, WALL);
+    expect(row(10).verdict).toBe("accepted");
   });
+});
+
+describe("a location block", () => {
+  it.each(["https://geoblocked.im/", "https://geoblocked.im/blocked"])(
+    "is a wall in front of a registered .gov, never its address: %s",
+    async (wall) => {
+      const { sqlite, row, check } = await setup(
+        `(10, '1', 'https://coeymans.gov/', 'cisa_dotgov', '2026-10-01', 'pending', NULL, NULL)`,
+      );
+      const blocked = (() => {
+        const r = new Response("<title>Access restricted</title>", {
+          headers: { "content-type": "text/html" },
+        });
+        Object.defineProperty(r, "url", { value: wall });
+        return Promise.resolve(r);
+      }) as unknown as typeof fetch;
+      await check(10, blocked);
+      expect(row(10)).toEqual({
+        verdict: "accepted",
+        reasons: ["registry_owner", "blocked:location", "via:worker"],
+      });
+      const site = sqlite.prepare("SELECT website_url FROM government_websites").get();
+      expect(site).toEqual({ website_url: "https://coeymans.gov/" });
+    },
+  );
 });
