@@ -7,7 +7,10 @@ on:
 
 # Required GitHub secrets: CF_API_TOKEN, CF_ACCOUNT_ID
 # Bucket civic-ledger-backups has a lifecycle rule that deletes backups/* after 30 days.
-# Each backup is backups/civic-directory-YYYY-MM-DD.sql.gz (plain .sql before 2026-11-28).
+# Each backup is backups/civic-directory-YYYY-MM-DD.sql.gz.part-00, .part-01, ... plus a .sha256
+# file with the sum of the joined .gz (one .sql.gz before 2026-12-23, plain .sql before 2026-11-28).
+# D1 answers no query while it is being exported: about 3 minutes at 5 GB (2026-12-22, every query
+# failed from 10:55:09 to 10:58:16 UTC). Do not start this by hand while a load or reshape runs.
 
 jobs:
   backup:
@@ -30,31 +33,27 @@ jobs:
           pnpm wrangler d1 export GAPMAP_DB --remote --output "$FILE" \
             --config projects/gap-map/workers/api/wrangler.toml
           echo "FILE=$FILE" >> "$GITHUB_ENV"
-      # The export outgrew wrangler's 300 MiB upload cap on 2026-11-26 (431 MiB on 11-27, two
-      # failed runs). SQL text compresses several times over, so the backup is stored gzipped.
-      - name: Compress
+      # wrangler r2 object put refuses files over 300 MiB. The SQL outgrew that on 2026-11-26 and
+      # the gzip did on 2026-12-22, so the gzip is stored in parts and size is no longer a limit.
+      - name: Compress and split
         run: |
           RAW=$(stat -c %s "$FILE")
           gzip -6 "$FILE"
-          FILE="$FILE.gz"
-          GZ=$(stat -c %s "$FILE")
-          echo "FILE=$FILE" >> "$GITHUB_ENV"
-          echo "Export $RAW bytes, gzipped $GZ bytes"
-          # wrangler r2 object put refuses files over 300 MiB. Fail here, with the reason, rather
-          # than in the upload; warn once past two thirds so there is time to move to a
-          # multipart upload (the S3-compatible API) before backups stop.
-          LIMIT=$((300 * 1024 * 1024))
-          if [ "$GZ" -gt "$LIMIT" ]; then
-            echo "::error::Gzipped backup is $GZ bytes, over wrangler's 300 MiB upload limit. Switch the upload to R2's S3 multipart API."
-            exit 1
-          fi
-          if [ "$GZ" -gt $((LIMIT * 2 / 3)) ]; then
-            echo "::warning::Gzipped backup is $GZ bytes, over two thirds of wrangler's 300 MiB upload limit."
-          fi
+          sha256sum "$FILE.gz" > "$FILE.gz.sha256"
+          echo "Export $RAW bytes, gzipped $(stat -c %s "$FILE.gz") bytes"
+          split --bytes=200M --numeric-suffixes --suffix-length=2 "$FILE.gz" "$FILE.gz.part-"
+          cat "$FILE.gz.part-"* | sha256sum --check <(sed 's/ .*/  -/' "$FILE.gz.sha256")
       # --remote is mandatory: without it wrangler 4 writes to the runner's local simulated
       # R2 and the "backup" silently goes nowhere (every run from July to October 2026 did).
+      # The sum goes last: a day without a .sha256 is an unfinished backup.
       - name: Upload to R2
         run: |
-          pnpm wrangler r2 object put "civic-ledger-backups/backups/$FILE" \
-            --file "$FILE" --content-type application/gzip --remote
-          echo "Stored civic-ledger-backups/backups/$FILE ($(stat -c %s "$FILE") bytes)"
+          for PART in "$FILE.gz.part-"* "$FILE.gz.sha256"; do
+            for TRY in 1 2 3; do
+              pnpm wrangler r2 object put "civic-ledger-backups/backups/$PART" \
+                --file "$PART" --content-type application/octet-stream --remote && break
+              [ "$TRY" = 3 ] && exit 1
+              sleep $((TRY * 15))
+            done
+            echo "Stored civic-ledger-backups/backups/$PART ($(stat -c %s "$PART") bytes)"
+          done

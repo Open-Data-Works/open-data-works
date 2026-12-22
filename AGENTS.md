@@ -101,9 +101,13 @@ mocks. Each flow's status vocabulary gets a completeness test. See `.claude/rule
 
 `ci.yml` runs lint, type-check and test. On merge to `main`, `deploy.yml` applies migrations
 (resolving the D1 id by name), then deploys the changed workers and runs a health check.
-`gap-map-backup.yml` exports D1 to R2 `civic-ledger-backups` daily, gzipped, as
-`backups/civic-directory-YYYY-MM-DD.sql.gz` (kept 30 days by the bucket's lifecycle rule; the run
-fails loudly if the gzip nears wrangler's 300 MiB upload limit). To restore, from CI or an agent
-session with the deploy token: `wrangler r2 object get civic-ledger-backups/backups/<file>.sql.gz
---file backup.sql.gz --remote`, `gunzip backup.sql.gz`, then `wrangler d1 execute <database>
+`gap-map-backup.yml` exports D1 to R2 `civic-ledger-backups` daily, gzipped and split, as
+`backups/civic-directory-YYYY-MM-DD.sql.gz.part-NN` plus a `.sql.gz.sha256` stored last (kept 30 days
+by the bucket's lifecycle rule; before 2026-12-23 one `.sql.gz`). **D1 answers no query during the
+export, about 3 minutes**: a job that sees every query fail near 09:45-11:30 UTC should wait and
+resume. Point-in-time restore for the last 30 days is D1 Time Travel. To restore from a file, from CI
+or an agent session with the deploy token: `wrangler r2 object get
+civic-ledger-backups/backups/<name> --file <name> --remote` for every part and the `.sha256`,
+`cat <file>.sql.gz.part-* > <file>.sql.gz`, `sha256sum --check <file>.sql.gz.sha256`,
+`gunzip <file>.sql.gz`, then `wrangler d1 execute <database>
 --remote --file backup.sql` into a new, empty database (never over `civic-directory`; ask first).

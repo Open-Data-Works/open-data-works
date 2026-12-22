@@ -63,7 +63,7 @@ On merge to `main`, CI applies D1 migrations and deploys the changed workers. Th
 data files are built by the api Worker's cron (04:45 UTC, `core/src/nightly-job.ts`). D1 Time Travel
 (on for every D1 database, point-in-time restore for the last 30 days, no job to run) is the
 database's backup; the GitHub export workflow (`gap-map-backup.yml`, a SQL dump to R2 kept 30 days)
-is kept as a manual offline copy.
+is a second, offline copy. D1 answers no query while it exports, about 3 minutes a day.
 
 ## Crawling
 
