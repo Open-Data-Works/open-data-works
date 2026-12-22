@@ -8,7 +8,8 @@
 //
 // lost = websites the old rules keep and the new ones would withdraw at the next re-check, with
 // their candidate ids; gained = the reverse. "Keep" is each build's own withdrawsWebsite, so a page
-// that turns into a wall is not lost, as live. Writes nothing to the directory: it only reads the
+// that turns into a wall is not lost, as live; the line counts those apart ("accepted pages the new
+// rules cannot read"), since a rule that takes good pages for walls is as wrong. Writes nothing to the directory: it only reads the
 // api, and each build's own recordExternalPages runs against an in-memory database
 // (lib/local-d1.mjs), so the rules, the source rules and the county, namesake, peer-site and
 // parked-site guards are the live ones.
@@ -20,6 +21,7 @@
 //   node projects/gap-map/scripts/website-rules-replay.mjs --dir $D \
 //     --old $D/old/projects/gap-map/core/dist/index.js [--limit 5000] [--pause-ms 100]
 //
+// Build OLD from today's origin/main each time: an older one can hide a loss.
 // --limit N: a fixed sample of N websites (the same ones each run); the audited pages always all.
 // Pages are fetched one at a time and kept in --dir, so a rerun is offline; delete the folder to
 // start from today's directory. $D/replay.json holds every changed page with both sets of reasons.
@@ -262,6 +264,12 @@ const back = changed.filter(
   (x) => x.audited && x.old.verdict !== "accepted" && x.new.verdict === "accepted",
 );
 const down = have.filter((c) => !c.audited && !before.get(c.id).keeps && !after.get(c.id).keeps);
+// Kept live, but only because the page says nothing: "unread" (a wall, an empty page).
+const unread = (x) => x.keeps && x.verdict !== "accepted" && x.verdict !== "checking";
+const newlyUnread = sites.filter((x) => x.old.verdict === "accepted" && unread(x.new));
+const bothUnread = have.filter(
+  (c) => !c.audited && unread(before.get(c.id)) && unread(after.get(c.id)),
+);
 const audited = have.filter((c) => c.audited).length;
 const replayed = have.length - audited;
 save(
@@ -276,6 +284,8 @@ save(
       lost: lost.map((x) => x.id),
       gained: gained.map((x) => x.id),
       audited_accepted: back.map((x) => x.id),
+      newly_unread: newlyUnread.map((x) => x.id),
+      unread_by_both: bothUnread.map((c) => c.id),
       turned_down_by_both: down.map(row),
       changed,
     },
@@ -287,6 +297,9 @@ const n = (x) => x.toLocaleString("en-US");
 const ids = (list) => (list.length ? ` (${list.map((x) => x.id).join(", ")})` : "");
 const unstored = Math.max(0, found - listedSites);
 const notes = [
+  newlyUnread.length &&
+    `${n(newlyUnread.length)} ACCEPTED PAGES THE NEW RULES CANNOT READ${ids(newlyUnread)}`,
+  bothUnread.length && `${n(bothUnread.length)} websites unread by both`,
   down.length && `${n(down.length)} websites turned down by both`,
   unstored && `${n(unstored)} with no stored page`,
   missing && `${n(missing)} pages missing`,

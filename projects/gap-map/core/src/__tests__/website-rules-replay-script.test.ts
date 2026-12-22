@@ -129,11 +129,12 @@ describe("website-rules-replay.mjs", () => {
     expect(line).toContain(
       `replay: ${ids.length - 1} of ${ids.length} websites and 1 audited pages; gained 1, `,
     );
-    expect(line).toContain(`lost ${LOST} (`);
-    for (const id of lostIds) expect(line).toContain(`${id}`);
+    const lost = /lost (\d+) \(([\d, ]+)\)/.exec(line)!;
+    expect(Number(lost[1])).toBe(LOST);
+    expect(new Set(lost[2]!.split(", ").map(Number))).toEqual(new Set(lostIds));
     expect(line).toContain(`audited pages newly accepted 1 (${AUDITED})`);
-    // A page the new build meets as a wall is kept live, so it is not lost.
-    expect(line).not.toMatch(new RegExp(`[(, ]${WALL}[,)]`));
+    // A page the new build meets as a wall is kept live: not lost, but named on its own.
+    expect(line).toContain(`; 1 ACCEPTED PAGES THE NEW RULES CANNOT READ (${WALL});`);
     expect(line).toContain("; 1 websites turned down by both; 1 with no stored page");
     expect(asked.every((a) => a.startsWith("GET "))).toBe(true);
     const report = JSON.parse(readFileSync(join(dir, "replay.json"), "utf8")) as {

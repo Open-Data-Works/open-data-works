@@ -335,11 +335,11 @@ and `08-rejections`; a rule change ships with a test in `core/src/__tests__/webs
 **Replay before a rule change ships.** `node projects/gap-map/scripts/website-rules-replay.mjs --dir DIR
 --old OLD/projects/gap-map/core/dist/index.js [--limit N]` judges the pages stored at each found
 website's last check, and every audit-rejected page, with two builds of core, and prints one line: gained,
-lost (what the next re-check would withdraw, with candidate ids), audited pages newly accepted, and
-how many websites it could not speak for. Build this checkout first (`pnpm --filter @gap-map/core
+lost (what the next re-check would withdraw, with candidate ids), audited pages newly accepted, accepted
+pages the new rules cannot read, and how many websites it could not speak for. Build this checkout first (`pnpm --filter @gap-map/core
 build`); a stale or identical build is refused. It writes nothing to the
 directory; DIR must be outside the repository. How to build OLD is at the top of the script. Read
-every lost id, and every audited page that comes back, before the PR; put the line in the PR.
+every lost or newly unread id, and every audited page that comes back, before the PR; put the line in the PR.
 
 ## Website research (AI candidates)
 
