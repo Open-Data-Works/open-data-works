@@ -5,10 +5,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildScriptTree } from "./script-tree.js";
 
-const SCRIPT = resolve(__dirname, "../../../scripts/confirm-precheck.mjs");
+let tree: ReturnType<typeof buildScriptTree>;
 const step = {
   checked: 2,
   answered: 1,
@@ -54,7 +55,9 @@ function run(args: string[]) {
   for (const k of ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NODE_USE_ENV_PROXY"])
     delete env[k];
   return new Promise<{ code: number | null; stdout: string; stderr: string }>((done) => {
-    const c = spawn(process.execPath, [SCRIPT, ...args], { env });
+    const c = spawn(process.execPath, [join(tree.scripts, "confirm-precheck.mjs"), ...args], {
+      env,
+    });
     let stdout = "";
     let stderr = "";
     c.stdout.on("data", (d: Buffer) => (stdout += d.toString()));
@@ -64,6 +67,7 @@ function run(args: string[]) {
 }
 
 beforeAll(async () => {
+  tree = buildScriptTree();
   api = createServer((req, res) => {
     urls.push(req.url ?? "");
     res.setHeader("content-type", "application/json");
@@ -71,10 +75,11 @@ beforeAll(async () => {
   });
   await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
   apiBase = `http://127.0.0.1:${(api.address() as AddressInfo).port}`;
-});
+}, 120_000);
 afterAll(() => {
   api.closeAllConnections();
   api.close();
+  tree.cleanup();
 });
 
 describe("confirm-precheck.mjs", () => {

@@ -6,12 +6,13 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { drawSeeded } from "../check-harness.js";
 import { isAccuracyBenchmark } from "../release-v1.js";
+import { buildScriptTree } from "./script-tree.js";
 
-const SCRIPT = resolve(__dirname, "../../../scripts/check-harness.mjs");
+let tree: ReturnType<typeof buildScriptTree>;
 let server: Server;
 let base = "";
 const asked: string[] = [];
@@ -43,7 +44,7 @@ function run(args: string[]) {
   for (const k of ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NODE_USE_ENV_PROXY"])
     delete env[k];
   return new Promise<{ code: number | null; stdout: string; stderr: string }>((done) => {
-    const c = spawn(process.execPath, [SCRIPT, ...args], { env });
+    const c = spawn(process.execPath, [join(tree.scripts, "check-harness.mjs"), ...args], { env });
     let stdout = "";
     let stderr = "";
     c.stdout.on("data", (d: Buffer) => (stdout += d.toString()));
@@ -53,6 +54,7 @@ function run(args: string[]) {
 }
 
 beforeAll(async () => {
+  tree = buildScriptTree();
   server = createServer((req, res) => {
     const url = req.url ?? "";
     asked.push(url);
@@ -109,19 +111,20 @@ beforeAll(async () => {
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-});
+}, 120_000);
 afterAll(() => {
   server.closeAllConnections();
   server.close();
+  tree.cleanup();
 });
 
 describe("check-harness.mjs", () => {
   it("refuses a working folder inside the repository", async () => {
-    const r = await run(["triage", "--dir", resolve(__dirname, "tmp-sheets")]);
+    const r = await run(["triage", "--dir", join(tree.repo, "projects/tmp-sheets")]);
     expect(r.code).toBe(2);
     expect(r.stderr).toMatch(/inside the repository/);
     // A name that starts with two dots is still inside, and nothing is created there.
-    const dotted = resolve(__dirname, "../../../../../..sheets");
+    const dotted = join(tree.repo, "..sheets");
     const d = await run(["triage", "--dir", dotted]);
     expect(d.code).toBe(2);
     expect(d.stderr).toMatch(/inside the repository/);
