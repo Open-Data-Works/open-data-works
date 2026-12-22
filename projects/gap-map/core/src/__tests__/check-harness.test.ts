@@ -24,6 +24,9 @@ import {
   triageRow,
   type CheckRow,
   type Triage,
+  checkedIdOf,
+  checkedIds,
+  PACKET_PAGE_END_CHARS,
 } from "../check-harness.js";
 import { isAccuracyBenchmark } from "../release-v1.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
@@ -189,6 +192,24 @@ async function runSample(db: D1Database, q: Parameters<typeof checkSampleSql>[0]
 }
 
 describe("checkSampleSql against the migrations", () => {
+  it("reads the ids earlier checks judged from the committed benchmarks", () => {
+    const files = [
+      { kind: "accuracy", rows: [{ government_id: "7", verdict: "correct" }, null] },
+      { kind: "accuracy", rows: [{ government_id: "8", location_id: 80, verdict: "wrong" }] },
+      { kind: "accuracy", rows: [{ agenda_item_id: 9 }] },
+      { kind: "gate-measure", rows: [{ government_id: "1" }] },
+      { kind: "accuracy" },
+      null,
+    ];
+    expect([...checkedIds("websites", files)]).toEqual(["7"]);
+    expect([...checkedIds("essentials", files)]).toEqual(["80"]);
+    expect([...checkedIds("agenda_items", files)]).toEqual(["9"]);
+    expect(checkedIds("rows", files).size).toBe(0);
+    // A website is named by its government, never by its row number.
+    expect(checkedIdOf("websites", { row_id: 3, government_id: "7" })).toBe("7");
+    expect(checkedIdOf("essentials", { row_id: 80, government_id: "7" })).toBe("80");
+  });
+
   it("websites: active governments with a found website, in key order", async () => {
     const { db, sqlite } = await frameDb();
     const frame = sqlite
@@ -202,6 +223,8 @@ describe("checkSampleSql against the migrations", () => {
     expect(rows.map((r) => r.row_id)).toEqual(expected.map((x) => x.r));
     expect(rows.every((r) => r["government_id"] !== "101")).toBe(true);
     expect(String(rows[0]?.["url"])).toMatch(/^https:\/\/t\d+\.gov\/$/);
+    // The county tells a reader which of two same-named places the row is.
+    expect(rows[0]).toHaveProperty("county_name");
     for (const s of [checkSampleSql({ type: "websites", seed: 1, n: 1 }).sql])
       expect(s).not.toMatch(/\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE)\b/i);
   });
@@ -578,6 +601,21 @@ describe("readerPacket", () => {
       expect(p).toMatchObject({ file: f.file });
       expect(p).not.toHaveProperty("text");
     }
+  });
+
+  it("shows the page's end with its footer, which the text leaves out", () => {
+    const p = readerPacket(
+      "websites",
+      1,
+      { row_id: 1, county_name: "KNOX" },
+      page(
+        `<body><p>${"a".repeat(900)}</p><footer>Elm St, Knox&nbsp;County</footer><script>x()</script></body>`,
+      ),
+    );
+    expect(String(p["text"])).not.toContain("Elm St");
+    expect(String(p["pageEnd"])).toMatch(/a Elm St, Knox County$/);
+    expect(String(p["pageEnd"])).toHaveLength(PACKET_PAGE_END_CHARS);
+    expect(p).toMatchObject({ stored: { county_name: "KNOX" } });
   });
 
   it("centres a Legistar window on the judged row", () => {

@@ -5,6 +5,8 @@
 //
 //   draw    --dir D --type websites|essentials|agenda_items --seed S --n N
 //           [--category C] [--platform legistar] [--exclude FILE] [--api URL] [--secret-file P]
+//           [--include-checked]   (websites, essentials and agenda items leave out every row a
+//           committed benchmark lists; this keeps them, to draw an earlier sample again)
 //   draw    --dir D --type meeting_sources|meetings --since 2026-12-21T08:00:00Z --seed S
 //           --strata agendacenter=36,civicclerk=28 [--exclude FILE]
 //             (sources first loaded since then, or their meetings; so many rows per platform)
@@ -42,6 +44,8 @@ import {
   MAX_CHECK_SAMPLE,
   SEED_KEYS,
   benchmarkOf,
+  checkedIdOf,
+  checkedIds,
   combineVerdicts,
   checkSampleProblems,
   checkSampleSql,
@@ -114,6 +118,15 @@ function excludeSet() {
   const text = readFileSync(f, "utf8").trim();
   const ids = text.startsWith("[") ? JSON.parse(text) : text.split(/\s+/);
   return new Set(ids.map(Number).filter((x) => Number.isInteger(x)));
+}
+
+/** Every committed benchmark: their rows are the ids earlier checks drew. */
+function committedBenchmarks() {
+  const d = join(REPO, "docs/benchmarks");
+  if (!existsSync(d)) return [];
+  return readdirSync(d)
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => readJson(join(d, f)));
 }
 
 /** `--strata a=3,b=2` → [["a", 3], ["b", 2]]. */
@@ -247,18 +260,32 @@ async function draw() {
     if (!CHECK_TYPES.includes(type))
       fail(`--type must be one of ${[...CHECK_TYPES, "rows"].join(", ")}`);
     const call = adminClient(args);
-    const asked = Math.min(MAX_CHECK_SAMPLE, n + exclude.size);
+    // Rows an earlier check judged are left out: they were corrected, and rules were tuned on them.
+    const checked = args.includes("--include-checked")
+      ? new Set()
+      : checkedIds(type, committedBenchmarks());
+    const asked = Math.min(MAX_CHECK_SAMPLE, n + exclude.size + checked.size);
     const qs = new URLSearchParams({ type, seed: String(seed), n: String(asked) });
     for (const k of ["category", "platform"]) {
       const v = option(args, k, undefined);
       if (v !== undefined) qs.set(k, v);
     }
     const res = await call("GET", `/admin/check-sample?${qs}`);
-    const rows = res.rows.filter((r) => !exclude.has(Number(r.row_id))).slice(0, n);
+    const rows = [];
+    const met = [];
+    for (const r of res.rows) {
+      if (rows.length === n) break;
+      if (exclude.has(Number(r.row_id))) continue;
+      if (checked.has(checkedIdOf(type, r))) met.push(Number(r.row_id));
+      else rows.push(r);
+    }
     if (rows.length < n && res.rows.length === asked)
       fail(
-        `only ${rows.length} rows left after --exclude within ${MAX_CHECK_SAMPLE}; exclude fewer`,
+        `only ${rows.length} rows left within ${MAX_CHECK_SAMPLE} after leaving out earlier checks' and --exclude ids; ask for fewer`,
       );
+    for (const id of met) exclude.add(id);
+    if (met.length)
+      process.stdout.write(`left out ${met.length} rows earlier checks judged (docs/benchmarks)\n`);
     out = { ...res, n, rows, ...(rows.length < n ? { exhausted: true } : {}) };
   }
   // The packet number is ours: a source column named n is kept as source_n.

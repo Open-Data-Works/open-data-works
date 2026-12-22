@@ -2,7 +2,7 @@
 // GET /admin/check-sample, fetch with the polite fetcher, triage, two readers, a third reading
 // and the benchmark JSON. No network.
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -130,6 +130,36 @@ describe("check-harness.mjs", () => {
     expect(d.stderr).toMatch(/inside the repository/);
     expect(existsSync(dotted)).toBe(false);
   });
+
+  it("leaves out the rows a committed benchmark lists, unless asked to keep them", async () => {
+    const bench = join(tree.repo, "docs/benchmarks");
+    mkdirSync(bench, { recursive: true });
+    writeFileSync(
+      join(bench, "earlier.json"),
+      JSON.stringify({ kind: "accuracy", rows: [{ location_id: 12 }, { location_id: 15 }] }),
+    );
+    try {
+      const drawn = async (...more: string[]) => {
+        const dir = mkdtempSync(join(tmpdir(), "check-checked-"));
+        const r = await run(
+          `draw --dir ${dir} --type essentials --category meetings --seed 20261222 --n 3 --api ${base}`
+            .split(" ")
+            .concat(more),
+        );
+        expect(r.code, r.stderr).toBe(0);
+        const s = JSON.parse(readFileSync(join(dir, "sample.json"), "utf8")) as {
+          rows: { row_id: number }[];
+          excluded_ids?: number[];
+        };
+        return { ids: s.rows.map((x) => x.row_id), out: s.excluded_ids };
+      };
+      // 15 is listed too, but the draw was full before it.
+      expect(await drawn()).toEqual({ ids: [11, 13, 14], out: [12] });
+      expect(await drawn("--include-checked")).toEqual({ ids: [11, 12, 13], out: undefined });
+    } finally {
+      rmSync(bench, { recursive: true, force: true });
+    }
+  }, 60_000);
 
   it("--retry asks again for a 503 and never reuses another page's file", async () => {
     const dir = mkdtempSync(join(tmpdir(), "check-retry-"));
