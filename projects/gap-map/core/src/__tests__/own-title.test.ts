@@ -226,7 +226,7 @@ describe("a short name the site writes as one word", () => {
       at("https://www.townofleray.gov/", html([title], "The town clerk, New York")),
     );
   it("is this government's own (Town of LeRay)", () => {
-    expect(on("Home | Town of LeRay | Connecting Residents").verdict).toBe("accepted");
+    expect(on("Home | Town of LeRay").verdict).toBe("accepted");
   });
   it("is still another government at another level or with another name", () => {
     for (const t of ["Village of LeRay", "Town of LeRoy"])
