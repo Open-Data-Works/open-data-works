@@ -8,6 +8,8 @@
 // (sameNightlyContent), so a false "changed" costs a few minutes of CI and a false "unchanged"
 // cannot happen for a gated row that was inserted, edited or withdrawn.
 
+import { isD1Overloaded } from "./d1-overload.js";
+
 /** Bumped when a published column is renamed or removed (adding one at the end is not a break). */
 export const NIGHTLY_SCHEMA_VERSION = "1";
 /** Dated nightly folders kept in R2 (the latest is one of them). */
@@ -142,15 +144,53 @@ export interface FingerprintEntry {
 }
 export type NightlyFingerprint = Record<NightlyPackId, Record<string, FingerprintEntry>>;
 
-/** Reads the fingerprint: one small aggregate query per source table. */
-export async function nightlyFingerprint(db: D1Database): Promise<NightlyFingerprint> {
+/** Most retries in one reading when D1 says it is overloaded: it must end before the next minute's tick. */
+export const FINGERPRINT_OVERLOAD_RETRIES = 3;
+/** Longer than the 10-second window D1 counts resources over. */
+export const FINGERPRINT_OVERLOAD_WAIT_MS = 12_000;
+/** After each source, wait this many times what its query took ... */
+export const FINGERPRINT_REST_FACTOR = 2;
+/** ... but never longer than this. */
+export const FINGERPRINT_MAX_REST_MS = 10_000;
+
+const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * Reads the fingerprint: one aggregate query per source table, one at a time, resting between them.
+ * Each scans its table (~10M rows in all on 2026-12-22, 6 s back to back), and D1 refuses queries
+ * once a database uses too much within 10 seconds: that night every start of the export failed for
+ * its whole two-hour window. Resting keeps the scans to about a third of the time; a refused one is
+ * asked again after the window has passed.
+ */
+export async function nightlyFingerprint(
+  db: D1Database,
+  opts: { sleep?: (ms: number) => Promise<void>; now?: () => number } = {},
+): Promise<NightlyFingerprint> {
+  const sleep = opts.sleep ?? wait;
+  const now = opts.now ?? Date.now;
+  let retries = 0;
+  const read = async (source: FingerprintSource): Promise<FingerprintEntry> => {
+    for (;;) {
+      try {
+        const started = now();
+        const r = await db
+          .prepare(source.sql)
+          .first<{ n: number; latest: string | number | null }>();
+        const rest = Math.min((now() - started) * FINGERPRINT_REST_FACTOR, FINGERPRINT_MAX_REST_MS);
+        if (rest > 0) await sleep(rest);
+        return { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
+      } catch (err) {
+        if (!isD1Overloaded(err) || retries >= FINGERPRINT_OVERLOAD_RETRIES) throw err;
+        retries++;
+        await sleep(FINGERPRINT_OVERLOAD_WAIT_MS);
+      }
+    }
+  };
   const out = {} as NightlyFingerprint;
   for (const pack of NIGHTLY_PACKS) {
     const entries: Record<string, FingerprintEntry> = {};
-    for (const source of NIGHTLY_FINGERPRINT_SOURCES[pack.id]) {
-      const r = await db.prepare(source.sql).first<{ n: number; latest: string | number | null }>();
-      entries[source.key] = { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
-    }
+    for (const source of NIGHTLY_FINGERPRINT_SOURCES[pack.id])
+      entries[source.key] = await read(source);
     out[pack.id] = entries;
   }
   return out;

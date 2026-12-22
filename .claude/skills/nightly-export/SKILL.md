@@ -20,6 +20,8 @@ Add it to `V1_TABLES`/`V1_SQL_TABLES` (gate in `V1_SQL`), to a pack in `NIGHTLY_
 
 ## Troubleshooting
 
+`GET /admin/export-nightly/status` with `run: null` and yesterday's `latest` after 06:45 UTC means no start got through: `POST …/run?start=1` prints why. "D1 DB is overloaded" at the start (2026-12-22) was the change check scanning every table back to back; `nightlyFingerprint` now rests between scans and retries. If it returns, the tables have outgrown the pacing.
+
 `node projects/gap-map/scripts/nightly-export.mjs --build-only` builds without uploading; `--force` ignores the change check and the upload skip; `--store-dir DIR` uses a folder instead of R2.
 
 ## First run

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  FINGERPRINT_MAX_REST_MS,
+  FINGERPRINT_OVERLOAD_RETRIES,
+  FINGERPRINT_OVERLOAD_WAIT_MS,
   NIGHTLY_FILE_NAMES,
   NIGHTLY_FINGERPRINT_SOURCES,
   NIGHTLY_PACKS,
@@ -150,6 +153,67 @@ describe("fingerprint reads the real schema", () => {
     expect(f.directory["governments"]?.rows).toBe(1);
     expect(f.meetings["meetings"]).toEqual({ rows: 0, latest: null });
     expect(f.finance["src_census_finance"]?.rows).toBe(0);
+  });
+});
+
+describe("fingerprint keeps within D1's 10-second allowance", () => {
+  const OVERLOADED =
+    "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.";
+  const sources = NIGHTLY_PACKS.flatMap((p) => NIGHTLY_FINGERPRINT_SOURCES[p.id]).length;
+  /** A clock that `tookMs` per query moves on; `fail(n)` is what the nth query throws, if any. */
+  function paced(tookMs: number, fail: (n: number) => Error | null = () => null) {
+    let clock = 0;
+    let queries = 0;
+    const waits: number[] = [];
+    const db = {
+      prepare: () => ({
+        first: () => {
+          clock += tookMs;
+          const err = fail(++queries);
+          return err ? Promise.reject(err) : Promise.resolve({ n: 1, latest: "x" });
+        },
+      }),
+    } as unknown as D1Database;
+    const read = () =>
+      nightlyFingerprint(db, {
+        now: () => clock,
+        sleep: (ms) => {
+          waits.push(ms);
+          return Promise.resolve();
+        },
+      });
+    return { read, waits, queries: () => queries };
+  }
+
+  it("rests after each scan in proportion to what it took, up to a cap", async () => {
+    const short = paced(300);
+    await short.read();
+    expect(short.waits).toEqual(Array(sources).fill(600));
+    const long = paced(60_000);
+    await long.read();
+    expect(new Set(long.waits)).toEqual(new Set([FINGERPRINT_MAX_REST_MS]));
+  });
+
+  it("asks a refused source again after the window, and counts nothing twice", async () => {
+    const p = paced(0, (n) => (n === 5 ? new Error(OVERLOADED) : null));
+    const f = await p.read();
+    expect(p.waits).toEqual([FINGERPRINT_OVERLOAD_WAIT_MS]);
+    expect(FINGERPRINT_OVERLOAD_WAIT_MS).toBeGreaterThan(10_000);
+    expect(p.queries()).toBe(sources + 1);
+    expect(
+      Object.values(f)
+        .flatMap((x) => Object.values(x))
+        .every((e) => e.rows === 1),
+    ).toBe(true);
+  });
+
+  it("gives up when D1 stays overloaded, and at once on any other error", async () => {
+    const down = paced(0, () => new Error(OVERLOADED));
+    await expect(down.read()).rejects.toThrow("overloaded");
+    expect(down.queries()).toBe(FINGERPRINT_OVERLOAD_RETRIES + 1);
+    const broken = paced(0, () => new Error("no such table: x"));
+    await expect(broken.read()).rejects.toThrow("no such table");
+    expect(broken.queries()).toBe(1);
   });
 });
 
