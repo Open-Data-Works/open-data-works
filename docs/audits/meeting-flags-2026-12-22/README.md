@@ -196,9 +196,29 @@ Judged non-hits: 18388, 33370, 33518, 33528, 34265, 49738, 49739, 49754, 49758, 
 316083, 316449, 317069, 317077, 317081, 317313, 377663, 378408, 378439, 381557, 381874, 382442, 387334,
 387380, 387449, 388210, 392825.
 
-**What would work now:** a reviewed list. 130 of the 213 hits have been read (124 right); a reader can confirm the other
-83, and only confirmed ones are ever shown. A rule that runs without review needs a fix for part-meeting notices and a test on
-agendas stored after today, because every agenda stored so far has now been used.
+A rule that runs without review needs a fix for part-meeting notices and a test on agendas stored after today,
+because every agenda stored so far has now been used.
+
+## The reviewed list
+
+Every hit has now been read by a blind reader. The last 83 were judged against the listed start time as well as
+the day and body. So were 15 earlier "cancelled" verdicts where page 1 names another time, and the 6
+wrong hits; no verdict changed.
+
+| Source                                          | Read | Cancelled | Only a part | Wrong |
+| ----------------------------------------------- | ---: | --------: | ----------: | ----: |
+| All hits of the rule                            |  213 |       205 |           7 |     1 |
+| Cancelled meetings found among sampled non-hits |   35 |        35 |           0 |     0 |
+
+- **240 meetings are confirmed cancelled**, and the platform flags none of the 205 hits among them.
+- 10 of the 240 are close calls, mostly a lone stamp on a full agenda. Check them before showing:
+  33370, 64423, 99085, 116447, 131377, 150424, 153896, 179495, 305264, 387491.
+- Over all hits 205 of 213 are right (96.2%). This does not change the verdict on the rule: the bar was set for the
+  sample, which failed, and a few governments make up much of the total.
+- The 35 come from samples (34 of 100, and 1 of 30 in the first check). About 40 more are likely among the 117
+  non-hits containing "cancel" that were not read.
+- The list (meeting id, snapshot id, verdict, source, close call) is on the Desk, `notes/odw-cancelled-reviewed`.
+  Nothing is written to production; showing it needs the table below.
 
 ## Design: a findings table
 
@@ -250,7 +270,8 @@ minutes, was checked apart: its minutes say the meeting was cancelled.
 - Fresh rows: 73 read for minutes and 70 for stored agendas, one blind reader each, about 290,000 reader
   tokens. Seeds: `odw-agenda-pdf-cancelled-2026-12-22` for the draw, `odw-agenda-pdf-sheet-2026-12-22` for the sheet.
 - All stored agendas: 28,108 read in 50 minutes at 3 at a time; 200 rows judged by two readers, about
-  281,000 reader tokens. Seed: `odw-agenda-pdf-full-2026-12-22`.
+  281,000 reader tokens. Seed: `odw-agenda-pdf-full-2026-12-22`. The last sheet: 104 rows, one reader, about 135,000 tokens,
+  seed `odw-cancelled-rest-2026-12-22`.
 - Mechanize next: propose findings with `docSaysCancelled` when the agenda cross-check stores a PDF, once there is a place to
   keep the answer.
 - Also: a report after each load of new flags that also have minutes, a video or decided items,
