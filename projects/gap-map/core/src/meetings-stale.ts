@@ -12,7 +12,7 @@
 // future placeholders say nothing about the past). The same rules as SQL, for the routine check,
 // are ops/queries/70-meetings-governing-stale.sql (generated: governingStaleOpsSql).
 import { governingBodySql, normalizedNameSql } from "./governing-body-names.js";
-import { quorumNoticeSql } from "./meeting-notices.js";
+import { quorumPhraseSql } from "./meeting-notices.js";
 
 /** Days after which a governing body's latest meeting is stale (the brief: 90). */
 export const GOVERNING_STALE_DAYS = 90;
@@ -139,15 +139,26 @@ export function classifyGoverningStaleness(
 /**
  * The aggregate query: one row per active government with a loadable meeting source. `?1` is
  * today (YYYY-MM-DD); meetings after it are not counted.
+ *
+ * It reads every counted meeting (~570k on 2026-12-22), so the work per meeting is kept small:
+ * - `raw` groups by the body as stored; the name clean-up and the body's quorum test then run once
+ *   per distinct name (~35k). `b` keeps its GROUP BY so SQLite does not fold the clean-up into
+ *   governingBodySql, which names it ~150 times.
+ * - Withdrawn meetings (~500) come from their index as a set, and only meetings of a source that
+ *   has one are looked up in it: D1 counts every look-up as a row read. `src` is MATERIALIZED
+ *   because SQLite otherwise re-evaluates `has_withdrawn` for every meeting.
  */
 export function governingStaleAggregateSql(today: string = "?1"): string {
   const gov = governingBodySql("b.nb");
-  return `WITH src AS (
+  return `WITH src AS MATERIALIZED (
   SELECT ms.id, ms.government_id, ms.platform || ':' || ms.tenant AS label,
          CASE WHEN ms.status = 'active' AND ms.last_outcome = 'loaded' THEN 1 ELSE 0 END AS ok,
          EXISTS (SELECT 1 FROM meetings h
                  LEFT JOIN meeting_details hd ON hd.meeting_id = h.id
-                 WHERE h.meeting_source_id = ms.id AND hd.withdrawn_at IS NULL) AS holds
+                 WHERE h.meeting_source_id = ms.id AND hd.withdrawn_at IS NULL) AS holds,
+         ms.id IN (SELECT w.meeting_source_id FROM meeting_details wd
+                   JOIN meetings w ON w.id = wd.meeting_id
+                   WHERE wd.withdrawn_at IS NOT NULL) AS has_withdrawn
   FROM meeting_sources ms
   JOIN governments g ON g.id = ms.government_id AND g.is_active = 1
   JOIN government_websites gw
@@ -155,13 +166,20 @@ export function governingStaleAggregateSql(today: string = "?1"): string {
    AND gw.candidate_id = ms.website_candidate_id
   JOIN essential_locations el ON el.id = ms.essential_location_id AND el.verdict = 'confirmed'
   WHERE ms.status <> 'shared'
+), raw AS (
+  SELECT m.government_id, m.body, max(m.meeting_date) AS latest
+  FROM src CROSS JOIN meetings m ON m.meeting_source_id = src.id
+  WHERE m.cancelled = 0 AND m.meeting_date <= ${today}
+    AND CASE WHEN src.has_withdrawn
+             THEN m.id NOT IN (SELECT meeting_id FROM meeting_details
+                               WHERE withdrawn_at IS NOT NULL)
+             ELSE 1 END
+    AND NOT ${quorumPhraseSql("m.title")}
+  GROUP BY 1, 2
 ), b AS (
-  SELECT m.government_id, ${normalizedNameSql("m.body")} AS nb, max(m.meeting_date) AS latest
-  FROM meetings m
-  JOIN src ON src.id = m.meeting_source_id
-  LEFT JOIN meeting_details d ON d.meeting_id = m.id
-  WHERE m.cancelled = 0 AND d.withdrawn_at IS NULL AND m.meeting_date <= ${today}
-    AND NOT ${quorumNoticeSql("m")}
+  SELECT government_id, ${normalizedNameSql("raw.body")} AS nb, max(latest) AS latest
+  FROM raw
+  WHERE NOT ${quorumPhraseSql("raw.body")}
   GROUP BY 1, 2
 ), bg AS (
   SELECT b.government_id, b.latest, CASE WHEN ${gov} THEN 1 ELSE 0 END AS governing FROM b

@@ -59,7 +59,7 @@ const ROWS = [
 ];
 
 /** A D1 stand-in: the aggregate query answers ROWS; the queue's batch answers the website. */
-function env(opts: { noSources?: boolean; site?: string } = {}) {
+function env(opts: { noSources?: boolean; site?: string; rows?: typeof ROWS } = {}) {
   const binds: unknown[][] = [];
   const stmt = (text: string) => ({
     text, // an unbound statement in a batch (the no_source count)
@@ -70,7 +70,7 @@ function env(opts: { noSources?: boolean; site?: string } = {}) {
         all: () =>
           Promise.resolve({
             results: text.includes("WITH src AS")
-              ? ROWS
+              ? (opts.rows ?? ROWS)
               : text.includes("ORDER BY g.population IS NULL")
                 ? [{ government_id: "194122", name: "Rockport", state: "TX", population: 4000 }]
                 : [],
@@ -210,6 +210,23 @@ describe("GET /admin/meetings/rediscover-queue", () => {
     );
     const body = await res.json<{ items: { government_id: string; reason: string }[] }>();
     expect(body.items).toMatchObject([{ government_id: "4", reason: "source_empty" }]);
+  });
+
+  it("lists every flagged government in one read, past the no_source page size", async () => {
+    const rows = Array.from({ length: 450 }, (_, i) => ({
+      ...ROWS[0]!,
+      government_id: String(1000 + i),
+    }));
+    const get = async (q: string) =>
+      (
+        await app.request(
+          `/admin/meetings/rediscover-queue?${q}`,
+          { headers: AUTH },
+          env({ rows }).env,
+        )
+      ).json<{ total: number; next_offset: number | null }>();
+    expect(await get("limit=5000")).toMatchObject({ total: 450, next_offset: null });
+    expect(await get("limit=300")).toMatchObject({ total: 450, next_offset: 300 });
   });
 
   it("lists governments with no source for scope=no_source, paged by cursor", async () => {

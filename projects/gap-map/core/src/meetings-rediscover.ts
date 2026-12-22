@@ -31,6 +31,13 @@ export type RediscoveryOutcome = (typeof REDISCOVERY_OUTCOMES)[number];
 export const MAX_REDISCOVERY_MEETING_PAGES = 3;
 /** Governments one queue page lists. */
 export const MAX_REDISCOVERY_QUEUE = 200;
+/**
+ * Most stale governments one read lists: more than the governments with a meeting source (~3,050 on
+ * 2026-12-22), so a scan reads its whole list in one call. Every stale read classifies every
+ * government (governingStaleness reads ~940k rows) whatever its page size, and offsets into a list
+ * recomputed per page skip a government when one before it stops being stale.
+ */
+export const MAX_STALE_REDISCOVERY_QUEUE = 5000;
 
 /**
  * Which governments the queue lists (`GET /admin/meetings/rediscover-queue?scope=`):

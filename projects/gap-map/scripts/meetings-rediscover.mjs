@@ -54,6 +54,7 @@ import {
 import {
   MAX_ESSENTIALS_RESEARCH,
   MAX_REDISCOVERY_QUEUE,
+  MAX_STALE_REDISCOVERY_QUEUE,
   REDISCOVERY_SCOPES,
   isMeetingPlatform,
   newPlatformLinks,
@@ -118,8 +119,10 @@ async function readQueue() {
   const items = [];
   // stale pages by offset, no_source by keyset (governments leave it while a run goes on).
   let at = scope === "no_source" ? { after: after0 } : { offset: offset0 };
+  // The stale list is recomputed per call, a heavy read: take all of it (or --limit) in one.
+  const pageMax = scope === "no_source" ? MAX_REDISCOVERY_QUEUE : MAX_STALE_REDISCOVERY_QUEUE;
   while (at !== null && items.length < limit) {
-    const size = Math.min(MAX_REDISCOVERY_QUEUE, limit - items.length);
+    const size = Math.min(pageMax, limit - items.length);
     const q = new URLSearchParams({ scope, limit: String(size) });
     if (at.offset !== undefined) q.set("offset", String(at.offset));
     if (at.after) q.set("after", at.after);

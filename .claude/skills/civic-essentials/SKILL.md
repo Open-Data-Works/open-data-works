@@ -949,7 +949,8 @@ Council stops at 2024-10-03, the city moved to CivicClerk). Checked routinely, r
    a LIKE for it elsewhere. The ops query is generated (`governingStaleOpsSql`): after a registry
    change paste the new output into the file (its test fails until you do).
 2. **Re-discover.** `node projects/gap-map/scripts/meetings-rediscover.mjs --out results.json`
-   (dry run) reads `GET /admin/meetings/rediscover-queue`: each flagged government's homepage and up
+   (dry run) reads `GET /admin/meetings/rediscover-queue` in one call, up to `--limit` (1000; the
+   list is recomputed on every call and reads ~940k rows, so never page it in small steps): each flagged government's homepage and up
    to 3 own-site meetings pages (its stale AgendaCenter page included: it may say where the meetings went), politely, for links into a platform we read that is not yet its
    source (AgendaCenter only on its own host). `--post --session <link>` posts each as an essentials
    research item (source `scan`: a link scan, no model; it never records a "none"; a `pending` meetings location at the platform's front page, the page
