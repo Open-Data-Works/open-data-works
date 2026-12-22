@@ -91,7 +91,7 @@ function fullDates(text: string): string[] {
  * The days a text names, as MM-DD, with or without a year: the full dates, "November 4", "4 November
  * 2026", "11/4", "11-4", "20261104".
  */
-function namedDays(text: string): string[] {
+export function namedDays(text: string): string[] {
   const out = fullDates(text).map((d) => d.slice(5));
   const add = (m: number, day: number) => {
     if (m >= 1 && m <= 12 && day >= 1 && day <= 31) out.push(`${pad(m)}-${pad(day)}`);

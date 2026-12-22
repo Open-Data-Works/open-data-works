@@ -29,7 +29,7 @@ when the file has a type; for 741635 it was not checked.
 
 These are document URLs, not meetings. The texts come from the check of self-hosted documents
 (`/admin/meetings/doc-texts`), so the platform rows are strays. Also stored: 31,326 CivicClerk agenda
-PDFs, raw in R2, which no route can read back; agenda items for CivicClerk, Legistar and eScribe, which
+PDFs, raw in R2, which `GET /receipts/snapshot/:id` serves to the admin key; agenda items for CivicClerk, Legistar and eScribe, which
 hold item titles and not the first page.
 
 ## Rule (a): the platform's record
@@ -89,17 +89,40 @@ All of this is self-hosted text. None of it shows how the rules do on platform d
 
 ## Proposed, not done
 
-1. **Read what is already in R2.** A read route for the 31,326 stored CivicClerk agenda PDFs would test
-   text-based (a) with no request to CivicClerk. This comes first.
-2. **A minutes sample for (b).** At the self-hosted rate (48 hits in 2,716 readable minutes) 60 hits need about
-   3,400 readable minutes from CivicClerk and AgendaCenter, more with scans. Start with 500 from each to
-   learn the real rate. Leave out Legistar agendas (robots.txt) and eScribe documents (403).
+1. **Read what is already in R2.** The 31,326 stored CivicClerk agenda PDFs can test text-based (a) with no
+   request to CivicClerk (`scripts/agenda-pdf-cancelled.mjs`, `core/src/doc-cancelled.ts`).
+2. **A minutes sample for (b).** Done, see "Fresh minutes" below: the rule does not pass.
 3. **Where a text-based result would live.** `meetings.cancelled` and the links are overwritten by every
    load, so neither can hold it. It needs a migration, which needs approval: a table
    `meeting_doc_findings` (meeting_id, kind `cancelled` or `minutes_other_meeting`, document URL,
    snapshot_id, rule version, date found, status), unique on meeting, kind and URL. Pages would treat an
    active `cancelled` finding like the flag, and leave out a minutes link only while the row still has
    the URL the finding names. Nothing is deleted, and a finding can be switched off.
+
+## Fresh minutes: rule (b) on platform documents
+
+After the first check, 500 minutes each from CivicClerk and AgendaCenter were drawn by seed and fetched
+politely (at least 2 s per host, robots.txt honoured, no walls or robots blocks met). None of them was used
+to tune the rule. Page 1 had text in 774; 193 are scans, 16 were not PDFs, 15 were too large and 1 gave no
+answer.
+
+| Platform     | Readable | Flagged | Rate |   Right |
+| ------------ | -------: | ------: | ---: | ------: |
+| CivicClerk   |      404 |      11 | 2.7% |  9 / 11 |
+| AgendaCenter |      370 |       5 | 1.4% |   5 / 5 |
+| Both         |      774 |      16 | 2.1% | 14 / 16 |
+
+- **87.5% (Wilson 64.0-96.5%): not ready.** No link is hidden by this rule. The two wrong hits are a stale
+  header on the right minutes (772265) and a mistyped header on the right, cancelled, meeting (393443).
+- Confirmed links to another meeting's minutes: CivicClerk 772169, 731806, 12617, 19498, 96741, 91364,
+  79002, 106123, 45790; AgendaCenter 161461, 3811, 197123, 125237, 182126. The reader found one more among
+  the 50 decoys, 112484.
+- The same classifier's `other_type` (5) and `other_government` (1) hits were all wrong here. They must not
+  be used on platform documents.
+- One blind reader, 73 rows. Seeds: `20261222` for the draw, `odw-minutes-fresh-2026-12-22` for the sheet.
+
+A reviewed list, where a person or reader confirms each hit, would work at this rate. It needs the table in
+proposal 3, so it waits for that decision.
 
 ## Run card and what to mechanize next
 
