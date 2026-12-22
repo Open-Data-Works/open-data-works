@@ -2177,6 +2177,7 @@ export {
   lossKey,
   lossesOutsideGate,
   mergeSectionMoves,
+  movesBeyondGate,
   reshapeGateOf,
   reshapeGateProblem,
 } from "./reshape-gate.js";

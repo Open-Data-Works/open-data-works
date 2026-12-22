@@ -17,7 +17,8 @@
 // every meeting writes a seeded sample of the rows that lose their section. Read each against its
 // stored answer (GET /admin/agenda-items/snapshot/:id) and set its verdict to "right" or "wrong".
 // --apply needs that file and refuses unless enough losses are right; it dry-runs each page
-// first and stops before writing one with a loss the gate's dry run did not list. The file holds
+// first and stops before writing one with a loss the gate's dry run did not list, or with more
+// sections changed in a tenant than it counted. The file holds
 // section text: keep it out of git. --samples FILE appends
 // every sample row the pages return (JSON lines), for hand checks. --keep-dropped is the no-drop
 // mode: rows the new parse no longer lists stay live, only the rest is written; --kept-ids FILE
@@ -32,6 +33,7 @@ import {
   isReshapePlatform,
   lossesOutsideGate,
   mergeSectionMoves,
+  movesBeyondGate,
   reshapeGateOf,
   reshapeGateProblem,
 } from "../core/dist/index.js";
@@ -129,13 +131,23 @@ const reshapePage = (dryRun) =>
 for (let page = 0; page < maxPages && afterId !== null; page++) {
   if (Date.now() > deadline) break;
   let out = await reshapePage(true);
-  if (apply && out.meetingsChanged > 0) {
-    const unknown = lossesOutsideGate(gate, out.lostSections);
+  if (apply && (out.meetingsChanged > 0 || out.rowsDropped > 0)) {
+    const dry = out;
+    const unknown = lossesOutsideGate(gate, dry.lostSections);
+    const beyond = movesBeyondGate(gate, mergeSectionMoves([moves, dry.sectionMoves]));
     if (unknown.length > 0) {
       stopped = `${unknown.length} rows on this page lose a section the gate's dry run did not list: dry-run and judge again`;
       break;
     }
+    if (beyond.length > 0) {
+      stopped = `more sections change than the gate's dry run counted in ${beyond.join(", ")}: dry-run and judge again`;
+      break;
+    }
     out = await reshapePage(false);
+    // A write whose answer was lost is retried and finds nothing left to change: count what the
+    // dry run showed, unless the write stopped early (its next page counts the rest).
+    if (out.nextAfterId === dry.nextAfterId)
+      out = { ...dry, rowsKept: out.rowsKept, keptIds: out.keptIds };
   }
   moves = mergeSectionMoves([moves, out.sectionMoves]);
   lost.push(...out.lostSections);
@@ -152,13 +164,19 @@ for (let page = 0; page < maxPages && afterId !== null; page++) {
   }
   afterId = out.nextAfterId;
 }
-if (!apply && gateFile) {
+if (!apply) {
   const complete = firstAfterId === 0 && afterId === null;
-  const out = reshapeGateOf({ platform, keepDropped, complete, seed, lost });
-  writeFileSync(gateFile, `${JSON.stringify(out, null, 2)}\n`, { flag: "wx" });
-  process.stderr.write(
-    `${gateFile}: ${out.sample.length} of ${lost.length} lost sections to judge${complete ? "" : " (NOT a full run: --apply will refuse it; run again from the start with more --max-minutes)"}\n`,
-  );
+  const out = reshapeGateOf({ platform, keepDropped, complete, seed, moves, lost });
+  for (const x of out.sample)
+    process.stderr.write(
+      `lost ${x.n}: ${x.tenant} meeting ${x.meetingId} item ${x.vendorItemId} snapshot ${x.snapshotId}: ${x.before}\n`,
+    );
+  if (gateFile) writeFileSync(gateFile, `${JSON.stringify(out, null, 2)}\n`, { flag: "wx" });
+  else process.stderr.write("no --gate FILE: --apply will need one from a full dry run\n");
+  if (gateFile)
+    process.stderr.write(
+      `${gateFile}: ${out.sample.length} of ${lost.length} lost sections to judge${complete ? "" : " (NOT a full run: --apply will refuse it; run again from the start with more --max-minutes)"}\n`,
+    );
 }
 process.stdout.write(
   `${JSON.stringify({ apply, platform, keepDropped, ...totals, sectionsLost: lost.length, sectionsByTenant: moves, stopped, nextAfterId: afterId }, null, 2)}\n`,

@@ -1109,8 +1109,13 @@ const OPENING_ACT_RE =
 /** A break in the meeting, the whole title: "LUNCH", "Lunch Break", "RECESS", "Break". */
 const BREAK_RE = /^((lunch|dinner)( break| recess)?|break|recess)$/i;
 
-/** "ADOPTION OF AGENDA", "ADOPTION OF THE INFORMATION PACKETS": an act that heads nothing. */
-const OWN_ACT_RE = /^adoption of (the )?(agenda|information packets?)\b/i;
+/**
+ * An act on the meeting itself, voted, that heads nothing: "ADOPTION OF AGENDA", "MOTION TO APPROVE
+ * THE AGENDA", "Amendments to the agenda", "ADOPTION OF THE INFORMATION PACKETS", "EXCUSE
+ * ABSENCES". "Approval of the Consent Agenda" is not one.
+ */
+const OWN_ACT_RE =
+  /\b(of|to|the|approve|adopt|amend) (meeting )?agenda\b|\binformation packets?\b|^excus/i;
 
 /** "Approval of Minutes", "APPROVAL OF THE MINUTES": an act that heads the minutes under it. */
 const MINUTES_HEADING_RE = /^approv\w* (of )?(the )?(prior |previous )?minutes\b/i;
@@ -1418,7 +1423,9 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
   // Letters that start again under each unnumbered heading are that heading's own list, not the
   // agenda's sections (Fontana CA: "CONSENT CALENDAR:", "A. Approval of Minutes", then "NEW
   // BUSINESS:", "A. None"): two first marks, each printed right under an unnumbered heading.
-  const ownLists =
+  // A call to order there opens a second meeting's sections, not a list (Keller TX: "PRE-COUNCIL
+  // MEETING", "A. CALL TO ORDER", then "REGULAR MEETING", "A. CALL TO ORDER").
+  const firstOfList = new Set(
     sequenced.filter((r, i) => {
       const head = sequenced[i - 1];
       return (
@@ -1426,11 +1433,14 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
         isItemNumber(r.itemNumber) &&
         /^[ai]$/i.test(numberStem(r.itemNumber!)) &&
         kindCase(r) === top &&
+        !isCeremony(titleOf(r)) &&
         unnumbered(head.itemNumber) &&
         !head.matterId &&
         looksLikeRowHeading(titleOf(head))
       );
-    }).length >= 2;
+    }),
+  );
+  const ownLists = firstOfList.size >= 2;
   const topIsSections =
     top !== null &&
     !ownLists &&
@@ -1507,11 +1517,15 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     // A numbered heading that records a vote heads the unnumbered matters under it as an undecided
     // one does, and stays an item, so its result is kept (Ashe Co NC: "III. Consent Agenda",
     // approved, over its minutes and leases; Hernando Co FL: "F. STANDARD AGENDA").
-    // Not a heading's own list (Fontana CA: "A. Approval of Minutes", adopted, over "CC-A" under
-    // "CONSENT CALENDAR:").
-    // Nor an act voted for itself (Hernando Co FL: "D. ADOPTION OF THE INFORMATION PACKETS INTO
-    // EVIDENCE", over two elections).
-    const voted = numbered && !ownLists && decided(r) && !OWN_ACT_RE.test(titleOf(r) ?? "");
+    // Not under an unnumbered heading still open, whose own row it is (Fontana CA: "A. Approval of
+    // Minutes", adopted, over "CC-A" under "CONSENT CALENDAR:"), nor an act voted for itself
+    // (Hernando Co FL: "D. ADOPTION OF THE INFORMATION PACKETS INTO EVIDENCE", over two elections).
+    const voted =
+      numbered &&
+      decided(r) &&
+      outer === null &&
+      !firstOfList.has(r) &&
+      !OWN_ACT_RE.test(headingText(title));
     if (
       decided(r) &&
       !voted &&
@@ -4877,6 +4891,7 @@ export async function reshapeAgendaItems(
         if (r.section !== it.section) {
           moves.push({
             tenant: m.tenant,
+            dropped: 0,
             lost: it.section === null ? 1 : 0,
             moved: r.section !== null && it.section !== null ? 1 : 0,
             gained: r.section === null ? 1 : 0,
@@ -4906,6 +4921,8 @@ export async function reshapeAgendaItems(
         }
         changed++;
         out.rowsDropped++;
+        if (r.section !== null)
+          moves.push({ tenant: m.tenant, lost: 0, moved: 0, gained: 0, dropped: 1 });
         sample({
           meetingId: m.id,
           vendorItemId: r.vendor_item_id,

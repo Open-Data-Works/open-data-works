@@ -823,6 +823,49 @@ describe("parseLegistarItems", () => {
     expect(got["11"]).not.toBe("ROLL CALL");
   });
 
+  it("reads two meetings on one agenda, each opened by a call to order, as sections, not lists", () => {
+    const p = parseRows([
+      lrow(1, 1, null, "CITY COUNCIL MEETING"),
+      lrow(2, 2, "I.", "CALL TO ORDER"),
+      lrow(3, 3, "II.", "CONSENT AGENDA", undefined, { EventItemPassedFlag: 1 }),
+      lrow(4, 4, null, "Minutes of the council", 10),
+      lrow(5, 5, null, "HOUSING AUTHORITY MEETING"),
+      lrow(6, 6, "I.", "CALL TO ORDER"),
+      lrow(7, 7, "II.", "CONSENT AGENDA", undefined, { EventItemPassedFlag: 1 }),
+      lrow(8, 8, null, "Minutes of the authority", 11),
+    ]);
+    const got = Object.fromEntries(p.items.map((i) => [i.vendorItemId, i.section]));
+    expect(got).toMatchObject({ "4": "CONSENT AGENDA", "8": "CONSENT AGENDA" });
+  });
+
+  it("keeps an open unnumbered heading over a voted row of its own list", () => {
+    for (const number of ["1.", "3."]) {
+      const p = parseRows([
+        lrow(1, 1, null, "CONSENT CALENDAR"),
+        lrow(2, 2, number, "Approval of Minutes", undefined, { EventItemPassedFlag: 1 }),
+        lrow(3, 3, null, "Contract with Acme", 10),
+      ]);
+      expect(p.items.find((i) => i.vendorItemId === "3")?.section, number).toBe("CONSENT CALENDAR");
+    }
+  });
+
+  it("heads nothing with a voted act on the agenda itself, but does with the consent agenda", () => {
+    const section = (title: string) =>
+      parseRows([
+        lrow(1, 1, "I.", "CALL TO ORDER"),
+        lrow(2, 2, "II.", title, undefined, { EventItemPassedFlag: 1 }),
+        lrow(3, 3, null, "Contract with Acme", 10),
+      ]).items.find((i) => i.vendorItemId === "3")?.section;
+    for (const act of [
+      "APPROVAL OF AGENDA",
+      "MOTION TO APPROVE THE AGENDA",
+      "AMENDMENTS TO THE AGENDA",
+      "EXCUSE ABSENCES",
+    ])
+      expect(section(act), act).toBeNull();
+    expect(section("APPROVAL OF THE CONSENT AGENDA")).toBe("APPROVAL OF THE CONSENT AGENDA");
+  });
+
   it("never heads the next matters with a voted act of its own (Hernando Co FL: ADOPTION OF THE INFORMATION PACKETS)", () => {
     const p = parseRows([
       lrow(1, 1, "C.", "ADOPTION OF AGENDA", undefined, { EventItemPassedFlag: 1 }),
@@ -4565,7 +4608,9 @@ describe("reshapeAgendaItems (stored answers, no new read)", () => {
     sqlite.exec(`UPDATE agenda_items SET section = 'OLD HEADING' WHERE vendor_item_id = '2'`);
     const opts = { afterId: 0, limit: 25, dryRun: true };
     const r = await reshapeAgendaItems(db, b.r2, opts);
-    expect(r.sectionMoves).toEqual([{ tenant: "roundrock", lost: 1, moved: 0, gained: 0 }]);
+    expect(r.sectionMoves).toEqual([
+      { tenant: "roundrock", lost: 1, moved: 0, gained: 0, dropped: 0 },
+    ]);
     expect(r.lostSections).toEqual([
       {
         meetingId: 10,
@@ -4599,7 +4644,9 @@ describe("reshapeAgendaItems (stored answers, no new read)", () => {
     expect(r.samples.find((c) => c.kind === "changed")!.before!.section).toBe(
       "PLEDGE OF ALLEGIANCE",
     );
-    expect(r.sectionMoves).toEqual([{ tenant: "roundrock", lost: 0, moved: 1, gained: 0 }]);
+    expect(r.sectionMoves).toEqual([
+      { tenant: "roundrock", lost: 0, moved: 1, gained: 0, dropped: 0 },
+    ]);
     expect(r.lostSections).toEqual([]);
     expect(t.rows()).toEqual(before);
     expect(t.count(`SELECT COUNT(*) n FROM flow_runs WHERE method = 'reshape'`)).toBe(0);

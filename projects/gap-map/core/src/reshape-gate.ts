@@ -32,6 +32,8 @@ export interface SectionMoves {
   moved: number;
   /** Had none, would have one. */
   gained: number;
+  /** Had a section and would no longer be an item (never with keepDropped). */
+  dropped: number;
 }
 
 /** "right": the section it loses was not the item's. "wrong": it was, or it still covers the item. */
@@ -44,6 +46,8 @@ export interface ReshapeGate {
   /** The dry run read every meeting, from the first to the last. */
   complete: boolean;
   seed: number;
+  /** What the dry run would change, per tenant: an apply may not change more. */
+  moves: SectionMoves[];
   /** Every row the dry run would leave without a section, as lossKey. */
   lost: string[];
   sample: (LostSection & { n: number; verdict: LossVerdict | null })[];
@@ -57,10 +61,11 @@ export function lossKey(x: { meetingId: number; vendorItemId: string }): string 
 export function mergeSectionMoves(pages: readonly (readonly SectionMoves[])[]): SectionMoves[] {
   const by = new Map<string, SectionMoves>();
   for (const m of pages.flat()) {
-    const t = by.get(m.tenant) ?? { tenant: m.tenant, lost: 0, moved: 0, gained: 0 };
+    const t = by.get(m.tenant) ?? { tenant: m.tenant, lost: 0, moved: 0, gained: 0, dropped: 0 };
     t.lost += m.lost;
     t.moved += m.moved;
     t.gained += m.gained;
+    t.dropped += m.dropped;
     by.set(m.tenant, t);
   }
   return [...by.values()].sort(
@@ -74,6 +79,7 @@ export function reshapeGateOf(input: {
   keepDropped: boolean;
   complete: boolean;
   seed: number;
+  moves: readonly SectionMoves[];
   lost: readonly LostSection[];
 }): ReshapeGate {
   const sorted = input.lost
@@ -84,6 +90,7 @@ export function reshapeGateOf(input: {
     keepDropped: input.keepDropped,
     complete: input.complete,
     seed: input.seed,
+    moves: mergeSectionMoves([input.moves]),
     lost: sorted.map(lossKey),
     sample: seededShuffle(sorted, input.seed)
       .slice(0, RESHAPE_GATE.sample)
@@ -97,7 +104,8 @@ export function reshapeGateProblem(
   run: { platform: string; keepDropped: boolean },
 ): string | null {
   const g = gate as Partial<ReshapeGate> | null;
-  if (!g || !Array.isArray(g.lost) || !Array.isArray(g.sample)) return "not a gate file";
+  if (!g || !Array.isArray(g.lost) || !Array.isArray(g.sample) || !Array.isArray(g.moves))
+    return "not a gate file";
   if (g.platform !== run.platform) return `the gate is for ${g.platform}, not ${run.platform}`;
   if (g.keepDropped !== run.keepDropped)
     return "the gate's dry run and this apply differ in --keep-dropped";
@@ -121,4 +129,21 @@ export function lossesOutsideGate(
 ): LostSection[] {
   const known = new Set(gate.lost);
   return lost.filter((x) => !known.has(lossKey(x)));
+}
+
+/**
+ * Tenants where an apply so far changes more sections than the gate's dry run did: the parser or
+ * the stored rows are no longer the ones that were judged.
+ */
+export function movesBeyondGate(
+  gate: Pick<ReshapeGate, "moves">,
+  soFar: readonly SectionMoves[],
+): string[] {
+  const of = new Map(gate.moves.map((m) => [m.tenant, m]));
+  return soFar
+    .filter((m) => {
+      const g = of.get(m.tenant);
+      return (["lost", "moved", "gained", "dropped"] as const).some((k) => m[k] > (g?.[k] ?? 0));
+    })
+    .map((m) => m.tenant);
 }

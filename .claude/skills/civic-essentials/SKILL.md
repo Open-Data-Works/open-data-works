@@ -1118,7 +1118,9 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    section (`RESHAPE_GATE` in `core/src/reshape-gate.ts`: 30, or all when fewer). Read each sampled
    row in its whole stored agenda and set `verdict` to `right` (the section was not the item's) or
    `wrong`; `--apply` refuses the file until every row is judged and at least 95% are right, and
-   stops at a page with a loss the dry run did not list. One wrong pattern in one tenant is a parser
+   stops at a page with a loss the dry run did not list or with more sections changed than it
+   counted. The gate judges losses only: hand-read a seeded sample of moved and gained rows in the
+   replay. One wrong pattern in one tenant is a parser
    bug even when the gate passes: fix it and dry-run again. The reason: on 2026-12-21 a reshape took
    47 right sections off Fontana CA rows, and the totals did not show it. Keep the gate file out of
    git. `--keep-dropped` is the no-drop mode (`keep_dropped`): rows the new parse no longer lists stay

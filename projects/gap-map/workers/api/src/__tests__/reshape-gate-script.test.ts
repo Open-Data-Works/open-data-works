@@ -29,12 +29,14 @@ let file: string;
 /** dry_run of every page the script asked for, after its probe. */
 let pages: boolean[];
 let lost: ReturnType<typeof loss>[];
+let moved: number;
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), "gate-"));
   file = join(dir, "gate.json");
   pages = [];
   lost = [loss("a"), loss("b")];
+  moved = 0;
   server = createServer((req, res) => {
     let body = "";
     req.on("data", (c: Buffer) => (body += c.toString()));
@@ -54,7 +56,7 @@ beforeEach(async () => {
           rowsListed: 0,
           keptIds: [],
           samples: [],
-          sectionMoves: [{ tenant: "example", lost: lost.length, moved: 0, gained: 0 }],
+          sectionMoves: [{ tenant: "example", lost: lost.length, moved, gained: 0, dropped: 0 }],
           lostSections: lost,
           nextAfterId: null,
         }),
@@ -100,6 +102,7 @@ describe("scripts/agenda-items-reshape.mjs gate", () => {
       sectionsLost: 2,
       sectionsByTenant: [{ tenant: "example", lost: 2 }],
     });
+    expect(dry.err).toContain("lost 2: example meeting 1 item");
     expect((await run("--gate", file)).err).toContain("name a new gate file");
     pages = [];
 
@@ -125,6 +128,17 @@ describe("scripts/agenda-items-reshape.mjs gate", () => {
     const r = await run("--apply", "--gate", file);
     expect(r.status).toBe(1);
     expect(r.out).toContain("1 rows on this page lose a section");
+    expect(pages).toEqual([true]);
+  });
+
+  it("stops before writing more moved sections than the dry run counted", async () => {
+    lost = [];
+    await run("--gate", file);
+    pages = [];
+    moved = 500;
+    const r = await run("--apply", "--gate", file);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain("more sections change than the gate's dry run counted in example");
     expect(pages).toEqual([true]);
   });
 });
