@@ -10,6 +10,7 @@
 // (core/src/agenda-crosscheck.ts); it changes no item.
 import { Hono } from "hono";
 import {
+  AGENDA_BUSY_MINUTES,
   AGENDA_ITEM_PLATFORMS,
   AgendaInputError,
   MAX_AGENDA_MEETINGS_PAGE,
@@ -20,6 +21,7 @@ import {
   agendaStatusTotals,
   isAgendaItemPlatform,
   isStateCode,
+  lastAgendaWrite,
   listAgendaMeetings,
   listPendingRollcalls,
   parseAgendaPost,
@@ -63,6 +65,8 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 //   [&state=CO][&pending=1][&after_id=0][&limit=100] — meetings whose items the loader should
 // read, in id order (≤ MAX_AGENDA_MEETINGS_PAGE a page): page on with after_id = next_after_id
 // until it is null. pending=1 leaves out meetings whose items were already loaded.
+//   [&backoff=1] — also leave out a meeting whose reads keep failing until its gap has passed
+//   [&span=50000] — look at this many meeting ids at most: a page can be empty with a next_after_id
 agendaItems.get("/meetings", async (c) => {
   const since = c.req.query("since") ?? "";
   const until = c.req.query("until") ?? "";
@@ -83,6 +87,12 @@ agendaItems.get("/meetings", async (c) => {
     Math.max(Number.parseInt(c.req.query("limit") ?? "100", 10) || 100, 1),
     MAX_AGENDA_MEETINGS_PAGE,
   );
+  const backoff = c.req.query("backoff") ?? "0";
+  if (backoff !== "0" && backoff !== "1") return c.json({ error: "backoff must be 1 or 0" }, 400);
+  const span = c.req.query("span");
+  if (span !== undefined && !/^[1-9]\d{0,6}$/.test(span))
+    return c.json({ error: "span must be a positive integer" }, 400);
+  const throughId = span === undefined ? undefined : Number(afterId) + Number(span);
   const items = await listAgendaMeetings(c.env.GAPMAP_DB, {
     platform,
     state,
@@ -91,11 +101,25 @@ agendaItems.get("/meetings", async (c) => {
     pendingOnly: pending === "1",
     afterId: Number(afterId),
     limit,
+    ...(backoff === "1" ? { retryOn: new Date().toISOString().slice(0, 10) } : {}),
+    ...(throughId === undefined ? {} : { throughId }),
   });
-  return c.json({
-    items,
-    next_after_id: items.length === limit ? items[items.length - 1]!.meetingId : null,
-  });
+  let next = items.length === limit ? items[items.length - 1]!.meetingId : null;
+  if (next === null && throughId !== undefined) {
+    const last = await c.env.GAPMAP_DB.prepare(`SELECT MAX(id) id FROM meetings`).first<{
+      id: number | null;
+    }>();
+    if (last?.id && last.id > throughId) next = throughId;
+  }
+  return c.json({ items, next_after_id: next });
+});
+
+// GET /admin/agenda-items/busy — has an agenda load or reshape written in the last
+// AGENDA_BUSY_MINUTES? The daily re-read (scripts/agenda-reread.mjs) does not start when it has.
+agendaItems.get("/busy", async (c) => {
+  const since = new Date(Date.now() - AGENDA_BUSY_MINUTES * 60_000).toISOString();
+  const last = await lastAgendaWrite(c.env.GAPMAP_DB, since);
+  return c.json({ busy: last !== null, last, minutes: AGENDA_BUSY_MINUTES });
 });
 
 // GET /admin/agenda-items/rollcalls[?state=CO][&since=YYYY-MM-DD][&until=YYYY-MM-DD][&after_id=0]

@@ -1367,6 +1367,254 @@ describe("agenda-items-load.mjs resume options (matcher-v2)", () => {
   });
 });
 
+describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.mjs under it", () => {
+  let api: Server;
+  let port = 0;
+  let busy = false;
+  /** Clients per meeting id order; what the stand-in Legistar answers each. */
+  let clients: string[] = [];
+  let refusing: string[] = [];
+  const asked: string[] = [];
+  const posted: { failure?: string; meeting_id?: number }[] = [];
+  const log = join(TREE, "legistar.log");
+  /** Loaded first in every child: Legistar is a stand-in, and its 2 s politeness passes at once. */
+  const preload = join(TREE, "fake-legistar.mjs");
+
+  beforeAll(async () => {
+    writeFileSync(
+      preload,
+      `import { appendFileSync } from "node:fs";
+       const real = globalThis.fetch;
+       const timer = globalThis.setTimeout;
+       globalThis.setTimeout = (fn, ms, ...a) => timer(fn, ms <= 2000 ? 0 : ms, ...a);
+       globalThis.fetch = async (url, init) => {
+         const u = new URL(String(url));
+         if (u.hostname === "127.0.0.1") return real(url, init);
+         appendFileSync(process.env.FAKE_LOG, u.href + "\\n");
+         if (u.pathname === "/robots.txt")
+           return process.env.FAKE_REFUSING === "robots"
+             ? new Response("slow down", { status: 429 })
+             : new Response("", { status: 404 });
+         const client = u.hostname === "webapi.legistar.com" ? u.pathname.split("/")[2] : u.hostname.split(".")[0];
+         return process.env.FAKE_REFUSING.split(",").includes(client)
+           ? new Response("Access Denied", { status: 403 })
+           : Response.json([]);
+       };`,
+    );
+    api = createServer((req, res) => {
+      const url = new URL(req.url ?? "/", "http://x");
+      asked.push(`${req.method} ${url.pathname}${url.search}`);
+      let body = "";
+      req.on("data", (d: Buffer) => (body += d.toString()));
+      req.on("end", () => {
+        res.setHeader("content-type", "application/json");
+        const answer = (): unknown => {
+          if (url.pathname.endsWith("/busy"))
+            return {
+              busy,
+              last: busy ? { method: "reshape", ranAt: "2026-12-22T19:17:00.000Z" } : null,
+              minutes: 5,
+            };
+          if (url.pathname.endsWith("/meetings"))
+            return {
+              items: clients.map((client, i) => ({
+                meetingId: i + 1,
+                platform: client.includes(":") ? client.split(":")[0] : "legistar",
+                tenant: client.split(":").at(-1),
+                vendorEventId: String(i + 1),
+                meetingDate: "2099-01-01",
+                itemsLoadedAt: null,
+              })),
+              next_after_id: null,
+            };
+          if (url.pathname.endsWith("/responses")) {
+            posted.push(JSON.parse(body) as (typeof posted)[number]);
+            return { outcome: "loaded", items: 2, inserted: 1 };
+          }
+          return req.method === "POST"
+            ? { screened: 1, flagged: 0, skipped: 0, nextAfterId: null }
+            : { pending: 0 };
+        };
+        res.end(JSON.stringify(answer()));
+      });
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    port = (api.address() as AddressInfo).port;
+  });
+
+  beforeEach(() => {
+    busy = false;
+    asked.length = 0;
+    posted.length = 0;
+    writeFileSync(log, "");
+  });
+
+  afterAll(() => {
+    api.closeAllConnections();
+    api.close();
+  });
+
+  const childEnv = () => ({
+    ADMIN_SECRET: "test",
+    GAPMAP_API_URL: `http://127.0.0.1:${port}`,
+    NODE_OPTIONS: `--import ${pathToFileURL(preload).href}`,
+    FAKE_LOG: log,
+    FAKE_REFUSING: refusing.join(","),
+  });
+  const reread = (...more: string[]) =>
+    runNode([join(SCRIPTS, "agenda-reread.mjs"), ...more], TREE, childEnv());
+  const legistarAsked = () =>
+    readFileSync(log, "utf8")
+      .split("\n")
+      .filter((l) => l.includes("/v1/"));
+  const lastLine = (out: string) => out.trimEnd().split("\n").at(-1);
+
+  it("reads what is due, screens the names and ends on one line", async () => {
+    clients = ["a", "a", "b"];
+    refusing = [];
+    const r = await reread();
+    expect(r.stderr).toBe("");
+    expect(r.code).toBe(0);
+    expect(lastLine(r.stdout)).toMatch(
+      /^Re-read \d{4}-\d\d-\d\d: 3 due, 3 read, 0 left \| 6 items, 3 new \| 0 roll calls \| failed: none \| screen: 1 titles, 0 pending \| 0 min$/,
+    );
+    const list = asked.find((a) => a.includes("/meetings?"))!;
+    expect(list).toMatch(/pending=1/);
+    expect(list).toMatch(/backoff=1/);
+    expect(list).toMatch(/span=50000/);
+    expect(legistarAsked()).toHaveLength(3);
+  }, 60_000);
+
+  it("stops asking Legistar after five clients in a row refuse, and still screens", async () => {
+    clients = ["a", "b", "b", "c", "d", "e", "f", "g", "h"];
+    refusing = clients;
+    const r = await reread();
+    expect(r.code).toBe(1);
+    expect(legistarAsked()).toHaveLength(6);
+    expect(posted.map((p) => p.failure)).toEqual(Array(6).fill("wall_403"));
+    expect(r.stdout).toMatch(/^PROBLEM legistar refused 5 clients in a row/m);
+    expect(lastLine(r.stdout)).toMatch(
+      /^PROBLEM \(legistar refused 5 clients in a row; stopped asking\) .*: 9 due, 0 read, 3 left/,
+    );
+    expect(asked).toContain("POST /admin/agenda-items/name-screen");
+  }, 60_000);
+
+  it("goes on past one city that refuses", async () => {
+    clients = [...Array<string>(8).fill("shut"), "b", "c"];
+    refusing = ["shut"];
+    const r = await reread();
+    expect(legistarAsked()).toHaveLength(10);
+    expect(lastLine(r.stdout)).toMatch(/10 due, 2 read, 0 left/);
+    expect(r.stdout).not.toMatch(/refused 5 clients/);
+  }, 60_000);
+
+  it("counts a refused robots.txt: no meeting is asked for and nothing is recorded", async () => {
+    clients = ["a", "b", "c", "d", "e", "f", "g"];
+    refusing = ["robots"];
+    const r = await reread();
+    expect(r.code).toBe(1);
+    expect(legistarAsked()).toHaveLength(0);
+    expect(posted).toHaveLength(0);
+    expect(lastLine(r.stdout)).toMatch(/refused 5 clients.*2 left/);
+  }, 60_000);
+
+  it("asks one city's refused robots.txt once, and leaves its other meetings", async () => {
+    clients = Array<string>(6).fill("a");
+    refusing = ["robots"];
+    const r = await reread();
+    expect(readFileSync(log, "utf8").trimEnd().split("\n")).toHaveLength(1);
+    expect(lastLine(r.stdout)).toMatch(/6 due, 0 read, 5 left/);
+  }, 60_000);
+
+  it("records a refused CivicClerk listing as its meetings' failure, never as no agenda", async () => {
+    clients = ["civicclerk:shut", "civicclerk:shut", "a"];
+    refusing = ["shut"];
+    const r = await reread();
+    expect(posted.filter((p) => p.failure).map((p) => [p.meeting_id, p.failure])).toEqual([
+      [1, "wall_403"],
+      [2, "wall_403"],
+    ]);
+    expect(lastLine(r.stdout)).toMatch(/3 due, 1 read, 0 left .* failed: wall_403 1 \|/);
+  }, 60_000);
+
+  it("stops one platform whose clients have a host each, and goes on with the other", async () => {
+    const cities = Array.from({ length: 20 }, (_, i) => `city${i}`);
+    clients = [...cities.map((c) => `escribe:${c}`), "a", "b"];
+    refusing = cities;
+    const r = await reread();
+    expect(r.code).toBe(1);
+    expect(r.stdout).toMatch(/^PROBLEM escribe refused 5 clients in a row/m);
+    const pages = readFileSync(log, "utf8")
+      .split("\n")
+      .filter((l) => l.includes("escribemeetings") && !l.endsWith("/robots.txt"));
+    // Three queues run side by side: at most two requests were already out when the fifth came back.
+    expect(pages.length).toBeGreaterThanOrEqual(5);
+    expect(pages.length).toBeLessThanOrEqual(7);
+    expect(legistarAsked()).toHaveLength(2);
+  }, 60_000);
+
+  it("meetings-discover.mjs still screens after a refusal, then ends the run", async () => {
+    clients = ["a", "b", "c", "d", "e", "f"];
+    refusing = clients;
+    const state = join(TREE, "discover.json");
+    const at = "2026-12-22T00:00:00.000Z";
+    writeFileSync(
+      state,
+      JSON.stringify({
+        version: 1,
+        scope: "no_source",
+        unread_platforms: {},
+        chunks: [
+          {
+            from: null,
+            next: "next-government",
+            stage: "agenda",
+            started_at: at,
+            finished: { load: at },
+            counts: {},
+            sources: clients.map((tenant) => ({ platform: "legistar", tenant })),
+          },
+        ],
+      }),
+    );
+    const r = await runNode(
+      [
+        join(SCRIPTS, "meetings-discover.mjs"),
+        ...["--state", state, "--session", "https://session.example/", "--chunks", "5"],
+      ],
+      TREE,
+      childEnv(),
+    );
+    expect(r.stderr).toMatch(/legistar refused several clients in a row; ended the run/);
+    expect(r.code).toBe(1);
+    expect(asked).toContain("POST /admin/agenda-items/name-screen");
+    const saved = JSON.parse(readFileSync(state, "utf8")) as {
+      chunks: { stage: string; counts: { agenda: { left: number } } }[];
+    };
+    expect(saved.chunks).toHaveLength(1);
+    expect(saved.chunks[0]!.stage).toBe("done");
+    expect(saved.chunks[0]!.counts.agenda.left).toBe(1);
+  }, 60_000);
+
+  it("does not start while another load or reshape is writing", async () => {
+    busy = true;
+    clients = ["a"];
+    const r = await reread();
+    expect(r.code).toBe(3);
+    expect(r.stderr).toMatch(/not started.*reshape/);
+    expect(asked).toEqual(["GET /admin/agenda-items/busy"]);
+  }, 60_000);
+
+  it("--count lists what is due and asks no platform", async () => {
+    clients = ["a", "b"];
+    refusing = [];
+    const r = await reread("--count");
+    expect(r.stdout).toMatch(/^due .* \{"legistar":2\}$/m);
+    expect(asked).toHaveLength(1);
+    expect(legistarAsked()).toHaveLength(0);
+  }, 60_000);
+});
+
 describe("verify-external.mjs: robots.txt first, on every hop; blocked pages never fetched", () => {
   const servers: Server[] = [];
   const hits: Record<string, { url: string; ua: string | undefined }[]> = {

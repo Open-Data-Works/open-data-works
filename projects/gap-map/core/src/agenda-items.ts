@@ -4108,7 +4108,14 @@ export interface AgendaMeetingsQuery {
   until: string;
   /** Only meetings not read AGENDA_SETTLE_DAYS or more after they were held. */
   pendingOnly: boolean;
+  /**
+   * Today (YYYY-MM-DD): leave out a meeting whose reads since it settled keep failing until the gap
+   * after the last one has passed (1, 2, 4, 8, then 16 days). Omitted = ask every time.
+   */
+  retryOn?: string;
   afterId: number;
+  /** Last meeting id to look at, so one query covers a slice of the table. Omitted = no bound. */
+  throughId?: number;
   limit: number;
 }
 
@@ -4123,6 +4130,19 @@ export async function listAgendaMeetings(
 ): Promise<AgendaMeetingRow[]> {
   const limit = Math.min(Math.max(q.limit, 1), MAX_AGENDA_MEETINGS_PAGE);
   const platforms = q.platform ? [q.platform] : [...AGENDA_ITEM_PLATFORMS];
+  const extra: (string | number)[] = [];
+  const param = (v: string | number) => `?${7 + platforms.length + extra.push(v)}`;
+  const slice = q.throughId === undefined ? "" : `AND m.id <= ${param(q.throughId)}`;
+  const gap =
+    q.retryOn === undefined
+      ? ""
+      : `AND NOT EXISTS (
+               SELECT 1 FROM flow_runs f WHERE f.flow = ?1 AND f.subject_id = 'meeting:' || m.id
+                 AND f.status IN ('fetch_failed', 'parse_failed') AND f.method = 'items'
+                 AND substr(f.ran_at, 1, 10) >= date(m.meeting_date, '+${AGENDA_SETTLE_DAYS} days')
+               GROUP BY f.subject_id
+               HAVING date(substr(MAX(f.ran_at), 1, 10),
+                           '+' || (1 << MIN(COUNT(*) - 1, 4)) || ' days') > ${param(q.retryOn)})`;
   const { results } = await db
     .prepare(
       `SELECT m.id meeting_id, m.government_id, m.platform, s.tenant, m.vendor_event_id,
@@ -4148,6 +4168,8 @@ export async function listAgendaMeetings(
                SELECT 1 FROM flow_runs f WHERE f.flow = ?1 AND f.subject_id = 'meeting:' || m.id
                  AND f.status = 'loaded' AND f.method = 'items'
                  AND substr(f.ran_at, 1, 10) >= date(m.meeting_date, '+${AGENDA_SETTLE_DAYS} days')))
+         ${slice}
+         ${gap}
        ORDER BY m.id LIMIT ?7`,
     )
     .bind(
@@ -4159,6 +4181,7 @@ export async function listAgendaMeetings(
       q.pendingOnly ? 1 : 0,
       limit,
       ...platforms,
+      ...extra,
     )
     .all<{
       meeting_id: number;
