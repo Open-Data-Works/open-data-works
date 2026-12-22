@@ -38,6 +38,11 @@ node projects/gap-map/scripts/release-v1-docs.mjs     # regenerate TRUST.md and 
 - **Seed:** the date (YYYYMMDD). Each type keeps its historical key (`SEED_KEYS`), so the same seed
   reproduces an earlier draw: essentials (seed 20261220) and websites (seed 20261219) were
   reproduced on D1 when the harness was built.
+- **Rows checked before are left out** (websites, essentials, agenda items): the draw reads the ids in
+  the committed `docs/benchmarks/*.json`, so commit each check's benchmark. `--include-checked`
+  keeps them, to reproduce an earlier draw; `--exclude FILE` adds row ids no benchmark lists.
+- **Same-named places:** a website packet carries the government's county (`stored.county_name`)
+  and every page packet ends with `pageEnd`, the footer's address, which `text` leaves out. Read both.
 - **Meetings types:** drawn per platform (`--strata`) from sources first loaded since `--since`. A
   row is judged on several pages: a source on its portal, the own site and its newest agenda; a
   meeting on the platform's record and page 1 of its agenda and minutes. Until the route is

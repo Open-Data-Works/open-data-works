@@ -295,8 +295,8 @@ export function checkSampleSql(q: CheckSampleQuery): { sql: string; binds: (stri
   FROM governments g JOIN government_websites gw ON gw.government_id = g.id
   WHERE g.is_active = 1 AND gw.status = 'found'
   ORDER BY k, r LIMIT ?)
-SELECT f.r AS row_id, f.government_id, g.name, g.state, g.gov_type, gw.website_url AS url,
-       gw.candidate_id
+SELECT f.r AS row_id, f.government_id, g.name, g.state, g.county_name, g.gov_type,
+       gw.website_url AS url, gw.candidate_id
 FROM f JOIN governments g ON g.id = f.government_id
 JOIN government_websites gw ON gw.government_id = f.government_id
 ORDER BY f.k, f.r`,
@@ -722,14 +722,59 @@ function nearestHeadingCall(
 
 // ── Reader packets ──────────────────────────────────────────────────────────────────────────
 
+/** The benchmark field that names a judged row, for the types whose earlier rows a draw leaves out. */
+const CHECKED_ID_FIELD: Partial<Record<HarnessType, string>> = {
+  websites: "government_id",
+  essentials: "location_id",
+  agenda_items: "agenda_item_id",
+};
+
+/** The id of a drawn row as the benchmarks name it (a website by its government). */
+export const checkedIdOf = (type: HarnessType, row: CheckRow): string =>
+  idText(type === "websites" ? row["government_id"] : row.row_id);
+
+/**
+ * The ids earlier checks judged, read from the committed benchmarks (docs/benchmarks/*.json, their
+ * `rows`): the list of drawn ids, kept by the tally itself. A website row is one that names a
+ * government and no essential's location. Empty for a type draws do not leave out.
+ */
+export function checkedIds(type: HarnessType, benchmarks: readonly unknown[]): Set<string> {
+  const field = CHECKED_ID_FIELD[type];
+  const out = new Set<string>();
+  if (!field) return out;
+  for (const b of benchmarks) {
+    const f = (b ?? {}) as { kind?: unknown; rows?: unknown };
+    if (f.kind !== "accuracy" || !Array.isArray(f.rows)) continue;
+    for (const r of f.rows as (Record<string, unknown> | null)[]) {
+      if (!r || (type === "websites" && r["location_id"] !== undefined)) continue;
+      const id = idText(r[field]);
+      if (id) out.add(id);
+    }
+  }
+  return out;
+}
+
 /** Packet limits: as the 2026-12-20 extracts (text near 3,500 characters, 90 links). */
 export const PACKET_TEXT_CHARS = 3500;
+/**
+ * The page's last characters, footer included (`text` leaves the footer out): its address and county
+ * settle which of two same-named places a page is about (the 2026-12-22 check read two wrong).
+ */
+export const PACKET_PAGE_END_CHARS = 300;
 export const PACKET_LINKS = 90;
 export const PACKET_HEADINGS = 40;
 /** Agenda rows shown on each side of the row judged (centred on it, never cut from the top). */
 export const PACKET_AGENDA_WINDOW = 40;
 /** Title characters shown for the rows around the judged one (its own: 400). */
 export const PACKET_AGENDA_TITLE = 160;
+
+/** The last PACKET_PAGE_END_CHARS characters a page shows, its footer included. */
+function pageEnd(html: string): string {
+  const all = html
+    .replace(/<(script|style|noscript|svg|template|select)\b[\s\S]*?(<\/\1>|$)/gi, " ")
+    .replace(/<!--[\s\S]*?(-->|$)/g, " ");
+  return pageFeatures(`<p>${all.replace(/<[^>]*>/g, " ")}</p>`).text.slice(-PACKET_PAGE_END_CHARS);
+}
 
 /**
  * What a reader sees for one row: the stored values and an extract of the source. Never another
@@ -766,6 +811,7 @@ export function readerPacket(
     headings: f.headings.slice(0, PACKET_HEADINGS),
     text: f.text.slice(0, PACKET_TEXT_CHARS),
     textCut: f.text.length > PACKET_TEXT_CHARS,
+    pageEnd: pageEnd(body),
     links,
   };
 }

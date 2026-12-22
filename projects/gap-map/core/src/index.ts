@@ -2151,6 +2151,8 @@ export {
   asParsedRow,
   benchmarkOf,
   checkSampleProblems,
+  checkedIdOf,
+  checkedIds,
   checkSampleSql,
   combineVerdicts,
   drawSeeded,
