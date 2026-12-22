@@ -93,7 +93,7 @@ function isCoverage(x: unknown): x is CoverageLike {
 }
 
 /**
- * GET /facts.json. The counts come through the api (cached there for 15 minutes); when the api
+ * GET /facts.json. The counts come through the api (cached there for an hour); when the api
  * fails the findings alone are served, so the home page always has a fact.
  */
 export async function serveFacts(

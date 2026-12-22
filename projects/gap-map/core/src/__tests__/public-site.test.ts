@@ -335,6 +335,35 @@ describe("publicCoverage", () => {
     for (const i of c.items) expect(i.label.length).toBeGreaterThan(0);
   });
 
+  it("site_map equals the DISTINCT count it replaced: several found cells, none, inactive", async () => {
+    const { db, sqlite } = await seeded();
+    run(sqlite, `PRAGMA foreign_keys = OFF`);
+    const cell = (gov: string, category: string, status: string) =>
+      run(
+        sqlite,
+        `INSERT OR REPLACE INTO government_essentials VALUES (?, ?, 1, ?, NULL, '2026-10-28')`,
+        gov,
+        category,
+        status,
+      );
+    cell("2", "meetings", "found");
+    cell("2", "elections", "found"); // counted once
+    cell("2", "permits", "none_found");
+    cell("3", "meetings", "none_found"); // cells, none found
+    cell("5", "meetings", "found"); // inactive
+    cell("6", "budget_finance", "unresolved");
+    cell("6", "ordinances", "found");
+    const [old] = run(
+      sqlite,
+      `SELECT COUNT(DISTINCT e.government_id) n FROM government_essentials e
+       JOIN governments g ON g.id = e.government_id AND g.is_active = 1
+       WHERE e.status = 'found'`,
+    ) as { n: number }[];
+    const c = await publicCoverage(db);
+    expect(old?.n).toBe(3); // 1, 2 and 6
+    expect(c.items.find((i) => i.key === "site_map")?.count).toBe(old?.n);
+  });
+
   it("does not count a government whose meeting source holds no meeting", async () => {
     const { db, sqlite } = await seeded();
     run(sqlite, `PRAGMA foreign_keys = OFF`); // only the meetings go; what hangs off them is not read here
