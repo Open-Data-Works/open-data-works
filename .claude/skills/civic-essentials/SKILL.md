@@ -1177,7 +1177,8 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    never schedule the two together. To resume, run it again, the same day or the next. A platform
    that refuses 5 clients in a row (403, 429, a challenge) is asked no more that day (core
    `RefusalStop`, in every loader run; `meetings-discover.mjs` then ends after its name screen):
-   never retry it another way. A meeting that keeps failing is
+   never retry it another way. A meeting that keeps failing, or
+   that CivicClerk keeps listing with no agenda (`no_agenda`) or not at all (`not_listed`; both logged with status `no_agenda`, not as failures), is
    asked for again after 1, 2, 4, 8, then 16 days (`--backoff`). `--count` lists what is due and
    asks no platform. The rules are in `core/src/agenda-reread.ts`.
 

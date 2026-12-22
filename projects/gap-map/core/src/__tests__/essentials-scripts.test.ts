@@ -1595,7 +1595,25 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
       FAKE_EVENTS: moved,
     });
     expect(lastLine(r.stdout)).toMatch(/3 due, 2 read, 0 left .*no agenda 1/);
+    // Recorded, so the next runs widen the gap; the report counts no failure.
+    expect(posted.filter((p) => p.failure).map((p) => [p.meeting_id, p.failure])).toEqual([
+      [3, "not_listed"],
+    ]);
     expect(fetched().filter((l) => l.includes("/v1/Events"))).toHaveLength(2);
+  }, 60_000);
+
+  it("records a meeting with no agenda only once it has settled", async () => {
+    const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+    clients = ["civicclerk:x", "civicclerk:x"];
+    dates = [day(20), day(5)];
+    refusing = [];
+    const r = await runNode([join(SCRIPTS, "agenda-reread.mjs")], TREE, {
+      ...childEnv(),
+      FAKE_EVENTS: events(2).replaceAll(/"agendaId":\d+/g, '"agendaId":0'),
+    });
+    expect(lastLine(r.stdout)).toMatch(/2 due, 0 read, 0 left .*no agenda 2/);
+    // An agenda not out yet for a recent meeting says nothing.
+    expect(posted.map((p) => [p.meeting_id, p.failure])).toEqual([[1, "no_agenda"]]);
   }, 60_000);
 
   it("lists no CivicClerk city it does not get to", async () => {

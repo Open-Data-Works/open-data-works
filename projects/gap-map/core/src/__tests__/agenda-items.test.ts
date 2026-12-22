@@ -4065,6 +4065,12 @@ describe("agenda_items_load statuses", () => {
       url: RR_URL,
       reason: "http_404",
     });
+    await recordAgendaFetchFailure(db, {
+      meetingId: 20,
+      kind: "items",
+      url: "https://x.api.civicclerk.com/v1/Events",
+      reason: "no_agenda",
+    });
     const seen = (
       sqlite
         .prepare(`SELECT DISTINCT status FROM flow_runs WHERE flow = ?`)
@@ -4202,6 +4208,33 @@ describe("listAgendaMeetings: a slice of ids, and a widening gap after failures"
     }
     // Without the option it is asked for every time, as before.
     expect(await listed()).toBe(true);
+  });
+
+  it("widens the gap after an answer of no agenda too, kept apart from the failures", async () => {
+    const { db, sqlite } = await seeded();
+    for (const reason of ["no_agenda", "not_listed", "http_500"])
+      await recordAgendaFetchFailure(db, {
+        meetingId: 20,
+        kind: "items",
+        url: "https://x.api.civicclerk.com/v1/Events",
+        reason,
+      });
+    const rows = sqlite
+      .prepare(`SELECT status, failure_reason r FROM flow_runs WHERE subject_id = 'meeting:20'`)
+      .all();
+    expect(rows).toEqual([
+      { status: "no_agenda", r: "no_agenda" },
+      { status: "no_agenda", r: "not_listed" },
+      { status: "fetch_failed", r: "http_500" },
+    ]);
+    sqlite
+      .prepare(`UPDATE flow_runs SET status = 'no_agenda', ran_at = '2026-11-16T19:20:00Z'`)
+      .all();
+    const listed = async (retryOn: string) =>
+      (await listAgendaMeetings(db, { ...q, retryOn })).some((r) => r.meetingId === 20);
+    // Three answers: four days.
+    expect(await listed("2026-11-19")).toBe(false);
+    expect(await listed("2026-11-20")).toBe(true);
   });
 });
 
