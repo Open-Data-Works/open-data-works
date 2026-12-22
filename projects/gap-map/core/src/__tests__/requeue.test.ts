@@ -88,7 +88,7 @@ describe("requeueCandidates promotes another accepted candidate meanwhile (real 
       INSERT OR REPLACE INTO government_websites
         (government_id, website_url, status, candidate_id, updated_at)
       VALUES ('1', 'https://www.cityofgoodwater.com/', 'found', 10, '2026-10-01');
-      UPDATE website_candidates SET verified_at = '2026-12-21T03:00:00Z';
+      UPDATE website_candidates SET verified_at = '2026-12-23T03:00:00Z';
     `);
     const site = () =>
       sqlite

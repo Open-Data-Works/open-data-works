@@ -615,6 +615,11 @@ const ECON_DEV_RE =
 const GOVERNMENT_TITLE_RE =
   /\b(?:city|town|village|borough|township|county|parish) of\b|\bgovernment\b|\bofficial\b/;
 
+/** A CMS menu heading in a government's og:title (Chisholm MN), not a visitors bureau. */
+const RESIDENTS_VISITORS_RE = /\bresidents and visitors\b/g;
+/** Words a later title segment needs to be a sentence about the place, not a name. */
+const TITLE_SENTENCE_WORDS = 12;
+
 /** A typed government name in a title: "gallia county", "city of westhope". */
 const TYPED_NAME_RE =
   /\b(?:(?:city|town|village|borough|township|county|parish) of ([a-z0-9]+)|([a-z0-9]+) (?:county|parish|township)\b)/g;
@@ -1059,6 +1064,12 @@ export function pageTitles(html: string): string[] {
   return out.filter((s) => s.length > 0);
 }
 
+/** The page's head, or nothing when it never closes. */
+function headOf(html: string): string {
+  const end = html.search(/<\/head\s*>|<body[\s>]/i);
+  return end < 0 ? "" : html.slice(0, end);
+}
+
 /** Input bound for visibleText: the most a fetched body can hold (website-verify's MAX_BODY_BYTES). */
 export const VISIBLE_TEXT_INPUT_MAX = 2_000_000;
 
@@ -1113,7 +1124,9 @@ function foreignScript(title: string): boolean {
 function namesOtherGovernment(titleNorm: string, forms: NameForms, govType: string): boolean {
   const mentionsUs =
     has(titleNorm, forms.names) ||
-    forms.compacts.some((c) => c.length >= 6 && compact(titleNorm).includes(c));
+    forms.compacts.some((c) => c.length >= 6 && compact(titleNorm).includes(c)) ||
+    // "Town of LeRay" is Le Ray: a short name run together, but only as the typed name itself.
+    [...titleNorm.matchAll(TYPED_NAME_RE)].some((m) => forms.compacts.includes(m[1] ?? m[2] ?? ""));
   if (!mentionsUs) {
     // "City of Carmel" on Carmel-by-the-Sea's site is a short form of us, not another place.
     const ourWords = new Set(forms.names.flatMap((n) => n.trim().split(" ")));
@@ -1457,6 +1470,60 @@ export function hostNamesGovernment(
   return hostJoined || forms.compacts.some((c) => hostCompact.includes(c));
 }
 
+/**
+ * The titles without the sentences that follow the government's own name. "Village of DeGraff,
+ * Ohio – The Village of DeGraff is ... the home of the Riverside Local School District." is the
+ * village's title; the school district in its sentence is not who runs the site (De Graff OH,
+ * Mitchell County KS). Only when the first segment is exactly the typed name, with or without the
+ * state; a short later segment ("| Economic Development") stays, it can be the site's real name.
+ */
+function withoutOwnSentences(titles: readonly string[], forms: NameForms, state: string): string {
+  const states = ["", state.toLowerCase(), compact(STATE_NAMES[state] ?? "")];
+  const typed = new Set(forms.phrases.flatMap((p) => states.map((st) => compact(p) + st)));
+  const segments = titles.flatMap((t) => decodeEntities(t).split(/\s+[-–—|:]\s+/));
+  if (!typed.has(compact(normalizeText(segments[0] ?? "")))) return titles.join(" | ");
+  // "The Village of DeGraff is ...", "Mitchell County Kansas, located in ...": the name, then a verb
+  // about the place. "The Rooks County Economic Development Authority helps ..." names who runs it.
+  const aboutPlace = (seg: string) => {
+    const words = normalizeText(seg).trim().replace(/^the /, "").split(" ");
+    if (words.length < TITLE_SENTENCE_WORDS) return false;
+    const verb = words.findIndex((w) => /^(?:is|was|located)$/.test(w));
+    return verb > 0 && typed.has(words.slice(0, verb).join(""));
+  };
+  return segments.filter((seg) => !aboutPlace(seg)).join(" | ");
+}
+
+/**
+ * The host is the government's name, typed or bare, with or without its state, and nothing more:
+ * mitchellcountykansas.com and degraffoh.com, not mitchellcountyedc.com.
+ */
+function isOwnNameHost(host: string, forms: NameForms, state: string): boolean {
+  const label = compact(host.replace(/^www\./, "").replace(/\.[a-z]+$/, ""));
+  const states = ["", state.toLowerCase(), compact(STATE_NAMES[state] ?? "")];
+  return [...forms.phrases.map(compact), ...forms.compacts].some((c) =>
+    states.some((st) => label === c + st),
+  );
+}
+
+/**
+ * The .gov registered in the government's own name and nothing more: indianacountypa.gov, not
+ * visitindianacountypa.gov.
+ */
+function isOwnNameGov(host: string, forms: NameForms, state: string): boolean {
+  const label = /^(?:www\.)?([a-z0-9-]+)\.gov$/.exec(host)?.[1];
+  if (!label) return false;
+  const st = state.toLowerCase();
+  const own = forms.phrases.map(compact);
+  return own.some((c) => [c, c + st].includes(compact(label)));
+}
+
+/**
+ * A normalized title with each typed name cut out, a bar in its place: names said twice in a row
+ * both go, and the words around one never join into another name.
+ */
+const withoutPhrases = (title: string, phrases: readonly string[]): string =>
+  phrases.reduce((t, n) => t.replace(new RegExp(`\\b${n.trim()}\\b`, "g"), "|"), title);
+
 /** Assesses one fetched page as the website of `gov`. */
 export function assessHomepage(gov: GovernmentIdentity, page: FetchedPage): Assessment {
   const read = judgeHomepage(gov, page, false);
@@ -1500,7 +1567,11 @@ function judgeHomepage(
   }
   // Bounded: identity shows in the first few hundred KB, and CPU per check stays ~2 ms.
   const html = page.body.slice(0, 300_000);
-  const titles = pageTitles(html);
+  // A page can open with more than that of inline styles before its title (Brigham City UT's
+  // 1.3 MB homepage, many Wix sites): then the title is read from
+  // the whole head, never the body: an inline icon's <title> ("Library") is no page's title.
+  const inCut = pageTitles(html);
+  const titles = inCut.length > 0 ? inCut : pageTitles(headOf(page.body));
   const title = titles[0]?.slice(0, 300) ?? null;
   const host = hostOf(page.finalUrl) ?? "";
 
@@ -1759,9 +1830,22 @@ function judgeHomepage(
     (textPhrase && civic >= 1) ||
     /\bofficial\b/.test(titleNorm);
   const officialTitle = titlePhrase || /\bofficial\b/.test(titleNorm);
+  // Who the title says runs the site: a sentence after the government's own name on the
+  // government's own host is about the place (withoutOwnSentences).
+  const ownerTitle =
+    civic >= 3 && isOwnNameHost(host, forms, gov.state)
+      ? normalizeText(withoutOwnSentences(titles, forms, gov.state))
+      : titleNorm;
+  // "Visit Indiana County" on indianacountypa.gov, with the county's business on the page.
+  const visitTitle =
+    titlePhrase && civic >= 3 && isOwnNameGov(host, forms, gov.state)
+      ? ownerTitle.replace(/^ visit /, " ")
+      : ownerTitle;
   const devOrg =
-    DEV_ORG_TITLE_RE.test(titleNorm) ||
-    (ECON_DEV_RE.test(titleNorm) && !GOVERNMENT_TITLE_RE.test(titleNorm));
+    // Without the typed name: "Ida Township" is no industrial development authority, and its
+    // "Ida Township IDA" still is.
+    DEV_ORG_TITLE_RE.test(withoutPhrases(ownerTitle, forms.phrases)) ||
+    (ECON_DEV_RE.test(visitTitle) && !GOVERNMENT_TITLE_RE.test(titleNorm));
   // A village's only site can be titled for its utility on the village's own typed domain
   // (villageofhumboldt.com, "Village of Humboldt Water Department": the Village Code and board
   // meetings; standard-search v2, run 2a). There the utility word does not make it another
@@ -1780,7 +1864,12 @@ function judgeHomepage(
   if (venue) reasons.push(VENUE_TITLE);
   // The title without the government's own names: Church Point's or Electric City's name is
   // not a church's or a utility's title.
-  const titleNotOwn = forms.names.reduce((t, n) => t.split(n).join(" "), titleNorm);
+  const bareTitle = forms.names.reduce((t, n) => t.split(n).join(" "), ownerTitle);
+  // The menu heading only on the government's own domain: a tourism site has one too.
+  const titleNotOwn =
+    govDomain || isOwnNameHost(host, forms, gov.state)
+      ? bareTitle.replace(RESIDENTS_VISITORS_RE, " ")
+      : bareTitle;
   const religious =
     !GOVERNMENT_SELF_TITLE_RE.test(titleNorm) && RELIGIOUS_TITLE_RE.test(titleNotOwn);
   if (religious) reasons.push(RELIGIOUS_TITLE);

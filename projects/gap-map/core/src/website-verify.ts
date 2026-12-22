@@ -2193,13 +2193,14 @@ interface Alternate {
  * (#179 same-name sibling guard, #188 parked/placeholder/content-farm pages, #189 dead-host and
  * new-domain pages; PRs #14 and #31's county-host rules; the 2026-12-18 county card, generated
  * look-alike and peer-site rules; the 2026-12-19 check's county roster card, other-operator
- * listing doubt and venue-title rules, set to the day after they were written so nothing checked
+ * listing doubt and venue-title rules; titles read past the first 300,000 characters, which can
+ * name a chamber or another government; set to the day after they were written so nothing checked
  * before their deploy passes as current). An alternate accepted before it is not promoted on that old verdict: it goes
  * back to `pending` (reason `requeued:promotion_recheck`) and the next run, which claims pending
  * candidates of governments without a website, checks it under the current rules. Move this
  * forward whenever such a rule ships.
  */
-export const ALTERNATE_RULES_SINCE = "2026-12-21T00:00:00Z";
+export const ALTERNATE_RULES_SINCE = "2026-12-23T00:00:00Z";
 
 /** The requeue reason of an alternate sent to be re-checked instead of promoted. */
 export const PROMOTION_RECHECK = "requeued:promotion_recheck";
