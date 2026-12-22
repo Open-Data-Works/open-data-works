@@ -14,12 +14,13 @@
 //
 // Without --apply it is a dry run: meetings and rows that would change, and the sections lost,
 // moved and gained per tenant. THE GATE (core/src/reshape-gate.ts): --gate FILE on a dry run of
-// every meeting writes a seeded sample of the rows that lose their section. Read each against its
-// stored answer (GET /admin/agenda-items/snapshot/:id) and set its verdict to "right" or "wrong".
-// --apply needs that file and refuses unless enough losses are right; it dry-runs each page
-// first and stops before writing one with a loss the gate's dry run did not list, or with more
-// sections changed in a tenant than it counted. The file holds
-// section text: keep it out of git. --samples FILE appends
+// every meeting writes every row whose section changes and a seeded sample of each kind (lost,
+// moved, gained, dropped, listed), spread over the tenants. Read each sampled row in its stored answer (GET
+// /admin/agenda-items/snapshot/:id) and set its verdict to "right" or "wrong". --apply needs that
+// file: it posts it to POST /admin/agenda-items/reshape/gate, which refuses it unless each kind is
+// right often enough, and names the stored gate on every write; the api writes no meeting whose
+// changes are not the gate's, row by row. The script also dry-runs each page first and stops
+// there. The file holds section text: keep it out of git. --samples FILE appends
 // every sample row the pages return (JSON lines), for hand checks. --keep-dropped is the no-drop
 // mode: rows the new parse no longer lists stay live, only the rest is written; --kept-ids FILE
 // appends their ids (meeting and item id, no text) as JSON lines for a later judgement. A run stopped by --max-minutes
@@ -31,11 +32,10 @@ import {
   MAX_RESHAPE_PAGE,
   RESHAPE_PLATFORMS,
   isReshapePlatform,
-  lossesOutsideGate,
-  mergeSectionMoves,
-  movesBeyondGate,
+  changesOutsideGate,
   reshapeGateOf,
   reshapeGateProblem,
+  sectionMovesOf,
 } from "../core/dist/index.js";
 
 logUncaught();
@@ -65,7 +65,7 @@ if (!Number.isInteger(seed)) {
 }
 let gate = null;
 if (apply) {
-  let problem = "--apply needs --gate FILE: a dry run's sample of lost sections, read and judged";
+  let problem = "--apply needs --gate FILE: a dry run's sampled section changes, read and judged";
   if (gateFile) {
     try {
       gate = JSON.parse(readFileSync(gateFile, "utf8"));
@@ -87,7 +87,7 @@ const firstAfterId = afterId;
 const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
 const deadline = Date.now() + maxMinutes * 60_000;
 // An api that has not been redeployed ignores keep_dropped (and would drop rows on --apply) or
-// reports no lost sections: probe once with a dry run and stop unless it answers with the fields.
+// reports no section changes: probe once with a dry run and stop unless it answers with the fields.
 {
   const probe = await call("POST", "/admin/agenda-items/reshape", {
     platform,
@@ -96,12 +96,22 @@ const deadline = Date.now() + maxMinutes * 60_000;
     dry_run: true,
     keep_dropped: keepDropped,
   });
-  if (![probe.keptIds, probe.lostSections, probe.sectionMoves].every(Array.isArray)) {
+  if (![probe.keptIds, probe.sectionChanges].every(Array.isArray)) {
     process.stderr.write(
-      "the api does not report kept rows or lost sections yet (deploy first); nothing was written\n",
+      "the api does not report kept rows or section changes yet (deploy first); nothing was written\n",
     );
     process.exit(1);
   }
+}
+let gateId;
+if (apply) {
+  const stored = await call("POST", "/admin/agenda-items/reshape/gate", {
+    platform,
+    keep_dropped: keepDropped,
+    gate,
+  });
+  gateId = stored.gate_id;
+  process.stderr.write(`gate ${gateId}\n`);
 }
 
 const totals = {
@@ -115,8 +125,7 @@ const totals = {
   rowsKept: 0,
   rowsListed: 0,
 };
-let moves = [];
-const lost = [];
+const changes = [];
 let stopped = null;
 const reshapePage = (dryRun) =>
   withRetry(`reshape page after ${afterId}`, () =>
@@ -126,6 +135,7 @@ const reshapePage = (dryRun) =>
       limit,
       dry_run: dryRun,
       keep_dropped: keepDropped,
+      ...(dryRun ? {} : { gate_id: gateId }),
     }),
   );
 for (let page = 0; page < maxPages && afterId !== null; page++) {
@@ -133,14 +143,9 @@ for (let page = 0; page < maxPages && afterId !== null; page++) {
   let out = await reshapePage(true);
   if (apply && (out.meetingsChanged > 0 || out.rowsDropped > 0)) {
     const dry = out;
-    const unknown = lossesOutsideGate(gate, dry.lostSections);
-    const beyond = movesBeyondGate(gate, mergeSectionMoves([moves, dry.sectionMoves]));
+    const unknown = changesOutsideGate(gate, dry.sectionChanges);
     if (unknown.length > 0) {
-      stopped = `${unknown.length} rows on this page lose a section the gate's dry run did not list: dry-run and judge again`;
-      break;
-    }
-    if (beyond.length > 0) {
-      stopped = `more sections change than the gate's dry run counted in ${beyond.join(", ")}: dry-run and judge again`;
+      stopped = `${unknown.length} rows on this page change in a way the gate's dry run did not list (first: meeting ${unknown[0].meetingId}): dry-run and judge again`;
       break;
     }
     out = await reshapePage(false);
@@ -149,8 +154,7 @@ for (let page = 0; page < maxPages && afterId !== null; page++) {
     if (out.nextAfterId === dry.nextAfterId)
       out = { ...dry, rowsKept: out.rowsKept, keptIds: out.keptIds };
   }
-  moves = mergeSectionMoves([moves, out.sectionMoves]);
-  lost.push(...out.lostSections);
+  changes.push(...out.sectionChanges);
   totals.pages++;
   for (const k of Object.keys(totals)) if (k !== "pages") totals[k] += out[k];
   if (samplesFile) {
@@ -166,19 +170,19 @@ for (let page = 0; page < maxPages && afterId !== null; page++) {
 }
 if (!apply) {
   const complete = firstAfterId === 0 && afterId === null;
-  const out = reshapeGateOf({ platform, keepDropped, complete, seed, moves, lost });
+  const out = reshapeGateOf({ platform, keepDropped, complete, seed, rows: changes });
   for (const x of out.sample)
     process.stderr.write(
-      `lost ${x.n}: ${x.tenant} meeting ${x.meetingId} item ${x.vendorItemId} snapshot ${x.snapshotId}: ${x.before}\n`,
+      `${x.kind} ${x.n}: ${x.tenant} meeting ${x.meetingId} item ${x.vendorItemId} snapshot ${x.snapshotId}: ${x.before} => ${x.after}\n`,
     );
   if (gateFile) writeFileSync(gateFile, `${JSON.stringify(out, null, 2)}\n`, { flag: "wx" });
   else process.stderr.write("no --gate FILE: --apply will need one from a full dry run\n");
   if (gateFile)
     process.stderr.write(
-      `${gateFile}: ${out.sample.length} of ${lost.length} lost sections to judge${complete ? "" : " (NOT a full run: --apply will refuse it; run again from the start with more --max-minutes)"}\n`,
+      `${gateFile}: ${out.sample.length} of ${changes.length} changed rows to judge${complete ? "" : " (NOT a full run: --apply will refuse it; run again from the start with more --max-minutes)"}\n`,
     );
 }
 process.stdout.write(
-  `${JSON.stringify({ apply, platform, keepDropped, ...totals, sectionsLost: lost.length, sectionsByTenant: moves, stopped, nextAfterId: afterId }, null, 2)}\n`,
+  `${JSON.stringify({ apply, platform, keepDropped, ...totals, sectionsLost: changes.filter((c) => c.kind === "lost").length, sectionsByTenant: sectionMovesOf(changes), gateId, stopped, nextAfterId: afterId }, null, 2)}\n`,
 );
 if (stopped) process.exitCode = 1;

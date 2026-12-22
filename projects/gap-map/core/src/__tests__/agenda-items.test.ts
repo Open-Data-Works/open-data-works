@@ -50,6 +50,7 @@ import {
   tagAgendaItem,
   type ParsedAgenda,
 } from "../agenda-items.js";
+import { passGate, reshapeGateOf } from "../reshape-gate.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 const readText = readFileSync as unknown as (path: URL, encoding: "utf8") => string;
@@ -4369,6 +4370,29 @@ describe("Legistar vote attribution (tasks/odw-legistar-vote-attribution)", () =
   });
 });
 
+/** An apply with the gate its own dry run gives, every sampled row judged right. */
+async function applyReshape(
+  db: D1Database,
+  bucket: R2Bucket,
+  opts: Omit<Parameters<typeof reshapeAgendaItems>[2], "dryRun" | "gate">,
+) {
+  const run = { platform: opts.platform ?? "legistar", keepDropped: opts.keepDropped === true };
+  const dry = await reshapeAgendaItems(db, bucket, {
+    ...opts,
+    afterId: 0,
+    limit: 25,
+    dryRun: true,
+  });
+  const g = reshapeGateOf({ ...run, complete: true, seed: 1, rows: dry.sectionChanges });
+  const gate = passGate(
+    "test-gate",
+    { ...g, sample: g.sample.map((x) => ({ ...x, verdict: "right" })) },
+    run,
+  );
+  if ("problem" in gate) throw new Error(gate.problem);
+  return reshapeAgendaItems(db, bucket, { ...opts, dryRun: false, gate });
+}
+
 describe("reshapeAgendaItems on CivicClerk (vendor audit fixes)", () => {
   function store() {
     const objects = new Map<string, string>();
@@ -4426,7 +4450,7 @@ describe("reshapeAgendaItems on CivicClerk (vendor audit fixes)", () => {
       rowsListed: 0,
     });
     expect(t.live()).toContain("9026");
-    const done = await reshapeAgendaItems(t.db, t.b.r2, { ...opts, dryRun: false });
+    const done = await applyReshape(t.db, t.b.r2, { ...opts });
     expect(done.rowsDropped).toBe(2);
     expect(t.live()).toEqual(["9032", "9033", "9034", "9035", "9036"]);
     const again = await reshapeAgendaItems(t.db, t.b.r2, { ...opts, dryRun: true });
@@ -4443,7 +4467,7 @@ describe("reshapeAgendaItems on CivicClerk (vendor audit fixes)", () => {
     expect(dry).toMatchObject({ rowsDropped: 0, rowsKept: 2 });
     expect(dry.keptIds.map((k) => k.vendorItemId).sort()).toEqual(["9026", "9046"]);
     expect(dry.samples.some((s) => s.kind === "dropped")).toBe(false);
-    const done = await reshapeAgendaItems(t.db, t.b.r2, { ...opts, dryRun: false });
+    const done = await applyReshape(t.db, t.b.r2, { ...opts });
     expect(done.rowsDropped).toBe(0);
     // The two stay live; the listed items are written as before.
     expect(t.live()).toEqual(expect.arrayContaining(["9026", "9046", "9032", "9036"]));
@@ -4461,7 +4485,7 @@ describe("reshapeAgendaItems on CivicClerk (vendor audit fixes)", () => {
     const t = await spoiled(CLIFTON, [["9026", "Legal", "Action Items"]]);
     t.run(`UPDATE agenda_items SET title = 'Old title' WHERE vendor_item_id = '9032'`);
     const opts = { afterId: 0, limit: 25, platform: "civicclerk" as const, keepDropped: true };
-    const done = await reshapeAgendaItems(t.db, t.b.r2, { ...opts, dryRun: false });
+    const done = await applyReshape(t.db, t.b.r2, { ...opts });
     expect(done).toMatchObject({ rowsDropped: 0, rowsKept: 1, meetingsChanged: 1 });
     expect(done.keptIds).toEqual([{ meetingId: 20, vendorItemId: "9026" }]);
     expect(t.live()).toContain("9026");
@@ -4485,12 +4509,11 @@ describe("reshapeAgendaItems on CivicClerk (vendor audit fixes)", () => {
 
   it("keepDropped: a meeting with only kept rows is not written and logs no run", async () => {
     const t = await spoiled(CLIFTON, [["9026", "Legal", "Action Items"]]);
-    const r = await reshapeAgendaItems(t.db, t.b.r2, {
+    const r = await applyReshape(t.db, t.b.r2, {
       afterId: 0,
       limit: 25,
       platform: "civicclerk",
       keepDropped: true,
-      dryRun: false,
     });
     expect(r).toMatchObject({ meetingsChanged: 0, rowsKept: 1, rowsDropped: 0 });
     expect(t.run(`SELECT id FROM flow_runs WHERE method = 'reshape'`)).toEqual([]);
@@ -4498,12 +4521,11 @@ describe("reshapeAgendaItems on CivicClerk (vendor audit fixes)", () => {
 
   it("keepDropped: an answer that lists no item but names a row as no item keeps that row", async () => {
     const t = await spoiled(CHAFFEE_PLACEHOLDER, [["18054", "See Uploaded Agenda", null]]);
-    const r = await reshapeAgendaItems(t.db, t.b.r2, {
+    const r = await applyReshape(t.db, t.b.r2, {
       afterId: 0,
       limit: 25,
       platform: "civicclerk",
       keepDropped: true,
-      dryRun: false,
     });
     expect(r).toMatchObject({ rowsDropped: 0, rowsKept: 1 });
     expect(t.live()).toEqual(["18054"]);
@@ -4512,7 +4534,7 @@ describe("reshapeAgendaItems on CivicClerk (vendor audit fixes)", () => {
   it("drops a lone placeholder row though the answer lists no item", async () => {
     const t = await spoiled(CHAFFEE_PLACEHOLDER, [["18054", "See Uploaded Agenda", null]]);
     const opts = { afterId: 0, limit: 25, platform: "civicclerk" as const };
-    const r = await reshapeAgendaItems(t.db, t.b.r2, { ...opts, dryRun: false });
+    const r = await applyReshape(t.db, t.b.r2, { ...opts });
     expect(r).toMatchObject({ meetingsChanged: 1, rowsDropped: 1 });
     expect(t.live()).toEqual([]);
     // Legistar's pass never looks at CivicClerk meetings.
@@ -4606,20 +4628,86 @@ describe("reshapeAgendaItems (stored answers, no new read)", () => {
     const read = await recordAgendaResponse(db, b.r2, items(10, RR_URL, body));
     sqlite.exec(`UPDATE flow_runs SET ran_at = '2026-12-03T00:00:00Z' WHERE method = 'items'`);
     sqlite.exec(`UPDATE agenda_items SET section = 'OLD HEADING' WHERE vendor_item_id = '2'`);
-    const opts = { afterId: 0, limit: 25, dryRun: true };
-    const r = await reshapeAgendaItems(db, b.r2, opts);
-    expect(r.sectionMoves).toEqual([
-      { tenant: "roundrock", lost: 1, moved: 0, gained: 0, dropped: 0 },
-    ]);
-    expect(r.lostSections).toEqual([
+    const r = await reshapeAgendaItems(db, b.r2, { afterId: 0, limit: 25, dryRun: true });
+    expect(r.sectionChanges).toEqual([
       {
+        kind: "lost",
         meetingId: 10,
         vendorItemId: "2",
         snapshotId: read.snapshotId,
         tenant: "roundrock",
         before: "OLD HEADING",
+        after: null,
       },
     ]);
+  });
+
+  it("returns every gained row, past the sample's cap", async () => {
+    const { db, sqlite } = await seeded();
+    const b = store();
+    const row = (id: number, number: string | null, title: string, matter?: number) => ({
+      EventItemId: id,
+      EventItemAgendaSequence: id,
+      EventItemAgendaNumber: number,
+      EventItemTitle: title,
+      EventItemMatterId: matter ?? null,
+    });
+    const matters = Array.from({ length: 90 }, (_, i) => row(i + 2, null, `Lease ${i}`, i + 1));
+    const body = JSON.stringify([row(1, null, "CONSENT AGENDA"), ...matters]);
+    await recordAgendaResponse(db, b.r2, items(10, RR_URL, body));
+    sqlite.exec(`UPDATE flow_runs SET ran_at = '2026-12-03T00:00:00Z' WHERE method = 'items'`);
+    sqlite.exec(`UPDATE agenda_items SET section = NULL`);
+    const r = await reshapeAgendaItems(db, b.r2, { afterId: 0, limit: 25, dryRun: true });
+    expect(r.samples.length).toBeLessThan(90);
+    expect(r.sectionChanges).toHaveLength(90);
+    expect(new Set(r.sectionChanges.map((c) => `${c.kind}:${c.after}`))).toEqual(
+      new Set(["gained:CONSENT AGENDA"]),
+    );
+  });
+
+  it("writes no meeting whose changes are not the gate's, and says where it stopped", async () => {
+    const t = await spoiled();
+    const run = { platform: "legistar", keepDropped: false } as const;
+    const dry = await reshapeAgendaItems(t.db, t.b.r2, { afterId: 0, limit: 25, dryRun: true });
+    const g = reshapeGateOf({ ...run, complete: true, seed: 1, rows: dry.sectionChanges });
+    const gate = passGate(
+      "gate-1",
+      { ...g, sample: g.sample.map((x) => ({ ...x, verdict: "right" })) },
+      run,
+    );
+    if ("problem" in gate) throw new Error(gate.problem);
+    const apply = { afterId: 0, limit: 25, dryRun: false, gate } as const;
+    // The stored row is not the one that was judged any more.
+    t.sqlite
+      .prepare(`UPDATE agenda_items SET section = 'ANOTHER' WHERE vendor_item_id = ?`)
+      .all(t.first.v);
+    const before = t.rows();
+    const r = await reshapeAgendaItems(t.db, t.b.r2, apply);
+    expect(r).toMatchObject({ meetingsChanged: 0, scanned: 0, nextAfterId: 0 });
+    expect(r.refused!.meetingId).toBe(10);
+    expect(r.refused!.rows.map((x) => [x.vendorItemId, x.before])).toEqual([
+      [t.first.v, "ANOTHER"],
+    ]);
+    expect(t.rows()).toEqual(before);
+    expect(t.count(`SELECT COUNT(*) n FROM flow_runs WHERE method = 'reshape'`)).toBe(0);
+    // Another mode than the one judged.
+    await expect(reshapeAgendaItems(t.db, t.b.r2, { ...apply, keepDropped: true })).rejects.toThrow(
+      /another platform or mode/,
+    );
+    // As judged, it is written, and the run names the gate.
+    t.sqlite
+      .prepare(`UPDATE agenda_items SET section = 'PLEDGE OF ALLEGIANCE' WHERE vendor_item_id = ?`)
+      .all(t.first.v);
+    expect(await reshapeAgendaItems(t.db, t.b.r2, apply)).toMatchObject({
+      meetingsChanged: 1,
+      refused: null,
+    });
+    expect(
+      t.count(
+        `SELECT COUNT(*) n FROM flow_runs
+         WHERE method = 'reshape' AND json_extract(detail, '$.gate') = 'gate-1'`,
+      ),
+    ).toBe(1);
   });
 
   it("dry run: reports what today's parse changes and writes nothing", async () => {
@@ -4644,10 +4732,13 @@ describe("reshapeAgendaItems (stored answers, no new read)", () => {
     expect(r.samples.find((c) => c.kind === "changed")!.before!.section).toBe(
       "PLEDGE OF ALLEGIANCE",
     );
-    expect(r.sectionMoves).toEqual([
-      { tenant: "roundrock", lost: 0, moved: 1, gained: 0, dropped: 0 },
-    ]);
-    expect(r.lostSections).toEqual([]);
+    expect(r.sectionChanges.map((c) => [c.vendorItemId, c.kind]).sort()).toEqual(
+      [
+        [t.first.v, "moved"],
+        [t.second.v, "listed"],
+        ["999", "dropped"],
+      ].sort(),
+    );
     expect(t.rows()).toEqual(before);
     expect(t.count(`SELECT COUNT(*) n FROM flow_runs WHERE method = 'reshape'`)).toBe(0);
   });
@@ -4656,7 +4747,7 @@ describe("reshapeAgendaItems (stored answers, no new read)", () => {
     const t = await spoiled();
     const reads = t.count(`SELECT COUNT(*) n FROM flow_runs WHERE method = 'items'`);
     const snapshots = t.count(`SELECT COUNT(*) n FROM source_snapshots`);
-    const r = await reshapeAgendaItems(t.db, t.b.r2, { afterId: 0, limit: 25, dryRun: false });
+    const r = await applyReshape(t.db, t.b.r2, { afterId: 0, limit: 25 });
     expect(r.meetingsChanged).toBe(1);
     const after = t.rows().filter((x) => x.v !== "999");
     expect(after).toEqual(t.good);
@@ -4670,10 +4761,9 @@ describe("reshapeAgendaItems (stored answers, no new read)", () => {
     expect(t.count(`SELECT COUNT(*) n FROM flow_runs WHERE method = 'reshape'`)).toBe(1);
     expect(t.count(`SELECT COUNT(*) n FROM agenda_item_votes`)).toBe(1);
     // A second pass finds nothing to do.
-    const again = await reshapeAgendaItems(t.db, t.b.r2, {
+    const again = await applyReshape(t.db, t.b.r2, {
       afterId: 0,
       limit: 25,
-      dryRun: false,
     });
     expect(again.meetingsChanged).toBe(0);
     expect(t.count(`SELECT COUNT(*) n FROM flow_runs WHERE method = 'reshape'`)).toBe(1);
@@ -4681,30 +4771,40 @@ describe("reshapeAgendaItems (stored answers, no new read)", () => {
 
   it("leaves a meeting whose answer is not final to the loader, and counts a missing answer", async () => {
     const early = await spoiled("2026-11-25T00:00:00Z");
-    const r = await reshapeAgendaItems(early.db, early.b.r2, {
+    const r = await applyReshape(early.db, early.b.r2, {
       afterId: 0,
       limit: 25,
-      dryRun: false,
     });
     expect(r).toMatchObject({ notFinal: 1, meetingsChanged: 0 });
     expect(early.rows()[0]!.section).toBe("PLEDGE OF ALLEGIANCE");
     const gone = await spoiled();
     gone.b.objects.clear();
-    const g = await reshapeAgendaItems(gone.db, gone.b.r2, {
+    const g = await applyReshape(gone.db, gone.b.r2, {
       afterId: 0,
       limit: 25,
-      dryRun: false,
     });
     // Meeting 10 (answer missing in R2) plus the Legistar meetings never read.
     expect(g.meetingsChanged).toBe(0);
     expect(g.unreadable).toBe(g.scanned);
   });
 
+  it("fails the page on an R2 error: the meeting is never quietly left out of a gate", async () => {
+    const t = await spoiled();
+    const down = { get: () => Promise.reject(new Error("R2 internal error")) };
+    await expect(
+      reshapeAgendaItems(t.db, down as unknown as R2Bucket, {
+        afterId: 0,
+        limit: 25,
+        dryRun: true,
+      }),
+    ).rejects.toThrow("R2 internal error");
+  });
+
   it("sees a change in any column it writes, and in a file, and skips a malformed date", async () => {
     const t = await spoiled();
     // Undo the spoiling above, then spoil only columns outside number/section/title.
     t.sqlite.prepare(`DELETE FROM agenda_items WHERE vendor_item_id = '999'`).all();
-    await reshapeAgendaItems(t.db, t.b.r2, { afterId: 0, limit: 25, dryRun: false });
+    await applyReshape(t.db, t.b.r2, { afterId: 0, limit: 25 });
     const clean = await reshapeAgendaItems(t.db, t.b.r2, { afterId: 0, limit: 25, dryRun: true });
     expect(clean.meetingsChanged).toBe(0);
     for (const sql of [
@@ -4716,7 +4816,7 @@ describe("reshapeAgendaItems (stored answers, no new read)", () => {
         WHERE id = (SELECT MIN(id) FROM agenda_item_attachments)`,
     ]) {
       t.sqlite.prepare(sql).all();
-      const r = await reshapeAgendaItems(t.db, t.b.r2, { afterId: 0, limit: 25, dryRun: false });
+      const r = await applyReshape(t.db, t.b.r2, { afterId: 0, limit: 25 });
       expect(r.meetingsChanged).toBe(1);
       const again = await reshapeAgendaItems(t.db, t.b.r2, {
         afterId: 0,
@@ -4771,17 +4871,15 @@ describe("reshapeAgendaItems (stored answers, no new read)", () => {
 
   it("stops a page at its write budget and resumes after the last meeting it finished", async () => {
     const t = await spoiled();
-    const r = await reshapeAgendaItems(t.db, t.b.r2, {
+    const r = await applyReshape(t.db, t.b.r2, {
       afterId: 0,
       limit: 25,
-      dryRun: false,
       statementBudget: 0,
     });
     expect(r).toMatchObject({ scanned: 1, meetingsChanged: 1, nextAfterId: 10 });
-    const rest = await reshapeAgendaItems(t.db, t.b.r2, {
+    const rest = await applyReshape(t.db, t.b.r2, {
       afterId: 10,
       limit: 25,
-      dryRun: false,
     });
     expect(rest).toMatchObject({ scanned: 3, meetingsChanged: 0, nextAfterId: null });
   });

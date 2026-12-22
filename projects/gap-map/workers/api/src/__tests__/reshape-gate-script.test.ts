@@ -1,5 +1,6 @@
-// The reshape script's gate, run as a process. Here and not in core: the script reads core/dist,
-// which turbo builds before this package's tests.
+// The reshape script against the real /admin/agenda-items/reshape routes, on a stand-in D1 and
+// R2: the gate from dry run to write. Here and not in core: the script reads core/dist, which
+// turbo builds before this package's tests.
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -10,57 +11,121 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ReshapeGate } from "@gap-map/core";
+import { app, type Env } from "../index.js";
+import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
 
 const script = join(
   dirname(fileURLToPath(import.meta.url)),
   "../../../../scripts/agenda-items-reshape.mjs",
 );
-const loss = (id: string) => ({
-  meetingId: 1,
-  vendorItemId: id,
-  snapshotId: 7,
-  tenant: "example",
-  before: "SECTION",
-});
+
+/** These tests start the script as a process up to seven times: slow on a busy machine. */
+const SPAWNS_MS = 60_000;
 
 let server: Server;
 let dir: string;
 let file: string;
 /** dry_run of every page the script asked for, after its probe. */
 let pages: boolean[];
-let lost: ReturnType<typeof loss>[];
-let moved: number;
+/** The stored section of each of the meeting's three matters; today's parse says CONSENT AGENDA. */
+let sections: (string | null)[];
+let objects: Map<string, string>;
+/** Statements that would change a table. */
+let writes: string[];
+let env: Env;
+
+const answer = JSON.stringify([
+  { EventItemId: 1, EventItemAgendaSequence: 1, EventItemTitle: "CONSENT AGENDA" },
+  ...[2, 3, 4].map((id) => ({
+    EventItemId: id,
+    EventItemAgendaSequence: id,
+    EventItemTitle: `Lease ${id}`,
+    EventItemMatterId: id,
+  })),
+]);
+
+/** Answers the reshape's reads: one final Legistar meeting whose three items are stored. */
+function rowsFor(text: string, binds: unknown[]): unknown[] {
+  if (text.includes("FROM meetings m JOIN meeting_sources"))
+    return binds[0] === 0
+      ? [
+          {
+            id: 1,
+            government_id: "1",
+            platform: "legistar",
+            vendor_event_id: "9",
+            meeting_date: "2026-10-01",
+            tenant: "example",
+            status: "active",
+          },
+        ]
+      : [];
+  if (text.includes("ROW_NUMBER() OVER (PARTITION BY f.subject_id"))
+    return [
+      { subject_id: "meeting:1", snapshot_id: 7, r2_key: "answer", ran_at: "2026-12-03T00:00:00Z" },
+    ];
+  if (/FROM agenda_items WHERE meeting_id = \?/.test(text) && text.includes("superseded_at"))
+    return sections.map((section, i) => ({
+      id: i + 1,
+      vendor_item_id: String(i + 2),
+      item_number: null,
+      sequence: i + 2,
+      section,
+      title: `Lease ${i + 2}`,
+      matter_id: String(i + 2),
+      superseded_at: null,
+    }));
+  if (text.includes("INSERT INTO flow_runs")) return [{ id: 1 }];
+  return [];
+}
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), "gate-"));
   file = join(dir, "gate.json");
   pages = [];
-  lost = [loss("a"), loss("b")];
-  moved = 0;
+  sections = ["OLD", null, null];
+  objects = new Map([["answer", answer]]);
+  writes = [];
+  const stmt = (text: string, binds: unknown[] = []): unknown => {
+    const ran = () => {
+      if (/^\s*(insert|update|delete)\b/i.test(text)) writes.push(text);
+      return Promise.resolve({ results: rowsFor(text, binds), meta: { changes: 0 } });
+    };
+    return {
+      bind: (...b: unknown[]) => stmt(text, b),
+      all: ran,
+      run: ran,
+      first: () => ran().then((r) => r.results[0] ?? null),
+    };
+  };
+  env = {
+    ADMIN_KEY_SHA256: TEST_ADMIN_KEY_SHA256,
+    GAPMAP_DB: {
+      prepare: (text: string) => stmt(text),
+      batch: (all: { run: () => Promise<unknown> }[]) => Promise.all(all.map((s) => s.run())),
+    } as unknown as D1Database,
+    SOURCES: {
+      put: (key: string, data: Uint8Array) => {
+        objects.set(key, new TextDecoder().decode(data));
+        return Promise.resolve(null);
+      },
+      get: (key: string) => {
+        const d = objects.get(key);
+        return Promise.resolve(d === undefined ? null : { text: () => Promise.resolve(d) });
+      },
+    } as unknown as R2Bucket,
+  };
   server = createServer((req, res) => {
     let body = "";
     req.on("data", (c: Buffer) => (body += c.toString()));
     req.on("end", () => {
-      const ask = JSON.parse(body) as { limit: number; dry_run: boolean };
-      if (ask.limit !== 1) pages.push(ask.dry_run);
-      res.setHeader("content-type", "application/json");
-      res.end(
-        JSON.stringify({
-          scanned: 1,
-          notFinal: 0,
-          unreadable: 0,
-          meetingsChanged: 1,
-          rowsChanged: lost.length,
-          rowsDropped: 0,
-          rowsKept: 0,
-          rowsListed: 0,
-          keptIds: [],
-          samples: [],
-          sectionMoves: [{ tenant: "example", lost: lost.length, moved, gained: 0, dropped: 0 }],
-          lostSections: lost,
-          nextAfterId: null,
-        }),
-      );
+      const ask = JSON.parse(body) as { limit?: number; dry_run?: boolean };
+      if (req.url!.endsWith("/reshape") && ask.limit !== 1) pages.push(ask.dry_run!);
+      void post(req.url!, ask, req.headers.authorization).then(async (r) => {
+        res.statusCode = r.status;
+        res.setHeader("content-type", "application/json");
+        res.end(await r.text());
+      });
     });
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -71,6 +136,20 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+function post(path: string, body: unknown, auth = `Bearer ${TEST_ADMIN_KEY}`): Promise<Response> {
+  return Promise.resolve(
+    app.request(
+      path,
+      {
+        method: "POST",
+        headers: { Authorization: auth, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      },
+      env,
+    ),
+  );
+}
+
 function run(...args: string[]): Promise<{ status: number | null; out: string; err: string }> {
   const port = (server.address() as AddressInfo).port;
   return new Promise((done) => {
@@ -78,7 +157,7 @@ function run(...args: string[]): Promise<{ status: number | null; out: string; e
       env: {
         PATH: process.env["PATH"],
         GAPMAP_API_URL: `http://127.0.0.1:${port}`,
-        ADMIN_SECRET: "x",
+        ADMIN_SECRET: TEST_ADMIN_KEY,
       },
     });
     let out = "";
@@ -89,56 +168,101 @@ function run(...args: string[]): Promise<{ status: number | null; out: string; e
   });
 }
 
-function judge(verdict: "right" | "wrong"): void {
-  const g = JSON.parse(readFileSync(file, "utf8")) as ReshapeGate;
-  writeFileSync(file, JSON.stringify({ ...g, sample: g.sample.map((x) => ({ ...x, verdict })) }));
-}
+const readGate = () => JSON.parse(readFileSync(file, "utf8")) as ReshapeGate;
+const judge = (verdict: "right" | "wrong"): ReshapeGate => {
+  const g = readGate();
+  const done = { ...g, sample: g.sample.map((x) => ({ ...x, verdict })) };
+  writeFileSync(file, JSON.stringify(done));
+  return done;
+};
 
 describe("scripts/agenda-items-reshape.mjs gate", () => {
-  it("dry run writes the sample; apply waits for the verdicts, then writes", async () => {
-    const dry = await run("--gate", file);
-    expect(dry.status, dry.err).toBe(0);
-    expect(JSON.parse(dry.out)).toMatchObject({
-      sectionsLost: 2,
-      sectionsByTenant: [{ tenant: "example", lost: 2 }],
-    });
-    expect(dry.err).toContain("lost 2: example meeting 1 item");
-    expect((await run("--gate", file)).err).toContain("name a new gate file");
-    pages = [];
+  it(
+    "dry run writes the sample; apply waits for the verdicts, stores the gate, then writes",
+    async () => {
+      const dry = await run("--gate", file);
+      expect(dry.status, dry.err).toBe(0);
+      expect(JSON.parse(dry.out)).toMatchObject({
+        sectionsLost: 0,
+        sectionsByTenant: [{ tenant: "example", moved: 1, gained: 2 }],
+      });
+      expect(dry.err).toContain(
+        "moved 1: example meeting 1 item 2 snapshot 7: OLD => CONSENT AGENDA",
+      );
+      expect(readGate().sample.map((x) => x.kind)).toEqual(["moved", "gained", "gained"]);
+      expect((await run("--gate", file)).err).toContain("name a new gate file");
+      pages = [];
 
-    const unread = await run("--apply", "--gate", file);
-    expect(unread.status).toBe(2);
-    expect(unread.err).toContain("2 sampled losses have no verdict; nothing was written");
-    judge("wrong");
-    expect((await run("--apply", "--gate", file)).status).toBe(2);
-    expect((await run("--apply")).err).toContain("--apply needs --gate FILE");
-    expect(pages).toEqual([]);
+      const unread = await run("--apply", "--gate", file);
+      expect(unread.status).toBe(2);
+      expect(unread.err).toContain("1 sampled moved rows have no verdict; nothing was written");
+      judge("wrong");
+      expect((await run("--apply", "--gate", file)).status).toBe(2);
+      expect((await run("--apply")).err).toContain("--apply needs --gate FILE");
+      expect(pages).toEqual([]);
+      expect(writes).toEqual([]);
 
-    judge("right");
-    const done = await run("--apply", "--gate", file);
-    expect(done.status, done.err).toBe(0);
-    expect(pages).toEqual([true, false]);
+      judge("right");
+      const done = await run("--apply", "--gate", file);
+      expect(done.status, done.err).toBe(0);
+      expect(pages).toEqual([true, false]);
+      const { gateId } = JSON.parse(done.out) as { gateId: string };
+      expect(objects.has(`gates/agenda-reshape/${gateId}.json`)).toBe(true);
+      expect(writes.length).toBeGreaterThan(0);
+    },
+    SPAWNS_MS,
+  );
+
+  it(
+    "stops before writing a page with a row changed in another way than judged",
+    async () => {
+      await run("--gate", file);
+      judge("right");
+      pages = [];
+      // The same counts as the dry run, but another section is replaced.
+      sections = ["ANOTHER", null, null];
+      const r = await run("--apply", "--gate", file);
+      expect(r.status).toBe(1);
+      expect(r.out).toContain("1 rows on this page change in a way");
+      expect(pages).toEqual([true]);
+      expect(writes).toEqual([]);
+    },
+    SPAWNS_MS,
+  );
+});
+
+describe("a direct POST", () => {
+  const reshape = (over: object) =>
+    post("/admin/agenda-items/reshape", { dry_run: false, keep_dropped: true, ...over });
+  const store = (gate: unknown, over: object = {}) =>
+    post("/admin/agenda-items/reshape/gate", { gate, keep_dropped: true, ...over });
+
+  it("cannot write without a gate, with one that failed, or in another mode", async () => {
+    await run("--gate", file);
+    expect((await reshape({})).status).toBe(400);
+    expect((await store(readGate())).status).toBe(422);
+    expect((await store(judge("wrong"))).status).toBe(422);
+    expect((await store(null)).status).toBe(422);
+    expect((await store(judge("right"), { platform: "escribe" })).status).toBe(400);
+    expect((await post("/admin/agenda-items/reshape/gate", {}, "Bearer x")).status).toBe(401);
+    expect([...objects.keys()]).toEqual(["answer"]);
+    const { gate_id } = await (await store(judge("right"))).json<{ gate_id: string }>();
+    expect((await reshape({ gate_id, keep_dropped: false })).status).toBe(400);
+    expect((await reshape({ gate_id, platform: "civicclerk" })).status).toBe(400);
+    expect((await reshape({ gate_id: gate_id.slice(1) })).status).toBe(400);
+    expect(writes).toEqual([]);
   });
 
-  it("stops before writing a page with a loss the dry run did not list", async () => {
+  it("answers 409 and writes nothing when a row is not as the gate has it", async () => {
     await run("--gate", file);
-    judge("right");
-    pages = [];
-    lost = [...lost, loss("c")];
-    const r = await run("--apply", "--gate", file);
-    expect(r.status).toBe(1);
-    expect(r.out).toContain("1 rows on this page lose a section");
-    expect(pages).toEqual([true]);
-  });
-
-  it("stops before writing more moved sections than the dry run counted", async () => {
-    lost = [];
-    await run("--gate", file);
-    pages = [];
-    moved = 500;
-    const r = await run("--apply", "--gate", file);
-    expect(r.status).toBe(1);
-    expect(r.out).toContain("more sections change than the gate's dry run counted in example");
-    expect(pages).toEqual([true]);
+    const { gate_id } = await (await store(judge("right"))).json<{ gate_id: string }>();
+    sections = ["OLD", "OLD", null];
+    const r = await reshape({ gate_id });
+    expect(r.status).toBe(409);
+    expect(await r.json()).toMatchObject({ meetings_written: 0, next_after_id: 0 });
+    expect(writes).toEqual([]);
+    sections = ["OLD", null, null];
+    expect((await reshape({ gate_id })).status).toBe(200);
+    expect(writes.length).toBeGreaterThan(0);
   });
 });

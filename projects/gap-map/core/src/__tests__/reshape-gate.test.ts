@@ -1,118 +1,221 @@
 import { describe, expect, it } from "vitest";
 import {
-  LOSS_VERDICTS,
+  GATE_VERDICTS,
   RESHAPE_GATE,
-  lossesOutsideGate,
-  mergeSectionMoves,
-  movesBeyondGate,
+  RESHAPE_GATE_ID_RE,
+  SECTION_CHANGES,
+  changesOutsideGate,
+  loadReshapeGate,
+  passGate,
   reshapeGateOf,
   reshapeGateProblem,
+  sectionMovesOf,
+  storeReshapeGate,
 } from "../reshape-gate.js";
-import type { LossVerdict, LostSection, ReshapeGate } from "../reshape-gate.js";
+import type {
+  GateVerdict,
+  ReshapeGate,
+  SectionChange,
+  SectionChangeKind,
+} from "../reshape-gate.js";
 
-const losses = (n: number): LostSection[] =>
+const BEFORE = { lost: "OLD", moved: "OLD", gained: null, dropped: "OLD", listed: null } as const;
+const AFTER = { lost: null, moved: "NEW", gained: "NEW", dropped: null, listed: "NEW" } as const;
+const rows = (kind: SectionChange["kind"], n: number, tenant = "example"): SectionChange[] =>
   Array.from({ length: n }, (_, i) => ({
+    kind,
     meetingId: 1 + Math.floor(i / 3),
-    vendorItemId: String(100 + i),
+    vendorItemId: `${tenant}-${kind}-${i}`,
     snapshotId: 7,
-    tenant: "example",
-    before: "SECTION",
+    tenant,
+    before: BEFORE[kind],
+    after: AFTER[kind],
   }));
 const run = { platform: "legistar", keepDropped: true };
-const gateOf = (n: number, complete = true) =>
-  reshapeGateOf({ ...run, complete, seed: 5, moves: [], lost: losses(n) });
-const judged = (g: ReshapeGate, wrong: number): ReshapeGate => ({
-  ...g,
-  sample: g.sample.map((x, i) => ({ ...x, verdict: i < wrong ? "wrong" : "right" })),
-});
+const gateOf = (r: SectionChange[], complete = true) =>
+  reshapeGateOf({ ...run, complete, seed: 5, rows: r });
+/** Every row right but the first `wrong` of `kind`. */
+const judged = (g: ReshapeGate, kind?: SectionChangeKind, wrong = 0): ReshapeGate => {
+  let left = wrong;
+  return {
+    ...g,
+    sample: g.sample.map((x) => ({
+      ...x,
+      verdict: x.kind === kind && left-- > 0 ? "wrong" : "right",
+    })),
+  };
+};
+const of = (g: ReshapeGate, kind: string) => g.sample.filter((x) => x.kind === kind);
 
 describe("reshapeGateOf", () => {
-  it("draws the same seeded sample whatever order the losses come in", () => {
-    const a = gateOf(80);
-    const b = reshapeGateOf({
-      ...run,
-      complete: true,
-      seed: 5,
-      moves: [],
-      lost: losses(80).reverse(),
-    });
-    expect(a).toEqual(b);
-    expect(a.sample).toHaveLength(RESHAPE_GATE.sample);
-    expect(a.lost).toHaveLength(80);
+  it("draws each kind, the same rows whatever order they come in", () => {
+    const all = [...rows("lost", 80), ...rows("moved", 50), ...rows("gained", 4)];
+    const a = gateOf(all);
+    expect(a).toEqual(gateOf(all.slice().reverse()));
+    expect(of(a, "lost")).toHaveLength(RESHAPE_GATE.sample);
+    expect(of(a, "moved")).toHaveLength(RESHAPE_GATE.sample);
+    expect(of(a, "gained")).toHaveLength(4);
+    expect(a.sample.map((x) => x.n)).toEqual(a.sample.map((_, i) => i + 1));
     expect(a.sample.every((x) => x.verdict === null)).toBe(true);
+    expect(a.rows).toHaveLength(134);
   });
 
-  it("takes every loss when there are fewer than the sample", () => {
-    expect(gateOf(4).sample).toHaveLength(4);
+  it("spreads the sample over the tenants, whatever their size", () => {
+    const g = gateOf([
+      ...rows("moved", 9000, "big"),
+      ...rows("moved", 2, "small"),
+      ...rows("moved", 40, "middle"),
+    ]);
+    const count = (t: string) => of(g, "moved").filter((x) => x.tenant === t).length;
+    expect([count("big"), count("small"), count("middle")]).toEqual([14, 2, 14]);
+    expect(new Set(g.sample.map((x) => x.vendorItemId)).size).toBe(30);
+  });
+
+  it("samples dropped and listed rows too: a parser that stops listing items is read", () => {
+    const g = gateOf([...rows("dropped", 12_000), ...rows("listed", 3)]);
+    expect(of(g, "dropped")).toHaveLength(RESHAPE_GATE.sample);
+    expect(of(g, "listed")).toHaveLength(3);
+  });
+
+  it("knows its kinds and verdicts", () => {
+    expect([...SECTION_CHANGES]).toEqual(["lost", "moved", "gained", "dropped", "listed"]);
+    expect([...GATE_VERDICTS]).toEqual(["right", "wrong"]);
   });
 });
 
 describe("reshapeGateProblem", () => {
-  it("passes at 95% right and refuses below", () => {
-    expect(reshapeGateProblem(judged(gateOf(80), 1), run)).toBeNull();
-    expect(reshapeGateProblem(judged(gateOf(80), 2), run)).toMatch(/28 of 30/);
+  const all = () => gateOf(SECTION_CHANGES.flatMap((k) => rows(k, 80)));
+
+  it.each([...SECTION_CHANGES])("passes %s rows at 95%% right and refuses below", (kind) => {
+    expect(reshapeGateProblem(judged(all(), kind, 1), run)).toBeNull();
+    expect(reshapeGateProblem(judged(all(), kind, 2), run)).toContain(
+      `28 of 30 sampled ${kind} rows`,
+    );
   });
 
-  it("passes a dry run that loses nothing", () => {
-    expect(reshapeGateProblem(gateOf(0), run)).toBeNull();
+  it("holds a small kind to the same share", () => {
+    const g = gateOf([...rows("gained", 80), ...rows("moved", 5)]);
+    expect(reshapeGateProblem(judged(g), run)).toBeNull();
+    expect(reshapeGateProblem(judged(g, "moved", 1), run)).toMatch(/4 of 5 sampled moved/);
+  });
+
+  it("passes a dry run that changes no section", () => {
+    expect(reshapeGateProblem(gateOf([]), run)).toBeNull();
   });
 
   it("refuses unread rows, partial runs, another platform or mode, and anything else", () => {
-    expect(reshapeGateProblem(gateOf(80), run)).toMatch(/30 sampled losses have no verdict/);
-    const odd = judged(gateOf(80), 0);
-    odd.sample[0]!.verdict = "correct" as LossVerdict;
-    expect(reshapeGateProblem(odd, run)).toMatch(/1 sampled losses have no verdict/);
-    expect(reshapeGateProblem(judged(gateOf(80, false), 0), run)).toMatch(/every meeting/);
-    const ok = judged(gateOf(80), 0);
+    expect(reshapeGateProblem(all(), run)).toMatch(/30 sampled lost rows have no verdict/);
+    const odd = judged(all());
+    odd.sample[0]!.verdict = "correct" as GateVerdict;
+    expect(reshapeGateProblem(odd, run)).toMatch(/1 sampled lost rows have no verdict/);
+    expect(reshapeGateProblem(judged(gateOf(rows("lost", 9), false)), run)).toMatch(/every meet/);
+    const ok = judged(all());
     expect(reshapeGateProblem(ok, { ...run, platform: "civicclerk" })).toMatch(/legistar/);
-    expect(reshapeGateProblem(ok, { ...run, keepDropped: false })).toMatch(/keep-dropped/);
-    expect(reshapeGateProblem(null, run)).toBe("not a gate file");
-    expect(reshapeGateProblem({}, run)).toBe("not a gate file");
+    expect(reshapeGateProblem(ok, { ...run, keepDropped: false })).toMatch(/keep_dropped/);
+    for (const bad of [null, 1, "x", {}, { ...ok, rows: [null] }, { ...ok, sample: [1] }])
+      expect(reshapeGateProblem(bad, run)).toBe("not a gate file");
   });
 
-  it("refuses a sample with rows taken out, repeated or not among the losses", () => {
-    const g = judged(gateOf(80), 0);
-    expect(reshapeGateProblem({ ...g, sample: g.sample.slice(1) }, run)).toMatch(/30 different/);
-    expect(reshapeGateProblem({ ...g, sample: [...g.sample.slice(1), g.sample[1]!] }, run)).toMatch(
-      /30 different/,
+  it("refuses a sample that is not the one its seed draws", () => {
+    const g = judged(all());
+    const refused = /not the 150 rows its seed draws/;
+    expect(reshapeGateProblem({ ...g, sample: g.sample.slice(1) }, run)).toMatch(refused);
+    expect(reshapeGateProblem({ ...g, sample: [] }, run)).toMatch(refused);
+    expect(reshapeGateProblem({ ...g, sample: [g.sample[1]!, ...g.sample.slice(1)] }, run)).toMatch(
+      refused,
     );
-    const other = { ...g.sample[0]!, vendorItemId: "none" };
-    expect(reshapeGateProblem({ ...g, sample: [other, ...g.sample.slice(1)] }, run)).toMatch(
-      /30 different/,
-    );
-  });
-
-  it("knows both verdicts", () => {
-    expect([...LOSS_VERDICTS]).toEqual(["right", "wrong"]);
+    // Another row of the dry run, picked by hand; and a sampled row with another section.
+    const drawn = new Set(g.sample.map((x) => x.vendorItemId));
+    const other = g.rows.find((x) => x.kind === "lost" && !drawn.has(x.vendorItemId))!;
+    const swap = (first: object) => ({
+      ...g,
+      sample: [{ ...g.sample[0]!, ...first }, ...g.sample.slice(1)],
+    });
+    expect(reshapeGateProblem(swap(other), run)).toMatch(refused);
+    expect(reshapeGateProblem(swap({ before: "EDITED" }), run)).toMatch(refused);
   });
 });
 
-describe("section moves", () => {
-  it("adds pages up per tenant, most losses first", () => {
+describe("comparing rows", () => {
+  it("names a change the dry run did not list: another row, kind or section", () => {
+    const gate = gateOf([...rows("moved", 2), ...rows("dropped", 1)]);
+    expect(changesOutsideGate(gate, gate.rows)).toEqual([]);
+    const m = gate.rows.find((x) => x.kind === "moved")!;
+    for (const changed of [
+      { ...m, vendorItemId: "new" },
+      { ...m, meetingId: 99 },
+      { ...m, after: "ANOTHER" },
+      { ...m, before: "ANOTHER" },
+      { ...m, kind: "lost" as const, after: null },
+    ])
+      expect(changesOutsideGate(gate, [m, changed])).toEqual([changed]);
+  });
+
+  it("counts changes per tenant, most losses first", () => {
     expect(
-      mergeSectionMoves([
-        [{ tenant: "a", lost: 0, moved: 5, gained: 0, dropped: 0 }],
-        [
-          { tenant: "b", lost: 2, moved: 0, gained: 0, dropped: 0 },
-          { tenant: "a", lost: 1, moved: 1, gained: 3, dropped: 0 },
-        ],
+      sectionMovesOf([
+        ...rows("gained", 3, "a"),
+        ...rows("moved", 2, "a"),
+        ...rows("lost", 1, "b"),
       ]),
     ).toEqual([
-      { tenant: "b", lost: 2, moved: 0, gained: 0, dropped: 0 },
-      { tenant: "a", lost: 1, moved: 6, gained: 3, dropped: 0 },
+      { tenant: "b", lost: 1, moved: 0, gained: 0, dropped: 0, listed: 0 },
+      { tenant: "a", lost: 0, moved: 2, gained: 3, dropped: 0, listed: 0 },
     ]);
   });
+});
 
-  it("names tenants an apply changes more than the dry run did", () => {
-    const m = { tenant: "a", lost: 0, moved: 5, gained: 0, dropped: 0 };
-    expect(movesBeyondGate({ moves: [m] }, [m])).toEqual([]);
-    expect(movesBeyondGate({ moves: [m] }, [{ ...m, moved: 6 }])).toEqual(["a"]);
-    expect(movesBeyondGate({ moves: [m] }, [{ ...m, dropped: 1 }])).toEqual(["a"]);
-    expect(movesBeyondGate({ moves: [] }, [m])).toEqual(["a"]);
+describe("a stored gate", () => {
+  const bucket = () => {
+    const objects = new Map<string, string>();
+    return {
+      objects,
+      r2: {
+        put: (key: string, data: Uint8Array) => {
+          objects.set(key, new TextDecoder().decode(data));
+          return Promise.resolve(null);
+        },
+        get: (key: string) => {
+          const d = objects.get(key);
+          return Promise.resolve(d === undefined ? null : { text: () => Promise.resolve(d) });
+        },
+      } as unknown as R2Bucket,
+    };
+  };
+
+  it("is stored under its hash only when it passes, and holds an apply to its rows", async () => {
+    const b = bucket();
+    const g = gateOf(rows("moved", 3));
+    expect(await storeReshapeGate(b.r2, g, run)).toEqual({
+      problem: "3 sampled moved rows have no verdict",
+    });
+    expect(b.objects.size).toBe(0);
+    const stored = await storeReshapeGate(b.r2, judged(g), run);
+    if ("problem" in stored) throw new Error(stored.problem);
+    expect(stored.id).toMatch(RESHAPE_GATE_ID_RE);
+    expect([...b.objects.keys()]).toEqual([`gates/agenda-reshape/${stored.id}.json`]);
+    const gate = await loadReshapeGate(b.r2, stored.id, run);
+    if ("problem" in gate) throw new Error(gate.problem);
+    expect(gate.id).toBe(stored.id);
+    expect(gate.outside(g.rows)).toEqual([]);
+    const other = { ...g.rows[0]!, after: "ANOTHER" };
+    expect(gate.outside([other])).toEqual([other]);
   });
 
-  it("names the losses a gate's dry run did not list", () => {
-    const [a, b] = losses(2);
-    expect(lossesOutsideGate({ lost: gateOf(1).lost }, [a!, b!])).toEqual([b]);
+  it("is checked again when it is read", async () => {
+    const b = bucket();
+    const id = "a".repeat(64);
+    expect(await loadReshapeGate(b.r2, id, run)).toEqual({ problem: "no such gate is stored" });
+    expect(await loadReshapeGate(b.r2, "../sources/x", run)).toEqual({
+      problem: "no such gate is stored",
+    });
+    b.objects.set(`gates/agenda-reshape/${id}.json`, JSON.stringify(gateOf(rows("lost", 1))));
+    expect(await loadReshapeGate(b.r2, id, run)).toEqual({
+      problem: "1 sampled lost rows have no verdict",
+    });
+    b.objects.set(`gates/agenda-reshape/${id}.json`, "{");
+    expect(await loadReshapeGate(b.r2, id, run)).toEqual({ problem: "not a gate file" });
+    const ok = passGate(id, judged(gateOf([])), { ...run, platform: "civicclerk" });
+    expect(ok).toEqual({ problem: "the gate is for legistar, not civicclerk" });
   });
 });

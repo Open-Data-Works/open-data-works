@@ -4,7 +4,8 @@
 // agenda_item_attachments (core/src/agenda-items.ts) plus the shared snapshot and run logs.
 // GET /meetings, GET /rollcalls, GET /crosscheck, GET /snapshot and GET /status are read-only. POST
 // /votes-attribution changes only the two attribution columns of agenda_item_votes. POST /reshape
-// re-shapes Legistar or CivicClerk items from their stored answers (no request to the platform). POST /crosscheck
+// re-shapes Legistar or CivicClerk items from their stored answers (no request to the platform)
+// and writes only with a judged gate (POST /reshape/gate, stored in R2). POST /crosscheck
 // stores a CivicClerk agenda PDF and records whether the meeting's item tree matches it
 // (core/src/agenda-crosscheck.ts); it changes no item.
 import { Hono } from "hono";
@@ -36,6 +37,8 @@ import {
   reshapeAgendaItems,
   isReshapePlatform,
   RESHAPE_PLATFORMS,
+  loadReshapeGate,
+  storeReshapeGate,
   readAgendaSnapshot,
   MAX_AGENDA_SNAPSHOT_BYTES,
   AGENDA_CROSSCHECK_VERDICTS,
@@ -48,7 +51,7 @@ import {
   recordAgendaCrosscheckFailure,
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
-import type { AgendaCrosscheckVerdict } from "@gap-map/core";
+import type { AgendaCrosscheckVerdict, ReshapePlatform, ReshapeResult } from "@gap-map/core";
 import type { Env } from "../index.js";
 
 const log = createLogger({ service: "gap-map-api" });
@@ -303,14 +306,52 @@ agendaItems.get("/snapshot/:id", async (c) => {
   });
 });
 
-// POST /admin/agenda-items/reshape {platform?, after_id?, limit?, dry_run?, keep_dropped?} — re-shapes one
-// platform's meetings' items (RESHAPE_PLATFORMS; legistar by default) from their latest stored
-// items answer with today's parser (core reshapeAgendaItems): no request to the platform, same
-// snapshot. Only meetings whose answer is final (read 14+ days after the
-// meeting); the rest are the loader's. dry_run defaults to true: counts and sample rows, writes
-// nothing. keep_dropped (default false): rows the new parse no longer lists stay live and are
-// named in keptIds. sectionMoves counts sections lost, moved and
-// gained per tenant; lostSections lists every row left without one. ≤ MAX_RESHAPE_PAGE meetings a call, in id order: repeat with after_id = nextAfterId.
+/** The platform and mode a reshape and its gate must share, or the 400 to answer with. */
+function reshapeRun(
+  b: Record<string, unknown>,
+): { platform: ReshapePlatform; keepDropped: boolean } | { error: string } {
+  const keepDropped = b["keep_dropped"] ?? false;
+  if (typeof keepDropped !== "boolean") return { error: "keep_dropped must be a boolean" };
+  const platform = b["platform"] ?? "legistar";
+  if (!isReshapePlatform(platform))
+    return { error: `platform must be one of ${RESHAPE_PLATFORMS.join(", ")}` };
+  return { platform, keepDropped };
+}
+
+// POST /admin/agenda-items/reshape/gate {gate, platform?, keep_dropped?} — a full dry run's
+// changes with its seeded sample judged (core/src/reshape-gate.ts). Refused (422) unless the
+// sample is the one the seed draws, every row of it has a verdict and each kind (lost, moved,
+// gained) is right often enough. Stored in R2 under its sha256, which is the gate_id an apply
+// names. Writes no table.
+agendaItems.post("/reshape/gate", async (c) => {
+  let raw: unknown;
+  try {
+    raw = await c.req.json();
+  } catch {
+    raw = null;
+  }
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw))
+    return c.json({ error: "the body must be {gate, platform, keep_dropped}" }, 400);
+  const b = raw as Record<string, unknown>;
+  const run = reshapeRun(b);
+  if ("error" in run) return c.json(run, 400);
+  const out = await storeReshapeGate(c.env.SOURCES, b["gate"], run);
+  if ("problem" in out) return c.json({ error: out.problem }, 422);
+  log.info("agenda items reshape gate stored", { ...run, gate_id: out.id });
+  return c.json({ gate_id: out.id });
+});
+
+// POST /admin/agenda-items/reshape {platform?, after_id?, limit?, dry_run?, keep_dropped?,
+// gate_id?} — re-shapes one platform's meetings' items (RESHAPE_PLATFORMS; legistar by default)
+// from their latest stored items answer with today's parser (core reshapeAgendaItems): no request
+// to the platform, same snapshot. Only meetings whose answer is final (read 14+ days after the
+// meeting); the rest are the loader's. dry_run defaults to true: counts, sample rows and
+// sectionChanges (every row whose section is lost, moved or gained, or that is dropped or
+// listed), writes nothing. dry_run false needs gate_id, a gate stored by POST /reshape/gate for
+// the same platform and keep_dropped (400 without one), and answers 409 at the first meeting
+// whose changes are not the gate's: that meeting and those after it are not written.
+// keep_dropped (default false): rows the new parse no longer lists stay live and are named in
+// keptIds. ≤ MAX_RESHAPE_PAGE meetings a call, in id order: repeat with after_id = nextAfterId.
 agendaItems.post("/reshape", async (c) => {
   let raw: unknown;
   try {
@@ -333,19 +374,24 @@ agendaItems.post("/reshape", async (c) => {
   )
     return c.json({ error: "after_id ≥ 0 and limit ≥ 1 must be integers" }, 400);
   if (typeof dryRun !== "boolean") return c.json({ error: "dry_run must be a boolean" }, 400);
-  const keepDropped = b["keep_dropped"] ?? false;
-  if (typeof keepDropped !== "boolean")
-    return c.json({ error: "keep_dropped must be a boolean" }, 400);
-  const platform = b["platform"] ?? "legistar";
-  if (!isReshapePlatform(platform))
-    return c.json({ error: `platform must be one of ${RESHAPE_PLATFORMS.join(", ")}` }, 400);
-  const out = await reshapeAgendaItems(c.env.GAPMAP_DB, c.env.SOURCES, {
-    afterId: afterId as number,
-    limit: limit as number,
-    dryRun,
-    platform,
-    keepDropped,
-  });
+  const run = reshapeRun(b);
+  if ("error" in run) return c.json(run, 400);
+  const { platform, keepDropped } = run;
+  const page = { afterId: afterId as number, limit: limit as number, platform, keepDropped };
+  let out: ReshapeResult;
+  if (dryRun) {
+    out = await reshapeAgendaItems(c.env.GAPMAP_DB, c.env.SOURCES, { ...page, dryRun });
+  } else {
+    const gateId = b["gate_id"];
+    if (typeof gateId !== "string")
+      return c.json(
+        { error: "dry_run false needs gate_id: a judged gate stored by POST /reshape/gate" },
+        400,
+      );
+    const gate = await loadReshapeGate(c.env.SOURCES, gateId, run);
+    if ("problem" in gate) return c.json({ error: `gate_id: ${gate.problem}` }, 400);
+    out = await reshapeAgendaItems(c.env.GAPMAP_DB, c.env.SOURCES, { ...page, dryRun, gate });
+  }
   log.info("agenda items reshape", {
     platform,
     dry_run: dryRun,
@@ -354,9 +400,19 @@ agendaItems.post("/reshape", async (c) => {
     not_final: out.notFinal,
     unreadable: out.unreadable,
     meetings_changed: out.meetingsChanged,
-    sections_lost: out.lostSections.length,
+    sections_changed: out.sectionChanges.length,
+    refused_meeting: out.refused?.meetingId,
     count: out.rowsChanged + out.rowsDropped + out.rowsListed,
   });
+  if (out.refused)
+    return c.json(
+      {
+        error: `meeting ${out.refused.meetingId} has ${out.refused.rows.length} changes the gate's dry run did not list: dry-run and judge again`,
+        meetings_written: out.meetingsChanged,
+        next_after_id: out.nextAfterId,
+      },
+      409,
+    );
   return c.json(out);
 });
 

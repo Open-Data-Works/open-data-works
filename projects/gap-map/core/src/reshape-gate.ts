@@ -1,44 +1,52 @@
 // The gate before a reshape is applied (chief, 2026-12-21; the Legistar reshape after #56 took a
 // correct section off 47 Fontana CA rows that the dry run's totals did not show). A dry run lists
-// every row that would lose its section and counts lost and moved sections per tenant; a seeded
-// sample of the losses is read against the source, and scripts/agenda-items-reshape.mjs applies
-// only when at least RESHAPE_GATE.minRight of them are right. Pure functions; the gate file holds
-// section text, so it stays out of git.
+// every row whose section it would lose, move or gain, and every row it would drop or list; a
+// seeded sample of each kind, spread over the tenants, is read against the source, and a
+// reshape writes only with a gate in which every kind is at least RESHAPE_GATE.minRight right.
+// The rule is enforced where the write happens: reshapeAgendaItems takes a PassedGate, which only
+// passGate makes, and refuses a meeting whose row changes are not the gate's, so no script and no
+// direct POST can skip it. What it cannot see is whether the verdicts were really read.
+// Pure functions but for storeReshapeGate / loadReshapeGate. The gate holds section text: it
+// stays out of git, and is kept in R2 under its own hash.
 import { seededShuffle } from "./directory-benchmark.js";
+import { sha256Hex } from "./sources.js";
+
+/**
+ * The changes a reader judges: a section taken off, replaced, or given to a row that had none; a
+ * row "dropped" (no longer an item) or "listed" (an item now, under its new section).
+ */
+export const SECTION_CHANGES = ["lost", "moved", "gained", "dropped", "listed"] as const;
+export type SectionChangeKind = (typeof SECTION_CHANGES)[number];
 
 export const RESHAPE_GATE = {
-  /** Lost-section rows to read (all of them when there are fewer). */
+  /** Rows to read of each kind (all of them when there are fewer). */
   sample: 30,
-  /** Share of the judged losses that must be right. */
+  /** Share of each kind's judged rows that must be right. */
   minRight: 0.95,
 } as const;
 
-/** One row that has a section today and would have none. */
-export interface LostSection {
+/** One row a reshape changes: its section before and after. */
+export interface SectionChange {
+  kind: SectionChangeKind;
   meetingId: number;
   vendorItemId: string;
   /** The stored answer to read the row in: GET /admin/agenda-items/snapshot/:id. */
   snapshotId: number;
   tenant: string;
-  before: string;
+  before: string | null;
+  after: string | null;
 }
 
-/** Sections a reshape moves in one tenant. */
-export interface SectionMoves {
-  tenant: string;
-  /** Had a section, would have none. */
-  lost: number;
-  /** Had a section, would have another. */
-  moved: number;
-  /** Had none, would have one. */
-  gained: number;
-  /** Had a section and would no longer be an item (never with keepDropped). */
-  dropped: number;
-}
+/** Rows a reshape changes in one tenant, by kind. */
+export type SectionMoves = { tenant: string } & Record<SectionChangeKind, number>;
 
-/** "right": the section it loses was not the item's. "wrong": it was, or it still covers the item. */
-export const LOSS_VERDICTS = ["right", "wrong"] as const;
-export type LossVerdict = (typeof LOSS_VERDICTS)[number];
+/**
+ * "right": the change is right (lost: the old section was not the item's; moved and gained: the
+ * new one is; dropped: the row is no item; listed: it is one, and its section is right). "wrong":
+ * anything else.
+ */
+export const GATE_VERDICTS = ["right", "wrong"] as const;
+export type GateVerdict = (typeof GATE_VERDICTS)[number];
 
 export interface ReshapeGate {
   platform: string;
@@ -46,104 +54,206 @@ export interface ReshapeGate {
   /** The dry run read every meeting, from the first to the last. */
   complete: boolean;
   seed: number;
-  /** What the dry run would change, per tenant: an apply may not change more. */
-  moves: SectionMoves[];
-  /** Every row the dry run would leave without a section, as lossKey. */
-  lost: string[];
-  sample: (LostSection & { n: number; verdict: LossVerdict | null })[];
+  /** Every row the dry run would change: an apply may change no other, and none otherwise. */
+  rows: SectionChange[];
+  sample: (SectionChange & { n: number; verdict: GateVerdict | null })[];
 }
 
-export function lossKey(x: { meetingId: number; vendorItemId: string }): string {
-  return `${x.meetingId}|${x.vendorItemId}`;
+/** One change, whole: the row, the kind and both sections. */
+function changeKey(x: SectionChange): string {
+  return JSON.stringify([x.kind, x.meetingId, x.vendorItemId, x.before, x.after]);
 }
 
-/** Adds pages' per-tenant counts up, most losses first. */
-export function mergeSectionMoves(pages: readonly (readonly SectionMoves[])[]): SectionMoves[] {
+/** Counts changes per tenant, most losses first. */
+export function sectionMovesOf(rows: readonly SectionChange[]): SectionMoves[] {
   const by = new Map<string, SectionMoves>();
-  for (const m of pages.flat()) {
-    const t = by.get(m.tenant) ?? { tenant: m.tenant, lost: 0, moved: 0, gained: 0, dropped: 0 };
-    t.lost += m.lost;
-    t.moved += m.moved;
-    t.gained += m.gained;
-    t.dropped += m.dropped;
-    by.set(m.tenant, t);
+  for (const r of rows) {
+    let t = by.get(r.tenant);
+    if (!t) {
+      t = { tenant: r.tenant, lost: 0, moved: 0, gained: 0, dropped: 0, listed: 0 };
+      by.set(r.tenant, t);
+    }
+    t[r.kind]++;
   }
   return [...by.values()].sort(
-    (a, b) => b.lost - a.lost || b.moved - a.moved || (a.tenant < b.tenant ? -1 : 1),
+    (a, b) =>
+      b.lost - a.lost || b.moved - a.moved || b.gained - a.gained || (a.tenant < b.tenant ? -1 : 1),
   );
 }
 
-/** The gate file of a dry run: a seeded sample of its losses, verdicts still to fill in. */
+/** Up to RESHAPE_GATE.sample rows, one tenant after another, so a big tenant cannot fill it. */
+function acrossTenants(rows: readonly SectionChange[], seed: number): SectionChange[] {
+  const by = new Map<string, SectionChange[]>();
+  for (const r of seededShuffle([...rows], seed)) {
+    const q = by.get(r.tenant);
+    if (q) q.push(r);
+    else by.set(r.tenant, [r]);
+  }
+  const queues = [...by.values()];
+  const out: SectionChange[] = [];
+  for (let round = 0; out.length < Math.min(RESHAPE_GATE.sample, rows.length); round++)
+    for (const q of queues) if (q[round] && out.length < RESHAPE_GATE.sample) out.push(q[round]!);
+  return out;
+}
+
+/** The gate of a dry run: a seeded sample of each kind, verdicts still to fill in. */
 export function reshapeGateOf(input: {
   platform: string;
   keepDropped: boolean;
   complete: boolean;
   seed: number;
-  moves: readonly SectionMoves[];
-  lost: readonly LostSection[];
+  rows: readonly SectionChange[];
 }): ReshapeGate {
-  const sorted = input.lost
+  const rows = input.rows
     .slice()
-    .sort((a, b) => a.meetingId - b.meetingId || (a.vendorItemId < b.vendorItemId ? -1 : 1));
+    .sort(
+      (a, b) =>
+        a.meetingId - b.meetingId ||
+        (a.vendorItemId < b.vendorItemId ? -1 : a.vendorItemId > b.vendorItemId ? 1 : 0),
+    );
   return {
     platform: input.platform,
     keepDropped: input.keepDropped,
     complete: input.complete,
     seed: input.seed,
-    moves: mergeSectionMoves([input.moves]),
-    lost: sorted.map(lossKey),
-    sample: seededShuffle(sorted, input.seed)
-      .slice(0, RESHAPE_GATE.sample)
-      .map((x, i) => ({ n: i + 1, ...x, verdict: null })),
+    rows,
+    sample: SECTION_CHANGES.flatMap((kind) =>
+      acrossTenants(
+        rows.filter((r) => r.kind === kind),
+        input.seed,
+      ),
+    ).map((x, i) => ({ n: i + 1, ...x, verdict: null })),
   };
 }
 
-/** Why a gate file does not allow this apply; null when it does. */
+function isSectionChange(v: unknown): v is SectionChange {
+  const x = v as Partial<SectionChange> | null;
+  const text = (s: unknown) => s === null || typeof s === "string";
+  return (
+    typeof x === "object" &&
+    x !== null &&
+    (SECTION_CHANGES as readonly unknown[]).includes(x.kind) &&
+    Number.isInteger(x.meetingId) &&
+    typeof x.vendorItemId === "string" &&
+    Number.isInteger(x.snapshotId) &&
+    typeof x.tenant === "string" &&
+    text(x.before) &&
+    text(x.after)
+  );
+}
+
+/** Why a gate does not allow this apply; null when it does. */
 export function reshapeGateProblem(
   gate: unknown,
   run: { platform: string; keepDropped: boolean },
 ): string | null {
   const g = gate as Partial<ReshapeGate> | null;
-  if (!g || !Array.isArray(g.lost) || !Array.isArray(g.sample) || !Array.isArray(g.moves))
+  if (
+    typeof g !== "object" ||
+    g === null ||
+    !Array.isArray(g.rows) ||
+    !Array.isArray(g.sample) ||
+    !Number.isInteger(g.seed) ||
+    !g.rows.every(isSectionChange) ||
+    !g.sample.every(isSectionChange)
+  )
     return "not a gate file";
   if (g.platform !== run.platform) return `the gate is for ${g.platform}, not ${run.platform}`;
   if (g.keepDropped !== run.keepDropped)
-    return "the gate's dry run and this apply differ in --keep-dropped";
+    return "the gate's dry run and this apply differ in keep_dropped";
   if (g.complete !== true) return "the gate's dry run did not read every meeting";
-  const need = Math.min(RESHAPE_GATE.sample, g.lost.length);
-  const lost = new Set(g.lost);
-  if (new Set(g.sample.map(lossKey)).size !== need || !g.sample.every((x) => lost.has(lossKey(x))))
-    return `the sample must hold ${need} different rows of the dry run's losses`;
-  const unread = g.sample.filter((x) => !(LOSS_VERDICTS as readonly unknown[]).includes(x.verdict));
-  if (unread.length > 0) return `${unread.length} sampled losses have no verdict`;
-  const right = g.sample.filter((x) => x.verdict === "right").length;
-  if (right < need * RESHAPE_GATE.minRight)
-    return `${right} of ${need} sampled losses are right; ${RESHAPE_GATE.minRight * 100}% are needed`;
+  // The sample must be the one the seed draws from the rows, not one picked by hand.
+  const drawn = reshapeGateOf(g as ReshapeGate).sample;
+  const sample = g.sample;
+  if (
+    sample.length !== drawn.length ||
+    !drawn.every((x, i) => changeKey(x) === changeKey(sample[i]!))
+  )
+    return `the sample is not the ${drawn.length} rows its seed draws from the dry run's changes`;
+  for (const kind of SECTION_CHANGES) {
+    const judged = sample.filter((x) => x.kind === kind);
+    const unread = judged.filter(
+      (x) => !(GATE_VERDICTS as readonly unknown[]).includes(x.verdict),
+    ).length;
+    if (unread > 0) return `${unread} sampled ${kind} rows have no verdict`;
+    const right = judged.filter((x) => x.verdict === "right").length;
+    if (right < judged.length * RESHAPE_GATE.minRight)
+      return `${right} of ${judged.length} sampled ${kind} rows are right; ${RESHAPE_GATE.minRight * 100}% are needed`;
+  }
   return null;
 }
 
-/** Rows a page would leave without a section that the gate's dry run did not list. */
-export function lossesOutsideGate(
-  gate: Pick<ReshapeGate, "lost">,
-  lost: readonly LostSection[],
-): LostSection[] {
-  const known = new Set(gate.lost);
-  return lost.filter((x) => !known.has(lossKey(x)));
+/** Changes the gate's dry run did not list as they are: another row, kind or section. */
+export function changesOutsideGate(
+  gate: Pick<ReshapeGate, "rows">,
+  changes: readonly SectionChange[],
+): SectionChange[] {
+  const known = new Set(gate.rows.map(changeKey));
+  return changes.filter((x) => !known.has(changeKey(x)));
 }
 
-/**
- * Tenants where an apply so far changes more sections than the gate's dry run did: the parser or
- * the stored rows are no longer the ones that were judged.
- */
-export function movesBeyondGate(
-  gate: Pick<ReshapeGate, "moves">,
-  soFar: readonly SectionMoves[],
-): string[] {
-  const of = new Map(gate.moves.map((m) => [m.tenant, m]));
-  return soFar
-    .filter((m) => {
-      const g = of.get(m.tenant);
-      return (["lost", "moved", "gained", "dropped"] as const).some((k) => m[k] > (g?.[k] ?? 0));
-    })
-    .map((m) => m.tenant);
+const passed: unique symbol = Symbol("passed reshape gate");
+
+/** A gate that passed: the only thing reshapeAgendaItems writes with. Made by passGate alone. */
+export interface PassedGate {
+  readonly [passed]: true;
+  /** Its sha256: where it is stored, and what flow_runs records. */
+  readonly id: string;
+  readonly platform: string;
+  readonly keepDropped: boolean;
+  /** The changes it does not cover. */
+  readonly outside: (changes: readonly SectionChange[]) => SectionChange[];
+}
+
+/** The gate as a PassedGate, or why it does not pass. */
+export function passGate(
+  id: string,
+  gate: unknown,
+  run: { platform: string; keepDropped: boolean },
+): PassedGate | { problem: string } {
+  const problem = reshapeGateProblem(gate, run);
+  if (problem !== null) return { problem };
+  const known = new Set((gate as ReshapeGate).rows.map(changeKey));
+  return {
+    [passed]: true,
+    id,
+    ...run,
+    outside: (changes) => changes.filter((x) => !known.has(changeKey(x))),
+  };
+}
+
+export const RESHAPE_GATE_ID_RE = /^[0-9a-f]{64}$/;
+const gateObjectKey = (id: string) => `gates/agenda-reshape/${id}.json`;
+
+/** Checks a judged gate and stores it in R2 under its hash; the id is what an apply names. */
+export async function storeReshapeGate(
+  bucket: R2Bucket,
+  gate: unknown,
+  run: { platform: string; keepDropped: boolean },
+): Promise<{ id: string } | { problem: string }> {
+  const problem = reshapeGateProblem(gate, run);
+  if (problem !== null) return { problem };
+  const bytes = new TextEncoder().encode(JSON.stringify(gate));
+  const id = await sha256Hex(bytes.buffer as ArrayBuffer);
+  await bucket.put(gateObjectKey(id), bytes, {
+    httpMetadata: { contentType: "application/json" },
+  });
+  return { id };
+}
+
+/** A stored gate, checked again for this run. */
+export async function loadReshapeGate(
+  bucket: R2Bucket,
+  id: string,
+  run: { platform: string; keepDropped: boolean },
+): Promise<PassedGate | { problem: string }> {
+  const stored = RESHAPE_GATE_ID_RE.test(id) ? await bucket.get(gateObjectKey(id)) : null;
+  if (!stored) return { problem: "no such gate is stored" };
+  let gate: unknown;
+  try {
+    gate = JSON.parse(await stored.text());
+  } catch {
+    return { problem: "not a gate file" };
+  }
+  return passGate(id, gate, run);
 }
