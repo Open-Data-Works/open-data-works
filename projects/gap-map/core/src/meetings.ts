@@ -265,6 +265,22 @@ export function meetingListingUrl(
   }
 }
 
+/**
+ * CivicClerk's listing for the days `from` to `through`, both included (checked on 20 cities on
+ * 2026-12-22: the same events as the open-ended listing, in a seventh of the pages, since that one
+ * runs on through every meeting planned for the years ahead). Page on with nextListingUrl.
+ */
+export function civicClerkWindowUrl(tenant: string, from: string, through: string): string {
+  if (from > through) throw new Error(`from must be on or before through: ${from} > ${through}`);
+  const url = new URL(meetingListingUrl("civicclerk", tenant, from));
+  const end = new Date(Date.parse(`${through}T00:00:00Z`) + 86_400_000).toISOString();
+  url.searchParams.set(
+    "$filter",
+    `${url.searchParams.get("$filter")} and startDateTime lt ${end.slice(0, 10)}T00:00:00Z`,
+  );
+  return url.toString();
+}
+
 /** How the loader fetches a listing URL: a GET, except eScribe's calendar (a JSON POST). */
 export interface MeetingFetchRequest {
   method: "GET" | "POST";

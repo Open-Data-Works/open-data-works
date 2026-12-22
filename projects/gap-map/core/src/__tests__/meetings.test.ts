@@ -16,6 +16,7 @@ import {
   PLACEHOLDER_YEARS_AHEAD,
   latestSaneMeetingDate,
   listMeetingSources,
+  civicClerkWindowUrl,
   meetingListingUrl,
   nextListingUrl,
   meetingTenant,
@@ -99,6 +100,13 @@ describe("platform registry", () => {
     expect(u.searchParams.get("$filter")).toBe("EventDate ge datetime'2025-11-25'");
     expect(u.searchParams.get("$skip")).toBe("1000");
     expect(() => meetingListingUrl("legistar", "seattle", "11/25/2025")).toThrow();
+    // A window on both sides, the last day included.
+    const w = new URL(civicClerkWindowUrl("carpinteriaca", "2026-11-30", "2026-12-31"));
+    expect(w.searchParams.get("$filter")).toBe(
+      "startDateTime ge 2026-11-30T00:00:00Z and startDateTime lt 2027-01-01T00:00:00Z",
+    );
+    expect(urlMatchesTenant("civicclerk", "carpinteriaca", w.href)).toBe(true);
+    expect(() => civicClerkWindowUrl("x", "2026-12-02", "2026-12-01")).toThrow();
   });
 });
 

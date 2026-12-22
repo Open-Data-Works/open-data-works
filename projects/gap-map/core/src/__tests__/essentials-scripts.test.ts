@@ -1374,6 +1374,8 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
   /** Clients per meeting id order; what the stand-in Legistar answers each. */
   let clients: string[] = [];
   let refusing: string[] = [];
+  /** Meeting dates, in the clients' order; all the same day unless a test says otherwise. */
+  let dates: string[] = [];
   const asked: string[] = [];
   const posted: { failure?: string; meeting_id?: number }[] = [];
   const log = join(TREE, "legistar.log");
@@ -1383,18 +1385,30 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
   beforeAll(async () => {
     writeFileSync(
       preload,
-      `import { appendFileSync } from "node:fs";
+      `import { appendFileSync, existsSync } from "node:fs";
        const real = globalThis.fetch;
        const timer = globalThis.setTimeout;
-       globalThis.setTimeout = (fn, ms, ...a) => timer(fn, ms <= 2000 ? 0 : ms, ...a);
+       globalThis.setTimeout = (fn, ms, ...a) => {
+         if (process.env.FAKE_DOWN && ms > 1000 && ms <= 2000) appendFileSync(process.env.FAKE_LOG, "wait " + ms + "\\n");
+         return timer(fn, ms <= 2000 ? 0 : ms, ...a);
+       };
        globalThis.fetch = async (url, init) => {
          const u = new URL(String(url));
          if (u.hostname === "127.0.0.1") return real(url, init);
          appendFileSync(process.env.FAKE_LOG, u.href + "\\n");
+         if (process.env.FAKE_DOWN) throw new Error("no answer");
          if (u.pathname === "/robots.txt")
            return process.env.FAKE_REFUSING === "robots"
              ? new Response("slow down", { status: 429 })
              : new Response("", { status: 404 });
+         while (process.env.FAKE_GATE && !existsSync(process.env.FAKE_GATE)) await new Promise((r) => timer(r, 20));
+         const listed = /startDateTime ge/.test(u.searchParams.get("$filter") ?? "");
+         if (listed && !process.env.FAKE_REFUSING.split(",").includes(u.hostname.split(".")[0]))
+         {
+           const [from, to] = u.searchParams.get("$filter").match(/\\d{4}-\\d\\d-\\d\\d/g);
+           const all = JSON.parse(process.env.FAKE_EVENTS || "[]");
+           return Response.json({ value: all.filter((e) => e.startDateTime >= from && (!to || e.startDateTime < to)) });
+         }
          const client = u.hostname === "webapi.legistar.com" ? u.pathname.split("/")[2] : u.hostname.split(".")[0];
          return process.env.FAKE_REFUSING.split(",").includes(client)
            ? new Response("Access Denied", { status: 403 })
@@ -1422,7 +1436,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
                 platform: client.includes(":") ? client.split(":")[0] : "legistar",
                 tenant: client.split(":").at(-1),
                 vendorEventId: String(i + 1),
-                meetingDate: "2099-01-01",
+                meetingDate: dates[i] ?? "2099-01-01",
                 itemsLoadedAt: null,
               })),
               next_after_id: null,
@@ -1444,6 +1458,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
 
   beforeEach(() => {
     busy = false;
+    dates = [];
     asked.length = 0;
     posted.length = 0;
     writeFileSync(log, "");
@@ -1535,6 +1550,125 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
       [2, "wall_403"],
     ]);
     expect(lastLine(r.stdout)).toMatch(/3 due, 1 read, 0 left .* failed: wall_403 1 \|/);
+  }, 60_000);
+
+  const fetched = () => readFileSync(log, "utf8").trimEnd().split("\n");
+  const events = (n: number) =>
+    JSON.stringify(
+      Array.from({ length: n }, (_, i) => ({
+        id: i + 1,
+        agendaId: 100 + i + 1,
+        startDateTime: `${dates[i]}T18:00:00Z`,
+      })),
+    );
+
+  it("asks a CivicClerk city for its listing right before its own meetings, only for their dates", async () => {
+    clients = ["civicclerk:x", "civicclerk:x", "civicclerk:y"];
+    dates = ["2026-12-01", "2026-12-03", "2026-12-02"];
+    refusing = [];
+    const r = await runNode([join(SCRIPTS, "agenda-reread.mjs")], TREE, {
+      ...childEnv(),
+      FAKE_EVENTS: events(3),
+    });
+    expect(lastLine(r.stdout)).toMatch(/3 due, 3 read, 0 left/);
+    const listings = fetched().filter((l) => l.includes("/v1/Events"));
+    expect(listings).toHaveLength(2);
+    const x = new URL(listings.find((l) => l.includes("//x."))!).searchParams.get("$filter");
+    expect(x).toBe(
+      "startDateTime ge 2026-11-30T00:00:00Z and startDateTime lt 2026-12-05T00:00:00Z",
+    );
+    for (const id of [101, 102])
+      expect(fetched()).toContain(`https://x.api.civicclerk.com/v1/Meetings/${id}`);
+  }, 60_000);
+
+  it("finds a CivicClerk meeting its city moved since, with one listing of the whole window", async () => {
+    const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+    clients = ["civicclerk:x", "civicclerk:x"];
+    dates = [day(20), day(30)];
+    const moved = events(2);
+    // The index still has the old dates; a third meeting is on the portal no more.
+    clients.push("civicclerk:x");
+    dates = [day(33), day(33), day(33)];
+    refusing = [];
+    const r = await runNode([join(SCRIPTS, "agenda-reread.mjs")], TREE, {
+      ...childEnv(),
+      FAKE_EVENTS: moved,
+    });
+    expect(lastLine(r.stdout)).toMatch(/3 due, 2 read, 0 left .*no agenda 1/);
+    expect(fetched().filter((l) => l.includes("/v1/Events"))).toHaveLength(2);
+  }, 60_000);
+
+  it("lists no CivicClerk city it does not get to", async () => {
+    clients = ["civicclerk:x", "civicclerk:y"];
+    refusing = [];
+    const r = await reread("--max-minutes", "0.00001");
+    expect(readFileSync(log, "utf8")).toBe("");
+    expect(lastLine(r.stdout)).toMatch(/2 due, 0 read, 2 left/);
+  }, 60_000);
+
+  it("reads the oldest meetings first, and Legistar from the start", async () => {
+    clients = ["escribe:p", "escribe:q", "escribe:p", "escribe:r", "a", "b"];
+    dates = ["2026-12-09", "2026-12-01", "2026-12-02", "2026-12-08", "2026-12-07", "2026-12-06"];
+    refusing = [];
+    const r = await reread();
+    expect(r.code).toBe(0);
+    const order = posted.map((p) => p.meeting_id!);
+    expect(order.indexOf(6)).toBeLessThan(order.indexOf(5));
+    expect(order.indexOf(6)).toBeLessThan(3);
+    expect(order.at(-1)).not.toBe(2);
+    expect(order.indexOf(3)).toBeLessThan(order.indexOf(1));
+    expect(order.indexOf(2)).toBeLessThan(order.indexOf(1));
+  }, 60_000);
+
+  it("keeps its pace from one city to the next when no robots.txt answers", async () => {
+    clients = ["escribe:p", "escribe:q", "escribe:r"];
+    refusing = [];
+    const r = await runNode(
+      [
+        join(SCRIPTS, "agenda-items-load.mjs"),
+        ...["--api", `http://127.0.0.1:${port}`, "--oldest-first", "--hosts", "1"],
+      ],
+      TREE,
+      { ...childEnv(), FAKE_DOWN: "1" },
+    );
+    expect(r.stdout).toMatch(/"noAnswer":3/);
+    // The stand-in passes a wait at once but logs it: one between each two cities.
+    expect(fetched().filter((l) => l.startsWith("wait "))).toHaveLength(2);
+  }, 60_000);
+
+  it("refuses a --progress-minutes no timer can hold", async () => {
+    const r = await runNode(
+      [
+        join(SCRIPTS, "agenda-items-load.mjs"),
+        ...["--api", "http://127.0.0.1:9", "--progress-minutes", "40000"],
+      ],
+      TREE,
+      { ADMIN_SECRET: "test" },
+    );
+    expect(r.code).toBe(2);
+    expect(r.stderr).toMatch(/--progress-minutes/);
+  });
+
+  it("prints the loader's lines as they come, with progress while it waits", async () => {
+    clients = ["a"];
+    refusing = [];
+    const gate = join(TREE, "gate");
+    rmSync(gate, { force: true });
+    // Legistar does not answer until the test has seen the line, which only a live stream shows.
+    const child = spawn(
+      process.execPath,
+      [join(SCRIPTS, "agenda-reread.mjs"), "--progress-minutes", "0.001"],
+      { cwd: TREE, env: { ...localEnv(), ...childEnv(), FAKE_GATE: gate } },
+    );
+    let out = "";
+    child.stdout.on("data", (d: Buffer) => {
+      out += d.toString();
+      if (/^progress .*0 of 1 done.*legistar 0\/1/m.test(out)) writeFileSync(gate, "");
+    });
+    const code = await new Promise((r) => child.on("close", r));
+    expect(code).toBe(0);
+    expect(out).toMatch(/^progress \d+ min: 0 of 1 done, 0 failed \(legistar 0\/1\)$/m);
+    expect(lastLine(out)).toMatch(/^Re-read .*1 due, 1 read/);
   }, 60_000);
 
   it("stops one platform whose clients have a host each, and goes on with the other", async () => {

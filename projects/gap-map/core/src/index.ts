@@ -721,6 +721,7 @@ export {
   bodyName,
   bodyFromTitle,
   listMeetingSources,
+  civicClerkWindowUrl,
   meetingListingUrl,
   meetingLoadQueue,
   meetingTenant,
@@ -1848,7 +1849,7 @@ export {
 export type { EscalationReason, StepFourRoute } from "./standard-search-v3.js";
 export type { SettleOptions } from "./standard-search.js";
 
-export { hostQueues, runHostQueues } from "./host-queues.js";
+export { hostQueues, runHostQueues, runOldestFirst } from "./host-queues.js";
 
 export {
   R2_INTERNAL_ERROR_CODE,

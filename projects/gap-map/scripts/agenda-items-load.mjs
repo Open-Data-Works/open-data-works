@@ -17,6 +17,9 @@
 //       [--backoff]   (with --pending: a meeting whose reads keep failing is asked for again after
 //       1, 2, 4, 8, then 16 days, not every run)
 //       [--span 50000]   (list the meetings this many ids at a time, with a pause in between)
+//       [--oldest-first]   (the oldest meetings first across all hosts, so a run stopped by
+//       --max-minutes leaves the newest; Legistar, one host, keeps one of the --hosts slots)
+//       [--progress-minutes 3]   (a line saying how far the run is, this often)
 //       [--ids meeting-ids.txt]   (only these meetings: one id per line, e.g. a pilot sample)
 //   AgendaCenter is read only with --platform agendacenter (its agendas are PDFs, packets to 20 MB).
 //       [--reader ai --budget-usd 1.5]  read the PDFs with the AI reader (core/src/agenda-ai.ts,
@@ -39,8 +42,8 @@
 // prints (one host only) is a starting point for --after-id. Legistar roll calls are one request per
 // item with a recorded result: at most --max-votes per meeting (0 turns them off); the ones the cap
 // leaves out are counted in votesSkipped. CivicClerk's item tree is keyed by the
-// event's agendaId, which the index does not store: the loader reads the tenant's event listing for
-// the window first (one request per 15 events).
+// event's agendaId, which the index does not store: the loader reads the tenant's event listing
+// right before its first meeting, for the days its meetings to read span (one request per 15 events).
 //
 // Etiquette, never relaxed (as scripts/meetings-load.mjs): our real User-Agent; robots.txt honoured
 // per host (Crawl-delay, at least 2 s between requests to one host); a wall (401/403/429 or a
@@ -59,6 +62,7 @@ import {
   parseRobots,
   sleep,
   MAX_CRAWL_DELAY_MS,
+  MIN_DELAY_MS,
   USER_AGENT,
 } from "./lib/polite.mjs";
 import {
@@ -70,6 +74,7 @@ import {
   REFUSALS_TO_STOP,
   RefusalStop,
   agendaItemsUrl,
+  civicClerkWindowUrl,
   isAgendaItemPlatform,
   legistarVotesUrl,
   meetingFetchRequest,
@@ -78,6 +83,8 @@ import {
   parseAgendaItems,
   parseLegistarVotes,
   parseMeetingListing,
+  hostQueues,
+  runOldestFirst,
   tagAgendaItem,
   urlMatchesTenant,
 } from "../core/dist/index.js";
@@ -108,6 +115,8 @@ const perTenant = Number(option(args, "per-tenant", "3"));
 const pending = args.includes("--pending");
 const backoff = args.includes("--backoff");
 const span = option(args, "span", undefined);
+const oldestFirst = args.includes("--oldest-first");
+const progressMinutes = Number(option(args, "progress-minutes", "3"));
 /** Between two listing requests when --span spreads them out. */
 const SPAN_PAUSE_MS = 1000;
 const startAfterId = Number(option(args, "after-id", "0"));
@@ -148,6 +157,8 @@ const ledger = reader === "ai" ? new AiSpendLedger(Number(budgetUsd)) : null;
 if (backoff && !pending) fail("--backoff goes with --pending");
 if (span !== undefined && !/^[1-9]\d{0,6}$/.test(span)) fail("--span must be a positive integer");
 if (!Number.isFinite(maxMinutes) || maxMinutes < 0) fail("--max-minutes must be a number ≥ 0");
+if (!(progressMinutes > 0 && progressMinutes <= 1440))
+  fail("--progress-minutes must be above 0 and at most 1440");
 if (notReadSince !== undefined && Number.isNaN(Date.parse(notReadSince)))
   fail("--not-read-since must be an ISO time (2026-12-02T15:45:00Z)");
 if (dryRun && (startAfterId > 0 || notReadSince !== undefined || idsFile !== undefined))
@@ -254,8 +265,9 @@ async function robotsFor(origin) {
     const wait = (lastHitByHost.get(origin) ?? 0) + MIN_ROBOTS_GAP_MS - Date.now();
     if (wait > 0) await sleep(wait);
     const r = await fetchRaw(`${origin}/robots.txt`, "text/plain,*/*;q=0.5");
-    if (!r) return null;
+    // No answer is a request too: the next one, here or at the vendor's next city, waits for it.
     lastHitByHost.set(origin, Date.now());
+    if (!r) return null;
     if (r.status >= 500) {
       robotsByHost.set(origin, { unreachable: true, until: Date.now() + 300_000 });
     } else {
@@ -368,10 +380,16 @@ const summary = [];
 
 // ── Listings (CivicClerk agendaIds; every platform in a dry run) ───────────────────────────
 
+/** The listing's first page for a tenant's meetings from one day through another. */
+const listingUrl = (p, tenant, from, through) =>
+  p === "civicclerk"
+    ? civicClerkWindowUrl(tenant, from, through)
+    : meetingListingUrl(p, tenant, from);
+
 /** [{vendorEventId, meetingDate, agendaRef}] for a tenant's meetings in the window. */
-async function listingMeetings(p, tenant) {
+async function listingMeetings(p, tenant, from = since, through = until) {
   const out = [];
-  let url = meetingListingUrl(p, tenant, since);
+  let url = listingUrl(p, tenant, from, through);
   for (let page = 0; url && page < MAX_LISTING_PAGES[p]; page++) {
     const r = await fetchFor(p, tenant, meetingFetchRequest(p, url), JSON_ACCEPT);
     if (!r.page) {
@@ -387,7 +405,7 @@ async function listingMeetings(p, tenant) {
       }
       for (const e of Array.isArray(data?.value) ? data.value : []) {
         const date = String(e.startDateTime ?? e.eventDate ?? "").slice(0, 10);
-        if (typeof e.id !== "number" || date > until || e.isDeleted === true) continue;
+        if (typeof e.id !== "number" || date > through || e.isDeleted === true) continue;
         out.push({
           vendorEventId: String(e.id),
           meetingDate: date,
@@ -397,7 +415,7 @@ async function listingMeetings(p, tenant) {
     } else {
       const parsed = parseMeetingListing(p, tenant, r.page.body);
       for (const m of parsed.meetings) {
-        if (m.meetingDate > until || m.cancelled) continue;
+        if (m.meetingDate > through || m.cancelled) continue;
         out.push({
           vendorEventId: m.vendorEventId,
           meetingDate: m.meetingDate,
@@ -406,10 +424,45 @@ async function listingMeetings(p, tenant) {
         });
       }
     }
-    url = nextListingUrl(p, tenant, since, page, r.page.body);
+    url = nextListingUrl(p, tenant, from, page, r.page.body);
     if (url && !urlMatchesTenant(p, tenant, url)) url = null;
   }
   return { meetings: out };
+}
+
+/** CivicClerk city → the first and last date of its meetings to read, and its listing once read. */
+const civicClerkCities = new Map();
+const dayFrom = (date, days) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+
+/** Adds a CivicClerk city's events from one day through another to what is known of the city. */
+async function listCity(tenant, city, from, through) {
+  const { meetings: listed, failure } = await listingMeetings("civicclerk", tenant, from, through);
+  city.refs ??= new Map();
+  for (const x of listed) city.refs.set(x.vendorEventId, x.agendaRef);
+  city.failure = failure;
+  city.url = listingUrl("civicclerk", tenant, from, through);
+}
+
+/**
+ * Gives a CivicClerk meeting its agendaId, from the city's listing: read right before the city's
+ * first meeting, by the slot that is on the city's host, and only for the days its meetings span
+ * (a day more on either side). An event not in it was moved or deleted since the index was read:
+ * the run's whole window is then listed, once for the city.
+ */
+async function findAgendaRef(m) {
+  if (m.platform !== "civicclerk" || m.agendaRef !== undefined) return;
+  const city = civicClerkCities.get(m.tenant);
+  if (!city.refs) await listCity(m.tenant, city, dayFrom(city.first, -1), dayFrom(city.last, 1));
+  if (!city.refs.has(m.vendorEventId) && !city.failure && !city.whole) {
+    city.whole = true;
+    await listCity(m.tenant, city, since, until);
+  }
+  m.agendaRef = city.refs.get(m.vendorEventId) ?? null;
+  if (city.failure) {
+    m.listingFailure = city.failure;
+    m.listingUrl = city.url;
+  }
 }
 
 // ── The AI reader (--reader ai) ────────────────────────────────────────────────────────────
@@ -484,6 +537,9 @@ function leave(m) {
 
 // ── One meeting ────────────────────────────────────────────────────────────────────────────
 
+/** What loadMeeting answers when the platform stopped being asked while this meeting waited. */
+const LEFT = "left";
+
 async function loadMeeting(m) {
   totals.meetings++;
   // CivicClerk: the listing that names this meeting's agenda did not come, which says nothing about
@@ -494,7 +550,7 @@ async function loadMeeting(m) {
       await api("POST", "/admin/agenda-items/responses", {
         meeting_id: m.meetingId,
         kind: "items",
-        url: meetingListingUrl(m.platform, m.tenant, since),
+        url: m.listingUrl,
         failure: m.listingFailure,
       });
     return;
@@ -514,7 +570,8 @@ async function loadMeeting(m) {
   );
   if (r.failure === "left_alone") {
     totals.meetings--;
-    return leave(m);
+    leave(m);
+    return LEFT;
   }
   if (!r.page) {
     m.failed = true;
@@ -725,21 +782,17 @@ async function meetingsToLoad() {
     if (span && afterId !== null) await sleep(SPAN_PAUSE_MS);
   }
   rows.splice(limit);
-  // CivicClerk: the agendaId each event's item tree is keyed by, from the tenant's listing.
-  const byTenant = new Map();
   for (const m of rows) {
     if (m.platform === "agendacenter") m.agendaRef = m.agendaUrl;
     else if (m.platform !== "civicclerk") m.agendaRef = m.vendorEventId;
-    else byTenant.set(m.tenant, [...(byTenant.get(m.tenant) ?? []), m]);
-  }
-  await inParallel([...byTenant.keys()], async (tenant) => {
-    const { meetings, failure } = await listingMeetings("civicclerk", tenant);
-    const refs = new Map(meetings.map((x) => [x.vendorEventId, x.agendaRef]));
-    for (const m of byTenant.get(tenant)) {
-      m.agendaRef = refs.get(m.vendorEventId) ?? null;
-      if (failure) m.listingFailure = failure;
+    else {
+      // Its agendaId comes from the city's listing, when its turn comes (findAgendaRef).
+      const c = civicClerkCities.get(m.tenant) ?? { first: m.meetingDate, last: m.meetingDate };
+      if (m.meetingDate < c.first) c.first = m.meetingDate;
+      if (m.meetingDate > c.last) c.last = m.meetingDate;
+      civicClerkCities.set(m.tenant, c);
     }
-  });
+  }
   return rows;
 }
 
@@ -762,16 +815,16 @@ async function inParallel(items, fn) {
 
 const meetings = await meetingsToLoad();
 totals.due = meetings.length;
+const LEGISTAR_HOST = "webapi.legistar.com";
 const hostOf = (m) =>
   m.platform === "legistar"
-    ? "webapi.legistar.com"
+    ? LEGISTAR_HOST
     : m.platform === "civicclerk"
       ? `${m.tenant}.api.civicclerk.com`
       : m.platform === "agendacenter"
         ? new URL(m.tenant).host
         : `${m.tenant}.escribemeetings.com`;
-const queues = new Map();
-for (const m of meetings) queues.set(hostOf(m), [...(queues.get(hostOf(m)) ?? []), m]);
+const queues = hostQueues(meetings, hostOf);
 process.stdout.write(
   `meetings ${meetings.length} on ${queues.size} hosts (${since} .. ${until})${dryRun ? " [dry run]" : ""}\n`,
 );
@@ -779,40 +832,70 @@ process.stdout.write(
 let stopped = 0;
 let lastDone = 0;
 const timeUp = () => maxMinutes > 0 && Date.now() - startedAt > maxMinutes * 60_000;
-await inParallel([...queues.values()], async (queue) => {
-  for (const m of queue) {
-    if (timeUp()) {
-      stopped++;
-      leave(m);
-      continue;
-    }
+/** Reads one meeting, or leaves it for the next run. */
+async function readOne(m) {
+  if (timeUp()) {
+    stopped++;
+    return leave(m);
+  }
+  try {
+    await findAgendaRef(m);
     if (
       leftAlone(m.platform, m.tenant) &&
       (m.agendaRef || !m.listingFailure || m.listingFailure === "left_alone")
-    ) {
-      leave(m);
-      continue;
-    }
-    try {
-      await loadMeeting(m);
-    } catch (err) {
-      countFailure("script_error");
-      m.failed = true;
-      process.stderr.write(
-        `meeting ${m.meetingId ?? m.vendorEventId} (${m.platform} ${m.tenant}): ${err.message}\n`,
-      );
-    }
-    // Counted once per meeting, however many of its steps failed.
-    if (m.failed) totals.meetingsFailed++;
-    // A resume point only when one host is read (Legistar): host queues run side by side, so
-    // the highest id done elsewhere says nothing about a slower queue.
-    if (m.meetingId) lastDone = Math.max(lastDone, m.meetingId);
-    if (totals.meetings % 100 === 0)
-      process.stdout.write(
-        `progress ${totals.meetings}/${meetings.length}${queues.size === 1 ? ` last ${lastDone}` : ""}\n`,
-      );
+    )
+      return leave(m);
+    if ((await loadMeeting(m)) === LEFT) return;
+  } catch (err) {
+    countFailure("script_error");
+    m.failed = true;
+    process.stderr.write(
+      `meeting ${m.meetingId ?? m.vendorEventId} (${m.platform} ${m.tenant}): ${err.message}\n`,
+    );
   }
-});
+  // Counted once per meeting, however many of its steps failed.
+  if (m.failed) totals.meetingsFailed++;
+  // For the progress line: read, failed or without an agenda.
+  doneBy.get(m.platform).done++;
+  // A resume point only when one host is read in id order (Legistar): host queues run side by
+  // side, so the highest id done elsewhere says nothing about a slower queue.
+  if (m.meetingId) lastDone = Math.max(lastDone, m.meetingId);
+  if (totals.meetings % 100 === 0 && !oldestFirst)
+    process.stdout.write(
+      `progress ${totals.meetings}/${meetings.length}${queues.size === 1 ? ` last ${lastDone}` : ""}\n`,
+    );
+}
+
+// How far the run is, by platform, every few minutes: done = read, failed or without an agenda.
+const doneBy = new Map();
+for (const m of meetings) {
+  const p = doneBy.get(m.platform) ?? { done: 0, due: 0 };
+  p.due++;
+  doneBy.set(m.platform, p);
+}
+const progress = setInterval(() => {
+  const by = [...doneBy].map(([p, n]) => `${p} ${n.done}/${n.due}`).join(", ");
+  const done = [...doneBy.values()].reduce((n, p) => n + p.done, 0);
+  process.stdout.write(
+    `progress ${Math.round((Date.now() - startedAt) / 60_000)} min: ${done} of ${meetings.length} done, ${totals.meetingsFailed} failed (${by})\n`,
+  );
+}, progressMinutes * 60_000);
+if (oldestFirst)
+  await runOldestFirst(queues, hostSlots, readOne, {
+    dateOf: (m) => m.meetingDate,
+    always: LEGISTAR_HOST,
+    // CivicClerk and eScribe give every city a host of its own: a slot that goes from one to
+    // another asks the vendor no faster than one that stays.
+    pause: async (host) => {
+      const wait = (lastHitByHost.get(`https://${host}`) ?? 0) + MIN_DELAY_MS - Date.now();
+      if (wait > 0 && !timeUp()) await sleep(wait);
+    },
+  });
+else
+  await inParallel([...queues.values()], async (queue) => {
+    for (const m of queue) await readOne(m);
+  });
+clearInterval(progress);
 if (stopped > 0)
   process.stdout.write(
     `stopped after ${maxMinutes} min with ${stopped} meetings left: resume with the same --not-read-since\n`,
