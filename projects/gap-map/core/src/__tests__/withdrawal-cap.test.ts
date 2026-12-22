@@ -164,6 +164,32 @@ describe("a day's scheduled re-checks withdraw at most the cap (real SQL)", () =
     expect((await directoryStatus(t.db, TODAY)).withdrawals.held).toBe(EXTRA);
   });
 
+  it("keeps a hold on the list when the check by id meets a wall", async () => {
+    const t = await setup(TOTAL);
+    await t.recheck(answer(200, WRONG), TODAY);
+    const ids = t.sqlite
+      .prepare(query())
+      .all("200")
+      .map((r) => Number(r["candidate_id"]));
+    expect(ids).toHaveLength(EXTRA);
+    const later = new Date(TODAY.getTime() + 60_000);
+    await t.recheck(answer(403, "Forbidden"), later, ids);
+    expect(t.sqlite.prepare(query()).all("200")).toHaveLength(EXTRA);
+    expect((await directoryStatus(t.db, later)).withdrawals.held).toBe(EXTRA);
+  });
+
+  it("lists holds from the ledger, never by walking the accepted candidates", async () => {
+    const t = await setup(1);
+    const plan = t.sqlite
+      .prepare(`EXPLAIN QUERY PLAN ${query()}`)
+      .all("200")
+      .map((r) => String(r["detail"]));
+    expect(
+      plan.find((d) => /\bSEARCH c\b/.test(d)),
+      plan.join(" / "),
+    ).toContain("PRIMARY KEY");
+  });
+
   it("keeps a hold on the list when the check by id cannot decide it", async () => {
     // Verified outside Cloudflare: the Worker's own look never withdraws it (`kept`).
     const t = await setup(TOTAL, "container");

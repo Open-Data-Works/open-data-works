@@ -165,6 +165,8 @@ describe("the wrong pages beside them stay out", () => {
       ["oakmeretonobserver.com", "Oakmereton Observer"],
       ["oakmeretonleague.org", "Oakmereton Citizens League"],
       ["oakmeretontownhomes.com", "Oakmereton Townhomes Association"],
+      ["oakmereton.org", "Oakmereton Community Association"],
+      ["oakmereton.com", "Oakmereton News"],
     ] as const) {
       const less = menu
         .replace("Government Sports Departments ", "Government ")
@@ -178,6 +180,8 @@ describe("the wrong pages beside them stay out", () => {
       "Town and Village of Oakmere Historical Society",
       "Historical Society of the Town and Village of Oakmere",
       "Oakmere Village and Town Library",
+      "Oakmere Historical Society | Town and Village of Oakmere",
+      "Thornbury Library | Town and Village of Oakmere, NY",
     ])
       expect(
         read(town, "https://oakmerehistory.org/", title, "<p>History Museum New York</p>").verdict,
@@ -202,6 +206,7 @@ describe("the wrong pages beside them stay out", () => {
     expect(at(`${logos}<p>${"Village Board news and minutes. ".repeat(60)}</p>`)).toBe(
       "VILLAGE OF OAKMERE",
     );
+    expect(at(`${logos}<nav>Village Board Agendas Minutes Clerk</nav>`)).toBe("VILLAGE OF OAKMERE");
     expect(at(TWO_PICTURES.replace(/<\/?a[^>]*>/g, ""))).toBe("VILLAGE OF OAKMERE");
     expect(at(TWO_PICTURES)).toBeNull();
   });

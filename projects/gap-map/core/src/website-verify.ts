@@ -1935,7 +1935,8 @@ async function writeResults(
     if (held.has(c.id)) {
       // Past the day's cap: the website and its accepted verdict stay as they were, marked
       // HELD_BY_CAP. The next check that decides it writes its own reasons over the mark; one that
-      // decides nothing (`kept`) leaves it, so the hold stays on the list (14-websites-held).
+      // decides nothing (`kept`, or a page it could not read) leaves it, so the hold stays on the
+      // list (14-websites-held).
       summary.held++;
       const was = parseReasons(c.reasons).filter((x) => x !== HELD_BY_CAP);
       stmts.push(
@@ -1982,6 +1983,11 @@ async function writeResults(
       );
       continue;
     }
+    const stillHeld =
+      gov?.website_candidate_id === c.id &&
+      a.verdict !== "accepted" &&
+      !withdrawsWebsite(a) &&
+      parseReasons(c.reasons).includes(HELD_BY_CAP);
     stmts.push(
       db
         .prepare(
@@ -1996,7 +2002,7 @@ async function writeResults(
           page.status === null ? null : page.finalUrl,
           a.title,
           a.score,
-          JSON.stringify(a.reasons),
+          JSON.stringify(stillHeld ? [...a.reasons, HELD_BY_CAP] : a.reasons),
           r.evidenceKey,
           c.id,
         ),

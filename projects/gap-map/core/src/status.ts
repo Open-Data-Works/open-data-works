@@ -143,8 +143,8 @@ export async function directoryStatus(
            FROM flow_runs WHERE flow = ?1 AND status = 'held' GROUP BY 2),
          waiting AS (
            SELECT h.reason, COUNT(*) n FROM held h
-           JOIN website_candidates c ON c.id = h.candidate_id
-             AND c.verdict = 'accepted' AND c.reasons LIKE '%"${HELD_BY_CAP}"%'
+           CROSS JOIN website_candidates c ON c.id = h.candidate_id
+             AND c.reasons LIKE '%"${HELD_BY_CAP}"%'
            JOIN government_websites w ON w.government_id = c.government_id
              AND w.candidate_id = c.id
            GROUP BY 1)

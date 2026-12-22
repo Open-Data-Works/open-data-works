@@ -12,8 +12,8 @@ WITH held AS (
 SELECT h.day, h.reason, h.method, g.name, g.state, w.website_url, c.id AS candidate_id,
        g.id AS government_id
 FROM held h
-JOIN website_candidates c ON c.id = h.candidate_id
-  AND c.verdict = 'accepted' AND c.reasons LIKE '%"held:withdrawal_cap"%'
+CROSS JOIN website_candidates c ON c.id = h.candidate_id -- CROSS: from the ledger, never from c
+  AND c.reasons LIKE '%"held:withdrawal_cap"%'
 JOIN government_websites w ON w.government_id = c.government_id AND w.candidate_id = c.id
 JOIN governments g ON g.id = c.government_id
 ORDER BY h.reason, g.state, g.name
