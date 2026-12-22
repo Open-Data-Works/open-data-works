@@ -11,6 +11,7 @@
   "bar": 0.95,
   "method": "Seeded draw from the live agenda items of the platform (superseded_at IS NULL): key ((id*48271 + 20261223) mod 2147483647) * ((id*16807 + 20261224) mod 2147483647) mod 2147483647, ordered by key then id, leaving out 120 ids drawn by earlier checks, first 60 (GET /admin/check-sample). Each source fetched once with projects/gap-map/scripts/check-harness.mjs fetch (check-fetch.mjs etiquette: project user agent, robots.txt obeyed, >= 2 s per host; walls recorded, never worked around). 1 rows were settled by the harness's certain rules (core/src/check-harness.ts TRIAGE_RULES: nothing_to_read); the other 59 were judged by two readers blind to each other, with a third reading of 59. Unreadable rows are not judged; wrong and uncertain count against.",
   "source": "docs/audits/legistar-reshape-2026-12-21/README.md",
+  "superseded_by": "agenda-items-legistar-recheck-2026-12-22.json (fresh seed 20261224, after headings part 3)",
   "notes": "Failures by kind: section_wrong_heading 3; attachments_stale 1; number_missing 1; outcome_stale 1; section_minutes_copy 1. Not judged 1: wall_403 1. If every one were wrong: 52/60. Readers agreed on 59 of 59 rows they read. The two readers are the same model; the builder of the parser change read all 59 rows against the whole agenda, and that reading stands (it moved 3 verdicts). The reshape changed 4.5% of live rows and 4 of the 59 judged, so most of the difference from the check before it (42/60) is not its effect.",
   "readers": {
     "rows": 59,
