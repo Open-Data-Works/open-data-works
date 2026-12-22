@@ -95,6 +95,21 @@ describe("websiteUrlFor", () => {
       }),
     ).toBe("https://www.cityofindependence.org/9/Home?x=1");
   });
+  it("drops the site name wixsite.com puts first in the path", () => {
+    const WORTH = { name: "COUNTY OF WORTH", gov_type: "county", state: "MO" };
+    const at = (landing: string) =>
+      websiteUrlFor(page(landing), { url: "http://www.worthcountymo.us", gov: WORTH });
+    expect(at("https://someaccount.wixsite.com/worthcountymo")).toBe(
+      "http://www.worthcountymo.us/",
+    );
+    expect(at("https://someaccount.wixsite.com/worthcountymo/")).toBe(
+      "http://www.worthcountymo.us/",
+    );
+    expect(at("https://someaccount.wixsite.com/worthcountymo/county-clerk")).toBe(
+      "http://www.worthcountymo.us/county-clerk",
+    );
+    expect(at("https://someaccount.wixsite.com/")).toBe("http://www.worthcountymo.us/");
+  });
   it("keeps the landing for a candidate that is not the government's named domain", () => {
     // A forwarding domain without the name, a department's domain, another vendor's origin.
     for (const url of [
