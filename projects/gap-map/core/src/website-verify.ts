@@ -167,6 +167,8 @@ export interface VerifySummary {
   rechecked: number;
   /** Websites kept although this check failed: it went another way than the one that verified them. */
   kept: number;
+  /** Websites kept because the day's cap on withdrawals was spent; they wait for a person. */
+  held: number;
   /** External fetches that got no HTTP answer, logged as `no_answer`. */
   noAnswer: number;
   /** External fetches robots.txt did not allow, never made: logged as `blocked_by_robots`. */
@@ -1212,6 +1214,7 @@ export async function verifyWebsiteCandidates(
     reclaimed,
     rechecked,
     kept: 0,
+    held: 0,
     noAnswer: 0,
     blockedByRobots: 0,
   };
@@ -1316,6 +1319,7 @@ export async function verifyWebsiteCandidates(
     govs,
     now().toISOString(),
     summary,
+    !(opts.candidateIds && opts.candidateIds.length > 0),
   );
   return summary;
 }
@@ -1796,6 +1800,78 @@ async function deferredWithdrawals(
   );
 }
 
+/** The ledger of websites a scheduled check withdrew, or held back past the day's cap. */
+export const WITHDRAWAL_FLOW = "website_withdrawal";
+export const WITHDRAWAL_STATUSES = ["withdrawn", "held"] as const;
+/** flow_runs.failure_reason on the check of a website held back by the cap. */
+export const HELD_BY_CAP = "held:withdrawal_cap";
+/**
+ * Websites a UTC day's scheduled checks may withdraw on what a page says. The re-check reads every
+ * accepted website again, 23,000 within days, so one wrong rule could drop hundreds before anyone
+ * looked. A replay of 1,173 ordinary accepted pages (2026-12-22) withdrew 3: about 60 in 23,000,
+ * so this leaves room for the real ones.
+ */
+export const WITHDRAWALS_PER_DAY = 25;
+
+/** Withdrawn for what the page says, by a rule; not for a site that is down or gone. */
+const judgedByRule = (r: CheckResult): boolean =>
+  r.page.status !== null && r.page.status >= 200 && r.page.status < 400;
+
+/**
+ * Candidates (ids) whose website stays because the day's cap on withdrawals is spent
+ * (WITHDRAWALS_PER_DAY). They wait for a person: the check that a person asks for by candidate id
+ * is not capped, and the schedule comes back to them only at their next re-check age. Runs that
+ * overlap may each take what was left, so a day can pass the cap by about a batch, never by
+ * hundreds.
+ */
+async function heldWithdrawals(
+  db: D1Database,
+  withdrawing: readonly CheckResult[],
+  doneIso: string,
+): Promise<Set<number>> {
+  const judged = withdrawing.filter(judgedByRule);
+  if (judged.length === 0) return new Set();
+  // idx_flow_runs_subject: one day's rows of this flow only.
+  const { results } = await db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM flow_runs
+       WHERE flow = ? AND subject_id = ? AND status = 'withdrawn'`,
+    )
+    .bind(WITHDRAWAL_FLOW, doneIso.slice(0, 10))
+    .all<{ n?: number }>();
+  const left = Math.max(0, WITHDRAWALS_PER_DAY - (results[0]?.n ?? 0));
+  return new Set(judged.slice(left).map((r) => r.candidate.id));
+}
+
+/** One ledger row; the subject is the day, so a day's count is an index seek. */
+function withdrawalRow(
+  db: D1Database,
+  r: CheckResult,
+  status: (typeof WITHDRAWAL_STATUSES)[number],
+  doneIso: string,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO flow_runs (flow, subject_id, status, method, failure_reason, note, detail, ran_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      WITHDRAWAL_FLOW,
+      doneIso.slice(0, 10),
+      status,
+      r.via,
+      r.assessment.reasons[0] ?? null,
+      r.candidate.url,
+      JSON.stringify({
+        government_id: r.candidate.government_id,
+        candidate_id: r.candidate.id,
+        final_url: r.page.finalUrl,
+        reasons: r.assessment.reasons,
+      }),
+      doneIso,
+    );
+}
+
 /** Records each result: the candidate's verdict, the government's website, siblings, the log. */
 async function writeResults(
   db: D1Database,
@@ -1803,6 +1879,8 @@ async function writeResults(
   govs: ReadonlyMap<string, GovernmentRow>,
   doneIso: string,
   summary: VerifySummary,
+  /** False when a person asked for these checks by id: they decide, so no cap (heldWithdrawals). */
+  capped = true,
 ): Promise<void> {
   const stmts: D1PreparedStatement[] = [];
   // Indexes of the governments updates whose effect we count from the batch results.
@@ -1823,13 +1901,15 @@ async function writeResults(
   const losing = new Map<string, number>();
   const condemned: Condemned[] = [];
   const deferred = await deferredWithdrawals(db, results, govs, doneIso);
-  for (const r of results) {
+  const withdrawing = results.filter((r) => {
     const { candidate: c, assessment: a } = r;
-    const gov = govs.get(c.government_id);
-    if (gov?.website_candidate_id !== c.id || !withdrawsWebsite(a) || deferred.has(c.id)) continue;
-    if (a.verdict !== "accepted" && checkMethod(c.reasons) !== r.via) continue; // kept below
-    losing.set(c.government_id, c.id);
-  }
+    if (govs.get(c.government_id)?.website_candidate_id !== c.id) return false;
+    if (!withdrawsWebsite(a) || deferred.has(c.id)) return false;
+    return checkMethod(c.reasons) === r.via; // else kept below
+  });
+  const held = capped ? await heldWithdrawals(db, withdrawing, doneIso) : new Set<number>();
+  for (const { candidate: c } of withdrawing)
+    if (!held.has(c.id)) losing.set(c.government_id, c.id);
   for (const r of results) {
     const { candidate: c, assessment: a } = r;
     if (a.verdict === "accepted" || !losing.has(c.government_id)) continue;
@@ -1851,6 +1931,23 @@ async function writeResults(
     const gov = govs.get(c.government_id);
     const verifiedVia = checkMethod(c.reasons);
     const retryLater = deferred.has(c.id);
+    if (held.has(c.id)) {
+      // Past the day's cap: the website and its accepted verdict stay as they were. verified_at is
+      // the hold's own time, which is how a hold still waiting is told from one since re-checked
+      // (ops query 14-websites-held).
+      summary.held++;
+      stmts.push(
+        db
+          .prepare(
+            `UPDATE website_candidates SET verdict = 'accepted', verified_at = ?
+             WHERE id = ? AND verdict IN ('checking', 'accepted')`,
+          )
+          .bind(doneIso, c.id),
+        flowRun(db, r, doneIso, HELD_BY_CAP),
+        withdrawalRow(db, r, "held", doneIso),
+      );
+      continue;
+    }
     if (
       gov?.website_candidate_id === c.id &&
       a.verdict !== "accepted" &&
@@ -1956,6 +2053,8 @@ async function writeResults(
           .bind(doneIso, doneIso, c.government_id, c.id),
       );
       withdrawnAt.push(stmts.length - 1);
+      if (capped && losing.get(c.government_id) === c.id && judgedByRule(r))
+        stmts.push(withdrawalRow(db, r, "withdrawn", doneIso));
     }
     if (!withdrawsWebsite(a) || gov?.website_candidate_id !== c.id) {
       stmts.push(
@@ -2099,6 +2198,7 @@ export async function recordExternalPages(
     reclaimed: 0,
     rechecked: 0,
     kept: 0,
+    held: 0,
     noAnswer: 0,
     blockedByRobots: 0,
   };

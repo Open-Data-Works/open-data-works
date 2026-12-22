@@ -43,6 +43,16 @@ for (const a of s.activity) {
     `  ${a.window.padEnd(14)} ${a.status.padEnd(13)} ${String(a.method).padEnd(10)} ${a.checks}`,
   );
 }
+const w = s.withdrawals;
+if (w) {
+  out.push(
+    "",
+    `websites withdrawn by a rule today: ${w.today} of at most ${w.cap}` +
+      (w.held
+        ? `; HELD FOR REVIEW: ${w.held}, most for ${w.held_top_reason} (${w.held_top_count}) - ops query 14-websites-held`
+        : "; none held for review"),
+  );
+}
 out.push("", "sources:");
 for (const src of s.sources) {
   out.push(

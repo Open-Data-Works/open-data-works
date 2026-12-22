@@ -100,6 +100,7 @@ const CIVIC_WORDS = [
   "selectmen", "board of", "town hall", "city hall", "village hall", "township hall",
   "municipal", "treasurer", "assessor", "zoning", "public notice", "public notices",
   "permits", "departments", "government", "elected officials", "board meeting",
+  "public meetings", "boards and commissions",
 ]; // prettier-ignore
 
 /**
@@ -1093,6 +1094,10 @@ export interface NameForms {
 /** Articles and prepositions a Spanish place name drops in everyday use (El Paso de Robles). */
 const SPANISH_PARTICLES: ReadonlySet<string> = new Set(["el", "la", "los", "las", "de", "del"]);
 
+const NUMBER_WORDS = "one two three four five six seven eight nine ten".split(" ");
+/** Kinds of government that share a site with a namesake. */
+const JOINT_KINDS: readonly string[] = ["city", "town", "township", "village", "borough"];
+
 export function nameForms(gov: GovernmentIdentity): NameForms {
   const lower = gov.name.toLowerCase().trim();
   const typeEntry = TYPE_WORDS.find(([re]) => re.test(lower));
@@ -1142,11 +1147,24 @@ export function nameForms(gov: GovernmentIdentity): NameForms {
       .replace(/ (?:county|parish)$/, "");
     if (p.length >= 4) variants.add(p);
   }
+  // "CHEVY CHASE SECTION THREE" is Section 3 on its own site. Only the last word.
+  for (const v of [...variants]) {
+    const numeral = /^(.+ )(one|two|three|four|five|six|seven|eight|nine|ten)$/.exec(v);
+    if (numeral) variants.add(`${numeral[1]}${NUMBER_WORDS.indexOf(numeral[2]!) + 1}`);
+  }
   const names = [...variants].filter((v) => v.length > 0);
   const phrases: string[] = [];
   for (const n of [...names, ...joined]) {
     for (const w of words) {
       phrases.push(` ${w} of ${n} `, ` ${n} ${w} `);
+      // "Chevy Chase Village Section 3": the type word before the section.
+      const section = /^(.+) (section \d+)$/.exec(n);
+      if (section) phrases.push(` ${section[1]} ${w} ${section[2]} `);
+      // One site for two governments of a name: "Town and Village of Castile", "DeTour Village
+      // and Township". The word next to the name is the other one's; ours is joined to it.
+      if (JOINT_KINDS.includes(w))
+        for (const k of JOINT_KINDS)
+          if (k !== w) phrases.push(` ${w} and ${k} of ${n} `, ` ${n} ${k} and ${w} `);
     }
   }
   const stateName = STATE_NAMES[gov.state] ?? "";
@@ -1242,7 +1260,12 @@ function foreignScript(title: string): boolean {
  * True when the title names a government that is not this one: another place ("Gallia County"
  * on a city's candidate), or this name at another level ("City of Westhope" for the township).
  */
-function namesOtherGovernment(titleNorm: string, forms: NameForms, govType: string): boolean {
+function namesOtherGovernment(
+  titleNorm: string,
+  forms: NameForms,
+  govType: string,
+  isOurs: (typedName: string, place: string) => boolean = () => false,
+): boolean {
   const mentionsUs =
     has(titleNorm, forms.names) ||
     forms.compacts.some((c) => c.length >= 6 && compact(titleNorm).includes(c)) ||
@@ -1253,7 +1276,7 @@ function namesOtherGovernment(titleNorm: string, forms: NameForms, govType: stri
     const ourWords = new Set(forms.names.flatMap((n) => n.trim().split(" ")));
     for (const m of titleNorm.matchAll(TYPED_NAME_RE)) {
       const place = m[1] ?? m[2] ?? "";
-      if (!NOT_A_PLACE.has(place) && !ourWords.has(place)) return true;
+      if (!NOT_A_PLACE.has(place) && !ourWords.has(place) && !isOurs(m[0], place)) return true;
     }
     return false;
   }
@@ -1265,6 +1288,53 @@ function namesOtherGovernment(titleNorm: string, forms: NameForms, govType: stri
   const own = LEVEL_WORDS[govType] ?? [];
   if (levelHit(own)) return false;
   return Object.entries(LEVEL_WORDS).some(([level, words]) => level !== govType && levelHit(words));
+}
+
+/** The site's title cut off by its builder: "Town Of Northumberla" on Northumberland's. */
+const CUT_NAME_MIN = 8;
+const isCutName = (titleNorm: string, place: string, forms: NameForms): boolean =>
+  place.length >= CUT_NAME_MIN &&
+  titleNorm.trimEnd().endsWith(` ${place}`) &&
+  forms.compacts.some((c) => c.startsWith(place));
+
+/**
+ * Merged townships under their initials: "FUN Township" whose page spells out "Franklin Union
+ * Needham Township" (merged 2022; the Census keeps the name of the first). Our name must be one of
+ * the words the initials stand for.
+ */
+function isMergedInitials(place: string, textNorm: string, forms: NameForms): boolean {
+  if (!/^[a-z]{2,5}$/.test(place)) return false;
+  const spelled = [...place].map((l) => `${l}[a-z]{2,}`).join(" ");
+  return [...textNorm.matchAll(new RegExp(` (${spelled}) (?:township|twp) `, "g"))].some((m) =>
+    has(` ${m[1]} `, forms.names),
+  );
+}
+
+/**
+ * A title that is the typed name in another spelling, and nothing more: spaced differently ("Town
+ * of Jean Lafitte" for the Census's JEAN LA FITTE), or, when it also says the state, one vowel off
+ * ("Town of Pottawattomie Park, Indiana" for POTTAWATTAMIE).
+ */
+const RESPELLED_MIN = 12;
+function isRespelledTitle(titles: readonly string[], forms: NameForms, state: string): boolean {
+  const typed = forms.phrases.map(compact);
+  const states = [STATE_NAMES[state], state.toLowerCase()].filter((x) => x !== undefined);
+  return titles
+    .flatMap((t) => decodeEntities(t).split(/\s+[-–—|:]\s+/))
+    .some((segment) => {
+      const words = normalizeText(segment).trim();
+      const st = states.find((x) => words.endsWith(` ${x}`));
+      const own = compact(st ? words.slice(0, -st.length) : words);
+      // A handle run together ("cityofsteele") is a host's or an account's name, not a title.
+      if (own.length < RESPELLED_MIN || !words.includes(" ")) return false;
+      return typed.some((c) => c === own || (st !== undefined && isOneVowelOff(c, own)));
+    });
+}
+
+function isOneVowelOff(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  const off = [...a].map((ch, i) => ch + b[i]!).filter((pair) => pair[0] !== pair[1]);
+  return off.length === 1 && /^[aeiou]{2}$/.test(off[0]!);
 }
 
 /**
@@ -1514,9 +1584,18 @@ export function siblingMismatch(
       ]),
   );
   if (has(titleNorm, glued)) return null;
+  // After our bare name, a sentence says where the place is: "Dodge | Dodge, Nebraska is a
+  // community of 600 in the northwest corner of Dodge County" is the village's title.
+  const segments = title.split(/\s+[-–—|:]\s+/).map(normalizeText);
+  const located = has(
+    segments[0] ?? "",
+    nameForms(gov).names.filter((n) => n === segments[0]),
+  );
+  const labels = segments.filter((s) => s.trim().split(" ").length < TITLE_SENTENCE_WORDS);
   for (const sibling of siblingNames) {
     const forms = nameForms({ name: sibling, gov_type: "", state: gov.state });
-    if (has(titleNorm, forms.phrases)) return sibling;
+    const where = located && /^(?:county|parish) of /i.test(sibling) ? labels : [titleNorm];
+    if (where.some((s) => has(s, forms.phrases))) return sibling;
   }
   return null;
 }
@@ -1679,6 +1758,23 @@ export function namesOwnTownship(
 }
 
 /**
+ * A front page that sends visitors to the town's site or the village's, by two pictures whose alt
+ * text is all it says ("Town of Fredonia, WI homepage", "Village of Fredonia, WI homepage").
+ */
+function isPortalToBoth(gov: GovernmentIdentity, sibling: string, html: string): boolean {
+  const alts = [...html.matchAll(/<img\b[^>]*?\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map((m) =>
+    normalizeText(m[1] ?? m[2] ?? ""),
+  );
+  const named = (g: GovernmentIdentity) => {
+    const { phrases } = nameForms(g);
+    return alts.filter((alt) => phrases.some((p) => alt.startsWith(p)));
+  };
+  // A township is also "town": the Town of Gayville's logo is not the township's picture.
+  const theirs = named({ name: sibling, gov_type: "", state: gov.state });
+  return theirs.length > 0 && named(gov).some((alt) => !theirs.includes(alt));
+}
+
+/**
  * The verifier's rule: a township's page is not its website when the county has a same-named
  * city, village or borough (siblingNames, from applyCountyGuard) and the page does not name the
  * township itself (namesOwnTownship). Returns that sibling's Census name, or null.
@@ -1697,6 +1793,7 @@ export function placeSiblingFor(
   const town = words.includes("town") ? undefined : siblingNames.find((s) => TOWN_NAME_RE.test(s));
   const place = siblingNames.find((s) => PLACE_KINDS.some((k) => s.startsWith(`${k} OF `))) ?? town;
   if (!place || namesOwnTownship(gov, html, pageUrl, town !== undefined)) return null;
+  if (isPortalToBoth(gov, place, html)) return null;
   return place;
 }
 
@@ -2027,7 +2124,9 @@ function judgeHomepage(
     stateWords.some((st) => titleWithCommas.includes(`${n}zcommaz ${st} `)),
   );
   const titlePhrase =
-    has(titleNorm, forms.phrases) || (titlePlace && /\bofficial\b/.test(titleNorm));
+    has(titleNorm, forms.phrases) ||
+    (titlePlace && /\bofficial\b/.test(titleNorm)) ||
+    isRespelledTitle(titles, forms, gov.state);
   const titleName =
     !titlePhrase &&
     !titleIsDomain &&
@@ -2046,7 +2145,11 @@ function judgeHomepage(
       ).test(hostCompact) ||
       new RegExp(`^(?:cityof|townof|villageof)?${c}${st}(?:gov)?$`).test(hostCompact),
   );
-  const textPhrase = has(textNorm, forms.phrases);
+  // "FUN Township" for Franklin, Union and Needham: the initials stand for our name too.
+  const initials = [...titleNorm.matchAll(TYPED_NAME_RE)].some(
+    (m) => gov.gov_type === "township" && isMergedInitials(m[1] ?? m[2] ?? "", textNorm, forms),
+  );
+  const textPhrase = has(textNorm, forms.phrases) || initials;
   const textName = !textPhrase && has(textNorm, forms.names);
 
   // A county-host contact card or officer list that never names the government is the county's
@@ -2203,7 +2306,18 @@ function judgeHomepage(
     devOrg ||
     COMMERCIAL_TITLE_RE.test(titleNorm) ||
     (!officialTitle && !utilityTitleOnOwnDomain && NON_GOVERNMENT_TITLE_RE.test(titleNotOwn));
-  const otherGovernment = !titlePhrase && namesOtherGovernment(titleNorm, forms, gov.gov_type);
+  const otherGovernment =
+    !titlePhrase &&
+    namesOtherGovernment(
+      titleNorm,
+      forms,
+      gov.gov_type,
+      (typed, place) =>
+        initials ||
+        // Our own host serves both: "the City of Evansville and Vanderburgh County".
+        (hostName && forms.phrases.some((p) => textNorm.includes(`${p}and ${typed} `))) ||
+        (hostName && isCutName(titleNorm, place, forms)),
+    );
   // A chamber of commerce titled with the county's name ("Fleming County Chamber of Commerce",
   // "Union County Chamber of Commerce - Marysville, Ohio" for Union County OR) is the chamber's
   // site even though the title carries the government's phrase; ten county websites were
