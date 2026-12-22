@@ -10,34 +10,43 @@ We stored that copy with no section, on purpose. Blind readers marked it wrong i
 
 `parseLegistarItems` (`core/src/agenda-items.ts`): a minutes row with no section of its own takes the
 section of the agenda row with the same matter, when the agenda lists that matter exactly once and
-that row has a section. Otherwise it stays with none. It also stays with none when the agenda row's
-recorded action says the item was moved ("Moved to Old Business").
+that row has a section. Two conditions were added to the ruling, and both leave the copy as it was,
+with none:
+
+- the agenda row's action says the item was moved, removed or pulled ("Moved to Old Business");
+- the section is a consent block. It is voted as one, so an item with a vote of its own was usually
+  pulled from it and taken up elsewhere.
 
 Two older tests expected no section and now expect the item's section. Each says why.
 
 ## Replay
 
-The build of #81 vs this change, 2,152 stored answers (27,078 items, 488 minutes copies whose matter
-is on the agenda):
+main at 7f7da33 (with #81) vs this change, 2,152 stored answers (27,078 items, 488 minutes copies
+whose matter is on the agenda):
 
-- 390 copies in 140 meetings and 49 clients gain a section. No other row or field changes.
+- 377 copies in 136 meetings and 48 clients gain a section. No other row or field changes.
 - On the 2026-12-22 check sample it fixes 486127 and changes no row that was judged right. That
   sample prompted the rule, so it says nothing about accuracy.
 
 ## Seeded sample
 
-80 of the changed copies (seed 20261226, at least one from each of the 49 clients), judged by a
-reader who saw the agenda and the minutes around each row and the two answers in random order.
+The first version of the rule, without the two conditions, changed 394 copies. 80 of them (seed
+20261226, at least one from each of 49 clients) went to a reader who saw the agenda and the minutes
+around each row and the two answers in random order.
 
-| Judged | Named section right | Wrong | Unsure |
-| -----: | ------------------: | ----: | -----: |
-|     80 |          74 (92.5%) |     3 |      3 |
+| Rule                 | Rows | Named section right | Wrong | Unsure |
+| -------------------- | ---: | ------------------: | ----: | -----: |
+| First version        |   80 |                  74 |     3 |      3 |
+| Final, the rows left |   75 |                  71 |     2 |      2 |
 
-Wilson 95%: 84.6–96.5, counting unsure as not right.
+71 of 75 is 94.7% (Wilson 87.1–97.9), counting unsure as not right. The two conditions were partly
+shaped by this sample, so read the second row as a description, not as a fresh measurement.
 
-- **Wrong, this rule (1):** 212312 (event item), moved from consent to old business on the night. The
-  "moved" condition was added for it, and it takes four rows out of the replay's first count of 394.
-- **Wrong, the agenda item's own section (2):** 512795 and 159379 sit under a procedural line read as
-  a heading. The copy repeats the error.
-- **Unsure (3):** 84282, 166383 and 250700. In 250700 the minutes print the item after others, so it may
-  have been pulled from consent with nothing on record saying so. The rule cannot see that.
+- **Wrong (2):** event items 512795 and 159379. The agenda item's own section is a procedural line read
+  as a heading, and the copy repeats it.
+- **Unsure (2):** 84282 and 166383.
+- **What the conditions removed (5):** 212312 (moved to old business), 250700 (pulled from consent),
+  and three the reader had passed: 217961, 40896 and 122759. Those three keep no section.
+
+The independent review found the consent case. Of the 14 consent copies in all 2,383 stored answers,
+it found 3 clearly printed elsewhere in the minutes (119940, 121872, 250700) and 1 likely (179306).

@@ -1952,8 +1952,9 @@ export function parseLegistarItems(text: string): ParsedAgenda {
   const placeOf = (r: Row): number | null => {
     const own = seqOfRow(r);
     if (own !== null) return own;
-    // A minutes copy of an agenda row (Round Rock's second reading of H.1) is left where it
-    // was, under nothing: only a matter the agenda does not list reads the minutes' place.
+    // A minutes copy of an agenda row (Round Rock's second reading of H.1) has no
+    // place here (sectionFor reads its item's section): only a matter the agenda does not list
+    // reads the minutes' place.
     if (r.matterId && seqOfMatter.has(r.matterId)) return null;
     const m = minutesOf(r);
     if (m === null) return null;
@@ -2174,9 +2175,14 @@ export function parseLegistarItems(text: string): ParsedAgenda {
     if (own !== null || !r.matterId || seqOfRow(r) !== null) return own;
     const listed = agendaRowsOf.get(r.matterId) ?? [];
     if (listed.length !== 1) return null;
-    // Moved on the night ("Moved to Old Business", Columbia MO): the copy is where it went.
+    // Moved, pulled or removed on the night ("Moved to Old Business", Columbia MO): the copy is
+    // where it went, not where it was listed.
     const action = str(listed[0]!.raw.EventItemActionName) ?? "";
-    return /^(re)?moved (to|from)\b/i.test(action) ? null : sectionOf(listed[0]!);
+    if (/^(moved to (?!approv|adopt|amend)|removed\b|pulled\b)/i.test(action)) return null;
+    // A consent block is voted as one: an item with a vote of its own was pulled from it, and the
+    // minutes print it elsewhere (New Braunfels TX, Santa Clara CA).
+    const section = sectionOf(listed[0]!);
+    return /\bconsent\b/i.test(section ?? "") ? null : section;
   };
   const items: ParsedAgendaItem[] = [];
   let dropped = 0;

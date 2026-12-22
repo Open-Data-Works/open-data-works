@@ -1788,17 +1788,56 @@ describe("a Legistar minutes copy of an agenda item (chief's ruling 2026-12-22)"
   });
 
   it("takes none when the agenda row says the item was moved elsewhere (Columbia MO)", () => {
-    for (const action of ["Moved to Old Business", "Removed from Consent"]) {
+    for (const action of ["Moved to Old Business", "Removed", "Pulled"]) {
       const s = parse([
-        { seq: 1, title: "CONSENT AGENDA" },
+        { seq: 1, title: "NEW BUSINESS" },
         { seq: 2, title: "matter one", matter: 1, action },
         { seq: null, minutes: 9, title: "the copy", matter: 1, flag: 1 },
       ]);
       expect(
         s.map((i) => i.section),
         action,
-      ).toEqual(["CONSENT AGENDA", null]);
+      ).toEqual(["NEW BUSINESS", null]);
     }
+  });
+
+  it("takes none from a consent block: a vote of its own means it was pulled (New Braunfels TX)", () => {
+    for (const heading of ["CONSENT CALENDAR", "Consent Agenda"]) {
+      const s = parse([
+        { seq: 1, title: heading },
+        { seq: 2, title: "matter one", matter: 1 },
+        { seq: null, minutes: 9, title: "the copy", matter: 1, flag: 1 },
+      ]);
+      expect(s[0]!.section, heading).toBe(heading);
+      expect(s[1]!.section, heading).toBeNull();
+    }
+  });
+
+  it("leaves a copy the section its own number gives it", () => {
+    const s = parse([
+      { seq: 1, num: "3.", title: "PUBLIC HEARINGS" },
+      { seq: 2, num: "3.A", title: "matter one", matter: 1 },
+      { seq: 3, num: "4.", title: "NEW BUSINESS" },
+      { seq: 4, num: "4.A", title: "matter two", matter: 2 },
+      { seq: null, minutes: 9, num: "4.B", title: "the copy", matter: 1, flag: 1 },
+    ]);
+    expect(s.find((i) => i.title === "the copy")!.section).toBe("NEW BUSINESS");
+  });
+
+  it("still takes it when an action only says the motion moved", () => {
+    for (const action of ["moved forward by roll call vote", "Move to Amend", "Moved to Approve"]) {
+      const s = parse([
+        { seq: 1, title: "NEW BUSINESS" },
+        { seq: 2, title: "matter one", matter: 1, action },
+        { seq: null, minutes: 9, title: "the copy", matter: 1, flag: 1 },
+      ]);
+      expect(s[1]!.section, action).toBe("NEW BUSINESS");
+    }
+    const none = parse([
+      { seq: null, title: "matter one", matter: 1, flag: 1 },
+      { seq: null, title: "the copy", matter: 1, flag: 1 },
+    ]);
+    expect(none.map((i) => i.section)).toEqual([null, null]);
   });
 
   it("takes none when the agenda lists the matter twice, or gives its item no section", () => {
