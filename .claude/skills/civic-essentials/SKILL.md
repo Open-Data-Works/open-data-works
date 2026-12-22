@@ -702,7 +702,8 @@ document text; local-government copyright varies by state.
    read whole (one that gives no answer at all is asked daily). The last line is the report; `PROBLEM` (exit 1) says why
    someone has to look. Exit 3: another load wrote in the last 5 minutes. A stopped run is resumed by
    running it again. `--count` says what is due and asks no platform; `--sweep-dry-run FILE` marks
-   nothing (the sources stay due). The report also counts the sources not read whole for 8 days, failing ones included. Until
+   nothing: repeat it with the same FILE until nothing is left, then `meetings-load.mjs --apply-sweeps
+   FILE` before those sources are read again. The report also counts the sources not read whole for 8 days, failing ones included. Until
    the first pass has been through every source it says PROBLEM (a source still waits): run it again.
    `agenda-reread.mjs` and this never run together (each sees the
    other as busy, and exits 3 for the day): schedule them two hours or more apart. New sources come from `--refresh` or

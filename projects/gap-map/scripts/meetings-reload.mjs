@@ -13,7 +13,8 @@
 //    first, from 30 days back to as far ahead as the platform lists, and a year back once in
 //    28 days (core meetings-reload.ts). Politely as ever, stopping a platform that refuses REFUSALS_TO_STOP
 //    clients in a row. Meetings a whole listing no longer has are marked withdrawn; with
-//    --sweep-dry-run they are only said and saved, and the sources stay due.
+//    --sweep-dry-run they are only said and saved: repeat it with the same FILE until nothing is left (the
+//    sources in FILE are skipped), then apply FILE (meetings-load.mjs --apply-sweeps).
 //
 // Resume: run it again, the same day or the next. A source leaves the list once it is read whole.
 // --count says what is due by platform and stops: no platform is asked and nothing is written.
