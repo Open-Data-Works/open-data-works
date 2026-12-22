@@ -2162,6 +2162,22 @@ export function parseLegistarItems(text: string): ParsedAgenda {
     outcomeFromAction(str(r.raw.EventItemActionName)) !== null;
   const minutesOnly = (r: Row) =>
     sequenced && typeof r.raw.EventItemAgendaSequence !== "number" && !recordsResult(r);
+  // A row the minutes add for a matter the agenda lists once is that item again, so it sits in the
+  // item's section (Desk ruling 2026-12-22; blind readers failed "no section" in four checks). A
+  // matter listed twice does not say which row it repeats.
+  const agendaRowsOf = new Map<string, Row[]>();
+  for (const r of rows)
+    if (r.matterId && seqOfRow(r) !== null)
+      agendaRowsOf.set(r.matterId, [...(agendaRowsOf.get(r.matterId) ?? []), r]);
+  const sectionFor = (r: Row): string | null => {
+    const own = sectionOf(r);
+    if (own !== null || !r.matterId || seqOfRow(r) !== null) return own;
+    const listed = agendaRowsOf.get(r.matterId) ?? [];
+    if (listed.length !== 1) return null;
+    // Moved on the night ("Moved to Old Business", Columbia MO): the copy is where it went.
+    const action = str(listed[0]!.raw.EventItemActionName) ?? "";
+    return /^(re)?moved (to|from)\b/i.test(action) ? null : sectionOf(listed[0]!);
+  };
   const items: ParsedAgendaItem[] = [];
   let dropped = 0;
   for (const row of rows) {
@@ -2217,7 +2233,7 @@ export function parseLegistarItems(text: string): ParsedAgenda {
       vendorItemId: id,
       itemNumber: numbered ? numberOf(row) : null,
       sequence: typeof seq === "number" && Number.isInteger(seq) ? seq : null,
-      section: sectionOf(row),
+      section: sectionFor(row),
       title,
       matterId: row.matterId,
       matterFile: str(e.EventItemMatterFile, 100),

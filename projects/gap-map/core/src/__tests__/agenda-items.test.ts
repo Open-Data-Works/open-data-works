@@ -653,7 +653,8 @@ describe("parseLegistarItems", () => {
     });
     const p = parseLegistarItems(
       JSON.stringify([
-        // The minutes' rows come first with no sequence: they sit under nothing.
+        // The minutes' rows come first with no sequence. A copy of the agenda's row 6 takes its
+        // section, not the "RESOLUTIONS" printed with it (chief's ruling 2026-12-22; it was none).
         row(1, null, null, "RESOLUTIONS"),
         row(2, null, null, "A resolution approving a contract", 90, { EventItemPassedFlag: 1 }),
         // Denver: unnumbered matters under unnumbered headings, notes in between.
@@ -697,7 +698,7 @@ describe("parseLegistarItems", () => {
     );
     const sections = Object.fromEntries(p.items.map((i) => [i.vendorItemId, i.section]));
     expect(sections).toEqual({
-      "2": null,
+      "2": "Parks, Art, and Culture Committee",
       "6": "Parks, Art, and Culture Committee",
       "9": "Parks, Art, and Culture Committee",
       "11": "BEGINNING OF CONSENTS",
@@ -1094,8 +1095,8 @@ describe("parseLegistarItems", () => {
         lrow(7, 7, "10.", "ADJOURNMENT"),
       ]),
     ).toMatchObject({ "1": null, "5": null, "6": null });
-    // The minutes' rows (no sequence) repeat a number: they sit under nothing and change no
-    // other number.
+    // The minutes' rows (no sequence) repeat a number: they take their agenda item's section
+    // (chief's ruling 2026-12-22; it was none) and change no other number.
     const base = [
       lrow(90, 0, "II.", "FLAG SALUTE"),
       lrow(1, 1, "IX.", "CONSENT AGENDA"),
@@ -1119,7 +1120,7 @@ describe("parseLegistarItems", () => {
       ["5", "C", "UNFINISHED BUSINESS:"],
       ["7", "D", "NEW BUSINESS:"],
     ]);
-    expect(withMinutes).toEqual([...without, ["8", "B", null]]);
+    expect(withMinutes).toEqual([...without, ["8", "B", "UNFINISHED BUSINESS:"]]);
   });
 
   it("gives numbered rows with no matter a section only where their numbers start under it (review)", () => {
@@ -1737,6 +1738,78 @@ describe("classifyVoteSource", () => {
       ].map(([r, src]) => classifyVoteSource(r!, src, meeting)),
     );
     expect([...got].sort()).toEqual([...AGENDA_VOTE_ATTRIBUTIONS].sort());
+  });
+});
+
+describe("a Legistar minutes copy of an agenda item (chief's ruling 2026-12-22)", () => {
+  // Every title is a placeholder.
+  interface Cell {
+    /** Agenda place; null for a minutes-only row. */
+    seq: number | null;
+    num?: string | null;
+    title: string;
+    matter?: number | undefined;
+    flag?: number | undefined;
+    minutes?: number;
+    action?: string;
+  }
+  const parse = (rows: Cell[]) =>
+    parseLegistarItems(
+      JSON.stringify(
+        rows.map((r, i) => ({
+          EventItemId: i + 1,
+          EventItemAgendaSequence: r.seq,
+          EventItemMinutesSequence: r.minutes ?? r.seq,
+          EventItemAgendaNumber: r.num ?? null,
+          EventItemTitle: r.title,
+          EventItemMatterId: r.matter ?? null,
+          EventItemPassedFlag: r.flag ?? null,
+          EventItemActionName: r.action ?? null,
+        })),
+      ),
+    ).items;
+
+  const base: Cell[] = [
+    { seq: 1, num: "7.", title: "PUBLIC HEARINGS" },
+    { seq: 2, num: "7.A", title: "matter one", matter: 1 },
+    { seq: 3, num: "8.", title: "NEW BUSINESS" },
+    { seq: 4, num: "8.A", title: "matter two", matter: 2 },
+  ];
+  const copyOf = (matter: number, more: Cell[] = []) =>
+    parse([...base, ...more, { seq: null, minutes: 9, title: "the copy", matter, flag: 1 }]).find(
+      (i) => i.title === "the copy",
+    )!;
+
+  it("takes the section of the one agenda row with its matter", () => {
+    expect(copyOf(1).section).toBe("PUBLIC HEARINGS");
+    expect(copyOf(2).section).toBe("NEW BUSINESS");
+    // Its number stays as the minutes print it: none.
+    expect(copyOf(1).itemNumber).toBeNull();
+  });
+
+  it("takes none when the agenda row says the item was moved elsewhere (Columbia MO)", () => {
+    for (const action of ["Moved to Old Business", "Removed from Consent"]) {
+      const s = parse([
+        { seq: 1, title: "CONSENT AGENDA" },
+        { seq: 2, title: "matter one", matter: 1, action },
+        { seq: null, minutes: 9, title: "the copy", matter: 1, flag: 1 },
+      ]);
+      expect(
+        s.map((i) => i.section),
+        action,
+      ).toEqual(["CONSENT AGENDA", null]);
+    }
+  });
+
+  it("takes none when the agenda lists the matter twice, or gives its item no section", () => {
+    expect(
+      copyOf(1, [{ seq: 5, num: "8.B", title: "matter one again", matter: 1 }]).section,
+    ).toBeNull();
+    const bare = parse([
+      { seq: 1, num: "1.", title: "matter one", matter: 1 },
+      { seq: null, minutes: 9, title: "the copy", matter: 1, flag: 1 },
+    ]);
+    expect(bare.map((i) => i.section)).toEqual([null, null]);
   });
 });
 
