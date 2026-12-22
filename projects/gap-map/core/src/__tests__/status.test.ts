@@ -39,6 +39,54 @@ describe("directoryStatus", () => {
     ]);
   });
 
+  it("never reads a growing table whole, nor any list once per government (query plans)", async () => {
+    const { db, sqlite } = await migratedD1();
+    const statements: string[] = [];
+    const recording = {
+      prepare: (sql: string) => {
+        statements.push(sql);
+        return db.prepare(sql);
+      },
+      batch: (list: D1PreparedStatement[]) => db.batch(list),
+    } as unknown as D1Database;
+    await directoryStatus(recording);
+    expect(statements).toHaveLength(5);
+    const plans = statements.map((sql) =>
+      sqlite
+        .prepare(`EXPLAIN QUERY PLAN ${sql}`)
+        .all()
+        .map((r) => String(r["detail"])),
+    );
+    const scans = plans.map((plan) => plan.filter((step) => /^SCAN (?!CONSTANT ROW)/.test(step)));
+    // Every scan is named here, so a new one needs a reason: the governments (one row each, twice:
+    // by type and all), the snapshot count (its index, never the table), and the held withdrawals
+    // (a few rows). A scan of a joined list is read once per government (2026-12-22: 36 s).
+    expect(scans.slice(0, 4)).toEqual([
+      ["SCAN g", "SCAN g"],
+      [],
+      [],
+      ["SCAN s USING COVERING INDEX idx_source_snapshots_source"],
+    ]);
+    for (const step of scans[4]!) expect(step).toMatch(/^SCAN (h|held|waiting)\b/);
+    // The newest snapshot of a source is one seek, not a sort of all of them.
+    expect(plans[3]!.join("\n")).not.toContain("TEMP B-TREE");
+  });
+
+  it("takes a source's row count from its newest file, whatever order they were stored in", async () => {
+    const { db, sqlite } = await migratedD1();
+    const add = sqlite.prepare(
+      `INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at, row_count)
+       VALUES (?, ?, 'x', ?, 's', 1, ?, ?)`,
+    );
+    add.all(1, "wikidata", "a", "2026-10-02", 20);
+    add.all(2, "wikidata", "b", "2026-10-01", 10); // an older file, stored later
+    add.all(3, "census_gus", "c", "2026-09-01", 5);
+    expect((await directoryStatus(db)).sources).toEqual([
+      { source: "census_gus", snapshots: 1, latest_at: "2026-09-01", latest_rows: 5 },
+      { source: "wikidata", snapshots: 2, latest_at: "2026-10-02", latest_rows: 20 },
+    ]);
+  });
+
   it("counts confirmed-none governments as resolved, not as found (real SQL)", async () => {
     const { db, sqlite } = await migratedD1();
     seedGovernments(sqlite, [

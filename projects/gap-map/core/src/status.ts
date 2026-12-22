@@ -1,9 +1,10 @@
 /**
  * One small read of the directory's health, for the admin console (GET /admin/status and
  * scripts/status.mjs): coverage toward the Goal 1 milestones, the verification queue, what the
- * job did recently and how, and the sources on file. Cheap enough to call any time (~120k rows
- * read, mostly the governments scan). The flow_runs filters use `+flow` so SQLite reads them
- * through idx_flow_runs_recent (the last day only), not the per-flow index (all history).
+ * job did recently and how, and the sources on file. Cheap enough to call any time: a few seeks
+ * per government and one read of the snapshot index (status.test.ts holds the query plans). The
+ * flow_runs filters use `+flow` so SQLite reads them through idx_flow_runs_recent (the last day
+ * only), not the per-flow index (all history).
  * @module
  */
 import { RESOLVED_STATUSES, WEBSITE_JOIN, WEBSITE_STATUS_SQL } from "./website-absence.js";
@@ -47,12 +48,12 @@ export interface CoverageRow {
 }
 
 const RESOLVED_IN = RESOLVED_STATUSES.map((s) => `'${s}'`).join(", ");
-// Not the time index (+flow): this reads every website_research run of the year once, through
-// idx_flow_runs_subject's flow prefix, rather than a year of every flow's runs.
-const NOT_FOUND_JOIN = `LEFT JOIN (SELECT DISTINCT subject_id FROM flow_runs
-    WHERE flow = '${WEBSITE_RESEARCH_FLOW}' AND status = 'not_found'
-      AND ran_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-${NOT_FOUND_REPEAT_DAYS} days')) nf
-  ON nf.subject_id = g.id`;
+// One seek per government through idx_flow_runs_subject, never a join to a derived list: SQLite
+// builds no index on that list and reads all of it for every government (7,599 rows x 38,736
+// governments x 2 timed this route out on 2026-12-22).
+const NOT_FOUND_JOIN = `LEFT JOIN flow_runs nf ON nf.id = (SELECT MAX(id) FROM flow_runs
+    WHERE flow = '${WEBSITE_RESEARCH_FLOW}' AND status = 'not_found' AND subject_id = g.id
+      AND ran_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-${NOT_FOUND_REPEAT_DAYS} days'))`;
 const NOT_FOUND_SQL = `(${WEBSITE_STATUS_SQL} NOT IN (${RESOLVED_IN}) AND nf.subject_id IS NOT NULL)`;
 const ANSWERED_SQL = `(${WEBSITE_STATUS_SQL} IN (${RESOLVED_IN}) OR ${NOT_FOUND_SQL})`;
 const COVERAGE_COLUMNS = `COUNT(*) governments, SUM(${WEBSITE_STATUS_SQL} = 'found') found,
@@ -129,10 +130,12 @@ export async function directoryStatus(
        GROUP BY 1, 2, 3 ORDER BY 1, checks DESC`,
       )
       .bind(hourAgo, dayAgo, WEBSITE_VERIFY_FLOW),
+    // The newest row by fetched_at is one seek in idx_source_snapshots_source; by id it would read
+    // and sort every snapshot of the source. The count reads that index only, never the table.
     db.prepare(
       `SELECT s.source, COUNT(*) snapshots, MAX(s.fetched_at) latest_at,
               (SELECT row_count FROM source_snapshots t WHERE t.source = s.source
-               ORDER BY t.id DESC LIMIT 1) latest_rows
+               ORDER BY t.fetched_at DESC LIMIT 1) latest_rows
        FROM source_snapshots s GROUP BY s.source ORDER BY s.source`,
     ),
     // Through idx_flow_runs_subject's flow prefix: this flow's few rows only.
