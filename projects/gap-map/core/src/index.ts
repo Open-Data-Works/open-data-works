@@ -461,6 +461,13 @@ export {
 } from "./essentials-verify-job.js";
 export type { VerifyJobSummary } from "./essentials-verify-job.js";
 export {
+  MEETING_HOLD_REASONS,
+  isHomePage,
+  tenantOfOther,
+  tenantSpells,
+} from "./meeting-ownership.js";
+export type { MeetingHoldReason } from "./meeting-ownership.js";
+export {
   COUNTY_MARK,
   NameIndex,
   OTHER_GOVERNMENT_SIGNALS,
@@ -1743,6 +1750,7 @@ export {
   countyHostsToRead,
   dossierLeads,
   dossierText,
+  guessedPlatformAnswer,
   infoboxWebsite,
   linksNaming,
   newestMeetingYear,
@@ -2114,6 +2122,7 @@ export {
   CHECK_TYPES,
   CHECK_TYPE_SPECS,
   MAX_CHECK_SAMPLE,
+  MEETING_CHECK_TYPES,
   PACKET_AGENDA_TITLE,
   PACKET_AGENDA_WINDOW,
   PACKET_HEADINGS,
@@ -2132,10 +2141,13 @@ export {
   checkSampleSql,
   combineVerdicts,
   drawSeeded,
+  evidencePacket,
+  evidenceUrlsOf,
   fetchUrlOf,
   findingSampleOf,
   isCheckSeed,
   isCheckType,
+  isMeetingCheckType,
   legistarDifferences,
   parseReaderAnswers,
   readerPacket,
@@ -2144,6 +2156,7 @@ export {
   seedKeyText,
   tallyCheck,
   thirdReadingNeeded,
+  triageEvidence,
   triageRow,
 } from "./check-harness.js";
 export type {
@@ -2157,6 +2170,7 @@ export type {
   CheckTypeSpec,
   FinalVerdict,
   HarnessType,
+  MeetingCheckType,
   ReaderAnswer,
   ReaderVerdict,
   SeedKeyKind,
@@ -2165,6 +2179,9 @@ export type {
   Triage,
   TriageRule,
 } from "./check-harness.js";
+
+export { EVIDENCE_ROLES, liveMeeting, meetingDifferences } from "./check-meetings.js";
+export type { EvidencePage, EvidenceRole, EvidenceUrl } from "./check-meetings.js";
 
 // Parser replay (scripts/agenda-items-replay.mjs): a parser change measured on stored answers.
 export { REPLAY_FIELDS, diffParsedAgendas, tallyReplay } from "./agenda-replay.js";

@@ -451,6 +451,54 @@ export function autoHandle(d: Dossier): AutoHandling {
   };
 }
 
+/**
+ * What a hosting platform says about an address we guessed (standard search step 5), judged by
+ * where the fetch ended. Measured on made-up names, 2026-12-22
+ * (docs/benchmarks/confirm-precheck-replay.md):
+ *
+ * - `absent`: WordPress.com sends `<label>.wordpress.com` to `wordpress.com/typo/?subdomain=<label>`
+ *   when no such site exists. The typo page is disallowed by robots.txt, so it is never fetched and
+ *   the outcome reads `robots`, but the redirect is the answer. A real site that keeps crawlers out
+ *   is disallowed on its own host, with no redirect: that stays a wall. GovOffice answers a name it
+ *   does not host with its 404 page, served as a 200.
+ * - `unknown`: Google Sites sends a made-up name to Google's sign-in page, which says nothing about
+ *   whether a restricted site is behind it. Never read as absent, nor as a page that answered.
+ *
+ * Null for everything else, and for any address not guessed (a listed address is not judged here).
+ */
+export function guessedPlatformAnswer(
+  f: Pick<DossierFetch, "role" | "url" | "outcome" | "finalUrl">,
+): "absent" | "unknown" | null {
+  if (f.role !== "platform" || !f.finalUrl) return null;
+  let asked: URL;
+  let final: URL;
+  try {
+    asked = new URL(f.url);
+    final = new URL(f.finalUrl);
+  } catch {
+    return null;
+  }
+  const label = /^([a-z0-9-]+)\.wordpress\.com$/.exec(asked.hostname)?.[1];
+  if (
+    label !== undefined &&
+    final.hostname === "wordpress.com" &&
+    /^\/typo\/?$/.test(final.pathname) &&
+    final.searchParams.get("subdomain") === label
+  )
+    return "absent";
+  if (
+    /^[a-z0-9-]+\.govoffice\.com$/.test(asked.hostname) &&
+    final.hostname === asked.hostname &&
+    final.pathname === "/404.htm" &&
+    // Only a 404 page that was served: a firewall or a server error there is not an answer.
+    (f.outcome === "fetched" || f.outcome === "http_404")
+  )
+    return "absent";
+  if (asked.hostname === "sites.google.com" && final.hostname === "accounts.google.com")
+    return "unknown";
+  return null;
+}
+
 /** The dossier as the few lines a researcher reads. */
 export function dossierText(d: Dossier): string {
   const g = d.subject;
@@ -467,7 +515,13 @@ export function dossierText(d: Dossier): string {
       lines.push(`absence: ${a.publisher}${a.note ? ` — ${a.note}` : ""}`);
   for (const f of d.fetches) {
     let line = `- [${f.role}] ${f.url} → ${f.outcome}`;
-    if (f.finalUrl && f.finalUrl !== f.url) line += ` (→ ${f.finalUrl})`;
+    const guessed = guessedPlatformAnswer(f);
+    // Said plainly: a researcher's note that calls these "robots" or a wall sends the precheck back
+    // to a model (RED_FLAG_WORDS, confirm-precheck.ts).
+    if (guessed === "absent") line = `- [${f.role}] ${f.url} → no such site on the platform`;
+    else if (guessed === "unknown")
+      line = `- [${f.role}] ${f.url} → sign-in page (missing or private: cannot tell)`;
+    else if (f.finalUrl && f.finalUrl !== f.url) line += ` (→ ${f.finalUrl})`;
     if (f.read) {
       line += ` | "${f.read.title ?? ""}" names it: ${f.read.namesGovernment ? "yes" : "no"}`;
       line += `, state: ${f.read.namesState ? "yes" : "no"}, score ${f.read.score.toFixed(2)}`;

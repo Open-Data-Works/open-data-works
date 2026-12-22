@@ -144,6 +144,11 @@ node projects/gap-map/scripts/research.mjs propose DIR/precheck-none.json --sess
 - **Fresh checks**: the script re-runs the standard search's steps 1, 2, 3 and 5 now (robots,
   polite fetch, walls recorded, never worked around), stamped with when its fetches ran. Any page
   naming the government, wall, gap, lapsed listing or website lead sends it to a model.
+  A guessed platform address that does not exist (WordPress.com's typo redirect, GovOffice's 404
+  page) is `absent`: no evidence, no reason. A guessed Google Sites address that asks for sign-in is
+  a gap (missing and private look the same), and so is a platform page that answered unread. As
+  measured on 2026-12-22 the fresh stage passes no township or town
+  (`docs/benchmarks/confirm-precheck-replay.md`): do not run it expecting scripted nones.
 - **Clearly none** is recorded as a `research` none with source `script_precheck`; the note is
   generated from the record of what was checked and says no model ran. `POST /admin/websites/
 research` re-runs the stored checks against D1, refuses a record whose stored claims D1 does not

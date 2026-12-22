@@ -824,6 +824,8 @@ describe("refreshMeetingSources / listMeetingSources", () => {
       noTenant: 1,
       offSite: 1,
       shared: 2,
+      held: 0,
+      holds: [],
       nextAfterId: null,
     });
     const again = await refreshMeetingSources(db);
@@ -988,6 +990,195 @@ describe("refreshMeetingSources / listMeetingSources", () => {
       sqlite.prepare(`SELECT COUNT(*) AS n FROM meeting_sources WHERE platform = 'escribe'`).get(),
     ).toEqual({ n: 0 });
     await expect(refreshMeetingSources(db, { since: "yesterday" })).rejects.toThrow(/since/);
+  });
+
+  /** Adds a government with its website, and optionally one confirmed meetings location. */
+  function addGov(
+    sqlite: Awaited<ReturnType<typeof seeded>>["sqlite"],
+    g: { id: string; name: string; type: string; site: string; loc?: string; verifiedAt?: string },
+  ) {
+    const cid = Number(g.id) * 10;
+    sqlite
+      .prepare(
+        `INSERT INTO governments (id, name, gov_type, state, county_name, snapshot_id, population, updated_at)
+         VALUES (?, ?, ?, 'FL', 'X', 1, 100, '2026-10-01')`,
+      )
+      .all(g.id, g.name, g.type);
+    sqlite
+      .prepare(
+        `INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+         VALUES (?, ?, ?, 'manual', '2026-10-01', 'accepted')`,
+      )
+      .all(cid, g.id, g.site);
+    sqlite
+      .prepare(
+        `INSERT INTO government_websites (government_id, status, website_url, candidate_id, updated_at)
+         VALUES (?, 'found', ?, ?, '2026-10-01')`,
+      )
+      .all(g.id, g.site, cid);
+    if (g.loc !== undefined) addLoc(sqlite, cid, g.id, cid, g.loc, g.verifiedAt);
+  }
+  const addLoc = (
+    sqlite: Awaited<ReturnType<typeof seeded>>["sqlite"],
+    id: number,
+    gid: string,
+    cid: number,
+    url: string,
+    verifiedAt = "2026-12-01T00:00:00.000Z",
+  ) =>
+    sqlite
+      .prepare(
+        `INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
+                                          host_kind, method, verdict, verified_at, found_at)
+         VALUES (?, ?, ?, 'meetings', ?, 'vendor', 'vendor_link', 'confirmed', ?, '2026-10-01')`,
+      )
+      .all(id, gid, cid, url, verifiedAt);
+  const sourcesOf = (sqlite: Awaited<ReturnType<typeof seeded>>["sqlite"], gid: string) =>
+    sqlite
+      .prepare(`SELECT tenant, status FROM meeting_sources WHERE government_id = ? ORDER BY id`)
+      .all(gid);
+
+  it("holds a sole claimant whose website is a page on another government's AgendaCenter site", async () => {
+    const { db, sqlite } = await seeded();
+    addGov(sqlite, {
+      id: "60",
+      name: "COUNTY OF OAK",
+      type: "county",
+      site: "https://oakcounty.gov/",
+    });
+    addGov(sqlite, {
+      id: "61",
+      name: "TOWNSHIP OF ELM",
+      type: "township",
+      site: "https://www.oakcounty.gov/372/Elm-Township",
+      loc: "https://www.oakcounty.gov/AgendaCenter",
+    });
+    // A homepage with a path, and a page on a host no other government has as its homepage.
+    addGov(sqlite, {
+      id: "62",
+      name: "CITY OF ASH",
+      type: "municipal",
+      site: "https://www.ash.gov/1/Home",
+      loc: "https://www.ash.gov/AgendaCenter",
+    });
+    addGov(sqlite, {
+      id: "63",
+      name: "CITY OF FIR",
+      type: "municipal",
+      site: "https://www.firtown.org/9/City-Hall",
+      loc: "https://www.firtown.org/AgendaCenter",
+    });
+    const first = await refreshMeetingSources(db);
+    expect(first.held).toBe(1);
+    expect(first.holds).toEqual([
+      {
+        governmentId: "61",
+        locationId: 610,
+        platform: "agendacenter",
+        tenant: "https://www.oakcounty.gov",
+        reason: "subpage_of_other",
+        otherGovernmentId: "60",
+      },
+    ]);
+    const held = [{ tenant: "https://www.oakcounty.gov", status: "shared" }];
+    expect(sourcesOf(sqlite, "61")).toEqual(held);
+    expect(sourcesOf(sqlite, "62")).toMatchObject([{ status: "active" }]);
+    expect(sourcesOf(sqlite, "63")).toMatchObject([{ status: "active" }]);
+    // Held on a later full pass and a later `since` pass, with nothing written.
+    expect((await refreshMeetingSources(db)).changed).toBe(0);
+    expect((await refreshMeetingSources(db, { since: "2026-12-01" })).changed).toBe(0);
+    expect(sourcesOf(sqlite, "61")).toEqual(held);
+    // The county's website turns out to be elsewhere: the evidence is gone, and so is the hold.
+    sqlite
+      .prepare(
+        `UPDATE government_websites SET website_url = 'https://oak.example/' WHERE government_id = '60'`,
+      )
+      .all();
+    expect(await refreshMeetingSources(db)).toMatchObject({ held: 0, changed: 1 });
+    expect(sourcesOf(sqlite, "61")).toMatchObject([{ status: "active" }]);
+  });
+
+  it("keeps a source hidden by hand hidden when a full pass finds the same evidence", async () => {
+    const { db, sqlite } = await seeded();
+    addGov(sqlite, {
+      id: "70",
+      name: "COUNTY OF LEE",
+      type: "county",
+      site: "https://lee.example/",
+    });
+    addGov(sqlite, {
+      id: "71",
+      name: "COUNTY OF CHARLOTTE",
+      type: "county",
+      site: "https://charlotte.example/",
+      loc: "https://leecofl.portal.civicclerk.com/",
+    });
+    addGov(sqlite, {
+      id: "72",
+      name: "CITY OF ROWAN PARK",
+      type: "municipal",
+      site: "https://rowanpark.example/",
+      loc: "https://rowanfl.legistar.com/",
+    });
+    addGov(sqlite, {
+      id: "73",
+      name: "CITY OF ROWAN",
+      type: "municipal",
+      site: "https://rowan.example/",
+    });
+    const first = await refreshMeetingSources(db);
+    expect(first.holds).toMatchObject([
+      { governmentId: "71", reason: "tenant_other", otherGovernmentId: "70" },
+    ]);
+    expect(sourcesOf(sqlite, "72")).toMatchObject([{ status: "active" }]);
+    for (const opts of [{}, { since: "2026-12-01" }]) {
+      expect((await refreshMeetingSources(db, opts)).changed).toBe(0);
+      expect(sourcesOf(sqlite, "71")).toEqual([{ tenant: "leecofl", status: "shared" }]);
+    }
+    // The other government is dissolved: nothing names another owner any more.
+    sqlite.prepare(`UPDATE governments SET is_active = 0 WHERE id = '70'`).all();
+    await refreshMeetingSources(db);
+    expect(sourcesOf(sqlite, "71")).toEqual([{ tenant: "leecofl", status: "active" }]);
+  });
+
+  it("records www and the bare host of an AgendaCenter as one source, under the first spelling", async () => {
+    const { db, sqlite } = await seeded();
+    await refreshMeetingSources(db);
+    // Ankeny's site is recorded as www.ankenyiowa.gov; a later location names the bare host.
+    addLoc(sqlite, 500, "3", 33, "https://ankenyiowa.gov/AgendaCenter");
+    expect((await refreshMeetingSources(db)).changed).toBe(0);
+    expect(sourcesOf(sqlite, "3")).toEqual([
+      { tenant: "https://www.ankenyiowa.gov", status: "active" },
+    ]);
+    // Both spellings new, in one pass.
+    addGov(sqlite, {
+      id: "80",
+      name: "CITY OF YEW",
+      type: "municipal",
+      site: "https://yew.gov/",
+      loc: "https://yew.gov/AgendaCenter",
+    });
+    addLoc(sqlite, 801, "80", 800, "https://www.yew.gov/AgendaCenter");
+    await refreshMeetingSources(db);
+    expect(sourcesOf(sqlite, "80")).toEqual([{ tenant: "https://yew.gov", status: "active" }]);
+  });
+
+  it("leaves the newer row of a site already recorded twice as it is, so a hidden one stays hidden", async () => {
+    const { db, sqlite } = await seeded();
+    await refreshMeetingSources(db);
+    sqlite
+      .prepare(
+        `INSERT INTO meeting_sources (government_id, website_candidate_id, essential_location_id,
+                                      platform, tenant, portal_url, status, created_at)
+         VALUES ('3', 33, 104, 'agendacenter', 'https://ankenyiowa.gov', 'x', 'shared', '2026-12-01')`,
+      )
+      .all();
+    addLoc(sqlite, 500, "3", 33, "https://ankenyiowa.gov/AgendaCenter");
+    expect((await refreshMeetingSources(db)).changed).toBe(0);
+    expect(sourcesOf(sqlite, "3")).toEqual([
+      { tenant: "https://www.ankenyiowa.gov", status: "active" },
+      { tenant: "https://ankenyiowa.gov", status: "shared" },
+    ]);
   });
 
   it("moves a source to the new website when layer 1 changes it", async () => {

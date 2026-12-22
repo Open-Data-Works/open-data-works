@@ -372,13 +372,17 @@ if (sourcesFile !== undefined) {
 } else {
   if (args.includes("--refresh")) {
     let afterId = 0;
-    const sum = { scanned: 0, changed: 0, noTenant: 0, offSite: 0, shared: 0 };
+    const sum = { scanned: 0, changed: 0, noTenant: 0, offSite: 0, shared: 0, held: 0 };
+    const holds = [];
     while (afterId !== null) {
       const r = await api("POST", "/admin/meetings/sources/refresh", { after_id: afterId });
       for (const k of Object.keys(sum)) sum[k] += r[k] ?? 0;
+      holds.push(...(r.holds ?? []));
       afterId = r.nextAfterId;
     }
     process.stdout.write(`refresh ${JSON.stringify(sum)}\n`);
+    // A held source shows no meetings: name each, so a wrong hold is seen.
+    for (const h of holds) process.stdout.write(`held ${JSON.stringify(h)}\n`);
   }
   // Every page is read before any source loads: loading moves a source to the end of the order.
   sources = [];
