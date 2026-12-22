@@ -164,6 +164,86 @@ function withoutOwnNameWords(owner: string, ownNames: readonly string[]): string
   return out;
 }
 
+/** The page without its scripts, styles and comments, whole (a builder's footer sits past 300 KB). */
+const withoutCode = (html: string): string =>
+  html
+    .slice(0, VISIBLE_TEXT_INPUT_MAX)
+    .replace(/<script[\s\S]*?(?:<\/script>|$)/gi, " ")
+    .replace(/<style[\s\S]*?(?:<\/style>|$)/gi, " ")
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, " ");
+
+/** Each copyright mark that is not a photo or content credit: its owner's name ("" when none). */
+function copyrightLines(tagged: string): { owner: string; dated: boolean }[] {
+  const lines: { owner: string; dated: boolean }[] = [];
+  for (const m of decodeEntities(tagged).matchAll(COPYRIGHT_NODE_RE)) {
+    if (CREDIT_BEFORE_RE.test(m[1] ?? "")) continue;
+    const owner = (m[2] ?? "")
+      .replace(/^[\s:|•·–-]*(?:\d{4}\s*(?:[-–]\s*\d{4})?)?[\s,:|•·–-]*(?:by\s+)?(?:the\s+)?/i, "")
+      .split(/[.,|•·;:]|\s[-–]\s|\ball rights\b/i)[0]!
+      .trim();
+    lines.push({ owner, dated: /\b(?:19|20)\d\d\b|\ball rights reserved\b/i.test(m[0]) });
+  }
+  return lines;
+}
+
+/**
+ * The organisations a page's copyright lines name as owner (" cement lions club "), normalized,
+ * without the government's own name words; never an owner that is itself a "City of".
+ */
+function copyrightOwners(tagged: string, ownNames: readonly string[]): string[] {
+  const named = ownNames.map((n) => ` ${n.trim()} `);
+  return copyrightLines(tagged)
+    .map((l) => l.owner)
+    .filter((owner) => owner !== "" && !GOVERNMENT_OF_RE.test(owner))
+    .map((owner) => withoutOwnNameWords(owner, named));
+}
+
+/**
+ * `other_operator_site`: the copyright line says a chamber of commerce, tourism body or
+ * historical society owns the site. The 2026-12-22 sweep found nine such sites accepted as a
+ * town's or county's (ashlandks.com, mellenwi.com, jeffdavishazlehurst.com): a chamber's site with a
+ * page about city services is the chamber's (Desk ruling recheck-wave-stop). Narrower than
+ * OTHER_OPERATOR, which only weakens a listing: a club's or an association's mark, or a page
+ * whose only mailbox is the chamber's, can sit on a joint site (northbendne.com). Every mark on
+ * the page must be such a body's, one of them dated like a footer: a historical society's photo
+ * caption, a plain "(c) 2026 All rights reserved" beside it or a joint line ("Smithville Village &
+ * Chamber of Commerce") leaves the site alone, and so does the government's own business on it
+ * (warrencountyga.com: ordinances, procurement).
+ */
+export const OTHER_OPERATOR_SITE = "other_operator_site";
+const SITE_OWNER_RE = /\b(?:chamber of commerce|tourism|historical society)\b/;
+/** A government's word in a copyright line: "City of", "Village & Chamber", "and Government". */
+const GOVERNMENT_IN_OWNER_RE =
+  /\b(?:city|town|village|township|borough|county|parish) (?:of|and)\b|\band (?:the )?(?:city|town|village|township|borough|county|parish)\b|\b(?:government|municipality)\b/;
+/** Business only a government does; a chamber's page about city services seldom has three. */
+const OWN_BUSINESS = [
+  /\bordinances?\b/,
+  /\b(?:public|legal) notices?\b/,
+  /\b(?:public|open) records\b/,
+  /\bprocurement\b|\bbids?\b/,
+  /\bagendas?\b/,
+  /\bzoning\b/,
+  /\btax (?:commissioner|assessor|collector)\b/,
+];
+const OWN_BUSINESS_MIN = 3;
+export function operatorOwnsSite(
+  html: string,
+  /** The page's normalized text, when the caller has it. */
+  text = normalizeText(visibleText(html)),
+): boolean {
+  // The cheap test first: most pages never write one of these words.
+  if (!SITE_OWNER_RE.test(text)) return false;
+  if (OWN_BUSINESS.filter((re) => re.test(text)).length >= OWN_BUSINESS_MIN) return false;
+  const lines = copyrightLines(withoutCode(html));
+  return (
+    lines.some((l) => l.dated) &&
+    lines.every(({ owner }) => {
+      const name = normalizeText(owner);
+      return SITE_OWNER_RE.test(name) && !GOVERNMENT_IN_OWNER_RE.test(name);
+    })
+  );
+}
+
 /**
  * Whether the page names another operator as its owner or only contact (OTHER_OPERATOR): every
  * mailbox on it is an organisation's, or its copyright line names an organisation as owner.
@@ -172,25 +252,9 @@ function withoutOwnNameWords(owner: string, ownNames: readonly string[]): string
  */
 export function otherOperator(html: string, ownNames: readonly string[] = []): boolean {
   const ownCompacts = ownNames.map((n) => n.replace(/[^a-z0-9]+/gi, "").toLowerCase());
-  const named = ownNames.map((n) => ` ${n.trim()} `);
-  // The whole body, as visibleText reads it: a builder's footer sits past 300 KB of markup
-  // (cementoklahoma.com, a Wix page).
-  const tagged = html
-    .slice(0, VISIBLE_TEXT_INPUT_MAX)
-    .replace(/<script[\s\S]*?(?:<\/script>|$)/gi, " ")
-    .replace(/<style[\s\S]*?(?:<\/style>|$)/gi, " ")
-    .replace(/<!--[\s\S]*?(?:-->|$)/g, " ");
-  for (const m of decodeEntities(tagged).matchAll(COPYRIGHT_NODE_RE)) {
-    if (CREDIT_BEFORE_RE.test(m[1] ?? "")) continue;
-    // "© 2019-2025 by the Cement Lions Club. All rights reserved." -> "Cement Lions Club"
-    const owner = (m[2] ?? "")
-      .replace(/^[\s:|•·–-]*(?:\d{4}\s*(?:[-–]\s*\d{4})?)?[\s,:|•·–-]*(?:by\s+)?(?:the\s+)?/i, "")
-      .split(/[.,|•·;:]|\s[-–]\s|\ball rights\b/i)[0]!
-      .trim();
-    if (!owner || GOVERNMENT_OF_RE.test(owner)) continue;
-    // A town named like an organisation ("Country Club, Missouri"): its own name is not one.
-    if (OPERATOR_IN_NAME_RE.test(withoutOwnNameWords(owner, named))) return true;
-  }
+  const tagged = withoutCode(html);
+  // A town named like an organisation ("Country Club, Missouri"): its own name is not one.
+  if (copyrightOwners(tagged, ownNames).some((o) => OPERATOR_IN_NAME_RE.test(o))) return true;
   const flat = decodeEntities(visibleText(tagged)).replace(/\s+/g, " ");
   const boxes = [...flat.matchAll(PAGE_EMAIL_RE)].map((m) => m[1] ?? "");
   return (
@@ -463,7 +527,7 @@ export function linkedCivicService(
 
 /** Hard negatives: the domain no longer belongs to a government. */
 const PARKED_RE =
-  /domain (?:name )?(?:is|may be) for sale|buy this domain|this domain (?:is parked|has expired|name has expired)|parked free|sedoparking|hugedomains|afternic|dan\.com\/buy|domain has expired|parkingcrew|bodis\.com|this webpage was generated by the domain owner|related searches|location(?:\.href)?\s*=\s*["']\/lander["']|parked domain name on|active domain connection for this domain not found|<title>\s*domain not valid\s*<\/title>/i;
+  /domain (?:name )?(?:is|may be) for sale|buy this domain|this domain (?:is parked|has expired|name has expired)|parked free|sedoparking|hugedomains|afternic|dan\.com\/buy|domain has expired|domain registration has\s+expired|parkingcrew|bodis\.com|this webpage was generated by the domain owner|related searches|location(?:\.href)?\s*=\s*["']\/lander["']|parked domain name on|active domain connection for this domain not found|<title>\s*domain not valid\s*<\/title>/i;
 /** Title-only negatives: a parking or for-sale page, or the host's own error page. */
 const PARKED_TITLE_RE = /\bparking\b|\bparked domain\b|for sale|domain (?:name )?expired/i;
 const ERROR_TITLE_RE =
@@ -501,6 +565,17 @@ function isCmsStarter(text: string, title: string): boolean {
   return left.length <= CMS_STARTER_MAX_LEFT;
 }
 const HEADING_RE = /<h[1-2][^>]*>([\s\S]{0,300}?)<\/h[1-2]>/gi;
+/**
+ * A host's or site builder's own starter page: nothing of the government's is on it yet
+ * (2026-12-22: a control panel's "You have successfully set up your website!", Doteasy,
+ * DreamHost, aaPanel, and Wix's template with its sample address and phone still in place).
+ */
+const STARTER_PAGE_RE =
+  /congratulations! you have successfully set up your website|the site is created successfully! ?this is the default index\.html|website owner, log in here to start building your website|is almost here! upload your website to get started/i;
+/** Wix's sample phone and address: a tiny town may leave them under its own real page. */
+const WIX_SAMPLE_RE = /123-456-7890 500 terry francois/i;
+/** Longer pages can still carry a template's sample address in a corner of a real site. */
+const STARTER_PAGE_MAX_TEXT = 1_000;
 const PLACEHOLDER_RE =
   /welcome to nginx!|<title>\s*u\.s\.next new domain|apache2 (?:ubuntu|debian) default page|<title>\s*index of \/|iis windows server|account (?:has been )?suspended|this account has been suspended|default web site page|web server's default page|<title>\s*it works!\s*<\/title>/i;
 /**
@@ -588,10 +663,11 @@ const MOVED_MAX_TEXT = 3_000;
 /**
  * A site that says it is not the government's: "Unofficial Website" (rosstownship.org), "An
  * independent history ... the official site is haslet.org" (haslet.net), "Independent guide"
- * (santaannatex.org).
+ * (santaannatex.org), "We are not a County Government site" (a genealogy page). Never "this is
+ * not the official Town website": a town's own link notices say that of other sites.
  */
 const UNOFFICIAL_RE =
-  /\bunofficial (?:web ?site|site|guide|page)\b|\bindependent (?:history|guide|local guide|site|website)\b|\bthe official (?:web ?)?site (?:is|for city services)\b|\bnot affiliated with the (?:city|town|village|county|township|borough)\b/i;
+  /\bunofficial (?:web ?site|site|guide|page)\b|\bindependent (?:history|guide|local guide|site|website)\b|\bthe official (?:web ?)?site (?:is|for city services)\b|\bwe are not (?:an? |the )?(?:official )?(?:city|county|town|village|township|municipal|borough) (?:government )?(?:web ?)?site\b|\bnot affiliated with the (?:city|town|village|county|township|borough)\b/i;
 /** Soft negatives: something stands between us and the page. */
 const CHALLENGE_RE =
   /sgcaptcha|cf-browser-verification|attention required! \| cloudflare|request unsuccessful\. incapsula|_incapsula_resource|sucuri website firewall|the requested url was rejected/i;
@@ -905,9 +981,12 @@ export function countyNoBusinessCard(
  * Directories that list governments' contacts and links but are nobody's own website: a state
  * municipal league's member directory (the Georgia Municipal Association's gacities.com), and
  * city-data portals. A listing or a research proposal that lands there cannot vouch for it.
+ * Guides that give each place a page are the same (2026-12-22: eight governments held one): a
+ * state's encyclopedia or travel site, the Michigan Townships Association's finder, an internet
+ * provider's town pages, the volunteer genealogy pages of USGenWeb.
  */
 export const AGGREGATOR_HOSTS =
-  /(?:^|\.)(?:gacities\.com|city-data\.com|usa\.com|ballotpedia\.org|usmayors\.org|naco\.org|worldpopulationreview\.com)$|^(?:www\.)?[a-z]{2,}counties\.(?:com|org|net)$/i;
+  /(?:^|\.)(?:gacities\.com|city-data\.com|usa\.com|ballotpedia\.org|usmayors\.org|naco\.org|worldpopulationreview\.com|encyclopediaofarkansas\.net|travelok\.com|michigantownships\.org|lakesnwoods\.com|coalcampusa\.com|wiktel\.com|rootsweb\.(?:ancestry\.)?com|[a-z]{2}genweb\.(?:us|net|org|com))$|^(?:www\.)?[a-z]{2,}counties\.(?:com|org|net)$/i;
 
 // The state association's apex (mocounties.com, txcounties.org) is a directory; the per-county
 // subdomains some associations host (alfalfa.okcounties.org) are those counties' own sites.
@@ -1825,7 +1904,11 @@ function judgeHomepage(
   const head = html.slice(0, 200_000);
   const titleText = titles.join(" | ");
   // Parking services bounce visitors to ww<N>.domain/?tkn=...
-  const parkingRedirect = /^ww\d+\./.test(host) || /[?&]tkn=/.test(page.finalUrl);
+  // A lapsed domain's root sends them to its own /lander, a script shell with no words.
+  const parkingRedirect =
+    /^ww\d+\./.test(host) ||
+    /[?&]tkn=/.test(page.finalUrl) ||
+    (pathOf(page.finalUrl) === "/lander" && visibleText(html).trim().length < 200);
   if (parkingRedirect || PARKED_RE.test(head) || PARKED_TITLE_RE.test(titleText))
     return { verdict: "rejected", score: 0, reasons: ["parked_domain"], title };
   const headings = [...head.matchAll(HEADING_RE)].map((m) => m[1]!.replace(/<[^>]*>/g, " "));
@@ -1839,6 +1922,15 @@ function judgeHomepage(
   // WordPress and CivicPlus homepages that cut lands inside inline CSS or a script, before any
   // of the page's own words.
   const text = visibleText(page.body);
+  const flatText = text.replace(/\s+/g, " ").trim();
+  if (
+    flatText.length <= STARTER_PAGE_MAX_TEXT &&
+    (STARTER_PAGE_RE.test(flatText) ||
+      (WIX_SAMPLE_RE.test(flatText) &&
+        !has(normalizeText(flatText), CIVIC_WORDS) &&
+        !/\b(?:supervisor|trustees?|board|meet(?:s|ings?))\b/i.test(flatText)))
+  )
+    return { verdict: "rejected", score: 0, reasons: ["placeholder_page"], title };
   // A .gov or state-locality domain cannot be resold: mentonealabama.gov's title describes its
   // own business directory.
   const lockedDomain =
@@ -2124,6 +2216,8 @@ function judgeHomepage(
     reasons.push("chamber_site");
   if (titleIsDomain) reasons.push("title_is_domain");
 
+  const operatorSite = !govDomain && operatorOwnsSite(page.body, textNorm);
+
   let verdict: CheckVerdict;
   if (reasons.includes("chamber_site")) verdict = "rejected";
   else if (devOrg) {
@@ -2137,6 +2231,9 @@ function judgeHomepage(
   } else if (nonGovernment) {
     verdict = "inconclusive";
     reasons.unshift("non_government_title");
+  } else if (operatorSite) {
+    verdict = "inconclusive";
+    reasons.unshift(OTHER_OPERATOR_SITE);
   } else if (score >= ACCEPT_SCORE && nameEvidence && governmentEvidence) verdict = "accepted";
   else if (score < REJECT_SCORE) verdict = "rejected";
   else {

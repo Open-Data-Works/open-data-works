@@ -27,6 +27,7 @@ import {
   linkedCivicService,
   orgTitle,
   LISTING_DOUBTS,
+  OTHER_OPERATOR_SITE,
   placeSiblingFor,
   siblingMismatch,
   stateMismatch,
@@ -441,6 +442,7 @@ export const STATE_MISMATCH = "state_mismatch:";
 /** Inconclusive reasons research cannot settle: the page itself says it is something else. */
 const PAGE_CONTRADICTS = (r: string) =>
   r === "non_government_title" ||
+  r === OTHER_OPERATOR_SITE ||
   r === "empty_page" ||
   r === GENERATED_LOOKALIKE ||
   r.startsWith("not_html:") ||
