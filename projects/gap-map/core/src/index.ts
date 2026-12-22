@@ -2169,3 +2169,16 @@ export type {
 // Parser replay (scripts/agenda-items-replay.mjs): a parser change measured on stored answers.
 export { REPLAY_FIELDS, diffParsedAgendas, tallyReplay } from "./agenda-replay.js";
 export type { ReplayDiff, ReplayField, ReplayTally } from "./agenda-replay.js";
+
+// The gate before a reshape is applied (scripts/agenda-items-reshape.mjs --gate).
+export {
+  LOSS_VERDICTS,
+  RESHAPE_GATE,
+  lossKey,
+  lossesOutsideGate,
+  mergeSectionMoves,
+  movesBeyondGate,
+  reshapeGateOf,
+  reshapeGateProblem,
+} from "./reshape-gate.js";
+export type { LossVerdict, LostSection, ReshapeGate, SectionMoves } from "./reshape-gate.js";

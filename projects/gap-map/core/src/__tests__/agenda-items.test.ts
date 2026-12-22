@@ -760,6 +760,127 @@ describe("parseLegistarItems", () => {
     ).toEqual({ "2": "CALL TO ORDER" });
   });
 
+  it("never ends an unnumbered heading at its own first lettered row (Fontana CA: A. starts again under each)", () => {
+    const rows = [
+      lrow(1, 1, null, "CALL TO ORDER/ROLL CALL:"),
+      lrow(2, 2, "A.", "Call To Order/Roll Call:"),
+      lrow(3, 3, null, "PUBLIC COMMUNICATIONS:"),
+      lrow(4, 4, "A.", "Public Communications:"),
+      lrow(5, 5, null, "CONSENT CALENDAR:"),
+      lrow(6, 6, "A.", "Approval of Minutes", undefined, { EventItemPassedFlag: 1 }),
+      lrow(7, 7, "CC-A", "Approval of the minutes of the last meeting", 10),
+      lrow(8, 8, null, "Approve Consent Calendar Item as recommended by staff."),
+      lrow(9, 9, null, "PUBLIC HEARINGS:"),
+      lrow(10, 10, "PH-A", "Design review of a warehouse", 11),
+      lrow(11, 11, null, "UNFINISHED BUSINESS:"),
+      lrow(12, 12, "A.", "None"),
+      lrow(13, 13, null, "NEW BUSINESS:"),
+      lrow(14, 14, "A.", "None"),
+      lrow(15, 15, null, "ADJOURNMENT:"),
+      lrow(16, 16, "A.", "Adjournment"),
+    ];
+    expect(sectionsOf(rows)).toMatchObject({
+      "7": "CONSENT CALENDAR:",
+      "10": "PUBLIC HEARINGS:",
+      "12": "UNFINISHED BUSINESS:",
+      "14": "NEW BUSINESS:",
+    });
+    // One run of letters over the whole agenda is its sections: they still end a heading above.
+    expect(
+      sectionsOf([
+        lrow(1, 1, null, "CONSENT CALENDAR:"),
+        lrow(2, 2, "A.", "CALL TO ORDER"),
+        lrow(3, 3, "B.", "OLD BUSINESS"),
+        lrow(4, 4, null, "Appeal of a parking fine", 10),
+        lrow(5, 5, "C.", "ADJOURNMENT"),
+      ])["4"],
+    ).toBe("OLD BUSINESS");
+  });
+
+  it("heads the unnumbered matters under a numbered heading that records a vote, and keeps it an item (Ashe Co NC, Hernando Co FL)", () => {
+    const p = parseRows([
+      lrow(1, 1, null, "BUSINESS SESSION"),
+      lrow(2, 2, "I.", "CALL TO ORDER"),
+      lrow(3, 3, "III.", "Consent Agenda", undefined, { EventItemActionName: "approved" }),
+      lrow(4, 4, null, "Minutes of the regular session", 10),
+      lrow(5, 5, null, "Lease extension", 11),
+      lrow(6, 6, "IV.", "Adoption of Agenda", undefined, { EventItemPassedFlag: 1 }),
+      lrow(7, 7, null, "PUBLIC HEARINGS"),
+      lrow(8, 8, "V.", "STANDARD AGENDA", undefined, { EventItemPassedFlag: 1 }),
+      lrow(9, 9, null, "Rezoning petition", 12),
+      lrow(10, 10, "VI.", "ROLL CALL", undefined, { EventItemActionName: "present" }),
+      lrow(11, 11, null, "Late memo", 13),
+    ]);
+    const got = Object.fromEntries(p.items.map((i) => [i.vendorItemId, i.section]));
+    expect(got).toMatchObject({
+      "4": "Consent Agenda",
+      "5": "Consent Agenda",
+      "9": "STANDARD AGENDA",
+    });
+    // The voted headings stay items with their result; a voted roll call heads nothing.
+    expect(p.items.map((i) => i.vendorItemId)).toEqual(expect.arrayContaining(["3", "8"]));
+    expect(p.items.find((i) => i.vendorItemId === "8")?.outcome).toBe("passed");
+    expect(got["11"]).not.toBe("ROLL CALL");
+  });
+
+  it("reads two meetings on one agenda, each opened by a call to order, as sections, not lists", () => {
+    const p = parseRows([
+      lrow(1, 1, null, "CITY COUNCIL MEETING"),
+      lrow(2, 2, "I.", "CALL TO ORDER"),
+      lrow(3, 3, "II.", "CONSENT AGENDA", undefined, { EventItemPassedFlag: 1 }),
+      lrow(4, 4, null, "Minutes of the council", 10),
+      lrow(5, 5, null, "HOUSING AUTHORITY MEETING"),
+      lrow(6, 6, "I.", "CALL TO ORDER"),
+      lrow(7, 7, "II.", "CONSENT AGENDA", undefined, { EventItemPassedFlag: 1 }),
+      lrow(8, 8, null, "Minutes of the authority", 11),
+    ]);
+    const got = Object.fromEntries(p.items.map((i) => [i.vendorItemId, i.section]));
+    expect(got).toMatchObject({ "4": "CONSENT AGENDA", "8": "CONSENT AGENDA" });
+  });
+
+  it("keeps an open unnumbered heading over a voted row of its own list", () => {
+    for (const number of ["1.", "3."]) {
+      const p = parseRows([
+        lrow(1, 1, null, "CONSENT CALENDAR"),
+        lrow(2, 2, number, "Approval of Minutes", undefined, { EventItemPassedFlag: 1 }),
+        lrow(3, 3, null, "Contract with Acme", 10),
+      ]);
+      expect(p.items.find((i) => i.vendorItemId === "3")?.section, number).toBe("CONSENT CALENDAR");
+    }
+  });
+
+  it("heads nothing with a voted act on the agenda itself, but does with the consent agenda", () => {
+    const section = (title: string) =>
+      parseRows([
+        lrow(1, 1, "I.", "CALL TO ORDER"),
+        lrow(2, 2, "II.", title, undefined, { EventItemPassedFlag: 1 }),
+        lrow(3, 3, null, "Contract with Acme", 10),
+      ]).items.find((i) => i.vendorItemId === "3")?.section;
+    for (const act of [
+      "APPROVAL OF AGENDA",
+      "MOTION TO APPROVE THE AGENDA",
+      "AMENDMENTS TO THE AGENDA",
+      "EXCUSE ABSENCES",
+    ])
+      expect(section(act), act).toBeNull();
+    expect(section("APPROVAL OF THE CONSENT AGENDA")).toBe("APPROVAL OF THE CONSENT AGENDA");
+  });
+
+  it("never heads the next matters with a voted act of its own (Hernando Co FL: ADOPTION OF THE INFORMATION PACKETS)", () => {
+    const p = parseRows([
+      lrow(1, 1, "C.", "ADOPTION OF AGENDA", undefined, { EventItemPassedFlag: 1 }),
+      lrow(2, 2, null, "Election of a chair", 10),
+      lrow(3, 3, "D.", "ADOPTION OF THE INFORMATION PACKETS INTO EVIDENCE", undefined, {
+        EventItemPassedFlag: 1,
+      }),
+      lrow(4, 4, null, "Election of a vice-chair", 11),
+      lrow(5, 5, "E.", "ADOPTION OF ORDINANCES", undefined, { EventItemPassedFlag: 1 }),
+      lrow(6, 6, null, "Ordinance on fences", 12),
+    ]);
+    const got = Object.fromEntries(p.items.map((i) => [i.vendorItemId, i.section]));
+    expect(got).toMatchObject({ "2": null, "4": null, "6": "ADOPTION OF ORDINANCES" });
+  });
+
   it("ends a section at its end marker (Clark Co: END CONSENT AGENDA; End of Consent Items)", () => {
     expect(
       sectionsOf([
@@ -1501,11 +1622,12 @@ describe("parseLegistarItems", () => {
         }),
         lrow(4, 4, null, "Minutes of May 1", 11),
       ]);
-      // Numbered, it stays an item with its result (Sitka); only an unnumbered motion row heads.
+      // Numbered, it stays an item with its result (Sitka), and heads the unnumbered matters under
+      // it (Ashe Co NC: "III. Consent Agenda", approved).
       expect(p.items.map((i) => [i.title, i.outcome, i.section])).toEqual([
         ["Contract with Acme", null, null],
         ["CONSENT AGENDA", "passed", null],
-        ["Minutes of May 1", null, null],
+        ["Minutes of May 1", null, "CONSENT AGENDA"],
       ]);
     });
 
@@ -4470,6 +4592,36 @@ describe("reshapeAgendaItems (stored answers, no new read)", () => {
     return { db, sqlite, b, read, rows, good, first, second, count };
   }
 
+  it("lists every row that loses its section, with the answer to read it in", async () => {
+    const { db, sqlite } = await seeded();
+    const b = store();
+    const row = (id: number, number: string, title: string) => ({
+      EventItemId: id,
+      EventItemAgendaSequence: id,
+      EventItemAgendaNumber: number,
+      EventItemTitle: title,
+      EventItemMatterId: 10 + id,
+    });
+    const body = JSON.stringify([row(1, "A.", "Contract"), row(2, "B.", "Lease")]);
+    const read = await recordAgendaResponse(db, b.r2, items(10, RR_URL, body));
+    sqlite.exec(`UPDATE flow_runs SET ran_at = '2026-12-03T00:00:00Z' WHERE method = 'items'`);
+    sqlite.exec(`UPDATE agenda_items SET section = 'OLD HEADING' WHERE vendor_item_id = '2'`);
+    const opts = { afterId: 0, limit: 25, dryRun: true };
+    const r = await reshapeAgendaItems(db, b.r2, opts);
+    expect(r.sectionMoves).toEqual([
+      { tenant: "roundrock", lost: 1, moved: 0, gained: 0, dropped: 0 },
+    ]);
+    expect(r.lostSections).toEqual([
+      {
+        meetingId: 10,
+        vendorItemId: "2",
+        snapshotId: read.snapshotId,
+        tenant: "roundrock",
+        before: "OLD HEADING",
+      },
+    ]);
+  });
+
   it("dry run: reports what today's parse changes and writes nothing", async () => {
     const t = await spoiled();
     const before = t.rows();
@@ -4492,6 +4644,10 @@ describe("reshapeAgendaItems (stored answers, no new read)", () => {
     expect(r.samples.find((c) => c.kind === "changed")!.before!.section).toBe(
       "PLEDGE OF ALLEGIANCE",
     );
+    expect(r.sectionMoves).toEqual([
+      { tenant: "roundrock", lost: 0, moved: 1, gained: 0, dropped: 0 },
+    ]);
+    expect(r.lostSections).toEqual([]);
     expect(t.rows()).toEqual(before);
     expect(t.count(`SELECT COUNT(*) n FROM flow_runs WHERE method = 'reshape'`)).toBe(0);
   });

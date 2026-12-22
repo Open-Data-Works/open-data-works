@@ -1111,9 +1111,19 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    **After a Legistar or CivicClerk parser fix, re-shape from the stored answers** — never
    re-read the platform for it. Measure first: replay stored answers old vs new parser (`GET
    /admin/agenda-items/snapshot/:id` returns one stored answer) and hand-read a random sample of
-   the changes. Then `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-items-reshape.mjs
+   the changes, counting per tenant the rows whose section is lost or moved. Then `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-items-reshape.mjs
    [--platform legistar|civicclerk] [--samples FILE] [--keep-dropped] [--kept-ids FILE]` (dry run: meetings and rows that would change, sample rows) and with
-   `--apply`. `--keep-dropped` is the no-drop mode (`keep_dropped`): rows the new parse no longer lists stay
+   `--apply --gate FILE`. **The gate (every reshape):** the dry run prints sections lost, moved and
+   gained per tenant, and with `--gate FILE` writes a seeded sample of the rows that lose their
+   section (`RESHAPE_GATE` in `core/src/reshape-gate.ts`: 30, or all when fewer). Read each sampled
+   row in its whole stored agenda and set `verdict` to `right` (the section was not the item's) or
+   `wrong`; `--apply` refuses the file until every row is judged and at least 95% are right, and
+   stops at a page with a loss the dry run did not list or with more sections changed than it
+   counted. The gate judges losses only: hand-read a seeded sample of moved and gained rows in the
+   replay. One wrong pattern in one tenant is a parser
+   bug even when the gate passes: fix it and dry-run again. The reason: on 2026-12-21 a reshape took
+   47 right sections off Fontana CA rows, and the totals did not show it. Keep the gate file out of
+   git. `--keep-dropped` is the no-drop mode (`keep_dropped`): rows the new parse no longer lists stay
    live and are counted as `rowsKept` (ids to `--kept-ids`), so a fix that turns items into headings can be
    applied without dropping anything. They stay live until a later read or a reshape without the flag
    supersedes them (final meetings are rarely re-read), so keep the ids file. The script probes the api
