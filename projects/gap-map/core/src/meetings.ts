@@ -90,6 +90,15 @@ export type MeetingSourceStatus = (typeof MEETING_SOURCE_STATUSES)[number];
 export const MEETING_LOAD_OUTCOMES = ["loaded", "parse_failed", "fetch_failed"] as const;
 export type MeetingLoadOutcome = (typeof MEETING_LOAD_OUTCOMES)[number];
 export const MEETINGS_LOAD_FLOW = "meetings_load";
+/**
+ * One run per complete load of a source: every page of its listing read. Status = the sweep's
+ * outcome, method `full` (FULL_DAYS_BACK or more back) or `recent`. A meeting that is not withdrawn
+ * was last confirmed by its source's latest `swept` run whose window covers it (a `skipped` one
+ * leaves meetings it did not list unmarked, and AgendaCenter is never swept).
+ */
+export const MEETINGS_COMPLETE_FLOW = "meetings_complete";
+/** Days back of a full listing. */
+export const FULL_DAYS_BACK = 365;
 
 /** Largest raw response the api accepts in one post (a Legistar page of 1,000 events is ~1 MB). */
 export const MAX_MEETING_RESPONSE_BYTES = 8_000_000;
@@ -1851,6 +1860,8 @@ export interface MeetingLoadResult {
   dateFlags: Record<MeetingDateFlag, number>;
   /** Listed entries left out as vendor placeholders (isPlaceholderMeeting). */
   placeholders: number;
+  /** Every id this page lists, placeholders included: the sweep needs those of all pages. */
+  listedIds: string[];
   /** meeting_documents rows added or changed by this response. */
   documents: number;
   /**
@@ -1976,6 +1987,7 @@ export async function recordMeetingSnapshot(
       nextRefused: false,
       dateFlags: checkMeetingDates([], now).counts,
       placeholders: 0,
+      listedIds: [],
       documents: 0,
       loadedAt: at,
       error,
@@ -2095,6 +2107,7 @@ export async function recordMeetingSnapshot(
     nextRefused: parsed.nextRefused === true,
     dateFlags: dates.counts,
     placeholders: dates.placeholders,
+    listedIds: [...new Set(parsed.meetings.map((m) => m.vendorEventId))],
     documents,
     loadedAt: at,
   };
@@ -2133,7 +2146,9 @@ function multiRow(
 
 /**
  * Migration 0021's per-meeting writes for one response: a meeting_details row per listed meeting
- * (type, location, last seen now in this snapshot; a meeting listed again is no longer withdrawn)
+ * (type, location; a meeting listed again is no longer withdrawn). A row that says the same is not
+ * written, so last_seen_at is when the row was last written, not when the meeting was last listed
+ * (that is MEETINGS_COMPLETE_FLOW). Also
  * and a meeting_documents row per listed document. A document a later listing drops is kept (rows
  * are never deleted); a changed kind, label or format moves it to this snapshot. Multi-row
  * statements keep a 1,000-meeting page to a few dozen queries. Returns documents added or changed.
@@ -2185,13 +2200,13 @@ async function writeMeetingDepth(
                                       last_seen_snapshot_id, updated_at)
          VALUES ${values}
          ON CONFLICT (meeting_id) DO UPDATE SET
-           updated_at = CASE WHEN meeting_type IS NOT excluded.meeting_type
-                               OR location IS NOT excluded.location OR withdrawn_at IS NOT NULL
-                             THEN excluded.updated_at ELSE updated_at END,
+           updated_at = excluded.updated_at,
            meeting_type = excluded.meeting_type, location = excluded.location,
            last_seen_at = excluded.last_seen_at,
            last_seen_snapshot_id = excluded.last_seen_snapshot_id,
-           withdrawn_at = NULL, withdrawn_snapshot_id = NULL`,
+           withdrawn_at = NULL, withdrawn_snapshot_id = NULL
+         WHERE meeting_type IS NOT excluded.meeting_type OR location IS NOT excluded.location
+            OR withdrawn_at IS NOT NULL`,
     ),
   );
   return runBatched(
@@ -2252,13 +2267,17 @@ export interface MeetingListingCompleteInput {
   loadedFrom: string;
   /** The load's last response snapshot: the evidence a meeting was no longer listed. */
   snapshotId: number;
+  /** The latest `loadedAt` of the load's responses. */
+  loadedThrough: string;
+  /** Every id the load listed, from all its pages (MeetingLoadResult.listedIds). */
+  listedIds: readonly string[];
   /** Only say what a sweep would do (outcome `would_sweep`); nothing is written. */
   dryRun?: boolean;
 }
 
 export interface MeetingListingCompleteResult {
   outcome: (typeof MEETING_COMPLETE_OUTCOMES)[number];
-  /** Why nothing was swept: platform | empty_listing | evidence_not_own | suspicious. */
+  /** Why nothing was swept: platform | newer_load | empty_listing | evidence_not_own | suspicious. */
   reason?: string;
   /** `suspicious`: the meetings the load did not list. `would_sweep`: those a sweep would mark. */
   unseen?: number;
@@ -2276,18 +2295,51 @@ export interface MeetingListingCompleteResult {
 
 /**
  * Called by the loader after it read EVERY page of a source's listing without a failure (never
- * after a truncated or failed load): each meeting of the source in the window whose details row
- * was last seen before this load began gets `withdrawn_at` and the load's last snapshot as
- * evidence. Rows are kept; a meeting listed again is restored by the next load. Refuses to sweep
- * when the load listed none of the source's meetings (an empty answer is more likely the
- * platform's fault than every meeting being withdrawn).
+ * after a truncated or failed load): records the complete load (MEETINGS_COMPLETE_FLOW), and each
+ * meeting of the source in the window that is not among the ids the load listed gets
+ * `withdrawn_at` and the load's last snapshot as evidence. Rows are kept; a meeting listed again is
+ * restored by the next load. Refuses to sweep when the load listed none of the source's meetings
+ * (an empty answer is more likely the platform's fault than every meeting being withdrawn), and
+ * when the source was asked again since (a saved sweep: that load's own sweep is the one to trust).
  *
  * A meeting with no details row was stored before migration 0021 and has been listed by no load
- * since: it counts as last seen when the snapshot its row came from was fetched, and gets a details
- * row that is already withdrawn. (620 public CivicClerk meetings were in this state on 2026-12-22;
- * 40 of 40 checked were gone from the platform.)
+ * since: it gets a details row that is already withdrawn, last seen when the snapshot its row came
+ * from was fetched. (620 public CivicClerk meetings were in this state on 2026-12-22; 40 of 40
+ * checked were gone from the platform.)
  */
 export async function recordMeetingListingComplete(
+  db: D1Database,
+  input: MeetingListingCompleteInput,
+  now: Date = new Date(),
+): Promise<MeetingListingCompleteResult> {
+  const out = await sweepMeetings(db, input, now);
+  if (input.dryRun !== true && out.reason !== "newer_load") {
+    const full =
+      Date.parse(input.loadedFrom) - Date.parse(input.since) >= FULL_DAYS_BACK * 86_400_000;
+    await recordFlowRun(db, {
+      flow: MEETINGS_COMPLETE_FLOW,
+      subjectId: `meeting_source:${input.meetingSourceId}`,
+      status: out.outcome,
+      method: full ? "full" : "recent",
+      failureReason: out.reason ?? null,
+      // The listing's time, not the sweep's: a saved sweep can be applied later.
+      ranAt: input.loadedThrough,
+      detail: {
+        since: input.since,
+        until: input.until,
+        loadedFrom: input.loadedFrom,
+        snapshotId: input.snapshotId,
+        listed: input.listedIds.length,
+        withdrawn: out.withdrawn,
+        ...(out.unseen === undefined ? {} : { unseen: out.unseen }),
+        ...(out.heldUndetailed === undefined ? {} : { heldUndetailed: out.heldUndetailed }),
+      },
+    });
+  }
+  return out;
+}
+
+async function sweepMeetings(
   db: D1Database,
   input: MeetingListingCompleteInput,
   now: Date = new Date(),
@@ -2304,7 +2356,11 @@ export async function recordMeetingListingComplete(
     throw new MeetingInputError("loaded_from must be the loadedAt of the load's first response");
   }
   if (from > now.getTime()) throw new MeetingInputError("loaded_from is in the future");
-  // Seen in this load: at or after its start, less the clock margin (WITHDRAWAL_CLOCK_MARGIN_MS).
+  const through = Date.parse(input.loadedThrough);
+  if (!Number.isFinite(through) || through < from) {
+    throw new MeetingInputError("loaded_through must be the latest loadedAt of the load");
+  }
+  // Written by this load or a later one: at or after its start, less WITHDRAWAL_CLOCK_MARGIN_MS.
   const seenFrom = new Date(from - WITHDRAWAL_CLOCK_MARGIN_MS).toISOString();
   const snap = await db
     .prepare(`SELECT id, source_url FROM source_snapshots WHERE id = ? AND source = ?`)
@@ -2316,14 +2372,22 @@ export async function recordMeetingListingComplete(
   if (!WITHDRAWAL_PLATFORMS.includes(src.platform)) {
     return { outcome: "skipped", reason: "platform", seen: 0, withdrawn: 0 };
   }
+  const asked = await db
+    .prepare(`SELECT last_fetched_at at FROM meeting_sources WHERE id = ?`)
+    .bind(src.id)
+    .first<{ at: string | null }>();
+  if (asked?.at && Date.parse(asked.at) > through) {
+    return { outcome: "skipped", reason: "newer_load", seen: 0, withdrawn: 0 };
+  }
+  const ids = JSON.stringify([...new Set(input.listedIds)]);
   const seen =
     (
       await db
         .prepare(
-          `SELECT COUNT(*) n FROM meeting_details d JOIN meetings m ON m.id = d.meeting_id
-           WHERE m.meeting_source_id = ? AND d.last_seen_at >= ?`,
+          `SELECT COUNT(*) n FROM meetings
+           WHERE meeting_source_id = ? AND vendor_event_id IN (SELECT value FROM json_each(?))`,
         )
-        .bind(src.id, seenFrom)
+        .bind(src.id, ids)
         .first<{ n: number }>()
     )?.n ?? 0;
   if (seen === 0) return { outcome: "skipped", reason: "empty_listing", seen, withdrawn: 0 };
@@ -2333,22 +2397,24 @@ export async function recordMeetingListingComplete(
   if (!urlMatchesTenant(src.platform, src.tenant, snap.source_url)) {
     return { outcome: "skipped", reason: "evidence_not_own", seen, withdrawn: 0 };
   }
-  // The window's meetings not yet withdrawn, each with when a load last listed it.
+  // The window's meetings not yet withdrawn. Unlisted: not among the load's ids, nor written since
+  // it began.
   const inWindow = `FROM meetings m
       LEFT JOIN meeting_details d ON d.meeting_id = m.id
       LEFT JOIN source_snapshots ss ON ss.id = m.snapshot_id AND d.meeting_id IS NULL
     WHERE m.meeting_source_id = ?1 AND m.meeting_date >= ?2
       AND (?3 IS NULL OR m.meeting_date <= ?3) AND d.withdrawn_at IS NULL`;
-  const lastSeen = `COALESCE(d.last_seen_at, ss.fetched_at)`;
-  const window = [src.id, input.since, input.until] as const;
+  const unlisted = `(m.vendor_event_id NOT IN (SELECT value FROM json_each(?5))
+      AND COALESCE(d.last_seen_at, ss.fetched_at) < ?4)`;
+  const window = [src.id, input.since, input.until, seenFrom, ids] as const;
   const counts = await db
     .prepare(
-      `SELECT SUM(${lastSeen} < ?4 AND d.meeting_id IS NOT NULL) detailed,
-              SUM(${lastSeen} < ?4 AND d.meeting_id IS NULL) undetailed,
-              SUM(${lastSeen} >= ?4) listed
+      `SELECT SUM(${unlisted} AND d.meeting_id IS NOT NULL) detailed,
+              SUM(${unlisted} AND d.meeting_id IS NULL) undetailed,
+              SUM(NOT ${unlisted}) listed
        ${inWindow}`,
     )
-    .bind(...window, seenFrom)
+    .bind(...window)
     .first<Record<"detailed" | "undetailed" | "listed", number | null>>();
   const detailed = counts?.detailed ?? 0;
   const old = counts?.undetailed ?? 0;
@@ -2373,18 +2439,18 @@ export async function recordMeetingListingComplete(
     db
       .prepare(
         `UPDATE meeting_details
-         SET withdrawn_at = ?5, withdrawn_snapshot_id = ?6, updated_at = ?5
-         WHERE meeting_id IN (SELECT m.id ${inWindow} AND d.last_seen_at < ?4)`,
+         SET withdrawn_at = ?6, withdrawn_snapshot_id = ?7, updated_at = ?6
+         WHERE meeting_id IN (SELECT m.id ${inWindow} AND d.meeting_id IS NOT NULL AND ${unlisted})`,
       )
-      .bind(...window, seenFrom, at, input.snapshotId),
+      .bind(...window, at, input.snapshotId),
     db
       .prepare(
         `INSERT INTO meeting_details (meeting_id, last_seen_at, last_seen_snapshot_id,
                                       withdrawn_at, withdrawn_snapshot_id, updated_at)
-         SELECT m.id, ss.fetched_at, m.snapshot_id, ?5, ?6, ?5
-         ${inWindow} AND d.meeting_id IS NULL AND ss.fetched_at < ?4 AND ?7 = 0`,
+         SELECT m.id, ss.fetched_at, m.snapshot_id, ?6, ?7, ?6
+         ${inWindow} AND d.meeting_id IS NULL AND ${unlisted} AND ?8 = 0`,
       )
-      .bind(...window, seenFrom, at, input.snapshotId, holdOld ? 1 : 0),
+      .bind(...window, at, input.snapshotId, holdOld ? 1 : 0),
   ]);
   const undetailed = added?.meta?.changes ?? 0;
   const withdrawn = (marked?.meta?.changes ?? 0) + undetailed;
@@ -2397,13 +2463,15 @@ export interface LoadedPage {
   loadedAt: string;
   snapshotId: number | null;
   nextRefused: boolean;
+  /** The page's ids; undefined from an api that does not send them. */
+  listedIds: readonly string[] | undefined;
 }
 
 /**
- * The `/admin/meetings/complete` body for a load, or null when the load may not withdraw
- * anything: a platform outside WITHDRAWAL_PLATFORMS, no page, a page that did not load, a refused
- * next page, or a listing cut at MAX_LISTING_PAGES (`truncated`). scripts/meetings-load.mjs posts
- * exactly this.
+ * The `/admin/meetings/complete` body for a load, or null when the load was not whole: no page, a
+ * page that did not load or came without its ids, a refused next page, or a listing cut at
+ * MAX_LISTING_PAGES (`truncated`). The ids of every page ride along, so a part of a listing can
+ * never pass for all of it. scripts/meetings-load.mjs posts exactly this.
  */
 export function meetingSweepBody(load: {
   meetingSourceId: number;
@@ -2418,13 +2486,19 @@ export function meetingSweepBody(load: {
   since: string;
   until: string | null;
   loaded_from: string;
+  loaded_through: string;
+  listed_ids: string[];
   snapshot_id: number;
 } | null {
-  if (!WITHDRAWAL_PLATFORMS.includes(load.platform) || load.truncated) return null;
+  if (load.truncated) return null;
   const first = load.pages[0];
   const last = load.pages[load.pages.length - 1];
   if (!first || !last || last.snapshotId === null) return null;
-  if (load.pages.some((p) => p.outcome !== "loaded" || p.nextRefused)) return null;
+  const listed = new Set<string>();
+  for (const p of load.pages) {
+    if (p.outcome !== "loaded" || p.nextRefused || !p.listedIds) return null;
+    for (const id of p.listedIds) listed.add(id);
+  }
   let until: string | null = null;
   try {
     until = new URL(load.firstUrl).searchParams.get("calendarEndDate");
@@ -2436,9 +2510,18 @@ export function meetingSweepBody(load: {
     since: load.since,
     until,
     loaded_from: first.loadedAt,
+    // Pages can be stamped by machines whose clocks differ a little.
+    loaded_through: load.pages
+      .map((p) => p.loadedAt)
+      .sort()
+      .at(-1)!,
+    listed_ids: [...listed],
     snapshot_id: last.snapshotId,
   };
 }
+
+/** Most ids one complete load may list: MAX_LISTING_PAGES of the longest page, with room. */
+export const MAX_LISTED_IDS = 25_000;
 
 /** Validates the body of `POST /admin/meetings/complete`. */
 export function parseMeetingComplete(
@@ -2461,6 +2544,18 @@ export function parseMeetingComplete(
     return { ok: false, error: "until must be a string or null" };
   }
   if (typeof b.loaded_from !== "string") return { ok: false, error: "loaded_from is required" };
+  if (typeof b.loaded_through !== "string") {
+    return { ok: false, error: "loaded_through is required" };
+  }
+  // Without the ids every meeting would look unlisted: a loader that does not send them is refused.
+  const listed = b.listed_ids;
+  if (
+    !Array.isArray(listed) ||
+    listed.length > MAX_LISTED_IDS ||
+    !listed.every((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 200)
+  ) {
+    return { ok: false, error: `listed_ids must be at most ${MAX_LISTED_IDS} ids` };
+  }
   if (b.dry_run !== undefined && typeof b.dry_run !== "boolean") {
     return { ok: false, error: "dry_run must be true or false" };
   }
@@ -2471,6 +2566,8 @@ export function parseMeetingComplete(
       since: b.since,
       until: typeof b.until === "string" ? b.until : null,
       loadedFrom: b.loaded_from,
+      loadedThrough: b.loaded_through,
+      listedIds: listed,
       snapshotId,
       ...(b.dry_run === true ? { dryRun: true } : {}),
     },

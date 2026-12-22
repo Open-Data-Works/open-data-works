@@ -10,6 +10,8 @@
  */
 
 export interface FlowRunInput {
+  /** When it happened, when that is not now (ISO). */
+  ranAt?: string;
   flow: string;
   /** gov_unit_id today; omit for a batch/whole-invocation flow with no single subject. */
   subjectId?: string | null;
@@ -56,7 +58,7 @@ export async function recordFlowRun(db: D1Database, input: FlowRunInput): Promis
       input.failureReason ?? null,
       input.note ?? null,
       input.detail ? JSON.stringify(input.detail) : null,
-      new Date().toISOString(),
+      input.ranAt ?? new Date().toISOString(),
     )
     .first<{ id: number }>();
   return row!.id;

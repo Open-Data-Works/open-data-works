@@ -693,21 +693,40 @@ document text; local-government copyright varies by state.
    one), HTTP error or redirect off the tenant is posted as a failure (`flow_runs` flow
    `meetings_load`, source `failing`); never worked around. No answer at all (timeout, proxy down)
    is not posted. A source with more pages than `MAX_LISTING_PAGES` is counted `truncated`.
+   **Every day: one command**, for a scheduled session (container, not CI or a Worker):
+   `ADMIN_SECRET=proxy-injected GAPMAP_API_URL=... node projects/gap-map/scripts/meetings-reload.mjs`
+   (run it in the background: up to 100 minutes, killed at 115). It lists every source not read whole
+   for `RELOAD_AFTER_DAYS` (6) days, the oldest first, from 30 days back to as far ahead as the
+   platform lists, and a year back when the source's last full load is 28 days old; a failing source
+   is asked after 1, 2, 4, 8, then 16 days. The last line is the report; `PROBLEM` (exit 1) says why
+   someone has to look. Exit 3: another load wrote in the last 5 minutes. A stopped run is resumed by
+   running it again. `--count` says what is due and asks no platform; `--sweep-dry-run FILE` marks
+   nothing (the sources stay due). Until the first pass has been through every source the report says
+   PROBLEM (a source still waits): run it again. New sources come from `--refresh` or
+   `meetings-discover.mjs`, not from this. Rules: `core/src/meetings-reload.ts`.
 3. **Dry run first** (no admin key, nothing written): `--sources sources.tsv --out DIR` with lines
    `id<TAB>platform<TAB>tenant`; read `DIR/summary.json`. The same `--sources` file without
    `--out` loads exactly those sources live (re-load the few a fix touched; one loader at a time).
 4. **Depth (migration 0021, ADR 0026).** Each load also writes `meeting_details` (meeting type,
-   place, `last_seen_at` / `last_seen_snapshot_id`) and `meeting_documents` (every agenda, packet,
+   place) and `meeting_documents` (every agenda, packet,
    minutes, video, notice ... link the platform lists, kinds in `MEETING_DOCUMENT_KINDS`). After a
    source's listing is read whole (every page loaded, not truncated, no failure) the loader posts
-   `POST /admin/meetings/complete`; meetings in the window that load no longer lists get
+   `POST /admin/meetings/complete` with the ids of every page; meetings in the window that are not
+   among them get
    `withdrawn_at` and the load's snapshot as evidence (`recordMeetingListingComplete`; Legistar,
    CivicClerk and eScribe only — AgendaCenter shows each board's latest year, so a missing row
    proves nothing). An empty listing never withdraws; a load that would withdraw more than
    `WITHDRAWAL_MAX_SHARE` (25%) of the window's meetings (past `WITHDRAWAL_FREE_COUNT`) withdraws
    nothing and answers `suspicious` (look at that tenant by hand); a refused next page (another
    host, http) means the listing is not whole, so no sweep; the evidence snapshot must be the
-   source's own listing. A meeting listed again is restored; rows are never deleted. `--no-sweep`
+   source's own listing. A meeting listed again is restored; rows are never deleted. A details row is written only when
+   the meeting is new, changed or restored, so `last_seen_at` is **not** when it was last listed.
+   **When was a meeting last confirmed?** Not withdrawn: its source's latest `flow_runs` row with flow
+   `meetings_complete`, status `swept` and a window (`detail.since`, `detail.until`) that covers its
+   date, at `ran_at`. A `skipped` one (`suspicious`, `empty_listing`, `evidence_not_own`; AgendaCenter
+   always, `platform`) read the listing whole but left what it did not list unmarked. Before
+   2026-12-22 there are no such rows. A load cut short sends nothing, and a saved sweep whose source
+   was asked again since is refused (`newer_load`). `--no-sweep`
    skips it. A Legistar listing over 1,000 events can shift between pages (`$skip`), so a meeting
    may be withdrawn for one load and restored by the next. A row with no details row (stored before migration 0021, listed by no load since) counts as
    last seen on its own snapshot's date and is withdrawn the same way. `--sweep-dry-run FILE` loads but

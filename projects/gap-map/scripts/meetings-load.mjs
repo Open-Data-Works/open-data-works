@@ -30,8 +30,16 @@
 // mark, or held by the 25% rule, gets a `sweep` line.
 //   --sweep-dry-run FILE   load as usual, but mark nothing: the lines say what a sweep would mark,
 //                          and every sweep is saved to FILE
-//   --apply-sweeps FILE    post the sweeps saved there, and nothing else: no site is asked. Safe
-//                          later too: a meeting some load listed since is not marked
+//   --apply-sweeps FILE    post the sweeps saved there, and nothing else: no site is asked. One
+//                          whose source was asked again since is not applied
+//
+// --due reads what the daily reload lists today (GET /admin/meetings/due): each source from its own
+// day, the one not read whole for longest first. scripts/meetings-reload.mjs runs it.
+//   --max-minutes N        start no new source after N minutes; the rest stays due
+//   --progress-minutes N   a line on how far it is, this often (default 3)
+//
+// A platform that refuses REFUSALS_TO_STOP clients in a row (core RefusalStop) is asked no more in
+// this run, whatever the mode. A source whose last answer was already a failure does not count.
 //
 // Etiquette, never relaxed: our real User-Agent; robots.txt honoured per host (our group, else
 // `*`; Crawl-delay, at least 2 s between requests to one host); a wall (401/403/429 or a challenge
@@ -51,7 +59,10 @@ import {
   USER_AGENT,
 } from "./lib/polite.mjs";
 import {
+  REFUSALS_TO_STOP,
+  RefusalStop,
   agendaCenterHttpUrl,
+  byLastComplete,
   meetingFetchRequest,
   meetingSweepBody,
   hostQueues,
@@ -86,10 +97,29 @@ const SOURCES_PAGE = MAX_MEETING_SOURCES_PAGE;
 const limitArg = option(args, "limit", undefined);
 const limit = Number(limitArg ?? "50");
 const yearAgo = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
-const since = option(args, "since", yearAgo);
+const defaultSince = option(args, "since", yearAgo);
 const sweep = !args.includes("--no-sweep");
 const sweepsFile = option(args, "sweep-dry-run", undefined);
 const applyFile = option(args, "apply-sweeps", undefined);
+const due = args.includes("--due");
+const maxMinutes = Number(option(args, "max-minutes", "0"));
+const progressMinutes = Number(option(args, "progress-minutes", "3"));
+const startedAt = Date.now();
+if (!Number.isFinite(maxMinutes) || maxMinutes < 0) {
+  process.stderr.write("--max-minutes must be a number ≥ 0\n");
+  process.exit(2);
+}
+if (!(progressMinutes > 0 && progressMinutes <= 1440)) {
+  process.stderr.write("--progress-minutes must be above 0 and at most 1440\n");
+  process.exit(2);
+}
+const notWithDue = ["sources", "since", "state", "limit", "refresh", "no-sweep", "apply-sweeps"];
+const clash = notWithDue.find((o) => args.includes(`--${o}`));
+if (due && clash) {
+  // The list and each source's first day come from the api; a load that is not swept stays due.
+  process.stderr.write(`--due goes without --${clash}\n`);
+  process.exit(2);
+}
 const hostSlots = Number(option(args, "hosts", "1"));
 if (!Number.isInteger(hostSlots) || hostSlots < 1 || hostSlots > 32) {
   process.stderr.write("--hosts must be an integer from 1 to 32\n");
@@ -107,7 +137,7 @@ if (state !== undefined && !/^[A-Z]{2}$/.test(state)) {
   process.stderr.write("--state must be a two-letter USPS code\n");
   process.exit(2);
 }
-if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) {
+if (!/^\d{4}-\d{2}-\d{2}$/.test(defaultSince)) {
   process.stderr.write("--since must be YYYY-MM-DD\n");
   process.exit(2);
 }
@@ -241,6 +271,9 @@ const totals = {
   suspicious: 0,
   // --sweep-dry-run: the meetings the sweeps would mark.
   wouldWithdraw: 0,
+  // Sources read whole: every page loaded.
+  complete: 0,
+  errors: 0,
 };
 const addDateFlags = (counts) => {
   for (const f of MEETING_DATE_FLAGS) totals.dateFlags[f] += counts?.[f] ?? 0;
@@ -305,6 +338,7 @@ async function deliver(source, url, result) {
         loadedAt: out.loadedAt,
         snapshotId: out.snapshotId ?? null,
         nextRefused: out.nextRefused === true,
+        listedIds: out.listedIds,
       },
     };
   }
@@ -318,8 +352,17 @@ async function deliver(source, url, result) {
   return { nextUrl: null };
 }
 
+const refusals = new RefusalStop();
+const outOfTime = () => maxMinutes > 0 && Date.now() - startedAt >= maxMinutes * 60_000;
+const left = [];
+
 async function loadSource(source) {
+  if (outOfTime() || refusals.stopped(source.platform)) {
+    left.push(source);
+    return;
+  }
   totals.sources++;
+  const since = source.since ?? defaultSince;
   const accept =
     source.platform === "agendacenter" ? "text/html,*/*;q=0.8" : "application/json,*/*;q=0.5";
   const maxPages = MAX_LISTING_PAGES[source.platform];
@@ -348,6 +391,11 @@ async function loadSource(source) {
       result.failure = "redirected_off_tenant";
       delete result.page;
     }
+    // A source that failed last time too is no news about the platform (7 eScribe clients always
+    // answer 401); its answers still count.
+    const known = source.failing === true || source.status === "failing";
+    if (!(known && result.failure))
+      refusals.note(source.platform, source.tenant, result.failure ?? null);
     if (result.failure === "no_answer") totals.noAnswer++;
     else if (result.failure) totals.failures++;
     else totals.responses++;
@@ -359,8 +407,8 @@ async function loadSource(source) {
     }
     url = nextListingUrl(source.platform, source.tenant, since, page, result.page.body);
   }
-  // Every page read and loaded: meetings in the window it no longer lists are withdrawn.
-  // A refused next page, a failed page or the page cap: core says no sweep (null).
+  // Every page read and loaded: the load is complete, and meetings in the window it no longer lists
+  // are withdrawn. A refused next page, a failed page or the page cap: core says no sweep (null).
   if (dryRun || !sweep) return;
   const body = meetingSweepBody({
     meetingSourceId: source.id,
@@ -371,6 +419,7 @@ async function loadSource(source) {
     truncated: false,
   });
   if (!body) return;
+  totals.complete++;
   if (sweepsFile !== undefined)
     appendFileSync(
       sweepsFile,
@@ -402,6 +451,7 @@ async function postSweep(source, body) {
     totals.suspicious++;
     say(`held by the ${share}% rule, ${done.unseen} of ${done.unseen + done.listed} not listed`);
   }
+  if (done.reason === "newer_load") say("not applied: the source was asked again since");
   if (done.heldUndetailed) {
     totals.suspicious++;
     say(`held by the ${share}% rule, ${done.heldUndetailed} with no details row`);
@@ -437,6 +487,17 @@ if (sourcesFile !== undefined) {
     ...(platform === undefined ? {} : { platform }),
     ...(limitArg === undefined ? {} : { limit }),
   });
+} else if (due) {
+  sources = [];
+  for (let after = 0; after !== null; ) {
+    const page = await api(
+      "GET",
+      `/admin/meetings/due?after_id=${after}${platform ? `&platform=${platform}` : ""}`,
+    );
+    sources.push(...page.items);
+    after = page.next_after_id;
+  }
+  sources.sort(byLastComplete);
 } else {
   if (args.includes("--refresh")) {
     let afterId = 0;
@@ -472,12 +533,31 @@ const queues = hostQueues(sources, (s) => meetingLoadQueue(s.platform, s.tenant)
 process.stderr.write(
   `sources ${sources.length} on ${queues.size} hosts, ${Math.min(hostSlots, queues.size)} at a time\n`,
 );
+const progress = setInterval(() => {
+  const done = totals.sources;
+  process.stdout.write(
+    `progress ${Math.round((Date.now() - startedAt) / 60_000)} min: ${done} of ${sources.length} sources started, ${totals.complete} read whole, ${totals.failures} failed\n`,
+  );
+}, progressMinutes * 60_000);
 await runHostQueues(queues, hostSlots, loadSource, (source, err) => {
   totals.failures++;
+  totals.errors++;
   process.stderr.write(
     `source ${source.id} (${source.platform} ${source.tenant}): ${err.message}\n`,
   );
 });
+clearInterval(progress);
 if (dryRun)
-  writeFileSync(join(outDir, "summary.json"), JSON.stringify({ since, totals, summary }, null, 1));
-process.stdout.write(`done ${JSON.stringify(totals)}\n`);
+  writeFileSync(
+    join(outDir, "summary.json"),
+    JSON.stringify({ since: defaultSince, totals, summary }, null, 1),
+  );
+const refusedBy = refusals.platforms();
+if (refusedBy.length > 0)
+  process.stdout.write(
+    `PROBLEM ${refusedBy.join(", ")} refused ${REFUSALS_TO_STOP} clients in a row: not asked again in this run\n`,
+  );
+const oldestLeft = left.map((s) => s.lastComplete ?? null).filter((d) => d !== null);
+process.stdout.write(
+  `done ${JSON.stringify({ ...totals, due: sources.length, left: left.length, oldestLeft: oldestLeft.sort()[0] ?? null, refusedBy })}\n`,
+);

@@ -41,6 +41,7 @@ import {
   MEETING_REFRESH_PAGE,
   WITHDRAWAL_PLATFORMS,
   meetingSweepBody,
+  MAX_LISTED_IDS,
   meetingFetchRequest,
   meetingTypeOf,
   meetingsIndexStatus,
@@ -2207,14 +2208,14 @@ describe("loader writes details and documents", () => {
     expect(JSON.parse(flow.detail)).toMatchObject({ documents: 6 });
   });
 
-  it("re-posting changes no document, moves last_seen, and a changed label moves to the new snapshot", async () => {
+  it("re-posting writes no document and no details row, and a changed label moves to the new snapshot", async () => {
     const { sqlite, post } = await legistarSource();
     const first = await post(LEGISTAR, new Date("2026-11-25T10:00:00Z"));
     const t2 = new Date("2026-11-28T10:00:00Z");
     const again = await post(LEGISTAR, t2);
     expect(again).toMatchObject({ duplicate: true, documents: 0 });
     expect(sqlite.prepare(`SELECT DISTINCT last_seen_at FROM meeting_details`).all()).toEqual([
-      { last_seen_at: t2.toISOString() },
+      { last_seen_at: "2026-11-25T10:00:00.000Z" },
     ]);
     expect(sqlite.prepare(`SELECT DISTINCT updated_at FROM meeting_details`).all()).toEqual([
       { updated_at: "2026-11-25T10:00:00.000Z" },
@@ -2316,6 +2317,8 @@ describe("withdrawn meetings", () => {
         since: "2026-10-06",
         until: null,
         loadedFrom: second.loadedAt,
+        loadedThrough: second.loadedAt,
+        listedIds: second.listedIds,
         snapshotId: second.snapshotId!,
       },
       new Date("2026-11-27T10:05:00Z"),
@@ -2338,6 +2341,8 @@ describe("withdrawn meetings", () => {
             since: "2026-10-06",
             until: null,
             loadedFrom: second.loadedAt,
+            loadedThrough: second.loadedAt,
+            listedIds: second.listedIds,
             snapshotId: second.snapshotId!,
           },
           new Date("2026-11-27T10:06:00Z"),
@@ -2367,6 +2372,8 @@ describe("withdrawn meetings", () => {
         since: "2026-10-06",
         until: "2026-10-31",
         loadedFrom: second.loadedAt,
+        loadedThrough: second.loadedAt,
+        listedIds: second.listedIds,
         snapshotId: second.snapshotId!,
       },
       t2,
@@ -2399,6 +2406,8 @@ describe("withdrawn meetings", () => {
           since: "2025-12-09",
           until: null,
           loadedFrom: again.loadedAt,
+          loadedThrough: again.loadedAt,
+          listedIds: again.listedIds,
           snapshotId: again.snapshotId!,
           ...more,
         },
@@ -2477,6 +2486,8 @@ describe("withdrawn meetings", () => {
       since: "2025-12-16",
       until: null,
       loadedFrom: third.loadedAt,
+      loadedThrough: third.loadedAt,
+      listedIds: third.listedIds,
       snapshotId: third.snapshotId!,
     };
     const now = new Date("2026-12-16T10:05:00Z");
@@ -2522,6 +2533,8 @@ describe("withdrawn meetings", () => {
           since: "2025-01-01",
           until: null,
           loadedFrom: empty.loadedAt,
+          loadedThrough: empty.loadedAt,
+          listedIds: empty.listedIds,
           snapshotId: empty.snapshotId!,
         },
         new Date("2026-11-27T10:01:00Z"),
@@ -2540,6 +2553,8 @@ describe("withdrawn meetings", () => {
         since: "2025-01-01",
         until: null,
         loadedFrom: ac.loadedAt,
+        loadedThrough: ac.loadedAt,
+        listedIds: ac.listedIds,
         snapshotId: ac.snapshotId!,
       }),
     ).toMatchObject({ outcome: "skipped", reason: "platform" });
@@ -2553,6 +2568,8 @@ describe("withdrawn meetings", () => {
       since: "2025-01-01",
       until: null,
       loadedFrom: first.loadedAt,
+      loadedThrough: first.loadedAt,
+      listedIds: first.listedIds,
       snapshotId: first.snapshotId!,
     };
     const now = new Date("2026-11-20T11:00:00Z");
@@ -2593,7 +2610,7 @@ describe("withdrawn meetings", () => {
       JSON.stringify(events.slice(0, 2)),
       new Date("2026-11-27T10:00:00Z"),
     );
-    await post(
+    const p2 = await post(
       id("legistar"),
       `${legistarUrl}&$skip=1000`,
       JSON.stringify(events.slice(2)),
@@ -2607,6 +2624,8 @@ describe("withdrawn meetings", () => {
         since: "2025-01-01",
         until: null,
         loadedFrom: p1.loadedAt,
+        loadedThrough: p1.loadedAt,
+        listedIds: [...p1.listedIds, ...p2.listedIds],
         snapshotId: p1.snapshotId!,
       },
       new Date("2026-11-27T10:05:00Z"),
@@ -2621,6 +2640,8 @@ describe("withdrawn meetings", () => {
       since: "2025-01-01",
       until: null,
       loaded_from: "2026-11-27T10:00:00.000Z",
+      loaded_through: "2026-11-27T10:00:09.000Z",
+      listed_ids: ["1", "2"],
       snapshot_id: 9,
     };
     expect(parseMeetingComplete(ok)).toEqual({
@@ -2630,6 +2651,8 @@ describe("withdrawn meetings", () => {
         since: "2025-01-01",
         until: null,
         loadedFrom: "2026-11-27T10:00:00.000Z",
+        loadedThrough: "2026-11-27T10:00:09.000Z",
+        listedIds: ["1", "2"],
         snapshotId: 9,
       },
     });
@@ -2643,6 +2666,11 @@ describe("withdrawn meetings", () => {
       { ...ok, since: undefined },
       { ...ok, until: 5 },
       { ...ok, loaded_from: undefined },
+      { ...ok, loaded_through: undefined },
+      // A loader from before the ids: every meeting would look unlisted.
+      { ...ok, listed_ids: undefined },
+      { ...ok, listed_ids: [1] },
+      { ...ok, listed_ids: Array.from({ length: MAX_LISTED_IDS + 1 }, (_, i) => String(i)) },
       { ...ok, dry_run: "yes" },
       [],
       null,
@@ -2793,7 +2821,7 @@ describe("review fixes: withdrawal safety", () => {
   const complete = (
     db: D1Database,
     id: number,
-    r: { loadedAt: string; snapshotId: number | null },
+    r: { loadedAt: string; snapshotId: number | null; listedIds: string[] },
   ) =>
     recordMeetingListingComplete(
       db,
@@ -2802,10 +2830,75 @@ describe("review fixes: withdrawal safety", () => {
         since: "2025-01-01",
         until: null,
         loadedFrom: r.loadedAt,
+        loadedThrough: r.loadedAt,
+        listedIds: r.listedIds,
         snapshotId: r.snapshotId!,
       },
       new Date("2026-11-27T10:05:00Z"),
     );
+
+  const completes = (sqlite: Awaited<ReturnType<typeof bigSource>>["sqlite"]) =>
+    sqlite
+      .prepare(
+        `SELECT status, method, failure_reason why, ran_at FROM flow_runs
+         WHERE flow = 'meetings_complete' ORDER BY id`,
+      )
+      .all();
+
+  it("sweeps by the ids listed: an unchanged meeting keeps its row and is not withdrawn", async () => {
+    const { db, sqlite, id, events, post } = await bigSource(20);
+    const rows = () =>
+      sqlite
+        .prepare(`SELECT * FROM meeting_details WHERE withdrawn_at IS NULL ORDER BY meeting_id`)
+        .all();
+    const before = rows();
+    const r = await post(events.slice(0, 18), new Date("2026-11-27T10:00:00Z"));
+    expect(rows()).toEqual(before);
+    expect(await complete(db, id, r)).toMatchObject({ outcome: "swept", seen: 18, withdrawn: 2 });
+    expect(rows()).toEqual(before.slice(0, 18));
+    expect(completes(sqlite)).toEqual([
+      { status: "swept", method: "full", why: null, ran_at: r.loadedAt },
+    ]);
+    // Listed again: restored.
+    await post(events, new Date("2026-11-28T10:00:00Z"));
+    expect(rows()).toHaveLength(20);
+  });
+
+  it("does not apply a sweep from before the source was asked again, nor record it", async () => {
+    const { db, sqlite, id, events, post } = await bigSource(20);
+    const old = await post(events.slice(0, 18), new Date("2026-11-27T10:00:00Z"));
+    // A later load, stopped part way: its first page is in, and it changed no row.
+    await post(events.slice(15), new Date("2026-11-27T10:03:00Z"));
+    expect(await complete(db, id, old)).toEqual({
+      outcome: "skipped",
+      reason: "newer_load",
+      seen: 0,
+      withdrawn: 0,
+    });
+    expect(completes(sqlite)).toEqual([]);
+  });
+
+  it("records a held load as complete with its reason, and a recent window as such", async () => {
+    const { db, sqlite, id, events, post } = await bigSource(100);
+    const r = await post(events.slice(0, 60), new Date("2026-11-27T10:00:00Z"));
+    await complete(db, id, r);
+    const recent = {
+      meetingSourceId: id,
+      since: "2026-10-28",
+      until: null,
+      loadedFrom: r.loadedAt,
+      loadedThrough: r.loadedAt,
+      listedIds: r.listedIds,
+      snapshotId: r.snapshotId!,
+    };
+    const now = new Date("2026-11-27T10:05:00Z");
+    await recordMeetingListingComplete(db, { ...recent, dryRun: true }, now);
+    await recordMeetingListingComplete(db, recent, now);
+    expect(completes(sqlite)).toEqual([
+      { status: "skipped", method: "full", why: "suspicious", ran_at: r.loadedAt },
+      { status: "swept", method: "recent", why: null, ran_at: r.loadedAt },
+    ]);
+  });
 
   it("withdraws nothing when a load misses more than a quarter of the window (a partial answer)", async () => {
     const { db, sqlite, id, events, post } = await bigSource(100);
@@ -2851,7 +2944,11 @@ describe("review fixes: withdrawal safety", () => {
       )
       .all();
     expect(
-      await complete(db, id, { loadedAt: "2026-11-20T10:00:00.000Z", snapshotId: 77 }),
+      await complete(db, id, {
+        loadedAt: "2026-11-20T10:00:00.000Z",
+        snapshotId: 77,
+        listedIds: ["20000", "20001", "20002"],
+      }),
     ).toEqual({ outcome: "skipped", reason: "evidence_not_own", seen: 3, withdrawn: 0 });
     expect(
       (
@@ -2890,6 +2987,8 @@ describe("review fixes: withdrawal safety", () => {
           since: "2025-01-01",
           until: null,
           loadedFrom: r.loadedAt,
+          loadedThrough: r.loadedAt,
+          listedIds: r.listedIds,
           snapshotId: r.snapshotId!,
         },
         new Date("2026-11-27T10:01:00Z"),
@@ -2948,19 +3047,21 @@ describe("review fixes: withdrawal safety", () => {
     ).toBeNull();
   });
 
-  it("builds the sweep only from a whole, loaded listing on a window platform", () => {
+  it("builds the sweep only from a whole, loaded listing ", () => {
     const page = (
       o: Partial<{
         outcome: "loaded" | "parse_failed";
         snapshotId: number | null;
         nextRefused: boolean;
         loadedAt: string;
+        listedIds: string[] | undefined;
       }> = {},
     ) => ({
       outcome: "loaded" as const,
       loadedAt: "2026-11-27T10:00:00.000Z",
       snapshotId: 5,
       nextRefused: false,
+      listedIds: ["1", "2"] as string[] | undefined,
       ...o,
     });
     const escribeUrl = meetingListingUrl("escribe", "pub-hollister", "2025-12-01");
@@ -2969,7 +3070,10 @@ describe("review fixes: withdrawal safety", () => {
       platform: "escribe" as const,
       since: "2025-12-01",
       firstUrl: escribeUrl,
-      pages: [page(), page({ snapshotId: 6, loadedAt: "2026-11-27T10:00:09.000Z" })],
+      pages: [
+        page(),
+        page({ snapshotId: 6, loadedAt: "2026-11-27T10:00:09.000Z", listedIds: ["2", "3"] }),
+      ],
       truncated: false,
     };
     expect(meetingSweepBody(load)).toEqual({
@@ -2977,6 +3081,8 @@ describe("review fixes: withdrawal safety", () => {
       since: "2025-12-01",
       until: `${2025 + ESCRIBE_WINDOW_YEARS}-12-01`,
       loaded_from: "2026-11-27T10:00:00.000Z",
+      loaded_through: "2026-11-27T10:00:09.000Z",
+      listed_ids: ["1", "2", "3"],
       snapshot_id: 6,
     });
     expect(
@@ -2993,13 +3099,18 @@ describe("review fixes: withdrawal safety", () => {
     ).toBeNull();
     expect(meetingSweepBody({ ...load, pages: [page({ nextRefused: true })] })).toBeNull();
     expect(meetingSweepBody({ ...load, pages: [page({ snapshotId: null })] })).toBeNull();
+    // A page without its ids (an older api) makes the list partial.
+    expect(
+      meetingSweepBody({ ...load, pages: [page(), page({ listedIds: undefined })] }),
+    ).toBeNull();
+    // AgendaCenter's one page is a complete load too: recorded, never swept.
     expect(
       meetingSweepBody({
         ...load,
         platform: "agendacenter",
         firstUrl: "https://x.gov/AgendaCenter",
       }),
-    ).toBeNull();
+    ).not.toBeNull();
   });
 
   it("keeps eScribe detail and document links on the tenant over https", () => {

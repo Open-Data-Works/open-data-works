@@ -144,7 +144,7 @@ describe("GET /admin/agenda-items/busy", () => {
     const res = await app.request("/admin/agenda-items/busy", { headers: AUTH }, e.env);
     expect(await res.json()).toEqual({ busy: false, last: null, minutes: AGENDA_BUSY_MINUTES });
     const [since, flow] = e.sql[0]!.binds as [string, string];
-    expect(flow).toBe(AGENDA_ITEMS_FLOW);
+    expect(flow).toBe(JSON.stringify([AGENDA_ITEMS_FLOW]));
     const age = before - Date.parse(since);
     expect(Math.abs(age - AGENDA_BUSY_MINUTES * 60_000)).toBeLessThan(5_000);
   });

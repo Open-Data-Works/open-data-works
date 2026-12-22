@@ -254,6 +254,8 @@ describe("POST /admin/meetings/complete", () => {
       since: "2025-12-01",
       until: null,
       loaded_from: "2026-11-27T10:00:00.000Z",
+      loaded_through: "2026-11-27T10:00:00.000Z",
+      listed_ids: ["1"],
       snapshot_id: 9,
     };
     expect((await post(ok, { "Content-Type": "application/json" })).status).toBe(401);
@@ -263,6 +265,23 @@ describe("POST /admin/meetings/complete", () => {
     expect(await unknown.json()).toEqual({ error: "unknown meeting_source_id 5" });
     // Nothing was written: the only statement read the source.
     expect(e.sql.map((s) => s.text.trim().split(/\s+/)[0])).toEqual(["SELECT"]);
+  });
+});
+
+describe("GET /admin/meetings/due and /busy", () => {
+  it("requires the admin key, refuses a bad query, and only reads", async () => {
+    const e = env();
+    const get = (path: string, headers: Record<string, string> = AUTH) =>
+      app.request(`/admin/meetings/${path}`, { headers }, e.env);
+    expect((await get("due", {})).status).toBe(401);
+    expect((await get("due?platform=x")).status).toBe(400);
+    expect((await get("due?after_id=-1")).status).toBe(400);
+    expect(await (await get("due?platform=legistar")).json()).toEqual({
+      items: [],
+      next_after_id: null,
+    });
+    expect(await (await get("busy")).json()).toMatchObject({ busy: false });
+    for (const s of e.sql) expect(s.text.trim()).toMatch(/^(SELECT|WITH)/);
   });
 });
 
