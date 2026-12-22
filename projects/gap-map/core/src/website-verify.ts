@@ -53,6 +53,14 @@ export const RECHECK_AFTER_DAYS: Readonly<Record<"accepted" | "rejected" | "retr
 };
 
 /**
+ * The reason on a registered .gov turned down because it is a department's or an archive's
+ * (garvincountysheriff.gov), written when they were cleared out. Never re-checked: the page names
+ * the government and is on a .gov, so its content alone would be accepted (100 of 208 on
+ * 2026-12-22).
+ */
+export const DEPARTMENT_DOMAIN = "department_domain";
+
+/**
  * A research candidate whose site we cannot load (user decision 2026-10-14, docs/decisions.md):
  * research marks a proposal `unloadable` when two sources off the site and a page of the site in a
  * search index name it as this government's; the stored marker is this suffix on its source_ref.
@@ -899,7 +907,9 @@ async function claim(
                        OR (verdict = 'accepted' AND verified_at < ?
                            AND reasons LIKE '%"${UNLOADABLE_REASON}"%')
                        OR (verdict = 'rejected' AND verified_at < ?
-                           AND (reasons IS NULL OR reasons NOT LIKE '%"${AUDIT_PREFIX}%'))
+                           AND (reasons IS NULL
+                                OR (reasons NOT LIKE '%"${AUDIT_PREFIX}%'
+                                    AND reasons NOT LIKE '%"${DEPARTMENT_DOMAIN}"%')))
                        OR (verdict IN ('unreachable', 'inconclusive') AND verified_at < ?)
                     ORDER BY verified_at LIMIT ?)
        RETURNING ${RETURNED}`,

@@ -220,7 +220,7 @@ Do not spoof a browser User-Agent to get past a block.
 
 **Maintenance.** Every 10th minute, when nothing is pending, the cron also re-checks verdicts
 past their age (`RECHECK_AFTER_DAYS`: accepted 90 days, rejected 180, unreachable and
-inconclusive 30), oldest first. To re-run accepted candidates after a rule change or a
+inconclusive 30), oldest first. Never an audit's rejection or a `department_domain`. To re-run accepted candidates after a rule change or a
 finding of bad evidence, send them back with
 `node projects/gap-map/scripts/requeue.mjs IDS_FILE --reason <slug>` (`POST
 /admin/websites/requeue`, ≤ 200 ids a call): each goes to `pending`, the website it gave is
