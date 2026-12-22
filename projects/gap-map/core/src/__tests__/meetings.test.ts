@@ -48,6 +48,7 @@ import {
   bodyName,
   bodyFromTitle,
   parseMeetingComplete,
+  MEETING_COMPLETE_OUTCOMES,
   recordMeetingListingComplete,
   meetingLoadQueue,
 } from "../meetings.js";
@@ -2319,7 +2320,7 @@ describe("withdrawn meetings", () => {
       },
       new Date("2026-11-27T10:05:00Z"),
     );
-    expect(done).toEqual({ outcome: "swept", seen: 3, withdrawn: 1 });
+    expect(done).toEqual({ outcome: "swept", seen: 3, withdrawn: 1, undetailed: 0 });
     expect(withdrawn(sqlite)).toEqual([
       {
         vendor_event_id: "6899",
@@ -2374,6 +2375,140 @@ describe("withdrawn meetings", () => {
     expect(
       withdrawn(sqlite).map((r) => (r as { vendor_event_id: string }).vendor_event_id),
     ).toEqual(["6763", "6904"]);
+  });
+
+  /** Meetings stored by the first loader (before migration 0021): no details row. */
+  const undetailed = async (n: number, date = "2026-12-01") => {
+    const s = await loaded();
+    const sourceId = s.id("legistar");
+    for (let i = 0; i < n; i++)
+      s.sqlite
+        .prepare(
+          `INSERT INTO meetings (meeting_source_id, government_id, platform, vendor_event_id, body,
+             meeting_date, snapshot_id, first_seen_at, updated_at)
+           SELECT id, government_id, platform, ?, 'Council', ?, ?, '2026-11-20', '2026-11-20'
+           FROM meeting_sources WHERE id = ?`,
+        )
+        .all(`old-${i}`, date, s.first.snapshotId, sourceId);
+    const again = await s.post(sourceId, legistarUrl, LEGISTAR, new Date("2026-12-09T10:00:00Z"));
+    const sweep = (more: { dryRun?: boolean; until?: string } = {}) =>
+      recordMeetingListingComplete(
+        s.db,
+        {
+          meetingSourceId: sourceId,
+          since: "2025-12-09",
+          until: null,
+          loadedFrom: again.loadedAt,
+          snapshotId: again.snapshotId!,
+          ...more,
+        },
+        new Date("2026-12-09T10:05:00Z"),
+      );
+    return { ...s, sourceId, sweep };
+  };
+
+  it("marks an unlisted meeting that has no details row, last seen on its own snapshot's date", async () => {
+    const { db, sqlite, sourceId, post, sweep, first } = await undetailed(1);
+    const fetched = sqlite
+      .prepare(`SELECT fetched_at f FROM source_snapshots WHERE id = ?`)
+      .get(first.snapshotId) as { f: string };
+    expect(await sweep()).toEqual({ outcome: "swept", seen: 5, withdrawn: 1, undetailed: 1 });
+    const row = () =>
+      sqlite
+        .prepare(
+          `SELECT d.last_seen_at, d.last_seen_snapshot_id, d.withdrawn_at, d.updated_at
+           FROM meeting_details d JOIN meetings m ON m.id = d.meeting_id
+           WHERE m.vendor_event_id = 'old-0'`,
+        )
+        .get();
+    expect(row()).toEqual({
+      last_seen_at: fetched.f,
+      last_seen_snapshot_id: first.snapshotId,
+      withdrawn_at: "2026-12-09T10:05:00.000Z",
+      updated_at: "2026-12-09T10:05:00.000Z",
+    });
+    expect((await sweep()).withdrawn).toBe(0);
+    // Listed again: back by itself, like any other.
+    const [event] = JSON.parse(LEGISTAR) as object[];
+    await post(
+      sourceId,
+      legistarUrl,
+      JSON.stringify([{ ...event, EventId: "old-0" }]),
+      new Date("2026-12-16T10:00:00Z"),
+    );
+    expect(row()).toMatchObject({ withdrawn_at: null });
+    expect((await db.prepare(`SELECT COUNT(*) n FROM meetings`).first<{ n: number }>())!.n).toBe(6);
+  });
+
+  it("leaves one with no details row alone outside the window", async () => {
+    const past = await undetailed(1, "2025-12-08");
+    expect((await past.sweep()).withdrawn).toBe(0);
+    const later = await undetailed(1, "2027-01-02");
+    expect((await later.sweep({ until: "2026-12-31" })).withdrawn).toBe(0);
+    expect(withdrawn(later.sqlite)).toEqual([]);
+  });
+
+  it("counts them under the 25% rule: held, nothing marked", async () => {
+    const { sqlite, sweep } = await undetailed(11);
+    const held = {
+      outcome: "skipped",
+      reason: "suspicious",
+      seen: 5,
+      withdrawn: 0,
+      unseen: 11,
+      listed: 5,
+    };
+    expect(await sweep({ dryRun: true })).toEqual(held);
+    expect(await sweep()).toEqual(held);
+    expect(withdrawn(sqlite)).toEqual([]);
+  });
+
+  it("still marks the ones with a details row when only the old ones are held", async () => {
+    const { db, sqlite, sourceId, post } = await undetailed(11);
+    const events = JSON.parse(LEGISTAR) as { EventId: number }[];
+    const third = await post(
+      sourceId,
+      legistarUrl,
+      JSON.stringify(events.filter((e) => e.EventId !== 6899)),
+      new Date("2026-12-16T10:00:00Z"),
+    );
+    const input = {
+      meetingSourceId: sourceId,
+      since: "2025-12-16",
+      until: null,
+      loadedFrom: third.loadedAt,
+      snapshotId: third.snapshotId!,
+    };
+    const now = new Date("2026-12-16T10:05:00Z");
+    const held = { seen: 4, undetailed: 0, heldUndetailed: 11, listed: 4 };
+    expect(await recordMeetingListingComplete(db, { ...input, dryRun: true }, now)).toEqual({
+      ...held,
+      outcome: "would_sweep",
+      withdrawn: 0,
+      unseen: 1,
+    });
+    expect(await recordMeetingListingComplete(db, input, now)).toEqual({
+      ...held,
+      outcome: "swept",
+      withdrawn: 1,
+    });
+    expect(withdrawn(sqlite)).toMatchObject([{ vendor_event_id: "6899" }]);
+  });
+
+  it("a dry run says what it would mark and writes nothing", async () => {
+    const { sqlite, sweep } = await undetailed(2);
+    const rows = () => sqlite.prepare(`SELECT * FROM meeting_details ORDER BY meeting_id`).all();
+    const before = rows();
+    expect(await sweep({ dryRun: true })).toEqual({
+      outcome: "would_sweep",
+      seen: 5,
+      withdrawn: 0,
+      unseen: 2,
+      undetailed: 2,
+    });
+    expect(rows()).toEqual(before);
+    expect(MEETING_COMPLETE_OUTCOMES).toContain("would_sweep");
+    expect((await sweep()).withdrawn).toBe(2);
   });
 
   it("refuses to sweep after an empty listing, and never sweeps AgendaCenter", async () => {
@@ -2476,7 +2611,7 @@ describe("withdrawn meetings", () => {
       },
       new Date("2026-11-27T10:05:00Z"),
     );
-    expect(done).toEqual({ outcome: "swept", seen: 5, withdrawn: 0 });
+    expect(done).toEqual({ outcome: "swept", seen: 5, withdrawn: 0, undetailed: 0 });
     expect(withdrawn(sqlite)).toEqual([]);
   });
 
@@ -2499,12 +2634,16 @@ describe("withdrawn meetings", () => {
       },
     });
     expect(parseMeetingComplete({ ...ok, until: undefined })).toMatchObject({ ok: true });
+    expect(parseMeetingComplete({ ...ok, dry_run: true })).toMatchObject({
+      input: { dryRun: true },
+    });
     for (const bad of [
       { ...ok, meeting_source_id: "3" },
       { ...ok, snapshot_id: 0 },
       { ...ok, since: undefined },
       { ...ok, until: 5 },
       { ...ok, loaded_from: undefined },
+      { ...ok, dry_run: "yes" },
       [],
       null,
     ]) {
@@ -2677,6 +2816,7 @@ describe("review fixes: withdrawal safety", () => {
       seen: 60,
       withdrawn: 0,
       unseen: 40,
+      listed: 60,
     });
     expect(
       (
@@ -2694,6 +2834,7 @@ describe("review fixes: withdrawal safety", () => {
       outcome: "swept",
       seen: 85,
       withdrawn: 15,
+      undetailed: 0,
     });
     const small = await bigSource(4);
     const r2 = await small.post(small.events.slice(0, 1), new Date("2026-11-27T10:00:00Z"));

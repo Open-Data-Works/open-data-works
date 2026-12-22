@@ -2225,7 +2225,7 @@ export const WITHDRAWAL_PLATFORMS: readonly MeetingPlatform[] = [
   "escribe",
 ];
 
-export const MEETING_COMPLETE_OUTCOMES = ["swept", "skipped"] as const;
+export const MEETING_COMPLETE_OUTCOMES = ["swept", "skipped", "would_sweep"] as const;
 
 /**
  * A load's pages can be taken by different Worker machines whose clocks differ slightly: a meeting
@@ -2252,18 +2252,26 @@ export interface MeetingListingCompleteInput {
   loadedFrom: string;
   /** The load's last response snapshot: the evidence a meeting was no longer listed. */
   snapshotId: number;
+  /** Only say what a sweep would do (outcome `would_sweep`); nothing is written. */
+  dryRun?: boolean;
 }
 
 export interface MeetingListingCompleteResult {
   outcome: (typeof MEETING_COMPLETE_OUTCOMES)[number];
   /** Why nothing was swept: platform | empty_listing | evidence_not_own | suspicious. */
   reason?: string;
-  /** With `suspicious`: the meetings the load did not list (none were withdrawn). */
+  /** `suspicious`: the meetings the load did not list. `would_sweep`: those a sweep would mark. */
   unseen?: number;
+  /** When something is held: the window's meetings the load did list. */
+  listed?: number;
   /** Meetings of the source this load listed. */
   seen: number;
   /** Meetings newly marked withdrawn. */
   withdrawn: number;
+  /** Of the meetings marked (or that would be), those that had no details row. */
+  undetailed?: number;
+  /** Unlisted meetings with no details row, not marked because they are too many (the 25% rule). */
+  heldUndetailed?: number;
 }
 
 /**
@@ -2272,8 +2280,12 @@ export interface MeetingListingCompleteResult {
  * was last seen before this load began gets `withdrawn_at` and the load's last snapshot as
  * evidence. Rows are kept; a meeting listed again is restored by the next load. Refuses to sweep
  * when the load listed none of the source's meetings (an empty answer is more likely the
- * platform's fault than every meeting being withdrawn). A meeting with no details row (read only
- * by v1) is left alone.
+ * platform's fault than every meeting being withdrawn).
+ *
+ * A meeting with no details row was stored before migration 0021 and has been listed by no load
+ * since: it counts as last seen when the snapshot its row came from was fetched, and gets a details
+ * row that is already withdrawn. (620 public CivicClerk meetings were in this state on 2026-12-22;
+ * 40 of 40 checked were gone from the platform.)
  */
 export async function recordMeetingListingComplete(
   db: D1Database,
@@ -2321,33 +2333,62 @@ export async function recordMeetingListingComplete(
   if (!urlMatchesTenant(src.platform, src.tenant, snap.source_url)) {
     return { outcome: "skipped", reason: "evidence_not_own", seen, withdrawn: 0 };
   }
-  const inWindow = `meeting_id IN (SELECT id FROM meetings
-                            WHERE meeting_source_id = ?4 AND meeting_date >= ?5
-                              AND (?6 IS NULL OR meeting_date <= ?6))`;
+  // The window's meetings not yet withdrawn, each with when a load last listed it.
+  const inWindow = `FROM meetings m
+      LEFT JOIN meeting_details d ON d.meeting_id = m.id
+      LEFT JOIN source_snapshots ss ON ss.id = m.snapshot_id AND d.meeting_id IS NULL
+    WHERE m.meeting_source_id = ?1 AND m.meeting_date >= ?2
+      AND (?3 IS NULL OR m.meeting_date <= ?3) AND d.withdrawn_at IS NULL`;
+  const lastSeen = `COALESCE(d.last_seen_at, ss.fetched_at)`;
+  const window = [src.id, input.since, input.until] as const;
   const counts = await db
     .prepare(
-      `SELECT SUM(withdrawn_at IS NULL AND last_seen_at < ?3) unseen,
-              SUM(last_seen_at >= ?3) listed
-       FROM meeting_details WHERE ${inWindow}`,
+      `SELECT SUM(${lastSeen} < ?4 AND d.meeting_id IS NOT NULL) detailed,
+              SUM(${lastSeen} < ?4 AND d.meeting_id IS NULL) undetailed,
+              SUM(${lastSeen} >= ?4) listed
+       ${inWindow}`,
     )
-    .bind(null, null, seenFrom, src.id, input.since, input.until)
-    .first<{ unseen: number | null; listed: number | null }>();
-  const unseen = counts?.unseen ?? 0;
+    .bind(...window, seenFrom)
+    .first<Record<"detailed" | "undetailed" | "listed", number | null>>();
+  const detailed = counts?.detailed ?? 0;
+  const old = counts?.undetailed ?? 0;
   const listed = counts?.listed ?? 0;
   // A partial answer (a tenant capping or ignoring the window) must not withdraw half its meetings.
-  if (unseen > WITHDRAWAL_FREE_COUNT && unseen > (unseen + listed) * WITHDRAWAL_MAX_SHARE) {
-    return { outcome: "skipped", reason: "suspicious", seen, withdrawn: 0, unseen };
+  const tooMany = (n: number) =>
+    n > WITHDRAWAL_FREE_COUNT && n > (n + listed) * WITHDRAWAL_MAX_SHARE;
+  // Meetings with no details row pile up from before 0021: too many of them hold only themselves.
+  const holdOld = tooMany(detailed + old);
+  if (tooMany(detailed) || (holdOld && detailed === 0)) {
+    const unseen = detailed + old;
+    return { outcome: "skipped", reason: "suspicious", seen, withdrawn: 0, unseen, listed };
+  }
+  const held = holdOld ? { heldUndetailed: old, listed } : {};
+  if (input.dryRun === true) {
+    const undetailed = holdOld ? 0 : old;
+    const unseen = detailed + undetailed;
+    return { outcome: "would_sweep", seen, withdrawn: 0, unseen, undetailed, ...held };
   }
   const at = now.toISOString();
-  const out = await db
-    .prepare(
-      `UPDATE meeting_details
-       SET withdrawn_at = ?1, withdrawn_snapshot_id = ?2, updated_at = ?1
-       WHERE withdrawn_at IS NULL AND last_seen_at < ?3 AND ${inWindow}`,
-    )
-    .bind(at, input.snapshotId, seenFrom, src.id, input.since, input.until)
-    .run();
-  return { outcome: "swept", seen, withdrawn: out.meta?.changes ?? 0 };
+  const [marked, added] = await db.batch([
+    db
+      .prepare(
+        `UPDATE meeting_details
+         SET withdrawn_at = ?5, withdrawn_snapshot_id = ?6, updated_at = ?5
+         WHERE meeting_id IN (SELECT m.id ${inWindow} AND d.last_seen_at < ?4)`,
+      )
+      .bind(...window, seenFrom, at, input.snapshotId),
+    db
+      .prepare(
+        `INSERT INTO meeting_details (meeting_id, last_seen_at, last_seen_snapshot_id,
+                                      withdrawn_at, withdrawn_snapshot_id, updated_at)
+         SELECT m.id, ss.fetched_at, m.snapshot_id, ?5, ?6, ?5
+         ${inWindow} AND d.meeting_id IS NULL AND ss.fetched_at < ?4 AND ?7 = 0`,
+      )
+      .bind(...window, seenFrom, at, input.snapshotId, holdOld ? 1 : 0),
+  ]);
+  const undetailed = added?.meta?.changes ?? 0;
+  const withdrawn = (marked?.meta?.changes ?? 0) + undetailed;
+  return { outcome: "swept", seen, withdrawn, undetailed, ...held };
 }
 
 /** One page the loader read, as the api answered it (MeetingLoadResult). */
@@ -2420,6 +2461,9 @@ export function parseMeetingComplete(
     return { ok: false, error: "until must be a string or null" };
   }
   if (typeof b.loaded_from !== "string") return { ok: false, error: "loaded_from is required" };
+  if (b.dry_run !== undefined && typeof b.dry_run !== "boolean") {
+    return { ok: false, error: "dry_run must be true or false" };
+  }
   return {
     ok: true,
     input: {
@@ -2428,6 +2472,7 @@ export function parseMeetingComplete(
       until: typeof b.until === "string" ? b.until : null,
       loadedFrom: b.loaded_from,
       snapshotId,
+      ...(b.dry_run === true ? { dryRun: true } : {}),
     },
   };
 }

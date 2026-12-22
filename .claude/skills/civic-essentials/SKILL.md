@@ -709,8 +709,10 @@ document text; local-government copyright varies by state.
    host, http) means the listing is not whole, so no sweep; the evidence snapshot must be the
    source's own listing. A meeting listed again is restored; rows are never deleted. `--no-sweep`
    skips it. A Legistar listing over 1,000 events can shift between pages (`$skip`), so a meeting
-   may be withdrawn for one load and restored by the next. Limits: rows read only by v1 (no details row) are never
-   withdrawn; a meeting whose date was corrected from its title (`title_date`) may sit in a window
+   may be withdrawn for one load and restored by the next. A row with no details row (stored before migration 0021, listed by no load since) counts as
+   last seen on its own snapshot's date and is withdrawn the same way. `--sweep-dry-run FILE` loads but
+   marks nothing, prints per source what a sweep would mark or the 25% rule holds, and saves the
+   sweeps; `--apply-sweeps FILE` posts them later without asking a site. Limit: a meeting whose date was corrected from its title (`title_date`) may sit in a window
    its platform date is outside of. `page_meeting_extractions` (self-hosted pages) and
    `meeting_checks` (hand checks) are written by the trial's extractor and checkers; neither is
    published.

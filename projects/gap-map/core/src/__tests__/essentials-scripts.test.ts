@@ -510,6 +510,159 @@ describe("meetings-load.mjs --hosts: several hosts at once, one request at a tim
   }, 60_000);
 });
 
+describe("meetings-load.mjs: what a sweep marks, source by source", () => {
+  let api: Server;
+  let port = 0;
+  /** An api from before dry runs: it sweeps whatever it is asked. */
+  let old = false;
+  const asked: { path: string; body: Record<string, unknown> }[] = [];
+  const preload = join(TREE, "fake-civicclerk.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "meetings-sweep-"));
+  const sweeps = join(dir, "sweeps.jsonl");
+
+  beforeAll(async () => {
+    writeFileSync(
+      preload,
+      `const real = globalThis.fetch;
+       const timer = globalThis.setTimeout;
+       globalThis.setTimeout = (fn, ms, ...a) => timer(fn, ms <= 2000 ? 0 : ms, ...a);
+       globalThis.fetch = async (url, init) => {
+         const u = new URL(String(url));
+         if (u.hostname === "127.0.0.1") return real(url, init);
+         if (process.env.FAKE_OFFLINE) throw new Error("asked " + u.href);
+         return u.pathname === "/robots.txt" ? new Response("", { status: 404 }) : Response.json({ value: [] });
+       };`,
+    );
+    writeFileSync(
+      join(dir, "sources.tsv"),
+      ["1\tcivicclerk\taa", "2\tcivicclerk\tbb", "3\tcivicclerk\tcc"].join("\n"),
+    );
+    api = createServer((req, res) => {
+      let text = "";
+      req.on("data", (d: Buffer) => (text += d.toString()));
+      req.on("end", () => {
+        const body = JSON.parse(text) as Record<string, unknown>;
+        asked.push({ path: req.url ?? "", body });
+        res.setHeader("content-type", "application/json");
+        const id = body.meeting_source_id;
+        if (id === 4) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: "meeting source 4 is shared by several governments" }));
+          return;
+        }
+        if (id === 5) {
+          res.end(
+            JSON.stringify({ outcome: "swept", withdrawn: 2, undetailed: 0, heldUndetailed: 39 }),
+          );
+          return;
+        }
+        const dry = body.dry_run === true && !old;
+        const answer = (req.url ?? "").endsWith("/responses")
+          ? {
+              outcome: "loaded",
+              loadedAt: "2026-12-22T10:00:00.000Z",
+              snapshotId: 9,
+              nextUrl: null,
+            }
+          : id === 2
+            ? { outcome: "skipped", reason: "suspicious", withdrawn: 0, unseen: 189, listed: 420 }
+            : id === 3
+              ? { outcome: dry ? "would_sweep" : "swept", withdrawn: 0, unseen: 0, undetailed: 0 }
+              : dry
+                ? { outcome: "would_sweep", withdrawn: 0, unseen: 4, undetailed: 3 }
+                : { outcome: "swept", withdrawn: 4, undetailed: 3 };
+        res.end(JSON.stringify(answer));
+      });
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    port = (api.address() as AddressInfo).port;
+  });
+  beforeEach(() => {
+    old = false;
+    asked.length = 0;
+  });
+  afterAll(() => {
+    api.closeAllConnections();
+    api.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const load = (args: string[], env: NodeJS.ProcessEnv = {}) =>
+    runNode([join(SCRIPTS, "meetings-load.mjs"), ...args], dir, {
+      ADMIN_SECRET: "test",
+      GAPMAP_API_URL: `http://127.0.0.1:${port}`,
+      NODE_OPTIONS: `--import ${pathToFileURL(preload).href}`,
+      ...env,
+    });
+  const completes = () => asked.filter((a) => a.path.endsWith("/complete")).map((a) => a.body);
+
+  it("a dry run marks nothing and saves the sweeps; they are applied later without a fetch", async () => {
+    const r = await load(["--sources", "sources.tsv", "--sweep-dry-run", sweeps]);
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stdout).toContain("sweep 1 civicclerk aa: would mark 4 (3 with no details row)\n");
+    expect(r.stdout).toContain(
+      "sweep 2 civicclerk bb: held by the 25% rule, 189 of 609 not listed\n",
+    );
+    expect(r.stdout).not.toContain("sweep 3");
+    expect(r.stdout).toMatch(/"withdrawn":0,"suspicious":1,"wouldWithdraw":4/);
+    expect(completes().map((b) => b.dry_run)).toEqual([true, true, true]);
+    expect(readFileSync(sweeps, "utf8").trimEnd().split("\n")).toHaveLength(3);
+
+    asked.length = 0;
+    const done = await load(["--apply-sweeps", sweeps], { FAKE_OFFLINE: "1" });
+    expect(done.code, done.stderr).toBe(0);
+    expect(done.stdout).toContain("sweep 1 civicclerk aa: marked 4 (3 with no details row)\n");
+    expect(done.stdout).toContain("sweep 2 civicclerk bb: held by the 25% rule");
+    expect(asked.every((a) => a.path.endsWith("/complete") && !("dry_run" in a.body))).toBe(true);
+    expect(completes()[0]).toMatchObject({ meeting_source_id: 1, snapshot_id: 9 });
+  }, 60_000);
+
+  it("applies the rest when one saved sweep is refused, and exits 1", async () => {
+    const line = (id: number) =>
+      JSON.stringify({ platform: "civicclerk", tenant: "t", body: { meeting_source_id: id } });
+    const file = join(dir, "refused.jsonl");
+    writeFileSync(file, `${[1, 4, 1].map(line).join("\n")}\n`);
+    const r = await load(["--apply-sweeps", file], { FAKE_OFFLINE: "1" });
+    expect(r.code).toBe(1);
+    expect(r.stderr).toMatch(/source 4 .*shared/);
+    expect(completes().map((b) => b.meeting_source_id)).toEqual([1, 4, 1]);
+    expect(r.stdout).toMatch(/^done .*"failures":1.*"withdrawn":8/m);
+  }, 60_000);
+
+  it("says when only the meetings with no details row are held", async () => {
+    const file = join(dir, "part.jsonl");
+    writeFileSync(
+      file,
+      JSON.stringify({ platform: "civicclerk", tenant: "dd", body: { meeting_source_id: 5 } }),
+    );
+    const r = await load(["--apply-sweeps", file]);
+    expect(r.stdout).toContain("sweep 5 civicclerk dd: marked 2 (0 with no details row)\n");
+    expect(r.stdout).toContain(
+      "sweep 5 civicclerk dd: held by the 25% rule, 39 with no details row\n",
+    );
+  }, 60_000);
+
+  it("refuses a sweep option without its file, before asking anything", async () => {
+    for (const args of [
+      ["--sources", "sources.tsv", "--sweep-dry-run"],
+      ["--sources", "sources.tsv", "--sweep-dry-run", "--platform", "civicclerk"],
+      ["--sources", "sources.tsv", "--apply-sweeps"],
+    ]) {
+      const r = await load(args);
+      expect(r.code, args.join(" ")).toBe(2);
+      expect(r.stderr).toMatch(/needs a FILE/);
+    }
+    expect(asked).toEqual([]);
+  }, 60_000);
+
+  it("stops at once when the api does not know dry runs", async () => {
+    old = true;
+    const r = await load(["--sources", "sources.tsv", "--sweep-dry-run", join(dir, "x.jsonl")]);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toMatch(/api does not know dry runs/);
+    expect(completes()).toHaveLength(1);
+  }, 60_000);
+});
+
 describe("essentials-crawl.mjs dry run: challenge pages behind a 5xx or 3xx", () => {
   let site: Server;
   let port = 0;
