@@ -5,18 +5,19 @@
 // when someone has to look.
 //
 //   ADMIN_SECRET=proxy-injected GAPMAP_API_URL=https://... node projects/gap-map/scripts/agenda-reread.mjs
-//       [--platform legistar] [--max-minutes 100] [--count]
+//       [--platform legistar] [--max-minutes 100] [--count] [--progress-minutes 3]
 //
 // 1. Does not start (exit 3) when an agenda load, roll-call pass or reshape wrote in the last few minutes. A
 //    reshape's dry run writes nothing, so it is not seen: do not schedule this beside one.
 // 2. agenda-items-load.mjs --pending --backoff on the window (core rereadWindow), politely as ever,
+//    the oldest meetings first, with a line on how far it is every few minutes,
 //    stopping a platform that refuses REFUSALS_TO_STOP clients in a row. AgendaCenter is not read.
 // 3. agenda-name-screen.mjs --apply, whatever the load did: a new title is hidden until it is
 //    screened, and the nightly export refuses to publish while one waits.
 //
 // Resume: run it again, the same day or the next. A meeting leaves the list once it is read.
 // --count lists what is due by platform and stops: no platform is asked and nothing is written.
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
@@ -37,6 +38,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const platform = option(args, "platform", undefined);
 const maxMinutes = Number(option(args, "max-minutes", String(REREAD_MAX_MINUTES)));
+const progressMinutes = option(args, "progress-minutes", undefined);
 const fail = (msg, code = 2) => {
   process.stderr.write(`${msg}\n`);
   process.exit(code);
@@ -79,16 +81,28 @@ const connection = ["api", "secret-file"].flatMap((k) => {
   const v = option(args, k, undefined);
   return v === undefined ? [] : [`--${k}`, v];
 });
-/** A script's stdout, shown as it was printed, and its exit code (null when killed). */
+/** Runs a script: its stdout, shown as it is printed, and its exit code (null when killed). */
 function run(script, scriptArgs, timeoutMinutes) {
-  const r = spawnSync(process.execPath, [join(here, script), ...scriptArgs, ...connection], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "inherit"],
-    maxBuffer: 64 * 1024 * 1024,
-    timeout: timeoutMinutes * 60_000,
+  return new Promise((done) => {
+    const child = spawn(process.execPath, [join(here, script), ...scriptArgs, ...connection], {
+      stdio: ["ignore", "pipe", "inherit"],
+    });
+    let stdout = "";
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (text) => {
+      stdout += text;
+      process.stdout.write(text);
+    });
+    const kill = setTimeout(() => child.kill(), timeoutMinutes * 60_000);
+    child.on("error", () => {
+      clearTimeout(kill);
+      done({ stdout, code: null });
+    });
+    child.on("close", (code) => {
+      clearTimeout(kill);
+      done({ stdout, code });
+    });
   });
-  process.stdout.write(r.stdout ?? "");
-  return { stdout: r.stdout ?? "", code: r.status };
 }
 const parse = (text) => {
   try {
@@ -98,18 +112,20 @@ const parse = (text) => {
   }
 };
 
-const load = run(
+const load = await run(
   "agenda-items-load.mjs",
   [
     ...["--pending", "--backoff", "--since", since, "--until", until],
     ...["--span", String(REREAD_ID_SPAN), "--hosts", "3", "--max-votes", "60"],
+    "--oldest-first",
+    ...(progressMinutes === undefined ? [] : ["--progress-minutes", progressMinutes]),
     ...["--max-minutes", String(maxMinutes)],
     ...(platform ? ["--platform", platform] : []),
   ],
   REREAD_KILL_MINUTES,
 );
 const doneLine = load.stdout.split("\n").findLast((l) => l.startsWith("done {"));
-const screened = run("agenda-name-screen.mjs", ["--apply"], REREAD_SCREEN_MINUTES);
+const screened = await run("agenda-name-screen.mjs", ["--apply"], REREAD_SCREEN_MINUTES);
 const s = parse(screened.stdout);
 
 const { line, problem } = rereadReport({

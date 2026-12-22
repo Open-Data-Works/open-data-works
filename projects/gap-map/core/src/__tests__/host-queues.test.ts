@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hostQueues, runHostQueues } from "../host-queues.js";
+import { hostQueues, runHostQueues, runOldestFirst } from "../host-queues.js";
 
 const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -100,5 +100,62 @@ describe("runHostQueues", () => {
       calls++;
     });
     expect(calls).toBe(0);
+  });
+});
+
+describe("runOldestFirst", () => {
+  // "a3": host a, day 3.
+  const queues = (items: string[]) => hostQueues(items, (s) => s[0]!);
+  const run = async (items: string[], slots: number, opts: { always?: string } = {}) => {
+    const order: string[] = [];
+    const busy = new Set<string>();
+    let pauses = 0;
+    let most = 0;
+    await runOldestFirst(
+      queues(items),
+      slots,
+      async (item) => {
+        expect(busy.has(item[0]!)).toBe(false);
+        busy.add(item[0]!);
+        most = Math.max(most, busy.size);
+        await tick(1);
+        busy.delete(item[0]!);
+        order.push(item);
+      },
+      {
+        dateOf: (i) => i.slice(1),
+        ...(opts.always ? { always: opts.always } : {}),
+        pause: async () => {
+          pauses++;
+        },
+      },
+    );
+    return { order, pauses, most };
+  };
+
+  it("reads the oldest waiting item whatever its host, coming back to a host for its newer ones", async () => {
+    const { order } = await run(["a5", "a1", "b2", "c3", "b9"], 1);
+    expect(order).toEqual(["a1", "b2", "c3", "a5", "b9"]);
+  });
+
+  it("stays on a host while its next item is as old as any, and pauses only when it moves on", async () => {
+    const { order, pauses } = await run(["a1", "b1", "a1", "b2"], 1);
+    expect(order).toEqual(["a1", "a1", "b1", "b2"]);
+    expect(pauses).toBe(1);
+  });
+
+  it("keeps a slot on `always`, however new its items, and leaves the others the rest", async () => {
+    const { order, most } = await run(["a1", "a2", "b1", "z8", "z9"], 2, { always: "z" });
+    expect(order.indexOf("z8")).toBeLessThan(2);
+    expect(most).toBe(2);
+    expect(order).toHaveLength(5);
+    // One slot only: by age alone, so nothing waits for the long queue to end.
+    expect((await run(["z8", "a1"], 1, { always: "z" })).order).toEqual(["a1", "z8"]);
+  });
+
+  it("never runs one host twice at once, with more slots than hosts", async () => {
+    const { order, most } = await run(["a1", "a2", "a3", "b1"], 5);
+    expect(most).toBeLessThanOrEqual(2);
+    expect(order).toHaveLength(4);
   });
 });

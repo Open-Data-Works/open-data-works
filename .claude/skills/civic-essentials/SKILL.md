@@ -1027,7 +1027,10 @@ chief's go-ahead and a hand check per the rule.
    then shaped). Legistar roll calls are one request per item with a recorded result
    (`/eventitems/<id>/votes`, stored under `agenda_votes_legistar`), at most `--max-votes` per
    meeting (the rest are counted as `votesSkipped`; the roll-call pass in step 4 reads them). CivicClerk items are keyed by the event's `agendaId`, which the index does not store:
-   the loader reads the tenant's event listing for the window first. Window defaults: 60 days back,
+   the loader reads the city's event listing right before its first meeting, only for the days its
+   meetings to read span (all 285 stored `agendaId`s checked on 2026-12-22 were unchanged, but a listing
+   also shows a deleted event, so it is still asked;
+   an event missing from it gets the city one listing of the whole window). Window defaults: 60 days back,
    30 ahead. `--pending` skips meetings read 14 days or more after they were held (`AGENDA_SETTLE_DAYS`: outcomes and roll calls arrive with the minutes, so earlier reads do not settle a meeting). Walls, robots and
    HTTP errors are posted as failures (`flow_runs` flow `agenda_items_load`, subject
    `meeting:<id>`); never worked around. Different hosts are read side by side (`--hosts`), one
@@ -1164,7 +1167,11 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    judge. `ADMIN_SECRET=proxy-injected GAPMAP_API_URL=... node projects/gap-map/scripts/agenda-reread.mjs`
    (build core first; run it as a background command, it can take almost two hours). It reads the
    meetings held 14 to 42 days ago with no read since they settled, then runs the name screen
-   whatever the load did, and its last line is the report: send that line. `PROBLEM` (exit 1) means
+   whatever the load did, and its last line is the report: send that line. It reads the oldest
+   meetings first (`--oldest-first`), with Legistar always in one of the three slots, and prints a
+   `progress` line every 3 minutes. Rates on 2026-12-22: about 4 s a CivicClerk meeting (two slots),
+   and 20 s a Legistar one (7 roll calls): a normal weekday takes 10 to
+   20 minutes, and a backlog of 900 Legistar meetings three daily runs. `PROBLEM` (exit 1) means
    someone has to look. Exit 3 means it did not start because another load, roll-call pass or
    reshape wrote in the last few minutes; a reshape's dry run writes nothing and is not seen, so
    never schedule the two together. To resume, run it again, the same day or the next. A platform
