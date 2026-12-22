@@ -113,8 +113,10 @@ and evidence and updates `governments` if accepted.
 `core/src/website-verify.ts`, run by gap-map-api's cron every minute:
 `WEBSITE_VERIFY_BATCH` candidates per tick (wrangler.toml `[vars]`, `"0"` pauses it). A government
 the Census file just added (no `government_websites` row yet) is picked up on a tenth-minute tick. Each
-candidate is fetched once (redirects, one meta-refresh hop, and one alternate after a failure:
-`www.` toggled when the name does not resolve, the other scheme after a TLS error). A Workers
+candidate is fetched once (redirects, one meta-refresh hop, and alternates after a failure:
+`www.` toggled when the name does not resolve; after a TLS or connection error the other scheme,
+then `www.` toggled, except on a re-check of the current website). A whole homepage sent with a 404 or 500 is read as a page when a government or
+contact page it links to loads too (reason `error_homepage:<status>`). A Workers
 HTTP 530 is checked against public DNS: no record → dead (`network:dns`); resolves → live but
 unreachable from Workers (`blocked:cf_routing`, inconclusive — fetch it from elsewhere). The page
 is saved to R2 `civic-sources` at `evidence/website_candidates/<id>/<sha>.html` (keyed by

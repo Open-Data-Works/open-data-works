@@ -1292,6 +1292,54 @@ describe("a website is withdrawn only after a second failure, hours apart", () =
     expect(summary).toMatchObject({ kept: 1, websitesWithdrawn: 0 });
   });
 
+  it("does not take the www twin of a current website that refuses a connection", async () => {
+    const { db } = fakeDb(site, gov);
+    const asked: string[] = [];
+    const fetchImpl = ((url: string) => {
+      asked.push(url);
+      return url.includes("www.")
+        ? Promise.reject(new Error("connection refused"))
+        : Promise.resolve(response("<title>domain for sale</title>", url));
+    }) as unknown as typeof fetch;
+    const summary = await verifyWebsiteCandidates(db, fakeBucket().bucket, {
+      limit: 1,
+      candidateIds: [7],
+      fetchImpl,
+      now,
+    });
+    expect(asked.every((u) => u.includes("www."))).toBe(true);
+    expect(summary).toMatchObject({ kept: 1, websitesWithdrawn: 0 });
+  });
+
+  it("keeps an error-status homepage through one failed second look", async () => {
+    const home = `<title>Autauga County, Alabama</title><nav>Commission Agendas Minutes Clerk</nav><a href="/government/">Government</a>`;
+    const fetchImpl = ((url: string) =>
+      Promise.resolve(
+        response(
+          url.endsWith("robots.txt") ? "" : home,
+          url,
+          url.endsWith("robots.txt") ? 503 : 404,
+        ),
+      )) as unknown as typeof fetch;
+    const run404 = async (reasons: string) => {
+      const { db } = fakeDb([{ ...site[0]!, reasons }], gov);
+      return verifyWebsiteCandidates(db, fakeBucket().bucket, {
+        limit: 1,
+        candidateIds: [7],
+        fetchImpl,
+        now,
+      });
+    };
+    expect(await run404('["title_phrase","error_homepage:404","via:worker"]')).toMatchObject({
+      kept: 1,
+      websitesWithdrawn: 0,
+    });
+    expect(await run404('["title_phrase","via:worker"]')).toMatchObject({
+      kept: 0,
+      websitesWithdrawn: 1,
+    });
+  });
+
   it("withdraws at once on a failure that is not transient", async () => {
     const { summary } = await run("dns failure");
     expect(summary).toMatchObject({ kept: 0, websitesWithdrawn: 1 });
