@@ -46,6 +46,11 @@ export interface FetchedPage {
    * The site answers 200 with the same page for any address under it (a single-page app shell,
    * a catch-all route): this address is no page of its own. Set by fetchCandidate.
    */
+  /**
+   * The listed host's own failure, when this page is its `www.` twin's (fetchCandidate): a twin
+   * can answer for the listed address, never against it.
+   */
+  twinFor?: FetchedPage;
   soft404?: boolean;
 }
 
@@ -471,6 +476,30 @@ const ERROR_TITLE_RE =
 const SUSPENDED_RE =
   /\bsuspended(?: page)?\s*$|\b(?:web)?site (?:has been|is) (?:temporarily )?(?:suspended|disabled)|\b(?:website|domain) (?:has been )?suspended|bandwidth limit exceeded/i;
 const SUSPENDED_PAGE_MAX_TEXT = 600;
+/**
+ * WordPress's own first post and sample page. casetownship.org was accepted on its name alone and
+ * held nothing else (2026-12-22). A real site can keep the first post, so the page counts as a
+ * starter only when almost nothing is left once WordPress's words and the title's are taken out.
+ */
+const CMS_STARTER_RE =
+  /welcome to wordpress\.\s+this is your first post\.(?:\s+edit or delete it, then start writing!?)?|this is an example page\.\s+it.{1,8}s different from a blog post(?:[\s\S]{0,1500}?have fun!)?/gi;
+const CMS_FURNITURE_RE =
+  /\b(?:hello world|sample page|skip to content|a wordpress commenter|uncategorized|recent (?:posts|comments)|no comments|search|menu|home|blog|about|faqs?|authors|events|shop|patterns|themes|archives|categories|log in|(?:proudly )?(?:designed|powered) (?:with|by) wordpress|twenty twenty(?:-\w+)?|(?:january|february|march|april|may|june|july|august|september|october|november|december) \d{1,2}, \d{4})\b/gi;
+const CMS_STARTER_MAX_LEFT = 25;
+function isCmsStarter(text: string, title: string): boolean {
+  const without = text.replace(CMS_STARTER_RE, " ");
+  if (without === text) return false;
+  const named = new Set(title.toLowerCase().match(/[a-z]+/g) ?? []);
+  const left = (
+    without
+      .replace(CMS_FURNITURE_RE, " ")
+      .toLowerCase()
+      .match(/[a-z0-9]+/g) ?? []
+  )
+    .filter((w) => !named.has(w))
+    .join("");
+  return left.length <= CMS_STARTER_MAX_LEFT;
+}
 const HEADING_RE = /<h[1-2][^>]*>([\s\S]{0,300}?)<\/h[1-2]>/gi;
 const PLACEHOLDER_RE =
   /welcome to nginx!|<title>\s*u\.s\.next new domain|apache2 (?:ubuntu|debian) default page|<title>\s*index of \/|iis windows server|account (?:has been )?suspended|this account has been suspended|default web site page|web server's default page|<title>\s*it works!\s*<\/title>/i;
@@ -589,7 +618,20 @@ const SMALL_CHALLENGE_RE =
   /captcha|challenges\.cloudflare\.com|access denied|please enable (?:javascript and )?cookies|just a moment\.\.\.|ddos protection by/i;
 const SMALL_PAGE_CHARS = 10_000;
 const CHALLENGE_PAGE_CHARS = 20_000;
-const BLOCKED_STATUSES = new Set([401, 403, 406, 429, 503]);
+/** 405: no site refuses a homepage GET but a firewall (swancreektwp.org, 200 from elsewhere). */
+const BLOCKED_STATUSES = new Set([401, 403, 405, 406, 429, 503]);
+/**
+ * A visitor stopped for where they are, by a service that answers 200 on its own host
+ * (springfieldsd.gov sends Cloudflare's network to geoblocked.im).
+ */
+const GEO_BLOCK_HOST_RE = /^(?:www\.)?geoblocked\.im$/i;
+export function isGeoBlockPage(page: Pick<FetchedPage, "finalUrl">): boolean {
+  try {
+    return GEO_BLOCK_HOST_RE.test(new URL(page.finalUrl).hostname);
+  } catch {
+    return false;
+  }
+}
 const PROXY_ERROR_RE = /^upstream connect error or disconnect\/reset before headers/;
 
 /** Titles of organizations that share a town's name but are not its government. */
@@ -865,7 +907,7 @@ export function countyNoBusinessCard(
  * city-data portals. A listing or a research proposal that lands there cannot vouch for it.
  */
 export const AGGREGATOR_HOSTS =
-  /(?:^|\.)(?:gacities\.com|city-data\.com|usa\.com|ballotpedia\.org|usmayors\.org|naco\.org)$|^(?:www\.)?[a-z]{2,}counties\.(?:com|org|net)$/i;
+  /(?:^|\.)(?:gacities\.com|city-data\.com|usa\.com|ballotpedia\.org|usmayors\.org|naco\.org|worldpopulationreview\.com)$|^(?:www\.)?[a-z]{2,}counties\.(?:com|org|net)$/i;
 
 // The state association's apex (mocounties.com, txcounties.org) is a directory; the per-county
 // subdomains some associations host (alfalfa.okcounties.org) are those counties' own sites.
@@ -1548,6 +1590,8 @@ function judgeHomepage(
   page: FetchedPage,
   bareMarkIsWall: boolean,
 ): Assessment {
+  if (isGeoBlockPage(page))
+    return { verdict: "inconclusive", score: 0, reasons: ["blocked:location"], title: null };
   if (page.soft404) return { verdict: "rejected", score: 0, reasons: ["soft_404"], title: null };
   if (page.status === null && page.networkError === "cf_routing") {
     // Public DNS resolves but a Worker cannot reach it: live, just not from here.
@@ -1653,7 +1697,12 @@ function judgeHomepage(
     return {
       verdict: "inconclusive",
       score: 0,
-      reasons: [blocked ? `blocked:http_${page.status}` : "blocked:challenge_page"],
+      reasons: [
+        // A captcha served as a 405 says more than its status.
+        blocked && !(page.status === 405 && challenge)
+          ? `blocked:http_${page.status}`
+          : "blocked:challenge_page",
+      ],
       title,
     };
   }
@@ -1783,6 +1832,9 @@ function judgeHomepage(
   // A lapsed domain turned blog keeps the town's name in its title and host but has no civic
   // navigation (cityofsaccity.org's "Main Tourist Attractions", townofbroadalbin.org's beauty
   // posts). A .gov or state-locality domain cannot be resold.
+  // Installed and never filled in: the name is only what the installer typed.
+  if (civic === 0 && isCmsStarter(text, titleText))
+    return { verdict: "rejected", score: 0, reasons: ["placeholder_page", "cms_starter"], title };
   const farmHits = textNorm.match(BLOG_FURNITURE_RE) ?? [];
   const farmMarks = farmHits.length;
   // A town's news list repeats one mark ("Read More" x4, townofcameron.us); a blog shows several
