@@ -1645,14 +1645,12 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", () => {
     expect(last(r.stdout)).toContain("2 due, 1 read whole, 0 left");
   });
 
-  it("reads the month alone when the year is longer than a load reads", async () => {
+  it("sends no sweep of a listing longer than a load reads, and says so", async () => {
     due = [source(1, "endless", { since: "2025-12-22", full: true })];
     const r = await reload();
-    const month = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
-    expect(completes()).toMatchObject([{ meeting_source_id: 1, since: month }]);
-    expect((completes()[0]!.listed_ids as string[]).length).toBe(2);
+    expect(completes()).toEqual([]);
     expect(last(r.stdout)).toMatch(
-      /^PROBLEM \(1 listings longer than a load reads\).* 1 read whole/,
+      /^PROBLEM \(1 listings longer than a load reads\).* 0 read whole/,
     );
   });
 

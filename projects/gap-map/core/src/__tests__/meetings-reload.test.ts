@@ -12,7 +12,7 @@ import {
 import { FULL_DAYS_BACK } from "../meetings.js";
 import { migratedD1 } from "./sqlite-d1.js";
 
-const NOW = new Date("2026-12-22T12:00:00Z");
+const NOW = new Date("2027-06-22T12:00:00Z");
 const day = (back: number) => new Date(NOW.getTime() - back * 86_400_000).toISOString();
 
 async function world() {
@@ -48,7 +48,7 @@ async function world() {
       status?: string;
       full?: number;
       recent?: number;
-      failed?: number[];
+      tried?: number[];
       empty?: number;
       verdict?: string;
     } = {},
@@ -85,7 +85,7 @@ async function world() {
         failure_reason: "empty_listing",
         ran_at: day(o.empty),
       });
-    for (const f of o.failed ?? []) run("meetings_load", "fetch_failed", null, f);
+    for (const f of o.tried ?? []) run("meetings_load", o.outcome ?? "loaded", null, f);
   };
   const due = async (platform?: "escribe") =>
     (await listDueMeetingSources(db, { now: NOW, ...(platform ? { platform } : {}) })).sort(
@@ -141,40 +141,49 @@ describe("listDueMeetingSources", () => {
     });
   });
 
-  it("asks a failing source after 1, 2, 4, 8, then 16 days", async () => {
+  it("asks a source it cannot read whole after 1, 2, 4, 8, then 16 days", async () => {
     for (const [i, wait] of [...RELOAD_RETRY_DAYS, RELOAD_RETRY_DAYS.at(-1)!].entries()) {
-      const { source, due } = await world();
-      const failed = (last: number) => Array.from({ length: i + 1 }, (_, k) => last + k);
-      const base = { outcome: "fetch_failed", status: "failing", full: 60 };
-      source(1, { ...base, fetched: wait, failed: failed(wait) });
-      source(2, { ...base, fetched: wait - 1, failed: failed(wait - 1) });
-      const list = await due();
-      expect(list.map((s) => s.id)).toEqual([1]);
-      expect(list[0]!.failing).toBe(true);
+      for (const outcome of ["fetch_failed", "loaded"]) {
+        // Pages that load without ever making a whole listing wait too, from the second day.
+        if (outcome === "loaded" && i === 0) continue;
+        const { source, due } = await world();
+        const tries = (last: number) => Array.from({ length: i + 1 }, (_, k) => last + k);
+        const o = { outcome, full: 60 };
+        source(1, { ...o, fetched: wait, tried: tries(wait) });
+        source(2, { ...o, fetched: wait - 1, tried: tries(wait - 1) });
+        const list = await due();
+        expect(list.map((s) => s.id)).toEqual([1]);
+        expect(list[0]).toMatchObject({ failing: outcome === "fetch_failed", full: false });
+      }
     }
   });
 
-  it("forgets failures from before the source last answered", async () => {
-    const { db, source, due } = await world();
-    source(1, { fetched: 1, outcome: "fetch_failed", status: "failing", failed: [1, 40, 41, 42] });
-    await db
-      .prepare(
-        `INSERT INTO flow_runs (flow, subject_id, status, ran_at)
-         VALUES ('meetings_load', 'meeting_source:1', 'loaded', ?)`,
-      )
-      .bind(day(13))
-      .run();
-    expect((await due()).map((s) => s.id)).toEqual([1]);
+  it("still lists a source the same day when its load was cut short or a dry run", async () => {
+    const { source, due } = await world();
+    source(1, { fetched: 0, tried: [0], full: 60 });
+    source(2, { fetched: 0, tried: [0] });
+    expect((await due()).map((s) => [s.id, s.full])).toEqual([
+      [1, true],
+      [2, true],
+    ]);
+  });
+
+  it("does not count the last page of a complete load, or tries before they were recorded", async () => {
+    const { source, due } = await world();
+    source(1, { fetched: 1, outcome: "fetch_failed", tried: [1, 7], full: 7 });
+    source(2, { fetched: 1, outcome: "fetch_failed", tried: [1, 300, 301, 302] });
+    expect((await due()).map((s) => s.id)).toEqual([1, 2]);
   });
 
   it("counts late sources, those waiting for their next try included", async () => {
     const { db, source } = await world();
     source(1, { fetched: 7, full: 7 });
     source(2, { fetched: 8, full: 8 });
-    source(3, { fetched: 1, outcome: "fetch_failed", failed: [1, 2, 3], full: 30 });
-    source(4, { fetched: 1, outcome: "fetch_failed", failed: [1, 2, 3] });
+    source(3, { fetched: 1, outcome: "fetch_failed", tried: [1, 2, 3], full: 30 });
+    source(4, { fetched: 1, outcome: "fetch_failed", tried: [1, 2, 3] });
     source(5, { fetched: 9, status: "shared" });
-    expect(await countLateMeetingSources(db, { now: NOW })).toEqual({ sources: 4, late: 3 });
+    source(6, { fetched: 0, tried: [0, 3] }); // pages of it load, never the whole
+    expect(await countLateMeetingSources(db, { now: NOW })).toEqual({ sources: 5, late: 4 });
   });
 
   it("filters by platform and pages by id", async () => {
@@ -217,12 +226,12 @@ describe("reloadReport", () => {
   it("is one line, and no problem when the day went well", () => {
     expect(report(ok)).toEqual({
       line:
-        "Meetings reload 2026-12-22: 510 due, 505 read whole, 0 left | " +
+        "Meetings reload 2027-06-22: 510 due, 505 read whole, 0 left | " +
         "1,200 new, 300 changed, 7 withdrawn | held by the 25% rule: 1 | " +
         "failed 3, no answer 2 | not read whole for 8 days: 55 of 3,040 sources | 41 min",
       problem: false,
     });
-    expect(report({ ...ok, left: 40, oldestLeft: "2026-12-15" }).problem).toBe(false);
+    expect(report({ ...ok, left: 40, oldestLeft: "2027-06-15" }).problem).toBe(false);
   });
 
   it("says PROBLEM and why", () => {
@@ -231,7 +240,7 @@ describe("reloadReport", () => {
       [{ errors: 2 }, "2 script errors"],
       [{ truncated: 1 }, "1 listings longer than a load reads"],
       [{ complete: 400 }, "110 of 510 sources not read whole"],
-      [{ left: 9, oldestLeft: "2026-12-14" }, "a source last read whole on 2026-12-14 still waits"],
+      [{ left: 9, oldestLeft: "2027-06-14" }, "a source last read whole on 2027-06-14 still waits"],
     ] as const) {
       const r = report({
         ...ok,

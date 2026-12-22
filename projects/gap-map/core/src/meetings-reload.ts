@@ -21,7 +21,7 @@ export const RECENT_DAYS_BACK = 30;
 export const FULL_EVERY_DAYS = 28;
 /** A source whose last complete load is this old, and still waits after a run, is a problem. */
 export const RELOAD_LATE_DAYS = 8;
-/** Days until a failing source is asked again, by the days it failed on since it last answered. */
+/** Days until a source that is not read whole is asked again, by the days tried since it last was. */
 export const RELOAD_RETRY_DAYS = [1, 2, 4, 8, 16] as const;
 /** Minutes after which no new source is started, and after which the loader is killed. */
 export const RELOAD_MAX_MINUTES = 100;
@@ -64,6 +64,13 @@ const lastComplete = (and = "") =>
   `(SELECT MAX(c.ran_at) FROM flow_runs c
     WHERE c.flow = ?1 AND c.subject_id = 'meeting_source:' || ms.id ${and})`;
 
+/** Complete loads are on record after this day; what was loaded until then counts as whole. */
+export const COMPLETE_RECORDED_AFTER = "2026-12-22";
+/** SQL: the days source `listed` was loaded, or failed to, since its last complete load. */
+const TRIED = `SELECT COUNT(DISTINCT substr(f.ran_at, 1, 10)) FROM flow_runs f
+  WHERE f.flow = ?3 AND f.subject_id = 'meeting_source:' || listed.id
+    AND substr(f.ran_at, 1, 10) > MAX('${COMPLETE_RECORDED_AFTER}', COALESCE(substr(complete_at, 1, 10), ''))`;
+
 /**
  * Has a new FULL_EVERY_DAYS-day period begun for this source since `lastFull`? Periods start on a
  * day set by the id, so the year-long listings of all sources never fall due in the same days.
@@ -77,10 +84,10 @@ export function fullIsDue(id: number, lastFull: string | null, today: string): b
 
 /**
  * The sources to list today, a page in id order after `afterId` (sort the whole list with
- * byLastComplete). One with no complete load on record is due whatever was read of it: a load cut
- * short, or a sweep's dry run, is no complete load. One whose last answer was a failure waits
- * RELOAD_RETRY_DAYS by the failed days since it last answered. Read every page before loading any:
- * a load takes its source off the list.
+ * byLastComplete). A load cut short, or a sweep's dry run, is no complete load: its source is still
+ * due. One that failed, or was tried on more than one day since its last complete load, waits
+ * RELOAD_RETRY_DAYS by those days. (No answer at all is not recorded, so it is asked daily.) Read
+ * every page before loading any: a load takes its source off the list.
  */
 export async function listDueMeetingSources(
   db: D1Database,
@@ -90,7 +97,7 @@ export async function listDueMeetingSources(
   const limit = Math.min(Math.max(opts.limit ?? MAX_DUE_SOURCES_PAGE, 1), MAX_DUE_SOURCES_PAGE);
   const { results } = await db
     .prepare(
-      `WITH src AS (
+      `WITH listed AS (
          SELECT ms.id, ms.platform, ms.tenant, ms.last_fetched_at,
                 COALESCE(ms.last_outcome IN ('fetch_failed', 'parse_failed'), 0) failing,
                 ${lastComplete()} complete_at,
@@ -99,21 +106,17 @@ export async function listDueMeetingSources(
                  WHERE c.flow = ?1 AND c.subject_id = 'meeting_source:' || ms.id
                  ORDER BY c.id DESC LIMIT 1) empty
          ${LOADABLE} AND ms.id > ?4
+       ), src AS (
+         SELECT *, (${TRIED}) tried, (${TRIED} AND substr(f.ran_at, 1, 10) < ?5) tried_before
+         FROM listed
        )
-       SELECT id, platform, tenant, failing, empty,
+       SELECT id, platform, tenant, failing, empty, tried_before,
               substr(COALESCE(complete_at, last_fetched_at), 1, 10) last_complete,
               substr(full_at, 1, 10) last_full
        FROM src
        WHERE CASE
-         WHEN failing THEN
-           date(last_fetched_at, '+' || (
-             SELECT ${retryDays("COUNT(DISTINCT substr(f.ran_at, 1, 10))")} FROM flow_runs f
-             WHERE f.flow = ?3 AND f.subject_id = 'meeting_source:' || src.id
-               AND f.status <> 'loaded'
-               AND f.ran_at > COALESCE((SELECT MAX(l.ran_at) FROM flow_runs l
-                 WHERE l.flow = ?3 AND l.subject_id = 'meeting_source:' || src.id
-                   AND l.status = 'loaded'), '')
-           ) || ' days') <= ?5
+         WHEN failing OR tried > 1 THEN
+           date(last_fetched_at, '+' || ${retryDays("tried")} || ' days') <= ?5
          WHEN complete_at IS NULL THEN 1
          ELSE date(complete_at, '+${RELOAD_AFTER_DAYS} days') <= ?5
        END
@@ -135,11 +138,13 @@ export async function listDueMeetingSources(
       last_full: string | null;
       failing: number;
       empty: number | null;
+      tried_before: number;
     }>();
   return results.flatMap((r) => {
     if (!isMeetingPlatform(r.platform)) return [];
-    // An empty month marks nothing (recordMeetingListingComplete); the year says more.
-    const full = r.empty === 1 || fullIsDue(r.id, r.last_full, today);
+    // An empty month marks nothing (recordMeetingListingComplete); the year says more. A try that
+    // did not get through leaves the year for later: what is coming up matters first.
+    const full = r.tried_before === 0 && (r.empty === 1 || fullIsDue(r.id, r.last_full, today));
     return [
       {
         id: r.id,
@@ -161,7 +166,7 @@ export function reloadSince(full: boolean, now: Date): string {
 
 /**
  * How many sources are read at all, and how many of them were last read whole RELOAD_LATE_DAYS or
- * more ago (never, if no load ever answered): failing sources too, which the due list leaves out
+ * more ago, or never: failing sources too, which the due list leaves out
  * between tries.
  */
 export async function countLateMeetingSources(
@@ -172,7 +177,8 @@ export async function countLateMeetingSources(
     .prepare(
       `SELECT COUNT(*) sources, SUM(at <= ?3) late FROM (
          SELECT substr(COALESCE(${lastComplete()},
-           CASE WHEN ms.last_outcome = 'loaded' THEN ms.last_fetched_at END, ''), 1, 10) at
+           CASE WHEN ms.last_outcome = 'loaded'
+             AND substr(ms.last_fetched_at, 1, 10) <= '${COMPLETE_RECORDED_AFTER}' THEN ms.last_fetched_at END, ''), 1, 10) at
          ${LOADABLE})`,
     )
     .bind(

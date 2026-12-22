@@ -74,7 +74,6 @@ import {
   checkMeetingDates,
   isMeetingPlatform,
   parseSourcesTsv,
-  reloadSince,
   WITHDRAWAL_MAX_SHARE,
   meetingListingUrl,
   meetingLoadQueue,
@@ -357,13 +356,12 @@ const refusals = new RefusalStop();
 const outOfTime = () => maxMinutes > 0 && Date.now() - startedAt >= maxMinutes * 60_000;
 const left = [];
 
-/** `again`: the same source once more, from RECENT_DAYS_BACK, after its year was too long. */
-async function loadSource(source, again = false) {
-  if (!again && (outOfTime() || refusals.stopped(source.platform))) {
+async function loadSource(source) {
+  if (outOfTime() || refusals.stopped(source.platform)) {
     left.push(source);
     return;
   }
-  if (!again) totals.sources++;
+  totals.sources++;
   const since = source.since ?? defaultSince;
   const accept =
     source.platform === "agendacenter" ? "text/html,*/*;q=0.8" : "application/json,*/*;q=0.5";
@@ -377,9 +375,6 @@ async function loadSource(source, again = false) {
       // More pages than a run reads: report it, never pass it off as the whole listing.
       totals.truncated++;
       process.stderr.write(`source ${source.id}: stopped after ${maxPages} pages\n`);
-      // The daily reload still has to see what is coming up: the month alone, now.
-      if (source.full === true && !again)
-        await loadSource({ ...source, since: reloadSince(false, new Date()) }, true);
       return;
     }
     let result = await politeGet(url, accept, source.platform);
@@ -544,18 +539,13 @@ const progress = setInterval(() => {
     `progress ${Math.round((Date.now() - startedAt) / 60_000)} min: ${done} of ${sources.length} sources started, ${totals.complete} read whole, ${totals.failures} failed\n`,
   );
 }, progressMinutes * 60_000);
-await runHostQueues(
-  queues,
-  hostSlots,
-  (s) => loadSource(s),
-  (source, err) => {
-    totals.failures++;
-    totals.errors++;
-    process.stderr.write(
-      `source ${source.id} (${source.platform} ${source.tenant}): ${err.message}\n`,
-    );
-  },
-);
+await runHostQueues(queues, hostSlots, loadSource, (source, err) => {
+  totals.failures++;
+  totals.errors++;
+  process.stderr.write(
+    `source ${source.id} (${source.platform} ${source.tenant}): ${err.message}\n`,
+  );
+});
 clearInterval(progress);
 if (dryRun)
   writeFileSync(

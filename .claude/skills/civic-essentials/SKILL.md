@@ -697,13 +697,15 @@ document text; local-government copyright varies by state.
    `ADMIN_SECRET=proxy-injected GAPMAP_API_URL=... node projects/gap-map/scripts/meetings-reload.mjs`
    (run it in the background: up to 100 minutes, killed at 115). It lists every source not read whole
    for `RELOAD_AFTER_DAYS` (6) days, the oldest first, from 30 days back to as far ahead as the
-   platform lists, and a year back once in 28 days (each source on its own days); a failing source
-   is asked after 1, 2, 4, 8, then 16 days. The last line is the report; `PROBLEM` (exit 1) says why
+   platform lists, and a year back once in 28 days (each source on its own days); a source that
+   fails, or is never read whole, is asked after 1, 2, 4, 8, then 16 days, for the month only until it is
+   read whole (one that gives no answer at all is asked daily). The last line is the report; `PROBLEM` (exit 1) says why
    someone has to look. Exit 3: another load wrote in the last 5 minutes. A stopped run is resumed by
    running it again. `--count` says what is due and asks no platform; `--sweep-dry-run FILE` marks
    nothing (the sources stay due). The report also counts the sources not read whole for 8 days, failing ones included. Until
    the first pass has been through every source it says PROBLEM (a source still waits): run it again.
-   `agenda-reread.mjs` and this never run together (each sees the other as busy). New sources come from `--refresh` or
+   `agenda-reread.mjs` and this never run together (each sees the
+   other as busy, and exits 3 for the day): schedule them two hours or more apart. New sources come from `--refresh` or
    `meetings-discover.mjs`, not from this. Rules: `core/src/meetings-reload.ts`.
 3. **Dry run first** (no admin key, nothing written): `--sources sources.tsv --out DIR` with lines
    `id<TAB>platform<TAB>tenant`; read `DIR/summary.json`. The same `--sources` file without
