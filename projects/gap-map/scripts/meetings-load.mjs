@@ -26,14 +26,19 @@
 // Withdrawn meetings (migration 0021): after a source's listing is read in full — every page
 // loaded, nothing truncated, no failure — the loader posts /admin/meetings/complete, and meetings
 // in the window the load no longer listed are marked withdrawn (core recordMeetingListingComplete;
-// Legistar, CivicClerk and eScribe only). --no-sweep skips that step.
+// Legistar, CivicClerk and eScribe only). --no-sweep skips that step. Each source with something to
+// mark, or held by the 25% rule, gets a `sweep` line.
+//   --sweep-dry-run FILE   load as usual, but mark nothing: the lines say what a sweep would mark,
+//                          and every sweep is saved to FILE
+//   --apply-sweeps FILE    post the sweeps saved there, and nothing else: no site is asked. Safe
+//                          later too: a meeting some load listed since is not marked
 //
 // Etiquette, never relaxed: our real User-Agent; robots.txt honoured per host (our group, else
 // `*`; Crawl-delay, at least 2 s between requests to one host); a wall (401/403/429 or a challenge
 // page) is recorded as a fetch failure and never worked around; at most MAX_PAGES pages a source.
 // An AgendaCenter site whose https gives no answer is read once over http (agendaCenterHttpUrl);
 // TLS checks are never relaxed, and no cookie or credential is ever sent.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
@@ -58,6 +63,7 @@ import {
   checkMeetingDates,
   isMeetingPlatform,
   parseSourcesTsv,
+  WITHDRAWAL_MAX_SHARE,
   meetingListingUrl,
   meetingLoadQueue,
   nextListingUrl,
@@ -82,6 +88,8 @@ const limit = Number(limitArg ?? "50");
 const yearAgo = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
 const since = option(args, "since", yearAgo);
 const sweep = !args.includes("--no-sweep");
+const sweepsFile = option(args, "sweep-dry-run", undefined);
+const applyFile = option(args, "apply-sweeps", undefined);
 const hostSlots = Number(option(args, "hosts", "1"));
 if (!Number.isInteger(hostSlots) || hostSlots < 1 || hostSlots > 32) {
   process.stderr.write("--hosts must be an integer from 1 to 32\n");
@@ -106,6 +114,10 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) {
 const dryRun = outDir !== undefined;
 if (dryRun && sourcesFile === undefined) {
   process.stderr.write("--out (dry run) needs --sources FILE\n");
+  process.exit(2);
+}
+if (sweepsFile !== undefined && (dryRun || !sweep || applyFile !== undefined)) {
+  process.stderr.write("--sweep-dry-run goes without --out, --no-sweep and --apply-sweeps\n");
   process.exit(2);
 }
 const admin = dryRun ? null : adminClient(args);
@@ -218,6 +230,8 @@ const totals = {
   swept: 0,
   withdrawn: 0,
   suspicious: 0,
+  // --sweep-dry-run: the meetings the sweeps would mark.
+  wouldWithdraw: 0,
 };
 const addDateFlags = (counts) => {
   for (const f of MEETING_DATE_FLAGS) totals.dateFlags[f] += counts?.[f] ?? 0;
@@ -348,20 +362,56 @@ async function loadSource(source) {
     truncated: false,
   });
   if (!body) return;
-  const done = await api("POST", "/admin/meetings/complete", body);
+  if (sweepsFile !== undefined)
+    appendFileSync(
+      sweepsFile,
+      `${JSON.stringify({ platform: source.platform, tenant: source.tenant, body })}\n`,
+    );
+  await postSweep(source, body);
+}
+
+/** Posts one source's sweep (or its dry run) and says what it marked, would mark, or held. */
+async function postSweep(source, body) {
+  const dry = sweepsFile !== undefined;
+  const done = await api(
+    "POST",
+    "/admin/meetings/complete",
+    dry ? { ...body, dry_run: true } : body,
+  );
+  if (dry && done.outcome === "swept") {
+    process.stderr.write(
+      `source ${source.id}: the api does not know dry runs and marked ${done.withdrawn} meetings; stopped\n`,
+    );
+    process.exit(1);
+  }
   if (done.outcome === "swept") totals.swept++;
+  totals.withdrawn += done.withdrawn ?? 0;
+  const say = (text) =>
+    process.stdout.write(`sweep ${source.id} ${source.platform} ${source.tenant}: ${text}\n`);
   if (done.reason === "suspicious") {
     totals.suspicious++;
-    process.stderr.write(
-      `source ${source.id}: not swept, ${done.unseen} of its meetings unlisted (suspicious)\n`,
-    );
+    const share = Math.round(WITHDRAWAL_MAX_SHARE * 100);
+    say(`held by the ${share}% rule, ${done.unseen} of ${done.unseen + done.listed} not listed`);
   }
-  totals.withdrawn += done.withdrawn ?? 0;
+  const marked = dry ? (done.outcome === "would_sweep" ? done.unseen : 0) : (done.withdrawn ?? 0);
+  if (dry) totals.wouldWithdraw += marked;
+  if (marked > 0)
+    say(`${dry ? "would mark" : "marked"} ${marked} (${done.undetailed ?? 0} with no details row)`);
 }
 
 // ── Main ───────────────────────────────────────────────────────────────────────────────────
 
+if (applyFile !== undefined) {
+  for (const line of readFileSync(applyFile, "utf8").split("\n").filter(Boolean)) {
+    const { platform: p, tenant, body } = JSON.parse(line);
+    await postSweep({ id: body.meeting_source_id, platform: p, tenant }, body);
+  }
+  process.stdout.write(`done ${JSON.stringify(totals)}\n`);
+  process.exit(0);
+}
+
 let sources;
+if (sweepsFile !== undefined) writeFileSync(sweepsFile, "");
 if (dryRun) mkdirSync(outDir, { recursive: true });
 if (sourcesFile !== undefined) {
   // Every listed source unless --limit is given (parseSourcesTsv).
