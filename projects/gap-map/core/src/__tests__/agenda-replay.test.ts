@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ParsedAgenda, ParsedAgendaItem } from "../agenda-items.js";
-import { REPLAY_FIELDS, diffParsedAgendas, tallyReplay } from "../agenda-replay.js";
+import {
+  REPLAY_FIELDS,
+  diffParsedAgendas,
+  sectionChangesOf,
+  tallyReplay,
+} from "../agenda-replay.js";
 
 const item = (id: string, over: Partial<ParsedAgendaItem> = {}): ParsedAgendaItem => ({
   vendorItemId: id,
@@ -23,6 +28,30 @@ const agenda = (items: ParsedAgendaItem[]): ParsedAgenda => ({
   items,
   dropped: 0,
   recognized: true,
+});
+
+describe("sectionChangesOf", () => {
+  it("names lost, moved and gained sections, and no dropped, added or unchanged row", () => {
+    const before = [
+      item("1", { section: "A" }),
+      item("2", { section: "A" }),
+      item("3"),
+      item("4", { section: "A" }),
+      item("5", { section: "A" }),
+    ];
+    const after = [
+      item("1"),
+      item("2", { section: "B" }),
+      item("3", { section: "C" }),
+      item("4", { section: "A" }),
+      item("6", { section: "A" }),
+    ];
+    expect(sectionChangesOf(agenda(before), agenda(after))).toEqual([
+      { vendorItemId: "1", kind: "lost", before: "A", after: null },
+      { vendorItemId: "2", kind: "moved", before: "A", after: "B" },
+      { vendorItemId: "3", kind: "gained", before: null, after: "C" },
+    ]);
+  });
 });
 
 describe("diffParsedAgendas", () => {

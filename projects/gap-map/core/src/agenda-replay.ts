@@ -56,6 +56,28 @@ export function diffParsedAgendas(before: ParsedAgenda, after: ParsedAgenda): Re
   };
 }
 
+/** How a changed row's section moved: it had one and has none, has another, or had none. */
+export type ReplaySectionKind = "lost" | "moved" | "gained";
+
+/** The changed rows whose section differs, by kind (what the reshape gate judges). */
+export function sectionChangesOf(
+  before: ParsedAgenda,
+  after: ParsedAgenda,
+): {
+  vendorItemId: string;
+  kind: ReplaySectionKind;
+  before: string | null;
+  after: string | null;
+}[] {
+  const b = new Map(after.items.map((i) => [i.vendorItemId, i.section]));
+  return before.items.flatMap((i) => {
+    const now = b.get(i.vendorItemId);
+    if (now === undefined || now === i.section) return [];
+    const kind = now === null ? "lost" : i.section === null ? "gained" : "moved";
+    return [{ vendorItemId: i.vendorItemId, kind, before: i.section, after: now }];
+  });
+}
+
 /** The replay's totals over many answers. */
 export interface ReplayTally {
   answers: number;

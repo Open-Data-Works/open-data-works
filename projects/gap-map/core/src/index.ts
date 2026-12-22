@@ -2185,8 +2185,13 @@ export { EVIDENCE_ROLES, liveMeeting, meetingDifferences } from "./check-meeting
 export type { EvidencePage, EvidenceRole, EvidenceUrl } from "./check-meetings.js";
 
 // Parser replay (scripts/agenda-items-replay.mjs): a parser change measured on stored answers.
-export { REPLAY_FIELDS, diffParsedAgendas, tallyReplay } from "./agenda-replay.js";
-export type { ReplayDiff, ReplayField, ReplayTally } from "./agenda-replay.js";
+export {
+  REPLAY_FIELDS,
+  diffParsedAgendas,
+  sectionChangesOf,
+  tallyReplay,
+} from "./agenda-replay.js";
+export type { ReplayDiff, ReplayField, ReplaySectionKind, ReplayTally } from "./agenda-replay.js";
 
 // The gate before a reshape is applied (scripts/agenda-items-reshape.mjs --gate).
 export {

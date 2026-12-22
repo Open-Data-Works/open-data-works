@@ -14,14 +14,20 @@
 //
 // --ids: one snapshot id per line (a seeded draw of the answers behind live items). Answers are
 // fetched one at a time with backoff (lib/retry.mjs: D1 may be overloaded) and cached, so a rerun
-// is offline. --samples N writes N changed rows (ids, old and new number and section) to
+// is offline. Sections lost, moved and gained are counted per tenant, and every such row is
+// written to $D/sections.json (text: read them there). --samples N writes N changed rows (ids, old and new number and section) to
 // $D/samples.json for a hand look; they never go into git.
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
-import { diffParsedAgendas, parseAgendaItems, tallyReplay } from "../core/dist/index.js";
+import {
+  diffParsedAgendas,
+  parseAgendaItems,
+  sectionChangesOf,
+  tallyReplay,
+} from "../core/dist/index.js";
 
 logUncaught();
 const args = process.argv.slice(2);
@@ -86,6 +92,7 @@ const tenantOf = (url) =>
 
 const diffs = [];
 const changedRows = [];
+const sectionRows = [];
 let missing = 0;
 for (const [n, id] of ids.entries()) {
   const snap = await answer(id);
@@ -113,6 +120,8 @@ for (const [n, id] of ids.entries()) {
   else if (after === null) diff = "new_failed";
   else {
     diff = diffParsedAgendas(before, after);
+    for (const c of sectionChangesOf(before, after))
+      sectionRows.push({ tenant: group, snapshot: Number(id), ...c });
     if (changedRows.length < samples) {
       const a = new Map(before.items.map((i) => [i.vendorItemId, i]));
       const b = new Map(after.items.map((i) => [i.vendorItemId, i]));
@@ -148,7 +157,11 @@ const meetings = diffs
     dropped: d.diff.dropped,
     added: d.diff.added,
   }));
-const report = { platform, ids: ids.length, missing, ...tally, meetings };
+const sections = {};
+for (const { tenant, kind } of sectionRows)
+  (sections[tenant] ??= { lost: 0, moved: 0, gained: 0 })[kind]++;
+writeFileSync(join(dir, "sections.json"), `${JSON.stringify(sectionRows, null, 1)}\n`);
+const report = { platform, ids: ids.length, missing, ...tally, sections, meetings };
 writeFileSync(join(dir, "replay.json"), `${JSON.stringify(report, null, 1)}\n`);
 if (samples > 0)
   writeFileSync(
