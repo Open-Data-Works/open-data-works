@@ -29,7 +29,8 @@
 // Legistar, CivicClerk and eScribe only). --no-sweep skips that step. Each source with something to
 // mark, or held by the 25% rule, gets a `sweep` line.
 //   --sweep-dry-run FILE   load as usual, but mark nothing: the lines say what a sweep would mark,
-//                          and every sweep is saved to FILE
+//                          and every sweep is saved to FILE. With --due an existing FILE is kept
+//                          and its sources are skipped, so the same command resumes
 //   --apply-sweeps FILE    post the sweeps saved there, and nothing else: no site is asked. One
 //                          whose source was asked again since is not applied
 //
@@ -46,7 +47,7 @@
 // page) is recorded as a fetch failure and never worked around; at most MAX_PAGES pages a source.
 // An AgendaCenter site whose https gives no answer is read once over http (agendaCenterHttpUrl);
 // TLS checks are never relaxed, and no cookie or credential is ever sent.
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
@@ -479,7 +480,17 @@ if (applyFile !== undefined) {
 }
 
 let sources;
-if (sweepsFile !== undefined) writeFileSync(sweepsFile, "");
+/**
+ * Sources whose sweep FILE already holds. A dry run records no complete load, so --due lists them
+ * still: a resumed one goes on with the others and keeps FILE. Any other load starts FILE anew.
+ */
+const saved = new Set();
+if (sweepsFile !== undefined) {
+  if (due && existsSync(sweepsFile))
+    for (const line of readFileSync(sweepsFile, "utf8").split("\n").filter(Boolean))
+      saved.add(JSON.parse(line).body.meeting_source_id);
+  else writeFileSync(sweepsFile, "");
+}
 if (dryRun) mkdirSync(outDir, { recursive: true });
 if (sourcesFile !== undefined) {
   // Every listed source unless --limit is given (parseSourcesTsv).
@@ -496,6 +507,12 @@ if (sourcesFile !== undefined) {
     );
     sources.push(...page.items);
     after = page.next_after_id;
+  }
+  if (saved.size > 0) {
+    sources = sources.filter((s) => !saved.has(s.id));
+    process.stdout.write(
+      `skipped ${saved.size} sources whose sweeps ${sweepsFile} already holds\n`,
+    );
   }
   sources.sort(byLastComplete);
 } else {

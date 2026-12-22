@@ -1588,7 +1588,9 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", () => {
                 nextUrl: null,
                 listedIds: [String(posted.length)],
               }
-            : { outcome: "swept", withdrawn: 1, undetailed: 0 };
+            : posted.at(-1)!.body.dry_run === true
+              ? { outcome: "would_sweep", withdrawn: 0, unseen: 1, undetailed: 0 }
+              : { outcome: "swept", withdrawn: 1, undetailed: 0 };
         };
         res.end(JSON.stringify(answer()));
       });
@@ -1642,6 +1644,28 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", () => {
     due = [source(1, "broken"), source(2, "fine")];
     const r = await reload();
     expect(completes().map((b) => b.meeting_source_id)).toEqual([2]);
+    expect(last(r.stdout)).toContain("2 due, 1 read whole, 0 left");
+  });
+
+  it("resumes a sweep's dry run: keeps FILE and skips the sources saved in it", async () => {
+    const file = join(TREE, "resumed-sweeps.jsonl");
+    const ids = () =>
+      readFileSync(file, "utf8")
+        .split("\n")
+        .filter(Boolean)
+        .map(
+          (l) => (JSON.parse(l) as { body: { meeting_source_id: number } }).body.meeting_source_id,
+        );
+    // "broken" is not read whole, so nothing is saved for it and it is asked again.
+    due = [source(1, "one"), source(2, "broken")];
+    await reload(["--sweep-dry-run", file]);
+    expect(ids()).toEqual([1]);
+    expect(completes()).toMatchObject([{ meeting_source_id: 1, dry_run: true }]);
+    writeFileSync(log, "");
+    due = [source(1, "one"), source(2, "broken"), source(3, "three")];
+    const r = await reload(["--sweep-dry-run", file]);
+    expect(ids()).toEqual([1, 3]);
+    expect(readFileSync(log, "utf8")).not.toContain("one.");
     expect(last(r.stdout)).toContain("2 due, 1 read whole, 0 left");
   });
 
