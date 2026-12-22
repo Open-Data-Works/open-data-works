@@ -362,6 +362,8 @@ describe("POST /admin/meetings/reshape", () => {
     expect((await post(env().env, { platform: "escribe", after_id: -1 })).status).toBe(400);
     expect((await post(env().env, { platform: "escribe", limit: 0 })).status).toBe(400);
     expect((await post(env().env, { platform: "escribe", dry_run: "no" })).status).toBe(400);
+    expect((await post(env().env, { platform: "escribe", field: "title" })).status).toBe(400);
+    expect((await post(env().env, { platform: "escribe", field: "cancelled" })).status).toBe(200);
   });
 
   it("is a dry run unless told otherwise, and caps the page", async () => {

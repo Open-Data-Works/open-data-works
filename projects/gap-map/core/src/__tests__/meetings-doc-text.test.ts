@@ -41,6 +41,26 @@ const GORDON_AGENDA =
   "New Business Adjournment";
 
 describe("classifyDocText", () => {
+  it("reads the row's date through a scanner's l and spaces around slashes (2026-12-22)", () => {
+    const minutes = (date: string) =>
+      `DRAFT: 02.11.25 PORT VUE BOROUGH COUNCIL minutes ${date} meeting. Present were all members.`;
+    for (const date of ["of 2 /3/2025", "of 2 / 3 / 2025"]) {
+      expect(classifyDocText(row(), portVue, minutes(date)), date).toEqual({ verdict: "fits" });
+    }
+    const l3th = "PORT VUE BOROUGH COUNCIL filed 10/3/2025. On this, the l3th day of October 2025,";
+    expect(classifyDocText(row({ meeting_date: "2025-10-13" }), portVue, l3th)).toEqual({
+      verdict: "fits",
+    });
+    // Spaced two-digit numbers are lots and votes as often as dates.
+    expect(
+      classifyDocText(row(), portVue, "PORT VUE BOROUGH COUNCIL Lots 4 / 5 / 26 reviewed"),
+    ).not.toMatchObject({ verdict: "contradicts" });
+    // The same forms naming another day still contradict.
+    expect(
+      classifyDocText(row(), portVue, "PORT VUE BOROUGH COUNCIL minutes of 3 / 3 / 2025 meeting"),
+    ).toMatchObject({ verdict: "contradicts", reason: "other_date", detail: "2025-03-03" });
+  });
+
   it("the right document fits", () => {
     expect(classifyDocText(row(), portVue, PORT_VUE_AGENDA)).toEqual({ verdict: "fits" });
   });
