@@ -1637,7 +1637,8 @@ describe("parseLegistarItems", () => {
       expect(s.get("2.")).toBe("Recurring Agenda Items:");
       // "Consent Agenda\r\nItems on the consent agenda ..." (its motion approved) heads 5-15.
       for (const n of ["5.", "15."]) expect(s.get(n)).toBe("Consent Agenda");
-      expect(s.get("16.")).toBe("Departmental Items");
+      // Printed under its own district, one of the department rows (part 4, 6).
+      expect(s.get("16.")).toBe("District No. 3");
       for (const n of ["19.", "22.", "24."]) expect(s.get(n)).toBeNull();
       expect([...s.values()]).not.toContain("No New Business");
     });
@@ -6816,6 +6817,487 @@ describe("Legistar headings, part 3 (tasks/odw-v-legistar-headings-3)", () => {
         [2, null, "matter one", 10],
       ]);
       expect(t.get(2)).toBe("Resolutions");
+    });
+  });
+});
+
+describe("Legistar headings, part 4 (tasks/odw-v-legistar-check-3)", () => {
+  // Shapes read from stored answers; every title is a placeholder.
+  interface Cell {
+    /** Agenda place; null for a minutes-only row. */
+    seq: number | null;
+    num?: string | null;
+    title: string;
+    matter?: number | undefined;
+    flag?: number | undefined;
+    minutes?: number;
+  }
+  const parse = (rows: Cell[]) =>
+    parseLegistarItems(
+      JSON.stringify(
+        rows.map((r, i) => ({
+          EventItemId: i + 1,
+          EventItemAgendaSequence: r.seq,
+          EventItemMinutesSequence: r.minutes ?? r.seq,
+          EventItemAgendaNumber: r.num ?? null,
+          EventItemTitle: r.title,
+          EventItemMatterId: r.matter ?? null,
+          EventItemPassedFlag: r.flag ?? null,
+        })),
+      ),
+    ).items;
+  /** Rows in agenda order: [number, title, matter?, flag?]. */
+  const agenda = (rows: [string | null, string, (number | undefined)?, number?][]) =>
+    parse(rows.map(([num, title, matter, flag], i) => ({ seq: i + 1, num, title, matter, flag })));
+  const bySection = (items: ReturnType<typeof parse>) =>
+    Object.fromEntries(items.map((i) => [i.title, i.section]));
+
+  describe("1. an unnumbered heading that records a vote heads its items", () => {
+    it("when it prints the numbers it covers (Clark Co NV)", () => {
+      const s = bySection(
+        agenda([
+          ["3.", "Approval of minutes", 1, 1],
+          [null, "ROUTINE ACTION ITEMS (4 – 5):", undefined, 1],
+          ["4.", "matter four", 2],
+          ["5.", "matter five", 3],
+          ["6.", "matter six", 4],
+        ]),
+      );
+      expect(s["matter four"]).toBe("ROUTINE ACTION ITEMS (4 – 5):");
+      expect(s["matter five"]).toBe("ROUTINE ACTION ITEMS (4 – 5):");
+      // Outside the printed span.
+      expect(s["matter six"]).toBeNull();
+      expect(s["Approval of minutes"]).toBeNull();
+    });
+
+    it("when it is a name in capitals where the number is a dash (Castle Rock CO)", () => {
+      const s = bySection(
+        agenda([
+          ["-", "PLEDGE OF ALLEGIANCE"],
+          ["-", "COUNCIL COMMENTS", undefined, 1],
+          ["1.", "matter one", 1],
+          ["-", "TOWN MANAGER'S REPORT"],
+          ["2.", "matter two", 2],
+        ]),
+      );
+      expect(s["matter one"]).toBe("COUNCIL COMMENTS");
+      expect(s["matter two"]).toBe("TOWN MANAGER'S REPORT");
+    });
+
+    it("when its name says it holds several items (Clark Co NV, Kansas City MO)", () => {
+      const s = bySection(
+        agenda([
+          [null, "ROUTINE ACTION ITEMS", undefined, 1],
+          ["4.", "matter four", 1],
+          [null, "SAME DAY RESOLUTION(S)", undefined, 1],
+          [null, "matter five", 2],
+        ]),
+      );
+      expect(s["matter four"]).toBe("ROUTINE ACTION ITEMS");
+      expect(s["matter five"]).toBe("SAME DAY RESOLUTION(S)");
+    });
+
+    it("but not an act of its own in capitals (Duluth MN, Orland Park IL)", () => {
+      const s = bySection(
+        agenda([
+          [null, "ROLL CALL", undefined, 1],
+          [null, "PUBLIC COMMENTS", undefined, 1],
+          [null, "a request", 1],
+          [null, "PUBLIC HEARINGS"],
+          [null, "OPEN PUBLIC HEARING", undefined, 1],
+          [null, "a petition", 2],
+        ]),
+      );
+      expect(s["a request"]).toBeNull();
+      expect(s["a petition"]).toBe("PUBLIC HEARINGS");
+    });
+
+    it("only up to its printed last number, suffixed or not", () => {
+      const s = bySection(
+        agenda([
+          [null, "CONSENT AGENDA (1 - 2)", undefined, 1],
+          ["1.", "matter one", 1],
+          ["2A.", "matter two", 2],
+          ["3A.", "matter three", 3],
+        ]),
+      );
+      expect(s["matter two"]).toBe("CONSENT AGENDA (1 - 2)");
+      expect(s["matter three"]).toBeNull();
+    });
+
+    it("but not a voted motion that names items, prints a span or ends in (S)", () => {
+      for (const motion of [
+        "Motion to approve Items 1-2",
+        "MOTION TO EXCUSE ABSENT MEMBER(S)",
+        "APPROVAL OF ALL CONSENT ITEMS",
+        "EXCUSE ABSENT MEMBER(S)",
+        "REMOVAL OF CONSENT ITEMS",
+        "Removal of Items 1-2",
+      ]) {
+        const s = bySection(
+          agenda([
+            [null, "NEW BUSINESS"],
+            ["1.", "matter one", 1],
+            ["2.", "matter two", 2],
+            [null, motion, undefined, 1],
+            ["3.", "matter three", 3],
+          ]),
+        );
+        expect(s["matter three"], motion).toBe("NEW BUSINESS");
+      }
+      for (const act of ["COUNCIL VOTE TO EXTEND", "EXECUTIVE SESSION"]) {
+        const dashed = bySection(
+          agenda([
+            ["-", "NEW BUSINESS"],
+            ["1.", "matter one", 1],
+            ["-", act, undefined, 1],
+            ["2.", "matter two", 2],
+          ]),
+        );
+        expect(dashed["matter two"], act).toBe("NEW BUSINESS");
+      }
+    });
+
+    it("but not a voted act or motion", () => {
+      const s = bySection(
+        agenda([
+          [null, "NEW BUSINESS"],
+          ["1.", "matter one", 1],
+          [null, "MOTION TO EXTEND THE MEETING", undefined, 1],
+          ["2.", "matter two", 2],
+          [null, "Approve the list as read", undefined, 1],
+          ["3.", "matter three", 3],
+        ]),
+      );
+      expect(s["matter two"]).toBe("NEW BUSINESS");
+      expect(s["matter three"]).toBe("NEW BUSINESS");
+    });
+  });
+
+  describe("2. a heading numbered 'SEC. 7.' (Clark Co NV)", () => {
+    const s = bySection(
+      agenda([
+        ["SEC. 5.", "CONSENT AGENDA: Items No. 5 through No. 6", undefined, 1],
+        [null, "Public Works"],
+        ["5.", "matter five", 1],
+        [null, "END CONSENT AGENDA"],
+        ["SEC. 6.", "ITEMS TAKEN SEPARATELY FROM CONSENT AGENDA"],
+        ["SEC. 7.", "PUBLIC HEARINGS - 10 AM"],
+        ["7.", "matter seven", 2],
+        [null, "END PUBLIC HEARINGS"],
+        ["SEC. 8.", "BUSINESS ITEMS"],
+        ["8.", "matter eight", 3],
+      ]),
+    );
+    it("heads the items under it, its start time aside", () => {
+      expect(s["matter seven"]).toBe("PUBLIC HEARINGS - 10 AM");
+      expect(s["matter eight"]).toBe("BUSINESS ITEMS");
+    });
+    it("leaves a department under it as it was", () => {
+      expect(s["matter five"]).toBe("Public Works");
+    });
+  });
+
+  describe("3. a numbered act right over lettered files (Waukesha WI)", () => {
+    it("heads them, as approving the minutes does", () => {
+      const items = agenda([
+        ["3.", "Public Comment"],
+        ["4.", "Approval of Minutes"],
+        ["A.", "minutes file", 1, 1],
+        ["5.", "Approval of Payments"],
+        ["A.", "payments file", 2, 1],
+        ["6.", "Bids Received:"],
+        ["A.", "bids file", 3],
+        ["7.", "Adjourn"],
+      ]);
+      const s = bySection(items);
+      expect(s["payments file"]).toBe("Approval of Payments");
+      expect(items.find((i) => i.title === "payments file")?.itemNumber).toBe("5.A");
+      expect(s["minutes file"]).toBe("Approval of Minutes");
+    });
+    it("but not with another heading between, nor a call to order over a matter", () => {
+      const s = bySection(
+        agenda([
+          ["1.", "Call to Order"],
+          ["A.", "matter first", 1],
+          ["2.", "Adopt Agenda"],
+          [null, "Routine Agenda:"],
+          ["A.", "matter routine", 2],
+          ["3.", "Adjourn"],
+        ]),
+      );
+      expect(s["matter first"]).toBeNull();
+      expect(s["matter routine"]).toBe("Routine Agenda:");
+    });
+  });
+
+  describe("4. sections and their items both numbered 1, 2, 3 (Sandy UT)", () => {
+    it("puts each run that starts again under the section before it", () => {
+      const items = agenda([
+        ["1.", "Review of Previous Meetings"],
+        ["2.", "Program Year Updates"],
+        ["1.", "matter one", 1],
+        ["2.", "matter two", 2],
+        ["3.", "Regular Business"],
+        ["1.", "matter three", 3],
+        ["2.", "matter four", 4],
+        ["4.", "Staff Comments"],
+      ]);
+      const of = (t: string) => items.find((i) => i.title === t);
+      expect(of("matter two")).toMatchObject({
+        section: "Program Year Updates",
+        itemNumber: "2.2",
+      });
+      expect(of("matter three")).toMatchObject({ section: "Regular Business", itemNumber: "3.1" });
+    });
+    it("but not when the sections do not count on, or only one run starts again", () => {
+      for (const rows of [
+        [
+          ["1.", "Review of Previous Meetings"],
+          ["2.", "Program Year Updates"],
+          ["1.", "matter one", 1],
+          ["3.", "Regular Business"],
+        ],
+        [
+          ["1.", "Old Topics"],
+          ["1.", "matter one", 1],
+          ["5.", "New Topics"],
+          ["1.", "matter two", 2],
+          ["3.", "Late Topics"],
+        ],
+      ] as [string, string, number?][][])
+        expect(agenda(rows).find((i) => i.title === "matter one")).toMatchObject({
+          section: null,
+          itemNumber: "1.",
+        });
+    });
+  });
+
+  it("5. a voted consent heading heads its letter-suffixed items and stays an item (Fort Bragg CA)", () => {
+    const items = agenda([
+      [null, "AGENDA REVIEW"],
+      ["4.", "MATTERS FROM COUNCILMEMBERS"],
+      ["5.", "CONSENT CALENDAR", undefined, 1],
+      ["5A.", "matter one", 1, 1],
+      ["5B.", "matter two", 2, 1],
+      ["6.", "CONDUCT OF BUSINESS"],
+      ["6A.", "matter three", 3],
+    ]);
+    const s = bySection(items);
+    expect(s["matter two"]).toBe("CONSENT CALENDAR");
+    expect(s["matter three"]).toBe("CONDUCT OF BUSINESS");
+    expect(items.find((i) => i.title === "CONSENT CALENDAR")?.outcome).toBe("passed");
+  });
+
+  describe("6. a district's own heading", () => {
+    it("heads its items like a department (Oklahoma Co OK)", () => {
+      const s = bySection(
+        agenda([
+          [null, "Departmental Items"],
+          [null, "District No. 1"],
+          ["1.", "matter one", 1],
+          [null, "District No. 3"],
+          ["2.", "matter two", 2],
+          [null, "Assessor"],
+          ["3.", "matter three", 3],
+        ]),
+      );
+      expect(s["matter two"]).toBe("District No. 3");
+      expect(s["matter three"]).toBe("Assessor");
+    });
+    it("after a board's name, over unnumbered matters (DeKalb Co GA)", () => {
+      const s = bySection(
+        agenda([
+          ["H.", "PRELIMINARY ITEMS"],
+          ["I.", "ITEMS FOR DECISION BY THE BOARD"],
+          [null, "Board of Commissioners - District 3"],
+          [null, "matter one", 1],
+          [null, "Board of Commissioners - District 6"],
+          [null, "matter two", 2],
+          [null, "Chief Executive Office"],
+          [null, "matter three", 3],
+        ]),
+      );
+      expect(s["matter two"]).toBe("Board of Commissioners - District 6");
+      expect(s["matter three"]).toBe("Chief Executive Office");
+    });
+    it("and the numbered heading over the districts is not an item", () => {
+      const items = agenda([
+        ["I.", "ITEMS FOR DECISION BY THE BOARD"],
+        [null, "Board of Commissioners - District 3"],
+        [null, "matter one", 1],
+        [null, "Board of Commissioners - District 6"],
+        [null, "matter two", 2],
+      ]);
+      expect(items.map((i) => i.title)).toEqual(["matter one", "matter two"]);
+    });
+
+    it("and drops no numbered item with no file, in capitals or under a real section", () => {
+      const caps = agenda([
+        ["1.", "REZONING OF ELM STREET"],
+        [null, "Ward 2"],
+        ["2.", "REZONING OF OAK STREET"],
+        [null, "Ward 4"],
+        ["3.", "ADJOURN"],
+      ]);
+      expect(caps).toHaveLength(3);
+      const sectioned = agenda([
+        ["I.", "PUBLIC HEARINGS"],
+        [null, "District 1"],
+        ["1.", "Rezoning of Elm Street"],
+        [null, "District 2"],
+        ["2.", "Rezoning of Oak Street"],
+        [null, "District 3"],
+        ["3.", "matter three", 3],
+      ]);
+      expect(sectioned.map((i) => i.title)).toEqual([
+        "Rezoning of Elm Street",
+        "Rezoning of Oak Street",
+        "matter three",
+      ]);
+    });
+
+    it("but not a district printed after a numbered item with no file", () => {
+      const items = agenda([
+        [null, "PUBLIC HEARINGS"],
+        ["1.", "Rezoning of Elm Street"],
+        [null, "Ward 2"],
+        ["2.", "matter two", 2],
+        [null, "Ward 4"],
+        ["3.", "matter three", 3],
+      ]);
+      expect(items.map((i) => i.itemNumber)).toEqual(["1.", "2.", "3."]);
+      expect(items.slice(1).map((i) => i.section)).toEqual(["PUBLIC HEARINGS", "PUBLIC HEARINGS"]);
+    });
+
+    it("but not a district printed after an item as its place", () => {
+      const s = bySection(
+        agenda([
+          [null, "PUBLIC HEARINGS"],
+          ["1.", "matter one", 1],
+          [null, "District 4"],
+          ["2.", "matter two", 2],
+          [null, "District 2"],
+        ]),
+      );
+      expect(s["matter two"]).toBe("PUBLIC HEARINGS");
+    });
+  });
+
+  it("7. a member's surname, named as a chair in another heading, heads nothing (Columbus OH)", () => {
+    const s = bySection(
+      agenda([
+        [null, "FINANCE:  ROE-DOE, CHR.  POE, VICE CHR.  ALL MEMBERS"],
+        ["SR-1", "matter one", 1],
+        [null, "RULES & POLICY:  POE, CHR.  ROE-DOE, VICE CHR.  ALL MEMBERS"],
+        [null, "ROE-DOE"],
+        ["SR-2", "matter two", 2],
+        [null, "APPOINTMENTS"],
+        ["SR-3", "matter three", 3],
+      ]),
+    );
+    expect(s["matter two"]).toMatch(/^RULES & POLICY/);
+    expect(s["matter three"]).toBe("APPOINTMENTS");
+  });
+
+  it("7b. a committee named before its chair is still a heading", () => {
+    for (const first of ["FINANCE, CHAIR ROE", "COMMITTEE REPORTS: FINANCE, CHAIR ROE"]) {
+      const s = bySection(
+        agenda([
+          [null, first],
+          ["1.", "matter one", 1],
+          [null, "RESOLUTIONS"],
+          ["2.", "matter two", 2],
+          [null, "FINANCE"],
+          ["3.", "matter three", 3],
+        ]),
+      );
+      expect(s["matter three"], first).toBe("FINANCE");
+    }
+  });
+
+  it("approving the agenda does not head the files after it", () => {
+    const items = agenda([
+      ["1.", "Call to Order"],
+      ["2.", "Approval of Agenda"],
+      ["A.", "matter one", 1],
+      ["B.", "matter two", 2],
+      ["3.", "Adjourn"],
+    ]);
+    expect(items.map((i) => i.title)).toContain("Approval of Agenda");
+    expect(items.find((i) => i.title === "matter one")?.section).not.toBe("Approval of Agenda");
+  });
+
+  it("the document's title, its first line, heads nothing (Maui Co HI)", () => {
+    const s = bySection(
+      agenda([
+        [null, "A G E N D A"],
+        [null, "matter one", 1],
+        [null, "NEW BUSINESS"],
+        [null, "matter two", 2],
+      ]),
+    );
+    expect(s["matter one"]).toBeNull();
+    expect(s["matter two"]).toBe("NEW BUSINESS");
+    // Printed after other rows it may be a section of its own.
+    const later = bySection(
+      agenda([
+        [null, "PUBLIC COMMENT"],
+        [null, "AGENDA"],
+        ["1.", "matter one", 1],
+      ]),
+    );
+    expect(later["matter one"]).toBe("AGENDA");
+  });
+
+  describe("8. a row of the minutes", () => {
+    it("a 'Non Agenda' item sits under nothing (Coral Gables FL)", () => {
+      const items = parse([
+        { seq: 1, title: "DISCUSSION ITEMS" },
+        { seq: 2, num: "1.", title: "matter one", matter: 1 },
+        { seq: null, minutes: 3, num: "Non Agenda", title: "matter two", matter: 2, flag: 1 },
+      ]);
+      expect(bySection(items)["matter two"]).toBeNull();
+    });
+  });
+
+  describe("9. rows that are not items", () => {
+    it("keeps an item that starts with such a verb and prints a contact or link", () => {
+      const titles = [
+        "Use Permit UP-1, new restaurant. Staff: planner@example.org, 555-555-0100",
+        "Use of Force Policy update, documents at www.example.org",
+        "Call for a special election; notice at https://example.org/e",
+        "Join Regional Water Compact (https://example.org)",
+        "Watch Commander staffing report (www.example.org)",
+        "Watch by Night program report www.example.org",
+        "Use the meeting room fee schedule at www.example.org",
+      ];
+      const items = agenda(titles.map((t, i) => [`${i + 1}.`, t]));
+      expect(items.map((i) => i.title)).toEqual(titles);
+    });
+
+    it("drops numbered lines on how to attend or comment (Napa Co CA)", () => {
+      const titles = agenda([
+        [null, "How to Watch or Listen to the Meetings"],
+        ["1.", "Attend in-person at the location posted on the agenda."],
+        ["2.", "Watch on Zoom using the attendee link: https://example.org/j/1"],
+        ["3.", "Listen on Zoom by calling 1-555-555-0100"],
+        [null, "To submit a comment:"],
+        ["1.", "Email your comment to clerk@example.org. Emails received will be read."],
+        ["2.", "Use the Zoom attendee link: https://example.org/j/1"],
+        ["3.", "Call the Zoom phone number 1-555-555-0100"],
+        ["1.", "AGENDA REVIEW"],
+        ["2.", "Watch on Zoom safety: a staff report"],
+      ]).map((i) => i.title);
+      expect(titles).toEqual(["AGENDA REVIEW", "Watch on Zoom safety: a staff report"]);
+    });
+    it("drops an empty 'Tabled items' heading (Arapahoe Co CO)", () => {
+      const titles = agenda([
+        ["1.", "CALL TO ORDER"],
+        ["2.", "TABLED ITEMS"],
+        ["3.", "ADJOURN"],
+      ]).map((i) => i.title);
+      expect(titles).toEqual(["CALL TO ORDER", "ADJOURN"]);
     });
   });
 });
