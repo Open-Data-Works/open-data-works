@@ -888,7 +888,8 @@ verdict, note}]}` (≤ 50 a post; unknown ids refuse the post; a target the samp
      `core/src/meeting-flags.ts` (Legistar's status and comment are still tested in its parser);
      every load rewrites it. After a
      change there, run the same script with `--field cancelled` (writes only the flag). Never set the
-     flag from a document's text: the next load would undo it, and the text rules are not ready
+     flag from a document's text: the next load would undo it. `scripts/agenda-pdf-cancelled.mjs`
+     lists what stored agenda PDFs say (read-only); no rule may hide a minutes link
      (`docs/audits/meeting-flags-2026-12-22/README.md`).
 5. **Measure** with `GET /admin/meetings/status` (read-only): sources by platform and status, last
    fetch, meetings with agenda / minutes / video, upcoming, details, withdrawn, documents by kind,

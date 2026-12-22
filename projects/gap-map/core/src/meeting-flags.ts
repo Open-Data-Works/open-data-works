@@ -119,7 +119,7 @@ export function namedDays(text: string): string[] {
 }
 
 /** The months a text names in words (1-12). "may" is a month only beside a number: "may be cancelled". */
-function namedMonths(text: string): number[] {
+export function namedMonths(text: string): number[] {
   return MONTHS.flatMap((name, i) => {
     const re =
       i === 4 ? /(?<![a-z])may\.?\s{1,3}\d/i : new RegExp(`(?<![a-z])${name}(?![a-z])`, "i");

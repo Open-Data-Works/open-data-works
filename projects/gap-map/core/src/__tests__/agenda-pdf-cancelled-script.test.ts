@@ -51,6 +51,8 @@ beforeAll(async () => {
     asked.push(req.url ?? "");
     const id = /^\/receipts\/snapshot\/(\d+)$/.exec(req.url ?? "")?.[1] ?? "";
     const file = FILES[id];
+    // Snapshots from 1000 up: four of five fail.
+    if (Number(id) >= 1000 && Number(id) % 5 === 0) return res.end(FILES["2"]);
     if (req.headers.authorization !== "Bearer test-key" || file === undefined) {
       res.statusCode = 503;
       return res.end();
@@ -79,7 +81,11 @@ function run(rows: unknown[], extra: string[] = []) {
     delete env[k];
   const args = ["--sample", join(dir, "sample.json"), "--out", join(dir, "out.jsonl")];
   return new Promise<{ code: number | null; stdout: string; stderr: string }>((done) => {
-    const c = spawn(process.execPath, [SCRIPT, ...args, "--api", base, ...extra], { env });
+    const c = spawn(
+      process.execPath,
+      [SCRIPT, ...args, "--api", base, "--backoff-ms", "1", ...extra],
+      { env },
+    );
     let stdout = "";
     let stderr = "";
     c.stdout.on("data", (d: Buffer) => (stdout += d.toString()));
@@ -122,6 +128,24 @@ describe("agenda-pdf-cancelled.mjs", () => {
     expect(out.code).toBe(1);
     expect(asked).toHaveLength(5);
     expect(JSON.parse(out.stdout)).toMatchObject({ failed: 5, left: 15, stopped: true });
+  });
+
+  it("stops when most reads fail, though never five in a row", async () => {
+    const out = await run(
+      Array.from({ length: 200 }, (_, i) => row(1000 + i)),
+      ["--concurrency", "1"],
+    );
+    expect(out.code).toBe(1);
+    expect(asked).toHaveLength(20);
+  });
+
+  it("drops a half-written last line and reads that row again", async () => {
+    const whole = JSON.stringify({ meeting_id: 1, snapshot_id: 1, outcome: "cancelled" });
+    writeFileSync(join(dir, "out.jsonl"), `${whole}\n{"meeting_id":2,"snapshot_id":2,"outc`);
+    const out = await run([row(1), row(2)]);
+    expect(out.code, out.stderr).toBe(0);
+    expect(asked).toEqual(["/receipts/snapshot/2"]);
+    expect(lines().map((l) => l.meeting_id)).toEqual([1, 2]);
   });
 
   it("refuses a malformed sample or a run over the cap before any request", async () => {

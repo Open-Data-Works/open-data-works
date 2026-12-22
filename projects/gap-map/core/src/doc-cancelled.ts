@@ -1,7 +1,8 @@
 /**
  * Whether a meeting document's page 1 says the meeting on `date` was cancelled (tasks/odw-v-
- * meeting-flags). UNDER TEST: nothing writes a flag from it. scripts/agenda-pdf-cancelled.mjs runs
- * it over stored agenda PDFs for a blind check (docs/audits/meeting-flags-2026-12-22).
+ * meeting-flags). Nothing writes a flag from it: every load rewrites `meetings.cancelled`.
+ * scripts/agenda-pdf-cancelled.mjs runs it over stored agenda PDFs; blind check 30 of 30
+ * (docs/audits/meeting-flags-2026-12-22).
  *
  * Narrower than classifyDocText's `not_held` (meetings-doc-text.ts), which only holds a link back
  * and so also takes postponements and date changes. Conservative:
@@ -12,7 +13,7 @@
  *     December 9 agenda is about another meeting.
  * @module
  */
-import { namedDays } from "./meeting-flags.js";
+import { namedDays, namedMonths } from "./meeting-flags.js";
 
 /** The head: a notice says so at the top, an agenda's items about other meetings come later. */
 const HEAD_CHARS = 700;
@@ -33,23 +34,87 @@ const NOTICE_RE = new RegExp(
   "gi",
 );
 const STAMP_RE = /(?<![A-Za-z])CANCEL{1,2}ED(?![A-Za-z])/g;
-/** Beside the words: another meeting, or a condition ("If the meeting is cancelled ..."). */
+/** Before the words: another meeting, a denial or a condition ("If the meeting is cancelled ..."). */
 const NOT_THIS_RE =
-  /\b(?:if|unless|when|in\s+the\s+event|should|previous(?:ly)?|last|next|future|replac\w+|reschedul\w+\s+from|instead\s+of|in\s+lieu\s+of|discuss\w*|consider\w*|approv\w*|motion)\b[^.]*$/i;
+  /\b(?:not|never|if|unless|when|in\s+the\s+event|should|previous(?:ly)?|last|next|future|replac\w+|reschedul\w+\s+from|instead\s+of|in\s+lieu\s+of|discuss\w*|consider\w*|approv\w*|motion)\b[^.]*$/i;
+/** After the words: "will be cancelled if a quorum is not present". */
+const CONDITION_AFTER_RE = /^[^.]{0,40}?\b(?:if|unless|should|in\s+the\s+event)\b/i;
+/** A thing, not a meeting: "Notice of Contract Cancellation", "CANCELLED WARRANTS", "ITEM 5 CANCELED". */
+const THING =
+  "(?:contracts?|agreements?|leases?|warrants?|che(?:ck|que)s?|bonds?|permits?|licen[cs]es?|polic(?:y|ies)|insur\\w+|tax(?:es)?|purchase\\s+orders?|projects?|events?|items?(?:\\s+\\w{1,3})?)";
+const THING_BESIDE_RE = new RegExp(
+  `\\b${THING}\\W*cancel\\w*|\\bcancel\\w*(?:\\s+notice)?\\s+(?:from\\s+|of\\s+)?${THING}\\b`,
+  "i",
+);
+/** One part of a meeting. It counts only when the row is that part ("Work Session"). */
+const PART_RE =
+  /\b(work(?:\s+|-)?(?:session|shop)|(?:executive|closed|study|special|pre-?\w*)\s+session|(?:public\s+)?hearing)s?\W*(?:(?:has|have|is|was|will)\s+(?:been\s+|be\s+)?)?cancel/i;
+/** A body named as the one whose meeting is cancelled. */
+const BODY_RE =
+  /((?:[A-Z][\w&'’.-]*\s+){1,5}(?:Board|Commission|Committee|Council|Authority|BOARD|COMMISSION|COMMITTEE|COUNCIL|AUTHORITY))\s+(?:(?:regular|special)\s+)?(?:meeting|MEETING)\s+(?:(?:has|have|is|was|will)\s+(?:been\s+|be\s+)?)?cancel/i;
+const ORDINAL_DAY_RE = /\b(\d{1,2})(?:st|nd|rd|th)\b/gi;
 
-/** The words that say so, or null. */
-export function docSaysCancelled(pageText: string, date: string): string | null {
+const words = (t: string) =>
+  new Set(
+    (t.toLowerCase().match(/[a-z]{3,}/g) ?? []).filter(
+      (w) =>
+        !/^(?:the|and|for|city|town|county|village|township|regular|special|meeting|board|commission|committee|authority)$/.test(
+          w,
+        ),
+    ),
+  );
+
+/** `text` from the last day it names on, the nearest to the words that follow; all of it if none. */
+function fromNearestDay(text: string): { days: string[]; tail: string } {
+  const parts = text.split(" ");
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const tail = parts.slice(i).join(" ");
+    const days = namedDays(tail);
+    if (days.length > 0) return { days, tail };
+  }
+  return { days: [], tail: text };
+}
+
+/** Whether what stands around the words is about the meeting on `date`. */
+function isThisMeeting(said: string, after: string, date: string): boolean {
+  const day = date.slice(5);
+  const { days, tail } = fromNearestDay(said);
+  if (days.length > 0 && !days.includes(day)) return false;
+  // "January meeting cancelled", "the 23rd meeting is cancelled": another one, with no full day.
+  if (namedMonths(tail).some((m) => m !== Number(date.slice(5, 7)))) return false;
+  if ([...tail.matchAll(ORDINAL_DAY_RE)].some((m) => Number(m[1]) !== Number(date.slice(8))))
+    return false;
+  if (days.length > 0) return true;
+  const later = namedDays(after);
+  return later.length === 0 || later.includes(day);
+}
+
+/**
+ * The words that say so, or null. `listed` is the row's title and body: with it, a notice about one
+ * part of the meeting ("work session") or another body's meeting is told apart.
+ */
+export function docSaysCancelled(pageText: string, date: string, listed = ""): string | null {
   const text = pageText.replace(/\s+/g, " ").trim();
   const head = text.slice(0, HEAD_CHARS);
-  const day = date.slice(5);
-  if (!namedDays(head).includes(day)) return null;
+  if (!namedDays(head).includes(date.slice(5))) return null;
   const matches = [...head.matchAll(NOTICE_RE), ...head.slice(0, STAMP_CHARS).matchAll(STAMP_RE)];
   for (const m of matches) {
+    const end = m.index + m[0].length;
     const before = head.slice(Math.max(0, m.index - NEAR_CHARS), m.index);
-    if (NOT_THIS_RE.test(before)) continue;
-    const near = `${before}${m[0]}${head.slice(m.index + m[0].length, m.index + m[0].length + NEAR_CHARS)}`;
-    const days = namedDays(near);
-    if (days.length > 0 && !days.includes(day)) continue;
+    const after = head.slice(end, end + NEAR_CHARS);
+    const said = `${before}${m[0]}`;
+    if (NOT_THIS_RE.test(before) || /\bnot\b/i.test(m[0])) continue;
+    if (CONDITION_AFTER_RE.test(after)) continue;
+    if (THING_BESIDE_RE.test(`${said}${after.slice(0, 30)}`)) continue;
+    const part = PART_RE.exec(said)?.[1];
+    if (part && !listed.toLowerCase().includes(part.toLowerCase().replace(/\s+/g, " "))) continue;
+    const body = BODY_RE.exec(said)?.[1];
+    if (body && listed.trim()) {
+      const own = words(listed);
+      const named = [...words(body)];
+      if (named.length > 0 && !named.some((w) => own.has(w))) continue;
+    }
+    if (!isThisMeeting(said, after, date)) continue;
     return m[0];
   }
   return null;

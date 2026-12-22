@@ -33,6 +33,38 @@ describe("docSaysCancelled", () => {
     `Sample Board Agenda December 9, 2026 ${"1. Item ".repeat(100)} MEETING CANCELLED`,
   ])("not cancelled: %s", (t) => expect(says(t)).toBe(false));
 
+  const HEAD = "Sample City Council Regular Meeting Agenda December 9, 2026 6:00 PM";
+  it.each([
+    `${HEAD} THIS MEETING IS NOT CANCELLED`,
+    `${HEAD} MEETING HAS NOT BEEN CANCELED`,
+    `${HEAD} The December 23 meeting has been cancelled.`,
+    "Sample Board Special Meeting December 9, 2026. The December 2, 2026 meeting was cancelled and rescheduled to December 9, 2026.",
+    `${HEAD} The work session has been cancelled.`,
+    `${HEAD} The executive session was cancelled.`,
+    `${HEAD} CLOSED SESSION CANCELLED`,
+    `${HEAD} The Planning Commission meeting has been cancelled.`,
+    "SAMPLE CITY COUNCIL AGENDA December 9, 2026 6:00 PM 5:00 PM WORKSHOP - CANCELLED 6:00 PM REGULAR MEETING",
+    `${HEAD} The meeting will be cancelled if a quorum is not present.`,
+    `${HEAD} Meeting cancelled unless a quorum is present.`,
+    `${HEAD} Notice of Contract Cancellation`,
+    `${HEAD} Notice of Lease Cancellation, 12 Main St`,
+    `${HEAD} Cancellation notice from insurer`,
+    "SAMPLE CITY COUNCIL AGENDA December 9, 2026 1. CANCELLED WARRANTS",
+    "SAMPLE CITY COUNCIL AGENDA December 9, 2026 PUBLIC HEARING CANCELLED",
+    "SAMPLE CITY COUNCIL AGENDA December 9, 2026 ITEM 5 CANCELED",
+    `${HEAD} January meeting cancelled.`,
+    `${HEAD} The 23rd meeting is cancelled.`,
+  ])("held, whatever else is cancelled: %s", (t) =>
+    expect(docSaysCancelled(t, D, "Regular Meeting City Council")).toBeNull(),
+  );
+
+  it("reads a part or a body as the meeting when the row is that part or body", () => {
+    const work = "City Council Work Session Canceled. The work session for December 9, 2026";
+    expect(docSaysCancelled(work, D, "Council Work Session")).not.toBeNull();
+    const body = "December 9, 2026. The Planning Commission meeting has been cancelled.";
+    expect(docSaysCancelled(body, D, "Planning Commission")).not.toBeNull();
+  });
+
   it("stays fast on hostile input", () => {
     const t = Date.now();
     says(`December 9, 2026 ${"meeting ".repeat(50_000)}`);
