@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const core = vi.hoisted(() => ({
   searchGovernments: vi.fn(),
@@ -15,6 +15,7 @@ vi.mock("@gap-map/core", async (orig) => ({
 import { app, type Env } from "../index.js";
 import { resetPublicLimits } from "../middleware/public-limit.js";
 import {
+  COVERAGE_CACHE_MS,
   EXPORT_PER_MINUTE,
   SEARCH_PER_MINUTE,
   publicRouteDocs,
@@ -142,7 +143,9 @@ describe("public routes are read-only", () => {
 });
 
 describe("GET /v1/coverage", () => {
-  it("returns the counts, cached for 15 minutes", async () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("returns the counts, cached in memory", async () => {
     resetCoverageCache();
     const value = {
       total: 38736,
@@ -155,6 +158,28 @@ describe("GET /v1/coverage", () => {
     expect(res.headers.get("cache-control")).toContain("max-age=900");
     await get("/v1/coverage");
     expect(core.publicCoverage).toHaveBeenCalledTimes(1); // second call served from memory
+  });
+
+  it("counts again once the cache is an hour old, not before", async () => {
+    vi.useFakeTimers({ now: Date.parse("2026-12-22T00:00:00Z"), toFake: ["Date"] });
+    resetCoverageCache();
+    core.publicCoverage.mockImplementation(async () => ({ total: 1, items: [] }));
+    await get("/v1/coverage");
+    vi.setSystemTime(Date.now() + COVERAGE_CACHE_MS);
+    await get("/v1/coverage");
+    expect(core.publicCoverage).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(Date.now() + 1);
+    await get("/v1/coverage");
+    expect(core.publicCoverage).toHaveBeenCalledTimes(2);
+    expect(COVERAGE_CACHE_MS).toBe(60 * 60 * 1000);
+  });
+
+  it("does not keep a failed count", async () => {
+    resetCoverageCache();
+    core.publicCoverage.mockRejectedValueOnce(new Error("D1 overloaded"));
+    expect((await get("/v1/coverage")).status).toBe(503); // overloaded
+    core.publicCoverage.mockResolvedValue({ total: 2, items: [] });
+    expect(await (await get("/v1/coverage")).json()).toEqual({ total: 2, items: [] });
   });
 });
 

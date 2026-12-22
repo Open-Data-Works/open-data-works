@@ -47,8 +47,11 @@ export const PROFILE_PER_MINUTE = 60;
 export const EXPORT_PER_MINUTE = 10;
 export const COVERAGE_PER_MINUTE = 30;
 export const DICTIONARY_PER_MINUTE = 30;
-/** The coverage counts are recomputed at most this often per isolate (and cached by clients). */
-export const COVERAGE_CACHE_MS = 15 * 60 * 1000;
+/**
+ * The coverage counts are recomputed at most this often per isolate (and cached 15 minutes by
+ * clients). They read ~490,000 rows and move by a few governments an hour at most.
+ */
+export const COVERAGE_CACHE_MS = 60 * 60 * 1000;
 /** A government id is a short alphanumeric Census id; anything else is not looked up. */
 export const GOVERNMENT_ID_RE = /^[A-Za-z0-9]{1,20}$/;
 
@@ -192,6 +195,8 @@ export function publicRouteDocs() {
 
 const publicRoute = new Hono<{ Bindings: Env }>();
 
+// Only finished counts are kept, never the running read: on Workers a promise started by one request
+// may never settle for another (say, when the first client hangs up), and it would be kept for an hour.
 let coverageCache: { at: number; value: Coverage } | null = null;
 export function resetCoverageCache(): void {
   coverageCache = null;

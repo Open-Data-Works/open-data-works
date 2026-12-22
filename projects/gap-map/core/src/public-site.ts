@@ -1269,9 +1269,12 @@ const COVERAGE_ITEMS: readonly { key: string; label: string; sql: string }[] = [
   {
     key: "site_map",
     label: "with a site map",
-    sql: `SELECT COUNT(DISTINCT e.government_id) n FROM government_essentials e
-          JOIN governments g ON g.id = e.government_id AND g.is_active = 1
-          WHERE e.status = 'found'`,
+    // EXISTS stops at a government's first found category: 115,000 rows and 0.17 s, where counting
+    // distinct over every found cell read 273,000 in 0.78 s (2026-12-22).
+    sql: `SELECT COUNT(*) n FROM governments g
+          WHERE g.is_active = 1
+            AND EXISTS (SELECT 1 FROM government_essentials e
+                        WHERE e.government_id = g.id AND e.status = 'found')`,
   },
   {
     key: "water",

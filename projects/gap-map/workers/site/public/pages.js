@@ -32,7 +32,7 @@ async function coverage() {
       ),
       el("p", {
         class: "src",
-        text: "Source: GET /v1/coverage, recomputed at most every 15 minutes.",
+        text: "Source: GET /v1/coverage, recomputed at most once an hour.",
       }),
     );
   } catch {
