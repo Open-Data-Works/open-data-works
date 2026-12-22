@@ -73,7 +73,9 @@ function tenantReadings(tenant: string, state: string): TenantReading[] {
     for (const [w, county] of TENANT_PREFIXES)
       if (b.startsWith(w)) out.push({ name: b.slice(w.length), county });
     for (const [w, county] of TENANT_SUFFIXES)
-      if (b.endsWith(w)) out.push({ name: b.slice(0, -w.length), county });
+      // In Colorado a closing "co" is the state: `lakeco` does not say county.
+      if (b.endsWith(w) && !(w === "co" && st === "co" && b === whole))
+        out.push({ name: b.slice(0, -w.length), county });
   }
   return out.filter((r) => r.name.length >= (r.county === null ? MIN_BARE_NAME : 3));
 }
@@ -90,7 +92,8 @@ export function tenantSpells(tenant: string, state: string, g: GovName): boolean
  * The government of the state a vendor tenant names in place of `g`, or null. The tenant, less its
  * state and government words, must BE the other's name (never merely contain it) and must not be
  * `g`'s own, nor a shortened form of it: `grossepointemi` is the City of Grosse Pointe Park's portal
- * although a City of Grosse Pointe exists.
+ * although a City of Grosse Pointe exists. A tenant that says county is no short form of a city's
+ * name, nor the reverse: `lakecountyil` is not the City of Lake Forest's.
  */
 export function tenantOfOther(
   tenant: string,
@@ -102,7 +105,9 @@ export function tenantOfOther(
   // A name too short to find in an address: nothing to judge by.
   if (own.length === 0 || tenantSpells(tenant, state, g)) return null;
   const readings = tenantReadings(tenant, state).filter(
-    (r) => !own.some((n) => n !== r.name && n.includes(r.name)),
+    (r) =>
+      (r.county !== null && r.county !== (g.govType === "county")) ||
+      !own.some((n) => n.includes(r.name)),
   );
   if (readings.length === 0) return null;
   for (const o of stateGovernments)

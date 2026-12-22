@@ -1860,7 +1860,9 @@ async function loadSource(
     .first<SourceRecord & { status: string }>();
   if (!src) throw new MeetingInputError(`unknown meeting_source_id ${id}`);
   if (src.status === "shared") {
-    throw new MeetingInputError(`meeting source ${id} is shared by several governments`);
+    throw new MeetingInputError(
+      `meeting source ${id} is shared by several governments, or held as another's`,
+    );
   }
   if (!isMeetingPlatform(src.platform)) {
     throw new MeetingInputError(`meeting source ${id} has unsupported platform ${src.platform}`);

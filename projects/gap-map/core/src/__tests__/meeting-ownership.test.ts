@@ -62,6 +62,20 @@ describe("tenantOfOther", () => {
     expect(tenantOfOther("leecofl", "FL", gov("9", "TOWN OF X"), all)).toBeNull();
   });
 
+  it("holds a town on its county's tenant although the town's name contains the county's", () => {
+    const lake = gov("7", "COUNTY OF LAKE", "county");
+    const lakeForest = gov("8", "CITY OF LAKE FOREST");
+    const kane = gov("9", "COUNTY OF KANE", "county");
+    const kaneville = gov("10", "TOWNSHIP OF KANEVILLE", "township");
+    const il = [lake, lakeForest, kane, kaneville];
+    expect(tenantOfOther("lakecountyil", "IL", lakeForest, il)?.id).toBe("7");
+    expect(tenantOfOther("countyofkane", "IL", kaneville, il)?.id).toBe("9");
+    expect(tenantOfOther("lakecity", "IL", lakeForest, il)).toBeNull();
+    // Colorado: "co" after a name is the state, not county.
+    expect(tenantOfOther("lakeco", "CO", lakeForest, il)).toBeNull();
+    expect(tenantOfOther("lakecountyco", "CO", lakeForest, il)?.id).toBe("7");
+  });
+
   it("spells a government's own tenant", () => {
     expect(tenantSpells("leecofl", "FL", lee)).toBe(true);
     expect(tenantSpells("leecofl", "FL", charlotte)).toBe(false);

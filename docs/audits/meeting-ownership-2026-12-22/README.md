@@ -16,7 +16,7 @@ A sole claimant is held as `shared` when:
   government's website. A path alone is not enough: `lampasas.org/1/Home` is a homepage.
 - `tenant_other` (CivicClerk, Legistar, eScribe): the tenant, less state and government words, **is**
   another active government's name in the state (`leecofl` → Lee, county), and is not the claimant's name
-  or a short form of it.
+  or a short form of it. A tenant that says county is never a short form of a city's name.
 
 The evidence is judged again on every pass that reads the location, full or `since`. So a hold needs no
 stored flag, and it ends when the evidence does. No migration.
@@ -38,15 +38,16 @@ The old and the new code each ran two full passes over a local copy of productio
 |  19564 |   161548 |         193143 | `tenant_other`     |       72 | Yes. The claimant also has its own Legistar                                               |
 |  35531 |   168136 |         167369 | `subpage_of_other` |      120 | Yes. 11 are the claimant's; the rest are the county's, a soil district's and other towns' |
 
-That is 2 of 2, far too few rows to put a rate on. Two further tests, on the tenant rule:
+That is 2 of 2, far too few rows to put a rate on. Three further tests, on the tenant rule:
 
 - **Known non-owners.** 18 other vendor claims were already `shared` because several governments name the
   portal. The rule names the owner for 11 of the 12 that are not the owner. It misses one, an Arkansas city
   on a Texas city's tenant, because it looks only in the claimant's state. It holds none of the 6 owners.
   Judged by name.
 - **Wrong pairs on purpose.** Each of the 815 live vendor tenants was given to a random other government of
-  its state (seed 20261222): 766 (94%) were caught. The rest have coded or shortened tenants. This is
-  easier than real errors, which tend to be neighbours or namesakes.
+  its state (seed 20261222): 766 (94%) were caught. The rest have coded or shortened tenants.
+- **Towns on their county's portal,** the likeliest real error. Each of the 188 live county tenants was given
+  to every town and city of that county: 1,983 of 2,249 (88%) were caught.
 
 **One correction made during the dry run.** A first version of the tenant rule would have held source 1307
 (55 meetings), a city whose tenant is the short form of its name and also a neighbouring city's full name.
@@ -54,8 +55,11 @@ The neighbour posts its agendas on its own site, so the portal is the claimant's
 claimant's own name are now never evidence. The rule was therefore tuned on this same list, and its zero
 false holds is not an independent score.
 
-**Limits.** A portal with a coded tenant still loads for a wrong sole claimant. If the rule is ever wrong
-there is no per-source override: the fix is the rule or the website or location it read.
+**Limits.** A wrong sole claimant still loads when the tenant is coded or shortened, when it fits a same-named
+city, town or township (`townofavon` for the City of Avon), when it has no type word and is also the
+claimant's own name (`fresno` for the county), or when the portal is another state's government's. If the
+rule wrongly holds a source there is no per-source override: the fix is the rule, or the website or location
+it read. Both refresh scripts now print every hold, so a wrong one is seen.
 
 ## One source per AgendaCenter site
 
@@ -76,7 +80,8 @@ None of the six has agenda items. After this change is deployed:
 1. Reload 737 (last read 2026-12-09): 22297 has 4 meetings it lacks.
 2. `UPDATE meeting_sources SET status = 'shared' WHERE id IN (22297, 22511, 22597);`
 
-The refresh never writes to the newer rows, so they stay hidden (tested).
+The refresh never writes to the newer rows, so they stay hidden (tested). Until step 2 is done they also
+miss any hold: if the older row became `shared`, the newer would stay public.
 
 ## Design: portals that hold several governments' meetings (not built)
 
@@ -130,7 +135,7 @@ Do it with the body map, after a hand check.
 
 ## Run card and what to mechanize next
 
-2 holds and 1 false hold judged by hand; 0 reader agents for the data. Production reads were indexed queries
+2 holds and 1 false hold judged by hand; 0 reader agents for the data, 1 review agent for the code. Production reads were indexed queries
 of at most about 95,000 rows.
 
 - Turn the replay (old and new code over a copy of the sources) into a script, so any change to the refresh

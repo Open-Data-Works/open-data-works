@@ -180,7 +180,8 @@ const stages = {
     chunk.counts.verify = total;
   },
   async sources(chunk) {
-    const sum = { scanned: 0, changed: 0, noTenant: 0, offSite: 0, shared: 0 };
+    const sum = { scanned: 0, changed: 0, noTenant: 0, offSite: 0, shared: 0, held: 0 };
+    const holds = [];
     // Only the locations confirmed since the chunk began (its own verify, and the cron's): a full
     // pass reads every confirmed location (~18k) per chunk, load D1 shares with the essentials cron.
     const since = chunk.started_at ?? undefined;
@@ -190,9 +191,12 @@ const stages = {
         api("POST", "/admin/meetings/sources/refresh", { after_id: afterId, since }),
       );
       for (const k of Object.keys(sum)) sum[k] += r[k] ?? 0;
+      holds.push(...(r.holds ?? []));
       afterId = r.nextAfterId;
     }
     chunk.counts.sources = sum;
+    // A held source shows no meetings: name each, so a wrong hold is seen.
+    for (const h of holds) process.stdout.write(`held ${JSON.stringify(h)}\n`);
   },
   async load(chunk, n) {
     // A resumed load reads the same sources again (some were read before the stop, so they no
