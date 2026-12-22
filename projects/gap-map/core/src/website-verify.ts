@@ -1087,7 +1087,12 @@ async function check(
       ? normalizeCandidateUrl(cleanLandingUrl(candidate.final_url))
       : null;
   const target = landed && staysOnSite(url, landed) ? landed : url;
-  const page = await fetchCandidate(fetchFn, target, { wwwTwin: wwwTwin && !current });
+  let page = await fetchCandidate(fetchFn, target, { wwwTwin: wwwTwin && !current });
+  // A website whose www twin redirects to its domain is found the same way again, and only there.
+  if (current && wwwTwin && page.status === null && candidate.final_url && target !== landed) {
+    const again = await fetchCandidate(fetchFn, url);
+    if (bareHost(cleanLandingUrl(again.finalUrl)) === bareHost(candidate.final_url)) page = again;
+  }
   return assessAndStore(candidate, gov, url, page, bucket, at, "worker", fetchFn);
 }
 
@@ -1201,7 +1206,10 @@ export async function verifyWebsiteCandidates(
   for (const c of claimed) {
     if (audited.has(c.id)) continue;
     const key = fetchKey(c);
-    if (!firstBySite.has(key)) firstBySite.set(key, c);
+    // The government's current website is fetched as itself, never as a copy of a duplicate: a
+    // re-check has its own start (check) and an outage gets a second look (deferredWithdrawals).
+    const isCurrent = govs.get(c.government_id)?.website_candidate_id === c.id;
+    if (isCurrent || !firstBySite.has(key)) firstBySite.set(key, c);
   }
   const unique = [...new Set(firstBySite.values())];
   const checked = await pool(unique, opts.concurrency ?? 6, (c) =>
@@ -1622,8 +1630,7 @@ const secondLookFailed = (r: CheckResult): boolean =>
 /**
  * Candidates (ids) whose government's website stays through this check: it failed for a transient
  * reason (isTransientFailure, secondLookFailed), through the path that verified it, and no earlier
- * such failure was
- * logged between RETRY_WINDOW_MS and RETRY_GAP_MS ago. The first failure is logged (flowRun with
+ * such failure was logged between RETRY_WINDOW_MS and RETRY_GAP_MS ago. The first failure is logged (flowRun with
  * DEFERRED_FAILURE); a later one, hours on, withdraws the website.
  */
 async function deferredWithdrawals(
