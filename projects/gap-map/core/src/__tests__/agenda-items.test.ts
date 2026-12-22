@@ -1741,6 +1741,192 @@ describe("classifyVoteSource", () => {
   });
 });
 
+describe("Legistar: a slot for speakers heads no other business (gate of 2026-12-22)", () => {
+  type R = [
+    num: string | null,
+    title: string,
+    matter?: number,
+    type?: string,
+    flag?: number | undefined,
+  ];
+  const sections = (rows: R[], copies: [title: string, matter: number][] = []) =>
+    Object.fromEntries(
+      parseLegistarItems(
+        JSON.stringify([
+          ...rows.map(([num, title, matter, type, flag], i) => ({
+            EventItemId: i + 1,
+            EventItemAgendaSequence: i + 1,
+            EventItemAgendaNumber: num,
+            EventItemTitle: title,
+            EventItemMatterId: matter || null,
+            EventItemMatterType: type ?? null,
+            EventItemPassedFlag: flag ?? null,
+          })),
+          ...copies.map(([title, matter], i) => ({
+            EventItemId: 900 + i,
+            EventItemAgendaSequence: null,
+            EventItemMinutesSequence: 900 + i,
+            EventItemAgendaNumber: null,
+            EventItemTitle: title,
+            EventItemMatterId: matter,
+            EventItemPassedFlag: 1,
+          })),
+        ]),
+      ).items.map((i) => [i.title, i.section]),
+    );
+
+  it.each([
+    "PUBLIC COMMENT",
+    "Public Comments",
+    "PUBLIC COMMENTS ON AGENDA ITEMS (For Non-Public Hearing Items)",
+    "Public Comment (Consent Items Only)",
+    "Comments by the General Public",
+    "CITIZENS TO BE HEARD",
+    "OPEN FORUM",
+    "COUNCIL COMMENTS",
+    "ADDITIONAL UNSCHEDULED PUBLIC APPEARANCES",
+    "PUBLIC PARTICIPATION ON NON-AGENDA ITEMS",
+    "DURING THIS TIME, MEMBERS OF THE PUBLIC ARE INVITED TO ADDRESS THE COMMISSION ON ANY ITEM.",
+  ])("%s heads no matter, on the agenda or copied by the minutes", (slot) => {
+    const s = sections(
+      [
+        [null, "CALL TO ORDER"],
+        [null, slot],
+        [null, "election of a chair", 1],
+        ["2.", "a rezoning", 2],
+        [null, "NEW BUSINESS"],
+        [null, "a contract", 3],
+      ],
+      [["the election again", 1]],
+    );
+    expect(s).toEqual({
+      "election of a chair": null,
+      "a rezoning": null,
+      "a contract": "NEW BUSINESS",
+      "the election again": null,
+    });
+  });
+
+  it("the heading printed right above the slot goes on under it; one with its own items does not", () => {
+    const s = sections([
+      [null, "CONSENT AGENDA"],
+      [null, "Public Comment (Consent Items Only)"],
+      ["4.", "expenditure lists", 1],
+      [null, "REPORTS"],
+      ["5.", "a report", 2],
+      [null, "Public Comment"],
+      ["6.", "a rezoning", 3],
+    ]);
+    expect(s).toEqual({
+      "expenditure lists": "CONSENT AGENDA",
+      "a report": "REPORTS",
+      "a rezoning": null,
+    });
+  });
+
+  it("a slot printed after every item leaves the heading above it going on (Seminole Co FL)", () => {
+    const s = sections([
+      [null, "CONSENT AGENDA"],
+      [null, "Changes to Consent Agenda"],
+      [null, "Public Comment (Consent Items Only)"],
+      ["4.", "expenditure lists", 1],
+      [null, "PUBLIC HEARINGS"],
+      ["8.", "rezoning one", 2],
+      [null, "Applicant Comment"],
+      [null, "Public Comment"],
+      ["9.", "rezoning two", 3],
+      [null, "Applicant Comment"],
+      [null, "Public Comment"],
+      ["10.", "rezoning three, a communication tower", 4],
+      [null, "Applicant Comment"],
+      [null, "Public Comment"],
+      [null, "REPORTS"],
+      ["11.", "a report", 5],
+    ]);
+    expect(s).toEqual({
+      "expenditure lists": "CONSENT AGENDA",
+      "rezoning one": "PUBLIC HEARINGS",
+      "rezoning two": "PUBLIC HEARINGS",
+      "rezoning three, a communication tower": "PUBLIC HEARINGS",
+      "a report": "REPORTS",
+    });
+  });
+
+  it("a hearing's steps are the same kind; a change to the agenda never heads what follows a slot", () => {
+    const steps: R[] = [1, 2, 3].flatMap((n): R[] => [
+      [`${n}.`, `rezoning ${n}`, n],
+      [null, "Applicant Presentation"],
+      [null, "Public Comment"],
+    ]);
+    expect(sections([[null, "PUBLIC HEARINGS"], ...steps])).toEqual({
+      "rezoning 1": "PUBLIC HEARINGS",
+      "rezoning 2": "PUBLIC HEARINGS",
+      "rezoning 3": "PUBLIC HEARINGS",
+    });
+    expect(
+      sections([
+        [null, "IV. ADDITIONS, DELETIONS & MODIFICATIONS TO THE AGENDA"],
+        [null, "Public Comment"],
+        ["6.", "expenditure lists", 1],
+      ]),
+    ).toEqual({ "expenditure lists": null });
+  });
+
+  it("keeps the slot over its own item: the comment period, its speakers, letters received", () => {
+    const s = sections([
+      [null, "PUBLIC COMMENT"],
+      ["1.", "To comment on any matters, you are invited to participate", 1],
+      [null, "SCHEDULED PUBLIC COMMENT"],
+      [null, "A resident - bus shelters", 2, "Scheduled Public Comment"],
+      [null, "PUBLIC COMMENT ON NON-AGENDA MATTERS"],
+      [null, "LATE CORRESPONDENCE", 3, "CC- Communication"],
+    ]);
+    expect(Object.values(s)).toEqual([
+      "PUBLIC COMMENT",
+      "SCHEDULED PUBLIC COMMENT",
+      "PUBLIC COMMENT ON NON-AGENDA MATTERS",
+    ]);
+  });
+
+  it.each([
+    "COMMENTS BY THE COUNTY EXECUTIVE",
+    "COUNCILMEMBER REPORTS AND COMMENTS",
+    "PUBLIC HEARINGS (Public Comment)",
+    "PUBLIC COMMENTS AND PUBLIC HEARINGS",
+    "ADMINISTRATIVE COMMENTS",
+    "PUBLIC INPUT OPPORTUNITIES",
+    "PUBLIC HEARINGS",
+  ])("%s is a section like any other", (heading) => {
+    expect(
+      sections([
+        [null, heading],
+        [null, "a rezoning", 1],
+      ]),
+    ).toEqual({ "a rezoning": heading });
+  });
+
+  it('a "... the following ...:" row with a bare mark heads the numbers after it (Galveston Co TX)', () => {
+    const list =
+      "Consideration of approval of the following budget amendments submitted by a department:";
+    const rows = (mark: string | null, flag?: number): R[] => [
+      [null, "Submitted by the Auditor's Office:"],
+      ["*46.", "a resolution", 1],
+      [mark, list, 0, "", flag],
+      ["*47.", "a transfer", 2],
+      [null, "Engineering"],
+      ["48.", "a permit", 3],
+    ];
+    expect(sections(rows("*"))).toEqual({
+      "a resolution": "Submitted by the Auditor's Office:",
+      "a transfer": list,
+      "a permit": "Engineering",
+    });
+    // Unmarked it is most often a notice ("... at the following location:"); decided, an act.
+    for (const r of [rows(null), rows("*", 1)])
+      expect(sections(r)["a transfer"]).toBe("Submitted by the Auditor's Office:");
+  });
+});
+
 describe("a Legistar minutes copy of an agenda item (chief's ruling 2026-12-22)", () => {
   // Every title is a placeholder.
   interface Cell {
@@ -7046,13 +7232,13 @@ describe("Legistar headings, part 4 (tasks/odw-v-legistar-check-3)", () => {
       const s = bySection(
         agenda([
           ["-", "PLEDGE OF ALLEGIANCE"],
-          ["-", "COUNCIL COMMENTS", undefined, 1],
+          ["-", "PRESENTATIONS", undefined, 1],
           ["1.", "matter one", 1],
           ["-", "TOWN MANAGER'S REPORT"],
           ["2.", "matter two", 2],
         ]),
       );
-      expect(s["matter one"]).toBe("COUNCIL COMMENTS");
+      expect(s["matter one"]).toBe("PRESENTATIONS");
       expect(s["matter two"]).toBe("TOWN MANAGER'S REPORT");
     });
 

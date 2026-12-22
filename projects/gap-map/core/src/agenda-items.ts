@@ -1145,6 +1145,51 @@ const NOTE_LABEL_RE =
  * A step of the business under a section, not a group of its items: "Staff Presentation", "Public
  * Testimony", "Council Discussion", "Questions of Staff".
  */
+/**
+ * A slot for speakers: "PUBLIC COMMENTS ON AGENDA ITEMS (...)", "Comments by the General Public",
+ * "CITIZENS TO BE HEARD", "OPEN FORUM", "COUNCIL COMMENTS". Agendas print other business right after
+ * it with no heading of its own (McKinney TX: "Election of Officers"; El Dorado Co CA: hearings
+ * after "OPEN FORUM"), so it heads only what is said there (isSpeakerItem). A name that joins it to
+ * something else ("PUBLIC COMMENTS AND PUBLIC HEARINGS", "COUNCILMEMBER REPORTS AND COMMENTS"), an
+ * officer's comments ("COMMENTS BY THE COUNTY EXECUTIVE") and a mention of comment in another
+ * heading ("PUBLIC HEARINGS (Public Comment)") are sections like any other. "Changes to Consent
+ * Agenda", printed the same way over the first item (Seminole Co FL), is such a step too.
+ */
+const SPEAKER_SLOT_RE = new RegExp(
+  "^(?:" +
+    "(?:(?:general|open|oral|written|scheduled|unscheduled|additional|initial|final|first|second|opening|closing|non-?agenda)\\s+)*" +
+    "(?:public|applicants?['\\u2019]?s?|citizens?['\u2019]?s?['\u2019]?|audience|residents?['\u2019]?|council(?:\\s?members?)?['\u2019]?|board(?:\\s?members?)?['\u2019]?|commission(?:ers?)?['\u2019]?)\\s+" +
+    "(?:comments?|forum|input|participation|testimony|appearances)(?:\\s+(?:period|session|time))?" +
+    "|(?:general\\s+)?comments\\s+(?:by|from)\\s+(?:the\\s+)?(?:general\\s+)?(?:public|citizens|audience|residents|council|board)" +
+    "|citizens\\s+to\\s+be\\s+heard|hearing\\s+of\\s+citizens|open\\s+forum" +
+    "|applicant\\s+(?:presentation|rebuttal)|changes\\s+to\\s+(?:the\\s+)?(?:consent\\s+)?(?:agenda|calendar)" +
+    ")(?=\\s*(?:$|[(:.\u2013\u2014-]|(?:on|for|regarding|about)\\b))" +
+    "|^(?:during\\s+this\\s+time,?\\s+)?members\\s+of\\s+the\\s+public\\s+(?:are\\s+invited|may|wishing)\\b",
+  "i",
+);
+
+/**
+ * A matter that belongs to a slot for speakers: the comment period itself (Riverside CA: "To comment
+ * on ... you are invited to participate"), its speakers (Columbia MO: type "Scheduled Public
+ * Comment"), or letters received. Read from the start of its title: a staff item can mention public
+ * comment further on.
+ */
+function isSpeakerItem(title: string, matterType: string | null): boolean {
+  return /\bcomments?\b|\bspeakers?\b|\| *(late |written )?(correspondence|communications?)\b|\bappear(ing|ances?)\b|\bpublic (participation|input|forum|testimony)\b|\bopen forum\b|\bcitizens?\b.*\bheard?\b|\bhearing of citizens\b/i.test(
+    `| ${(matterType ?? "").replace(/^[A-Z]{2,3}- ?/, "")} | ${title.slice(0, 120)}`,
+  );
+}
+
+/** A step that changes the agenda: it heads the changes, never the business after a slot below it. */
+const AGENDA_CHANGE_RE =
+  /\b(additions?|deletions?|modifications?|amendments?|changes)\b.*\bto\s+(the\s+)?agenda\b/i;
+
+/** A slot for speakers printed this often is printed per item, not once for the meeting. */
+const SLOT_PER_ITEM = 3;
+
+/** "Consideration of approval of the following budget amendments submitted by ...:" */
+const LIST_LEAD_RE = /\bthe following\b[^:]{0,120}:\s*$/i;
+
 const PROCEDURE_LABEL_RE =
   /^((staff|applicant|public|council|board|commission|appellant)('s)? (report|presentation|testimony|comments?|discussion|deliberations?|questions?|rebuttal|motion|vote|input)|questions? (of|for) staff|rebuttal)[.:]?$/i;
 
@@ -1524,6 +1569,8 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
   placeOf: (r: T) => number | null = () => null,
   /** The name of the numbered heading a numbered row is printed under. */
   numberedHeadingOf: (r: T) => string | null = () => null,
+  /** Whether a matter is what is said in a slot for speakers (isSpeakerItem). */
+  speaks: (r: T) => boolean = () => true,
 ): {
   /** `outerRow`: the unnumbered row that printed `outer`. */
   headingOf: Map<T, { outer: string | null; inner: string | null; outerRow: T | null }>;
@@ -1651,6 +1698,20 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
   let inner: { name: string; row: T; stays: boolean } | null = null;
   // The last number a voted heading covers, when it prints one: the items after it are not its.
   let lastCovered: number | null = null;
+  // An open slot for speakers (SPEAKER_SLOT_RE) and the heading it is printed under, if any: the
+  // one right above it, with no item in between. Other business after the slot is that heading's.
+  // A slot printed SLOT_PER_ITEM times or more is each item's own comment period: the heading goes
+  // on past it, items or not (Seminole Co FL: "Applicant Comment", "Public Comment" after each
+  // public hearing).
+  const slotNames = new Map<string, number>();
+  const slotName = (name: string) => headingText(name).toLowerCase();
+  for (const r of ordered)
+    if (!r.matterId && SPEAKER_SLOT_RE.test(headingText(titleOf(r)))) {
+      const n = slotName(titleOf(r));
+      slotNames.set(n, (slotNames.get(n) ?? 0) + 1);
+    }
+  let slot: { row: T; under: { name: string; row: T } | null } | null = null;
+  let itemSinceOuter = false;
   for (const r of ordered) {
     const numbered = isItemNumber(r.itemNumber);
     if (lastCovered !== null && numbered && parseInt(numberStem(r.itemNumber!), 10) > lastCovered) {
@@ -1669,12 +1730,20 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
       // Only an act between them: any other section in between ends the heading for good.
       if (!isCeremony(titleOf(r))) closedByAct = null;
     }
+    const other = r.matterId !== null && !speaks(r);
+    const above =
+      other && slot && slot.row === outerRow && outer !== null
+        ? slot.under
+        : outer !== null && outerRow !== null
+          ? { name: outer, row: outerRow }
+          : null;
     headingOf.set(r, {
-      outer,
-      inner: inner?.name ?? null,
-      outerRow: outer === null ? null : outerRow,
+      outer: above?.name ?? null,
+      inner: other && inner && SPEAKER_SLOT_RE.test(inner.name) ? null : (inner?.name ?? null),
+      outerRow: above?.row ?? null,
     });
     if (passive.has(r)) continue;
+    if (numbered || r.matterId) itemSinceOuter = true;
     // A heading opened before the agenda's sections began ends at a section that reads as one: a
     // name in capitals ("I. MOTION CONSENT AGENDA") or the opening act ("A. Call To Order").
     // Plain rows of the top level printed right under it ("PROCLAMATIONS", then "A. Proclamation
@@ -1711,6 +1780,14 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
     if (numbered) inner = null;
     if (r.matterId) continue;
     const title = titleOf(r);
+    // A line that opens a list where the items' marks stand, with no number of its own, heads the
+    // numbers after it (Galveston Co TX: "*" over "*47." to "*53."). Unmarked, such a line is most
+    // often a notice ("... has been posted at the following location:").
+    const listLead =
+      !numbered &&
+      !decided(r) &&
+      /^[*\u2022\u00b7]$/.test(r.itemNumber?.trim() ?? "") &&
+      LIST_LEAD_RE.test(title);
     // Breaks and moves to another body head nothing and end nothing, decided or not.
     if (isBreakTitle(title) || isTransition(title)) continue;
     if (unnumbered(r.itemNumber) && chairs.has(headingText(title))) continue;
@@ -1803,7 +1880,7 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
       numbered &&
       looksLikeHeading(title.replace(/[\d/#.,:-]/g, "")) &&
       !/\d{1,2}:\d{2}/.test(title);
-    if (!looksLikeRowHeading(title) && !capsName && !districts.has(r)) continue;
+    if (!looksLikeRowHeading(title) && !capsName && !districts.has(r) && !listLead) continue;
     const name = rowHeadingName(title);
     if (!name) continue;
     if (numbered) {
@@ -1823,13 +1900,22 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
       const ownFile = under.length === 1 && saysItsName(titleOf(under[0]!), named);
       const parent = ownFile ? numberedHeadingOf(r) : null;
       inner = { name: parent ?? name, row: r, stays: voted };
-    } else if (unnumbered(r.itemNumber)) {
+    } else if (unnumbered(r.itemNumber) || listLead) {
       // Only a row with no number at all: a bullet or a time ("•", "9:30 a.m. -") is a list line.
       // A numbered heading over nothing but its districts is still a heading (DeKalb Co GA: "I. ITEMS
       // FOR DECISION BY THE BOARD" over "Board of Commissioners - District 2").
       if (districts.has(r) && inner && !inner.stays && holdsFile(inner.row))
         numberedHeads.add(inner.row);
       closeRun();
+      const over =
+        outer !== null && outerRow !== null && !AGENDA_CHANGE_RE.test(outer)
+          ? { name: outer, row: outerRow }
+          : null;
+      const perItem = (slotNames.get(slotName(name)) ?? 0) >= SLOT_PER_ITEM;
+      slot = SPEAKER_SLOT_RE.test(headingText(name))
+        ? { row: r, under: itemSinceOuter && !perItem ? null : slot && over ? slot.under : over }
+        : null;
+      itemSinceOuter = false;
       outer = name;
       outerRow = r;
       lastCovered = votedName ? span : null;
@@ -1973,6 +2059,7 @@ export function parseLegistarItems(text: string): ParsedAgenda {
       const up = restart.parent.get(r);
       return (up ? titleOf(up).slice(0, MAX_TEXT) : byNumber.sectionOf(r)) || null;
     },
+    (r) => isSpeakerItem(titleOf(r), str(r.raw.EventItemMatterType, 200)),
   );
   for (const r of running.numberedHeads) headers.add(r);
   for (const r of rows) {
