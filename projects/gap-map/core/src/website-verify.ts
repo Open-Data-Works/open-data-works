@@ -394,24 +394,31 @@ async function explain530(fetchFn: typeof fetch, page: FetchedPage): Promise<Fet
   return page;
 }
 
+/** The same address with `www.` added to its host, or taken off it. */
+function wwwTwin(u: URL): string {
+  const twin = new URL(u);
+  twin.hostname = u.hostname.startsWith("www.") ? u.hostname.slice(4) : `www.${u.hostname}`;
+  return twin.toString();
+}
+
 /**
- * The single alternate worth trying after a failure: toggle `www.` when the name does not
- * resolve; switch scheme on a TLS or connection failure (or an origin certificate error).
+ * The alternates worth trying after a failure, in order: the `www.` twin when the name does not
+ * resolve; on a TLS or connection failure (or an origin certificate error) the other scheme,
+ * then the `www.` twin (lexingtonva.gov redirects to itself forever, www.lexingtonva.gov is the
+ * city's site). A timeout tries the other scheme only: the twin is usually the same slow server.
  */
-function alternateUrl(url: string, page: FetchedPage): string | null {
+function alternateUrls(url: string, page: FetchedPage, wwwTwinToo: boolean): string[] {
   const tlsStatus = page.status === 525 || page.status === 526;
-  if (page.status !== null && !tlsStatus) return null;
-  if (page.networkError === "cf_routing") return null;
+  if (page.status !== null && !tlsStatus) return [];
+  if (page.networkError === "cf_routing") return [];
   try {
     const u = new URL(url);
-    if (page.networkError === "dns") {
-      u.hostname = u.hostname.startsWith("www.") ? u.hostname.slice(4) : `www.${u.hostname}`;
-    } else {
-      u.protocol = u.protocol === "http:" ? "https:" : "http:";
-    }
-    return u.toString();
+    const twin = wwwTwin(u);
+    if (page.networkError === "dns") return [twin];
+    u.protocol = u.protocol === "http:" ? "https:" : "http:";
+    return page.networkError === "timeout" || !wwwTwinToo ? [u.toString()] : [u.toString(), twin];
   } catch {
-    return null;
+    return [];
   }
 }
 
@@ -516,15 +523,31 @@ export function acceptOnSource(source: string, a: Assessment): Assessment {
 }
 
 /**
- * Fetches a candidate: the listed URL, one alternate after a failure, one client redirect.
- * At most four subrequests (page, DNS check, alternate, redirect hop).
+ * Fetches a candidate: the listed URL, up to two alternates after a failure (alternateUrls), one
+ * client redirect. At most five subrequests (page, DNS check, alternates, redirect hop), and one
+ * more for an address with a path (markSoft404).
+ *
+ * `wwwTwin: false` keeps to the candidate's own host after a connection failure: a re-check of a
+ * government's current website (an outage must stay a transient failure, not become the twin's
+ * parked page or 404), and a government whose www and bare hosts serve different sites
+ * (AUDIT_HOST_ONLY).
  */
-export async function fetchCandidate(fetchFn: typeof fetch, url: string): Promise<FetchedPage> {
+export async function fetchCandidate(
+  fetchFn: typeof fetch,
+  url: string,
+  opts: { wwwTwin?: boolean } = {},
+): Promise<FetchedPage> {
   let page = await explain530(fetchFn, await fetchPage(fetchFn, url));
-  const alt = alternateUrl(url, page);
-  if (alt) {
+  const unresolved = page.networkError === "dns";
+  for (const [i, alt] of alternateUrls(url, page, opts.wwwTwin ?? true).entries()) {
     const second = await fetchPage(fetchFn, alt);
-    if (second.status !== null && second.status !== 530 && second.status < 500) page = second;
+    // The www twin of a host that failed to connect counts only when it serves a page: its error
+    // says nothing about the listed address.
+    const limit = i > 0 && !unresolved ? 400 : 500;
+    if (second.status !== null && second.status !== 530 && second.status < limit) {
+      page = second;
+      break;
+    }
   }
   if (page.status !== null && page.status < 400 && page.body) {
     const target = clientRedirectTarget(page.body, page.finalUrl);
@@ -645,6 +668,57 @@ export async function followCivicLink(
     assessment: { ...cleared, reasons: [...cleared.reasons, `${LINKED_CIVIC}${target.pathname}`] },
     linked,
   };
+}
+
+/** Statuses a working homepage has been seen sent with (Norwood NY 500, Yuma County CO 404). */
+const ERROR_HOMEPAGE_STATUSES: readonly number[] = [404, 500];
+/** Reason prefix of a homepage accepted despite its error status (readErrorHomepage). */
+const ERROR_HOMEPAGE = "error_homepage:";
+
+/**
+ * A site's homepage that arrives whole but with an error status: a broken plugin or template sets
+ * the status while every visitor sees the government's page. Accepted only when the page at the
+ * site's root would be accepted with a 200 on its own words, its title names the government, and a
+ * same-site government or contact page it links to (robots.txt allowing) loads and names the
+ * government too, so a site really gone or a stale error template stays unreachable. At most two
+ * subrequests, only for such a page. The reasons carry `error_homepage:<status>`.
+ */
+export async function readErrorHomepage(
+  fetchFn: typeof fetch,
+  gov: GovernmentIdentity,
+  page: FetchedPage,
+  a: Assessment,
+): Promise<{ assessment: Assessment; linked: FetchedPage | null }> {
+  const unchanged = { assessment: a, linked: null };
+  if (page.status === null || !ERROR_HOMEPAGE_STATUSES.includes(page.status) || !page.body)
+    return unchanged;
+  if (a.reasons[0] !== `http_${page.status}` || !atSiteRoot(page.finalUrl)) return unchanged;
+  const read = assessHomepage(gov, { ...page, status: 200 });
+  if (read.verdict !== "accepted") return unchanged;
+  if (!read.reasons.some((r) => r === "title_phrase" || r === "title_name")) return unchanged;
+  const link = civicLinkFor(page.body, page.finalUrl) ?? contactLinkFor(page.body, page.finalUrl);
+  if (!link) return unchanged;
+  const target = new URL(link);
+  if (!(await robotsAllow(fetchFn, target))) return unchanged;
+  const linked = await fetchPage(fetchFn, link);
+  if (!linked.body || !staysOnSite(page.finalUrl, linked.finalUrl)) return unchanged;
+  const inner = assessHomepage(gov, { ...linked, status: 200 });
+  // A site whose every page is sent with a 500 (Norwood NY's WordPress) still shows each page's
+  // own title; an error template shows the same one everywhere. A 404 inside is a missing page.
+  const ownPage =
+    linked.status === 200 ||
+    (linked.status === 500 && page.status === 500 && inner.title !== read.title);
+  if (!ownPage) return unchanged;
+  const named = inner.reasons.some((r) =>
+    ["title_phrase", "title_name", "text_phrase", "text_name"].includes(r),
+  );
+  if (inner.verdict === "rejected" || inner.verdict === "unreachable" || !named) return unchanged;
+  const reasons = [
+    ...read.reasons,
+    `${ERROR_HOMEPAGE}${page.status}`,
+    `linked_page:${target.pathname}`,
+  ];
+  return { assessment: { ...read, reasons }, linked };
 }
 
 const titleOf = (html: string) => /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]?.trim() ?? "";
@@ -990,6 +1064,8 @@ async function check(
   bucket: R2Bucket,
   fetchFn: typeof fetch,
   at: Date,
+  /** False when an audit judged one of this government's hosts apart from its www twin. */
+  wwwTwin = true,
 ): Promise<CheckResult> {
   const url = normalizeCandidateUrl(candidate.url);
   if (!gov || !url) {
@@ -1013,12 +1089,20 @@ async function check(
     };
   }
   // A re-check of a government's current website starts where the last check landed.
-  const current = gov.website_candidate_id === candidate.id && candidate.final_url;
+  const current = gov.website_candidate_id === candidate.id;
   // Only while it stays on the candidate's site: a landing elsewhere (a WAF bounce to Google)
   // is no place to start.
-  const landed = current ? normalizeCandidateUrl(cleanLandingUrl(candidate.final_url!)) : null;
+  const landed =
+    current && candidate.final_url
+      ? normalizeCandidateUrl(cleanLandingUrl(candidate.final_url))
+      : null;
   const target = landed && staysOnSite(url, landed) ? landed : url;
-  const page = await fetchCandidate(fetchFn, target);
+  let page = await fetchCandidate(fetchFn, target, { wwwTwin: wwwTwin && !current });
+  // A website whose www twin redirects to its domain is found the same way again, and only there.
+  if (current && wwwTwin && page.status === null && candidate.final_url && target !== landed) {
+    const again = await fetchCandidate(fetchFn, url);
+    if (bareHost(cleanLandingUrl(again.finalUrl)) === bareHost(candidate.final_url)) page = again;
+  }
   return assessAndStore(candidate, gov, url, page, bucket, at, "worker", fetchFn);
 }
 
@@ -1036,6 +1120,9 @@ async function assessAndStore(
 ): Promise<CheckResult> {
   const page = { ...fetched, finalUrl: cleanLandingUrl(fetched.finalUrl) };
   let assessed = assessHomepage(gov, page);
+  let linked: FetchedPage | null = null;
+  if (fetchFn)
+    ({ assessment: assessed, linked } = await readErrorHomepage(fetchFn, gov, page, assessed));
   // A registered .gov is the government's own: where it redirects is the government's choice.
   if (
     assessed.verdict === "inconclusive" &&
@@ -1045,11 +1132,10 @@ async function assessAndStore(
     const host = bareHost(page.finalUrl) ?? "unknown";
     assessed = { ...assessed, reasons: [`${OFF_SITE}${host}`, ...assessed.reasons] };
   }
-  let linked: FetchedPage | null = null;
   if (fetchFn && candidate.source === "directory") {
     const followed = await followCivicLink(fetchFn, gov, page, assessed);
     assessed = followed.assessment;
-    linked = followed.linked;
+    linked = followed.linked ?? linked;
   }
   const judged = acceptOnSource(candidate.source, assessed);
   const assessment = { ...judged, reasons: [...judged.reasons, `via:${via}`] };
@@ -1130,11 +1216,21 @@ export async function verifyWebsiteCandidates(
   for (const c of claimed) {
     if (audited.has(c.id)) continue;
     const key = fetchKey(c);
-    if (!firstBySite.has(key)) firstBySite.set(key, c);
+    // The government's current website is fetched as itself, never as a copy of a duplicate: a
+    // re-check has its own start (check) and an outage gets a second look (deferredWithdrawals).
+    const isCurrent = govs.get(c.government_id)?.website_candidate_id === c.id;
+    if (isCurrent || !firstBySite.has(key)) firstBySite.set(key, c);
   }
   const unique = [...new Set(firstBySite.values())];
   const checked = await pool(unique, opts.concurrency ?? 6, (c) =>
-    check(c, govs.get(c.government_id), bucket, fetchFn, started),
+    check(
+      c,
+      govs.get(c.government_id),
+      bucket,
+      fetchFn,
+      started,
+      !hostOnlyGovs.has(c.government_id),
+    ),
   );
   const byId = new Map(checked.map((r) => [r.candidate.id, r]));
   // A directory candidate whose site was fetched for another source first: that check never
@@ -1533,9 +1629,18 @@ function currentRank(gov: GovernmentRow): number {
 }
 
 /**
+ * A homepage accepted despite its error status needs a second page each time (readErrorHomepage).
+ * When that look fails, the status is what it always was: as little proof of a dead site as a
+ * timeout.
+ */
+const secondLookFailed = (r: CheckResult): boolean =>
+  (r.candidate.reasons ?? "").includes(`"${ERROR_HOMEPAGE}${r.page.status}"`) &&
+  r.assessment.reasons[0] === `http_${r.page.status}`;
+
+/**
  * Candidates (ids) whose government's website stays through this check: it failed for a transient
- * reason (isTransientFailure), through the path that verified it, and no earlier such failure was
- * logged between RETRY_WINDOW_MS and RETRY_GAP_MS ago. The first failure is logged (flowRun with
+ * reason (isTransientFailure, secondLookFailed), through the path that verified it, and no earlier
+ * such failure was logged between RETRY_WINDOW_MS and RETRY_GAP_MS ago. The first failure is logged (flowRun with
  * DEFERRED_FAILURE); a later one, hours on, withdraws the website.
  */
 async function deferredWithdrawals(
@@ -1548,7 +1653,7 @@ async function deferredWithdrawals(
     (r) =>
       govs.get(r.candidate.government_id)?.website_candidate_id === r.candidate.id &&
       r.assessment.verdict === "unreachable" &&
-      isTransientFailure(r.assessment.reasons[0]) &&
+      (isTransientFailure(r.assessment.reasons[0]) || secondLookFailed(r)) &&
       checkMethod(r.candidate.reasons) === r.via,
   );
   if (first.length === 0) return new Set();
