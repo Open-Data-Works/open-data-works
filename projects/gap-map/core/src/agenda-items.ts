@@ -1142,10 +1142,6 @@ const NOTE_LABEL_RE =
   /^(open|opens|close|closes|closed|reopen|continue[sd]?|items?\s*(#|nos?\.?)?\s*\d)\b|\baddendum\b|\badded\b|\bmoved\b/i;
 
 /**
- * A step of the business under a section, not a group of its items: "Staff Presentation", "Public
- * Testimony", "Council Discussion", "Questions of Staff".
- */
-/**
  * A slot for speakers: "PUBLIC COMMENTS ON AGENDA ITEMS (...)", "Comments by the General Public",
  * "CITIZENS TO BE HEARD", "OPEN FORUM", "COUNCIL COMMENTS". Agendas print other business right after
  * it with no heading of its own (McKinney TX: "Election of Officers"; El Dorado Co CA: hearings
@@ -1156,14 +1152,15 @@ const NOTE_LABEL_RE =
  * Agenda", printed the same way over the first item (Seminole Co FL), is such a step too.
  */
 const SPEAKER_SLOT_RE = new RegExp(
-  "^(?:" +
+  "^(?:[ivx]+\\.\\s+)?(?:" +
     "(?:(?:general|open|oral|written|scheduled|unscheduled|additional|initial|final|first|second|opening|closing|non-?agenda)\\s+)*" +
-    "(?:public|applicants?['\\u2019]?s?|citizens?['\u2019]?s?['\u2019]?|audience|residents?['\u2019]?|council(?:\\s?members?)?['\u2019]?|board(?:\\s?members?)?['\u2019]?|commission(?:ers?)?['\u2019]?)\\s+" +
+    "(?:public|applicants?['\\u2019]?s?|citizens?['\u2019]?s?['\u2019]?|audience|residents?['\u2019]?|(?:city\\s+|town\\s+|county\\s+)?council(?:\\s?members?)?['\u2019]?|board(?:\\s?members?)?['\u2019]?|commission(?:ers?)?['\u2019]?)\\s+" +
     "(?:comments?|forum|input|participation|testimony|appearances)(?:\\s+(?:period|session|time))?" +
-    "|(?:general\\s+)?comments\\s+(?:by|from)\\s+(?:the\\s+)?(?:general\\s+)?(?:public|citizens|audience|residents|council|board)" +
+    "|(?:general\\s+)?comments\\s+(?:by|from)\\s+(?:the\\s+)?(?:general\\s+)?(?:public|citizens|audience|residents|council(?:\\s?members)?|board(?:\\s?members)?)" +
+    "|(?:oral|public|citizens?)\\s+communications|public\\s+speakers|call\\s+to\\s+the\\s+public" +
     "|citizens\\s+to\\s+be\\s+heard|hearing\\s+of\\s+citizens|open\\s+forum" +
     "|applicant\\s+(?:presentation|rebuttal)|changes\\s+to\\s+(?:the\\s+)?(?:consent\\s+)?(?:agenda|calendar)" +
-    ")(?=\\s*(?:$|[(:.\u2013\u2014-]|(?:on|for|regarding|about)\\b))" +
+    ")(?=\\s*(?:$|[(:./\u2013\u2014-]|(?:on|for|regarding|about)\\b))" +
     "|^(?:during\\s+this\\s+time,?\\s+)?members\\s+of\\s+the\\s+public\\s+(?:are\\s+invited|may|wishing)\\b",
   "i",
 );
@@ -1175,21 +1172,36 @@ const SPEAKER_SLOT_RE = new RegExp(
  * comment further on.
  */
 function isSpeakerItem(title: string, matterType: string | null): boolean {
-  return /\bcomments?\b|\bspeakers?\b|\| *(late |written )?(correspondence|communications?)\b|\bappear(ing|ances?)\b|\bpublic (participation|input|forum|testimony)\b|\bopen forum\b|\bcitizens?\b.*\bheard?\b|\bhearing of citizens\b/i.test(
+  return /\bcomments?\b|\bspeakers?\b|\| *(late |written )?(correspondence|communications?)\b(?! (tower|system|equipment))|\bappear(ing|ances?)\b|\bpublic (participation|input|forum|testimony)\b|\bopen forum\b|\bcitizens?\b.*\bheard?\b|\bhearing of citizens\b/i.test(
     `| ${(matterType ?? "").replace(/^[A-Z]{2,3}- ?/, "")} | ${title.slice(0, 120)}`,
   );
 }
 
-/** A step that changes the agenda: it heads the changes, never the business after a slot below it. */
-const AGENDA_CHANGE_RE =
-  /\b(additions?|deletions?|modifications?|amendments?|changes)\b.*\bto\s+(the\s+)?agenda\b/i;
+/**
+ * A heading that goes on past a slot for speakers printed under it: a part of the agenda that holds
+ * items. Any other ("PRESENTATIONS", "COMMITTEE REPORTS") may simply be empty, with the slot after
+ * it, and an act on the agenda (OWN_ACT_RE) heads the act alone.
+ */
+const HOLDS_SLOT_RE =
+  /\b(agenda|calendar|hearings?|(?<!(old|unfinished) )business|work ?session|action items?)\b/i;
+
+/** An applicant's own step ("Applicant Rebuttal"): it belongs to one item by its nature. */
+const APPLICANT_SLOT_RE = /^applicant/i;
 
 /** A slot for speakers printed this often is printed per item, not once for the meeting. */
 const SLOT_PER_ITEM = 3;
 
-/** "Consideration of approval of the following budget amendments submitted by ...:" */
-const LIST_LEAD_RE = /\bthe following\b[^:]{0,120}:\s*$/i;
+/**
+ * "Consideration of approval of the following budget amendments submitted by ...:". A sentence is
+ * a notice ("The following items are routine and will be enacted by one motion:").
+ */
+const LIST_LEAD_RE =
+  /^(?!.*\b(is|are|was|were|be|been|has|have|will|shall|may|must|can|should)\b).*\bthe following\b[^:]{0,120}:\s*$/i;
 
+/**
+ * A step of the business under a section, not a group of its items: "Staff Presentation", "Public
+ * Testimony", "Council Discussion", "Questions of Staff".
+ */
 const PROCEDURE_LABEL_RE =
   /^((staff|applicant|public|council|board|commission|appellant)('s)? (report|presentation|testimony|comments?|discussion|deliberations?|questions?|rebuttal|motion|vote|input)|questions? (of|for) staff|rebuttal)[.:]?$/i;
 
@@ -1706,7 +1718,7 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
   const slotNames = new Map<string, number>();
   const slotName = (name: string) => headingText(name).toLowerCase();
   for (const r of ordered)
-    if (!r.matterId && SPEAKER_SLOT_RE.test(headingText(titleOf(r)))) {
+    if (!r.matterId && !passive.has(r) && SPEAKER_SLOT_RE.test(headingText(titleOf(r)))) {
       const n = slotName(titleOf(r));
       slotNames.set(n, (slotNames.get(n) ?? 0) + 1);
     }
@@ -1908,12 +1920,17 @@ function runningHeadings<T extends { itemNumber: string | null; matterId: string
         numberedHeads.add(inner.row);
       closeRun();
       const over =
-        outer !== null && outerRow !== null && !AGENDA_CHANGE_RE.test(outer)
+        outer !== null && outerRow !== null && HOLDS_SLOT_RE.test(outer) && !OWN_ACT_RE.test(outer)
           ? { name: outer, row: outerRow }
           : null;
-      const perItem = (slotNames.get(slotName(name)) ?? 0) >= SLOT_PER_ITEM;
+      const perItem =
+        APPLICANT_SLOT_RE.test(name) || (slotNames.get(slotName(name)) ?? 0) >= SLOT_PER_ITEM;
       slot = SPEAKER_SLOT_RE.test(headingText(name))
-        ? { row: r, under: itemSinceOuter && !perItem ? null : slot && over ? slot.under : over }
+        ? {
+            row: r,
+            under:
+              itemSinceOuter && !perItem ? null : slot && slot.row === outerRow ? slot.under : over,
+          }
         : null;
       itemSinceOuter = false;
       outer = name;

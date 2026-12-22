@@ -1787,6 +1787,12 @@ describe("Legistar: a slot for speakers heads no other business (gate of 2026-12
     "ADDITIONAL UNSCHEDULED PUBLIC APPEARANCES",
     "PUBLIC PARTICIPATION ON NON-AGENDA ITEMS",
     "DURING THIS TIME, MEMBERS OF THE PUBLIC ARE INVITED TO ADDRESS THE COMMISSION ON ANY ITEM.",
+    "ORAL COMMUNICATIONS",
+    "CITY COUNCIL COMMENTS",
+    "COMMENTS FROM COUNCIL MEMBERS",
+    "CALL TO THE PUBLIC",
+    "PUBLIC COMMENT/OPEN FORUM",
+    "V. PUBLIC COMMENT",
   ])("%s heads no matter, on the agenda or copied by the minutes", (slot) => {
     const s = sections(
       [
@@ -1870,6 +1876,43 @@ describe("Legistar: a slot for speakers heads no other business (gate of 2026-12
         ["6.", "expenditure lists", 1],
       ]),
     ).toEqual({ "expenditure lists": null });
+  });
+
+  it.each(["PRESENTATIONS", "APPROVAL OF AGENDA", "COMMITTEE REPORTS", "UNFINISHED BUSINESS"])(
+    "%s, empty above a slot, does not take the business after it",
+    (above) => {
+      expect(
+        sections([
+          [null, above],
+          [null, "PUBLIC COMMENT"],
+          ["1.", "paving", 1],
+        ]),
+      ).toEqual({
+        paving: null,
+      });
+    },
+  );
+
+  it("an applicant's step belongs to one item however often it is printed", () => {
+    expect(
+      sections([
+        [null, "PUBLIC HEARINGS"],
+        ["1.", "rezoning 1", 1],
+        [null, "Applicant Rebuttal"],
+        [null, "Public Comment"],
+        ["2.", "rezoning 2", 2],
+      ]),
+    ).toEqual({ "rezoning 1": "PUBLIC HEARINGS", "rezoning 2": "PUBLIC HEARINGS" });
+  });
+
+  it("a marked notice that opens a list is not its heading", () => {
+    expect(
+      sections([
+        [null, "CONSENT AGENDA"],
+        ["*", "The following items are routine and will be enacted by one motion:"],
+        ["1.", "paving", 1],
+      ]),
+    ).toEqual({ paving: "CONSENT AGENDA" });
   });
 
   it("keeps the slot over its own item: the comment period, its speakers, letters received", () => {

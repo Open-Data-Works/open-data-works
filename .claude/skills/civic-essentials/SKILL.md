@@ -1052,7 +1052,10 @@ chief's go-ahead and a hand check per the rule.
    is the `section` of every row after it until the next heading (Riverside's "COMMUNICATIONS"
    over 8–14); a numbered one heads only the unnumbered matters after it, up to the next numbered
    row, and is then a heading, not an item (Dane Co's "E. Referrals", Washoe Co's "4. APPROVAL OF
-   MINUTES"). A section from the numbers wins; a heading of letters heads the same letters with
+   MINUTES"). A slot for speakers ("PUBLIC
+   COMMENT", "OPEN FORUM", "COUNCIL COMMENTS") heads only the comment period, its speakers and letters
+   received; other business after it takes the part of the agenda printed right above the slot, or none
+   (`docs/audits/legistar-speaker-slots-2026-12-22.md`). A section from the numbers wins; a heading of letters heads the same letters with
    digits run on (Baldwin Co's "ES" over "ES1"). Restarted numbering ("G." then "1.", "2.";
    Ledyard's "VIII." then "1.") makes a section only of a row that is not decided and not an act
    (`ACT_RE`: "4. Adopt Agenda" heads nothing, Vicksburg), except that a decided row heads a run that restarts in another kind when its own numbering resumes after the run (Kane Co's "6. Executive Session", passed, over "A.", "B.", then "7."): it stays an item with its result; roman numerals are their own kind in an
