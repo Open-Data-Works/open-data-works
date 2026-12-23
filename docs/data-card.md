@@ -75,6 +75,14 @@ held only items of meetings that matched as a whole. In a seeded check of items 
 68 `matched`, 29 of 32 `not_matched` and 59 of 60 `not_checked` were on the printed agenda
 ([check](audits/agenda-check-label-2026-12-23.md)).
 
+## Document links
+
+From the 2026-12-24 build, the nightly files have two tables of links: the documents and recordings a
+meeting platform lists for a published meeting (`odw-meeting-documents`), and the files it attaches
+to a published agenda item (`odw-item-attachments`). Names and links are as the platform gives them;
+we have not opened every link. An attachment has an empty link when the platform names the file and
+gives none. Row counts are in each build's `manifest.json`.
+
 ## Government finances (Census of Governments 2022, Annual Survey 2024)
 
 Revenue, spending and debt for each county, city and township, from the U.S. Census Bureau's

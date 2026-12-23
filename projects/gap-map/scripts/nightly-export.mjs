@@ -7,8 +7,8 @@
 //
 // 1. Change check: GET /admin/export-nightly/fingerprint (row counts + latest timestamps of every
 //    table a published row reads) against the last build's. Unchanged → say so and exit 0.
-// 2. Build: run export-release.mjs (directory) and export-v1.mjs (meetings pack, finance) into
-//    <out>/raw, then pack three packs × {csv, parquet} into zips (each with VERSION.txt and the
+// 2. Build: run export-release.mjs (directory) and export-v1.mjs (meetings, links, finance) into
+//    <out>/raw, then pack each pack × {csv, parquet} into zips (each with VERSION.txt and the
 //    data dictionary) and write manifest.json. --raw-dir uses files already there (tests).
 // 3. Skip the upload when every file's data hash equals the latest build's; only the check
 //    state is refreshed, so the next night's change check starts from today's fingerprint.

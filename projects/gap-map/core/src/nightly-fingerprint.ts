@@ -21,7 +21,12 @@ export const NIGHTLY_SCHEMA_VERSION = "1";
  * its own (OUTCOME_READING_VERSION, FINANCE_BLANK_VERSION): no stored row changes then, and the
  * change check would keep the old files. export-rules.test.ts fails when this is forgotten.
  */
-export const NIGHTLY_EXPORT_RULES = { directory: "1", meetings: "2", finance: "1" } as const;
+export const NIGHTLY_EXPORT_RULES = {
+  directory: "1",
+  meetings: "2",
+  links: "1",
+  finance: "1",
+} as const;
 /** Dated nightly folders kept in R2 (the latest is one of them). */
 export const NIGHTLY_KEEP = 30;
 
@@ -37,6 +42,12 @@ export const NIGHTLY_PACKS = [
     label: "Meetings",
     what: "Meetings, agenda items and per-member votes.",
     tables: ["meetings", "meeting_pages", "agenda_items", "agenda_item_votes"],
+  },
+  {
+    id: "links",
+    label: "Document links",
+    what: "Links to meeting documents and to the files attached to agenda items.",
+    tables: ["meeting_documents", "agenda_item_attachments"],
   },
   {
     id: "finance",
@@ -158,6 +169,19 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     rule("agenda_check_rule", AGENDA_CHECK_VERSION),
     rule("export_rules", NIGHTLY_EXPORT_RULES.meetings),
   ],
+  // Their own tables, and what the meetings and agenda-items gates read (the same queries as above:
+  // nightlyFingerprint runs each once).
+  links: [
+    src("meeting_documents", "meeting_documents", "updated_at"),
+    src("agenda_item_attachments", "agenda_item_attachments", "updated_at"),
+    src("meetings", "meetings", "updated_at"),
+    src("meeting_sources_unshared", "meeting_sources WHERE status <> 'shared'", "created_at"),
+    src("meeting_details", "meeting_details", "updated_at"),
+    src("agenda_items_live", "agenda_items WHERE superseded_at IS NULL", "updated_at"),
+    src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
+    rule("export_rules", NIGHTLY_EXPORT_RULES.links),
+    weekly(),
+  ],
   finance: [
     src("src_census_finance", "src_census_finance WHERE government_id IS NOT NULL", null),
     // The rule that leaves unlisted amounts empty: no row changes when the rule does.
@@ -198,7 +222,11 @@ export async function nightlyFingerprint(
   const sleep = opts.sleep ?? wait;
   const now = opts.now ?? Date.now;
   let retries = 0;
+  // A table two packs read is scanned once.
+  const seen = new Map<string, FingerprintEntry>();
   const read = async (source: FingerprintSource): Promise<FingerprintEntry> => {
+    const known = seen.get(source.sql);
+    if (known) return known;
     for (;;) {
       try {
         const started = now();
@@ -207,7 +235,9 @@ export async function nightlyFingerprint(
           .first<{ n: number; latest: string | number | null }>();
         const rest = Math.min((now() - started) * FINGERPRINT_REST_FACTOR, FINGERPRINT_MAX_REST_MS);
         if (rest > 0) await sleep(rest);
-        return { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
+        const entry = { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
+        seen.set(source.sql, entry);
+        return entry;
       } catch (err) {
         if (!isD1Overloaded(err) || retries >= FINGERPRINT_OVERLOAD_RETRIES) throw err;
         retries++;

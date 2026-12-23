@@ -250,6 +250,76 @@ export const V1_VOTES: V1Table = {
   ],
 };
 
+/**
+ * A link as a platform gave it, or null when it is no plain http(s) address: one odd link among a
+ * million must cost its own cell, not the night's build (checkUrl stops the export).
+ */
+export function publicLinkOrNull(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  try {
+    checkUrl(v, "link");
+    return v;
+  } catch {
+    return null;
+  }
+}
+
+const LINK_NOTE =
+  "as the platform gave it; we have not opened every link, and a government can move or remove a file";
+const linkColumn = (name: string, from: string, note: string): V1Column => ({
+  ...s(name, from, note),
+  compute: (raw) => publicLinkOrNull(raw["url"]),
+});
+const AS_NAMED = "as the platform shows it";
+
+export const V1_MEETING_DOCUMENTS: V1Table = {
+  name: "meeting_documents",
+  file: "odw-meeting-documents",
+  what:
+    "One row per document or recording a meeting platform lists for a meeting: agendas, packets, " +
+    "minutes, notices, videos. Links only, no files.",
+  gate: "The document's meeting passes the meetings gate, so every meeting_id is in odw-meetings.",
+  omitted: "Our copies of the documents, and what we read from them.",
+  columns: [
+    i("document_id", "meeting_documents.id"),
+    i("meeting_id", "meeting_documents.meeting_id"),
+    s("government_id", "meetings.government_id"),
+    s("kind", "meeting_documents.kind"),
+    s("label", "meeting_documents.label", AS_NAMED),
+    linkColumn("document_url", "meeting_documents.url", LINK_NOTE),
+    s("format", "meeting_documents.format"),
+    i("snapshot_id", "meeting_documents.snapshot_id"),
+    s("updated_at", "meeting_documents.updated_at"),
+  ],
+};
+
+export const V1_ITEM_ATTACHMENTS: V1Table = {
+  name: "agenda_item_attachments",
+  file: "odw-item-attachments",
+  what:
+    "One row per file a meeting platform attaches to an agenda item: staff reports, resolutions, " +
+    "contracts, maps. Names and links only, no files.",
+  gate:
+    "The attachment's item passes the agenda-items gate, so every item_id is in odw-agenda-items " +
+    "(its `agenda_check` is there).",
+  omitted: "The platform's own attachment ids.",
+  columns: [
+    i("attachment_id", "agenda_item_attachments.id"),
+    i("item_id", "agenda_item_attachments.agenda_item_id"),
+    i("meeting_id", "agenda_items.meeting_id"),
+    s("government_id", "agenda_items.government_id"),
+    s("label", "agenda_item_attachments.label", AS_NAMED),
+    linkColumn(
+      "attachment_url",
+      "agenda_item_attachments.url",
+      `${LINK_NOTE}. Empty when the platform names the file but gives no link (common on ` +
+        "CivicClerk): open the meeting's page to find it",
+    ),
+    i("snapshot_id", "agenda_item_attachments.snapshot_id"),
+    s("updated_at", "agenda_item_attachments.updated_at"),
+  ],
+};
+
 export const V1_FINANCE: V1Table = {
   name: "census_finance",
   file: "odw-finance",
@@ -308,7 +378,14 @@ export const V1_FINANCE: V1Table = {
 };
 
 /** Tables exported through GET /admin/export-v1/page (SQL-gated). */
-export const V1_SQL_TABLES = [V1_MEETINGS, V1_AGENDA_ITEMS, V1_VOTES, V1_FINANCE] as const;
+export const V1_SQL_TABLES = [
+  V1_MEETINGS,
+  V1_AGENDA_ITEMS,
+  V1_VOTES,
+  V1_MEETING_DOCUMENTS,
+  V1_ITEM_ATTACHMENTS,
+  V1_FINANCE,
+] as const;
 export type V1SqlTableName = (typeof V1_SQL_TABLES)[number]["name"];
 /** Every meetings-index table in v1, in file order. */
 export const V1_TABLES: readonly V1Table[] = [
@@ -316,6 +393,8 @@ export const V1_TABLES: readonly V1Table[] = [
   V1_MEETING_PAGES,
   V1_AGENDA_ITEMS,
   V1_VOTES,
+  V1_MEETING_DOCUMENTS,
+  V1_ITEM_ATTACHMENTS,
   V1_FINANCE,
 ];
 
@@ -468,6 +547,22 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
               ${publicTitleSql("i")} shown_title, i.section item_section,
               ${meetingNamesSql("i")} meeting_names`,
   },
+  // The label is published as the platform shows it (Desk ruling odw-show-and-label-2026-12-23), so
+  // it does not pass screenV1Row. CROSS JOIN keeps D1 walking the links in id order, so a page reads its own rows only.
+  meeting_documents: {
+    from: `meeting_documents l CROSS JOIN meetings m ON m.id = l.meeting_id ${MEETING_JOINS}`,
+    where: MEETING_GATE_SQL,
+    key: "l.id",
+    select: `l.id document_id, l.meeting_id, m.government_id, l.kind, l.label, l.url, l.format,
+              l.snapshot_id, l.updated_at`,
+  },
+  agenda_item_attachments: {
+    from: "agenda_item_attachments l CROSS JOIN agenda_items i ON i.id = l.agenda_item_id",
+    where: ITEM_GATE_SQL,
+    key: "l.id",
+    select: `l.id attachment_id, l.agenda_item_id item_id, i.meeting_id, i.government_id, l.label,
+              l.url, l.snapshot_id, l.updated_at`,
+  },
   // The table's primary key is (snapshot_id, finance_id), so the page cursor is the rowid. It is
   // a paging aid only and is not exported (it can change on VACUUM).
   census_finance: {
@@ -554,7 +649,7 @@ export function v1PageSql(table: V1SqlTableName): string {
 export function v1CountSql(table: V1SqlTableName): string {
   const q = sqlOf(table);
   const gov =
-    table === "meetings"
+    table === "meetings" || table === "meeting_documents"
       ? "m.government_id"
       : table === "census_finance"
         ? "f.government_id"

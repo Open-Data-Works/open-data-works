@@ -48,6 +48,7 @@ function files(content = "a"): NightlyFileInfo[] {
 const fp = (n = 1): NightlyFingerprint => ({
   directory: { governments: { rows: n, latest: "2026-12-01" } },
   meetings: { meetings: { rows: n, latest: null } },
+  links: { meeting_documents: { rows: n, latest: null } },
   finance: { src_census_finance: { rows: n, latest: 2 } },
 });
 
@@ -112,7 +113,7 @@ describe("manifest", () => {
 describe("change check and upload skip", () => {
   it("lists changed packs, all when there was no last build", () => {
     expect(changedPacks(fp(1), fp(1))).toEqual([]);
-    expect(changedPacks(null, fp(1))).toEqual(["directory", "meetings", "finance"]);
+    expect(changedPacks(null, fp(1))).toEqual(["directory", "meetings", "links", "finance"]);
     const next = fp(1);
     next.finance = { src_census_finance: { rows: 2, latest: 2 } };
     expect(changedPacks(fp(1), next)).toEqual(["finance"]);
@@ -172,7 +173,10 @@ describe("fingerprint reads the real schema", () => {
 describe("fingerprint keeps within D1's 10-second allowance", () => {
   const OVERLOADED =
     "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window.";
-  const sources = NIGHTLY_PACKS.flatMap((p) => NIGHTLY_FINGERPRINT_SOURCES[p.id]).length;
+  // A source two packs name is scanned once.
+  const sources = new Set(
+    NIGHTLY_PACKS.flatMap((p) => NIGHTLY_FINGERPRINT_SOURCES[p.id].map((s) => s.sql)),
+  ).size;
   /** A clock that `tookMs` per query moves on; `fail(n)` is what the nth query throws, if any. */
   function paced(tookMs: number, fail: (n: number) => Error | null = () => null) {
     let clock = 0;

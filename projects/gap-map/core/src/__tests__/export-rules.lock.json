@@ -14,6 +14,13 @@
       "agenda_item_votes": "aa4e80e499a1243b"
     }
   },
+  "links": {
+    "rules": "export_rules=1",
+    "tables": {
+      "meeting_documents": "2173eafa54c8817c",
+      "agenda_item_attachments": "4876a98c7d880cb2"
+    }
+  },
   "finance": {
     "rules": "export_rules=1 finance_blank_rule=2026-12-24",
     "tables": {
