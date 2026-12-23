@@ -33,6 +33,15 @@ export function publicTitleSql(alias: string): string {
        ELSE COALESCE(${alias}.title_public, ${alias}.title) END`;
 }
 
+/**
+ * 1 for an item whose title shows because it is procedural although it sits on a case docket: its
+ * section, file number, action and motion are still about the cases. (Any other item of a case
+ * docket has its title withheld, which isTitleHidden sees.)
+ */
+export function caseDocketSql(alias: string): string {
+  return `CASE WHEN ${proceduralSql(alias)} AND ${caseBodySql(alias)} THEN 1 ELSE 0 END`;
+}
+
 /** Whether the shown title says nothing, so the item's other text must not show either. */
 export function isTitleHidden(shown: unknown): boolean {
   return shown === CASE_TITLE_WITHHELD || shown === TITLE_UNDER_REVIEW;

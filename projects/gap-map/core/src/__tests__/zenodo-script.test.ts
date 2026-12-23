@@ -141,13 +141,13 @@ function run(store: string, env: Record<string, string>, extra: string[] = []) {
       process.execPath,
       [
         SCRIPT,
+        ...extra, // first: the script takes the first of a repeated option
         "--store-dir",
         store,
         "--zenodo-api",
         `${base}/api`,
         "--privacy-checks",
         checksFile(store),
-        ...extra,
       ],
       {
         env: {
@@ -245,6 +245,10 @@ describe("zenodo-deposit.mjs", () => {
     await refused(/REFUSED/, ["--dry-run"]);
     await publish(store, "2027-01-01", "a", { passed: false });
     await refused(/did not pass/);
+    await publish(store, "2027-01-01", "a", { leaks: 1 });
+    await refused(/did not pass/);
+    await publish(store, "2027-01-01", "a", { sampled: 299 });
+    await refused(/did not pass/);
     await publish(store, "2027-01-01", "a", { build_date: "2026-12-31" });
     await refused(/no recorded privacy check/);
     await publish(store, "2027-01-01", "a", { build_hash: hex("0") });
@@ -294,5 +298,13 @@ describe("zenodo-deposit.mjs", () => {
     expect(r.code).toBe(1);
     expect(r.err).toContain("odw-finance-csv.zip is missing");
     expect(calls.length).toBe(before);
+  });
+
+  it("takes no other record than the committed one for the real host", async () => {
+    const store = mkdtempSync(join(tmpdir(), "odw-zs-"));
+    await publish(store, "2027-01-01", "a");
+    const r = await run(store, { ZENODO_TOKEN: "tok" }, ["--zenodo-api", "https://zenodo.org/api"]);
+    expect(r.code).toBe(2);
+    expect(r.err).toContain("for rehearsals");
   });
 });

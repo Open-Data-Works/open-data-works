@@ -19,12 +19,8 @@ import {
   type DirectoryAnswer,
 } from "./directory-answers.js";
 import { WEBSITE_RESEARCH_FLOW } from "./website-research.js";
-import {
-  isTitleHidden,
-  publicTitleSql,
-  screenMeetingName,
-  screenPublicText,
-} from "./name-screen.js";
+import { isCaseBody } from "./case-screen.js";
+import { isTitleHidden, publicTitleSql, screenMeetingName, screenItemText } from "./name-screen.js";
 
 /** Receipt kinds served from D1; pilot rows (`evidence`) come from the bundled evidence files. */
 export const RECEIPT_KINDS = ["meeting", "agenda-item", "vote", "evidence", "search"] as const;
@@ -238,7 +234,7 @@ export async function meetingReceipt(db: D1Database, id: number): Promise<Meetin
     snapshot: snapshotFromPrefixed(r),
     documents: rows(docs).map((d) => ({
       kind: text(d["kind"]),
-      label: screenPublicText(str(d["label"])),
+      label: screenItemText(str(d["label"]), isCaseBody(str(r["m_body"]), str(r["m_title"]))),
       url: text(d["url"]),
     })),
     handChecks: rows(checks).map((c) => ({
@@ -292,10 +288,15 @@ export interface AgendaItemReceipt {
   }[];
 }
 
+/** Whether only the shown title of this item may be public (rows read with MEETING_COLUMNS). */
+function isOnCaseDocket(r: Row): boolean {
+  return isTitleHidden(r["i_title"]) || isCaseBody(str(r["m_body"]), str(r["m_title"]));
+}
+
 function itemOf(r: Row): ReceiptAgendaItem {
   // A withheld title takes the item's other platform text with it (it repeats the name).
-  const hidden = isTitleHidden(r["i_title"]);
-  const shown = (v: unknown) => (hidden ? null : screenPublicText(str(v)));
+  const hidden = isOnCaseDocket(r);
+  const shown = (v: unknown) => screenItemText(str(v), hidden);
   return {
     id: num(r["i_id"]),
     platform: text(r["i_platform"]),
@@ -412,7 +413,7 @@ export async function voteReceipt(db: D1Database, id: number): Promise<VoteRecei
       vote: text(r["v_vote"]),
       voteRaw: str(r["v_raw"]),
       motionSeq: num(r["v_seq"]),
-      motion: isTitleHidden(r["i_title"]) ? null : screenPublicText(str(r["v_motion"])),
+      motion: screenItemText(str(r["v_motion"]), isOnCaseDocket(r)),
       attribution: str(r["v_attr"]),
       sourceVendorItemId: str(r["v_source_item"]),
       updatedAt: text(r["v_updated"]),

@@ -2079,6 +2079,8 @@ export {
   publicTitleSql,
   screenItemTitle,
   screenMeetingName,
+  isTitleHidden,
+  screenItemText,
   screenPublicText,
   screenTitle,
 } from "./name-screen.js";

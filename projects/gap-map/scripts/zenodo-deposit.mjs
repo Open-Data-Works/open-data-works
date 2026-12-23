@@ -76,6 +76,12 @@ const checksFile = option(
   new URL("../privacy-checks.json", import.meta.url).pathname,
 );
 
+// A rehearsal may bring its own record; the real host takes only the committed one.
+if (args.includes("--privacy-checks") && /^https:\/\/zenodo\.org(?:\/|$)/.test(zenodo)) {
+  process.stderr.write("--privacy-checks is for rehearsals: it cannot be used with zenodo.org\n");
+  process.exit(2);
+}
+
 class ZenodoFailure extends Error {}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -162,6 +168,8 @@ try {
       const listed = manifest.files.find((f) => f.name === name)?.sha256;
       if (name !== NIGHTLY_MANIFEST && createHash("sha256").update(buf).digest("hex") !== listed)
         throw new ZenodoFailure(`${pointer.date}/${name} is not the file its manifest lists`);
+      if (name === NIGHTLY_MANIFEST && !buf.equals(manifestBuf))
+        throw new ZenodoFailure(`${pointer.date}/${name} changed since the privacy check was read`);
       const path = join(dir, name);
       writeFileSync(path, buf);
       paths.push([name, path]);

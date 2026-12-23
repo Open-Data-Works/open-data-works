@@ -67,6 +67,9 @@ export interface PrivacyCheck {
   report: string;
 }
 
+/** Fewest rows a check must have read. A deposit is for good, so its sample may hold no leak. */
+export const ZENODO_PRIVACY_MIN_SAMPLE = 300;
+
 /** One hash over the exact zips of a build (each file's sha256 as published) and its date. */
 export async function zenodoBuildHash(manifest: NightlyManifest): Promise<string> {
   const text = [
@@ -99,8 +102,8 @@ export async function zenodoPrivacyGate(
     (c) =>
       c?.passed !== true ||
       !Number.isInteger(c.sampled) ||
-      (c.sampled ?? 0) < 1 ||
-      !Number.isInteger(c.leaks) ||
+      (c.sampled ?? 0) < ZENODO_PRIVACY_MIN_SAMPLE ||
+      c.leaks !== 0 ||
       !/^\d{4}-\d{2}-\d{2}$/.test(c.checked_on ?? "") ||
       !c.report,
   );

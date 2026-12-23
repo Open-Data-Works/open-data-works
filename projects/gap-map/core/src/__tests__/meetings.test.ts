@@ -1306,8 +1306,19 @@ describe("reshapeMeetings (stored answers, no new read)", () => {
 
   it("applies it with the same snapshot, logs the page apart from loads, then has nothing to do", async () => {
     const t = await spoiled();
+    t.run(`INSERT INTO agenda_items (meeting_id, government_id, platform, vendor_item_id, title,
+             name_screen, snapshot_id, first_seen_at, updated_at)
+           SELECT id, government_id, platform, 'x', 'Approve the budget', 'names-v3', snapshot_id,
+             'x', 'x' FROM meetings`);
     const r = await reshapeMeetings(t.db, t.b.r2, { ...opts, dryRun: false });
     expect(r).toMatchObject({ changed: 1, written: 1 });
+    // The case rule reads the body, so the item waits for the name screen again.
+    expect(
+      t.run(
+        `SELECT m.body b FROM agenda_items i JOIN meetings m ON m.id = i.meeting_id
+         WHERE i.name_screen IS NULL`,
+      ),
+    ).toEqual([{ b: "Coal Mines Trail Commission" }]);
     expect(t.row()).toMatchObject({
       body: "Coal Mines Trail Commission",
       snapshot_id: t.read.snapshotId,

@@ -50,9 +50,14 @@ first draw's items) under the final rule:
 
 The first stratum held 12 leaks before; all 12 are withheld. The one leak left is item 649645, a bare surname in an ordinary title.
 
+An independent review then found forms the samples had not drawn (names after "c/o", two-letter
+surnames, titles typed without capitals, a name before a civic word, more docket names). The rules
+were tightened for them, which only withholds more: every item withheld in either draw still is, and
+the counts above are from before that change.
+
 ## What it costs
 
-40,379 titles (8.6%) are withheld under the final rule. In the first sample most withheld titles outside case
+44,736 titles (9.6%) are withheld under the final rule. In the first sample most withheld titles outside case
 dockets were not leaks (for example 37 of 60 variance titles, 32 of 60 tax titles). That is the choice made: in doubt,
 withhold.
 

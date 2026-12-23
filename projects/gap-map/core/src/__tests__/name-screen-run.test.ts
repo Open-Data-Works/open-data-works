@@ -3,6 +3,7 @@ import { NAME_SCREEN_VERSION, TITLE_UNDER_REVIEW, publicTitleSql } from "../name
 import { CASE_TITLE_WITHHELD } from "../case-screen.js";
 import {
   NameScreenInputError,
+  clearMeetingScreens,
   nameScreenStatus,
   rescreenMeetings,
   screenAgendaTitles,
@@ -171,6 +172,17 @@ describe("the case rule on stored rows (invented names only)", () => {
     await rescreenMeetings(db, [1]);
     expect(title(2)).toBe("Approve the minutes");
     expect(await rescreenMeetings(db, [])).toBe(0);
+  });
+
+  it("a cleared meeting counts as pending until it is screened again", async () => {
+    const { db, add, title } = await withMeetings();
+    add(10, 1, "Approve the paving contract");
+    await screenAgendaTitles(db);
+    await clearMeetingScreens(db, [1]);
+    expect(title(10)).toBe(TITLE_UNDER_REVIEW);
+    expect((await nameScreenStatus(db)).pending).toBeGreaterThan(0);
+    await screenAgendaTitles(db);
+    expect((await nameScreenStatus(db)).pending).toBe(0);
   });
 
   it("a row whose section changed mid-pass keeps its cleared screen", async () => {

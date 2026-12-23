@@ -220,6 +220,7 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
       delete row["cursor"];
       // Read to decide whether the motion may show; not exported.
       delete row["shown_title"];
+      delete row["case_docket"];
       const declared = t.columns.map((c) => c.name).filter((c) => c !== "receipt");
       expect(Object.keys(row).sort(), t.name).toEqual([...declared].sort());
     }
@@ -604,7 +605,7 @@ describe("private names in the exported text (invented names only)", () => {
     sqlite.prepare("UPDATE agenda_items SET name_screen = 'names-v3'").all();
     expect(await read()).toMatchObject({
       title: "Voss, 12 Elm St",
-      section: "Appeal of [name withheld]",
+      section: null, // the section names an appellant itself
       matter_file: "Voss-1",
     });
     sqlite.prepare("UPDATE meetings SET body = 'Special Magistrate'").all();
@@ -614,15 +615,29 @@ describe("private names in the exported text (invented names only)", () => {
       matter_file: null,
       action: null,
     });
+    // A procedural title shows, but the docket's section and action still name the case.
+    sqlite.prepare("UPDATE agenda_items SET title = 'Continued matters'").all();
+    sqlite.prepare("UPDATE agenda_items SET name_screen = 'names-v3'").all();
+    expect(await read()).toMatchObject({
+      title: "Continued matters",
+      section: null,
+      matter_file: null,
+      action: null,
+    });
   });
 
   it("a vote's motion follows its item's title; a meeting's title and body are screened", () => {
-    const motion = "Move to deny the claim of Gerald Voss";
+    const motion = "Move to thank Gerald Voss";
     const vote = (shown_title: string) =>
       screenV1Row("agenda_item_votes", { motion, shown_title })["motion"];
     expect(vote("[case title withheld]")).toBeNull();
     expect(vote("[title under review]")).toBeNull();
-    expect(vote("Approve claims")).toBe("Move to deny the claim of [name withheld]");
+    expect(
+      screenV1Row("agenda_item_votes", { motion, shown_title: "Public hearing", case_docket: 1 })[
+        "motion"
+      ],
+    ).toBeNull();
+    expect(vote("Approve claims")).toBe("Move to thank [name withheld]");
     expect(
       screenV1Row("meetings", { body: "City Council", title: "Join: 555-010-0199" }),
     ).toMatchObject({ body: "City Council", title: "Join: [contact withheld]" });

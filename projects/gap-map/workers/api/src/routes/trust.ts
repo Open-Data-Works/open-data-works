@@ -47,6 +47,7 @@ import {
   humanize,
   meetingReceipt,
   receiptPath,
+  isTitleHidden,
   snapshotPath,
   trustStatus,
   voteReceipt,
@@ -373,7 +374,7 @@ trust.get("/receipts/meeting/:id", async (c) => {
  * platform's title, which can name the private individuals they removed.
  */
 function itemText(i: ReceiptAgendaItem, quotes: PilotQuote[]): Html {
-  if (!quotes.length) return html`<blockquote>${i.title}</blockquote>`;
+  if (!quotes.length || isTitleHidden(i.title)) return html`<blockquote>${i.title}</blockquote>`;
   return html`${quotes.map(
       (q) =>
         html`<blockquote>${q.quote}</blockquote>

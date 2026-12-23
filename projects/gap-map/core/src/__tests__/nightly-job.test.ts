@@ -527,6 +527,22 @@ describe("a run that must not proceed, or must not run twice", () => {
     expect(objects.size).toBe(0);
   });
 
+  it("drops a run started under older private-name rules", async () => {
+    const { bucket, objects } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    await drive(bucket, reads, T0, { start: true }, 3);
+    const held = JSON.parse(await text(bucket, "work/state.json")) as { name_screen?: string };
+    delete held.name_screen; // as a build from before the rules had a version here
+    await bucket.put("work/state.json", JSON.stringify(held));
+    const next = new Date(T0.getTime() + LEASE_MS + 60_000);
+    const out = await runNightlyStep({ db, bucket, now: () => next, reads });
+    expect(out).toMatchObject({
+      status: "abandoned",
+      reason: "started under older private-name rules",
+    });
+    expect(objects.size).toBe(0);
+  });
+
   it("keeps the run's state when a step fails, so the next one retries", async () => {
     const { bucket } = memoryBucket();
     let boom = true;

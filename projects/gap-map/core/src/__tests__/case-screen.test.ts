@@ -17,6 +17,7 @@ import {
   PLATE_MASK,
   maskContacts,
   publicTitleSql,
+  screenItemText,
   screenItemTitle,
   screenMeetingName,
   screenPublicText,
@@ -99,6 +100,89 @@ describe("cases at ordinary boards", () => {
   });
 });
 
+describe("names an applicant title can hide (an independent review's probes, invented names)", () => {
+  it.each([
+    "Variance request c/o Quillon Frayne",
+    "Sign permit, 12 Elm Street, dba Corner Shop owner Quillon Frayne",
+    "Quillon Frayne Zoning Board decision",
+    "Quillon Frayne Bar license",
+    "Quillon Frayne Court date",
+    "Request Quillon Frayne Park variance",
+    "Request of Quillon Frayne Town Planner report",
+    "Vu Li, 12 Elm Street, side yard variance",
+    "quillon frayne 12 elm st variance",
+  ])("%s", (title) => {
+    expect(withheldAs(title, { body: "Zoning Board of Appeals" }, false)).toBe("applicant");
+  });
+
+  it.each([
+    "Case 26-12: Quillon Frayne, 12 Elm St, high grass",
+    "Case No. 26-12 - Quillon Frayne, 12 Elm Street",
+    "2026-CE-00192 Quillon Frayne 12 Elm St",
+    "Abatement of 12 Elm Street, Quillon Frayne",
+    "Order to demolish 12 Elm Street, Quillon Frayne",
+    "Blight: 12 Elm Street, Quillon Frayne",
+  ])("at a council: %s", (title) => {
+    expect(withheldAs(title, council, false)).not.toBeNull();
+  });
+
+  it.each([
+    "Show Cause Hearings",
+    "Tall Grass and Weeds",
+    "Junk Vehicles",
+    "Property Maintenance",
+    "Vacant Buildings",
+    "Parking Tickets",
+    "Citations",
+    "Magistrate",
+    "Expungements",
+    "Truancy Hearings",
+  ])("section %s is a docket", (section) => {
+    expect(withheldAs("Frayne - 12 Elm St", { ...council, section }, false)).toBe("case");
+  });
+
+  it.each(["Board of Revision", "Housing Court", "Show Cause Hearing", "Code Violations Board"])(
+    "body %s is a docket",
+    (body) => expect(isCaseBody(body)).toBe(true),
+  );
+
+  it("reads the meeting title as well as a generic body", () => {
+    const ctx = { body: "Boards and Commissions", meetingTitle: "Zoning Board of Appeals" };
+    expect(withheldAs("Frayne - 12 Elm St", ctx, false)).toBe("applicant");
+  });
+});
+
+describe("a case docket's own meeting name", () => {
+  it.each([
+    ["Special Magistrate Hearing - Quillon Frayne, 12 Elm Street", "Special Magistrate Hearing"],
+    ["Dangerous Dog Hearing: Quillon Frayne", "Dangerous Dog Hearing"],
+    ["Quillon Frayne - Nuisance Hearing", "Nuisance Hearing"],
+    ["Magistrate Quillon Frayne", "Magistrate"],
+    ["Elmville Code Enforcement Board", "Elmville Code Enforcement Board"],
+    ["Code Enforcement Board - May 3, 2026", "Code Enforcement Board - May 3, 2026"],
+  ])("%s shows %s", (name, shown) => {
+    expect(screenMeetingName(name)).toBe(shown);
+  });
+
+  it("a hearing on a person is not a board named after one", () => {
+    expect(screenMeetingName("Commission hearing, John Zebulon, 12 Elm Street")).not.toContain(
+      "Zebulon",
+    );
+  });
+});
+
+describe("an item's other text", () => {
+  it("is empty on a docket, and when it is a case or may name an applicant itself", () => {
+    expect(screenItemText("New Business", true)).toBeNull();
+    expect(screenItemText("New Business", false)).toBe("New Business");
+    expect(screenItemText("CE26-19 Frayne, 12 Elm St", false)).toBeNull();
+    expect(
+      screenItemText("Find the owner, Frayne, in violation: variance denied", false),
+    ).toBeNull();
+    expect(screenItemText(null, false)).toBeNull();
+  });
+});
+
 describe("possiblePerson", () => {
   it("knows streets, businesses and the government's own place", () => {
     expect(possiblePerson("Variance at 12 Quillon Frayne Road")).toBe(false);
@@ -156,7 +240,15 @@ describe("contacts, plates and other public text", () => {
     expect(maskContacts("Tow of license plate ABC 1234")).toBe(
       `Tow of license plate ${PLATE_MASK}`,
     );
-    for (const t of ["Budget NW037-750-555-0199", "Parcel 12-555-010-0199-0", "Tag 26 of 40"])
+    expect(maskContacts("LICENSE PLATE ABC1234, 555-010-0199x12")).toBe(
+      `LICENSE PLATE ${PLATE_MASK}, ${CONTACT_MASK}`,
+    );
+    for (const t of [
+      "License plate fees 2026",
+      "Budget NW037-750-555-0199",
+      "Parcel 12-555-010-0199-0",
+      "Tag 26 of 40",
+    ])
       expect(maskContacts(t)).toBe(t);
   });
 

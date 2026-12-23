@@ -15,6 +15,8 @@ export const MAX_NAME_SCREEN_PAGE = 500;
 const WRITE_BATCH = 50;
 /** Meetings per rescreen read. */
 const RESCREEN_MEETINGS = 50;
+/** Meetings per clearing write. */
+const CLEAR_MEETINGS = 500;
 
 export interface NameScreenRun {
   /** Rows screened in this page. */
@@ -109,6 +111,25 @@ export async function screenAgendaTitles(
     dryRun,
     version: NAME_SCREEN_VERSION,
   };
+}
+
+/**
+ * Clears the screen of these meetings' items, so they show as under review and the nightly export
+ * waits. Run it before a write that changes a meeting's body or title: if what follows fails, the
+ * next name-screen pass still finds them.
+ */
+export async function clearMeetingScreens(
+  db: D1Database,
+  meetingIds: readonly number[],
+): Promise<void> {
+  for (let i = 0; i < meetingIds.length; i += CLEAR_MEETINGS)
+    await db
+      .prepare(
+        `UPDATE agenda_items SET name_screen = NULL
+         WHERE meeting_id IN (SELECT value FROM json_each(?1)) AND name_screen IS NOT NULL`,
+      )
+      .bind(JSON.stringify(meetingIds.slice(i, i + CLEAR_MEETINGS)))
+      .run();
 }
 
 /** Screens every item of these meetings again: their body or title changed, which the rule reads. */

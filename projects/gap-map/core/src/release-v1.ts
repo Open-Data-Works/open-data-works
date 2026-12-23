@@ -24,10 +24,11 @@ import {
   CONTACT_MASK,
   NAME_MASK,
   NAME_SCREEN_VERSION,
+  caseDocketSql,
   isTitleHidden,
   publicTitleSql,
   screenMeetingName,
-  screenPublicText,
+  screenItemText,
 } from "./name-screen.js";
 import {
   DIRECTORY_ANSWERS,
@@ -393,7 +394,7 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
     key: "i.id",
     select: `i.id item_id, i.meeting_id, i.government_id, i.platform, i.item_number, i.sequence,
               i.section, ${publicTitleSql("i")} title, i.matter_file, i.matter_type, i.matter_status, i.action,
-              i.outcome, i.item_type, i.topic, i.snapshot_id, i.updated_at`,
+              i.outcome, i.item_type, i.topic, i.snapshot_id, i.updated_at, ${caseDocketSql("i")} case_docket`,
   },
   agenda_item_votes: {
     from: "agenda_item_votes v JOIN agenda_items i ON i.id = v.agenda_item_id",
@@ -401,7 +402,7 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
     key: "v.id",
     select: `v.id vote_id, v.agenda_item_id item_id, i.meeting_id, i.government_id, v.motion_seq,
               v.motion, v.person_name, v.vote, v.snapshot_id, v.updated_at,
-              ${publicTitleSql("i")} shown_title`,
+              ${publicTitleSql("i")} shown_title, ${caseDocketSql("i")} case_docket`,
   },
   // The table's primary key is (snapshot_id, finance_id), so the page cursor is the rowid. It is
   // a paging aid only and is not exported (it can change on VACUUM).
@@ -470,9 +471,11 @@ export function screenV1Row(
         ? ["motion"]
         : [];
   if (fields.length === 0) return raw;
-  const hidden = isTitleHidden(raw[table === "agenda_items" ? "title" : "shown_title"]);
+  const hidden =
+    isTitleHidden(raw[table === "agenda_items" ? "title" : "shown_title"]) ||
+    raw["case_docket"] === 1;
   const out = { ...raw };
-  for (const f of fields) out[f] = hidden ? null : screenPublicText(text(raw[f]));
+  for (const f of fields) out[f] = screenItemText(text(raw[f]), hidden);
   return out;
 }
 

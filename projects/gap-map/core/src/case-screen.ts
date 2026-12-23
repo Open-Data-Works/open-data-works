@@ -62,6 +62,23 @@ export const CASE_BODY_PATTERNS = [
   "code board",
   "code appeal",
   "code of appeals",
+  "code hearing",
+  "code violation",
+  "code review board",
+  "demolition",
+  "minimum housing",
+  "housing court",
+  "municipal court",
+  "adjudicat",
+  "show cause",
+  "towing",
+  "tow hearing",
+  "blight",
+  "property standards",
+  "quasi-judicial",
+  "hearing official",
+  "board of revision",
+  "tax review",
   "property maintenance",
   "housing appeal",
   "housing board of",
@@ -257,7 +274,8 @@ export function proceduralSql(alias: string): string {
 const CASE_SECTION_RE = new RegExp(
   [
     String.raw`\b(?:code|parking|zoning|ordinance)\s+(?:enforcement|compliance|violations?)\b`,
-    String.raw`\b(?:nuisance|unsafe|dangerous|substandard|dilapidated|condemn\w*|weed)\b`,
+    String.raw`\b(?:nuisances?|unsafe|dangerous|substandard|dilapidated|condemn\w*|weeds?|tall grass|high grass|junk\w*|blight\w*|vacant (?:buildings?|structures?|propert\w+))\b`,
+    String.raw`\bproperty maintenance\b|\bshow cause\b|\b(?:tickets?|citations?)\b|\bmagistrate\b|\bexpunge\w*|\btruan\w+|\badjudicat\w+|\btowing\b`,
     String.raw`\b(?:abatements?|abatement orders?)\b`,
     String.raw`\blegislative hearing`,
     String.raw`\bcompliance (?:cases?|hearings?)|\b(?:non-?)?compliant cases?\b`,
@@ -278,11 +296,11 @@ const CASE_TITLE_RES: readonly RegExp[] = [
   // "Respondent: ...", "Violator: ...", "Owner's Name: ..."
   /\b(?:respondents?|violators?|defendants?|claimants?|complainants?|owner['’]s name|taxpayers?|decedent)(?:\(s\))?\s*(?:name\s*)?[:#]/i,
   // A code case: a case number with a violation, a fine, a lien or an inspector.
-  /\bcase\s*(?:no\.?|number|#|:)[^]{0,160}\b(?:violations?|fines?|liens?|inspector|code officer|nuisance|non-?compliance)\b/i,
+  /\bcase\s*(?:no\.?|number|#|:)?\s*[A-Z]*-?\d[^]{0,160}\b(?:violations?|fines?|liens?|inspector|code officer|nuisance|non-?compliance|grass|weeds?|junk|blight|debris|trash|overgrown)\b/i,
   /\b(?:code|zoning) (?:enforcement )?(?:case|violation)s?\s*(?:no\.?|number|#|:|\d)/i,
   // "CE26-00192: Roe, 12 Elm St", "26-104 CX 526 E Elm Ave (7-0488) Roe": a case number, then an
   // address and a name in either order.
-  /^\W*(?:case\W*)?(?:no\.?\W*|#\W*)?(?:CE|CEB|COD|CODE|ENV|NUI|VIO|HI|CX|NW|VH|BI|SM)[-# ]?\d{2,}[-\d]*\b/i,
+  /^\W*(?:case\W*)?(?:no\.?\W*|#\W*)?(?:\d{2,4}[-# ])?(?:CE|CEB|COD|CODE|ENV|NUI|VIO|HI|CX|NW|VH|BI|SM)[-# ]?\d{2,}[-\d]*\b/i,
   // "OBJ: 1176 ~ PARCEL ... ~ OWNER", "BOE No. 12", "A2024-00449 Roe / APN 189-..."
   /\b(?:OBJ|BOE No\.?)\s*:?\s*\d|\bA\d{4}-\d{4,}\b[^]{0,80}\bAPN\b|\btax key\b|\bpetition no\.? \d+-\d+[^]{0,60}\bowner/i,
   // Animals.
@@ -308,6 +326,10 @@ const APPLICANT_TITLE_RES: readonly RegExp[] = [
   /\b(?:claims?\s+(?:of|by|from|against|for|filed|submitted|no)|claimants?|settlements?\s+(?:of|with|agreement with|for|in|between)|workers?['’]?\s+comp\w*|lawsuit|vs?\.|versus|notice of claim)(?=\W|$)/i,
   /\b(?:hir(?:e|ing)|resignations?|resign|retirements? of|promot(?:e|ions?)\b(?! of (?:the|tourism))|leaves? of absence|suspension of|suspend|payroll|step increase|probationary|reclassify|rate of pay|per hour|disability retirement|terminat\w+ (?:of )?(?:employ\w*|the employment))\b/i,
   /\b(?:tax refunds?|tax deeds?|tax sales?|tax appeals?|foreclos\w*|quit\s*-?claim|(?:release|satisfaction|reduction|waiver|forgiveness) of (?:\w+ ){0,3}(?:liens?|fines?|assessments?)|lien (?:release|agreement|reduction)|erroneous assessment|indigent|burial|cemetery (?:lot|deed|plot)s?)\b/i,
+  // A numbered case of any kind: "Case No. 26-12 - Roe, 12 Elm St".
+  /\bcase\s*(?:no\.?|number|#|:)*\s*[A-Z]{0,5}-?\d/i,
+  // One property's upkeep.
+  /\b(?:abate(?:ment)?|demolish|demolition|raze|condemn\w*|blight\w*|weeds?|(?:tall|high|overgrown) grass|junk(?:ed)? (?:vehicles?|cars?)|unsafe|dangerous|dilapidated|nuisance|show cause|citation)\b/i,
   // Liens and land-use files: "a municipal lien on ... owned by Roe Jane", "File Number: Roe Jane".
   /\bowned by\b|\bliens?\b|\bassessor['’]?s parcel n|\bproject planner\s*:/i,
   /\b(?:dogs?|cats?|animals?|chickens?|hens|horses?|livestock|kennels?|beekeep\w*)\b[^]{0,120}\b(?:permits?|licen[sc]es?|requests?|owners?|hearing|variance|residence|exemption)\b/i,
@@ -329,7 +351,7 @@ export function titleClass(title: string, ctx: TitleContext): TitleClass {
   const section = ctx.section ?? "";
   if (CASE_SECTION_RE.test(section) || CASE_TITLE_RES.some((re) => re.test(title))) return "case";
   if (
-    APPLICANT_BODY_RE.test(ctx.body ?? ctx.meetingTitle ?? "") ||
+    APPLICANT_BODY_RE.test(`${ctx.body ?? ""} ; ${ctx.meetingTitle ?? ""}`) ||
     APPLICANT_SECTION_RE.test(section) ||
     APPLICANT_TITLE_RES.some((re) => re.test(title))
   )
@@ -365,24 +387,33 @@ const CIVIC_WORDS = new Set(
     .filter(Boolean),
 );
 
-/** Words that end a street, place or district name. */
-const STREET_SUFFIX =
-  "(?:street|st|avenue|ave|av|road|rd|drive|dr|lane|ln|boulevard|blvd|way|court|ct|place|pl|circle|cir|highway|hwy|parkway|pkwy|terrace|ter|trail|trl|square|sq|loop|row|run|path|pike|turnpike|crossing|cove|cv|point|alley|plaza|bend|pass|ridge|creek|river|lake|park|bridge|subdivision|addition|estates|heights|hills|acres|village|township|county|city|town|school|elementary|airport)";
+/** Words that end a street's name and hardly anything else. */
+const STREET_SURE =
+  "(?:street|st|avenue|ave|av|road|rd|drive|dr|lane|ln|boulevard|blvd|highway|hwy|parkway|pkwy|turnpike)";
+/** Words that end a street's name after a house number. */
+const STREET_SUFFIX = `(?:${STREET_SURE}|way|court|ct|place|pl|circle|cir|terrace|ter|trail|trl|square|sq|loop|row|run|path|pike|crossing|cove|cv|point|alley|plaza|bend|pass|ridge)`;
+/** Words that end a place's name, read as one only after "at", "near", ... */
+const PLACE_SUFFIX = `(?:${STREET_SUFFIX}|creek|river|lake|park|bridge|subdivision|addition|estates|heights|hills|acres|village|township|county|city|town|school|elementary|airport)`;
 /** A word of a street's name: letters, or an ordinal ("29th"). A bare number is a house number. */
 const WORD = String.raw`(?:\p{L}[\p{L}\d'’.-]*|\d+(?:st|nd|rd|th))`;
-/** "102 N. Elm Hollow Road", "at Elm Hollow Road": the street's own words are not a person's. */
+/**
+ * "102 N. Elm Hollow Road", "at Elm Hollow Park", "Hollow Road": a place's own words are not a
+ * person's. With neither a number nor "at", one word only, so a name before it is still seen.
+ */
 const STREET_RE = new RegExp(
-  String.raw`(?:\b\d[\d-]*\s*[A-Z]?\s+(?:[NSEW]{1,2}\.?\s+)?(?:${WORD}\s+){1,3}?|\b(?:${WORD}\s+){1,2}?)${STREET_SUFFIX}\b\.?`,
+  String.raw`(?:\b\d[\d-]*\s*[A-Z]?\s+(?:[NSEW]{1,2}\.?\s+)?(?:${WORD}\s+){1,3}?${STREET_SUFFIX}|\b(?:at|on|along|near|off)\s+(?:the\s+)?(?:${WORD}\s+){1,2}?${PLACE_SUFFIX}|\b${WORD}\s+${STREET_SURE})\b\.?`,
   "giu",
 );
 /** A run of capitalized words that ends in a business or institution word. */
 const ORG_WORD =
-  "(?:L\\.?L\\.?C|Inc|Incorporated|Corp|Corporation|Company|Co|Ltd|L\\.?P|LLP|PLLC|P\\.?C|Church|Ministries|Foundation|Association|University|College|Hospital|Bank|Properties|Holdings|Partners|Associates|Group|Enterprises|Investments|Builders|Homes|Development|Developers|Construction|Contractors|Contracting|Engineering|Consulting|Consultants|Services|Solutions|Systems|Industries|Restaurant|Grill|Bar|Pub|Tavern|Cafe|Pizza|Market|Store|Hotel|Inn|Club|Legion|Post|Chapter|Museum|Library|Society|League|Authority|Agency|Department|Commission|Committee|Council|Board|Center|Centre|Trucking|Electric|Plumbing|Roofing|Landscaping|Realty|Apartments|Condominiums?|Airlines|Energy|Technologies|Software)";
+  "(?:L\\.?L\\.?C|Inc|Incorporated|Corp|Corporation|Company|Co|Ltd|L\\.?P|LLP|PLLC|P\\.?C|Church|Ministries|Foundation|Association|University|College|Hospital|Bank|Properties|Holdings|Partners|Associates|Group|Enterprises|Investments|Builders|Homes|Developers|Construction|Contractors|Contracting|Engineering|Consulting|Consultants|Services|Solutions|Systems|Industries|Restaurant|Grill|Pub|Tavern|Cafe|Pizza|Hotel|Inn|Club|Legion|Museum|Society|League|Trucking|Electric|Plumbing|Roofing|Landscaping|Realty|Apartments|Condominiums?|Airlines|Energy|Technologies|Software)";
 const ORG_RE = new RegExp(
   String.raw`(?:(?:\p{Lu}|\d)[\p{L}\d'’.&-]*(?:\s+|\s*&\s*|,\s+(?=(?:L\.?L\.?C|Inc|Ltd|Corp)\b))(?:(?:and|of|the|for)\s+)?){1,4}${ORG_WORD}\b\.?`,
   "gu",
 );
-const DBA_RE = /\b(?:d\/?b\/?a|doing business as|c\/o)\b[^,;•|()]*/gi;
+/** A trade name, up to the word that introduces its owner. */
+const DBA_RE =
+  /\b(?:d\/?b\/?a|doing business as)\b(?:(?!\b(?:owners?|agents?|managers?|members?|applicants?|licensees?|by|c\/o)\b)[^,;•|()])*/gi;
 
 /** Capitalized words of a government's name, lower case ("Town of Elm Hollow" -> elm, hollow). */
 function placeWords(name: string | null | undefined): Set<string> {
@@ -398,10 +429,14 @@ export function possiblePerson(title: string, ctx: Pick<TitleContext, "governmen
   const places = placeWords(ctx.government);
   const text = title.replace(DBA_RE, " ").replace(ORG_RE, " ; ").replace(STREET_RE, " ; ");
   const shouting = !/\p{Ll}{3}/u.test(text);
-  for (const m of text.matchAll(/(?<![\p{L}\d-])\p{Lu}[\p{L}'’]+/gu)) {
+  // A title typed without capitals gives no hint, so every word of it counts.
+  const words = /\p{Lu}/u.test(title)
+    ? /(?<![\p{L}\d-])\p{Lu}[\p{L}'’]+/gu
+    : /(?<![\p{L}\d-])\p{L}[\p{L}'’]+/gu;
+  for (const m of text.matchAll(words)) {
     const w = m[0].replace(/['’]s?$/i, "");
-    // Two letters, or an acronym in a mixed-case title ("PUD").
-    if (w.length <= 2 || (!shouting && w.length === 3 && w === w.toUpperCase())) continue;
+    // Two capitals (a state, a zone), or an acronym in a mixed-case title ("PUD").
+    if (w === w.toUpperCase() && (w.length <= 2 || (!shouting && w.length === 3))) continue;
     const l = w.toLowerCase();
     if (!ORDINARY_WORDS.has(l) && !CIVIC_WORDS.has(l) && !places.has(l)) return true;
   }
@@ -422,4 +457,30 @@ export function withheldAs(
   if (cls === "case") return "case";
   if (cls === "applicant" && (nameFound || possiblePerson(title, ctx))) return "applicant";
   return null;
+}
+
+/** A house number and street. */
+const HOUSE_RE = new RegExp(String.raw`\b\d+\s+(?:${WORD}\s+){1,3}?${STREET_SUFFIX}\b`, "iu");
+
+/**
+ * The name a case docket's meeting may show. Its title can carry the case ("Magistrate Hearing -
+ * Roe, 12 Elm St"), so a part (split at a dash, comma, colon) that may name a person is dropped,
+ * and so is anything after the docket's own words that may.
+ */
+export function caseDocketName(text: string): string {
+  const parts = text.split(/\s+[-–—]\s+|[,;:|(]/).map((p) => p.trim());
+  const kept = parts
+    .filter((p) => p && (isCaseBody(p) || !(possiblePerson(p) || HOUSE_RE.test(p))))
+    .map((p) => {
+      const l = p.toLowerCase();
+      const ends = CASE_BODY_PATTERNS.map((k) => (l.includes(k) ? l.indexOf(k) + k.length : -1));
+      const end = Math.max(...ends);
+      if (end < 0) return p;
+      const rest = /^\S*/.exec(p.slice(end))?.[0].length ?? 0;
+      return possiblePerson(p.slice(end + rest)) ? p.slice(0, end + rest) : p;
+    });
+  return kept.length === parts.filter(Boolean).length &&
+    kept.join() === parts.filter(Boolean).join()
+    ? text
+    : kept.join(" - ");
 }

@@ -31,7 +31,7 @@ import {
   parseLookupAnswers,
 } from "./meetings-lookup.js";
 import type { LookupAnswer } from "./meetings-lookup.js";
-import { rescreenMeetings } from "./name-screen-run.js";
+import { clearMeetingScreens, rescreenMeetings } from "./name-screen-run.js";
 import type { GovName } from "./other-government.js";
 
 /** Platforms with a reader. Each maps to its `VENDOR_FINGERPRINTS.meetings` label. */
@@ -2030,6 +2030,9 @@ export async function recordMeetingSnapshot(
     }
   }
 
+  // The case rule reads the meeting's body and title. Cleared before the write, screened after it:
+  // if this load dies in between, the items stay under review for the next name-screen pass.
+  await clearMeetingScreens(db, renamed);
   const upserts = meetings.map((m) =>
     db
       .prepare(
@@ -2087,8 +2090,7 @@ export async function recordMeetingSnapshot(
     });
   }
 
-  // The case rule reads the meeting's body and title, so a renamed meeting's items are screened again.
-  await rescreenMeetings(db, renamed);
+  await rescreenMeetings(db, renamed.slice(0, MAX_RESCREEN_PER_LOAD));
   const documents = await writeMeetingDepth(db, src.id, meetings, snap.snapshotId, at);
   const placeholdersRemoved = await removeStoredPlaceholders(db, src.id, dates.placeholderIds);
 
@@ -3053,6 +3055,8 @@ export function parseMeetingPost(
 export const MAX_MEETING_RESHAPE_PAGE = 200;
 /** Changed meetings a reshape page returns for reading by hand (all of them are counted). */
 export const MAX_MEETING_RESHAPE_SAMPLES = 40;
+/** Renamed meetings whose items one listing load screens itself; more wait for the next pass. */
+const MAX_RESCREEN_PER_LOAD = 100;
 /** flow_runs.flow of an applied reshape page (apart from the loader's meetings_load). */
 export const MEETINGS_RESHAPE_FLOW = "meetings_reshape";
 
@@ -3177,6 +3181,7 @@ export async function reshapeMeetings(
   };
   const at = now.toISOString();
   const writes: D1PreparedStatement[] = [];
+  const renamed: number[] = [];
   for (const r of rows) {
     const parsed = r.r2_key ? (await listing(r.r2_key, r.tenant))?.get(r.vendor_event_id) : null;
     if (!parsed) {
@@ -3213,6 +3218,7 @@ export async function reshapeMeetings(
     out.changed++;
     if (bodyDiffers) out.bodyChanged++;
     if (titleDiffers) out.titleChanged++;
+    renamed.push(r.id);
     if (out.samples.length < MAX_MEETING_RESHAPE_SAMPLES) {
       out.samples.push({
         meetingId: r.id,
@@ -3230,6 +3236,8 @@ export async function reshapeMeetings(
     );
   }
   if (opts.dryRun || writes.length === 0) return out;
+  // Their items show as under review until the name screen has run (agenda-name-screen.mjs --apply).
+  await clearMeetingScreens(db, renamed);
   out.written = await runBatched(db, writes);
   await recordFlowRun(db, {
     flow: MEETINGS_RESHAPE_FLOW,

@@ -16,7 +16,13 @@
 //
 // Cases about private people (code enforcement, tax appeals, variance applicants, ...) are not
 // left to these rules alone: case-screen.ts withholds the whole title by class (screenItemTitle).
-import { CASE_TITLE_WITHHELD, withheldAs, type TitleContext } from "./case-screen.js";
+import {
+  CASE_TITLE_WITHHELD,
+  caseDocketName,
+  isCaseBody,
+  withheldAs,
+  type TitleContext,
+} from "./case-screen.js";
 import { isKnownWord } from "./fact-finder.js";
 
 export const NAME_MASK = "[name withheld]";
@@ -679,9 +685,10 @@ function pairedFirstName(all: Tok[], idx: number, anyGiven: boolean): Tok | null
 const EMAIL_RE = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 /** A ten-digit phone number standing alone: not a piece of a parcel, budget or file number. */
 const PHONE_RE =
-  /(?<![\w./-])(?:\+?1[-. ])?(?:\(\d{3}\)\s?|\d{3}[-. ])\d{3}[-. –]\d{4}(?![\w-]|\.\d)/g;
+  /(?<![\w./-])(?:\+?1[-. ])?(?:\(\d{3}\)\s?|\d{3}[-. ])\d{3}[-. –]\d{4}(?:\s?x\d{1,6})?(?![\w-]|\.\d)/g;
+/** The value is checked to be capitals and digits by the caller: only the lead ignores case. */
 const PLATE_RE =
-  /\b((?:licen[sc]e\s+(?:plate|tag)|plate|tag)\s*(?:(?:no\.?|number|#)\s*)?:?\s*)(?=[A-Z0-9 -]{0,8}\d)[A-Z0-9]{2,4}[- ]?[A-Z0-9]{2,4}\b/g;
+  /\b((?:licen[sc]e\s+(?:plate|tag)|plate|tag)\s*(?:(?:no\.?|number|#)\s*)?:?\s*)(?=[A-Z0-9 -]{0,8}\d)[A-Z0-9]{2,4}[- ]?[A-Z0-9]{2,4}\b/gi;
 const PLATE_LEAD_RE = /licen[sc]e|#|no\b|number/i;
 
 /** Masks phone numbers, email addresses and vehicle plates. */
@@ -690,7 +697,9 @@ export function maskContacts(text: string): string {
     .replace(EMAIL_RE, CONTACT_MASK)
     .replace(PHONE_RE, CONTACT_MASK)
     .replace(PLATE_RE, (all, lead: string) =>
-      PLATE_LEAD_RE.test(lead) ? `${lead}${PLATE_MASK}` : all,
+      PLATE_LEAD_RE.test(lead) && !/[a-z]/.test(all.slice(lead.length))
+        ? `${lead}${PLATE_MASK}`
+        : all,
     );
 }
 
@@ -732,6 +741,16 @@ export function screenPublicText<T extends string | null>(text: T): T {
   return (text === null ? null : maskContacts(screenTitle(text).masked)) as T;
 }
 
+/**
+ * An agenda item's other text (section, file number, action, motion). Null when the item sits on a
+ * case docket or shows no title, or when the text is itself a case or may name an applicant.
+ */
+export function screenItemText(text: string | null, docket: boolean): string | null {
+  if (text === null || docket) return null;
+  const r = screenTitle(text);
+  return withheldAs(text, {}, r.flagged) ? null : maskContacts(r.masked);
+}
+
 /** Words of a board's own name: "Jane Roe Public Library Board" is a board, not a person. */
 const BODY_WORD_RE =
   /\b(?:board|committee|commission|council|trustees|authority|association|coalition|library|group|fund|district|school)\b/i;
@@ -740,9 +759,12 @@ const BODY_NAME_MAX_CHARS = 80;
 /** A meeting's title or body: as screenPublicText, but a board named after someone keeps its name. */
 export function screenMeetingName<T extends string | null>(text: T): T {
   if (text === null) return text;
+  if (isCaseBody(text)) return maskContacts(screenTitle(caseDocketName(text)).masked) as T;
   const r = screenTitle(text);
+  // Only a bare name: "Hearing, Jane Roe, 12 Elm Street" has a tail the board's name has not.
   const board =
     text.length <= BODY_NAME_MAX_CHARS &&
+    !/[,;:|\d]|\s[-–—]\s/.test(text) &&
     BODY_WORD_RE.test(text) &&
     r.reasons.every((k) => k === "first_name" || k === "initial");
   return maskContacts(board ? text : r.masked) as T;
@@ -752,6 +774,7 @@ export {
   ACCEPTED_NAME_SCREENS,
   NAME_SCREEN_VERSION,
   TITLE_UNDER_REVIEW,
+  caseDocketSql,
   isTitleHidden,
   publicTitleSql,
 } from "./public-title.js";
