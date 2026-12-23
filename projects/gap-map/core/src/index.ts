@@ -692,6 +692,7 @@ export type {
 export {
   LOOKUP_CONTROLS,
   LOOKUP_PLATFORMS,
+  meetingLookupBase,
   LOOKUP_SOURCE,
   MAX_LOOKUPS,
   MEETINGS_LOOKUP_FLOW,

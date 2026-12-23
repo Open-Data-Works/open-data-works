@@ -734,7 +734,7 @@ document text; local-government copyright varies by state.
    CivicClerk and eScribe only — AgendaCenter shows each board's latest year, so a missing row
    proves nothing). An empty listing never withdraws; a load that would withdraw more than
    `WITHDRAWAL_MAX_SHARE` (25%) of the window's meetings (past `WITHDRAWAL_FREE_COUNT`) withdraws
-   nothing and answers `suspicious` (how a held CivicClerk source is settled: next paragraph; look
+   nothing and answers `suspicious` (how a held CivicClerk or Legistar source is settled: next paragraph; look
    at any other by hand); a refused next page (another
    host, http) means the listing is not whole, so no sweep; the evidence snapshot must be the
    source's own listing. A meeting listed again is restored; rows are never deleted. A details row is written only when
@@ -756,9 +756,9 @@ document text; local-government copyright varies by state.
    its platform date is outside of. `page_meeting_extractions` (self-hosted pages) and
    `meeting_checks` (hand checks) are written by the trial's extractor and checkers; neither is
    published.
-   - **Held CivicClerk meetings** (`core/src/meetings-lookup.ts`), in the daily reload and in
+   - **Held CivicClerk and Legistar meetings** (`core/src/meetings-lookup.ts`), in the daily reload and in
      `--apply-sweeps`: the api names the held ids (`needs_lookup`), the loader asks for each at
-     `/v1/Events/{id}` at the usual pace, with `LOOKUP_CONTROLS` listed ones among them, and posts the
+     `/v1/Events/{id}` (Legistar `/v1/<client>/events/{id}`) at the usual pace, with `LOOKUP_CONTROLS` listed ones among them, and posts the
      answers. The api checks them, stores them raw (`source_snapshots.source` = `meetings_lookup`,
      the marked rows' `withdrawn_snapshot_id`) and marks only ids it found unlisted itself that
      answered 404. A wall, a robots rule, any other answer, a control that does not open, fewer

@@ -23,11 +23,12 @@ import { isHomePage, tenantOfOther, tenantSpells } from "./meeting-ownership.js"
 import type { MeetingHoldReason } from "./meeting-ownership.js";
 import {
   LOOKUP_CONTROLS,
-  LOOKUP_PLATFORMS,
   LOOKUP_SOURCE,
   MAX_LOOKUPS,
   MEETINGS_LOOKUP_FLOW,
+  isLookupPlatform,
   judgeLookup,
+  meetingLookupBase,
   parseLookupAnswers,
 } from "./meetings-lookup.js";
 import type { LookupAnswer } from "./meetings-lookup.js";
@@ -2476,7 +2477,8 @@ async function sweepMeetings(
   const unlisted = `(m.vendor_event_id NOT IN (SELECT value FROM json_each(?5))
       AND COALESCE(d.last_seen_at, ss.fetched_at) < ?4)`;
   // Left unmarked by an earlier lookup and still not listed: outside the rule and the marking below.
-  const canLookUp = LOOKUP_PLATFORMS.includes(src.platform);
+  const asks = isLookupPlatform(src.platform) ? src.platform : null;
+  const canLookUp = asks !== null;
   if (input.lookup && !canLookUp) {
     throw new MeetingInputError(`${src.platform} meetings are not looked up`);
   }
@@ -2549,8 +2551,9 @@ async function sweepMeetings(
   }
 
   let proven: { gone: string[]; open: string[]; refused: number } | null = null;
-  if (input.lookup && input.dryRun !== true) {
+  if (input.lookup && asks && input.dryRun !== true) {
     const judged = judgeLookup(input.lookup, {
+      platform: asks,
       tenant: src.tenant,
       listedIds,
       after: through - WITHDRAWAL_CLOCK_MARGIN_MS,
@@ -2599,7 +2602,7 @@ async function sweepMeetings(
   const statements: { old: boolean; run: D1PreparedStatement }[] = [];
   if (!holdAll) statements.push({ old: false, run: mark(true, inRule, input.snapshotId) });
   if (!holdOld) statements.push({ old: true, run: mark(false, inRule, input.snapshotId) });
-  if (proven && ask.length > 0) {
+  if (proven && asks && ask.length > 0) {
     // Stored, and what stays unmarked written down, before anything is marked on its word.
     if (!bucket || !input.lookup) throw new Error("a lookup needs a bucket for its answers");
     const file = JSON.stringify({
@@ -2613,7 +2616,7 @@ async function sweepMeetings(
       bucket,
       {
         source: LOOKUP_SOURCE,
-        sourceUrl: `https://${src.tenant}.api.civicclerk.com/v1/Events`,
+        sourceUrl: meetingLookupBase(asks, src.tenant),
         filename: `${safeName(src.tenant)}-${at.slice(11, 19).replace(/:/g, "")}.json`,
         contentType: "application/json",
       },

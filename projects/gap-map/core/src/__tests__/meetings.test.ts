@@ -2910,6 +2910,7 @@ describe("review fixes: withdrawal safety", () => {
       withdrawn: 0,
       unseen: 40,
       listed: 60,
+      kept: 40, // past, with an agenda: a lookup would leave them too
     });
     expect(
       (
