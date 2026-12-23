@@ -4,6 +4,7 @@ import {
   MEETING_PLATFORM_REGISTRY,
   MEETING_PLATFORM_STATUSES,
   READ_PLATFORM_IDS,
+  TABLE_ONLY_PLATFORM_NAMES,
   avoidedWordsIn,
   locatedMeetingPlatforms,
   longDate,
@@ -178,11 +179,23 @@ describe("platformPortal: the portal, never one item or someone else's", () => {
       "https://x.novusagenda.com/agendapublic/DisplayAgendaPDF.ashx?MeetingID=12",
       "https://elmwood.novusagenda.com/agendapublic/DisplayAgendaPDF.ashx?MeetingID=12",
     ],
+    [
+      "https://x.civicweb.net/Portal/MeetingInformation.aspx?Id=1",
+      "https://elmwoodtx.civicweb.net/Portal/MeetingInformation.aspx?Id=1",
+    ],
+    [
+      "https://x.civicweb.net/filepro/document/1/a",
+      "https://elmwoodtx.civicweb.net/filepro/document/1/a",
+    ],
+    [
+      "https://x.primegov.com/Public/CompiledDocument?meetingTemplateId=1",
+      "https://elmwoodtx.primegov.com/Public/CompiledDocument?meetingTemplateId=1",
+    ],
     ["https://x.new.swagit.com/events/123", "https://elmwoodtx.new.swagit.com/events/123"],
   ])("one item: %s gives nothing, the government's own portal its front page", (other, own) => {
     expect(at(other)).toBeNull();
     expect(at(own)).toMatch(
-      /^https:\/\/elmwood[^/]*\/(?:Portal\/|Citizens\/Default\.aspx|agendapublic\/)?$/,
+      /^https:\/\/elmwood[^/]*\/(?:Portal\/|Citizens\/Default\.aspx|public\/portal|agendapublic\/)?$/,
     );
   });
   it("gives nothing for a platform held back from place pages", () => {
@@ -198,6 +211,18 @@ describe("platformPortal: the portal, never one item or someone else's", () => {
     "https://www.swagit.com/",
     "https://www.agendaquick.com/",
   ])("%s is no portal", (url) => expect(at(url)).toBeNull());
+  it("keeps an AgendaCenter on the government's own www. address", () => {
+    const url = "https://www.elmwood.gov/AgendaCenter";
+    expect(at(url)).toBe(url);
+  });
+  it("names the platforms the download never fills in, on the Data page too", () => {
+    expect(TABLE_ONLY_PLATFORM_NAMES).toEqual(["BoardDocs", "HeyGov"]);
+    const page = readText(
+      new URL("../../../workers/site/public/data.html", import.meta.url),
+      "utf8",
+    );
+    expect(page).toContain(`not filled in for ${TABLE_ONLY_PLATFORM_NAMES.join(" or ")}`);
+  });
   it("gives nothing for a school board's portal", () => {
     const url = "https://x.civicweb.net/Portal/";
     expect(at(url, "COUNTY OF X", "Board of Education")).toBeNull();

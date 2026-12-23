@@ -294,10 +294,10 @@ export function meetingPlatformOf(url: string): MeetingPlatformEntry | null {
 const ITEM_PATH: Readonly<Record<string, RegExp>> = {
   swagit: /^\/(?:play|videos|events)\//i,
   granicus: /^\/(?:MediaPlayer|AgendaViewer|MinutesViewer|DocumentViewer|player|event)\b/i,
-  civicweb: /^\/document\//i,
+  civicweb: /^\/(?:(?:filepro\/)?document\/|Portal\/MeetingInformation)/i,
   novusagenda: /\/(?:Display|MeetingView|CoverSheet)[^/]*$/i,
   iqm2: /\/(?:Detail_|FileOpen|SplitView|MediaPlayer)[^/]*$/i,
-  primegov: /^\/(?:viewer|portal\/meeting)\b/i,
+  primegov: /^\/(?:viewer|portal\/meeting|public\/CompiledDocument)\b/i,
 };
 
 /** The portal's front page for an address on it: never one video, one document or one year. */
@@ -310,7 +310,9 @@ function portalFront(id: string, u: URL): string {
       return /^\/(?:play|videos|events|live)\b/i.test(path) ? `${u.origin}/` : u.origin + path;
     }
     case "primegov":
-      return u.origin + (/^\/(?:public\/|$)/i.test(path) ? path : "/public/portal");
+      return (
+        u.origin + (/^\/(?:public\/(?!CompiledDocument)|$)/i.test(path) ? path : "/public/portal")
+      );
     case "civicweb":
       return ITEM_PATH["civicweb"]!.test(path) ? `${u.origin}/Portal/` : u.href;
     case "novusagenda":
@@ -326,6 +328,7 @@ function portalFront(id: string, u: URL): string {
 
 /** The vendor's own site, not a customer's portal: `www.granicus.com`, `boarddocs.com/`. */
 function isVendorSite(id: string, u: URL): boolean {
+  if (id === "agendacenter") return false; // it is on the government's own host, often www.
   if (id === "agendaquick" || id === "boardbook") return u.pathname === "/";
   return /^(?:www|info|support|help|blog)\./i.test(u.hostname);
 }
@@ -522,6 +525,11 @@ export async function placeMeetingPlatform(
 
 /** The loader's platforms (a test keeps the registry's `read` entries equal to it). */
 export const READ_PLATFORM_IDS: readonly string[] = MEETING_PLATFORMS;
+/** Listed on the Data page, never named for one place: the download says so. */
+export const TABLE_ONLY_PLATFORM_NAMES: readonly string[] = MEETING_PLATFORM_REGISTRY.filter(
+  (p) => p.status !== "read" && (!p.hosts || p.perPlace === false),
+).map((p) => p.name);
+
 /** Every value `meetings_platform` can take. */
 export const DIRECTORY_PLATFORM_IDS: readonly string[] = MEETING_PLATFORM_REGISTRY.filter(
   (p) => p.status === "read" || (p.hosts && p.perPlace !== false),

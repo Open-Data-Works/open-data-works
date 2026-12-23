@@ -28,7 +28,11 @@ import {
   type PublishDecision,
 } from "./meetings-links.js";
 import { MEETINGS_PLATFORM_COLUMN, RELEASE_COLUMNS } from "./release-export.js";
-import { DIRECTORY_PLATFORM_IDS, READ_PLATFORM_IDS } from "./meeting-platforms.js";
+import {
+  DIRECTORY_PLATFORM_IDS,
+  READ_PLATFORM_IDS,
+  TABLE_ONLY_PLATFORM_NAMES,
+} from "./meeting-platforms.js";
 import {
   ADDRESS_MASK,
   CONTACT_MASK,
@@ -561,7 +565,8 @@ export const V1_DIRECTORY_COLUMNS: readonly V1Column[] = RELEASE_COLUMNS.map((na
           `${DIRECTORY_PLATFORM_IDS.join(" | ")}. The platform of a source we read ` +
           "(`odw-meetings` has its meetings), else of the confirmed meetings page (`meetings_url`), " +
           "else of an address we found but could not open (then `meetings_status` is not `found`). " +
-          "Empty: on the government's own site, on another site, not known, or an address that we " +
+          `Never filled in for ${TABLE_ONLY_PLATFORM_NAMES.join(" or ")}, so do not count those from this column. ` +
+          "Empty: on one of those, on the government's own site, on another site, not known, or an address that we " +
           "found only by a web search or on an unrelated page, that holds earlier years only or may be another body's. We read " +
           `${READ_PLATFORM_IDS.join(", ")}; why not the others, and the date we looked: ` +
           "https://opendataworks.org/data#meeting-platforms",
