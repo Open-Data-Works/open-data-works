@@ -1,5 +1,8 @@
 # Titles of cases about private people: the class rule, 2026-12-23
 
+Replaced the same day: hiding whole titles hid far too much public business, so `names-v4` masks
+only names (`names-v4-2026-12-23.md`) and `core/src/case-screen.ts` is gone. Kept as the record.
+
 Rules `names-v3` (`core/src/case-screen.ts`). Counts and item ids only; the sheets hold real names
 and stay outside git.
 

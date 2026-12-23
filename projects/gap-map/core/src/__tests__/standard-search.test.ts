@@ -400,7 +400,7 @@ describe("guessed hosting-platform addresses (tasks/odw-v-precheck-hosting-wall)
     expect(at("http_500").absent).toBeUndefined();
   });
 
-  it.each(["http_503", "no_answer", "robots_unreachable"])(
+  it.each(["http_503", "no_answer", "robots_unreachable", "host_stopped"])(
     "makes a %s platform guess a gap",
     (o) => {
       const s = platform(f({ url: WP, role: "platform", outcome: o }));

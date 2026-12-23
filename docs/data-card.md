@@ -281,12 +281,12 @@ except the row that marks a long run as still on.
 ## Intended use
 
 Finding where a government publishes its information, measuring civic transparency, journalism
-and research. Not for emergency use or legal service of notices. Contains no personal data about
-private individuals. Most records are organization websites and page locations; the votes file
-names the elected officials who cast recorded votes, as the government published them. A screen
-for private names in agenda titles is not yet live (pull request #8), so an agenda title can contain
-a name a government printed. So can the name of a linked document or attachment, and the name
-of a privately owned water system.
+and research. Not for emergency use or legal service of notices. Most records are
+organization websites and page locations; the officials files name people in
+public office with their office and term, and the votes file names the members who cast recorded
+votes, as the government published them. Agenda items, meeting names and the names of linked documents and attachments are
+exactly as the government published them, so some
+name private people; so can the name of a privately owned water system. A name is removed on request ([`CONTENT-POLICY.md`](CONTENT-POLICY.md)).
 
 ## License
 

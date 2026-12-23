@@ -146,7 +146,7 @@ export function numbersBlock(gov) {
   );
 }
 
-/** Goes to the address in the link (/g/<id>#s-finance) and opens that card's details. */
+/** Goes to the address in the link (/g/<id>#s-finance) and opens that card's details, or the closed lists the target is in. */
 export function showHash() {
   if (!location.hash) return;
   let id = "";
@@ -159,5 +159,6 @@ export function showHash() {
   if (!target) return;
   const more = target.classList.contains("nrow") ? target.querySelector(".nshow") : null;
   if (more?.getAttribute("aria-expanded") === "false") more.click();
+  for (let d = target.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
   target.scrollIntoView();
 }

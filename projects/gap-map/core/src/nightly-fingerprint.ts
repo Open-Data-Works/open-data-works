@@ -9,8 +9,10 @@
 // cannot happen for a gated row that was inserted, edited or withdrawn.
 
 import { AGENDA_CHECK_VERSION } from "./agenda-crosscheck.js";
+import { officialPublishedSql } from "./officials-public.js";
 import { isD1Overloaded } from "./d1-overload.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
+import { TAKEDOWN_FLOW } from "./takedowns.js";
 import { FINANCE_BLANK_VERSION } from "./census-finance.js";
 import { OUTCOME_READING_VERSION } from "./agenda-outcome.js";
 import { datasetFingerprint, type V1DatasetName } from "./release-datasets.js";
@@ -24,9 +26,10 @@ export const NIGHTLY_SCHEMA_VERSION = "1";
  */
 export const NIGHTLY_EXPORT_RULES = {
   directory: "1",
-  meetings: "2",
-  links: "1",
+  meetings: "4",
   finance: "1",
+  officials: "1",
+  links: "1",
   jobs: "1",
   permits: "1",
   water: "1",
@@ -53,6 +56,12 @@ export const NIGHTLY_PACKS = [
     label: "Finance",
     what: "Census revenue, expenditure and debt totals per government.",
     tables: ["census_finance"],
+  },
+  {
+    id: "officials",
+    label: "Officials",
+    what: "People in office by name, with each office and term a source states.",
+    tables: ["officials", "official_terms"],
   },
   {
     id: "links",
@@ -202,6 +211,8 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("page_meeting_extractions", "page_meeting_extractions", "created_at"),
     src("meeting_checks", "meeting_checks", "checked_at"),
     src("agenda_items", "agenda_items", "updated_at"),
+    // A takedown, or one lifted, changes no row of its own table.
+    src("takedowns", `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at"),
     // The screen writes titles without touching updated_at, so new rules must show here.
     rule("name_screen_rules", NAME_SCREEN_VERSION),
     // Superseding a row (empty headings, items no longer listed) does not touch updated_at.
@@ -212,6 +223,9 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("meetings_doc_text", "flow_runs WHERE flow = 'meetings_doc_text'", "ran_at"),
     weekly(),
     src("agenda_item_votes", "agenda_item_votes", "updated_at"),
+    // Which person a vote's name links to (`official_id`), and people taken down on request.
+    src("official_vote_names", "official_vote_names", "updated_at"),
+    src("officials_published", `officials o WHERE ${officialPublishedSql("o")}`, "updated_at"),
     src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
     // The rule behind the computed `outcome_reading` column: no row changes when the rule does.
     rule("outcome_reading_rule", OUTCOME_READING_VERSION),
@@ -222,6 +236,9 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
   // Their own tables, and what the meetings and agenda-items gates read (the same queries as above:
   // nightlyFingerprint runs each once).
   links: [
+    src("takedowns", `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at"),
+    // The "names" setting masks document and attachment names by these rules.
+    rule("name_screen_rules", NAME_SCREEN_VERSION),
     src("meeting_documents", "meeting_documents", "updated_at"),
     src("agenda_item_attachments", "agenda_item_attachments", "updated_at"),
     src("meetings", "meetings", "updated_at"),
@@ -237,6 +254,13 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     // The rule that leaves unlisted amounts empty: no row changes when the rule does.
     rule("finance_blank_rule", FINANCE_BLANK_VERSION),
     rule("export_rules", NIGHTLY_EXPORT_RULES.finance),
+    weekly(),
+  ],
+  officials: [
+    src("officials", "officials", "updated_at"),
+    src("officials_published", `officials o WHERE ${officialPublishedSql("o")}`, "updated_at"),
+    src("official_terms", "official_terms", "updated_at"),
+    rule("export_rules", NIGHTLY_EXPORT_RULES.officials),
     weekly(),
   ],
   jobs: dataset("jobs", "census_employment"),

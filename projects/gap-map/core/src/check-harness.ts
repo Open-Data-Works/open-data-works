@@ -38,6 +38,7 @@ import {
   type EvidencePage,
   type EvidenceUrl,
 } from "./check-meetings.js";
+import { PACKET_MINUTES_KIND, outdatedPacketMinutesSql } from "./packet-minutes-kind.js";
 import { MEETING_PLATFORMS, isRefreshSince, type MeetingPlatform } from "./meetings.js";
 import { isAccuracyBenchmark, type AccuracyBenchmark } from "./release-v1.js";
 import { wilson } from "./trust.js";
@@ -144,6 +145,7 @@ export const CHECK_TYPES = [
   "agenda_items",
   "meeting_sources",
   "meetings",
+  "packet_minutes",
 ] as const;
 export type CheckType = (typeof CHECK_TYPES)[number];
 /**
@@ -223,6 +225,14 @@ export const CHECK_TYPE_SPECS: Record<CheckType, CheckTypeSpec> = {
     bar: 0.95,
     frame:
       "meetings not withdrawn of active sources of the platform whose first meeting was first seen since",
+  },
+  packet_minutes: {
+    dataset: "meetings",
+    key: "lcg2",
+    keyId: "meeting_documents.id",
+    measure: "The page is the minutes of this board for this date",
+    bar: 0.95,
+    frame: `links to minutes our software found inside a later packet (kind ${PACKET_MINUTES_KIND}) of meetings the platform lists no minutes for`,
   },
 };
 
@@ -385,6 +395,28 @@ ORDER BY f.k, f.meeting_id`,
         binds: [q.platform!, q.since!, q.n],
       };
     }
+    case "packet_minutes": {
+      const k = seedKeySql("lcg2", "d.id", q.seed);
+      return {
+        // The run is the one of the file the link came from: a later run can name another packet.
+        sql: `WITH f AS (
+  SELECT d.id AS document_id, ${k} AS k
+  FROM meeting_documents d CROSS JOIN meetings m ON m.id = d.meeting_id
+  WHERE d.kind = ? AND NOT ${outdatedPacketMinutesSql("d", "m")}
+  ORDER BY k, document_id LIMIT ?)
+SELECT f.document_id AS row_id, f.document_id, m.id AS meeting_id, m.government_id, g.name, g.state,
+       g.gov_type, m.platform, m.body, m.meeting_date, d.url,
+       (SELECT p.meeting_date FROM flow_runs r
+         JOIN meetings p ON p.id = json_extract(r.detail, '$.packet_meeting_id')
+         WHERE r.flow = 'packet_minutes' AND r.subject_id = CAST(m.id AS TEXT)
+           AND r.method = 'snapshot:' || d.snapshot_id LIMIT 1) AS packet_date
+FROM f JOIN meeting_documents d ON d.id = f.document_id
+JOIN meetings m ON m.id = d.meeting_id
+JOIN governments g ON g.id = m.government_id
+ORDER BY f.k, f.document_id`,
+        binds: [PACKET_MINUTES_KIND, q.n],
+      };
+    }
   }
 }
 
@@ -407,6 +439,8 @@ export function fetchUrlOf(type: HarnessType, row: CheckRow): string | null {
   const url = row["url"];
   if (typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
   if (type === "essentials" && pausedHost(url)) return null;
+  // The page is ours to turn to; two finds in one packet are one download.
+  if (type === "packet_minutes") return url.replace(/#.*$/, "");
   return url;
 }
 
@@ -498,6 +532,13 @@ const auto = (verdict: AutoVerdict, kind: string, rule: TriageRule): Triage => (
   rule,
 });
 
+/** Types whose row is a link we publish: a dead one is wrong. */
+const PUBLISHED_LINK_TYPES: ReadonlySet<HarnessType> = new Set([
+  "websites",
+  "essentials",
+  "packet_minutes",
+]);
+
 /** The verdict a row gets with no reader, or why a reader is needed. */
 export function triageRow(type: HarnessType, row: CheckRow, fetched: CheckFetch | null): Triage {
   if (type === "essentials" && typeof row["url"] === "string" && pausedHost(row["url"]))
@@ -507,7 +548,7 @@ export function triageRow(type: HarnessType, row: CheckRow, fetched: CheckFetch 
   if (o !== "fetched") {
     // A dead page is the answer for a page we publish; for a platform record (agenda items) or a
     // finding's source it means the record moved, which a reader cannot judge either.
-    if ((o === "http_404" || o === "http_410") && (type === "websites" || type === "essentials"))
+    if ((o === "http_404" || o === "http_410") && PUBLISHED_LINK_TYPES.has(type))
       return auto("wrong", "dead_404", "dead_page");
     return auto("not_judged", o, "nothing_to_read");
   }
@@ -727,7 +768,10 @@ const CHECKED_ID_FIELD: Partial<Record<HarnessType, string>> = {
   websites: "government_id",
   essentials: "location_id",
   agenda_items: "agenda_item_id",
+  packet_minutes: "document_id",
 };
+/** The field a benchmark names a type's rows by, so that a later draw leaves them out. */
+export const checkedIdFieldOf = (type: HarnessType): string => CHECKED_ID_FIELD[type] ?? "row_id";
 
 /** The id of a drawn row as the benchmarks name it (a website by its government). */
 export const checkedIdOf = (type: HarnessType, row: CheckRow): string =>
@@ -871,6 +915,120 @@ function legistarWindow(
     ),
   }));
   return { agenda, rowsLeftOutAbove: from - above.length };
+}
+
+// ── Minutes inside a later packet ───────────────────────────────────────────────────────────
+
+/** Characters of each page a reader sees. */
+export const PACKET_MINUTES_PAGE_CHARS = 4000;
+/** Rows whose claimed date is wrong on purpose, when a draw does not say how many. */
+export const DEFAULT_CONTROLS = 12;
+
+/** The page a find's link opens at (`#page=N`), or null. */
+export function packetPageOf(row: CheckRow): number | null {
+  const m = typeof row["url"] === "string" ? /#page=([1-9]\d*)$/.exec(row["url"]) : null;
+  return m ? Number(m[1]) : null;
+}
+
+/** The pages a reader sees for a find: its own, and one on each side. */
+export const packetPagesOf = (row: CheckRow): number[] => {
+  const p = packetPageOf(row);
+  return p === null ? [] : [p - 1, p, p + 1].filter((x) => x >= 1);
+};
+
+/**
+ * Turns the rows past the first `n` into controls, real finds claimed for the date of the later
+ * meeting whose packet they are in, and mixes them in by a seeded order. A reader who says "correct"
+ * without reading is caught by them. A row whose packet's date is unknown cannot be one.
+ */
+export function withControls(rows: readonly CheckRow[], n: number, seed: number): CheckRow[] {
+  const mixed = [
+    ...rows.slice(0, n),
+    ...rows
+      .slice(n)
+      .filter((r) => typeof r["packet_date"] === "string")
+      .map((r) => ({ ...r, control: true, claimed_date: r["packet_date"] })),
+  ];
+  return mixed.length
+    ? drawSeeded(mixed, { kind: "lcg1", seed, n: mixed.length, idOf: (r) => r.row_id })
+    : [];
+}
+
+/**
+ * What a reader sees for a find: the claim and the pages' text. Not the address or the packet's
+ * date: they would show which rows are controls.
+ */
+export function packetMinutesPacket(
+  n: number,
+  row: CheckRow,
+  texts: readonly { page: number; text: string }[],
+): Record<string, unknown> {
+  return {
+    n,
+    claim: {
+      government: row["name"],
+      state: row["state"],
+      gov_type: row["gov_type"],
+      board: row["body"],
+      minutes_of: row["claimed_date"] ?? row["meeting_date"],
+      starts_on_page: packetPageOf(row),
+    },
+    pages: texts.map((t) => ({
+      page: t.page,
+      text: t.text.slice(0, PACKET_MINUTES_PAGE_CHARS),
+      ...(t.text.length > PACKET_MINUTES_PAGE_CHARS ? { cut: true } : {}),
+      ...(t.text === "" ? { note: "no text on this page" } : {}),
+    })),
+  };
+}
+
+/** What reading a find's saved file gave: null when it is a PDF nobody can open. */
+export type PacketRead =
+  | { pdf: false }
+  | { pdf: true; pages: number; texts: { page: number; text: string }[] }
+  | null;
+
+/**
+ * A find's triage. Its link must open a PDF that has the page: the finder read text there, so an
+ * answer without it is a broken link (wrong), as a 404 is. A file that cannot be read, or has no
+ * text now, is not judged.
+ */
+export function triagePacketMinutes(row: CheckRow, fetched: CheckFetch, read: PacketRead): Triage {
+  if (fetched.outcome !== "fetched") return triageRow("packet_minutes", row, fetched);
+  if (read === null) return auto("not_judged", "unreadable_file", "nothing_to_read");
+  if (!read.pdf) return auto("wrong", "not_a_pdf", "dead_page");
+  if ((packetPageOf(row) ?? Infinity) > read.pages) return auto("wrong", "page_gone", "dead_page");
+  return read.texts.some((t) => t.text !== "")
+    ? { decided: false, reason: "page to read" }
+    : auto("not_judged", "no_text", "nothing_to_read");
+}
+
+export interface ControlTally {
+  /** Controls the readers were given. */
+  of: number;
+  /** How many each reader called wrong, as they are ("uncertain" is not caught). */
+  caught: [number, number];
+  /** Controls a reader called correct: that reader cannot be relied on. */
+  missed: { reader: "a" | "b"; n: number }[];
+}
+/** Each reader's own answers on the controls, so that one careful reader cannot cover for another. */
+export function tallyControls(
+  controls: ReadonlySet<number>,
+  a: readonly ReaderAnswer[],
+  b: readonly ReaderAnswer[],
+): ControlTally {
+  const of = (list: readonly ReaderAnswer[]) => list.filter((x) => controls.has(x.n));
+  const caught = (list: readonly ReaderAnswer[]) =>
+    of(list).filter((x) => x.verdict === "wrong").length;
+  const missed = (reader: "a" | "b", list: readonly ReaderAnswer[]) =>
+    of(list)
+      .filter((x) => x.verdict === "correct")
+      .map((x) => ({ reader, n: x.n }));
+  return {
+    of: of(a).length,
+    caught: [caught(a), caught(b)],
+    missed: [...missed("a", a), ...missed("b", b)],
+  };
 }
 
 // ── Readers and tally ───────────────────────────────────────────────────────────────────────
@@ -1107,6 +1265,8 @@ export function benchmarkOf(input: {
   /** Meetings types: the frame's start, and the rows drawn per platform. */
   since?: string;
   strata?: Record<string, number>;
+  /** Rows with a wrong claim put among the readers' packets; not among the rows drawn. */
+  controls?: ControlTally;
 }): AccuracyBenchmark & Record<string, unknown> {
   const spec = CHECK_TYPE_SPECS[input.type];
   const t = input.tally;
@@ -1121,6 +1281,9 @@ export function benchmarkOf(input: {
     ruled
       ? `${ruled} rows were settled by the harness's certain rules (core/src/check-harness.ts TRIAGE_RULES: ${Object.keys(t.runCard.decided_by_rule).join(", ")}); the other ${t.readers.rows} were judged by two readers blind to each other, with a third reading of ${t.readers.third_readings}.`
       : `Every row was judged by two readers blind to each other, with a third reading of ${t.readers.third_readings}.`,
+    input.controls
+      ? `Among them, not counted, were ${input.controls.of} controls: real minutes claimed for another date; the two readers caught ${input.controls.caught.join(" and ")}.`
+      : "",
     "Unreadable rows are not judged; wrong and uncertain count against.",
   ]
     .filter((s) => s !== "")

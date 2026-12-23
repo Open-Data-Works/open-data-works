@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CENSUS_EMPLOYMENT_DISCLAIMER } from "../census-employment.js";
 import { CENSUS_FINANCE_CAUTION } from "../census-finance.js";
 import { EPA_WATER_AS_OF } from "../epa-water.js";
+import type { GrantTotals } from "../federal-grants.js";
 import type { BridgeTotals } from "../nbi.js";
 import {
   NUMBER_BASIS,
@@ -326,6 +327,75 @@ describe("opioid settlement money", () => {
 
 it("every basis has a word for its tag", () => {
   for (const w of Object.values(NUMBER_BASIS)) expect(w.length).toBeGreaterThan(0);
+});
+
+describe("federal grants", () => {
+  const files = (totals: GrantTotals): BundledFiles => ({
+    grants: {
+      source: "usaspending_grants",
+      source_url: "https://example.gov",
+      fiscal_year: 2025,
+      fetched_at: "2026-12-23T00:00:00Z",
+      files: [],
+      matched: 1,
+      programs: { "20.106": ["AIRPORT IMPROVEMENT PROGRAM", "Department of Transportation"] },
+      governments: { [city.id]: totals },
+      in_parts: [],
+    },
+  });
+  const read = (f: BundledFiles, place = city) =>
+    NUMBER_DATASETS.find((d) => d.id === "grants")!.read([], place, f);
+
+  it("says awarded, direct only, with the year and the largest programs", () => {
+    const { card, section } = read(files([4_212_345, 7, [["20.106", 4_000_000]]]));
+    expect(card).toMatchObject({
+      headline: "Awarded $4.2 million in direct federal grants",
+      period: "Oct 2024 to Sep 2025",
+      basis: "federal_record",
+    });
+    expect(card!.details).toEqual([
+      { label: "Awarded, net of cuts", value: "$4,212,345" },
+      { label: "Grants with a change in the year", value: "7" },
+      { label: "Program: AIRPORT IMPROVEMENT PROGRAM", value: "$4,000,000" },
+    ]);
+    expect(card!.cautions[0]).toMatch(/passed through the state is not included/);
+    expect(card!.citation).toContain("$4,212,345 in direct federal grants");
+    expect(section.rows[0]).toMatchObject({ awarded_usd: 4_212_345, grants: 7 });
+  });
+
+  it("explains programs that add up to more than the total, and the District", () => {
+    const { card } = read(files([58_691, 2, [["20.106", 700_000]]]));
+    expect(card!.cautions.join(" ")).toMatch(/more than the total, because .* were cut/);
+    const even = read(files([700_000, 1, [["20.106", 700_000]]])).card!;
+    expect(even.cautions.join(" ")).not.toMatch(/more than the total|District/);
+    const dc = read(files([9, 1, []]), { ...city, state: "DC" }).card!;
+    expect(dc.cautions.join(" ")).toMatch(/also treated as a state/);
+  });
+
+  it("shows a net of zero or less plainly, and says why it happens", () => {
+    const below = read(files([-30_214_878, 2, []]));
+    expect(below.card!.headline).toBe(
+      "$30.2 million more in direct federal grants was taken back than awarded",
+    );
+    expect(below.card!.details[0]!.value).toBe("-$30,214,878");
+    expect(below.card!.cautions[0]).toMatch(
+      /^A total below zero can mean .*cut by the federal agency.*does not know which/,
+    );
+    expect(below.card!.citation).toContain("$30,214,878 more in direct federal grants taken back");
+    expect(below.section.rows[0]).toMatchObject({ awarded_usd: -30_214_878 });
+    expect(below.card!.cautions.join(" ")).not.toMatch(/largest programs/);
+    const zero = read(files([0, 2, []])).card!;
+    expect(zero.headline).toBe("Net $0 in direct federal grants");
+    expect(zero.cautions[0]).toMatch(/^A net of \$0 can mean/);
+    expect(read(files([5, 2, []])).card!.cautions.join(" ")).not.toMatch(/can mean/);
+  });
+
+  it("never says a government without a match has no grants", () => {
+    const other = read(files([1, 1, []]), { ...city, id: "999999" });
+    expect(other.card).toBeNull();
+    expect(other.section.checked).toMatch(/^Not matched\. .*does not mean it has none/);
+    expect(read({}).section.checked).toMatch(/could not read/);
+  });
 });
 
 describe("bridges", () => {

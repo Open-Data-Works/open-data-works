@@ -63,6 +63,20 @@ function d1Like(...args: SqlValue[]): number | null {
 }
 const literal = (c: string) => c.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
+/** D1 refuses a SELECT joined from more than 5 (SQLITE_LIMIT_COMPOUND_SELECT); node:sqlite takes 500. */
+export const D1_COMPOUND_SELECT_MAX = 5;
+export function checkCompoundSelects(sql: string): void {
+  // One counter per open parenthesis; text in quotes and comments does not count.
+  const terms = [1];
+  const tokens = /'(?:[^']|'')*'|"[^"]*"|--[^\n]*|[()]|\b(?:UNION|INTERSECT|EXCEPT)\b/gi;
+  for (const [t] of sql.matchAll(tokens)) {
+    if (t === "(") terms.push(1);
+    else if (t === ")") terms.pop();
+    else if (/^[uie]/i.test(t) && ++terms[terms.length - 1]! > D1_COMPOUND_SELECT_MAX)
+      throw new Error("too many terms in compound SELECT");
+  }
+}
+
 const MIGRATIONS = [
   "0001_directory.sql",
   "0002_government_census_fields.sql",
@@ -114,6 +128,7 @@ export async function migratedD1(
   }
 
   const execute = (sql: string, params: unknown[]) => {
+    checkCompoundSelects(sql);
     const results = sqlite.prepare(sql).all(...params);
     const changes = Number(sqlite.prepare("SELECT changes() c").get()?.c ?? 0);
     return { results, success: true, meta: { changes } };
