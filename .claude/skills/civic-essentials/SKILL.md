@@ -1138,7 +1138,8 @@ one agenda in six is accepted. Blind check of 2026-12-23 (docs/audits/agendacent
 of 100 items right, 36 of 37 agendas with no business entry missed. **Always judge both**: the items
 returned, and what each accepted agenda is missing. The first round passed on items (97 of 100) while
 16 of its 57 agendas missed entries. After any rule change bump the parser version and check agendas no
-one has opened. Load with `--backoff`: `--pending` alone fetches refused PDFs again every run.
+one has opened. Load with `--backoff`: `--pending` alone fetches refused PDFs again every run. Public
+wording: "items we could read; the agenda may list more", never "the agenda".
 **AI reader** (`--reader ai --budget-usd N`, `.claude/rules/ai-readers.md`): the same PDFs read by
 Workers AI in the api (`POST /admin/ai-read/agenda-items`); every item is copied from cited lines
 (dropped otherwise) and carries page, lines and an evidence band. Dry runs need the admin key and

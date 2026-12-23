@@ -60,15 +60,19 @@ All four sets, 889 agenda links: 148 accepted (17%).
 Small towns do as well as larger places. The main governing body does worse than boards and committees:
 28 of 249 (11%) against 120 of 640 (19%).
 
-## Private people
+## What a label can say
 
-The accepted agendas of both rounds hold 816 items (457 and 359). With the names-v3 screen (#115, on
-main), 4 still show the name of a clearly private person (0.5%): three appointees or reappointees to a
-volunteer board and one long-service employee. Nine more are borderline: board members' surnames in
-brackets, a subcommittee's chair, state agency presenters. Common shape: "To appoint [name] to the
-[board]" is masked for some names and not for others, or for one of two names in a title.
+"Items we could read from the agenda PDF by our own rules; the agenda may list more." In the check, 1 of
+37 agendas missed a business entry (between 0.5% and 14% at 95% confidence) and 1 of 100 items was
+wrong. Five more left out bullets under an entry or a next meeting date. Never call the items "the
+agenda", and never say that an agenda we refused has no items.
 
-These items are still unpublishable (`agendaItemPublishableSql`). Fix that shape before they are shown.
+Names: titles are shown as published (ruling `odw-show-and-label-2026-12-23`, #155). For whoever turns
+the names screen back on: names-v3 left 4 of the 816 accepted items of both rounds showing a clearly
+private person's name, and 9 borderline ones.
+
+AgendaCenter items are still held back by `agendaItemPublishableSql` and get no label from
+`agendaCheckSql` (it would say `not_checked`).
 
 ## Before a load
 
