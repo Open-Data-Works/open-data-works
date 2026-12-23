@@ -73,7 +73,8 @@ export const ACCURACY_EXTRAS: readonly AccuracyExtra[] = [
   {
     id: "name-screen-rules-v2",
     group: "Private-name screen",
-    scope: "Rule screen (names-v2) masking private individuals' names in agenda item titles",
+    scope:
+      "Rule screen (names-v2, still the name rules inside names-v3) masking private individuals' names in agenda item titles",
     measure: "Share of the titles judged to hold a private name that the screen masked (recall)",
     sample:
       "Held-out titles from live agenda items; re-scored once after an independent review changed the rules, so no longer a pristine holdout",

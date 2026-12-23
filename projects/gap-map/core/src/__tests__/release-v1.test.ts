@@ -23,6 +23,7 @@ import {
   v1PageSql,
   v1ExportCount,
   v1ExportPage,
+  screenV1Row,
   type MeetingPageItem,
 } from "../release-v1.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
@@ -217,6 +218,8 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
       const row = { ...(await page(db, t.name))[0]! };
       // The page cursor of a table with no id column is a paging aid, not an exported column.
       delete row["cursor"];
+      // Read to decide whether the motion may show; not exported.
+      delete row["shown_title"];
       const declared = t.columns.map((c) => c.name).filter((c) => c !== "receipt");
       expect(Object.keys(row).sort(), t.name).toEqual([...declared].sort());
     }
@@ -583,5 +586,45 @@ describe("spot checks", () => {
       "### Website directory: No website (website_status confirmed_none), both checks combined (superseded)",
     );
     expect(page).not.toContain("a larger sample is needed before it is gated");
+  });
+});
+
+describe("private names in the exported text (invented names only)", () => {
+  it("leaves a withheld item's other text empty and screens the rest", async () => {
+    const { db, sqlite } = await seeded();
+    sqlite
+      .prepare(
+        `UPDATE agenda_items SET title = 'Voss, 12 Elm St', name_screen = 'names-v3',
+           section = 'Appeal of Gerald Voss', matter_file = 'Voss-1', action = 'Fined Voss'`,
+      )
+      .all();
+    // The trigger cleared the screen with the title: under review, so nothing else shows either.
+    const read = async () => (await v1ExportPage(db, "agenda_items", 0, 10)).rows[0]!;
+    expect(await read()).toMatchObject({ section: null, matter_file: null, action: null });
+    sqlite.prepare("UPDATE agenda_items SET name_screen = 'names-v3'").all();
+    expect(await read()).toMatchObject({
+      title: "Voss, 12 Elm St",
+      section: "Appeal of [name withheld]",
+      matter_file: "Voss-1",
+    });
+    sqlite.prepare("UPDATE meetings SET body = 'Special Magistrate'").all();
+    expect(await read()).toMatchObject({
+      title: "[case title withheld]",
+      section: null,
+      matter_file: null,
+      action: null,
+    });
+  });
+
+  it("a vote's motion follows its item's title; a meeting's title and body are screened", () => {
+    const motion = "Move to deny the claim of Gerald Voss";
+    const vote = (shown_title: string) =>
+      screenV1Row("agenda_item_votes", { motion, shown_title })["motion"];
+    expect(vote("[case title withheld]")).toBeNull();
+    expect(vote("[title under review]")).toBeNull();
+    expect(vote("Approve claims")).toBe("Move to deny the claim of [name withheld]");
+    expect(
+      screenV1Row("meetings", { body: "City Council", title: "Join: 555-010-0199" }),
+    ).toMatchObject({ body: "City Council", title: "Join: [contact withheld]" });
   });
 });

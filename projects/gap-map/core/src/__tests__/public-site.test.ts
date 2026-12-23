@@ -855,3 +855,18 @@ describe("governmentMeetings", () => {
     });
   });
 });
+
+describe("private names in meeting titles (invented)", () => {
+  it("masks a name and a phone in what the page and the export show", async () => {
+    const { db, sqlite } = await seeded();
+    run(
+      sqlite,
+      `UPDATE meetings SET body = NULL, title = 'Hearing on the appeal of Gerald Voss, dial 555-010-0199'
+       WHERE id = 7`,
+    );
+    const text = JSON.stringify(await governmentProfile(db, "1"));
+    expect(text).toContain("appeal of [name withheld], dial [contact withheld]");
+    expect(text).not.toMatch(/Voss|010-0199/);
+    expect(JSON.stringify(await governmentMeetings(db, "1"))).not.toMatch(/Voss|010-0199/);
+  });
+});

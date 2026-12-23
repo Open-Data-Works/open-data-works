@@ -31,6 +31,7 @@ import {
   parseLookupAnswers,
 } from "./meetings-lookup.js";
 import type { LookupAnswer } from "./meetings-lookup.js";
+import { rescreenMeetings } from "./name-screen-run.js";
 import type { GovName } from "./other-government.js";
 
 /** Platforms with a reader. Each maps to its `VENDOR_FINGERPRINTS.meetings` label. */
@@ -2010,16 +2011,23 @@ export async function recordMeetingSnapshot(
   const meetings = dates.meetings;
   const ids = meetings.map((m) => m.vendorEventId);
   const existing = new Set<string>();
+  /** Stored meetings whose body or title this read changes: their items' titles are screened again. */
+  const renamed: number[] = [];
+  const byEvent = new Map(meetings.map((m) => [m.vendorEventId, m]));
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90);
     const { results } = await db
       .prepare(
-        `SELECT vendor_event_id FROM meetings
+        `SELECT id, vendor_event_id, body, title FROM meetings
          WHERE meeting_source_id = ? AND vendor_event_id IN (${chunk.map(() => "?").join(",")})`,
       )
       .bind(src.id, ...chunk)
-      .all<{ vendor_event_id: string }>();
-    for (const r of results) existing.add(r.vendor_event_id);
+      .all<{ id: number; vendor_event_id: string; body: string | null; title: string | null }>();
+    for (const r of results) {
+      existing.add(r.vendor_event_id);
+      const now = byEvent.get(r.vendor_event_id);
+      if (now && (now.body !== r.body || now.title !== r.title)) renamed.push(r.id);
+    }
   }
 
   const upserts = meetings.map((m) =>
@@ -2079,6 +2087,8 @@ export async function recordMeetingSnapshot(
     });
   }
 
+  // The case rule reads the meeting's body and title, so a renamed meeting's items are screened again.
+  await rescreenMeetings(db, renamed);
   const documents = await writeMeetingDepth(db, src.id, meetings, snap.snapshotId, at);
   const placeholdersRemoved = await removeStoredPlaceholders(db, src.id, dates.placeholderIds);
 

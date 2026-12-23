@@ -6,6 +6,7 @@
 // source is rejected. Nothing here writes, posts or publishes; scripts/fact-video.mjs renders the
 // facts into review videos and a human hand-checks each one against its source.
 import { LEAD_ACTION_LEVEL_MG_L } from "./epa-water.js";
+import { publicTitleSql } from "./public-title.js";
 
 export const FACT_KINDS = [
   "finance_debt_per_resident",
@@ -169,6 +170,8 @@ const SURNAME_FIRST = /\b[A-Z][A-Z'-]{2,}, [A-Z][A-Z]+(?: [A-Z][A-Z]+)*(?: & [A-
 const STREET_SUFFIX =
   "St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ct|Court|Ln|Lane|Blvd|Boulevard|Way|Hwy|Highway|Pl|Place|Cir|Circle|Ter|Terrace|Pkwy|Parkway";
 const PERSONAL_INFO_PATTERNS: [string, RegExp][] = [
+  // The name screen masked or withheld something (public-title.ts).
+  ["name_screen", /\[(?:[a-z ]+ withheld|title under review)\]/],
   ["email", /[\w.+-]+@[\w-]+\.[\w.]+/],
   ["phone", /\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}\b/],
   [
@@ -857,7 +860,8 @@ function agendaSummary(rows: Row[]): AgendaSummary {
 
 const AGENDA_HITS_SQL = `WITH k(key, n1, n2, n3) AS (VALUES ${AGENDA_KEYWORDS.map(() => "(?, ?, ?, ?)").join(", ")}),
 hits AS MATERIALIZED (
-  SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.title, lower(a.title) AS t
+  SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, ${publicTitleSql("a")} AS title,
+    lower(a.title) AS t
   FROM agenda_items a
   WHERE a.superseded_at IS NULL AND a.platform <> 'agendacenter'
     AND (${AGENDA_LIKE_PATTERNS.map(() => "a.title LIKE ? ESCAPE '\\'").join("\n      OR ")}))
@@ -1035,14 +1039,15 @@ export const ODD_LIKE_PATTERNS = ODD_NEEDLES.map(
  * to rows in code. Shared by the five agenda_* place kinds through BuildContext.cache.
  */
 const ODD_AGENDA_SQL = `WITH hits AS MATERIALIZED (
-  SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.title
+  SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome,
+    ${publicTitleSql("a")} AS title, lower(substr(a.title, 1, 2000)) AS t
   FROM agenda_items a
   WHERE a.superseded_at IS NULL AND a.platform <> 'agendacenter'
     AND (${ODD_LIKE_PATTERNS.map(() => "a.title LIKE ? ESCAPE '\\'").join("\n      OR ")}))
 SELECT h.id, h.government_id, h.meeting_id, h.snapshot_id, h.outcome, m.meeting_date,
   g.name, g.state, g.population,
   CASE WHEN length(h.title) <= ${AGENDA_EXAMPLE_FETCH_MAX_CHARS} THEN h.title END AS title,
-  lower(substr(h.title, 1, 2000)) AS t,
+  h.t,
   (SELECT SUM(v.vote = 'yes') FROM agenda_item_votes v WHERE v.agenda_item_id = h.id
      AND v.motion_seq = 0 AND (v.attribution IS NULL OR v.attribution = 'direct')) AS yes,
   (SELECT SUM(v.vote = 'no') FROM agenda_item_votes v WHERE v.agenda_item_id = h.id
@@ -1131,7 +1136,7 @@ function oddHitOf(r: Row, kind: FactKind, rejected: FactRejection[]): OddHit {
   for (const k of ODD_AGENDA_TERMS) {
     const found = k.needles.filter((n) => t.includes(n));
     if (found.length === 0) continue;
-    if (found.every((n) => isNamedThing(raw ?? t, n))) {
+    if (found.every((n) => isNamedThing(t, n))) {
       rejected.push({
         kind,
         key: `item:${str(r["id"])}:${k.key}`,
@@ -1200,7 +1205,7 @@ const CLOSE_VOTE_SQL = `WITH v AS (
   GROUP BY agenda_item_id
   HAVING no > 0 AND yes + no >= ?1 AND abs(yes - no) <= 1)
 SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, m.meeting_date,
-  g.name, g.state, g.population, a.title, lower(a.title) AS t, v.yes, v.no
+  g.name, g.state, g.population, ${publicTitleSql("a")} AS title, lower(a.title) AS t, v.yes, v.no
 FROM v JOIN agenda_items a ON a.id = v.agenda_item_id
   JOIN meetings m ON m.id = a.meeting_id
   JOIN governments g ON g.id = a.government_id

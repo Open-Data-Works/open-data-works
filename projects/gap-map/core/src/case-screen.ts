@@ -1,0 +1,425 @@
+// The class rule for agenda items that are cases about private people (Desk: privacy fix,
+// 2026-12-23). The name rules (name-screen.ts) find a name by evidence that it is one, so they miss
+// people with less common names. On a code enforcement, magistrate or tax appeal docket that is the
+// wrong way round: every item is a case against or by someone, usually with a home address. So:
+//
+//   case      a case-hearing body, a section that is a case docket, or a title written as a case:
+//             the title is withheld whole, whatever the name rules say. Only an exact procedural
+//             title ("Approval of minutes", PROCEDURAL_TITLES) shows.
+//   applicant a body, section or title about one applicant, licensee, claimant, employee or animal
+//             owner: withheld whole when the name rules mask anything in it, or when any
+//             capitalized word is left that is not an ordinary word, place, street or business.
+//
+// When in doubt the title is withheld. The original stays in agenda_items.title, never published.
+// The body half of the case rule is also written as SQL (caseBodySql) and applied on every read
+// (publicTitleSql), so it holds for a row whose screen is old and for a meeting whose body changed.
+import { ORDINARY_WORDS } from "./case-screen-words.js";
+
+/** What a public surface shows in place of the title of a case about a private person. */
+export const CASE_TITLE_WITHHELD = "[case title withheld]";
+
+/** Meeting bodies (lower case, matched anywhere in the name) whose docket is cases. */
+export const CASE_BODY_PATTERNS = [
+  "code enforce",
+  "codes enforce",
+  "code complian",
+  "enforcement hearing",
+  "enforcement board",
+  "enforcement appeal",
+  "building enforcement",
+  "magistrate",
+  "special master",
+  "hearing officer",
+  "hearings officer",
+  "hearing examiner",
+  "hearings examiner",
+  "hearing master",
+  "hearing authority",
+  "hearing board",
+  "hearing panel",
+  "hearings board",
+  "hearings bureau",
+  "administrative hearing",
+  "administrative appeal",
+  "administrative review",
+  "administrative violation",
+  "legislative hearing",
+  "nuisance",
+  "unsafe",
+  "dangerous",
+  "vicious",
+  "substandard",
+  "condemnation",
+  "dog hearing",
+  "building standards",
+  "building and standards",
+  "building & standards",
+  "building board of",
+  "building appeal",
+  "building code",
+  "construction board of",
+  "construction code",
+  "code board",
+  "code appeal",
+  "code of appeals",
+  "property maintenance",
+  "housing appeal",
+  "housing board of",
+  "housing code",
+  "ticket",
+  "citation",
+  "violation hearing",
+  "equaliz",
+  "board of review",
+  "assessment appeal",
+  "assessment review",
+  "assessment board",
+  "value adjust",
+  "valuation protest",
+  "property appeal",
+  "tax appeal",
+  "property tax board",
+  "tax assessor",
+  "board of assessors",
+  "abatement of taxes",
+  "abatement board",
+  "abatement hearing",
+  "grievance hearing",
+  "rent stabilization appeal",
+  "fair rent",
+  "investigatory board",
+] as const;
+
+/**
+ * Titles that show even on a case docket: exact, after procedural() folds case and trailing
+ * punctuation. A closed list on purpose, "minutes of May 3" is withheld rather than guessed at.
+ */
+export const PROCEDURAL_TITLES: readonly string[] = [
+  "additions or corrections to the agenda",
+  "additions or deletions to agenda",
+  "additions or deletions to the agenda",
+  "adjourn",
+  "adjourned",
+  "adjournment",
+  "administering the oath",
+  "administration of oath",
+  "adopt agenda",
+  "adopt minutes",
+  "adoption of agenda",
+  "adoption of minutes",
+  "adoption of the agenda",
+  "agenda",
+  "agenda approval",
+  "agenda changes",
+  "announcements",
+  "approval of agenda",
+  "approval of agenda & minutes",
+  "approval of agenda and minutes",
+  "approval of meeting minutes",
+  "approval of minutes",
+  "approval of minutes from previous meeting",
+  "approval of previous minutes",
+  "approval of the agenda",
+  "approval of the minutes",
+  "approve agenda",
+  "approve minutes",
+  "attorney comments",
+  "board comments",
+  "board member comments",
+  "business meeting",
+  "call meeting to order",
+  "call the meeting to order",
+  "call to order",
+  "call to order and roll call",
+  "chair comments",
+  "citizen comments",
+  "closing remarks",
+  "comments from the public",
+  "communications",
+  "consent agenda",
+  "consent calendar",
+  "consideration of minutes",
+  "continued matters",
+  "correspondence",
+  "declaration of quorum",
+  "deletions to agenda",
+  "determination of quorum",
+  "disclosure of ex parte communications",
+  "election of chair",
+  "election of chair and vice chair",
+  "election of officers",
+  "election of vice chair",
+  "establish quorum",
+  "future agenda items",
+  "future meeting dates",
+  "general public comment",
+  "introduction",
+  "introductions",
+  "invocation",
+  "meeting called to order",
+  "minutes",
+  "minutes approval",
+  "moment of silence",
+  "motion to adjourn",
+  "new business",
+  "new cases",
+  "new matters",
+  "next meeting",
+  "next meeting date",
+  "none",
+  "old business",
+  "old cases",
+  "opening comments",
+  "opening remarks",
+  "opening statement",
+  "other business",
+  "pledge",
+  "pledge of allegiance",
+  "pledge to the flag",
+  "procedures",
+  "public comment",
+  "public comment period",
+  "public comments",
+  "public hearing",
+  "public hearings",
+  "public participation",
+  "reading of the minutes",
+  "regular agenda",
+  "report by secretary",
+  "reports",
+  "reports by board members",
+  "request approval of the agenda",
+  "review of minutes",
+  "roll call",
+  "roll call and determination of quorum",
+  "roll call and introductions",
+  "scheduled oral communications",
+  "special magistrate statement",
+  "staff comments",
+  "staff report",
+  "staff reports",
+  "staff updates",
+  "swear in officers",
+  "swearing in",
+  "swearing in of officers",
+  "swearing in of officers and witnesses",
+  "swearing in of speakers",
+  "swearing in of witnesses",
+  "swearing in witnesses",
+  "unfinished business",
+  "unscheduled oral communications",
+  "welcome",
+  "welcome and introductions",
+];
+const PROCEDURAL = new Set(PROCEDURAL_TITLES);
+
+/** The characters trimmed off a title's ends before PROCEDURAL_TITLES is matched (also in SQL). */
+const TRIMMED = " .:;\t\r\n";
+
+/** The same folding as proceduralSql: ends trimmed, ASCII lower case. */
+function procedural(title: string): boolean {
+  let a = 0;
+  let b = title.length;
+  while (a < b && TRIMMED.includes(title.charAt(a))) a++;
+  while (b > a && TRIMMED.includes(title.charAt(b - 1))) b--;
+  return PROCEDURAL.has(title.slice(a, b).replace(/[A-Z]/g, (c) => c.toLowerCase()));
+}
+
+export function isCaseBody(...names: (string | null | undefined)[]): boolean {
+  return names.some((n) => {
+    const s = (n ?? "").toLowerCase();
+    return CASE_BODY_PATTERNS.some((p) => s.includes(p));
+  });
+}
+
+const sqlText = (s: string): string => `'${s.replace(/'/g, "''")}'`;
+
+/**
+ * True for an agenda_items row (alias) of a case-hearing body: one primary-key read of meetings.
+ * The terms are grouped because D1 refuses an expression tree deeper than 100, and one long OR
+ * chain is as deep as it is long.
+ */
+export function caseBodySql(alias: string): string {
+  const terms = CASE_BODY_PATTERNS.map((p) => `cb.body LIKE '%${p}%' OR cb.title LIKE '%${p}%'`);
+  const groups: string[] = [];
+  for (let i = 0; i < terms.length; i += 8) groups.push(`(${terms.slice(i, i + 8).join(" OR ")})`);
+  return `EXISTS (SELECT 1 FROM meetings cb WHERE cb.id = ${alias}.meeting_id AND (${groups.join("\n         OR ")}))`;
+}
+
+/** True for a row whose title is on the procedural list, folded exactly as procedural(). */
+export function proceduralSql(alias: string): string {
+  return `lower(trim(${alias}.title, ' .:;' || char(9, 13, 10))) IN (${PROCEDURAL_TITLES.map(sqlText).join(", ")})`;
+}
+
+// ---------------------------------------------------------------- sections and title forms
+
+/** A section heading that is a docket of cases against or by private people, on any board. */
+const CASE_SECTION_RE = new RegExp(
+  [
+    String.raw`\b(?:code|parking|zoning|ordinance)\s+(?:enforcement|compliance|violations?)\b`,
+    String.raw`\b(?:nuisance|unsafe|dangerous|substandard|dilapidated|condemn\w*|weed)\b`,
+    String.raw`\b(?:abatements?|abatement orders?)\b`,
+    String.raw`\blegislative hearing`,
+    String.raw`\bcompliance (?:cases?|hearings?)|\b(?:non-?)?compliant cases?\b`,
+    String.raw`\b(?:contested|repeat|code) cases\b`,
+    String.raw`\blien (?:hearing|reduction|release|search)|\bintent to lien\b|\bfines? (?:hearing|reduction)`,
+    String.raw`\b(?:claims? against|notices? of claims?|liability claims?|denial of claims?|tort claims?|claims - refer)\b`,
+    String.raw`\b(?:tax|assessment|valuation) (?:appeals?|objections?|protests?)\b|\bvaluation objection|\bobjections? to (?:the )?(?:assess|valuation)`,
+    String.raw`\b(?:dog|animal) (?:hearings?|appeals?|cases?)\b|\beuthan`,
+    String.raw`\b(?:employee|personnel) (?:hearings?|appeals?|discipline|grievances?)\b`,
+    String.raw`\b(?:operator'?s?|bartender'?s?|taxi\w*|chauffeur'?s?) licen[sc]es?\b`,
+    String.raw`\bremove names?\b|\bdisability (?:retirement|pension)`,
+  ].join("|"),
+  "i",
+);
+
+/** Wording or a layout that makes a title a case about a private person, on any board. */
+const CASE_TITLE_RES: readonly RegExp[] = [
+  // "Respondent: ...", "Violator: ...", "Owner's Name: ..."
+  /\b(?:respondents?|violators?|defendants?|claimants?|complainants?|owner['’]s name|taxpayers?|decedent)(?:\(s\))?\s*(?:name\s*)?[:#]/i,
+  // A code case: a case number with a violation, a fine, a lien or an inspector.
+  /\bcase\s*(?:no\.?|number|#|:)[^]{0,160}\b(?:violations?|fines?|liens?|inspector|code officer|nuisance|non-?compliance)\b/i,
+  /\b(?:code|zoning) (?:enforcement )?(?:case|violation)s?\s*(?:no\.?|number|#|:|\d)/i,
+  // "CE26-00192: Roe, 12 Elm St", "26-104 CX 526 E Elm Ave (7-0488) Roe": a case number, then an
+  // address and a name in either order.
+  /^\W*(?:case\W*)?(?:no\.?\W*|#\W*)?(?:CE|CEB|COD|CODE|ENV|NUI|VIO|HI|CX|NW|VH|BI|SM)[-# ]?\d{2,}[-\d]*\b/i,
+  // "OBJ: 1176 ~ PARCEL ... ~ OWNER", "BOE No. 12", "A2024-00449 Roe / APN 189-..."
+  /\b(?:OBJ|BOE No\.?)\s*:?\s*\d|\bA\d{4}-\d{4,}\b[^]{0,80}\bAPN\b|\btax key\b|\bpetition no\.? \d+-\d+[^]{0,60}\bowner/i,
+  // Animals.
+  /\b(?:nuisance|dangerous|vicious|aggressive|potentially dangerous)\s+(?:dog|animal)s?\b[^]{0,40}\b(?:hearing|appeal|case|declar|determin|owned|named)/i,
+  /\b(?:hearing|appeal)\b[^]{0,80}\b(?:dog|animal)s?\s+(?:named|owned|known as)\b|\border of euthan|\bdog bite/i,
+  // Vehicle plates.
+  /\b(?:licen[sc]e (?:plate|tag)|plate|tag)\s*(?:no\.?|number|#|:)+\s*[A-Z0-9-]*\d/i,
+];
+
+/** Bodies whose items are mostly about one applicant, licensee, employee or member. */
+const APPLICANT_BODY_RE =
+  /\bzoning (?:board|hearing|appeals|adjust\w*|administrator|commission)|\bboard of (?:zoning|adjust\w*|appeals?|variance)|\badjustments?\b|\bappeals?\b|\bvariances?\b|licens|civil service|\bpersonnel\b|\bmerit\b|\bclaims\b|\banimal (?:control|services|matters)|\bdog\b|\bretirement\b|\bpension\b|\bdisability board\b|\bveterans service|\brent\b|\badministrative permit|\bfire and police\b|\bethics\b|\bsite plan\b|\b(?:design|architectural|landmarks?|historic\w*)\b/i;
+
+/** Sections about one applicant, licensee, claimant, employee or debtor. */
+const APPLICANT_SECTION_RE =
+  /\b(?:cases?|variances?|appeals?|licen[sc]es?|licensing|permits?|applications?|petitions?|claims?|personnel|hir(?:e|es|ing)|resignations?|retirements?|terminations?|promotions?|settlements?|litigation|foreclosures?|liens?|tax (?:deeds?|refunds?|sales?)|refunds?|hardships?|exemptions?|quasi-?judicial|conditional uses?|special uses?|special exceptions?|animal control|encroachments?|demolitions?)\b/i;
+
+/** Titles about one applicant, licensee, claimant, employee or debtor. */
+const APPLICANT_TITLE_RES: readonly RegExp[] = [
+  /\b(?:variances?|setbacks?|special (?:use|exception|permit)|conditional use|home occupation|short[- ]term rental|accessory dwelling|encroach(?:ments?|ing)?|fence|driveway|certificate of appropriateness|residence)\b/i,
+  /\b(?:appeals?\s+(?:of|by|from|filed)|appealing|(?:applicants?|petitioners?|owners?|agent|appellants?)(?:\(s\))?\s*(?:name)?\s*:|appellants?|filed by|on behalf of)/i,
+  /\b(?:operator|bartender|liquor|alcohol|beer|wine|tavern|taxi\w*|vendor|peddler|solicitor|massage|kennel|contractor|chauffeur|home daycare)['’]?s?\s+(?:licen[sc]es?|permits?)\b/i,
+  /\b(?:claims?\s+(?:of|by|from|against|for|filed|submitted|no)|claimants?|settlements?\s+(?:of|with|agreement with|for|in|between)|workers?['’]?\s+comp\w*|lawsuit|vs?\.|versus|notice of claim)(?=\W|$)/i,
+  /\b(?:hir(?:e|ing)|resignations?|resign|retirements? of|promot(?:e|ions?)\b(?! of (?:the|tourism))|leaves? of absence|suspension of|suspend|payroll|step increase|probationary|reclassify|rate of pay|per hour|disability retirement|terminat\w+ (?:of )?(?:employ\w*|the employment))\b/i,
+  /\b(?:tax refunds?|tax deeds?|tax sales?|tax appeals?|foreclos\w*|quit\s*-?claim|(?:release|satisfaction|reduction|waiver|forgiveness) of (?:\w+ ){0,3}(?:liens?|fines?|assessments?)|lien (?:release|agreement|reduction)|erroneous assessment|indigent|burial|cemetery (?:lot|deed|plot)s?)\b/i,
+  // Liens and land-use files: "a municipal lien on ... owned by Roe Jane", "File Number: Roe Jane".
+  /\bowned by\b|\bliens?\b|\bassessor['’]?s parcel n|\bproject planner\s*:/i,
+  /\b(?:dogs?|cats?|animals?|chickens?|hens|horses?|livestock|kennels?|beekeep\w*)\b[^]{0,120}\b(?:permits?|licen[sc]es?|requests?|owners?|hearing|variance|residence|exemption)\b/i,
+];
+
+export type TitleClass = "case" | "applicant" | "other";
+
+export interface TitleContext {
+  /** meetings.body and meetings.title of the item's meeting. */
+  body?: string | null | undefined;
+  meetingTitle?: string | null | undefined;
+  section?: string | null | undefined;
+  /** The government's own name: its words are places, not people. */
+  government?: string | null | undefined;
+}
+
+export function titleClass(title: string, ctx: TitleContext): TitleClass {
+  if (isCaseBody(ctx.body, ctx.meetingTitle)) return "case";
+  const section = ctx.section ?? "";
+  if (CASE_SECTION_RE.test(section) || CASE_TITLE_RES.some((re) => re.test(title))) return "case";
+  if (
+    APPLICANT_BODY_RE.test(ctx.body ?? ctx.meetingTitle ?? "") ||
+    APPLICANT_SECTION_RE.test(section) ||
+    APPLICANT_TITLE_RES.some((re) => re.test(title))
+  )
+    return "applicant";
+  return "other";
+}
+
+// ---------------------------------------------------------------- the strict name check
+
+/** Civic, place and time words our titles rarely write in lower case. */
+const CIVIC_WORDS = new Set(
+  `ave avenue blvd boulevard hwy pkwy ln dr rd ct pl cir ter sq st nw ne sw se us usa llc inc corp ltd
+  january february march april may june july august september october november december jan feb mar apr
+  jun jul aug sep sept oct nov dec monday tuesday wednesday thursday friday saturday sunday
+  north south east west northeast northwest southeast southwest northern southern eastern western
+  alabama alaska arizona arkansas california colorado connecticut delaware florida georgia hawaii idaho
+  illinois indiana iowa kansas kentucky louisiana maine maryland massachusetts michigan minnesota
+  mississippi missouri montana nebraska nevada hampshire jersey mexico york carolina dakota ohio
+  oklahoma oregon pennsylvania rhode tennessee texas utah vermont virginia washington wisconsin wyoming
+  american america united states federal bureau senate congress governor constable alderman aldermen
+  aldermanic selectmen councilmember councilmembers councilor commissioner sheriff's treasurer coroner
+  comptroller chairman chairperson vice tem pro resolution ordinance variance rezoning rezone annexation
+  subdivision plat preliminary certificate appropriateness bza zba cup sup var pud ada adu ceqa cdbg fema
+  hud epa dot doj aia hvac gis it hr rfp rfq moa mou cip tif capex fy phase ward precinct dept lot blk
+  block unit apt suite ste parcel apn pin folio section sec chapter article exhibit item no nos page
+  agenda minutes quorum adjourn adjournment invocation pledge allegiance flag oath consent calendar
+  fema dhhs arpa njdep ncdot txdot ada swppp usda fdot mdot odot noaa epcra lihtc sfha ldc
+  exempt nonexempt sergeant lieutenant captain corporal firefighter firefighters paramedic paramedics
+  patrol deputy detective inspector technician coordinator specialist supervisor engineer planner
+  clerk clerical accountant analyst custodian mechanic operator foreman superintendent librarian
+  homestead cemetery christmas thanksgiving easter memorial veterans juneteenth independence halloween`
+    .split(/\s+/)
+    .filter(Boolean),
+);
+
+/** Words that end a street, place or district name. */
+const STREET_SUFFIX =
+  "(?:street|st|avenue|ave|av|road|rd|drive|dr|lane|ln|boulevard|blvd|way|court|ct|place|pl|circle|cir|highway|hwy|parkway|pkwy|terrace|ter|trail|trl|square|sq|loop|row|run|path|pike|turnpike|crossing|cove|cv|point|alley|plaza|bend|pass|ridge|creek|river|lake|park|bridge|subdivision|addition|estates|heights|hills|acres|village|township|county|city|town|school|elementary|airport)";
+/** A word of a street's name: letters, or an ordinal ("29th"). A bare number is a house number. */
+const WORD = String.raw`(?:\p{L}[\p{L}\d'’.-]*|\d+(?:st|nd|rd|th))`;
+/** "102 N. Elm Hollow Road", "at Elm Hollow Road": the street's own words are not a person's. */
+const STREET_RE = new RegExp(
+  String.raw`(?:\b\d[\d-]*\s*[A-Z]?\s+(?:[NSEW]{1,2}\.?\s+)?(?:${WORD}\s+){1,3}?|\b(?:${WORD}\s+){1,2}?)${STREET_SUFFIX}\b\.?`,
+  "giu",
+);
+/** A run of capitalized words that ends in a business or institution word. */
+const ORG_WORD =
+  "(?:L\\.?L\\.?C|Inc|Incorporated|Corp|Corporation|Company|Co|Ltd|L\\.?P|LLP|PLLC|P\\.?C|Church|Ministries|Foundation|Association|University|College|Hospital|Bank|Properties|Holdings|Partners|Associates|Group|Enterprises|Investments|Builders|Homes|Development|Developers|Construction|Contractors|Contracting|Engineering|Consulting|Consultants|Services|Solutions|Systems|Industries|Restaurant|Grill|Bar|Pub|Tavern|Cafe|Pizza|Market|Store|Hotel|Inn|Club|Legion|Post|Chapter|Museum|Library|Society|League|Authority|Agency|Department|Commission|Committee|Council|Board|Center|Centre|Trucking|Electric|Plumbing|Roofing|Landscaping|Realty|Apartments|Condominiums?|Airlines|Energy|Technologies|Software)";
+const ORG_RE = new RegExp(
+  String.raw`(?:(?:\p{Lu}|\d)[\p{L}\d'’.&-]*(?:\s+|\s*&\s*|,\s+(?=(?:L\.?L\.?C|Inc|Ltd|Corp)\b))(?:(?:and|of|the|for)\s+)?){1,4}${ORG_WORD}\b\.?`,
+  "gu",
+);
+const DBA_RE = /\b(?:d\/?b\/?a|doing business as|c\/o)\b[^,;•|()]*/gi;
+
+/** Capitalized words of a government's name, lower case ("Town of Elm Hollow" -> elm, hollow). */
+function placeWords(name: string | null | undefined): Set<string> {
+  return new Set((name ?? "").toLowerCase().match(/\p{L}{2,}/gu) ?? []);
+}
+
+/**
+ * Whether anything in the title could be a person's name: a capitalized word that is not an
+ * ordinary word, street, business or the government's own place. Fails closed: an unknown place
+ * or product counts too, which costs a withheld title, never a name.
+ */
+export function possiblePerson(title: string, ctx: Pick<TitleContext, "government"> = {}): boolean {
+  const places = placeWords(ctx.government);
+  const text = title.replace(DBA_RE, " ").replace(ORG_RE, " ; ").replace(STREET_RE, " ; ");
+  const shouting = !/\p{Ll}{3}/u.test(text);
+  for (const m of text.matchAll(/(?<![\p{L}\d-])\p{Lu}[\p{L}'’]+/gu)) {
+    const w = m[0].replace(/['’]s?$/i, "");
+    // Two letters, or an acronym in a mixed-case title ("PUD").
+    if (w.length <= 2 || (!shouting && w.length === 3 && w === w.toUpperCase())) continue;
+    const l = w.toLowerCase();
+    if (!ORDINARY_WORDS.has(l) && !CIVIC_WORDS.has(l) && !places.has(l)) return true;
+  }
+  return false;
+}
+
+/**
+ * The class rule for one title. `nameFound` says the name rules masked something in it. Returns
+ * the class that withholds the title, or null when the name rules' result stands.
+ */
+export function withheldAs(
+  title: string,
+  ctx: TitleContext,
+  nameFound: boolean,
+): Exclude<TitleClass, "other"> | null {
+  if (procedural(title)) return null;
+  const cls = titleClass(title, ctx);
+  if (cls === "case") return "case";
+  if (cls === "applicant" && (nameFound || possiblePerson(title, ctx))) return "applicant";
+  return null;
+}

@@ -1556,6 +1556,36 @@ describe("recordMeetingSnapshot", () => {
     });
   });
 
+  it("screens a meeting's items again when a read changes its name (the private-case rule)", async () => {
+    const { db, sqlite, id } = await withSources();
+    const load = (body: string) =>
+      recordMeetingSnapshot(db, bucket().r2, {
+        meetingSourceId: id.legistar,
+        url: legistarUrl,
+        contentType: "application/json",
+        body,
+      });
+    await load(LEGISTAR);
+    const events = JSON.parse(LEGISTAR) as Record<string, unknown>[];
+    const [first, second] = sqlite
+      .prepare("SELECT id, vendor_event_id v FROM meetings ORDER BY id LIMIT 2")
+      .all() as { id: number; v: string }[];
+    for (const m of [first!, second!])
+      sqlite
+        .prepare(
+          `INSERT INTO agenda_items (meeting_id, government_id, platform, vendor_item_id, title,
+             title_public, name_screen, snapshot_id, first_seen_at, updated_at)
+           VALUES (?, '1', 'legistar', ?, 'Frayne, 12 Elm St', NULL, 'names-v3', 1, 'x', 'x')`,
+        )
+        .all(m.id, m.v);
+    const renamed = events.find((e) => String(e.EventId) === first!.v)!;
+    renamed.EventBodyName = "Code Enforcement Board";
+    await load(JSON.stringify(events));
+    expect(
+      sqlite.prepare("SELECT title_public t FROM agenda_items ORDER BY meeting_id").all(),
+    ).toEqual([{ t: "[case title withheld]" }, { t: null }]);
+  });
+
   it("is idempotent, and moves only changed rows to the new snapshot", async () => {
     const { db, sqlite, id } = await withSources();
     const input = {

@@ -47,6 +47,68 @@ export async function zenodoDecision(
   return { deposit: true, reason: `data changed since the deposit of ${state.build_date}` };
 }
 
+/**
+ * One recorded privacy check of one nightly build: a person or session read a sample of the
+ * build's published text for private names, addresses, phones, emails and plates. Kept in git
+ * (projects/gap-map/privacy-checks.json), so each entry is reviewed and dated.
+ */
+export interface PrivacyCheck {
+  /** The nightly's build date (its folder in civic-exports). */
+  build_date: string;
+  /** zenodoBuildHash of that nightly's manifest: the exact files checked. */
+  build_hash: string;
+  passed: boolean;
+  /** YYYY-MM-DD. */
+  checked_on: string;
+  /** Rows read, and how many of them named or located a private person. */
+  sampled: number;
+  leaks: number;
+  /** The committed report of the check (docs/benchmarks/...). */
+  report: string;
+}
+
+/** One hash over the exact zips of a build (each file's sha256 as published) and its date. */
+export async function zenodoBuildHash(manifest: NightlyManifest): Promise<string> {
+  const text = [
+    manifest.build_date,
+    ...[...manifest.files]
+      .sort((a, b) => (a.name < b.name ? -1 : 1))
+      .map((f) => `${f.name} ${f.sha256}`),
+  ].join("\n");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Whether a build may be deposited. A deposit is permanent, so this fails closed: no record, a
+ * malformed one, one for another build, or any failed check of this build means no.
+ */
+export async function zenodoPrivacyGate(
+  checks: unknown,
+  manifest: NightlyManifest,
+): Promise<{ ok: true; report: string } | { ok: false; reason: string }> {
+  const hash = await zenodoBuildHash(manifest);
+  const where = `the ${manifest.build_date} build (build_hash ${hash})`;
+  if (!Array.isArray(checks))
+    return { ok: false, reason: "the privacy check record is not a list" };
+  const own = (checks as (Partial<PrivacyCheck> | null)[]).filter(
+    (c) => c?.build_hash === hash && c.build_date === manifest.build_date,
+  );
+  if (own.length === 0) return { ok: false, reason: `no recorded privacy check covers ${where}` };
+  const bad = own.find(
+    (c) =>
+      c?.passed !== true ||
+      !Number.isInteger(c.sampled) ||
+      (c.sampled ?? 0) < 1 ||
+      !Number.isInteger(c.leaks) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(c.checked_on ?? "") ||
+      !c.report,
+  );
+  if (bad)
+    return { ok: false, reason: `a privacy check of ${where} did not pass or is incomplete` };
+  return { ok: true, report: own[0]?.report ?? "" };
+}
+
 /** The files a deposit carries: every published file, manifest included. */
 export const ZENODO_FILES: readonly string[] = NIGHTLY_FILE_NAMES;
 

@@ -323,8 +323,8 @@ async function seeded() {
   const item = (id: number, mid: number, gid: string, title: string) =>
     run(
       `INSERT INTO agenda_items (id, meeting_id, government_id, platform, vendor_item_id, title,
-         snapshot_id, first_seen_at, updated_at)
-       VALUES (?, ?, ?, 'legistar', ?, ?, 60, '2026-10-01', '2026-10-01')`,
+         name_screen, snapshot_id, first_seen_at, updated_at)
+       VALUES (?, ?, ?, 'legistar', ?, ?, 'names-v3', 60, '2026-10-01', '2026-10-01')`,
       id,
       mid,
       gid,
@@ -704,8 +704,8 @@ async function seededPlaces() {
     );
     run(
       `INSERT INTO agenda_items (id, meeting_id, government_id, platform, vendor_item_id, title,
-         outcome, snapshot_id, first_seen_at, updated_at)
-       VALUES (?, ?, ?, 'legistar', ?, ?, ?, 60, '2026-10-01', '2026-10-01')`,
+         outcome, name_screen, snapshot_id, first_seen_at, updated_at)
+       VALUES (?, ?, ?, 'legistar', ?, ?, ?, 'names-v3', 60, '2026-10-01', '2026-10-01')`,
       itemId,
       meetingId,
       gid,
