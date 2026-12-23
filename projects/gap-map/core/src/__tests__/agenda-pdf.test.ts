@@ -1168,10 +1168,10 @@ describe("parseAgendaPdfLines: rules", () => {
     expect(sections("CALL TO ORDER")).toEqual([null, null]);
     expect(sections("ROLL CALL")).toEqual([null, null]);
     expect(sections("CONSENT AGENDA")).toEqual(["CONSENT AGENDA", "CONSENT AGENDA"]);
-    // A numbered "I. CALL TO ORDER" is the parent of what is lettered under it.
+    // A numbered "I. CALL TO ORDER" is the parent of what is numbered under it.
     const numbered = parseAgendaPdfLines([
       L(700, 72, "I. CALL TO ORDER"),
-      L(686, 90, "A. Moment of silence"),
+      L(686, 90, "1. Moment of silence"),
       L(672, 72, "II. Budget hearing"),
     ]);
     expect(numbered.items.find((i) => i.title === "Moment of silence")?.section).toBe(
