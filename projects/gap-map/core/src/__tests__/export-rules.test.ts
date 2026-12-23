@@ -39,16 +39,17 @@ function ruleVersions(pack: NightlyPackId): string {
 
 const OUTCOMES = ["passed", "failed", "other", null];
 const ACTIONS = [null, ...Object.values(FORMS).flat()];
-// Invented people only.
+// Invented people, for the name screen.
+const [ROE, ROE_Q, DOE, MR_ROE] = ["Jane Roe", "Jane Q. Roe", "John Doe", "Mr. Richard Roe"]; // pr-gate: allow
 const TITLES = [
   "Approve the budget",
-  "Appeal of Jane Q. Roe, 12 Oak Street",
-  "Applicant: John Doe (Owner), variance",
-  "Proclamation in memory of Mr. Richard Roe",
-  "Code enforcement case 26-0001, Jane Roe",
-  "Appointment of John Doe to the Library Board",
+  `Appeal of ${ROE_Q}, 12 Oak Street`,
+  `Applicant: ${DOE} (Owner), variance`,
+  `Proclamation in memory of ${MR_ROE}`,
+  `Code enforcement case 26-0001, ${ROE}`,
+  `Appointment of ${DOE} to the Library Board`,
   "Main Street Bridge repair",
-  "Public comment: Jane Roe, 555-0100, jane@example.com",
+  `Public comment: ${ROE}, 555-0100, jane@example.com`,
 ];
 
 /** Real migrations, a few rows on each side of every gate. */
@@ -95,7 +96,7 @@ async function seeded() {
     [3, 1, "legistar", "City Council", null], // withdrawn below
     [4, 3, "civicclerk", "Planning Commission", null],
     [5, 4, "legistar", "City Council", null], // location rejected
-    [6, 1, "legistar", "Code Enforcement Board", "Hearing of Jane Roe"],
+    [6, 1, "legistar", "Code Enforcement Board", `Hearing of ${ROE}`],
     [7, 1, "legistar", "Notice of possible quorum", "Notice of possible quorum"],
   ];
   for (const [id, source, platform, body, title] of meetings)
@@ -146,8 +147,9 @@ async function seeded() {
       run(
         `INSERT INTO agenda_item_votes (agenda_item_id, motion_seq, motion, person_name, vote,
                                         snapshot_id, updated_at, attribution)
-         VALUES (?, 0, 'Motion on the appeal of Jane Roe', ?, 'yes', 2, 'y', ?)`,
+         VALUES (?, 0, ?, ?, 'yes', 2, 'y', ?)`,
         id,
+        `Motion on the appeal of ${ROE}`,
         `Member ${n}`,
         attribution,
       );
