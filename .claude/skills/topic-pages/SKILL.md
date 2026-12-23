@@ -15,14 +15,15 @@ every field. Only rows with status `shown` are read, for the page and the downlo
 
 ## Publish or refresh a topic
 
-1. Refresh `rows.json` and `meta.json` with the trackers' own script. Both files are public, so they
+1. Refresh `rows.json` and `meta.json` with the trackers' own script (skill `topic-trackers`). Both files are public, so they
    must already be clean: no private person's name, email, phone or home address, and no row that
    only reports a resident's comment. A quote is at most 300 characters (`TOPIC_QUOTE_MAX`): the
    words that show the point, with "..." where cut.
-2. Hand check a fresh seeded sample of that exact `rows.json` (skill `accuracy-check`): 60 rows, or
+2. Hand check a fresh seeded sample of that exact `rows.json` (`trackers.mjs sample`): 60 rows, or
    every shown row when there are fewer. Is the quote in the official record, and are the place,
    date, kind and outcome right? Look for private people's names: the name screen misses many.
-3. Record it in `meta.json` as `accuracy`, and set `publishable` to true:
+3. Record it: `trackers.mjs tally`, then `build`, write `accuracy` and `publishable` into
+   `meta.json`. Never type them:
 
    | Field                 | Meaning                                                                |
    | --------------------- | ---------------------------------------------------------------------- |
@@ -34,6 +35,7 @@ every field. Only rows with status `shown` are read, for the page and the downlo
    | `method`              | How the sample was drawn and judged, in plain words; shown on the page |
 
    The page computes the 95% interval itself. `missed` is null or `{ "note": "<one sentence>" }`.
+   `reviewed_names` lists places and firms a reader cleared, so the page's name screen leaves them.
 
 4. `pnpm turbo build --filter=@gap-map/core && node projects/gap-map/scripts/topic-pages.mjs`. It
    prints each topic as published or left out, with the reason, and notes: rows its guard dropped,

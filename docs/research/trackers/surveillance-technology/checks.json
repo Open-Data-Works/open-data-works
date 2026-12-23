@@ -1,0 +1,470 @@
+{
+  "missed": {
+    "note": "We read 100 of 1,443 items that use nearby words and that our search did not pick: 1 belonged here. So we may miss up to about 78 items, and at least 3.",
+    "checked_on": "2026-12-23",
+    "seed": 317654321,
+    "near_items_not_picked": 1443,
+    "checked": 100,
+    "on_topic": 1,
+    "interval_95": {
+      "low": 0.2,
+      "high": 5.4
+    },
+    "estimated_missed_items": 14,
+    "estimated_missed_range": [
+      3,
+      78
+    ],
+    "items_shown": 693
+  },
+  "earlier": [
+    {
+      "checked_at": "2026-12-23",
+      "seed": 845671320,
+      "rows_to_draw_from": 495,
+      "n": 60,
+      "right": 50,
+      "percent": 83.3,
+      "ci_low": 72,
+      "ci_high": 90.7,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "st-0153": "off topic, plain cameras",
+        "st-0081": "kind says data sharing",
+        "st-0803": "off topic, dispatch radio tool",
+        "st-0046": "amount belongs to another point of the item",
+        "st-0227": "off topic, plain cameras",
+        "st-0011": "kind says discussion, the item continues a contract",
+        "st-0805": "off topic, dispatch radio tool",
+        "st-0482": "kind says data sharing",
+        "st-0807": "off topic, dispatch radio tool",
+        "st-0628": "kind says data sharing"
+      },
+      "data_sha256": "35085cd3a9bd72121b6e239a8621efa526d5fd24bab1f978356080c73f7e8f89"
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 504253720,
+      "rows_to_draw_from": 432,
+      "n": 60,
+      "right": 56,
+      "percent": 93.3,
+      "ci_low": 84.1,
+      "ci_high": 97.4,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "st-0815": "the government's name is cut short",
+        "st-0420": "off topic, media articles",
+        "st-0638": "the government's name is cut short",
+        "st-0387": "the record's text says the motion failed"
+      },
+      "data_sha256": "2a65a007d19b7721c608060953e9f50f62febde076fb37f4377b59527bcc174d"
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 943617451,
+      "rows_to_draw_from": 371,
+      "n": 60,
+      "right": 58,
+      "percent": 96.7,
+      "ci_low": 88.6,
+      "ci_high": 99.1,
+      "bar": 95,
+      "passed": true,
+      "private_names_found": 0,
+      "wrong": {
+        "st-0402": "off topic, media items",
+        "st-0163": "the vote failed, the row gave no outcome"
+      },
+      "data_sha256": "b3b58b89907f7b48dde5f6a1ad3a71d552c4938ddcdd27a218109933af9f2930"
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 487051624,
+      "rows_to_draw_from": 310,
+      "n": 60,
+      "right": 54,
+      "percent": 90,
+      "ci_low": 79.9,
+      "ci_high": 95.3,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 3,
+      "wrong": {
+        "st-0535": "private_name",
+        "st-0214": "technology inferred from the vendor",
+        "st-0539": "private_name",
+        "st-0360": "technology inferred from the vendor",
+        "st-0543": "private_name",
+        "st-0508": "technology inferred from the vendor"
+      },
+      "data_sha256": "0c7c57541b72a5106f500dd200f67607ce7eaa851d10da130619e572caf8b65b"
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 498161032,
+      "rows_to_draw_from": 250,
+      "n": 60,
+      "right": 55,
+      "percent": 91.7,
+      "ci_low": 81.9,
+      "ci_high": 96.4,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "st-0257": "the motion to approve failed",
+        "st-0654": "the shown wording is not in the stored record of the item",
+        "st-0800": "moved to first reading only, shown as passed",
+        "st-0008": "the vote was to withdraw the resolution",
+        "st-0695": "an agreement with a company, filed as one with another agency"
+      },
+      "data_sha256": "4fa4ff4df0f3f3467c5d2163850831b987da7b5cd4f88d53d896a856a0fd9500"
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 612026123,
+      "rows_to_draw_from": 130,
+      "n": 120,
+      "right": 116,
+      "percent": 96.7,
+      "ci_low": 91.7,
+      "ci_high": 98.7,
+      "bar": 95,
+      "passed": true,
+      "private_names_found": 0,
+      "wrong": {
+        "st-0271": "an agreement with a company, filed as one with another agency",
+        "st-0203": "kind: ordinance authorizes applying for a state DOT permit for red-light cameras with plate reading; not a contract or purchase",
+        "st-0388": "outcome: deciding motion was to note and file the informational report and direct staff to return within 6 months; should be other, not passed",
+        "st-0563": "counted wrong later: a reader called the vote not recorded; the consent agenda that held it passed 8 to 0, so the row stands, but we count it as wrong"
+      },
+      "data_sha256": "65dfb14af9c33c2c2103fc77f9093015e327e291556b3a4fd88285d1e2715783",
+      "rounds": [
+        {
+          "checked_at": "2026-12-23",
+          "seed": 905513377,
+          "rows_to_draw_from": 190,
+          "n": 60,
+          "right": 59,
+          "percent": 98.3,
+          "ci_low": 91.1,
+          "ci_high": 99.7,
+          "bar": 95,
+          "passed": true,
+          "private_names_found": 0,
+          "wrong": {
+            "st-0271": "an agreement with a company, filed as one with another agency"
+          },
+          "data_sha256": "995204fbb3eec5009493efdf34d79141192a37194625318158c94d9cbfff1874"
+        },
+        {
+          "checked_at": "2026-12-23",
+          "seed": 612026123,
+          "rows_to_draw_from": 130,
+          "n": 60,
+          "right": 57,
+          "percent": 96.7,
+          "ci_low": 88.6,
+          "ci_high": 99.1,
+          "bar": 95,
+          "passed": true,
+          "private_names_found": 0,
+          "wrong": {
+            "st-0203": "kind: ordinance authorizes applying for a state DOT permit for red-light cameras with plate reading; not a contract or purchase",
+            "st-0388": "outcome: deciding motion was to note and file the informational report and direct staff to return within 6 months; should be other, not passed",
+            "st-0563": "counted wrong later: a reader called the vote not recorded; the consent agenda that held it passed 8 to 0, so the row stands, but we count it as wrong"
+          },
+          "data_sha256": "c6bf46ed098b84c0fbc10790055feb8acb741636b52586d1a3d89a156b4671f6"
+        }
+      ]
+    },
+    {
+      "seed": 612026123,
+      "n": 120,
+      "right": 113
+    }
+  ],
+  "full_read": {
+    "on": "2026-12-23",
+    "read": 481,
+    "wrong": 36,
+    "earlier": [
+      {
+        "seed": 845671320,
+        "n": 60,
+        "right": 50
+      },
+      {
+        "seed": 504253720,
+        "n": 60,
+        "right": 56
+      },
+      {
+        "seed": 943617451,
+        "n": 60,
+        "right": 58
+      },
+      {
+        "seed": 487051624,
+        "n": 60,
+        "right": 54
+      },
+      {
+        "seed": 498161032,
+        "n": 60,
+        "right": 55
+      },
+      {
+        "seed": 612026123,
+        "n": 120,
+        "right": 116
+      },
+      {
+        "seed": 612026123,
+        "n": 120,
+        "right": 113
+      }
+    ]
+  },
+  "accuracy": {
+    "checked_at": "2026-12-23",
+    "seed": 831026125,
+    "rows_to_draw_from": 478,
+    "n": 120,
+    "right": 115,
+    "percent": 95.8,
+    "ci_low": 90.6,
+    "ci_high": 98.2,
+    "bar": 95,
+    "passed": true,
+    "private_names_found": 0,
+    "wrong": {
+      "st-0369": "The consent calendar was adopted at this meeting, the item was on it (status Consent Agenda) and nothing shows it was taken off; the row says no result is recorded.",
+      "st-0046": "The item is the committee's Old Business discussion, not shown to stand on a consent agenda; only the portal's matter type says 'Consent Item'. No action is recorded.",
+      "st-0735": "The council decided the matter: the motion not to support the renewal has 3 yes and 2 no votes, so the renewal was turned down; 'other' presents it as unsettled.",
+      "st-0025": "The consent note is not supported: the item stands under Rules Committee Reviews, Recommendations and Approvals, the section after the Consent Calendar; no result is recorded",
+      "st-0278": "The record names Vigilant Solutions, LLC as the company; it never names Motorola Solutions"
+    },
+    "data_sha256": "96cb6145b2711ad25f707563eafafc68d129b252e8d29d43dc965a628600d3f6"
+  },
+  "checked_ids": [
+    "st-0009",
+    "st-0011",
+    "st-0015",
+    "st-0017",
+    "st-0019",
+    "st-0025",
+    "st-0046",
+    "st-0048",
+    "st-0050",
+    "st-0052",
+    "st-0054",
+    "st-0056",
+    "st-0058",
+    "st-0060",
+    "st-0081",
+    "st-0083",
+    "st-0085",
+    "st-0087",
+    "st-0089",
+    "st-0126",
+    "st-0130",
+    "st-0155",
+    "st-0163",
+    "st-0167",
+    "st-0169",
+    "st-0190",
+    "st-0198",
+    "st-0200",
+    "st-0202",
+    "st-0204",
+    "st-0231",
+    "st-0237",
+    "st-0262",
+    "st-0266",
+    "st-0268",
+    "st-0272",
+    "st-0274",
+    "st-0276",
+    "st-0278",
+    "st-0297",
+    "st-0301",
+    "st-0303",
+    "st-0307",
+    "st-0311",
+    "st-0313",
+    "st-0336",
+    "st-0342",
+    "st-0344",
+    "st-0348",
+    "st-0350",
+    "st-0369",
+    "st-0371",
+    "st-0373",
+    "st-0375",
+    "st-0377",
+    "st-0379",
+    "st-0381",
+    "st-0383",
+    "st-0385",
+    "st-0406",
+    "st-0418",
+    "st-0422",
+    "st-0441",
+    "st-0443",
+    "st-0445",
+    "st-0447",
+    "st-0455",
+    "st-0480",
+    "st-0482",
+    "st-0486",
+    "st-0490",
+    "st-0494",
+    "st-0515",
+    "st-0523",
+    "st-0525",
+    "st-0529",
+    "st-0552",
+    "st-0554",
+    "st-0566",
+    "st-0587",
+    "st-0593",
+    "st-0597",
+    "st-0599",
+    "st-0601",
+    "st-0622",
+    "st-0624",
+    "st-0628",
+    "st-0630",
+    "st-0632",
+    "st-0636",
+    "st-0638",
+    "st-0661",
+    "st-0663",
+    "st-0671",
+    "st-0673",
+    "st-0694",
+    "st-0700",
+    "st-0702",
+    "st-0706",
+    "st-0708",
+    "st-0710",
+    "st-0733",
+    "st-0735",
+    "st-0739",
+    "st-0741",
+    "st-0743",
+    "st-0745",
+    "st-0747",
+    "st-0766",
+    "st-0768",
+    "st-0770",
+    "st-0772",
+    "st-0778",
+    "st-0780",
+    "st-0782",
+    "st-0809",
+    "st-0811",
+    "st-0813",
+    "st-0815",
+    "st-0817"
+  ],
+  "corrected_after": {
+    "on": "2026-12-23",
+    "from_sha256": "038d6b9a489bb9d535e360db2319738224bc639b51d73c3b56a6b89e439fa91e",
+    "to_sha256": "96cb6145b2711ad25f707563eafafc68d129b252e8d29d43dc965a628600d3f6",
+    "right_before": 115,
+    "rows": [
+      {
+        "row": "st-0025",
+        "why": "stood in the section after the consent calendar",
+        "was": {
+          "outcome_text": "no result recorded for this item; it was on the consent agenda"
+        },
+        "now": {
+          "outcome_text": null
+        }
+      },
+      {
+        "row": "st-0046",
+        "why": "not shown to stand on a consent agenda",
+        "was": {
+          "outcome_text": "no result recorded for this item; it was on the consent agenda"
+        },
+        "now": {
+          "outcome_text": null
+        }
+      },
+      {
+        "row": "st-0278",
+        "why": "the record gives the vendor as Vigilant Solutions",
+        "was": {
+          "detail": {
+            "technology": "License plate readers",
+            "vendor": "Motorola Solutions"
+          }
+        },
+        "now": {
+          "detail": {
+            "technology": "License plate readers",
+            "vendor": "Vigilant Solutions"
+          }
+        }
+      },
+      {
+        "row": "st-0369",
+        "why": "the consent calendar was adopted and nothing shows the item was taken off it",
+        "was": {
+          "outcome": null,
+          "outcome_text": "no result recorded for this item; it was on the consent agenda",
+          "outcome_basis": null
+        },
+        "now": {
+          "outcome": "passed",
+          "outcome_text": "approved with the consent agenda",
+          "outcome_basis": "platform"
+        }
+      },
+      {
+        "row": "st-0735",
+        "why": "the vote turned the renewal down",
+        "was": {
+          "outcome": "other",
+          "outcome_text": "move to not support the renewal of the flock contract; vote 3 to 2"
+        },
+        "now": {
+          "outcome": "failed",
+          "outcome_text": "move to not support the renewal of the flock contract; vote 3 to 2 (the renewal was not approved)"
+        }
+      },
+      {
+        "row": "st-0633",
+        "why": "the quote was over the length limit",
+        "was": {},
+        "now": {},
+        "fields": [
+          "quote"
+        ]
+      },
+      {
+        "row": "st-0677",
+        "why": "the record says that no action was taken",
+        "was": {
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "No action was taken",
+          "outcome_basis": "platform"
+        }
+      }
+    ]
+  }
+}

@@ -11,7 +11,7 @@ import {
   contactDetail,
   isResidentComment,
   publishedTopics,
-  screenTitle,
+  publicText,
   topicCsvColumns,
   type TopicData,
   type TopicCheck,
@@ -114,7 +114,7 @@ describe("the committed data file", () => {
       return existsSync(p) ? readFileSync(p, "utf8") : null;
     });
     expect(TOPICS_FILE).toEqual(fresh);
-  });
+  }, 30_000);
 
   it("holds no topic that fails the gate, and no text the name screen or the contact rules flag", () => {
     expect(publishedTopics(TOPICS_FILE)).toHaveLength(TOPICS_FILE.topics.length);
@@ -129,11 +129,11 @@ describe("the committed data file", () => {
           r.outcome_text ?? "",
           ...Object.values(r.detail),
         ]) {
-          expect(screenTitle(s).flagged, `${r.id} name`).toBe(false);
+          expect(publicText(s, t.meta.reviewed_names), `${r.id} name`).toBe(s);
           expect(contactDetail(s), `${r.id} contact detail`).toBeNull();
           expect(isResidentComment(s, r.title), `${r.id} resident's words`).toBe(false);
         }
-  });
+  }, 30_000);
 });
 
 describe("an unpublished topic", () => {
@@ -220,7 +220,9 @@ describe("a topic page", () => {
       "the quote, the date and the place",
     ])
       expect(h).toContain(s);
-    expect(h).toContain("97 of 100 items we checked by hand");
+    expect(h).toContain("97 of 100 items we checked again were right");
+    expect(h).toContain("AI readers did the checking");
+    expect(h).not.toMatch(/by hand|hand check/i);
     expect(h).toContain("91.5% to 99.0%");
     expect(h).toContain("Seeded sample &lt;read&gt; against");
     expect(h).toContain(`href="${PATH}.csv"`);

@@ -902,6 +902,14 @@ export type {
   PageExtractionRow,
 } from "./meetings-page.js";
 export {
+  MAX_MEETING_SUBPAGES,
+  MAX_UNDATED_PAGES,
+  SUBPAGE_KINDS,
+  listUndatedPages,
+  meetingSubpages,
+} from "./meetings-subpages.js";
+export type { MeetingSubpage, SubpageKind, UndatedPage } from "./meetings-subpages.js";
+export {
   MAX_MEETING_CHECKS_POST,
   MEETING_CHECK_FIELDS,
   MeetingCheckError,
@@ -1202,11 +1210,19 @@ export {
   CrosscheckInputError,
   MAX_CROSSCHECK_PAGE,
   MAX_CROSSCHECK_PDF_BYTES,
+  MAX_MISSING_LISTED,
   MAX_CROSSCHECK_TEXT_CHARS,
   agendaCrosscheckStatus,
+  AGENDA_CHECKS,
+  AGENDA_CHECK_VERSION,
+  agendaCheckSql,
   agendaItemPublishableSql,
   TEMPLATE_MIN_MEETINGS,
   crosscheckAgenda,
+  crosscheckReport,
+  inCrosscheckQuietHours,
+  isCrosscheckRefusal,
+  CROSSCHECK_QUIET_UTC,
   hasTemplateBlank,
   isTemplateTree,
   listCrosscheckMeetings,

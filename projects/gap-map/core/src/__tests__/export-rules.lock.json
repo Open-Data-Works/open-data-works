@@ -6,12 +6,12 @@
     }
   },
   "meetings": {
-    "rules": "export_rules=1 name_screen_rules=names-v3 outcome_reading_rule=1",
+    "rules": "agenda_check_rule=1 export_rules=2 name_screen_rules=names-v3 outcome_reading_rule=1",
     "tables": {
-      "meetings": "80cba4a0ab9e2203",
+      "meetings": "c7182eb2fc0772a4",
       "meeting_pages": "d1d81c18f7499a1f",
-      "agenda_items": "f856b4ef12d3b055",
-      "agenda_item_votes": "e047a4af12a609dd"
+      "agenda_items": "bf9dc7360672f915",
+      "agenda_item_votes": "aa4e80e499a1243b"
     }
   },
   "finance": {

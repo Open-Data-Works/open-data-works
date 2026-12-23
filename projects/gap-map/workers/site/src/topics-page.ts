@@ -114,7 +114,7 @@ export function renderTopicsIndex(published: readonly PublishedTopic[]): string 
     path: TOPICS_PATH,
     body: `<h1 class="page">Topics</h1>
 <p class="lead">What local governments put on their agendas, one subject at a time.</p>
-<p>Each topic lists the items we found in the meetings we read, with the record's own words and a link to it. We checked a sample of each by hand. We do not read every government's meetings, so no topic is a complete count.</p>
+<p>Each topic lists the items we found in the meetings we read, with the record's own words and a link to it. Every row was read against the record by AI readers, and a sample was checked again. We do not read every government's meetings, so no topic is a complete count.</p>
 ${topicList(published)}
 <p class="more">For questions answered from the wider data, see <a href="/findings">Findings</a>.</p>`,
   });
@@ -251,7 +251,7 @@ export function renderTopicPage(p: PublishedTopic, params: URLSearchParams): str
 ${stat(fmt(n.items), "items found in the meetings we read")}
 ${stat(fmt(n.governments), "governments with an item")}
 ${stat(fmt(n.states), n.states === 1 ? "state" : "states")}
-${stat(`${acc.pct}%`, `right in our hand check of ${fmt(check.n)}`)}
+${stat(`${acc.pct}%`, `right in our check of ${fmt(check.n)}`)}
 </div>
 <p class="sm">As of ${esc(day(meta.as_of))}. Meetings from ${esc(day(n.first))} to ${esc(day(n.last))}.${
       n.upcoming
@@ -294,7 +294,7 @@ ${bullets(meta.limits)}
 <p>If you see a private person's name that we missed, please <a href="/contact">tell us</a> which item.</p>
 
 <h2 id="accuracy">Accuracy</h2>
-<p>${fmt(check.right)} of ${fmt(check.n)} items we checked by hand were right in every part (${acc.pct}%). The 95% interval is ${acc.low}% to ${acc.high}%.</p>
+<p>${fmt(check.right)} of ${fmt(check.n)} items we checked again were right in every part (${acc.pct}%). AI readers did the checking. The 95% interval is ${acc.low}% to ${acc.high}%.</p>
 <p>For each one we compared these with the official record: ${esc(list(check.checks))}.</p>
 <p class="sm">Checked ${esc(day(check.checked_at))}, seed ${check.seed}. ${esc(check.method)}</p>
 <p class="sm">Data file sha256: <code>${esc(data.data_sha256)}</code></p>

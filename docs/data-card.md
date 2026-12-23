@@ -69,6 +69,12 @@ that passes is `passed`. Read it with `action` and `outcome_reading`, which mark
 action's wording. In the file built 2026-12-23 they were 2,635 of the 139,000 `passed` items
 ([check](audits/agenda-outcome-2026-12-23/README.md)).
 
+`agenda_check` says whether an item was found on the agenda its government published: `matched`,
+`not_matched`, `not_checked` or `not_needed` (Legistar and eScribe). Before this column the file
+held only items of meetings that matched as a whole. In a seeded check of items added with it, 68 of
+68 `matched`, 29 of 32 `not_matched` and 59 of 60 `not_checked` were on the printed agenda
+([check](audits/agenda-check-label-2026-12-23.md)).
+
 ## Government finances (Census of Governments 2022, Annual Survey 2024)
 
 Revenue, spending and debt for each county, city and township, from the U.S. Census Bureau's

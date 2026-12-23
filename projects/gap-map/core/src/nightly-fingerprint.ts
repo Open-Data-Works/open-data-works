@@ -8,6 +8,7 @@
 // (sameNightlyContent), so a false "changed" costs a few minutes of CI and a false "unchanged"
 // cannot happen for a gated row that was inserted, edited or withdrawn.
 
+import { AGENDA_CHECK_VERSION } from "./agenda-crosscheck.js";
 import { isD1Overloaded } from "./d1-overload.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
 import { FINANCE_BLANK_VERSION } from "./census-finance.js";
@@ -20,7 +21,7 @@ export const NIGHTLY_SCHEMA_VERSION = "1";
  * its own (OUTCOME_READING_VERSION, FINANCE_BLANK_VERSION): no stored row changes then, and the
  * change check would keep the old files. export-rules.test.ts fails when this is forgotten.
  */
-export const NIGHTLY_EXPORT_RULES = { directory: "1", meetings: "1", finance: "1" } as const;
+export const NIGHTLY_EXPORT_RULES = { directory: "1", meetings: "2", finance: "1" } as const;
 /** Dated nightly folders kept in R2 (the latest is one of them). */
 export const NIGHTLY_KEEP = 30;
 
@@ -153,6 +154,8 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
     // The rule behind the computed `outcome_reading` column: no row changes when the rule does.
     rule("outcome_reading_rule", OUTCOME_READING_VERSION),
+    // The rule behind `agenda_check`: a new comparison shows above, a new rule only here.
+    rule("agenda_check_rule", AGENDA_CHECK_VERSION),
     rule("export_rules", NIGHTLY_EXPORT_RULES.meetings),
   ],
   finance: [

@@ -714,7 +714,7 @@ document text; local-government copyright varies by state.
    `meetings-discover.mjs`, not from this. Rules: `core/src/meetings-reload.ts`.
    - **Run marker** (`core/src/run-marker.ts`): one long run at a time. `meetings-load.mjs` (every
      mode), `meetings-reload.mjs`, `meetings-discover.mjs`, `meetings-reshape.mjs`,
-     `agenda-items-load.mjs`, `agenda-reread.mjs`, `agenda-rollcalls.mjs` and
+     `agenda-items-load.mjs`, `agenda-reread.mjs`, `agenda-crosscheck.mjs`, `agenda-rollcalls.mjs` and
      `agenda-items-reshape.mjs`, dry runs too, take it before their first request; exit 3 names the
      run that has it and since when: wait for that one. A run that ends or fails gives it back; a killed one frees it
      `RUN_MARKER_EXPIRY_MINUTES` after its last sign of life; never free it by hand. Without it (the
@@ -722,7 +722,7 @@ document text; local-government copyright varies by state.
      never stops a run. A script started by one that has it shares it. Not covered, so still yours
      to keep apart: a dry run with no admin key (it says so), an older checkout, and the
      scripts that read documents or check pages (`meetings-doc-text`, `meetings-link-sweep`,
-     `agenda-crosscheck`, `agenda-pdf-cancelled`, `officials-terms`, `check-harness`, `check-fetch`)
+     `agenda-pdf-cancelled`, `officials-terms`, `check-harness`, `check-fetch`)
      or are run on their own (`meetings-rediscover`, `essentials-verify`, `agenda-name-screen`,
      `agenda-votes-attribution`).
 3. **Dry run first** (no admin key, nothing written but the run marker when there is a key): `--sources sources.tsv --out DIR` with lines
@@ -918,6 +918,15 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      (`WITHHELD_REASONS`: links, document_contradicts, same_document, no_document_fits) otherwise,
      kept in D1, never deleted. Without it the page-v14 check found 10 of 16 errors were the site's
      own labels (posting dates, another meeting's file). Hand-check "date + links" on publishable rows.
+   - **One step below a hub (measurement only, 2026-12-23):** 5,781 governments' own meetings pages in
+     the 23 states read give no dated meeting; many only link to a page per year or per board.
+     `node projects/gap-map/scripts/meetings-subpages.mjs --out DIR [--states PA,WI]
+[--max-population 10000]` lists them (`GET /admin/meetings/undated-pages`), reads each page as it
+     is today and at most two subpages of the same site (core `meetingSubpages`: newest year, governing
+     body, general list), and writes what the extractor reads to `DIR/results.jsonl`. It stores and
+     posts nothing. Do not feed its rows to D1 by hand: a location's rows are current only under its
+     newest snapshot (`listPageExtractions`), so a stored subpage would hide the page's own rows until
+     that rule is changed, and the rows need their own blind check first.
    - **Document-text check (after the sweep):** a site can link another meeting's or another
      government's document under a name that fits (Port Vue PA's "Agenda – October 1st, 2023" is
      its November 1 agenda; its "February 3rd, 2025" is Gordon Borough's). `ADMIN_SECRET=proxy-injected
@@ -935,7 +944,9 @@ node projects/gap-map/scripts/meetings-doc-text.mjs --states PA,WI [--max-docs 2
      "09-28-25" minutes read September 29), or, linked as the agenda, reads as minutes (two kinds
      of minutes language, none a form's blank, no "agenda" in the head: `other_kind`, Cressona PA), or never names the row's meeting type and whose head names an
      incompatible one, or whose title is a cancellation / date-change notice or whose head says
-     the row's meeting was not held (`not_held`), stands `contradicts` and withholds the row. A
+     the row's meeting was not held (`not_held`), or whose title is a school district's own meeting
+     (`other_government`) or that only says a quorum may be at an event (`not_a_meeting`, both from the
+     2026-12-23 27-state check), stands `contradicts` and withholds the row. A
      scan (no text layer) is `unreadable`, never a contradiction, and publishes nothing; the set
      grows only as documents are read, within the 6 GB cap (raised from 3 GB by the principal, 2026-12-06). `--dry-run` reads in
      memory and judges locally: the projection before the routes are deployed.
@@ -956,7 +967,8 @@ verdict, note}]}` (≤ 50 a post; unknown ids refuse the post; a target the samp
      changed meanwhile, and logs flow `meetings_reshape`.
    - **Cancelled meetings:** `meetings.cancelled` is what the platform's own record says, read with
      `core/src/meeting-flags.ts` (Legistar's status and comment are still tested in its parser);
-     every load rewrites it. After a
+     every load rewrites it. A title that says there is no meeting
+     ("NO MEETING", "Not held") counts as cancelled (`titleSaysNoMeeting`). After a
      change there, run the same script with `--field cancelled` (writes only the flag). Never set the
      flag from a document's text: the next load would undo it. `scripts/agenda-pdf-cancelled.mjs`
      lists what stored agenda PDFs say (read-only, and only 94% right: each hit needs a reader); no rule may hide a minutes link
@@ -1282,6 +1294,9 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    that CivicClerk keeps listing with no agenda (`no_agenda`) or not at all (`not_listed`; both logged with status `no_agenda`, not as failures), is
    asked for again after 1, 2, 4, 8, then 16 days (`--backoff`). `--count` lists what is due and
    asks no platform. The rules are in `core/src/agenda-reread.ts`.
+   The same scheduled session then runs `agenda-crosscheck.mjs` (item 10 below): a re-read makes a
+   meeting's verdict stale, and nothing else compares new meetings with their agendas. None ran from
+   2026-12-06 to 2026-12-23 and 5,334 meetings were waiting. Its last line is a report too.
 
    **Roll-call pass** (Legistar), for the roll calls the loader's cap leaves out:
    `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-rollcalls.mjs` with
@@ -1336,15 +1351,17 @@ limit, dry_run}` pages through stored rows (≤ 1,000 a call, repeat with `after
     clerk built in the platform, and it can differ from the agenda the clerk published (Palm
     Beach's tree numbered an item 24 that the PDF printed as 10; San Juan Co WA's and Brooklyn CT's
     trees were unedited templates). `ADMIN_SECRET=proxy-injected node
-projects/gap-map/scripts/agenda-crosscheck.mjs [--limit N] [--tenant T] [--all] [--hosts 6]`
+projects/gap-map/scripts/agenda-crosscheck.mjs [--limit N] [--tenant T] [--all] [--max-minutes 100] [--count]`
     lists CivicClerk meetings with live items and a published agenda (`GET
 /admin/agenda-items/crosscheck`, pending by default), fetches each `meetings.agenda_url`
-    through `check-fetch.mjs` (robots first, ≥ 2 s per host, ≤ 10 MB), takes the text out with
+    politely (robots first, one request at a time over all tenants, 2 s apart, ≤ 10 MB; the first
+    refusal ends the run; never 03:45 to 06:45 UTC), takes the text out with
     `pdftotext -layout`, and posts PDF + text to `POST /admin/agenda-items/crosscheck`: the PDF is
     stored raw (`sources/agenda_pdf_civicclerk/` + `source_snapshots`), then judged. Verdicts are
     `flow_runs` rows (flow `agenda_crosscheck`, subject `meeting:<id>`): `match` (every live item's
     first 10 title words appear right after its number, and every numbered line of the PDF is a
-    number the raw tree prints, read from R2), `mismatch` (misses listed in `detail`),
+    number the raw tree prints, read from R2), `mismatch` (misses listed in `detail`, up to
+    `MAX_MISSING_LISTED`; verdicts before 2026-12-24 list 10),
     Number styles read alike (matcher v2): "(1)", "4.a" with no dot, "4a" = 4.a, "a Title"
     with a wide gap; a number at a column start counts whole only (Burlington's packet table); a
     file number may stand before the title ("4.a. 2027-107 Approval of Minutes"); a presenter
@@ -1385,9 +1402,13 @@ projects/gap-map/scripts/agenda-crosscheck.mjs [--limit N] [--tenant T] [--all] 
     ("\_\_\_\_\_\_", Watertown MA), so run the CivicClerk reshape (`POST
 /admin/agenda-items/reshape {platform: "civicclerk"}`, dry run first) before re-checking. Each verdict names the tree it judged
     (`treeKey` = live items : newest item snapshot), so a re-read that changes the tree makes it
-    stale. **The publishing gate** is `agendaItemPublishableSql(alias)`: an item is publishable
-    only if it is not on CivicClerk or its meeting's latest verdict is `match` for the current
-    tree; every export of agenda items must filter with it. `GET /admin/agenda-items/status?part=crosscheck`
+    stale. **The publishing gate** is `agendaItemPublishableSql(alias)`: every live
+    item except AgendaCenter's and those of a meeting whose latest verdict is `template`. Every
+    export of agenda items must filter with it and show `agendaCheckSql(alias)` beside each item:
+    the public `agenda_check` column (`AGENDA_CHECKS`: `matched`, `not_matched`, `not_checked`,
+    `not_needed`), per item where the verdict names every miss, else per
+    meeting. Nothing compares a new or re-read meeting by itself, so its items stay
+    `not_checked`, and an unedited template among them is published, until the cross-check runs. `GET /admin/agenda-items/status?part=crosscheck`
     reports verdict counts and publishable items by platform under `crosscheck`. After a
     CivicClerk re-read, run the cross-check again (pending picks up the changed trees). Publishing
     itself is the principal's decision.

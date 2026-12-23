@@ -1,0 +1,448 @@
+{
+  "missed": {
+    "note": "We read 100 of 6,138 items that use nearby words and that our search did not pick: 1 belonged here. So we may miss up to about 331 items, and at least 12.",
+    "checked_on": "2026-12-23",
+    "seed": 317654321,
+    "near_items_not_picked": 6138,
+    "checked": 100,
+    "on_topic": 1,
+    "interval_95": {
+      "low": 0.2,
+      "high": 5.4
+    },
+    "estimated_missed_items": 61,
+    "estimated_missed_range": [
+      12,
+      331
+    ],
+    "items_shown": 1673
+  },
+  "earlier": [
+    {
+      "checked_at": "2026-12-23",
+      "seed": 623451098,
+      "rows_to_draw_from": 1138,
+      "n": 60,
+      "right": 55,
+      "percent": 91.7,
+      "ci_low": 81.9,
+      "ci_high": 96.4,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "ti-0665": "outcome taken from another motion",
+        "ti-0052": "ordered is a result",
+        "ti-1747": "outcome taken from another motion",
+        "ti-0667": "outcome taken from another motion",
+        "ti-1749": "off topic, a parking waiver"
+      },
+      "data_sha256": "f656ad3c1737dc7260fc7564eb8bcb6f092aa9cc0145c471d4347a51b53db78a"
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 302233518,
+      "rows_to_draw_from": 1076,
+      "n": 60,
+      "right": 55,
+      "percent": 91.7,
+      "ci_low": 81.9,
+      "ci_high": 96.4,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 1,
+      "wrong": {
+        "ti-1144": "kind says created or changed, it is a study",
+        "ti-0387": "private_name a firm's presenter",
+        "ti-0171": "gives one of two terms",
+        "ti-0099": "a committee recommendation shown as passed",
+        "ti-0354": "kind says ended, the ending was tabled"
+      },
+      "data_sha256": "9fa265d5fa8d1d9f915c3e45727de90cc33b3a39e3b963a5131fdf8289047881"
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 721495238,
+      "rows_to_draw_from": 1002,
+      "n": 60,
+      "right": 56,
+      "percent": 93.3,
+      "ci_low": 84.1,
+      "ci_high": 97.4,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "ti-1058": "kind says created or changed, the district is closed",
+        "ti-1383": "the vote passed, the row gave no outcome",
+        "ti-1023": "kind says created or changed, the district is closed",
+        "ti-1385": "the vote passed, the row gave no outcome"
+      },
+      "data_sha256": "5402586e76797f95396e5abc5ae02887a90f827431636458dc64bd823a1d29f4"
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 612026123,
+      "rows_to_draw_from": 882,
+      "n": 120,
+      "right": 109,
+      "percent": 90.8,
+      "ci_low": 84.3,
+      "ci_high": 94.8,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "ti-1115": "an NDA report, no link to incentives and not a rule",
+        "ti-0716": "counted wrong later: a first reading was shown as passed",
+        "ti-0031": "counted wrong later: a step shown as a decision: a committee's vote",
+        "ti-0284": "counted wrong later: a step shown as a decision: a planning body's vote",
+        "ti-0899": "counted wrong later: a step shown as a decision: sets a hearing",
+        "ti-1366": "counted wrong later: a step shown as a decision: opens a hearing",
+        "ti-1066": "note says motion failed but the record shows no motion: a public hearing marked informational only",
+        "ti-0634": "detail term says 5 years; the record grants a thirty-five (35) year abatement",
+        "ti-0671": "detail term 3 years is the council review interval, not the term of any incentive",
+        "ti-0492": "counted wrong later: a step shown as a decision: a planning body's vote",
+        "ti-0780": "counted wrong later: a reader called the vote not recorded; the consent agenda that held it passed 4 to 0, so the row stands, but we count it as wrong"
+      },
+      "data_sha256": "254591fe1bc12ad9a2c109e86bf11e023f1fb74b674239b085958c9a95942af4",
+      "rounds": [
+        {
+          "checked_at": "2026-12-23",
+          "seed": 265839402,
+          "rows_to_draw_from": 942,
+          "n": 60,
+          "right": 54,
+          "percent": 98.3,
+          "ci_low": 91.1,
+          "ci_high": 99.7,
+          "bar": 95,
+          "passed": true,
+          "private_names_found": 0,
+          "wrong": {
+            "ti-1115": "an NDA report, no link to incentives and not a rule",
+            "ti-0716": "counted wrong later: a first reading was shown as passed",
+            "ti-0031": "counted wrong later: a step shown as a decision: a committee's vote",
+            "ti-0284": "counted wrong later: a step shown as a decision: a planning body's vote",
+            "ti-0899": "counted wrong later: a step shown as a decision: sets a hearing",
+            "ti-1366": "counted wrong later: a step shown as a decision: opens a hearing"
+          },
+          "data_sha256": "69d9b297b4b834a754a5f26816ca1533eb3ec9d3748d91161d260d0b3b688c1c"
+        },
+        {
+          "checked_at": "2026-12-23",
+          "seed": 612026123,
+          "rows_to_draw_from": 882,
+          "n": 60,
+          "right": 55,
+          "percent": 95,
+          "ci_low": 86.3,
+          "ci_high": 98.3,
+          "bar": 95,
+          "passed": true,
+          "private_names_found": 0,
+          "wrong": {
+            "ti-1066": "note says motion failed but the record shows no motion: a public hearing marked informational only",
+            "ti-0634": "detail term says 5 years; the record grants a thirty-five (35) year abatement",
+            "ti-0671": "detail term 3 years is the council review interval, not the term of any incentive",
+            "ti-0492": "counted wrong later: a step shown as a decision: a planning body's vote",
+            "ti-0780": "counted wrong later: a reader called the vote not recorded; the consent agenda that held it passed 4 to 0, so the row stands, but we count it as wrong"
+          },
+          "data_sha256": "2f1e052055a24b2d02967dff0af8453096624f10ab36320b255a107a51c8d097"
+        }
+      ]
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 723026124,
+      "rows_to_draw_from": 822,
+      "n": 120,
+      "right": 108,
+      "percent": 90,
+      "ci_low": 83.3,
+      "ci_high": 94.2,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "ti-0169": "quote cut drops the New Markets Tax Credit and the project name, and instrument \"Grant or incentive agreement\" with $15 million misdescribes a federal tax credit allocation",
+        "ti-0648": "kind says a named project or company, but the record names none (generic request for CRA exemption legislation)",
+        "ti-0288": "outcome null, but the item stands under the consent agenda, which was approved",
+        "ti-1154": "detail: a Class 7b property tax classification is labelled a grant or incentive agreement",
+        "ti-1010": "outcome passed, but it is only a commission's vote on a term sheet",
+        "ti-0397": "kind: no project or company is named in the record",
+        "ti-0866": "outcome null, but the record marks it a consent item and the consent agenda was approved",
+        "ti-0074": "kind: no project or company is named, only a TIF district number",
+        "ti-0002": "outcome passed, but the commission only acknowledged receipt of an abatement another body granted",
+        "ti-1084": "outcome passed, but it is a development authority's vote, not the council's decision to dissolve the district",
+        "ti-0183": "outcome passed for a direction to staff; the item is a data center policy framework, not an incentive policy",
+        "ti-0652": "kind: no project or company is named; a request for legislation on a county abatement in a joint district"
+      },
+      "data_sha256": "254591fe1bc12ad9a2c109e86bf11e023f1fb74b674239b085958c9a95942af4"
+    }
+  ],
+  "full_read": {
+    "on": "2026-12-23",
+    "read": 1115,
+    "wrong": 139,
+    "earlier": [
+      {
+        "seed": 623451098,
+        "n": 60,
+        "right": 55
+      },
+      {
+        "seed": 302233518,
+        "n": 60,
+        "right": 55
+      },
+      {
+        "seed": 721495238,
+        "n": 60,
+        "right": 56
+      },
+      {
+        "seed": 612026123,
+        "n": 120,
+        "right": 109
+      },
+      {
+        "seed": 723026124,
+        "n": 120,
+        "right": 108
+      }
+    ]
+  },
+  "accuracy": {
+    "checked_at": "2026-12-23",
+    "seed": 831026125,
+    "rows_to_draw_from": 1106,
+    "n": 120,
+    "right": 116,
+    "percent": 96.7,
+    "ci_low": 91.7,
+    "ci_high": 98.7,
+    "bar": 95,
+    "passed": true,
+    "private_names_found": 0,
+    "wrong": {
+      "ti-0875": "The item's own action text states a result the row leaves out: presented and discussed, 'No action was taken at this time.' The row shows no outcome recorded.",
+      "ti-1778": "The 6 to 0 'Approve' was on the item that holds Resolution PC26-03 recommending adoption of the boundary amendment; 'about a hearing' hides that. Same record item as ti-1381 (duplicate row).",
+      "ti-1383": "The note '(about a hearing)' undersells the vote: the one vote (6 to 0) was on the whole item, which includes Resolution PC26-02 recommending adoption of the TID 9 boundary amendment, not only a hearing or its notice.",
+      "ti-0881": "The row says no outcome is recorded, but the item's own action text says it was presented and discussed and 'No action was taken'."
+    },
+    "data_sha256": "b6b5abfe02a664ca503a1152ba8324fdcedc2bc366195b65ca261621a9dd04a7"
+  },
+  "checked_ids": [
+    "ti-0009",
+    "ti-0011",
+    "ti-0013",
+    "ti-0015",
+    "ti-0050",
+    "ti-0052",
+    "ti-0081",
+    "ti-0083",
+    "ti-0087",
+    "ti-0118",
+    "ti-0120",
+    "ti-0122",
+    "ti-0124",
+    "ti-0159",
+    "ti-0190",
+    "ti-0192",
+    "ti-0194",
+    "ti-0196",
+    "ti-0225",
+    "ti-0227",
+    "ti-0229",
+    "ti-0231",
+    "ti-0264",
+    "ti-0266",
+    "ti-0268",
+    "ti-0297",
+    "ti-0299",
+    "ti-0301",
+    "ti-0303",
+    "ti-0334",
+    "ti-0336",
+    "ti-0338",
+    "ti-0340",
+    "ti-0369",
+    "ti-0406",
+    "ti-0408",
+    "ti-0441",
+    "ti-0443",
+    "ti-0445",
+    "ti-0447",
+    "ti-0478",
+    "ti-0480",
+    "ti-0482",
+    "ti-0484",
+    "ti-0515",
+    "ti-0517",
+    "ti-0519",
+    "ti-0550",
+    "ti-0552",
+    "ti-0554",
+    "ti-0587",
+    "ti-0591",
+    "ti-0622",
+    "ti-0624",
+    "ti-0628",
+    "ti-0659",
+    "ti-0661",
+    "ti-0663",
+    "ti-0665",
+    "ti-0694",
+    "ti-0698",
+    "ti-0700",
+    "ti-0768",
+    "ti-0770",
+    "ti-0803",
+    "ti-0805",
+    "ti-0809",
+    "ti-0838",
+    "ti-0840",
+    "ti-0842",
+    "ti-0844",
+    "ti-0875",
+    "ti-0877",
+    "ti-0879",
+    "ti-0881",
+    "ti-0910",
+    "ti-0912",
+    "ti-0947",
+    "ti-0949",
+    "ti-0951",
+    "ti-0953",
+    "ti-1019",
+    "ti-1021",
+    "ti-1023",
+    "ti-1025",
+    "ti-1056",
+    "ti-1058",
+    "ti-1093",
+    "ti-1095",
+    "ti-1097",
+    "ti-1128",
+    "ti-1130",
+    "ti-1132",
+    "ti-1163",
+    "ti-1165",
+    "ti-1167",
+    "ti-1169",
+    "ti-1235",
+    "ti-1237",
+    "ti-1239",
+    "ti-1276",
+    "ti-1278",
+    "ti-1307",
+    "ti-1309",
+    "ti-1311",
+    "ti-1313",
+    "ti-1344",
+    "ti-1379",
+    "ti-1381",
+    "ti-1383",
+    "ti-1385",
+    "ti-1671",
+    "ti-1741",
+    "ti-1743",
+    "ti-1745",
+    "ti-1747",
+    "ti-1776",
+    "ti-1778",
+    "ti-1780",
+    "ti-1782"
+  ],
+  "corrected_after": {
+    "on": "2026-12-23",
+    "from_sha256": "42214d397abe4939cb0d6d4ea7bb579296559f9fc3e6ffeb209d4de0d44ae026",
+    "to_sha256": "b6b5abfe02a664ca503a1152ba8324fdcedc2bc366195b65ca261621a9dd04a7",
+    "right_before": 116,
+    "rows": [
+      {
+        "row": "ti-0875",
+        "why": "the record says that no action was taken",
+        "was": {
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "No action was taken",
+          "outcome_basis": "platform"
+        }
+      },
+      {
+        "row": "ti-0880",
+        "why": "the record says that no action was taken",
+        "was": {
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "No action was taken",
+          "outcome_basis": "platform"
+        }
+      },
+      {
+        "row": "ti-0881",
+        "why": "the record says that no action was taken",
+        "was": {
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "No action was taken",
+          "outcome_basis": "platform"
+        }
+      },
+      {
+        "row": "ti-1376",
+        "why": "the vote also covered the resolution recommending adoption",
+        "was": {
+          "outcome_text": "Approve (about a hearing)"
+        },
+        "now": {
+          "outcome_text": "Approve (a planning body's vote, recommending adoption)"
+        }
+      },
+      {
+        "row": "ti-1383",
+        "why": "the vote also covered the resolution recommending adoption",
+        "was": {
+          "outcome_text": "Approve (about a hearing)"
+        },
+        "now": {
+          "outcome_text": "Approve (a planning body's vote, recommending adoption)"
+        }
+      },
+      {
+        "row": "ti-1778",
+        "why": "the vote also covered the resolution recommending adoption",
+        "was": {
+          "outcome_text": "Approve (about a hearing)"
+        },
+        "now": {
+          "outcome_text": "Approve (a planning body's vote, recommending adoption)"
+        }
+      },
+      {
+        "row": "ti-1779",
+        "why": "the vote also covered the resolution recommending adoption",
+        "was": {
+          "outcome_text": "Approve (about a hearing)"
+        },
+        "now": {
+          "outcome_text": "Approve (a planning body's vote, recommending adoption)"
+        }
+      }
+    ]
+  }
+}
