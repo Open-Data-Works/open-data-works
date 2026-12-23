@@ -159,6 +159,11 @@ logged as `kept:verified_via_container`). Container-verified websites leave the 
 re-check and come back through the external queue instead; outside attempts are not repeated
 for 7 days (`EXTERNAL_RETRY_DAYS`).
 
+`website_candidates.verified_at` is public, so only a check that confirmed the website moves it. A
+check that kept a website without confirming it (a timeout, a wall, robots.txt, the day's cap)
+leaves the date and puts `retry_after:<time>` in `reasons`; the re-check waits for that time.
+Dates moved before that rule: `POST /admin/websites/repair-dates` (a dry run without `apply: true`).
+
 A re-check through the verifying path withdraws the website on `rejected`, `unreachable`, an
 off-site landing, or an `inconclusive` page that was read (`name_not_found`,
 `title_names_other_government`, `county_mismatch:…`); only an unread page (`blocked:*`,

@@ -108,6 +108,7 @@ export {
   fetchPage,
   fetchCandidate,
   verifyWebsiteCandidates,
+  repairConfirmedDates,
   requeueCandidates,
   rejectCandidates,
   type RejectSummary,
