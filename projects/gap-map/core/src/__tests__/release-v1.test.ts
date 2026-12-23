@@ -554,9 +554,9 @@ describe("renderTrustPage", () => {
       "odw-meeting-pages",
       "odw-agenda-items",
       "odw-votes",
+      "odw-finance",
       "odw-meeting-documents",
       "odw-item-attachments",
-      "odw-finance",
     ]);
     expect(V1_AGENDA_ITEMS.columns.map((c) => c.name)).not.toContain("topic_tag_source");
   });

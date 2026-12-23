@@ -271,7 +271,6 @@ const linkColumn = (name: string, from: string, note: string): V1Column => ({
   ...s(name, from, note),
   compute: (raw) => publicLinkOrNull(raw["url"]),
 });
-const AS_NAMED = "as the platform shows it";
 
 export const V1_MEETING_DOCUMENTS: V1Table = {
   name: "meeting_documents",
@@ -286,7 +285,7 @@ export const V1_MEETING_DOCUMENTS: V1Table = {
     i("meeting_id", "meeting_documents.meeting_id"),
     s("government_id", "meetings.government_id"),
     s("kind", "meeting_documents.kind"),
-    s("label", "meeting_documents.label", AS_NAMED),
+    s("label", "meeting_documents.label"),
     linkColumn("document_url", "meeting_documents.url", `${LINK_NOTE}. Empty when ${NOT_A_LINK}`),
     s("format", "meeting_documents.format"),
     i("snapshot_id", "meeting_documents.snapshot_id"),
@@ -309,7 +308,7 @@ export const V1_ITEM_ATTACHMENTS: V1Table = {
     i("item_id", "agenda_item_attachments.agenda_item_id"),
     i("meeting_id", "agenda_items.meeting_id"),
     s("government_id", "agenda_items.government_id"),
-    s("label", "agenda_item_attachments.label", AS_NAMED),
+    s("label", "agenda_item_attachments.label", "as the platform shows it"),
     linkColumn(
       "attachment_url",
       "agenda_item_attachments.url",
@@ -383,9 +382,9 @@ export const V1_SQL_TABLES = [
   V1_MEETINGS,
   V1_AGENDA_ITEMS,
   V1_VOTES,
+  V1_FINANCE,
   V1_MEETING_DOCUMENTS,
   V1_ITEM_ATTACHMENTS,
-  V1_FINANCE,
 ] as const;
 export type V1SqlTableName = (typeof V1_SQL_TABLES)[number]["name"];
 /** Every meetings-index table in v1, in file order. */
@@ -394,9 +393,9 @@ export const V1_TABLES: readonly V1Table[] = [
   V1_MEETING_PAGES,
   V1_AGENDA_ITEMS,
   V1_VOTES,
+  V1_FINANCE,
   V1_MEETING_DOCUMENTS,
   V1_ITEM_ATTACHMENTS,
-  V1_FINANCE,
 ];
 
 export function isV1SqlTable(name: unknown): name is V1SqlTableName {

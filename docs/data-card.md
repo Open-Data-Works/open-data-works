@@ -77,7 +77,7 @@ held only items of meetings that matched as a whole. In a seeded check of items 
 
 ## Document links
 
-From the 2026-12-24 build, the nightly files have two tables of links: the documents and recordings a
+From the 2026-12-25 build, the nightly files have two tables of links: the documents and recordings a
 meeting platform lists for a published meeting (`odw-meeting-documents`), and the files it attaches
 to a published agenda item (`odw-item-attachments`). Names and links are as the platform gives them, and a file's name can contain a person's name;
 we have not opened every link. An attachment has an empty link when the platform names the file and

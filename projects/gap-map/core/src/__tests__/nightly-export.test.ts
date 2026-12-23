@@ -113,7 +113,7 @@ describe("manifest", () => {
 describe("change check and upload skip", () => {
   it("lists changed packs, all when there was no last build", () => {
     expect(changedPacks(fp(1), fp(1))).toEqual([]);
-    expect(changedPacks(null, fp(1))).toEqual(["directory", "meetings", "links", "finance"]);
+    expect(changedPacks(null, fp(1))).toEqual(["directory", "meetings", "finance", "links"]);
     const next = fp(1);
     next.finance = { src_census_finance: { rows: 2, latest: 2 } };
     expect(changedPacks(fp(1), next)).toEqual(["finance"]);
@@ -201,6 +201,15 @@ describe("fingerprint keeps within D1's 10-second allowance", () => {
       });
     return { read, waits, queries: () => queries };
   }
+
+  it("a failed check of a pack that fails alone counts as a change and stops nothing", async () => {
+    const last = sources; // the links pack is read last
+    const p = paced(5, (n) => (n === last - 1 ? new Error("no such table: x") : null));
+    const f = await p.read();
+    expect(Object.keys(f.links)).toEqual(["check_failed"]);
+    expect(f.links["check_failed"]?.latest).toContain("no such table");
+    expect(Object.keys(f.finance).length).toBeGreaterThan(1);
+  });
 
   it("rests after each scan in proportion to what it took, up to a cap", async () => {
     const short = paced(300);

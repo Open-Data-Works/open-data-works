@@ -16,9 +16,9 @@ local to the government, timestamps ISO 8601 UTC.
 | `odw-meeting-pages.csv` | One row per meeting read from a government's own meetings page (the page extractor, latest stored copy of each page, current extractor version only). | publishableMeeting (core/src/meetings-links.ts), as GET /admin/meetings/extractions?with_links=1 returns it: every link was checked recently and none is unknown, at least one is live, and an agenda or minutes document's first-page text was read and names the row's date. A row is withheld (kept unpublished, not deleted) when no document was read or fits (scans, non-PDF files, video-only rows), when any document's text contradicts it (another government, date or meeting type, or a cancelled / moved / no-meeting notice), or when its agenda and minutes are the same file. Dead links and links that are pages rather than documents are dropped from a published row, not exported. |
 | `odw-agenda-items.csv` | One row per agenda item a vendor platform numbers or links to a legislative file. | agendaItemPublishableSql (core/src/agenda-crosscheck.ts): not superseded, never AgendaCenter (items read from agenda PDFs are held back until checked), and never a CivicClerk meeting that our comparison with its agenda found to be the clerk's unedited template. `agenda_check` says how each item compares with the published agenda; for only the items we could match, keep `matched` and `not_needed`. The item's meeting must also pass the meetings gate, so every item's meeting_id is in odw-meetings. |
 | `odw-votes.csv` | One row per member's vote on an agenda item, where the platform records a roll call (Legistar roll calls, CivicClerk minutes motions). | The item passes the agenda-items gate (its `agenda_check` is in odw-agenda-items), and the vote is not `misattributed` (LIVE_VOTE_SQL: a roll call taken on an item that is not in that meeting's items is kept as evidence only). |
+| `odw-finance.csv` | One row per county, city or township finance unit and Census survey year: revenue, expenditure and debt totals from the Census Bureau's State and Local Government Finances individual unit files. Amounts are thousands of dollars, as Census publishes them. | Only units Census identifies by the same PID6, state and government type as a row of the directory (`government_id` is set); an unjoined unit is not exported. When Census reissues a year's file, only the newest load of it is exported. Census imputes non-respondents: `imputed` = 1 marks a unit whose every item is imputed. An empty amount means Census lists no amount for it: it may be zero, or it may be missing. Files built before 2026-12-24 show 0 there. |
 | `odw-meeting-documents.csv` | One row per document or recording a meeting platform lists for a meeting: agendas, packets, minutes, notices, videos. Links only, no files. | The document's meeting passes the meetings gate, so every meeting_id is in odw-meetings. |
 | `odw-item-attachments.csv` | One row per file a meeting platform attaches to an agenda item: staff reports, resolutions, contracts, maps. Names and links only, no files. | The attachment's item passes the agenda-items gate, so every item_id is in odw-agenda-items (its `agenda_check` is there). |
-| `odw-finance.csv` | One row per county, city or township finance unit and Census survey year: revenue, expenditure and debt totals from the Census Bureau's State and Local Government Finances individual unit files. Amounts are thousands of dollars, as Census publishes them. | Only units Census identifies by the same PID6, state and government type as a row of the directory (`government_id` is set); an unjoined unit is not exported. When Census reissues a year's file, only the newest load of it is exported. Census imputes non-respondents: `imputed` = 1 marks a unit whose every item is imputed. An empty amount means Census lists no amount for it: it may be zero, or it may be missing. Files built before 2026-12-24 show 0 there. |
 
 Keys: `government_id` is the Census of Governments id in every file. `meeting_id` in
 `odw-agenda-items`, `odw-votes`, `odw-meeting-documents` and `odw-item-attachments` points at
@@ -191,45 +191,6 @@ One row per member's vote on an agenda item, where the platform records a roll c
 | `snapshot_id` | integer | `agenda_item_votes.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
 | `updated_at` | string | `agenda_item_votes.updated_at` | TEXT NOT NULL |  |
 
-## `odw-meeting-documents`
-
-One row per document or recording a meeting platform lists for a meeting: agendas, packets, minutes, notices, videos. Links only, no files.
-
-**Which rows:** The document's meeting passes the meetings gate, so every meeting_id is in odw-meetings.
-
-**Left out:** Our copies of the documents, and what we read from them.
-
-| Column | Type | Source | Stored as | Note |
-| ------ | ---- | ------ | --------- | ---- |
-| `document_id` | integer | `meeting_documents.id` | INTEGER NOT NULL |  |
-| `meeting_id` | integer | `meeting_documents.meeting_id` | INTEGER NOT NULL → meetings.id |  |
-| `government_id` | string | `meetings.government_id` | TEXT NOT NULL → governments.id |  |
-| `kind` | string | `meeting_documents.kind` | TEXT NOT NULL | agenda \| packet \| minutes \| video \| audio \| notice \| other |
-| `label` | string | `meeting_documents.label` | TEXT | as the platform shows it. as the platform shows it ("Agenda (PDF)") |
-| `document_url` | string | `meeting_documents.url` | TEXT NOT NULL | as the platform gave it; we have not opened every link, and a government can move or remove a file. Empty when what it gives is not a web address |
-| `format` | string | `meeting_documents.format` | TEXT | pdf \| html \| video \| ... when the platform says |
-| `snapshot_id` | integer | `meeting_documents.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
-| `updated_at` | string | `meeting_documents.updated_at` | TEXT NOT NULL |  |
-
-## `odw-item-attachments`
-
-One row per file a meeting platform attaches to an agenda item: staff reports, resolutions, contracts, maps. Names and links only, no files.
-
-**Which rows:** The attachment's item passes the agenda-items gate, so every item_id is in odw-agenda-items (its `agenda_check` is there).
-
-**Left out:** The platform's own attachment ids.
-
-| Column | Type | Source | Stored as | Note |
-| ------ | ---- | ------ | --------- | ---- |
-| `attachment_id` | integer | `agenda_item_attachments.id` | INTEGER NOT NULL |  |
-| `item_id` | integer | `agenda_item_attachments.agenda_item_id` | INTEGER NOT NULL → agenda_items.id |  |
-| `meeting_id` | integer | `agenda_items.meeting_id` | INTEGER NOT NULL → meetings.id |  |
-| `government_id` | string | `agenda_items.government_id` | TEXT NOT NULL → governments.id |  |
-| `label` | string | `agenda_item_attachments.label` | TEXT | as the platform shows it |
-| `attachment_url` | string | `agenda_item_attachments.url` | TEXT | as the platform gave it; we have not opened every link, and a government can move or remove a file. Empty when the platform names the file but gives no link (common on CivicClerk) or when what it gives is not a web address: open the meeting's page to find it |
-| `snapshot_id` | integer | `agenda_item_attachments.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
-| `updated_at` | string | `agenda_item_attachments.updated_at` | TEXT NOT NULL |  |
-
 ## `odw-finance`
 
 One row per county, city or township finance unit and Census survey year: revenue, expenditure and debt totals from the Census Bureau's State and Local Government Finances individual unit files. Amounts are thousands of dollars, as Census publishes them.
@@ -269,3 +230,42 @@ One row per county, city or township finance unit and Census survey year: revenu
 | `long_term_debt_outstanding` | integer | `src_census_finance.long_term_debt_outstanding` | INTEGER |  |
 | `long_term_debt_issued` | integer | `src_census_finance.long_term_debt_issued` | INTEGER |  |
 | `long_term_debt_retired` | integer | `src_census_finance.long_term_debt_retired` | INTEGER |  |
+
+## `odw-meeting-documents`
+
+One row per document or recording a meeting platform lists for a meeting: agendas, packets, minutes, notices, videos. Links only, no files.
+
+**Which rows:** The document's meeting passes the meetings gate, so every meeting_id is in odw-meetings.
+
+**Left out:** Our copies of the documents, and what we read from them.
+
+| Column | Type | Source | Stored as | Note |
+| ------ | ---- | ------ | --------- | ---- |
+| `document_id` | integer | `meeting_documents.id` | INTEGER NOT NULL |  |
+| `meeting_id` | integer | `meeting_documents.meeting_id` | INTEGER NOT NULL → meetings.id |  |
+| `government_id` | string | `meetings.government_id` | TEXT NOT NULL → governments.id |  |
+| `kind` | string | `meeting_documents.kind` | TEXT NOT NULL | agenda \| packet \| minutes \| video \| audio \| notice \| other |
+| `label` | string | `meeting_documents.label` | TEXT | as the platform shows it ("Agenda (PDF)") |
+| `document_url` | string | `meeting_documents.url` | TEXT NOT NULL | as the platform gave it; we have not opened every link, and a government can move or remove a file. Empty when what it gives is not a web address |
+| `format` | string | `meeting_documents.format` | TEXT | pdf \| html \| video \| ... when the platform says |
+| `snapshot_id` | integer | `meeting_documents.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
+| `updated_at` | string | `meeting_documents.updated_at` | TEXT NOT NULL |  |
+
+## `odw-item-attachments`
+
+One row per file a meeting platform attaches to an agenda item: staff reports, resolutions, contracts, maps. Names and links only, no files.
+
+**Which rows:** The attachment's item passes the agenda-items gate, so every item_id is in odw-agenda-items (its `agenda_check` is there).
+
+**Left out:** The platform's own attachment ids.
+
+| Column | Type | Source | Stored as | Note |
+| ------ | ---- | ------ | --------- | ---- |
+| `attachment_id` | integer | `agenda_item_attachments.id` | INTEGER NOT NULL |  |
+| `item_id` | integer | `agenda_item_attachments.agenda_item_id` | INTEGER NOT NULL → agenda_items.id |  |
+| `meeting_id` | integer | `agenda_items.meeting_id` | INTEGER NOT NULL → meetings.id |  |
+| `government_id` | string | `agenda_items.government_id` | TEXT NOT NULL → governments.id |  |
+| `label` | string | `agenda_item_attachments.label` | TEXT | as the platform shows it |
+| `attachment_url` | string | `agenda_item_attachments.url` | TEXT | as the platform gave it; we have not opened every link, and a government can move or remove a file. Empty when the platform names the file but gives no link (common on CivicClerk) or when what it gives is not a web address: open the meeting's page to find it |
+| `snapshot_id` | integer | `agenda_item_attachments.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
+| `updated_at` | string | `agenda_item_attachments.updated_at` | TEXT NOT NULL |  |

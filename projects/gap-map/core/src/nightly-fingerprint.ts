@@ -44,19 +44,25 @@ export const NIGHTLY_PACKS = [
     tables: ["meetings", "meeting_pages", "agenda_items", "agenda_item_votes"],
   },
   {
-    id: "links",
-    label: "Document links",
-    what: "Links to meeting documents and to the files attached to agenda items.",
-    tables: ["meeting_documents", "agenda_item_attachments"],
-  },
-  {
     id: "finance",
     label: "Finance",
     what: "Census revenue, expenditure and debt totals per government.",
     tables: ["census_finance"],
   },
+  {
+    id: "links",
+    label: "Document links",
+    what: "Links to meeting documents and to the files attached to agenda items.",
+    tables: ["meeting_documents", "agenda_item_attachments"],
+  },
 ] as const;
 export type NightlyPackId = (typeof NIGHTLY_PACKS)[number]["id"];
+/**
+ * Packs that fail alone: when one cannot be built, the others are published without waiting for it,
+ * its files stay the last ones built, and the next night tries again. They come last in
+ * NIGHTLY_PACKS and V1_TABLES, so nothing else is still to do when one fails (tested).
+ */
+export const NIGHTLY_ALONE_PACKS: readonly NightlyPackId[] = ["links"];
 export const NIGHTLY_FORMATS = ["csv", "parquet"] as const;
 export type NightlyFormat = (typeof NIGHTLY_FORMATS)[number];
 
@@ -248,9 +254,17 @@ export async function nightlyFingerprint(
   const out = {} as NightlyFingerprint;
   for (const pack of NIGHTLY_PACKS) {
     const entries: Record<string, FingerprintEntry> = {};
-    for (const source of NIGHTLY_FINGERPRINT_SOURCES[pack.id])
-      entries[source.key] = await read(source);
-    out[pack.id] = entries;
+    try {
+      for (const source of NIGHTLY_FINGERPRINT_SOURCES[pack.id])
+        entries[source.key] = await read(source);
+      out[pack.id] = entries;
+    } catch (err) {
+      if (!NIGHTLY_ALONE_PACKS.includes(pack.id)) throw err;
+      // Never equal to an earlier check, so the pack counts as changed.
+      out[pack.id] = {
+        check_failed: { rows: 0, latest: `${new Date(now()).toISOString()} ${String(err)}` },
+      };
+    }
   }
   return out;
 }
@@ -294,6 +308,13 @@ export interface NightlyManifest {
   /** Latest timestamp in the published data, a human "Last changed". */
   files: NightlyFileInfo[];
   fingerprint: NightlyFingerprint;
+  /** Packs this build could not make; absent when it made all of them. */
+  not_rebuilt?: NightlyNotRebuilt[];
+}
+export interface NightlyNotRebuilt {
+  pack: NightlyPackId;
+  /** The build its files in this folder come from; null when there are none, so it has no files. */
+  files_from: string | null;
 }
 
 export class NightlyError extends Error {
@@ -304,12 +325,19 @@ export function buildNightlyManifest(input: {
   builtAt: string;
   files: NightlyFileInfo[];
   fingerprint: NightlyFingerprint;
+  notRebuilt?: NightlyNotRebuilt[];
 }): NightlyManifest {
   const buildDate = input.builtAt.slice(0, 10);
   if (!isNightlyDate(buildDate))
     throw new NightlyError(`builtAt is not a timestamp: ${input.builtAt}`);
   const names = input.files.map((f) => f.name).sort();
-  const want = NIGHTLY_FILE_NAMES.filter((n) => n !== NIGHTLY_MANIFEST).sort();
+  const notRebuilt = input.notRebuilt ?? [];
+  const bad = notRebuilt.find((n) => !NIGHTLY_ALONE_PACKS.includes(n.pack));
+  if (bad) throw new NightlyError(`${bad.pack} may not be missing from a build`);
+  const absent = new Set(notRebuilt.filter((n) => n.files_from === null).map((n) => n.pack));
+  const want = NIGHTLY_PACKS.filter((p) => !absent.has(p.id))
+    .flatMap((p) => NIGHTLY_FORMATS.map((f) => nightlyZipName(p.id, f)))
+    .sort();
   if (JSON.stringify(names) !== JSON.stringify(want))
     throw new NightlyError(
       `manifest files ${names.join(",")} are not the published set ${want.join(",")}`,
@@ -325,6 +353,7 @@ export function buildNightlyManifest(input: {
     built_at: input.builtAt,
     files: [...input.files].sort((a, b) => a.name.localeCompare(b.name)),
     fingerprint: input.fingerprint,
+    ...(notRebuilt.length > 0 ? { not_rebuilt: notRebuilt } : {}),
   };
 }
 

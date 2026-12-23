@@ -91,7 +91,7 @@ source file it was read from (`snapshot_id`), which is stored unmodified.
   or unchecked, or with no agenda or minutes document read that names the meeting's date.
 - **Document text.** Agendas, minutes and attachments are linked, never copied.
 - **Links to meeting documents and agenda item attachments** (in the nightly files from the
-  2026-12-24 build), the raw platform values (`outcome_raw`, `vote_raw`) and our own
+  2026-12-25 build), the raw platform values (`outcome_raw`, `vote_raw`) and our own
   bookkeeping (candidate ids, crawl ids, evidence keys, AI session links).
 - **Other loaded sources** (Census finance, employment and building permits, EPA water systems,
   opioid settlement payments, officials). They are documented in `docs/data-card.md` and may

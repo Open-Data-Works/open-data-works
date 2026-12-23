@@ -268,6 +268,11 @@ async function nightlyTick(controller: ScheduledController, env: Env): Promise<b
     } else if (out.status === "abandoned") {
       log.error("nightly export run abandoned", { error_kind: "nightly_abandoned", ...out });
     } else {
+      if (out.status === "published" && out.failed)
+        log.error("nightly export: packs left at their last build", {
+          error_kind: "nightly_pack_failed",
+          failed: out.failed,
+        });
       log.info("nightly export", { ...out, count: 1 });
     }
     return true;

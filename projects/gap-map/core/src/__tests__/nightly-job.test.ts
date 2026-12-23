@@ -11,12 +11,14 @@ import { NIGHTLY_DATA_DICTIONARY } from "../nightly-dictionary.js";
 import {
   NIGHTLY_FILE_NAMES,
   NIGHTLY_KEEP,
+  NIGHTLY_ALONE_PACKS,
   NIGHTLY_PACKS,
   NIGHTLY_FINGERPRINT_SOURCES,
   type NightlyFingerprint,
   type NightlyManifest,
 } from "../nightly-fingerprint.js";
 import {
+  ALONE_PACK_ATTEMPTS,
   COLLECT_BUDGET_UNITS,
   MAX_STEP_ATTEMPTS,
   LEASE_MS,
@@ -51,6 +53,7 @@ function memoryBucket() {
       key,
       etag: o.etag,
       size: o.body.length,
+      body: o.body,
       text: async () => new TextDecoder().decode(o.body),
       json: async () => JSON.parse(new TextDecoder().decode(o.body)) as unknown,
       arrayBuffer: async () =>
@@ -545,6 +548,111 @@ describe("a run that must not proceed, or must not run twice", () => {
       reason: "started under older private-name rules",
     });
     expect(objects.size).toBe(0);
+  });
+
+  describe("a pack that may fail alone", () => {
+    const boom = (on: () => boolean) =>
+      scripted(ROWS, {
+        page: async (d, t, c) => {
+          if (on() && t.name === "agenda_item_attachments") throw new Error("bad attachment");
+          return scripted(ROWS).reads.page(d, t, c);
+        },
+      }).reads;
+    /** Runs one night to its end; a step that throws is what the cron logs and retries. */
+    const night = async (bucket: R2Bucket, reads: NightlyReads, day: number) => {
+      for (let i = 0; i < 40; i++) {
+        const now = () => new Date(T0.getTime() + day * 86_400_000 + i * 60_000);
+        const out = await runNightlyStep({ db, bucket, now, reads }, { start: i === 0 }).catch(
+          () => null,
+        );
+        if (out?.status === "published") return out;
+      }
+      throw new Error("never published");
+    };
+    const manifestOf = async (bucket: R2Bucket, date: string) =>
+      JSON.parse(await text(bucket, `${date}/manifest.json`)) as NightlyManifest;
+
+    it("comes last, so nothing else waits for it", () => {
+      const last = <T>(xs: readonly T[], n: number) => xs.slice(xs.length - n);
+      const n = NIGHTLY_ALONE_PACKS.length;
+      expect(last(NIGHTLY_PACKS, n).map((p) => p.id)).toEqual([...NIGHTLY_ALONE_PACKS]);
+      const tables = last(NIGHTLY_PACKS, n).flatMap((p) => [...p.tables]);
+      expect(last(V1_TABLES, tables.length).map((t) => t.name)).toEqual(tables);
+    });
+
+    it("leaves the others published, without files when it never had any", async () => {
+      const { bucket, objects } = memoryBucket();
+      const out = await night(
+        bucket,
+        boom(() => true),
+        0,
+      );
+      expect(out).toMatchObject({
+        skipped: false,
+        files: 6,
+        failed: [{ pack: "links", reason: "Error: bad attachment" }],
+      });
+      const m = await manifestOf(bucket, "2026-12-16");
+      expect(m.not_rebuilt).toEqual([{ pack: "links", files_from: null }]);
+      expect(m.files.some((f) => f.pack === "links")).toBe(false);
+      expect(objects.has("2026-12-16/odw-links-csv.zip")).toBe(false);
+      expect(objects.has("2026-12-16/odw-meetings-csv.zip")).toBe(true);
+    });
+
+    it("keeps its last files, says which build they are from, and is built again next night", async () => {
+      const { bucket, objects } = memoryBucket();
+      let broken = false;
+      const reads = boom(() => broken);
+      const on = (n: number): NightlyReads => ({
+        ...reads,
+        fingerprint: async () => fingerprintOf(n),
+      });
+      await night(bucket, on(1), 0);
+      const first = objects.get("2026-12-16/odw-links-csv.zip")!.body;
+      broken = true;
+      // Two bad nights in a row, other data changing: the second copy still names the first build.
+      const grown = (n: number, r: NightlyReads): NightlyReads => ({
+        ...r,
+        page: async (d, t, c) => {
+          const p = await r.page(d, t, c);
+          return t.name === "census_finance"
+            ? { ...p, rows: p.rows.map((x) => ({ ...x, name: `night ${n}` })) }
+            : p;
+        },
+      });
+      for (const day of [1, 2]) {
+        await night(bucket, grown(day, on(day + 1)), day);
+        const date = `2026-12-${16 + day}`;
+        const m = await manifestOf(bucket, date);
+        expect(m.not_rebuilt).toEqual([{ pack: "links", files_from: "2026-12-16" }]);
+        expect(objects.get(`${date}/odw-links-csv.zip`)!.body).toEqual(first);
+        expect(m.files).toHaveLength(NIGHTLY_FILE_NAMES.length - 1);
+      }
+      // Nothing changed since, but the pack is still owed.
+      broken = false;
+      expect(await night(bucket, grown(2, on(3)), 3)).not.toHaveProperty("failed");
+    });
+
+    it("is given up when its steps die without an error, and a core pack never is", async () => {
+      const { bucket } = memoryBucket();
+      const { reads } = scripted(ROWS);
+      await drive(bucket, reads, T0, { start: true }, 1);
+      const dead = async (working: string) => {
+        const s = JSON.parse(await text(bucket, "work/state.json")) as Record<string, unknown>;
+        await bucket.put(
+          "work/state.json",
+          JSON.stringify({ ...s, working, attempts: ALONE_PACK_ATTEMPTS, last_error: undefined }),
+        );
+      };
+      const step = (i: number) =>
+        runNightlyStep({ db, bucket, now: () => new Date(T0.getTime() + i * 3_600_000), reads });
+      await dead("meetings");
+      expect(await step(1)).toMatchObject({ status: "step", stage: "collect" });
+      await dead("links");
+      await step(2);
+      const s = JSON.parse(await text(bucket, "work/state.json")) as { failed?: unknown };
+      expect(s.failed).toEqual([{ pack: "links", reason: "its steps never finished" }]);
+    });
   });
 
   it("collects a table a deploy added while the run was already packing", async () => {
