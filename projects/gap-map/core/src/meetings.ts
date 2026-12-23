@@ -16,6 +16,7 @@
  * for what a backtracking regex did to a crawler).
  * @module
  */
+import { PACKET_MINUTES_KIND } from "./packet-minutes-kind.js";
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
 import { recordSaysCancelled, titleSaysCancelled } from "./meeting-flags.js";
@@ -37,7 +38,6 @@ import {
   parseLookupAnswers,
 } from "./meetings-lookup.js";
 import type { LookupAnswer } from "./meetings-lookup.js";
-import { clearMeetingScreens, rescreenMeetings } from "./name-screen-run.js";
 import type { GovName } from "./other-government.js";
 
 /** Platforms with a reader. Each maps to its `VENDOR_FINGERPRINTS.meetings` label. */
@@ -538,6 +538,8 @@ export interface ParsedMeeting {
   meetingType: MeetingType | null;
   /** The meeting place as the platform gives it. */
   location: string | null;
+  /** A public event the platform lists among the meetings (isEventTitle): left out like a placeholder. */
+  event?: true;
 }
 
 /** One document a platform lists for a meeting. */
@@ -1343,6 +1345,7 @@ export function parseMunicodeMeetings(html: string, tenant: string): ParsedListi
       documents,
       meetingType: meetingTypeOf(title, group),
       location: null,
+      ...(isEventTitle(title) ? { event: true as const } : {}),
     });
   }
   const link = MUNICODE_NEXT_RE.exec(html)?.[1];
@@ -1492,6 +1495,21 @@ const EMPTY_PLACEHOLDER_TITLE_RES = [
   /\bagenda\s{1,3}items\s{0,3}\(date\s{1,3}to\s{1,3}be\s{1,3}determined\)$/i,
 ];
 /**
+ * Public events a city posts on its meetings portal so that officials may attend: Whitewater WI
+ * lists its weekly city market, a parade, open houses and ribbon cuttings under "Common Council",
+ * 46 of its 250 rows on 2026-12-23. Only a title that names an event and no body or session is one:
+ * "Library Board Open House Planning Meeting" stays.
+ */
+const EVENT_TITLE_RE =
+  /\b(?:(?:city|farmers'?|holiday|night) market|parade|festival|(?:truck|music|beer) fest|rally|open house|ribbon cutting|ground ?breaking|grand (?:re-?)?opening|expo|pancake breakfast|plaque presentation|ballot name draw|round table|(?:equipment|voting|public) (?:public )?test)\b/i;
+const SESSION_TITLE_RE =
+  /\b(?:meeting|board|council|commission|committee|session|hearing|authority|trustees|supervisors|selectmen|aldermen|quorum)\b/i;
+export function isEventTitle(title: string | null): boolean {
+  const t = (title ?? "").slice(0, MAX_TITLE_SCAN);
+  return EVENT_TITLE_RE.test(t) && !SESSION_TITLE_RE.test(t);
+}
+
+/**
  * CivicClerk's default event name. Most "One Time Event" rows are real meetings with agendas (316
  * of 487 on 2026-11-27), so the name alone decides nothing; with no file and a date more than
  * MAX_MEETING_YEARS_AHEAD out (2030, 2055, 2065) it is a parked entry.
@@ -1514,13 +1532,18 @@ function addYears(now: Date, years: number): string {
  * (PLACEHOLDER_TITLE_RES), or — with no agenda, minutes or video — a holding-entry ending
  * (EMPTY_PLACEHOLDER_TITLE_RES), a sentinel date more than
  * PLACEHOLDER_YEARS_AHEAD out, or CivicClerk's default name more than MAX_MEETING_YEARS_AHEAD out.
+ * An entry its parser calls a public event is left out too (Municode Meetings, isEventTitle).
  * A far-future row WITH a file is kept and flagged (a 2092 AgendaCenter agenda is a real meeting
  * with a mistyped date). `meetingDate` is the date after the title-date correction.
  */
 export function isPlaceholderMeeting(
-  meeting: Pick<ParsedMeeting, "title" | "meetingDate" | "agendaUrl" | "minutesUrl" | "videoUrl">,
+  meeting: Pick<
+    ParsedMeeting,
+    "title" | "meetingDate" | "agendaUrl" | "minutesUrl" | "videoUrl" | "event"
+  >,
   now: Date,
 ): boolean {
+  if (meeting.event) return true;
   const title = (meeting.title ?? "").slice(0, MAX_TITLE_SCAN).trim();
   if (PLACEHOLDER_TITLE_RES.some((re) => re.test(title))) return true;
   if (meeting.agendaUrl || meeting.minutesUrl || meeting.videoUrl) return false;
@@ -1622,6 +1645,35 @@ async function removeStoredPlaceholders(
     removed += res.meta?.changes ?? 0;
   }
   return removed;
+}
+
+/**
+ * Hides the stored copies removeStoredPlaceholders must keep because documents, agenda items or
+ * checks point at them: `withdrawn_at`, with the listing that classified them as evidence. A later
+ * load that takes the entry for a meeting again restores it, like any meeting listed again.
+ */
+async function withdrawStoredPlaceholders(
+  db: D1Database,
+  sourceId: number,
+  vendorEventIds: readonly string[],
+  snapshotId: number,
+  at: string,
+): Promise<number> {
+  let withdrawn = 0;
+  for (let i = 0; i < vendorEventIds.length; i += 90) {
+    const chunk = vendorEventIds.slice(i, i + 90);
+    const res = await db
+      .prepare(
+        `UPDATE meeting_details SET withdrawn_at = ?, withdrawn_snapshot_id = ?, updated_at = ?
+         WHERE withdrawn_at IS NULL AND meeting_id IN (
+           SELECT id FROM meetings WHERE meeting_source_id = ?
+             AND vendor_event_id IN (${chunk.map(() => "?").join(",")}))`,
+      )
+      .bind(at, snapshotId, at, sourceId, ...chunk)
+      .run();
+    withdrawn += res.meta?.changes ?? 0;
+  }
+  return withdrawn;
 }
 
 // ── D1: sources ─────────────────────────────────────────────────────────────────────────────
@@ -2236,28 +2288,18 @@ export async function recordMeetingSnapshot(
   const meetings = dates.meetings;
   const ids = meetings.map((m) => m.vendorEventId);
   const existing = new Set<string>();
-  /** Stored meetings whose body or title this read changes: their items' titles are screened again. */
-  const renamed: number[] = [];
-  const byEvent = new Map(meetings.map((m) => [m.vendorEventId, m]));
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90);
     const { results } = await db
       .prepare(
-        `SELECT id, vendor_event_id, body, title FROM meetings
+        `SELECT vendor_event_id FROM meetings
          WHERE meeting_source_id = ? AND vendor_event_id IN (${chunk.map(() => "?").join(",")})`,
       )
       .bind(src.id, ...chunk)
-      .all<{ id: number; vendor_event_id: string; body: string | null; title: string | null }>();
-    for (const r of results) {
-      existing.add(r.vendor_event_id);
-      const now = byEvent.get(r.vendor_event_id);
-      if (now && (now.body !== r.body || now.title !== r.title)) renamed.push(r.id);
-    }
+      .all<{ vendor_event_id: string }>();
+    for (const r of results) existing.add(r.vendor_event_id);
   }
 
-  // The case rule reads the meeting's body and title. Cleared before the write, screened after it:
-  // if this load dies in between, the items stay under review for the next name-screen pass.
-  await clearMeetingScreens(db, renamed);
   const upserts = meetings.map((m) =>
     db
       .prepare(
@@ -2315,11 +2357,15 @@ export async function recordMeetingSnapshot(
     });
   }
 
-  await rescreenMeetings(db, renamed.slice(0, MAX_RESCREEN_PER_LOAD));
-  // The rest wait; cleared again, as a screen pass running meanwhile may have read the old names.
-  await clearMeetingScreens(db, renamed.slice(MAX_RESCREEN_PER_LOAD));
   const documents = await writeMeetingDepth(db, src.id, meetings, snap.snapshotId, at);
   const placeholdersRemoved = await removeStoredPlaceholders(db, src.id, dates.placeholderIds);
+  const placeholdersWithdrawn = await withdrawStoredPlaceholders(
+    db,
+    src.id,
+    dates.placeholderIds,
+    snap.snapshotId,
+    at,
+  );
 
   await recordFlowRun(db, {
     flow: MEETINGS_LOAD_FLOW,
@@ -2340,6 +2386,7 @@ export async function recordMeetingSnapshot(
         ? {
             placeholders: dates.placeholders,
             placeholdersRemoved,
+            placeholdersWithdrawn,
             placeholderExamples: dates.placeholderExamples,
           }
         : {}),
@@ -3104,6 +3151,7 @@ export async function meetingsIndexStatus(
     db.prepare(
       `SELECT m.platform, d.kind, COUNT(*) documents, COUNT(DISTINCT d.meeting_id) meetings
        FROM meeting_documents d JOIN meetings m ON m.id = d.meeting_id
+       WHERE d.kind <> '${PACKET_MINUTES_KIND}'  -- found by us, not listed by the platform
        GROUP BY m.platform, d.kind`,
     ),
     db
@@ -3285,8 +3333,6 @@ export function parseMeetingPost(
 export const MAX_MEETING_RESHAPE_PAGE = 200;
 /** Changed meetings a reshape page returns for reading by hand (all of them are counted). */
 export const MAX_MEETING_RESHAPE_SAMPLES = 40;
-/** Renamed meetings whose items one listing load screens itself; more wait for the next pass. */
-const MAX_RESCREEN_PER_LOAD = 100;
 /** flow_runs.flow of an applied reshape page (apart from the loader's meetings_load). */
 export const MEETINGS_RESHAPE_FLOW = "meetings_reshape";
 
@@ -3411,7 +3457,6 @@ export async function reshapeMeetings(
   };
   const at = now.toISOString();
   const writes: D1PreparedStatement[] = [];
-  const renamed: number[] = [];
   for (const r of rows) {
     const parsed = r.r2_key ? (await listing(r.r2_key, r.tenant))?.get(r.vendor_event_id) : null;
     if (!parsed) {
@@ -3448,7 +3493,6 @@ export async function reshapeMeetings(
     out.changed++;
     if (bodyDiffers) out.bodyChanged++;
     if (titleDiffers) out.titleChanged++;
-    renamed.push(r.id);
     if (out.samples.length < MAX_MEETING_RESHAPE_SAMPLES) {
       out.samples.push({
         meetingId: r.id,
@@ -3466,10 +3510,7 @@ export async function reshapeMeetings(
     );
   }
   if (opts.dryRun || writes.length === 0) return out;
-  // Their items show as under review until the name screen has run (agenda-name-screen.mjs --apply).
-  await clearMeetingScreens(db, renamed);
   out.written = await runBatched(db, writes);
-  await clearMeetingScreens(db, renamed); // a screen pass meanwhile may have read the old names
   await recordFlowRun(db, {
     flow: MEETINGS_RESHAPE_FLOW,
     subjectId: `meetings:${opts.platform}`,

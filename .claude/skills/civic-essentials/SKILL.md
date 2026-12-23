@@ -730,7 +730,10 @@ document text; local-government copyright varies by state.
    `--out` loads exactly those sources live (re-load the few a fix touched; one loader at a time).
 4. **Depth (migration 0021, ADR 0026).** Each load also writes `meeting_details` (meeting type,
    place) and `meeting_documents` (every agenda, packet,
-   minutes, video, notice ... link the platform lists, kinds in `MEETING_DOCUMENT_KINDS`). After a
+   minutes, video, notice ... link the platform lists, kinds in `MEETING_DOCUMENT_KINDS`). One kind
+   is ours: `minutes_in_packet`, minutes found inside a later meeting's packet
+   (`core/src/packet-minutes.ts`, `POST /admin/meetings/packet-minutes`; never write it with SQL),
+   written by the daily `packet-minutes.mjs`. After a
    source's listing is read whole (every page loaded, not truncated, no failure) the loader posts
    `POST /admin/meetings/complete` with the ids of every page; meetings in the window that are not
    among them get
@@ -918,6 +921,13 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      (`WITHHELD_REASONS`: links, document_contradicts, same_document, no_document_fits) otherwise,
      kept in D1, never deleted. Without it the page-v14 check found 10 of 16 errors were the site's
      own labels (posting dates, another meeting's file). Hand-check "date + links" on publishable rows.
+     **Labelled rows (2026-12-23, Desk ruling odw-show-and-label):** `publish.reading` says under which
+     label a row is public (`MEETING_READINGS`): `document_read` is `publishable`;
+     `document_not_opened` is a row whose links work (checked within `LABELLED_LINK_MAX_AGE_DAYS`, 90)
+     and whose document nobody opened (`MEETING_READING_CHECK`, 126 of 132 right). The nightly file
+     carries it with `links_checked_on`. Every other withheld kind (link not confirmed, only a video, a
+     scan) needs its own blind check at 95% before it gets a value. The weekly recheck covers
+     `document_read` rows only: sweep a state again before its labelled links are 90 days old.
    - **One step below a hub (measurement only, 2026-12-23):** 5,781 governments' own meetings pages in
      the 23 states read give no dated meeting; many only link to a page per year or per board.
      `node projects/gap-map/scripts/meetings-subpages.mjs --out DIR [--states PA,WI]
@@ -951,6 +961,8 @@ node projects/gap-map/scripts/meetings-doc-text.mjs --states PA,WI [--max-docs 2
      grows only as documents are read, within the 6 GB cap (raised from 3 GB by the principal, 2026-12-06). `--dry-run` reads in
      memory and judges locally: the projection before the routes are deployed.
      Never publish a row the gate holds; re-run the sweep instead.
+     Word files (.docx, .doc) are read too (2026-12-23, `core/src/word-text.ts`): first page only, the
+     kind judged from the bytes, same 6 GB cap; a Word link answered `unreadable` before is read again.
    - **Hand checks:** `POST /admin/meetings/checks {sample, checked_by, checks: [{meeting_id |
 extraction_id, checked_url, evidence_snapshot_id?, date_ok, time_ok, body_ok, agenda_ok,
 verdict, note}]}` (≤ 50 a post; unknown ids refuse the post; a target the sample already holds

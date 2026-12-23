@@ -4,6 +4,7 @@
 // Nothing is typed into HTML by hand: scripts/release-v1-docs.mjs writes
 // workers/site/public/accuracy.html from renderAccuracyPage, and a test fails when it is stale.
 
+import { SCREEN_MODE } from "./screen-mode.js";
 import { ACCURACY_MIN_JUDGED, accuracyBenchmarksOf, type AccuracyBenchmark } from "./release-v1.js";
 import { wilson } from "./trust.js";
 import { SITE_FOOTER_HTML, SITE_HEAD_FONTS_HTML, SITE_HEADER_HTML } from "./site-chrome.js";
@@ -73,8 +74,7 @@ export const ACCURACY_EXTRAS: readonly AccuracyExtra[] = [
   {
     id: "name-screen-rules-v2",
     group: "Private-name screen",
-    scope:
-      "Rule screen (names-v2, still the name rules inside names-v3) masking private individuals' names in agenda item titles",
+    scope: `Rule screen (names-v2, ${SCREEN_MODE === "full" ? "no longer used: titles show as published" : "an earlier version of the rules"}) masking private individuals' names in agenda item titles`,
     measure: "Share of the titles judged to hold a private name that the screen masked (recall)",
     sample:
       "Held-out titles from live agenda items; re-scored once after an independent review changed the rules, so no longer a pristine holdout",
