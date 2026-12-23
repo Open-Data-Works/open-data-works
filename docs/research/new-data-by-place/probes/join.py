@@ -25,7 +25,7 @@ class Ix:
     if kinds: c=[g for g in c if g['kind'] in kinds]
     if len(c)>1 and county: c=[g for g in c if g['co'].replace(' ','')==norm(county).replace(' ','')]
     return c[0] if len(c)==1 else None
-OUT=[]; ALL={}; random.seed(20261223)
+OUT=[]; ALL={}; ROWS={}; random.seed(20261223)
 def report(label,rows,uni,years=''):
   """rows: list of (label text, gov or None); uni: governments the source is about"""
   ok=[g for _,g in rows if g]; ids={g['id']:g for g in ok}; u=[g for g in G if uni(g)]
@@ -35,7 +35,7 @@ def report(label,rows,uni,years=''):
   print(f"\n## {label}\n rows {len(rows)} joined {len(ok)} = {len(ok)/len(rows):.1%} | governments {len(ids)} (under 10k {small}) | universe {len(u)} covered {len(set(ids)&{g['id'] for g in u})/max(1,len(u)):.1%} | small universe {us} | same-gov rows {dup}")
   print('  missed:',random.sample(miss,min(8,len(miss)))); s=random.sample([r for r in rows if r[1]],min(8,len(ok)))
   print('  sample:',[(t,g['name'],g['county']) for t,g in s])
-  ALL[label]=ids; OUT.append(dict(source=label,rows=len(rows),joined=len(ok),governments=len(ids),under10k=small,universe=len(u),dup=dup)); return ids
+  ALL[label]=ids; ROWS[label]=rows; OUT.append(dict(source=label,rows=len(rows),joined=len(ok),governments=len(ids),under10k=small,universe=len(u),dup=dup)); return ids
 def rd(f,enc='utf-8-sig'): return csv.DictReader(open(f'{D}/{f}',encoding=enc,errors='replace'))
 # --- property tax
 ny=Ix('NY'); rows={}

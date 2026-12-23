@@ -71,8 +71,8 @@ newest year, except California's finance and pension files (FY2024). The address
   Wisconsin 99.4% (of 1,915), California 98.7% (of 475), Connecticut 100% (of 169), Texas debt 93.2%
   (of 968). The seven widest Texas gaps look like fast-growing places, not wrong matches.
 - **Two New York offices, one figure.** The Tax Department's levy (2023 roll) is within 25% of the
-  property tax the Comptroller shows for 2024 in 863 of 935 places (92%). The other 72 differ, some by
-  far. **We do not know why yet, and must before showing levies.**
+  property tax the Comptroller shows for 2024 in 863 of 935 places (92%). The other 72 are explained
+  [below](#why-72-new-york-places-differ).
 - **By eye.** We read eight random matches per file and saw no wrong one. The reader could see the join,
   so this is not the blind check that loading requires.
 - **Known misses.** Names such as "Redwood City" (we hold "City of Redwood City"), merged town-villages
@@ -83,12 +83,32 @@ newest year, except California's finance and pension files (FY2024). The address
 - **California's city file has two populations swapped.** In FY2023 and FY2024, Mountain View carries
   Mt. Shasta's population and the reverse, so the state's own FY2024 per-person figures read $149,670
   and $185. Total revenues look right. Compute per-person figures ourselves.
-- **Some Pennsylvania plans are nearly personal.** 216 plans have one member in total, active and
-  retired. Hide plans below a minimum size (we suggest 10 members).
+- **Some Pennsylvania plans are tiny.** 216 plans have one member in total, active and retired. Show the
+  government's total, with its plans listed as the state publishes them.
+- **New York's 2023 roll has one-year jumps.** 18 of 965 places have a levy more than 25% away from both
+  the year before and the year after, while those two agree. No other year has more than seven.
 - **Texas's 2025 city rates are marked "Working"**, so they may still change.
 - **Connecticut lists service districts beside towns.** A district's rate is added to the town's; it is
   not another town.
 - **New York villages** are not matched as places of their own in the tax file.
+
+## Why 72 New York places differ
+
+Each place is sorted by the first rule that fits, so this is a best explanation, not a proof.
+
+| Places | Reason                                                                                                                  |
+| -----: | ----------------------------------------------------------------------------------------------------------------------- |
+|     30 | The levy includes special assessments, such as water and sewer charges, that the Comptroller files in another category. |
+|     21 | The 2023 levy is a one-year jump. In 18, the levies of the other years fit the Comptroller.                             |
+|      9 | The levy leaves out fire or other district taxes that the Comptroller counts.                                           |
+|     12 | Not explained. Examples: Thompson, Smithtown, Clifton Park.                                                             |
+
+**Rochester shows how a jump happens:** its 2023 levy, $187,662,400, is exactly its usual $68,562,400 plus
+the $119,100,000 school levy. Buffalo, Syracuse and Yonkers also jump in 2023 and also have city school
+levies, so the same may be true there.
+
+**What it means for a loader:** use the 2024 roll (its own jumps cannot be seen until the next roll), hold back
+any levy that jumps for one year, and say that the levy can include service charges. None of the 72 comes from a wrong join that we could see.
 
 ## Rules if we build it
 
@@ -96,13 +116,21 @@ newest year, except California's finance and pension files (FY2024). The address
 - Show a pension's funded share with its plan and date. No grade, no ranking.
 - A missing row says "not in the state's file", never "none".
 
-## Licence
+## Licence and terms
 
-- **Public domain, stated on the portal:** the Connecticut and California files, and Texas debt.
-- **Federal agency files** (IMLS, EAC, Census, EIA, SBA): works of the U.S. government.
-- **Copyright notice in the file:** New York's fiscal stress list.
-- **No licence seen:** New York tax and finance, Texas tax rates, Iowa, Wisconsin, Pennsylvania. Read
-  each state's terms before a load.
+We read what each state posts, as far as its site let us. This is a reading, not legal advice.
+
+| Source                      | What it says                                                                                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Connecticut (tax, pensions) | Marked public domain. Portal terms: provided "as is", with no warranty.                                                     |
+| California (pensions)       | Marked public domain on the portal. The Controller's own use-policy page refused us (403).                                  |
+| Texas (tax rates)           | No licence or limit on reuse found. The page says the figures are "subject to change".                                      |
+| Iowa (tax rates)            | No licence found. The state's copyright policy covers only how to report infringement.                                      |
+| Pennsylvania (pensions)     | No licence found. The Auditor General says it gives "immediate access to public information", and that errors are possible. |
+| New York (tax rates)        | No licence in the dataset's record. **The terms file refused us (403), so the terms are unread.**                           |
+
+Federal files (IMLS, EAC, Census, EIA, SBA) are works of the U.S. government. Texas debt is marked public
+domain. New York's fiscal stress list carries a copyright notice.
 
 ## Not tested, and why
 
@@ -117,7 +145,7 @@ newest year, except California's finance and pension files (FY2024). The address
 
 ## Re-run
 
-[`probes/join.py`](probes/join.py) (Python 3, `duckdb`, `openpyxl`) prints every number above from a work
+[`probes/join.py`](probes/join.py) (Python 3, `duckdb`, `openpyxl`) prints the join numbers above from a work
 folder. Download the files in [`probes/sources.tsv`](probes/sources.tsv) to the paths it gives, one at a
 time per host, and pass our public governments file:
 
@@ -126,3 +154,9 @@ python3 -I join.py <work folder> <governments.parquet>
 ```
 
 The files change over time, so counts will drift.
+
+- [`probes/ny_levies.py`](probes/ny_levies.py) takes the same two arguments and sorts the 72 New York places.
+- [`probes/blind_samples.py`](probes/blind_samples.py) also takes an output folder. It draws 60 joins for
+  property tax and 60 for pensions, plus 6 trap rows each where the right answer is "none of these". The
+  sheet hides our join; the key is a separate file. **The samples are drawn but not yet read.** For New
+  York, "town" or "city" on the sheet is our reading of the state's code, so check that step separately.
