@@ -1,22 +1,24 @@
 // Arkansas Municipal League member directory: a wpDataTables table whose JSON endpoint the
 // public page itself calls (with the nonce embedded in the page). One row per official, city
 // fields repeated; the parser keeps one row per city and reads only city, county and website.
+import { politeFetcher } from "../lib/polite-request.mjs";
+
 export const sourceUrl = "https://www.armunileague.org/member-directory/";
 const AJAX = "https://www.armunileague.org/wp-admin/admin-ajax.php?action=get_wdtable&table_id=10";
 const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
+const { politeFetch } = politeFetcher(USER_AGENT);
 const WINDOW = 300;
 
 export async function fetchPages() {
   const cookies = new Map();
   const call = async (url, init = {}) => {
-    const res = await fetch(url, {
+    const res = await politeFetch(url, {
       ...init,
       headers: {
-        "User-Agent": USER_AGENT,
         Cookie: [...cookies].map(([k, v]) => `${k}=${v}`).join("; "),
         ...(init.headers ?? {}),
       },
-      signal: AbortSignal.timeout(60_000),
+      timeoutMs: 60_000,
     });
     for (const c of res.headers.getSetCookie()) {
       const [pair] = c.split(";");

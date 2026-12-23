@@ -134,7 +134,8 @@ type RobotsAnswer =
     };
 
 export type PoliteAnswer =
-  | { res: Response; url: string }
+  /** `byRobotsTxt`: the site answered so for its robots.txt; the page itself was not asked for. */
+  | { res: Response; url: string; byRobotsTxt?: true }
   /** `status`: what robots.txt answered, for `robots_unreachable`. */
   | { refused: RobotsRefusal; blockedUrl: string; status?: number };
 
@@ -269,6 +270,7 @@ export class PoliteGetter {
         return {
           res: new Response(null, { status: robots.status }),
           url: landing(url, robots.landed),
+          byRobotsTxt: true,
         };
       const { policy } = robots;
       if (!robotsAllows(policy, url)) return { refused: "disallowed", blockedUrl: url };
@@ -354,4 +356,21 @@ async function readChars(res: Response, max: number): Promise<string> {
       return text;
     }
   }
+}
+
+/** Why robots.txt keeps us out, with the exact rule, for a person to read. */
+export async function whyRefused(
+  getter: PoliteGetter,
+  got: Extract<PoliteAnswer, { refused: RobotsRefusal }>,
+): Promise<string> {
+  const robots = await getter.robotsFor(new URL(got.blockedUrl).origin);
+  const why =
+    robots.kind !== "policy"
+      ? `it answered ${robots.status}`
+      : got.refused === "crawl_delay"
+        ? `Crawl-delay: ${robots.policy.delayMs / 1000}`
+        : robotsRulesAgainst(robots.policy, got.blockedUrl)
+            .map((r) => `Disallow: ${r.path}`)
+            .join(", ");
+  return `robots.txt keeps us out of ${got.blockedUrl}: ${why}`;
 }

@@ -44,6 +44,7 @@ export async function fetchPages(get) {
     try {
       pages.push({ url: c.listing_url, body: await get(c.listing_url), reading });
     } catch (err) {
+      process.stderr.write(`${c.county}: ${err.message}\n`);
       pages.push({ url: c.listing_url, body: "", error: String(err), reading });
     }
     await pause(300);
