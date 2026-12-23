@@ -765,6 +765,24 @@ describe("private individuals (rulings/odw-no-private-names)", () => {
     expect(body).toContain('href="/receipts/snapshot/9"');
   });
 
+  it("shows an outcome as the motion's result, also where the action is withheld", async () => {
+    const page = async (row: Row, id: number) => {
+      const res = await app.request(
+        `/receipts/agenda-item/${id}`,
+        {},
+        pub({}, [[/FROM agenda_items i/, [row]]]),
+      );
+      return (await res.text()).replace(/\s+/g, " ");
+    };
+    expect(await page(ITEM, 3)).toContain("The motion passed");
+    expect(await page({ ...ITEM, i_action: "denied" }, 3)).toContain(
+      "The motion passed, and it was a motion to deny or reject",
+    );
+    const held = await page({ ...named, i_action: `deny claim of ${SECRET}` }, cited);
+    expect(held).toContain("The motion passed, and it was a motion to deny or reject");
+    expect(held).not.toContain(SECRET);
+  });
+
   // ps-0001 cites agenda item 489155; its platform title names the people the quote removed.
   const ps = (pilotJson as unknown as PilotEvidence[]).find((r) => r.id === "ps-0001")!;
   const cited = ps.agendaItemIds[0]!;

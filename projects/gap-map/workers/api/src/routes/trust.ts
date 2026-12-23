@@ -46,6 +46,7 @@ import {
   getSnapshots,
   humanize,
   meetingReceipt,
+  outcomeSentence,
   receiptPath,
   snapshotPath,
   trustStatus,
@@ -436,10 +437,10 @@ trust.get("/receipts/agenda-item/:id", async (c) => {
             ? ""
             : html`<dt>Action</dt>
                 <dd>${i.action ?? html`<span class="muted">none recorded</span>`}</dd>`}
-          <dt>Outcome</dt>
+          <dt>Result of the motion</dt>
           <dd>
-            ${i.outcome ?? html`<span class="muted">none recorded</span>`}${i.outcomeRaw &&
-            !quotes.length
+            ${outcomeSentence(i.outcome, i.action) ??
+            html`<span class="muted">none recorded</span>`}${i.outcomeRaw && !quotes.length
               ? html` <small>(platform: ${i.outcomeRaw})</small>`
               : ""}
           </dd>
