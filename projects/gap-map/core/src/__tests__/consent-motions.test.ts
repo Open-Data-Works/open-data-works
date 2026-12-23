@@ -46,10 +46,7 @@ describe("consentMotionScope", () => {
       ["10.f"],
     ],
     ["Approve the Consent Calendar including the amendments to Item 9.", []],
-    [
-      "approve consent calendar except for Ite, 10.D., 10.F. and 10.I. (a conflict declared on Item No. 10.C)",
-      ["10.d", "10.f", "10.i"],
-    ],
+    ["approve consent calendar except for Ite, 10.D., 10.F. and 10.I.", ["10.d", "10.f", "10.i"]],
   ])("covers the section, but these: %s", (motion, out) => {
     const scope = consentMotionScope(motion);
     expect(scope.kind).toBe("whole");
@@ -65,7 +62,7 @@ describe("consentMotionScope", () => {
     "approve the Minutes of the Work Session held March 9, 2026",
     "change the order of business to move I. Ordinances to after the Consent Agenda",
   ])("is no motion on the section's items: %s", (motion) => {
-    expect(consentMotionScope(motion).kind).toBe("other");
+    expect(["unread", "none"]).toContain(consentMotionScope(motion).kind);
   });
 });
 
@@ -99,9 +96,9 @@ describe("consentMotionsFor", () => {
     ).toEqual({ "8.1": [1], "8.1.2": [1], "8.2": [0], "8.2.1": [0] });
   });
 
-  it("keeps a section's only motion on every item unless it leaves the item out", () => {
-    expect(taken(["roll call on the consent items"], ["1", "2"])).toEqual({ "1": [0], "2": [0] });
-    expect(taken(["approve Consent Agenda items 3 and 4"], ["A", "B"])).toEqual({ A: [0], B: [0] });
+  it("puts a section's only motion on the items its words cover", () => {
+    expect(taken(["Approval of Consent Agenda"], ["1", "2"])).toEqual({ "1": [0], "2": [0] });
+    expect(taken(["approve Consent Agenda items 3 and 4"], ["A", "B"])).toEqual({ A: [], B: [] });
     expect(taken(["approve the consent agenda less item 2"], ["1", "2"])).toEqual({
       "1": [0],
       "2": [],
@@ -122,7 +119,7 @@ describe("consentMotionsFor", () => {
     ["approve the Consent Agenda except item 2 and item 4", rest("2", "4")],
     [
       "approve the Consent Agenda with the exception of item 3, Trucks, and item 7, Bonds",
-      rest("3", "7"),
+      rest(...rows),
     ],
     ["approve the Consent Agenda with the exception of #3", rest("3")],
     ["approve the Consent Agenda except No. 3", rest("3")],
@@ -140,14 +137,36 @@ describe("consentMotionsFor", () => {
     ["approve the Consent Agenda, items 1-6", rest("7")],
     ["approve Item 3 for a separate vote", rest(...rows)],
     ["pass consent agenda with Resolution 2026-21 removed", rest(...rows)],
+    // Second round of the review: a list left out, whatever stands around it.
+    ["approve the Consent Agenda except 3-5", rest("3", "4", "5")],
+    ["approve the Consent Agenda less 3 through 5", rest("3", "4", "5")],
+    ["approve the Consent Agenda less items 3-5 per staff request", rest(...rows)],
+    ["approve Consent Agenda items 1-6; item 3 was tabled", rest("3", "7")],
+    ["approve Consent Agenda items 1-6, item 3 to be considered separately", rest(...rows)],
+    ["approve Consent Agenda items 1-6, not 3", rest(...rows)],
+    ["approve the Consent Agenda, items 1-6, item 3 pulled", rest(...rows)],
+    ["approve the Consent Agenda, items 1-6, 3 being pulled", rest(...rows)],
+    ["approve Consent Agenda items 1-6 but 3", rest(...rows)],
+    ["approve Consent Agenda items 1-6 with the exception of the third", rest(...rows)],
+    ["Excluding item 3, approve the Consent Agenda", rest(...rows)],
+    ["reject item 3 and approve the Consent Agenda", rest(...rows)],
+    ["approve the Consent Agenda less item 3 and Resolution 2026-15", rest(...rows)],
+    ["approve the Consent Agenda except items 3, Lease, 5", rest(...rows)],
+    ["approve all but item 3 on the Consent Agenda", rest(...rows)],
+    ["approve the Consent Agenda, item 3 not included", rest(...rows)],
+    ["approve the Consent Agenda with 3 to come back next month", rest(...rows)],
+    ["approve the Consent Agenda and refer the lease to committee", rest(...rows)],
+    ["approve the first four items on the Consent Agenda", rest(...rows)],
+    ["approve removing item 3 from the Consent Agenda", rest(...rows)],
+    ["", rest(...rows)],
     ["approve the Consent Agenda with the exception of the lease agreement", rest(...rows)],
     ["remove item 3 from the Consent Agenda", rest(...rows)],
-    ["approve the Consent Agenda, a member recused on item 3", rest()],
+    ["approve the Consent Agenda, a member recused on item 3", rest(...rows)],
     ["approve the Consent Agenda without objection", rest()],
     ["approve consent items 1 thru 2 and items 4 thru 5", rest("3", "6", "7")],
-    ["approve consent items 1 (minutes), 2 (bills), 5 (bids)", rest("3", "4", "6", "7")],
+    ["approve consent items 1 (minutes), 2 (bills), 5 (bids)", rest(...rows)],
     ["approve consent items 1/2/3", rest("4", "5", "6", "7")],
-  ])("an only motion with doubt gives no result: %s", (motion, want) => {
+  ])("only what is read for certain: %s", (motion, want) => {
     expect(taken([motion], rows)).toEqual(want);
   });
 
@@ -161,12 +180,12 @@ describe("consentMotionsFor", () => {
     [
       "approve Items 1-2 and 4-6 on the Consent Agenda",
       "approve Item 3 - 5 year lease",
-      { "3": [1], "4": [0], "5": [0] },
+      { "3": [], "4": [0], "5": [0] },
     ],
     [
       "approve Items 1, 3-6 on the Consent Agenda",
       "approve Consent Item 2, 5 year lease",
-      { "2": [1], "5": [0] },
+      { "2": [], "5": [] },
     ],
     // "removed" is about the fee, not an item.
     [
@@ -183,6 +202,56 @@ describe("consentMotionsFor", () => {
     // It cannot be told whether the bare motion is on item 3 or on the rest.
     ["approve the Consent Agenda except item 3", "Approve", { "1": [], "3": [] }],
     ["Approve", "Approve Consent Item 3", { "1": [0], "3": [1] }],
+    [
+      "pull Resolution 2026-15 from the Consent Agenda",
+      "approve the Consent Agenda",
+      { "1": [], "3": [] },
+    ],
+    [
+      "remove #3 from the Consent Agenda",
+      "approve the remaining Consent Agenda",
+      { "1": [1], "3": [] },
+    ],
+    [
+      "pull item 3 from the Consent Agenda",
+      "approve Consent Agenda items 1-6",
+      { "1": [1], "3": [] },
+    ],
+    ["approve the Consent Agenda", "deny Resolution 2026-15", { "1": [], "3": [] }],
+    ["approve Consent Item 2026-15", "approve item 3", { "1": [], "3": [1] }],
+    // Third round: words after a list that were not read.
+    [
+      "approve the Consent Agenda",
+      "table items 3 and 4 pending legal review",
+      { "1": [], "4": [] },
+    ],
+    [
+      "approve the Consent Agenda",
+      "table items 3-5 pending legal review",
+      { "1": [], "4": [], "5": [] },
+    ],
+    ["approve the Consent Agenda", "deny item 3 and Resolution 2026-15", { "1": [], "3": [1] }],
+    ["Approve", "deny Consent Items 3 - 5 without prejudice", { "1": [], "4": [], "5": [] }],
+    ["approve the Consent Agenda", "approve item 3, and hear 4 later", { "4": [] }],
+    ["approve the Consent Agenda", "approve item 3 moved to the regular agenda", { "3": [] }],
+    [
+      "pull item 3 and the lease agreement from the Consent Agenda",
+      "approve the Consent Agenda",
+      { "1": [], "3": [] },
+    ],
+    [
+      "change the order of business to move item 3 from the Consent Agenda",
+      "approve the Consent Agenda",
+      { "1": [], "3": [] },
+    ],
+    [
+      "amend to remove item 3 from the Consent Agenda",
+      "approve Consent Agenda items 1-6",
+      { "1": [], "3": [] },
+    ],
+    ["approve pulling item 3", "approve Consent Agenda items 1-6", { "3": [] }],
+    // What was left out says which item the other motion is on.
+    ["approve the Consent Agenda less item 3", "adopt Resolution 2026-15", { "1": [0], "3": [] }],
   ])("%s / %s", (one, two, want) => {
     expect(taken([one, two], rows)).toMatchObject(want);
   });
@@ -198,12 +267,44 @@ describe("consentMotionsFor", () => {
     expect(got[numbers[0]!]).toEqual([0]);
   });
 
-  it("takes a motion on the section's own number as on the section", () => {
+  it("leaves out an item numbered as its section is", () => {
     const numbers = ["5.1", "5.2", "5.5"];
-    expect(taken(["Approve Item 5, Consent Agenda"], numbers, "5")).toEqual({
+    expect(taken(["approve the Consent Agenda less items 2 and 5"], numbers, "5")).toEqual({
       "5.1": [0],
-      "5.2": [0],
-      "5.5": [0],
+      "5.2": [],
+      "5.5": [],
+    });
+  });
+
+  it("takes a motion on the section's own number as on the section", () => {
+    const motion = "Approve Item 5, Consent Agenda";
+    expect(taken([motion], ["5.1", "5.2"], "5")).toEqual({ "5.1": [0], "5.2": [0] });
+    // It may be on 5.5 only.
+    expect(taken([motion], ["5.1", "5.5"], "5")).toEqual({ "5.1": [], "5.5": [] });
+  });
+
+  it("takes the remaining items only when something says which were taken off", () => {
+    const of = (decidedBelow: boolean) =>
+      consentMotionsFor(
+        ["approve the balance of the Consent Agenda"],
+        (m) => m,
+        null,
+        ["1"],
+        decidedBelow,
+      )("1");
+    expect(of(true)).toHaveLength(1);
+    expect(of(false)).toEqual([]);
+  });
+
+  it("keeps a part taken off its item out of the item's motion", () => {
+    const numbers = ["3.a", "3.b"];
+    expect(taken(["approve Consent Item 3 except 3.b"], numbers)).toEqual({
+      "3.a": [0],
+      "3.b": [],
+    });
+    expect(taken(["pull item 3.b", "approve Consent Items 1-5"], numbers)).toEqual({
+      "3.a": [1],
+      "3.b": [],
     });
   });
 

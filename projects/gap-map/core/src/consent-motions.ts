@@ -21,8 +21,6 @@ const ENDS =
   /^(?:["'”’).,;:/(-]|$|\s+(?:["(&–-]|(?:and|or|on|in|of|by|with|for|from|through|thru|to|as|but|less|minus|except|excluding|until|is|are|was|were|be|which|separately|pulled|removed|tabled|held|back|together|separate|only)(?![a-z])))/i;
 const JOIN =
   /^["'”’).\s]*(?:\([^)]{0,60}\)\s*)?(?:(?:,|;|&|\/)\s*(?:and\s|&)?|and\s|(through|thru|to|-|–|—)(?=\s*["“(]?(?:\d|[a-z](?![a-z])|[ivx]{1,5}\.)))/i;
-const ITEMS =
-  /\b(?:items?|ite,)(?:(?<=,)|\b)(?:\s+(?:numbers?|nos?\b[.,]?|letters?))?(?=[\s"'“”‘’(#:.]*(?:\d|[a-z](?![a-z])|[ivx]{1,5}\.))/gi;
 
 /** The items a list after "item(s)" names, with ranges written out, and where it ends. `doubt`: a number that may be one. */
 function readList(text: string): { names: string[]; doubt: string[]; end: number } {
@@ -71,121 +69,195 @@ function readList(text: string): { names: string[]; doubt: string[]; end: number
   return { names, doubt, end };
 }
 
-/** Words that leave an item out of the motion, or send it elsewhere. */
-const OUT_WORDS =
-  "less|minus|except\\w*|exclud\\w*|remov\\w*|pull\\w*|without|absent|absence|withh[eo]ld\\w*|withdr[ae]w\\w*|delet\\w*|" +
-  "omit\\w*|strik\\w*|tabl(?:e|ed|ing)|postpon\\w*|defer\\w*|continu(?:e|ed|ing)|separate\\w*|individual\\w*|discuss\\w*|but not|not including|" +
-  "set aside|hold(?:ing)?|held (?:for|over|out|back)|request\\w*|mov(?:e|ed|ing)(?! (?:to|by|for|that)\\b)";
-const OUT = new RegExp(`\\b(?:${OUT_WORDS})\\b`, "i");
-/** Said of the item the words before name: "item (a) pulled for a separate vote". */
-const OUT_NEXT =
-  /^[^a-z]*(?:(?:to|be|is|was|are|were|for|further|consideration|voted|taken|considered|up|on|an?) )*(?:pulled|removed|tabled|separate\w*|individual\w*|discuss\w*|held|withheld|withdrawn|deleted|omitted|stricken|excluded|postponed|deferred|continued|moved|requested)\b/i;
-/** An idiom with one of those words that leaves nothing out. */
-const NOTHING_OUT =
-  /\b(?:without|no) (?:any )?(?:objections?|exceptions?|discussion|changes?|further \w+|reading\w*)\b/gi;
-/** An item only spoken of: "including the amendments to Item 9", "a member recused on item 3". */
-const ONLY_MENTIONED =
-  /\b(?:includ\w*|amend\w*|correct\w*|revis\w*|recus\w*|abstain\w*|conflict\w*)\b/i;
-
-/** The words between the motion's verb and its items: "approve the Consent Agenda Items 1-3". */
-const DIRECT =
-  /^\W*(?:motion )?(?:(?:is )?made )?(?:to )?(?:(\w+) )?(?:and (\w+) )?(?:(?:the|all|consent|agenda|calendar|docket|business|following|regular|for|of)\W+)*$/i;
-/** Acts that only take an item off the consent vote. */
+const MONTH =
+  "(?:january|february|march|april|may|june|july|august|september|october|november|december)";
+const DATE = `(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,? )?${MONTH} \\d{1,2}(?:st|nd|rd|th)? ?,?(?: \\d{4},?)?`;
+const LEAD = "(?:(?:a |the )?motion (?:(?:is |was )?made )?|moved |move (?=to ))?(?:to |for )?";
+/** An act that settles the items it names. */
+const ACT =
+  "(?:approv(?:e|ed|al)|adopt(?:ed|ion)?|accept(?:ed|ance)?|pass(?:ed)?|enact|ratify|grant|authorize|confirm|deny|reject|table|defer|postpone|continue|remand|refer)";
+const PLAIN_ACT =
+  "(?:approv(?:e|ed|al|ing)|adopt(?:ed|ion|ing)?|accept(?:ed|ance|ing)?|pass(?:ed)?|enact|combine and approve|move forward)(?: of)?";
+const AGENDA = "consent (?:agenda|calendar|docket)";
+/** Words after a motion's object that change nothing about which items it is on. */
+const PLAIN_TAIL = [
+  "(?:as )?(?:presented|submitted|written|printed|published|posted|amended|adjusted|present|stated|is|listed|recommended|proposed|read|shown|discussed|corrected|revised|noted)",
+  "as it has been presented",
+  "including (?:the )?(?:all )?sub-?items",
+  "including the amendments? to items? \\d{1,3}",
+  "(?:by|with) (?:a |an )?(?:unanimous|roll call|voice) (?:consent|vote)",
+  "without (?:any )?(?:objections?|exceptions?|discussion|changes?)",
+  "in its entirety",
+  "as a whole",
+  `(?:(?:on|of|in|from) the )?${AGENDA}`,
+  `(?:for|of|dated|until) (?:the )?${DATE}`,
+  "back to staff",
+].join("|");
+const TAIL = new RegExp(
+  `^(?:[\\s.,;:"'”’)]*(?:and )?(?:${PLAIN_TAIL})(?![a-z]))*[\\s.,;:"'”’)]*$`,
+  "i",
+);
+/** The whole section: "approve the April 7, 2026 Consent Calendar", "approve the items on the Consent Agenda". */
+const WHOLE = new RegExp(
+  `^\\W*${LEAD}${PLAIN_ACT} (?:the )?(?:entire |full |(?:balance|remainder|rest) of (?:the )?|remaining )?` +
+    `(?:${DATE} )?(?:(?:all )?(?:the )?items (?:on|in) (?:the )?)?(?:entire |remaining )?(?:(?:all )?consent (?:agendas?|calendar|docket)(?: items)?|(?:all )?consent items)(?![a-z])(?! *#?(?:numbers?|nos?|\\d))`,
+  "i",
+);
+/** The motion's title only, or said of itself: "Consent Agenda", "All items on the Consent Agenda were approved". */
+const TITLE = new RegExp(
+  `^\\W*(?:all (?:the )?items on )?(?:the )?${AGENDA}(?: (?:is|was|were) approved)?(?: as (?:presented|submitted|amended))?\\W*$`,
+  "i",
+);
+const BARE = new RegExp(`^\\W*${LEAD}(?:approv|adopt|accept|pass)(?:e|ed|al|ion)?(?![a-z])`, "i");
+/** Named items: "approve Consent Agenda Items", "table Item", "Consent Items". */
+const NAMED = new RegExp(
+  `^\\W*(?:${LEAD}(?:${ACT} (?:and ${ACT} )?|combine and approve )(?:the )?(?:following )?(?:(?:${AGENDA}|consent),? )?|consent )` +
+    "items?(?![a-z])(?: (?:numbers?|nos?[.,]?|letters?)(?![a-z]))?[\\s:.]*",
+  "i",
+);
+const ITEM_WORD =
+  "(?:(?:agenda )?(?:items?|ite,)(?: (?:numbers?|nos?[.,]*|letters?))?|numbers?|nos?\\.?,?|#)";
+/** What leaves items out, up to the first one: "less items", "with the exception of", "except #". */
+const LESS = new RegExp(
+  "^[\\s,;]*(?:(?:with |by )?(?:the )?(?:exceptions? of|removal of|absence of)|with [a-z. ]{1,40}? (?:removing|pulling|requesting(?: removal of)?)|" +
+    "(?:with )?(?:commissioner [a-z]{1,30}|an? (?:member|commissioner)) request(?:ed|ing)(?: removal of| to remove)?|(?:and )?(?:to )?(?:removing|remove|pulling|pull|tabling|table|deleting|omitting|withdrawing)|" +
+    `less|minus|except(?:ing)?(?: for)?|excluding|absent|without|but not|not including) (?:the )?(?:${ITEM_WORD}[\\s:.]*)?(?=["“'(#]*(?:\\d|[a-z](?![a-z])|[ivx]{1,5}\\.))`,
+  "i",
+);
+/** "with item (a) pulled for a separate vote", "with all festival agreements, items k and l pulled". */
+const WITH = new RegExp(`^[\\s,;]*(?:with|and move) (?:[a-z -]{1,60}, )?${ITEM_WORD}[\\s:.]*`, "i");
+const TAKEN_OFF =
+  "(?:(?:to )?be(?:ing)? |is |are |was |were )?(?:pulled|removed|tabled|withdrawn|deleted|omitted|excluded|held out|(?:voted|considered|taken|acted)(?: up| on)? (?:separately|individually))";
+const OFF_TAIL = new RegExp(
+  `^[\\s,;"'”’)]*(?:${TAKEN_OFF}|to the regular agenda|to (?:an )?action items?)?(?: (?:separately|individually|from the ${AGENDA}|for (?:an? |further )?(?:separate|individual)?\\s*(?:vote|consideration|discussion|action)))*[\\s.,;]*$`,
+  "i",
+);
+const BECOMES =
+  /^[\s,]*which (?:becomes|became|was pulled|was removed)(?: item)?(?: \d{1,3}[\w. ]{0,6})?[\s,.]*$/i;
+/** A motion that only takes items off the consent vote: "pull item 3 from the Consent Agenda". */
+const OFF = new RegExp(
+  `^\\W*${LEAD}(?:remove|pull|move|withdraw|delete|omit|consider|discuss|hold|separate|take) ${ITEM_WORD}[\\s:.]*`,
+  "i",
+);
 const TAKES_OFF =
-  /^(?:remov|pull|mov|delet|withh|withdr|consider|discuss|hold|separat|open|transfer|omit|strik|amend)/i;
-const APPROVES = /\b(?:approv|adopt|accept|pass|enact)\w*/i;
-const BARE_APPROVAL = /^\W*(?:motion )?(?:to )?(?:approv|adopt|accept|pass)\w*\W*(?:as \w+\W*)?$/i;
-const AMENDS = /^\W*(?:motion )?(?:to )?(?:approve (?:an|the) )?amend(?!ed)/i;
+  /\b(?:pull|remov|withdr|mov(?:e|ing) |tabl(?:e|ing)|delet|omit|separate|defer|postpon|strik)/i;
+/** No motion on any item. */
+const HOUSEKEEPING = /^\W*(?:to )?change the order of (?:business|the agenda)\b/i;
 
 export interface MotionScope {
   /**
    * named: only `names`. whole: the section but `out`. bare: "Approve", with no word on what.
-   * unclear: the section but something it does not number. other: not a motion on these items.
+   * off: takes `out` off the vote. none: no motion on items. unread: not understood to the end.
    */
-  kind: "named" | "whole" | "bare" | "unclear" | "other";
+  kind: "named" | "whole" | "bare" | "off" | "none" | "unread";
   names: string[];
-  /** Items the motion takes off the vote, or may. */
   out: string[];
+  /** Words after its one item were not read: they may be on another item too. */
+  partial?: boolean;
 }
 
-/** What a consent section's motion covers, by its own words. */
-export function consentMotionScope(motion: string): MotionScope {
-  const text = motion.replace(NOTHING_OUT, " ");
-  const lists: { names: string[]; start: number; end: number }[] = [];
-  const doubt: string[] = [];
-  let read = 0;
-  for (const m of text.matchAll(ITEMS)) {
-    if (m.index < read) continue;
-    const start = m.index + m[0].length;
-    const l = readList(text.slice(start));
-    if (l.names.length === 0) continue;
-    doubt.push(...l.doubt);
-    read = start + l.end;
-    lists.push({ names: l.names, start: m.index, end: read });
+/** Item lists up to the end of what they say: quoted titles are skipped, `rest` is what follows. */
+function readLists(text: string): { names: string[]; rest: string; sure: boolean } {
+  const names: string[] = [];
+  let rest = text;
+  let sure = true;
+  for (;;) {
+    const quoted = /^\s*["“]/.test(rest);
+    const l = readList(rest);
+    if (l.names.length === 0) return { names, rest, sure: false };
+    names.push(...l.names);
+    sure &&= l.doubt.length === 0;
+    rest = rest.slice(l.end);
+    // "c. Appointment to the Library Board": the title goes to its closing quote.
+    if (quoted && /^[.)]?\s+[^"”]/.test(rest)) rest = rest.replace(/^[^"”]*["”]?/, "");
+    const more = new RegExp(`^["'”’).\\s]*,?\\s*(?:and|&)?\\s*${ITEM_WORD}[\\s:.]*`, "i").exec(
+      rest,
+    );
+    if (!more || more[0].trim() === "") return { names, rest, sure };
+    rest = rest.slice(more[0].length);
   }
-  const first = lists[0];
-  const all = lists.flatMap((l) => l.names);
-  const scope = (kind: MotionScope["kind"], names: string[], out: string[]): MotionScope => ({
+}
+
+/** What a consent section's motion covers. Only a motion read from its first word to its last counts. */
+export function consentMotionScope(motion: string): MotionScope {
+  const text = motion.replace(/\s+/g, " ").trim();
+  const scope = (kind: MotionScope["kind"], names: string[] = [], out: string[] = []) => ({
     kind,
     names,
-    out: [...new Set([...out, ...doubt])],
+    out,
   });
-  const before = first ? text.slice(0, first.start) : text;
-  const direct = first ? DIRECT.exec(before) : null;
-  if (first && direct) {
-    const after = text.slice(first.end);
-    // "approve the Consent Agenda, item 3 to be voted on separately" is on the agenda, not item 3.
-    const agendaFirst = /\bconsent (?:agenda|calendar|docket)\W*[^\w\s]\W*$/i.test(before);
-    const takesOff = TAKES_OFF.test(direct[1] ?? "") || TAKES_OFF.test(direct[2] ?? "");
-    const apart = OUT_NEXT.test(after) || (lists.length === 1 && first.names.length === 1);
-    if (!agendaFirst || !apart) {
-      if (takesOff || OUT_NEXT.test(after)) return scope("other", [], all);
-      // Lists after a word that leaves out are left out; the others are named too.
-      const cut = OUT.exec(after);
-      const end = cut ? first.end + cut.index : Infinity;
-      const left = [
-        ...lists.filter((l) => l.start > end).flatMap((l) => l.names),
-        ...(cut ? loose(after.slice(cut.index)) : []),
-      ];
-      const names = lists.filter((l) => l.start < end).flatMap((l) => l.names);
+  if (HOUSEKEEPING.test(text) && !/\b(?:items?|from)\b|[#\d]/i.test(text)) return scope("none");
+  const off = OFF.exec(text);
+  if (off) {
+    const l = readLists(text.slice(off[0].length));
+    return l.sure && OFF_TAIL.test(l.rest) ? scope("off", [], l.names) : scope("unread");
+  }
+  const named = NAMED.exec(text);
+  const l = readLists(named ? text.slice(named[0].length) : "");
+  if (l.names.length > 0) {
+    if (!l.sure) return scope("unread");
+    const agendaToo = /\bconsent \w+\W*, *(?:agenda )?items?/i.test(named![0]);
+    if (TAIL.test(l.rest)) return scope("named", l.names);
+    if (OFF_TAIL.test(l.rest))
+      // "approve the Consent Agenda, item 3 to be voted on separately" is on the agenda as well.
+      return scope(agendaToo && l.names.length === 1 ? "whole" : "off", [], l.names);
+    const out = leftOut(l.rest);
+    if (out)
       return scope(
         "named",
-        [...new Set(names)].filter((n) => !left.includes(n)),
-        left,
+        l.names.filter((n) => !out.includes(n)),
+        out,
       );
-    }
+    // One item, then its title or what was said of it, unless a second act or item follows.
+    return l.names.length === 1 &&
+      !agendaToo &&
+      !/\b(?:items?|consent|rest|remain\w*|balance|others?)\b/i.test(
+        l.rest
+          .replace(new RegExp(`^\\W*(?:on|of|in|from) the ${AGENDA}`, "i"), "")
+          .replace(/\bline item\b/gi, ""),
+      ) &&
+      !new RegExp(
+        `^[^a-z]*(?:for |to |is |was |be )*(?:${TAKEN_OFF}|separate|held|not |moved|placed|sent|returned|taken|added)`,
+        "i",
+      ).test(l.rest)
+      ? { ...scope("named", l.names), partial: true }
+      : scope("unread");
   }
-  if (!APPROVES.test(text) || AMENDS.test(text))
-    return scope("other", [], OUT.test(text) ? all : []);
-  if (BARE_APPROVAL.test(text)) return scope("bare", [], []);
-  const cut = OUT.exec(text);
-  if (
-    !/\bconsent\b/i.test(first && !cut ? before : text) &&
-    !(first && cut && cut.index < first.start)
-  )
-    return scope("other", [], cut ? all : []);
-  if (cut) {
-    const out = [...new Set([...all, ...loose(text.slice(cut.index))])];
-    return out.length > 0 ? scope("whole", [], out) : scope("unclear", [], []);
-  }
-  const mentioned = lists.filter(
-    (l, i) => !ONLY_MENTIONED.test(text.slice(lists[i - 1]?.end ?? 0, l.start)),
-  );
-  return scope(
-    "whole",
-    [],
-    mentioned.flatMap((l) => l.names),
-  );
+  if (TITLE.test(text)) return scope("whole");
+  const whole = WHOLE.exec(text) ?? BARE.exec(text);
+  if (!whole) return scope("unread");
+  const rest = text.slice(whole[0].length);
+  if (TAIL.test(rest)) return scope(/\bconsent\b/i.test(whole[0]) ? "whole" : "bare");
+  // "as presented except for item 6.7"
+  const said = new RegExp(`^(?:[\\s,]*(?:${PLAIN_TAIL})(?![a-z]))*`, "i").exec(rest)![0];
+  const out = leftOut(rest.slice(said.length));
+  const noObject =
+    !/\bconsent\b/i.test(whole[0]) &&
+    /^\W*(?:and |to )*(?:remov|pull|tabl|delet|omit|withdr)/i.test(rest);
+  return out && !noObject ? scope("whole", [], out) : scope("unread");
 }
 
-/** Every number after a word that leaves out, with or without "item": "except #3 and 5.3". */
-function loose(text: string): string[] {
-  const out: string[] = [];
-  for (const m of text.matchAll(
-    /(?<![\w$.])\d{1,3}(?!\d)(?:\.\d{1,3}(?!\d))*(?:\.?[a-z](?![a-z])| [A-Z](?![A-Za-z0-9]))?/gi,
-  ))
-    out.push(canon(m[0]));
-  return out;
+/** The items left out by the words after a motion's object, or null when they are not all read. */
+function leftOut(text: string): string[] | null {
+  const less = LESS.exec(text);
+  if (less) {
+    const l = readLists(text.slice(less[0].length));
+    return l.sure && (TAIL.test(l.rest) || OFF_TAIL.test(l.rest) || BECOMES.test(l.rest))
+      ? l.names
+      : null;
+  }
+  const withItems =
+    WITH.exec(text) ?? new RegExp(`^[\\s,;]*(?:and )?${ITEM_WORD}[\\s:.]*`, "i").exec(text);
+  if (!withItems || withItems[0].trim() === "") return null;
+  const l = readLists(text.slice(withItems[0].length));
+  // "with item (i), the Minutes of June 11, 2026, pulled for a separate vote"
+  const rest =
+    l.names.length === 1
+      ? l.rest.replace(/^\)?, (?:the|an?) [^;]{1,200}, (?=pulled |removed |tabled )/i, " ")
+      : l.rest;
+  return l.sure && rest.trim() !== "" && !/^[\s.,;]*$/.test(rest) && OFF_TAIL.test(rest)
+    ? l.names
+    : null;
 }
 
 /** An item's number as its parts, and how many of them are the section's own. */
@@ -226,48 +298,84 @@ function fits(name: string, section: string | null, numbers: readonly string[]):
 
 /**
  * The motions of a consent section that decided one item. `numbers` are the outline numbers printed
- * under the section. The section's only motion is on every item unless its words say otherwise.
+ * under the section; `decidedBelow`: one of those rows has a motion of its own.
  */
 export function consentMotionsFor<T>(
   motions: readonly T[],
   nameOf: (motion: T) => string | null,
   section: string | null,
   numbers: readonly string[],
+  decidedBelow = false,
 ): (number: string | null) => T[] {
-  const own = section ? canon(section).split(".") : [];
-  const scopes = motions.map((motion) => {
-    const text = nameOf(motion) ?? "";
-    const s = consentMotionScope(text);
-    const out = new Set(s.out.filter((n) => n !== own.join(".")));
-    let kind = s.kind;
-    // "Approve Item 5, Consent Agenda" as section 5's only motion is on the section.
-    const itself =
-      motions.length === 1 &&
-      s.names.length === 1 &&
-      [own.join("."), own.at(-1)].includes(s.names[0]);
-    const names = new Set(s.names);
-    if (kind === "named" && (itself || !s.names.some((n) => fits(n, section, numbers))))
-      kind = out.size === 0 && motions.length === 1 ? "whole" : "other";
-    // It leaves out something not numbered as these items are.
-    if (kind === "whole" && s.out.length > 0 && ![...out].some((n) => fits(n, section, numbers)))
-      kind = "unclear";
-    return { motion, kind, names, out };
-  });
-  const only = scopes.length === 1 ? scopes[0]! : null;
-  if (only?.kind === "other" && only.out.size === 0 && !OUT.test(nameOf(only.motion) ?? ""))
-    return () => [...motions];
+  const sectionParts = section ? canon(section).split(".") : [];
+  const scopes = motions
+    .map((motion) => ({ motion, text: nameOf(motion) ?? "" }))
+    // A motion with no words says nothing of its items.
+    .filter(({ text }) => motions.length === 1 || text.trim() !== "")
+    .map(({ motion, text }) => {
+      const s = consentMotionScope(text);
+      const names = new Set(s.names);
+      const out = new Set(s.out);
+      const listed = [...names, ...out];
+      let kind = s.kind;
+      if (listed.length > 0 && !listed.every((n) => fits(n, section, numbers))) kind = "unread";
+      // "Approve Item 5, Consent Agenda", the only motion of section 5, is on the section.
+      if (
+        motions.length === 1 &&
+        s.kind === "named" &&
+        s.names.length === 1 &&
+        [sectionParts.join("."), sectionParts.at(-1)].includes(s.names[0]) &&
+        /\bconsent\b/i.test(text)
+      )
+        // Unless a row under it ends in the same number (5.5).
+        kind = numbers.some((n) => canon(n).split(".").at(-1) === sectionParts.at(-1))
+          ? "unread"
+          : "whole";
+      return { motion, text, kind, names, out, partial: s.partial === true };
+    })
+    .filter((s) => s.kind !== "none");
+  const off = new Set(scopes.flatMap((s) => (s.kind === "off" ? [...s.out] : [])));
   const left = new Set(scopes.flatMap((s) => [...s.out]));
   const whole = scopes.filter((s) => s.kind === "whole" || s.kind === "bare");
-  // "Approve" beside a motion that leaves items out may be on those items or on all.
-  const unclear =
-    scopes.some((s) => s.kind === "unclear") ||
-    (whole.some((s) => s.kind === "bare") && whole.some((s) => s.out.size > 0));
+  // Beside a motion not understood, or "Approve" beside one that leaves items out, a motion on the
+  // whole section may not have decided this item.
+  // But a whole-section motion that lists what it leaves out says where one more motion belongs.
+  const unread = scopes.filter((s) => s.kind === "unread");
+  const named = scopes.filter((s) => s.kind === "named");
+  const leftByWhole = new Set(whole.flatMap((s) => [...s.out]));
+  const apart = [...leftByWhole].filter((n) => !named.some((s) => s.names.has(n)));
+  // An item taken off in words not read may still stand in a list.
+  const onConsent = unread.some((s) => /\bconsent\b/i.test(s.text));
+  const takenOff = onConsent || unread.some((s) => TAKES_OFF.test(s.text));
+  const doubt =
+    named.some((s) => s.partial && ![...s.names].every((n) => leftByWhole.has(n))) ||
+    // "The remaining items", with nothing that says which were taken off.
+    (!decidedBelow &&
+      left.size === 0 &&
+      named.length === 0 &&
+      whole.some((s) => /\b(?:remain\w*|balance|remainder|rest)\b/i.test(s.text))) ||
+    onConsent ||
+    unread.length > apart.length ||
+    (whole.some((s) => s.kind === "bare") && left.size > 0);
   return (number) => {
-    const named = scopes.filter(
-      (s) => s.kind === "named" && number !== null && isNamed(number, section, s.names),
-    );
-    if (named.length > 0) return named.map((s) => s.motion);
-    if (unclear || (number === null ? left.size > 0 : isNamed(number, section, left))) return [];
+    if (number !== null) {
+      const own = named.filter(
+        (s) => isNamed(number, section, s.names) && !isNamed(number, section, s.out),
+      );
+      // Taken off the vote, then in a list again: only a motion on it alone is surely its own.
+      const mine = own
+        .filter((s) => s.names.size === 1 || (!takenOff && !isNamed(number, section, off)))
+        .filter(
+          (s) =>
+            ![...off].some(
+              (o) =>
+                [...s.names].some((n) => o.startsWith(`${n}.`)) &&
+                isNamed(number, section, new Set([o])),
+            ),
+        );
+      if (named.some((s) => isNamed(number, section, s.names))) return mine.map((s) => s.motion);
+    }
+    if (doubt || (number === null ? left.size > 0 : isNamed(number, section, left))) return [];
     return whole.map((s) => s.motion);
   };
 }

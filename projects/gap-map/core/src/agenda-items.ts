@@ -2607,8 +2607,18 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
       const kids = Array.isArray(x.childItems) ? x.childItems : [];
       return [...(number ? [number] : []), ...numbersUnder(kids, number)];
     });
-  const inheritFrom = (ms: unknown[], section: string | null, numbers: string[]): Inherited =>
-    consentMotionsFor(ms, (m) => str(obj(m).motionName), section, numbers);
+  const decidedUnder = (rows: unknown[]): boolean =>
+    rows.some((raw) => {
+      const x = obj(raw);
+      return motionsOf(x).length > 0 || (Array.isArray(x.childItems) && decidedUnder(x.childItems));
+    });
+  const inheritFrom = (
+    ms: unknown[],
+    section: string | null,
+    numbers: string[],
+    decidedBelow = false,
+  ): Inherited =>
+    consentMotionsFor(ms, (m) => str(obj(m).motionName), section, numbers, decidedBelow);
   const walk = (
     list: unknown[],
     section: string | null,
@@ -2730,7 +2740,9 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
         // Rows nested under an item sit under that item as the agenda prints them (Amarillo's
         // "4.1" under "4. Discussion Items", not the outer "Call to Order").
         const from =
-          mine.length > 0 ? inheritFrom(mine, number, numbersUnder(kids, number)) : inherited;
+          mine.length > 0
+            ? inheritFrom(mine, number, numbersUnder(kids, number), decidedUnder(kids))
+            : inherited;
         walk(kids, name ?? section, number, from, !isSection);
       }
     }
