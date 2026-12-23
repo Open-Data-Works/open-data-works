@@ -16,6 +16,9 @@
 //   node projects/gap-map/scripts/fact-video-page.mjs --page page.html --mark marks.json --out page.html
 //       (marks.json: {"<fact id>": {"status": "do_not_post" | "wait" | "note", "why": "one line"}}:
 //        shows the mark on that video's card; the video stays, and its fact is never picked again)
+//   node projects/gap-map/scripts/fact-video-page.mjs --page page.html --posted posted.json --out page.html
+//       (posted.json: {"<fact id>": {"date": "YYYY-MM-DD", "where": "..."}}: records what a person
+//        says they posted; nothing here posts)
 //   node projects/gap-map/scripts/fact-video-page.mjs --new --add DIR/manifest.json --urls urls.json
 //       --out page.html   (a brand-new page only: never republish it over the live page)
 //
@@ -25,6 +28,7 @@ import {
   appendToReviewQueue,
   emptyReviewQueue,
   markReviewQueue,
+  recordPosted,
   readReviewQueue,
   reviewPageHtml,
   reviewQueueHistory,
@@ -87,8 +91,10 @@ if (add) {
 }
 
 const mark = option(args, "mark", undefined);
+const posted = option(args, "posted", undefined);
+if ([add, mark, posted].filter(Boolean).length > 1)
+  fail("--add, --mark and --posted are separate runs");
 if (mark) {
-  if (add) fail("--mark and --add are separate runs");
   const out = option(args, "out", undefined);
   if (!out) fail("--out PATH is required with --mark");
   const marks = JSON.parse(readFileSync(mark, "utf8"));
@@ -100,4 +106,17 @@ if (mark) {
   }
   writeFileSync(out, reviewPageHtml(queue));
   process.stdout.write(`marked ${Object.keys(marks).length} -> ${out}\n`);
+}
+
+if (posted) {
+  const out = option(args, "out", undefined);
+  if (!out) fail("--out PATH is required with --posted");
+  const postings = JSON.parse(readFileSync(posted, "utf8"));
+  try {
+    queue = recordPosted(queue, postings);
+  } catch (err) {
+    fail(err.message);
+  }
+  writeFileSync(out, reviewPageHtml(queue));
+  process.stdout.write(`recorded ${Object.keys(postings).length} posted -> ${out}\n`);
 }

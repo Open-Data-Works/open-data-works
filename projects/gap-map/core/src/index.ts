@@ -1616,6 +1616,7 @@ export {
   appendToReviewQueue,
   emptyReviewQueue,
   markReviewQueue,
+  recordPosted,
   readReviewQueue,
   reviewPageHtml,
   reviewQueueHistory,
