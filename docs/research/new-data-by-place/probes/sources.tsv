@@ -1,0 +1,27 @@
+file	after download	url
+raw/ny-tax.csv	as is	https://data.ny.gov/resource/iq85-sdzs.csv?$limit=1000000
+raw/ct-mill.csv	as is	https://data.ct.gov/resource/emyx-j53e.csv?$limit=1000000
+raw/tx-cityrates.xlsx	as is	https://comptroller.texas.gov/taxes/property-tax/docs/2025-city-rates-levies.xlsx
+raw/tx-countyrates.xlsx	as is	https://comptroller.texas.gov/taxes/property-tax/docs/2025-county-rates-levies.xlsx
+x/city_property_tax_levy_rates_by_fiscal_year_1094_rows.csv	unzip	https://idh-be.iowa.gov/api/v1/datasets/1094/rows.csv
+raw/wi-rev24.xlsx	as is	https://www.revenue.wi.gov/SLFReportscotvc/CMREB2024.xlsx
+x/ny/2024_*.csv	unzip	https://wwe1.osc.state.ny.us/localgov/findata/level3zip/2024_all_classes.zip
+raw/ca-rev24.csv	as is	https://bythenumbers.sco.ca.gov/resource/ky7j-fsk5.csv?$limit=100000
+raw/ct-indic.csv2	as is	https://data.ct.gov/resource/ej6f-y2wf.csv?$limit=100000
+raw/fsms25.xlsx	as is	https://www.osc.ny.gov/files/local-government/fiscal-monitoring/2025/excel/2025-munis-summary.xlsx
+raw/pa-table23.xlsx	as is	https://www.paauditor.gov/wp-content/uploads/Table_1_2023.xlsx
+raw/pa-distress26.xlsx	as is	https://www.paauditor.gov/wp-content/uploads/2026_DISTRESS_SCORE_REPORT-as-of-11.24.2026.xlsx
+raw/ca-citynpl.csv	as is	https://bythenumbers.sco.ca.gov/resource/83vk-3ee7.csv?$limit=100000
+raw/ct-pension.csv	as is	https://data.ct.gov/resource/73q3-sgr8.csv?$limit=1000000
+raw/ppd.csv	as is	https://publicplansdata.org/api/?q=QVariables&variables=fy,PlanName,StateAbbrev,ActFundedRatio_GASB,GovtName,AdministeringGovt&filterfystart=2023&filterfyend=2024&format=csv
+raw/tx-debtiss.csv	as is	https://data.texas.gov/resource/3qmf-seku.csv?$limit=1000000
+x/CSV/PLS_FY24_AE_pud24i.csv	unzip	https://www.imls.gov/sites/default/files/2026-06/pls_fy2024_csv.zip
+x/2024_EAVS_for_Public_Release_nolabel_V2.csv	unzip	https://www.eac.gov/sites/default/files/2026-02/2024_EAVS_for_Public_Release_nolabel_V2_csv.zip
+x/Govt_Units_2022_Final.xlsx	unzip	https://www2.census.gov/programs-surveys/gus/datasets/2022/govt_units_2022.ZIP
+x/eia/Sales_Ult_Cust_2025.xlsx	unzip	https://www.eia.gov/electricity/data/eia861/zip/f8612025.zip
+raw/sba22.xlsx	as is	https://data.sba.gov/sites/default/files/distribution/SBA-ODA-2022-09-002/sba_disaster_loan_data_fy22.xlsx
+raw/nyosc-tax26.xlsx	as is	https://www.osc.ny.gov/files/local-government/data/excel/2026-local-governments.xlsx
+raw/nyosc-tax24.xlsx	as is	https://www.osc.ny.gov/files/local-government/data/excel/2024-local-governments.xlsx
+raw/mn-cert26.xlsx	as is	https://www.revenue.state.mn.us/sites/default/files/2026-02/2026-certified-levies-website.xlsx
+raw/nj26-<County>2026.xlsx, one per county; Essex and Monmouth 2025	as is	https://www.nj.gov/treasury/taxation/lpt/absractratables/<County>2026.xlsx
+raw/wi-tvc25.xlsx	as is	https://www.revenue.wi.gov/SLFReportscotvc/tvc25.xlsx

@@ -46,6 +46,31 @@ export interface Section {
   quiet?: QuietBody[];
   /** Meetings only: what is scheduled ahead. */
   upcoming?: UpcomingSummary;
+  /**
+   * Meetings only: the latest meetings listed on the government's own website, when we hold none
+   * from a platform (`status` is then "none"); null otherwise.
+   */
+  own_site?: OwnSiteMeetings | null;
+}
+
+/** Meetings read from a government's own meetings page. Board and title are left out: unchecked. */
+export interface OwnSiteMeetings {
+  /** The pages that list the meetings below, each with the day we read it. */
+  pages: { url: string; read_at: string | null }[];
+  meetings: OwnSiteMeeting[];
+}
+
+export interface OwnSiteMeeting {
+  date: string;
+  agenda_url: string | null;
+  minutes_url: string | null;
+  video_url: string | null;
+  /** Dated after today. */
+  upcoming: boolean;
+  /** How it was checked: MEETING_READINGS (meetings-links.ts). */
+  reading: string;
+  /** The oldest day its links were checked (YYYY-MM-DD). */
+  links_checked_on: string;
 }
 
 export type Holding = "read" | "linked";

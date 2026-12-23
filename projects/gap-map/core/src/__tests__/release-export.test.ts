@@ -50,9 +50,9 @@ describe("RELEASE_COLUMNS", () => {
         expect.arrayContaining([`${c}_status`, `${c}_url`, `${c}_last_verified`]),
       );
     expect(new Set(RELEASE_COLUMNS).size).toBe(RELEASE_COLUMNS.length);
-    expect(RELEASE_COLUMNS.length).toBe(15 + 3 * ESSENTIAL_CATEGORIES.length + 3);
-    // The answer columns come last, so every earlier column keeps its place.
-    expect(RELEASE_COLUMNS.slice(-3)).toEqual([...ANSWER_COLUMNS]);
+    expect(RELEASE_COLUMNS.length).toBe(15 + 3 * ESSENTIAL_CATEGORIES.length + 3 + 1);
+    // New columns go last, so every earlier column keeps its place.
+    expect(RELEASE_COLUMNS.slice(-4)).toEqual([...ANSWER_COLUMNS, "meetings_platform"]);
   });
 
   it("carries no private provenance or contact columns", () => {

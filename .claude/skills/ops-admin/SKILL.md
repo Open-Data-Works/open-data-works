@@ -529,6 +529,9 @@ its sentence there. Never add a cookie, an IP, a user agent or a full URL to an 
   `not_configured` (no destination wired), or `failed` (logged `error_kind: analytics_report`).
   The report also quotes the latest `flow_runs` row of flow `nightly_files` (the nightly file job)
   from the last 36 hours, when the job records one.
+- **Removed names:** the same daily run checks every name removed on request (`takedownsToCheck`). One
+  that may show again is listed in the email, by meeting id only, even on a day with no events, and
+  logged as `error_kind: takedown_check`. What to do: `nightly-export` skill.
 - **Wiring:** the destination address is the GitHub secret `ANALYTICS_EMAIL_TO`; CI
   (`.github/scripts/wire-report-email.mjs`) fills `destination_address` and `REPORT_TO` at deploy, or
   removes the binding when the secret is unset. `REPORT_FROM` (wrangler.toml `[vars]`) must be an address

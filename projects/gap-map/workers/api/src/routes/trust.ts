@@ -17,9 +17,9 @@
 //
 // Private individuals (rulings/odw-no-private-names): the stored bytes are whole platform answers
 // and documents, which can name private people, so they stay behind the admin key even when the
-// pages are public; receipts give their sha256, size, fetch date and official link instead. A
-// receipt of an agenda item a pilot row cites prints that row's redacted quote, never the
-// platform's title, file number, action or motion text.
+// pages are public; receipts give their sha256, size, fetch date and official link instead. An
+// agenda item's own text shows as published; in the "names" setting (core/src/screen-mode.ts), an
+// item a pilot row cites prints that row's redacted quote instead.
 import { Hono, type MiddlewareHandler } from "hono";
 import { html, raw } from "hono/html";
 import type { HtmlEscapedString } from "hono/utils/html";

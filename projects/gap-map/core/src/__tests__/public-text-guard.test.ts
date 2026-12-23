@@ -74,7 +74,12 @@ const TEXT_SITES: Record<string, Site> = {
   "core/src/findings.ts#F5_ROLL_CALLS": { raw: { title: 1 }, internal: COUNTS },
   "core/src/findings.ts#CITY_COUNCIL_BODY": { raw: { body: 11 }, internal: WHERE },
   "core/src/findings.ts#FINDINGS": { raw: { motion: 3, title: 7 }, internal: COUNTS },
+  "core/src/meetings-page.ts#governmentPageExtractions": {
+    raw: { body: 1, title: 1 },
+    internal: "read for the export's gate; the place page drops both (public-site.test.ts)",
+  },
   "core/src/meetings-page.ts#insertRows": { raw: { body: 1, title: 1 }, internal: LOADER },
+  "core/src/meetings-page.ts#storePageRows": { raw: { body: 1, title: 1 }, internal: LOADER },
   "core/src/meetings-page.ts#listPageExtractions": {
     raw: { body: 1, title: 1 },
     internal:
