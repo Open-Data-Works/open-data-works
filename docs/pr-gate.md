@@ -71,6 +71,15 @@ reading each new name, add it with
 `node scripts/topic-names.mjs --add "<topic>|<name>|<kind>"`; without `--add` it prints the names
 not reviewed yet.
 
+## The turnout data
+
+`projects/gap-map/workers/api/src/data/voter-turnout.json` is generated JSON too. It holds the federal
+election survey's own row names, and the screen takes a few places for people. A flagged text in
+**that one file** passes only when it is, letter for letter, in
+`scripts/turnout-places-reviewed.json` (`scripts/pr-gate-turnout.mjs`). Each entry says why it is a
+place. A person is never entered. Anything else flagged there still stops the push, and secrets, ids
+and emails have no exception.
+
 ## Before a push
 
 The `pre-push` hook (`lefthook.yml`) runs `pr-gate.mjs` on the branch's committed lines and stops the
