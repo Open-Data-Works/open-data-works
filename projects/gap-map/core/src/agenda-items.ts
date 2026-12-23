@@ -4266,7 +4266,7 @@ export interface AgendaMeetingsQuery {
  * earlier one refused stays refused, so those PDFs are not downloaded again.
  */
 export const AGENDA_PDF_REFUSALS_STAND: Readonly<Record<string, readonly string[]>> = {
-  "agenda-pdf/2026-12-24.4": ["agenda-pdf/2026-12-24.1"],
+  "agenda-pdf/2026-12-24.5": ["agenda-pdf/2026-12-24.1", "agenda-pdf/2026-12-24.4"],
 };
 
 /**
