@@ -22,6 +22,7 @@ import { ByteWriter, ParquetWriter, schemaFromColumnData } from "hyparquet-write
 import { withPublishDecisions } from "./meetings-links.js";
 import { listPageExtractions } from "./meetings-page.js";
 import { nameScreenStatus } from "./name-screen-run.js";
+import { NAME_SCREEN_VERSION } from "./public-title.js";
 import {
   NIGHTLY_FILE_NAMES,
   NIGHTLY_FORMATS,
@@ -196,6 +197,8 @@ export interface NightlyRunState {
   built_at: string;
   fingerprint: NightlyFingerprint;
   force: boolean;
+  /** The private-name rules its rows are read under; a run from before a rule change is dropped. */
+  name_screen?: string;
   stage: "collect" | "pack" | "publish";
   tables: Record<string, TableProgress>;
   files: NightlyFileInfo[];
@@ -319,7 +322,8 @@ export async function runNightlyStep(
   if (held && Date.parse(held.state.lease_until) > now.getTime()) return { status: "busy" };
   const tooOld = held && now.getTime() - Date.parse(held.state.built_at) > RUN_MAX_AGE_MS;
   const tooManyAttempts = held && (held.state.attempts ?? 0) >= MAX_STEP_ATTEMPTS;
-  if (held && (tooOld || tooManyAttempts)) {
+  const oldRules = held && held.state.name_screen !== NAME_SCREEN_VERSION;
+  if (held && (tooOld || tooManyAttempts || oldRules)) {
     // Drop the run; its dated files go too unless that date is already the publication.
     await cleanUp(bucket, held.state, !(await isPublished(bucket, held.state.date)));
     const date = held.state.date;
@@ -330,7 +334,9 @@ export async function runNightlyStep(
         date,
         reason: tooOld
           ? "older than a day"
-          : `${MAX_STEP_ATTEMPTS} steps started without one finishing`,
+          : oldRules
+            ? "started under older private-name rules"
+            : `${MAX_STEP_ATTEMPTS} steps started without one finishing`,
       };
   }
 
@@ -433,6 +439,7 @@ async function startRun(
     built_at: builtAt,
     fingerprint,
     force,
+    name_screen: NAME_SCREEN_VERSION,
     stage: "collect",
     tables: Object.fromEntries(
       SOURCES.map((s) => [s.table.name, { cursor: null, parts: 0, rows: 0, done: false }]),

@@ -9,6 +9,9 @@
 //       --platform civicclerk|escribe|legistar|agendacenter [--field cancelled] [--apply] [--after-id 0]
 //       [--limit 200] [--max-pages N] [--max-minutes 110] [--samples FILE]
 //
+// A body or title that changes puts its agenda items' titles under review: run
+// agenda-name-screen.mjs --apply right after (the nightly export waits for it).
+//
 // Without --apply it is a dry run: meetings that would change, and sample rows. --samples FILE
 // appends every sample row the pages return (JSON lines), for hand checks. A run stopped by
 // --max-minutes or --max-pages prints nextAfterId: pass it back as --after-id to resume.

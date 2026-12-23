@@ -20,6 +20,7 @@ import type { VendorCategory } from "./vendors.js";
 import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import { isGoverningBodyName } from "./governing-body-names.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
+import { screenMeetingName } from "./name-screen.js";
 import { fiscalYearEnded, listedFinanceDollars } from "./census-finance.js";
 import { OPIOID_SOURCES } from "./opioid-payments.js";
 import {
@@ -607,6 +608,19 @@ const MEETINGS_FROM = `FROM meetings m
 const MEETING_COLUMNS = `m.meeting_date date, COALESCE(m.body, m.title) body, m.title,
   m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform`;
 
+/** A meeting's body on the page, which always prints one: a name with nothing left is "Meeting". */
+const shownBody = (body: string | null, title: string | null = null): string =>
+  screenMeetingName(body, title) ?? "Meeting";
+
+/** A meeting's body and title as shown: private names, phones and emails masked. */
+function screenMeetingRow<R extends Row>(r: R): R {
+  const text = (v: unknown) => (typeof v === "string" ? v : null);
+  const out: Row = { ...r };
+  if ("body" in r) out["body"] = shownBody(text(r["body"]), text(r["title"]));
+  if ("title" in r) out["title"] = screenMeetingName(text(r["title"]), text(r["body"]));
+  return out as R;
+}
+
 /**
  * The meetings the government page lists: the most recent past ones first (newest first), then
  * at most MEETINGS_UPCOMING_SHOWN upcoming ones (soonest first), MEETINGS_SHOWN in all. `rows`
@@ -905,10 +919,13 @@ export async function governmentProfile(
   const total = rowsOf<{ n: number; read_at: string | null }>(mCount)[0];
   const meetingSources = rowsOf<SummarySourceRow>(mAll);
   const platform = meetingSources[0];
-  const meetingRows = shownMeetings(rowsOf<Row & { upcoming: number }>(mRows));
-  const nextMeeting = rowsOf<{ date: string; body: string }>(mNext)[0] ?? null;
+  const meetingRows = shownMeetings(rowsOf<Row & { upcoming: number }>(mRows)).map(
+    screenMeetingRow,
+  );
+  const next = rowsOf<{ date: string; body: string }>(mNext)[0];
+  const nextMeeting = next ? screenMeetingRow(next) : null;
   const summary = summarizeMeetings(
-    rowsOf<MeetingGroupRow>(mGroups),
+    rowsOf<MeetingGroupRow>(mGroups).map((g) => ({ ...g, body: shownBody(g.body) })),
     meetingSources,
     today,
     isGoverningMeetingBody,
@@ -1249,7 +1266,7 @@ export async function governmentMeetings(
   ]);
   const rows = rowsOf<Row & { source_id: number }>(all);
   const truncated = rows.length > EXPORT_MEETINGS_MAX;
-  const list = rows.slice(0, EXPORT_MEETINGS_MAX);
+  const list = rows.slice(0, EXPORT_MEETINGS_MAX).map(screenMeetingRow);
   const strip = ({ source_id: _s, ...r }: Row & { source_id: number }): Row => r;
   const ahead = list.filter((r) => String(r["date"]) > today).reverse();
   const held = list.filter((r) => String(r["date"]) <= today);
@@ -1624,7 +1641,7 @@ async function allMeetings(db: D1Database, id: string): Promise<Row[]> {
     )
     .bind(id)
     .all<Row>();
-  return results;
+  return results.map(screenMeetingRow);
 }
 
 /** A section's export rows; an empty section exports one row saying what was checked. */

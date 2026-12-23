@@ -88,7 +88,7 @@ describe("publicTitleSql", () => {
   it("fails closed for unscreened rows and rejects odd aliases", () => {
     const sql = publicTitleSql("i");
     expect(sql).toContain("[title under review]");
-    expect(sql).toContain("i.name_screen = 'names-v2'");
+    expect(sql).toContain("i.name_screen NOT IN ('names-v2', 'names-v3')");
     expect(() => publicTitleSql("i; DROP")).toThrow();
   });
 });
