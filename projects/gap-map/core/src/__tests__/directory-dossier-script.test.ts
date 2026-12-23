@@ -1,7 +1,7 @@
 // End to end: scripts/directory-dossier.mjs against a local api and a local site, no network and
 // no admin key. It reads robots.txt first, fetches each URL once per run (the county's homepage is
 // shared by two governments), never writes to the api, and auto-skips only the walled government.
-// Puts a build of core in a temporary copy of the tree, as essentials-scripts.test.ts does.
+// Puts a build of core in a temporary copy of the tree, as script-run.ts does.
 import { spawn } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";

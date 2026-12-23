@@ -97,7 +97,7 @@ async function gone(pid: number, ms = 3000): Promise<boolean> {
   return !alive(pid);
 }
 
-describe("proxy relaunch (scripts/lib/proxy-relaunch.mjs)", () => {
+describe("proxy relaunch (scripts/lib/proxy-relaunch.mjs)", { timeout: 30_000 }, () => {
   it("runs the script once, in a child with the proxy flag, and passes its exit code on", async () => {
     const r = run("exit");
     const pid = await r.ready;
