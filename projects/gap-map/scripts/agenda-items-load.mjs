@@ -50,12 +50,16 @@
 // challenge page) is recorded as a fetch failure and never worked around; no cookie or credential
 // is ever sent. Different hosts are read side by side (--hosts at a time), one request at a time
 // per host; every Legistar tenant is on webapi.legistar.com, so Legistar is read one request at a
-// time overall. A platform that refuses REFUSALS_TO_STOP clients in a row (core RefusalStop) is asked
-// no more in this run: the rest stays pending and the script exits 1. One refusing city never trips it.
+// time overall. A platform that refuses us (core platform-refusal.ts: REFUSALS_TO_STOP clients in a
+// row) is asked no more in this run: that is recorded
+// once, for the platform, the rest stays pending and the script exits 1. A meeting's own refusal is
+// recorded only once the platform has answered another after it, and until then its city's other
+// meetings wait. One refusing city never trips it.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
+import { endRefusals, refusalOf, robotsRefusal, pageServed } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
   allowed,
@@ -73,7 +77,6 @@ import {
   MAX_AGENDA_PDF_BYTES,
   MAX_LISTING_PAGES,
   MAX_MEETING_RESPONSE_BYTES,
-  REFUSALS_TO_STOP,
   RefusalStop,
   agendaItemsUrl,
   civicClerkWindowUrl,
@@ -261,7 +264,7 @@ async function fetchRaw(url, accept, post, binary = false) {
   }
 }
 
-async function robotsFor(origin) {
+async function robotsFor(origin, p) {
   if (robotsByHost.get(origin)?.until < Date.now()) robotsByHost.delete(origin);
   if (!robotsByHost.has(origin)) {
     // After a refused robots.txt it is asked for again: no sooner than any other request.
@@ -271,11 +274,12 @@ async function robotsFor(origin) {
     // No answer is a request too: the next one, here or at the vendor's next city, waits for it.
     lastHitByHost.set(origin, Date.now());
     if (!r) return null;
+    // Asked again next time, but counted as the refusal it is.
+    const refused = robotsRefusal(p, r, origin);
+    if (refused) return refused;
     if (r.status >= 500) {
       robotsByHost.set(origin, { unreachable: true, until: Date.now() + 300_000 });
     } else {
-      // Asked again next time, as no answer is, but counted as the refusal it is.
-      if (r.status === 429) return { refused: true };
       const text = r.status === 200 && !/<html/i.test(r.body.slice(0, 500)) ? r.body : "";
       robotsByHost.set(origin, parseRobots(text));
     }
@@ -287,9 +291,10 @@ async function robotsFor(origin) {
 const MIN_ROBOTS_GAP_MS = 2_000;
 const refusals = new RefusalStop();
 
-/** Clients whose robots.txt was refused (429): left alone for the rest of the run. */
+/** Clients whose robots.txt was refused: left alone for the rest of the run. */
 const refusedClients = new Set();
-const leftAlone = (p, tenant) => refusals.stopped(p) || refusedClients.has(`${p}|${tenant}`);
+const leftAlone = (p, tenant) =>
+  refusals.stopped(p) || refusals.waits(p, tenant) || refusedClients.has(`${p}|${tenant}`);
 
 /**
  * politeFetch for one client of a platform, counted toward the platform's stop. {failure:
@@ -297,19 +302,21 @@ const leftAlone = (p, tenant) => refusals.stopped(p) || refusedClients.has(`${p}
  */
 async function fetchFor(p, tenant, req, accept, binary = false) {
   if (leftAlone(p, tenant)) return { failure: "left_alone" };
-  const r = await politeFetch(req, accept, binary, () => leftAlone(p, tenant));
+  const r = await politeFetch(p, req, accept, binary, () => leftAlone(p, tenant));
   if (r.failure === "left_alone") return r;
-  if (r.refused) refusedClients.add(`${p}|${tenant}`);
-  refusals.note(p, tenant, r.page ? null : r.refused ? "wall_429" : r.failure);
+  if (r.page) pageServed(new URL(req.url).origin);
+  if (r.robotsRefused) refusedClients.add(`${p}|${tenant}`);
+  refusals.note(p, tenant, r.page ? null : (refusalOf(p, r) ?? r.failure));
+  await refusals.settle();
   return r;
 }
 
 /** {page} or {failure}. `req` is {method, url, contentType?, body?} (core meetingFetchRequest). */
-async function politeFetch(req, accept, binary = false, isLeftAlone = () => false) {
+async function politeFetch(p, req, accept, binary = false, isLeftAlone = () => false) {
   const origin = new URL(req.url).origin;
-  const robots = await robotsFor(origin);
+  const robots = await robotsFor(origin, p);
   if (!robots) return { failure: "no_answer" };
-  if (robots.refused) return { failure: "no_answer", refused: true };
+  if (robots.robotsRefused) return robots;
   if (robots.unreachable) return { failure: "robots_unreachable" };
   if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { failure: "robots_crawl_delay" };
   if (!allowed(robots, req.url)) return { failure: "robots" };
@@ -396,7 +403,8 @@ async function listingMeetings(p, tenant, from = since, through = until) {
   for (let page = 0; url && page < MAX_LISTING_PAGES[p]; page++) {
     const r = await fetchFor(p, tenant, meetingFetchRequest(p, url), JSON_ACCEPT);
     if (!r.page) {
-      if (r.failure !== "left_alone") countFailure(r.failure);
+      // Counted by the meetings that needed it (failMeeting); a dry run has none.
+      if (dryRun && r.failure !== "left_alone") countFailure(r.failure);
       return { meetings: out, failure: r.failure };
     }
     if (p === "civicclerk") {
@@ -540,8 +548,58 @@ function leave(m) {
 
 // ── One meeting ────────────────────────────────────────────────────────────────────────────
 
-/** What loadMeeting answers when the platform stopped being asked while this meeting waited. */
+/**
+ * What loadMeeting answers when the platform stopped being asked while this meeting waited, or when
+ * the meeting waits for the platform's next answer.
+ */
 const LEFT = "left";
+
+/** Records a meeting's failed read (`url` null: only counts it). A refusal waits for that. */
+async function failMeeting(m, reason, url) {
+  const count = () => {
+    countFailure(reason);
+    totals.meetingsFailed++;
+    doneBy.get(m.platform).done++;
+  };
+  const record = async () => {
+    if (!dryRun && url && reason !== "no_answer")
+      await api("POST", "/admin/agenda-items/responses", {
+        meeting_id: m.meetingId,
+        kind: "items",
+        url,
+        failure: reason,
+      });
+  };
+  if (dryRun || !/^wall_/.test(reason)) {
+    await record();
+    count();
+  } else {
+    refusals.hold(
+      m.platform,
+      m.tenant,
+      async () => {
+        await guarded(m, record)();
+        count();
+      },
+      () => {
+        totals.meetings--;
+        leave(m);
+      },
+    );
+    await refusals.settle();
+  }
+  return LEFT;
+}
+
+/** Runs in another meeting's turn, so an error is this one's, not that one's. */
+const guarded = (m, record) => async () => {
+  try {
+    await record();
+  } catch (err) {
+    countFailure("script_error");
+    process.stderr.write(`meeting ${m.meetingId} (${m.platform} ${m.tenant}): ${err.message}\n`);
+  }
+};
 
 /** Meetings held on or before this day have settled. */
 const settledBy = dayFrom(new Date().toISOString().slice(0, 10), -AGENDA_SETTLE_DAYS);
@@ -550,17 +608,7 @@ async function loadMeeting(m) {
   totals.meetings++;
   // CivicClerk: the listing that names this meeting's agenda did not come, which says nothing about
   // the agenda. Recorded as the meeting's failure, so --backoff widens its gap too.
-  if (!m.agendaRef && m.listingFailure) {
-    m.failed = true;
-    if (!dryRun && m.listingFailure !== "no_answer")
-      await api("POST", "/admin/agenda-items/responses", {
-        meeting_id: m.meetingId,
-        kind: "items",
-        url: m.listingUrl,
-        failure: m.listingFailure,
-      });
-    return;
-  }
+  if (!m.agendaRef && m.listingFailure) return failMeeting(m, m.listingFailure, m.listingUrl);
   if (!m.agendaRef) {
     totals.noAgenda++;
     // Recorded once the meeting has settled, so --backoff asks for it less and less often. Before
@@ -589,18 +637,9 @@ async function loadMeeting(m) {
     return LEFT;
   }
   if (!r.page) {
-    m.failed = true;
-    countFailure(r.failure);
     if (dryRun) summary.push({ ...m, url, outcome: "fetch_failed", reason: r.failure });
     // No answer at all says nothing about the site: not posted, retried next run.
-    else if (r.failure !== "no_answer")
-      await api("POST", "/admin/agenda-items/responses", {
-        meeting_id: m.meetingId,
-        kind: "items",
-        url,
-        failure: r.failure,
-      });
-    return;
+    return failMeeting(m, r.failure, url);
   }
   totals.itemResponses++;
   // AgendaCenter: read the PDF here; its reading is the answer posted (and parsed) from now on.
@@ -702,15 +741,22 @@ async function loadMeeting(m) {
       continue;
     }
     if (!v.page) {
-      countFailure(v.failure);
-      if (!dryRun && v.failure !== "no_answer")
-        await api("POST", "/admin/agenda-items/responses", {
-          meeting_id: m.meetingId,
-          kind: "votes",
-          url: vurl,
-          vendor_item_id: itemId,
-          failure: v.failure,
-        });
+      const record = async () => {
+        countFailure(v.failure);
+        if (!dryRun && v.failure !== "no_answer")
+          await api("POST", "/admin/agenda-items/responses", {
+            meeting_id: m.meetingId,
+            kind: "votes",
+            url: vurl,
+            vendor_item_id: itemId,
+            failure: v.failure,
+          });
+      };
+      if (dryRun || !/^wall_/.test(v.failure)) await record();
+      else {
+        refusals.hold(m.platform, m.tenant, guarded(m, record), () => totals.votesSkipped++);
+        await refusals.settle();
+      }
       continue;
     }
     totals.voteResponses++;
@@ -847,12 +893,17 @@ process.stdout.write(
 let stopped = 0;
 let lastDone = 0;
 const timeUp = () => maxMinutes > 0 && Date.now() - startedAt > maxMinutes * 60_000;
+/** Meetings of a city that refused, until the platform answers another: read after the rest. */
+const postponed = [];
+let last = false;
 /** Reads one meeting, or leaves it for the next run. */
 async function readOne(m) {
   if (timeUp()) {
     stopped++;
     return leave(m);
   }
+  if (refusals.stopped(m.platform)) return leave(m);
+  if (refusals.waits(m.platform, m.tenant)) return last ? leave(m) : void postponed.push(m);
   try {
     await findAgendaRef(m);
     if (
@@ -910,15 +961,15 @@ else
   await inParallel([...queues.values()], async (queue) => {
     for (const m of queue) await readOne(m);
   });
+last = true;
+await inParallel([...hostQueues(postponed, hostOf).values()], async (queue) => {
+  for (const m of queue) await readOne(m);
+});
+const refusedBy = await endRefusals(refusals, dryRun ? null : api, outDir);
 clearInterval(progress);
 if (stopped > 0)
   process.stdout.write(
     `stopped after ${maxMinutes} min with ${stopped} meetings left: resume with the same --not-read-since\n`,
-  );
-const refusedBy = refusals.platforms();
-if (refusedBy.length > 0)
-  process.stdout.write(
-    `PROBLEM ${refusedBy.join(", ")} refused ${REFUSALS_TO_STOP} clients in a row: not asked again in this run\n`,
   );
 const requests = Object.fromEntries(requestsByHost);
 if (dryRun)
