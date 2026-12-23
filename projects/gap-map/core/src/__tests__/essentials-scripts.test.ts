@@ -112,10 +112,11 @@ describe("essentials-verify.mjs dry run", () => {
     server = createServer((req, res) => {
       hits.push(req.url ?? "");
       if (req.url === "/robots.txt") {
-        // The rule that froze verify for hours as a regex, plus a crawl delay longer than the
+        // The rule that froze verify for hours as a regex; and a crawl delay longer than the
         // per-location deadline the test passes.
+        const slow = req.headers.host?.startsWith("127.0.0.99");
         res.end(
-          `User-agent: *\nDisallow: ${"*".repeat(88)}/life/outdoor-sports$\nCrawl-delay: 5\n`,
+          `User-agent: *\nDisallow: ${"*".repeat(88)}/life/outdoor-sports$\n${slow ? "Crawl-delay: 20\n" : ""}`,
         );
         return;
       }
@@ -137,8 +138,8 @@ describe("essentials-verify.mjs dry run", () => {
     const a = `http://127.0.0.1:${port}`;
     const b = `http://localhost:${port}`;
     const rows = [
-      [1, `${a}/weather-news/weather-reports.html`], // host a, first: fetched at once
-      [2, `${a}/second`], // host a, second: waits the 5 s crawl delay > 2 s deadline
+      [1, `${a}/weather-news/weather-reports.html`], // host a: fetched 2 s after its robots.txt
+      [2, `http://127.0.0.99:${port}/second`], // waits the 20 s crawl delay > 6 s deadline
       [3, `${b}/never`], // host b: the request times out
       [4, `${b}/skipped`], // skipped by id: never fetched, reported no_answer
       [5, `${b}/held`], // held by id: never fetched, not reported
@@ -161,7 +162,7 @@ describe("essentials-verify.mjs dry run", () => {
           "--hold-ids",
           "5",
         ],
-        ...["--request-timeout", "1", "--location-deadline", "2"],
+        ...["--request-timeout", "1", "--location-deadline", "6"],
       ],
       dir,
     );
@@ -441,6 +442,72 @@ describe("meetings-load.mjs dry run: AgendaCenter over http", () => {
       expect(s.cookie).toBeUndefined();
       expect(s.authorization).toBeUndefined();
     }
+  }, 60_000);
+});
+
+describe("meetings-load.mjs: a redirect is asked for only by its own robots.txt", () => {
+  const seen: string[] = [];
+  const servers: Server[] = [];
+  /** Redirects /AgendaCenter to `target`; its robots.txt closes /AgendaCenter/closed. */
+  const site = async (target: () => string) => {
+    const server = createServer((req, res) => {
+      const port = (server.address() as AddressInfo).port;
+      seen.push(`${port}${req.url}`);
+      if (req.url === "/robots.txt") {
+        res.setHeader("content-type", "text/plain");
+        res.end("User-agent: *\nDisallow: /AgendaCenter/closed\n");
+        return;
+      }
+      res.statusCode = req.url === "/blocked" ? 403 : 302;
+      if (res.statusCode === 302) res.setHeader("location", target());
+      res.end();
+    });
+    servers.push(server);
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    return (server.address() as AddressInfo).port;
+  };
+  afterAll(() => {
+    for (const s of servers) {
+      s.closeAllConnections();
+      s.close();
+    }
+  });
+
+  it("asks neither another site nor a closed page of its own", async () => {
+    const other = await site(() => "/never");
+    const away = await site(() => `http://localhost:${other}/AgendaCenter`);
+    const closed = await site(() => "/AgendaCenter/closed");
+    const walled = await site(() => "/blocked");
+    const dir = mkdtempSync(join(tmpdir(), "meetings-"));
+    writeFileSync(
+      join(dir, "sources.tsv"),
+      [away, closed, walled]
+        .map((p, i) => `${i + 1}\tagendacenter\thttps://127.0.0.1:${p}`)
+        .join("\n"),
+    );
+    const out = join(dir, "out");
+    const r = await runNode(
+      [join(SCRIPTS, "meetings-load.mjs"), "--sources", join(dir, "sources.tsv"), "--out", out],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    const { summary } = JSON.parse(readFileSync(join(out, "summary.json"), "utf8")) as {
+      summary: { id: number; reason?: string }[];
+    };
+    expect(summary.map((s) => [s.id, s.reason])).toEqual([
+      [1, "redirected_off_tenant"],
+      [2, "robots"],
+      [3, "wall_403"], // its own block page: a refusal, not a page elsewhere
+    ]);
+    expect(seen).toEqual([
+      `${away}/robots.txt`,
+      `${away}/AgendaCenter`,
+      `${closed}/robots.txt`,
+      `${closed}/AgendaCenter`,
+      `${walled}/robots.txt`,
+      `${walled}/AgendaCenter`,
+      `${walled}/blocked`,
+    ]);
   }, 60_000);
 });
 
@@ -1758,6 +1825,72 @@ describe("check-fetch.mjs --min-delay-ms", () => {
     expect(r.code, r.stderr).toBe(0);
     expect(times).toHaveLength(2);
     expect(times[1]! - times[0]!).toBeGreaterThanOrEqual(3400);
+  }, 60_000);
+});
+
+describe("agenda-items-load.mjs: a PDF's redirect is asked for only by its own robots.txt", () => {
+  it("asks neither another site nor a closed page of its own, and follows an allowed one", async () => {
+    const seen: string[] = [];
+    const posted: { meeting_id: number; failure?: string }[] = [];
+    const site = createServer((req, res) => {
+      seen.push(`${req.headers.host!.split(":")[0]}${req.url}`);
+      if (req.url === "/robots.txt")
+        return void res.end("User-agent: *\nDisallow: /AgendaCenter/closed\n");
+      const to = {
+        "/AgendaCenter/1": `http://127.0.0.2:${sitePort}/AgendaCenter/file`,
+        "/AgendaCenter/2": "/AgendaCenter/closed",
+        "/AgendaCenter/3": "/AgendaCenter/gone",
+      }[req.url!];
+      res.writeHead(to ? 302 : 404, to ? { location: to } : {});
+      res.end();
+    });
+    await new Promise<void>((r) => site.listen(0, "0.0.0.0", r));
+    const sitePort = (site.address() as AddressInfo).port;
+    const api = createServer((req, res) => {
+      if (answersRunMarker(req, res)) return;
+      let body = "";
+      req.on("data", (d: Buffer) => (body += d.toString()));
+      req.on("end", () => {
+        res.setHeader("content-type", "application/json");
+        if (req.method === "POST") posted.push(JSON.parse(body) as (typeof posted)[number]);
+        const items = [1, 2, 3].map((id) => ({
+          meetingId: id,
+          governmentId: "1",
+          platform: "agendacenter",
+          tenant: `https://127.0.0.1:${sitePort}`,
+          vendorEventId: String(id),
+          meetingDate: "2026-12-01",
+          agendaUrl: `http://127.0.0.1:${sitePort}/AgendaCenter/${id}`,
+          itemsLoadedAt: null,
+        }));
+        res.end(JSON.stringify(req.method === "POST" ? {} : { items, next_after_id: null }));
+      });
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    try {
+      const r = await runNode(
+        [
+          join(SCRIPTS, "agenda-items-load.mjs"),
+          ...["--api", `http://127.0.0.1:${(api.address() as AddressInfo).port}`],
+          ...["--platform", "agendacenter"],
+        ],
+        TREE,
+        { ADMIN_SECRET: "test" },
+      );
+      expect(r.stdout, r.stderr).toContain('"redirected_off_tenant":1');
+      expect(r.stdout).toContain('"robots":1');
+      expect(r.stdout).toContain('"http_404":1');
+      expect(seen).toEqual(
+        ["robots.txt", ...["1", "2", "3", "gone"].map((p) => `AgendaCenter/${p}`)].map(
+          (p) => `127.0.0.1/${p}`,
+        ),
+      );
+    } finally {
+      for (const s of [site, api]) {
+        s.closeAllConnections();
+        s.close();
+      }
+    }
   }, 60_000);
 });
 

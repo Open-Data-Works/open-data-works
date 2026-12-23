@@ -31,6 +31,14 @@ an agent session, then loaded in batches of ≤ 100 bound parameters per stateme
 Query the `src_*` tables first. Open a raw R2 file only to debug a parse; the Cloudflare MCP
 cannot read multi-megabyte objects in one call, so read a byte range or the shaped table.
 
+## Asking another server from a script
+
+`fetch` follows redirects on its own, so the next site is asked before its robots.txt was read. Use
+`politeFetch` (`scripts/lib/polite-request.mjs`): it reads robots.txt first, on every redirect too,
+and waits 2 seconds or the site's Crawl-delay. `core/src/__tests__/scripts-robots.test.ts` fails on a
+script that asks another way. A page robots.txt closes is reported with its rule, never worked
+around, and never counts as proof that something does not exist.
+
 ## Crawl etiquette exception: Municode via worker egress
 
 Walls are never worked around. One narrow exception (principal, 2026-12-06): Municode code pages may
