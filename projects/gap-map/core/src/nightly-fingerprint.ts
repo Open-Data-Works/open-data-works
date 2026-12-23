@@ -21,7 +21,7 @@ export const NIGHTLY_SCHEMA_VERSION = "1";
  * its own (OUTCOME_READING_VERSION, FINANCE_BLANK_VERSION): no stored row changes then, and the
  * change check would keep the old files. export-rules.test.ts fails when this is forgotten.
  */
-export const NIGHTLY_EXPORT_RULES = { directory: "1", meetings: "2", finance: "1" } as const;
+export const NIGHTLY_EXPORT_RULES = { directory: "1", meetings: "3", finance: "1" } as const;
 /** Dated nightly folders kept in R2 (the latest is one of them). */
 export const NIGHTLY_KEEP = 30;
 

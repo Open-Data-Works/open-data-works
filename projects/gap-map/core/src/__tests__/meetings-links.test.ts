@@ -695,6 +695,57 @@ describe("publishableMeeting", () => {
     ).toMatchObject({ linksOk: true, links: { video: "live" }, videoUrl: V });
   });
 
+  it("labels a row whose links work and whose document nobody opened, for 90 days", async () => {
+    const { db } = await migratedD1();
+    const check = (url: string, checkedAt: string, status: "live" | "dead" | "unknown") => ({
+      url,
+      status,
+      reason: "ok" as const,
+      httpStatus: 200,
+      finalUrl: null,
+      contentType: "application/pdf",
+      checkedAt,
+    });
+    const u = (n: string) => `https://town.gov/${n}.pdf`;
+    const ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
+    await recordLinkChecks(db, [
+      check(u("new"), ago(1), "live"),
+      check(u("older"), ago(60), "live"),
+      check(u("old"), ago(91), "live"),
+      check(u("dead"), ago(1), "dead"),
+      check(u("unknown"), ago(1), "unknown"),
+    ]);
+    const row = (agenda: string | null, minutes: string | null, video: string | null = null) => ({
+      agenda_url: agenda && u(agenda),
+      minutes_url: minutes && u(minutes),
+      video_url: video && u(video),
+    });
+    const got = await withPublishDecisions(
+      db,
+      [
+        row("new", null),
+        row("new", "older"), // dated by its oldest check
+        row("new", "dead"),
+        row("old", null),
+        row("new", "unknown"),
+        row("never", null),
+        row(null, null, "new"), // only a video
+        row("new", "new"), // one file as both
+      ],
+      now,
+    );
+    const day = (n: number) => ago(n).slice(0, 10);
+    expect(got.map((r) => [r.publish.reading, r.publish.linksCheckedOn])).toEqual([
+      ["document_not_opened", day(1)],
+      ["document_not_opened", day(60)],
+      ["document_not_opened", day(1)],
+      ...Array.from({ length: 5 }, () => [undefined, undefined]),
+    ]);
+    // The strict gate is unchanged, and a dropped link stays dropped.
+    expect(got.some((r) => r.publish.publishable)).toBe(false);
+    expect(got[2]!.publish.minutesUrl).toBeNull();
+  });
+
   it("withPublishDecisions judges each read document against its row and government", async () => {
     const { db, sqlite } = await migratedD1();
     sqlite
@@ -759,6 +810,7 @@ describe("publishableMeeting", () => {
       ],
       now,
     );
+    expect(r!.publish).not.toHaveProperty("reading"); // contradicted: public under no label
     expect(r!.publish).toMatchObject({
       publishable: false,
       linksOk: true,

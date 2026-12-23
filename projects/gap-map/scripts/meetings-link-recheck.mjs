@@ -7,6 +7,9 @@
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/meetings-link-recheck.mjs
 //       [--plan FILE] [--public URL] [--concurrency 10]
 //
+// Only rows whose document was read (`reading` = document_read) are kept fresh here. The others say
+// when their links were checked and may be older (LABELLED_LINK_MAX_AGE_DAYS).
+//
 // --plan writes the links to FILE and fetches and records nothing. A row already withheld is not in
 // the public file: meetings-link-sweep.mjs --state brings it back. The checks themselves, their
 // etiquette and their recording are meetings-link-sweep.mjs --urls. Needs the `unzip` command and
@@ -51,7 +54,12 @@ try {
   const [header, ...rows] = parseCsv(csv.stdout.toString("utf8"));
   const idAt = header.indexOf("extraction_id");
   if (idAt < 0) throw new Error("the meeting pages file has no extraction_id column");
-  const ids = rows.filter((r) => r.length === header.length).map((r) => r[idAt]);
+  // A file from before the column holds only rows whose document was read.
+  const readingAt = header.indexOf("reading");
+  const ids = rows
+    .filter((r) => r.length === header.length)
+    .filter((r) => readingAt < 0 || r[readingAt] === "document_read")
+    .map((r) => r[idAt]);
   const found = [];
   for (let i = 0; i < ids.length; i += MAX_EXTRACTION_LINK_IDS) {
     const part = ids.slice(i, i + MAX_EXTRACTION_LINK_IDS).join(",");
