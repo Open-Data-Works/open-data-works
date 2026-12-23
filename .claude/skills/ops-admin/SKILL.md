@@ -536,6 +536,8 @@ its sentence there. Never add a cookie, an IP, a user agent or a full URL to an 
 
 ## Reports (the site's Report sheet; part of the routine)
 
+A report asking us to remove a person's name comes first: use `POST /admin/takedowns` (`nightly-export` skill), and never repeat the name in `public_note`.
+
 Visitors report something on a town page as missing, wrong, out of date, or "more data here we
 could read" (Desk ruling odw-reports-and-sources-2026-12-20). Code: `core/src/reports.ts` (rules,
 vocabularies, public view, triage), `workers/api/src/routes/reports.ts` (`POST /v1/reports`,

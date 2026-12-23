@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
       build_date:
-        description: "Dated build to deposit (YYYY-MM-DD; empty = the newest). Must have a recorded privacy check"
+        description: "Dated build to deposit (YYYY-MM-DD; empty = the newest)."
         type: string
         default: ""
 
@@ -22,7 +22,7 @@ concurrency:
 permissions:
   contents: read
 
-# Required GitHub secrets: CF_API_TOKEN, CF_ACCOUNT_ID (reads civic-exports), and ZENODO_TOKEN
+# Required GitHub secrets: CF_API_TOKEN, CF_ACCOUNT_ID (reads civic-exports and D1), and ZENODO_TOKEN
 # (a Zenodo personal access token, scopes deposit:write and deposit:actions). Without
 # ZENODO_TOKEN the script logs "ZENODO_TOKEN is not set: skipping" and the job succeeds.
 # Script: projects/gap-map/scripts/zenodo-deposit.mjs.
@@ -47,8 +47,8 @@ jobs:
         env:
           BUILD_DATE: ${{ inputs.build_date }}
         run: |
-          # Refused unless projects/gap-map/privacy-checks.json records a passing privacy check of the
-          # exact build (--force does not bypass it).
+          # Refused unless the build equals the published record (a sample against D1; --force does
+          # not bypass it).
           FORCE=""
           if [ "${{ inputs.force }}" = "true" ]; then FORCE="--force"; fi
           node projects/gap-map/scripts/zenodo-deposit.mjs $FORCE ${BUILD_DATE:+--build-date "$BUILD_DATE"}

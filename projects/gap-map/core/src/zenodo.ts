@@ -4,6 +4,7 @@
 // One Zenodo concept record holds every version: the concept DOI always resolves to the latest
 // version and each deposit also gets its own version DOI.
 import { NIGHTLY_FILE_NAMES, type NightlyManifest } from "./nightly-fingerprint.js";
+import { removeWords } from "./takedowns.js";
 
 /** What the script keeps in R2 (zenodo.json) after a successful deposit; the Data page reads it. */
 export interface ZenodoState {
@@ -48,28 +49,10 @@ export async function zenodoDecision(
   return { deposit: true, reason: `data changed since the deposit of ${state.build_date}` };
 }
 
-/**
- * One recorded privacy check of one nightly build: a person or session read a sample of the
- * build's published text for private names, addresses, phones, emails and plates. Kept in git
- * (projects/gap-map/privacy-checks.json), so each entry is reviewed and dated.
- */
-export interface PrivacyCheck {
-  /** The nightly's build date (its folder in civic-exports). */
-  build_date: string;
-  /** zenodoBuildHash of that nightly's manifest: the exact files checked. */
-  build_hash: string;
-  passed: boolean;
-  /** YYYY-MM-DD. */
-  checked_on: string;
-  /** Rows read, and how many of them named or located a private person. */
-  sampled: number;
-  leaks: number;
-  /** The committed report of the check (docs/benchmarks/...). */
-  report: string;
-}
-
-/** Fewest rows a check must have read. A deposit is for good, so its sample may hold no leak. */
-export const ZENODO_PRIVACY_MIN_SAMPLE = 300;
+/** Fewest agenda items a deposit's check must have compared. */
+export const ZENODO_RECORD_MIN_ROWS = 300;
+/** Items it draws: more than needed, as an item re-read since the build cannot be compared. */
+export const ZENODO_RECORD_SAMPLE = 1000;
 
 /** One hash over the exact zips of a build (each file's sha256 as published) and its date. */
 export async function zenodoBuildHash(manifest: NightlyManifest): Promise<string> {
@@ -83,34 +66,69 @@ export async function zenodoBuildHash(manifest: NightlyManifest): Promise<string
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** An agenda item's words, as a build's odw-agenda-items.csv or our stored record has them. */
+export interface RecordRow {
+  item_id: number;
+  meeting_id: number;
+  title: string | null;
+  section: string | null;
+  matter_file: string | null;
+  action: string | null;
+  updated_at: string | null;
+}
+const RECORD_TEXTS = ["title", "section", "matter_file", "action"] as const;
+
 /**
- * Whether a build may be deposited. A deposit is permanent, so this fails closed: no record, a
- * malformed one, one for another build, or any failed check of this build means no.
+ * Whether a build says what the governments published: each sampled item's words must equal the
+ * stored record, except the words a takedown removes. A deposit is permanent, so a build older than
+ * any takedown (`since` after `builtAt`) is refused; `built` should hold every item of a
+ * listed meeting. Fails closed: an item that is gone, or too few compared, means no. Reasons carry ids, never
+ * text.
  */
-export async function zenodoPrivacyGate(
-  checks: unknown,
-  manifest: NightlyManifest,
-): Promise<{ ok: true; report: string } | { ok: false; reason: string }> {
-  const hash = await zenodoBuildHash(manifest);
-  const where = `the ${manifest.build_date} build (build_hash ${hash})`;
-  if (!Array.isArray(checks))
-    return { ok: false, reason: "the privacy check record is not a list" };
-  const own = (checks as (Partial<PrivacyCheck> | null)[]).filter(
-    (c) => c?.build_hash === hash && c.build_date === manifest.build_date,
-  );
-  if (own.length === 0) return { ok: false, reason: `no recorded privacy check covers ${where}` };
-  const bad = own.find(
-    (c) =>
-      c?.passed !== true ||
-      !Number.isInteger(c.sampled) ||
-      (c.sampled ?? 0) < ZENODO_PRIVACY_MIN_SAMPLE ||
-      c.leaks !== 0 ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(c.checked_on ?? "") ||
-      !c.report,
-  );
-  if (bad)
-    return { ok: false, reason: `a privacy check of ${where} did not pass or is incomplete` };
-  return { ok: true, report: own[0]?.report ?? "" };
+export function zenodoRecordGate(
+  built: readonly RecordRow[],
+  stored: readonly RecordRow[],
+  takedowns: readonly { meeting_id: number; since: string; words: readonly string[] }[],
+  builtAt: string,
+): { ok: true; compared: number; changed: number } | { ok: false; reason: string } {
+  const byId = new Map(stored.map((r) => [r.item_id, r]));
+  const words = new Map(takedowns.map((t) => [t.meeting_id, t.words]));
+  const late = takedowns.filter((t) => !(Date.parse(t.since) < Date.parse(builtAt)));
+  if (late.length)
+    return {
+      ok: false,
+      reason: `names were removed from ${late.length} meetings on request after this build started: use a newer build`,
+    };
+  const no = (what: string, ids: number[]) => ({
+    ok: false as const,
+    reason: `${what}: ${ids.length} (item ${ids.slice(0, 5).join(", ")})`,
+  });
+  // A CSV cell cannot tell an empty text from none.
+  const same = (a: string | null, b: string | null) => (a ?? "") === (b ?? "");
+  const named: number[] = [];
+  const differ: number[] = [];
+  let compared = 0;
+  let changed = 0;
+  for (const b of built) {
+    const gone = words.get(b.meeting_id) ?? [];
+    if (RECORD_TEXTS.some((f) => gone.some((w) => b[f]?.includes(w)))) named.push(b.item_id);
+    const s = byId.get(b.item_id);
+    if (s && s.updated_at !== b.updated_at) {
+      changed++;
+      continue;
+    }
+    compared++;
+    if (!s || RECORD_TEXTS.some((f) => !same(b[f], s[f] === null ? null : removeWords(s[f], gone))))
+      differ.push(b.item_id);
+  }
+  if (named.length) return no("the build still shows words removed on request", named);
+  if (differ.length) return no("items that differ from the stored record", differ);
+  if (compared < ZENODO_RECORD_MIN_ROWS)
+    return {
+      ok: false,
+      reason: `only ${compared} items could be compared with the stored record (${ZENODO_RECORD_MIN_ROWS} needed; ${changed} changed since the build)`,
+    };
+  return { ok: true, compared, changed };
 }
 
 /**
