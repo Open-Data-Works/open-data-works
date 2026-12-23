@@ -25,9 +25,9 @@ import { FORMS } from "./outcome-forms.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import lock from "./export-rules.lock.json";
 
-/** The lock's key for a pack: the meetings files have one entry per setting of screen-mode.ts. */
+/** The lock's key for a pack: files with platform text have one entry per setting of screen-mode.ts. */
 const lockKey = (pack: NightlyPackId) =>
-  pack === "meetings" ? (`meetings_${SCREEN_MODE}` as const) : pack;
+  pack === "meetings" || pack === "links" ? (`${pack}_${SCREEN_MODE}` as const) : pack;
 
 const NOW = new Date("2026-12-01T00:00:00Z");
 const RULE_SQL = /^SELECT 0 AS n, '([^']+)' AS latest$/;

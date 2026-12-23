@@ -23,7 +23,14 @@
       "agenda_item_votes": "03381db9f72ff2bc"
     }
   },
-  "links": {
+  "links_names": {
+    "rules": "export_rules=1 name_screen_rules=names-v4",
+    "tables": {
+      "meeting_documents": "c934e7bc42268efa",
+      "agenda_item_attachments": "e019f5f47f74ee76"
+    }
+  },
+  "links_full": {
     "rules": "export_rules=1 name_screen_rules=full-v1",
     "tables": {
       "meeting_documents": "c934e7bc42268efa",
