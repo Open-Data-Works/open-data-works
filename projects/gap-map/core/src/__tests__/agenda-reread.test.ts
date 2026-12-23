@@ -7,6 +7,7 @@ import {
   REREAD_MAX_MINUTES,
   REREAD_SCREEN_MINUTES,
   RefusalStop,
+  refusedNote,
   lastAgendaWrite,
   rereadReport,
   rereadWindow,
@@ -59,6 +60,32 @@ describe("RefusalStop", () => {
       s.note("legistar", c, "no_answer");
     }
     expect(s.stopped("legistar")).toBe(true);
+  });
+});
+
+describe("RefusalStop, Municode Meetings", () => {
+  it.each(["wall_403", "wall_200", "robots", "robots_crawl_delay"])("%s stops it at once", (f) => {
+    const s = new RefusalStop();
+    s.note("municode_meetings", "a-wi", null);
+    // Also from a client whose last answer was a failure.
+    s.note("municode_meetings", "b-wi", f, true);
+    expect(s.stopped("municode_meetings")).toBe(true);
+    expect(refusedNote(s.platforms())).toBe("municode_meetings refused us once");
+  });
+
+  it.each(["no_answer", "http_404", "http_503", "robots_unreachable"])("%s does not", (f) => {
+    const s = new RefusalStop();
+    s.note("municode_meetings", "a-wi", f);
+    expect(s.stopped("municode_meetings")).toBe(false);
+  });
+
+  it("elsewhere a client already failing never counts", () => {
+    const s = new RefusalStop();
+    for (let i = 0; i < 2 * REFUSALS_TO_STOP; i++) s.note("escribe", `c${i}`, "wall_401", true);
+    expect(s.stopped("escribe")).toBe(false);
+    expect(refusedNote(["escribe", "municode_meetings"])).toBe(
+      `escribe refused ${REFUSALS_TO_STOP} clients in a row; municode_meetings refused us once`,
+    );
   });
 });
 

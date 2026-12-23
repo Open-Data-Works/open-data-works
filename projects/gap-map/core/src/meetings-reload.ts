@@ -7,7 +7,7 @@
 // oldest first, from RECENT_DAYS_BACK days back to as far ahead as the platform lists; once
 // in every FULL_EVERY_DAYS days the listing goes FULL_DAYS_BACK back instead, for meetings changed or deleted
 // long after they were held. AgendaCenter has no date range: one page, the latest year.
-import { REFUSALS_TO_STOP } from "./agenda-reread.js";
+import { refusedNote } from "./agenda-reread.js";
 import {
   FULL_DAYS_BACK,
   MEETINGS_COMPLETE_FLOW,
@@ -277,10 +277,7 @@ export function reloadReport(run: ReloadRun): { line: string; problem: boolean }
   if (!l) why.push("the loader ended without a summary");
   else {
     const failed = l.sources - l.complete;
-    if (l.refusedBy.length > 0)
-      why.push(
-        `${l.refusedBy.join(", ")} refused ${REFUSALS_TO_STOP} clients in a row; stopped asking`,
-      );
+    if (l.refusedBy.length > 0) why.push(`${refusedNote(l.refusedBy)}; stopped asking`);
     else if (run.loaderExit !== 0) why.push(`the loader exited ${run.loaderExit ?? "killed"}`);
     if (l.errors > 0) why.push(`${n(l.errors)} script errors`);
     if (l.truncated > 0) why.push(`${n(l.truncated)} listings longer than a load reads`);

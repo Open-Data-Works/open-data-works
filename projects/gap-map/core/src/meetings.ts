@@ -19,7 +19,12 @@
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
 import { recordSaysCancelled, titleSaysCancelled } from "./meeting-flags.js";
-import { isHomePage, tenantOfOther, tenantSpells } from "./meeting-ownership.js";
+import {
+  isHomePage,
+  tenantOfOther,
+  tenantOfOtherState,
+  tenantSpells,
+} from "./meeting-ownership.js";
 import type { MeetingHoldReason } from "./meeting-ownership.js";
 import {
   LOOKUP_CONTROLS,
@@ -36,7 +41,13 @@ import { clearMeetingScreens, rescreenMeetings } from "./name-screen-run.js";
 import type { GovName } from "./other-government.js";
 
 /** Platforms with a reader. Each maps to its `VENDOR_FINGERPRINTS.meetings` label. */
-export const MEETING_PLATFORMS = ["legistar", "civicclerk", "agendacenter", "escribe"] as const;
+export const MEETING_PLATFORMS = [
+  "legistar",
+  "civicclerk",
+  "agendacenter",
+  "escribe",
+  "municode_meetings",
+] as const;
 export type MeetingPlatform = (typeof MEETING_PLATFORMS)[number];
 
 /** `essential_locations.vendor` (VENDOR_FINGERPRINTS.meetings label) per platform. */
@@ -45,7 +56,22 @@ export const MEETING_PLATFORM_VENDOR: Record<MeetingPlatform, string> = {
   civicclerk: "civicclerk",
   agendacenter: "civicplus",
   escribe: "escribemeetings",
+  municode_meetings: "municode_meetings",
 };
+
+/**
+ * Platforms whose reader is built but whose hand check has not passed: refreshMeetingSources makes
+ * no source for them, so no daily reload, discovery or refresh run loads (and so publishes) one.
+ * Meetings re-discovery proposes no location on one either, and layer 2 has no fingerprint for it
+ * (vendors.ts), so its pages are still judged by their content. Take a platform off this list, and
+ * add its fingerprint, only with a passing check in docs/audits and the chief's go-ahead.
+ */
+export const UNCHECKED_MEETING_PLATFORMS: readonly MeetingPlatform[] = ["municode_meetings"];
+
+/** What a platform's listing is served as (the loader's Accept, the stored file's extension). */
+export function meetingListingFormat(platform: MeetingPlatform): "html" | "json" {
+  return platform === "agendacenter" || platform === "municode_meetings" ? "html" : "json";
+}
 
 /**
  * What every URL `meetingTenant` reads for a platform holds, lower case, also inside a link wrapper:
@@ -56,6 +82,7 @@ export const PLATFORM_URL_MARKER: Record<MeetingPlatform, string> = {
   civicclerk: "civicclerk",
   agendacenter: "agendacenter",
   escribe: "escribemeetings",
+  municode_meetings: "municodemeetings",
 };
 
 /**
@@ -136,6 +163,7 @@ export function isMeetingPlatform(value: unknown): value is MeetingPlatform {
 const LEGISTAR_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.legistar1?\.com$/;
 const CIVICCLERK_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.(?:portal|api)\.civicclerk\.com$/;
 const ESCRIBE_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.escribemeetings\.com$/;
+const MUNICODE_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.municodemeetings\.com$/;
 const NOT_A_TENANT = new Set(["www", "webapi", "api", "portal"]);
 /**
  * eScribe's Board Manager (`bm-public-missoula`): a list of boards, members and vacancies, with no
@@ -152,7 +180,8 @@ export const ESCRIBE_WINDOW_YEARS = 2;
  * `seattle.legistar.com/Calendar.aspx` → legistar / `seattle`;
  * `carpinteriaca.portal.civicclerk.com` → civicclerk / `carpinteriaca`;
  * `https://www.ankenyiowa.gov/AgendaCenter` → agendacenter / `https://www.ankenyiowa.gov`;
- * `pub-hollister.escribemeetings.com/?Year=2026` → escribe / `pub-hollister`.
+ * `pub-hollister.escribemeetings.com/?Year=2026` → escribe / `pub-hollister`;
+ * `clearlake-ca.municodemeetings.com` → municode_meetings / `clearlake-ca`.
  * Legacy CivicClerk (`<tenant>.civicclerk.com/web/...`) has another API and is not read; eScribe's
  * Board Manager (`bm-public-...`) lists no meetings.
  */
@@ -233,6 +262,12 @@ function platformTenant(url: string): { platform: MeetingPlatform; tenant: strin
       ? null
       : { platform: "escribe", tenant: escribe[1]! };
   }
+  const municode = MUNICODE_HOST_RE.exec(host);
+  if (municode) {
+    return NOT_A_TENANT.has(municode[1]!)
+      ? null
+      : { platform: "municode_meetings", tenant: municode[1]! };
+  }
   if (/^\/agendacenter(?:\/|$)/i.test(u.pathname)) {
     return { platform: "agendacenter", tenant: `https://${host}` };
   }
@@ -282,6 +317,9 @@ export function meetingListingUrl(
     }
     case "agendacenter":
       return `${tenant}/AgendaCenter`;
+    case "municode_meetings":
+      // Newest first, 25 a page, no date in the address: nextListingUrl stops at `since`.
+      return `https://${tenant}.municodemeetings.com/`;
     case "escribe": {
       // The window rides in the query so the stored source_url records it; meetingFetchRequest
       // moves it into the POST body the endpoint reads.
@@ -370,6 +408,11 @@ export function urlMatchesTenant(platform: MeetingPlatform, tenant: string, url:
         host === `${tenant.toLowerCase()}.escribemeetings.com` &&
         u.pathname.toLowerCase() === ESCRIBE_CALENDAR_PATH.toLowerCase()
       );
+    case "municode_meetings":
+      return (
+        host === `${tenant.toLowerCase()}.municodemeetings.com` &&
+        MUNICODE_LISTING_PATH_RE.test(u.pathname)
+      );
     case "agendacenter":
       // www and the bare domain are one site (a www ↔ apex redirect stays on the tenant).
       return (
@@ -445,6 +488,17 @@ export function nextListingUrl(
       } catch {
         return null;
       }
+    case "municode_meetings":
+      try {
+        const listing = parseMunicodeMeetings(body, tenant);
+        const dates = listing.meetings.map((m) => m.meetingDate);
+        // Past the window only when the whole page is, in the platform's newest-first order: a
+        // page out of order says nothing about the next one.
+        const newestFirst = dates.every((d, i) => i === 0 || d <= dates[i - 1]!);
+        return dates.length > 0 && newestFirst && dates[0]! < since ? null : listing.nextUrl;
+      } catch {
+        return null;
+      }
     case "agendacenter":
     case "escribe":
       return null;
@@ -457,6 +511,7 @@ export const MAX_LISTING_PAGES: Record<MeetingPlatform, number> = {
   civicclerk: 150,
   agendacenter: 1,
   escribe: 1,
+  municode_meetings: 60,
 };
 
 // ── Parsers ─────────────────────────────────────────────────────────────────────────────────
@@ -1164,6 +1219,137 @@ export function parseEscribeMeetings(text: string, tenant: string): ParsedListin
   return { meetings, skipped, nextUrl: null };
 }
 
+/** The listing's address: the front page, or the view its "View Additional Meetings" link pages. */
+const MUNICODE_LISTING_PATH_RE = /^\/(?:meetings\d*\/?)?$/i;
+const MUNICODE_LISTING_RE = /<caption>\s*Meetings Directory|id="views-exposed-form-calendar-page/i;
+/** The next page's link: "View Additional Meetings", or the "next" of a portal with numbered pages. */
+const MUNICODE_NEXT_RE = /<li class="(?:pager__item|pager-next[^"]*)">\s*<a\s[^>]*?href="([^"]*)"/i;
+const MUNICODE_PAGE_ROWS = 25;
+const MUNICODE_GROUP_RE =
+  /<select[^>]*name="field_microsite_tid_selective"[^>]*>([\s\S]*?)<\/select>/i;
+const MUNICODE_DETAIL_RE = /<a\s[^>]*?href="(\/[^"?#]*)"/i;
+
+/** "Plan & Zoning Board" → "planandzoningboard": how the platform spells a group in `/bc-<slug>/`. */
+function groupSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]/g, "");
+}
+
+/**
+ * A Municode Meetings front page (`https://<tenant>.municodemeetings.com/`, a Drupal table, checked
+ * on Whitewater WI and Madison AL 2026-12-23): one row per meeting, newest first. A row has no id
+ * of its own until a document is published, so its "View Details" path is the id: every row has one
+ * from the day the meeting is listed. The date is the local wall time in the span's `content`; the
+ * clock time is read from what the page shows, since a meeting with no time has midnight there. The
+ * body is the meeting group the detail path names, when the page's own group list has it, else what
+ * the title states.
+ *
+ * The path is built from the title: a retitled meeting ("... - CANCELED") comes back under a new
+ * path, as a new meeting, and the complete load that no longer lists the old path withdraws it. The
+ * listing holds no permanent id to do better (the documents' own id is missing until one is
+ * published).
+ */
+export function parseMunicodeMeetings(html: string, tenant: string): ParsedListing {
+  if (!MUNICODE_LISTING_RE.test(html)) {
+    throw new MeetingParseError("not a Municode Meetings listing (no meetings directory)");
+  }
+  const base = `https://${tenant}.municodemeetings.com/`;
+  const groups = new Map<string, string>();
+  for (const o of (MUNICODE_GROUP_RE.exec(html)?.[1] ?? "").matchAll(
+    /<option value="(\d+)"[^>]*>([^<]*)</g,
+  )) {
+    const name = htmlText(o[2]!);
+    if (name) groups.set(groupSlug(name), name);
+  }
+  const meetings: ParsedMeeting[] = [];
+  const seen = new Set<string>();
+  let skipped = 0;
+  const table = html.split("<tbody>")[1]?.split("</tbody>")[0] ?? "";
+  const rows = table.split(/<tr[\s>]/).slice(1);
+  for (const row of rows) {
+    const cells = new Map<string, string>();
+    for (const cell of row.split(/<td[\s>]/).slice(1)) {
+      const label = /^[^>]*data-th="([^"]*)"[^>]*>/.exec(` ${cell}`);
+      if (label) cells.set(label[1]!.toLowerCase(), ` ${cell}`.slice(label[0].length));
+    }
+    const when = cells.get("date") ?? "";
+    const date = isoDate(/\scontent="([^"]*)"/.exec(when)?.[1]);
+    const path = MUNICODE_DETAIL_RE.exec(cells.get("view") ?? "")?.[1];
+    const id = path?.replace(/^\/+|\/+$/g, "");
+    if (!date || !id) {
+      skipped++;
+      continue;
+    }
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const detailUrl = new URL(path!, base).toString();
+    const title = htmlText(cells.get("meeting") ?? "");
+    const documents = documentList(
+      (
+        [
+          ["agenda", "agenda"],
+          ["packet", "agenda packet"],
+          ["minutes", "minutes"],
+          ["other", "agenda summary"],
+          ["video", "video"],
+        ] as const
+      ).flatMap(([kind, column]) =>
+        [...(cells.get(column) ?? "").matchAll(/<a\s[^>]*?href="([^"]*)"([\s\S]*?)<\/a>/gi)].map(
+          (a) => {
+            const url = httpUrl(decodeEntities(a[1]!), base);
+            // The Video column usually links the meeting's own page, where the player is: no video link.
+            if (kind === "video")
+              return url === detailUrl ? null : doc("video", "Video", url, "video");
+            const icon =
+              /class="meetings-icon (pdf|html)"/i.exec(a[2]!)?.[1]?.toLowerCase() ?? null;
+            const name = {
+              agenda: "Agenda",
+              packet: "Agenda Packet",
+              minutes: "Minutes",
+              other: "Agenda Summary",
+            }[kind];
+            return doc(kind, icon ? `${name} (${icon.toUpperCase()})` : name, url, icon);
+          },
+        ),
+      ),
+    );
+    const first = (kind: MeetingDocumentKind): string | null => {
+      const all = documents.filter((d) => d.kind === kind);
+      return (all.find((d) => d.format === "pdf") ?? all[0])?.url ?? null;
+    };
+    const group = groups.get(/^bc-([^/]+)\//.exec(id)?.[1]?.replace(/[^a-z0-9]/gi, "") ?? "");
+    const shown = htmlText(when);
+    meetings.push({
+      vendorEventId: id,
+      body: bodyName(group ?? null) ?? bodyFromTitle(title),
+      title,
+      meetingDate: date,
+      meetingTime: clockTime(/(\d{1,2}:\d{2}\s?[ap]m)/i.exec(shown ?? "")?.[1]),
+      cancelled: titleSaysCancelled(title, date),
+      agendaUrl: first("agenda") ?? first("packet"),
+      minutesUrl: first("minutes"),
+      videoUrl: first("video"),
+      detailUrl,
+      vendorLastModified: null,
+      documents,
+      meetingType: meetingTypeOf(title, group),
+      location: null,
+    });
+  }
+  const link = MUNICODE_NEXT_RE.exec(html)?.[1];
+  const next = link === undefined ? null : httpUrl(decodeEntities(link), base);
+  const ok = next !== null && urlMatchesTenant("municode_meetings", tenant, next);
+  return {
+    meetings,
+    skipped,
+    nextUrl: ok ? next : null,
+    // A full page with no next link we can read may be cut short: never taken for the whole listing.
+    nextRefused: link !== undefined ? !ok : rows.length >= MUNICODE_PAGE_ROWS,
+  };
+}
+
 /** The parser for a platform's raw listing. */
 export function parseMeetingListing(
   platform: MeetingPlatform,
@@ -1179,6 +1365,8 @@ export function parseMeetingListing(
       return parseAgendaCenterPage(body, tenant);
     case "escribe":
       return parseEscribeMeetings(body, tenant);
+    case "municode_meetings":
+      return parseMunicodeMeetings(body, tenant);
   }
 }
 
@@ -1438,8 +1626,8 @@ export interface MeetingSourceHold {
   platform: MeetingPlatform;
   tenant: string;
   reason: MeetingHoldReason;
-  /** The government the portal looks to be. */
-  otherGovernmentId: string;
+  /** The government the portal looks to be. Null for `tenant_state`: the tenant says which state, not which government. */
+  otherGovernmentId: string | null;
 }
 
 export interface MeetingSourceRefresh {
@@ -1448,6 +1636,8 @@ export interface MeetingSourceRefresh {
   changed: number;
   /** Locations whose URL names no tenant we can read (a city page that embeds the vendor). */
   noTenant: number;
+  /** Locations on a platform whose hand check has not passed (UNCHECKED_MEETING_PLATFORMS): no source. */
+  unchecked: number;
   /** AgendaCenter locations on another host than the government's own website. */
   offSite: number;
   /** Locations whose tenant other governments' locations name too (recorded, never loaded). */
@@ -1494,6 +1684,7 @@ const REPOINT = `(website_candidate_id IS NOT excluded.website_candidate_id
  *                     own a site whose homepage has one (lampasas.org/1/Home).
  *   tenant_other      Legistar, CivicClerk, eScribe: the tenant is another government's name in
  *                     the claimant's state and not the claimant's.
+ *   tenant_state      Municode Meetings: the tenant ends in another state than the claimant's.
  * Reads only the hosts and states a location puts in doubt, which is few of them.
  */
 async function heldLocations(
@@ -1507,7 +1698,7 @@ async function heldLocations(
   }[],
 ): Promise<MeetingSourceHold[]> {
   const holds: MeetingSourceHold[] = [];
-  const hold = (l: (typeof locations)[number], reason: MeetingHoldReason, other: string) =>
+  const hold = (l: (typeof locations)[number], reason: MeetingHoldReason, other: string | null) =>
     holds.push({
       governmentId: l.governmentId,
       locationId: l.locationId,
@@ -1563,7 +1754,12 @@ async function heldLocations(
   const states = new Map<string, GovName[]>();
   for (const l of vendor) {
     const g = govs.get(l.governmentId);
-    if (!g || tenantSpells(l.tenant, g.state, g)) continue;
+    if (!g) continue;
+    if (l.platform === "municode_meetings" && tenantOfOtherState(l.tenant, g.state)) {
+      hold(l, "tenant_state", null);
+      continue;
+    }
+    if (tenantSpells(l.tenant, g.state, g)) continue;
     let all = states.get(g.state);
     if (!all) {
       const { results } = await db
@@ -1631,7 +1827,14 @@ async function agendaCenterSpellings(
  */
 export async function refreshMeetingSources(
   db: D1Database,
-  opts: { afterId?: number; limit?: number; since?: string; now?: Date } = {},
+  opts: {
+    afterId?: number;
+    limit?: number;
+    since?: string;
+    now?: Date;
+    /** UNCHECKED_MEETING_PLATFORMS, for a test of a platform still on it. */
+    unchecked?: readonly MeetingPlatform[];
+  } = {},
 ): Promise<MeetingSourceRefresh> {
   const limit = Math.min(Math.max(opts.limit ?? MEETING_REFRESH_PAGE, 1), MEETING_REFRESH_PAGE);
   if (opts.since !== undefined && !isRefreshSince(opts.since))
@@ -1654,6 +1857,7 @@ export async function refreshMeetingSources(
     }>();
   const at = (opts.now ?? new Date()).toISOString();
   let noTenant = 0;
+  let unchecked = 0;
   let offSite = 0;
   const wanted: {
     row: (typeof results)[number];
@@ -1665,6 +1869,10 @@ export async function refreshMeetingSources(
     const t = meetingTenant(r.url);
     if (!t) {
       noTenant++;
+      continue;
+    }
+    if ((opts.unchecked ?? UNCHECKED_MEETING_PLATFORMS).includes(t.platform)) {
+      unchecked++;
       continue;
     }
     if (t.platform === "agendacenter" && bareHost(t.tenant) !== bareHost(r.website_url ?? "")) {
@@ -1786,6 +1994,7 @@ export async function refreshMeetingSources(
     scanned: results.length,
     changed,
     noTenant,
+    unchecked,
     offSite,
     shared,
     held: holds.length,
@@ -1969,7 +2178,7 @@ export async function recordMeetingSnapshot(
     throw new MeetingInputError(`response over ${MAX_MEETING_RESPONSE_BYTES} bytes`);
   }
   const at = now.toISOString();
-  const ext = src.platform === "agendacenter" ? "html" : "json";
+  const ext = meetingListingFormat(src.platform);
   const snap = await storeUploadedSnapshot(
     db,
     bucket,
@@ -2273,6 +2482,7 @@ export const WITHDRAWAL_PLATFORMS: readonly MeetingPlatform[] = [
   "legistar",
   "civicclerk",
   "escribe",
+  "municode_meetings",
 ];
 
 /** `needs_lookup`: nothing was written; ask for each of `lookupIds` first (meetings-lookup.ts). */

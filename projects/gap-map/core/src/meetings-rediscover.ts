@@ -7,7 +7,14 @@
 // confirmed one into a meeting source, as for any other location. Nothing here writes; the script
 // (scripts/meetings-rediscover.mjs) fetches politely and posts.
 import { extractOutboundLinksWithText } from "./html.js";
-import { MEETING_PLATFORMS, bareHost, meetingTenant } from "./meetings.js";
+import {
+  MEETING_PLATFORMS,
+  MEETING_PLATFORM_VENDOR,
+  PLATFORM_URL_MARKER,
+  UNCHECKED_MEETING_PLATFORMS,
+  bareHost,
+  meetingTenant,
+} from "./meetings.js";
 import type { MeetingPlatform } from "./meetings.js";
 import type { GoverningStaleness } from "./meetings-stale.js";
 import { VENDOR_FINGERPRINTS } from "./vendors.js";
@@ -50,16 +57,24 @@ export type RediscoveryScope = (typeof REDISCOVERY_SCOPES)[number];
 
 /**
  * Meetings platforms the loader does not read, by link: the layer-2 vendor list for meetings
- * (vendors.ts) less the four we read, plus hosts seen on governments' meetings pages that the
+ * (vendors.ts) less those we read, plus hosts seen on governments' meetings pages that the
  * vendor list does not name. Only says why a government stays stale; nothing is proposed.
  */
-const READ_VENDOR_LABELS = new Set(["civicplus", "civicclerk", "legistar", "escribemeetings"]);
+const READ_VENDOR_LABELS = new Set<string>(Object.values(MEETING_PLATFORM_VENDOR));
+/** meetingTenant, for the platforms we load: one still waiting for its hand check is not read yet. */
+function loadedTenant(url: string): ReturnType<typeof meetingTenant> {
+  const t = meetingTenant(url);
+  return t && UNCHECKED_MEETING_PLATFORMS.includes(t.platform) ? null : t;
+}
 export const UNREAD_MEETING_PLATFORMS: readonly { label: string; re: RegExp }[] = [
   ...VENDOR_FINGERPRINTS.meetings
     .filter((v) => !READ_VENDOR_LABELS.has(v.label))
     .map((v) => ({ label: v.label, re: new RegExp(v.pattern, "i") })),
+  ...UNCHECKED_MEETING_PLATFORMS.map((p) => ({
+    label: MEETING_PLATFORM_VENDOR[p],
+    re: new RegExp(PLATFORM_URL_MARKER[p], "i"),
+  })),
   { label: "iqm2", re: /\.iqm2\.com/i },
-  { label: "municode_meetings", re: /municodemeetings\.com/i },
   { label: "civicweb", re: /\.civicweb\.net/i },
   { label: "diligent", re: /\.diligent\.community/i },
   { label: "boardbook", re: /boardbook\.org/i },
@@ -70,7 +85,7 @@ export const UNREAD_MEETING_PLATFORMS: readonly { label: string; re: RegExp }[] 
 export function unreadPlatformsOn(html: string, pageUrl: string): string[] {
   const out = new Set<string>();
   for (const l of extractOutboundLinksWithText(html, pageUrl)) {
-    if (meetingTenant(l.url)) continue;
+    if (loadedTenant(l.url)) continue;
     for (const v of UNREAD_MEETING_PLATFORMS) if (v.re.test(l.url)) out.add(v.label);
   }
   return [...out].sort();
@@ -89,6 +104,8 @@ export function platformPortalUrl(platform: MeetingPlatform, tenant: string): st
       return `https://${tenant}.legistar.com/Calendar.aspx`;
     case "escribe":
       return `https://${tenant}.escribemeetings.com/`;
+    case "municode_meetings":
+      return `https://${tenant}.municodemeetings.com/`;
     case "agendacenter":
       return `${tenant}/AgendaCenter`;
   }
@@ -115,7 +132,7 @@ export function platformKey(platform: MeetingPlatform, tenant: string): string {
 export function platformLinksOn(html: string, pageUrl: string): PlatformLink[] {
   const out = new Map<string, PlatformLink>();
   for (const l of extractOutboundLinksWithText(html, pageUrl)) {
-    const t = meetingTenant(l.url);
+    const t = loadedTenant(l.url);
     if (!t) continue;
     const key = platformKey(t.platform, t.tenant);
     if (!out.has(key)) out.set(key, { ...t, url: l.url, text: l.text, foundOn: pageUrl });
