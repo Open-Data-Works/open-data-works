@@ -374,21 +374,21 @@ describe("names, notes and the way in", () => {
   it("fills a masked name from the published title, on the page and in the CSV, asking once", async () => {
     forgetTitles();
     const titles = vi.fn((_: readonly number[]) =>
-      Promise.resolve({ "12": "Hearing on cameras for Acme Sample, owner of a shop" }),
+      Promise.resolve({ "12": "Hearing on cameras for Acme LLC, owner of a shop" }),
     );
     const h = await (await ask(titles))!.text();
-    expect(h).toContain("Hearing on cameras for Acme Sample, owner</blockquote>");
-    expect(await (await ask(titles, `${PATH}.csv`))!.text()).toContain("for Acme Sample, owner");
+    expect(h).toContain("Hearing on cameras for Acme LLC, owner</blockquote>");
+    expect(await (await ask(titles, `${PATH}.csv`))!.text()).toContain("for Acme LLC, owner");
     expect(titles.mock.calls).toEqual([[[11, 12]]]);
     // A filter finds the filled words too.
-    expect(await (await ask(titles, `${PATH}?q=acme+sample`))!.text()).toContain("1</b> item");
+    expect(await (await ask(titles, `${PATH}?q=acme+llc`))!.text()).toContain("1</b> item");
   });
   it("keeps the mask when the matter's items name different people", async () => {
     forgetTitles();
     const h = await (await ask(() =>
       Promise.resolve({
-        "11": "Hearing on cameras for Acme Sample, owner",
-        "12": "Hearing on cameras for Avery Example, owner",
+        "11": "Hearing on cameras for Acme LLC, owner",
+        "12": "Hearing on cameras for Beta LLC, owner",
       }),
     ))!.text();
     expect(h).toContain("for [name withheld], owner");

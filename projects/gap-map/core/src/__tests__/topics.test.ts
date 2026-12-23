@@ -587,7 +587,7 @@ describe("filters, counts and the download", () => {
 describe("fillNames", () => {
   const M = "[name withheld]";
   it("puts back the name only when every other word is in the title in order", () => {
-    expect(fillNames(`Permit for ${M}, Main St`, "Permit  for Acme Sample, Main St; cameras")).toBe("Permit for Acme Sample, Main St"); // prettier-ignore
+    expect(fillNames(`Permit for ${M}, Main St`, "Permit  for Acme LLC, Main St; cameras")).toBe("Permit for Acme LLC, Main St"); // prettier-ignore
     expect(fillNames(`${M} on cameras (${M})`, "Avery on cameras (Acme)")).toBe("Avery on cameras (Acme)"); // prettier-ignore
     expect(fillNames(`Cameras ... by ${M}`, "Cameras at the park, shown by Acme")).toBe("Cameras ... by Acme"); // prettier-ignore
   });
@@ -595,7 +595,7 @@ describe("fillNames", () => {
     for (const [q, t] of [
       [`Permit for ${M}, Main St`, "Permit to Acme, Main St"],
       [`Permit for ${M}, Main St`, ""],
-      [`Permit for ${M} ...`, "Permit for Acme Sample and others"],
+      [`Permit for ${M} ...`, "Permit for Acme LLC and others"],
       [`... ${M} asks for cameras`, "Then Acme asks for cameras"],
     ] as const)
       expect(fillNames(q, t)).toBe(q);
