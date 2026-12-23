@@ -282,3 +282,92 @@ export async function listTakedowns(
   }
   return out;
 }
+
+// ── Names in built files ───────────────────────────────────────────────────────────────────────
+// A card that reads a built file with names (stored-files.ts) has no meeting to list. Here the
+// record is listed by its kind and official id, so the name itself is stored nowhere, and a rebuilt
+// file stays covered. Whoever reads the file masks the listed records.
+
+/** flow_runs.flow; subject_id is `kind:key`. Apart from TAKEDOWN_FLOW, whose ids are meetings. */
+export const RECORD_TAKEDOWN_FLOW = "takedown_record";
+/** Each kind of record that can be listed, and what its official id looks like. */
+export const TAKEDOWN_RECORD_KINDS = {
+  /** An EPA discharge permit: the sewage plants card. */
+  permit: /^[A-Z]{2}[A-Z0-9]{7}$/,
+} as const satisfies Record<string, RegExp>;
+export type TakedownRecordKind = keyof typeof TAKEDOWN_RECORD_KINDS;
+
+/** The kind and key of a request, or an error that says what is wrong with them. */
+export function parseTakedownRecord(
+  kind: unknown,
+  key: unknown,
+): { kind: TakedownRecordKind; key: string } {
+  if (typeof kind !== "string" || !Object.hasOwn(TAKEDOWN_RECORD_KINDS, kind))
+    throw new TakedownInputError(
+      `kind must be one of: ${Object.keys(TAKEDOWN_RECORD_KINDS).join(", ")}`,
+    );
+  const known = kind as TakedownRecordKind;
+  if (typeof key !== "string" || !TAKEDOWN_RECORD_KINDS[known].test(key))
+    throw new TakedownInputError(`key must be the official id of the ${kind}`);
+  return { kind: known, key };
+}
+
+/** Lists a record. Asking twice changes nothing. */
+export async function addRecordTakedown(
+  db: D1Database,
+  kind: TakedownRecordKind,
+  key: string,
+): Promise<{ kind: string; key: string; added: number }> {
+  const r = await db
+    .prepare(
+      `INSERT INTO flow_runs (flow, subject_id, status, ran_at)
+       SELECT ?1, ?2, 'active', ?3 WHERE NOT EXISTS
+         (SELECT 1 FROM flow_runs WHERE flow = ?1 AND subject_id = ?2 AND status = 'active')`,
+    )
+    .bind(RECORD_TAKEDOWN_FLOW, `${kind}:${key}`, new Date().toISOString())
+    .run();
+  return { kind, key, added: r.meta.changes };
+}
+
+/** Takes a record off the list: it shows as published again. */
+export async function liftRecordTakedown(
+  db: D1Database,
+  kind: TakedownRecordKind,
+  key: string,
+): Promise<{ kind: string; key: string; lifted: number }> {
+  const r = await db
+    .prepare(
+      `UPDATE flow_runs SET status = 'lifted', ran_at = ?3
+       WHERE flow = ?1 AND subject_id = ?2 AND status = 'active'`,
+    )
+    .bind(RECORD_TAKEDOWN_FLOW, `${kind}:${key}`, new Date().toISOString())
+    .run();
+  return { kind, key, lifted: r.meta.changes };
+}
+
+/** Every listed record. No LIMIT: a cut list would show a removed name again. */
+export async function listRecordTakedowns(
+  db: D1Database,
+): Promise<{ kind: string; key: string; since: string }[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT subject_id, ran_at FROM flow_runs WHERE flow = ?1 AND status = 'active' ORDER BY id`,
+    )
+    .bind(RECORD_TAKEDOWN_FLOW)
+    .all<{ subject_id: string; ran_at: string }>();
+  return results.map((r) => {
+    const colon = r.subject_id.indexOf(":");
+    return {
+      kind: r.subject_id.slice(0, colon),
+      key: r.subject_id.slice(colon + 1),
+      since: r.ran_at,
+    };
+  });
+}
+
+/** The listed keys of one kind, for whoever reads that kind's file. */
+export const recordKeysTakenDown = async (
+  db: D1Database,
+  kind: TakedownRecordKind,
+): Promise<Set<string>> =>
+  new Set((await listRecordTakedowns(db)).filter((r) => r.kind === kind).map((r) => r.key));

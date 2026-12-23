@@ -340,6 +340,19 @@ describe("daily report", () => {
   });
 });
 
+describe("a stored file the site cannot show", () => {
+  it("is in the report, which then goes out even on a day with no events", async () => {
+    const { db } = await migratedD1();
+    const at = new Date("2026-12-14T13:00:00Z");
+    const sent: string[] = [];
+    const send = (_subject: string, text: string) => Promise.resolve(void sent.push(text));
+    expect(await runDailyReport(db, send, at, ["wastewater: missing"])).toMatchObject({
+      status: "sent",
+    });
+    expect(sent[0]).toContain("hides its card (ops-admin skill):\n  wastewater: missing");
+  });
+});
+
 describe("runDailyReport", () => {
   const at = new Date("2026-12-14T13:00:00Z");
   async function withEvent(n = 1) {

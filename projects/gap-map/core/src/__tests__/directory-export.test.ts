@@ -286,8 +286,8 @@ describe("summary and JSON", () => {
 });
 
 // The script end to end, as a child process against a temporary build of core (as in
-// essentials-scripts.test.ts: turbo's `test` does not build core itself).
-describe("scripts/export-directory.mjs", () => {
+// script-tree.ts: turbo's `test` does not build core itself).
+describe("scripts/export-directory.mjs", { timeout: 30_000 }, () => {
   const CORE = resolve(__dirname, "../..");
   const TREE = mkdtempSync(join(tmpdir(), "gapmap-export-"));
 

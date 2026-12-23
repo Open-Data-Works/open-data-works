@@ -709,16 +709,12 @@ describe("WONDER_QUERIES on real SQLite match the reference scorers", () => {
     ) as {
       id: number;
     }[];
+    const insertVote = sqlite.prepare(
+      `INSERT INTO agenda_item_votes (agenda_item_id, motion_seq, person_name, vote, snapshot_id,
+         updated_at, attribution) VALUES (?, 0, ?, ?, 60, '2026-10-01', ?)`,
+    );
     const vote = (itemId: number, person: string, v: string, attribution: string | null = null) =>
-      run(
-        sqlite,
-        `INSERT INTO agenda_item_votes (agenda_item_id, motion_seq, person_name, vote, snapshot_id,
-           updated_at, attribution) VALUES (?, 0, ?, ?, 60, '2026-10-01', ?)`,
-        itemId,
-        person,
-        v,
-        attribution,
-      );
+      insertVote.all(itemId, person, v, attribution);
     items.forEach((it, i) => {
       if (i < 1_500) for (let p = 0; p < 5; p++) vote(it.id, `p${p}`, "yes");
       else if (i === 1_500) for (let p = 0; p < 5; p++) vote(it.id, `p${p}`, p < 2 ? "yes" : "no");

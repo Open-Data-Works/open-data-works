@@ -106,7 +106,7 @@ function run(store: string, raw: string, now: string, extra: string[] = []) {
 }
 const readJson = (p: string): unknown => JSON.parse(readFileSync(p, "utf8"));
 
-describe("nightly-export.mjs", () => {
+describe("nightly-export.mjs", { timeout: 30_000 }, () => {
   it("publishes, stamps, skips unchanged and identical nights, and keeps the newest 30", async () => {
     const root = mkdtempSync(join(tmpdir(), "odw-store-"));
     const store = join(root, "store");

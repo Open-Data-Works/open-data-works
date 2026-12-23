@@ -43,7 +43,7 @@ interface Sampled {
   question: { n: number };
 }
 
-describe("numbers-check.mjs draw --local", () => {
+describe("numbers-check.mjs draw --local", { timeout: 30_000 }, () => {
   const D = join(tmp, "d");
   const R = join(tmp, "r");
 

@@ -159,6 +159,11 @@ logged as `kept:verified_via_container`). Container-verified websites leave the 
 re-check and come back through the external queue instead; outside attempts are not repeated
 for 7 days (`EXTERNAL_RETRY_DAYS`).
 
+`website_candidates.verified_at` is public, so only a check that confirmed the website moves it. A
+check that kept a website without confirming it (a timeout, a wall, robots.txt, the day's cap)
+leaves the date and puts `retry_after:<time>` in `reasons`; the re-check waits for that time.
+Dates moved before that rule: `POST /admin/websites/repair-dates` (a dry run without `apply: true`).
+
 A re-check through the verifying path withdraws the website on `rejected`, `unreachable`, an
 off-site landing, or an `inconclusive` page that was read (`name_not_found`,
 `title_names_other_government`, `county_mismatch:…`); only an unread page (`blocked:*`,
@@ -543,6 +548,11 @@ its sentence there. Never add a cookie, an IP, a user agent or a full URL to an 
 - **Removed names:** the same daily run checks every name removed on request (`takedownsToCheck`). One
   that may show again is listed in the email, by meeting id only, even on a day with no events, and
   logged as `error_kind: takedown_check`. What to do: `nightly-export` skill.
+- **Stored files:** `/health` lists each built file the api reads from R2 (`STORED_FILES` in
+  `workers/api/src/bundled-files.ts`) as `ok`, `missing`, `different` or `unreadable`. Anything but `ok` hides
+  that file's card. The deploy's smoke test warns and the daily email lists it (`error_kind: stored_file`).
+  Right after a new pin deploys this is expected: run the loader's `store`
+  (`load-wastewater.mjs store --dir DIR`). `unreadable` means R2 did not answer: look again.
 - **Wiring:** the destination address is the GitHub secret `ANALYTICS_EMAIL_TO`; CI
   (`.github/scripts/wire-report-email.mjs`) fills `destination_address` and `REPORT_TO` at deploy, or
   removes the binding when the secret is unset. `REPORT_FROM` (wrangler.toml `[vars]`) must be an address

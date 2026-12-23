@@ -82,7 +82,7 @@ afterAll(() => {
   tree.cleanup();
 });
 
-describe("confirm-precheck.mjs", () => {
+describe("confirm-precheck.mjs", { timeout: 30_000 }, () => {
   it("writes the needs-model list and the audit sample; nothing proposable from one clearly-none", async () => {
     const dir = mkdtempSync(join(tmpdir(), "precheck-"));
     const std = join(dir, "standard.json");

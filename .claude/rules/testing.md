@@ -68,6 +68,18 @@ Run: `pnpm turbo test --filter=@gap-map/*`
 
 ---
 
+## Tests that run a script
+
+- `scriptRig()` (`core/src/__tests__/script-run.ts`) gives a copy of the scripts beside a build of core.
+  Never load `core/dist` itself; `script-dist-guard.test.ts` fails a test that does.
+- Give the `describe` its own `{ timeout: 30_000 }`: a child process can pass vitest's 5 s on a busy
+  runner. Never raise the global timeout.
+- Give each pretend site its own address (`127.0.0.10`, `.11` …) when a test has several: requests to
+  one host wait at least 2 s for each other.
+- Keep a test file under about 80 s; start a new file rather than adding to the longest one.
+
+---
+
 ## vitest.config.ts pattern
 
 Every package and worker with tests needs a `vitest.config.ts`:
