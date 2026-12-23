@@ -98,19 +98,35 @@
       "NV": 1
     },
     "by_outcome": {
-      "none_recorded": 578,
-      "passed": 539,
-      "other": 16,
-      "failed": 5
+      "none_recorded": 585,
+      "passed": 478,
+      "other": 69,
+      "failed": 6
     },
     "by_evidence": {
       "record": 1138
     },
-    "with_amount": 95
+    "with_amount": 102
   },
-  "check": null,
   "accuracy": null,
-  "missed": null,
+  "missed": {
+    "note": "We read 100 of 6,138 items that use nearby words and that our search did not pick: 1 belonged here. So we may miss up to about 331 items, and at least 12.",
+    "checked_on": "2026-12-23",
+    "seed": 317654321,
+    "near_items_not_picked": 6138,
+    "checked": 100,
+    "on_topic": 1,
+    "interval_95": {
+      "low": 0.2,
+      "high": 5.4
+    },
+    "estimated_missed_items": 61,
+    "estimated_missed_range": [
+      12,
+      331
+    ],
+    "items_shown": 1673
+  },
   "limits": [
     "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates and states cannot be compared.",
     "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",

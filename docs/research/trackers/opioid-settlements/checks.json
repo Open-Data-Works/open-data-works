@@ -1,0 +1,20 @@
+{
+  "missed": {
+    "note": "We read 100 of 462 items that use nearby words and that our search did not pick: none belonged here. So we may miss up to about 17 items.",
+    "checked_on": "2026-12-23",
+    "seed": 317654321,
+    "near_items_not_picked": 462,
+    "checked": 100,
+    "on_topic": 0,
+    "interval_95": {
+      "low": 0,
+      "high": 3.7
+    },
+    "estimated_missed_items": 0,
+    "estimated_missed_range": [
+      0,
+      17
+    ],
+    "items_shown": 548
+  }
+}
