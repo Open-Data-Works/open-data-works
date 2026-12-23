@@ -14,8 +14,10 @@
 //   Rome's 15 scripts at its Crawl-delay of 30 s took 8 minutes. Instead the view is capped:
 //   at most MAX_RENDER_REQUESTS requests, no images, media, fonts, stylesheets, beacons or
 //   websockets, no analytics or ad hosts, no navigation after the page itself, and a deadline;
-// - redirect hops are followed by the browser, so a hop's own robots.txt is not checked (a known
-//   gap of the page-view rule);
+// - a redirect is a request like any other: the next address is checked too, before it is asked.
+//   Playwright's routes never see it, so the browser's own interception (CDP) does;
+// - no workers and no prefetching ahead of a click: some of their requests pass by every check, and
+//   a page's text and links do not depend on them;
 // - a bot wall is never worked around: a wall, or a non-200 page, gives no rendered copy (the
 //   fetched page is judged alone). A failure on our side (RenderFailed) is never a reject.
 import { createRequire } from "node:module";
@@ -71,7 +73,10 @@ export function renderer({ robotsFor }) {
         throw new RenderUnavailable(`playwright is not installed: ${firstLine(err)}`);
       }
       try {
-        return await chromium.launch();
+        // Frames of other sites stay in the page's process, where its redirect check sees them.
+        return await chromium.launch({
+          args: ["--disable-site-isolation-trials"],
+        });
       } catch (err) {
         throw new RenderUnavailable(`chromium did not start: ${firstLine(err)}`);
       }
@@ -157,16 +162,19 @@ export function renderer({ robotsFor }) {
       await context.route("**/*", (route) =>
         decide(route).catch(() => route.abort("failed").catch(() => {})),
       );
+      /** Whether this view may ask for `target`: its cap, no tracker, and robots.txt allows it. */
+      async function inView(target, isPage = false) {
+        if (!URL.canParse(target)) return false;
+        const host = new URL(target).hostname;
+        if (TRACKER_HOST_RE.test(host) || ++asked > MAX_RENDER_REQUESTS) return false;
+        const may = await mayAsk(target, isPage ? bareHost(new URL(target).host) : pageHost);
+        if (may === "unknown") incomplete = true;
+        return may === "yes";
+      }
       async function decide(route) {
         const req = route.request();
         const target = req.url();
         if (/^(data|blob):/i.test(target)) return route.continue();
-        let host = "";
-        try {
-          host = new URL(target).hostname;
-        } catch {
-          // refused below
-        }
         // The page itself, once: a script that navigates the page (a challenge's reload, a
         // redirect to a sign-in) ends the view. A navigation issued before its frame exists (a
         // popup, a new window) has no frame: it is not this page and is not fetched.
@@ -185,19 +193,40 @@ export function renderer({ robotsFor }) {
           frameless ||
           (mainNavigation && navigated) ||
           SKIPPED_TYPES.has(req.resourceType()) ||
-          TRACKER_HOST_RE.test(host) ||
-          ++asked > MAX_RENDER_REQUESTS
+          !(await inView(target))
         )
           return route.abort("blockedbyclient").catch(() => {});
-        const may = await mayAsk(target, pageHost);
-        if (may !== "yes") {
-          if (may === "unknown") incomplete = true;
-          return route.abort("blockedbyclient").catch(() => {});
-        }
         if (mainNavigation) navigated = true;
         return route.continue().catch(() => {});
       }
+      await context.addInitScript(() => {
+        delete globalThis.Worker;
+        delete globalThis.SharedWorker;
+        // Taken out as they are added, before the browser acts on them.
+        new MutationObserver((changes) => {
+          for (const { addedNodes } of changes)
+            for (const n of addedNodes)
+              for (const s of [n, ...(n.querySelectorAll?.("script") ?? [])])
+                if (s.type === "speculationrules") s.remove();
+        }).observe(document, { childList: true, subtree: true });
+      });
       const page = await context.newPage();
+      const cdp = await context.newCDPSession(page);
+      // Each request pauses here too. A first ask is decided by the route above; a redirect's next
+      // address only here. On an error it is not asked.
+      const { frameTree } = await cdp.send("Page.getFrameTree");
+      cdp.on("Fetch.requestPaused", ({ requestId, redirectedRequestId, request, ...e }) => {
+        const isPage = e.resourceType === "Document" && e.frameId === frameTree.frame.id;
+        void (async () => {
+          const go =
+            !redirectedRequestId || (!signal?.aborted && (await inView(request.url, isPage)));
+          if (go) return cdp.send("Fetch.continueRequest", { requestId });
+          throw new Error("closed");
+        })()
+          .catch(() => cdp.send("Fetch.failRequest", { requestId, errorReason: "BlockedByClient" }))
+          .catch(() => {}); // the page is gone
+      });
+      await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
       // A popup or new window is not this page's view.
       context.on("page", (p) => {
         if (p !== page) void p.close().catch(() => {});
@@ -212,6 +241,8 @@ export function renderer({ robotsFor }) {
             return null;
           throw err;
         });
+      // Refused only because a robots.txt gave no answer: nothing is known about the page.
+      if (!response && incomplete) throw new RenderFailed("a robots.txt gave no answer");
       if (!response || response.status() !== 200) return null;
       const remaining = () => Math.max(1, timeoutMs - (Date.now() - t0));
       await page.waitForLoadState("load", { timeout: remaining() }).catch(() => {});
