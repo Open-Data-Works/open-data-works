@@ -51,7 +51,10 @@ describe("numbers-check.mjs draw --local", () => {
     const r = draw("grants", D, R);
     expect(r.status).toBe(0);
     expect(readFileSync(join(R, "official.csv"), "utf8")).toBe("official\n");
-    expect(readFileSync(join(R, "README.md"), "utf8")).toContain("usaspending.gov");
+    // The files are named, not linked: a link can name the record we matched.
+    const readme = readFileSync(join(R, "README.md"), "utf8");
+    expect(readme).toMatch(/Official files:\n- official\.csv\n$/);
+    expect(readme).not.toContain("https://");
     expect(readFileSync(join(R, "questions.json"), "utf8")).toContain("LOS ANGELES");
     expect(existsSync(join(R, "ours"))).toBe(false);
   });
