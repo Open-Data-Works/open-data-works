@@ -180,7 +180,7 @@ describe("directory-dossier.mjs", () => {
       [
         join(SCRIPTS, "directory-dossier.mjs"),
         "--stops",
-        join(dir, "stops.json"),
+        join(dir, "stops"),
         "--api",
         apiBase,
         "--out",
@@ -247,7 +247,7 @@ describe("directory-dossier.mjs", () => {
       [
         join(SCRIPTS, "directory-dossier.mjs"),
         "--stops",
-        join(dir, "stops.json"),
+        join(dir, "stops"),
         "--api",
         apiBase,
         "--out",
@@ -334,7 +334,7 @@ describe("directory-dossier.mjs", () => {
       [
         join(SCRIPTS, "directory-dossier.mjs"),
         "--stops",
-        join(dir, "stops.json"),
+        join(dir, "stops"),
         "--api",
         apiBase,
         "--out",
@@ -373,7 +373,7 @@ describe("directory-dossier.mjs", () => {
       [
         join(SCRIPTS, "directory-dossier.mjs"),
         "--stops",
-        join(dir, "stops.json"),
+        join(dir, "stops"),
         "--api",
         apiBase,
         "--out",
@@ -395,7 +395,7 @@ describe("directory-dossier.mjs", () => {
       [
         join(SCRIPTS, "directory-dossier.mjs"),
         "--stops",
-        join(dir, "stops.json"),
+        join(dir, "stops"),
         "--api",
         apiBase,
         "--out",

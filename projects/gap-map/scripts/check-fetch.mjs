@@ -9,7 +9,7 @@
 //       [--max-bytes 30000000]   (larger answers stop being read: too_large)
 //       [--min-delay-ms 5000]    (wait at least this long per host, when asked to go slower
 //                                 than the 2 s floor; robots' Crawl-delay still wins if longer)
-//       [--stops FILE]           (the shared list of hosts that refused us, lib/stop-list.mjs)
+//       [--stops DIR]           (the shared list of hosts that refused us, lib/stop-list.mjs)
 //
 // The first 401, 403, 429 or wall page from a host, robots.txt included, ends that host for this
 // command and every later one for a day: its other URLs answer host_stopped and nothing is sent.
@@ -26,14 +26,14 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { option } from "./lib/admin.mjs";
 import { createPoliteFetcher, extensionOf, MAX_BYTES_DEFAULT } from "./lib/polite-fetch.mjs";
-import { readStops, saveStops } from "./lib/stop-list.mjs";
+import { serviceOf, stopList } from "./lib/stop-list.mjs";
 
 const args = process.argv.slice(2);
 const outDir = option(args, "out", undefined);
 const urlsFile = option(args, "urls", undefined);
 const maxBytesArg = option(args, "max-bytes", undefined);
 const MAX_BYTES = maxBytesArg === undefined ? MAX_BYTES_DEFAULT : Number(maxBytesArg);
-const stopsFile = option(args, "stops", undefined);
+const stopsDir = option(args, "stops", undefined);
 const minDelayArg = option(args, "min-delay-ms", undefined);
 const MIN_DELAY = minDelayArg === undefined ? 0 : Number(minDelayArg);
 if (!Number.isInteger(MIN_DELAY) || MIN_DELAY < 0) {
@@ -58,7 +58,7 @@ const skip = new Set([
   "--min-delay-ms",
   minDelayArg,
   "--stops",
-  stopsFile,
+  stopsDir,
 ]);
 const urls = [
   ...args.filter((a) => !skip.has(a) && /^https?:\/\//.test(a)),
@@ -71,17 +71,18 @@ const urls = [
 ];
 mkdirSync(outDir, { recursive: true });
 
-const { politeFetch, stoppedHosts } = createPoliteFetcher({
+const refusals = stopList(stopsDir);
+const { politeFetch } = createPoliteFetcher({
   maxBytes: MAX_BYTES,
   minDelayMs: MIN_DELAY,
   stopOnRefusal: true,
-  stopped: readStops(stopsFile),
+  serviceOf,
+  stopList: refusals,
 });
 
 const results = [];
 for (const [n, url] of urls.entries()) {
   const out = await politeFetch(url);
-  saveStops(stoppedHosts(), stopsFile);
   const entry = { url, outcome: out.outcome };
   if (out.blockedUrl && out.blockedUrl !== url) entry.blockedUrl = out.blockedUrl;
   if (out.body) {
@@ -96,3 +97,4 @@ for (const [n, url] of urls.entries()) {
   process.stdout.write(`${entry.outcome}\t${url}\n`);
 }
 writeFileSync(join(outDir, "fetch.json"), JSON.stringify(results, null, 1));
+process.stderr.write(refusals.summary());

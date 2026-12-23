@@ -1659,7 +1659,7 @@ describe("check-fetch.mjs: hand-check fetches obey robots.txt first", () => {
       [
         join(SCRIPTS, "check-fetch.mjs"),
         "--stops",
-        join(dir, "stops.json"),
+        join(dir, "stops"),
         "--out",
         join(dir, "out"),
         `${base}/agenda`,
@@ -1687,7 +1687,7 @@ describe("check-fetch.mjs: hand-check fetches obey robots.txt first", () => {
       [
         join(SCRIPTS, "check-fetch.mjs"),
         "--stops",
-        join(dir, "stops.json"),
+        join(dir, "stops"),
         "--out",
         join(dir, "again"),
         `${base}/agenda`,
@@ -1706,7 +1706,7 @@ describe("check-fetch.mjs: hand-check fetches obey robots.txt first", () => {
       [
         join(SCRIPTS, "check-fetch.mjs"),
         "--stops",
-        join(dir, "stops.json"),
+        join(dir, "stops"),
         "--out",
         join(dir, "out"),
         "--max-bytes",
@@ -1743,7 +1743,7 @@ describe("check-fetch.mjs --min-delay-ms", () => {
       [
         join(SCRIPTS, "check-fetch.mjs"),
         "--stops",
-        join(dir, "stops.json"),
+        join(dir, "stops"),
         "--out",
         join(dir, "out"),
         "--min-delay-ms",

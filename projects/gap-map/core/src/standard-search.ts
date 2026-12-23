@@ -509,7 +509,7 @@ export function scriptedSteps(
     const step = ROLE_STEP[f.role];
     if (step === "web_search") continue;
     const s = steps[step];
-    s.checked++;
+    if (f.outcome !== "host_stopped") s.checked++;
     const guessed = guessedPlatformAnswer(f);
     if (guessed === "absent") {
       (s.absent ??= []).push(f.url);
