@@ -861,6 +861,20 @@ describe("place-specific kinds: a surprise about one real place", () => {
     expect(all).not.toContain("Marrero");
   });
 
+  it("a motion to deny that passed never reads as the item passing", async () => {
+    const { db, run } = await seededPlaces();
+    run("UPDATE agenda_items SET action = 'Denied' WHERE government_id IN ('207', '208')");
+    const { facts } = await findFacts(db, {
+      asOf: "2026-12-05",
+      thresholds: { waterStateSystems: 3 },
+    });
+    const zip = byKind(facts, "agenda_close_vote").find((f) => f.subject === "City of Zipville");
+    expect(zip?.narration).toContain("The motion to deny it passed.");
+    expect(zip?.narration.join(" ")).not.toContain("It passed");
+    // 5 to 0 to deny leaf blowers is not "voted 5 to 0 on leaf blowers".
+    expect(byKind(facts, "agenda_unanimous_vote")).toEqual([]);
+  });
+
   it("a recurring item counts meetings; odd and only-one count governments read", async () => {
     const { facts } = await placeFacts();
     const rec = byKind(facts, "agenda_recurring_item").find((f) => f.key.startsWith("submarine"));

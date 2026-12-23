@@ -2242,3 +2242,4 @@ export type {
   SectionChangeKind,
   SectionMoves,
 } from "./reshape-gate.js";
+export * from "./agenda-outcome.js";
