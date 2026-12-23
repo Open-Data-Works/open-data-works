@@ -18,6 +18,8 @@ export function buildScriptTree(): { repo: string; scripts: string; cleanup: () 
   cpSync(resolve(CORE, "../migrations"), join(tree, "migrations"), { recursive: true });
   cpSync(join(CORE, "package.json"), join(tree, "core/package.json"));
   symlinkSync(join(CORE, "node_modules"), join(tree, "core/node_modules"), "dir");
+  // The scripts' own packages (hyparquet).
+  symlinkSync(resolve(CORE, "../node_modules"), join(tree, "node_modules"), "dir");
   const tsc = spawnSync(
     join(CORE, "node_modules/.bin/tsc"),
     ["--project", "tsconfig.json", "--outDir", join(tree, "core/dist")],

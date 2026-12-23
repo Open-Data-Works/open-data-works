@@ -26,6 +26,8 @@ import {
   type EventType,
   type ReportStatus,
 } from "../site-events.js";
+import { addTakedown } from "../takedowns.js";
+import { NAME, publicTextDb } from "./public-reads.js";
 import { migratedD1 } from "./sqlite-d1.js";
 
 const TAB = "0123456789abcdef0123456789abcdef";
@@ -359,6 +361,22 @@ describe("runDailyReport", () => {
         .bind(REPORT_FLOW)
         .all<{ status: string; subject_id: string }>()
     ).results;
+
+  it("raises a removed name that shows again, by id only, even on a day with no events", async () => {
+    const db = await publicTextDb();
+    await addTakedown(db, { meetingId: 1, words: [`Zelmira ${NAME}`] });
+    const send = vi.fn((_subject: string, _text: string) => Promise.resolve());
+    expect((await runDailyReport(db, send, at)).status).toBe("quiet");
+    await db
+      .prepare("UPDATE agenda_items SET title = ?1 WHERE id = 3")
+      .bind(`Claim of zelmira ${NAME.toLowerCase()}`)
+      .run();
+    const r = await runDailyReport(db, send, new Date("2026-12-15T13:00:00Z"));
+    expect(r).toMatchObject({ status: "sent", takedowns: [{ meeting_id: 1, missed: 1 }] });
+    const text = send.mock.calls[0]![1];
+    expect(text).toContain("meeting 1: 1 texts still show it");
+    expect(text.toLowerCase()).not.toContain(NAME.toLowerCase());
+  });
 
   it("sends yesterday's report once and records it", async () => {
     const db = await withEvent();

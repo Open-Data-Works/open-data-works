@@ -17,6 +17,7 @@ import {
   checkAgendaPdfPost,
   isReshapePlatform,
   itemsUrlMatchesMeeting,
+  AGENDA_PDF_RECHECK_DAYS,
   listAgendaMeetings,
   parseAgendaItems,
   recordAgendaResponse,
@@ -393,6 +394,99 @@ describe("listAgendaMeetings: AgendaCenter", () => {
       [1, AGENDA],
       [2, NOTICE],
     ]);
+  });
+});
+
+describe("listAgendaMeetings: which AgendaCenter PDFs need not be read again", () => {
+  const V = "agenda-pdf/now";
+  const list = async (
+    db: D1Database,
+    now: string,
+    over: Partial<Parameters<typeof listAgendaMeetings>[1]> = {},
+  ) =>
+    (
+      await listAgendaMeetings(db, {
+        platform: "agendacenter",
+        state: null,
+        since: "2026-10-01",
+        until: "2026-12-31",
+        pendingOnly: true,
+        pdfParser: { version: V, now: new Date(now) },
+        afterId: 0,
+        limit: 100,
+        ...over,
+      })
+    ).map((r) => r.meetingId);
+  // Meetings 1 and 2 are held 2026-11-09.
+  const read = async (db: D1Database, sqlite: Sqlite, at: string, over: object) => {
+    await recordAgendaResponse(db, bucket().r2, raw(1, reading({ parser: V, ...over })));
+    sqlite
+      .prepare(`UPDATE flow_runs SET ran_at = ? WHERE id = (SELECT MAX(id) FROM flow_runs)`)
+      .all(at);
+  };
+  const REFUSED = { items: [], error: "layout not read: x" };
+  type Sqlite = Awaited<ReturnType<typeof seeded>>["sqlite"];
+
+  it("one this parser refused after the meeting is done; a new parser asks again", async () => {
+    const { db, sqlite } = await seeded();
+    await read(db, sqlite, "2026-11-11T08:00:00.000Z", REFUSED);
+    expect(await list(db, "2026-12-20T00:00:00Z")).toEqual([2]);
+    const next = { pdfParser: { version: "agenda-pdf/next", now: new Date("2026-12-20") } };
+    expect(await list(db, "2026-12-20T00:00:00Z", next)).toEqual([1, 2]);
+    // Without the option, as before: a failed read never settles a meeting.
+    expect(await list(db, "2026-12-20T00:00:00Z", { pdfParser: undefined })).toEqual([1, 2]);
+  });
+
+  it("an old parser's late refusal puts no gap before the new parser's read", async () => {
+    const { db, sqlite } = await seeded();
+    await read(db, sqlite, "2026-12-19T08:00:00.000Z", { ...REFUSED, parser: "agenda-pdf/old" });
+    expect(await list(db, "2026-12-19T09:00:00Z", { retryOn: "2026-12-19" })).toEqual([1, 2]);
+    expect(
+      await list(db, "2026-12-19T09:00:00Z", { retryOn: "2026-12-19", pdfParser: undefined }),
+    ).toEqual([2]);
+  });
+
+  it("one loaded after the meeting is done for any parser, before AGENDA_SETTLE_DAYS too", async () => {
+    const { db, sqlite } = await seeded();
+    await read(db, sqlite, "2026-11-11T08:00:00.000Z", { parser: "agenda-pdf/old" });
+    expect(await list(db, "2026-12-20T00:00:00Z")).toEqual([2]);
+  });
+
+  it("one read before the meeting is asked for again after AGENDA_PDF_RECHECK_DAYS", async () => {
+    const { db, sqlite } = await seeded();
+    expect(AGENDA_PDF_RECHECK_DAYS).toBe(3);
+    await read(db, sqlite, "2026-11-05T08:00:00.000Z", {});
+    expect(await list(db, "2026-11-08T07:00:00Z")).toEqual([2]);
+    expect(await list(db, "2026-11-08T09:00:00Z")).toEqual([1, 2]);
+  });
+
+  it("one refused before the meeting too; and an evening run in UTC is not yet after it", async () => {
+    const { db, sqlite } = await seeded();
+    await read(db, sqlite, "2026-11-10T01:00:00.000Z", REFUSED);
+    // 17:00 on the 9th in California, before the meeting.
+    expect(await list(db, "2026-11-12T00:00:00Z")).toEqual([2]);
+    expect(await list(db, "2026-11-13T02:00:00Z")).toEqual([1, 2]);
+  });
+
+  it("another agenda file recorded for the meeting is read", async () => {
+    const { db, sqlite } = await seeded();
+    await read(db, sqlite, "2026-11-11T08:00:00.000Z", REFUSED);
+    sqlite.prepare(`UPDATE meetings SET agenda_url = agenda_url || '0' WHERE id = 1`).all();
+    expect(await list(db, "2026-12-20T00:00:00Z")).toEqual([1, 2]);
+  });
+
+  it("only small governments, and only those with no current item", async () => {
+    const { db, sqlite } = await seeded();
+    sqlite.prepare(`UPDATE governments SET population = 1509 WHERE id = '1'`).all();
+    const all = { pdfParser: undefined, pendingOnly: false };
+    const at = "2026-12-20T00:00:00Z";
+    expect(await list(db, at, { ...all, maxPopulation: 1509 })).toEqual([1, 2]);
+    expect(await list(db, at, { ...all, maxPopulation: 1508 })).toEqual([]);
+    expect(await list(db, at, { ...all, withoutItems: true })).toEqual([1, 2]);
+    await read(db, sqlite, "2026-11-11T08:00:00.000Z", {});
+    expect(await list(db, at, { ...all, withoutItems: true })).toEqual([]);
+    sqlite.prepare(`UPDATE agenda_items SET superseded_at = '2026-12-01'`).all();
+    expect(await list(db, at, { ...all, withoutItems: true, maxPopulation: 1509 })).toEqual([1, 2]);
   });
 });
 

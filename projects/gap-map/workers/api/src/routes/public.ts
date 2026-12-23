@@ -17,6 +17,7 @@ import {
   governmentMeetings,
   governmentProfile,
   parseTitleIds,
+  meetingPlatformDocs,
   publicCoverage,
   publishedTitles,
   REPORT_BODY_MAX_BYTES,
@@ -200,7 +201,8 @@ export function publicRouteDocs() {
       summary: "This documentation as data: routes, limits and every field.",
       params: [],
       per_minute: DICTIONARY_PER_MINUTE,
-      response: "{ rate_limit, routes, government_fields, section_fields, sections }",
+      response:
+        "{ rate_limit, routes, government_fields, section_fields, sections, meeting_platforms }",
     },
   ];
 }
@@ -240,6 +242,7 @@ publicRoute.get("/dictionary", publicLimit("dictionary", DICTIONARY_PER_MINUTE),
     government_fields: GOVERNMENT_FIELDS,
     section_fields: SECTION_FIELDS,
     sections: SECTION_DOCS,
+    meeting_platforms: meetingPlatformDocs(),
   });
 });
 

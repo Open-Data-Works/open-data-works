@@ -22,13 +22,19 @@ export const REFUSALS_TO_STOP_NEW = 5;
 export const REFUSALS_TO_STOP_KNOWN = 10;
 /**
  * Platforms read on the condition that the first refusal, or a robots rule that keeps us out, ends
- * the run (Municode Meetings: the chief's decision, 2026-12-23).
+ * the run, each with the delay its robots.txt asked for when it was allowed: never less, whatever
+ * it says later (Municode Meetings and iQM2: the chief's decisions, 2026-12-23).
  */
-const ONE_REFUSAL_PLATFORMS: ReadonlySet<string> = new Set(["municode_meetings"]);
+const ONE_REFUSAL_PLATFORMS: ReadonlyMap<string, number> = new Map([
+  ["municode_meetings", 15_000],
+  ["iqm2", 60_000],
+]);
+/** The longest Crawl-delay a run waits out: 30 s, but a minute where a source is one short visit. */
+export function maxPlatformDelayMs(platform: string): number {
+  return Math.max(30_000, ONE_REFUSAL_PLATFORMS.get(platform) ?? 0);
+}
 /** A refusal under that condition: a wall, or robots.txt disallowing us or asking for more than 30 s. */
 const STRICT_REFUSAL_RE = /^((?:robots_)?wall_|robots$|robots_crawl_delay$|robots_changed$)/;
-/** The delay their robots.txt asked for when they were allowed: never less, whatever it says later. */
-export const ONE_REFUSAL_DELAY_MS = 15_000;
 
 /**
  * What a robots.txt answer means on such a platform, which served the file to every tenant when it
@@ -50,9 +56,7 @@ export function strictRobotsFailure(
 
 /** The delay between two requests to a host of the platform, given what its robots.txt asks. */
 export function platformDelayMs(platform: string, robotsDelayMs: number): number {
-  return ONE_REFUSAL_PLATFORMS.has(platform)
-    ? Math.max(robotsDelayMs, ONE_REFUSAL_DELAY_MS)
-    : robotsDelayMs;
+  return Math.max(robotsDelayMs, ONE_REFUSAL_PLATFORMS.get(platform) ?? 0);
 }
 
 /** Whether the first refusal closes the platform. */

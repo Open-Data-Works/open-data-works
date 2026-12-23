@@ -9,6 +9,7 @@
  * device class the page picked from its width, and what the visitor did.
  * @module
  */
+import { takedownsToCheck } from "./takedowns.js";
 
 export const DEVICES = ["phone", "tablet", "desktop"] as const;
 export type Device = (typeof DEVICES)[number];
@@ -379,6 +380,8 @@ export interface DailyReport {
   frustration: Counted[];
   /** The latest nightly file job result in the last 36 hours, when one was recorded. */
   nightly: { status: string; note: string | null; at: string } | null;
+  /** Names removed on request that may show again (takedowns.ts): ids and counts, never a name. */
+  takedowns: { meeting_id: number; places: number; missed: number }[];
 }
 
 /** The flow name the nightly file job records its result under in flow_runs. */
@@ -499,12 +502,14 @@ export async function buildDailyReport(
     nightly: nightlyRow
       ? { status: nightlyRow.status, note: nightlyRow.note, at: nightlyRow.ran_at }
       : null,
+    takedowns: await takedownsToCheck(db),
   };
 }
 
-/** A day with no events sends no email (the nightly result alone is not activity). */
-export function isQuietDay(r: Pick<DailyReport, "events">): boolean {
-  return r.events === 0;
+/** A day with no events sends no email (the nightly result alone is not activity), unless a removed
+ * name needs a look. */
+export function isQuietDay(r: Pick<DailyReport, "events" | "takedowns">): boolean {
+  return r.events === 0 && r.takedowns.length === 0;
 }
 
 const list = (title: string, items: Counted[]): string[] =>
@@ -545,6 +550,17 @@ export function renderReport(r: DailyReport): string {
       ? `Nightly file job: ${r.nightly.status}${r.nightly.note ? ` (${r.nightly.note})` : ""} at ${r.nightly.at}`
       : "Nightly file job: no result recorded in the last 36 hours",
     "",
+    ...(r.takedowns.length
+      ? [
+          "Names removed on request, to look at (nightly-export skill):",
+          ...r.takedowns.map((t) =>
+            t.missed > 0
+              ? `  meeting ${t.meeting_id}: ${t.missed} texts still show it`
+              : `  meeting ${t.meeting_id}: the name is no longer there as listed`,
+          ),
+          "",
+        ]
+      : []),
     "Raw events are kept 90 days. Query them with the ops queries 50-52 (ops-admin skill).",
   ].join("\n");
 }
@@ -569,6 +585,8 @@ export interface ReportOutcome {
   day: string;
   events?: number;
   error?: string;
+  /** Removed names to look at, on whichever attempt read them. */
+  takedowns?: DailyReport["takedowns"];
 }
 
 /**
@@ -607,21 +625,22 @@ export async function runDailyReport(
   };
 
   const report = await buildDailyReport(db, day, at);
+  const { takedowns } = report;
   if (isQuietDay(report)) {
     await record("quiet", "no events", { events: 0 });
     return { status: "quiet", day, events: 0 };
   }
   if (send === null) {
     await record("not_configured", "no destination wired", { events: report.events });
-    return { status: "not_configured", day, events: report.events };
+    return { status: "not_configured", day, events: report.events, takedowns };
   }
   try {
     await send(reportSubject(day), renderReport(report));
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
     await record("failed", error.slice(0, 200), { events: report.events });
-    return { status: "failed", day, events: report.events, error };
+    return { status: "failed", day, events: report.events, error, takedowns };
   }
   await record("sent", null, { events: report.events, visits: report.visits });
-  return { status: "sent", day, events: report.events };
+  return { status: "sent", day, events: report.events, takedowns };
 }

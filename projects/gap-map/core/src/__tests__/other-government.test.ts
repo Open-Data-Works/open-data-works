@@ -6,6 +6,7 @@ import {
   NameIndex,
   OTHER_GOVERNMENT_SIGNALS,
   coreName,
+  countyMeetingsPage,
   otherGovernment,
   selfNames,
   typeWord,
@@ -377,5 +378,53 @@ describe("otherGovernment: the government's own pages pass", () => {
         lead: "Village of Hawkins Code",
       }),
     ).toBeNull();
+  });
+});
+
+describe("countyMeetingsPage", () => {
+  const COUNTY = "https://www.elmcounty-ny.gov/";
+  const at = (name: string, url: string, text: string, websiteUrl: string | null) =>
+    countyMeetingsPage({
+      gov: gov(name, "municipal"),
+      url,
+      websiteUrl,
+      countyUrl: COUNTY,
+      text,
+    });
+  const SITE = "https://www.elmcounty-ny.gov/villages/village_of_rome/index.php";
+  const MINUTES = "https://www2.elmcounty-ny.gov/app/BoardMinutesIndex.xhtml";
+  const BOARD = "Elm County Board of Supervisors minutes 2026";
+
+  it("is the county's page: on its site, outside the town's folder, never naming the town", () => {
+    expect(at("VILLAGE OF ROME", MINUTES, BOARD, SITE)).toBe(true);
+    expect(at("VILLAGE OF ROME", `${COUNTY}AgendaCenter`, BOARD, SITE)).toBe(true);
+    expect(at("VILLAGE OF ROME", `${COUNTY}AgendaCenter`, BOARD, `${COUNTY}351/Rome`)).toBe(true);
+    // A word that only contains the name does not name it.
+    expect(at("VILLAGE OF ROME", MINUTES, `${BOARD}, Jerome Hall`, SITE)).toBe(true);
+    // The county of the same name is not the village.
+    expect(at("VILLAGE OF ELM", MINUTES, BOARD, null)).toBe(true);
+  });
+
+  it("leaves a page alone that is the town's or names it", () => {
+    const own = `${COUNTY}villages/village_of_rome/minutes.php`;
+    expect(at("VILLAGE OF ROME", own, BOARD, SITE)).toBe(false);
+    expect(at("VILLAGE OF ROME", `${COUNTY}rome-minutes`, BOARD, SITE)).toBe(false);
+    expect(at("VILLAGE OF ROME", MINUTES, `${BOARD}. Village of Rome minutes`, SITE)).toBe(false);
+    expect(at("TOWN OF SUGAR GROVE", MINUTES, "Sugar Grove minutes", SITE)).toBe(false);
+    expect(at("VILLAGE OF ELM", MINUTES, "Village of Elm board minutes", null)).toBe(false);
+  });
+
+  it("does not judge a shared website, another host or a county page on a state's site", () => {
+    expect(at("VILLAGE OF ROME", `${COUNTY}minutes`, BOARD, COUNTY)).toBe(false);
+    expect(at("VILLAGE OF ROME", "https://romeny.gov/minutes", BOARD, SITE)).toBe(false);
+    expect(
+      countyMeetingsPage({
+        gov: gov("TOWN OF ROME", "municipal"),
+        url: "https://www.in.gov/towns/x/minutes",
+        websiteUrl: null,
+        countyUrl: "https://www.in.gov/counties/elm/",
+        text: BOARD,
+      }),
+    ).toBe(false);
   });
 });

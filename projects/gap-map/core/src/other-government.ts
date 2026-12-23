@@ -448,3 +448,60 @@ export function otherGovernment(input: OtherGovernmentInput): string | null {
     return `title_other:${says.other.name}`;
   return null;
 }
+
+/** The folder a website lives in: "/villages/x/index.php" → "/villages/x/", "/351/Town" → "/351/town/". */
+function folderOf(u: string): string {
+  const path = pathOf(u).replace(/\/[^/]*\.[a-z0-9]{2,5}$/, "/");
+  return path.endsWith("/") ? path : `${path}/`;
+}
+
+/**
+ * Whether a municipality's or township's meetings page is the county's own: on the county website,
+ * outside the town's folder there, with neither the address nor the page's text naming the town
+ * (the Village of Esperance's was the Schoharie County board's minutes, 2026-12-23). A county page
+ * that lists the town's meetings names it and is left alone; so are a county and town that share
+ * one website, and a county whose own site is a folder of a state's.
+ */
+export function countyMeetingsPage(input: {
+  gov: GovName;
+  url: string;
+  websiteUrl: string | null;
+  /** The county's own website. */
+  countyUrl: string;
+  /** The page's title, headings and text, without its menus. */
+  text: string;
+}): boolean {
+  const { gov, url, websiteUrl, countyUrl } = input;
+  const host = hostOf(url);
+  const county = hostOf(countyUrl);
+  if (gov.govType === "county" || !host || !county || folderOf(countyUrl) !== "/") return false;
+  if (host !== county && !host.endsWith(`.${county}`)) return false;
+  if (websiteUrl !== null && hostOf(websiteUrl) === host) {
+    const own = folderOf(websiteUrl);
+    if (own === "/" || `${pathOf(url)}/`.startsWith(own)) return false;
+  }
+  const names = selfNames(gov);
+  if (names.length === 0) return false;
+  return !saysName(pathOf(url), names) && !saysName(input.text, names);
+}
+
+/**
+ * Whether whole words of `text` spell one of the names ("Sugar Grove" for sugargrove). A place named
+ * like its county is named only where "County" does not follow.
+ */
+function saysName(text: string, names: readonly string[]): boolean {
+  const words = text
+    .toLowerCase()
+    .replace(/['’.]/g, "")
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  const longest = Math.max(...names.map((n) => n.length));
+  for (let i = 0; i < words.length; i++) {
+    let run = "";
+    for (let j = i; j < words.length && run.length < longest; j++) {
+      run += words[j]!;
+      if (names.includes(run) && !/^(county|parish|co)$/.test(words[j + 1] ?? "")) return true;
+    }
+  }
+  return false;
+}
