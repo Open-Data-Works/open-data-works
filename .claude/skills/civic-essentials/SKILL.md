@@ -1365,7 +1365,8 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    `platform_refusal`, subject the platform; no source gets a failure, a hold or a mark for it, and
    their pages keep their honest last-read date. A client's own refusal is recorded only once the
    platform has answered another client after it. A 401 or 403 on a vendor host's robots.txt is a
-   refusal too; for Legistar and AgendaCenter it is still read as "no rules", and each run prints how
+   refusal too; for Legistar and AgendaCenter it is still read as "no rules" (but `agenda-items-load.mjs` leaves such
+   an AgendaCenter site alone: `robots_refused`), and each run prints how
    robots.txt answered per platform and names the hosts that refused it but served the page. A meeting that keeps failing, or
    that CivicClerk keeps listing with no agenda (`no_agenda`) or not at all (`not_listed`; both logged with status `no_agenda`, not as failures), is
    asked for again after 1, 2, 4, 8, then 16 days (`--backoff`). `--count` lists what is due and
