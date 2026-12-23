@@ -1,0 +1,78 @@
+# AgendaCenter agendas read by rules: does it reach 95%?
+
+Counts and ids only (ruling `odw-no-private-names`); agendas, pages and reader sheets stayed outside git.
+Parser `agenda-pdf/2026-12-23.2` (`core/src/agenda-pdf.ts`). No AI reader, no spend, nothing loaded.
+
+## Result
+
+| Check (rules frozen before the set was parsed) | Round 1: `.1`   | Round 2: `.2`, a new set |
+| ---------------------------------------------- | --------------- | ------------------------ |
+| Agendas accepted, of PDFs read                 | 57 of 208 (27%) | 37 of 201 (18%)          |
+| Items right (number, whole title, section)     | 97 of 100       | **99 of 100**            |
+| Wilson 95%                                     | 91.5-99.0%      | 94.6-99.8%               |
+| Accepted agendas with no business entry missed | 41 of 57 (72%)  | **36 of 37 (97%)**       |
+| Wilson 95%                                     | 59.2-81.9%      | 86.2-99.5%               |
+
+Round 2 clears the 95% bar as a point value, for items and for whole agendas. Neither interval lies
+wholly above 95%, and 37 agendas is a small set for the second figure.
+
+Round 1 measured only the items that were returned. Reading the same agendas for what was missing
+found 16 with entries left out (109 entries), one of them a list of webinar rules. Its rules were not
+fit to load. That set then became tuning data, and round 2 used agendas nobody had opened.
+
+- Sets are split by meeting source, seed 20261223. Two tuning sets (dev 248 PDFs, dev2 187), then the
+  held-out set (208, round 1) and the confirming set (201, round 2).
+- Two readers, blind to each other and on different models, one of them not the author's. In round 2
+  both judged every item and all 37 agendas from the page images. In round 1 completeness was read by one
+  reader, partly from text only, and the 16 agendas were looked at again by the author.
+- A row either reader called wrong counts as wrong. The one in round 2 (138775001) is a numbered line that
+  only gives the online meeting link; one reader accepted it.
+- The one missed business entry in round 2 (meeting 213800) is a numbered item printed after
+  "Adjournment". The rules stop at adjournment. Left as it is: the rules are frozen.
+- Not counted as missed, by the rubric written before the reading: an unnumbered next meeting date (2
+  agendas) and bullets under a listed entry (3 agendas, 13 bullets). Unnumbered call to order, roll call,
+  pledge and adjournment lines are not read either.
+
+`verdicts.json` has every verdict by id.
+
+## What is refused, and why
+
+All four sets, 889 agenda links: 148 accepted (17%).
+
+| Outcome                                                | Links | Share |
+| ------------------------------------------------------ | ----: | ----: |
+| Accepted                                               |   148 |   17% |
+| Numbered, but the layout leaves a doubt: refused whole |   360 |   40% |
+| No numbered items                                      |   166 |   19% |
+| Scan, no text                                          |   139 |   16% |
+| A document list or minutes, not an agenda              |    31 |    3% |
+| No PDF (too large, not a PDF, no answer)               |    45 |    5% |
+
+| Size of place  | Accepted | of links | Share |
+| -------------- | -------: | -------: | ----: |
+| under 5,000    |       15 |       85 |   18% |
+| 5,000-10,000   |       27 |      164 |   16% |
+| 10,000-25,000  |       60 |      308 |   19% |
+| 25,000-100,000 |       33 |      215 |   15% |
+| over 100,000   |        2 |       23 |    9% |
+| not looked up  |       11 |       94 |   12% |
+
+Small towns do as well as larger places. The main governing body does worse than boards and committees:
+28 of 249 (11%) against 120 of 640 (19%).
+
+## Private people
+
+The accepted agendas of both rounds hold 816 items (457 and 359). With the names-v3 screen (#115, on
+main), 4 still show the name of a clearly private person (0.5%): three appointees or reappointees to a
+volunteer board and one long-service employee. Nine more are borderline: board members' surnames in
+brackets, a subcommittee's chair, state agency presenters. Common shape: "To appoint [name] to the
+[board]" is masked for some names and not for others, or for one of two names in a title.
+
+These items are still unpublishable (`agendaItemPublishableSql`). Fix that shape before they are shown.
+
+## Before a load
+
+- `--pending` lists refused meetings again on the next run, so their PDFs are fetched again. Use
+  `--backoff`, or first skip what this parser version already refused.
+- A refusal does not withdraw items an earlier parser version loaded for the same meeting.
+- After any rule change: bump the version and check fresh agendas again. All four sets are now used.
