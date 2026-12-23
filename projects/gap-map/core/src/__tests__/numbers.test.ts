@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CENSUS_EMPLOYMENT_DISCLAIMER } from "../census-employment.js";
 import { CENSUS_FINANCE_CAUTION } from "../census-finance.js";
+import { EPA_WATER_AS_OF } from "../epa-water.js";
 import {
-  EPA_WATER_AS_OF,
   NUMBER_BASIS,
   NUMBER_DATASETS,
   numberStatements,

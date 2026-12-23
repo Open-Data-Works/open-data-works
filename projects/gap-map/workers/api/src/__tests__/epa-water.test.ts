@@ -33,6 +33,7 @@ function env() {
   return { env: e, sql, binds };
 }
 
+const AS_OF = "2026-09-30";
 const row = {
   pwsid: "OR4100041",
   name: "AMITY, CITY OF",
@@ -102,10 +103,12 @@ describe("POST /admin/epa-water/upsert", () => {
   });
 
   it("checks the body shape and the batch size", async () => {
-    expect((await post({ rows: [] })).status).toBe(400);
-    expect((await post({ snapshot_id: 1.5, rows: [] })).status).toBe(400);
+    expect((await post({ as_of: AS_OF, rows: [] })).status).toBe(400);
+    expect((await post({ snapshot_id: 1, rows: [] })).status).toBe(400); // no quarter
+    expect((await post({ snapshot_id: 1.5, as_of: AS_OF, rows: [] })).status).toBe(400);
     const tooMany = await post({
       snapshot_id: 1,
+      as_of: AS_OF,
       rows: Array.from({ length: MAX_WATER_UPSERT_ROWS + 1 }, () => row),
     });
     expect(tooMany.status).toBe(400);
@@ -113,14 +116,17 @@ describe("POST /admin/epa-water/upsert", () => {
 
   it("validates every row before writing anything", async () => {
     const e = env();
-    const res = await post({ snapshot_id: 1, rows: [row, { ...row, match_reason: "guess" }] }, e);
+    const res = await post(
+      { snapshot_id: 1, as_of: AS_OF, rows: [row, { ...row, match_reason: "guess" }] },
+      e,
+    );
     expect(res.status).toBe(400);
     expect(JSON.stringify(await res.json())).toMatch(/match_reason/);
     expect(e.sql).toEqual([]);
   });
 
   it("refuses an unknown snapshot", async () => {
-    const res = await post({ snapshot_id: 7, rows: [row] });
+    const res = await post({ snapshot_id: 7, as_of: AS_OF, rows: [row] });
     expect(res.status).toBe(400);
     expect(JSON.stringify(await res.json())).toMatch(/unknown snapshot 7/);
   });
