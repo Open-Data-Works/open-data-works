@@ -19,6 +19,8 @@
  * @module
  */
 
+import { PoliteGetter } from "./polite-get.js";
+
 export interface SitemapUrlEntry {
   url: string;
   lastmod: string | null;
@@ -27,11 +29,15 @@ export interface SitemapUrlEntry {
 export type SitemapScanResult =
   | { status: "found"; sitemapUrl: string; urls: SitemapUrlEntry[] }
   | { status: "no_sitemap" }
+  /** robots.txt kept us from a sitemap address, and no other one had a sitemap. */
+  | { status: "blocked_by_robots" }
   | { status: "unreachable"; error: string };
 
 export interface ScanSitemapOptions {
   /** Injected for tests; defaults to global fetch. */
   fetchImpl?: typeof fetch;
+  /** Waits between two requests to one site; tests pass a no-op. */
+  sleep?: (ms: number) => Promise<void>;
   /** Cap on sub-sitemaps followed from a sitemap index. Default 50 — bounded, never unbounded enumeration. */
   maxSubSitemaps?: number;
   signal?: AbortSignal;
@@ -88,7 +94,6 @@ interface FetchedXml {
   entries: SitemapUrlEntry[];
 }
 
-/** Fetches one sitemap/sitemap-index URL. Returns null for a "no sitemap here" response (404/403/406). */
 const DEFAULT_TIMEOUT_MS = 10_000;
 
 /**
@@ -121,23 +126,19 @@ async function checkPublicDns(
   }
 }
 
+/**
+ * Fetches one sitemap/sitemap-index URL, robots.txt first (polite-get.ts): `blocked` when it closes
+ * the address to us, null for a "no sitemap here" response (404/403/406).
+ */
 async function fetchXml(
-  fetchFn: typeof fetch,
+  getter: PoliteGetter,
   url: string,
   signal: AbortSignal | undefined,
-): Promise<FetchedXml | null> {
-  // Always bounded — a hanging DNS lookup or slow server must never block a
-  // scan indefinitely. Caller-supplied signal (if any) still applies via
-  // AbortSignal.any; otherwise this timeout is the only bound.
-  const bounded = signal
-    ? AbortSignal.any([signal, AbortSignal.timeout(DEFAULT_TIMEOUT_MS)])
-    : AbortSignal.timeout(DEFAULT_TIMEOUT_MS);
-
-  const res = await fetchFn(url, {
-    redirect: "follow",
-    headers: { "User-Agent": "CivicLedger/1.0 opendataworks.org (sitemap discovery)" },
-    signal: bounded,
-  });
+): Promise<FetchedXml | "blocked" | null> {
+  // Always bounded — a hanging DNS lookup or slow server must never block a scan indefinitely.
+  const got = await getter.get(url, { accept: "*/*", timeoutMs: DEFAULT_TIMEOUT_MS, signal });
+  if ("refused" in got) return "blocked";
+  const { res } = got;
   if (res.status === 404 || res.status === 403 || res.status === 406) return null;
   if (res.status === 530) {
     // Cloudflare-specific, but NOT one single cause: live testing (2026-07-16,
@@ -158,7 +159,7 @@ async function fetchXml(
     // Disambiguate for real via Cloudflare's own DNS-over-HTTPS API — a
     // first-party Cloudflare service, so this check never hits the same
     // orange-to-orange issue it's diagnosing.
-    const dns = await checkPublicDns(new URL(url).hostname, fetchFn, signal);
+    const dns = await checkPublicDns(new URL(url).hostname, getter.rawFetch, signal);
     const detail =
       dns === "no_record"
         ? "no public DNS record — the domain itself is dead/expired, not a Cloudflare routing issue"
@@ -185,20 +186,11 @@ async function fetchXml(
  * and never counts toward "unreachable" — a missing or broken robots.txt just
  * means this candidate is skipped, falling back to the guessed paths.
  */
-async function tryRobotsSitemap(
-  base: string,
-  fetchFn: typeof fetch,
-  signal: AbortSignal | undefined,
-): Promise<string | null> {
+async function tryRobotsSitemap(base: string, getter: PoliteGetter): Promise<string | null> {
   try {
-    const bounded = signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(DEFAULT_TIMEOUT_MS)])
-      : AbortSignal.timeout(DEFAULT_TIMEOUT_MS);
-    const res = await fetchFn(`${base}/robots.txt`, { redirect: "follow", signal: bounded });
-    if (!res.ok) return null;
-    const text = await res.text();
-    const match = /^sitemap:\s*(\S+)/im.exec(text);
-    return match ? match[1]! : null;
+    const robots = await getter.robotsFor(new URL(base).origin);
+    const declared = robots.kind === "policy" ? robots.policy.sitemaps[0] : undefined;
+    return declared ? new URL(declared, base).toString() : null;
   } catch {
     return null;
   }
@@ -207,15 +199,15 @@ async function tryRobotsSitemap(
 /** Follows a sitemap index's sub-sitemaps, capped. One bad sub-sitemap is isolated, never fails the whole scan. */
 async function collectFromIndex(
   index: FetchedXml,
-  fetchFn: typeof fetch,
+  getter: PoliteGetter,
   signal: AbortSignal | undefined,
   maxSub: number,
 ): Promise<SitemapUrlEntry[]> {
   const collected: SitemapUrlEntry[] = [];
   for (const { url: subUrl } of index.entries.slice(0, maxSub)) {
     try {
-      const sub = await fetchXml(fetchFn, subUrl, signal);
-      if (sub) collected.push(...sub.entries);
+      const sub = await fetchXml(getter, subUrl, signal);
+      if (sub && sub !== "blocked") collected.push(...sub.entries);
     } catch {
       // isolated — skip this one sub-sitemap, keep the rest
     }
@@ -240,21 +232,22 @@ async function collectFromIndex(
  */
 async function scanSitemapAtBase(
   base: string,
-  fetchFn: typeof fetch,
+  getter: PoliteGetter,
   maxSub: number,
   signal: AbortSignal | undefined,
   candidatePaths: string[],
 ): Promise<SitemapScanResult> {
-  const robotsUrl = await tryRobotsSitemap(base, fetchFn, signal);
+  const robotsUrl = await tryRobotsSitemap(base, getter);
   const candidates = Array.from(
     new Set([...(robotsUrl ? [robotsUrl] : []), ...candidatePaths.map((p) => `${base}${p}`)]),
   );
 
   let sawReachable = false;
+  let blocked = false;
   for (const candidateUrl of candidates) {
-    let root: FetchedXml | null;
+    let root: FetchedXml | "blocked" | null;
     try {
-      root = await fetchXml(fetchFn, candidateUrl, signal);
+      root = await fetchXml(getter, candidateUrl, signal);
       sawReachable = true;
     } catch (err) {
       // A domain that's genuinely down fails identically on every same-origin
@@ -269,23 +262,30 @@ async function scanSitemapAtBase(
       }
       continue;
     }
+    if (root === "blocked") {
+      blocked = true;
+      continue;
+    }
     if (root === null) continue; // no sitemap at this candidate — try the next
 
     if (root.kind === "urlset") {
       return { status: "found", sitemapUrl: candidateUrl, urls: root.entries };
     }
-    const urls = await collectFromIndex(root, fetchFn, signal, maxSub);
+    const urls = await collectFromIndex(root, getter, signal, maxSub);
     return { status: "found", sitemapUrl: candidateUrl, urls };
   }
 
-  return { status: "no_sitemap" };
+  return { status: blocked ? "blocked_by_robots" : "no_sitemap" };
 }
 
 export async function scanSitemap(
   websiteUrl: string,
   opts: ScanSitemapOptions = {},
 ): Promise<SitemapScanResult> {
-  const fetchFn = opts.fetchImpl ?? fetch;
+  const getter = new PoliteGetter(opts.fetchImpl ?? fetch, {
+    userAgent: "CivicLedger/1.0 opendataworks.org (sitemap discovery)",
+    ...(opts.sleep ? { sleep: opts.sleep } : {}),
+  });
   const maxSub = opts.maxSubSitemaps ?? 50;
   const candidatePaths = opts.candidatePaths ?? DEFAULT_CANDIDATE_PATHS;
   const requestedBase = normalizeBase(websiteUrl);
@@ -297,15 +297,15 @@ export async function scanSitemap(
   // listener, immediate refusal) rather than redirecting, which otherwise
   // reads as a false "unreachable" for a site that's actually live.
   if (!requestedBase.startsWith("http://")) {
-    return scanSitemapAtBase(requestedBase, fetchFn, maxSub, opts.signal, candidatePaths);
+    return scanSitemapAtBase(requestedBase, getter, maxSub, opts.signal, candidatePaths);
   }
   const httpsResult = await scanSitemapAtBase(
     withHttps(requestedBase),
-    fetchFn,
+    getter,
     maxSub,
     opts.signal,
     candidatePaths,
   );
   if (httpsResult.status !== "unreachable") return httpsResult;
-  return scanSitemapAtBase(requestedBase, fetchFn, maxSub, opts.signal, candidatePaths);
+  return scanSitemapAtBase(requestedBase, getter, maxSub, opts.signal, candidatePaths);
 }

@@ -52,6 +52,10 @@ export interface FetchedPage {
    */
   twinFor?: FetchedPage;
   soft404?: boolean;
+  /** Never fetched: robots.txt closes this address (or a redirect hop's) to us. */
+  robots?: { reason: string; blockedUrl: string; status?: number };
+  /** Never fetched: the run's time was up before this site's turn. Nothing is known. */
+  outOfTime?: boolean;
 }
 
 export interface Assessment {

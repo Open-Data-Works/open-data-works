@@ -15,7 +15,8 @@ import {
   type FetchedPage,
   type GovernmentIdentity,
 } from "../website-assess.js";
-import { acceptOnSource, followCivicLink, robotsRulesFor } from "../website-verify.js";
+import { acceptOnSource, followCivicLink } from "../website-verify.js";
+import { getterFor } from "./polite-test.js";
 
 const tignall: GovernmentIdentity = { name: "TOWN OF TIGNALL", gov_type: "municipal", state: "GA" };
 
@@ -184,7 +185,7 @@ async function followAndJudge(
 ) {
   const { fn, urls } = siteFetch(pages);
   const a = assessHomepage(gov, home);
-  const { assessment } = await followCivicLink(fn, gov, home, a);
+  const { assessment } = await followCivicLink(getterFor(fn), gov, home, a);
   return {
     before: acceptOnSource("directory", a),
     after: acceptOnSource("directory", assessment),
@@ -451,7 +452,7 @@ describe("followCivicLink (directory listing doubt)", () => {
           )) as unknown as typeof fetch;
     const home = fetched("https://arrowrock.org/", ARROW_HOME);
     const { assessment } = await followCivicLink(
-      off,
+      getterFor(off),
       arrowRock,
       home,
       assessHomepage(arrowRock, home),
@@ -500,28 +501,5 @@ describe("followCivicLink (directory listing doubt)", () => {
     );
     expect(r.after.verdict).toBe("accepted");
     expect(r.urls).toEqual([]);
-  });
-});
-
-describe("robotsRulesFor", () => {
-  it("uses our own group when named, else the * group", () => {
-    const txt = "User-agent: *\nDisallow: /\n\nUser-agent: CivicLedgerBot\nDisallow: /private\n";
-    expect(robotsRulesFor(txt)).toEqual([{ allow: false, path: "/private" }]);
-    expect(robotsRulesFor("User-agent: *\nDisallow: /a # note\nAllow: /a/b\n")).toEqual([
-      { allow: false, path: "/a" },
-      { allow: true, path: "/a/b" },
-    ]);
-    expect(robotsRulesFor("User-agent: Googlebot\nDisallow: /\n")).toEqual([]);
-    // A token is matched whole: a group for "bot" is not ours.
-    expect(robotsRulesFor("User-agent: bot\nDisallow: /\n")).toEqual([]);
-    expect(robotsRulesFor("User-agent: CivicLedgerBot/1.0\nDisallow: /x\n")).toEqual([
-      { allow: false, path: "/x" },
-    ]);
-  });
-
-  it("reads grouped user-agent lines as one group", () => {
-    expect(robotsRulesFor("User-agent: a\nUser-agent: *\nDisallow: /x\n")).toEqual([
-      { allow: false, path: "/x" },
-    ]);
   });
 });
