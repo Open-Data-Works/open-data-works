@@ -86,6 +86,14 @@ your scratchpad; `$P` is the page as saved by step 1.
 8. **Republish** `$S/review.html` with the Artifact tool and `url` = the review page (no
    `capabilities`: the page keeps `assets`). Then add one timeline event on the Desk.
 
+## Marking a video already on the page
+
+When a later check finds a video wrong or unclear, mark it; never delete it. Read the page (step 1),
+write `$S/marks.json` as `{"<fact id>": {"status": "do_not_post", "why": "one line"}}` (`wait` = hold
+until the reason is settled, `note` = say this when posting), run
+`node projects/gap-map/scripts/fact-video-page.mjs --page "$P" --mark "$S/marks.json" --out "$S/review.html"`,
+then republish (step 8). The page keeps no record of what was posted.
+
 ## Measuring how diverse the data is (the data-wonder index)
 
 A model-free benchmark, re-run to see whether new data widens what the videos can say
