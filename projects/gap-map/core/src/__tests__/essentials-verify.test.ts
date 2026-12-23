@@ -1122,6 +1122,30 @@ describe("recordVerifications: the wrong-government guard", () => {
     expect(status?.status).not.toBe("found");
   });
 
+  it("rejects a town's meetings page that is its county's own", async () => {
+    const { db, sqlite, add } = await seeded();
+    sqlite.prepare(`UPDATE governments SET county_name = 'ADAMS' WHERE id = '1'`).all();
+    sqlite
+      .prepare(
+        `INSERT INTO government_websites (government_id, status, website_url, candidate_id, updated_at)
+         VALUES ('9', 'found', 'https://co.adams.in.us/', NULL, '2026-12-01')`,
+      )
+      .all();
+    const url = "https://co.adams.in.us/minutes";
+    const page = (extra: string) => `<html><head><title>Agendas & Minutes</title></head><body>
+      <h1>Agendas & Minutes</h1><p>${"County commissioners meeting minutes and agendas. ".repeat(8)}${extra}</p>
+      <a href="/m/2026-10-01.pdf">Minutes</a></body></html>`;
+    const { bucket } = mockBucket();
+    const id = add("meetings", url);
+    await recordVerifications(db, bucket, [rep(id, { finalUrl: url, body: page("") })], "t");
+    expect(verdictOf(sqlite, id)).toBe("rejected");
+    expect(lastVerify(sqlite)).toMatchObject({ reason: "meetings_county_page" });
+    const named = add("meetings", `${url}/all`);
+    const r = rep(named, { finalUrl: `${url}/all`, body: page("Union Township minutes") });
+    await recordVerifications(db, bucket, [r], "t");
+    expect(verdictOf(sqlite, named)).toBe("confirmed");
+  });
+
   it("holds by our link's label alone when the vendor walls us", async () => {
     const { db, sqlite } = await seeded();
     sqlite

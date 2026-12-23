@@ -25,6 +25,7 @@ import {
   type AnswerSplit,
   type DirectoryAnswer,
 } from "./directory-answers.js";
+import { isMeetingPlatformId, locatedMeetingPlatforms } from "./meeting-platforms.js";
 import { WEBSITE_STATUSES } from "./website-absence.js";
 import type { WebsiteStatus } from "./website-absence.js";
 import { receiptPath } from "./trust.js";
@@ -72,11 +73,15 @@ export const ANSWER_COLUMNS = [
   "not_found_record",
 ] as const;
 
+/** The platform the government's meetings are on (meeting-platforms.ts), empty when not known. */
+export const MEETINGS_PLATFORM_COLUMN = "meetings_platform";
+
 /** The release file's columns, in order. Essentials columns follow ESSENTIAL_CATEGORIES. */
 export const RELEASE_COLUMNS: readonly string[] = [
   ...GOVERNMENT_COLUMNS,
   ...ESSENTIAL_CATEGORIES.flatMap(essentialColumns),
   ...ANSWER_COLUMNS,
+  MEETINGS_PLATFORM_COLUMN,
 ];
 
 const INTEGER_COLUMNS: ReadonlySet<string> = new Set(["population", "is_active"]);
@@ -143,12 +148,14 @@ export const emptyWarnings = (): ReleaseWarnings => ({
  * Builds release rows from one page of governments and their current essentials. Website fields
  * are set only for a found website. Essentials apply only to a government with a found website:
  * with one, a category with no current row is `unresolved`, a `stale` row is `unresolved`, and
- * url/last_verified are set only for `found`; without one, all three are empty.
+ * url/last_verified are set only for `found`; without one, all three are empty. `platforms` is the
+ * registry id of each government's meeting platform (locatedMeetingPlatforms), where it has one.
  */
 export function shapeReleaseRows(
   governments: readonly ReleaseGovernmentRow[],
   essentials: readonly ReleaseEssentialRow[],
   warnings: ReleaseWarnings = emptyWarnings(),
+  platforms: ReadonlyMap<string, string> = new Map(),
 ): ReleaseRow[] {
   const byGov = new Map<string, Map<string, ReleaseEssentialRow>>();
   for (const e of essentials) {
@@ -214,6 +221,7 @@ export function shapeReleaseRows(
       answer === "not_found" && g.not_found_run_id !== null
         ? receiptPath("search", g.not_found_run_id)
         : null;
+    row[MEETINGS_PLATFORM_COLUMN] = found ? (platforms.get(g.government_id) ?? null) : null;
     return row;
   });
 }
@@ -305,6 +313,9 @@ export function checkReleaseRow(row: unknown, where: string): ReleaseRow {
     if (!SEARCH_RECORD_RE.test(String(out.not_found_record)))
       throw new ReleaseExportError(`${at}: not_found_record is not a search receipt path`);
   }
+  const platform = out[MEETINGS_PLATFORM_COLUMN];
+  if (platform !== null && (out.website_status !== "found" || !isMeetingPlatformId(platform)))
+    throw new ReleaseExportError(`${at}: meetings_platform ${String(platform)} is not valid here`);
   return out;
 }
 
@@ -520,7 +531,9 @@ export async function releaseExportPage(
       .all<ReleaseEssentialRow>());
   }
   const warnings = emptyWarnings();
-  const rows = shapeReleaseRows(governments, essentials, warnings);
+  const located = await locatedMeetingPlatforms(db, foundIds);
+  const platforms = new Map([...located].map(([id, l]) => [id, l.platform.id]));
+  const rows = shapeReleaseRows(governments, essentials, warnings, platforms);
   const last = governments[governments.length - 1];
   return {
     rows,

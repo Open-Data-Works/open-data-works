@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MEETING_PLATFORMS,
+  UNCHECKED_MEETING_PLATFORMS,
   MEETING_REFRESH_PAGE,
   PLATFORM_URL_MARKER,
   bareHost,
@@ -32,6 +33,8 @@ const site = (g: number) => `https://www.town${g}.gov/`;
 /** Every tenth government's website is a page on the one before's site (held: subpage_of_other). */
 const host = (g: number) => (g % 10 === 0 ? g - 1 : g);
 const website = (g: number) => (g % 10 === 0 ? `${site(host(g))}372/Page` : site(g));
+const LOADED = MEETING_PLATFORMS.filter((p) => !UNCHECKED_MEETING_PLATFORMS.includes(p));
+
 const proofpoint = (url: string) =>
   `https://urldefense.proofpoint.com/v2/url?u=${url
     .replace(/[-:]/g, (c) => `-${c.charCodeAt(0).toString(16).toUpperCase()}`)
@@ -184,7 +187,7 @@ describe("refreshMeetingSources: shared tenants", () => {
     const sources = sqlite.prepare(`SELECT * FROM meeting_sources`).all() as unknown as Source[];
     expect(sources.length).toBeGreaterThan(40);
     expect(new Set(sources.map((s) => s.status))).toEqual(new Set(["active", "shared"]));
-    expect(new Set(sources.map((s) => s.platform))).toEqual(new Set(MEETING_PLATFORMS));
+    expect(new Set(sources.map((s) => s.platform))).toEqual(new Set(LOADED));
     let held = 0;
     for (const s of sources) {
       const claimants = await claimantsBefore(db, s.platform, s.tenant);
@@ -326,6 +329,6 @@ describe("refreshMeetingSources: shared tenants", () => {
       seen.add(t.platform);
       expect(url.toLowerCase()).toContain(PLATFORM_URL_MARKER[t.platform]);
     }
-    expect([...seen].sort()).toEqual([...MEETING_PLATFORMS].sort());
+    expect([...seen].sort()).toEqual([...LOADED].sort());
   });
 });

@@ -341,6 +341,8 @@ async function analyticsTick(controller: ScheduledController, env: Env): Promise
         new Date(controller.scheduledTime),
       );
       if (r.status === "already_done") return false; // settled earlier today: verify as usual
+      for (const t of r.takedowns ?? [])
+        log.error("a name removed on request needs a look", { ...t, error_kind: "takedown_check" });
       if (r.status === "failed") {
         log.error("analytics report failed", {
           error: r.error,

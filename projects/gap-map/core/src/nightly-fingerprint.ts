@@ -16,6 +16,7 @@ import { TAKEDOWN_FLOW } from "./takedowns.js";
 import { FINANCE_BLANK_VERSION } from "./census-finance.js";
 import { OUTCOME_READING_VERSION } from "./agenda-outcome.js";
 import { datasetFingerprint, type V1DatasetName } from "./release-datasets.js";
+import { MEETING_PLATFORM_RULE_VERSION } from "./meeting-platforms-version.js";
 
 /** Bumped when a published column is renamed or removed (adding one at the end is not a break). */
 export const NIGHTLY_SCHEMA_VERSION = "1";
@@ -26,7 +27,7 @@ export const NIGHTLY_SCHEMA_VERSION = "1";
  */
 export const NIGHTLY_EXPORT_RULES = {
   directory: "1",
-  meetings: "4",
+  meetings: "5",
   finance: "1",
   officials: "1",
   links: "1",
@@ -186,6 +187,12 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     ),
     src("government_essentials", "government_essentials", "updated_at"),
     src("website_absences", "website_absences", "found_at"),
+    // `meetings_platform` (meeting-platforms.ts): the sources we publish, and the rule itself.
+    src("meeting_sources_published", "meeting_sources WHERE status <> 'shared'", "created_at"),
+    {
+      key: "meeting_platform_rule",
+      sql: `SELECT 0 AS n, '${MEETING_PLATFORM_RULE_VERSION}' AS latest`,
+    },
     // directory_status and the not-found answer come from these results, which leave
     // website_absences alone; one drops out of the answer after 365 days (NOT_FOUND_REPEAT_DAYS).
     src(

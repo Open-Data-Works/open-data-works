@@ -53,7 +53,7 @@
 // this run, whatever the mode. That is recorded once, for the platform. A source's own refusal is
 // recorded only once the platform has answered another after it; else it stays due, untouched. A
 // source that never let us in, or whose last answer was a failure, counts less toward the stop.
-// Municode Meetings is asked no more after its first refusal: a wall, or a robots.txt that keeps us
+// Municode Meetings and iQM2 are asked no more after its first refusal: a wall, or a robots.txt that keeps us
 // out, is walled, or no longer states a Crawl-delay (core strictRobotsFailure).
 //
 // Etiquette, never relaxed: our real User-Agent; robots.txt honoured per host (our group, else
@@ -74,16 +74,9 @@ import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
 import { endRefusals, refusalOf, robotsRefusal, pageServed } from "./lib/platform-refusal.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
+import { allowed, isWall, parseRobots, sleep, MIN_DELAY_MS, USER_AGENT } from "./lib/polite.mjs";
 import {
-  allowed,
-  isWall,
-  parseRobots,
-  sleep,
-  MAX_CRAWL_DELAY_MS,
-  MIN_DELAY_MS,
-  USER_AGENT,
-} from "./lib/polite.mjs";
-import {
+  maxPlatformDelayMs,
   platformDelayMs,
   REFUSALS_TO_STOP,
   REFUSALS_TO_STOP_KNOWN,
@@ -283,7 +276,7 @@ async function politeAsk(url, accept, platform) {
   if (!robots) return { failure: "no_answer" };
   if (robots.robotsRefused) return robots;
   if (robots.unreachable) return { failure: "robots_unreachable" };
-  if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { failure: "robots_crawl_delay" };
+  if (robots.delayMs > maxPlatformDelayMs(platform)) return { failure: "robots_crawl_delay" };
   if (!allowed(robots, url)) return { failure: "robots" };
   const wait = (lastHitByHost.get(origin) ?? 0) + robots.delayMs - Date.now();
   if (wait > 0) await sleep(wait);

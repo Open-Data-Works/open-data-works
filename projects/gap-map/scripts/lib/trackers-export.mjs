@@ -1,13 +1,15 @@
 // The nightly public files (https://opendataworks.org/data) as the trackers' input. Searching the
-// published download instead of the database costs no database reads, sees only items that pass
-// the publication gate, and carries titles whose private names are already masked.
+// published download instead of the database costs no database reads and sees only items that pass
+// the publication gate. The files print names as published; what is built from them goes into the
+// public repository, so private names are masked here, before anything else sees an item.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"; // prettier-ignore
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { readCsv } from "./trackers.mjs";
+import { repoMeetingName, repoText } from "../../core/dist/index.js";
+import { RAW, readCsv } from "./trackers.mjs";
 
 const PACKS = {
   "odw-meetings-csv.zip": ["odw-agenda-items.csv", "odw-meetings.csv"],
@@ -50,6 +52,17 @@ export async function fetchExport(
 
 const csv = (file) => readCsv(createReadStream(file, { encoding: "utf8", highWaterMark: 1 << 20 }));
 
+/** The item with private names masked in every text a tracker can store or show. */
+export function maskItem(item) {
+  const m = item.meeting;
+  return {
+    ...item,
+    [RAW]: { title: item.title, action: item.action ?? "" },
+    ...Object.fromEntries(["title", "section", "action", "matter_file"].map((k) => [k, repoText(item[k] ?? null)])), // prettier-ignore
+    meeting: { ...m, title: repoMeetingName(m.title ?? null), body: repoMeetingName(m.body ?? null) }, // prettier-ignore
+  };
+}
+
 /**
  * The published items `want(item)` picks, each with its meeting and government, and what was
  * searched. Throws when an item's meeting or government is not in the files.
@@ -79,7 +92,7 @@ export async function readExport(dir, want) {
     const meeting = meetings.get(r.meeting_id);
     const government = governments.get(r.government_id);
     if (!meeting || !government) throw new Error(`item ${r.item_id}: no meeting or government`);
-    return { ...r, meeting, government };
+    return maskItem({ ...r, meeting, government });
   });
   const govs = [...governments.values()];
   return {

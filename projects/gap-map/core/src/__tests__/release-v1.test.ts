@@ -478,10 +478,29 @@ describe("shapeMeetingPageRows", () => {
     expect(ids(item(1, n), item(2, n, { agenda: "https://one.example/b.pdf" }))).toEqual([1, 2]);
     expect(ids(item(1, n), item(2, n, { government: "2", date: "2026-10-27" }))).toEqual([1, 2]);
   });
+  it("leaves out a link with a sign-in, an email address or a token, and keeps the rest", () => {
+    const read = (id: number, path: string) =>
+      item(id, "document_read", { agenda: `https://${path}` });
+    expect(
+      ids(
+        read(1, "www.@one.example/a.pdf"),
+        read(2, "one.example/scanner@one.example_1.pdf"),
+        read(3, "one.example/a.pdf?access_token=abc"),
+        read(4, "one.example/2026/@May%2014%202026%20Agenda.pdf"),
+        read(5, "one.example/b.pdf?t=202601"),
+      ),
+    ).toEqual([4, 5]);
+  });
+  it("counts the dates of rows not handed in, when told of them", () => {
+    const [a, b] = [item(1, "document_not_opened"), item(2, null, { date: "2026-10-27" })];
+    expect(shapeMeetingPageRows([a], "TX")).toHaveLength(1);
+    expect(shapeMeetingPageRows([a], "TX", [a, b])).toHaveLength(0);
+  });
   it("says in the dictionary what each label means and how the check came out", () => {
     const note = V1_MEETING_PAGES.columns.find((c) => c.name === "reading")!.derived!;
     for (const r of MEETING_READINGS) expect(note).toContain(`\`${r}\``);
     expect(note).toContain("126 of 132 were right (95% interval 90% to 98%); 6 more");
+    expect(note).toContain("75 of 76 were right and 4 could not be settled");
   });
   it("an empty page is no rows", () => {
     expect(shapeMeetingPageRows([], "TX")).toEqual([]);
