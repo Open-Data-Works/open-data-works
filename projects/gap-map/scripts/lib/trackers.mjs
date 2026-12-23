@@ -210,14 +210,22 @@ export function maskedWords(quoteParts, text) {
   return null;
 }
 
-/** Whether a quote is in an answer's text word for word; a masked name matches 1 to 8 words. */
+export const CUT = "...";
+/**
+ * Whether a quote is in an answer's text word for word. "..." marks a cut: each part must be there.
+ * A masked name matches 1 to 8 words.
+ */
 export function quoteInText(quote, text) {
-  // Two masks with nothing but punctuation between them hide one run of words.
-  const all = String(quote).split(NAME_MASK).map(wordsOf);
-  const parts = all.filter((p, n) => p !== "" || n === 0 || n === all.length - 1);
-  if (!parts.some((p) => p.length >= 8)) return false;
-  if (parts.length === 1) return ` ${text} `.includes(parts[0]);
-  return maskedWords(parts, text) !== null;
+  const pieces = String(quote).split(CUT).map((p) => p.trim()).filter(Boolean); // prettier-ignore
+  const inText = (piece) => {
+    // Two masks with nothing but punctuation between them hide one run of words.
+    const all = piece.split(NAME_MASK).map(wordsOf);
+    const parts = all.filter((p, n) => p !== "" || n === 0 || n === all.length - 1);
+    if (parts.length === 1) return ` ${text} `.includes(parts[0]);
+    return parts.every((p) => p === "") || maskedWords(parts, text) !== null;
+  };
+  const longest = Math.max(0, ...String(quote).split(CUT).join(NAME_MASK).split(NAME_MASK).map((p) => wordsOf(p).length)); // prettier-ignore
+  return longest >= 8 && pieces.every(inText);
 }
 
 /**
@@ -282,20 +290,36 @@ export function withholdNames(text, hashes) {
   return out + text.slice(end);
 }
 
+const APPROVED =
+  /\b(approv\w*|adopt\w*|pass(ed|age)?|enact\w*|authoriz\w*|carried|accept(ed)?|do pass)\b/i;
+const TURNED_DOWN = /\b(fail(ed)?|den(y|ied)|reject(ed)?|defeated)\b/i;
+/** Actions that settle nothing: put off, sent on, talked about, a first step, or about another item. */
+const NOT_SETTLED =
+  /\b(tabled?|off table|postpone\w*|defer\w*|withdr\w+|held|hold|continued?|re-?refer\w*|referred|removed?|pulled|discharged|recommend\w*|informational|no action|discussed(?! and motion)|first reading|(call|calling|schedule|set|initiate)\b.{0,30}\bpublic hearing|not support|item ["“'])|^(to )?amend\b/i;
 /**
- * The outcome of the matter. The platform's pass flag is about the motion, so "passed" next to
- * the action "Denied" means the matter was turned down: that and other mixed signals are "other",
- * and the recorded wording says what happened.
+ * The outcome of the matter, from the record's own action word. The platform's mark is about the
+ * motion: "passed" next to "Tabled" settled nothing, and "Denied" next to "passed" was turned
+ * down. A mark that the word does not bear out is "other"; the recorded wording is shown with it.
  */
 export function matterOutcome(outcome, action) {
   if (!outcome) return null;
-  const a = String(action ?? "");
-  const unlike =
-    /\b(fail(ed)?|den(y|ied)|reject(ed)?|withdr\w+|tabled?|off table|postpone\w*|defer\w*)\b/i;
-  if (outcome === "passed" && unlike.test(a)) return "other";
-  if (outcome === "failed" && (/\b(tabled?|postpone\w*|defer\w*)\b/i.test(a) || /^(passed|adopted)$/i.test(a.trim()))) return "other"; // prettier-ignore
-  return outcome;
+  const a = oneLine(action);
+  if (NOT_SETTLED.test(a)) return "other";
+  const down = TURNED_DOWN.test(a);
+  const up = APPROVED.test(a);
+  if (down && up) return "other";
+  if (outcome === "passed") return down ? "failed" : up ? "passed" : "other";
+  // "Approved" is a result; "Approve" is only what was moved.
+  const result = /^(approved|adopted|passed)\b/i.test(a);
+  if (outcome === "failed") return down || (up && !result) ? "failed" : "other";
+  if (down) return "failed";
+  if (result) return "passed";
+  // The platform lists a vote without its result: a motion's wording says nothing more.
+  return up || a === "" ? null : "other";
 }
+
+/** The recorded action without the names of private people: motions are not screened upstream. */
+export const cleanAction = (action, withheld) => withholdNames(oneLine(action), withheld);
 
 /** Dollar amounts written in a text, in order and without repeats. */
 export function dollarAmounts(text) {
@@ -412,15 +436,6 @@ export const holdRow = (row, reason) => ({
   outcome_text: null,
 });
 
-/** sha256 of the rows alone, without the ids a check found wrong: what the check still covers. */
-export const restSha = (rows, except = []) =>
-  sha(
-    rows
-      .filter((r) => !except.includes(r.id))
-      .map((r) => JSON.stringify(ROW_KEYS.map((k) => r[k])))
-      .join("\n"),
-  );
-
 /** The rows file: one row per line, keys in the documented order. */
 export function rowsFile(topic, asOf, rows, lastId) {
   const seen = new Set();
@@ -437,7 +452,7 @@ export function rowsFile(topic, asOf, rows, lastId) {
 
 /** The meta file: everything a page says around the rows. `checks` null = not checked yet. */
 export function metaFile(topic, { asOf, rows, rowsText, searched, checks }) {
-  const check = checkBlock(checks, rows, rowsText);
+  const check = checkBlock(checks, rowsText);
   const facets = Object.fromEntries(
     Object.entries(topic.facets ?? {}).map(([k, f]) => [k, f.label]),
   );
@@ -449,7 +464,7 @@ export function metaFile(topic, { asOf, rows, rowsText, searched, checks }) {
       title: topic.title,
       definition: topic.definition,
       as_of: asOf,
-      publishable: isPublishable(check, checks?.accuracy),
+      publishable: isPublishable(check),
       searched: { ...searched, platforms: ["Legistar", "CivicClerk", "eScribe"], first_row: first },
       categories: topic.categories,
       detail_labels: {
@@ -460,8 +475,7 @@ export function metaFile(topic, { asOf, rows, rowsText, searched, checks }) {
       },
       evidence_levels: EVIDENCE_LEVELS,
       counts: countRows(rows),
-      check,
-      accuracy: checks?.accuracy ?? null,
+      accuracy: check,
       missed: checks?.missed ?? null,
       limits: topic.limits,
     },
@@ -566,61 +580,55 @@ export function readVerdicts(text, drawn) {
 /** The accuracy block of checks.json. The bar is on the point estimate; the interval is shown. */
 export function accuracyOf(verdicts, { seed, on, pool, interval }) {
   const n = verdicts.size;
-  const correct = [...verdicts.values()].filter((v) => v.ok).length;
-  const point = Math.round((1000 * correct) / n) / 10;
+  const right = [...verdicts.values()].filter((v) => v.ok).length;
+  const wrong = Object.fromEntries([...verdicts].filter(([, v]) => !v.ok).map(([id, v]) => [id, v.why])); // prettier-ignore
   return {
-    checked_on: on,
+    checked_at: on,
     seed,
     rows_to_draw_from: pool,
-    checked: n,
-    correct,
-    percent: point,
-    interval_95: interval,
+    n,
+    right,
+    percent: Math.round((1000 * right) / n) / 10,
+    ci_low: interval.low,
+    ci_high: interval.high,
     bar: PASS_BAR,
-    passed: (100 * correct) / n >= PASS_BAR && (n >= 60 || n === pool),
-    wrong: Object.fromEntries([...verdicts].filter(([, v]) => !v.ok).map(([id, v]) => [id, v.why])),
+    passed: (100 * right) / n >= PASS_BAR && (n >= 60 || n === pool),
+    private_names_found: Object.values(wrong).filter((w) => /^private_name\b/.test(w)).length,
+    wrong,
   };
 }
-
-/** How many rows a check found to name a private person: verdicts "wrong private_name ...". */
-export const privateNamesIn = (accuracy) =>
-  Object.values(accuracy?.wrong ?? {}).filter((w) => /^private_name\b/.test(w)).length;
 
 /**
- * The check as the page reads it. It covers `rows_sha256` only: the file that was checked, or the
- * same file after correcting nothing but the rows the check found wrong. Null once any other row
- * changed, so a new build needs a new check.
+ * The check as the page reads it (meta.json `accuracy`). It holds for the exact file that was
+ * checked: once a row changed, even to correct one the check found wrong, a new check is needed.
  */
-export function checkBlock(checks, rows, rowsText) {
+export function checkBlock(checks, rowsText) {
   const a = checks?.accuracy;
-  if (!a) return null;
-  const wrong = Object.keys(a.wrong);
-  const now = sha(rowsText);
-  const same = now === a.rows_sha256;
-  if (!same && restSha(rows, wrong) !== a.rest_sha256) return null;
-  return {
-    rows_sha256: now,
-    n: a.checked,
-    right: a.correct,
-    ci_low: a.interval_95.low,
-    ci_high: a.interval_95.high,
-    seed: a.seed,
-    checked_at: a.checked_on,
-    method: a.method,
-    private_names_found: privateNamesIn(a),
-    ...(same ? {} : { checked_rows_sha256: a.rows_sha256, corrected_after_check: wrong }),
-  };
+  if (!a || a.data_sha256 !== sha(rowsText)) return null;
+  const { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, passed } = a; // prettier-ignore
+  return { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, checks: CHECKS, method: CHECK_METHOD, passed }; // prettier-ignore
 }
-export const isPublishable = (check, accuracy) =>
-  check !== null && accuracy.passed && check.private_names_found === 0;
+export const isPublishable = (check) =>
+  check !== null && check.passed && check.private_names_found === 0;
 
+export const CHECKS = [
+  "the topic and the kind of item",
+  "the government",
+  "the outcome and the amounts",
+  "the quote, word for word",
+  "the link to the record",
+  "no private person is named",
+];
 export const CHECK_METHOD =
-  "Rows drawn at random with the seed from the shown rows not checked before. Each was read against the official record: right topic, government, category, outcome and amount, the quote word for word, the link opens, and no private person named.";
+  "We drew the rows at random and read each one against the official record we stored.";
 
 /** The missed block: items near the topic that the search did not pick, read from a sample. */
 export function missedOf({ seed, on, pool, checked, found, shown, interval }) {
+  const low = Math.round((pool * interval.low) / 100);
+  const high = Math.round((pool * interval.high) / 100);
   const at = (percent) => Math.round((pool * percent) / 100);
   return {
+    note: `We read ${checked} of ${pool.toLocaleString("en-US")} items that use nearby words and that our search did not pick: ${found === 0 ? "none" : found} belonged here. So we may miss up to about ${high.toLocaleString("en-US")} items${low > 0 ? `, and at least ${low}` : ""}.`,
     checked_on: on,
     seed,
     near_items_not_picked: pool,
@@ -633,11 +641,47 @@ export function missedOf({ seed, on, pool, checked, found, shown, interval }) {
   };
 }
 
-/** A quote of at most `max` characters, cut at a word. */
-export function clipQuote(s, max = 600) {
+export const QUOTE_MAX = 300;
+/**
+ * The words that prove the point, at most `max` characters: the text itself, else a window around
+ * the first word the search looked for, cut at words and marked "...". When the text names exactly
+ * one dollar amount and the window misses it, the amount's words follow as a second part.
+ */
+export function focusQuote(s, patterns = [], max = QUOTE_MAX) {
   const t = oneLine(s);
   if (t.length <= max) return t;
-  return t.slice(0, max + 1).replace(/\s+\S*$/, "");
+  const hits = patterns.map((re) => t.search(re)).filter((n) => n >= 0);
+  const hit = hits.length ? Math.min(...hits) : 0;
+  const cut = (from, to) => {
+    // Whole words only, and never through a mask.
+    let a = from;
+    let b = Math.min(to, t.length);
+    if (a > 0) a = t.indexOf(" ", a) + 1;
+    if (b < t.length) b = t.lastIndexOf(" ", b);
+    for (const m of t.matchAll(/\[name withheld\]/g)) {
+      const end = m.index + m[0].length;
+      if (m.index < a && a < end) a = end;
+      if (m.index < b && b < end) b = m.index;
+    }
+    return [a, b];
+  };
+  const window = (size) => {
+    const from = hit < size * 0.7 ? 0 : Math.min(hit - Math.round(size / 3), t.length - size);
+    return cut(from, from + size);
+  };
+  const amounts = [...t.matchAll(/\$\s?\d[\d,.]*\d/g)];
+  let spans = [window(max - 8)];
+  if (new Set(amounts.map((m) => m[0])).size === 1) {
+    const at = amounts[0].index;
+    const [a, b] = spans[0];
+    if (at < a || at + amounts[0][0].length > b) {
+      const w = window(max - 100);
+      const c = cut(Math.max(0, at - 45), at + amounts[0][0].length + 30);
+      if (c[0] > w[1] || c[1] < w[0]) spans = [w, c].sort((x, y) => x[0] - y[0]);
+    }
+  }
+  const parts = spans.map(([a, b]) => t.slice(a, b).trim());
+  return `${spans[0][0] > 0 ? "... " : ""}${parts.join(" ... ")}${spans.at(-1)[1] < t.length ? " ..." : ""}`;
 }
 
 /**
@@ -678,6 +722,7 @@ export function buildRows(topic, options) {
     lastId = 0,
     notNames = [],
     withheld = [],
+    patterns = [],
   } = options;
   const hidden = [];
   const matters = new Map();
@@ -706,7 +751,7 @@ export function buildRows(topic, options) {
     const shown = unmask(oneLine(m.title), s?.text ?? "", notNames);
     for (const h of shown.hidden) hidden.push({ item_id: Number(m.item_id), hidden: h });
     const said = withholdNames(shown.text, withheld);
-    const quote = clipQuote(said);
+    const quote = focusQuote(said, patterns);
     const outcome = matterOutcome(m.outcome, m.action);
     const category = judgements.get(Number(m.item_id)).category;
     const label = topic.categories[category];
@@ -727,7 +772,7 @@ export function buildRows(topic, options) {
       title: facts.technology ? `${facts.technology}: ${label.toLowerCase()}` : label,
       detail: { ...Object.fromEntries(Object.entries(olds[0]?.detail ?? {}).filter(([d]) => ["recipient", "settlement_share", "term", "jobs"].includes(d))), ...facts }, // prettier-ignore
       outcome,
-      outcome_text: oneLine(m.action) || null,
+      outcome_text: focusQuote(cleanAction(m.action, withheld), [], 120) || null,
       outcome_basis: outcome ? "platform" : null,
       amount_usd: amounts.length ? Math.max(...amounts) : null,
       amounts,

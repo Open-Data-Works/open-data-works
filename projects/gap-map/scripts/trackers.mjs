@@ -18,8 +18,15 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
-import { drawSeeded, parseCsv, wilson } from "../core/dist/index.js";
-import { CHECK_METHOD, accuracyOf, answerText, buildRows, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, restSha, rowsFile, titleKey } from "./lib/trackers.mjs"; // prettier-ignore
+import {
+  contactDetail,
+  drawSeeded,
+  isResidentComment,
+  parseCsv,
+  publicText,
+  wilson,
+} from "../core/dist/index.js";
+import { accuracyOf, answerText, buildRows, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey } from "./lib/trackers.mjs"; // prettier-ignore
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
@@ -173,12 +180,29 @@ async function build() {
   const lastBefore = old.last_id ?? Math.max(0, ...old.rows.map((r) => Number(r.id.split("-")[1])));
   const removed = new Set(topic.removed_rows ?? []);
   old.rows = old.rows.filter((r) => !removed.has(r.id));
+  const patterns = compileSearch(topic.search).flatMap((g) => [...g.any, ...g.all]);
   const asOf = searched.build_date;
   const { not_names: notNames = [], withheld_names: withheld = [] } = readJson(
     join(HOME, "topics.json"),
   );
-  const { rows, lastId, hidden } = buildRows(topic, { notNames, withheld, kept, judgements, previous: old.rows, stored: (i) => stored.get(i.snapshot_id) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
+  const { rows, lastId, hidden } = buildRows(topic, { notNames, withheld, patterns, kept, judgements, previous: old.rows, stored: (i) => stored.get(i.snapshot_id) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
   const checks = readJson(join(HOME, topic.id, "checks.json"), null);
+  // The page's own guards (core/src/topics.ts), on the public files themselves.
+  const problems = rows
+    .filter((x) => x.status === "shown")
+    .flatMap((x) => {
+      const texts = [x.quote, x.outcome_text ?? "", x.body ?? "", ...Object.values(x.detail)];
+      const contact = texts
+        .flatMap((t) => [t, publicText(t)])
+        .map(contactDetail)
+        .find(Boolean);
+      return [
+        ...(contact ? [`${x.id}: ${contact}`] : []),
+        ...(isResidentComment(x.quote, x.title) ? [`${x.id}: only a resident's words`] : []),
+      ];
+    });
+  if (problems.length)
+    fail(`fix first (a drop rule, removed_rows or withheld_names):\n${problems.join("\n")}`);
   const rowsText = rowsFile(topic, asOf, rows, lastId);
   writeFileSync(join(HOME, topic.id, "rows.json"), rowsText);
   writeFileSync(join(HOME, topic.id, "meta.json"), metaFile(topic, { asOf, rows, rowsText, searched, checks })); // prettier-ignore
@@ -228,12 +252,10 @@ function tally() {
   const ids = drawn.rows.map((r) => r.id);
   const verdicts = readVerdicts(readFileSync(option(args, "verdicts", undefined), "utf8"), ids);
   const correct = [...verdicts.values()].filter((v) => v.ok).length;
-  const { rows } = readJson(join(HOME, topic.id, "rows.json"));
   const nowSha = createHash("sha256").update(readFileSync(join(HOME, topic.id, "rows.json"))).digest("hex"); // prettier-ignore
   if (nowSha !== drawn.rows_sha256) fail("rows.json changed since the sample was drawn: tally before correcting rows"); // prettier-ignore
-  const wrong = [...verdicts].filter(([, v]) => !v.ok).map(([id]) => id);
   const accuracy = accuracyOf(verdicts, { seed, on: dayOf(), pool: drawn.pool, interval: wilson(correct, ids.length) }); // prettier-ignore
-  Object.assign(accuracy, { method: CHECK_METHOD, rows_sha256: nowSha, rest_sha256: restSha(rows, wrong) }); // prettier-ignore
+  Object.assign(accuracy, { data_sha256: nowSha }); // prettier-ignore
   writeChecks(topic, (old) => ({
     accuracy,
     earlier: old.accuracy && old.accuracy.seed !== seed ? [...(old.earlier ?? []), old.accuracy] : (old.earlier ?? []), // prettier-ignore
@@ -241,7 +263,7 @@ function tally() {
   }));
   say(
     `${topic.id}: ${correct} of ${ids.length} right, ${accuracy.percent}% ` +
-      `(95% interval ${accuracy.interval_95.low} to ${accuracy.interval_95.high}), ${accuracy.passed ? "passed" : "not passed"}`,
+      `(95% interval ${accuracy.ci_low} to ${accuracy.ci_high}), ${accuracy.passed ? "passed" : "not passed"}`,
   );
 }
 
