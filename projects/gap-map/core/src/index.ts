@@ -2251,11 +2251,18 @@ export {
   addTakedown,
   liftTakedown,
   listTakedowns,
+  RECORD_TAKEDOWN_FLOW,
+  TAKEDOWN_RECORD_KINDS,
+  addRecordTakedown,
+  liftRecordTakedown,
+  listRecordTakedowns,
+  parseTakedownRecord,
+  recordKeysTakenDown,
   removeWords,
   takedownsToCheck,
   withTakedownsSql,
 } from "./takedowns.js";
-export type { TakedownTarget } from "./takedowns.js";
+export type { TakedownRecordKind, TakedownTarget } from "./takedowns.js";
 export {
   ACCEPTED_NAME_SCREENS,
   ADDRESS_MASK,
@@ -2504,6 +2511,8 @@ export {
   WASTEWATER_BUILD,
   WASTEWATER_BUILT_SOURCE,
   WASTEWATER_FILES,
+  maskPermits,
+  permitInFile,
   WASTEWATER_LABEL,
   WASTEWATER_MATCH_REASONS,
   WASTEWATER_MAX_BYTES,
