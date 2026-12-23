@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   RECENT_DAYS_BACK,
+  REFUSED_REASONS,
+  REFUSED_RETRY_DAYS,
   RELOAD_RETRY_DAYS,
   byLastComplete,
   countLateMeetingSources,
@@ -51,6 +53,11 @@ async function world() {
       tried?: number[];
       empty?: number;
       verdict?: string;
+      /** Why its tries failed. */
+      reason?: string;
+      /** Days back of a load that worked. */
+      loaded?: number;
+      meeting?: boolean;
     } = {},
   ) => {
     insert("government_websites", { government_id: String(id), status: "found", candidate_id: id });
@@ -85,7 +92,16 @@ async function world() {
         failure_reason: "empty_listing",
         ran_at: day(o.empty),
       });
-    for (const f of o.tried ?? []) run("meetings_load", o.outcome ?? "loaded", null, f);
+    if (o.loaded !== undefined) run("meetings_load", "loaded", null, o.loaded);
+    for (const f of o.tried ?? [])
+      insert("flow_runs", {
+        flow: "meetings_load",
+        subject_id: `meeting_source:${id}`,
+        status: o.outcome ?? "loaded",
+        failure_reason: o.reason ?? null,
+        ran_at: day(f),
+      });
+    if (o.meeting) insert("meetings", { id, meeting_source_id: id });
   };
   const due = async (platform?: "escribe") =>
     (await listDueMeetingSources(db, { now: NOW, ...(platform ? { platform } : {}) })).sort(
@@ -183,7 +199,40 @@ describe("listDueMeetingSources", () => {
     source(4, { fetched: 1, outcome: "fetch_failed", tried: [1, 2, 3] });
     source(5, { fetched: 9, status: "shared" });
     source(6, { fetched: 0, tried: [0, 3] }); // pages of it load, never the whole
-    expect(await countLateMeetingSources(db, { now: NOW })).toEqual({ sources: 5, late: 4 });
+    expect(await countLateMeetingSources(db, { now: NOW })).toEqual({
+      sources: 5,
+      late: 4,
+      held: 0,
+    });
+  });
+
+  it("holds a source that never let us in, and asks it again after 90 days", async () => {
+    const refused = { outcome: "fetch_failed", tried: [40, 41], fetched: 40 };
+    for (const reason of REFUSED_REASONS) {
+      const { db, source, due } = await world();
+      source(1, { ...refused, reason });
+      const waited = REFUSED_RETRY_DAYS;
+      source(2, { ...refused, reason, tried: [waited, waited + 1], fetched: waited });
+      expect((await due()).map((s) => s.id)).toEqual([2]);
+      expect(await countLateMeetingSources(db, { now: NOW })).toEqual({
+        sources: 0,
+        late: 0,
+        held: 2,
+      });
+    }
+  });
+
+  it("does not hold a source that ever loaded, failed once or for a passing reason, or is on its own site", async () => {
+    const { db, source, due } = await world();
+    const refused = { outcome: "fetch_failed", reason: "wall_403", tried: [40, 41], fetched: 40 };
+    source(1, { ...refused, loaded: 90 });
+    source(2, { ...refused, meeting: true });
+    source(3, { ...refused, tried: [40] });
+    source(4, { ...refused, reason: "http_500" });
+    source(5, { ...refused, reason: "http_429" });
+    source(6, { ...refused, platform: "agendacenter" });
+    expect((await due()).map((s) => s.id)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect((await countLateMeetingSources(db, { now: NOW })).held).toBe(0);
   });
 
   it("filters by platform and pages by id", async () => {
@@ -236,6 +285,13 @@ describe("reloadReport", () => {
       problem: false,
     });
     expect(report({ ...ok, left: 40, oldestLeft: "2027-06-15" }).problem).toBe(false);
+  });
+
+  it("counts the sources that never let us in apart, when there are any", () => {
+    const late = { sources: 3019, late: 34, held: 21 };
+    const r = reloadReport({ now: NOW, minutes: 41.4, loader: ok, loaderExit: 0, late });
+    expect(r.line).toContain("34 of 3,019 sources | never let us in, asked every 90 days: 21 | 41");
+    expect(r.problem).toBe(false);
   });
 
   it("says what the lookups of held meetings came to, when there were any", () => {
