@@ -7735,28 +7735,3 @@ describe("Legistar headings, part 4 (tasks/odw-v-legistar-check-3)", () => {
     });
   });
 });
-
-describe("the title screen after a re-read (migration 0035, case-screen.ts)", () => {
-  it("clears a row's screen when its section changes, and only then", async () => {
-    const { db, sqlite } = await seeded();
-    const b = bucket();
-    await recordAgendaResponse(db, b.r2, items(10, RR_URL, RR_ITEMS));
-    const screens = () =>
-      sqlite
-        .prepare("SELECT vendor_item_id v, name_screen s FROM agenda_items ORDER BY id")
-        .all() as { v: string; s: string | null }[];
-    sqlite.prepare("UPDATE agenda_items SET name_screen = 'names-v3'").all();
-    // One stored section differs from what the next read says; another row differs in its number.
-    const [one, two] = screens();
-    sqlite
-      .prepare("UPDATE agenda_items SET section = 'Old heading' WHERE vendor_item_id = ?")
-      .all(one!.v);
-    sqlite
-      .prepare("UPDATE agenda_items SET item_number = '99' WHERE vendor_item_id = ?")
-      .all(two!.v);
-    await recordAgendaResponse(db, b.r2, items(10, RR_URL, RR_ITEMS));
-    const after = screens();
-    expect(after[0]!.s).toBeNull();
-    expect(after.slice(1).every((r) => r.s === "names-v3")).toBe(true);
-  });
-});

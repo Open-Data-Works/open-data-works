@@ -48,7 +48,7 @@ import {
   humanize,
   meetingReceipt,
   receiptPath,
-  isTitleHidden,
+  SCREEN_MODE,
   snapshotPath,
   trustStatus,
   voteReceipt,
@@ -100,6 +100,7 @@ async function pilotRow(id: string): Promise<PilotEvidence | undefined> {
 let quotesByItem: Promise<Map<number, PilotQuote[]>> | null = null;
 /** The pilot rows citing an agenda item (empty when none does). */
 async function pilotQuotes(itemId: number): Promise<PilotQuote[]> {
+  if (SCREEN_MODE === "full") return []; // the platform's own words show as published
   quotesByItem ??= loadPilotRows().then(pilotQuotesByAgendaItem);
   return (await quotesByItem).get(itemId) ?? [];
 }
@@ -375,7 +376,7 @@ trust.get("/receipts/meeting/:id", async (c) => {
  * platform's title, which can name the private individuals they removed.
  */
 function itemText(i: ReceiptAgendaItem, quotes: PilotQuote[]): Html {
-  if (!quotes.length || isTitleHidden(i.title)) return html`<blockquote>${i.title}</blockquote>`;
+  if (!quotes.length) return html`<blockquote>${i.title}</blockquote>`;
   return html`${quotes.map(
       (q) =>
         html`<blockquote>${q.quote}</blockquote>

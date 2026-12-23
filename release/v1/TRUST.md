@@ -551,17 +551,9 @@ Every v1 dataset has at least one hand check above.
 - Meetings read from governments' own pages are kept while their page's latest stored copy
   is extracted; the gate does not yet re-check that the page is still the government's
   confirmed meetings location.
-- Agenda item titles are screened by rules for private individuals' names; a likely name is
-  masked as [name withheld] (rules names-v3). The screen is imperfect: on a held-out
-  sample it masked about three in four private names and also masked some names and words that
-  were not private, so some private names may still appear and some public wording is hidden
-  (counts: docs/benchmarks). Sections, actions, motions and meeting titles pass the same rules.
-- A case about a private person (code enforcement, magistrate and tax appeal dockets, and items
-  written as a case on any board), and an item about one applicant, licensee, claimant or
-  employee that may name them, shows [case title withheld]. A resident's own comment, and a seat on
-  an opioid, addiction, mental health or disability body, shows
-  [title withheld: may name a private person]. Both leave their section, file number,
-  action and motion empty. Phone numbers and email addresses show as [contact withheld].
+- Agenda item titles, sections, actions, motions, file numbers and meeting names are the words
+  the government published, unchanged. They can name people, as the public record does. A name
+  removed because that person asked reads [name removed on request].
 - Data goes stale: a meeting's outcome, links and a government's website change after the
   export date. Every row names the stored copy it was read from (`snapshot_id`).
 - The bus factor is 1: one maintainer, with AI assistance.

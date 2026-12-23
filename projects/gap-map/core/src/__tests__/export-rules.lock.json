@@ -5,13 +5,22 @@
       "governments": "b531a6d24a19f11e"
     }
   },
-  "meetings": {
-    "rules": "agenda_check_rule=1 export_rules=3 name_screen_rules=names-v3 outcome_reading_rule=1",
+  "meetings_names": {
+    "rules": "agenda_check_rule=1 export_rules=3 name_screen_rules=names-v4 outcome_reading_rule=1",
     "tables": {
-      "meetings": "c7182eb2fc0772a4",
+      "meetings": "2683da48e02df888",
       "meeting_pages": "f0ecc7d467a2e280",
-      "agenda_items": "bf9dc7360672f915",
-      "agenda_item_votes": "aa4e80e499a1243b"
+      "agenda_items": "c2a3d3df2bc2192c",
+      "agenda_item_votes": "65578f10e6f06cdd"
+    }
+  },
+  "meetings_full": {
+    "rules": "agenda_check_rule=1 export_rules=3 name_screen_rules=full-v1 outcome_reading_rule=1",
+    "tables": {
+      "meetings": "b47531d640da0640",
+      "meeting_pages": "f0ecc7d467a2e280",
+      "agenda_items": "faa890b92ec109f2",
+      "agenda_item_votes": "590f7c3e5f6908e3"
     }
   },
   "finance": {

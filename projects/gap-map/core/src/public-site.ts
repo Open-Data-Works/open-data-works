@@ -27,6 +27,7 @@ import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import { isGoverningBodyName } from "./governing-body-names.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { screenMeetingName } from "./name-screen.js";
+import { publicTextSql } from "./public-title.js";
 import {
   PLATFORM_NAMES,
   meetingBodyKey,
@@ -441,19 +442,20 @@ const MEETINGS_FROM = `FROM meetings m
                   AND m2.cancelled = 0 AND ${meetingGate("s2", "d2")}
                   AND NOT ${quorumNoticeSql("m2")})`;
 
-const MEETING_COLUMNS = `m.meeting_date date, COALESCE(m.body, m.title) body, m.title,
+const BODY_SQL = publicTextSql("meeting", "m", "body");
+const TITLE_SQL = publicTextSql("meeting", "m", "title");
+const MEETING_COLUMNS = `m.meeting_date date, COALESCE(${BODY_SQL}, ${TITLE_SQL}) AS body, ${TITLE_SQL} AS title,
   m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform`;
 
-/** A meeting's body on the page, which always prints one: a name with nothing left is "Meeting". */
-const shownBody = (body: string | null, title: string | null = null): string =>
-  screenMeetingName(body, title) ?? "Meeting";
+/** A meeting's body on the page, which always prints one. */
+const shownBody = (body: string | null): string => screenMeetingName(body) ?? "Meeting";
 
-/** A meeting's body and title as shown: private names, phones and emails masked. */
+/** A meeting's body and title as shown (screen-mode.ts). */
 function screenMeetingRow<R extends Row>(r: R): R {
   const text = (v: unknown) => (typeof v === "string" ? v : null);
   const out: Row = { ...r };
-  if ("body" in r) out["body"] = shownBody(text(r["body"]), text(r["title"]));
-  if ("title" in r) out["title"] = screenMeetingName(text(r["title"]), text(r["body"]));
+  if ("body" in r) out["body"] = shownBody(text(r["body"]));
+  if ("title" in r) out["title"] = screenMeetingName(text(r["title"]));
   return out as R;
 }
 
@@ -481,14 +483,14 @@ export function shownMeetings(rows: readonly (Row & { upcoming: number })[]): Ro
  * town page's board list and
  * source lines, and the meetings page's source lines, read every meeting through this one query.
  */
-const MEETING_GROUPS_SQL = `SELECT s.id source_id, s.platform, COALESCE(m.body, m.title, 'Meeting') body,
+const MEETING_GROUPS_SQL = `SELECT s.id source_id, s.platform, COALESCE(${BODY_SQL}, ${TITLE_SQL}, 'Meeting') AS body,
          COUNT(*) n, SUM(m.meeting_date <= ?2) held,
          MIN(CASE WHEN m.meeting_date <= ?2 THEN m.meeting_date END) first_held,
          MAX(CASE WHEN m.meeting_date <= ?2 THEN m.meeting_date END) last_held,
          SUM(m.meeting_date > ?2 AND m.meeting_date <= ?3) upcoming,
          MIN(CASE WHEN m.meeting_date > ?2 THEN m.meeting_date END) next
   ${MEETINGS_FROM}
-  GROUP BY s.id, COALESCE(m.body, m.title, 'Meeting')
+  GROUP BY s.id, COALESCE(${BODY_SQL}, ${TITLE_SQL}, 'Meeting')
   ORDER BY n DESC LIMIT ${MEETING_GROUPS_MAX}`;
 
 /** Latest-snapshot pick: the highest data year, then the newest snapshot. */
@@ -604,7 +606,7 @@ export async function governmentProfile(
     db.prepare(MEETING_GROUPS_SQL).bind(id, today, upcomingUntil(today)),
     db
       .prepare(
-        `SELECT m.meeting_date date, COALESCE(m.body, m.title, 'Meeting') body ${MEETINGS_FROM}
+        `SELECT m.meeting_date date, COALESCE(${BODY_SQL}, ${TITLE_SQL}, 'Meeting') AS body ${MEETINGS_FROM}
              AND m.meeting_date > ?2 ORDER BY m.meeting_date, m.id LIMIT 1`,
       )
       .bind(id, today),

@@ -11,6 +11,7 @@
 import { AGENDA_CHECK_VERSION } from "./agenda-crosscheck.js";
 import { isD1Overloaded } from "./d1-overload.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
+import { TAKEDOWN_FLOW } from "./takedowns.js";
 import { FINANCE_BLANK_VERSION } from "./census-finance.js";
 import { OUTCOME_READING_VERSION } from "./agenda-outcome.js";
 
@@ -141,6 +142,8 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("page_meeting_extractions", "page_meeting_extractions", "created_at"),
     src("meeting_checks", "meeting_checks", "checked_at"),
     src("agenda_items", "agenda_items", "updated_at"),
+    // A takedown, or one lifted, changes no row of its own table.
+    src("takedowns", `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at"),
     // The screen writes titles without touching updated_at, so new rules must show here.
     rule("name_screen_rules", NAME_SCREEN_VERSION),
     // Superseding a row (empty headings, items no longer listed) does not touch updated_at.

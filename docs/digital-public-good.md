@@ -173,9 +173,9 @@ Gaps:
   (2026-12-14) is that this is fine and the statements say so: no personal data about private
   individuals, and vote records name the elected officials. [`docs/data-card.md`](data-card.md) and
   [`CONTRIBUTING.md`](../CONTRIBUTING.md) were corrected to that wording.
-- **Agenda titles** can contain a name a government printed. A screen for private names in agenda
-  titles is built in PR #8 and is not live until it merges and deploys. Until then this indicator
-  stays "partly".
+- **Agenda titles** can contain a name a government printed. The maintainer's
+  decision (2026-12-23) is to show them as published and to remove a person's name on request
+  ([`CONTENT-POLICY.md`](CONTENT-POLICY.md)). This indicator stays "partly".
 - No written legal review of U.S. state public-records or privacy law. Nothing here is legal advice.
 - The DPGA's September 2025 privacy annex has not been read line by line against ODW.
 

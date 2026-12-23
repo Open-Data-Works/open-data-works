@@ -28,7 +28,6 @@ import {
   spokenMoney,
   displayMoney,
   type Fact,
-  boardName,
 } from "../fact-finder.js";
 import { directoryPopulationYear } from "../directory-population.js";
 import { LEAD_ACTION_LEVEL_MG_L } from "../epa-water.js";
@@ -134,13 +133,6 @@ describe("agenda titles: no private individuals", () => {
     ]) {
       expect(personalInfoReasons(t)).toEqual([]);
     }
-  });
-
-  it("a board is named without the party some meetings add to it", () => {
-    const hearing = "Zoning Board of Appeals - Quillon Frayne, 12 Elm St"; // pr-gate: allow (invented name)
-    expect(boardName(hearing)).toBe("Zoning Board of Appeals");
-    expect(boardName("America 250 Commission")).toBe("America 250 Commission");
-    expect(boardName(null)).toBeNull();
   });
 
   it("a withheld title is never the item a fact shows", () => {

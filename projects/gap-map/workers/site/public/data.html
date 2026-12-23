@@ -157,6 +157,11 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
           the Census of Governments unit id; the directory also has the FIPS codes. Only published
           rows are included.
         </p>
+        <p>
+          Agenda item titles, sections, actions, motions, file numbers and meeting names are the
+          words the government published, unchanged, so some of them name people. To have a name
+          removed, see <a href="/privacy#names">People named in public records</a>.
+        </p>
         <p id="bulk-status" aria-live="polite">
           Row counts, sizes and the date of the last change load with JavaScript. They are also in
           <a href="/data/latest/manifest.json">manifest.json</a>, which lists every file with its
@@ -225,6 +230,11 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
             website's own text. We checked 138 of those rows by hand on December 23, 2026: 126 of
             the 132 we could settle were right (95% interval 90% to 98%). Keep only
             <code>document_read</code> for the stricter set the file held before.
+          </li>
+          <li>
+            <b>December 24, 2026, Meetings.</b> Agenda item titles, sections, actions, motions, file
+            numbers and meeting names are now exactly as the government published them. Earlier
+            files hid some words, shown as <code>[name withheld]</code>, or a whole title.
           </li>
           <li>
             <b>December 24, 2026, Finance.</b> An amount Census does not list is now an empty cell.
