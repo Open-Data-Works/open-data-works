@@ -22,27 +22,30 @@
     "seed": 612026123,
     "rows_to_draw_from": 166,
     "n": 120,
-    "right": 116,
-    "percent": 96.7,
-    "ci_low": 91.7,
-    "ci_high": 98.7,
+    "right": 113,
+    "percent": 94.2,
+    "ci_low": 88.4,
+    "ci_high": 97.1,
     "bar": 95,
-    "passed": true,
+    "passed": false,
     "private_names_found": 0,
     "wrong": {
       "os-0553": "shows the vote to revise, not the vote to adopt",
+      "os-0335": "counted wrong later: a step shown as a decision: a committee's vote",
       "os-0164": "outcome: the action text says \"No Action\" but the row says none recorded; the money is JUUL settlement money, not opioid, and the amount is only one of two transfers (total 327,588.56)",
       "os-0423": "kind: project proposals approved as a resolution, not a report or update",
-      "os-0207": "recipient: the counties are partners to the agreement, the record does not say they receive the money"
+      "os-0207": "recipient: the counties are partners to the agreement, the record does not say they receive the money",
+      "os-0092": "counted wrong later: a step shown as a decision: a committee's vote",
+      "os-0493": "counted wrong later: a step shown as a decision: a discussion"
     },
-    "data_sha256": "47154ff42652b19de6aadaea104a4e57edf327465b779c3f63ed8822d925a793",
+    "data_sha256": "8caf5cd3cdd07159094f4362f129ba6622b543c35cc37e5f2b491b695ba1bf03",
     "rounds": [
       {
         "checked_at": "2026-12-23",
         "seed": 387050921,
         "rows_to_draw_from": 226,
         "n": 60,
-        "right": 59,
+        "right": 58,
         "percent": 98.3,
         "ci_low": 91.1,
         "ci_high": 99.7,
@@ -50,7 +53,8 @@
         "passed": true,
         "private_names_found": 0,
         "wrong": {
-          "os-0553": "shows the vote to revise, not the vote to adopt"
+          "os-0553": "shows the vote to revise, not the vote to adopt",
+          "os-0335": "counted wrong later: a step shown as a decision: a committee's vote"
         },
         "data_sha256": "b7ef1fd99a4c3212cda14b3611dcb7245129cb33448942dee2841b7900c50bbc"
       },
@@ -59,7 +63,7 @@
         "seed": 612026123,
         "rows_to_draw_from": 166,
         "n": 60,
-        "right": 57,
+        "right": 55,
         "percent": 95,
         "ci_low": 86.3,
         "ci_high": 98.3,
@@ -69,7 +73,9 @@
         "wrong": {
           "os-0164": "outcome: the action text says \"No Action\" but the row says none recorded; the money is JUUL settlement money, not opioid, and the amount is only one of two transfers (total 327,588.56)",
           "os-0423": "kind: project proposals approved as a resolution, not a report or update",
-          "os-0207": "recipient: the counties are partners to the agreement, the record does not say they receive the money"
+          "os-0207": "recipient: the counties are partners to the agreement, the record does not say they receive the money",
+          "os-0092": "counted wrong later: a step shown as a decision: a committee's vote",
+          "os-0493": "counted wrong later: a step shown as a decision: a discussion"
         },
         "data_sha256": "47154ff42652b19de6aadaea104a4e57edf327465b779c3f63ed8822d925a793"
       }
@@ -522,6 +528,200 @@
         "row": "os-0553",
         "why": "the same matter as os-0613, which has the vote to adopt",
         "change": "taken out"
+      }
+    ]
+  },
+  "corrected_after": {
+    "on": "2026-12-23",
+    "from_sha256": "47154ff42652b19de6aadaea104a4e57edf327465b779c3f63ed8822d925a793",
+    "to_sha256": "8caf5cd3cdd07159094f4362f129ba6622b543c35cc37e5f2b491b695ba1bf03",
+    "right_before": 116,
+    "rows": [
+      {
+        "row": "os-0092",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approved by roll call vote"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approved by roll call vote (a committee's vote)"
+        }
+      },
+      {
+        "row": "os-0093",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approved by roll call vote"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approved by roll call vote (a committee's vote)"
+        }
+      },
+      {
+        "row": "os-0104",
+        "why": "the motion to deny failed: not a denial",
+        "was": {
+          "outcome": "failed",
+          "outcome_text": "denied"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "denied; the motion to deny failed"
+        }
+      },
+      {
+        "row": "os-0150",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "carried at Committee"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "carried at Committee (a committee's vote)"
+        }
+      },
+      {
+        "row": "os-0164",
+        "why": "the money is from another settlement, and the item had no action: held",
+        "was": {
+          "amount_usd": 320274.22,
+          "amounts": [
+            320274.22
+          ],
+          "quote": "Discussion and possible action regarding Resolution 2026-0917: Fund transfer from Opioid/JUUL Settlement Fund 1500-390 - JUUL Settlement - Maintenance & Operation (M&O) 54000 for $320,274.22; Opioid/JUUL Settlement Fund 1500-391 - JUUL Settlement Interest - Maintenance & Operation (M&O) ...",
+          "status": "shown",
+          "hold_reason": null
+        },
+        "now": {
+          "amount_usd": null,
+          "amounts": [],
+          "quote": null,
+          "status": "held",
+          "hold_reason": "other_money"
+        }
+      },
+      {
+        "row": "os-0207",
+        "why": "the counties are partners to the agreement, not recipients",
+        "was": {
+          "detail": {
+            "recipient": "Counties of Henrico and Chesterfield"
+          }
+        },
+        "now": {
+          "detail": {}
+        }
+      },
+      {
+        "row": "os-0335",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approved"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approved (a committee's vote)"
+        }
+      },
+      {
+        "row": "os-0423",
+        "why": "the board approved projects: a plan, not a report",
+        "was": {
+          "category": "report"
+        },
+        "now": {
+          "category": "plan"
+        }
+      },
+      {
+        "row": "os-0429",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (a committee's vote)"
+        }
+      },
+      {
+        "row": "os-0430",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (a committee's vote)"
+        }
+      },
+      {
+        "row": "os-0431",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (a committee's vote)"
+        }
+      },
+      {
+        "row": "os-0432",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "carried at Committee"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "carried at Committee (a committee's vote)"
+        }
+      },
+      {
+        "row": "os-0433",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "carried at Committee"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "carried at Committee (a committee's vote)"
+        }
+      },
+      {
+        "row": "os-0493",
+        "why": "a step shown as a decision: a discussion",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "DISCUSSED AND MOTION(S) APPROVED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "DISCUSSED AND MOTION(S) APPROVED (a discussion)"
+        }
+      },
+      {
+        "row": "os-0512",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve Request to Include $160,000 in the 2027 Budget"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve Request to Include $160,000 in the 2027 Budget (a committee's vote)"
+        }
       }
     ]
   }

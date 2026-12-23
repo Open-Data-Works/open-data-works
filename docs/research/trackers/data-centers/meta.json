@@ -4,7 +4,7 @@
   "title": "Data centers",
   "definition": "Agenda items whose title names data centers as a land use or a development: moratoria, zoning and siting rules, named projects, and closed sessions or confidentiality rules tied to a data center. A government's own server rooms and its cloud or hosting contracts are left out.",
   "as_of": "2026-12-23",
-  "publishable": true,
+  "publishable": false,
   "searched": {
     "build_date": "2026-12-23",
     "files": {
@@ -46,20 +46,20 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 630,
-    "matters": 630,
+    "rows": 628,
+    "matters": 628,
     "governments": 202,
     "states": 36,
     "population": 40925254,
-    "held_rows": 100,
+    "held_rows": 102,
     "first_date": "2024-12-17",
     "last_date": "2026-12-16",
     "by_category": {
       "rules": 222,
       "discussed": 154,
-      "moratorium_proposed": 138,
+      "moratorium_proposed": 141,
       "project_in_progress": 54,
-      "moratorium_adopted": 49,
+      "moratorium_adopted": 44,
       "closed_or_code_name": 8,
       "nda_rule": 3,
       "project_approved": 2
@@ -71,7 +71,7 @@
       "FL": 43,
       "MN": 40,
       "CO": 35,
-      "IA": 33,
+      "IA": 32,
       "MI": 26,
       "IL": 25,
       "OH": 25,
@@ -82,10 +82,10 @@
       "WA": 15,
       "PA": 11,
       "KY": 10,
-      "NY": 10,
       "SC": 10,
       "CT": 9,
       "MS": 9,
+      "NY": 9,
       "MA": 7,
       "TN": 7,
       "AK": 6,
@@ -103,25 +103,25 @@
       "OK": 1
     },
     "by_outcome": {
-      "none_recorded": 441,
-      "passed": 138,
-      "other": 48,
+      "none_recorded": 439,
+      "passed": 104,
+      "other": 82,
       "failed": 3
     },
     "by_evidence": {
-      "record": 594,
-      "document": 36
+      "record": 593,
+      "document": 35
     },
     "with_amount": 5
   },
   "accuracy": {
-    "data_sha256": "1952ea602a21affc662c1c96af4099f11e7ea841aa9de50e144e4378f7f0eb1e",
+    "data_sha256": "f92b1276ca0e618a4a44ea96cf21a6fe4d2e1de0643118f9c662dac030622bd5",
     "checked_at": "2026-12-23",
     "seed": 612026123,
     "n": 120,
-    "right": 115,
-    "ci_low": 90.6,
-    "ci_high": 98.2,
+    "right": 109,
+    "ci_low": 84.3,
+    "ci_high": 94.8,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -131,8 +131,8 @@
       "the link to the record",
       "no private person is named"
     ],
-    "method": "We drew the rows at random and read each one against the official record we stored. The figure joins two rounds of 60 different rows (seeds 418826093 and 612026123). Before these, we ran seven other rounds of 60: five did not pass. We fixed what each one found and started again on new rows, so they are not in this figure.",
-    "passed": true
+    "method": "We drew the rows at random and read each one against the official record we stored. That record is the meeting system's own; the final minutes can differ. The figure joins two rounds of 60 different rows (seeds 418826093 and 612026123). Before these, we ran seven other rounds of 60: five did not pass. We fixed what each one found and started again on new rows, so they are not in this figure. After the check we went through every shown row again, mostly for one cause: a step, such as a hearing set, a first reading or a committee's vote, is not a decision. We corrected 40 rows, and a corrected row that was in the check counts as wrong here, also where the reader had called it right (115 right before, 109 now).",
+    "passed": false
   },
   "missed": {
     "note": "We read 100 of 1,357 items that use nearby words and that our search did not pick: none belonged here. So we may miss up to about 50 items.",
@@ -158,7 +158,9 @@
     "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
     "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
     "A project that the agenda names only by a company or a code name, without the words data center, is not listed.",
-    "Rows before 2026 come from a one-time search of the platforms on 2026-12-02, not from the meeting index."
+    "Rows before 2026 come from a one-time search of the platforms on 2026-12-02, not from the meeting index.",
+    "Outcomes are as the meeting system recorded them; the final minutes can differ. On CivicClerk we compared 38 items marked as passed, over the four topics, with the published minutes: one differed in what was decided. For governments on Legistar we could not measure this: we could check only 6 of 70 items.",
+    "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
   ],
   "reviewed_names": [
     "Large Scale",

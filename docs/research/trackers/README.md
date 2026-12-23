@@ -37,18 +37,24 @@ screen takes for people. **Publish a page only when `publishable` is true.**
 
 - `accuracy` holds for one exact `rows.json` (`data_sha256`); any change to the rows makes it null.
   Its numbers are written by the script from the verdicts. `checks.json` keeps every round, also
-  those that failed, with the rows found wrong.
+  those that failed, with the rows found wrong. `corrected_after` lists the rows corrected after a
+  passed check; each one that was in the check counts as wrong in the figure.
+- `minutes_check` in `topics.json` is the comparison of "passed" rows with the published minutes
+  (seeded; ids of the rows that differed). The build writes it into every topic's `limits`.
 - Quotes are at most 300 characters, exact, with "..." where cut.
 
 ## Reading it
 
 - `outcome` follows the record's own action word. `other` means the matter was not settled (put off,
-  recommended, a first reading), or that word and mark disagree: show `outcome_text` with it. "; motion failed"
+  recommended, a first reading, a hearing set, a direction to staff, a committee's or planning body's
+  vote; the step stands in brackets after the record's word), or that word and mark disagree: show `outcome_text` with it. "; motion failed"
   after a wording means that motion did not carry. Results that stand only in running text were read
   by hand (`read_outcomes` in `topics.json`, `outcome_basis` `document`).
 - Held rows are not for showing and carry no quote. `not_in_public_data`: a pilot row whose item is
   not in the nightly public files, mostly CivicClerk items whose agenda has not been cross-checked
   against its PDF yet. Such a row comes back by itself when the item is published.
+  `minutes_differ`: the final minutes say something else than the portal. `other_money`: the item is
+  about another fund.
 - `judgements.csv` has the reader's call per item, by title and not only by id, so a re-read keeps it.
 - `topics.json` also has `withheld_names` (hashes of private people's names, masked in every
   output), `not_names` (words the screen hides by mistake) and `removed_rows` (ids taken out for good).

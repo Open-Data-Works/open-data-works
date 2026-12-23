@@ -245,6 +245,7 @@ export function motionsOf(body) {
     name: wordsOf(String(x.EventItemTitle ?? "").replace(/<[^>]+>/g, " ")),
     action: oneLine(x.EventItemActionName),
     passed: x.EventItemPassedFlagName === "Pass",
+    failed: x.EventItemPassedFlagName === "Fail",
     text: oneLine(x.EventItemActionText),
   })); // prettier-ignore
 }
@@ -252,20 +253,103 @@ export function motionsOf(body) {
 const TO_STAFF = /\bdirect(s|ing|ed)? (the )?((city|county|town|village|legal) )*(staff|manager|attorney|administrat)|\b(staff|attorney) to (draft|prepare|return|bring)\b/i; // prettier-ignore
 const OF_SUBSTANCE = /\b(approv|adopt|authoriz|accept|award|enact|continu|extend|grant|pass)\w*/i;
 /**
- * True when every passed motion on the item only tells staff what to do: a step, not a decision.
- * "Approve the plan and direct staff to sign it" is a decision.
+ * The note for an item listed as "Denied" when the vote on that motion failed. Null for a denial
+ * that carried or has no vote, and when the record's text says that a motion to approve failed. A negative action with a failed vote is never a denial by itself.
  */
-export function onlyDirectsStaff(motions, title, action) {
-  if (!/^(approv|adopt)/i.test(oneLine(action))) return false; // "Passed" is of the matter itself
+export function deniedByFailedVote(motions, title, action) {
+  if (!TO_TURN_DOWN.test(oneLine(action))) return null;
+  const parts = oneLine(title).split("[name withheld]").map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
+  const mine = (motions ?? []).filter((m) => m.failed && TO_TURN_DOWN.test(m.action) && parts.every((x) => m.name.includes(x))); // prettier-ignore
+  if (!mine.length) return null;
+  const toApprove = /\bbe (approv|adopt)ed\b[^]*\bmotion failed\b/i;
+  if (mine.every(({ text }) => toApprove.test(text))) return null;
+  return mine.some(({ text }) => /\bbe (denied|rejected)\b/i.test(text))
+    ? "; the motion to deny failed"
+    : ", but the portal marks that vote as failed";
+}
+
+const FILES = /\b(note|receive|accept|order)d? and file\b|\bextend (the|this) meeting\b/i;
+const HEARING_MOVED = /\b(set|schedule|call|open|close|conduct|hold)\b.{0,40}\bhearings?\b/i;
+/**
+ * The note for an item whose every passed motion only tells staff what to do, sets, opens or closes
+ * a hearing, files a report or extends the meeting: a step, not a decision. Null when one of them
+ * decides. "Approve the plan and direct staff to sign it" is a decision.
+ */
+export function onlyAStep(motions, title, action) {
+  if (!/^(approv|adopt)/i.test(oneLine(action))) return null; // "Passed" is of the matter itself
   const parts = oneLine(title).split("[name withheld]").map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
   const mine = (motions ?? []).filter((m) => m.passed && parts.every((x) => m.name.includes(x)));
-  const directs = ({ text }) => {
-    const at = TO_STAFF.exec(text);
+  const kind = ({ text }) => {
+    // Of the first step the text names: what stands before it, and for a hearing what comes after.
+    const found = [
+      ["a direction to staff", TO_STAFF],
+      ["a report filed or the meeting extended", FILES],
+      ["about a hearing", HEARING_MOVED],
+    ]
+      .map(([k, re]) => [k, re.exec(text)])
+      .filter(([, m]) => m)
+      .sort((x, y) => x[1].index - y[1].index)[0];
+    if (!found) return null;
+    const [k, { index }] = found;
     // "to approve the County Attorney to draft ...": there the approval is the direction.
-    const before = text.slice(0, at?.index).replace(/\bapprov\w* (the )?((city|county|town|village) )*$/i, ""); // prettier-ignore
-    return at !== null && !OF_SUBSTANCE.test(before);
+    const before = text.slice(0, index).replace(/\bapprov\w* (the )?((city|county|town|village) )*$/i, ""); // prettier-ignore
+    if (OF_SUBSTANCE.test(before)) return null;
+    return k === "about a hearing" && OF_SUBSTANCE.test(text.slice(index)) ? null : k;
   };
-  return mine.length > 0 && mine.every(directs);
+  const kinds = [...new Set(mine.map(kind))];
+  if (!mine.length || kinds.includes(null)) return null;
+  return ` (${kinds.length === 1 ? kinds[0] : "a step, not a decision"})`;
+}
+
+const STEP_TITLES = [
+  [/^\W*((consider|approv\w+|adopt\w*) (an? )?)?((order|resolution|motion) )?(to )?(set(ting)?|schedul(e|ing)|call(ing)?)\b.{0,30}\bhearings?\b|\band (set|schedule) (a )?public hearings?\b/i, "sets a hearing"],
+  [/^\W*(order |motion )?(to )?open(ing)? (the )?(public )?hearing\b/i, "opens a hearing"],
+  [/^\W*(order |motion )?(to )?clos(e|ing) (the )?(public )?hearing\b/i, "closes a hearing"],
+  [/^\W*(notice of public hearing\b|a public hearing on .* is scheduled\b)/i, "about a hearing"],
+  [/\brecommending (the )?(adoption|approval|(city|town|county|village) (council|commission|board))\b|\brecommendation to (the )?(city|town|county|village) (council|commission|board)\b/i, "a recommendation"],
+  [/^\W*review and recommend\b/i, "a recommendation"],
+  [/^\W*(consideration of )?introduc(e|ing|tion)\b/i, "an introduction"],
+  [/^\W*(resolution\W+)?initiating\b/i, "starts the process"],
+  [/\bfuture agenda\b/i, "about a future agenda"],
+  [/^\W*(informational report|status (update|report)|report regarding the status)\b/i, "a report"],
+  [/^\W*(board |council )?(discussion|consideration)\b.{0,20}\bdirection to staff\b/i, "a direction to staff"],
+  [/\bdirecting the (city |town |county |village )?\w+ (officer )?to (schedule|file)\b/i, "a direction to staff"],
+  [/^\W*(follow[- ]?up )?discussion (regarding|of|on)\b(?!.*\baction\b)/i, "a discussion"],
+]; // prettier-ignore
+/** Bodies that send a matter on: their approval is not the government's. */
+const PLANNING_BODY = /\b(plan(ning)?|zoning)\b.{0,14}\b(commission|board|committee)\b/i;
+const COMMITTEE = /\bcommittee\b/i;
+/**
+ * The note for an approval that is only a step by its own title, by the body that voted or by the
+ * agenda's section: a hearing set, a recommendation, a committee's vote, a first reading.
+ */
+export function stepOfItem({ title, body, section }) {
+  const said = oneLine(title);
+  const byTitle = STEP_TITLES.find(([re]) => re.test(said));
+  if (byTitle) return ` (${byTitle[1]})`;
+  if (/^\W*(ordinances?\W+)?(for )?(first reading|introduction)\b(?!.*second)/i.test(oneLine(section))) return " (first reading)"; // prettier-ignore
+  if (PLANNING_BODY.test(oneLine(body))) return " (a planning body's vote)";
+  return COMMITTEE.test(oneLine(body)) ? " (a committee's vote)" : null;
+}
+
+/** The agenda section each CivicClerk item stands under: [{name, section}]. */
+export function sectionsOf(body) {
+  let j;
+  try {
+    j = JSON.parse(body);
+  } catch {
+    return [];
+  }
+  const out = [];
+  const walk = (x, section) => {
+    if (Array.isArray(x)) return x.forEach((y) => walk(y, section));
+    if (!x || typeof x !== "object") return;
+    const name = oneLine(String(x.agendaObjectItemName ?? "").replace(/<[^>]+>/g, " "));
+    if (name && section) out.push({ name: wordsOf(name), section });
+    Object.values(x).forEach((y) => walk(y, name || section));
+  };
+  walk(j, "");
+  return out;
 }
 
 const MASK_WORDS = 8;
@@ -397,6 +481,8 @@ const TURNED_DOWN = /\b(fail(ed)?|den(y|ied)|reject(ed)?|defeated)\b/i;
 /** Actions that settle nothing: put off, sent on, talked about, a first step, or about another item. */
 const NOT_SETTLED =
   /\b(tabled?|off table|postpone\w*|defer\w*|withdr\w+|held|hold|continued?|re-?refer\w*|referred|removed?|pulled|discharged|recommend\w*|for filing|do pass|informational|no action|discussed(?! and motion)|first reading|(call|calling|schedule|set|initiate)\b.{0,30}\bpublic hearing|not support|item ["“'])|^(to )?amend\b/i;
+/** A motion to turn the matter down: when that motion failed, nothing was turned down. */
+const TO_TURN_DOWN = /\b(den(y|ied|ial)|reject(ed)?|disapprov\w*)\b/i;
 const FIRST_READING = /\bfirst reading\b/i;
 const LATER_READING = /\b(second|third|final) (and final )?reading|adoption\b/i;
 const SECOND_READING = /\bsecond reading\b/i;
@@ -640,7 +726,10 @@ export function rowsFile(topic, asOf, rows, lastId) {
 }
 
 /** The meta file: everything a page says around the rows. `checks` null = not checked yet. */
-export function metaFile(topic, { asOf, rows, rowsText, searched, checks, reviewed = [] }) {
+export function metaFile(
+  topic,
+  { asOf, rows, rowsText, searched, checks, reviewed = [], minutes },
+) {
   const check = checkBlock(checks, rowsText);
   const facets = Object.fromEntries(
     Object.entries(topic.facets ?? {}).map(([k, f]) => [k, f.label]),
@@ -666,7 +755,7 @@ export function metaFile(topic, { asOf, rows, rowsText, searched, checks, review
       counts: countRows(rows),
       accuracy: check,
       missed: checks?.missed ?? null,
-      limits: topic.limits,
+      limits: [...topic.limits, ...(minutes ? [minutesLimit(minutes)] : []), MAY_BE_WRONG],
       // Of topics.json "not_names", those this topic's shown rows hold.
       reviewed_names: reviewed.filter((w) => rows.some((r) => r.quote?.includes(w))),
     },
@@ -853,17 +942,70 @@ export function pooledAccuracy(first, second, wilsonOf) {
 const roundsBefore = ({ earlier = [] }) =>
   earlier.slice(earlier.findLastIndex((e) => e.rounds && e.passed) + 1);
 
-/** How the page tells the rounds that came before. */
+const count = (n) => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"][n] ?? String(n); // prettier-ignore
+
+/** How the page tells what was read, and every round that came before. */
 export function methodOf(checks) {
-  const { accuracy: a } = checks;
+  const { accuracy: a, corrected_after: after } = checks;
   const earlier = roundsBefore(checks);
-  if (!a.rounds) return CHECK_METHOD;
-  const failed = earlier.filter((e) => !e.passed || e.private_names_found > 0).length;
-  const count = (n) => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"][n] ?? String(n); // prettier-ignore
-  const before = earlier.length
-    ? ` Before these, we ran ${count(earlier.length)} other round${earlier.length === 1 ? "" : "s"} of ${earlier[0].n}: ${count(failed)} did not pass. We fixed what each one found and started again on new rows, so ${earlier.length === 1 ? "it is" : "they are"} not in this figure.`
-    : "";
-  return `${CHECK_METHOD} The figure joins two rounds of ${a.rounds[0].n} different rows (seeds ${a.rounds.map((r) => r.seed).join(" and ")}).${before}`;
+  const all = !a.rounds && a.n === a.rows_to_draw_from && earlier.length > 0;
+  const said = [
+    all
+      ? `We read all ${a.n} rows that no earlier round had read, each against the official record we stored: this figure is of every one of them, not of a sample.`
+      : CHECK_METHOD,
+    "That record is the meeting system's own; the final minutes can differ.",
+  ];
+  if (a.rounds)
+    said.push(`The figure joins two rounds of ${a.rounds[0].n} different rows (seeds ${a.rounds.map((r) => r.seed).join(" and ")}).`); // prettier-ignore
+  const single = earlier.filter((e) => !e.rounds);
+  const failed = single.filter((e) => !e.passed || e.private_names_found > 0).length;
+  if (single.length && (a.rounds || earlier.length >= ROUNDS_BEFORE_CONFIRMING))
+    said.push(
+      `Before ${a.rounds ? "these" : "this"}, we ran ${count(single.length)} other round${single.length === 1 ? "" : "s"} of ${single[0].n}: ${count(failed)} did not pass. We fixed what each one found and started again on new rows, so ${single.length === 1 ? "it is" : "they are"} not in this figure.`,
+    );
+  for (const e of earlier.filter((x) => x.rounds))
+    said.push(`Two rounds after those, counted again under a stricter reading, gave ${e.right} of ${e.n} right and did not pass.`); // prettier-ignore
+  if (after)
+    said.push(
+      `After the check we went through every shown row again, mostly for one cause: a step, such as a hearing set, a first reading or a committee's vote, is not a decision. We corrected ${after.rows.length} rows, and a corrected row that was in the check counts as wrong here, also where the reader had called it right (${after.right_before} right before, ${a.right} now).`,
+    );
+  return said.join(" ");
+}
+
+/** How far the final minutes differed from the portal, as topics.json "minutes_check" counts it. */
+export function minutesLimit({ measured: m, not_measured: u }) {
+  return (
+    `Outcomes are as the meeting system recorded them; the final minutes can differ. On ${m.platform} we compared ${m.compared} items marked as passed, over the four topics, with the published minutes: ${count(m.differed)} differed in what was decided. ` +
+    `For governments on ${u.platform} we could not measure this: we could check only ${u.compared} of ${u.drawn} items.`
+  );
+}
+export const MAY_BE_WRONG =
+  "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one.";
+
+/**
+ * A passed check after later corrections: each corrected row counts as wrong in the round that held
+ * it, and so do the rows of `countWrong` (id to why). The check then stands for the corrected file.
+ */
+export function correctedAfter(
+  checks,
+  { on, from, to, rows, idsOf, countWrong = new Map() },
+  wilsonOf,
+) {
+  const { accuracy: a, corrected_after: before } = checks;
+  if (!a?.rounds) throw new Error("only a check of two joined rounds is corrected afterwards");
+  if (from !== a.data_sha256) throw new Error("--before is not the file the check holds for");
+  const held = [...rows, ...[...countWrong].map(([row, why]) => ({ row, why }))];
+  const [first, second] = a.rounds.map((r) => restatedRound(r, idsOf(r.seed), held));
+  return {
+    accuracy: { ...pooledAccuracy(first, second, wilsonOf), data_sha256: to },
+    corrected_after: {
+      on,
+      from_sha256: before?.from_sha256 ?? from,
+      to_sha256: to,
+      right_before: before?.right_before ?? a.right,
+      rows: [...(before?.rows ?? []), ...rows],
+    },
+  };
 }
 
 /**
@@ -873,7 +1015,9 @@ export function methodOf(checks) {
 export function checkBlock(checks, rowsText) {
   const a = checks?.accuracy;
   if (!a || a.data_sha256 !== sha(rowsText)) return null;
-  const confirmed = Boolean(a.rounds) || roundsBefore(checks).length < ROUNDS_BEFORE_CONFIRMING;
+  // Enough on its own: two joined rounds, a round as large as both, or every row not read before.
+  const whole = Boolean(a.rounds) || a.n >= 120 || a.n === a.rows_to_draw_from;
+  const confirmed = whole || roundsBefore(checks).length < ROUNDS_BEFORE_CONFIRMING;
   const { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, passed } = a; // prettier-ignore
   return { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, checks: CHECKS, method: methodOf(checks), passed: passed && confirmed }; // prettier-ignore
 }
@@ -1066,11 +1210,17 @@ export function buildRows(topic, options) {
     // A first reading is a step: the adoption comes at a later one.
     const firstReading =
       marked === "passed" && FIRST_READING.test(said) && !LATER_READING.test(said);
-    const toStaff =
-      marked === "passed" && !mixed && onlyDirectsStaff(s?.motions, m.title, m.action);
+    const under = (s?.sections ?? []).find((x) => x.name === wordsOf(m.title))?.section;
+    const step =
+      marked === "passed" && !mixed
+        ? (stepOfItem({ title: said, body: m.meeting.body, section: under }) ?? onlyAStep(s?.motions, m.title, m.action)) // prettier-ignore
+        : null;
     const bare = marked === null && /^(approv(e|al)|adopt(ion)?)$/i.test(action);
+    // "Denied" with a failed vote: the motion to deny failed, unless the record says that the motion
+    // was to approve.
+    const denial = mixed ? null : deniedByFailedVote(s?.motions, m.title, m.action);
     const outcome =
-      mixed || firstReading || toStaff || (bare && m.tally) || (marked === "passed" && s && markDisputed(m, s.text)) // prettier-ignore
+      mixed || denial || firstReading || step || (bare && m.tally) || (marked === "passed" && s && markDisputed(m, s.text)) // prettier-ignore
         ? "other"
         : marked;
     // The page shows the wording of an open outcome alone: it must not say "tabled" of a vote to
@@ -1080,19 +1230,21 @@ export function buildRows(topic, options) {
     // "Adopt" without a result is only what was to be moved: it reads like a decision.
     const unvoted = bare && !m.tally;
     const secondReading = outcome === "passed" && SECOND_READING.test(said) && !LAST_READING.test(said) && !/reading/i.test(quote + action); // prettier-ignore
-    const note = lost
-      ? "; motion failed"
-      : mixed
-        ? ""
-        : firstReading
-          ? " (first reading)"
-          : toStaff
-            ? " (a direction to staff)"
-            : secondReading
-              ? " (second reading)"
-              : bare && m.tally
-                ? `; vote ${m.tally}`
-                : "";
+    const note = denial
+      ? denial
+      : lost
+        ? "; motion failed"
+        : mixed
+          ? ""
+          : firstReading
+            ? " (first reading)"
+            : step
+              ? step
+              : secondReading
+                ? " (second reading)"
+                : bare && m.tally
+                  ? `; vote ${m.tally}`
+                  : "";
     const judged = judgements.get(Number(m.item_id)).category;
     // A kind that says the matter was decided needs a recorded result; else the open kind is shown.
     const category = outcome === "passed" ? judged : (topic.undecided?.[judged] ?? judged);
@@ -1143,23 +1295,29 @@ export function buildRows(topic, options) {
   for (const r of fresh.sort(order)) r.id = `${topic.prefix}-${String(++last).padStart(4, "0")}`;
   // A result the record states only in running text, read by hand: {outcome, outcome_text}.
   // It holds for the meeting it was read from (`on`): a later one has a result of its own.
-  for (const r of rows) {
-    const { on, ...read } = topic.read_outcomes?.[r.id] ?? {};
-    if (r.status !== "shown" || on !== r.date) continue;
-    Object.assign(r, read);
-    if (r.outcome !== "passed" && !read.category) r.category = topic.undecided?.[r.category] ?? r.category; // prettier-ignore
-  }
+  // Also a detail read wrong (null takes it away), and `hold` for a row that may not be shown.
+  const readByHand = (r) => {
+    const { on, detail, hold, ...read } = topic.read_outcomes?.[r.id] ?? {};
+    if (r.status !== "shown" || (on && on !== r.date)) return r;
+    if (hold) return holdRow(r, hold);
+    const out = { ...r, ...read };
+    if (detail)
+      out.detail = Object.fromEntries(Object.entries({ ...r.detail, ...detail }).filter(([, v]) => v !== null)); // prettier-ignore
+    if (out.outcome !== "passed" && !read.category) out.category = topic.undecided?.[out.category] ?? out.category; // prettier-ignore
+    return out;
+  };
+  for (const [i, r] of rows.entries()) if (topic.read_outcomes?.[r.id]) rows[i] = readByHand(r);
   // "Other" says something happened: with nothing to say of it, no outcome is recorded.
   for (const r of rows)
     if (r.status === "shown" && r.outcome === "other" && !r.outcome_text)
       Object.assign(r, { outcome: null, outcome_basis: null });
-  const readByHand = (r) => ({ ...r, title: topic.categories[r.category] ?? r.title });
+  const titled = (r) => ({ ...r, title: topic.categories[r.category] ?? r.title });
   // An earlier row whose items the public data no longer carries is held, never deleted.
   const judged = (r) => r.item_ids.some((i) => judgements.get(i)?.decision === "keep");
   for (const r of previous) {
     if (used.has(r.id)) continue;
     if (r.item_ids.length === 0)
-      rows.push(r.status === "held" ? holdRow(r, r.hold_reason) : readByHand({ ...r, ...topic.read_outcomes?.[r.id] })); // prettier-ignore
+      rows.push(r.status === "held" ? holdRow(r, r.hold_reason) : titled(readByHand(r))); // prettier-ignore
     else if (judged(r)) rows.push(holdRow(r, "not_in_public_data"));
   }
   // Every text of every row, also of rows and details carried over from an earlier file.

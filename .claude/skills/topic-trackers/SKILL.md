@@ -41,12 +41,14 @@ changed is asked again.
    `<id> wrong <reason>`; start the reason with `private_name` for a name), then `build` again.
 4. Below 95%, or with any private name: look for each cause in **all** rows, fix it by rule, and go
    to 1. All rounds stay in `checks.json`; report them all.
-5. Passed: leave the topic's rows alone. Any change voids the check, and `build` says so. A wrong
-   row the check found waits for the next refresh; name it in the report.
+5. Passed: a change voids the check, and `build` says so. To correct rows after a pass of two joined
+   rounds, `$T correct --after --before OLD_ROWS --reasons FILE [--count-wrong FILE]` records each fix
+   and counts the figure again: a corrected row that was in the check was wrong, whatever the reader
+   said. Under 95% the topic is not publishable. Never patch a figure by hand.
 6. A topic that needed more than two rounds passes only with a **confirming round**: correct the
    known wrong rows one by one, record them and the next seed with `$T correct` **before** drawing,
    then `sample` and `tally --confirms`. Both rounds together must reach 95% of 120. One draw only:
-   a miss goes back to the chief. Packets for the readers must carry the parent's consent-agenda vote.
+   a miss goes back to the chief. One round of 120, or of every row not read before, also stands alone. Packets for the readers must carry the parent's consent-agenda vote.
 7. `$T probe` and `$T missed` estimate what the search did not find.
 
 ## Outcomes
@@ -54,7 +56,7 @@ changed is asked again.
 `matterOutcome` reads the record's own action word, not the portal's mark alone: "Pass" beside
 "Tabled" settled nothing. A portal lists an item once per motion; the row reports the one that
 decided it. A result that stands only in running text goes into the topic's `read_outcomes`, by row id, with `on`, the date of the meeting it was read from: a later meeting
-replaces it. "(first reading)", "(a direction to staff)", "; motion failed" and "; vote 7 to 0" are
+replaces it. An entry can also mend one `detail` (null takes it away) or `hold` the row. "(first reading)", "(sets a hearing)", "(a committee's vote)", "(a direction to staff)", "; motion failed" and "; vote 7 to 0" are
 the script's own notes. A document often reprints an earlier meeting's minutes: use that date.
 
 ## Names

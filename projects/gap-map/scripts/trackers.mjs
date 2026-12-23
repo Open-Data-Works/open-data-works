@@ -36,7 +36,7 @@ import {
   publicText,
   wilson,
 } from "../core/dist/index.js";
-import { accuracyOf, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, motionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { accuracyOf, correctedAfter, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
@@ -177,6 +177,7 @@ async function readStored(ids) {
             text: answerText(s.body),
             votes: votesOf(s.body),
             motions: motionsOf(s.body),
+            sections: sectionsOf(s.body),
           });
         } catch (e) {
           failed.push(`${id}: ${String(e).slice(0, 160)}`);
@@ -213,6 +214,7 @@ async function build() {
     not_names: notNames = [],
     withheld_names: withheld = [],
     government_names: names = {},
+    minutes_check: minutes,
   } = readJson(join(HOME, "topics.json"));
   const { rows, lastId, hidden } = buildRows(topic, { names, notNames, withheld: [...withheld, ...(topic.withheld_names ?? [])], patterns, kept, judgements: all, previous: old.rows, stored: (i) => stored.get(i.snapshot_id) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
   const ids = new Set(rows.map((r) => r.id));
@@ -237,7 +239,7 @@ async function build() {
     fail(`fix first (a drop rule, removed_rows or withheld_names):\n${problems.join("\n")}`);
   const rowsText = rowsFile(topic, asOf, rows, lastId);
   writeFileSync(join(HOME, topic.id, "rows.json"), rowsText);
-  writeFileSync(join(HOME, topic.id, "meta.json"), metaFile(topic, { asOf, rows, rowsText, searched, checks, reviewed: notNames })); // prettier-ignore
+  writeFileSync(join(HOME, topic.id, "meta.json"), metaFile(topic, { asOf, rows, rowsText, searched, checks, reviewed: notNames, minutes })); // prettier-ignore
   writeFileSync(join(dir, topic.id, "hidden.json"), JSON.stringify(hidden, null, 1));
   if (checks?.accuracy && checkBlock(checks, rowsText) === null)
     say(`${topic.id}: the rows differ from the checked ones: not publishable until a new check`);
@@ -266,16 +268,33 @@ function writeChecks(topic, change) {
 
 const shaOfRows = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
 
+/** "id why" lines as a map. */
+const reasonsOf = (path) => new Map(readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => [l.split(" ")[0], l.slice(l.indexOf(" ") + 1).trim()])); // prettier-ignore
+
+/** Corrections made after the check: the figure is counted again and holds for the new file. */
+function correctAfter(topic) {
+  const before = option(args, "before", undefined);
+  const now = join(HOME, topic.id, "rows.json");
+  const rows = correctionsOf(readJson(before).rows, readJson(now).rows, reasonsOf(option(args, "reasons", undefined))); // prettier-ignore
+  const also = option(args, "count-wrong", null);
+  const idsOf = (seed) =>
+    readJson(join(dir, topic.id, `sample-${seed}.json`)).rows.map((r) => r.id);
+  writeChecks(topic, (old) => {
+    const next = correctedAfter(old, { on: dayOf(), from: shaOfRows(before), to: shaOfRows(now), rows, idsOf, countWrong: also ? reasonsOf(also) : new Map() }, wilson); // prettier-ignore
+    const a = next.accuracy;
+    say(`${topic.id}: ${rows.length} rows corrected after the check, ${old.accuracy.right} right before, now ${a.right} of ${a.n}, ${a.percent}% (${a.ci_low} to ${a.ci_high}), ${a.passed ? "passed" : "not passed"}`); // prettier-ignore
+    return next;
+  });
+}
+
 /** Records row-by-row corrections since the passing round, and the seed of the confirming one. */
 function correct() {
   const topic = topicOf();
+  if (args.includes("--after")) return correctAfter(topic);
   const seed = seedOf();
   const before = option(args, "before", undefined);
   const now = join(HOME, topic.id, "rows.json");
-  const lines = readFileSync(option(args, "reasons", undefined), "utf8")
-    .split("\n")
-    .filter(Boolean);
-  const reasons = new Map(lines.map((l) => [l.split(" ")[0], l.slice(l.indexOf(" ") + 1).trim()]));
+  const reasons = reasonsOf(option(args, "reasons", undefined));
   writeChecks(topic, (old) => {
     const from = shaOfRows(before);
     if (from !== old.accuracy?.data_sha256) fail("--before is not the file the last round checked");
@@ -316,6 +335,7 @@ function tally() {
   if (args.includes("--confirms")) return confirm(topic, accuracy, ids);
   writeChecks(topic, (old) => ({
     accuracy,
+    corrected_after: undefined,
     earlier: old.accuracy && old.accuracy.seed !== seed ? [...(old.earlier ?? []), old.accuracy] : (old.earlier ?? []), // prettier-ignore
     checked_ids: [...new Set([...(old.checked_ids ?? []), ...ids])].sort(),
   }));

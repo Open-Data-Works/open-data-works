@@ -215,6 +215,43 @@ describe("buildRows", () => {
     expect(read("moved to approve the plan and direct staff to sign it").outcome).toBe("passed");
     expect(read("moved to approve the County Attorney to draft an ordinance").outcome).toBe("other"); // prettier-ignore
   });
+  it.each([
+    ["Order Setting Hearing Date - Tax Abatement", "Court", "", " (sets a hearing)"],
+    ["Close Public Hearing on the Creation of Zone 1", "Court", "", " (closes a hearing)"],
+    ["Resolution PC26-04, Recommending Adoption of the Plan", "Council", "", " (a recommendation)"],
+    ["Data center standards", "Plan Commission", "", " (a planning body's vote)"],
+    ["Data center standards", "Finance Committee", "", " (a committee's vote)"],
+    ["Council Bill 7078", "City Council", "First Reading", " (first reading)"],
+    ["Council Bill 7078", "City Council", "First and Second Reading", null],
+    ["Informational Report Regarding Cameras", "City Council", "", " (a report)"],
+    ["Discussion and possible action to approve a contract", "City Council", "", null],
+    ["Resolution creating Zone 1", "Redevelopment Commission", "", null],
+    ["Public hearing and adoption of Ordinance 5", "City Council", "Public Hearings", null],
+  ])("tells a step from a decision: %s, %s", (title, body, section, note) => {
+    expect(t.stepOfItem({ title, body, section })).toBe(note);
+  });
+  it("finds the section an item stands under", () => {
+    const body = JSON.stringify({ items: [{ agendaObjectItemName: "First Reading", childItems: [{ agendaObjectItemName: "<p>Bill 1</p>" }] }] }); // prettier-ignore
+    expect(t.sectionsOf(body)).toEqual([{ name: t.wordsOf("Bill 1"), section: "First Reading" }]);
+    expect(t.sectionsOf("no json")).toEqual([]);
+  });
+  it("never reads a failed motion to deny as a denial", () => {
+    const read = (flag: string | null, text: string) => {
+      const body = JSON.stringify([{ EventItemTitle: item().title, EventItemActionName: "denied", EventItemPassedFlagName: flag, EventItemActionText: text }]); // prettier-ignore
+      const stored = () => ({ source_url: "https://example.gov/api", sha256: "x", text: t.answerText(body), votes: [], motions: t.motionsOf(body) }); // prettier-ignore
+      return build([item({ action: "denied", outcome: "failed" })], { stored }).rows[0];
+    };
+    expect(read("Fail", "moved that this be denied")).toMatchObject({ outcome: "other", outcome_text: "denied; the motion to deny failed" }); // prettier-ignore
+    expect(read("Fail", "moved that this be approved. The motion failed").outcome).toBe("failed");
+    expect(read(null, "moved that this be denied").outcome).toBe("failed");
+  });
+  it("mends or takes away one detail by hand, or holds the row", () => {
+    const first = build([item()]).rows[0];
+    const old = { ...first, detail: { term: "5 years", recipient: "Acme LLC" } };
+    const by = (read: object) => build([item()], { topic: { ...topic, read_outcomes: { [first.id]: read } }, previous: [old] }).rows[0]; // prettier-ignore
+    expect(by({ detail: { term: "35 years", recipient: null } }).detail).toEqual({ term: "35 years" }); // prettier-ignore
+    expect(by({ hold: "minutes_differ" })).toMatchObject({ status: "held", hold_reason: "minutes_differ", quote: null }); // prettier-ignore
+  });
   it("shows the count of a vote the portal left without a result", () => {
     const votes = t.votesOf(JSON.stringify({ items: [{ agendaObjectItemName: item().title, minutesItemVotes: [{ motionName: "Approve", passFail: -1, yesVotes: ["a", "b"], noVotes: ["c"] }] }] })); // prettier-ignore
     const text = t.wordsOf(item().title);
@@ -282,6 +319,30 @@ describe("the confirming round", () => {
     expect(block.method).toMatch(/two rounds of 60 .*seeds 1 and 2.* two other rounds of 60: one did not pass/); // prettier-ignore
     const after = { accuracy, earlier: [...earlier, pooled] };
     expect(t.checkBlock(after, "rows").passed).toBe(true); // the next refresh starts its own count
+  });
+  it("lets one large round, or every row left, stand alone", () => {
+    const earlier = [round(50), round(50), { ...t.pooledAccuracy(round(56), round(55), wilsonOf) }];
+    const one = (n: number, pool: number) => ({ ...round(60), n, right: n, rows_to_draw_from: pool, data_sha256: sha }); // prettier-ignore
+    expect(t.checkBlock({ accuracy: one(60, 300), earlier }, "rows").passed).toBe(false);
+    expect(t.checkBlock({ accuracy: one(120, 300), earlier }, "rows").passed).toBe(true);
+    const all = t.checkBlock({ accuracy: one(91, 91), earlier }, "rows");
+    expect(all.passed).toBe(true);
+    expect(all.method).toMatch(/all 91 rows that no earlier round had read.* gave 111 of 120 right/); // prettier-ignore
+  });
+  it("counts the figure again after later corrections, and holds for the new file only", () => {
+    const accuracy = { ...t.pooledAccuracy(round(58), round(59, { seed: 2 }), wilsonOf), data_sha256: "old" }; // prettier-ignore
+    const rows = [
+      { row: "dm-1", why: "a step" },
+      { row: "dm-7", why: "a step" },
+    ];
+    const how = { on: "2026-12-23", from: "old", to: sha, rows, idsOf: (seed: number) => (seed === 1 ? ["dm-1"] : ["dm-2"]) }; // prettier-ignore
+    const next = t.correctedAfter({ accuracy, earlier: [] }, { ...how, countWrong: new Map([["dm-2", "disputed"]]) }, wilsonOf); // prettier-ignore
+    expect(next.accuracy).toMatchObject({ right: 115, passed: true, data_sha256: sha });
+    expect(t.checkBlock(next, "rows").method).toMatch(
+      /corrected 2 rows.*117 right before, 115 now/,
+    );
+    expect(t.correctedAfter({ accuracy, earlier: [] }, { ...how, countWrong: new Map([["dm-2", "x"]]) , idsOf: () => ["dm-1", "dm-2", "dm-7"] }, wilsonOf).accuracy.passed).toBe(false); // prettier-ignore
+    expect(() => t.correctedAfter({ accuracy }, { ...how, from: "other" }, wilsonOf)).toThrow(/--before/); // prettier-ignore
   });
   it("records exactly the named rows as corrected", () => {
     const [a, b] = [

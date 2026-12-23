@@ -22,28 +22,34 @@
     "seed": 612026123,
     "rows_to_draw_from": 882,
     "n": 120,
-    "right": 115,
-    "percent": 95.8,
-    "ci_low": 90.6,
-    "ci_high": 98.2,
+    "right": 109,
+    "percent": 90.8,
+    "ci_low": 84.3,
+    "ci_high": 94.8,
     "bar": 95,
-    "passed": true,
+    "passed": false,
     "private_names_found": 0,
     "wrong": {
       "ti-1115": "an NDA report, no link to incentives and not a rule",
       "ti-0716": "counted wrong later: a first reading was shown as passed",
+      "ti-0031": "counted wrong later: a step shown as a decision: a committee's vote",
+      "ti-0284": "counted wrong later: a step shown as a decision: a planning body's vote",
+      "ti-0899": "counted wrong later: a step shown as a decision: sets a hearing",
+      "ti-1366": "counted wrong later: a step shown as a decision: opens a hearing",
       "ti-1066": "note says motion failed but the record shows no motion: a public hearing marked informational only",
       "ti-0634": "detail term says 5 years; the record grants a thirty-five (35) year abatement",
-      "ti-0671": "detail term 3 years is the council review interval, not the term of any incentive"
+      "ti-0671": "detail term 3 years is the council review interval, not the term of any incentive",
+      "ti-0492": "counted wrong later: a step shown as a decision: a planning body's vote",
+      "ti-0780": "counted wrong later: a reader called the vote not recorded; the consent agenda that held it passed 4 to 0, so the row stands, but we count it as wrong"
     },
-    "data_sha256": "2f1e052055a24b2d02967dff0af8453096624f10ab36320b255a107a51c8d097",
+    "data_sha256": "254591fe1bc12ad9a2c109e86bf11e023f1fb74b674239b085958c9a95942af4",
     "rounds": [
       {
         "checked_at": "2026-12-23",
         "seed": 265839402,
         "rows_to_draw_from": 942,
         "n": 60,
-        "right": 58,
+        "right": 54,
         "percent": 98.3,
         "ci_low": 91.1,
         "ci_high": 99.7,
@@ -52,7 +58,11 @@
         "private_names_found": 0,
         "wrong": {
           "ti-1115": "an NDA report, no link to incentives and not a rule",
-          "ti-0716": "counted wrong later: a first reading was shown as passed"
+          "ti-0716": "counted wrong later: a first reading was shown as passed",
+          "ti-0031": "counted wrong later: a step shown as a decision: a committee's vote",
+          "ti-0284": "counted wrong later: a step shown as a decision: a planning body's vote",
+          "ti-0899": "counted wrong later: a step shown as a decision: sets a hearing",
+          "ti-1366": "counted wrong later: a step shown as a decision: opens a hearing"
         },
         "data_sha256": "69d9b297b4b834a754a5f26816ca1533eb3ec9d3748d91161d260d0b3b688c1c"
       },
@@ -61,7 +71,7 @@
         "seed": 612026123,
         "rows_to_draw_from": 882,
         "n": 60,
-        "right": 57,
+        "right": 55,
         "percent": 95,
         "ci_low": 86.3,
         "ci_high": 98.3,
@@ -71,7 +81,9 @@
         "wrong": {
           "ti-1066": "note says motion failed but the record shows no motion: a public hearing marked informational only",
           "ti-0634": "detail term says 5 years; the record grants a thirty-five (35) year abatement",
-          "ti-0671": "detail term 3 years is the council review interval, not the term of any incentive"
+          "ti-0671": "detail term 3 years is the council review interval, not the term of any incentive",
+          "ti-0492": "counted wrong later: a step shown as a decision: a planning body's vote",
+          "ti-0780": "counted wrong later: a reader called the vote not recorded; the consent agenda that held it passed 4 to 0, so the row stands, but we count it as wrong"
         },
         "data_sha256": "2f1e052055a24b2d02967dff0af8453096624f10ab36320b255a107a51c8d097"
       }
@@ -570,6 +582,704 @@
         "row": "ti-1115",
         "why": "an NDA report, not about incentives",
         "change": "taken out"
+      }
+    ]
+  },
+  "corrected_after": {
+    "on": "2026-12-23",
+    "from_sha256": "2f1e052055a24b2d02967dff0af8453096624f10ab36320b255a107a51c8d097",
+    "to_sha256": "254591fe1bc12ad9a2c109e86bf11e023f1fb74b674239b085958c9a95942af4",
+    "right_before": 115,
+    "rows": [
+      {
+        "row": "ti-0007",
+        "why": "a step shown as a decision: adds confidentiality concerns to staff's study",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Adopted"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Adopted (adds confidentiality concerns to staff's study)"
+        }
+      },
+      {
+        "row": "ti-0031",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approve (a committee's vote)"
+        }
+      },
+      {
+        "row": "ti-0035",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approve (a committee's vote)"
+        }
+      },
+      {
+        "row": "ti-0037",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approve (a committee's vote)"
+        }
+      },
+      {
+        "row": "ti-0038",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approve (a committee's vote)"
+        }
+      },
+      {
+        "row": "ti-0076",
+        "why": "the motion to deny failed: not a denial",
+        "was": {
+          "outcome": "failed",
+          "outcome_text": "Denied"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Denied, but the portal marks that vote as failed"
+        }
+      },
+      {
+        "row": "ti-0139",
+        "why": "the years are not the term of the incentive",
+        "was": {
+          "detail": {
+            "recipient": "Cincinnati Center City Development Corporation",
+            "term": "75 years",
+            "instrument": "Tax increment or reinvestment district"
+          }
+        },
+        "now": {
+          "detail": {
+            "recipient": "Cincinnati Center City Development Corporation",
+            "instrument": "Tax increment or reinvestment district"
+          }
+        }
+      },
+      {
+        "row": "ti-0176",
+        "why": "the years are not the term of the incentive",
+        "was": {
+          "detail": {
+            "recipient": "WCWRD Inc",
+            "term": "7 years",
+            "instrument": "Texas Chapter 380 or 381 agreement"
+          }
+        },
+        "now": {
+          "detail": {
+            "recipient": "WCWRD Inc",
+            "instrument": "Texas Chapter 380 or 381 agreement"
+          }
+        }
+      },
+      {
+        "row": "ti-0284",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approved"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approved (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-0285",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approved"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approved (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-0317",
+        "why": "a step shown as a decision: a direction to staff to draft an ordinance",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approved"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approved (a direction to staff to draft an ordinance)"
+        }
+      },
+      {
+        "row": "ti-0485",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approved"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approved (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-0486",
+        "why": "a step shown as a decision: sets a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "adopted"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "adopted (sets a hearing)"
+        }
+      },
+      {
+        "row": "ti-0487",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approved"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approved (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-0492",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approved"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approved (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-0501",
+        "why": "a step shown as a decision: a recommendation",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (a recommendation)"
+        }
+      },
+      {
+        "row": "ti-0515",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approve (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-0578",
+        "why": "the years are not the term of the incentive",
+        "was": {
+          "detail": {
+            "term": "3 years",
+            "instrument": "Tax increment or reinvestment district"
+          }
+        },
+        "now": {
+          "detail": {
+            "instrument": "Tax increment or reinvestment district"
+          }
+        }
+      },
+      {
+        "row": "ti-0634",
+        "why": "the abatement is for 35 years, not 5",
+        "was": {
+          "detail": {
+            "term": "5 years",
+            "instrument": "Tax abatement"
+          }
+        },
+        "now": {
+          "detail": {
+            "term": "35 years",
+            "instrument": "Tax abatement"
+          }
+        }
+      },
+      {
+        "row": "ti-0671",
+        "why": "the years are not the term of the incentive",
+        "was": {
+          "detail": {
+            "term": "3 years",
+            "instrument": "Tax abatement"
+          }
+        },
+        "now": {
+          "detail": {
+            "instrument": "Tax abatement"
+          }
+        }
+      },
+      {
+        "row": "ti-0791",
+        "why": "a step shown as a decision: a recommendation",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (a recommendation)"
+        }
+      },
+      {
+        "row": "ti-0899",
+        "why": "a step shown as a decision: sets a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "PASSED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "PASSED (sets a hearing)"
+        }
+      },
+      {
+        "row": "ti-0900",
+        "why": "a step shown as a decision: opens a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "APPROVED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "APPROVED (opens a hearing)"
+        }
+      },
+      {
+        "row": "ti-0909",
+        "why": "a step shown as a decision: sets a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "PASSED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "PASSED (sets a hearing)"
+        }
+      },
+      {
+        "row": "ti-0910",
+        "why": "a step shown as a decision: opens a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "APPROVED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "APPROVED (opens a hearing)"
+        }
+      },
+      {
+        "row": "ti-0964",
+        "why": "a step shown as a decision: about a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (about a hearing)"
+        }
+      },
+      {
+        "row": "ti-0966",
+        "why": "a step shown as a decision: about a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (about a hearing)"
+        }
+      },
+      {
+        "row": "ti-0995",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "APPROVED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "APPROVED (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-0998",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "ADOPTED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "ADOPTED (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-0999",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "ADOPTED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "ADOPTED (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-1000",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "ADOPTED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "ADOPTED (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-1066",
+        "why": "informational only; no motion was made",
+        "was": {
+          "outcome_text": "informational only; motion failed"
+        },
+        "now": {
+          "outcome_text": "informational only"
+        }
+      },
+      {
+        "row": "ti-1097",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approved"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approved (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-1129",
+        "why": "a step shown as a decision: sets a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approved"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approved (sets a hearing)"
+        }
+      },
+      {
+        "row": "ti-1172",
+        "why": "a step shown as a decision: sets a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approve the Consent Agenda as listed"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approve the Consent Agenda as listed (sets a hearing)"
+        }
+      },
+      {
+        "row": "ti-1345",
+        "why": "a step shown as a decision: sets a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "PASSED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "PASSED (sets a hearing)"
+        }
+      },
+      {
+        "row": "ti-1347",
+        "why": "a step shown as a decision: sets a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "PASSED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "PASSED (sets a hearing)"
+        }
+      },
+      {
+        "row": "ti-1351",
+        "why": "a step shown as a decision: closes a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "APPROVED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "APPROVED (closes a hearing)"
+        }
+      },
+      {
+        "row": "ti-1363",
+        "why": "a step shown as a decision: sets a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "PASSED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "PASSED (sets a hearing)"
+        }
+      },
+      {
+        "row": "ti-1364",
+        "why": "a step shown as a decision: closes a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "APPROVED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "APPROVED (closes a hearing)"
+        }
+      },
+      {
+        "row": "ti-1366",
+        "why": "a step shown as a decision: opens a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "APPROVED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "APPROVED (opens a hearing)"
+        }
+      },
+      {
+        "row": "ti-1367",
+        "why": "a step shown as a decision: closes a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "APPROVED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "APPROVED (closes a hearing)"
+        }
+      },
+      {
+        "row": "ti-1376",
+        "why": "a step shown as a decision: about a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (about a hearing)"
+        }
+      },
+      {
+        "row": "ti-1377",
+        "why": "a step shown as a decision: a recommendation",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (a recommendation)"
+        }
+      },
+      {
+        "row": "ti-1379",
+        "why": "a step shown as a decision: a recommendation",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (a recommendation)"
+        }
+      },
+      {
+        "row": "ti-1380",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-1381",
+        "why": "a step shown as a decision: a recommendation",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (a recommendation)"
+        }
+      },
+      {
+        "row": "ti-1382",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-1383",
+        "why": "a step shown as a decision: about a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (about a hearing)"
+        }
+      },
+      {
+        "row": "ti-1385",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-1764",
+        "why": "a step shown as a decision: sets a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "PASSED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "PASSED (sets a hearing)"
+        }
+      },
+      {
+        "row": "ti-1765",
+        "why": "a step shown as a decision: sets a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "PASSED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "PASSED (sets a hearing)"
+        }
+      },
+      {
+        "row": "ti-1778",
+        "why": "a step shown as a decision: about a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (about a hearing)"
+        }
+      },
+      {
+        "row": "ti-1779",
+        "why": "a step shown as a decision: about a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (about a hearing)"
+        }
+      },
+      {
+        "row": "ti-1780",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "APPROVED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "APPROVED (a planning body's vote)"
+        }
+      },
+      {
+        "row": "ti-1781",
+        "why": "a step shown as a decision: a planning body's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "APPROVED"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "APPROVED (a planning body's vote)"
+        }
       }
     ]
   }

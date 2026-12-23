@@ -22,19 +22,20 @@
     "seed": 612026123,
     "rows_to_draw_from": 130,
     "n": 120,
-    "right": 117,
-    "percent": 97.5,
-    "ci_low": 92.9,
-    "ci_high": 99.1,
+    "right": 116,
+    "percent": 96.7,
+    "ci_low": 91.7,
+    "ci_high": 98.7,
     "bar": 95,
     "passed": true,
     "private_names_found": 0,
     "wrong": {
       "st-0271": "an agreement with a company, filed as one with another agency",
       "st-0203": "kind: ordinance authorizes applying for a state DOT permit for red-light cameras with plate reading; not a contract or purchase",
-      "st-0388": "outcome: deciding motion was to note and file the informational report and direct staff to return within 6 months; should be other, not passed"
+      "st-0388": "outcome: deciding motion was to note and file the informational report and direct staff to return within 6 months; should be other, not passed",
+      "st-0563": "counted wrong later: a reader called the vote not recorded; the consent agenda that held it passed 8 to 0, so the row stands, but we count it as wrong"
     },
-    "data_sha256": "c6bf46ed098b84c0fbc10790055feb8acb741636b52586d1a3d89a156b4671f6",
+    "data_sha256": "65dfb14af9c33c2c2103fc77f9093015e327e291556b3a4fd88285d1e2715783",
     "rounds": [
       {
         "checked_at": "2026-12-23",
@@ -58,7 +59,7 @@
         "seed": 612026123,
         "rows_to_draw_from": 130,
         "n": 60,
-        "right": 58,
+        "right": 57,
         "percent": 96.7,
         "ci_low": 88.6,
         "ci_high": 99.1,
@@ -67,7 +68,8 @@
         "private_names_found": 0,
         "wrong": {
           "st-0203": "kind: ordinance authorizes applying for a state DOT permit for red-light cameras with plate reading; not a contract or purchase",
-          "st-0388": "outcome: deciding motion was to note and file the informational report and direct staff to return within 6 months; should be other, not passed"
+          "st-0388": "outcome: deciding motion was to note and file the informational report and direct staff to return within 6 months; should be other, not passed",
+          "st-0563": "counted wrong later: a reader called the vote not recorded; the consent agenda that held it passed 8 to 0, so the row stands, but we count it as wrong"
         },
         "data_sha256": "c6bf46ed098b84c0fbc10790055feb8acb741636b52586d1a3d89a156b4671f6"
       }
@@ -645,6 +647,159 @@
         "now": {
           "outcome": "other",
           "outcome_text": "approved (a direction to staff)"
+        }
+      }
+    ]
+  },
+  "corrected_after": {
+    "on": "2026-12-23",
+    "from_sha256": "c6bf46ed098b84c0fbc10790055feb8acb741636b52586d1a3d89a156b4671f6",
+    "to_sha256": "65dfb14af9c33c2c2103fc77f9093015e327e291556b3a4fd88285d1e2715783",
+    "right_before": 117,
+    "rows": [
+      {
+        "row": "st-0029",
+        "why": "a step shown as a decision: a report",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approved"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approved (a report)"
+        }
+      },
+      {
+        "row": "st-0176",
+        "why": "a step shown as a decision: sets a hearing",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Adopted"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Adopted (sets a hearing)"
+        }
+      },
+      {
+        "row": "st-0177",
+        "why": "a step shown as a decision: the record does not say which",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approved a Motion"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approved a Motion (the record does not say which)"
+        }
+      },
+      {
+        "row": "st-0181",
+        "why": "a step shown as a decision: first reading",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approve (first reading)"
+        }
+      },
+      {
+        "row": "st-0203",
+        "why": "an application for a permit, not a contract",
+        "was": {
+          "category": "contract_new"
+        },
+        "now": {
+          "category": "other_resolution"
+        }
+      },
+      {
+        "row": "st-0388",
+        "why": "a step shown as a decision: a report",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Adopted"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Adopted (a report)"
+        }
+      },
+      {
+        "row": "st-0501",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approved"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approved (a committee's vote)"
+        }
+      },
+      {
+        "row": "st-0583",
+        "why": "a step shown as a decision: a report",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (a report)"
+        }
+      },
+      {
+        "row": "st-0706",
+        "why": "a step shown as a decision: an introduction",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (an introduction)"
+        }
+      },
+      {
+        "row": "st-0747",
+        "why": "a step shown as a decision: a committee's vote",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Motion to Approve New Automated License Plate Reader (ALPR) Policy for the Police Department"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Motion to Approve New Automated License Plate Reader (ALPR) Policy for the Police Department (a committee's vote)"
+        }
+      },
+      {
+        "row": "st-0786",
+        "why": "the final minutes differ from the portal: held",
+        "was": {
+          "detail": {
+            "technology": "License plate readers",
+            "vendor": "Flock Safety"
+          },
+          "outcome_text": "approved",
+          "amount_usd": 66500,
+          "amounts": [
+            66500
+          ],
+          "quote": "APPROVE and AUTHORIZE the Sheriff-Coroner, or designee, to execute a contract with Flock Group, Inc., in an amount not to exceed $66,500, for the installation, maintenance, and technical support of a 10-camera License Plate Reader system to assist with crime investigations in Discovery Bay ...",
+          "status": "shown",
+          "hold_reason": null
+        },
+        "now": {
+          "detail": {},
+          "outcome_text": null,
+          "amount_usd": null,
+          "amounts": [],
+          "quote": null,
+          "status": "held",
+          "hold_reason": "minutes_differ"
         }
       }
     ]

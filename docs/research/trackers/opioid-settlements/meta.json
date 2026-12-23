@@ -4,7 +4,7 @@
   "title": "Opioid settlement money",
   "definition": "Agenda items on money from the national opioid settlements: joining a settlement, receiving the money, planning for it and spending it. Opioid items that do not say the money is settlement money are left out.",
   "as_of": "2026-12-23",
-  "publishable": true,
+  "publishable": false,
   "searched": {
     "build_date": "2026-12-23",
     "files": {
@@ -45,29 +45,29 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 465,
-    "matters": 465,
+    "rows": 464,
+    "matters": 464,
     "governments": 160,
     "states": 30,
     "population": 44985444,
-    "held_rows": 106,
+    "held_rows": 107,
     "first_date": "2026-01-06",
     "last_date": "2026-12-17",
     "by_category": {
       "allocation": 187,
       "participation": 117,
       "funds_in": 49,
-      "plan": 33,
+      "plan": 34,
       "committee": 28,
       "litigation": 27,
-      "report": 20,
-      "fund_transfer": 4
+      "report": 19,
+      "fund_transfer": 3
     },
     "by_state": {
       "CA": 78,
       "FL": 50,
       "MI": 36,
-      "OK": 34,
+      "OK": 33,
       "VA": 33,
       "NC": 31,
       "TX": 30,
@@ -96,24 +96,23 @@
       "MD": 1
     },
     "by_outcome": {
-      "passed": 240,
-      "none_recorded": 214,
-      "other": 10,
-      "failed": 1
+      "passed": 229,
+      "none_recorded": 213,
+      "other": 22
     },
     "by_evidence": {
-      "record": 465
+      "record": 464
     },
-    "with_amount": 141
+    "with_amount": 140
   },
   "accuracy": {
-    "data_sha256": "47154ff42652b19de6aadaea104a4e57edf327465b779c3f63ed8822d925a793",
+    "data_sha256": "8caf5cd3cdd07159094f4362f129ba6622b543c35cc37e5f2b491b695ba1bf03",
     "checked_at": "2026-12-23",
     "seed": 612026123,
     "n": 120,
-    "right": 116,
-    "ci_low": 91.7,
-    "ci_high": 98.7,
+    "right": 113,
+    "ci_low": 88.4,
+    "ci_high": 97.1,
     "private_names_found": 0,
     "checks": [
       "the topic and the kind of item",
@@ -123,8 +122,8 @@
       "the link to the record",
       "no private person is named"
     ],
-    "method": "We drew the rows at random and read each one against the official record we stored. The figure joins two rounds of 60 different rows (seeds 387050921 and 612026123). Before these, we ran four other rounds of 60: two did not pass. We fixed what each one found and started again on new rows, so they are not in this figure.",
-    "passed": true
+    "method": "We drew the rows at random and read each one against the official record we stored. That record is the meeting system's own; the final minutes can differ. The figure joins two rounds of 60 different rows (seeds 387050921 and 612026123). Before these, we ran four other rounds of 60: two did not pass. We fixed what each one found and started again on new rows, so they are not in this figure. After the check we went through every shown row again, mostly for one cause: a step, such as a hearing set, a first reading or a committee's vote, is not a decision. We corrected 15 rows, and a corrected row that was in the check counts as wrong here, also where the reader had called it right (116 right before, 113 now).",
+    "passed": false
   },
   "missed": {
     "note": "We read 100 of 462 items that use nearby words and that our search did not pick: none belonged here. So we may miss up to about 17 items.",
@@ -149,7 +148,9 @@
     "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
     "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
     "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
-    "Amounts are what an item states, such as a contract total. They are not money paid, are not audited and are not added up."
+    "Amounts are what an item states, such as a contract total. They are not money paid, are not audited and are not added up.",
+    "Outcomes are as the meeting system recorded them; the final minutes can differ. On CivicClerk we compared 38 items marked as passed, over the four topics, with the published minutes: one differed in what was decided. For governments on Legistar we could not measure this: we could check only 6 of 70 items.",
+    "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
   ],
   "reviewed_names": [
     "Ann Arbor",
