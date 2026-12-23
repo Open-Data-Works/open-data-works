@@ -975,6 +975,16 @@ body[data-page="explore"] .wrap {
   color: var(--mute);
   font-size: 13px;
 }
+.mrow.own {
+  display: block;
+}
+.mrow .docs {
+  display: flex;
+  margin-top: 4px;
+}
+.mrow .docs span {
+  width: 88px;
+}
 .mrow .num {
   font-weight: 600;
 }

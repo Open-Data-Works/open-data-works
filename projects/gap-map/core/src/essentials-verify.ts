@@ -26,7 +26,7 @@ import { pageFeatures } from "./page-features.js";
 import type { PageFeatures } from "./page-features.js";
 import { vendorStanding } from "./vendors.js";
 import type { VendorCategory } from "./vendors.js";
-import { NameIndex, otherGovernment } from "./other-government.js";
+import { NameIndex, countyMeetingsPage, otherGovernment } from "./other-government.js";
 import type { GovName } from "./other-government.js";
 
 export { isVendorPage, vendorStanding } from "./vendors.js";
@@ -115,6 +115,8 @@ export const VERIFY_REASONS = [
   "meetings_no_documents",
   // One board's page (planning commission, library board) with no governing body or all-meetings.
   "meetings_one_board",
+  // The county's own meetings, on the county's site, credited to a town (countyMeetingsPage).
+  "meetings_county_page",
   // Confirmed by body mentions alone: the page's title and headings name another subject.
   "body_match_only",
   // An office's narrow records (police, court, vital, land) rather than the request process.
@@ -1275,6 +1277,30 @@ async function otherGovernmentHold(
   return reviewed ? null : signal;
 }
 
+/** Whether a town's meetings page that passed is its county's own (countyMeetingsPage). */
+async function countyMeetings(db: D1Database, loc: PendingRow, r: VerifyReport): Promise<boolean> {
+  if (loc.category !== "meetings" || loc.gov_type === "county" || r.access !== "ok") return false;
+  const county = await db
+    .prepare(
+      `SELECT w.website_url FROM governments g
+       JOIN governments c ON c.state = g.state AND c.gov_type = 'county' AND c.is_active = 1
+         AND c.county_name = g.county_name
+       JOIN government_websites w ON w.government_id = c.id AND w.status = 'found'
+       WHERE g.id = ? LIMIT 1`,
+    )
+    .bind(loc.government_id)
+    .first<{ website_url: string | null }>();
+  if (!county?.website_url) return false;
+  const f = pageFeatures(r.body);
+  return countyMeetingsPage({
+    gov: { id: loc.government_id, name: loc.gov_name, govType: loc.gov_type },
+    url: r.finalUrl || loc.url,
+    websiteUrl: loc.website_url,
+    countyUrl: county.website_url,
+    text: [f.title, ...f.headings, f.text].join(" | "),
+  });
+}
+
 /**
  * Records verification reports: the target page raw to R2, the verdict on the location, then
  * the derived government_essentials. A location whose website lane A has since changed is
@@ -1394,6 +1420,8 @@ export async function recordVerifications(
     const held =
       outcome.verdict === "confirmed" ? await otherGovernmentHold(db, loc, r, indexes) : null;
     if (held !== null) outcome = { verdict: "unreadable", reason: "other_government" };
+    else if (outcome.verdict === "confirmed" && (await countyMeetings(db, loc, r)))
+      outcome = { verdict: "rejected", reason: "meetings_county_page" };
     if (recheck && (await recheckWaits(db, loc, outcome))) {
       await recheckAttempt(db, loc, via, outcome.reason, r.status, summary, now);
       continue;

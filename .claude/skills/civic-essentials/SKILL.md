@@ -217,6 +217,13 @@ essentials-strict-requeue` (ids, 1,000 a call, other sites first), then `essenti
 the seed-20261220 re-check found every published location of the four categories still carried a pre-guard verdict
 (docs/audits/accuracy-recheck-2026-12-20). Redraw a fresh sample after the requeue drains.
 
+**The county's meetings are not the town's (chief, 2026-12-23).** A town whose website is a page on the
+county's site was often given the county board's own minutes or AgendaCenter. A meetings page on the
+county's website, outside the town's folder there, whose address and text never name the town, is
+rejected as `meetings_county_page` (`countyMeetingsPage`, `core/src/other-government.ts`). A county
+page that lists the town's meetings names it and stays. Read once per location when it is verified;
+old confirmations need a requeue (`--reason county-meetings-page`).
+
 **Wrong-government guard (budget and code).** A budget or code page that passes the content check
 but names another government of the state (a county's finance page or code credited to a town, the
 town's code given to the same-named village, a neighbour's vendor tenant; `core/src/other-government.ts`)
