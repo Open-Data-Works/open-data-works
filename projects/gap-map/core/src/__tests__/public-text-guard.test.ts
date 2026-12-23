@@ -139,7 +139,8 @@ const TEXT_SITES: Record<string, Site> = {
   "core/src/meetings-page.ts#insertRows": { raw: { body: 1, title: 1 }, internal: LOADER },
   "core/src/meetings-page.ts#listPageExtractions": {
     raw: { body: 1, title: 1 },
-    internal: "read for the export's gate; the file has no body or title column (tested below)",
+    internal:
+      "shown through page-meeting-names.ts: as published, contacts masked (principal's ruling odw-show-and-label-2026-12-23)",
   },
   "core/src/meetings-stale.ts#governingStaleAggregateSql": {
     raw: { body: 3, title: 1 },

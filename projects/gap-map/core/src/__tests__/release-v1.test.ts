@@ -430,7 +430,7 @@ describe("shapeMeetingPageRows", () => {
     for (const r of MEETING_READINGS) expect(note).toContain(`\`${r}\``);
     expect(note).toContain("126 of 132 were right (95% interval 90% to 98%); 6 more");
     const body = V1_MEETING_PAGES.columns.find((c) => c.name === "body")!.derived!;
-    expect(body).toContain("55 of 58 were right (95% interval 86% to 98%); 5 more");
+    expect(body).toContain("55 of 58 names were right (95% interval 86% to 98%)");
   });
   it("an empty page is no rows", () => {
     expect(shapeMeetingPageRows([], "TX")).toEqual([]);

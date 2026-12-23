@@ -1,11 +1,11 @@
 // The board and the link text of an own-website meeting, as shown to the public: the one reading of
 // page_meeting_extractions.body and .title every public surface uses. The board is what the page's
 // heading names, so it can differ from the document's (PAGE_BODY_CHECK).
-import { rowBody } from "./meetings-page.js";
+import { maskContacts } from "./name-screen.js";
 
 /**
- * The blind check behind showing the board: 80 rows with a board drawn from all page-v18 rows with an
- * agenda or minutes link, read against the document
+ * The check behind showing the board: 80 rows with a board drawn from all page-v18 rows with an
+ * agenda or minutes link, read against the document, before the rules below removed any name
  * (docs/audits/own-website-board-names-2026-12-23.md).
  */
 export const PAGE_BODY_CHECK = {
@@ -17,18 +17,111 @@ export const PAGE_BODY_CHECK = {
 } as const;
 
 const MONTH =
-  "(?:january|february|march|april|may|june|july|august|september|october|november|december)";
-/** Page words before a board's name: "Archived", "Links to", "View the 2026", "April 2026 –". */
+  "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?";
+const YEAR = "(?:19|20)\\d{2}(?:\\s*[-–/]\\s*(?:(?:19|20)\\d{2}|\\d{2}))?";
+/**
+ * Page words before a board's name: "Archived", "Links to", "View the 2026", "April 2026 –".
+ * "View" goes only before "the" or a year, "Draft" and "Archive" not before a name they belong to
+ * ("Draft Review Board").
+ */
 const PAGE_LEAD_RE = new RegExp(
-  `^(?:archived?|approved|draft|links?\\s+to|view(?:\\s+the)?|${MONTH}\\s+(?:19|20)\\d{2}|(?:19|20)\\d{2}|[-–—:|,])(?:\\s+|$)`,
+  `^(?:(?:archived|archives|approved)(?=[\\s:–—-])|links?\\s+to(?:\\s+the)?(?=[\\s:])|view(?=\\s+(?:the\\s|(?:19|20)\\d{2}))(?:\\s+the)?|${MONTH}\\s+${YEAR}|${YEAR}|[-–—:|,])\\s*`,
   "i",
 );
 /** Words of a page's list of documents: a "board" holding one is a heading, not a name. */
 const DOCUMENT_WORD_RE = /\b(?:agendas?|minutes|packets?)\b/i;
 
+const NOUN =
+  "council|board|commission|commissioners|committee|trustees|authority|district|assembly|selectmen|aldermen|supervisors";
+const NOUN_RE = new RegExp(`^(?:${NOUN})$`);
+/** A room or a topic holding a board's noun: "Council Chambers", "Board Room", "Board Appointments". */
+const NOT_A_BOARD_RE = new RegExp(
+  `\\b(?:${NOUN}) (?:chambers?|rooms?|appointments?|members?|vacanc(?:y|ies)|elections?|goals|retreat)\\b`,
+  "g",
+);
+/** What a special board is about. Governing boards have none of these before or after their noun. */
+const KIND_RE =
+  /^(?:librar(?:y|ies)|tourism|parks?|recreation|cemetery|airport|housing|beer|historic(?:al)?|preservation|utilit(?:y|ies)|police|pension|harbor|sewer|wastewater|tree|arts|ethics|personnel|museum|planning|plan|zoning|finance|budget|water|streets?|roads?|propert(?:y|ies)|revitalization|development|economic|health|education|school|appeals|adjustment|elections?|audit|insurance|safety|fire|rules|technology|legislative|transportation|traffic|buildings?|grounds|environmental|conservation|events|services|works|ordinance|review|advisory|redevelopment|increment|tif|downtown|senior|youth|aging|salary|retirement|assessors?|assessment|land|use|steering|charter)$/;
+/** The only kinds read before "council": "Orchard Park Council" is a place's council. */
+const COUNCIL_KIND_RE = /^(?:youth|arts|library|senior|planning)$/;
+/** A place word before the noun: the governing board ("Park City Council", "Town Board"). */
+const PLACE_RE = /^(?:city|town|village|county|township|borough|common|parish)$/;
+/** Names of one governing board: a "Village Board" is its "Trustees", "Aldermen" are a "Council". */
+const BOARD_NOUNS = "board trustees commissioners commission selectmen aldermen supervisors".split(
+  " ",
+);
+const COUNCIL_NOUNS = ["council", "aldermen"];
+const sameNoun = (a: string, b: string) =>
+  a === b || [BOARD_NOUNS, COUNCIL_NOUNS].some((s) => s.includes(a) && s.includes(b));
+
+interface NamedBoard {
+  noun: string;
+  kinds: Set<string>;
+  /** Named as the government's own: "Town Board", "Board of Selectmen", "Council". */
+  governing: boolean;
+}
+const stem = (w: string) => w.replace(/(?:ies|y|s)$/, "");
+
+/** The boards a heading or a link text names. */
+function boardsIn(text: string): NamedBoard[] {
+  const words = text
+    .toLowerCase()
+    .replace(/[^a-z0-9&]+/g, " ")
+    .replace(/\bp ?(?:&|and) ?z\b/g, "planning zoning commission")
+    .replace(/\bz ?b ?a\b/g, "zoning board of appeals")
+    // "Planning & Zoning Agenda", "Planning Minutes": the board without its noun.
+    .replace(
+      /\b((?:planning|zoning)(?: (?:& |and )?(?:planning|zoning))?)(?= (?:agendas?|minutes|packets?|meetings?)\b)/g,
+      "$1 board",
+    )
+    .replace(NOT_A_BOARD_RE, " ")
+    .split(/[\s&]+/)
+    .filter((w) => w !== "");
+  const out: NamedBoard[] = [];
+  for (const [i, noun] of words.entries()) {
+    if (!NOUN_RE.test(noun)) continue;
+    const kinds = new Set<string>();
+    const kindRe = noun === "council" ? COUNCIL_KIND_RE : KIND_RE;
+    let k = i - 1;
+    for (; k >= 0 && (kindRe.test(words[k]!) || (words[k] === "and" && kinds.size > 0)); k--)
+      if (words[k] !== "and") kinds.add(stem(words[k]!));
+    const place = kinds.size === 0 && PLACE_RE.test(words[k] ?? "");
+    // "Board of Zoning Appeals", "Council on Aging", "Trustees of the Public Library".
+    let member = false;
+    if (/^(?:of|on|for)$/.test(words[i + 1] ?? "")) {
+      for (const w of words.slice(i + 2, i + 6)) {
+        if (NOUN_RE.test(w)) {
+          member = kinds.size === 0 && /^(?:commissioners|selectmen|aldermen|supervisors)$/.test(w);
+          break;
+        }
+        if (KIND_RE.test(w)) kinds.add(stem(w));
+        else if (!/^(?:the|and|public)$/.test(w)) break;
+      }
+    }
+    const governing = kinds.size === 0 && (place || member || /^(?:council|selectmen)$/.test(noun));
+    out.push({ noun, kinds, governing });
+  }
+  return out;
+}
+
+/** Whether a link text names a board that is not the heading's. */
+function namesAnother(heading: string, linkText: string): boolean {
+  const own = boardsIn(heading);
+  const ownKinds = new Set(own.flatMap((b) => [...b.kinds]));
+  return boardsIn(linkText).some((b) => {
+    // A zoning board of appeals is no zoning and planning board, though both are about zoning.
+    if (b.kinds.has("appeal") && !ownKinds.has("appeal") && !ownKinds.has("adjustment"))
+      return true;
+    if (b.kinds.size > 0) return ![...b.kinds].some((k) => ownKinds.has(k));
+    if (ownKinds.size > 0) return b.governing;
+    return own.length > 0 && !own.some((o) => sameNoun(o.noun, b.noun));
+  });
+}
+
 /**
  * The board to show for a row, or null: the heading's name without page words, and none when the
- * row's own link text names another board ("Water and Sewer Committee Meeting" under "City Council").
+ * heading lists documents or the row's own link text names another board ("Water and Sewer
+ * Committee Meeting" under "City Council").
  */
 export function publicPageBody(body: string | null, title: string | null): string | null {
   let name = (body ?? "").replace(/\s+/g, " ").trim();
@@ -36,11 +129,12 @@ export function publicPageBody(body: string | null, title: string | null): strin
     name = next;
     next = name.replace(PAGE_LEAD_RE, "");
   }
-  if (name === "" || DOCUMENT_WORD_RE.test(name)) return null;
-  return rowBody(name, title ?? "").body;
+  if (name === "" || /^(?:archived|archives|approved)$/i.test(name) || DOCUMENT_WORD_RE.test(name))
+    return null;
+  return namesAnother(name, title ?? "") ? null : name;
 }
 
-/** The text of the row's link as the page shows it, on one line. */
+/** The text of the row's link as the page shows it, on one line, without contact details. */
 export function publicPageTitle(title: string | null): string | null {
-  return (title ?? "").replace(/\s+/g, " ").trim() || null;
+  return maskContacts((title ?? "").replace(/\s+/g, " ").trim()) || null;
 }

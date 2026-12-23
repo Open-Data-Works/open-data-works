@@ -621,10 +621,7 @@ const stem = (w: string) => w.replace(/(?:ers|s)$/, "");
  * heading's, and `group` keeps that board's documents apart. A place or the government's name
  * ("Calhoun Board", "Town of Pine Mountain Council"), or no body at all, keeps the heading's.
  */
-export function rowBody(
-  body: string | null,
-  label: string,
-): { body: string | null; group: string } {
+function rowBody(body: string | null, label: string): { body: string | null; group: string } {
   const keep = { body, group: body ?? "" };
   if (body === null || label === "") return keep;
   const norm = (t: string) =>

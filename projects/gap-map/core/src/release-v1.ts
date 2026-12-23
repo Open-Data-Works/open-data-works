@@ -151,10 +151,12 @@ const PAGE_BODY_NOTE = (() => {
   const w = wilson(correct, judged)!;
   return (
     'the board the page\'s heading names, without page words such as "Archived". It can differ from ' +
-    `the document: in a blind check (${checkedOn}), ${correct} of ${judged} were right (95% interval ` +
-    `${w.low.toFixed(0)}% to ${w.high.toFixed(0)}%); ${unsettled} more could not be settled and ` +
-    `${notOpened} could not be opened. Often only "Board" or "Council". Empty when the heading names ` +
-    "none, or when `page_title` names another board"
+    "the document: two AI readers named the board from the document without seeing ours " +
+    `(${checkedOn}), and ${correct} of ${judged} names were right (95% interval ` +
+    `${w.low.toFixed(0)}% to ${w.high.toFixed(0)}%), counted before the emptying below; ` +
+    `${unsettled} more could not be settled and ${notOpened} could not be opened. Often only ` +
+    '"Board" or "Council". Empty when the heading names none or lists documents, or when we see ' +
+    "that `page_title` names another board"
   );
 })();
 
@@ -208,12 +210,16 @@ export const V1_MEETING_PAGES: V1Table = {
       storedAs: "YYYY-MM-DD",
     },
     s("body", "page_meeting_extractions.body", PAGE_BODY_NOTE),
-    s(
-      "page_title",
-      "page_meeting_extractions.title",
-      "the text of the link on the government's page, as published there (the agenda's link when " +
-        'there is one; at most 300 characters). Often only a date, "Agenda" or "Download"',
-    ),
+    {
+      ...s(
+        "page_title",
+        "page_meeting_extractions.title",
+        "the text of the link on the government's page (the agenda's, when there is one), as " +
+          "published there but for masked phone numbers and email addresses. Often only a date, " +
+          '"Agenda" or "Download"',
+      ),
+      storedAs: "at most 300 characters",
+    },
   ],
 };
 

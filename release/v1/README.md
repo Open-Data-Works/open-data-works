@@ -83,8 +83,6 @@ source file it was read from (`snapshot_id`), which is stored unmodified.
 
 ## What is not in v1
 
-- **Body and title of meetings read from governments' own pages.** The extractor reads them from
-  link text and they are not checked, so only the date and the checked links ship.
 - **Rows that fail a gate:** meetings from a platform account shared with another government or
   no longer listed; superseded agenda items; CivicClerk items whose agenda PDF does not match;
   votes recorded on an item that is not in that meeting; page meetings whose links are dead
