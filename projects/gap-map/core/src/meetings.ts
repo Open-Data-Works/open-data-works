@@ -47,6 +47,7 @@ export const MEETING_PLATFORMS = [
   "agendacenter",
   "escribe",
   "municode_meetings",
+  "iqm2",
 ] as const;
 export type MeetingPlatform = (typeof MEETING_PLATFORMS)[number];
 
@@ -57,6 +58,7 @@ export const MEETING_PLATFORM_VENDOR: Record<MeetingPlatform, string> = {
   agendacenter: "civicplus",
   escribe: "escribemeetings",
   municode_meetings: "municode_meetings",
+  iqm2: "iqm2",
 };
 
 /**
@@ -64,14 +66,15 @@ export const MEETING_PLATFORM_VENDOR: Record<MeetingPlatform, string> = {
  * no source for them, so no daily reload, discovery or refresh run loads (and so publishes) one.
  * Meetings re-discovery proposes no location on one either, and layer 2 has no fingerprint for it
  * (vendors.ts), so its pages are still judged by their content. Take a platform off this list, and
- * add its fingerprint, only with a passing check in docs/audits and the chief's go-ahead. Empty
- * since Municode Meetings passed (docs/audits/municode-meetings-check-2026-12-23).
+ * add its fingerprint, only with a passing check in docs/audits and the chief's go-ahead.
  */
-export const UNCHECKED_MEETING_PLATFORMS: readonly MeetingPlatform[] = [];
+export const UNCHECKED_MEETING_PLATFORMS: readonly MeetingPlatform[] = ["iqm2"];
 
 /** What a platform's listing is served as (the loader's Accept, the stored file's extension). */
 export function meetingListingFormat(platform: MeetingPlatform): "html" | "json" {
-  return platform === "agendacenter" || platform === "municode_meetings" ? "html" : "json";
+  return platform === "agendacenter" || platform === "municode_meetings" || platform === "iqm2"
+    ? "html"
+    : "json";
 }
 
 /**
@@ -84,6 +87,7 @@ export const PLATFORM_URL_MARKER: Record<MeetingPlatform, string> = {
   agendacenter: "agendacenter",
   escribe: "escribemeetings",
   municode_meetings: "municodemeetings",
+  iqm2: "iqm2",
 };
 
 /**
@@ -165,6 +169,11 @@ const LEGISTAR_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.legistar1?\.com$/;
 const CIVICCLERK_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.(?:portal|api)\.civicclerk\.com$/;
 const ESCRIBE_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.escribemeetings\.com$/;
 const MUNICODE_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.municodemeetings\.com$/;
+const IQM2_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.iqm2\.com$/;
+const IQM2_CALENDAR_PATH = "/Citizens/Calendar.aspx";
+/** How many calendar years past `since` an iQM2 window ends. */
+const IQM2_WINDOW_YEARS = 1;
+const IQM2_MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
 const NOT_A_TENANT = new Set(["www", "webapi", "api", "portal"]);
 /**
  * eScribe's Board Manager (`bm-public-missoula`): a list of boards, members and vacancies, with no
@@ -182,7 +191,8 @@ export const ESCRIBE_WINDOW_YEARS = 2;
  * `carpinteriaca.portal.civicclerk.com` → civicclerk / `carpinteriaca`;
  * `https://www.ankenyiowa.gov/AgendaCenter` → agendacenter / `https://www.ankenyiowa.gov`;
  * `pub-hollister.escribemeetings.com/?Year=2026` → escribe / `pub-hollister`;
- * `clearlake-ca.municodemeetings.com` → municode_meetings / `clearlake-ca`.
+ * `clearlake-ca.municodemeetings.com` → municode_meetings / `clearlake-ca`;
+ * `bullochga.iqm2.com/Citizens/Calendar.aspx` → iqm2 / `bullochga`.
  * Legacy CivicClerk (`<tenant>.civicclerk.com/web/...`) has another API and is not read; eScribe's
  * Board Manager (`bm-public-...`) lists no meetings.
  */
@@ -269,6 +279,8 @@ function platformTenant(url: string): { platform: MeetingPlatform; tenant: strin
       ? null
       : { platform: "municode_meetings", tenant: municode[1]! };
   }
+  const iqm2 = IQM2_HOST_RE.exec(host);
+  if (iqm2) return NOT_A_TENANT.has(iqm2[1]!) ? null : { platform: "iqm2", tenant: iqm2[1]! };
   if (/^\/agendacenter(?:\/|$)/i.test(u.pathname)) {
     return { platform: "agendacenter", tenant: `https://${host}` };
   }
@@ -277,8 +289,8 @@ function platformTenant(url: string): { platform: MeetingPlatform; tenant: strin
 
 /**
  * The queue the loader reads a source in (scripts/meetings-load.mjs --hosts; core runHostQueues):
- * queues run side by side, a queue's sources one after another. Legistar, CivicClerk and eScribe
- * are each one vendor's service, so each platform is one queue. An AgendaCenter site is its own
+ * queues run side by side, a queue's sources one after another. Legistar, CivicClerk, eScribe
+ * and the like are each one vendor's service, so each platform is one queue. An AgendaCenter site is its own
  * queue, keyed by its host without "www." (port kept), since urlMatchesTenant takes www.x.gov and
  * x.gov as one site and one may redirect to the other. Null when the tenant is not a URL.
  */
@@ -321,6 +333,11 @@ export function meetingListingUrl(
     case "municode_meetings":
       // Newest first, 25 a page, no date in the address: nextListingUrl stops at `since`.
       return `https://${tenant}.municodemeetings.com/`;
+    case "iqm2": {
+      // One page holds the whole window. The dates are written as the site's own links write them.
+      const [y, m, d] = since.split("-").map(Number);
+      return `https://${tenant}.iqm2.com${IQM2_CALENDAR_PATH}?From=${m}/${d}/${y}&To=12/31/${y! + IQM2_WINDOW_YEARS}`;
+    }
     case "escribe": {
       // The window rides in the query so the stored source_url records it; meetingFetchRequest
       // moves it into the POST body the endpoint reads.
@@ -414,6 +431,11 @@ export function urlMatchesTenant(platform: MeetingPlatform, tenant: string, url:
         host === `${tenant.toLowerCase()}.municodemeetings.com` &&
         MUNICODE_LISTING_PATH_RE.test(u.pathname)
       );
+    case "iqm2":
+      return (
+        host === `${tenant.toLowerCase()}.iqm2.com` &&
+        u.pathname.toLowerCase() === IQM2_CALENDAR_PATH.toLowerCase()
+      );
     case "agendacenter":
       // www and the bare domain are one site (a www ↔ apex redirect stays on the tenant).
       return (
@@ -502,6 +524,7 @@ export function nextListingUrl(
       }
     case "agendacenter":
     case "escribe":
+    case "iqm2":
       return null;
   }
 }
@@ -513,6 +536,7 @@ export const MAX_LISTING_PAGES: Record<MeetingPlatform, number> = {
   agendacenter: 1,
   escribe: 1,
   municode_meetings: 60,
+  iqm2: 1,
 };
 
 // ── Parsers ─────────────────────────────────────────────────────────────────────────────────
@@ -1360,6 +1384,94 @@ export function parseMunicodeMeetings(html: string, tenant: string): ParsedListi
   };
 }
 
+/** iQM2 files its documents by the label a government gave them; the file type number is no guide. */
+function iqm2Kind(label: string): MeetingDocumentKind {
+  if (/minutes/i.test(label)) return /summary/i.test(label) ? "other" : "minutes";
+  if (/packet/i.test(label)) return "packet";
+  return /agenda/i.test(label) ? "agenda" : "other";
+}
+
+/**
+ * An iQM2 calendar (`https://<tenant>.iqm2.com/Citizens/Calendar.aspx`, list view, checked on 1,657
+ * meetings of 17 places on 2026-12-23): one row per meeting in the asked window, each with the
+ * platform's own id. The link's tooltip states the date, time, board, type, status and place. A
+ * document not posted is a link of class `HiddenDocumentLink`; a video opens by script on the
+ * meeting's own page, so it has no address of its own here. A window without meetings is a page
+ * with the meetings panel and no rows.
+ */
+export function parseIqm2Calendar(html: string, tenant: string): ParsedListing {
+  if (!/id="ContentPlaceholder1_pnlMeetings"/.test(html)) {
+    throw new MeetingParseError("not an iQM2 calendar (no meetings panel)");
+  }
+  const base = `https://${tenant}.iqm2.com/Citizens/`;
+  const meetings: ParsedMeeting[] = [];
+  const seen = new Set<string>();
+  let skipped = 0;
+  for (const row of html.split(/<div class="Row MeetingRow/).slice(1)) {
+    const link =
+      /class="RowLink">\s*<a href="[^"]*Detail_Meeting\.aspx\?ID=(\d+)"[^>]*? title="([^"]*)"/i.exec(
+        row,
+      );
+    const facts = decodeEntities(link?.[2] ?? "").split(/\r\n?|\n/);
+    const when = /([A-Z]{3})[A-Z]* (\d{1,2}), (\d{4})(?:\s+(\d{1,2}:\d{2}\s?[AP]M))?\s*$/i.exec(
+      facts[0] ?? "",
+    );
+    const month = when ? IQM2_MONTHS.indexOf(when[1]!.toLowerCase()) + 1 : 0;
+    const date = isoDate(
+      when && month > 0
+        ? `${when[3]!}-${String(month).padStart(2, "0")}-${when[2]!.padStart(2, "0")}`
+        : undefined,
+    );
+    if (!link || !date) {
+      skipped++;
+      continue;
+    }
+    if (seen.has(link[1]!)) continue;
+    seen.add(link[1]!);
+    const fact = (name: string): string | null => {
+      const line = facts.find((f) => f.startsWith(`${name}:`));
+      return line ? htmlText(line.slice(name.length + 1)) : null;
+    };
+    const type = fact("Type");
+    const board = fact("Board");
+    const place = facts
+      .slice(facts.findIndex((f) => f.startsWith("Status:")) + 1)
+      .flatMap((f) => htmlText(f) ?? []);
+    const title = htmlText(/class="[^"]*\bRowDetails"[^>]*>([\s\S]*?)<\/div>/.exec(row)?.[1] ?? "");
+    const links =
+      row.split('class="RowRight MeetingLinks"')[1]?.split('class="RowBottom"')[0] ?? "";
+    const documents = documentList(
+      [...links.matchAll(/<a\s([^>]*)>([^<]*)<\/a>/gi)].map((a) => {
+        const href = /href=(["'])(.*?)\1/i.exec(a[1]!)?.[2] ?? "";
+        if (/HiddenDocumentLink/.test(a[1]!) || !/^File(?:Open|View)\.aspx\?/i.test(href))
+          return null;
+        const label = htmlText(a[2]!) ?? "Document";
+        return doc(iqm2Kind(label), label, httpUrl(decodeEntities(href), base), null);
+      }),
+    );
+    const first = (kind: MeetingDocumentKind): string | null =>
+      documents.find((d) => d.kind === kind)?.url ?? null;
+    meetings.push({
+      vendorEventId: link[1]!,
+      body: bodyName(board),
+      title,
+      meetingDate: date,
+      meetingTime: clockTime(when![4]),
+      cancelled: /^cancell?ed$/i.test(fact("Status") ?? "") || titleSaysCancelled(title, date),
+      agendaUrl: first("agenda") ?? first("packet"),
+      minutesUrl: first("minutes"),
+      videoUrl: null,
+      detailUrl: new URL(`Detail_Meeting.aspx?ID=${link[1]!}`, base).toString(),
+      vendorLastModified: null,
+      documents,
+      meetingType: meetingTypeOf(type, title),
+      location: place.length > 0 ? place.join(", ") : null,
+      ...(isEventTitle(title) ? { event: true as const } : {}),
+    });
+  }
+  return { meetings, skipped, nextUrl: null, nextRefused: false };
+}
+
 /** The parser for a platform's raw listing. */
 export function parseMeetingListing(
   platform: MeetingPlatform,
@@ -1377,6 +1489,8 @@ export function parseMeetingListing(
       return parseEscribeMeetings(body, tenant);
     case "municode_meetings":
       return parseMunicodeMeetings(body, tenant);
+    case "iqm2":
+      return parseIqm2Calendar(body, tenant);
   }
 }
 
@@ -2537,6 +2651,7 @@ export const WITHDRAWAL_PLATFORMS: readonly MeetingPlatform[] = [
   "civicclerk",
   "escribe",
   "municode_meetings",
+  "iqm2",
 ];
 
 /** `needs_lookup`: nothing was written; ask for each of `lookupIds` first (meetings-lookup.ts). */

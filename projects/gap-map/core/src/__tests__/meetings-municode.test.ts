@@ -194,7 +194,7 @@ describe("Municode Meetings tenants", () => {
     expect(held).toMatchObject({ unchecked: 2, changed: 0 });
     expect(sources()).toEqual([]);
 
-    expect(UNCHECKED_MEETING_PLATFORMS).toEqual([]);
+    expect(UNCHECKED_MEETING_PLATFORMS).not.toContain("municode_meetings");
     const r = await refreshMeetingSources(db);
     expect(r.holds).toMatchObject([
       { governmentId: "1", reason: "tenant_state", otherGovernmentId: null },

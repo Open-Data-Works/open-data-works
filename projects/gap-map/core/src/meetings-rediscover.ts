@@ -74,7 +74,6 @@ export const UNREAD_MEETING_PLATFORMS: readonly { label: string; re: RegExp }[] 
     label: MEETING_PLATFORM_VENDOR[p],
     re: new RegExp(PLATFORM_URL_MARKER[p], "i"),
   })),
-  { label: "iqm2", re: /\.iqm2\.com/i },
   { label: "civicweb", re: /\.civicweb\.net/i },
   { label: "diligent", re: /\.diligent\.community/i },
   { label: "boardbook", re: /boardbook\.org/i },
@@ -106,6 +105,8 @@ export function platformPortalUrl(platform: MeetingPlatform, tenant: string): st
       return `https://${tenant}.escribemeetings.com/`;
     case "municode_meetings":
       return `https://${tenant}.municodemeetings.com/`;
+    case "iqm2":
+      return `https://${tenant}.iqm2.com/Citizens/Calendar.aspx`;
     case "agendacenter":
       return `${tenant}/AgendaCenter`;
   }

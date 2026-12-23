@@ -1029,6 +1029,13 @@ wall time; document links are relative to the tenant (links to other hosts are d
 cancelled meeting is renamed "CANCELLED MEETING". A meeting the platform deletes later stays in
 `meetings`; `meeting_details.withdrawn_at` marks it (step 4).
 
+**iQM2** (`<place>.iqm2.com`, tenant e.g. `bullochga`; allowed by the chief 2026-12-23; not loaded
+until its hand check passes, `UNCHECKED_MEETING_PLATFORMS`). One page holds a whole window
+(`/Citizens/Calendar.aspx?From=&To=`), each meeting with the platform's own id; its status says when
+it is cancelled. robots.txt asks for 60 s between requests: the loader waits that long here
+(`maxPlatformDelayMs`; 30 s elsewhere is the most) and stops at the first refusal. A video has no
+address of its own there. We read listings only: its documents are not fetched in bulk.
+
 **Municode Meetings** (`<place>-<st>.municodemeetings.com`, tenant e.g. `clearlake-ca`; allowed by the
 chief 2026-12-23): the portal's listing table (`parseMunicodeMeetings`), 25 meetings a page, newest
 first; the loader follows the page's own pager link until a page is entirely older than `--since`.
