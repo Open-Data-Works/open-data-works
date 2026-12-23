@@ -657,5 +657,73 @@
     "dc-0784",
     "dc-0785",
     "dc-0786"
-  ]
+  ],
+  "corrected": {
+    "on": "2026-12-23",
+    "from_sha256": "7a0162c621cb386821d8a72b5e8342ea2e57485cbaa9d9206774a3213071ce64",
+    "to_sha256": "1952ea602a21affc662c1c96af4099f11e7ea841aa9de50e144e4378f7f0eb1e",
+    "rows": [
+      {
+        "row": "dc-0365",
+        "why": "approved a direction to staff to return with an ordinance; it was shown as passed",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approved the Consent Calendar"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approved the Consent Calendar (a direction to staff)"
+        }
+      },
+      {
+        "row": "dc-0388",
+        "why": "the record has no action; it was shown as other",
+        "was": {
+          "outcome": "other",
+          "outcome_basis": "platform"
+        },
+        "now": {
+          "outcome": null,
+          "outcome_basis": null
+        }
+      },
+      {
+        "row": "dc-0389",
+        "why": "the record has no action; it was shown as other",
+        "was": {
+          "outcome": "other",
+          "outcome_basis": "platform"
+        },
+        "now": {
+          "outcome": null,
+          "outcome_basis": null
+        }
+      },
+      {
+        "row": "dc-0391",
+        "why": "the record has no action; it was shown as other",
+        "was": {
+          "outcome": "other",
+          "outcome_basis": "platform"
+        },
+        "now": {
+          "outcome": null,
+          "outcome_basis": null
+        }
+      },
+      {
+        "row": "dc-0597",
+        "why": "the record has no action; it was shown as other",
+        "was": {
+          "outcome": "other",
+          "outcome_basis": "platform"
+        },
+        "now": {
+          "outcome": null,
+          "outcome_basis": null
+        }
+      }
+    ]
+  },
+  "confirming_seed": 612026123
 }

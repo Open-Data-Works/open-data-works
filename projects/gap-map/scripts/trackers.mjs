@@ -7,6 +7,9 @@
 //   $T build      --dir D --topic T              checks quotes on the stored copies, writes rows
 //   $T sample     --dir D --topic T --seed S     a seeded sample of shown rows for the hand check
 //   $T tally      --dir D --topic T --seed S --verdicts F --on YYYY-MM-DD   scores it: checks.json
+//   $T correct    --dir D --topic T --before F --reasons F --seed S --on YYYY-MM-DD
+//                 records rows corrected since the passing round and fixes the confirming seed
+//   $T tally ... --confirms   joins that seed's round with the passing one: the published figure
 //   $T probe      --dir D --topic T --seed S     a sample of near items the search did not pick
 //   $T missed     --dir D --topic T --seed S --found K --on YYYY-MM-DD   scores that sample
 //
@@ -33,7 +36,7 @@ import {
   publicText,
   wilson,
 } from "../core/dist/index.js";
-import { accuracyOf, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, motionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { accuracyOf, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, motionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
@@ -261,9 +264,32 @@ function writeChecks(topic, change) {
   writeFileSync(checksFile(topic), `${JSON.stringify({ ...old, ...change(old) }, null, 2)}\n`);
 }
 
+const shaOfRows = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
+
+/** Records row-by-row corrections since the passing round, and the seed of the confirming one. */
+function correct() {
+  const topic = topicOf();
+  const seed = seedOf();
+  const before = option(args, "before", undefined);
+  const now = join(HOME, topic.id, "rows.json");
+  const lines = readFileSync(option(args, "reasons", undefined), "utf8")
+    .split("\n")
+    .filter(Boolean);
+  const reasons = new Map(lines.map((l) => [l.split(" ")[0], l.slice(l.indexOf(" ") + 1).trim()]));
+  writeChecks(topic, (old) => {
+    const from = shaOfRows(before);
+    if (from !== old.accuracy?.data_sha256) fail("--before is not the file the last round checked");
+    const rows = correctionsOf(readJson(before).rows, readJson(now).rows, reasons);
+    say(`${topic.id}: ${rows.length} rows corrected, nothing else changed`);
+    return { corrected: { on: dayOf(), from_sha256: from, to_sha256: shaOfRows(now), rows }, confirming_seed: seed }; // prettier-ignore
+  });
+}
+
 function sample() {
   const topic = topicOf();
   const seed = seedOf();
+  const fixed = readJson(checksFile(topic), {}).confirming_seed;
+  if (fixed !== undefined && fixed !== seed) fail(`the confirming seed is fixed: ${fixed}`);
   const { rows } = readJson(join(HOME, topic.id, "rows.json"));
   const checked = new Set(readJson(checksFile(topic), {}).checked_ids ?? []);
   const pool = rows.filter((r) => r.status === "shown" && !checked.has(r.id));
@@ -287,6 +313,7 @@ function tally() {
   if (nowSha !== drawn.rows_sha256) fail("rows.json changed since the sample was drawn: tally before correcting rows"); // prettier-ignore
   const accuracy = accuracyOf(verdicts, { seed, on: dayOf(), pool: drawn.pool, interval: wilson(correct, ids.length) }); // prettier-ignore
   Object.assign(accuracy, { data_sha256: nowSha }); // prettier-ignore
+  if (args.includes("--confirms")) return confirm(topic, accuracy, ids);
   writeChecks(topic, (old) => ({
     accuracy,
     earlier: old.accuracy && old.accuracy.seed !== seed ? [...(old.earlier ?? []), old.accuracy] : (old.earlier ?? []), // prettier-ignore
@@ -296,6 +323,31 @@ function tally() {
     `${topic.id}: ${correct} of ${ids.length} right, ${accuracy.percent}% ` +
       `(95% interval ${accuracy.ci_low} to ${accuracy.ci_high}), ${accuracy.passed ? "passed" : "not passed"}`,
   );
+}
+
+/** The confirming round: joined with the passing round before it, on the same rows. */
+function confirm(topic, second, ids) {
+  writeChecks(topic, (old) => {
+    const first = old.accuracy;
+    const c = old.corrected;
+    if (first?.rounds) fail("this topic already has its confirming round");
+    if (old.confirming_seed !== second.seed) fail("the confirming seed was not recorded first");
+    if (c?.from_sha256 !== first?.data_sha256 || c.to_sha256 !== second.data_sha256)
+      fail("the rows changed between the two rounds by more than the recorded corrections");
+    if (ids.some((id) => old.checked_ids.includes(id))) fail("a drawn row was checked before");
+    const firstIds = readJson(join(dir, topic.id, `sample-${first.seed}.json`)).rows.map((r) => r.id); // prettier-ignore
+    const accuracy = pooledAccuracy(restatedRound(first, firstIds, c.rows), second, wilson);
+    say(
+      `${topic.id}: ${accuracy.rounds.map((r) => `${r.right}/${r.n}`).join(" + ")} = ${accuracy.right} of ${accuracy.n}, ` +
+        `${accuracy.percent}% (95% interval ${accuracy.ci_low} to ${accuracy.ci_high}), ` +
+        `${accuracy.private_names_found} private names, ${accuracy.passed ? "passed" : "not passed"}`,
+    );
+    return {
+      accuracy,
+      confirming_seed: undefined,
+      checked_ids: [...new Set([...old.checked_ids, ...ids])].sort(),
+    };
+  });
 }
 
 async function probe() {
@@ -328,7 +380,7 @@ function missed() {
   say(`${topic.id}: ${found} of ${checked} on topic, about ${block.estimated_missed_items} items missed`); // prettier-ignore
 }
 
-const commands = { candidates, judge, build, sample, tally, probe, missed, fetch: async () => {
+const commands = { candidates, judge, build, correct, sample, tally, probe, missed, fetch: async () => {
   const m = await fetchExport(dir, { day: option(args, "day", "latest") });
   say(`files of ${m.build_date}`);
 } }; // prettier-ignore

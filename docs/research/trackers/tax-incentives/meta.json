@@ -4,7 +4,7 @@
   "title": "Tax incentives",
   "definition": "Agenda items on tax breaks and incentive deals for private development: abatements, payments in lieu of taxes, tax increment and reinvestment districts, Texas Chapter 380 and 381 agreements, enterprise zones, revenue bonds and cash incentives, and rules on them. Relief for a homeowner or another private person is left out.",
   "as_of": "2026-12-23",
-  "publishable": true,
+  "publishable": false,
   "searched": {
     "build_date": "2026-12-23",
     "files": {
@@ -42,11 +42,11 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 1116,
-    "matters": 1116,
-    "governments": 192,
+    "rows": 1115,
+    "matters": 1115,
+    "governments": 191,
     "states": 37,
-    "population": 35923903,
+    "population": 34871873,
     "held_rows": 231,
     "first_date": "2026-01-05",
     "last_date": "2026-12-17",
@@ -56,7 +56,7 @@
       "policy": 103,
       "closed_or_code_name": 97,
       "terminated": 17,
-      "nda_rule": 8
+      "nda_rule": 7
     },
     "by_state": {
       "TX": 332,
@@ -79,9 +79,9 @@
       "CA": 9,
       "KY": 6,
       "AL": 5,
-      "AZ": 5,
       "AK": 4,
       "AR": 4,
+      "AZ": 4,
       "UT": 4,
       "VA": 4,
       "WA": 4,
@@ -98,36 +98,17 @@
       "NV": 1
     },
     "by_outcome": {
-      "none_recorded": 563,
-      "passed": 518,
-      "other": 29,
+      "none_recorded": 560,
+      "passed": 513,
+      "other": 36,
       "failed": 6
     },
     "by_evidence": {
-      "record": 1116
+      "record": 1115
     },
     "with_amount": 102
   },
-  "accuracy": {
-    "data_sha256": "69d9b297b4b834a754a5f26816ca1533eb3ec9d3748d91161d260d0b3b688c1c",
-    "checked_at": "2026-12-23",
-    "seed": 265839402,
-    "n": 60,
-    "right": 59,
-    "ci_low": 91.1,
-    "ci_high": 99.7,
-    "private_names_found": 0,
-    "checks": [
-      "the topic and the kind of item",
-      "the government",
-      "the outcome and the amounts",
-      "the quote, word for word",
-      "the link to the record",
-      "no private person is named"
-    ],
-    "method": "We drew the rows at random and read each one against the official record we stored.",
-    "passed": true
-  },
+  "accuracy": null,
   "missed": {
     "note": "We read 100 of 6,138 items that use nearby words and that our search did not pick: 1 belonged here. So we may miss up to about 331 items, and at least 12.",
     "checked_on": "2026-12-23",

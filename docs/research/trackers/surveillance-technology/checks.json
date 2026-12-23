@@ -504,5 +504,51 @@
     "st-0814",
     "st-0815",
     "st-0817"
-  ]
+  ],
+  "corrected": {
+    "on": "2026-12-23",
+    "from_sha256": "995204fbb3eec5009493efdf34d79141192a37194625318158c94d9cbfff1874",
+    "to_sha256": "c6bf46ed098b84c0fbc10790055feb8acb741636b52586d1a3d89a156b4671f6",
+    "rows": [
+      {
+        "row": "st-0271",
+        "why": "an agreement with a company was filed as one with another agency",
+        "was": {
+          "category": "data_sharing",
+          "title": "Agreement with another agency or access to its data"
+        },
+        "now": {
+          "category": "contract_new",
+          "title": "New contract or purchase"
+        }
+      },
+      {
+        "row": "st-0493",
+        "why": "the vote count was left out",
+        "was": {
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve; vote 3 to 0",
+          "outcome_basis": "platform"
+        }
+      },
+      {
+        "row": "st-0702",
+        "why": "approved a direction to staff to draft; it was shown as passed",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "approved"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "approved (a direction to staff)"
+        }
+      }
+    ]
+  },
+  "confirming_seed": 612026123
 }

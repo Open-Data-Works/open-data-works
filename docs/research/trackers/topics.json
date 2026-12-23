@@ -486,7 +486,8 @@
           "reason": "zoning parking waiver, not a tax or money incentive"
         }
       ],
-      "probe": "incentive|abate|redevelopment (agreement|plan|project)|development agreement|economic development|tax (credit|exempt|rebate|increment)|reinvestment"
+      "probe": "incentive|abate|redevelopment (agreement|plan|project)|development agreement|economic development|tax (credit|exempt|rebate|increment)|reinvestment",
+      "removed_rows": ["ti-1115"]
     },
     {
       "id": "opioid-settlements",
@@ -621,7 +622,8 @@
         }
       },
       "facets_ignore": "\\bvs?\\. [A-Z][^;,(]*|\\(exclud[^()]*(\\([^()]*\\)[^()]*)*\\)",
-      "withheld_names": ["e8c551968926e9c0"]
+      "withheld_names": ["e8c551968926e9c0"],
+      "removed_rows": ["os-0553"]
     },
     {
       "id": "surveillance-technology",

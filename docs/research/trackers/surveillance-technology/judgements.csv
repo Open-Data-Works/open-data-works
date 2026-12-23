@@ -290,7 +290,7 @@ item_id,title_key,hash,decision,category,by,reason
 458987,0887b5b3dc030a7c,0dd25db6b611,keep,funding_grant,pilot,
 459944,25b175b49b6d3f1d,6942a8ed3c6d,drop,,pilot,read and left out by the pilot
 460088,754aa03065b4354b,0ecec46cd8b8,drop,,pilot,read and left out by the pilot
-461593,24a76528e0de91a6,1a18051f0142,keep,data_sharing,pilot,
+461593,24a76528e0de91a6,1a18051f0142,keep,contract_new,hand,
 461720,3555281f3fecced0,0a46a4b56a5d,keep,contract_renewal,pilot,
 461981,f4d91307c8f63f84,4ea4adb681f9,drop,,pilot,read and left out by the pilot
 462127,d2e2e5860e399790,54b520515db2,keep,contract_new,pilot,

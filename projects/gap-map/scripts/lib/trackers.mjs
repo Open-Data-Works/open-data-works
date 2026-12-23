@@ -801,6 +801,71 @@ export function accuracyOf(verdicts, { seed, on, pool, interval }) {
   };
 }
 
+/** A topic that needed more rounds than this passes only with a confirming round on the same rows. */
+export const ROUNDS_BEFORE_CONFIRMING = 2;
+
+/** What changed between two rows files, row by row; `reasons` (id to why) must name exactly those. */
+export function correctionsOf(before, after, reasons) {
+  const old = new Map(before.map((r) => [r.id, r]));
+  const now = new Map(after.map((r) => [r.id, r]));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const changed = [...new Set([...old.keys(), ...now.keys()])].filter((id) => !same(old.get(id), now.get(id))); // prettier-ignore
+  const odd = [...changed.filter((id) => !reasons.has(id)), ...[...reasons.keys()].filter((id) => !changed.includes(id))]; // prettier-ignore
+  if (odd.length) throw new Error(`the changed rows and the reasons differ: ${odd.join(", ")}`);
+  return changed.map((id) => {
+    const [a, b] = [old.get(id), now.get(id)];
+    if (!a || !b) return { row: id, why: reasons.get(id), change: b ? "added" : "taken out" };
+    const fields = Object.keys({ ...a, ...b }).filter((k) => !same(a[k], b[k]));
+    const pick = (r) => Object.fromEntries(fields.map((k) => [k, r[k] ?? null]));
+    return { row: id, why: reasons.get(id), was: pick(a), now: pick(b) };
+  });
+}
+
+/** An earlier round counted again: a row corrected since then was wrong, whatever the reader said. */
+export function restatedRound(round, ids, corrections) {
+  const later = corrections.filter(
+    (c) => ids.includes(c.row) && !Object.hasOwn(round.wrong, c.row),
+  );
+  const wrong = { ...round.wrong, ...Object.fromEntries(later.map((c) => [c.row, `counted wrong later: ${c.why}`])) }; // prettier-ignore
+  return { ...round, right: round.n - Object.keys(wrong).length, wrong };
+}
+
+/** Two rounds as one figure, on the bar for the whole; `interval` is of the pooled count. */
+export function pooledAccuracy(first, second, wilsonOf) {
+  const n = first.n + second.n;
+  const right = first.right + second.right;
+  const interval = wilsonOf(right, n);
+  return {
+    ...second,
+    n,
+    right,
+    percent: Math.round((1000 * right) / n) / 10,
+    ci_low: interval.low,
+    ci_high: interval.high,
+    passed: (100 * right) / n >= PASS_BAR && n >= 120,
+    private_names_found: first.private_names_found + second.private_names_found,
+    wrong: { ...first.wrong, ...second.wrong },
+    rounds: [first, second],
+  };
+}
+
+/** The rounds before this check, since the last refresh that passed. */
+const roundsBefore = ({ earlier = [] }) =>
+  earlier.slice(earlier.findLastIndex((e) => e.rounds && e.passed) + 1);
+
+/** How the page tells the rounds that came before. */
+export function methodOf(checks) {
+  const { accuracy: a } = checks;
+  const earlier = roundsBefore(checks);
+  if (!a.rounds) return CHECK_METHOD;
+  const failed = earlier.filter((e) => !e.passed || e.private_names_found > 0).length;
+  const count = (n) => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"][n] ?? String(n); // prettier-ignore
+  const before = earlier.length
+    ? ` Before these, we ran ${count(earlier.length)} other round${earlier.length === 1 ? "" : "s"} of ${earlier[0].n}: ${count(failed)} did not pass. We fixed what each one found and started again on new rows, so ${earlier.length === 1 ? "it is" : "they are"} not in this figure.`
+    : "";
+  return `${CHECK_METHOD} The figure joins two rounds of ${a.rounds[0].n} different rows (seeds ${a.rounds.map((r) => r.seed).join(" and ")}).${before}`;
+}
+
 /**
  * The check as the page reads it (meta.json `accuracy`). It holds for the exact file that was
  * checked: once a row changed, even to correct one the check found wrong, a new check is needed.
@@ -808,8 +873,9 @@ export function accuracyOf(verdicts, { seed, on, pool, interval }) {
 export function checkBlock(checks, rowsText) {
   const a = checks?.accuracy;
   if (!a || a.data_sha256 !== sha(rowsText)) return null;
+  const confirmed = Boolean(a.rounds) || roundsBefore(checks).length < ROUNDS_BEFORE_CONFIRMING;
   const { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, passed } = a; // prettier-ignore
-  return { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, checks: CHECKS, method: CHECK_METHOD, passed }; // prettier-ignore
+  return { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, checks: CHECKS, method: methodOf(checks), passed: passed && confirmed }; // prettier-ignore
 }
 export const isPublishable = (check) =>
   check !== null && check.passed && check.private_names_found === 0;

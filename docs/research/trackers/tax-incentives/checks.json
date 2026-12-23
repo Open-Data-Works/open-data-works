@@ -339,5 +339,136 @@
     "ti-1786",
     "ti-1794",
     "ti-1796"
-  ]
+  ],
+  "corrected": {
+    "on": "2026-12-23",
+    "from_sha256": "69d9b297b4b834a754a5f26816ca1533eb3ec9d3748d91161d260d0b3b688c1c",
+    "to_sha256": "2f1e052055a24b2d02967dff0af8453096624f10ab36320b255a107a51c8d097",
+    "rows": [
+      {
+        "row": "ti-0011",
+        "why": "a bare action word with no result",
+        "was": {
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome_text": null
+        }
+      },
+      {
+        "row": "ti-0145",
+        "why": "a first reading was shown as passed",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (first reading)"
+        }
+      },
+      {
+        "row": "ti-0146",
+        "why": "a first reading was shown as passed",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (first reading)"
+        }
+      },
+      {
+        "row": "ti-0149",
+        "why": "a first reading was shown as passed",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (first reading)"
+        }
+      },
+      {
+        "row": "ti-0394",
+        "why": "the vote count was left out",
+        "was": {
+          "outcome": null,
+          "outcome_text": "Approve",
+          "outcome_basis": null
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve; vote 7 to 0",
+          "outcome_basis": "platform"
+        }
+      },
+      {
+        "row": "ti-0716",
+        "why": "a first reading was shown as passed",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (first reading)"
+        }
+      },
+      {
+        "row": "ti-0720",
+        "why": "a first reading was shown as passed",
+        "was": {
+          "outcome": "passed",
+          "outcome_text": "Approve"
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve (first reading)"
+        }
+      },
+      {
+        "row": "ti-0776",
+        "why": "a bare action word with no result",
+        "was": {
+          "outcome_text": "Adopt"
+        },
+        "now": {
+          "outcome_text": null
+        }
+      },
+      {
+        "row": "ti-0798",
+        "why": "the vote count was left out",
+        "was": {
+          "outcome": null,
+          "outcome_text": "Approve",
+          "outcome_basis": null
+        },
+        "now": {
+          "outcome": "other",
+          "outcome_text": "Approve; vote 6 to 0",
+          "outcome_basis": "platform"
+        }
+      },
+      {
+        "row": "ti-1066",
+        "why": "the words \"motion failed\" were left out",
+        "was": {
+          "outcome_text": "informational only"
+        },
+        "now": {
+          "outcome_text": "informational only; motion failed"
+        }
+      },
+      {
+        "row": "ti-1115",
+        "why": "an NDA report, not about incentives",
+        "change": "taken out"
+      }
+    ]
+  },
+  "confirming_seed": 612026123
 }

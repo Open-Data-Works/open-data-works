@@ -850,9 +850,9 @@ item_id,title_key,hash,decision,category,by,reason
 1097109,e7b2d8031497daea,b4721cb9e2e2,keep,allocation,hand,
 1097144,9f5b2d646b08a977,1b5167195dbf,drop,,hand,title does not say the money is settlement money
 1097245,9f5b2d646b08a977,d0fca6692e6d,drop,,hand,title does not say the money is settlement money
-1097310,be647a66b712d0dc,edabe0214a4f,keep,allocation,hand,
-1097312,be647a66b712d0dc,a80da533bcac,keep,allocation,hand,
-1097366,be647a66b712d0dc,edabe0214a4f,keep,allocation,hand,
+1097310,be647a66b712d0dc,edabe0214a4f,repeat,,hand,the same matter as item 1097372 which has the vote to adopt
+1097312,be647a66b712d0dc,a80da533bcac,repeat,,hand,the same matter as item 1097372 which has the vote to adopt
+1097366,be647a66b712d0dc,edabe0214a4f,repeat,,hand,the same matter as item 1097372 which has the vote to adopt
 1097372,be647a66b712d0dc,9eb1651bf16b,keep,allocation,hand,
 1097555,855c14bcf46d1086,88e28ad69875,keep,allocation,hand,
 1097754,3bd36948c18165d7,444527bdfa9c,keep,participation,hand,

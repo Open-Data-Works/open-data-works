@@ -3306,7 +3306,7 @@ item_id,title_key,hash,decision,category,by,reason
 1064293,f01f71ab6f8a74a7,afa575eebc8a,keep,deal,hand,
 1064299,a3092d957fb4eeb8,10d8f315fe78,keep,deal,hand,
 1096062,65aabe13970b94fa,b94deabfea8e,drop,,hand,"relief for a homeowner, veteran or other private person"
-1097729,bd65aa0175d3aa2b,3e8c39e6a528,keep,nda_rule,hand,
+1097729,bd65aa0175d3aa2b,3e8c39e6a528,drop,,hand,a report on agreements; no incentive and no rule
 1098025,15a1612c0acdeaaf,7443273b97c6,keep,district,hand,
 1098026,d97f7917cb4bc916,090babe16f8b,keep,deal,hand,
 1099504,7b1b41cb6c83dc71,e311f4c1da9c,keep,deal,hand,

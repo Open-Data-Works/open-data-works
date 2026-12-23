@@ -411,5 +411,18 @@
     "os-0611",
     "os-0613",
     "os-0615"
-  ]
+  ],
+  "corrected": {
+    "on": "2026-12-23",
+    "from_sha256": "b7ef1fd99a4c3212cda14b3611dcb7245129cb33448942dee2841b7900c50bbc",
+    "to_sha256": "47154ff42652b19de6aadaea104a4e57edf327465b779c3f63ed8822d925a793",
+    "rows": [
+      {
+        "row": "os-0553",
+        "why": "the same matter as os-0613, which has the vote to adopt",
+        "change": "taken out"
+      }
+    ]
+  },
+  "confirming_seed": 612026123
 }

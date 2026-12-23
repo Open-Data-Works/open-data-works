@@ -4,7 +4,7 @@
   "title": "Opioid settlement money",
   "definition": "Agenda items on money from the national opioid settlements: joining a settlement, receiving the money, planning for it and spending it. Opioid items that do not say the money is settlement money are left out.",
   "as_of": "2026-12-23",
-  "publishable": true,
+  "publishable": false,
   "searched": {
     "build_date": "2026-12-23",
     "files": {
@@ -45,8 +45,8 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 466,
-    "matters": 466,
+    "rows": 465,
+    "matters": 465,
     "governments": 160,
     "states": 30,
     "population": 44985444,
@@ -54,7 +54,7 @@
     "first_date": "2026-01-06",
     "last_date": "2026-12-17",
     "by_category": {
-      "allocation": 188,
+      "allocation": 187,
       "participation": 117,
       "funds_in": 49,
       "plan": 33,
@@ -82,7 +82,7 @@
       "NV": 10,
       "IL": 9,
       "GA": 7,
-      "MN": 7,
+      "MN": 6,
       "AK": 5,
       "DE": 5,
       "IA": 5,
@@ -98,34 +98,15 @@
     "by_outcome": {
       "passed": 240,
       "none_recorded": 214,
-      "other": 11,
+      "other": 10,
       "failed": 1
     },
     "by_evidence": {
-      "record": 466
+      "record": 465
     },
     "with_amount": 141
   },
-  "accuracy": {
-    "data_sha256": "b7ef1fd99a4c3212cda14b3611dcb7245129cb33448942dee2841b7900c50bbc",
-    "checked_at": "2026-12-23",
-    "seed": 387050921,
-    "n": 60,
-    "right": 59,
-    "ci_low": 91.1,
-    "ci_high": 99.7,
-    "private_names_found": 0,
-    "checks": [
-      "the topic and the kind of item",
-      "the government",
-      "the outcome and the amounts",
-      "the quote, word for word",
-      "the link to the record",
-      "no private person is named"
-    ],
-    "method": "We drew the rows at random and read each one against the official record we stored.",
-    "passed": true
-  },
+  "accuracy": null,
   "missed": {
     "note": "We read 100 of 462 items that use nearby words and that our search did not pick: none belonged here. So we may miss up to about 17 items.",
     "checked_on": "2026-12-23",

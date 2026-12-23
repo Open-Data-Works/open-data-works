@@ -256,6 +256,47 @@ describe("the hand check", () => {
   });
 });
 
+describe("the confirming round", () => {
+  const round = (right: number, over = {}) => ({ seed: 1, n: 60, right, passed: right >= 57, private_names_found: 0, wrong: Object.fromEntries(Array.from({ length: 60 - right }, (_, i) => [`dm-9${i}`, "x"])), ...over }); // prettier-ignore
+  const wilsonOf = () => ({ low: 1, high: 2 });
+  const sha = createHash("sha256").update("rows").digest("hex");
+  it("counts a row corrected later as wrong in the round that called it right", () => {
+    const fixes = [{ row: "dm-1", why: "a first reading" }, { row: "dm-90", why: "x" }, { row: "dm-5", why: "x" }]; // prettier-ignore
+    const again = t.restatedRound(round(59), ["dm-1", "dm-90"], fixes);
+    expect(again.right).toBe(58);
+    expect(Object.keys(again.wrong).sort()).toEqual(["dm-1", "dm-90"]);
+  });
+  it("passes on both rounds together, never on the second alone", () => {
+    expect(t.pooledAccuracy(round(58), round(56), wilsonOf)).toMatchObject({ n: 120, right: 114, percent: 95, passed: true }); // prettier-ignore
+    expect(t.pooledAccuracy(round(55), round(58), wilsonOf).passed).toBe(false);
+    expect(t.pooledAccuracy(round(59, { private_names_found: 1 }), round(60), wilsonOf).private_names_found).toBe(1); // prettier-ignore
+  });
+  it("lets no topic through on one good round after more than two", () => {
+    const accuracy = { ...round(60), data_sha256: sha };
+    expect(t.checkBlock({ accuracy, earlier: [round(50)] }, "rows").passed).toBe(true);
+    const earlier = [round(50), round(58)];
+    expect(t.checkBlock({ accuracy, earlier }, "rows").passed).toBe(false);
+    const pooled = { ...t.pooledAccuracy(round(59), round(60, { seed: 2 }), wilsonOf), data_sha256: sha }; // prettier-ignore
+    const block = t.checkBlock({ accuracy: pooled, earlier }, "rows");
+    expect(block.passed).toBe(true);
+    expect(block.method).toMatch(/two rounds of 60 .*seeds 1 and 2.* two other rounds of 60: one did not pass/); // prettier-ignore
+    const after = { accuracy, earlier: [...earlier, pooled] };
+    expect(t.checkBlock(after, "rows").passed).toBe(true); // the next refresh starts its own count
+  });
+  it("records exactly the named rows as corrected", () => {
+    const [a, b] = [
+      { id: "dm-1", outcome: "passed" },
+      { id: "dm-2", outcome: null },
+    ];
+    const now = [{ ...a, outcome: "other" }];
+    const why = new Map([["dm-1", "first reading"], ["dm-2", "off topic"]]); // prettier-ignore
+    expect(t.correctionsOf([a, b], now, why)).toEqual([
+      { row: "dm-1", why: "first reading", was: { outcome: "passed" }, now: { outcome: "other" } },
+      { row: "dm-2", why: "off topic", change: "taken out" },
+    ]);
+    expect(() => t.correctionsOf([a, b], now, new Map([["dm-1", "x"]]))).toThrow(/dm-2/);
+  });
+});
 describe("the committed files", () => {
   const { topics } = JSON.parse(readFileSync(join(HOME, "topics.json"), "utf8"));
   it.each<string>(topics.map((x: any) => String(x.id)))(
