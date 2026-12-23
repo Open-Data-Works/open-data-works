@@ -367,6 +367,10 @@ const APPOINT_RE =
 const ANY_HEALTH_BOARD_RE =
   /\bhealth\b[^.;]{0,40}\b(?:board|committee|commission|council)\b|\b(?:board|commission|council) (?:of|on)\b[^.;]{0,20}\bhealth\b/i;
 
+/** Business such a body brings, not a seat on it: "funding recommended by the opioid committee". */
+const MONEY_RE =
+  /\$|\b(?:grants?|funding|funds?|contracts?|agreements?|budgets?|appropriat\w*|reports?|proclamation|recommendations?)\b/i;
+
 const RESIDENT = String.raw`(?:citizens?|residents?|members? of the public|(?:group )?representatives?|constituents?|taxpayers?)`;
 /** An item that is one resident speaking or writing. */
 const RESIDENT_TITLE_RE = new RegExp(
@@ -418,7 +422,8 @@ export function titleClass(title: string, ctx: TitleContext): TitleClass {
     COMMENT_SECTION_RE.test(section) ||
     COMMENT_TITLE_RE.test(title) ||
     (ANY_HEALTH_BOARD_RE.test(title) && APPOINT_RE.test(`${title} ; ${section}`)) ||
-    HEALTH_BODY_RE.test(`${title} ; ${section} ; ${ctx.body ?? ""} ; ${ctx.meetingTitle ?? ""}`) ||
+    HEALTH_BODY_RE.test(`${section} ; ${ctx.body ?? ""} ; ${ctx.meetingTitle ?? ""}`) ||
+    (HEALTH_BODY_RE.test(title) && !MONEY_RE.test(title)) ||
     APPLICANT_BODY_RE.test(`${ctx.body ?? ""} ; ${ctx.meetingTitle ?? ""}`) ||
     APPLICANT_SECTION_RE.test(section) ||
     APPLICANT_TITLE_RES.some((re) => re.test(title))

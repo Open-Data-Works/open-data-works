@@ -358,6 +358,7 @@ describe("residents' comments and seats that tell of someone's health (invented 
     ["Public Comment [Non-action item]", null],
     ["Presentation by representatives of the Water Authority", null],
     ["Update from the Opioid Advisory Committee", null],
+    ["Funding to Zebulon House recommended by the Opioid Settlement Committee", null], // pr-gate: allow (invented name)
     ["Contract with Elmvale Partners for opioid treatment services", "Consent"],
     ["Purchase of snow removal machine with accessories", "Adoption of Consent Agenda"],
     ["Contract with Zebulon Paving", "New business - (public comment taken)"], // pr-gate: allow (invented name)
