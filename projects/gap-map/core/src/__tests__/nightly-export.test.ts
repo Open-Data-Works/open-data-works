@@ -20,6 +20,8 @@ import {
   type NightlyFileInfo,
   type NightlyFingerprint,
 } from "../nightly-fingerprint.js";
+import { MEETINGS_DOC_TEXT_FLOW } from "../meetings-doc-text.js";
+import { MEETINGS_LINK_CHECK_FLOW } from "../meetings-links.js";
 import { packZip } from "../nightly-pack.js";
 import { OUTCOME_READING_VERSION } from "../agenda-outcome.js";
 import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "../census-finance.js";
@@ -68,6 +70,11 @@ describe("nightly packs and file names", () => {
   it("notices a new outcome-reading rule, which changes no row", () => {
     const rule = NIGHTLY_FINGERPRINT_SOURCES.meetings.find((s) => s.key === "outcome_reading_rule");
     expect(rule?.sql).toContain(`'${OUTCOME_READING_VERSION}' AS latest`);
+  });
+  it("notices a new link or document check, which decide the page meetings published", () => {
+    const sql = NIGHTLY_FINGERPRINT_SOURCES.meetings.map((s) => s.sql).join("\n");
+    for (const flow of [MEETINGS_LINK_CHECK_FLOW, MEETINGS_DOC_TEXT_FLOW])
+      expect(sql).toContain(`flow = '${flow}'`);
   });
   it("accepts real dates only", () => {
     expect(isNightlyDate("2026-12-14")).toBe(true);

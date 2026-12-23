@@ -143,6 +143,8 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("agenda_items_live", "agenda_items WHERE superseded_at IS NULL", "updated_at"),
     // Link sweeps decide which page-meeting links are published.
     src("meetings_link_check", "flow_runs WHERE flow = 'meetings_link_check'", "ran_at"),
+    // So does what a document's first page says (publishableMeeting).
+    src("meetings_doc_text", "flow_runs WHERE flow = 'meetings_doc_text'", "ran_at"),
     weekly(),
     src("agenda_item_votes", "agenda_item_votes", "updated_at"),
     src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
