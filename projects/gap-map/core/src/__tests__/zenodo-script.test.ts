@@ -111,7 +111,16 @@ async function publish(store: string, date: string, content: string, check: obje
   const manifest = buildNightlyManifest({
     builtAt: `${date}T04:50:00Z`,
     files,
-    fingerprint: { directory: {}, meetings: {}, links: {}, finance: {} },
+    fingerprint: {
+      directory: {},
+      meetings: {},
+      finance: {},
+      links: {},
+      jobs: {},
+      permits: {},
+      water: {},
+      opioid: {},
+    },
   });
   mkdirSync(join(store, date), { recursive: true });
   for (const n of NIGHTLY_FILE_NAMES)

@@ -21,6 +21,7 @@ import { releaseExportPage } from "../release-export.js";
 import { V1_TABLES, isV1SqlTable, shapeMeetingPageRows, v1ExportPage } from "../release-v1.js";
 import { sha256Hex } from "../sources.js";
 import { FORMS } from "./outcome-forms.js";
+import { seedDatasets } from "./dataset-rows.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import lock from "./export-rules.lock.json";
 
@@ -214,6 +215,8 @@ async function seeded() {
   finance(4, "48200000002", "2", 0);
   finance(4, "48200000003", null, 7); // no government
 
+  seedDatasets((sql) => run(sql));
+
   // Page meetings: [link check, checked at, document text].
   const pages: [string | null, string, string | null][] = [
     ["live", "2026-11-30T00:00:00Z", "CITY OF ONE CITY COUNCIL AGENDA NOVEMBER 10, 2026"],
@@ -301,6 +304,13 @@ describe("a changed export rule changes its pack's rule version", () => {
     expect(await count("meeting_documents")).toBe(7);
     expect(await count("agenda_item_attachments")).toBe(OUTCOMES.length * ACTIONS.length + 21);
     expect(await count("census_finance")).toBe(2);
+    for (const [t, n] of [
+      ["census_employment", 3],
+      ["census_building_permits", 3],
+      ["epa_water_systems", 2],
+      ["opioid_payments", 3],
+    ] as const)
+      expect(await count(t), t).toBe(n);
   });
 
   it("every published table is in a pack", () => {

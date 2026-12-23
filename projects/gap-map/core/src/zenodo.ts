@@ -126,7 +126,8 @@ export function zenodoMetadata(manifest: NightlyManifest, today: string): Record
       "<p>Open Data Works publishes the official website of U.S. counties, municipalities and " +
       "townships in the Census of Governments, with where each civic essential lives on it, a " +
       "meetings index (meetings, agenda items, votes), links to meeting documents and attachments, " +
-      "and Census finance totals. Every value " +
+      "Census finance totals, and files on public jobs, building permits, drinking water systems " +
+      "and opioid settlement payments. Every value " +
       "traces to its source.</p>" +
       `<p>This version was built on ${manifest.build_date} (schema version ` +
       `${manifest.schema_version}). It has ${rows("directory")} directory rows, ` +

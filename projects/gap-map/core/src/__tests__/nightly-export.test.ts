@@ -50,6 +50,10 @@ const fp = (n = 1): NightlyFingerprint => ({
   meetings: { meetings: { rows: n, latest: null } },
   links: { meeting_documents: { rows: n, latest: null } },
   finance: { src_census_finance: { rows: n, latest: 2 } },
+  jobs: {},
+  permits: {},
+  water: {},
+  opioid: {},
 });
 
 describe("nightly packs and file names", () => {
@@ -113,7 +117,7 @@ describe("manifest", () => {
 describe("change check and upload skip", () => {
   it("lists changed packs, all when there was no last build", () => {
     expect(changedPacks(fp(1), fp(1))).toEqual([]);
-    expect(changedPacks(null, fp(1))).toEqual(["directory", "meetings", "finance", "links"]);
+    expect(changedPacks(null, fp(1))).toEqual(NIGHTLY_PACKS.map((p) => p.id));
     const next = fp(1);
     next.finance = { src_census_finance: { rows: 2, latest: 2 } };
     expect(changedPacks(fp(1), next)).toEqual(["finance"]);
@@ -203,11 +207,11 @@ describe("fingerprint keeps within D1's 10-second allowance", () => {
   }
 
   it("a failed check of a pack that fails alone counts as a change and stops nothing", async () => {
-    const last = sources; // the links pack is read last
-    const p = paced(5, (n) => (n === last - 1 ? new Error("no such table: x") : null));
+    // The last query is one of the last pack's.
+    const p = paced(5, (n) => (n === sources ? new Error("no such table: x") : null));
     const f = await p.read();
-    expect(Object.keys(f.links)).toEqual(["check_failed"]);
-    expect(f.links["check_failed"]?.latest).toContain("no such table");
+    expect(Object.keys(f.opioid)).toEqual(["check_failed"]);
+    expect(f.opioid["check_failed"]?.latest).toContain("no such table");
     expect(Object.keys(f.finance).length).toBeGreaterThan(1);
   });
 

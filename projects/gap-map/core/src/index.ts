@@ -652,6 +652,7 @@ export {
   accuracyBenchmarksOf,
   renderTrustPage,
   v1ExportPage,
+  v1ParquetColumns,
   v1ExportCount,
 } from "./release-v1.js";
 export {

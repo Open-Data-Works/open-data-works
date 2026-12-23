@@ -83,6 +83,15 @@ to a published agenda item (`odw-item-attachments`). Names and links are as the 
 we have not opened every link. An attachment has an empty link when the platform names the file and
 gives none, or gives one that is not a web address. Row counts are in each build's `manifest.json`.
 
+## Whole dataset files: jobs, permits, water, opioid money
+
+From the 2026-12-25 build, four more nightly files hold a dataset each: `odw-jobs`, `odw-permits`,
+`odw-water` and `odw-opioid-payments`. They keep rows we could not match to a government, with an
+empty `government_id`, so a total over the file is the source's total. Names are as the source
+publishes them, and the name of a privately owned water system can be a person's. Only finished loads
+are exported, and only the newest load of each source file. The dictionary inside each zip says how to
+read the columns and quotes the Census Bureau's cautions.
+
 ## Government finances (Census of Governments 2022, Annual Survey 2024)
 
 Revenue, spending and debt for each county, city and township, from the U.S. Census Bureau's

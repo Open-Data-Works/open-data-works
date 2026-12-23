@@ -15,7 +15,19 @@
 // no stricter api gate than "listed by a source that is the government's own and not withdrawn".
 
 import { quorumNoticeSql } from "./meeting-notices.js";
-import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "./census-finance.js";
+import {
+  CENSUS_FINANCE_CAUTION,
+  FINANCE_BLANK_VERSION,
+  FINANCE_MEASURE_KEYS,
+} from "./census-finance.js";
+import {
+  V1_DATASETS,
+  V1_JOBS,
+  V1_OPIOID,
+  V1_PERMITS,
+  V1_WATER,
+  datasetSql,
+} from "./release-datasets.js";
 import { AGENDA_CHECKS, agendaCheckSql, agendaItemPublishableSql } from "./agenda-crosscheck.js";
 import { LIVE_VOTE_SQL } from "./agenda-items.js";
 import type { PublishDecision } from "./meetings-links.js";
@@ -46,7 +58,11 @@ export const V1_PAGE_MAX = 1000;
 /** Rows GET /admin/export-v1/count returns as a size sample. */
 export const V1_SAMPLE_ROWS = 200;
 
-export type V1ColumnType = "integer" | "string";
+/**
+ * `integer` fits 32 bits; `bigint` is a whole number that may not (dollars, cents); `number` has
+ * decimals. v1ParquetColumns gives each its Parquet type.
+ */
+export type V1ColumnType = "integer" | "bigint" | "number" | "string";
 export interface V1Column {
   name: string;
   type: V1ColumnType;
@@ -74,6 +90,8 @@ export interface V1Table {
   columns: readonly V1Column[];
   /** Columns that together identify a row; the first column when unset. */
   unique?: readonly string[];
+  /** The source's own warnings, quoted in the dictionary: it asks that they travel with the data. */
+  caution?: readonly string[];
 }
 
 const s = (name: string, from: string, derived?: string): V1Column =>
@@ -336,6 +354,7 @@ export const V1_FINANCE: V1Table = {
     `${FINANCE_BLANK_VERSION} show 0 there.`,
   omitted: "Census's own finance id is kept; item-level records stay in the raw source file.",
   unique: ["snapshot_id", "finance_id"],
+  caution: CENSUS_FINANCE_CAUTION,
   columns: [
     s("finance_id", "src_census_finance.finance_id"),
     s("government_id", "src_census_finance.government_id"),
@@ -385,6 +404,7 @@ export const V1_SQL_TABLES = [
   V1_FINANCE,
   V1_MEETING_DOCUMENTS,
   V1_ITEM_ATTACHMENTS,
+  ...V1_DATASETS,
 ] as const;
 export type V1SqlTableName = (typeof V1_SQL_TABLES)[number]["name"];
 /** Every meetings-index table in v1, in file order. */
@@ -396,6 +416,7 @@ export const V1_TABLES: readonly V1Table[] = [
   V1_FINANCE,
   V1_MEETING_DOCUMENTS,
   V1_ITEM_ATTACHMENTS,
+  ...V1_DATASETS,
 ];
 
 export function isV1SqlTable(name: unknown): name is V1SqlTableName {
@@ -589,6 +610,10 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
               f.imputed,
               ${FINANCE_AMOUNTS_SQL}`,
   },
+  census_employment: datasetSql(V1_JOBS),
+  census_building_permits: datasetSql(V1_PERMITS),
+  epa_water_systems: datasetSql(V1_WATER),
+  opioid_payments: datasetSql(V1_OPIOID),
 };
 
 /**
@@ -653,7 +678,9 @@ export function v1CountSql(table: V1SqlTableName): string {
       ? "m.government_id"
       : table === "census_finance"
         ? "f.government_id"
-        : "i.government_id";
+        : V1_DATASETS.some((t) => t.name === table)
+          ? "t.government_id"
+          : "i.government_id";
   return `SELECT COUNT(*) n, COUNT(DISTINCT ${gov}) governments FROM ${q.from} WHERE ${q.where}`;
 }
 
@@ -706,6 +733,11 @@ export function shapeV1Row(table: V1Table, raw: Record<string, unknown>, where: 
       const n = typeof v === "number" ? v : Number(v);
       if (!Number.isInteger(n)) throw new V1ExportError(`${where}: ${c.name} is not an integer`);
       row[c.name] = n;
+    } else if (c.type === "bigint" || c.type === "number") {
+      const n = typeof v === "number" ? v : Number(v);
+      if (c.type === "bigint" ? !Number.isSafeInteger(n) : !Number.isFinite(n))
+        throw new V1ExportError(`${where}: ${c.name} is not a ${c.type}`);
+      row[c.name] = n;
     } else {
       if (typeof v !== "string" && typeof v !== "number")
         throw new V1ExportError(`${where}: ${c.name} is not text`);
@@ -754,6 +786,28 @@ function csvCell(v: V1Value): string {
   if (v === null) return "";
   const t = String(v);
   return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+}
+
+const PARQUET_TYPES = {
+  integer: "INT32",
+  bigint: "INT64",
+  number: "DOUBLE",
+  string: "STRING",
+} as const;
+const INT32_MAX = 2 ** 31 - 1;
+
+/** A table's rows as typed Parquet columns, for both the nightly job and the export scripts. */
+export function v1ParquetColumns(table: V1Table, rows: readonly V1Row[]) {
+  return table.columns.map((c) => ({
+    name: c.name,
+    type: PARQUET_TYPES[c.type],
+    data: rows.map((r): V1Value | bigint => {
+      const v = r[c.name] ?? null;
+      if (c.type === "integer" && typeof v === "number" && Math.abs(v) > INT32_MAX)
+        throw new V1ExportError(`${table.name}: ${c.name} ${v} does not fit INT32`);
+      return c.type === "bigint" && v !== null ? BigInt(v) : v;
+    }),
+  }));
 }
 
 /** RFC 4180 header line for a table (CRLF). */
@@ -969,7 +1023,8 @@ export function renderDataDictionary(schema: Schema): string {
     "# Open Data Works v1: data dictionary (DRAFT)",
     "",
     "DRAFT, unpublished. Every file is UTF-8 CSV (RFC 4180, CRLF, empty cell = null) with a typed",
-    "Parquet twin of the same rows. Column types: `integer` or `string`; dates are `YYYY-MM-DD`",
+    "Parquet twin of the same rows. Column types: `string`, `integer` (32 bits), `bigint` (a whole",
+    "number of up to 64 bits) or `number` (with decimals); dates are `YYYY-MM-DD`",
     "local to the government, timestamps ISO 8601 UTC.",
     "",
     "## Files",
@@ -1008,6 +1063,9 @@ export function renderDataDictionary(schema: Schema): string {
       "",
       `**Left out:** ${md(t.omitted)}`,
       "",
+      ...(t.caution
+        ? ["**From the source:**", "", ...t.caution.map((c) => `- "${md(c)}"`), ""]
+        : []),
       "| Column | Type | Source | Stored as | Note |",
       "| ------ | ---- | ------ | --------- | ---- |",
     );

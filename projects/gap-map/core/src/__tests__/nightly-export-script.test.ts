@@ -40,6 +40,10 @@ beforeAll(async () => {
         meetings: { meetings: e },
         links: { meeting_documents: e },
         finance: { src_census_finance: e },
+        jobs: { src_census_employment: e },
+        permits: { src_census_bps: e },
+        water: { src_epa_water_systems: e },
+        opioid: { src_opioid_payments: e },
       }),
     );
   });

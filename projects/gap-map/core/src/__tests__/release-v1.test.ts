@@ -27,6 +27,7 @@ import {
   screenV1Row,
   type MeetingPageItem,
 } from "../release-v1.js";
+import { seedDatasets } from "./dataset-rows.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import { wilson } from "../trust.js";
 import { OUTCOME_READINGS } from "../agenda-outcome.js";
@@ -184,6 +185,7 @@ async function seeded() {
        data_year, item_count, imputed_item_count, reported_item_count, imputed, total_revenue)
      VALUES (3, '48200000001', '1', '48', 'municipal', 'ONE', 2022, 3, 0, 3, 0, 10)`,
   );
+  seedDatasets((sql) => sqlite.exec(sql));
   return { db, sqlite, run };
 }
 
@@ -557,6 +559,10 @@ describe("renderTrustPage", () => {
       "odw-finance",
       "odw-meeting-documents",
       "odw-item-attachments",
+      "odw-jobs",
+      "odw-permits",
+      "odw-water",
+      "odw-opioid-payments",
     ]);
     expect(V1_AGENDA_ITEMS.columns.map((c) => c.name)).not.toContain("topic_tag_source");
   });

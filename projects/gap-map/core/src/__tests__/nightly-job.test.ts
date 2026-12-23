@@ -112,7 +112,7 @@ const rowFor = (table: V1Table, n: number): V1Row => {
   const row: V1Row = {};
   for (const c of table.columns) {
     if (c.name === "government_id") row[c.name] = `${1000 + (n % 7)}`;
-    else if (c.type === "integer") row[c.name] = c.name === table.columns[0]!.name ? n : n % 5;
+    else if (c.type !== "string") row[c.name] = c.name === table.columns[0]!.name ? n : n % 5;
     else if (/url/.test(c.name)) row[c.name] = `https://example.gov/${table.name}/${n}`;
     else row[c.name] = `${c.name} "${n}", café`;
   }
@@ -190,6 +190,10 @@ const ROWS = {
   meeting_documents: 21,
   agenda_item_attachments: 17,
   census_finance: 5,
+  census_employment: 9,
+  census_building_permits: 8,
+  epa_water_systems: 6,
+  opioid_payments: 4,
 };
 
 /** Steps until the run ends (published, unchanged, refused, idle), at most `max` steps. */
@@ -452,6 +456,10 @@ describe("the change check and the upload skip", () => {
       meeting_documents: 1,
       agenda_item_attachments: 1,
       census_finance: 1,
+      census_employment: 1,
+      census_building_permits: 1,
+      epa_water_systems: 1,
+      opioid_payments: 1,
     });
     const dates: string[] = [];
     for (let d = 0; d < NIGHTLY_KEEP + 2; d++) {
@@ -589,7 +597,7 @@ describe("a run that must not proceed, or must not run twice", () => {
       );
       expect(out).toMatchObject({
         skipped: false,
-        files: 6,
+        files: NIGHTLY_FILE_NAMES.length - 3, // without the manifest and its two zips
         failed: [{ pack: "links", reason: "Error: bad attachment" }],
       });
       const m = await manifestOf(bucket, "2026-12-16");

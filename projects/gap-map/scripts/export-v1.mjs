@@ -52,6 +52,7 @@ import {
   shapeMeetingPageRows,
   v1CsvHeader,
   v1CsvLines,
+  v1ParquetColumns,
 } from "../core/dist/index.js";
 import { adminClient, option } from "./lib/admin.mjs";
 import { withRetry } from "./lib/retry.mjs";
@@ -79,23 +80,8 @@ const call = adminClient(args);
 const get = (label, path) => withRetry(label, () => call("GET", path));
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
-const INT32_MAX = 2 ** 31 - 1;
-
 function parquetOf(table, rows) {
-  for (const c of table.columns)
-    if (c.type === "integer")
-      for (const r of rows)
-        if (r[c.name] !== null && r[c.name] !== undefined && Math.abs(r[c.name]) > INT32_MAX)
-          throw new V1ExportError(`${table.name}: ${c.name} ${r[c.name]} does not fit INT32`);
-  return Buffer.from(
-    parquetWriteBuffer({
-      columnData: table.columns.map((c) => ({
-        name: c.name,
-        data: rows.map((r) => r[c.name] ?? null),
-        type: c.type === "integer" ? "INT32" : "STRING",
-      })),
-    }),
-  );
+  return Buffer.from(parquetWriteBuffer({ columnData: v1ParquetColumns(table, rows) }));
 }
 
 /** Parquet bytes from a sample, scaled to `rows` (a column store compresses, so this is rough). */

@@ -26,5 +26,29 @@
     "tables": {
       "census_finance": "923982621657596f"
     }
+  },
+  "jobs": {
+    "rules": "export_rules=1",
+    "tables": {
+      "census_employment": "e3a76dd2d8db2c5e"
+    }
+  },
+  "permits": {
+    "rules": "export_rules=1",
+    "tables": {
+      "census_building_permits": "c8b67db9d839dca2"
+    }
+  },
+  "water": {
+    "rules": "export_rules=1",
+    "tables": {
+      "epa_water_systems": "e9c5d0b44eee4f38"
+    }
+  },
+  "opioid": {
+    "rules": "export_rules=1",
+    "tables": {
+      "opioid_payments": "0953913d57b59643"
+    }
   }
 }

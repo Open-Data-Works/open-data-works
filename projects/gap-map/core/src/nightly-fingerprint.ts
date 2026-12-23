@@ -13,6 +13,7 @@ import { isD1Overloaded } from "./d1-overload.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
 import { FINANCE_BLANK_VERSION } from "./census-finance.js";
 import { OUTCOME_READING_VERSION } from "./agenda-outcome.js";
+import { datasetFingerprint, type V1DatasetName } from "./release-datasets.js";
 
 /** Bumped when a published column is renamed or removed (adding one at the end is not a break). */
 export const NIGHTLY_SCHEMA_VERSION = "1";
@@ -26,6 +27,10 @@ export const NIGHTLY_EXPORT_RULES = {
   meetings: "2",
   links: "1",
   finance: "1",
+  jobs: "1",
+  permits: "1",
+  water: "1",
+  opioid: "1",
 } as const;
 /** Dated nightly folders kept in R2 (the latest is one of them). */
 export const NIGHTLY_KEEP = 30;
@@ -55,6 +60,30 @@ export const NIGHTLY_PACKS = [
     what: "Links to meeting documents and to the files attached to agenda items.",
     tables: ["meeting_documents", "agenda_item_attachments"],
   },
+  {
+    id: "jobs",
+    label: "Public jobs",
+    what: "Employees and March pay by job function, for each county, city and township (Census, 2022).",
+    tables: ["census_employment"],
+  },
+  {
+    id: "permits",
+    label: "Building permits",
+    what: "New homes authorized by building permits, by place and county (Census).",
+    tables: ["census_building_permits"],
+  },
+  {
+    id: "water",
+    label: "Drinking water",
+    what: "Community water systems with their violations and newest lead result (EPA).",
+    tables: ["epa_water_systems"],
+  },
+  {
+    id: "opioid",
+    label: "Opioid settlement money",
+    what: "Payments to local governments in Minnesota, New York and Ohio. Projected amounts are marked.",
+    tables: ["opioid_payments"],
+  },
 ] as const;
 export type NightlyPackId = (typeof NIGHTLY_PACKS)[number]["id"];
 /**
@@ -62,7 +91,13 @@ export type NightlyPackId = (typeof NIGHTLY_PACKS)[number]["id"];
  * its files stay the last ones built, and the next night tries again. They come last in
  * NIGHTLY_PACKS and V1_TABLES, so nothing else is still to do when one fails (tested).
  */
-export const NIGHTLY_ALONE_PACKS: readonly NightlyPackId[] = ["links"];
+export const NIGHTLY_ALONE_PACKS: readonly NightlyPackId[] = [
+  "links",
+  "jobs",
+  "permits",
+  "water",
+  "opioid",
+];
 export const NIGHTLY_FORMATS = ["csv", "parquet"] as const;
 export type NightlyFormat = (typeof NIGHTLY_FORMATS)[number];
 
@@ -113,6 +148,15 @@ const weekly = (): FingerprintSource => ({
   key: "weekly_refresh",
   sql: "SELECT 0 AS n, strftime('%Y-%W', 'now') AS latest",
 });
+
+const dataset = (
+  pack: keyof typeof NIGHTLY_EXPORT_RULES,
+  name: V1DatasetName,
+): FingerprintSource[] => [
+  ...datasetFingerprint(name).map((f) => src(f.key, f.table, f.column)),
+  rule("export_rules", NIGHTLY_EXPORT_RULES[pack]),
+  weekly(),
+];
 
 /** A rule's version as a source: it changes only when the version does. */
 const rule = (key: string, version: string): FingerprintSource => ({
@@ -195,6 +239,10 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     rule("export_rules", NIGHTLY_EXPORT_RULES.finance),
     weekly(),
   ],
+  jobs: dataset("jobs", "census_employment"),
+  permits: dataset("permits", "census_building_permits"),
+  water: dataset("water", "epa_water_systems"),
+  opioid: dataset("opioid", "opioid_payments"),
 };
 
 export interface FingerprintEntry {

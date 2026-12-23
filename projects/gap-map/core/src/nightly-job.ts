@@ -67,6 +67,7 @@ import {
   v1CsvHeader,
   v1CsvLines,
   v1ExportPage,
+  v1ParquetColumns,
   type V1Row,
   type V1Table,
 } from "./release-v1.js";
@@ -95,7 +96,6 @@ export const DIRECTORY_CHUNK_ROWS = 1_000;
 export const UPLOAD_PART_BYTES = 8 * 1024 * 1024;
 /** Zip bookkeeping stamp: 1980-01-01 00:00 UTC keeps a zip byte-identical per input. */
 const ZIP_EPOCH = Date.UTC(1980, 0, 1);
-const INT32_MAX = 2 ** 31 - 1;
 
 export const NIGHTLY_WORK_STATE_KEY = "work/state.json";
 const PARTS_PREFIX = "work/parts/";
@@ -639,24 +639,6 @@ class PartBuffer {
   }
 }
 
-function parquetSchemaTypes(table: V1Table): { name: string; type: "INT32" | "STRING" }[] {
-  return table.columns.map((c) => ({
-    name: c.name,
-    type: c.type === "integer" ? "INT32" : "STRING",
-  }));
-}
-
-function checkInt32(table: V1Table, rows: readonly Row[]): void {
-  for (const c of table.columns) {
-    if (c.type !== "integer") continue;
-    for (const r of rows) {
-      const v = r[c.name];
-      if (typeof v === "number" && Math.abs(v) > INT32_MAX)
-        throw new V1ExportError(`${table.name}: ${c.name} ${v} does not fit INT32`);
-    }
-  }
-}
-
 /** CSV text of one table, header first; rows arrive in chunks. */
 function csvHeaderOf(table: V1Table): string {
   return table.name === V1_DIRECTORY.name ? `${RELEASE_COLUMNS.join(",")}\r\n` : v1CsvHeader(table);
@@ -767,12 +749,7 @@ export async function buildZip(
         if (format === "csv") {
           push(enc.encode(csvBodyOf(table, chunk)), false);
         } else {
-          checkInt32(table, chunk);
-          const columnData = parquetSchemaTypes(table).map((c) => ({
-            name: c.name,
-            data: chunk.map((r) => r[c.name] ?? null),
-            type: c.type,
-          }));
+          const columnData = v1ParquetColumns(table, chunk);
           writer ??= new ParquetWriter({
             writer: sink,
             schema: schemaFromColumnData({ columnData }),
@@ -789,11 +766,7 @@ export async function buildZip(
         file.push(new Uint8Array(0), true);
       } else {
         if (!writer) {
-          const columnData = parquetSchemaTypes(table).map((c) => ({
-            name: c.name,
-            data: [] as (number | string | null)[],
-            type: c.type,
-          }));
+          const columnData = v1ParquetColumns(table, []);
           writer = new ParquetWriter({
             writer: sink,
             schema: schemaFromColumnData({ columnData }),

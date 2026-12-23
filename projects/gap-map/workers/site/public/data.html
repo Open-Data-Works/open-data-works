@@ -203,6 +203,30 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
                 <td><a href="/data/latest/odw-finance-csv.zip">odw-finance-csv.zip</a></td>
                 <td><a href="/data/latest/odw-finance-parquet.zip">odw-finance-parquet.zip</a></td>
               </tr>
+              <tr data-pack="jobs">
+                <td><b>Public jobs</b></td>
+                <td>Employees and March pay by job function, for each county, city and township (Census, 2022).</td>
+                <td><a href="/data/latest/odw-jobs-csv.zip">odw-jobs-csv.zip</a></td>
+                <td><a href="/data/latest/odw-jobs-parquet.zip">odw-jobs-parquet.zip</a></td>
+              </tr>
+              <tr data-pack="permits">
+                <td><b>Building permits</b></td>
+                <td>New homes authorized by building permits, by place and county (Census).</td>
+                <td><a href="/data/latest/odw-permits-csv.zip">odw-permits-csv.zip</a></td>
+                <td><a href="/data/latest/odw-permits-parquet.zip">odw-permits-parquet.zip</a></td>
+              </tr>
+              <tr data-pack="water">
+                <td><b>Drinking water</b></td>
+                <td>Community water systems with their violations and newest lead result (EPA).</td>
+                <td><a href="/data/latest/odw-water-csv.zip">odw-water-csv.zip</a></td>
+                <td><a href="/data/latest/odw-water-parquet.zip">odw-water-parquet.zip</a></td>
+              </tr>
+              <tr data-pack="opioid">
+                <td><b>Opioid settlement money</b></td>
+                <td>Payments to local governments in Minnesota, New York and Ohio. Projected amounts are marked.</td>
+                <td><a href="/data/latest/odw-opioid-csv.zip">odw-opioid-csv.zip</a></td>
+                <td><a href="/data/latest/odw-opioid-parquet.zip">odw-opioid-parquet.zip</a></td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -215,6 +239,14 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
 
         <h3 id="file-changes">Changes to the files</h3>
         <ul class="ol">
+          <li>
+            <b>December 25, 2026, four new files.</b> Public jobs, building permits, drinking water
+            and opioid settlement money, each as one whole file. They keep the rows we could not
+            match to a government: those have an empty <code>government_id</code>. In the jobs file,
+            <code>function_code</code> 000 is already the total. In the permits file, county rows
+            already include their places. In the opioid file, <code>projected</code> rows are not
+            money received.
+          </li>
           <li>
             <b>December 25, 2026, Document links.</b> New files: one row for each agenda, packet,
             set of minutes or recording a meeting platform lists, and one for each file attached to
