@@ -5,6 +5,7 @@ import {
   listPacketMinutesRead,
   recordPacketMinutes,
 } from "../packet-minutes.js";
+import { checkSampleSql } from "../check-harness.js";
 import { packetMinutesLabel } from "../packet-minutes-kind.js";
 import { meetingsIndexStatus } from "../meetings.js";
 import { RECEIPT_LIST_LIMIT, meetingReceipt } from "../trust.js";
@@ -106,6 +107,28 @@ describe("packet minutes", () => {
     run("DELETE FROM meeting_documents");
     expect(await post([find()])).toEqual(first);
     expect(links()).toHaveLength(1);
+  });
+
+  it("can be drawn for an accuracy check, until the platform lists minutes", async () => {
+    await post([find(), { meeting_id: 6, status: "not_found", packet_meeting_id: 7 }]);
+    const { sql, binds } = checkSampleSql({ type: "packet_minutes", seed: 20261224, n: 10 });
+    const draw = () => run(sql, ...binds);
+    expect(draw()).toEqual([
+      expect.objectContaining({
+        meeting_id: 5,
+        name: "City of One",
+        body: "Council",
+        meeting_date: "2026-06-02",
+        packet_date: "2026-06-16",
+        url: `${PACKET}#page=9`,
+      }),
+    ]);
+    run("UPDATE meetings SET minutes_url = 'https://one.example/m.pdf' WHERE id = 5");
+    expect(draw()).toEqual([]);
+    run("UPDATE meetings SET minutes_url = NULL WHERE id = 5");
+    run(`INSERT INTO meeting_documents (meeting_id, kind, label, url, format, snapshot_id,
+           first_seen_at, updated_at) VALUES (5, 'minutes', 'Minutes', 'https://m', 'pdf', 2, 'x', 'x')`);
+    expect(draw()).toEqual([]);
   });
 
   it("keeps the first find, and stores none once the platform lists minutes", async () => {
