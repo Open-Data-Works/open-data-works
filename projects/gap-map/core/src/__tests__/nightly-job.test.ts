@@ -547,6 +547,26 @@ describe("a run that must not proceed, or must not run twice", () => {
     expect(objects.size).toBe(0);
   });
 
+  it("collects a table a deploy added while the run was already packing", async () => {
+    const { bucket } = memoryBucket();
+    const { reads } = scripted(ROWS);
+    await drive(bucket, reads, T0, { start: true }, 3); // started, collected, one zip packed
+    const held = JSON.parse(await text(bucket, "work/state.json")) as {
+      stage: string;
+      tables: Record<string, unknown>;
+    };
+    expect(held.stage).toBe("pack");
+    delete held.tables["meeting_documents"];
+    await bucket.put("work/state.json", JSON.stringify(held));
+    const out = await drive(bucket, reads, new Date(T0.getTime() + LEASE_MS), { start: true });
+    expect(out.at(-1)).toMatchObject({ status: "published", files: NIGHTLY_FILE_NAMES.length - 1 });
+    const manifest = JSON.parse(await text(bucket, "2026-12-16/manifest.json")) as NightlyManifest;
+    const links = manifest.files.find((f) => f.pack === "links")!;
+    expect(links.tables.find((t) => t.table === "meeting_documents")?.rows).toBe(
+      ROWS.meeting_documents,
+    );
+  });
+
   it("keeps the run's state when a step fails, so the next one retries", async () => {
     const { bucket } = memoryBucket();
     let boom = true;

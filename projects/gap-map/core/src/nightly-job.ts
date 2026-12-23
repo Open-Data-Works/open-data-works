@@ -368,6 +368,13 @@ export async function runNightlyStep(
     etag = next;
   };
 
+  // A deploy can add a table while a run is under way: collect it before packing goes on.
+  for (const { table } of SOURCES)
+    if (!state.tables[table.name]) {
+      state.tables[table.name] = { cursor: null, parts: 0, rows: 0, done: false };
+      state.stage = "collect";
+    }
+
   try {
     if (state.stage === "collect") {
       const detail = await collectStep(deps, reads, state, started, checkpoint);

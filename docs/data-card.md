@@ -79,9 +79,9 @@ held only items of meetings that matched as a whole. In a seeded check of items 
 
 From the 2026-12-24 build, the nightly files have two tables of links: the documents and recordings a
 meeting platform lists for a published meeting (`odw-meeting-documents`), and the files it attaches
-to a published agenda item (`odw-item-attachments`). Names and links are as the platform gives them;
+to a published agenda item (`odw-item-attachments`). Names and links are as the platform gives them, and a file's name can contain a person's name;
 we have not opened every link. An attachment has an empty link when the platform names the file and
-gives none. Row counts are in each build's `manifest.json`.
+gives none, or gives one that is not a web address. Row counts are in each build's `manifest.json`.
 
 ## Government finances (Census of Governments 2022, Annual Survey 2024)
 
@@ -273,7 +273,7 @@ and research. Not for emergency use or legal service of notices. Contains no per
 private individuals. Most records are organization websites and page locations; the votes file
 names the elected officials who cast recorded votes, as the government published them. A screen
 for private names in agenda titles is not yet live (pull request #8), so an agenda title can contain
-a name a government printed.
+a name a government printed. So can the name of a linked document or attachment.
 
 ## License
 

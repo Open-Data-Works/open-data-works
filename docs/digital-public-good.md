@@ -176,6 +176,8 @@ Gaps:
 - **Agenda titles** can contain a name a government printed. A screen for private names in agenda
   titles is built in PR #8 and is not live until it merges and deploys. Until then this indicator
   stays "partly".
+- **Names of linked documents and attachments** are published as the platform shows them (decision of
+  2026-12-23), so one can contain a name a government printed.
 - No written legal review of U.S. state public-records or privacy law. Nothing here is legal advice.
 - The DPGA's September 2025 privacy annex has not been read line by line against ODW.
 

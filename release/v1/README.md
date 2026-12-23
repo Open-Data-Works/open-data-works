@@ -90,7 +90,8 @@ source file it was read from (`snapshot_id`), which is stored unmodified.
   votes recorded on an item that is not in that meeting; page meetings whose links are dead
   or unchecked, or with no agenda or minutes document read that names the meeting's date.
 - **Document text.** Agendas, minutes and attachments are linked, never copied.
-- **Agenda item attachments**, the raw platform values (`outcome_raw`, `vote_raw`) and our own
+- **Links to meeting documents and agenda item attachments** (in the nightly files from the
+  2026-12-24 build), the raw platform values (`outcome_raw`, `vote_raw`) and our own
   bookkeeping (candidate ids, crawl ids, evidence keys, AI session links).
 - **Other loaded sources** (Census finance, employment and building permits, EPA water systems,
   opioid settlement payments, officials). They are documented in `docs/data-card.md` and may

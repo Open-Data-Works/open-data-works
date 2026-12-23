@@ -266,6 +266,7 @@ export function publicLinkOrNull(v: unknown): string | null {
 
 const LINK_NOTE =
   "as the platform gave it; we have not opened every link, and a government can move or remove a file";
+const NOT_A_LINK = "what it gives is not a web address";
 const linkColumn = (name: string, from: string, note: string): V1Column => ({
   ...s(name, from, note),
   compute: (raw) => publicLinkOrNull(raw["url"]),
@@ -286,7 +287,7 @@ export const V1_MEETING_DOCUMENTS: V1Table = {
     s("government_id", "meetings.government_id"),
     s("kind", "meeting_documents.kind"),
     s("label", "meeting_documents.label", AS_NAMED),
-    linkColumn("document_url", "meeting_documents.url", LINK_NOTE),
+    linkColumn("document_url", "meeting_documents.url", `${LINK_NOTE}. Empty when ${NOT_A_LINK}`),
     s("format", "meeting_documents.format"),
     i("snapshot_id", "meeting_documents.snapshot_id"),
     s("updated_at", "meeting_documents.updated_at"),
@@ -313,7 +314,7 @@ export const V1_ITEM_ATTACHMENTS: V1Table = {
       "attachment_url",
       "agenda_item_attachments.url",
       `${LINK_NOTE}. Empty when the platform names the file but gives no link (common on ` +
-        "CivicClerk): open the meeting's page to find it",
+        `CivicClerk) or when ${NOT_A_LINK}: open the meeting's page to find it`,
     ),
     i("snapshot_id", "agenda_item_attachments.snapshot_id"),
     s("updated_at", "agenda_item_attachments.updated_at"),
@@ -979,8 +980,8 @@ export function renderDataDictionary(schema: Schema): string {
     ...tables.map((t) => `| \`${t.file}.csv\` | ${md(t.what)} | ${md(t.gate)} |`),
     "",
     "Keys: `government_id` is the Census of Governments id in every file. `meeting_id` in",
-    "`odw-agenda-items` and `odw-votes` points at `odw-meetings`; `item_id` in `odw-votes` points at",
-    "`odw-agenda-items`.",
+    "`odw-agenda-items`, `odw-votes`, `odw-meeting-documents` and `odw-item-attachments` points at",
+    "`odw-meetings`; `item_id` in `odw-votes` and `odw-item-attachments` points at `odw-agenda-items`.",
     "",
     "## Provenance",
     "",
