@@ -6,6 +6,7 @@ import {
   LIVE_CHECK_PHRASES,
   PILOT_EVIDENCE_FILES,
   RESEARCH_TOPICS,
+  SCREEN_MODE,
   buildPilotEvidence,
   csvRecords,
   type PilotEvidence,
@@ -21,6 +22,8 @@ import {
 import pilotJson from "../data/pilot-evidence.json";
 import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
 
+/** Whether private names are masked at all, or text shows as published (screen-mode.ts). */
+const MASKS = SCREEN_MODE === "names";
 const AUTH = { Authorization: `Bearer ${TEST_ADMIN_KEY}` };
 type Row = Record<string, unknown>;
 
@@ -788,7 +791,7 @@ describe("private individuals (rulings/odw-no-private-names)", () => {
     expect(body).toContain('href="/receipts/snapshot/9"');
   });
 
-  it("shows an outcome as the motion's result, also where the action is withheld", async () => {
+  it("shows an outcome as the motion's result, also on an item a pilot row cites", async () => {
     const page = async (row: Row, id: number) => {
       const res = await app.request(
         `/receipts/agenda-item/${id}`,
@@ -803,7 +806,7 @@ describe("private individuals (rulings/odw-no-private-names)", () => {
     );
     const held = await page({ ...named, i_action: `deny claim of ${SECRET}` }, cited);
     expect(held).toContain("The motion passed, and it was a motion to deny or reject");
-    expect(held).not.toContain(SECRET);
+    expect(held.includes(SECRET)).toBe(!MASKS);
   });
 
   // ps-0001 cites agenda item 489155; its platform title names the people the quote removed.
@@ -819,7 +822,7 @@ describe("private individuals (rulings/odw-no-private-names)", () => {
     i_section: `Claim of ${SECRET}`,
   };
 
-  it("prints the redacted pilot quote on an agenda item a pilot row cites, not the D1 text", async () => {
+  it("prints the redacted pilot quote on an agenda item a pilot row cites (names mode)", async () => {
     expect(ps.quote).toContain("[name removed]");
     for (const headers of [{}, AUTH]) {
       const e = pub({ TRUST_PAGES: headers === AUTH ? "closed" : "public" }, [
@@ -832,14 +835,16 @@ describe("private individuals (rulings/odw-no-private-names)", () => {
       const res = await app.request(`/receipts/agenda-item/${cited}`, { headers }, e);
       expect(res.status).toBe(200);
       const body = (await res.text()).replace(/\s+/g, " ");
-      expect(body).not.toContain(SECRET);
-      expect(body).toContain("Estate of [name removed] v. City and County of Denver");
-      expect(body).toContain('href="/receipts/evidence/ps-0001"');
+      if (MASKS) {
+        expect(body).not.toContain(SECRET);
+        expect(body).toContain("Estate of [name removed] v. City and County of Denver");
+        expect(body).toContain('href="/receipts/evidence/ps-0001"');
+      } else expect(body).toContain(`Estate of ${SECRET} v. City and County of Denver`);
       expect(body).toContain("Ann Lee (yes)");
     }
   });
 
-  it("prints the redacted pilot quote on a vote on a cited item, without the motion text", async () => {
+  it("prints the redacted pilot quote on a vote on a cited item (names mode)", async () => {
     const e = pub({}, [
       [
         /FROM agenda_item_votes v/,
@@ -849,8 +854,10 @@ describe("private individuals (rulings/odw-no-private-names)", () => {
     const res = await app.request("/receipts/vote/11", {}, e);
     expect(res.status).toBe(200);
     const body = (await res.text()).replace(/\s+/g, " ");
-    expect(body).not.toContain(SECRET);
-    expect(body).toContain("[name removed]");
+    if (MASKS) {
+      expect(body).not.toContain(SECRET);
+      expect(body).toContain("[name removed]");
+    } else expect(body).toContain(`Pay ${SECRET}`);
     expect(body).toContain("Ann Lee voted yes");
   });
 

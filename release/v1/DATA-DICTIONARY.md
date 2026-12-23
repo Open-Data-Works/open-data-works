@@ -104,8 +104,8 @@ One row per meeting listed by a meeting platform the government's website links 
 | `meeting_id` | integer | `meetings.id` | INTEGER NOT NULL |  |
 | `government_id` | string | `meetings.government_id` | TEXT NOT NULL → governments.id |  |
 | `platform` | string | `meetings.platform` | TEXT NOT NULL |  |
-| `body` | string | `meetings.body` | TEXT | board, council or committee |
-| `title` | string | `meetings.title` | TEXT |  |
+| `body` | string | `meetings.body` | TEXT | as the government published it. board, council or committee |
+| `title` | string | `meetings.title` | TEXT | as the government published it |
 | `meeting_date` | string | `meetings.meeting_date` | TEXT NOT NULL | YYYY-MM-DD, local |
 | `meeting_time` | string | `meetings.meeting_time` | TEXT | HH:MM, local, when the platform gives one |
 | `cancelled` | integer | `meetings.cancelled` | INTEGER NOT NULL |  |
@@ -157,12 +157,12 @@ One row per agenda item a vendor platform numbers or links to a legislative file
 | `platform` | string | `agenda_items.platform` | TEXT NOT NULL | legistar \| civicclerk \| escribe |
 | `item_number` | string | `agenda_items.item_number` | TEXT | as the agenda prints it ("2.13", "F.1", "2026-2825") |
 | `sequence` | integer | `agenda_items.sequence` | INTEGER | order on the agenda, when the platform gives one |
-| `section` | string | `agenda_items.section` | TEXT | the heading the item sits under ("CONSENT CALENDAR") |
-| `title` | string | `agenda_items.title` | TEXT NOT NULL |  |
-| `matter_file` | string | `agenda_items.matter_file` | TEXT | its file number ("26-937", "Ord. 1.679") |
+| `section` | string | `agenda_items.section` | TEXT | as the government published it. the heading the item sits under ("CONSENT CALENDAR") |
+| `title` | string | `agenda_items.title` | TEXT NOT NULL | as the government published it |
+| `matter_file` | string | `agenda_items.matter_file` | TEXT | as the government published it. its file number ("26-937", "Ord. 1.679") |
 | `matter_type` | string | `agenda_items.matter_type` | TEXT | as the platform names it ("Resolution", "Consent Agenda") |
 | `matter_status` | string | `agenda_items.matter_status` | TEXT |  |
-| `action` | string | `agenda_items.action` | TEXT | the recorded action ("approve the first reading") |
+| `action` | string | `agenda_items.action` | TEXT | as the government published it. the recorded action ("approve the first reading") |
 | `outcome` | string | `agenda_items.outcome` | TEXT | the result of the recorded motion, not of the item: a motion to deny that passes is `passed`. CivicClerk: the item's own pass or fail, else its last motion's. Read it with `action` and `outcome_reading`. passed \| failed \| other; NULL = nothing recorded yet |
 | `item_type` | string | `agenda_items.item_type` | TEXT | what the item does (AGENDA_ITEM_TYPES) |
 | `topic` | string | `agenda_items.topic` | TEXT | subject bucket (AGENDA_ITEM_TOPICS) |
@@ -187,7 +187,7 @@ One row per member's vote on an agenda item, where the platform records a roll c
 | `meeting_id` | integer | `agenda_items.meeting_id` | INTEGER NOT NULL → meetings.id |  |
 | `government_id` | string | `agenda_items.government_id` | TEXT NOT NULL → governments.id |  |
 | `motion_seq` | integer | `agenda_item_votes.motion_seq` | INTEGER NOT NULL | which motion on the item (0 = the item's vote) |
-| `motion` | string | `agenda_item_votes.motion` | TEXT | the motion's wording when the platform gives it |
+| `motion` | string | `agenda_item_votes.motion` | TEXT | as the government published it. the motion's wording when the platform gives it |
 | `person_name` | string | `agenda_item_votes.person_name` | TEXT NOT NULL |  |
 | `vote` | string | `agenda_item_votes.vote` | TEXT NOT NULL | yes \| no \| abstain \| absent \| recused \| other |
 | `snapshot_id` | integer | `agenda_item_votes.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |

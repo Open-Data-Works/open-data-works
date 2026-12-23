@@ -27,17 +27,18 @@ import {
   type PublishDecision,
 } from "./meetings-links.js";
 import { RELEASE_COLUMNS } from "./release-export.js";
-import { CASE_TITLE_WITHHELD, PRIVATE_TITLE_WITHHELD } from "./case-screen.js";
 import {
+  ADDRESS_MASK,
   CONTACT_MASK,
   NAME_MASK,
   NAME_SCREEN_VERSION,
-  itemTextRule,
-  meetingNamesSql,
-  publicTitleSql,
+  PLATE_MASK,
   screenMeetingName,
-  screenItemText,
+  screenPublicText,
 } from "./name-screen.js";
+import { publicTextSql } from "./public-title.js";
+import { TAKEDOWN_MASK } from "./takedowns.js";
+import { SCREEN_MODE } from "./screen-mode.js";
 import {
   DIRECTORY_ANSWERS,
   NOT_FOUND_REPEAT_DAYS,
@@ -94,6 +95,12 @@ const s = (name: string, from: string, derived?: string): V1Column =>
 const i = (name: string, from: string, derived?: string): V1Column =>
   derived ? { name, type: "integer", from, derived } : { name, type: "integer", from };
 
+/** What the files say about a column of the government's own words (screen-mode.ts). */
+const OWN_WORDS =
+  SCREEN_MODE === "full"
+    ? "as the government published it"
+    : `as the government published it, with a likely private person's name shown as ${NAME_MASK} (rules ${NAME_SCREEN_VERSION}; some are missed)`;
+
 const RECEIPT =
   "the row's receipt page path on the api (`/receipts/<kind>/<id>`): stored copy, checks";
 
@@ -113,8 +120,8 @@ export const V1_MEETINGS: V1Table = {
     i("meeting_id", "meetings.id"),
     s("government_id", "meetings.government_id"),
     s("platform", "meetings.platform"),
-    s("body", "meetings.body"),
-    s("title", "meetings.title"),
+    s("body", "meetings.body", OWN_WORDS),
+    s("title", "meetings.title", OWN_WORDS),
     s("meeting_date", "meetings.meeting_date"),
     s("meeting_time", "meetings.meeting_time"),
     i("cancelled", "meetings.cancelled"),
@@ -244,12 +251,12 @@ export const V1_AGENDA_ITEMS: V1Table = {
     s("platform", "agenda_items.platform"),
     s("item_number", "agenda_items.item_number"),
     i("sequence", "agenda_items.sequence"),
-    s("section", "agenda_items.section"),
-    s("title", "agenda_items.title"),
-    s("matter_file", "agenda_items.matter_file"),
+    s("section", "agenda_items.section", OWN_WORDS),
+    s("title", "agenda_items.title", OWN_WORDS),
+    s("matter_file", "agenda_items.matter_file", OWN_WORDS),
     s("matter_type", "agenda_items.matter_type"),
     s("matter_status", "agenda_items.matter_status"),
-    s("action", "agenda_items.action"),
+    s("action", "agenda_items.action", OWN_WORDS),
     s("outcome", "agenda_items.outcome", OUTCOME_NOTE),
     s("item_type", "agenda_items.item_type"),
     s("topic", "agenda_items.topic"),
@@ -260,7 +267,7 @@ export const V1_AGENDA_ITEMS: V1Table = {
     {
       ...s("outcome_reading", "agenda_items.outcome", OUTCOME_READING_NOTE),
       storedAs: "computed at export",
-      // screenV1Row reads it from the action as stored, before a withheld item's action is emptied.
+      // screenV1Row reads it from the action as stored, before the action is masked.
       compute: (raw) =>
         "outcome_reading" in raw
           ? textOrNull(raw["outcome_reading"])
@@ -289,7 +296,7 @@ export const V1_VOTES: V1Table = {
     i("meeting_id", "agenda_items.meeting_id"),
     s("government_id", "agenda_items.government_id"),
     i("motion_seq", "agenda_item_votes.motion_seq"),
-    s("motion", "agenda_item_votes.motion"),
+    s("motion", "agenda_item_votes.motion", OWN_WORDS),
     s("person_name", "agenda_item_votes.person_name"),
     s("vote", "agenda_item_votes.vote"),
     i("snapshot_id", "agenda_item_votes.snapshot_id"),
@@ -612,7 +619,7 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
        LEFT JOIN source_snapshots ss ON ss.id = m.snapshot_id`,
     where: MEETING_GATE_SQL,
     key: "m.id",
-    select: `m.id meeting_id, m.government_id, m.platform, m.body, m.title, m.meeting_date,
+    select: `m.id meeting_id, m.government_id, m.platform, ${publicTextSql("meeting", "m", "body")} AS body, ${publicTextSql("meeting", "m", "title")} AS title, m.meeting_date,
               m.meeting_time, m.cancelled, d.meeting_type, m.agenda_url, m.minutes_url,
               m.video_url, m.detail_url, m.snapshot_id, ss.fetched_at source_fetched_at,
               m.updated_at`,
@@ -622,19 +629,19 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
     where: ITEM_GATE_SQL,
     key: "i.id",
     select: `i.id item_id, i.meeting_id, i.government_id, i.platform, i.item_number, i.sequence,
-              i.section, ${publicTitleSql("i")} title, i.matter_file, i.matter_type, i.matter_status, i.action,
+              ${publicTextSql("item", "i", "section")} AS section, ${publicTextSql("item", "i", "title")} AS title,
+              ${publicTextSql("item", "i", "matter_file")} AS matter_file, i.matter_type, i.matter_status,
+              ${publicTextSql("item", "i", "action")} AS action,
               i.outcome, i.item_type, i.topic, i.snapshot_id, i.updated_at,
-              ${agendaCheckSql("i")} agenda_check, ${meetingNamesSql("i")} meeting_names`,
+              ${agendaCheckSql("i")} AS agenda_check`,
   },
   agenda_item_votes: {
     from: "agenda_item_votes v JOIN agenda_items i ON i.id = v.agenda_item_id",
     where: `${LIVE_VOTE_SQL} AND ${ITEM_GATE_SQL}`,
     key: "v.id",
     select: `v.id vote_id, v.agenda_item_id item_id, i.meeting_id, i.government_id, v.motion_seq,
-              v.motion, v.person_name, v.vote, v.snapshot_id, v.updated_at,
-              ${voteOfficialSql("v", "i")} official_id,
-              ${publicTitleSql("i")} shown_title, i.section item_section,
-              ${meetingNamesSql("i")} meeting_names`,
+              ${publicTextSql("vote", "v", "motion")} AS motion, v.person_name, v.vote, v.snapshot_id, v.updated_at,
+              ${voteOfficialSql("v", "i")} official_id`,
   },
   officials: {
     from: "officials o",
@@ -682,9 +689,8 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
 };
 
 /**
- * The private-name rules for the text a v1 row copies from a platform besides the item's title
- * (which publicTitleSql screens). An item whose title is withheld loses its other text too: a case
- * docket repeats the name in the section, file number, action and motion.
+ * What a v1 row shows of the text it copies from a platform besides the item's title (which
+ * publicTextSql screens), by the one setting in screen-mode.ts.
  */
 export function screenV1Row(
   table: V1SqlTableName,
@@ -694,8 +700,8 @@ export function screenV1Row(
   if (table === "meetings")
     return {
       ...raw,
-      body: screenMeetingName(text(raw["body"]), text(raw["title"])),
-      title: screenMeetingName(text(raw["title"]), text(raw["body"])),
+      body: screenMeetingName(text(raw["body"])),
+      title: screenMeetingName(text(raw["title"])),
     };
   const fields =
     table === "agenda_items"
@@ -704,14 +710,9 @@ export function screenV1Row(
         ? ["motion"]
         : [];
   if (fields.length === 0) return raw;
-  const items = table === "agenda_items";
-  const rule = itemTextRule(String(raw[items ? "title" : "shown_title"]), {
-    body: text(raw["meeting_names"]),
-    section: text(raw[items ? "section" : "item_section"]),
-  });
   const out = { ...raw };
-  for (const f of fields) out[f] = screenItemText(text(raw[f]), rule);
-  if (items)
+  for (const f of fields) out[f] = screenPublicText(text(raw[f]));
+  if (table === "agenda_items")
     out["outcome_reading"] = publicOutcomeReading(
       textOrNull(raw["outcome"]),
       textOrNull(raw["action"]),
@@ -1083,6 +1084,23 @@ const md = (v: string) => v.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 
 /** Provenance columns, shown once for every file. */
 const PROVENANCE_COLUMNS = ["id", "source", "source_url", "sha256", "bytes", "fetched_at"];
+
+/** What the dictionary says about names in platform text, by the setting in screen-mode.ts. */
+const TEXT_AS_PUBLISHED = [
+  "- Agenda item titles, sections, actions, motions, file numbers and meeting names are the words",
+  "  the government published, unchanged. They can name people, as the public record does. A name",
+  `  removed because that person asked reads ${TAKEDOWN_MASK}.`,
+];
+const NAMES_MASKED = [
+  "- Agenda item titles, sections, actions, motions, file numbers and meeting names are the words",
+  "  the government published, with a likely private person's name replaced by",
+  `  ${NAME_MASK} (rules ${NAME_SCREEN_VERSION}), a phone, email or street address beside that name`,
+  `  by ${CONTACT_MASK} or ${ADDRESS_MASK}, and a licence plate by ${PLATE_MASK}. No title is`,
+  "  withheld whole. Rules find the names and miss many, most",
+  "  often on code enforcement and tax appeal dockets, and they also mask some words that are not",
+  "  a private name (counts: docs/benchmarks).",
+  `  A name removed because that person asked reads ${TAKEDOWN_MASK}.`,
+];
 
 /** The data dictionary (release/v1/DATA-DICTIONARY.md), generated from code and migrations. */
 export function renderDataDictionary(schema: Schema): string {
@@ -1466,17 +1484,7 @@ export function renderTrustPage(
     "- Meetings read from governments' own pages are kept while their page's latest stored copy",
     "  is extracted; the gate does not yet re-check that the page is still the government's",
     "  confirmed meetings location.",
-    "- Agenda item titles are screened by rules for private individuals' names; a likely name is",
-    `  masked as ${NAME_MASK} (rules ${NAME_SCREEN_VERSION}). The screen is imperfect: on a held-out`,
-    "  sample it masked about three in four private names and also masked some names and words that",
-    "  were not private, so some private names may still appear and some public wording is hidden",
-    "  (counts: docs/benchmarks). Sections, actions, motions and meeting titles pass the same rules.",
-    "- A case about a private person (code enforcement, magistrate and tax appeal dockets, and items",
-    "  written as a case on any board), and an item about one applicant, licensee, claimant or",
-    `  employee that may name them, shows ${CASE_TITLE_WITHHELD}. A resident's own comment, and a seat on`,
-    "  an opioid, addiction, mental health or disability body, shows",
-    `  ${PRIVATE_TITLE_WITHHELD}. Both leave their section, file number,`,
-    `  action and motion empty. Phone numbers and email addresses show as ${CONTACT_MASK}.`,
+    ...(SCREEN_MODE === "full" ? TEXT_AS_PUBLISHED : NAMES_MASKED),
     "- Data goes stale: a meeting's outcome, links and a government's website change after the",
     "  export date. Every row names the stored copy it was read from (`snapshot_id`).",
     "- The bus factor is 1: one maintainer, with AI assistance.",

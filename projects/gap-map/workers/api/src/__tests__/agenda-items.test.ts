@@ -13,6 +13,8 @@ import {
   MAX_REATTRIBUTE_PAGE,
   MAX_RESHAPE_PAGE,
   MAX_ROLLCALLS_PAGE,
+  NAME_SCREEN_VERSION,
+  SCREEN_MODE,
 } from "@gap-map/core";
 import { app, type Env } from "../index.js";
 import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
@@ -657,7 +659,9 @@ describe("/admin/agenda-items/name-screen", () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ screened: 0, nextAfterId: null, dryRun: true });
-    expect(e.sql[0]!.binds).toEqual([5, "names-v3", 10]);
+    // "full" has nothing to screen, so it reads nothing (core/src/screen-mode.ts).
+    if (SCREEN_MODE === "names") expect(e.sql[0]!.binds).toEqual([5, NAME_SCREEN_VERSION, 10]);
+    else expect(e.sql).toEqual([]);
     for (const body of [{ limit: 0 }, { limit: 100000 }, { after_id: -1 }, { dry_run: "yes" }]) {
       const bad = await app.request(
         "/admin/agenda-items/name-screen",
@@ -671,6 +675,6 @@ describe("/admin/agenda-items/name-screen", () => {
   it("GET reports how many items are screened", async () => {
     const res = await app.request("/admin/agenda-items/name-screen", { headers: AUTH }, env().env);
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ version: "names-v3", items: 0, pending: 0 });
+    expect(await res.json()).toMatchObject({ version: NAME_SCREEN_VERSION, items: 0, pending: 0 });
   });
 });

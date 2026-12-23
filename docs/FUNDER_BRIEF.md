@@ -110,11 +110,13 @@ work-arounds of walls, stop on any block.
 
 ## Privacy
 
-Committed evidence, data cards and receipts carry no names of private individuals (plaintiffs,
+Committed evidence and data cards carry no names of private individuals (plaintiffs,
 payees, applicants, residents), even when an official agenda prints them. Public officials acting
-in office, agencies and companies may be named. The officials roster names people in office and stores no contact details;
-payroll is carried only as Census totals by function, never per person. v1 agenda item titles are
-copied as published and are not screened for names (`TRUST.md`, "Known gaps").
+in office, agencies and companies may be named. The officials roster names people in
+office and stores no contact details;
+payroll is carried only as Census totals by function, never per person. Agenda items and
+meeting names, on the site and in the files, are exactly as the government published them, names
+included; a person's name is removed on request ([content policy](CONTENT-POLICY.md)).
 
 ## What is not yet here
 
