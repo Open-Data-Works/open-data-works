@@ -1,5 +1,8 @@
 # Public snapshot: scan report (2026-12-06)
 
+> History: the repository made from this snapshot is this one. The scripts were removed on 2026-12-23;
+> `docs/pr-gate.md` describes the checks that run now.
+
 The plan (Desk `needs/odw-public-repo-plan`, option a): publish a fresh public repository from
 one cleaned commit of `main`, with a noreply author. This private repository keeps the history.
 Nothing has been pushed anywhere; the snapshot is built locally and waits for the principal's go.
