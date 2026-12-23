@@ -74,6 +74,18 @@ function table(head, rows) {
 const code = (t) => el("code", { text: t });
 const fieldRows = (fields) => fields.map((f) => [code(f.name), f.description]);
 
+/** "Meeting platforms": each platform, whether we read it, and why, with the day we looked. */
+function meetingPlatforms(list) {
+  const box = document.getElementById("meeting-platforms-table");
+  if (!box || !Array.isArray(list)) return;
+  box.replaceChildren(
+    table(
+      ["Platform", "Do we read it?", "Why"],
+      list.map((p) => [el("b", { text: p.name }), p.read, p.reason ?? "We have a reader for it."]),
+    ),
+  );
+}
+
 async function dictionary() {
   const box = document.getElementById("dictionary");
   const apiBox = document.getElementById("api-routes");
@@ -84,8 +96,11 @@ async function dictionary() {
   } catch {
     unavailable(apiBox, "The route list");
     unavailable(box, "The field dictionary");
+    const platforms = document.getElementById("meeting-platforms-table");
+    if (platforms) unavailable(platforms, "The platform list");
     return;
   }
+  meetingPlatforms(d.meeting_platforms);
   apiBox.replaceChildren(
     el(
       "p",

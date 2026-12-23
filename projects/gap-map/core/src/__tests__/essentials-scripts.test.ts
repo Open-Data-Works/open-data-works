@@ -1658,6 +1658,8 @@ describe("check-fetch.mjs: hand-check fetches obey robots.txt first", () => {
     const r = await runNode(
       [
         join(SCRIPTS, "check-fetch.mjs"),
+        "--stops",
+        join(dir, "stops"),
         "--out",
         join(dir, "out"),
         `${base}/agenda`,
@@ -1678,6 +1680,23 @@ describe("check-fetch.mjs: hand-check fetches obey robots.txt first", () => {
     // robots.txt first, once; the disallowed path is never requested; no cookie is sent back.
     expect(seen.map((s) => s.url)).toEqual(["/robots.txt", "/agenda", "/moved", "/walled"]);
     expect(seen.every((s) => s.cookie === undefined)).toBe(true);
+
+    // The host refused /walled: a later command does not ask it again, robots.txt included.
+    seen.length = 0;
+    const again = await runNode(
+      [
+        join(SCRIPTS, "check-fetch.mjs"),
+        "--stops",
+        join(dir, "stops"),
+        "--out",
+        join(dir, "again"),
+        `${base}/agenda`,
+      ],
+      dir,
+    );
+    expect(again.code, again.stderr).toBe(0);
+    expect(again.stdout).toContain("host_stopped");
+    expect(seen).toEqual([]);
   }, 60_000);
 
   it("stops reading an answer past --max-bytes and saves a Word file as .docx", async () => {
@@ -1686,6 +1705,8 @@ describe("check-fetch.mjs: hand-check fetches obey robots.txt first", () => {
     const r = await runNode(
       [
         join(SCRIPTS, "check-fetch.mjs"),
+        "--stops",
+        join(dir, "stops"),
         "--out",
         join(dir, "out"),
         "--max-bytes",
@@ -1721,6 +1742,8 @@ describe("check-fetch.mjs --min-delay-ms", () => {
     const r = await runNode(
       [
         join(SCRIPTS, "check-fetch.mjs"),
+        "--stops",
+        join(dir, "stops"),
         "--out",
         join(dir, "out"),
         "--min-delay-ms",
@@ -2091,6 +2114,8 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
   let refusing: string[] = [];
   /** Meeting dates, in the clients' order; all the same day unless a test says otherwise. */
   let dates: string[] = [];
+  /** Meetings whose agenda the api could not read (parse_failed). */
+  let unreadable: number[] = [];
   const asked: string[] = [];
   const posted: { failure?: string; meeting_id?: number }[] = [];
   const log = join(TREE, "legistar.log");
@@ -2149,6 +2174,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
             return {
               items: clients.map((client, i) => ({
                 meetingId: i + 1,
+                governmentId: client,
                 platform: client.includes(":") ? client.split(":")[0] : "legistar",
                 tenant: client.split(":").at(-1),
                 vendorEventId: String(i + 1),
@@ -2167,7 +2193,9 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
               next_after_id: null,
             };
           if (url.pathname.endsWith("/responses")) {
-            posted.push(JSON.parse(body) as (typeof posted)[number]);
+            const post = JSON.parse(body) as (typeof posted)[number];
+            posted.push(post);
+            if (unreadable.includes(post.meeting_id!)) return { outcome: "parse_failed" };
             return { outcome: "loaded", items: 2, inserted: 1 };
           }
           return req.method === "POST"
@@ -2184,6 +2212,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
   beforeEach(() => {
     busy = false;
     dates = [];
+    unreadable = [];
     asked.length = 0;
     posted.length = 0;
     writeFileSync(log, "");
@@ -2385,6 +2414,48 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
     expect(order.at(-1)).not.toBe(2);
     expect(order.indexOf(3)).toBeLessThan(order.indexOf(1));
     expect(order.indexOf(2)).toBeLessThan(order.indexOf(1));
+  }, 60_000);
+
+  it("--first-only: newest first, and no more of a government once an agenda was read", async () => {
+    clients = ["escribe:p", "escribe:p", "escribe:p", "escribe:q", "escribe:q"];
+    dates = ["2026-01-01", "2026-03-01", "2026-02-01", "2026-01-05", "2026-01-06"];
+    refusing = [];
+    unreadable = [2];
+    const load = (...more: string[]) =>
+      runNode(
+        [
+          join(SCRIPTS, "agenda-items-load.mjs"),
+          ...["--api", `http://127.0.0.1:${port}`, "--pending", "--first-only"],
+          ...["--max-population", "9999", ...more],
+        ],
+        TREE,
+        childEnv(),
+      );
+    const r = await load();
+    expect(r.stderr).toBe("");
+    // p: March could not be read, February could; January is not asked for. q: its newest only.
+    const order = posted.map((p) => p.meeting_id!);
+    expect(order.filter((id) => id < 4)).toEqual([2, 3]);
+    expect(order.filter((id) => id > 3)).toEqual([5]);
+    expect(r.stdout).toMatch(/"notNeeded":2/);
+    const list = asked.find((a) => a.includes("/meetings?"))!;
+    expect(list).toMatch(/without_items=1/);
+    expect(list).toMatch(/max_population=9999/);
+    expect(list).not.toMatch(/parser=/);
+    // --limit takes the newest of all, not the first listed.
+    posted.length = 0;
+    unreadable = [];
+    await load("--limit", "1");
+    expect(posted.map((p) => p.meeting_id)).toEqual([2]);
+    // AgendaCenter with the rule reader names its parser, so what it refused is left out.
+    clients = [];
+    asked.length = 0;
+    await load("--platform", "agendacenter");
+    expect(asked.find((a) => a.includes("/meetings?"))).toMatch(/parser=agenda-pdf%2F/);
+    asked.length = 0;
+    await load("--platform", "agendacenter", "--reader", "ai", "--budget-usd", "1");
+    expect(asked.find((a) => a.includes("/meetings?"))).not.toMatch(/parser=/);
+    expect((await load("--oldest-first")).code).toBe(2);
   }, 60_000);
 
   it("keeps its pace from one city to the next when no robots.txt answers", async () => {

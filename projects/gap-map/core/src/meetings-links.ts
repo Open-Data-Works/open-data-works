@@ -62,6 +62,30 @@ export const LINK_CHECK_REASON_STATUS: Record<LinkCheckReason, LinkCheckStatus> 
 
 /** A check older than this no longer clears a link for publishing. */
 export const LINK_CHECK_MAX_AGE_DAYS = 30;
+/**
+ * How a row of the public meeting pages file was checked, best first (Desk ruling
+ * odw-show-and-label-2026-12-23: show what we hold, with a plain label).
+ *
+ * - `document_read`: publishableMeeting, a document's first page was read and names the date.
+ * - `document_not_opened`: every kept link works, nobody opened a document. Blind check of
+ *   2026-12-23: MEETING_READING_CHECK.
+ */
+export const MEETING_READINGS = ["document_read", "document_not_opened"] as const;
+export type MeetingReading = (typeof MEETING_READINGS)[number];
+/** The blind hand check behind `document_not_opened`: one row per government, 23 states. */
+export const MEETING_READING_CHECK = {
+  checkedOn: "2026-12-23",
+  correct: 126,
+  judged: 132,
+  unsettled: 6,
+} as const;
+/** The same for rows read one step below the meetings page (meetings-subpages.ts), 80 governments. */
+export const MEETING_SUBPAGE_CHECK = { correct: 75, judged: 76, unsettled: 4 } as const;
+/**
+ * A labelled row's link checks may be this old. It carries the date of its oldest check, and there
+ * are some 250,000 such links: too many to ask every site for again within LINK_CHECK_MAX_AGE_DAYS.
+ */
+export const LABELLED_LINK_MAX_AGE_DAYS = 90;
 /** Most checks one POST /admin/meetings/link-checks may carry. */
 export const MAX_LINK_CHECKS_POST = 100;
 const MAX_URL = 2000;
@@ -481,6 +505,10 @@ export interface PublishDecision {
   publishable: boolean;
   /** Every link was checked within the window, none is unknown, and at least one is live. */
   linksOk: boolean;
+  /** The label the row is public under; absent when it stays unpublished. */
+  reading?: MeetingReading;
+  /** With `reading`: the day (UTC) of the oldest check among the links it is published with. */
+  linksCheckedOn?: string;
   /** Why the row is not published; absent when it is. */
   withheld?: WithheldReason;
   /** Each link the row carries, by kind. */
@@ -622,6 +650,34 @@ export function publishableMeeting(
   };
 }
 
+/**
+ * The decision with the label the row is public under. `publishable`, `linksOk` and `links` keep
+ * the strict rule's answer, so the sweep still sees a link past LINK_CHECK_MAX_AGE_DAYS as due. A
+ * row with working links whose documents nobody opened (`opened`: any answer ever had one of them,
+ * even if a later try failed) is public as `document_not_opened`, and its links may be older. A
+ * document that did not settle the row, or an agenda and minutes that are one file, leave it out.
+ */
+function withReading(
+  strict: PublishDecision,
+  labelled: () => PublishDecision,
+  opened: boolean,
+  checks: Map<string, LatestLinkCheck>,
+): PublishDecision {
+  let kept = strict;
+  let reading: MeetingReading = "document_read";
+  if (!strict.publishable) {
+    if (opened) return strict;
+    if (strict.withheld === "links") kept = labelled();
+    if (kept.withheld !== "no_document_fits" || !(kept.agendaUrl ?? kept.minutesUrl)) return strict;
+    reading = "document_not_opened";
+  }
+  const { agendaUrl, minutesUrl, videoUrl } = kept;
+  const days = [agendaUrl, minutesUrl, videoUrl]
+    .flatMap((u) => (u ? [checks.get(u)?.checkedAt.slice(0, 10) ?? ""] : []))
+    .sort();
+  return { ...strict, agendaUrl, minutesUrl, videoUrl, reading, linksCheckedOn: days[0] ?? "" };
+}
+
 /** The row fields the document-text verdict needs; rows without them are judged by links only. */
 type DocTextFields = Partial<DocTextRow> & { government_id?: string };
 
@@ -682,9 +738,16 @@ export async function withPublishDecisions<
     const sameDocument =
       (r.agenda_url !== null && r.agenda_url === r.minutes_url) ||
       (a?.snapshotId != null && a.snapshotId === m?.snapshotId);
+    const decide = (maxAgeDays: number) =>
+      publishableMeeting(r, checks, now, maxAgeDays, docText, sameDocument);
     return {
       ...r,
-      publish: publishableMeeting(r, checks, now, LINK_CHECK_MAX_AGE_DAYS, docText, sameDocument),
+      publish: withReading(
+        decide(LINK_CHECK_MAX_AGE_DAYS),
+        () => decide(LABELLED_LINK_MAX_AGE_DAYS),
+        [r.agenda_url, r.minutes_url].some((u) => u !== null && texts.get(u)?.opened === true),
+        checks,
+      ),
     };
   });
 }
@@ -714,6 +777,22 @@ async function governmentsById(
  * still before LINK_CHECK_MAX_AGE_DAYS when a week is missed.
  */
 export const LINK_RECHECK_AGE_DAYS = 14;
+/**
+ * The labelled rows (LABELLED_LINK_MAX_AGE_DAYS) are checked again a slice a day, each row once in
+ * this many days. The slice goes by government and date, which stay the same when a page is read
+ * again and its rows get new ids, and which spread a site's links over the cycle. A link that never
+ * answers cannot take another's place.
+ */
+export const LABELLED_RECHECK_CYCLE_DAYS = 60;
+
+/** Whether a labelled row's links are checked on `day` (YYYY-MM-DD). */
+export function inRecheckSlice(governmentId: string, date: string, day: string): boolean {
+  const n = Date.parse(`${day}T00:00:00Z`) / 86_400_000;
+  if (!Number.isInteger(n)) throw new Error(`not a day: ${day}`);
+  let hash = 0;
+  for (const c of `${governmentId} ${date}`) hash = (hash * 31 + c.charCodeAt(0)) % 1_000_003;
+  return hash % LABELLED_RECHECK_CYCLE_DAYS === n % LABELLED_RECHECK_CYCLE_DAYS;
+}
 /** Most rows one GET /admin/meetings/extraction-links answers (D1 binds at most 100). */
 export const MAX_EXTRACTION_LINK_IDS = 90;
 

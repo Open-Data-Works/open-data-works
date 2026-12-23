@@ -5,6 +5,8 @@
 // (core/src/meetings.ts) plus the shared snapshot and run logs. GET /status is read-only.
 import { Hono } from "hono";
 import {
+  parseSubpageRead,
+  recordSubpageRead,
   parsePlatformRefusal,
   recordPlatformRefusal,
   AGENDA_BUSY_MINUTES,
@@ -33,6 +35,7 @@ import {
   parseLinkChecks,
   parseMeetingChecks,
   parsePageExtract,
+  rereadWork,
   recordLinkChecks,
   withPublishDecisions,
   parseMeetingPost,
@@ -50,6 +53,9 @@ import {
   parseDocTexts,
   recordDocTexts,
   storeMeetingDocument,
+  PacketMinutesError,
+  listPacketMinutesRead,
+  recordPacketMinutes,
   GOVERNING_STALE_DAYS,
   MAX_GOVERNING_STALE_DAYS,
   MAX_GOVERNING_STALE_PAGE,
@@ -260,7 +266,8 @@ meetings.post("/checks", async (c) => {
 // (ADR 0026 Trial B): one page (≤ MAX_PAGE_EXTRACT_BATCH) of a state's confirmed own-site meetings
 // locations, in id order; each page layer-2 verification stored in R2 is registered as a snapshot
 // and read into page_meeting_extractions (unpublished). No fetch. Repeat with after_id =
-// nextAfterId until null (scripts/meetings-extract.mjs). dry_run returns the rows, writes nothing.
+// nextAfterId until null (scripts/meetings-extract.mjs). {location_ids} reads those instead and
+// answers each one's new_links. dry_run returns the rows, writes nothing.
 meetings.post("/extract", async (c) => {
   const parsed = parsePageExtract(await readBody(c.req));
   if (!parsed.ok) return c.json({ error: parsed.error }, 400);
@@ -306,6 +313,10 @@ meetings.get("/extractions", async (c) => {
   return c.json({ items });
 });
 
+// GET /admin/meetings/reread — read-only: the own-site meetings pages to send back to verification
+// now and those whose new copy is not read yet (scripts/meetings-page-reread.mjs).
+meetings.get("/reread", async (c) => c.json(await rereadWork(c.env.GAPMAP_DB)));
+
 // GET /admin/meetings/undated-pages?state=CO&after_id=0&limit=500 — read-only: own-site meetings
 // pages the current extractor found no dated meeting on (scripts/meetings-subpages.mjs reads one
 // step below them). Page on with after_id = the last location_id until fewer than limit come back.
@@ -322,6 +333,22 @@ meetings.get("/undated-pages", async (c) => {
     limit: Number(limit),
   });
   return c.json({ items });
+});
+
+// POST /admin/meetings/subpages {location_id, fetched_at, pages: [{url, html}]} — one location's
+// meetings page and the pages one step below it, from one visit (scripts/meetings-subpages.mjs
+// --post): stored raw as one snapshot and read into page_meeting_extractions.
+meetings.post("/subpages", async (c) => {
+  const parsed = parseSubpageRead(await readBody(c.req));
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+  const out = await recordSubpageRead(c.env.GAPMAP_DB, c.env.SOURCES, parsed.input);
+  log.info("meeting subpages recorded", {
+    location_id: parsed.input.location_id,
+    status: out.status,
+    rows: out.rows,
+    count: out.inserted,
+  });
+  return c.json(out);
 });
 
 // GET /admin/meetings/extraction-links?ids=1,2,3 — read-only: every link of these extraction rows
@@ -346,7 +373,7 @@ meetings.post("/link-checks", async (c) => {
   return c.json(out);
 });
 
-// PUT /admin/meetings/documents?url=<document URL> (body: the PDF's bytes) — the document-text
+// PUT /admin/meetings/documents?url=<document URL> (body: the PDF's or Word file's bytes) — the document-text
 // check (scripts/meetings-doc-text.mjs) stores each agenda or minutes PDF it read, byte for byte,
 // in R2 civic-sources + source_snapshots (source meeting_pdfs; an identical file is not stored
 // twice). 400: not a PDF or over 10 MB. 507: the source's storage budget is spent (the run stops).
@@ -392,6 +419,35 @@ meetings.post("/doc-texts", async (c) => {
     return c.json(out);
   } catch (err) {
     if (err instanceof DocTextError) return c.json({ error: err.message }, 400);
+    throw err;
+  }
+});
+
+// GET /admin/meetings/packet-minutes?after_id=&limit= — the meetings whose later packet was already
+// read for their minutes (core packet-minutes.ts); repeat with nextAfterId until null.
+meetings.get("/packet-minutes", async (c) => {
+  const [after, limit] = [c.req.query("after_id"), c.req.query("limit")];
+  if ([after, limit].some((v) => v !== undefined && !/^[1-9]\d{0,9}$/.test(v)))
+    return c.json({ error: "after_id and limit must be positive integers" }, 400);
+  return c.json(
+    await listPacketMinutesRead(c.env.GAPMAP_DB, {
+      ...(after ? { afterId: Number(after) } : {}),
+      ...(limit ? { limit: Number(limit) } : {}),
+    }),
+  );
+});
+
+// POST /admin/meetings/packet-minutes {rules, checked_at, results: [{meeting_id, status,
+// packet_meeting_id, packet_url, page?, evidence_snapshot_id?}]} — one batch of the packet reader's
+// results, stored as sent, then a meeting_documents link per find and a run per meeting. Store each
+// find's proof page first (PUT /documents?url=<packet>#page=N) and send its snapshot id.
+meetings.post("/packet-minutes", async (c) => {
+  try {
+    const out = await recordPacketMinutes(c.env.GAPMAP_DB, c.env.SOURCES, await c.req.text());
+    log.info("packet minutes recorded", { ...out, count: out.added });
+    return c.json(out);
+  } catch (err) {
+    if (err instanceof PacketMinutesError) return c.json({ error: err.message }, 400);
     throw err;
   }
 });

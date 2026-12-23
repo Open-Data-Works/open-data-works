@@ -19,6 +19,7 @@ import {
 } from "./census-employment.js";
 import { CENSUS_FINANCE_CAUTION, fiscalYearEnded, listedFinanceDollars } from "./census-finance.js";
 import { EPA_WATER_AS_OF, LEAD_ACTION_LEVEL_MG_L, windowStart } from "./epa-water.js";
+import { GRANTS_LABEL, GRANTS_PAGE_URL, grantFacts } from "./federal-grants.js";
 import { NBI_LABEL, NBI_PAGE_URL, bridgeFacts, type BridgeFacts } from "./nbi.js";
 import { OPIOID_SETTLEMENTS, OPIOID_SOURCES, isOpioidSource } from "./opioid-payments.js";
 import {
@@ -685,6 +686,95 @@ const bridges: NumberDataset = {
   },
 };
 
+// ── Federal grants (USAspending, a file shipped with the api) ─────────────────────────────────
+
+/** What the grants section says without a match. It never says "no grants". */
+export const NO_GRANTS =
+  "Not matched. We matched no direct federal grant of the year to this government. That does not mean it has none: a grant may be listed under a department or another name, or may have come through the state.";
+
+const grants: NumberDataset = {
+  id: "grants",
+  section: "federal_grants",
+  label: "Federal grants",
+  statements: () => [],
+  read(_results, place, files) {
+    const file = files.grants;
+    const empty = (source: string, date: string | null, why: string): Read => ({
+      section: section("federal_grants", "Federal grants", source, date, [], why),
+      card: null,
+    });
+    if (!file) return empty(GRANTS_LABEL, null, "We could not read our grants file.");
+    const source = `${GRANTS_LABEL}, fiscal year ${file.fiscal_year}`;
+    const date = day(file.fetched_at);
+    const facts = grantFacts(file, place.id);
+    if (facts.status !== "total") return empty(source, date, NO_GRANTS);
+    const { dollars, awards, top } = facts;
+    const period = `Oct ${file.fiscal_year - 1} to Sep ${file.fiscal_year}`;
+    const direct =
+      "Direct awards only. Federal money passed through the state is not included, and it can be the larger part.";
+    const net =
+      "This is money awarded in the year, minus cuts to earlier grants. It is not what was paid out or spent.";
+    const headline =
+      dollars > 0
+        ? `Awarded ${shortUsd(dollars)} in direct federal grants`
+        : dollars === 0
+          ? "Net $0 in direct federal grants"
+          : `${shortUsd(-dollars)} more in direct federal grants was taken back than awarded`;
+    const citation =
+      dollars > 0
+        ? `${place.name} was awarded ${usd(dollars)} in direct federal grants from ${period}, net of cuts`
+        : dollars === 0
+          ? `${place.name} had a net $0 in direct federal grants from ${period}`
+          : `${place.name} had ${usd(-dollars)} more in direct federal grants taken back than awarded from ${period}`;
+    // Never one reason alone: some of the largest are an agency pulling back a whole program.
+    const why =
+      dollars > 0
+        ? null
+        : `${dollars === 0 ? "A net of $0 can mean older grants only had a date or detail changed, or that cuts matched new awards." : "A total below zero can mean older grants were corrected, closed with money left over, or cut by the federal agency."} This card does not know which. The government may still be spending earlier grants.`;
+    const missing =
+      "Matched by name. Grants to a department or agency listed under another name may be missing. Housing authorities, school districts, utilities and other separate bodies are not included.";
+    const cuts =
+      top.length && top.reduce((sum, p) => sum + p.dollars, 0) > dollars
+        ? "The largest programs add up to more than the total, because grants in other programs were cut."
+        : null;
+    const asState =
+      place.state === "DC"
+        ? "The District is also treated as a state, so this includes grants a state would get."
+        : null;
+    return {
+      section: section(
+        "federal_grants",
+        "Federal grants",
+        source,
+        date,
+        [
+          {
+            awarded_usd: dollars,
+            grants: awards,
+            largest_program: top[0]?.title ?? null,
+            largest_program_usd: top[0]?.dollars ?? null,
+          },
+        ],
+        "",
+        { note: [why, direct, net, cuts, asState, missing].filter(Boolean).join(" ") },
+      ),
+      card: {
+        basis: "federal_record",
+        headline,
+        period,
+        source: { label: "USAspending.gov", url: GRANTS_PAGE_URL },
+        citation: `${citation}, not counting money passed through the state. Source: ${GRANTS_LABEL}, federal fiscal year ${file.fiscal_year}, ${GRANTS_PAGE_URL}`,
+        details: [
+          { label: "Awarded, net of cuts", value: usd(dollars) },
+          { label: "Grants with a change in the year", value: count(awards) },
+          ...top.map((p) => ({ label: `Program: ${p.title}`, value: usd(p.dollars) })),
+        ],
+        cautions: [why, direct, net, cuts, asState, missing].filter((x): x is string => x !== null),
+      },
+    };
+  },
+};
+
 // ── Drinking water (EPA) ──────────────────────────────────────────────────────────────────────
 
 interface WaterRow extends FileRow {
@@ -976,6 +1066,7 @@ export const NUMBER_DATASETS: readonly NumberDataset[] = [
   jobs,
   permits,
   bridges,
+  grants,
   water,
   opioid,
 ];

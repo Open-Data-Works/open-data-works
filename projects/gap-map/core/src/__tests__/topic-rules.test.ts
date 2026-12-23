@@ -37,7 +37,7 @@ function build(topic: any, kept: any[]) {
   const { settled } = t.planJudgements(topic, kept, new Map());
   const text = t.answerText(JSON.stringify(kept.map((i) => ({ EventItemTitle: i.title }))));
   const stored = () => ({ source_url: "https://example.gov/api", sha256: "a".repeat(64), text, votes: [] }); // prettier-ignore
-  return t.buildRows(topic, { kept, judgements: settled, previous: [], stored, asOf: "2026-12-23" }).rows; // prettier-ignore
+  return t.buildRows(topic, { mask: (x: any) => x, maskBody: (x: any) => x, kept, judgements: settled, previous: [], stored, asOf: "2026-12-23" }).rows; // prettier-ignore
 }
 
 describe("what each topic takes", () => {
@@ -296,6 +296,14 @@ describe("a topic whose titles stay out of git", () => {
     const j = { decision: "drop", category: "", by: "hand" };
     expect(t.judgementProblems({ ...j, reason: "off_topic" }, topic)).toEqual([]);
     expect(t.judgementProblems({ ...j, reason: "Example Foods" }, topic)).toHaveLength(1);
+  });
+  it("reads the title as published, and writes only the masked one", () => {
+    const masked = "Settle the lawsuit of [name withheld] v. City of Example for $5,000";
+    const topic = settlements();
+    const both = item({ title: masked, [t.RAW]: { title, action: "Approved" } });
+    expect(t.ruleCall(topic, both)).toEqual(topic.classify(title));
+    const [row] = build(topic, [both]);
+    expect(JSON.stringify(row)).not.toContain("Example Foods");
   });
   it("leaves the other topics' rows as they are", () => {
     const [row] = build(ai(), [item()]);

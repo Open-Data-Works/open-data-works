@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   CATEGORY_LABELS,
   MEETINGS_SHOWN,
@@ -28,10 +28,17 @@ import {
   searchGovernments,
   type BundledFiles,
 } from "../public-site.js";
+import type { GrantBundle } from "../federal-grants.js";
 import type { BridgeBundle } from "../nbi.js";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
 import { buildZip, crc32, ZipError } from "../zip.js";
+import { PAGE_EXTRACTOR_VERSION } from "../meetings-page.js";
+import { officialSourceUrl } from "../officials-public.js";
+import { v1ExportPage } from "../release-v1.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+
+// The masking test below is for the "names" setting; screen-mode-full.test.ts has the other.
+vi.mock("../screen-mode.js", () => ({ SCREEN_MODE: "names" }));
 
 type Sqlite = Awaited<ReturnType<typeof migratedD1>>["sqlite"];
 const run = (s: Sqlite, sql: string, ...p: unknown[]) => s.prepare(sql).all(...p);
@@ -356,6 +363,43 @@ const BRIDGES: BridgeBundle = {
   held: ["2"],
 };
 
+const GRANTS: GrantBundle = {
+  source: "usaspending_grants",
+  source_url: "https://api.usaspending.gov/x",
+  fiscal_year: 2025,
+  fetched_at: "2026-12-23T10:41:26Z",
+  files: [],
+  matched: 2,
+  programs: { "20.106": ["AIRPORT IMPROVEMENT PROGRAM", "Department of Transportation"] },
+  governments: { "1": [1500, 2, [["20.106", 1500]]], "2": [-9, 1, []] },
+  in_parts: [],
+};
+
+describe("federal grants section", () => {
+  it("shows a total, and says why there is none", async () => {
+    const { db } = await seeded();
+    const s = async (id: string) =>
+      (await governmentProfile(db, id, new Date(), { grants: GRANTS }))!.sections.find(
+        (x) => x.id === "federal_grants",
+      )!;
+    expect(await s("1")).toMatchObject({
+      status: "data",
+      source: "USAspending.gov, fiscal year 2025",
+      source_date: "2026-12-23",
+      rows: [
+        {
+          awarded_usd: 1500,
+          grants: 2,
+          largest_program: "AIRPORT IMPROVEMENT PROGRAM",
+          largest_program_usd: 1500,
+        },
+      ],
+    });
+    expect((await s("2")).rows[0]).toMatchObject({ awarded_usd: -9, grants: 1 });
+    expect((await s("4")).checked).toMatch(/^Not matched\./);
+  });
+});
+
 describe("bridges section", () => {
   const bridges = async (id: string, files: BundledFiles = { bridges: BRIDGES }) => {
     const { db } = await seeded();
@@ -570,12 +614,114 @@ describe("governmentProfile", () => {
     expect(shownMeetings([])).toEqual([]);
   });
 
-  it("gives office titles only, never a name", async () => {
+  it("names officials in their office, with the source and the day it was read", async () => {
     const { db } = await seeded();
-    const p = await governmentProfile(db, "1");
-    const o = p!.sections.find((s) => s.id === "officials")!;
-    expect(o.rows).toEqual([{ office_title: "Mayor" }]);
-    expect(JSON.stringify(p)).not.toContain("Jane");
+    const o = (await governmentProfile(db, "1"))!.sections.find((s) => s.id === "officials")!;
+    expect(o.rows).toEqual([
+      {
+        name: "Jane Q Person",
+        office_title: "Mayor",
+        body: null,
+        governing_body: null,
+        term: "current",
+        start_date: null,
+        end_date: null,
+        source: "the government's own roster page",
+        source_url: null,
+        read: "2026-12-03",
+        official_id: 1,
+      },
+    ]);
+    expect(o.source).toBe("The government's own roster page");
+    expect(o.source_date).toBe("2026-12-03");
+    expect(o.not_from).toContain("may have left office");
+  });
+
+  it("links a Legistar term to the one record with only the fields we read, never its email", () => {
+    const base = "https://webapi.legistar.com/v1/sampletown/officerecords";
+    const url = officialSourceUrl(`${base}/12`)!;
+    expect(url.startsWith(`${base}?$filter=OfficeRecordId%20eq%2012&$select=OfficeRecordId,`)).toBe(
+      true,
+    );
+    expect(url).not.toMatch(/email|phone|address/i);
+    expect(officialSourceUrl("https://one.example/council")).toBe("https://one.example/council");
+    expect(officialSourceUrl(null)).toBeNull();
+  });
+
+  it("counts people who sit only on a youth or student council instead of naming them", async () => {
+    const { db, sqlite } = await seeded();
+    run(
+      sqlite,
+      `INSERT INTO officials (id, government_id, display_name, name_key, status, created_at, updated_at)
+       VALUES (2, '1', 'Sample Student', 'sample student', 'observed', 'x', 'x'),
+              (3, '1', 'Sample Liaison', 'sample liaison', 'observed', 'x', 'x'),
+              (4, '4', 'Sample Other', 'sample other', 'observed', 'x', 'x')`,
+    );
+    run(
+      sqlite,
+      `INSERT INTO official_terms (official_id, government_id, body, office_title, source, updated_at)
+       VALUES (2, '1', 'Youth Council', 'Member', 'legistar_officerecords', 'x'),
+              (2, '1', 'STUDENT Advisory Board', 'Chair', 'legistar_officerecords', 'x'),
+              (3, '1', 'Youth Council', 'Member', 'legistar_officerecords', 'x'),
+              (3, '1', 'City Council', 'Member', 'legistar_officerecords', 'x'),
+              (4, '4', 'Youth Commission', 'Member', 'legistar_officerecords', 'x')`,
+    );
+    const officials = async (id: string) =>
+      (await governmentProfile(db, id))!.sections.find((s) => s.id === "officials")!;
+    const o = await officials("1");
+    expect(o.note).toBe("1 youth or student council member not named: they may be under 18.");
+    expect(o.rows.map((r) => [r["name"], r["body"]])).toEqual([
+      ["Jane Q Person", null],
+      ["Sample Liaison", "City Council"],
+      ["Sample Liaison", "Youth Council"],
+    ]);
+    const only = await officials("4");
+    expect([only.status, only.checked, only.note]).toEqual(["none", o.note, null]);
+    expect((await v1ExportPage(db, "officials", 0, 10)).rows.map((r) => r["official_id"])).toEqual([
+      1, 3,
+    ]);
+    const terms = (await v1ExportPage(db, "official_terms", 0, 10)).rows;
+    expect(new Set(terms.map((r) => r["official_id"]))).toEqual(new Set([1, 3]));
+  });
+
+  it("labels past, upcoming and vote-only people instead of leaving them out", async () => {
+    const { db, sqlite } = await seeded();
+    run(
+      sqlite,
+      `INSERT INTO officials (id, government_id, display_name, name_key, status, created_at, updated_at)
+       VALUES (2, '1', 'Sample Member', 'sample member', 'observed', 'x', '2026-12-02'),
+              (3, '1', 'Sample Voter', 'sample voter', 'observed', 'x', '2026-12-02'),
+              (4, '1', 'Sample Removed', 'sample removed', 'retired', 'x', 'x'),
+              (5, '2', 'Sample Elsewhere', 'sample elsewhere', 'verified', 'x', 'x')`,
+    );
+    run(
+      sqlite,
+      `INSERT INTO official_terms (official_id, government_id, body, body_kind, office_title,
+                                   start_date, end_date, source, updated_at)
+       VALUES (2, '1', 'Zoning Board', 'appointed', 'Member', '2020-01-01', '2026-12-10', 'legistar_officerecords', 'x'),
+              (2, '1', 'City Council', 'governing', 'Member', '2026-12-10', '2100-01-01', 'legistar_officerecords', 'x'),
+              (2, '1', 'Arts Board', 'appointed', 'Member', '2026-12-11', NULL, 'legistar_officerecords', 'x'),
+              (4, '1', 'City Council', 'governing', 'Member', '2020-01-01', NULL, 'legistar_officerecords', 'x')`,
+    );
+    const on = async (d: string) =>
+      (await governmentProfile(db, "1", new Date(`${d}T12:00:00Z`)))!.sections
+        .find((s) => s.id === "officials")!
+        .rows.map((r) => [r["name"], r["body"], r["term"]]);
+    // The first and the last day of a term both count as in office.
+    expect(await on("2026-12-10")).toEqual([
+      ["Sample Member", "City Council", "current"],
+      ["Jane Q Person", null, "current"],
+      ["Sample Member", "Zoning Board", "current"],
+      ["Sample Member", "Arts Board", "upcoming"],
+      ["Sample Voter", null, "not_stated"],
+    ]);
+    expect((await on("2026-12-11")).map((r) => r.slice(1))).toEqual([
+      ["City Council", "current"],
+      [null, "current"],
+      ["Arts Board", "current"],
+      ["Zoning Board", "past"],
+      [null, "not_stated"],
+    ]);
   });
 
   it("converts Census thousands to dollars; an amount Census does not list is null, never $0", async () => {
@@ -719,7 +865,7 @@ describe("export", () => {
     // 7 distinct meetings in the CSV, not just the 5 shown.
     expect(text.match(/2025-0\d-10,Planning Commission/g)).toHaveLength(7);
     expect(text).not.toContain("2199-09-09");
-    expect(text).not.toContain("Jane");
+    expect(text).toContain("Jane Q Person,Mayor");
     // No email address. Match an address, not a bare "@": the zip's binary headers (DOS time,
     // CRC-32) can hold the byte 0x40, which made a bare /@/ fail at random.
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.-]+/);
@@ -834,7 +980,10 @@ describe("field dictionary", () => {
       amount_kind: "paid",
       recipient_kind: "municipal",
     });
-    const p = (await governmentProfile(db, "1", new Date(), { bridges: BRIDGES }))!;
+    const p = (await governmentProfile(db, "1", new Date(), {
+      bridges: BRIDGES,
+      grants: GRANTS,
+    }))!;
     expect(SECTION_DOCS.map((d) => d.id)).toEqual([...SECTION_IDS]);
     for (const sec of p.sections) {
       expect(sec.status, `${sec.id} filled`).toBe("data");
@@ -865,6 +1014,143 @@ describe("field dictionary", () => {
       ...SECTION_DOCS.flatMap((d) => d.columns),
     ])
       expect(f.description.length).toBeGreaterThan(0);
+  });
+});
+
+describe("meetings from the government's own website", () => {
+  const NOW = new Date("2026-12-23T12:00:00Z");
+  async function own() {
+    const { db, sqlite } = await seeded();
+    const doc = (n: string) => `https://daphne.example/${n}.pdf`;
+    const add = (date: string, name: string) =>
+      run(
+        sqlite,
+        `INSERT INTO page_meeting_extractions (government_id, essential_location_id, page_url,
+           snapshot_id, extractor_version, meeting_date, body, title, agenda_url, date_source, created_at)
+         VALUES ('1', 1, 'https://daphne.example/meetings', 1, ?, ?, 'Unchecked Board', 'Unchecked title', ?, 'link_text', 'x')`,
+        PAGE_EXTRACTOR_VERSION,
+        date,
+        doc(name),
+      );
+    for (let i = 1; i <= 7; i++) add(`2026-0${i}-10`, `a${i}`);
+    add("2026-08-10", "dead");
+    add("2027-08-10", "far-ahead");
+    const link = (name: string, status: string) =>
+      run(
+        sqlite,
+        `INSERT INTO flow_runs (flow, subject_id, status, ran_at) VALUES ('meetings_link_check', ?, ?, '2026-12-02T00:00:00Z')`,
+        doc(name),
+        status,
+      );
+    for (const n of ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "far-ahead"]) link(n, "live");
+    link("dead", "dead");
+    const meetings = async () =>
+      (await governmentProfile(db, "1", NOW))!.sections.find((x) => x.id === "meetings")!;
+    const noPlatform = () =>
+      run(sqlite, `UPDATE meeting_sources SET status = 'shared' WHERE id = 1`);
+    return { db, sqlite, meetings, doc, add, link, noPlatform };
+  }
+
+  it("shows the latest ones, labelled, when no platform meeting is held", async () => {
+    const { sqlite, meetings, doc } = await own();
+    expect((await meetings()).own_site).toBeNull(); // platform meetings are held: not both
+    run(sqlite, `UPDATE meeting_sources SET status = 'shared' WHERE id = 1`);
+    const s = await meetings();
+    expect(s.status).toBe("none"); // still nothing from a platform
+    expect(s.own_site!.pages).toEqual([
+      { url: "https://daphne.example/meetings", read_at: expect.any(String) as string },
+    ]);
+    expect(s.own_site!.meetings.map((m) => m.date)).toEqual(
+      [7, 6, 5, 4, 3].map((n) => `2026-0${n}-10`),
+    );
+    expect(s.own_site!.meetings[0]).toEqual({
+      date: "2026-07-10",
+      agenda_url: doc("a7"),
+      minutes_url: null,
+      video_url: null,
+      upcoming: false,
+      reading: "document_not_opened",
+      links_checked_on: "2026-12-02",
+    });
+    expect(JSON.stringify(s)).not.toContain("Unchecked");
+  });
+
+  it("keeps the public file's rule: a file listed under two dates vouches for neither", async () => {
+    const { meetings, add, noPlatform } = await own();
+    noPlatform();
+    add("2027-06-15", "a7"); // a7.pdf is July 10's agenda too; June is past the 60 days shown
+    expect((await meetings()).own_site!.meetings.map((m) => m.date)).toEqual(
+      [6, 5, 4, 3, 2].map((n) => `2026-0${n}-10`),
+    );
+  });
+
+  it("shows past meetings before the next two, and marks those upcoming", async () => {
+    const { meetings, add, link, noPlatform } = await own();
+    noPlatform();
+    for (const d of [4, 11, 18, 25]) {
+      add(`2027-01-${String(d).padStart(2, "0")}`, `u${d}`);
+      link(`u${d}`, "live");
+    }
+    expect((await meetings()).own_site!.meetings.map((m) => [m.date, m.upcoming])).toEqual([
+      ["2026-07-10", false],
+      ["2026-06-10", false],
+      ["2026-05-10", false],
+      ["2027-01-04", true],
+      ["2027-01-11", true],
+    ]);
+  });
+
+  it("goes past newer rows it may not show", async () => {
+    const { meetings, add, noPlatform } = await own();
+    noPlatform();
+    for (let d = 1; d <= 30; d++) add(`2026-09-${String(d).padStart(2, "0")}`, `x${d}`);
+    for (let d = 1; d <= 30; d++) add(`2026-10-${String(d).padStart(2, "0")}`, `y${d}`);
+    expect((await meetings()).own_site!.meetings).toHaveLength(5);
+  });
+
+  it("leaves out a row whose link carries a sign-in, and still answers", async () => {
+    const { sqlite, meetings, noPlatform } = await own();
+    noPlatform();
+    const bad = "https://user:pw@daphne.example/a7.pdf";
+    run(
+      sqlite,
+      `UPDATE page_meeting_extractions SET agenda_url = ? WHERE meeting_date = '2026-07-10'`,
+      bad,
+    );
+    run(
+      sqlite,
+      `INSERT INTO flow_runs (flow, subject_id, status, ran_at) VALUES ('meetings_link_check', ?, 'live', '2026-12-02T00:00:00Z')`,
+      bad,
+    );
+    expect((await meetings()).own_site!.meetings[0]!.date).toBe("2026-06-10");
+  });
+
+  it("says Read in the topics, and the download holds the same meetings", async () => {
+    const { db, noPlatform } = await own();
+    noPlatform();
+    const p = (await governmentProfile(db, "1", NOW))!;
+    expect(p.topics[0]).toEqual({
+      id: "meetings",
+      label: "Meetings",
+      status: "read",
+      detail: "its own website",
+      section: "meetings",
+    });
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    try {
+      const zip = new TextDecoder().decode((await exportGovernment(db, "1"))!.zip);
+      expect(zip).toContain("date,agenda_url,minutes_url,video_url,upcoming,reading");
+      expect(zip).not.toContain("no data,No meetings on a platform we read"); // the CSV
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows nothing read from a website the government no longer has", async () => {
+    const { sqlite, meetings } = await own();
+    run(sqlite, `UPDATE meeting_sources SET status = 'shared' WHERE id = 1`);
+    run(sqlite, `UPDATE government_websites SET status = 'unresolved' WHERE government_id = '1'`);
+    expect((await meetings()).own_site).toBeNull();
   });
 });
 

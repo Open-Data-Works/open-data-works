@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { recordFlowRun } from "../flow-runs.js";
-import { PAGE_EXTRACTOR_VERSION } from "../meetings-page.js";
-import { SUBPAGE_KINDS, listUndatedPages, meetingSubpages } from "../meetings-subpages.js";
+import {
+  PAGE_EXTRACTOR_VERSION,
+  extractStateMeetingPages,
+  listPageExtractions,
+} from "../meetings-page.js";
+import {
+  SUBPAGE_KINDS,
+  SUBPAGE_READ_STATUSES,
+  listUndatedPages,
+  meetingSubpages,
+  parseSubpageRead,
+  recordSubpageRead,
+} from "../meetings-subpages.js";
 import { migratedD1 } from "./sqlite-d1.js";
 
 const PAGE = "https://www.town.gov/government/meetings";
@@ -117,5 +128,153 @@ describe("listUndatedPages", () => {
     ]);
     expect(await listUndatedPages(db, { state: "WI", afterId: 11 })).toEqual([]);
     expect(await listUndatedPages(db, { state: "PA" })).toEqual([]);
+  });
+});
+
+describe("recordSubpageRead", () => {
+  const AT = "2026-12-23T10:00:00Z";
+  const list = (...dates: string[]) =>
+    dates.map((d) => `<a href="/files/${d}.pdf">${d} Agenda</a><br>`).join("");
+  const read = (over: Record<string, unknown> = {}) => ({
+    location_id: 11,
+    fetched_at: AT,
+    pages: [
+      { url: "https://www.t1.gov/m", html: '<a href="/m/2026">2026</a>' },
+      { url: "https://t1.gov/m/2026", html: list("2026-10-06", "2026-11-03") },
+      { url: "https://t1.gov/m/2025", html: list("2025-12-02") },
+    ],
+    ...over,
+  });
+  async function setup() {
+    const { db, sqlite } = await migratedD1();
+    sqlite.exec(`
+      INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
+        VALUES (1, 'census_gus', 'x', 'k1', 's', 1, '${AT}');
+      INSERT INTO governments (id, name, gov_type, state, population, snapshot_id, updated_at)
+        VALUES ('1', 'TOWN OF 1', 'township', 'WI', 900, 1, '${AT}');
+      INSERT INTO website_candidates (id, government_id, url, source, verdict, found_at)
+        VALUES (5, '1', 'https://t1.gov', 'manual', 'accepted', '${AT}');
+      INSERT INTO government_websites (government_id, status, website_url, candidate_id, updated_at)
+        VALUES ('1', 'found', 'https://t1.gov', 5, '${AT}');
+      INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
+          host_kind, method, score, verdict, found_at)
+        VALUES (11, '1', 5, 'meetings', 'https://t1.gov/m', 'own_site', 'link_text', 1,
+          'confirmed', '${AT}');`);
+    const files = new Map<string, unknown>();
+    const bucket = {
+      put: async (key: string, data: Uint8Array) => {
+        files.set(key, JSON.parse(new TextDecoder().decode(data)));
+      },
+    } as unknown as R2Bucket;
+    const store = (body: unknown) => {
+      const p = parseSubpageRead(body);
+      if (!p.ok) throw new Error(p.error);
+      return recordSubpageRead(db, bucket, p.input, NOW);
+    };
+    const current = async () =>
+      (await listPageExtractions(db, { state: "WI" })).map((r) => [r.meeting_date, r.page_url]);
+    return { db, bucket, sqlite, files, store, current };
+  }
+
+  it("stores a visit as one snapshot, with every page's rows current", async () => {
+    const { files, store, current } = await setup();
+    const out = await store(read());
+    expect(out).toMatchObject({ status: "extracted", rows: 3, inserted: 3 });
+    expect([...files.values()]).toEqual([{ url: "https://t1.gov/m", ...read() }]);
+    expect(await current()).toEqual(
+      expect.arrayContaining([
+        ["2026-11-03", "https://t1.gov/m/2026"],
+        ["2025-12-02", "https://t1.gov/m/2025"],
+      ]),
+    );
+    expect(await store(read())).toMatchObject({ rows: 3, inserted: 0 }); // posted twice
+    expect(await current()).toHaveLength(3);
+  });
+
+  it("replaces the last visit's rows with the next one's, but not with a read of nothing", async () => {
+    const { store, current } = await setup();
+    await store(read());
+    const page = (html: string) => [read().pages[0], { url: "https://t1.gov/m/2026", html }];
+    await store(read({ fetched_at: "2026-12-30T10:00:00Z", pages: page(list("2026-12-01")) }));
+    expect(await current()).toEqual([["2026-12-01", "https://t1.gov/m/2026"]]);
+    const none = await store(
+      read({ fetched_at: "2027-01-06T10:00:00Z", pages: page("<p>hi</p>") }),
+    );
+    expect(none.status).toBe("no_meetings");
+    expect(await current()).toHaveLength(1);
+    expect(SUBPAGE_READ_STATUSES).toContain(none.status);
+  });
+
+  it("stores nothing when the page now answers from another site", async () => {
+    const { files, store, current } = await setup();
+    const out = await store(
+      read({ pages: [{ url: "https://county.gov/m", html: list("2026-10-06") }] }),
+    );
+    expect(out.status).toBe("other_site");
+    expect(files.size).toBe(0);
+    expect(await current()).toEqual([]);
+  });
+
+  it("makes one row of a meeting two pages list, and stores a visit whole or not at all", async () => {
+    const { sqlite, store, current } = await setup();
+    const both = `<tr><td>October 6, 2026</td><td><a href="/files/2026-10-06.pdf">Agenda</a></td>
+      <td><a href="/files/min-2026-10-06.pdf">Minutes</a></td></tr>`;
+    const pages = [
+      { url: "https://t1.gov/m", html: list("2026-10-06") },
+      { url: "https://t1.gov/m/2026", html: `<table>${both}</table>` },
+    ];
+    expect(await store(read({ pages }))).toMatchObject({ rows: 1, inserted: 1 });
+    const [row] = sqlite
+      .prepare("SELECT agenda_url, minutes_url, page_url FROM page_meeting_extractions")
+      .all();
+    expect(row).toEqual({
+      agenda_url: "https://t1.gov/files/2026-10-06.pdf",
+      minutes_url: "https://t1.gov/files/min-2026-10-06.pdf",
+      page_url: "https://t1.gov/m",
+    });
+    sqlite.exec(`CREATE TRIGGER full BEFORE INSERT ON page_meeting_extractions
+      WHEN NEW.meeting_date = '2025-12-02' BEGIN SELECT RAISE(ABORT, 'full'); END;`);
+    await expect(store(read({ fetched_at: "2026-12-30T10:00:00Z" }))).rejects.toThrow();
+    expect(await current()).toHaveLength(1);
+  });
+
+  it("keeps the state re-extract from replacing them with the page's own few", async () => {
+    const { db, bucket, sqlite, store, current } = await setup();
+    const again = () =>
+      extractStateMeetingPages(
+        db,
+        bucket,
+        { state: "WI", afterId: 0, limit: 10, dryRun: true },
+        NOW,
+      );
+    expect(await again()).toMatchObject({ scanned: 1, bySubpages: 0 });
+    await store(read());
+    expect(await again()).toMatchObject({ scanned: 0, bySubpages: 1 });
+    expect(await current()).toHaveLength(3);
+    sqlite.exec(`UPDATE flow_runs SET method = 'page-v1'`); // a new version reads the page again
+    expect(await again()).toMatchObject({ scanned: 1, bySubpages: 0 });
+  });
+
+  it("stores nothing for a location that no longer stands", async () => {
+    const { sqlite, files, store } = await setup();
+    sqlite.exec(`UPDATE government_websites SET status = 'unresolved'`);
+    expect((await store(read())).status).toBe("stale_location");
+    expect(files.size).toBe(0);
+  });
+
+  it("refuses another site's page, a private address and a read without a page", () => {
+    const [home, sub] = read().pages;
+    for (const bad of [
+      null,
+      read({ location_id: 0 }),
+      read({ fetched_at: "today" }),
+      read({ pages: [] }),
+      read({ pages: [home, sub, sub, sub] }),
+      read({ pages: [home, { url: "https://other.gov/m", html: "" }] }),
+      read({ pages: [home, { url: "https://t1.gov/m?email=a@b.test", html: "" }] }),
+      read({ pages: [home, { url: "ftp://t1.gov/m", html: "" }] }),
+      read({ pages: [home, { url: "https://t1.gov/m" }] }),
+    ])
+      expect(parseSubpageRead(bad).ok).toBe(false);
   });
 });

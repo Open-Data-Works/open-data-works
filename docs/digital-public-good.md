@@ -157,7 +157,8 @@ Evidence:
 
 - The directory holds organization websites and page addresses, not people
   ([`CONTRIBUTING.md`](../CONTRIBUTING.md), "What we never publish").
-- Officials appear as office titles only, never names (About page; the
+- Officials appear by name in their office, with no address, phone or email; a name is taken down on
+  request ([Privacy page](https://opendataworks.org/privacy); the
   [public-site skill](../.claude/skills/public-site/SKILL.md)).
 - The site sets no cookies, has no accounts and records anonymous usage with a redaction step for
   searches that look personal ([Privacy page](https://opendataworks.org/privacy)). It honors Do Not
@@ -167,15 +168,16 @@ Evidence:
 
 Gaps:
 
-- **Names in the votes file.** The v1 `odw-votes` file has a `person_name` column
+- **Names of officials.** The officials files and the government pages name people in office, from
+  public office records and rosters (the maintainer's decision, 2026-12-23). The v1 `odw-votes` file has a `person_name` column
   ([`DATA-DICTIONARY.md`](../release/v1/DATA-DICTIONARY.md)): the elected officials who cast recorded
   votes in public meetings, as the government published them. The maintainer's decision
   (2026-12-14) is that this is fine and the statements say so: no personal data about private
   individuals, and vote records name the elected officials. [`docs/data-card.md`](data-card.md) and
   [`CONTRIBUTING.md`](../CONTRIBUTING.md) were corrected to that wording.
-- **Agenda titles** can contain a name a government printed. A screen for private names in agenda
-  titles is built in PR #8 and is not live until it merges and deploys. Until then this indicator
-  stays "partly".
+- **Agenda titles** can contain a name a government printed. The maintainer's
+  decision (2026-12-23) is to show them as published and to remove a person's name on request
+  ([`CONTENT-POLICY.md`](CONTENT-POLICY.md)). This indicator stays "partly".
 - No written legal review of U.S. state public-records or privacy law. Nothing here is legal advice.
 - The DPGA's September 2025 privacy annex has not been read line by line against ODW.
 
@@ -218,7 +220,7 @@ residents to a look-alike site, or a private name in an agenda title, indicator 
 ### 9a. Data privacy and security
 
 **Status: partly.** The data card and this page's indicator 7 cover what personal data exists
-(office titles; the elected officials' names in the votes file). The public site never binds the database: only the
+(officials' names with their offices, and the members' names in the votes file). The public site never binds the database: only the
 api worker does, and the site forwards five allow-listed read routes and one write path, the anonymous analytics beacon (`POST /v1/events`), all rate-limited
 ([`workers/site/src/index.ts`](../projects/gap-map/workers/site/src/index.ts)). Secrets are not in
 git (`CLAUDE.md`, "Critical rules"). Vulnerabilities are reported through

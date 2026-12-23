@@ -20,7 +20,7 @@ const checkSample = new Hono<{ Bindings: Env }>();
 const intOrRaw = (v: string | undefined): unknown =>
   v === undefined ? undefined : /^\d{1,10}$/.test(v) ? Number(v) : v;
 
-// GET /admin/check-sample?type=websites|essentials|agenda_items&seed=YYYYMMDD&n=80
+// GET /admin/check-sample?type=websites|essentials|agenda_items|packet_minutes&seed=YYYYMMDD&n=80
 //     [&category=<essential category>] [&platform=legistar]
 // GET /admin/check-sample?type=meeting_sources|meetings&seed=&n=&platform=<meeting platform>
 //     &since=<ISO UTC time: sources first loaded since then>

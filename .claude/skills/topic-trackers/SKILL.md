@@ -6,7 +6,10 @@ description: Topic tracker refresher. ALWAYS invoke this skill when refreshing, 
 # Topic trackers
 
 One script, `projects/gap-map/scripts/trackers.mjs`, and one config, `docs/research/trackers/topics.json`.
-It reads the nightly public files, never D1. The fields are in `docs/research/trackers/README.md`;
+It reads the nightly public files, never D1. Those files print names as published and
+this repository may not, so `readExport` and `buildRows` mask private names (core's `repoText`)
+before anything is written. The mask is a floor: read every new quote, and add a missed name to
+`withheld_names`. The fields are in `docs/research/trackers/README.md`;
 the public pages are skill `topic-pages`.
 
 ```bash

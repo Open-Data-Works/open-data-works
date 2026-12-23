@@ -12,6 +12,10 @@
       "types": "./dist/pdf-text.d.ts",
       "import": "./dist/pdf-text.js"
     },
+    "./word-text": {
+      "types": "./dist/word-text.d.ts",
+      "import": "./dist/word-text.js"
+    },
     "./agenda-pdf": {
       "types": "./dist/agenda-pdf.d.ts",
       "import": "./dist/agenda-pdf.js"

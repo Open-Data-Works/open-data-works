@@ -110,6 +110,8 @@ export interface PageRead {
 }
 
 export interface DossierFetch extends DossierLead {
+  /** The status of the refusal that ended the host, with outcome `host_stopped`. */
+  stoppedBy?: number;
   /** check-fetch's outcome: fetched | robots | wall_<status> | http_<status> | no_answer | … */
   outcome: string;
   finalUrl?: string;
@@ -416,7 +418,8 @@ const isWall = (outcome: string) => (WALL_OUTCOMES as readonly string[]).include
 /**
  * The pre-pass's only decision. Skip (stay in the queue, with the wall in the note) when a direct
  * lead — an earlier candidate not already rejected, or the Wikipedia infobox's site — answers with
- * a wall, and no answering page names the government. Everything else goes to the model.
+ * a wall, or was not asked because its host had refused us within the day (it must never go on to a
+ * "not found"), and no answering page names the government. Everything else goes to the model.
  */
 export function autoHandle(d: Dossier): AutoHandling {
   const naming = d.fetches.find(
@@ -440,11 +443,17 @@ export function autoHandle(d: Dossier): AutoHandling {
       f.role === "candidate" &&
       f.priorVerdict !== "rejected" &&
       f.source !== "guess" &&
-      isWall(f.outcome) &&
+      (isWall(f.outcome) || f.outcome === "host_stopped") &&
       (f.finalUrl === undefined || sameHost(f.url, f.finalUrl)),
   );
   if (walled.length === 0) return { action: "model", why: "no wall on a direct lead" };
-  const list = walled.map((f) => `${f.url} (${f.why}) answered ${f.outcome}`).join("; ");
+  const list = walled
+    .map((f) =>
+      f.outcome === "host_stopped"
+        ? `${f.url} (${f.why}) was not asked: its host had refused us (${f.stoppedBy ?? "a wall page"})`
+        : `${f.url} (${f.why}) answered ${f.outcome}`,
+    )
+    .join("; ");
   return {
     action: "skip",
     note: `wall: ${list}; nothing else found names it (ruling: walls stay skipped; ${DOSSIER_VERSION})`,

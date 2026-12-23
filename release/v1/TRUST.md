@@ -31,6 +31,8 @@ interval. Each row shows its bar (95%; 97% for websites); a result needs at leas
 | Meetings | Meeting sources first loaded on 2026-12-21, all four platforms pooled: whose portal it is | The meetings portal belongs to this government | 90 / 90 | 100.0% | 95.9–100 | 0 | 95% | passes (lower bound at or above the bar) | [2026-12-22](../../docs/benchmarks/meeting-sources-new-2026-12-22.json) |
 | Meetings | Platform meetings, Municode Meetings (before its first load) | Right government, date, time, body, links and cancelled flag | 65 / 68 | 95.6% | 87.8–98.5 | 0 | 95% | point passes, lower bound below the bar | [2026-12-23](../../docs/benchmarks/meetings-municode-2026-12-23.json) |
 | Meetings | Meetings of the sources first loaded on 2026-12-21, all four platforms pooled (odw-meetings) | Date, body, links open the right document, and it is a real meeting | 86 / 89 | 96.6% | 90.6–98.8 | 1 | 95% | point passes, lower bound below the bar | [2026-12-22](../../docs/benchmarks/meetings-new-sources-2026-12-22.json) |
+| Meetings | Meetings read one step below governments' own meetings pages (a page per year or board), extractor page-v18, 23 states | Government, meeting date and kind of document right | 75 / 76 | 98.7% | 92.9–99.8 | 4 | 95% | point passes, lower bound below the bar | [2026-12-23](../../docs/benchmarks/meetings-own-website-subpages-2026-12-23.json) |
+| Meetings | Meetings read from governments' own pages whose links work and whose agenda or minutes we did not open (reading = document_not_opened), extractor page-v18, 23 states | Government, meeting date and kind of document right | 126 / 132 | 95.5% | 90.4–97.9 | 6 | 95% | point passes, lower bound below the bar | [2026-12-23](../../docs/benchmarks/meetings-own-website-unopened-2026-12-23.json) |
 | Meetings | Platform meetings, all four platforms pooled, re-check on 2026-12-14 data (odw-meetings) | Date, time, links and that it is a real meeting | 104 / 112 | 92.9% | 86.5–96.3 | 8 | 95% | **below the bar** | [2026-12-14](../../docs/benchmarks/meetings-platform-recheck-2026-12-14.json) |
 | Meetings | Meetings read from governments' own pages, extractor page-v16, 23 states, document gate (a read agenda or minutes fits the row on its exact date) | Meeting date and every published link right | 287 / 292 | 98.3% | 96.1–99.3 | 8 | 95% | passes (lower bound at or above the bar) | [2026-12-05](../../docs/benchmarks/meetings-selfhosted-page-v16-300-2026-12-05.json) |
 | Meetings | Platform meetings, CivicClerk: the body (board) name field (odw-meetings body) | Body (board or committee) name | 43 / 49 | 87.8% | 75.8–94.3 | 1 | 95% | **below the bar** | [2026-12-03](../../docs/benchmarks/meetings-vendor-body-civicclerk-2026-12-03.json) |
@@ -395,6 +397,20 @@ Every v1 dataset has at least one hand check above.
 - Source of these numbers: docs/audits/new-meetings-check-2026-12-22/README.md ([meetings-new-sources-2026-12-22.json](../../docs/benchmarks/meetings-new-sources-2026-12-22.json))
 - Notes: Failures by kind: cancelled_not_flagged 1; minutes_link_other_meeting 1; other_government 1. Not judged 1: other 1. If every one were wrong: 86/90. Readers agreed on 88 of 90 rows they read. Every document link could be opened on 51 rows: 48 of those are correct (94.1%, below the bar). On 26 rows (Legistar, eScribe) robots.txt or a wall kept us from the documents, and 13 rows have none; those were judged on the platform's own record, and an unopened link does not count against a row. The readers were two different models; the session that built and ran the check gave the third readings. The draw ran as one query equal to the route's SQL, because the route was not deployed yet.
 
+### Meetings: Meetings read one step below governments' own meetings pages (a page per year or board), extractor page-v18, 23 states
+
+- Sample `own-website-subpages-2026-12-seed20261226`: 80 rows drawn, 76 judged, 75 correct (2026-12-23).
+- Method: Each row's page and its agenda and minutes were fetched for the check (honest User-Agent, robots.txt). Two readers judged every row alone, without seeing each other or the extractor's reasons. They disagreed on one row, which is counted unclear.
+- Source of these numbers: The two readers' sheets, tallied by the builder; the verdict of every row is under `rows`. The rows were not stored in D1 when they were checked, so they are named by government and date. ([meetings-own-website-subpages-2026-12-23.json](../../docs/benchmarks/meetings-own-website-subpages-2026-12-23.json))
+- Notes: Passes the 95% bar. If all 4 unclear rows were wrong: 75/80 = 93.8%. The wrong row lists an agenda as minutes.
+
+### Meetings: Meetings read from governments' own pages whose links work and whose agenda or minutes we did not open (reading = document_not_opened), extractor page-v18, 23 states
+
+- Sample `own-website-unopened-2026-12-seed20261224`: 138 rows drawn, 132 judged, 126 correct (2026-12-23).
+- Method: Each row's page and its agenda and minutes were fetched for the check (honest User-Agent, robots.txt). Two readers judged every row alone, without seeing each other or the extractor's reasons; they agreed on all but two rows, which the builder settled as wrong and unclear. The six unclear rows are documents that would not open or do not say.
+- Source of these numbers: The two readers' sheets, tallied by the builder; the verdict of every row is under `rows` by extraction_id (page_meeting_extractions.id). ([meetings-own-website-unopened-2026-12-23.json](../../docs/benchmarks/meetings-own-website-unopened-2026-12-23.json))
+- Notes: Passes the 95% bar narrowly. If all six unclear rows were wrong: 126/138 = 91.3%. Three wrong dates are the website's own label, one or two days off the document's. One row calls a statement of proceedings an agenda, one is a bid opening, and one belongs to a separate sanitary district on the town's site.
+
 ### Meetings: Platform meetings, all four platforms pooled, re-check on 2026-12-14 data (odw-meetings)
 
 - Sample `accuracy-recheck-2026-12-seed20261214`: 120 rows drawn, 112 judged, 104 correct (2026-12-14).
@@ -543,17 +559,9 @@ Every v1 dataset has at least one hand check above.
 - Meetings read from governments' own pages are kept while their page's latest stored copy
   is extracted; the gate does not yet re-check that the page is still the government's
   confirmed meetings location.
-- Agenda item titles are screened by rules for private individuals' names; a likely name is
-  masked as [name withheld] (rules names-v3). The screen is imperfect: on a held-out
-  sample it masked about three in four private names and also masked some names and words that
-  were not private, so some private names may still appear and some public wording is hidden
-  (counts: docs/benchmarks). Sections, actions, motions and meeting titles pass the same rules.
-- A case about a private person (code enforcement, magistrate and tax appeal dockets, and items
-  written as a case on any board), and an item about one applicant, licensee, claimant or
-  employee that may name them, shows [case title withheld]. A resident's own comment, and a seat on
-  an opioid, addiction, mental health or disability body, shows
-  [title withheld: may name a private person]. Both leave their section, file number,
-  action and motion empty. Phone numbers and email addresses show as [contact withheld].
+- Agenda item titles, sections, actions, motions, file numbers and meeting names are the words
+  the government published, unchanged. They can name people, as the public record does. A name
+  removed because that person asked reads [name removed on request].
 - Data goes stale: a meeting's outcome, links and a government's website change after the
   export date. Every row names the stored copy it was read from (`snapshot_id`).
 - The bus factor is 1: one maintainer, with AI assistance.

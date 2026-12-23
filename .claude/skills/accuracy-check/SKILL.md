@@ -23,6 +23,7 @@ $H draw   --dir $D --type agenda_items --platform legistar --seed 20261222 --n 6
 $H draw   --dir $D --type meeting_sources --since 2026-12-21T08:00:00Z --seed 20261222 \
           --strata agendacenter=36,civicclerk=28,legistar=20,escribe=6      # new portals: whose are they?
 $H draw   --dir $D --type meetings --since ... --seed ... --strata ...       # the meetings of new sources
+$H draw   --dir $D --type packet_minutes --seed 20261222 --n 60 --controls 12   # minutes inside later packets
 $H draw   --dir $D --type rows --rows finding-sample.json --seed 20261222 --n 40   # a finding
 $H fetch  --dir $D            # check-fetch etiquette; resumable; Municode never fetched while paused
 $H triage --dir $D            # certain verdicts; packets.jsonl for the readers
@@ -34,6 +35,10 @@ $H tally  --dir $D --a a.json --b b.json --third t.json \
    --source docs/audits/<folder>/README.md --id-name location_id
 node projects/gap-map/scripts/release-v1-docs.mjs     # regenerate TRUST.md and /accuracy
 ```
+
+A page re-read by hand goes through `scripts/check-fetch.mjs`. A host that refuses once (401, 403, 429
+or a wall page, robots.txt included) answers `host_stopped` to every later command for a day: judge
+that row "could not check" and go on. Never ask the host another way.
 
 - **Seed:** the date (YYYYMMDD). Each type keeps its historical key (`SEED_KEYS`), so the same seed
   reproduces an earlier draw: essentials (seed 20261220) and websites (seed 20261219) were
@@ -49,6 +54,10 @@ node projects/gap-map/scripts/release-v1-docs.mjs     # regenerate TRUST.md and 
   deployed, `--print-sql` prints the draw's SQL for the D1 connector and `--d1-rows FILE` takes its
   rows (refused when not in the seed's order, or short without `--frame-complete PLATFORM`). A sample finds a rate, not every bad source: also
   scan the whole frame for the pattern (`docs/audits/new-meetings-check-2026-12-22/README.md`).
+- **Minutes inside later packets** (`packet_minutes`): the page is right when it is the minutes of
+  that board for that date, starting there or a page earlier. The controls are real minutes claimed
+  for another date, mixed in and not counted: never tell a reader they exist. A benchmark is refused
+  when either reader calls one correct or catches none. Packets are large (about 12 MB each).
 - **D1 reads:** run the harness's own SQL. An ad-hoc frame query that referenced one CTE twice read
   30 million rows on 2026-12-22; look at `rows_read` on a narrow version first.
 - **Who breaks ties:** say it with `--reader-note` (it goes into the benchmark's notes, which
@@ -75,7 +84,16 @@ N="node projects/gap-map/scripts/numbers-check.mjs"
 $N draw --dir $D --seed 20261223 --datasets money,jobs      # public or draft datasets
 # download the files named in $D/blind/README.md into $D/blind, then give a reader $D/blind only
 $N compare --dir $D --out docs/audits/numbers-<name>/sample.json
+# a card whose data ships as a file (bridges, grants): no api, before it is deployed; $R is a fresh
+# folder, not under $D, that ends up holding all the reader needs
+$N draw --local --governments GUS.csv --states places.txt --dir $D --reader $R --files RAW1,RAW2 \
+  --seed 20261223 --datasets grants
+$N compare --dir $D --reader $R --out docs/audits/numbers-<name>/sample.json
 ```
+
+- The draw starts from matched governments, so it cannot find one we missed. For a card built by
+  matching names, also list what matched nothing and read the largest
+  (`docs/research/federal-grants/unmatched_names.py`), before the first release.
 
 - The reader runs on a different model from the card's author and gets `$D/blind` only. `$D/ours`
   holds our values. The draw stops if a question carries one of them.

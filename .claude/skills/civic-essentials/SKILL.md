@@ -217,6 +217,13 @@ essentials-strict-requeue` (ids, 1,000 a call, other sites first), then `essenti
 the seed-20261220 re-check found every published location of the four categories still carried a pre-guard verdict
 (docs/audits/accuracy-recheck-2026-12-20). Redraw a fresh sample after the requeue drains.
 
+**The county's meetings are not the town's (chief, 2026-12-23).** A town whose website is a page on the
+county's site was often given the county board's own minutes or AgendaCenter. A meetings page on the
+county's website, outside the town's folder there, whose address and text never name the town, is
+rejected as `meetings_county_page` (`countyMeetingsPage`, `core/src/other-government.ts`). A county
+page that lists the town's meetings names it and stays. Read once per location when it is verified;
+old confirmations need a requeue (`--reason county-meetings-page`).
+
 **Wrong-government guard (budget and code).** A budget or code page that passes the content check
 but names another government of the state (a county's finance page or code credited to a town, the
 town's code given to the same-named village, a neighbour's vendor tenant; `core/src/other-government.ts`)
@@ -725,12 +732,24 @@ document text; local-government copyright varies by state.
      `agenda-pdf-cancelled`, `officials-terms`, `check-harness`, `check-fetch`)
      or are run on their own (`meetings-rediscover`, `essentials-verify`, `agenda-name-screen`,
      `agenda-votes-attribution`).
+   - **Link checks beside a long run** (chief, 2026-12-23). A long link sweep fetches without the
+     marker and takes it only to post its answers (`--dry-run --out FILE`, then `--post FILE`). One
+     exception: while the AgendaCenter agenda load (the marker names `agenda-items-load.mjs`) holds it,
+     the answers may be posted without it: they only add `flow_runs` rows of their own flow, which
+     that load never reads or changes. Limits: small batches, one request at a time, a longer wait
+     after every 5xx, and nothing after 03:35 UTC. If the site or the load slows down, stop and wait
+     for the marker. Any other run that holds it is waited for: `meetings-load.mjs`, or a run that
+     starts the agenda load itself (`agenda-reread.mjs`, `meetings-discover.mjs`) and gives the
+     marker its own name.
 3. **Dry run first** (no admin key, nothing written but the run marker when there is a key): `--sources sources.tsv --out DIR` with lines
    `id<TAB>platform<TAB>tenant`; read `DIR/summary.json`. The same `--sources` file without
    `--out` loads exactly those sources live (re-load the few a fix touched; one loader at a time).
 4. **Depth (migration 0021, ADR 0026).** Each load also writes `meeting_details` (meeting type,
    place) and `meeting_documents` (every agenda, packet,
-   minutes, video, notice ... link the platform lists, kinds in `MEETING_DOCUMENT_KINDS`). After a
+   minutes, video, notice ... link the platform lists, kinds in `MEETING_DOCUMENT_KINDS`). One kind
+   is ours: `minutes_in_packet`, minutes found inside a later meeting's packet
+   (`core/src/packet-minutes.ts`, `POST /admin/meetings/packet-minutes`; never write it with SQL),
+   written by the daily `packet-minutes.mjs`. After a
    source's listing is read whole (every page loaded, not truncated, no failure) the loader posts
    `POST /admin/meetings/complete` with the ids of every page; meetings in the window that are not
    among them get
@@ -892,6 +911,15 @@ projects/gap-map/scripts/meetings-extract.mjs --state CO [--dry-run] [--out FILE
      shows a wall is asked no more in the run (`refused`). A row already withheld is no longer in the public file: `meetings-link-sweep.mjs
 --state XX` brings it back. `--plan FILE` writes the links and fetches nothing. A sweep made
      earlier with `--dry-run --out FILE` is recorded with `meetings-link-sweep.mjs --post FILE`.
+   - **Daily slice of the labelled rows' links:** rows with `reading` = `document_not_opened` keep
+     their links for `LABELLED_LINK_MAX_AGE_DAYS` (90) days. Run `ADMIN_SECRET=proxy-injected node
+projects/gap-map/scripts/meetings-link-recheck.mjs --labelled` once a day, after the nightly
+     export has published: it checks one slice in `LABELLED_RECHECK_CYCLE_DAYS` (60), by government and date, so
+     a site's links are spread over the cycle. A missed day: `--labelled --day YYYY-MM-DD`; a
+     slice missed for a whole cycle leaves the public file when its links turn 90 days old.
+   - **Own-website meetings on the place page:** shown only when no platform meeting is held
+     (`ownSiteMeetings`, `core/src/public-site.ts`): the latest five, under the public file's gate
+     and labels, without board or title (unchecked).
    - **Dead-link sweep (before any row is published):** the stored copy may be older than the
      site, so links get re-fetched. `ADMIN_SECRET=proxy-injected node
 projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-run] [--out FILE]`
@@ -918,15 +946,36 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      (`WITHHELD_REASONS`: links, document_contradicts, same_document, no_document_fits) otherwise,
      kept in D1, never deleted. Without it the page-v14 check found 10 of 16 errors were the site's
      own labels (posting dates, another meeting's file). Hand-check "date + links" on publishable rows.
-   - **One step below a hub (measurement only, 2026-12-23):** 5,781 governments' own meetings pages in
+     **Labelled rows (2026-12-23, Desk ruling odw-show-and-label):** `publish.reading` says under which
+     label a row is public (`MEETING_READINGS`): `document_read` is `publishable`;
+     `document_not_opened` is a row whose links work (checked within `LABELLED_LINK_MAX_AGE_DAYS`, 90)
+     and whose document nobody opened (`MEETING_READING_CHECK`, 126 of 132 right; read one step below the page, `MEETING_SUBPAGE_CHECK`). The nightly file
+     carries it with `links_checked_on`. Every other withheld kind (link not confirmed, only a video, a
+     scan) needs its own blind check at 95% before it gets a value. The weekly recheck covers
+     `document_read` rows only: sweep a state again before its labelled links are 90 days old.
+   - **Read the pages again** (chief, 2026-12-23): every day, after the nightly export, `ADMIN_SECRET=proxy-injected
+node projects/gap-map/scripts/meetings-page-reread.mjs` (`--dry-run` says what is due). It sends up to
+     `REREAD_SEND_MAX` pages not read for `REREAD_CYCLE_DAYS` days back to verification, the governments whose latest
+     meeting is oldest first; the verify cron fetches them. Then it reads every copy newer than our last read and
+     checks the new meetings' links. A meeting still listed moves to the new copy and keeps its id
+     (`storePageRows`), so a re-read adds rows only for what changed. Rows from subpages are not covered:
+     those need `meetings-subpages.mjs` again. Rules: `core/src/meetings-reread.ts`.
+   - **One step below a hub (2026-12-23):** 5,781 governments' own meetings pages in
      the 23 states read give no dated meeting; many only link to a page per year or per board.
      `node projects/gap-map/scripts/meetings-subpages.mjs --out DIR [--states PA,WI]
 [--max-population 10000]` lists them (`GET /admin/meetings/undated-pages`), reads each page as it
      is today and at most two subpages of the same site (core `meetingSubpages`: newest year, governing
-     body, general list), and writes what the extractor reads to `DIR/results.jsonl`. It stores and
-     posts nothing. Do not feed its rows to D1 by hand: a location's rows are current only under its
-     newest snapshot (`listPageExtractions`), so a stored subpage would hide the page's own rows until
-     that rule is changed, and the rows need their own blind check first.
+     body, general list), and writes what the extractor reads to `DIR/results.jsonl`. It posts
+     nothing without `--post`. With it, each visit whose subpages gave a dated meeting goes to `POST
+/admin/meetings/subpages` (`recordSubpageRead`): the pages raw as one R2 file and one snapshot
+     (source `meetings_subpages`), the rows under it, each with the page it was read on. One
+     snapshot a visit, because a location's rows are current only under its newest snapshot
+     (`listPageExtractions`); a visit with a page that did not come is not posted (`notWhole`), and a
+     read of nothing leaves the earlier rows current. The state re-extract
+     leaves such a location alone (`bySubpages`), else one dated link on the page itself would hide
+     them all; a page that now answers from another site is not stored (`otherSite`). The rows then pass the link sweep and the
+     public gate like any other. A `PAGE_EXTRACTOR_VERSION` bump needs this run again: the state
+     re-extract reads only the meetings page itself.
    - **Document-text check (after the sweep):** a site can link another meeting's or another
      government's document under a name that fits (Port Vue PA's "Agenda – October 1st, 2023" is
      its November 1 agenda; its "February 3rd, 2025" is Gordon Borough's). `ADMIN_SECRET=proxy-injected
@@ -951,6 +1000,8 @@ node projects/gap-map/scripts/meetings-doc-text.mjs --states PA,WI [--max-docs 2
      grows only as documents are read, within the 6 GB cap (raised from 3 GB by the principal, 2026-12-06). `--dry-run` reads in
      memory and judges locally: the projection before the routes are deployed.
      Never publish a row the gate holds; re-run the sweep instead.
+     Word files (.docx, .doc) are read too (2026-12-23, `core/src/word-text.ts`): first page only, the
+     kind judged from the bytes, same 6 GB cap; a Word link answered `unreadable` before is read again.
    - **Hand checks:** `POST /admin/meetings/checks {sample, checked_by, checks: [{meeting_id |
 extraction_id, checked_url, evidence_snapshot_id?, date_ok, time_ok, body_ok, agenda_ok,
 verdict, note}]}` (≤ 50 a post; unknown ids refuse the post; a target the sample already holds
@@ -993,6 +1044,13 @@ window rides in the stored URL's query, `ESCRIBE_WINDOW_YEARS` after `--since`);
 wall time; document links are relative to the tenant (links to other hosts are dropped); a
 cancelled meeting is renamed "CANCELLED MEETING". A meeting the platform deletes later stays in
 `meetings`; `meeting_details.withdrawn_at` marks it (step 4).
+
+**iQM2** (`<place>.iqm2.com`, tenant e.g. `bullochga`; allowed by the chief 2026-12-23; not loaded
+until its hand check passes, `UNCHECKED_MEETING_PLATFORMS`). One page holds a whole window
+(`/Citizens/Calendar.aspx?From=&To=`), each meeting with the platform's own id; its status says when
+it is cancelled. robots.txt asks for 60 s between requests: the loader waits that long here
+(`maxPlatformDelayMs`; 30 s elsewhere is the most) and stops at the first refusal. A video has no
+address of its own there. We read listings only: its documents are not fetched in bulk.
 
 **Municode Meetings** (`<place>-<st>.municodemeetings.com`, tenant e.g. `clearlake-ca`; allowed by the
 chief 2026-12-23): the portal's listing table (`parseMunicodeMeetings`), 25 meetings a page, newest
@@ -1120,6 +1178,20 @@ raw PDFs only for a local dev set). A parser fix reaches stored rows by re-runni
 (a pilot); `--tenants/--out` dry runs keep the PDFs locally as the dev set. These items are never
 publishable (`agendaItemPublishableSql`) until a check of them exists. Do not run a full load
 without the chief's go-ahead: the 95% item-accuracy gate (Desk task `odw-agendacenter-offworker`).
+**It refuses rather than guesses** (`AGENDA_PDF_DOUBTS`): any sign that a title was cut, a list was
+missed or an entry has no number refuses the whole agenda (`parse_failed`, "layout not read: ..."), about
+one agenda in six is accepted. Blind check of 2026-12-23 (docs/audits/agendacenter-rules-2026-12-23): 99
+of 100 items right, 36 of 37 agendas with no business entry missed. **Always judge both**: the items
+returned, and what each accepted agenda is missing. The first round passed on items (97 of 100) while
+16 of its 57 agendas missed entries. After any rule change bump the parser version and check agendas no
+one has opened. **Load** (chief, 2026-12-23), under the run marker, outside the daily jobs:
+`agenda-items-load.mjs --platform agendacenter --pending --backoff --max-minutes 110 --oldest-first`
+(60 days back plus upcoming; run it again until nothing is due), then the small places that still have
+nothing, `--platform agendacenter --pending --backoff --max-minutes 110 --since 2026-01-01
+--first-only --max-population 9999` (newest first, one readable agenda per government). A PDF read
+after its meeting, or refused by this same parser version, is not fetched again; one read before its
+meeting is, after `AGENDA_PDF_RECHECK_DAYS`; a new parser version asks for the refused ones again. Public
+wording: "items we could read; the agenda may list more", never "the agenda".
 **AI reader** (`--reader ai --budget-usd N`, `.claude/rules/ai-readers.md`): the same PDFs read by
 Workers AI in the api (`POST /admin/ai-read/agenda-items`); every item is copied from cited lines
 (dropped otherwise) and carries page, lines and an evidence band. Dry runs need the admin key and

@@ -13,6 +13,8 @@ import {
   MAX_REATTRIBUTE_PAGE,
   MAX_RESHAPE_PAGE,
   MAX_ROLLCALLS_PAGE,
+  NAME_SCREEN_VERSION,
+  SCREEN_MODE,
 } from "@gap-map/core";
 import { app, type Env } from "../index.js";
 import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
@@ -74,6 +76,23 @@ describe("GET /admin/agenda-items/meetings", () => {
     ]);
   });
 
+  it("passes the parser, the size limit and without_items", async () => {
+    const e = env();
+    const res = await app.request(
+      "/admin/agenda-items/meetings?since=2026-10-01&until=2026-12-31&platform=agendacenter&pending=1&parser=agenda-pdf%2F2026-12-23.2&max_population=9999&without_items=1",
+      { headers: AUTH },
+      e.env,
+    );
+    expect(res.status).toBe(200);
+    expect(e.sql[0]!.binds.slice(7)).toEqual([
+      "agendacenter",
+      "agenda-pdf/2026-12-23.2",
+      expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+      9999,
+    ]);
+    expect(e.sql[0]!.text).toMatch(/superseded_at IS NULL/);
+  });
+
   it.each([
     "",
     "since=2026-10-01",
@@ -82,6 +101,10 @@ describe("GET /admin/agenda-items/meetings", () => {
     "since=2026-10-01&until=2026-12-31&state=Colorado",
     "since=2026-10-01&until=2026-12-31&pending=yes",
     "since=2026-10-01&until=2026-12-31&after_id=-1",
+    "since=2026-10-01&until=2026-12-31&pending=1&parser=ai:x",
+    "since=2026-10-01&until=2026-12-31&parser=agenda-pdf/2026-12-23.2",
+    "since=2026-10-01&until=2026-12-31&max_population=0",
+    "since=2026-10-01&until=2026-12-31&without_items=yes",
   ])("refuses %s", async (q) => {
     const res = await app.request(
       `/admin/agenda-items/meetings?${q}`,
@@ -657,7 +680,9 @@ describe("/admin/agenda-items/name-screen", () => {
     );
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ screened: 0, nextAfterId: null, dryRun: true });
-    expect(e.sql[0]!.binds).toEqual([5, "names-v3", 10]);
+    // "full" has nothing to screen, so it reads nothing (core/src/screen-mode.ts).
+    if (SCREEN_MODE === "names") expect(e.sql[0]!.binds).toEqual([5, NAME_SCREEN_VERSION, 10]);
+    else expect(e.sql).toEqual([]);
     for (const body of [{ limit: 0 }, { limit: 100000 }, { after_id: -1 }, { dry_run: "yes" }]) {
       const bad = await app.request(
         "/admin/agenda-items/name-screen",
@@ -671,6 +696,6 @@ describe("/admin/agenda-items/name-screen", () => {
   it("GET reports how many items are screened", async () => {
     const res = await app.request("/admin/agenda-items/name-screen", { headers: AUTH }, env().env);
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ version: "names-v3", items: 0, pending: 0 });
+    expect(await res.json()).toMatchObject({ version: NAME_SCREEN_VERSION, items: 0, pending: 0 });
   });
 });

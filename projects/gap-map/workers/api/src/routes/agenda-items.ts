@@ -68,6 +68,9 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // read, in id order (≤ MAX_AGENDA_MEETINGS_PAGE a page): page on with after_id = next_after_id
 // until it is null. pending=1 leaves out meetings whose items were already loaded.
 //   [&backoff=1] — also leave out a meeting whose reads keep failing until its gap has passed
+//   [&parser=agenda-pdf/<version>] — with pending=1: also leave out AgendaCenter PDFs already read,
+//   or already refused by this parser (AgendaMeetingsQuery.pdfParser)
+//   [&max_population=9999] [&without_items=1] — only governments this small; with no agenda item yet
 //   [&span=50000] — look at this many meeting ids at most: a page can be empty with a next_after_id
 agendaItems.get("/meetings", async (c) => {
   const since = c.req.query("since") ?? "";
@@ -91,6 +94,17 @@ agendaItems.get("/meetings", async (c) => {
   );
   const backoff = c.req.query("backoff") ?? "0";
   if (backoff !== "0" && backoff !== "1") return c.json({ error: "backoff must be 1 or 0" }, 400);
+  const parser = c.req.query("parser");
+  if (parser !== undefined && !/^agenda-pdf\/[\w.-]{1,60}$/.test(parser))
+    return c.json({ error: "parser must be an agenda-pdf/<version>" }, 400);
+  if (parser !== undefined && pending !== "1")
+    return c.json({ error: "parser goes with pending=1" }, 400);
+  const maxPopulation = c.req.query("max_population");
+  if (maxPopulation !== undefined && !/^[1-9]\d{0,8}$/.test(maxPopulation))
+    return c.json({ error: "max_population must be a positive integer" }, 400);
+  const withoutItems = c.req.query("without_items") ?? "0";
+  if (withoutItems !== "0" && withoutItems !== "1")
+    return c.json({ error: "without_items must be 1 or 0" }, 400);
   const span = c.req.query("span");
   if (span !== undefined && !/^[1-9]\d{0,6}$/.test(span))
     return c.json({ error: "span must be a positive integer" }, 400);
@@ -104,6 +118,9 @@ agendaItems.get("/meetings", async (c) => {
     afterId: Number(afterId),
     limit,
     ...(backoff === "1" ? { retryOn: new Date().toISOString().slice(0, 10) } : {}),
+    ...(parser === undefined ? {} : { pdfParser: { version: parser, now: new Date() } }),
+    ...(maxPopulation === undefined ? {} : { maxPopulation: Number(maxPopulation) }),
+    ...(withoutItems === "1" ? { withoutItems: true } : {}),
     ...(throughId === undefined ? {} : { throughId }),
   });
   let next = items.length === limit ? items[items.length - 1]!.meetingId : null;
@@ -238,7 +255,7 @@ agendaItems.post("/backfill", async (c) => {
 // POST /admin/agenda-items/name-screen {after_id?, limit?, dry_run?} — the private-name screen
 // (core/src/name-screen.ts, migration 0035): screens stored titles whose screen is missing or not
 // the current rules version and writes title_public (the masked title) and name_screen; `title`
-// is never changed. Idempotent: a second pass screens nothing. ≤ MAX_NAME_SCREEN_PAGE rows a call,
+// is never changed. In "full" mode (core/src/screen-mode.ts) there is nothing to screen. Idempotent: a second pass screens nothing. ≤ MAX_NAME_SCREEN_PAGE rows a call,
 // in id order: repeat with after_id = nextAfterId until null. dry_run counts, writes nothing.
 // Responses carry counts, never titles. GET returns how many items are screened / pending.
 agendaItems.post("/name-screen", async (c) => {
@@ -264,9 +281,6 @@ agendaItems.post("/name-screen", async (c) => {
       dry_run: dryRun,
       count: out.screened,
       flagged: out.flagged,
-      withheld_case: out.withheld.case,
-      withheld_private: out.withheld.private,
-      withheld_applicant: out.withheld.applicant,
       skipped: out.skipped,
     });
     return c.json(out);

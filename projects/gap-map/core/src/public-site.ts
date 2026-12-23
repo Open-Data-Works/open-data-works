@@ -4,8 +4,8 @@
  * was checked when it is empty), and the single-government export (one CSV per section plus JSON,
  * zipped). Read-only: it never writes a table.
  *
- * Privacy: officials are office titles only (no names) until the principal's privacy ruling, and no
- * email address appears anywhere. A fresh code path reads only the columns named here.
+ * Privacy: officials are shown by name in their office (officials-public.ts), and no email address
+ * appears anywhere. A fresh code path reads only the columns named here.
  * @module
  */
 import { buildZip, type ZipEntry } from "./zip.js";
@@ -19,6 +19,7 @@ import {
   type BundledFiles,
   type Row,
   type Cell,
+  type OwnSiteMeetings,
   type Section,
   type SectionId,
 } from "./profile-section.js";
@@ -27,6 +28,19 @@ import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import { isGoverningBodyName } from "./governing-body-names.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { screenMeetingName } from "./name-screen.js";
+import { withPublishDecisions } from "./meetings-links.js";
+import { governmentPageExtractions } from "./meetings-page.js";
+import { shapeMeetingPageRows } from "./release-v1.js";
+import { publicTextSql } from "./public-title.js";
+import {
+  GOVERNMENT_OFFICIALS_SQL,
+  officialRows,
+  officialSources,
+  YOUTH_NOT_NAMED_SQL,
+  youthNotNamedNote,
+  type StoredOfficial,
+} from "./officials-public.js";
+import { placeMeetingPlatform, type PlacePlatform } from "./meeting-platforms.js";
 import {
   PLATFORM_NAMES,
   meetingBodyKey,
@@ -99,7 +113,6 @@ export const MEETING_GROUPS_MAX = 300;
 export const EXPORT_MEETINGS_MAX = 2000;
 /** Meetings dated more than this many days ahead are source errors (Contra Costa 2199-09-09). */
 export const MEETING_FUTURE_DAYS = 366;
-export const OFFICIAL_TITLES_MAX = 50;
 
 // ── Search ────────────────────────────────────────────────────────────────────────────────────
 
@@ -390,6 +403,8 @@ export interface GovernmentProfile {
   population_source_date: string | null;
   /** "What we have, and from where": one row per topic, derived from the sections. */
   topics: Topic[];
+  /** Where its meetings are posted, when that is a platform we do not read; else null. */
+  meetings_platform: PlacePlatform | null;
   sections: Section[];
   /** The "The numbers" block: one card per dataset we hold, and why the others are missing. */
   numbers: NumbersBlock;
@@ -441,20 +456,77 @@ const MEETINGS_FROM = `FROM meetings m
                   AND m2.cancelled = 0 AND ${meetingGate("s2", "d2")}
                   AND NOT ${quorumNoticeSql("m2")})`;
 
-const MEETING_COLUMNS = `m.meeting_date date, COALESCE(m.body, m.title) body, m.title,
+const BODY_SQL = publicTextSql("meeting", "m", "body");
+const TITLE_SQL = publicTextSql("meeting", "m", "title");
+const MEETING_COLUMNS = `m.meeting_date date, COALESCE(${BODY_SQL}, ${TITLE_SQL}) AS body, ${TITLE_SQL} AS title,
   m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform`;
 
-/** A meeting's body on the page, which always prints one: a name with nothing left is "Meeting". */
-const shownBody = (body: string | null, title: string | null = null): string =>
-  screenMeetingName(body, title) ?? "Meeting";
+/** A meeting's body on the page, which always prints one. */
+const shownBody = (body: string | null): string => screenMeetingName(body) ?? "Meeting";
 
-/** A meeting's body and title as shown: private names, phones and emails masked. */
+/** A meeting's body and title as shown (screen-mode.ts). */
 function screenMeetingRow<R extends Row>(r: R): R {
   const text = (v: unknown) => (typeof v === "string" ? v : null);
   const out: Row = { ...r };
-  if ("body" in r) out["body"] = shownBody(text(r["body"]), text(r["title"]));
-  if ("title" in r) out["title"] = screenMeetingName(text(r["title"]), text(r["body"]));
+  if ("body" in r) out["body"] = shownBody(text(r["body"]));
+  if ("title" in r) out["title"] = screenMeetingName(text(r["title"]));
   return out as R;
+}
+
+/** A government's newest own-website rows looked at, and how many are put to the gate at a time. */
+const OWN_SITE_ROWS = 500;
+const OWN_SITE_STEP = 40;
+/** Steps of past rows put to the gate before giving up: a page may list years of dead links. */
+const OWN_SITE_STEPS = 3;
+
+/**
+ * The latest meetings a government lists on its own website that are public: the public file's own
+ * gate and labels (shapeMeetingPageRows), past ones first, then the next upcoming ones, as
+ * shownMeetings orders them. Null when none is found public among the newest.
+ */
+export async function ownSiteMeetings(
+  db: D1Database,
+  id: string,
+  now: Date,
+): Promise<OwnSiteMeetings | null> {
+  const today = now.toISOString().slice(0, 10);
+  const far = new Date(now.getTime() + MEETING_FUTURE_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const all = await governmentPageExtractions(db, id, far, OWN_SITE_ROWS);
+  if (all.length === 0) return null;
+  const readAt = new Map(all.map((r) => [r.id, day(r.read_at)]));
+  const isPublic = async (rows: typeof all) =>
+    rows.length ? shapeMeetingPageRows(await withPublishDecisions(db, rows, now), id, all) : [];
+  const past = all.filter((r) => r.meeting_date <= today);
+  const ahead = all
+    .filter((r) => r.meeting_date > today && r.meeting_date <= upcomingUntil(today))
+    .reverse()
+    .slice(0, OWN_SITE_STEP);
+  const next = await isPublic(ahead);
+  const held: Row[] = [];
+  for (let i = 0; i < OWN_SITE_STEPS && held.length < MEETINGS_SHOWN; i++)
+    held.push(...(await isPublic(past.slice(i * OWN_SITE_STEP, (i + 1) * OWN_SITE_STEP))));
+  const shown = shownMeetings(
+    [...held.map((r) => ({ r, upcoming: 0 })), ...next.map((r) => ({ r, upcoming: 1 }))].map(
+      ({ r, upcoming }) => ({ ...r, date: r["meeting_date"] ?? null, upcoming }),
+    ),
+  );
+  if (shown.length === 0) return null;
+  const text = (v: unknown) => (typeof v === "string" ? v : null);
+  const pages = new Map(
+    shown.map((r) => [String(r["page_url"]), readAt.get(Number(r["extraction_id"])) ?? null]),
+  );
+  return {
+    pages: [...pages].map(([url, read_at]) => ({ url, read_at })),
+    meetings: shown.map((r) => ({
+      date: String(r["date"]),
+      agenda_url: text(r["agenda_url"]),
+      minutes_url: text(r["minutes_url"]),
+      video_url: text(r["video_url"]),
+      upcoming: String(r["date"]) > today,
+      reading: String(r["reading"]),
+      links_checked_on: String(r["links_checked_on"]),
+    })),
+  };
 }
 
 /**
@@ -481,14 +553,14 @@ export function shownMeetings(rows: readonly (Row & { upcoming: number })[]): Ro
  * town page's board list and
  * source lines, and the meetings page's source lines, read every meeting through this one query.
  */
-const MEETING_GROUPS_SQL = `SELECT s.id source_id, s.platform, COALESCE(m.body, m.title, 'Meeting') body,
+const MEETING_GROUPS_SQL = `SELECT s.id source_id, s.platform, COALESCE(${BODY_SQL}, ${TITLE_SQL}, 'Meeting') AS body,
          COUNT(*) n, SUM(m.meeting_date <= ?2) held,
          MIN(CASE WHEN m.meeting_date <= ?2 THEN m.meeting_date END) first_held,
          MAX(CASE WHEN m.meeting_date <= ?2 THEN m.meeting_date END) last_held,
          SUM(m.meeting_date > ?2 AND m.meeting_date <= ?3) upcoming,
          MIN(CASE WHEN m.meeting_date > ?2 THEN m.meeting_date END) next
   ${MEETINGS_FROM}
-  GROUP BY s.id, COALESCE(m.body, m.title, 'Meeting')
+  GROUP BY s.id, COALESCE(${BODY_SQL}, ${TITLE_SQL}, 'Meeting')
   ORDER BY n DESC LIMIT ${MEETING_GROUPS_MAX}`;
 
 /** Latest-snapshot pick: the highest data year, then the newest snapshot. */
@@ -541,7 +613,8 @@ export async function governmentProfile(
     mCount,
     mRows,
     mAll,
-    titles,
+    officials,
+    youthNotNamed,
     mGroups,
     mNext,
     ...numberResults
@@ -592,19 +665,12 @@ export async function governmentProfile(
            ORDER BY s.id LIMIT ${MEETING_SOURCES_MAX}`,
       )
       .bind(id),
-    db
-      .prepare(
-        `SELECT t.office_title title, MAX(COALESCE(t.verified_at, t.updated_at)) checked, t.source
-           FROM official_terms t JOIN officials o ON o.id = t.official_id
-           WHERE t.government_id = ?1 AND o.status <> 'retired' AND t.office_title IS NOT NULL
-             AND (t.end_date IS NULL OR t.end_date >= date('now'))
-           GROUP BY t.office_title ORDER BY t.office_title LIMIT ${OFFICIAL_TITLES_MAX}`,
-      )
-      .bind(id),
+    db.prepare(GOVERNMENT_OFFICIALS_SQL).bind(id),
+    db.prepare(YOUTH_NOT_NAMED_SQL).bind(id),
     db.prepare(MEETING_GROUPS_SQL).bind(id, today, upcomingUntil(today)),
     db
       .prepare(
-        `SELECT m.meeting_date date, COALESCE(m.body, m.title, 'Meeting') body ${MEETINGS_FROM}
+        `SELECT m.meeting_date date, COALESCE(${BODY_SQL}, ${TITLE_SQL}, 'Meeting') AS body ${MEETINGS_FROM}
              AND m.meeting_date > ?2 ORDER BY m.meeting_date, m.id LIMIT 1`,
       )
       .bind(id, today),
@@ -731,27 +797,30 @@ export async function governmentProfile(
       all_url: platform?.portal_url ?? null,
       ...summary,
       upcoming: { ...summary.upcoming, window_days: UPCOMING_WINDOW_DAYS },
+      own_site: meetingRows.length ? null : await ownSiteMeetings(db, id, now),
     },
   );
   sections.push(meetingsSection);
+  const hosted =
+    meetingSources.length || meetingsSection.status !== "none" || meetingsSection.own_site
+      ? null
+      : await placeMeetingPlatform(db, id);
 
-  // Officials: office titles only
-  const t = rowsOf<{ title: string; checked: string | null; source: string }>(titles);
+  // Officials: by name, in their office
+  const o = officialRows(rowsOf<StoredOfficial>(officials), today);
+  const youthNote = youthNotNamedNote(rowsOf<{ n: number }>(youthNotNamed)[0]?.n ?? 0);
   sections.push(
     section(
       "officials",
       "Officials",
-      t.length
-        ? `Office records (${[...new Set(t.map((x) => x.source))].join(", ")}), office titles only`
-        : "Office records",
-      day(
-        t
-          .map((x) => x.checked ?? "")
-          .sort()
-          .at(-1) || null,
-      ),
-      t.map((x) => ({ office_title: x.title })),
-      "No office records read yet (Legistar office records, rosters).",
+      officialSources(o),
+      o
+        .map((r) => String(r["read"] ?? ""))
+        .sort()
+        .at(-1) || null,
+      o,
+      youthNote ?? "No office records read yet (Legistar office records, rosters).",
+      { note: o.length ? youthNote : null },
     ),
   );
 
@@ -762,7 +831,8 @@ export async function governmentProfile(
   return {
     id: gov.id,
     name: place.name,
-    topics: profileTopics(sections, found),
+    topics: profileTopics(sections, found, hosted !== null),
+    meetings_platform: hosted,
     gov_type: gov.gov_type,
     state: gov.state,
     state_name: stateName(gov.state),
@@ -781,6 +851,7 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[
   { section: "employment", word: "jobs" },
   { section: "building_permits", word: "housing permits" },
   { section: "bridges", word: "bridges" },
+  { section: "federal_grants", word: "federal grants" },
   { section: "drinking_water", word: "water" },
   { section: "opioid_payments", word: "opioid payments" },
 ];
@@ -790,7 +861,11 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[
  * when we located the page, Not found yet otherwise) and the federal data, from the sections
  * already built, so the block can never claim more than the page shows.
  */
-export function profileTopics(sections: readonly Section[], hasWebsite: boolean): Topic[] {
+export function profileTopics(
+  sections: readonly Section[],
+  hasWebsite: boolean,
+  meetingsHosted = false,
+): Topic[] {
   const by = new Map(sections.map((x) => [x.id, x] as const));
   const siteMap = by.get("site_map");
   const located = new Set(
@@ -811,6 +886,11 @@ export function profileTopics(sections: readonly Section[], hasWebsite: boolean)
         section: "meetings",
       };
     }
+    if (cat === "meetings" && meetings?.own_site)
+      return { id: cat, label, status: "read", detail: "its own website", section: "meetings" };
+    // On a platform we do not read: the meetings section links to it.
+    if (cat === "meetings" && meetingsHosted)
+      return { id: cat, label, status: "linked", detail: null, section: "meetings" };
     return {
       id: cat,
       label,
@@ -1059,6 +1139,11 @@ export const GOVERNMENT_FIELDS: readonly FieldDoc[] = [
     description:
       "What we have, and from where: per topic (meetings, budget, ... and federal data) read, linked or not_found, with the section holding it.",
   },
+  {
+    name: "meetings_platform",
+    description:
+      "When its meetings are on a platform we do not read: the platform, why we do not read it with the date we looked (line, checked_on), and its address (url). Otherwise null.",
+  },
   { name: "sections", description: "One object per section below, always in the same order." },
   {
     name: "numbers",
@@ -1106,6 +1191,11 @@ export const SECTION_FIELDS: readonly FieldDoc[] = [
   {
     name: "upcoming",
     description: `Meetings only: how many are scheduled in the next ${UPCOMING_WINDOW_DAYS} days, and the next date and board.`,
+  },
+  {
+    name: "own_site",
+    description:
+      "Meetings only, when we hold none from a platform: the latest public ones from the government's own website: pages (url, read_at) and meetings (date, agenda_url, minutes_url, video_url, upcoming, reading, links_checked_on), which meetings.csv then holds. reading is document_read (we opened the agenda or minutes and it fits the date) or document_not_opened (the links work; the date was read from the website's own text). Otherwise null.",
   },
 ];
 
@@ -1155,7 +1245,40 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
   {
     id: "officials",
     title: "Officials",
-    columns: [{ name: "office_title", description: "An office title. Never a person's name." }],
+    columns: [
+      { name: "name", description: "The person's name, as the source spells it." },
+      {
+        name: "office_title",
+        description: "The office, as the source states it. Empty when it states none.",
+      },
+      { name: "body", description: "The council, board or committee, as the source names it." },
+      {
+        name: "governing_body",
+        description: "yes when the source marks the body as the government's own council or board.",
+      },
+      {
+        name: "term",
+        description:
+          "current, past or upcoming, from the stated dates and today. not_stated: the person is named in recorded votes and no source we read states an office.",
+      },
+      { name: "start_date", description: "Start of the term as stated (YYYY-MM-DD)." },
+      {
+        name: "end_date",
+        description:
+          "End of the term as stated (YYYY-MM-DD); empty when not stated. Some sources use a far date, such as 2100, for no end.",
+      },
+      { name: "source", description: "Where the office was read." },
+      { name: "source_url", description: "The source record or page, when there is one." },
+      {
+        name: "read",
+        description:
+          "Date we read the source (YYYY-MM-DD). Someone may have left office since. Empty when the person is known only from recorded votes.",
+      },
+      {
+        name: "official_id",
+        description: "The same person across rows here, and in the officials and votes files.",
+      },
+    ],
   },
   {
     id: "finance",
@@ -1264,6 +1387,20 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
     ],
   },
   {
+    id: "federal_grants",
+    title: "Federal grants",
+    columns: [
+      {
+        name: "awarded_usd",
+        description:
+          "Direct federal grants awarded in the federal fiscal year, net of cuts, dollars. Zero or less when cuts to older grants matched or passed the new awards. Money passed through the state is not included.",
+      },
+      { name: "grants", description: "Grants with a new award or a change in the year." },
+      { name: "largest_program", description: "The federal program that gave the most." },
+      { name: "largest_program_usd", description: "What that program awarded, net, dollars." },
+    ],
+  },
+  {
     id: "drinking_water",
     title: "Drinking water",
     columns: [
@@ -1334,6 +1471,8 @@ async function allMeetings(db: D1Database, id: string): Promise<Row[]> {
 
 /** A section's export rows; an empty section exports one row saying what was checked. */
 function sectionRows(s: Section, allMeetingRows: Row[]): Row[] {
+  // Meetings from its own website have other columns than a platform's: SECTION_FIELDS, own_site.
+  if (s.own_site) return s.own_site.meetings.map((m) => ({ ...m, upcoming: m.upcoming ? 1 : 0 }));
   if (s.status === "none") {
     return [
       { status: "no data", checked: s.checked, source: s.source, source_date: s.source_date },

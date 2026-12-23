@@ -14,23 +14,37 @@
 // votes, publishableMeeting (link checks + document text) for page meetings. Vendor meetings have
 // no stricter api gate than "listed by a source that is the government's own and not withdrawn".
 
+import { isPrivateUrl } from "./refused-urls.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "./census-finance.js";
 import { AGENDA_CHECKS, agendaCheckSql, agendaItemPublishableSql } from "./agenda-crosscheck.js";
 import { LIVE_VOTE_SQL } from "./agenda-items.js";
-import type { PublishDecision } from "./meetings-links.js";
-import { RELEASE_COLUMNS } from "./release-export.js";
-import { CASE_TITLE_WITHHELD, PRIVATE_TITLE_WITHHELD } from "./case-screen.js";
 import {
+  LABELLED_LINK_MAX_AGE_DAYS,
+  LINK_CHECK_MAX_AGE_DAYS,
+  MEETING_READINGS,
+  MEETING_READING_CHECK,
+  MEETING_SUBPAGE_CHECK,
+  type PublishDecision,
+} from "./meetings-links.js";
+import { MEETINGS_PLATFORM_COLUMN, RELEASE_COLUMNS } from "./release-export.js";
+import {
+  DIRECTORY_PLATFORM_IDS,
+  READ_PLATFORM_IDS,
+  TABLE_ONLY_PLATFORM_NAMES,
+} from "./meeting-platforms.js";
+import {
+  ADDRESS_MASK,
   CONTACT_MASK,
   NAME_MASK,
   NAME_SCREEN_VERSION,
-  itemTextRule,
-  meetingNamesSql,
-  publicTitleSql,
+  PLATE_MASK,
   screenMeetingName,
-  screenItemText,
+  screenPublicText,
 } from "./name-screen.js";
+import { publicTextSql } from "./public-title.js";
+import { TAKEDOWN_MASK } from "./takedowns.js";
+import { SCREEN_MODE } from "./screen-mode.js";
 import {
   DIRECTORY_ANSWERS,
   NOT_FOUND_REPEAT_DAYS,
@@ -40,6 +54,12 @@ import {
 import { receiptPath } from "./trust.js";
 import { wilson } from "./trust.js";
 import { publicOutcomeReading } from "./agenda-outcome.js";
+import {
+  officialPublishedSql,
+  officialTermState,
+  officialSourceUrl,
+  voteOfficialSql,
+} from "./officials-public.js";
 
 /** Largest page GET /admin/export-v1/page returns. */
 export const V1_PAGE_MAX = 1000;
@@ -81,6 +101,12 @@ const s = (name: string, from: string, derived?: string): V1Column =>
 const i = (name: string, from: string, derived?: string): V1Column =>
   derived ? { name, type: "integer", from, derived } : { name, type: "integer", from };
 
+/** What the files say about a column of the government's own words (screen-mode.ts). */
+const OWN_WORDS =
+  SCREEN_MODE === "full"
+    ? "as the government published it"
+    : `as the government published it, with a likely private person's name shown as ${NAME_MASK} (rules ${NAME_SCREEN_VERSION}; some are missed)`;
+
 const RECEIPT =
   "the row's receipt page path on the api (`/receipts/<kind>/<id>`): stored copy, checks";
 
@@ -100,8 +126,8 @@ export const V1_MEETINGS: V1Table = {
     i("meeting_id", "meetings.id"),
     s("government_id", "meetings.government_id"),
     s("platform", "meetings.platform"),
-    s("body", "meetings.body"),
-    s("title", "meetings.title"),
+    s("body", "meetings.body", OWN_WORDS),
+    s("title", "meetings.title", OWN_WORDS),
     s("meeting_date", "meetings.meeting_date"),
     s("meeting_time", "meetings.meeting_time"),
     i("cancelled", "meetings.cancelled"),
@@ -117,6 +143,23 @@ export const V1_MEETINGS: V1Table = {
   ],
 };
 
+/** What `reading` means, with the hand check's result. */
+const MEETING_READING_NOTE = (() => {
+  const { correct, judged, unsettled, checkedOn } = MEETING_READING_CHECK;
+  const sub = MEETING_SUBPAGE_CHECK;
+  const w = wilson(correct, judged)!;
+  const pct = (x: number) => x.toFixed(0);
+  return (
+    "how the meeting was checked. `document_read`: we opened the agenda or minutes and its first " +
+    "page fits the date. `document_not_opened`: the links work, we did not open the document, and " +
+    "the date was read from the website's own text. In a blind hand check of such rows " +
+    `(${checkedOn}), ${correct} of ${judged} were right (95% interval ${pct(w.low)}% to ` +
+    `${pct(w.high)}%); ${unsettled} more could not be settled. For meetings listed on a page one step below ` +
+    `the meetings page, ${sub.correct} of ${sub.judged} were right and ${sub.unsettled} could not be settled. Keep only \`document_read\` for ` +
+    "the stricter set this file held before 2026-12-24"
+  );
+})();
+
 export const V1_MEETING_PAGES: V1Table = {
   name: "meeting_pages",
   file: "odw-meeting-pages",
@@ -124,14 +167,19 @@ export const V1_MEETING_PAGES: V1Table = {
     "One row per meeting read from a government's own meetings page (the page extractor, latest " +
     "stored copy of each page, current extractor version only).",
   gate:
-    "publishableMeeting (core/src/meetings-links.ts), as GET /admin/meetings/extractions?with_links=1 " +
-    "returns it: every link was checked recently and none is unknown, at least one is live, and " +
-    "an agenda or minutes document's first-page text was read and names the row's date. A row " +
-    "is withheld (kept unpublished, not deleted) when no document was read or fits (scans, " +
-    "non-PDF files, video-only rows), when any document's text contradicts it (another " +
-    "government, date or meeting type, or a cancelled / moved / no-meeting notice), or when its " +
-    "agenda and minutes are the same file. Dead links and links that are pages rather than " +
-    "documents are dropped from a published row, not exported.",
+    "withPublishDecisions (core/src/meetings-links.ts), as GET /admin/meetings/extractions?with_links=1 " +
+    "returns it. Two kinds of row, told apart by `reading`. `document_read`: every link was checked " +
+    `in the last ${LINK_CHECK_MAX_AGE_DAYS} days and none is unknown, at least one is live, and ` +
+    "an agenda or minutes document's first-page text was read and names the row's date. " +
+    "`document_not_opened`: the agenda or minutes link works (checked in the last " +
+    `${LABELLED_LINK_MAX_AGE_DAYS} days, see \`links_checked_on\`), and the document was not opened: ` +
+    "the date was read from the website's own text. A row is withheld (kept unpublished, not " +
+    "deleted) when a document was opened and names no date that fits, or contradicts the row (another " +
+    "government, date or meeting type, or a cancelled / moved / no-meeting notice), when its " +
+    "agenda and minutes are the same file, when it has only a video, or, under " +
+    "`document_not_opened`, when its page lists one of its files under several dates (looked for " +
+    "among neighbouring rows, so a rare pair can remain). Dead links " +
+    "and links that are pages rather than documents are dropped from a published row, not exported.",
   omitted:
     "`body` and `title` (the extractor reads them from link text; they are not checked and stay " +
     "unpublished), the meeting time (the gate does not check it), the extractor's confidence and " +
@@ -150,6 +198,18 @@ export const V1_MEETING_PAGES: V1Table = {
     s("video_url", "page_meeting_extractions.video_url", "empty when the gate dropped the link"),
     s("extractor_version", "page_meeting_extractions.extractor_version"),
     i("snapshot_id", "page_meeting_extractions.snapshot_id"),
+    {
+      ...s("reading", "page_meeting_extractions.meeting_date", MEETING_READING_NOTE),
+      storedAs: `one of ${MEETING_READINGS.join(", ")}`,
+    },
+    {
+      ...s(
+        "links_checked_on",
+        "flow_runs.ran_at",
+        "the day (UTC) of the oldest check among the row's links: each worked on or after it",
+      ),
+      storedAs: "YYYY-MM-DD",
+    },
   ],
 };
 
@@ -197,12 +257,12 @@ export const V1_AGENDA_ITEMS: V1Table = {
     s("platform", "agenda_items.platform"),
     s("item_number", "agenda_items.item_number"),
     i("sequence", "agenda_items.sequence"),
-    s("section", "agenda_items.section"),
-    s("title", "agenda_items.title"),
-    s("matter_file", "agenda_items.matter_file"),
+    s("section", "agenda_items.section", OWN_WORDS),
+    s("title", "agenda_items.title", OWN_WORDS),
+    s("matter_file", "agenda_items.matter_file", OWN_WORDS),
     s("matter_type", "agenda_items.matter_type"),
     s("matter_status", "agenda_items.matter_status"),
-    s("action", "agenda_items.action"),
+    s("action", "agenda_items.action", OWN_WORDS),
     s("outcome", "agenda_items.outcome", OUTCOME_NOTE),
     s("item_type", "agenda_items.item_type"),
     s("topic", "agenda_items.topic"),
@@ -213,7 +273,7 @@ export const V1_AGENDA_ITEMS: V1Table = {
     {
       ...s("outcome_reading", "agenda_items.outcome", OUTCOME_READING_NOTE),
       storedAs: "computed at export",
-      // screenV1Row reads it from the action as stored, before a withheld item's action is emptied.
+      // screenV1Row reads it from the action as stored, before the action is masked.
       compute: (raw) =>
         "outcome_reading" in raw
           ? textOrNull(raw["outcome_reading"])
@@ -242,11 +302,122 @@ export const V1_VOTES: V1Table = {
     i("meeting_id", "agenda_items.meeting_id"),
     s("government_id", "agenda_items.government_id"),
     i("motion_seq", "agenda_item_votes.motion_seq"),
-    s("motion", "agenda_item_votes.motion"),
+    s("motion", "agenda_item_votes.motion", OWN_WORDS),
     s("person_name", "agenda_item_votes.person_name"),
     s("vote", "agenda_item_votes.vote"),
     i("snapshot_id", "agenda_item_votes.snapshot_id"),
     s("updated_at", "agenda_item_votes.updated_at"),
+    {
+      ...i(
+        "official_id",
+        "official_vote_names.official_id",
+        "the person in `odw-officials` this name was linked to, by the platform's own person id or " +
+          "the same full name in the same government; empty when it was not linked",
+      ),
+      storedAs: "id of the person in `odw-officials`",
+    },
+  ],
+};
+
+/** Officials: the people, and the offices a source states for them. */
+export const V1_OFFICIALS: V1Table = {
+  name: "officials",
+  file: "odw-officials",
+  what:
+    "One row per person we hold in an office of a government, or named in its recorded votes. " +
+    "A person is never shared between governments: the same name in two is two rows.",
+  gate:
+    "Every person except one taken down on request and, for now, people who sit only on a youth or " +
+    "student council (they may be under 18; the government's page counts them). `observed` rows are " +
+    "published too: they are not a claim that the person is an elected official.",
+  omitted: "Home addresses, phone numbers and email addresses: we do not copy them from a source.",
+  columns: [
+    i("official_id", "officials.id"),
+    s("government_id", "officials.government_id"),
+    s("name", "officials.display_name"),
+    s(
+      "status",
+      "officials.status",
+      "`verified`: a stated term on the governing body covers every date we have the person voting. " +
+        "`observed`: that check does not hold or could not be made",
+    ),
+    {
+      ...i(
+        "stated_terms",
+        "official_terms.id",
+        "rows in `odw-official-terms`; 0 when the person is only named in recorded votes and no " +
+          "source we read states an office",
+      ),
+      storedAs: "counted at export",
+    },
+    s("updated_at", "officials.updated_at"),
+  ],
+};
+
+export const V1_OFFICIAL_TERMS: V1Table = {
+  name: "official_terms",
+  file: "odw-official-terms",
+  what: "One row per office a source states for a person in `odw-officials`, past ones included.",
+  gate: "The person is in `odw-officials`.",
+  omitted:
+    "`district` and `party` (no source we read fills them), and the bookkeeping of our own check.",
+  columns: [
+    i("term_id", "official_terms.id"),
+    i("official_id", "official_terms.official_id"),
+    s("government_id", "official_terms.government_id"),
+    s("name", "officials.display_name"),
+    s(
+      "office_title",
+      "official_terms.office_title",
+      "as the source states it; empty when it states none",
+    ),
+    s("body", "official_terms.body"),
+    s(
+      "body_kind",
+      "official_terms.body_kind",
+      "how the platform types the body, not a checked fact: some councils are typed otherwise",
+    ),
+    s("start_date", "official_terms.start_date"),
+    s(
+      "end_date",
+      "official_terms.end_date",
+      "as stated; some sources use a far date, such as 2100, for no end",
+    ),
+    {
+      ...s(
+        "term_when_read",
+        "official_terms.end_date",
+        "`current`, `past` or `upcoming` on the day of `source_fetched_at`. A `current` term may " +
+          "have ended since: compare `end_date` with today",
+      ),
+      storedAs: "computed at export",
+      compute: (raw) =>
+        officialTermState(
+          {
+            start: textOrNull(raw["start_date"]),
+            end: textOrNull(raw["end_date"]),
+            hasTerm: true,
+          },
+          String(raw["source_fetched_at"] ?? raw["updated_at"]).slice(0, 10),
+        ),
+    },
+    s("source", "official_terms.source"),
+    {
+      ...s(
+        "source_url",
+        "official_terms.source_url",
+        "for a Legistar record, a query for that one record with only the fields we read",
+      ),
+      storedAs: "official_terms.source_url, with a field list added",
+      compute: (raw) => {
+        const url = officialSourceUrl(textOrNull(raw["source_url"]));
+        checkUrl(url, "official_terms source_url");
+        return url;
+      },
+    },
+    i("snapshot_id", "official_terms.snapshot_id"),
+    s("source_fetched_at", "source_snapshots.fetched_at", "fetched_at of the row's snapshot"),
+    s("updated_at", "official_terms.updated_at"),
   ],
 };
 
@@ -308,7 +479,14 @@ export const V1_FINANCE: V1Table = {
 };
 
 /** Tables exported through GET /admin/export-v1/page (SQL-gated). */
-export const V1_SQL_TABLES = [V1_MEETINGS, V1_AGENDA_ITEMS, V1_VOTES, V1_FINANCE] as const;
+export const V1_SQL_TABLES = [
+  V1_MEETINGS,
+  V1_AGENDA_ITEMS,
+  V1_VOTES,
+  V1_FINANCE,
+  V1_OFFICIALS,
+  V1_OFFICIAL_TERMS,
+] as const;
 export type V1SqlTableName = (typeof V1_SQL_TABLES)[number]["name"];
 /** Every meetings-index table in v1, in file order. */
 export const V1_TABLES: readonly V1Table[] = [
@@ -317,6 +495,8 @@ export const V1_TABLES: readonly V1Table[] = [
   V1_AGENDA_ITEMS,
   V1_VOTES,
   V1_FINANCE,
+  V1_OFFICIALS,
+  V1_OFFICIAL_TERMS,
 ];
 
 export function isV1SqlTable(name: unknown): name is V1SqlTableName {
@@ -375,6 +555,23 @@ export const V1_DIRECTORY_COLUMNS: readonly V1Column[] = RELEASE_COLUMNS.map((na
         "receipt path of what the search checked (`/receipts/search/<run id>`); set only for not_found",
       ),
       storedAs: "text path built from the run id",
+    };
+  if (name === MEETINGS_PLATFORM_COLUMN)
+    return {
+      ...s(
+        name,
+        "meeting_sources.platform",
+        "where the government's meetings are posted, when that is a platform we list: " +
+          `${DIRECTORY_PLATFORM_IDS.join(" | ")}. The platform of a source we read ` +
+          "(`odw-meetings` has its meetings), else of the confirmed meetings page (`meetings_url`), " +
+          "else of an address we found but could not open (then `meetings_status` is not `found`). " +
+          `Never filled in for ${TABLE_ONLY_PLATFORM_NAMES.join(" or ")}, so do not count those from this column. ` +
+          "Empty: on one of those, on the government's own site, on another site, not known, or an address that we " +
+          "found only by a web search or on an unrelated page, that holds earlier years only or may be another body's. We read " +
+          `${READ_PLATFORM_IDS.join(", ")}; why not the others, and the date we looked: ` +
+          "https://opendataworks.org/data#meeting-platforms",
+      ),
+      storedAs: "computed (meeting-platforms.ts)",
     };
   if (name === "website_source")
     return s(name, "website_candidates.source", "the accepted candidate's source; set when found");
@@ -445,7 +642,7 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
        LEFT JOIN source_snapshots ss ON ss.id = m.snapshot_id`,
     where: MEETING_GATE_SQL,
     key: "m.id",
-    select: `m.id meeting_id, m.government_id, m.platform, m.body, m.title, m.meeting_date,
+    select: `m.id meeting_id, m.government_id, m.platform, ${publicTextSql("meeting", "m", "body")} AS body, ${publicTextSql("meeting", "m", "title")} AS title, m.meeting_date,
               m.meeting_time, m.cancelled, d.meeting_type, m.agenda_url, m.minutes_url,
               m.video_url, m.detail_url, m.snapshot_id, ss.fetched_at source_fetched_at,
               m.updated_at`,
@@ -455,18 +652,36 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
     where: ITEM_GATE_SQL,
     key: "i.id",
     select: `i.id item_id, i.meeting_id, i.government_id, i.platform, i.item_number, i.sequence,
-              i.section, ${publicTitleSql("i")} title, i.matter_file, i.matter_type, i.matter_status, i.action,
+              ${publicTextSql("item", "i", "section")} AS section, ${publicTextSql("item", "i", "title")} AS title,
+              ${publicTextSql("item", "i", "matter_file")} AS matter_file, i.matter_type, i.matter_status,
+              ${publicTextSql("item", "i", "action")} AS action,
               i.outcome, i.item_type, i.topic, i.snapshot_id, i.updated_at,
-              ${agendaCheckSql("i")} agenda_check, ${meetingNamesSql("i")} meeting_names`,
+              ${agendaCheckSql("i")} AS agenda_check`,
   },
   agenda_item_votes: {
     from: "agenda_item_votes v JOIN agenda_items i ON i.id = v.agenda_item_id",
     where: `${LIVE_VOTE_SQL} AND ${ITEM_GATE_SQL}`,
     key: "v.id",
     select: `v.id vote_id, v.agenda_item_id item_id, i.meeting_id, i.government_id, v.motion_seq,
-              v.motion, v.person_name, v.vote, v.snapshot_id, v.updated_at,
-              ${publicTitleSql("i")} shown_title, i.section item_section,
-              ${meetingNamesSql("i")} meeting_names`,
+              ${publicTextSql("vote", "v", "motion")} AS motion, v.person_name, v.vote, v.snapshot_id, v.updated_at,
+              ${voteOfficialSql("v", "i")} official_id`,
+  },
+  officials: {
+    from: "officials o",
+    where: officialPublishedSql("o"),
+    key: "o.id",
+    select: `o.id official_id, o.government_id, o.display_name name, o.status,
+              (SELECT COUNT(*) FROM official_terms t WHERE t.official_id = o.id) stated_terms,
+              o.updated_at`,
+  },
+  official_terms: {
+    from: `official_terms t JOIN officials o ON o.id = t.official_id
+       LEFT JOIN source_snapshots ss ON ss.id = t.snapshot_id`,
+    where: officialPublishedSql("o"),
+    key: "t.id",
+    select: `t.id term_id, t.official_id, t.government_id, o.display_name name, t.office_title,
+              t.body, t.body_kind, t.start_date, t.end_date, t.source, t.source_url, t.snapshot_id,
+              ss.fetched_at source_fetched_at, t.updated_at`,
   },
   // The table's primary key is (snapshot_id, finance_id), so the page cursor is the rowid. It is
   // a paging aid only and is not exported (it can change on VACUUM).
@@ -497,9 +712,8 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
 };
 
 /**
- * The private-name rules for the text a v1 row copies from a platform besides the item's title
- * (which publicTitleSql screens). An item whose title is withheld loses its other text too: a case
- * docket repeats the name in the section, file number, action and motion.
+ * What a v1 row shows of the text it copies from a platform besides the item's title (which
+ * publicTextSql screens), by the one setting in screen-mode.ts.
  */
 export function screenV1Row(
   table: V1SqlTableName,
@@ -509,8 +723,8 @@ export function screenV1Row(
   if (table === "meetings")
     return {
       ...raw,
-      body: screenMeetingName(text(raw["body"]), text(raw["title"])),
-      title: screenMeetingName(text(raw["title"]), text(raw["body"])),
+      body: screenMeetingName(text(raw["body"])),
+      title: screenMeetingName(text(raw["title"])),
     };
   const fields =
     table === "agenda_items"
@@ -519,14 +733,9 @@ export function screenV1Row(
         ? ["motion"]
         : [];
   if (fields.length === 0) return raw;
-  const items = table === "agenda_items";
-  const rule = itemTextRule(String(raw[items ? "title" : "shown_title"]), {
-    body: text(raw["meeting_names"]),
-    section: text(raw[items ? "section" : "item_section"]),
-  });
   const out = { ...raw };
-  for (const f of fields) out[f] = screenItemText(text(raw[f]), rule);
-  if (items)
+  for (const f of fields) out[f] = screenPublicText(text(raw[f]));
+  if (table === "agenda_items")
     out["outcome_reading"] = publicOutcomeReading(
       textOrNull(raw["outcome"]),
       textOrNull(raw["action"]),
@@ -553,12 +762,14 @@ export function v1PageSql(table: V1SqlTableName): string {
 /** Rows and distinct governments that pass the gate. */
 export function v1CountSql(table: V1SqlTableName): string {
   const q = sqlOf(table);
-  const gov =
-    table === "meetings"
-      ? "m.government_id"
-      : table === "census_finance"
-        ? "f.government_id"
-        : "i.government_id";
+  const gov = {
+    meetings: "m.government_id",
+    agenda_items: "i.government_id",
+    agenda_item_votes: "i.government_id",
+    census_finance: "f.government_id",
+    officials: "o.government_id",
+    official_terms: "t.government_id",
+  }[table];
   return `SELECT COUNT(*) n, COUNT(DISTINCT ${gov}) governments FROM ${q.from} WHERE ${q.where}`;
 }
 
@@ -584,6 +795,17 @@ function checkUrl(v: V1Value, where: string): void {
     throw new V1ExportError(`${where}: only http(s) URLs may be exported, got ${u.protocol}`);
   if (u.username || u.password) throw new V1ExportError(`${where}: URL carries user info`);
 }
+
+/** Whether a link may be exported: plain http(s), and no email address or token in it. */
+const exportable = (v: string | null): boolean => {
+  if (isPrivateUrl(v)) return false;
+  try {
+    checkUrl(v, "");
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Shapes one stored row into the table's columns, typed and checked: integers are integers, text
@@ -629,13 +851,53 @@ export interface MeetingPageItem {
   snapshot_id: number;
   extractor_version: string;
   meeting_date: string;
-  publish: Pick<PublishDecision, "publishable" | "agendaUrl" | "minutesUrl" | "videoUrl">;
+  /** The links as the page lists them, kept by the gate or not. */
+  agenda_url?: string | null;
+  minutes_url?: string | null;
+  publish: Pick<
+    PublishDecision,
+    "agendaUrl" | "minutesUrl" | "videoUrl" | "reading" | "linksCheckedOn"
+  >;
 }
 
-/** The publishable page-meeting rows of one page, with the gate's kept links. */
-export function shapeMeetingPageRows(items: readonly MeetingPageItem[], where: string): V1Row[] {
+/**
+ * The public page-meeting rows of one page of extractions, with the gate's kept links and label.
+ * Under `document_not_opened` nothing but the page's own text vouches for a date, so a file the page
+ * lists under several dates vouches for none of them, and a repeat of a row adds nothing. Both are
+ * judged within the page handed in (500 rows, a government's rows side by side): a pair split
+ * between two pages is missed. A caller that hands in only some of a government's rows gives the
+ * rest as `listed`. A row with a link that may not be exported (a sign-in, email address or token in it) is left out.
+ */
+export function shapeMeetingPageRows(
+  items: readonly MeetingPageItem[],
+  where: string,
+  listed: readonly Omit<MeetingPageItem, "publish">[] = items,
+): V1Row[] {
+  const key = (r: Omit<MeetingPageItem, "publish">, url: string) => `${r.government_id} ${url}`;
+  const dates = new Map<string, Set<string>>();
+  for (const r of listed)
+    for (const u of [r.agenda_url, r.minutes_url])
+      if (u) dates.set(key(r, u), (dates.get(key(r, u)) ?? new Set()).add(r.meeting_date));
+  const oneDate = (r: MeetingPageItem) =>
+    [r.publish.agendaUrl, r.publish.minutesUrl].every(
+      (u) => !u || (dates.get(key(r, u))?.size ?? 0) <= 1,
+    );
+  const seen = new Set<string>();
   return items
-    .filter((r) => r.publish.publishable)
+    .filter((r) => {
+      if (!r.publish.reading) return false;
+      const links = [r.page_url, r.publish.agendaUrl, r.publish.minutesUrl, r.publish.videoUrl];
+      if (!links.every(exportable)) return false;
+      const same = JSON.stringify([
+        r.government_id,
+        r.meeting_date,
+        r.publish.agendaUrl,
+        r.publish.minutesUrl,
+      ]);
+      const repeat = seen.has(same);
+      seen.add(same);
+      return r.publish.reading !== "document_not_opened" || (!repeat && oneDate(r));
+    })
     .map((r) =>
       shapeV1Row(
         V1_MEETING_PAGES,
@@ -649,6 +911,8 @@ export function shapeMeetingPageRows(items: readonly MeetingPageItem[], where: s
           video_url: r.publish.videoUrl,
           extractor_version: r.extractor_version,
           snapshot_id: r.snapshot_id,
+          reading: r.publish.reading,
+          links_checked_on: r.publish.linksCheckedOn,
         },
         `${where} extraction ${r.id}`,
       ),
@@ -862,6 +1126,23 @@ const md = (v: string) => v.replace(/\|/g, "\\|").replace(/\s+/g, " ").trim();
 /** Provenance columns, shown once for every file. */
 const PROVENANCE_COLUMNS = ["id", "source", "source_url", "sha256", "bytes", "fetched_at"];
 
+/** What the dictionary says about names in platform text, by the setting in screen-mode.ts. */
+const TEXT_AS_PUBLISHED = [
+  "- Agenda item titles, sections, actions, motions, file numbers and meeting names are the words",
+  "  the government published, unchanged. They can name people, as the public record does. A name",
+  `  removed because that person asked reads ${TAKEDOWN_MASK}.`,
+];
+const NAMES_MASKED = [
+  "- Agenda item titles, sections, actions, motions, file numbers and meeting names are the words",
+  "  the government published, with a likely private person's name replaced by",
+  `  ${NAME_MASK} (rules ${NAME_SCREEN_VERSION}), a phone, email or street address beside that name`,
+  `  by ${CONTACT_MASK} or ${ADDRESS_MASK}, and a licence plate by ${PLATE_MASK}. No title is`,
+  "  withheld whole. Rules find the names and miss many, most",
+  "  often on code enforcement and tax appeal dockets, and they also mask some words that are not",
+  "  a private name (counts: docs/benchmarks).",
+  `  A name removed because that person asked reads ${TAKEDOWN_MASK}.`,
+];
+
 /** The data dictionary (release/v1/DATA-DICTIONARY.md), generated from code and migrations. */
 export function renderDataDictionary(schema: Schema): string {
   const tables = [V1_DIRECTORY, ...V1_TABLES];
@@ -885,7 +1166,7 @@ export function renderDataDictionary(schema: Schema): string {
     "",
     "Keys: `government_id` is the Census of Governments id in every file. `meeting_id` in",
     "`odw-agenda-items` and `odw-votes` points at `odw-meetings`; `item_id` in `odw-votes` points at",
-    "`odw-agenda-items`.",
+    "`odw-agenda-items`; `official_id` in `odw-official-terms` and `odw-votes` points at `odw-officials`.",
     "",
     "## Provenance",
     "",
@@ -1244,17 +1525,7 @@ export function renderTrustPage(
     "- Meetings read from governments' own pages are kept while their page's latest stored copy",
     "  is extracted; the gate does not yet re-check that the page is still the government's",
     "  confirmed meetings location.",
-    "- Agenda item titles are screened by rules for private individuals' names; a likely name is",
-    `  masked as ${NAME_MASK} (rules ${NAME_SCREEN_VERSION}). The screen is imperfect: on a held-out`,
-    "  sample it masked about three in four private names and also masked some names and words that",
-    "  were not private, so some private names may still appear and some public wording is hidden",
-    "  (counts: docs/benchmarks). Sections, actions, motions and meeting titles pass the same rules.",
-    "- A case about a private person (code enforcement, magistrate and tax appeal dockets, and items",
-    "  written as a case on any board), and an item about one applicant, licensee, claimant or",
-    `  employee that may name them, shows ${CASE_TITLE_WITHHELD}. A resident's own comment, and a seat on`,
-    "  an opioid, addiction, mental health or disability body, shows",
-    `  ${PRIVATE_TITLE_WITHHELD}. Both leave their section, file number,`,
-    `  action and motion empty. Phone numbers and email addresses show as ${CONTACT_MASK}.`,
+    ...(SCREEN_MODE === "full" ? TEXT_AS_PUBLISHED : NAMES_MASKED),
     "- Data goes stale: a meeting's outcome, links and a government's website change after the",
     "  export date. Every row names the stored copy it was read from (`snapshot_id`).",
     "- The bus factor is 1: one maintainer, with AI assistance.",

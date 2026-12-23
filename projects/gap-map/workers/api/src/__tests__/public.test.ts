@@ -82,6 +82,7 @@ describe("GET /v1/governments/:id", () => {
     expect(res.status).toBe(200);
     expect(core.governmentProfile).toHaveBeenCalledWith(env.GAPMAP_DB, "161097", expect.any(Date), {
       bridges: expect.objectContaining({ source: "fhwa_nbi" }) as unknown,
+      grants: expect.objectContaining({ source: "usaspending_grants" }) as unknown,
     });
     expect(res.headers.get("cache-control")).toContain("max-age=300");
   });
@@ -122,6 +123,7 @@ describe("GET /v1/governments/:id/export", () => {
     expect(res.headers.get("content-type")).toBe("application/zip");
     expect(core.exportGovernment).toHaveBeenCalledWith(env.GAPMAP_DB, "1", {
       bridges: expect.objectContaining({ source: "fhwa_nbi" }) as unknown,
+      grants: expect.objectContaining({ source: "usaspending_grants" }) as unknown,
     });
     expect(res.headers.get("content-disposition")).toBe(
       'attachment; filename="city-of-daphne-al.zip"',
@@ -223,7 +225,9 @@ describe("GET /v1/dictionary", () => {
       rate_limit: { window_seconds: number };
       routes: { path: string; per_minute: number }[];
       sections: { id: string }[];
+      meeting_platforms: { id: string; checked_on: string }[];
     };
+    expect(body.meeting_platforms.map((p) => p.id)).toContain("civicweb");
     expect(body.rate_limit.window_seconds).toBe(60);
     expect(body.routes.find((r) => r.path === "/v1/search")?.per_minute).toBe(SEARCH_PER_MINUTE);
     expect(body.routes.find((r) => r.path === "/v1/governments/{id}/export")?.per_minute).toBe(

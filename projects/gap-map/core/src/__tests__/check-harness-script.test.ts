@@ -41,6 +41,7 @@ function onePagePdf(line: string): string {
 
 function run(args: string[]) {
   const env: NodeJS.ProcessEnv = { ...process.env, ADMIN_SECRET: "test-key" };
+  env["TMPDIR"] = tree.repo; // the shared list of hosts that refused us (lib/stop-list.mjs)
   for (const k of ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "NODE_USE_ENV_PROXY"])
     delete env[k];
   return new Promise<{ code: number | null; stdout: string; stderr: string }>((done) => {
@@ -58,6 +59,10 @@ beforeAll(async () => {
   server = createServer((req, res) => {
     const url = req.url ?? "";
     asked.push(url);
+    if (url === "/refused") {
+      res.statusCode = 403;
+      return void res.end("Forbidden");
+    }
     if (url.startsWith("/admin/check-sample")) {
       res.setHeader("content-type", "application/json");
       const row = (id: number, path: string) => ({
@@ -159,6 +164,29 @@ describe("check-harness.mjs", () => {
     } finally {
       rmSync(bench, { recursive: true, force: true });
     }
+  }, 60_000);
+
+  it("stops a host at its first refusal, in this fetch and the next", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "check-stop-"));
+    const rows = join(dir, "rows.json");
+    const stops = join(dir, "stops");
+    writeFileSync(
+      rows,
+      JSON.stringify([1, 2].map((id) => ({ id, url: `${base}/${id === 1 ? "refused" : "page"}` }))),
+    );
+    const draw = `draw --dir ${dir} --type rows --rows ${rows} --seed 5 --n 2`;
+    expect((await run(draw.split(" "))).code).toBe(0);
+    asked.length = 0;
+    const r = await run(["fetch", "--dir", dir, "--stops", stops]);
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stderr).toContain("1 host(s) refused us in this run, 0 at robots.txt");
+    expect(asked.filter((u) => u === "/refused")).toHaveLength(1);
+    asked.length = 0;
+    const again = await run(["fetch", "--dir", dir, "--stops", stops, "--retry"]);
+    expect(again.code, again.stderr).toBe(0);
+    expect(asked).toEqual([]);
+    const t = await run(["triage", "--dir", dir]);
+    expect(t.code, t.stderr).toBe(0);
   }, 60_000);
 
   it("--retry asks again for a 503 and never reuses another page's file", async () => {

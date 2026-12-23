@@ -17,9 +17,9 @@
 //
 // Private individuals (rulings/odw-no-private-names): the stored bytes are whole platform answers
 // and documents, which can name private people, so they stay behind the admin key even when the
-// pages are public; receipts give their sha256, size, fetch date and official link instead. A
-// receipt of an agenda item a pilot row cites prints that row's redacted quote, never the
-// platform's title, file number, action or motion text.
+// pages are public; receipts give their sha256, size, fetch date and official link instead. An
+// agenda item's own text shows as published; in the "names" setting (core/src/screen-mode.ts), an
+// item a pilot row cites prints that row's redacted quote instead.
 import { Hono, type MiddlewareHandler } from "hono";
 import { html, raw } from "hono/html";
 import type { HtmlEscapedString } from "hono/utils/html";
@@ -48,7 +48,7 @@ import {
   humanize,
   meetingReceipt,
   receiptPath,
-  isTitleHidden,
+  SCREEN_MODE,
   snapshotPath,
   trustStatus,
   voteReceipt,
@@ -61,6 +61,7 @@ import {
   type StatusHandCheck,
   type StoredSnapshot,
   type TrustStatus,
+  PACKET_MINUTES_CHECK,
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
 import type { Env } from "../index.js";
@@ -100,6 +101,7 @@ async function pilotRow(id: string): Promise<PilotEvidence | undefined> {
 let quotesByItem: Promise<Map<number, PilotQuote[]>> | null = null;
 /** The pilot rows citing an agenda item (empty when none does). */
 async function pilotQuotes(itemId: number): Promise<PilotQuote[]> {
+  if (SCREEN_MODE === "full") return []; // the platform's own words show as published
   quotesByItem ??= loadPilotRows().then(pilotQuotesByAgendaItem);
   return (await quotesByItem).get(itemId) ?? [];
 }
@@ -344,6 +346,14 @@ trust.get("/receipts/meeting/:id", async (c) => {
                 )}
               </ul>`
           : ""}
+        ${r.packetMinutes.map(
+          (d) =>
+            html`<p>
+              ${d.label} ${link(d.url, "Open the packet")}. In our check,
+              ${PACKET_MINUTES_CHECK.right} of ${PACKET_MINUTES_CHECK.read} such finds were right
+              (${Math.round((100 * PACKET_MINUTES_CHECK.right) / PACKET_MINUTES_CHECK.read)}%).
+            </p>`,
+        )}
         <h2>Our stored copy</h2>
         <p>The platform's answer we read this row from, kept byte for byte:</p>
         ${storedCopy(r.snapshot, c.env)}
@@ -375,7 +385,7 @@ trust.get("/receipts/meeting/:id", async (c) => {
  * platform's title, which can name the private individuals they removed.
  */
 function itemText(i: ReceiptAgendaItem, quotes: PilotQuote[]): Html {
-  if (!quotes.length || isTitleHidden(i.title)) return html`<blockquote>${i.title}</blockquote>`;
+  if (!quotes.length) return html`<blockquote>${i.title}</blockquote>`;
   return html`${quotes.map(
       (q) =>
         html`<blockquote>${q.quote}</blockquote>
@@ -649,6 +659,15 @@ trust.get("/receipts/vote/:id", async (c) => {
         <dl>
           <dt>Vote</dt>
           <dd>${v.vote}${v.voteRaw ? html` <small>(platform: ${v.voteRaw})</small>` : ""}</dd>
+          ${v.officialId !== null
+            ? html`<dt>Who</dt>
+                <dd>
+                  ${link(
+                    `https://opendataworks.org/g/${encodeURIComponent(g.id)}#official-${v.officialId}`,
+                    `${v.person}, office and term`,
+                  )}
+                </dd>`
+            : ""}
           ${v.motion && !quotes.length
             ? html`<dt>Motion</dt>
                 <dd>${v.motion}</dd>`

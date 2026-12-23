@@ -387,7 +387,7 @@ describe("POST /admin/meetings/extract", () => {
       nextAfterId: null,
     });
     expect(e.sql[0]!.text).toContain("el.host_kind = 'own_site'");
-    expect(e.sql[0]!.binds).toEqual(["CO", 7, 5]);
+    expect(e.sql[0]!.binds.slice(0, 3)).toEqual(["CO", 7, 5]);
   });
 });
 
@@ -502,7 +502,7 @@ describe("PUT /admin/meetings/documents", () => {
     expect((await put(env().env, "%PDF-1.4", undefined, false)).status).toBe(401);
     const html = await put(env().env, "<html></html>");
     expect(html.status).toBe(400);
-    expect(await html.json()).toEqual({ error: "body must be a PDF" });
+    expect(await html.json()).toEqual({ error: "body must be a PDF or a Word file" });
     expect((await put(env().env, "%PDF-1.4", "ftp://t.gov/a.pdf")).status).toBe(400);
     const big = await app.request(
       "/admin/meetings/documents?url=https%3A%2F%2Ft.gov%2Fa.pdf",
@@ -542,6 +542,21 @@ describe("PUT /admin/meetings/documents", () => {
         /^sources\/meeting_pdfs\/\d{4}-\d\d-\d\d\/[0-9a-f]{12}-Agenda-2-3-25\.pdf$/,
       ),
     ]);
+  });
+});
+
+describe("/admin/meetings/packet-minutes", () => {
+  const ask = (e: Env, init?: RequestInit, query = "") =>
+    app.request(`/admin/meetings/packet-minutes${query}`, { headers: AUTH, ...init }, e);
+
+  it("requires the admin key, refuses a bad file or page, lists what was read", async () => {
+    expect((await ask(env().env, { headers: {} })).status).toBe(401);
+    const bad = await ask(env().env, { method: "POST", body: "{}" });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toEqual({ error: "rules must be the sha256 of the rules file" });
+    expect((await ask(env().env, undefined, "?after_id=x")).status).toBe(400);
+    const ok = await ask(env().env, undefined, "?after_id=5&limit=10");
+    expect(await ok.json()).toEqual({ items: [], nextAfterId: null });
   });
 });
 
@@ -613,6 +628,28 @@ describe("GET /admin/meetings/extraction-links", () => {
   });
 });
 
+describe("POST /admin/meetings/subpages", () => {
+  it("needs the admin key and a whole visit", async () => {
+    const e = env();
+    const post = (body: unknown, headers: Record<string, string> = AUTH) =>
+      app.request(
+        "/admin/meetings/subpages",
+        { method: "POST", headers, body: JSON.stringify(body) },
+        e.env,
+      );
+    expect((await post({}, {})).status).toBe(401);
+    expect((await post({ location_id: 1 })).status).toBe(400);
+    const page = (url: string) => ({ url, html: "<p>x</p>" });
+    const ok = await post({
+      location_id: 999,
+      fetched_at: "2026-12-23T10:00:00Z",
+      pages: [page("https://t.gov/m"), page("https://t.gov/m/2026")],
+    });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({ status: "stale_location", inserted: 0 });
+  });
+});
+
 describe("GET /admin/meetings/undated-pages", () => {
   it("takes a state, an id to go on from and a limit", async () => {
     const e = env();
@@ -623,5 +660,15 @@ describe("GET /admin/meetings/undated-pages", () => {
     expect(await ok.json()).toEqual({ items: [] });
     for (const bad of ["", "state=XYZ", "state=WI&after_id=x", "state=WI&limit=-1"])
       expect((await get(bad)).status).toBe(400);
+  });
+});
+
+describe("GET /admin/meetings/reread", () => {
+  it("answers what is due, and needs the key", async () => {
+    const e = env();
+    const ok = await app.request("/admin/meetings/reread", { headers: AUTH }, e.env);
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ due: 0, send: [], read: [] });
+    expect((await app.request("/admin/meetings/reread", {}, e.env)).status).toBe(401);
   });
 });

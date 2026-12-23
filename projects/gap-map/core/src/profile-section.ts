@@ -3,6 +3,7 @@
  * empty one says. Shared by public-site.ts (the profile) and numbers.ts (the dataset registry).
  * @module
  */
+import type { GrantBundle } from "./federal-grants.js";
 import type { BridgeBundle } from "./nbi.js";
 import { STATE_NAMES } from "./website-assess.js";
 
@@ -12,6 +13,7 @@ export type Row = Record<string, Cell>;
 /** National files small enough to ship with the api instead of living in D1. */
 export interface BundledFiles {
   bridges?: BridgeBundle;
+  grants?: GrantBundle;
 }
 
 export interface Section {
@@ -44,6 +46,31 @@ export interface Section {
   quiet?: QuietBody[];
   /** Meetings only: what is scheduled ahead. */
   upcoming?: UpcomingSummary;
+  /**
+   * Meetings only: the latest meetings listed on the government's own website, when we hold none
+   * from a platform (`status` is then "none"); null otherwise.
+   */
+  own_site?: OwnSiteMeetings | null;
+}
+
+/** Meetings read from a government's own meetings page. Board and title are left out: unchecked. */
+export interface OwnSiteMeetings {
+  /** The pages that list the meetings below, each with the day we read it. */
+  pages: { url: string; read_at: string | null }[];
+  meetings: OwnSiteMeeting[];
+}
+
+export interface OwnSiteMeeting {
+  date: string;
+  agenda_url: string | null;
+  minutes_url: string | null;
+  video_url: string | null;
+  /** Dated after today. */
+  upcoming: boolean;
+  /** How it was checked: MEETING_READINGS (meetings-links.ts). */
+  reading: string;
+  /** The oldest day its links were checked (YYYY-MM-DD). */
+  links_checked_on: string;
 }
 
 export type Holding = "read" | "linked";
@@ -110,6 +137,7 @@ export const SECTION_IDS = [
   "employment",
   "building_permits",
   "bridges",
+  "federal_grants",
   "drinking_water",
   "opioid_payments",
 ] as const;
@@ -155,6 +183,7 @@ export const SECTION_HOLDING: Partial<Record<NumberSectionId, Holding>> = {
   employment: "read",
   building_permits: "read",
   bridges: "read",
+  federal_grants: "read",
   drinking_water: "read",
   opioid_payments: "read",
 };
@@ -162,11 +191,13 @@ export const SECTION_HOLDING: Partial<Record<NumberSectionId, Holding>> = {
 /** What a section is not, where a reader could take it for something else (Section.not_from). */
 export const SECTION_NOT_FROM: Partial<Record<NumberSectionId, string>> = {
   site_map: "We found these pages and link to them; we have not read them.",
-  officials: "Office titles only, never names.",
+  officials:
+    "As each source listed them on the day we read it. Someone may have left office since.",
   finance: "From the Census survey of government finances, not the government's own budget.",
   employment: "From the Census survey of public employment, not the government's payroll records.",
   building_permits: "From the Census permits survey, not the government's own permit office.",
   bridges: "From the federal bridge inventory, not the government's own inspection reports.",
+  federal_grants: "From the federal spending database, not the government's own books.",
   drinking_water: "From the EPA's records, not the water system's own reports.",
   opioid_payments:
     "From the settlement administrators' payment tables, not the government's books.",

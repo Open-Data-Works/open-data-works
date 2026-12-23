@@ -22,6 +22,7 @@ import {
   isArchiveSource,
 } from "../research-archive.js";
 import { EPA_SDWA_MAX_BYTES, EPA_SDWA_SOURCE } from "../epa-water.js";
+import { GRANTS_SOURCE } from "../federal-grants.js";
 import { NBI_SOURCE } from "../nbi.js";
 import { sha256Hex } from "../sources.js";
 import { migratedD1 } from "./sqlite-d1.js";
@@ -474,7 +475,11 @@ describe("research archive", () => {
 
 describe("bulk dataset sources (epa_sdwa)", () => {
   it("are archive sources but not research topics, each with its own size cap", () => {
-    expect(Object.keys(DATASET_ARCHIVE_SOURCES)).toEqual([EPA_SDWA_SOURCE, NBI_SOURCE]);
+    expect(Object.keys(DATASET_ARCHIVE_SOURCES)).toEqual([
+      EPA_SDWA_SOURCE,
+      NBI_SOURCE,
+      GRANTS_SOURCE,
+    ]);
     expect(isArchiveSource(EPA_SDWA_SOURCE)).toBe(true);
     expect(isResearchArchiveSource(EPA_SDWA_SOURCE)).toBe(false);
     expect(isArchiveSource("census_gus")).toBe(false);

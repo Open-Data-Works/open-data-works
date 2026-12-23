@@ -35,10 +35,11 @@ import {
   drawSeeded,
   isResidentComment,
   parseCsv,
-  publicText,
+  repoMeetingName,
+  repoText,
   wilson,
 } from "../core/dist/index.js";
-import { REASON_CODES, freeWords, accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, oneLine, withoutTitle, withoutTitleKey, TITLES_PUBLISHED_ONLY, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { RAW, REASON_CODES, freeWords, accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, oneLine, withoutTitle, withoutTitleKey, TITLES_PUBLISHED_ONLY, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
 import { COMMON_LIMITS, advises, stepBeyond } from "./lib/topic-candidates/steps.mjs";
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
 
@@ -101,8 +102,8 @@ const candidatesOf = async (topic) => {
   const judged = topic.classify ? readJudgements(topic) : null;
   if (judged) {
     // Also a title a reader kept that the rules do not take, when a re-read gave it a new id.
-    const byHand = new Set([...judged.values()].filter((j) => j.by === "hand").map((j) => j.title_key)); // prettier-ignore
-    return readExport(dir, (i) => judged.has(Number(i.item_id)) || topic.classify(oneLine(i.title)) !== null || byHand.has(titleKey(i))); // prettier-ignore
+    const byHand = new Set([...judged.values()].filter((j) => j.by === "hand" && j.decision === "keep" && j.title_key).map((j) => j.title_key)); // prettier-ignore
+    return readExport(dir, (i) => judged.has(Number(i.item_id)) || topic.classify(oneLine(i.title)) !== null || (byHand.size > 0 && topic.near.test(i.title) && byHand.has(titleKey({ ...i, title: repoText(i.title) })))); // prettier-ignore
   }
   const search = compileSearch(topic.search);
   return readExport(dir, (i) => matchSearch(search, i) !== null);
@@ -178,7 +179,7 @@ function judge() {
     if (keep) kept++;
     p.item_ids.forEach(
       (item_id, x) =>
-      judgements.set(item_id, { item_id, title_key: p.title_key, hash: p.hashes[x], decision: keep ? "keep" : "drop", category: keep ? a.what : "", by: "hand", reason: a.why }), // prettier-ignore
+      judgements.set(item_id, { item_id, title_key: p.title_key, hash: p.hashes[x], decision: keep ? "keep" : "drop", category: keep ? a.what : "", by: "hand", reason: reasonText(a.why) }), // prettier-ignore
     );
   }
   writeJudgements(topic, judgements);
@@ -247,7 +248,7 @@ async function build() {
     government_names: names = {},
     minutes_check: minutes,
   } = readJson(join(HOME, "topics.json"));
-  const { rows, lastId, hidden } = buildRows(topic, { names, notNames, withheld: [...withheld, ...(topic.withheld_names ?? [])], patterns, kept, judgements: all, previous: old.rows, stored: (i) => stored.get(String(i.snapshot_id)) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
+  const { rows, lastId, hidden } = buildRows(topic, { mask: repoText, maskBody: repoMeetingName, names, notNames, withheld: [...withheld, ...(topic.withheld_names ?? [])], patterns, kept, judgements: all, previous: old.rows, stored: (i) => stored.get(String(i.snapshot_id)) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
   const ids = new Set(rows.map((r) => r.id));
   const lost = old.rows.filter((r) => !ids.has(r.id)).map((r) => r.id);
   if (lost.length) say(`${topic.id}: ${lost.length} earlier rows are gone, joined to another row or no longer kept: ${lost.slice(0, 20).join(", ")}`); // prettier-ignore
@@ -258,7 +259,7 @@ async function build() {
     .flatMap((x) => {
       const texts = [x.quote, x.outcome_text ?? "", x.body ?? "", ...Object.values(x.detail)];
       const contact = texts
-        .flatMap((t) => [t, publicText(t)])
+        .flatMap((t) => [t, repoText(t)])
         .map(contactDetail)
         .find(Boolean);
       return [
@@ -269,7 +270,10 @@ async function build() {
   if (problems.length)
     fail(`fix first (a drop rule, removed_rows or withheld_names):\n${problems.join("\n")}`);
   // With their quotes, for the readers of the check; never in git.
-  writeFileSync(join(dir, topic.id, "rows.full.json"), JSON.stringify({ rows }, null, 1));
+  // The titles as published come along: the page shows them, so the readers judge them.
+  const published = new Map(kept.map((i) => [Number(i.item_id), oneLine(i[RAW].title)]));
+  const full = rows.map((r) => ({ ...r, titles_published: [...new Set(r.item_ids.map((i) => published.get(i)).filter(Boolean))] })); // prettier-ignore
+  writeFileSync(join(dir, topic.id, "rows.full.json"), JSON.stringify({ rows: full }, null, 1));
   const committed = rows.map((r) => withoutTitle(topic, r));
   const rowsText = rowsFile(topic, asOf, committed, lastId);
   writeFileSync(join(HOME, topic.id, "rows.json"), rowsText);
@@ -306,14 +310,28 @@ function writeChecks(topic, change) {
 
 const shaOfRows = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
 
+/** A reason as the public ledgers keep it. One about a private name says only that, never the name. */
+function reasonText(why) {
+  return /^private_name\b/.test(why) ? "private_name" : repoText(why);
+}
+/** Corrections with the old and new values masked: the old file may have held a name. */
+const maskedCorrections = (rows) => {
+  const mask = (v) =>
+    typeof v === "string"
+      ? repoText(v)
+      : v && typeof v === "object"
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mask(x)]))
+        : v;
+  return rows.map((r) => ({ ...r, ...(r.was ? { was: mask(r.was) } : {}), ...(r.now ? { now: mask(r.now) } : {}) })); // prettier-ignore
+};
 /** "id why" lines as a map. */
-const reasonsOf = (path) => new Map(readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => [l.split(" ")[0], l.slice(l.indexOf(" ") + 1).trim()])); // prettier-ignore
+const reasonsOf = (path) => new Map(readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => [l.split(" ")[0], reasonText(l.slice(l.indexOf(" ") + 1).trim())])); // prettier-ignore
 
 /** Corrections made after the check: the figure is counted again and holds for the new file. */
 function correctAfter(topic) {
   const before = option(args, "before", undefined);
   const now = join(HOME, topic.id, "rows.json");
-  const rows = correctionsOf(readJson(before).rows, readJson(now).rows, reasonsOf(option(args, "reasons", undefined))); // prettier-ignore
+  const rows = maskedCorrections(correctionsOf(readJson(before).rows, readJson(now).rows, reasonsOf(option(args, "reasons", undefined)))); // prettier-ignore
   const also = option(args, "count-wrong", null);
   const idsOf = (seed) =>
     readJson(join(dir, topic.id, `sample-${seed}.json`)).rows.map((r) => r.id);
@@ -336,7 +354,9 @@ function correct() {
   writeChecks(topic, (old) => {
     const from = shaOfRows(before);
     if (from !== old.accuracy?.data_sha256) fail("--before is not the file the last round checked");
-    const rows = correctionsOf(readJson(before).rows, readJson(now).rows, reasons);
+    const rows = maskedCorrections(
+      correctionsOf(readJson(before).rows, readJson(now).rows, reasons),
+    );
     say(`${topic.id}: ${rows.length} rows corrected, nothing else changed`);
     return { corrected: { on: dayOf(), from_sha256: from, to_sha256: shaOfRows(now), rows }, confirming_seed: seed }; // prettier-ignore
   });
@@ -380,6 +400,7 @@ function tally() {
   if (!drawn) fail(`no sample with seed ${seed}: run sample first`);
   const ids = drawn.rows.map((r) => r.id);
   const verdicts = readVerdicts(readFileSync(option(args, "verdicts", undefined), "utf8"), ids);
+  for (const v of verdicts.values()) v.why = reasonText(v.why);
   const correct = [...verdicts.values()].filter((v) => v.ok).length;
   const nowSha = createHash("sha256").update(readFileSync(join(HOME, topic.id, "rows.json"))).digest("hex"); // prettier-ignore
   if (nowSha !== drawn.rows_sha256) fail("rows.json changed since the sample was drawn: tally before correcting rows"); // prettier-ignore

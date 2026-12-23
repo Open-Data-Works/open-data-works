@@ -34,6 +34,7 @@ const api = (body) =>
 const totals = {
   scanned: 0,
   platform: 0,
+  bySubpages: 0,
   extracted: 0,
   no_meetings: 0,
   no_evidence: 0,
@@ -46,6 +47,7 @@ while (afterId !== null) {
   const r = await api({ state, after_id: afterId, limit: batch, dry_run: dryRun });
   totals.scanned += r.scanned;
   totals.platform += r.platform;
+  totals.bySubpages += r.bySubpages ?? 0;
   for (const [k, n] of Object.entries(r.byOutcome)) totals[k] += n;
   totals.rows += r.rows;
   totals.inserted += r.inserted;

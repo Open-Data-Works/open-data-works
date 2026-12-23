@@ -211,6 +211,7 @@ function renderResults(box, items) {
 
 // ── Government ────────────────────────────────────────────────────────────────────────────────
 function srcLine(s) {
+  if (s.own_site) return null; // the block names its page and the day it was read
   const when = s.source_date ? ` · ${s.source_date}` : "";
   return el("div", {
     class: "src",
@@ -218,7 +219,65 @@ function srcLine(s) {
   });
 }
 
+/** Meetings listed on the government's own website, each with how it was checked. */
+function ownSiteBody(o) {
+  const opened = o.meetings.some((m) => m.reading === "document_read");
+  const ahead = (m) => (m.upcoming ? "Upcoming · " : "");
+  const unopened = o.meetings.some((m) => m.reading !== "document_read");
+  // One column per kind any row has, so the links line up from row to row.
+  const kinds = [
+    ["agenda_url", "Agenda"],
+    ["minutes_url", "Minutes"],
+    ["video_url", "Video"],
+  ].filter(([k]) => o.meetings.some((m) => m[k]));
+  return el(
+    "div",
+    {},
+    el(
+      "p",
+      { class: "how" },
+      "The latest meetings we could check on ",
+      o.pages.length > 1 ? "its own website: " : "",
+      o.pages.flatMap((p, i) => [
+        i ? ", " : "",
+        link(p.url, o.pages.length > 1 ? `page ${i + 1}` : "its own website"),
+        p.read_at ? ` (read ${dayText(p.read_at)})` : "",
+      ]),
+      ".",
+    ),
+    o.meetings.map((m) =>
+      el(
+        "div",
+        { class: "mrow own" },
+        el(
+          "span",
+          {},
+          dayText(m.date),
+          el("small", {
+            text:
+              m.reading === "document_read"
+                ? `${ahead(m)}Document opened: it fits this date`
+                : `${ahead(m)}Document not opened · links worked ${dayText(m.links_checked_on)}`,
+          }),
+        ),
+        el(
+          "span",
+          { class: "docs" },
+          kinds.map(([k, t]) => el("span", {}, m[k] ? link(m[k], t) : null)),
+        ),
+      ),
+    ),
+    unopened
+      ? el("p", {
+          class: "hint",
+          text: `${opened ? "Where we did not open the document, the" : "The"} date was read from the website's own text. Check the document before you rely on it.`,
+        })
+      : null,
+  );
+}
+
 function sectionBody(s, gov) {
+  if (s.own_site) return ownSiteBody(s.own_site);
   if (s.status === "none")
     return el("div", { class: "none", text: s.checked || "Nothing recorded." });
   const rows = s.rows;
@@ -259,7 +318,9 @@ function sectionBody(s, gov) {
                         link(r.url, "Open"),
                         r.date ? el("small", { class: "sm", text: ` Confirmed ${r.date}` }) : null,
                       ]
-                    : el("span", { class: "tag t-warn", text: "Not found yet" }),
+                    : r.category === "Meetings" && gov.meetings_platform
+                      ? link(gov.meetings_platform.url, `On ${gov.meetings_platform.name}`)
+                      : el("span", { class: "tag t-warn", text: "Not found yet" }),
                 ),
               ),
             ),
@@ -269,11 +330,7 @@ function sectionBody(s, gov) {
     case "meetings":
       return meetingsBody(s, gov);
     case "officials":
-      return el(
-        "ul",
-        { class: "ol" },
-        rows.map((r) => el("li", { text: r.office_title })),
-      );
+      return officialsBody(rows);
     default:
       return null;
   }
@@ -289,12 +346,13 @@ const REPORT_PROMPTS = {
   website: "Report a wrong website",
   site_map: "Report a wrong link, or a page that is somewhere else",
   meetings: "Report a missing or wrong meeting",
-  officials: "Report a missing or wrong office",
+  officials: "Report a missing or wrong person or office",
 };
 
 const HOLDING_TAG = { read: ["Read", ""], linked: ["Linked only", "t-none"] };
 
 function holdingTag(s) {
+  if (s.own_site) return el("span", { class: "tag", text: "From its website" });
   if (s.status === "none") return el("span", { class: "tag t-none", text: "No data" });
   const t = HOLDING_TAG[s.holding];
   return t ? el("span", { class: `tag ${t[1]}`.trim(), text: t[0] }) : null;
@@ -308,10 +366,13 @@ function sectionBlock(s, gov) {
       "div",
       { class: "sec-h" },
       el("h2", { id: `${sectionAnchor(s)}-h`, text: sectionTitle(s) }),
-      holdingTag(s),
+      s.id === "meetings" && gov.meetings_platform
+        ? el("span", { class: "tag t-none", text: "Linked only" })
+        : holdingTag(s),
     ),
     s.not_from ? el("p", { class: "how", text: s.not_from }) : null,
     sectionBody(s, gov),
+    s.id === "meetings" ? platformLine(gov.meetings_platform) : null,
     s.note ? el("p", { class: "hint", text: s.note }) : null,
     srcLine(s),
     reportButton(REPORT_PROMPTS[s.id] || "Report something in this section", {
@@ -356,6 +417,83 @@ function topicsBlock(g) {
       el("b", { text: "Linked only" }),
       ": we found the page and send you there; we have not read it.",
     ),
+  );
+}
+
+// ── Officials ───────────────────────────────────────────────────────────────────────────────
+/** Some sources write "no end" as a far date (2100-01-01, 9999-09-09). */
+const NO_END_YEAR = 2050;
+const statedEnd = (d) => (isDay(d) && Number(d.slice(0, 4)) < NO_END_YEAR ? d : null);
+
+/** "Mar 2022 to Mar 2026", "since Mar 2022", or nothing when the source states no dates. */
+function termText(r) {
+  const from = isDay(r.start_date) ? monthText(r.start_date) : "";
+  const end = statedEnd(r.end_date);
+  if (r.term === "past") return from ? `${from} to ${dayText(end)}` : `until ${dayText(end)}`;
+  if (r.term === "upcoming") return `starts ${dayText(r.start_date)}`;
+  return [from && `since ${from}`, end && `term ends ${dayText(end)}`].filter(Boolean).join(", ");
+}
+
+/** One person in one office. `ids` holds the people already on the page: a link goes to the first. */
+function officialRow(r, ids, withBody, newest) {
+  const first = !ids.has(r.official_id);
+  ids.add(r.official_id);
+  const office = [r.office_title, withBody ? r.body : null].filter(Boolean).join(", ");
+  // The section names its newest read; a row read earlier says so itself.
+  const read = isDay(r.read) && r.read < newest ? `as of ${dayText(r.read)}` : null;
+  const small = [office, termText(r), read].filter(Boolean).join(" · ");
+  return el(
+    "div",
+    first ? { class: "mrow", id: `official-${r.official_id}` } : { class: "mrow" },
+    el("span", {}, r.name, small ? el("small", { text: small }) : null),
+    r.source_url ? link(r.source_url, "Source", { "aria-label": `Source for ${r.name}` }) : null,
+  );
+}
+
+const OFFICIAL_BOARDS_SHOWN = 6;
+
+function officialsBody(rows) {
+  const ids = new Set();
+  const newest = rows.reduce((d, r) => (r.read > d ? r.read : d), "");
+  const boards = new Map();
+  for (const r of rows.filter((x) => x.term === "current")) {
+    const b = boards.get(r.body) || { name: r.body || "Office", main: false, rows: [] };
+    b.main = b.main || r.governing_body === "yes";
+    b.rows.push(r);
+    boards.set(r.body, b);
+  }
+  // One board opens: the council. A source lists it once per kind of meeting too ("City Council -
+  // Special Session"), so of the bodies marked governing the shortest name goes first.
+  const list = [...boards.values()].sort(
+    (a, b) => b.main - a.main || (a.main ? a.name.length - b.name.length : 0),
+  );
+  const fold = (title, group, withBody, open = false) =>
+    group.length
+      ? el(
+          "details",
+          open ? { class: "more-boards", open: true } : { class: "more-boards" },
+          el("summary", {}, `${title} (${group.length.toLocaleString("en-US")})`),
+          group.map((r) => officialRow(r, ids, withBody, newest)),
+        )
+      : null;
+  const of = (term) => rows.filter((r) => r.term === term);
+  const folded = list.map((b, i) => fold(b.name, b.rows, false, i === 0));
+  const more = folded.slice(OFFICIAL_BOARDS_SHOWN);
+  return el(
+    "div",
+    {},
+    folded.slice(0, OFFICIAL_BOARDS_SHOWN),
+    more.length
+      ? el(
+          "details",
+          { class: "more-boards" },
+          el("summary", {}, `${plural(more.length, "more board")}`),
+          more,
+        )
+      : null,
+    fold("Terms that have not started", of("upcoming"), true),
+    fold("Past terms", of("past"), true),
+    fold("Named in recorded votes, office not stated", of("not_stated"), false),
   );
 }
 
@@ -442,6 +580,17 @@ function quietBox(quiet, sources) {
           ". They may have stopped meeting or post elsewhere.",
         )
       : null,
+  );
+}
+
+/** Meetings on a platform we do not read: where, why (core meeting-platforms.ts), and the way there. */
+function platformLine(p) {
+  if (!p) return null;
+  return el(
+    "p",
+    { class: "platform" },
+    `${p.line} `,
+    link(p.url, `Open its ${p.name} page`, { class: "nowrap" }),
   );
 }
 

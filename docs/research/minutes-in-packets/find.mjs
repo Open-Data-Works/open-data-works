@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Looks for each drawn meeting's minutes in the next three packets of the same board.
 //
-//   node docs/research/minutes-in-packets/find.mjs SAMPLE.json OUT_DIR [--seconds 540]
+//   node docs/research/minutes-in-packets/find.mjs SAMPLE.json OUT_DIR [--seconds 540] [--packets 3]
+//        [--stop-at-gb 10]
 //
 // Resumable: run it again with the same OUT_DIR until it prints "left 0". SAMPLE.json comes from
 // draw.py. Writes OUT_DIR/results.json (one row per meeting), stopped.json (hosts that refused us:
@@ -12,11 +13,21 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createPoliteFetcher } from "../../../projects/gap-map/scripts/lib/polite-fetch.mjs";
-import { findMinutesPage, scannedPages } from "./minutes-text.mjs";
+import {
+  findMinutesPage,
+  scannedPages,
+} from "../../../projects/gap-map/scripts/lib/minutes-text.mjs";
 
 const [sampleFile, out] = process.argv.slice(2);
-const at = process.argv.indexOf("--seconds");
-const until = Date.now() + 1000 * (at > 0 ? Number(process.argv[at + 1]) : 540);
+const flag = (name, fallback) => {
+  const i = process.argv.indexOf(name);
+  return i > 0 ? Number(process.argv[i + 1]) : fallback;
+};
+/** How many later packets to read, and the bytes after which no further meeting is started. */
+const PACKETS = flag("--packets", 3);
+const STOP_AT = 1e9 * flag("--stop-at-gb", 10);
+let read = 0;
+const until = Date.now() + 1000 * flag("--seconds", 540);
 if (!sampleFile || !out) {
   console.error("usage: find.mjs SAMPLE.json OUT_DIR [--seconds N]");
   process.exit(2);
@@ -64,7 +75,9 @@ async function get(url, cost) {
   const r = await politeFetch(url);
   if (!["host_stopped", "never_asked", "robots", "robots_crawl_delay"].includes(r.outcome))
     cost.fetches++;
-  cost.bytes += r.body?.length ?? r.bytes ?? 0;
+  const got = r.body?.length ?? r.bytes ?? 0;
+  cost.bytes += got;
+  read += got;
   save("stopped.json", stoppedHosts());
   save("robots.json", Object.assign(robots, robotsLog()));
   return r;
@@ -110,7 +123,7 @@ async function one(row) {
   const cost = { fetches: 0, bytes: 0 };
   const looked = [];
   const tmp = join(out, `packet-${row.meeting_id}.pdf`);
-  for (const next of row.next) {
+  for (const next of row.next.slice(0, PACKETS)) {
     const seen = { meeting_id: next.meeting_id, date: next.date };
     looked.push(seen);
     let done = false;
@@ -184,7 +197,7 @@ const waiting = [...queues.values()].sort((a, b) => b.length - a.length);
 async function worker() {
   for (let q; (q = waiting.shift()); )
     for (const row of q) {
-      if (Date.now() > until) return;
+      if (Date.now() > until || read > STOP_AT) return;
       results[row.meeting_id] = await one(row);
       save("results.json", results);
     }

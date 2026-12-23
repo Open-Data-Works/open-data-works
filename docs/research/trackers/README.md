@@ -72,4 +72,5 @@ that was checked; the title is hidden once the item points at another).
 
 ## Refresh
 
-Skill `topic-trackers`. The search runs over the nightly public files, so it reads no database.
+Skill `topic-trackers`. The search runs over the nightly public files, so it reads no database. Those
+files print names as published; private names are masked before anything is written here.

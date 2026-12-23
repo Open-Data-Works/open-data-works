@@ -1,5 +1,6 @@
 import {
   BLANK_FACET,
+  SCREEN_MODE,
   SITE_FOOTER_HTML,
   SITE_HEADER_HTML,
   SITE_HEAD_FONTS_HTML,
@@ -291,8 +292,7 @@ ${facets.length > 1 ? `<p class="sm">An item that names more than one is counted
 <p>Governments that publish their meetings anywhere else, such as on their own website. Most small towns are in this group.${meta.missed ? ` ${esc(meta.missed)}` : ""}</p>
 <h3>Read this before you use it</h3>
 ${bullets(meta.limits)}
-<p>If you see a private person's name that we missed, please <a href="/contact">tell us</a> which item.</p>
-
+${SCREEN_MODE === "full" ? "" : `<p>If you see a private person's name that we missed, please <a href="/contact">tell us</a> which item.</p>\n`}
 <h2 id="accuracy">Accuracy</h2>
 <p>${fmt(check.right)} of ${fmt(check.n)} items we checked again were right in every part (${acc.pct}%). AI readers did the checking. The 95% interval is ${acc.low}% to ${acc.high}%.</p>
 <p>For each one we compared these with the official record: ${esc(list(check.checks))}.</p>
