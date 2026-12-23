@@ -15,8 +15,8 @@
 // Wording (docs/CONTENT-POLICY.md): what the record says, never an allegation; counts are "found in
 // the meetings we read", never "all"; no private person's name, email, phone or home address.
 import { stateName, displayName, rowsToCsv, type Row } from "./public-site.js";
-import { withheldAs } from "./case-screen.js";
 import { NAME_SCREEN_VERSION, screenTitle } from "./name-screen.js";
+import { SCREEN_MODE } from "./screen-mode.js";
 import { sha256Hex } from "./sources.js";
 import { wilson } from "./trust.js";
 
@@ -355,14 +355,15 @@ export const isResidentComment = (quote: string, title = ""): boolean =>
 
 /**
  * The record's words as we may show them: spaces folded and every name the private-name screen
- * flags masked. A second line only: the data file is public too and must already be clean, and the
- * screen misses names, so a topic's hand check looks for them (.claude/skills/topic-pages).
+ * flags masked (in "names" mode, screen-mode.ts). A second line only: the data file is public too
+ * and must already be clean, and the screen misses names, so a topic's hand check looks for them (.claude/skills/topic-pages).
  * The source marks a removed name in two ways; the page explains one, so both read the same.
  * `reviewed` (the meta file's reviewed_names) are words a reader found not to be a person: the
  * screen does not see them, so a page never says "City of [name withheld]" for a city.
  */
 export function publicText(text: string, reviewed: readonly string[] = []): string {
   let out = foldMarks(text);
+  if (SCREEN_MODE === "full") return out;
   const kept = reviewed.filter((w) => out.includes(w)).sort((a, b) => b.length - a.length);
   // A lower-case token with a digit is never read as a name.
   const token = (i: number) => `x${i}reviewed`;
@@ -394,8 +395,6 @@ export interface ShapedTopic {
   matters: number;
   /** Ids this module's guard left out: they only report a resident's words. */
   resident: string[];
-  /** Ids left out: a private person's case, comment or health seat (case-screen.ts): never shown. */
-  cases: string[];
   /** Contact details in the file, as "id: what": the topic must not be built. */
   contacts: string[];
   /** Ids of quotes over TOPIC_QUOTE_MAX: the topic must not be built. */
@@ -429,7 +428,6 @@ export function shapeTopicRows(
     file_rows: 0,
     matters: 0,
     resident: [],
-    cases: [],
     contacts: [],
     long: [],
     masked: [],
@@ -489,11 +487,6 @@ export function shapeTopicRows(
       if (what) out.contacts.push(`${id}: ${what}`);
     if (isResidentComment(quote, title)) {
       out.resident.push(id);
-      return;
-    }
-    const cls = withheldAs(title, { body }, false);
-    if (cls === "case" || cls === "private") {
-      out.cases.push(id);
       return;
     }
     if (texts.some((t) => show(t) !== foldMarks(t))) out.masked.push(id);
@@ -564,11 +557,6 @@ export async function buildTopicsFile(
       out.notes.push({ id, note: `contact details to remove: ${found.contacts.join(", ")}` });
     const tooLong = `quotes over ${TOPIC_QUOTE_MAX} characters`;
     if (found.long.length) out.notes.push({ id, note: `${tooLong}: ${found.long.join(", ")}` });
-    if (found.cases.length)
-      out.notes.push({
-        id,
-        note: `about a private person (a case, comment or health seat), left out: ${found.cases.join(", ")}`,
-      });
     if (found.resident.length)
       out.notes.push({
         id,

@@ -13,9 +13,14 @@ import {
   type NightlyPackId,
 } from "../nightly-fingerprint.js";
 import { V1_TABLES } from "../release-v1.js";
+import { SCREEN_MODE } from "../screen-mode.js";
 import { sha256Hex } from "../sources.js";
 import { ACTIONS, OUTCOMES, exported, seeded } from "./export-seed.js";
 import lock from "./export-rules.lock.json";
+
+/** The lock's key for a pack: the meetings files have one entry per setting of screen-mode.ts. */
+const lockKey = (pack: NightlyPackId) =>
+  pack === "meetings" ? (`meetings_${SCREEN_MODE}` as const) : pack;
 
 const RULE_SQL = /^SELECT 0 AS n, '([^']+)' AS latest$/;
 
@@ -36,12 +41,12 @@ const hash = async (v: unknown) =>
     16,
   );
 
-const HOW = (pack: string, tables: string[], now: unknown) =>
+const HOW = (pack: string, key: string, tables: string[], now: unknown) =>
   `The public "${pack}" files would change (${tables.join(", ")}), but its rule versions have not, ` +
   "so the nightly job would keep the old files. Bump the version of the rule you changed " +
   "(OUTCOME_READING_VERSION, NAME_SCREEN_VERSION, FINANCE_BLANK_VERSION, AGENDA_CHECK_VERSION; for anything else " +
   `NIGHTLY_EXPORT_RULES.${pack}), then put this in export-rules.lock.json. Do not update the lock ` +
-  `alone, unless you only added a case to this test.\n${JSON.stringify({ [pack]: now }, null, 2)}`;
+  `alone, unless you only added a case to this test.\n${JSON.stringify({ [key]: now }, null, 2)}`;
 
 describe("a changed export rule changes its pack's rule version", () => {
   it("seeds both sides of the gates, so a gate change shows", async () => {
@@ -71,13 +76,14 @@ describe("a changed export rule changes its pack's rule version", () => {
     const tables: Record<string, string> = {};
     for (const t of NIGHTLY_PACKS.find((p) => p.id === pack)!.tables)
       tables[t] = await hash(await exported(db, t));
+    const key = lockKey(pack);
     const now = { rules: ruleVersions(pack), tables };
-    const recorded: { rules: string; tables: Record<string, string> } = lock[pack];
+    const recorded: { rules: string; tables: Record<string, string> } = lock[lockKey(pack)];
     const changed = Object.keys(tables).filter((t) => tables[t] !== recorded.tables[t]);
     if (now.rules === recorded.rules) {
-      expect(changed, HOW(pack, changed, now)).toEqual([]);
+      expect(changed, HOW(pack, key, changed, now)).toEqual([]);
     }
-    const entry = JSON.stringify({ [pack]: now }, null, 2);
+    const entry = JSON.stringify({ [key]: now }, null, 2);
     expect(now, `Record the new version in export-rules.lock.json:\n${entry}`).toEqual(recorded);
   });
 });

@@ -2210,9 +2210,24 @@ export {
   purgeExports,
 } from "./explore-requests.js";
 export type { Mailer } from "./explore-requests.js";
-export { CASE_TITLE_WITHHELD, PRIVATE_TITLE_WITHHELD } from "./case-screen.js";
+export { SCREEN_MODE } from "./screen-mode.js";
+export type { ScreenMode } from "./screen-mode.js";
+export { publicTextSql } from "./public-title.js";
+export {
+  MAX_TAKEDOWN_WORDS,
+  TAKEDOWN_FLOW,
+  TAKEDOWN_MASK,
+  TakedownInputError,
+  addTakedown,
+  liftTakedown,
+  listTakedowns,
+  removeWords,
+  withTakedownsSql,
+} from "./takedowns.js";
+export type { TakedownTarget } from "./takedowns.js";
 export {
   ACCEPTED_NAME_SCREENS,
+  ADDRESS_MASK,
   CONTACT_MASK,
   NAME_MASK,
   NAME_SCREEN_REASONS,
@@ -2223,9 +2238,6 @@ export {
   publicTitleSql,
   screenItemTitle,
   screenMeetingName,
-  isTitleHidden,
-  itemTextRule,
-  screenItemText,
   screenPublicText,
   screenTitle,
 } from "./name-screen.js";

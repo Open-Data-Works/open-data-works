@@ -238,7 +238,7 @@ agendaItems.post("/backfill", async (c) => {
 // POST /admin/agenda-items/name-screen {after_id?, limit?, dry_run?} — the private-name screen
 // (core/src/name-screen.ts, migration 0035): screens stored titles whose screen is missing or not
 // the current rules version and writes title_public (the masked title) and name_screen; `title`
-// is never changed. Idempotent: a second pass screens nothing. ≤ MAX_NAME_SCREEN_PAGE rows a call,
+// is never changed. In "full" mode (core/src/screen-mode.ts) there is nothing to screen. Idempotent: a second pass screens nothing. ≤ MAX_NAME_SCREEN_PAGE rows a call,
 // in id order: repeat with after_id = nextAfterId until null. dry_run counts, writes nothing.
 // Responses carry counts, never titles. GET returns how many items are screened / pending.
 agendaItems.post("/name-screen", async (c) => {
@@ -264,9 +264,6 @@ agendaItems.post("/name-screen", async (c) => {
       dry_run: dryRun,
       count: out.screened,
       flagged: out.flagged,
-      withheld_case: out.withheld.case,
-      withheld_private: out.withheld.private,
-      withheld_applicant: out.withheld.applicant,
       skipped: out.skipped,
     });
     return c.json(out);

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   CATEGORY_LABELS,
   MEETINGS_SHOWN,
@@ -35,6 +35,9 @@ import { buildZip, crc32, ZipError } from "../zip.js";
 import { officialSourceUrl } from "../officials-public.js";
 import { v1ExportPage } from "../release-v1.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+
+// The masking test below is for the "names" setting; screen-mode-full.test.ts has the other.
+vi.mock("../screen-mode.js", () => ({ SCREEN_MODE: "names" }));
 
 type Sqlite = Awaited<ReturnType<typeof migratedD1>>["sqlite"];
 const run = (s: Sqlite, sql: string, ...p: unknown[]) => s.prepare(sql).all(...p);
