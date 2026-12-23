@@ -65,6 +65,8 @@ export interface VerifyJobOptions {
   now?: () => Date;
   /** Waits between two requests to one host; tests pass a no-op. */
   sleep?: (ms: number) => Promise<void>;
+  /** The time by which turns at a site are kept (tests). */
+  clock?: () => number;
   concurrency?: number;
   /** Wall clock for one location; tests shorten it. */
   deadlineMs?: number;
@@ -127,6 +129,7 @@ export async function verifyEssentialsBatch(
   const getter = new PoliteGetter(opts.fetchImpl ?? fetch, {
     userAgent: ESSENTIALS_USER_AGENT,
     ...(opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots }),
+    ...(opts.clock ? { clock: opts.clock } : {}),
   });
   const summary: VerifyJobSummary = {
     queued: 0,

@@ -275,6 +275,7 @@ describe("verifyEssentialsBatch: etiquette and limits", () => {
     await verifyEssentialsBatch(db, mockBucket().bucket, {
       limit: 5,
       fetchImpl,
+      clock: () => 0, // stands still: the whole delay is waited, however slow the machine
       sleep: (ms) => {
         waits.push(ms);
         return Promise.resolve();
