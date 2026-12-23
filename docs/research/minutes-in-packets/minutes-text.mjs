@@ -16,7 +16,7 @@ export function datePattern(iso) {
   const yr = `(?:${y}|${String(y).slice(2)})`;
   return new RegExp(
     // A year that follows must be this one.
-    `\\b${mon} ?0?${d}(?:st|nd|rd|th)?(?!\\d)(?!,? ?(?:19|20)(?!${String(y).slice(2)})\\d\\d)` +
+    `\\b${mon} ?0?${d}(?:st|nd|rd|th)?(?![\\da-z])(?!,? ?(?:19|20)(?!${String(y).slice(2)})\\d\\d)` +
       `|\\b0?${d}(?:st|nd|rd|th)? (?:day )?(?:of )?${mon},? ?${y}\\b` +
       `|\\b0?${m}[/.-]0?${d}[/.-]${yr}\\b`,
     "i",
@@ -33,12 +33,29 @@ const HELD = [
   /\b(?:ayes?|yeas?|nays?|all in favor|unanimous(?:ly)?)\b/i,
 ];
 
+const ANY_DATE = new RegExp(
+  `\\b(?:${MONTHS.join("|")}) \\d{1,2}(?:st|nd|rd|th)?,? \\d{4}\\b|\\b\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}\\b`,
+  "i",
+);
+/** Text that ends in "Approve Minutes from the Board Meeting (", just before a date. */
+const APPROVES = /\b(?:approv\w*|accept\w*|adopt\w*)\b[^.]{0,30}\bminutes\b[^.]{0,60}$/i;
+
+/** Another body's heading (a library board's minutes sit in many packets), unless it is `board`. */
+const OTHER_BODY =
+  /\b(library|planning|zoning|parks?|recreation|housing|airport|school|cemetery|historic\w*|appeals|adjustment|health|ditch|personnel|finance|museum|tourism|arts)\b(?:(?!\b(?:city|town|village|county|township)\b)[^.]){0,30}\b(?:board|commission|committee|council|directors|trustees)\b/i;
+const otherBody = (heading, board) => {
+  const m = OTHER_BODY.exec(heading);
+  return m !== null && !board.toLowerCase().includes(m[1].toLowerCase());
+};
+/** A ruling on a case tells of a past meeting too. */
+const RULING = /\bfindings of fact\b|\bbe it (?:ordered|ordained|resolved)\b/i;
+
 /**
  * The first page (1-based) that opens the minutes of `iso`, or null. The date must be in the top
  * of the page, no later meeting's date before it (that is the packet's own heading), and two kinds
  * of past-tense meeting words, or one with the word "minutes" in the top, must follow.
  */
-export function findMinutesPage(pages, iso, packetIso) {
+export function findMinutesPage(pages, iso, packetIso, board = "") {
   const date = datePattern(iso);
   const packet = datePattern(packetIso);
   for (let i = 0; i < pages.length; i++) {
@@ -49,6 +66,9 @@ export function findMinutesPage(pages, iso, packetIso) {
     const own = packet.exec(top);
     // "Minutes of May 7" on the packet's own agenda or a cover memo comes after its own date.
     if (own && own.index < at.index) continue;
+    // A line that approves this date's minutes, under another date's heading: that other meeting's.
+    if (ANY_DATE.test(top.slice(0, at.index)) && APPROVES.test(top.slice(0, at.index))) continue;
+    if (RULING.test(top) || otherBody(top.slice(0, at.index + at[0].length + 80), board)) continue;
     const says = /\bminutes\b/i.test(top);
     // An agenda line "approve the minutes of May 7" is about the minutes, not the minutes.
     const about =

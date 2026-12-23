@@ -46,7 +46,13 @@ const load = (f, d) =>
 const save = (f, v) => writeFileSync(join(out, f), JSON.stringify(v, null, 1));
 const { rows } = JSON.parse(readFileSync(sampleFile, "utf8"));
 const results = load("results.json", {});
+const NEVER = /(^|\.)(legistar1?|granicus)\.com$/i;
+/** Every CivicClerk tenant is one service: a refusal by one ends them all. */
+const service = (host) =>
+  /(^|\.)civicclerk\.com$/i.test(host) ? "civicclerk.com" : host.replace(/^www\./, "");
 const { politeFetch, stoppedHosts, robotsLog } = createPoliteFetcher({
+  serviceOf: service,
+  neverAsk: (host) => NEVER.test(host),
   maxBytes: 100_000_000,
   minDelayMs: 2000,
   stopOnRefusal: true,
@@ -54,21 +60,11 @@ const { politeFetch, stoppedHosts, robotsLog } = createPoliteFetcher({
 });
 const robots = load("robots.json", {});
 
-const NEVER = /(^|\.)(legistar1?|granicus)\.com$/i;
-/** Every CivicClerk tenant is one service: a refusal by one ends them all. */
-const service = (url) => {
-  const h = new URL(url).host;
-  return h.endsWith("civicclerk.com") ? "civicclerk.com" : h.replace(/^www\./, "");
-};
-const stoppedServices = () =>
-  new Set(Object.keys(stoppedHosts()).map((h) => service(`https://${h}/`)));
-
 async function get(url, cost) {
-  if (NEVER.test(new URL(url).host)) return { outcome: "never_asked" };
-  if (stoppedServices().has(service(url))) return { outcome: "host_stopped" };
   const r = await politeFetch(url);
-  if (!["host_stopped", "robots", "robots_crawl_delay"].includes(r.outcome)) cost.fetches++;
-  if (r.body) cost.bytes += r.body.length;
+  if (!["host_stopped", "never_asked", "robots", "robots_crawl_delay"].includes(r.outcome))
+    cost.fetches++;
+  cost.bytes += r.body?.length ?? r.bytes ?? 0;
   save("stopped.json", stoppedHosts());
   save("robots.json", Object.assign(robots, robotsLog()));
   return r;
@@ -118,15 +114,21 @@ async function one(row) {
     const seen = { meeting_id: next.meeting_id, date: next.date };
     looked.push(seen);
     let done = false;
+    let cut = false;
     for (const url of await packetUrls(row, next, cost)) {
       const r = await get(url, cost);
       Object.assign(seen, { url, outcome: r.outcome });
+      if (["too_large", "no_answer"].includes(r.outcome)) cut = true;
       if (r.outcome !== "fetched") continue;
       const pages = pdfPages(r.body, tmp);
       Object.assign(seen, { mb: +(r.body.length / 1e6).toFixed(1), pages: pages.length });
-      if (pages.length === 0) seen.outcome = "not_pdf_text";
+      if (pages.length === 0) {
+        // Some sites answer ?packet=true with a web page; the plain agenda is the next address.
+        seen.outcome = "not_pdf_text";
+        continue;
+      }
       seen.scanned = scannedPages(pages);
-      const hit = findMinutesPage(pages, row.date, next.date);
+      const hit = findMinutesPage(pages, row.date, next.date, `${row.board} ${row.name}`);
       if (hit) {
         const last = Math.min(pages.length, hit.page + 1);
         try {
@@ -155,7 +157,7 @@ async function one(row) {
           ...cost,
         };
       }
-      done = true;
+      done = !cut;
       break;
     }
     rmSync(tmp, { force: true });
@@ -175,7 +177,7 @@ async function one(row) {
 const queues = new Map();
 for (const row of rows) {
   if (results[row.meeting_id]) continue;
-  const key = row.next.length ? service(row.next[0].agenda_url) : "none";
+  const key = row.next.length ? service(new URL(row.next[0].agenda_url).host) : "none";
   queues.set(key, [...(queues.get(key) ?? []), row]);
 }
 const waiting = [...queues.values()].sort((a, b) => b.length - a.length);

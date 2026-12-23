@@ -11,6 +11,7 @@ let tree: ReturnType<typeof buildScriptTree>;
 let site: Server;
 let base = "";
 let robotsStatus = 200;
+let robotsBody = "";
 let hits: string[] = [];
 
 beforeAll(async () => {
@@ -19,7 +20,18 @@ beforeAll(async () => {
     hits.push(req.url ?? "");
     if (req.url === "/robots.txt") {
       res.statusCode = robotsStatus;
-      return void res.end("User-agent: *\nAllow: /\n");
+      return void res.end(robotsBody);
+    }
+    if (req.url === "/away") {
+      res.writeHead(302, {
+        location: `http://localhost:${(site.address() as AddressInfo).port}/b`,
+      });
+      return void res.end();
+    }
+    if (req.url === "/broken403") {
+      res.writeHead(403, { "content-length": "1000" });
+      res.write("Forb");
+      return void setTimeout(() => res.destroy(), 50);
     }
     const status = /^\/(\d{3})/.exec(req.url ?? "")?.[1];
     if (status) res.statusCode = Number(status);
@@ -33,6 +45,7 @@ beforeAll(async () => {
 beforeEach(() => {
   hits = [];
   robotsStatus = 200;
+  robotsBody = "User-agent: *\nAllow: /\n";
 });
 
 afterAll(() => {
@@ -84,6 +97,30 @@ describe("politeFetch, stopOnRefusal", { timeout: 30_000 }, () => {
     expect(r.outcomes).toEqual(["host_stopped", "host_stopped"]);
     expect(hits).toEqual(["/robots.txt"]);
     expect(Object.values(r.robots)).toMatchObject([{ status: 403 }]);
+  });
+
+  it("stops when a bot wall answers in place of robots.txt", async () => {
+    robotsBody = "<html><title>Just a moment...</title></html>";
+    const r = await run(["/a"], "{ stopOnRefusal: true }");
+    expect(r.outcomes).toEqual(["host_stopped"]);
+    expect(hits).toEqual(["/robots.txt"]);
+  });
+
+  it("counts a 403 whose page breaks off as a refusal", async () => {
+    const r = await run(["/broken403", "/a"], "{ stopOnRefusal: true }");
+    expect(r.outcomes).toEqual(["wall_403", "host_stopped"]);
+  });
+
+  it("holds neverAsk and serviceOf on a redirect to another host", async () => {
+    const never = await run(
+      ["/away"],
+      '{ stopOnRefusal: true, neverAsk: (h) => h.startsWith("localhost") }',
+    );
+    expect(never.outcomes).toEqual(["never_asked"]);
+    expect(hits).toEqual(["/robots.txt", "/away"]);
+    const one = await run(["/403", "/away"], '{ stopOnRefusal: true, serviceOf: () => "one" }');
+    expect(one.outcomes).toEqual(["wall_403", "host_stopped"]);
+    expect(Object.keys(one.stopped)).toEqual(["one"]);
   });
 
   it("does not ask a host an earlier run was refused by, robots.txt included", async () => {
