@@ -173,7 +173,7 @@ describe("money", () => {
       basis: "reported",
       headline: "Took in $1.31 billion, spent $1.18 billion",
       period: "Year ended Dec 31, 2023",
-      source: { label: "U.S. Census (zip, 4 MB)" },
+      source: { label: "U.S. Census (zip, 4 MB)" }, // pr-gate: allow
     });
     expect(r.card!.citation).toMatch(
       /^City of Daphne took in \$1,308,150,000 and spent \$1,182,578,000 in the year ended Dec 31, 2023\. Source: /,

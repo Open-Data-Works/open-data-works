@@ -11,13 +11,18 @@
  * statement here reads that one row (idx_flow_runs_subject). Taking it is a single INSERT, which
  * D1 runs one at a time, so of two starts at the same moment one wins.
  *
+ * The fact finder has a marker of its own (subject `facts`): it asks no platform, so it neither waits
+ * for a load nor blocks one, but two of it at once would load D1 twice as much as it promises.
+ *
  * A child script that takes it sends its parent's id, so both hold the one marker, and such a
  * child keeps it alive when its parent is killed.
  * @module
  */
 
 export const RUN_MARKER_FLOW = "run_marker";
-const SUBJECT = "platforms";
+/** What a marker guards; each has one run at a time. */
+export const RUN_MARKER_SUBJECTS = ["platforms", "facts"] as const;
+export type RunMarkerSubject = (typeof RUN_MARKER_SUBJECTS)[number];
 /** Every value `flow_runs.status` takes for this flow. */
 export const RUN_MARKER_STATUSES = ["running", "ended"] as const;
 const [RUNNING, ENDED] = RUN_MARKER_STATUSES;
@@ -56,7 +61,9 @@ export function parseRunMarker(body: unknown): RunMarkerInput | { error: string 
   return { runId, script };
 }
 
-const NEWEST = `(SELECT id FROM flow_runs WHERE flow = '${RUN_MARKER_FLOW}' AND subject_id = '${SUBJECT}'
+const newest = (
+  subject: RunMarkerSubject,
+) => `(SELECT id FROM flow_runs WHERE flow = '${RUN_MARKER_FLOW}' AND subject_id = '${subject}'
    ORDER BY id DESC LIMIT 1)`;
 
 /**
@@ -68,7 +75,9 @@ export async function holdRunMarker(
   db: D1Database,
   input: RunMarkerInput,
   now: Date,
+  subject: RunMarkerSubject = "platforms",
 ): Promise<RunMarkerAnswer> {
+  const NEWEST = newest(subject);
   const at = now.toISOString();
   const cutoff = new Date(now.getTime() - RUN_MARKER_EXPIRY_MINUTES * 60_000).toISOString();
   // Past its expiry too: while its row is the newest, nobody took the marker since.
@@ -82,7 +91,7 @@ export async function holdRunMarker(
   await db
     .prepare(
       `INSERT INTO flow_runs (flow, subject_id, status, method, detail, ran_at)
-         SELECT '${RUN_MARKER_FLOW}', '${SUBJECT}', '${RUNNING}', ?1, ?2, ?3
+         SELECT '${RUN_MARKER_FLOW}', '${subject}', '${RUNNING}', ?1, ?2, ?3
          WHERE NOT EXISTS (SELECT 1 FROM flow_runs
                            WHERE id = ${NEWEST}
                              AND ((status = '${RUNNING}' AND ran_at > ?4)
@@ -112,11 +121,16 @@ export async function holdRunMarker(
 }
 
 /** Ends this run. False when it does not hold the marker: there is nothing to end. */
-export async function endRunMarker(db: D1Database, runId: string, now: Date): Promise<boolean> {
+export async function endRunMarker(
+  db: D1Database,
+  runId: string,
+  now: Date,
+  subject: RunMarkerSubject = "platforms",
+): Promise<boolean> {
   const row = await db
     .prepare(
       `UPDATE flow_runs SET status = '${ENDED}', ran_at = ?1
-       WHERE id = ${NEWEST} AND status = '${RUNNING}' AND json_extract(detail, '$.runId') = ?2
+       WHERE id = ${newest(subject)} AND status = '${RUNNING}' AND json_extract(detail, '$.runId') = ?2
        RETURNING id`,
     )
     .bind(now.toISOString(), runId)

@@ -13,13 +13,26 @@
 // roll calls and rosters carry) and names right behind an official title are not private.
 // It errs toward masking where the evidence is thin; the benchmark in docs/benchmarks reports
 // how often that is wrong in each direction.
+//
+// Cases about private people (code enforcement, tax appeals, variance applicants, ...) are not
+// left to these rules alone: case-screen.ts withholds the whole title by class (screenItemTitle).
+import {
+  CASE_TITLE_WITHHELD,
+  PRIVATE_TITLE_WITHHELD,
+  isPartyMeeting,
+  partyMeetingName,
+  possiblePerson,
+  titleClass,
+  withheldAs,
+  type TitleClass,
+  type TitleContext,
+} from "./case-screen.js";
+import { isTitleHidden } from "./public-title.js";
 import { isKnownWord } from "./fact-finder.js";
 
-/** Bump with any change to the rules, so stored screens are told apart and re-run. */
-export const NAME_SCREEN_VERSION = "names-v2";
 export const NAME_MASK = "[name withheld]";
-/** What a public surface shows for a title whose screen is missing or out of date. */
-export const TITLE_UNDER_REVIEW = "[title under review]";
+export const CONTACT_MASK = "[contact withheld]";
+export const PLATE_MASK = "[plate withheld]";
 
 export const NAME_SCREEN_REASONS = [
   "context", // a phrase right before the name ("Appeal of", "Applicant:")
@@ -672,16 +685,123 @@ function pairedFirstName(all: Tok[], idx: number, anyGiven: boolean): Tok | null
   return name;
 }
 
-// ---------------------------------------------------------------- SQL
+// ---------------------------------------------------------------- phones, emails, plates
+
+const EMAIL_RE = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+/** A ten-digit phone number standing alone: not a piece of a parcel, budget or file number. */
+const PHONE_RE =
+  /(?<![\w./-])(?:\+?1[-. ])?(?:\(\d{3}\)\s?|\d{3}[-. ])\d{3}[-. –]\d{4}(?:\s?x\d{1,6})?(?![\w-]|\.\d)/g;
+/** The value is checked to be capitals and digits by the caller: only the lead ignores case. */
+const PLATE_RE =
+  /\b((?:licen[sc]e\s+(?:plate|tag)|plate|tag)\s*(?:(?:no\.?|number|#)\s*)?:?\s*)(?=[A-Z0-9 -]{0,8}\d)[A-Z0-9]{2,4}[- ]?[A-Z0-9]{2,4}\b/gi;
+const PLATE_LEAD_RE = /licen[sc]e|#|no\b|number/i;
+
+/** Masks phone numbers, email addresses and vehicle plates. */
+export function maskContacts(text: string): string {
+  return text
+    .replace(EMAIL_RE, CONTACT_MASK)
+    .replace(PHONE_RE, CONTACT_MASK)
+    .replace(PLATE_RE, (all, lead: string) =>
+      PLATE_LEAD_RE.test(lead) && !/[a-z]/.test(all.slice(lead.length))
+        ? `${lead}${PLATE_MASK}`
+        : all,
+    );
+}
+
+// ---------------------------------------------------------------- the whole screen of one item
+
+export interface ItemTitleScreen {
+  /** What title_public stores: null when the title may show as it is. */
+  titlePublic: string | null;
+  /** The class that withheld the whole title, when one did. */
+  withheld: Exclude<TitleClass, "other"> | null;
+  /** Whether a phone, email or plate was masked. */
+  contacts: boolean;
+  names: NameScreenResult;
+}
+
+/** The class rule, then the name rules and the contact masks: what may show for one item. */
+export function screenItemTitle(
+  title: string,
+  ctx: TitleContext,
+  officials?: ReadonlySet<string>,
+): ItemTitleScreen {
+  const names = screenTitle(title, officials);
+  const withheld = withheldAs(title, ctx, names.flagged);
+  if (withheld) {
+    const titlePublic = withheld === "private" ? PRIVATE_TITLE_WITHHELD : CASE_TITLE_WITHHELD;
+    return { titlePublic, withheld, contacts: false, names };
+  }
+  const masked = maskContacts(names.masked);
+  return {
+    titlePublic: masked === title ? null : masked,
+    withheld: null,
+    contacts: masked !== names.masked,
+    names,
+  };
+}
 
 /**
- * The title a public surface shows for an agenda_items row (alias `alias`): the screened title
- * when the row's screen is current, otherwise a placeholder. Fails closed: an item the loader has
- * just inserted or changed (a trigger clears its screen) is never shown raw. Every published read
- * of agenda_items.title goes through this.
+ * Other text copied from a platform that a public surface prints as it is (a meeting's title, an
+ * item's section, action or motion): the same name rules and contact masks, applied on read.
  */
-export function publicTitleSql(alias: string): string {
-  if (!/^[a-z_][a-z0-9_]*$/i.test(alias)) throw new Error(`bad alias ${alias}`);
-  return `CASE WHEN ${alias}.name_screen = '${NAME_SCREEN_VERSION}'
-       THEN COALESCE(${alias}.title_public, ${alias}.title) ELSE '${TITLE_UNDER_REVIEW}' END`;
+export function screenPublicText<T extends string | null>(text: T): T {
+  return (text === null ? null : maskContacts(screenTitle(text).masked)) as T;
 }
+
+/** What says how an item's other text (section, file number, action, motion) may show. */
+export interface ItemTextRule {
+  /** The item shows no title, or sits on a case docket: nothing else of it shows either. */
+  docket: boolean;
+  /** The item is about one applicant: other text shows only when it can name nobody. */
+  applicant: boolean;
+}
+
+/** The rule for an item's other text, from its shown title and its meeting and section. */
+export function itemTextRule(shownTitle: string, ctx: TitleContext): ItemTextRule {
+  const cls = isTitleHidden(shownTitle) ? "case" : titleClass(shownTitle, ctx);
+  return { docket: cls === "case" || cls === "private", applicant: cls === "applicant" };
+}
+
+/** An item's other text as a public surface may show it: null, or with names and contacts masked. */
+export function screenItemText(text: string | null, rule: ItemTextRule): string | null {
+  if (text === null || rule.docket) return null;
+  const r = screenTitle(text);
+  if (rule.applicant && (r.flagged || possiblePerson(text))) return null;
+  return withheldAs(text, {}, r.flagged) ? null : maskContacts(r.masked);
+}
+
+/** Words of a board's own name: "Jane Roe Public Library Board" is a board, not a person. */
+const BODY_WORD_RE =
+  /\b(?:board|committee|commission|council|trustees|authority|association|coalition|library|group|fund|district|school)\b/i;
+const BODY_NAME_MAX_CHARS = 80;
+
+/**
+ * A meeting's title or body. Pass the other of the two as `other`: when either says the meeting
+ * hears cases or applicants, a part that may name one is dropped (null when nothing is left).
+ * Otherwise as screenPublicText, but a board named after someone keeps its name.
+ */
+export function screenMeetingName(text: string | null, other: string | null = null): string | null {
+  if (text === null) return null;
+  if (isPartyMeeting(text, other)) {
+    const name = partyMeetingName(text);
+    return name === null ? null : maskContacts(screenTitle(name).masked);
+  }
+  const r = screenTitle(text);
+  // Only a bare name: "Hearing, Jane Roe, 12 Elm Street" has a tail the board's name has not.
+  const board =
+    text.length <= BODY_NAME_MAX_CHARS &&
+    !/[,;:|\d]|\s[-–—]\s/.test(text) &&
+    BODY_WORD_RE.test(text) &&
+    r.reasons.every((k) => k === "first_name" || k === "initial");
+  return maskContacts(board ? text : r.masked);
+}
+
+export {
+  ACCEPTED_NAME_SCREENS,
+  NAME_SCREEN_VERSION,
+  TITLE_UNDER_REVIEW,
+  isTitleHidden,
+  meetingNamesSql,
+  publicTitleSql,
+} from "./public-title.js";

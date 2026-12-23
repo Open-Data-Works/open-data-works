@@ -19,7 +19,14 @@ import {
   type DirectoryAnswer,
 } from "./directory-answers.js";
 import { WEBSITE_RESEARCH_FLOW } from "./website-research.js";
-import { publicTitleSql } from "./name-screen.js";
+import { outcomeSentence } from "./agenda-outcome.js";
+import {
+  itemTextRule,
+  publicTitleSql,
+  screenItemText,
+  screenMeetingName,
+  type ItemTextRule,
+} from "./name-screen.js";
 
 /** Receipt kinds served from D1; pilot rows (`evidence`) come from the bundled evidence files. */
 export const RECEIPT_KINDS = ["meeting", "agenda-item", "vote", "evidence", "search"] as const;
@@ -160,8 +167,8 @@ function meetingOf(r: Row): ReceiptMeeting {
   return {
     id: num(r["m_id"]),
     platform: text(r["m_platform"]),
-    body: str(r["m_body"]),
-    title: str(r["m_title"]),
+    body: screenMeetingName(str(r["m_body"]), str(r["m_title"])),
+    title: screenMeetingName(str(r["m_title"]), str(r["m_body"])),
     date: text(r["m_date"]),
     time: str(r["m_time"]),
     cancelled: num(r["m_cancelled"]) === 1,
@@ -233,7 +240,10 @@ export async function meetingReceipt(db: D1Database, id: number): Promise<Meetin
     snapshot: snapshotFromPrefixed(r),
     documents: rows(docs).map((d) => ({
       kind: text(d["kind"]),
-      label: str(d["label"]),
+      label: screenItemText(
+        str(d["label"]),
+        itemTextRule("", { body: str(r["m_body"]), meetingTitle: str(r["m_title"]) }),
+      ),
       url: text(d["url"]),
     })),
     handChecks: rows(checks).map((c) => ({
@@ -260,6 +270,8 @@ export interface ReceiptAgendaItem {
   matterType: string | null;
   action: string | null;
   outcome: string | null;
+  /** The outcome in words, read beside the action even where the action itself may not show. */
+  outcomeText: string | null;
   outcomeRaw: string | null;
   supersededAt: string | null;
   firstSeenAt: string;
@@ -287,18 +299,31 @@ export interface AgendaItemReceipt {
   }[];
 }
 
+/** How this item's other text may show (rows read with ITEM_COLUMNS and MEETING_COLUMNS). */
+function textRuleOf(r: Row): ItemTextRule {
+  return itemTextRule(text(r["i_title"]), {
+    body: str(r["m_body"]),
+    meetingTitle: str(r["m_title"]),
+    section: str(r["i_section"]),
+  });
+}
+
 function itemOf(r: Row): ReceiptAgendaItem {
+  // A withheld title takes the item's other platform text with it (it repeats the name).
+  const rule = textRuleOf(r);
+  const shown = (v: unknown) => screenItemText(str(v), rule);
   return {
     id: num(r["i_id"]),
     platform: text(r["i_platform"]),
     itemNumber: str(r["i_number"]),
-    section: str(r["i_section"]),
+    section: shown(r["i_section"]),
     title: text(r["i_title"]),
-    matterFile: str(r["i_matter_file"]),
+    matterFile: shown(r["i_matter_file"]),
     matterType: str(r["i_matter_type"]),
-    action: str(r["i_action"]),
+    action: shown(r["i_action"]),
     outcome: str(r["i_outcome"]),
-    outcomeRaw: str(r["i_outcome_raw"]),
+    outcomeText: outcomeSentence(str(r["i_outcome"]), str(r["i_action"])),
+    outcomeRaw: shown(r["i_outcome_raw"]),
     supersededAt: str(r["i_superseded_at"]),
     firstSeenAt: text(r["i_first_seen"]),
     updatedAt: text(r["i_updated"]),
@@ -404,7 +429,7 @@ export async function voteReceipt(db: D1Database, id: number): Promise<VoteRecei
       vote: text(r["v_vote"]),
       voteRaw: str(r["v_raw"]),
       motionSeq: num(r["v_seq"]),
-      motion: str(r["v_motion"]),
+      motion: screenItemText(str(r["v_motion"]), textRuleOf(r)),
       attribution: str(r["v_attr"]),
       sourceVendorItemId: str(r["v_source_item"]),
       updatedAt: text(r["v_updated"]),

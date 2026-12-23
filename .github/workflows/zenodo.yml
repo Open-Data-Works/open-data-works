@@ -10,6 +10,10 @@ on:
         description: "Deposit even if the data is unchanged since the last deposit"
         type: boolean
         default: false
+      build_date:
+        description: "Dated build to deposit (YYYY-MM-DD; empty = the newest). Must have a recorded privacy check"
+        type: string
+        default: ""
 
 concurrency:
   group: zenodo-deposit
@@ -40,7 +44,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo build --filter=@gap-map/core
       - name: Deposit
+        env:
+          BUILD_DATE: ${{ inputs.build_date }}
         run: |
+          # Refused unless projects/gap-map/privacy-checks.json records a passing privacy check of the
+          # exact build (--force does not bypass it).
           FORCE=""
           if [ "${{ inputs.force }}" = "true" ]; then FORCE="--force"; fi
-          node projects/gap-map/scripts/zenodo-deposit.mjs $FORCE
+          node projects/gap-map/scripts/zenodo-deposit.mjs $FORCE ${BUILD_DATE:+--build-date "$BUILD_DATE"}
