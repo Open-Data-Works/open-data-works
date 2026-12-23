@@ -29,6 +29,8 @@ const WALL_SCAN_BYTES = 65_536;
  * a host, its robots.txt included, ends that host. Every later URL on it, queued or new, answers
  * `host_stopped` and sends nothing. `stopped` seeds the list from an earlier run, so a resumed run
  * does not ask again; `stoppedHosts()` and `robotsLog()` are what a run should save.
+ * `stopList` (lib/stop-list.mjs) shares the list with other commands. A `host_stopped` answer
+ * carries `stoppedBy`, the status of that first refusal.
  * `serviceOf(host)` names what one refusal ends when many hosts are one service (every tenant of a
  * vendor); `neverAsk(host)` true answers `never_asked`. Both hold on every redirect hop too. (On
  * 2026-12-23 readers told to stop at a refusal went on; a rule in code cannot be missed.)
@@ -39,6 +41,7 @@ export function createPoliteFetcher({
   stopOnRefusal = false,
   stopped = {},
   serviceOf = (host) => host,
+  stopList = null,
   neverAsk = () => false,
 } = {}) {
   /** service (a host, by default) -> {status, url, at}: those that refused us. */
@@ -47,8 +50,10 @@ export function createPoliteFetcher({
   const robotsSeen = new Map();
   const stop = (url, status) => {
     const service = serviceOf(new URL(url).host);
-    if (stopOnRefusal && !stops.has(service))
-      stops.set(service, { status, url, at: new Date().toISOString() });
+    if (!stopOnRefusal || stops.has(service)) return;
+    const why = { status, url, at: new Date().toISOString() };
+    stops.set(service, why);
+    stopList?.add(service, why);
   };
   const robotsByOrigin = new Map();
   const lastHit = new Map();
@@ -143,11 +148,18 @@ export function createPoliteFetcher({
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const origin = new URL(url).origin;
       const step = await exclusive(origin, async () => {
-        const refused = () => stopOnRefusal && stops.has(serviceOf(new URL(url).host));
+        const refused = () => {
+          if (!stopOnRefusal) return null;
+          const service = serviceOf(new URL(url).host);
+          const why = stops.get(service) ?? stopList?.get(service);
+          return why ? { outcome: "host_stopped", stoppedBy: why.status, finalUrl: url } : null;
+        };
         if (neverAsk(new URL(url).host)) return { done: { outcome: "never_asked", finalUrl: url } };
-        if (refused()) return { done: { outcome: "host_stopped", finalUrl: url } };
+        const before = refused();
+        if (before) return { done: before };
         const robots = await robotsFor(origin);
-        if (refused()) return { done: { outcome: "host_stopped", finalUrl: url } };
+        const atRobots = refused();
+        if (atRobots) return { done: atRobots };
         if (robots.failure) return { done: { outcome: robots.failure } };
         if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { done: { outcome: "robots_crawl_delay" } };
         if (!allowed(robots, url))
@@ -155,7 +167,8 @@ export function createPoliteFetcher({
         const wait = (lastHit.get(origin) ?? 0) + Math.max(robots.delayMs, minDelayMs) - Date.now();
         if (wait > 0) await sleep(wait);
         // Another origin of the same service may have been refused while this one waited.
-        if (refused()) return { done: { outcome: "host_stopped", finalUrl: url } };
+        const meanwhile = refused();
+        if (meanwhile) return { done: meanwhile };
         const res = await raw(url, "text/html,application/pdf,application/json,*/*;q=0.8");
         lastHit.set(origin, Date.now());
         // Judged inside the queue, so a request already waiting for this host is not sent.

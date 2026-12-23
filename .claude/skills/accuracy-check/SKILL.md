@@ -35,6 +35,10 @@ $H tally  --dir $D --a a.json --b b.json --third t.json \
 node projects/gap-map/scripts/release-v1-docs.mjs     # regenerate TRUST.md and /accuracy
 ```
 
+A page re-read by hand goes through `scripts/check-fetch.mjs`. A host that refuses once (401, 403, 429
+or a wall page, robots.txt included) answers `host_stopped` to every later command for a day: judge
+that row "could not check" and go on. Never ask the host another way.
+
 - **Seed:** the date (YYYYMMDD). Each type keeps its historical key (`SEED_KEYS`), so the same seed
   reproduces an earlier draw: essentials (seed 20261220) and websites (seed 20261219) were
   reproduced on D1 when the harness was built.

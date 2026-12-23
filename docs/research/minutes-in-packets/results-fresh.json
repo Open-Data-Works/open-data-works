@@ -1,0 +1,4308 @@
+{
+  "as_of": "2026-12-23",
+  "seed": 20261230,
+  "drawn": "places 461 on, known cases left out",
+  "check_seed": 20261232,
+  "packets": 1,
+  "controls": { "asked": 12, "caught": 12 },
+  "readers": 2,
+  "agreed": 72,
+  "rows": [
+    {
+      "meeting_id": 90308,
+      "government_id": "194760",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 258257,
+      "government_id": "135227",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 3.4,
+      "url": "https://www.cityofllano.com/AgendaCenter/ViewFile/Agenda/_09082026-1542?packet=true",
+      "page": 5,
+      "in_meeting_id": 258256,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 181910,
+      "government_id": "135086",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.6
+    },
+    {
+      "meeting_id": 211879,
+      "government_id": "160914",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.4
+    },
+    {
+      "meeting_id": 267273,
+      "government_id": "166507",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 1.4
+    },
+    {
+      "meeting_id": 220895,
+      "government_id": "169142",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 70.0,
+      "url": "https://www.olivettemo.com/AgendaCenter/ViewFile/Agenda/_06232026-1581?packet=true",
+      "page": 326,
+      "in_meeting_id": 220894,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 298937,
+      "government_id": "184122",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 90.2
+    },
+    {
+      "meeting_id": 255949,
+      "government_id": "102203",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 193162,
+      "government_id": "164640",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 384300,
+      "government_id": "161556",
+      "platform": "civicclerk",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 100.0
+    },
+    {
+      "meeting_id": 776205,
+      "government_id": "183920",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 392775,
+      "government_id": "129320",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 63.8,
+      "url": "https://brandonms.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3838,plainText=false)",
+      "page": 7,
+      "in_meeting_id": 392779,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 132611,
+      "government_id": "173383",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 32.2,
+      "url": "https://www.ardmorecity.org/AgendaCenter/ViewFile/Agenda/_06012026-1927?packet=true",
+      "page": 6,
+      "in_meeting_id": 132610,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 159190,
+      "government_id": "175855",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.4
+    },
+    {
+      "meeting_id": 262116,
+      "government_id": "168919",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 86233,
+      "government_id": "113382",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 68129,
+      "government_id": "129434",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 221364,
+      "government_id": "170063",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 8.2
+    },
+    {
+      "meeting_id": 168747,
+      "government_id": "194818",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 811187,
+      "government_id": "167108",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 2.0,
+      "url": "https://madisonchartertwpmi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=195,plainText=false)",
+      "page": 3,
+      "in_meeting_id": 811188,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 761419,
+      "government_id": "172523",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.5
+    },
+    {
+      "meeting_id": 102570,
+      "government_id": "102009",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 3.2
+    },
+    {
+      "meeting_id": 256959,
+      "government_id": "207948",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 801558,
+      "government_id": "166461",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 2.0
+    },
+    {
+      "meeting_id": 109350,
+      "government_id": "112854",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 446402,
+      "government_id": "166406",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 758570,
+      "government_id": "100237",
+      "platform": "agendacenter",
+      "status": "no_later_agenda",
+      "fetches": 0,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 174373,
+      "government_id": "113742",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 1.7
+    },
+    {
+      "meeting_id": 177763,
+      "government_id": "166557",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 383615,
+      "government_id": "161677",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 62.0
+    },
+    {
+      "meeting_id": 156269,
+      "government_id": "168837",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 1.5
+    },
+    {
+      "meeting_id": 56733,
+      "government_id": "177137",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 265975,
+      "government_id": "127973",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 755721,
+      "government_id": "205474",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 3.0,
+      "url": "https://nacogdochestx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1472,plainText=false)",
+      "page": 5,
+      "in_meeting_id": 755725,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 217902,
+      "government_id": "183852",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 211663,
+      "government_id": "183830",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 1.4
+    },
+    {
+      "meeting_id": 175455,
+      "government_id": "136103",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 34.6
+    },
+    {
+      "meeting_id": 125687,
+      "government_id": "207872",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 4.9,
+      "url": "https://cityoflockport.net/AgendaCenter/ViewFile/Agenda/_07012026-1534?packet=true",
+      "page": 5,
+      "in_meeting_id": 125686,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 436160,
+      "government_id": "166502",
+      "platform": "agendacenter",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 237088,
+      "government_id": "166561",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 162436,
+      "government_id": "113481",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 117753,
+      "government_id": "106744",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.5
+    },
+    {
+      "meeting_id": 786772,
+      "government_id": "109726",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 28387,
+      "government_id": "167653",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 1.4
+    },
+    {
+      "meeting_id": 735850,
+      "government_id": "191593",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 20.7
+    },
+    {
+      "meeting_id": 103580,
+      "government_id": "128144",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 796329,
+      "government_id": "189920",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 388015,
+      "government_id": "202738",
+      "platform": "civicclerk",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 100.0
+    },
+    {
+      "meeting_id": 218912,
+      "government_id": "127959",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.6
+    },
+    {
+      "meeting_id": 119376,
+      "government_id": "166540",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.4
+    },
+    {
+      "meeting_id": 49809,
+      "government_id": "166601",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 2.0,
+      "url": "https://midlandmi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3252,plainText=false)",
+      "page": 5,
+      "in_meeting_id": 49816,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 265831,
+      "government_id": "166568",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.4
+    },
+    {
+      "meeting_id": 194569,
+      "government_id": "194852",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 787241,
+      "government_id": "219828",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 60.9
+    },
+    {
+      "meeting_id": 208129,
+      "government_id": "168609",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 3972,
+      "government_id": "104722",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 2.0
+    },
+    {
+      "meeting_id": 88794,
+      "government_id": "225632",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 82.5,
+      "url": "https://www.pittsfield-mi.gov/AgendaCenter/ViewFile/Agenda/_06102026-997?packet=true",
+      "page": 4,
+      "in_meeting_id": 88793,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 762898,
+      "government_id": "115024",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 22.5,
+      "url": "https://www.co.door.wi.gov/AgendaCenter/ViewFile/Agenda/_07282026-2129?packet=true",
+      "page": 4,
+      "in_meeting_id": 762897,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 816056,
+      "government_id": "162118",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 44.9
+    },
+    {
+      "meeting_id": 258438,
+      "government_id": "130734",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 797952,
+      "government_id": "101435",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 799647,
+      "government_id": "171066",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 27.4
+    },
+    {
+      "meeting_id": 210365,
+      "government_id": "205413",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.7
+    },
+    {
+      "meeting_id": 140798,
+      "government_id": "175920",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 4.4
+    },
+    {
+      "meeting_id": 253894,
+      "government_id": "194645",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 801883,
+      "government_id": "113637",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 12.8,
+      "url": "https://mercedestx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=287,plainText=false)",
+      "page": 5,
+      "in_meeting_id": 801884,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 340411,
+      "government_id": "132380",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 787169,
+      "government_id": "185828",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 737401,
+      "government_id": "109689",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 52.8
+    },
+    {
+      "meeting_id": 33869,
+      "government_id": "172263",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 448963,
+      "government_id": "123089",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 54209,
+      "government_id": "173719",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 211988,
+      "government_id": "183676",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 238567,
+      "government_id": "166552",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 811440,
+      "government_id": "177005",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 49665,
+      "government_id": "168729",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 76244,
+      "government_id": "175829",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 74.3,
+      "url": "https://www.gallatintn.gov/AgendaCenter/ViewFile/Agenda/_06232026-971?packet=true",
+      "page": 9,
+      "in_meeting_id": 76243,
+      "check": "blind",
+      "verdict": "wrong_date",
+      "kept": false
+    },
+    {
+      "meeting_id": 237413,
+      "government_id": "134439",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 166151,
+      "government_id": "135078",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 192730,
+      "government_id": "166569",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 378783,
+      "government_id": "248441",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 73395,
+      "government_id": "109141",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 29.6
+    },
+    {
+      "meeting_id": 33797,
+      "government_id": "172263",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 810827,
+      "government_id": "177673",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.4
+    },
+    {
+      "meeting_id": 382714,
+      "government_id": "208729",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 27.5,
+      "url": "https://scottsbluffne.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1553,plainText=false)",
+      "page": 7,
+      "in_meeting_id": 382718,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 246970,
+      "government_id": "135823",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 68.3,
+      "url": "https://kanab.utah.gov/AgendaCenter/ViewFile/Agenda/_08112026-832?packet=true",
+      "page": 3,
+      "in_meeting_id": 246969,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 786484,
+      "government_id": "102166",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 2.9
+    },
+    {
+      "meeting_id": 257140,
+      "government_id": "208741",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 182488,
+      "government_id": "161146",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 8.0
+    },
+    {
+      "meeting_id": 68238,
+      "government_id": "129434",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 69933,
+      "government_id": "161186",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 2.3,
+      "url": "https://diamondbarca.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3401,plainText=false)",
+      "page": 7,
+      "in_meeting_id": 69936,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 224322,
+      "government_id": "128120",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 75018,
+      "government_id": "132382",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 267851,
+      "government_id": "185832",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 248052,
+      "government_id": "108969",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 206759,
+      "government_id": "124251",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 14.8
+    },
+    {
+      "meeting_id": 108918,
+      "government_id": "194762",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 100.0
+    },
+    {
+      "meeting_id": 804516,
+      "government_id": "192051",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 25.0,
+      "url": "https://indianolaia.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=7018,plainText=false)",
+      "page": 80,
+      "in_meeting_id": 804533,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 789802,
+      "government_id": "191629",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 773393,
+      "government_id": "172382",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 3.4
+    },
+    {
+      "meeting_id": 166007,
+      "government_id": "166403",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 813532,
+      "government_id": "138365",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 818617,
+      "government_id": "194147",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 233266,
+      "government_id": "205472",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 797664,
+      "government_id": "173559",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 208923,
+      "government_id": "204627",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 174410,
+      "government_id": "176175",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 146677,
+      "government_id": "177187",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 22.7,
+      "url": "https://glendalewi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2872,plainText=false)",
+      "page": 33,
+      "in_meeting_id": 146682,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 384193,
+      "government_id": "176804",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 0.9
+    },
+    {
+      "meeting_id": 823017,
+      "government_id": "193143",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 6.9
+    },
+    {
+      "meeting_id": 212241,
+      "government_id": "194796",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 393209,
+      "government_id": "106875",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 75.8,
+      "url": "https://newbrightonmn.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=371,plainText=false)",
+      "page": 36,
+      "in_meeting_id": 393213,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 755145,
+      "government_id": "109998",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 28.7
+    },
+    {
+      "meeting_id": 106466,
+      "government_id": "124402",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 22.7,
+      "url": "https://buttsco.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1079,plainText=false)",
+      "page": 120,
+      "in_meeting_id": 106467,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 242751,
+      "government_id": "126864",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 11.6
+    },
+    {
+      "meeting_id": 384121,
+      "government_id": "176804",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 21.7
+    },
+    {
+      "meeting_id": 153385,
+      "government_id": "133474",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 155621,
+      "government_id": "204590",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 2.5
+    },
+    {
+      "meeting_id": 388052,
+      "government_id": "202738",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 1.2
+    },
+    {
+      "meeting_id": 135822,
+      "government_id": "167632",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 10.6
+    },
+    {
+      "meeting_id": 51541,
+      "government_id": "207596",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 59.5
+    },
+    {
+      "meeting_id": 104699,
+      "government_id": "204619",
+      "platform": "agendacenter",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 54931,
+      "government_id": "105976",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 264173,
+      "government_id": "164716",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 2.5,
+      "url": "https://www.cityofherington.com/AgendaCenter/ViewFile/Agenda/_04212026-60?packet=true",
+      "page": 3,
+      "in_meeting_id": 264172,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 168027,
+      "government_id": "172360",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 5.9
+    },
+    {
+      "meeting_id": 307702,
+      "government_id": "161320",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 3.3
+    },
+    {
+      "meeting_id": 191757,
+      "government_id": "207692",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 387980,
+      "government_id": "202738",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 378351,
+      "government_id": "161549",
+      "platform": "civicclerk",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 100.0
+    },
+    {
+      "meeting_id": 801920,
+      "government_id": "113637",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 0.9
+    },
+    {
+      "meeting_id": 265796,
+      "government_id": "166568",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.4
+    },
+    {
+      "meeting_id": 191144,
+      "government_id": "103785",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 222808,
+      "government_id": "176781",
+      "platform": "agendacenter",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 764017,
+      "government_id": "172256",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 33906,
+      "government_id": "172263",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 784357,
+      "government_id": "104707",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 761168,
+      "government_id": "162474",
+      "platform": "agendacenter",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 100.0
+    },
+    {
+      "meeting_id": 739674,
+      "government_id": "169422",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 155477,
+      "government_id": "193113",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 4.1,
+      "url": "https://www.greenfieldca.gov/AgendaCenter/ViewFile/Agenda/_09222026-890?packet=true",
+      "page": 18,
+      "in_meeting_id": 155476,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 208635,
+      "government_id": "202491",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.4
+    },
+    {
+      "meeting_id": 37837,
+      "government_id": "113502",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 2.1
+    },
+    {
+      "meeting_id": 90995,
+      "government_id": "163445",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 388449,
+      "government_id": "176787",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 11.9
+    },
+    {
+      "meeting_id": 662714,
+      "government_id": "176531",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 153169,
+      "government_id": "183822",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 8.1,
+      "url": "https://claytonca.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1086,plainText=false)",
+      "page": 5,
+      "in_meeting_id": 153174,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 241922,
+      "government_id": "122742",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 30.7
+    },
+    {
+      "meeting_id": 268501,
+      "government_id": "164803",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 783131,
+      "government_id": "191744",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 5.6,
+      "url": "https://www.charlescityva.us/AgendaCenter/ViewFile/Agenda/_07282026-635?packet=true",
+      "page": 4,
+      "in_meeting_id": 783130,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 743533,
+      "government_id": "209445",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 77904,
+      "government_id": "103750",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 239614,
+      "government_id": "170081",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 111804,
+      "government_id": "194506",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 394003,
+      "government_id": "112887",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 90310,
+      "government_id": "194760",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 380984,
+      "government_id": "135107",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 80681,
+      "government_id": "131031",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 17.4,
+      "url": "https://hobbsnm.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=423,plainText=false)",
+      "page": 6,
+      "in_meeting_id": 80683,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 211881,
+      "government_id": "160914",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.4
+    },
+    {
+      "meeting_id": 806248,
+      "government_id": "194664",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 89.5,
+      "url": "https://rogersmn.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=479,plainText=false)",
+      "page": 5,
+      "in_meeting_id": 806250,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 228831,
+      "government_id": "208616",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 77832,
+      "government_id": "183824",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 114581,
+      "government_id": "183955",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.4
+    },
+    {
+      "meeting_id": 220897,
+      "government_id": "169142",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 2.2
+    },
+    {
+      "meeting_id": 742307,
+      "government_id": "208477",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 40.0,
+      "url": "https://plymouthmn.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=764,plainText=false)",
+      "page": 52,
+      "in_meeting_id": 742309,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 249712,
+      "government_id": "171165",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 797701,
+      "government_id": "173559",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 61.9,
+      "url": "https://mcalesterok.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=5253,plainText=false)",
+      "page": 6,
+      "in_meeting_id": 797708,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 156956,
+      "government_id": "166170",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 64.1
+    },
+    {
+      "meeting_id": 245168,
+      "government_id": "128127",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 132613,
+      "government_id": "173383",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 6.7,
+      "url": "https://www.ardmorecity.org/AgendaCenter/ViewFile/Agenda/_05042026-1918?packet=true",
+      "page": 5,
+      "in_meeting_id": 132612,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 159192,
+      "government_id": "175855",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 262118,
+      "government_id": "168919",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 61351,
+      "government_id": "172618",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 15.5
+    },
+    {
+      "meeting_id": 68131,
+      "government_id": "129434",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 156343,
+      "government_id": "168837",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 20.6,
+      "url": "https://harrisonvillemo.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3504,plainText=false)",
+      "page": 7,
+      "in_meeting_id": 156349,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 379145,
+      "government_id": "183922",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 1.0
+    },
+    {
+      "meeting_id": 744471,
+      "government_id": "161874",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 47.1
+    },
+    {
+      "meeting_id": 261505,
+      "government_id": "167507",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 168749,
+      "government_id": "194818",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 761421,
+      "government_id": "172523",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.5
+    },
+    {
+      "meeting_id": 226992,
+      "government_id": "101703",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 102572,
+      "government_id": "102009",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 256961,
+      "government_id": "207948",
+      "platform": "agendacenter",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 82773,
+      "government_id": "106052",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 109352,
+      "government_id": "112854",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 391551,
+      "government_id": "136010",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 16.4
+    },
+    {
+      "meeting_id": 446404,
+      "government_id": "166406",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 56735,
+      "government_id": "177137",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 217904,
+      "government_id": "183852",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 251263,
+      "government_id": "208270",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 133623,
+      "government_id": "193885",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 166982,
+      "government_id": "224803",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 226920,
+      "government_id": "124263",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 125689,
+      "government_id": "207872",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 9.1,
+      "url": "https://cityoflockport.net/AgendaCenter/ViewFile/Agenda/_06032026-1525?packet=true",
+      "page": 5,
+      "in_meeting_id": 125688,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 436162,
+      "government_id": "166502",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.5
+    },
+    {
+      "meeting_id": 28389,
+      "government_id": "167653",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 3.2
+    },
+    {
+      "meeting_id": 787315,
+      "government_id": "129457",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 7.8,
+      "url": "https://www.ashlandmo.us/AgendaCenter/ViewFile/Agenda/_09292026-195?packet=true",
+      "page": 3,
+      "in_meeting_id": 787313,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 130161,
+      "government_id": "207668",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 2.4
+    },
+    {
+      "meeting_id": 743173,
+      "government_id": "193614",
+      "platform": "civicclerk",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 100.0
+    },
+    {
+      "meeting_id": 160671,
+      "government_id": "184679",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 755038,
+      "government_id": "135285",
+      "platform": "civicclerk",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 100.0
+    },
+    {
+      "meeting_id": 760123,
+      "government_id": "161226",
+      "platform": "agendacenter",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 200.0
+    },
+    {
+      "meeting_id": 383473,
+      "government_id": "176350",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 24.5
+    },
+    {
+      "meeting_id": 805347,
+      "government_id": "167379",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 6.7
+    },
+    {
+      "meeting_id": 146498,
+      "government_id": "123086",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 53.9
+    },
+    {
+      "meeting_id": 208131,
+      "government_id": "168609",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 3974,
+      "government_id": "104722",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 1.5
+    },
+    {
+      "meeting_id": 88796,
+      "government_id": "225632",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 17.8,
+      "url": "https://www.pittsfield-mi.gov/AgendaCenter/ViewFile/Agenda/_05132026-989?packet=true",
+      "page": 4,
+      "in_meeting_id": 88795,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 170228,
+      "government_id": "134918",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 762900,
+      "government_id": "115024",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 816058,
+      "government_id": "162118",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 10.7
+    },
+    {
+      "meeting_id": 739711,
+      "government_id": "169422",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 799649,
+      "government_id": "171066",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 20.4
+    },
+    {
+      "meeting_id": 210367,
+      "government_id": "205413",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 6.5
+    },
+    {
+      "meeting_id": 135715,
+      "government_id": "207943",
+      "platform": "agendacenter",
+      "status": "no_later_agenda",
+      "fetches": 0,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 165684,
+      "government_id": "174543",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 253896,
+      "government_id": "194645",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 24.8,
+      "url": "https://www.basalt.net/AgendaCenter/ViewFile/Agenda/_06232026-1890?packet=true",
+      "page": 20,
+      "in_meeting_id": 253895,
+      "check": "blind",
+      "verdict": "middle",
+      "kept": true
+    },
+    {
+      "meeting_id": 801885,
+      "government_id": "113637",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 4.3
+    },
+    {
+      "meeting_id": 340413,
+      "government_id": "132380",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 139646,
+      "government_id": "131743",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 1.8
+    },
+    {
+      "meeting_id": 143036,
+      "government_id": "170282",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 4.3,
+      "url": "https://twp.millburn.nj.us/AgendaCenter/ViewFile/Agenda/_09172026-1906?packet=true",
+      "page": 12,
+      "in_meeting_id": 143035,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 787171,
+      "government_id": "185828",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 234638,
+      "government_id": "193477",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 261217,
+      "government_id": "202154",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 33871,
+      "government_id": "172263",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 269692,
+      "government_id": "105856",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 3.5
+    },
+    {
+      "meeting_id": 812596,
+      "government_id": "130853",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 14.9
+    },
+    {
+      "meeting_id": 148662,
+      "government_id": "109553",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 2.7
+    },
+    {
+      "meeting_id": 178631,
+      "government_id": "208982",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 1.0,
+      "url": "https://burgawnc.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=684,plainText=false)",
+      "page": 9,
+      "in_meeting_id": 178634,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 230094,
+      "government_id": "207550",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 796187,
+      "government_id": "189920",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 54211,
+      "government_id": "173719",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 211990,
+      "government_id": "183676",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 808052,
+      "government_id": "189844",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 811442,
+      "government_id": "177005",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 49667,
+      "government_id": "168729",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 76246,
+      "government_id": "175829",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 82.8
+    },
+    {
+      "meeting_id": 743570,
+      "government_id": "209445",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 166153,
+      "government_id": "135078",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 378785,
+      "government_id": "248441",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 153134,
+      "government_id": "183822",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 4.7,
+      "url": "https://claytonca.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3178,plainText=false)",
+      "page": 6,
+      "in_meeting_id": 153162,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 282639,
+      "government_id": "135173",
+      "platform": "agendacenter",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 33799,
+      "government_id": "172263",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 810829,
+      "government_id": "177673",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 3.4,
+      "url": "https://www.townofbeloitwi.gov/AgendaCenter/ViewFile/Agenda/_07062026-68?packet=true",
+      "page": 30,
+      "in_meeting_id": 810828,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 786486,
+      "government_id": "102166",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 2.5
+    },
+    {
+      "meeting_id": 182490,
+      "government_id": "161146",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 14.3
+    },
+    {
+      "meeting_id": 33186,
+      "government_id": "175704",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 10.6
+    },
+    {
+      "meeting_id": 265617,
+      "government_id": "161501",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 224324,
+      "government_id": "128120",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 75020,
+      "government_id": "132382",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 231104,
+      "government_id": "215229",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 170012,
+      "government_id": "177852",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 154144,
+      "government_id": "193630",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 9.6
+    },
+    {
+      "meeting_id": 773395,
+      "government_id": "172382",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 3.0
+    },
+    {
+      "meeting_id": 267240,
+      "government_id": "130746",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 166009,
+      "government_id": "166403",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 41589,
+      "government_id": "204933",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.5
+    },
+    {
+      "meeting_id": 68168,
+      "government_id": "129434",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 813534,
+      "government_id": "138365",
+      "platform": "agendacenter",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 742272,
+      "government_id": "208477",
+      "platform": "civicclerk",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 100.0
+    },
+    {
+      "meeting_id": 820314,
+      "government_id": "102217",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 108307,
+      "government_id": "208858",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 5.0
+    },
+    {
+      "meeting_id": 231573,
+      "government_id": "135225",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 52300,
+      "government_id": "208077",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 233268,
+      "government_id": "205472",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 132037,
+      "government_id": "166464",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 22.0
+    },
+    {
+      "meeting_id": 776172,
+      "government_id": "183920",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 378028,
+      "government_id": "113269",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 9.2,
+      "url": "https://fayettecotn.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=7203,plainText=false)",
+      "page": 4,
+      "in_meeting_id": 378038,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 173871,
+      "government_id": "191165",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 208925,
+      "government_id": "204627",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 263778,
+      "government_id": "189728",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 174412,
+      "government_id": "176175",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 90672,
+      "government_id": "114282",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 4.3
+    },
+    {
+      "meeting_id": 52769,
+      "government_id": "183873",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 823019,
+      "government_id": "193143",
+      "platform": "civicclerk",
+      "status": "no_later_agenda",
+      "fetches": 0,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 160780,
+      "government_id": "184679",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 755147,
+      "government_id": "109998",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 44.3
+    },
+    {
+      "meeting_id": 392057,
+      "government_id": "102755",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 81.1,
+      "url": "https://algonquinil.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=4218,plainText=false)",
+      "page": 7,
+      "in_meeting_id": 392060,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 819016,
+      "government_id": "193147",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 35.2
+    },
+    {
+      "meeting_id": 384123,
+      "government_id": "176804",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 49.3
+    },
+    {
+      "meeting_id": 153387,
+      "government_id": "133474",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 200306,
+      "government_id": "212881",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 764704,
+      "government_id": "130855",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 2.3
+    },
+    {
+      "meeting_id": 393139,
+      "government_id": "106428",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.5
+    },
+    {
+      "meeting_id": 86056,
+      "government_id": "194783",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 23.8
+    },
+    {
+      "meeting_id": 818403,
+      "government_id": "169469",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 57.6
+    },
+    {
+      "meeting_id": 104701,
+      "government_id": "204619",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 264175,
+      "government_id": "164716",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 2.5,
+      "url": "https://www.cityofherington.com/AgendaCenter/ViewFile/Agenda/_03172026-57?packet=true",
+      "page": 4,
+      "in_meeting_id": 264174,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 307704,
+      "government_id": "161320",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 214948,
+      "government_id": "202430",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 10.4
+    },
+    {
+      "meeting_id": 191759,
+      "government_id": "207692",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 787821,
+      "government_id": "135167",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 743138,
+      "government_id": "193614",
+      "platform": "civicclerk",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 100.0
+    },
+    {
+      "meeting_id": 796296,
+      "government_id": "189920",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 21.4
+    },
+    {
+      "meeting_id": 191146,
+      "government_id": "103785",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 269188,
+      "government_id": "124989",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 222810,
+      "government_id": "176781",
+      "platform": "agendacenter",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 154938,
+      "government_id": "102005",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 96.2,
+      "url": "https://palatkafl.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1207,plainText=false)",
+      "page": 4,
+      "in_meeting_id": 154943,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 181517,
+      "government_id": "176848",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 12.4
+    },
+    {
+      "meeting_id": 33908,
+      "government_id": "172263",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 75742,
+      "government_id": "190439",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 155479,
+      "government_id": "193113",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 1.7
+    },
+    {
+      "meeting_id": 773035,
+      "government_id": "194533",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 1.9,
+      "url": "https://scottcova.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=596,plainText=false)",
+      "page": 3,
+      "in_meeting_id": 773036,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 37839,
+      "government_id": "113502",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 3.3
+    },
+    {
+      "meeting_id": 90997,
+      "government_id": "163445",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.7
+    },
+    {
+      "meeting_id": 49704,
+      "government_id": "168729",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 388451,
+      "government_id": "176787",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 4.6
+    },
+    {
+      "meeting_id": 340378,
+      "government_id": "132380",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 390687,
+      "government_id": "128694",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.4
+    },
+    {
+      "meeting_id": 244773,
+      "government_id": "127912",
+      "platform": "agendacenter",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 200.0
+    },
+    {
+      "meeting_id": 737909,
+      "government_id": "205460",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 12.2
+    },
+    {
+      "meeting_id": 789372,
+      "government_id": "135229",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 261723,
+      "government_id": "172432",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 779743,
+      "government_id": "166353",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 16.4
+    },
+    {
+      "meeting_id": 268503,
+      "government_id": "164803",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 77906,
+      "government_id": "103750",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 423433,
+      "government_id": "163652",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 6.0,
+      "url": "https://greencastlein.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=277,plainText=false)",
+      "page": 37,
+      "in_meeting_id": 423442,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 148014,
+      "government_id": "103742",
+      "platform": "agendacenter",
+      "status": "no_later_agenda",
+      "fetches": 0,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 243006,
+      "government_id": "122750",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 166659,
+      "government_id": "207623",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 90312,
+      "government_id": "194760",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 946,
+      "government_id": "100741",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 72.3,
+      "url": "https://carpinteriaca.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2162,plainText=false)",
+      "page": 52,
+      "in_meeting_id": 954,
+      "check": "blind",
+      "verdict": "middle",
+      "kept": true
+    },
+    {
+      "meeting_id": 80683,
+      "government_id": "131031",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 16.5,
+      "url": "https://hobbsnm.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=427,plainText=false)",
+      "page": 6,
+      "in_meeting_id": 80684,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 211883,
+      "government_id": "160914",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 806250,
+      "government_id": "194664",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 13.2,
+      "url": "https://rogersmn.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=486,plainText=false)",
+      "page": 4,
+      "in_meeting_id": 806251,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 228833,
+      "government_id": "208616",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 15.3,
+      "url": "https://www.pacificmo.gov/AgendaCenter/ViewFile/Agenda/_09012026-805?packet=true",
+      "page": 7,
+      "in_meeting_id": 228832,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 114583,
+      "government_id": "183955",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 4.4,
+      "url": "https://www.windsorct.gov/AgendaCenter/ViewFile/Agenda/_09222026-1276?packet=true",
+      "page": 59,
+      "in_meeting_id": 114581,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 268972,
+      "government_id": "172353",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 1.5
+    },
+    {
+      "meeting_id": 68205,
+      "government_id": "129434",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 249173,
+      "government_id": "166420",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 4.1
+    },
+    {
+      "meeting_id": 742309,
+      "government_id": "208477",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 86.1,
+      "url": "https://plymouthmn.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=784,plainText=false)",
+      "page": 8,
+      "in_meeting_id": 742315,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 255953,
+      "government_id": "102203",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 231069,
+      "government_id": "215229",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 21.9,
+      "url": "https://www.millsriver.gov/AgendaCenter/ViewFile/Agenda/_10082026-388?packet=true",
+      "page": 4,
+      "in_meeting_id": 231067,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 207880,
+      "government_id": "139361",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.8
+    },
+    {
+      "meeting_id": 249714,
+      "government_id": "171165",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 47252,
+      "government_id": "193100",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 156958,
+      "government_id": "166170",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 21.4
+    },
+    {
+      "meeting_id": 392779,
+      "government_id": "129320",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 1.8
+    },
+    {
+      "meeting_id": 804483,
+      "government_id": "192051",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 5.3,
+      "url": "https://indianolaia.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=6783,plainText=false)",
+      "page": 21,
+      "in_meeting_id": 804495,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 120750,
+      "government_id": "133593",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 198792,
+      "government_id": "163568",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 13.1,
+      "url": "https://www.madison-in.gov/AgendaCenter/ViewFile/Agenda/_10062026-192?packet=true",
+      "page": 2,
+      "in_meeting_id": 198791,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 81152,
+      "government_id": "166439",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 132615,
+      "government_id": "173383",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 37.6,
+      "url": "https://www.ardmorecity.org/AgendaCenter/ViewFile/Agenda/_04062026-1911?packet=true",
+      "page": 8,
+      "in_meeting_id": 132614,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 159194,
+      "government_id": "175855",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.4
+    },
+    {
+      "meeting_id": 61353,
+      "government_id": "172618",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 3.6
+    },
+    {
+      "meeting_id": 225912,
+      "government_id": "170284",
+      "platform": "agendacenter",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 133156,
+      "government_id": "132501",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.5
+    },
+    {
+      "meeting_id": 269441,
+      "government_id": "106569",
+      "platform": "agendacenter",
+      "status": "no_later_agenda",
+      "fetches": 0,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 759187,
+      "government_id": "184046",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 307885,
+      "government_id": "161320",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 797631,
+      "government_id": "173559",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.6
+    },
+    {
+      "meeting_id": 387622,
+      "government_id": "167378",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 51.4
+    },
+    {
+      "meeting_id": 168751,
+      "government_id": "194818",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 761423,
+      "government_id": "172523",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.5
+    },
+    {
+      "meeting_id": 102574,
+      "government_id": "102009",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 256963,
+      "government_id": "207948",
+      "platform": "agendacenter",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 180616,
+      "government_id": "193475",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 109354,
+      "government_id": "112854",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 391553,
+      "government_id": "136010",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 30.8
+    },
+    {
+      "meeting_id": 393248,
+      "government_id": "106875",
+      "platform": "civicclerk",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 100.0
+    },
+    {
+      "meeting_id": 177767,
+      "government_id": "166557",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 307272,
+      "government_id": "161320",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 5.0
+    },
+    {
+      "meeting_id": 156273,
+      "government_id": "168837",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 21.4,
+      "url": "https://harrisonvillemo.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3449,plainText=false)",
+      "page": 16,
+      "in_meeting_id": 156280,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 36938,
+      "government_id": "165994",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 56.4,
+      "url": "https://ascensionparishla.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=10077,plainText=false)",
+      "page": 18,
+      "in_meeting_id": 36976,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 755725,
+      "government_id": "205474",
+      "platform": "civicclerk",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 100.0
+    },
+    {
+      "meeting_id": 294253,
+      "government_id": "211983",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 15.4
+    },
+    {
+      "meeting_id": 217906,
+      "government_id": "183852",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 226381,
+      "government_id": "209449",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 384160,
+      "government_id": "176804",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 13.5
+    },
+    {
+      "meeting_id": 108741,
+      "government_id": "194762",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 31.2
+    },
+    {
+      "meeting_id": 211667,
+      "government_id": "183830",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 226922,
+      "government_id": "124263",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 125691,
+      "government_id": "207872",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 57.5,
+      "url": "https://cityoflockport.net/AgendaCenter/ViewFile/Agenda/_05062026-1517?packet=true",
+      "page": 6,
+      "in_meeting_id": 125690,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 208818,
+      "government_id": "170236",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.4
+    },
+    {
+      "meeting_id": 237092,
+      "government_id": "166561",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 1.1
+    },
+    {
+      "meeting_id": 162440,
+      "government_id": "113481",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 28391,
+      "government_id": "167653",
+      "platform": "agendacenter",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 130163,
+      "government_id": "207668",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 78.3,
+      "url": "https://www.cityofsebastian.org/AgendaCenter/ViewFile/Agenda/_08192026-629?packet=true",
+      "page": 30,
+      "in_meeting_id": 130162,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 388019,
+      "government_id": "202738",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 0.2,
+      "url": "https://jamescitycova.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2193,plainText=false)",
+      "page": 5,
+      "in_meeting_id": 388032,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 270379,
+      "government_id": "176020",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 1.3
+    },
+    {
+      "meeting_id": 805349,
+      "government_id": "167379",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 18.4
+    },
+    {
+      "meeting_id": 270920,
+      "government_id": "172608",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 146500,
+      "government_id": "123086",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 40.3
+    },
+    {
+      "meeting_id": 154975,
+      "government_id": "102005",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 39.3,
+      "url": "https://palatkafl.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2411,plainText=false)",
+      "page": 5,
+      "in_meeting_id": 154978,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 3976,
+      "government_id": "104722",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 1.1
+    },
+    {
+      "meeting_id": 262986,
+      "government_id": "104649",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 88798,
+      "government_id": "225632",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 3.4,
+      "url": "https://www.pittsfield-mi.gov/AgendaCenter/ViewFile/Agenda/_04082026-983?packet=true",
+      "page": 4,
+      "in_meeting_id": 88797,
+      "check": "blind",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 762902,
+      "government_id": "115024",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 4.5
+    },
+    {
+      "meeting_id": 816060,
+      "government_id": "162118",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 5.2
+    },
+    {
+      "meeting_id": 72389,
+      "government_id": "176983",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 12.6
+    },
+    {
+      "meeting_id": 796261,
+      "government_id": "189920",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 0.2,
+      "url": "https://villaparkil.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2552,plainText=false)",
+      "page": 3,
+      "in_meeting_id": 796280,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 210369,
+      "government_id": "205413",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 55.8
+    },
+    {
+      "meeting_id": 135717,
+      "government_id": "207943",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 2.8
+    },
+    {
+      "meeting_id": 140802,
+      "government_id": "175920",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 6.1
+    },
+    {
+      "meeting_id": 253898,
+      "government_id": "194645",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 88.6
+    },
+    {
+      "meeting_id": 340415,
+      "government_id": "132380",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 787173,
+      "government_id": "185828",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 45197,
+      "government_id": "161076",
+      "platform": "civicclerk",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 100.0
+    },
+    {
+      "meeting_id": 234640,
+      "government_id": "193477",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 261219,
+      "government_id": "202154",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 1.2
+    },
+    {
+      "meeting_id": 33873,
+      "government_id": "172263",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 88726,
+      "government_id": "124245",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 3.6
+    },
+    {
+      "meeting_id": 230096,
+      "government_id": "207550",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 54213,
+      "government_id": "173719",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 211992,
+      "government_id": "183676",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 238571,
+      "government_id": "166552",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 811444,
+      "government_id": "177005",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 49669,
+      "government_id": "168729",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 76248,
+      "government_id": "175829",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 16.8,
+      "url": "https://www.gallatintn.gov/AgendaCenter/ViewFile/Agenda/_05262026-959?packet=true",
+      "page": 5,
+      "in_meeting_id": 76247,
+      "check": "author",
+      "verdict": "wrong_date",
+      "kept": false
+    },
+    {
+      "meeting_id": 390111,
+      "government_id": "185819",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 2.4
+    },
+    {
+      "meeting_id": 239112,
+      "government_id": "136582",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 13.5,
+      "url": "https://milton-wi.gov/AgendaCenter/ViewFile/Agenda/_04212026-2273?packet=true",
+      "page": 7,
+      "in_meeting_id": 239111,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 166155,
+      "government_id": "135078",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 247587,
+      "government_id": "166503",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 378787,
+      "government_id": "248441",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.5
+    },
+    {
+      "meeting_id": 73399,
+      "government_id": "109141",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 14.1
+    },
+    {
+      "meeting_id": 256062,
+      "government_id": "132955",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 33801,
+      "government_id": "172263",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 243043,
+      "government_id": "124876",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 219854,
+      "government_id": "221120",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 3.6,
+      "url": "https://www.butnernc.gov/AgendaCenter/ViewFile/Agenda/_07022026-26?packet=true",
+      "page": 10,
+      "in_meeting_id": 219853,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 810831,
+      "government_id": "177673",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 3.0,
+      "url": "https://www.townofbeloitwi.gov/AgendaCenter/ViewFile/Agenda/_06012026-65?packet=true",
+      "page": 45,
+      "in_meeting_id": 810830,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 382718,
+      "government_id": "208729",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 23.4,
+      "url": "https://scottsbluffne.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1564,plainText=false)",
+      "page": 7,
+      "in_meeting_id": 382721,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 786488,
+      "government_id": "102166",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 4.9
+    },
+    {
+      "meeting_id": 97670,
+      "government_id": "161311",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 4.5,
+      "url": "https://deltacoco.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2058,plainText=false)",
+      "page": 3,
+      "in_meeting_id": 97675,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 154218,
+      "government_id": "193630",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 18.1,
+      "url": "https://excelsiorspringsmo.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=593,plainText=false)",
+      "page": 3,
+      "in_meeting_id": 154223,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 33188,
+      "government_id": "175704",
+      "platform": "agendacenter",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 0.6
+    },
+    {
+      "meeting_id": 265619,
+      "government_id": "161501",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 68242,
+      "government_id": "129434",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 813608,
+      "government_id": "135815",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 224326,
+      "government_id": "128120",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 75022,
+      "government_id": "132382",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 231106,
+      "government_id": "215229",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 1.7,
+      "url": "https://www.millsriver.gov/AgendaCenter/ViewFile/Agenda/_01222026-312?packet=true",
+      "page": 5,
+      "in_meeting_id": 231104,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 161539,
+      "government_id": "184679",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.4
+    },
+    {
+      "meeting_id": 267855,
+      "government_id": "185832",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 248056,
+      "government_id": "108969",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 82343,
+      "government_id": "208939",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 5.9,
+      "url": "https://www.richmondnc.com/AgendaCenter/ViewFile/Agenda/_10062026-435?packet=true",
+      "page": 8,
+      "in_meeting_id": 82342,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 789806,
+      "government_id": "191629",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 773397,
+      "government_id": "172382",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 1.7
+    },
+    {
+      "meeting_id": 262157,
+      "government_id": "124649",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 166011,
+      "government_id": "166403",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 91359,
+      "government_id": "194847",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 8.3,
+      "url": "https://upperarlingtonoh.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1348,plainText=false)",
+      "page": 3,
+      "in_meeting_id": 91362,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 41591,
+      "government_id": "204933",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.6
+    },
+    {
+      "meeting_id": 68170,
+      "government_id": "129434",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 813536,
+      "government_id": "138365",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 233270,
+      "government_id": "205472",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 804448,
+      "government_id": "192051",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 9.8
+    },
+    {
+      "meeting_id": 174414,
+      "government_id": "176175",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 133121,
+      "government_id": "132501",
+      "platform": "agendacenter",
+      "status": "found",
+      "fetches": 1,
+      "mb": 0.5,
+      "url": "https://www.coz.org/AgendaCenter/ViewFile/Agenda/_08242026-710?packet=true",
+      "page": 3,
+      "in_meeting_id": 133118,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 393826,
+      "government_id": "163588",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 8.6
+    },
+    {
+      "meeting_id": 755762,
+      "government_id": "205474",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 31.7
+    },
+    {
+      "meeting_id": 269406,
+      "government_id": "166475",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 384197,
+      "government_id": "176804",
+      "platform": "civicclerk",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 100.0
+    },
+    {
+      "meeting_id": 394367,
+      "government_id": "171156",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.5
+    },
+    {
+      "meeting_id": 393213,
+      "government_id": "106875",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 23.7,
+      "url": "https://newbrightonmn.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=387,plainText=false)",
+      "page": 25,
+      "in_meeting_id": 393219,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 61246,
+      "government_id": "183838",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.3
+    },
+    {
+      "meeting_id": 755149,
+      "government_id": "109998",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 41447,
+      "government_id": "110692",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 172647,
+      "government_id": "133587",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 819018,
+      "government_id": "193147",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 26.7
+    },
+    {
+      "meeting_id": 153389,
+      "government_id": "133474",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 266485,
+      "government_id": "166254",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 142065,
+      "government_id": "190440",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 20.5
+    },
+    {
+      "meeting_id": 200308,
+      "government_id": "212881",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 764706,
+      "government_id": "130855",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 2.9
+    },
+    {
+      "meeting_id": 382971,
+      "government_id": "176519",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 24.5,
+      "url": "https://vineyardut.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=3321,plainText=false)",
+      "page": 22,
+      "in_meeting_id": 382979,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 1236,
+      "government_id": "190251",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.9
+    },
+    {
+      "meeting_id": 172575,
+      "government_id": "176242",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 12.7,
+      "url": "https://venustx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=357,plainText=false)",
+      "page": 31,
+      "in_meeting_id": 172576,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 149386,
+      "government_id": "160643",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 17.9
+    },
+    {
+      "meeting_id": 818405,
+      "government_id": "169469",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 12.6
+    },
+    {
+      "meeting_id": 104703,
+      "government_id": "204619",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 54935,
+      "government_id": "105976",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 168031,
+      "government_id": "172360",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.4
+    },
+    {
+      "meeting_id": 307706,
+      "government_id": "161320",
+      "platform": "civicclerk",
+      "status": "not_found",
+      "fetches": 2,
+      "mb": 3.9
+    },
+    {
+      "meeting_id": 191761,
+      "government_id": "207692",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 69036,
+      "government_id": "126051",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 787823,
+      "government_id": "135167",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 9.4
+    },
+    {
+      "meeting_id": 198541,
+      "government_id": "170979",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 743140,
+      "government_id": "193614",
+      "platform": "civicclerk",
+      "status": "nothing_readable",
+      "fetches": 2,
+      "mb": 100.0
+    },
+    {
+      "meeting_id": 29438,
+      "government_id": "166603",
+      "platform": "civicclerk",
+      "status": "found",
+      "fetches": 2,
+      "mb": 0.3,
+      "url": "https://monroecomi.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=944,plainText=false)",
+      "page": 3,
+      "in_meeting_id": 29453,
+      "check": "author",
+      "verdict": "start",
+      "kept": true
+    },
+    {
+      "meeting_id": 191148,
+      "government_id": "103785",
+      "platform": "agendacenter",
+      "status": "not_found_some_unread",
+      "fetches": 1,
+      "mb": 0.0
+    },
+    {
+      "meeting_id": 269190,
+      "government_id": "124989",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.2
+    },
+    {
+      "meeting_id": 33910,
+      "government_id": "172263",
+      "platform": "agendacenter",
+      "status": "not_found",
+      "fetches": 1,
+      "mb": 0.1
+    },
+    {
+      "meeting_id": 807550,
+      "government_id": "174932",
+      "platform": "civicclerk",
+      "status": "not_found_some_unread",
+      "fetches": 2,
+      "mb": 4.3
+    }
+  ]
+}

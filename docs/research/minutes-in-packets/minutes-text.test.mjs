@@ -48,6 +48,12 @@ test("minutes that approve this date's minutes belong to the other meeting", () 
   assert.equal(findMinutesPage([later], "2026-07-21", "2026-08-18"), null);
   assert.equal(findMinutesPage([later], "2026-08-04", "2026-08-18").page, 1);
 });
+test("a page under another meeting's running head is that meeting's", () => {
+  const page =
+    "Council Committee Minutes May 12, 2026 May 17, 2026: Market Days. May 18, 2026: Night at the Legion. May 19, 2026: Public meeting. A motion was made to adjourn and seconded. The meeting was called to order.";
+  assert.equal(findMinutesPage([page], "2026-05-19", "2026-06-02", "City Council"), null);
+  assert.equal(findMinutesPage([page], "2026-05-12", "2026-06-02", "Council Committee").page, 1);
+});
 test("another body's minutes and a ruling are not the board's minutes", () => {
   const body = " Members present: 5. The meeting was called to order. Motion by A, seconded by B.";
   const lib = "County Public Library Board of Directors Minutes March 24, 2026." + body;

@@ -6,6 +6,8 @@ const MONTHS =
   );
 /** How much of a page counts as its top, in characters after folding spaces. */
 const TOP = 900;
+/** A running head: the first line or two. */
+const HEAD = 80;
 
 export const fold = (s) => s.replace(/\s+/g, " ").trim();
 
@@ -68,6 +70,16 @@ export function findMinutesPage(pages, iso, packetIso, board = "") {
     if (own && own.index < at.index) continue;
     // A line that approves this date's minutes, under another date's heading: that other meeting's.
     if (ANY_DATE.test(top.slice(0, at.index)) && APPROVES.test(top.slice(0, at.index))) continue;
+    // A running head with another date ("Council Committee Minutes May 12, 2026"), then a list of
+    // coming events with ours: a page of that other meeting's minutes.
+    const head = ANY_DATE.exec(top.slice(0, HEAD));
+    if (
+      head &&
+      at.index >= HEAD &&
+      !date.test(head[0]) &&
+      /\bminutes\b/i.test(top.slice(0, head.index))
+    )
+      continue;
     if (RULING.test(top) || otherBody(top.slice(0, at.index + at[0].length + 80), board)) continue;
     const says = /\bminutes\b/i.test(top);
     // An agenda line "approve the minutes of May 7" is about the minutes, not the minutes.
