@@ -15,7 +15,7 @@ export ADMIN_SECRET=proxy-injected          # stored copies come from the api wo
 T="node projects/gap-map/scripts/trackers.mjs"; D=/tmp/.../trackers   # outside the repo
 $T fetch      --dir $D                       # last night's export
 $T candidates --dir $D --topic data-centers  # new or changed titles only: $D/<topic>/read.jsonl
-$T judge      --dir $D --topic ... --answers answers.jsonl
+$T judge      --dir $D --topic ... --answers answers.txt    # lines "n kind" or "n - reason"
 $T build      --dir $D --topic ...           # rows.json, meta.json; runs the pages' guards
 node scripts/research-privacy.mjs            # read every hit before --review
 ```
@@ -26,7 +26,9 @@ Topics do not share state: run them side by side.
 
 Keep an item only when the record's own words put it in the topic. A title you have judged is not
 asked again, even under a new item id. When the same call comes up three times, make it a rule in
-`topics.json` (`search`, `drop`), not another judgement.
+`topics.json` (`search`, `drop_rules`), not another judgement. A rule reaches items judged before,
+except those a reader called by hand: change those in `judgements.csv`. A kept item whose outcome
+changed is asked again.
 
 ## The hand check
 
@@ -47,7 +49,9 @@ asked again, even under a new item id. When the same call comes up three times, 
 
 `matterOutcome` reads the record's own action word, not the portal's mark alone: "Pass" beside
 "Tabled" settled nothing. A portal lists an item once per motion; the row reports the one that
-decided it. A result that stands only in running text goes into the topic's `read_outcomes`, by row id.
+decided it. A result that stands only in running text goes into the topic's `read_outcomes`, by row id, with `on`, the date of the meeting it was read from: a later meeting
+replaces it. "(first reading)", "(a direction to staff)", "; motion failed" and "; vote 7 to 0" are
+the script's own notes. A document often reprints an earlier meeting's minutes: use that date.
 
 ## Names
 

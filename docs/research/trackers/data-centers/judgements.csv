@@ -291,9 +291,9 @@ item_id,title_key,hash,decision,category,by,reason
 128616,d93ea14e76242d68,60fed2c5aafe,keep,rules,hand,
 128830,d93ea14e76242d68,60fed2c5aafe,keep,rules,hand,
 128889,d93ea14e76242d68,4c17c167fb98,keep,rules,hand,
-128907,2e4dca091c084a9f,499f15bf9920,keep,moratorium_proposed,hand,
+128907,2e4dca091c084a9f,499f15bf9920,keep,moratorium_adopted,hand,
 129105,d93ea14e76242d68,4c17c167fb98,keep,rules,hand,
-129123,2e4dca091c084a9f,02c8f76f74c9,keep,moratorium_proposed,hand,
+129123,2e4dca091c084a9f,02c8f76f74c9,keep,moratorium_adopted,hand,
 134777,,4a972f3e7453,drop,,pilot,read and left out by the pilot
 146742,6133964c6901bb56,052f6ff3b6fe,keep,rules,hand,
 146743,59b777234e243af6,5ae8e37382f2,keep,discussed,hand,
@@ -307,9 +307,9 @@ item_id,title_key,hash,decision,category,by,reason
 151399,f0e56b83721dead6,afb9a46a7bfe,keep,discussed,hand,
 151404,6133964c6901bb56,052f6ff3b6fe,keep,rules,hand,
 152304,178e7206a594d94c,8ec188efd697,keep,rules,hand,
-153209,a25ef77afd43a661,b6beae6eefcd,keep,moratorium_proposed,hand,
-153215,a25ef77afd43a661,04f06276bf2a,keep,moratorium_proposed,hand,
-153479,a25ef77afd43a661,36b0411c5a1b,keep,moratorium_proposed,hand,
+153209,a25ef77afd43a661,b6beae6eefcd,keep,moratorium_adopted,hand,
+153215,a25ef77afd43a661,04f06276bf2a,keep,moratorium_adopted,hand,
+153479,a25ef77afd43a661,36b0411c5a1b,keep,moratorium_adopted,hand,
 154149,e66b5096c0d0bed6,c41a1437d6a7,keep,discussed,hand,
 154150,e1ca219617e1c721,4620ad99249c,keep,discussed,hand,
 154353,e66b5096c0d0bed6,a2c25ca14bfe,keep,discussed,hand,
@@ -545,11 +545,11 @@ item_id,title_key,hash,decision,category,by,reason
 483672,,9cea436c8517,drop,,pilot,read and left out by the pilot
 483798,,6ca7b78b4ef1,drop,,pilot,read and left out by the pilot
 483869,566a8605108bc5db,e804a1931caa,keep,discussed,hand,
-483901,9ee5247722807f05,4af46ec3bf43,keep,moratorium_proposed,hand,
+483901,9ee5247722807f05,4af46ec3bf43,keep,moratorium_adopted,hand,
 483922,,e2a45a560d65,drop,,pilot,read and left out by the pilot
-483981,9ee5247722807f05,7e3883fc966f,keep,moratorium_proposed,hand,
+483981,9ee5247722807f05,7e3883fc966f,keep,moratorium_adopted,hand,
 484030,,6ca7b78b4ef1,drop,,pilot,read and left out by the pilot
-484073,9ee5247722807f05,7b0995d28dee,keep,moratorium_proposed,hand,
+484073,9ee5247722807f05,7b0995d28dee,keep,moratorium_adopted,hand,
 484091,64d711d5e556a723,ed21b150ff73,keep,rules,hand,
 484101,6ee49f94b1967cdd,29d42826a6b6,keep,discussed,hand,
 484102,365b8e5bb7804109,37532432d75d,keep,discussed,hand,
@@ -1316,24 +1316,24 @@ item_id,title_key,hash,decision,category,by,reason
 825283,cef74aa73d789216,da34ec09ec60,keep,rules,hand,
 825432,,cc38671243da,drop,,pilot,read and left out by the pilot
 825842,c0da7f9033ff7ded,b98d2b5cca38,keep,rules,hand,
-825917,e4f3ed5f16a92e12,5003dac4a814,keep,moratorium_proposed,hand,
-825921,e4f3ed5f16a92e12,ca594789f3e3,keep,moratorium_proposed,hand,
+825917,e4f3ed5f16a92e12,5003dac4a814,keep,moratorium_adopted,hand,
+825921,e4f3ed5f16a92e12,ca594789f3e3,keep,moratorium_adopted,hand,
 827458,bc7f78c17f321aba,4e59efd07713,keep,rules,hand,
 827503,5b74e2b1e44596bd,39b8608d316b,keep,rules,hand,
-827508,e4f3ed5f16a92e12,7cece8adabff,keep,moratorium_proposed,hand,
-827509,e4f3ed5f16a92e12,ca594789f3e3,keep,moratorium_proposed,hand,
+827508,e4f3ed5f16a92e12,7cece8adabff,keep,moratorium_adopted,hand,
+827509,e4f3ed5f16a92e12,ca594789f3e3,keep,moratorium_adopted,hand,
 828455,0e25459dede591b3,d3c0b9da83b3,keep,rules,hand,
 829552,aeef9a56709012e2,2e6298717552,keep,moratorium_proposed,hand,
 829726,8196f4738256b67f,f240da21873b,keep,moratorium_proposed,hand,
 829792,a3c813c695d3af75,dc526ef6e9ad,keep,moratorium_proposed,hand,
-830071,e4f3ed5f16a92e12,ca594789f3e3,keep,moratorium_proposed,hand,
+830071,e4f3ed5f16a92e12,ca594789f3e3,keep,moratorium_adopted,hand,
 830357,07c6cfe85ca5ac4c,6508b667d0d8,keep,moratorium_adopted,hand,
-831138,e4f3ed5f16a92e12,7cece8adabff,keep,moratorium_proposed,hand,
-831139,e4f3ed5f16a92e12,255da84b5f6a,keep,moratorium_proposed,hand,
-831774,e4f3ed5f16a92e12,6321717c3450,keep,moratorium_proposed,hand,
-831807,e4f3ed5f16a92e12,255da84b5f6a,keep,moratorium_proposed,hand,
-831808,e4f3ed5f16a92e12,457fbe42539e,keep,moratorium_proposed,hand,
-831809,e4f3ed5f16a92e12,ad94dd2216cd,keep,moratorium_proposed,hand,
+831138,e4f3ed5f16a92e12,7cece8adabff,keep,moratorium_adopted,hand,
+831139,e4f3ed5f16a92e12,255da84b5f6a,keep,moratorium_adopted,hand,
+831774,e4f3ed5f16a92e12,6321717c3450,keep,moratorium_adopted,hand,
+831807,e4f3ed5f16a92e12,255da84b5f6a,keep,moratorium_adopted,hand,
+831808,e4f3ed5f16a92e12,457fbe42539e,keep,moratorium_adopted,hand,
+831809,e4f3ed5f16a92e12,ad94dd2216cd,keep,moratorium_adopted,hand,
 832180,8e9939769787f528,62845c8bb743,keep,rules,hand,
 832356,6133964c6901bb56,0d21cc3aab1a,keep,rules,hand,
 832552,6133964c6901bb56,4418d749b5a9,keep,rules,hand,
@@ -1378,7 +1378,7 @@ item_id,title_key,hash,decision,category,by,reason
 845946,,f13caee3e8e0,drop,,pilot,read and left out by the pilot
 846536,,c8f3e84e8043,drop,,pilot,read and left out by the pilot
 847750,b5cd05412b92c41d,cb10450ae0d8,keep,discussed,hand,
-848006,a25ef77afd43a661,2b2a5c35fd9e,keep,moratorium_proposed,hand,
+848006,a25ef77afd43a661,2b2a5c35fd9e,keep,moratorium_adopted,hand,
 848011,,bc5dc77e0a16,drop,,pilot,read and left out by the pilot
 848013,,cdab16942acc,drop,,pilot,read and left out by the pilot
 848014,,768c952d98cf,drop,,pilot,read and left out by the pilot
@@ -1390,7 +1390,7 @@ item_id,title_key,hash,decision,category,by,reason
 848483,0482b1cca4d8c09e,5fc2b79e699a,keep,rules,hand,
 848753,4883b0bd6fc4beaf,73d6bc2dca34,keep,rules,hand,
 848754,bfe27c2b61f100a1,e7651a5be829,keep,project_in_progress,hand,
-848772,a25ef77afd43a661,c0a1152c2987,keep,moratorium_proposed,hand,
+848772,a25ef77afd43a661,c0a1152c2987,keep,moratorium_adopted,hand,
 849553,40cf269bb8f2f748,c88f8e12832b,keep,rules,hand,
 849722,a8e98ea1b07f65f4,248af2bad094,keep,project_in_progress,hand,
 849878,4883b0bd6fc4beaf,73d6bc2dca34,keep,rules,hand,
@@ -1399,8 +1399,8 @@ item_id,title_key,hash,decision,category,by,reason
 850448,49a1c4d503683d83,1d30827b7179,keep,rules,hand,
 850897,,953b9d248cea,drop,,pilot,read and left out by the pilot
 851512,,f3ef5232ba2e,drop,,pilot,read and left out by the pilot
-851811,a25ef77afd43a661,6cba63365afc,keep,moratorium_proposed,hand,
-851814,a25ef77afd43a661,b0ee8ee9465e,keep,moratorium_proposed,hand,
+851811,a25ef77afd43a661,6cba63365afc,keep,moratorium_adopted,hand,
+851814,a25ef77afd43a661,b0ee8ee9465e,keep,moratorium_adopted,hand,
 851920,09be46e5e9660624,78fb374c5867,keep,rules,hand,
 852166,09be46e5e9660624,78fb374c5867,keep,rules,hand,
 852354,44fd363edbe459dc,da19b1abed4a,drop,,pilot,read and left out by the pilot
@@ -1459,7 +1459,7 @@ item_id,title_key,hash,decision,category,by,reason
 876033,be231ced8ebfae9c,8c65f28e38ad,keep,project_in_progress,hand,
 876643,5ddce39b993b447b,5a138e31ea3d,keep,discussed,hand,
 877109,5ddce39b993b447b,5eeddac3bc82,keep,discussed,hand,
-879060,e4f3ed5f16a92e12,b5e62095f29c,keep,moratorium_proposed,hand,
+879060,e4f3ed5f16a92e12,b5e62095f29c,keep,moratorium_adopted,hand,
 879551,48344faa8c720966,513fb210b6f4,keep,rules,hand,
 880635,aa47da02a92b9470,59cb686b7310,keep,moratorium_proposed,hand,
 881122,ea3db46504bb3bb0,4f498e8dbf5d,keep,discussed,hand,
@@ -1594,10 +1594,10 @@ item_id,title_key,hash,decision,category,by,reason
 915757,,75c9f5dce677,drop,,pilot,read and left out by the pilot
 916215,,bece218813d6,drop,,pilot,read and left out by the pilot
 920882,4fc4f2e0346dac2e,fe73ccde9572,keep,rules,hand,
-1058099,2e4dca091c084a9f,4dd75d0f4087,keep,moratorium_proposed,hand,
+1058099,2e4dca091c084a9f,4dd75d0f4087,keep,moratorium_adopted,hand,
 1058102,d93ea14e76242d68,4c17c167fb98,keep,rules,hand,
-1058129,2e4dca091c084a9f,a9eafa9f1f0b,keep,moratorium_proposed,hand,
-1058135,2e4dca091c084a9f,024bb5f5d4ee,keep,moratorium_proposed,hand,
+1058129,2e4dca091c084a9f,a9eafa9f1f0b,keep,moratorium_adopted,hand,
+1058135,2e4dca091c084a9f,024bb5f5d4ee,keep,moratorium_adopted,hand,
 1058136,d93ea14e76242d68,60fed2c5aafe,keep,rules,hand,
 1058526,b14f98d215048e85,bb5177475adc,keep,rules,hand,
 1058880,,c3b4de7e0b80,drop,,same_title,read and left out by the pilot

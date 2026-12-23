@@ -6,7 +6,7 @@ item_id,title_key,hash,decision,category,by,reason
 10418,,,keep,participation,pilot,
 14751,564440a8b30ae9f2,83a3a5c72952,keep,participation,pilot,
 14752,702fe8b2dc5b4cdb,7808904bc898,keep,funds_in,hand,
-16045,0b8bc1fc384658a7,5269de514fd3,drop,,pilot,read and left out by the pilot
+16045,0b8bc1fc384658a7,5269de514fd3,drop,,rule,title does not say the money is settlement money
 16230,,,keep,funds_in,pilot,
 17372,,,keep,funds_in,pilot,
 17373,,,keep,allocation,pilot,
@@ -24,8 +24,8 @@ item_id,title_key,hash,decision,category,by,reason
 22846,3a151ed07e87e8c8,bbdebbede6f9,keep,plan,pilot,
 23269,,,keep,committee,pilot,
 24218,b192198510cf8086,77f443abbfcd,drop,,hand,title does not say the money is settlement money
-24336,e1ac09d8e9702c5f,1aaef75adba9,drop,,pilot,read and left out by the pilot
-27206,e1ac09d8e9702c5f,38ccbee100ec,drop,,same_title,read and left out by the pilot
+24336,e1ac09d8e9702c5f,1aaef75adba9,drop,,rule,title does not say the money is settlement money
+27206,e1ac09d8e9702c5f,38ccbee100ec,drop,,rule,title does not say the money is settlement money
 31844,b6791cd6d851f43f,19df4fd8c1fe,keep,report,pilot,
 32763,69570a6361a63983,4484393d5d77,keep,litigation,hand,
 37085,7f20a7b04c957405,8f6ccaae1676,keep,participation,pilot,
@@ -42,8 +42,8 @@ item_id,title_key,hash,decision,category,by,reason
 56629,d58dcc9df3297476,789a2b0ef009,keep,participation,pilot,
 58034,df9c1ca168a76d6c,5e6fd7f861bb,keep,funds_in,pilot,
 59364,,,keep,participation,pilot,
-62791,b6e47cbf25e2c420,7a1dd594f9cb,drop,,pilot,read and left out by the pilot
-64094,7671174cd9528d6e,deca9eec9a1e,drop,,pilot,read and left out by the pilot
+62791,b6e47cbf25e2c420,7a1dd594f9cb,drop,,rule,title does not say the money is settlement money
+64094,7671174cd9528d6e,deca9eec9a1e,drop,,rule,title does not say the money is settlement money
 64161,6e40b95bccc39997,5e150cf68b3e,keep,funds_in,hand,
 65120,7e11f39b2fb5c673,1a0aba1f4730,keep,funds_in,hand,
 66642,b683f5692f550a5e,a4bbf8384114,keep,allocation,pilot,
@@ -55,28 +55,28 @@ item_id,title_key,hash,decision,category,by,reason
 72179,67431197b0dc95fb,7d0c4dd9ea3e,keep,plan,pilot,
 72210,a027f67bd8a86968,5f2838df9976,drop,,pilot,read and left out by the pilot
 72391,3afd889d4ff14f43,f4f086e94785,keep,participation,pilot,
-72599,41d5700eef437270,393348408d9f,drop,,pilot,read and left out by the pilot
+72599,41d5700eef437270,393348408d9f,drop,,rule,title does not say the money is settlement money
 72767,3e49fe1ceecf020c,bdd4d1218446,keep,report,hand,
 74083,99fb3d7d81bafc6c,bd6b70171d84,keep,allocation,pilot,
 77223,b34fed1b449f6985,85edbd209606,keep,report,pilot,
-77409,83ab6676cb11d8ad,04f7ec73e60c,drop,,pilot,read and left out by the pilot
-77410,eaba1a304de6ac57,2b13289dbcd4,drop,,pilot,read and left out by the pilot
+77409,83ab6676cb11d8ad,04f7ec73e60c,drop,,rule,title does not say the money is settlement money
+77410,eaba1a304de6ac57,2b13289dbcd4,drop,,rule,title does not say the money is settlement money
 77411,7c80bba2cbf28d8c,20c39c0846ee,drop,,pilot,read and left out by the pilot
 77453,f867853e6f93a544,1a1e001d1cc4,keep,funds_in,hand,
 77462,7c80bba2cbf28d8c,f3c95ff796dc,drop,,pilot,read and left out by the pilot
-77463,eaba1a304de6ac57,123ef61a3a96,drop,,pilot,read and left out by the pilot
-77464,83ab6676cb11d8ad,54f6fcb6dd2f,drop,,pilot,read and left out by the pilot
+77463,eaba1a304de6ac57,123ef61a3a96,drop,,rule,title does not say the money is settlement money
+77464,83ab6676cb11d8ad,54f6fcb6dd2f,drop,,rule,title does not say the money is settlement money
 77496,f867853e6f93a544,ff426c91d801,keep,funds_in,hand,
 77514,7c80bba2cbf28d8c,818bc6e51d55,drop,,pilot,read and left out by the pilot
-77515,eaba1a304de6ac57,6a571fb186dc,drop,,pilot,read and left out by the pilot
-77516,83ab6676cb11d8ad,8c3a90ad770b,drop,,pilot,read and left out by the pilot
+77515,eaba1a304de6ac57,6a571fb186dc,drop,,rule,title does not say the money is settlement money
+77516,83ab6676cb11d8ad,8c3a90ad770b,drop,,rule,title does not say the money is settlement money
 77651,,,keep,allocation,pilot,
 77680,7b94ab67597225f9,00262e853cf6,keep,funds_in,hand,
 77742,7b94ab67597225f9,7cd8664eb4a7,keep,funds_in,hand,
 79366,691381b2a8743bd7,6a8de84fa8d8,keep,participation,pilot,
 80983,c6cf37b665b33be1,571394af6dbe,keep,allocation,hand,
 81067,28fa103490b38e3d,552b73fd607b,keep,allocation,hand,
-83026,ffd4d4317ddda5de,bdc9cca29425,drop,,pilot,read and left out by the pilot
+83026,ffd4d4317ddda5de,bdc9cca29425,drop,,rule,title does not say the money is settlement money
 83394,01c5e02649f34ee8,2598795843d5,keep,plan,pilot,
 84861,75b4a74f1b07c6b6,5423303c76b9,drop,,pilot,read and left out by the pilot
 85327,528c6feb33f0cdbf,357f6a1e32a8,keep,litigation,hand,
@@ -108,19 +108,19 @@ item_id,title_key,hash,decision,category,by,reason
 137057,e741c2d9c3ea4bfa,849187400577,keep,participation,hand,
 155453,3ea9203a70bb160c,08a6b1dc3360,keep,participation,pilot,
 155752,db972b256bd6285a,ed1433e325d8,keep,litigation,hand,
-155882,96a2185f1df0265f,edfb60b13bfb,drop,,pilot,read and left out by the pilot
-156016,6edf16f9476d4dac,1cca3ea51b1c,drop,,pilot,read and left out by the pilot
+155882,96a2185f1df0265f,edfb60b13bfb,drop,,rule,title does not say the money is settlement money
+156016,6edf16f9476d4dac,1cca3ea51b1c,drop,,rule,title does not say the money is settlement money
 156050,0bac16d805170243,7c54842c2b1a,keep,committee,pilot,
 156067,1641f4928ee7954f,aacc016aaea9,keep,participation,hand,
 156245,7c63e89f8e84b250,844e7af51ea3,keep,allocation,pilot,
-156786,8c6a060616cf8360,7d57bb107575,drop,,pilot,read and left out by the pilot
+156786,8c6a060616cf8360,7d57bb107575,drop,,rule,title does not say the money is settlement money
 157091,790022ec4453580b,8342e12e2d0a,drop,,pilot,read and left out by the pilot
 157167,e87c9f1176accd48,534e04d626b4,keep,plan,pilot,
 157298,d5949d52aac5bcdd,57a56426af8c,keep,allocation,hand,
 159854,9f87b3402f684cd6,893cb853d4f5,keep,litigation,hand,
 159855,3fd37516cc8ef238,76834c54f482,keep,participation,hand,
 220540,dd22f2d23f474e78,df8df49c500d,keep,allocation,pilot,
-221076,30815ecef5b0145f,0dd79927f7ea,drop,,pilot,read and left out by the pilot
+221076,30815ecef5b0145f,0dd79927f7ea,drop,,rule,title does not say the money is settlement money
 221968,,,keep,participation,pilot,
 222313,,,keep,allocation,pilot,
 223289,1bf858a94d24fac6,bc10516a839a,keep,participation,pilot,
@@ -145,7 +145,7 @@ item_id,title_key,hash,decision,category,by,reason
 233479,6af90ca646f10a7b,6f61ce99748f,keep,participation,pilot,
 234659,,,keep,participation,pilot,
 235028,8a257b9482c8efa9,b37d68e6de47,keep,funds_in,pilot,
-235460,a14d25848bbc57b6,4f6bbfc2c8d8,drop,,pilot,read and left out by the pilot
+235460,a14d25848bbc57b6,4f6bbfc2c8d8,drop,,rule,title does not say the money is settlement money
 235464,0c55c7f202ba3896,fe0d5081d67b,drop,,pilot,read and left out by the pilot
 235714,574cc3b253c39167,022ba95f41ab,keep,allocation,pilot,
 236225,,,keep,report,pilot,
@@ -157,12 +157,12 @@ item_id,title_key,hash,decision,category,by,reason
 459334,ca5e1d7dae6dff41,c920e73adb25,keep,participation,pilot,
 459759,868552ca8aa97653,5c32e150c7d6,drop,,rule,title does not say the money is settlement money
 459969,5c2cb6fa1621ffc7,d629e26c724c,keep,allocation,pilot,
-461605,2c261941fba9ae8b,8b321a79d686,drop,,pilot,read and left out by the pilot
+461605,2c261941fba9ae8b,8b321a79d686,drop,,rule,title does not say the money is settlement money
 461828,4bed5d87cd7480aa,55b77b5efb6b,keep,funds_in,pilot,
 461980,bc60584ca6bcb4dc,ef412ffdd804,keep,funds_in,pilot,
 463588,2bedc0298889f45a,77245d457172,keep,funds_in,pilot,
 463607,282df3fd815141df,d7b0f9292aee,keep,participation,hand,
-463890,d9886364e1fc1852,609a8589156a,drop,,pilot,read and left out by the pilot
+463890,d9886364e1fc1852,609a8589156a,drop,,rule,title does not say the money is settlement money
 467597,ab77012a1ebbd26e,f9050b8ff6bb,keep,plan,pilot,
 468408,9674e27087b7fa64,dac5a51a33ae,keep,plan,pilot,
 472244,51d5d758b973572c,4559bac335d1,drop,,hand,title does not say the money is settlement money
@@ -178,7 +178,7 @@ item_id,title_key,hash,decision,category,by,reason
 473215,c4d617d257140f68,0ae8198eecab,keep,allocation,hand,
 473217,dc8faef3e8da48e9,0f336cb38f3b,keep,allocation,hand,
 474399,05b3ccf6822feb30,07c92e9ef780,drop,,hand,title does not say the money is settlement money
-475131,6c03e3ae32acc165,3a3619a36c89,drop,,pilot,read and left out by the pilot
+475131,6c03e3ae32acc165,3a3619a36c89,drop,,rule,title does not say the money is settlement money
 475217,e554652793e0d4e4,9303faa4e955,keep,allocation,hand,
 476589,b6298bda5298a5da,a0f3b7d0dfc9,keep,allocation,hand,
 476879,c5ad9dbdce6341e5,30d9dc26990d,keep,allocation,hand,
@@ -234,8 +234,8 @@ item_id,title_key,hash,decision,category,by,reason
 488657,3e576e900ffd8811,b6efa7adc8d1,keep,allocation,pilot,
 488702,7409dc363240ad09,5fbb16545cb0,keep,fund_transfer,hand,
 488725,e7ef7771eeaa38af,8548816c4278,keep,funds_in,hand,
-490833,b140afb6e7d4aa14,9f03ece77819,drop,,pilot,read and left out by the pilot
-490867,b140afb6e7d4aa14,f3920e216342,drop,,pilot,read and left out by the pilot
+490833,b140afb6e7d4aa14,9f03ece77819,drop,,rule,title does not say the money is settlement money
+490867,b140afb6e7d4aa14,f3920e216342,drop,,rule,title does not say the money is settlement money
 492575,41b5487878f22944,8516e07964d5,keep,funds_in,pilot,
 493663,d707d10d995f28e0,97ed818dabb6,drop,,pilot,read and left out by the pilot
 496414,48272bb2989fe8f3,f98dc661c91e,keep,funds_in,hand,
@@ -269,32 +269,32 @@ item_id,title_key,hash,decision,category,by,reason
 504625,848e2b0647d47dcf,55e9fdd6372f,keep,allocation,pilot,
 504697,848e2b0647d47dcf,55e9fdd6372f,keep,allocation,same_title,
 504811,848e2b0647d47dcf,234199ca4d60,keep,allocation,pilot,
-505459,e6f03df7f07aa4fe,2d5c00cba3c4,drop,,pilot,read and left out by the pilot
-505633,e6f03df7f07aa4fe,776394238004,drop,,same_title,read and left out by the pilot
-505726,e6f03df7f07aa4fe,c6398a9dae87,drop,,pilot,read and left out by the pilot
+505459,e6f03df7f07aa4fe,2d5c00cba3c4,drop,,rule,title does not say the money is settlement money
+505633,e6f03df7f07aa4fe,776394238004,drop,,rule,title does not say the money is settlement money
+505726,e6f03df7f07aa4fe,c6398a9dae87,drop,,rule,title does not say the money is settlement money
 505784,8cb1757d1fff1c3e,a8a3979c59f4,drop,,pilot,read and left out by the pilot
 506048,314dae2bad8aa7ad,e6bc9b8cc2b8,drop,,pilot,read and left out by the pilot
 506184,43a01d4f378fe306,592da09f415c,drop,,pilot,read and left out by the pilot
 506365,922277797c91dda7,07a91437e53b,drop,,rule,title does not say the money is settlement money
-506649,518646561d95d68d,534d12816770,drop,,pilot,read and left out by the pilot
+506649,518646561d95d68d,534d12816770,drop,,rule,title does not say the money is settlement money
 507325,c7172fe0c772b573,2fdf7e46bfbd,drop,,rule,title does not say the money is settlement money
 507328,535f4d1f3b2b4106,c887134f0618,keep,allocation,pilot,
 507456,95f7df8fd5258ee8,df7016474d1b,keep,allocation,pilot,
 507660,8f048ebf10be64d5,4335e5da4c1d,drop,,pilot,read and left out by the pilot
-507981,ca2ed7a7f30d3ea6,3157592c718f,drop,,pilot,read and left out by the pilot
+507981,ca2ed7a7f30d3ea6,3157592c718f,drop,,rule,title does not say the money is settlement money
 508008,02cbfbb046405147,f7a59a786f9f,keep,allocation,pilot,
 508039,1249a7fac887171a,b10de0660147,keep,allocation,pilot,
 508200,41cd672bc537772e,d224a2d1e9d6,drop,,pilot,read and left out by the pilot
 508218,596279ae3fc68a1c,67dae5f25238,drop,,rule,title does not say the money is settlement money
 509134,d018a3a72488b2c7,b1b0e52c69c7,keep,allocation,pilot,
-512415,fd2bf04c650b07d3,881e91fa960c,drop,,pilot,read and left out by the pilot
+512415,fd2bf04c650b07d3,881e91fa960c,drop,,rule,title does not say the money is settlement money
 512416,ecde77dca4cec43a,3e0f4ebe49b5,keep,allocation,pilot,
 512418,69dae7b166b4f588,4a8331eb8206,keep,participation,hand,
-512531,b09b62b661e5ac1a,cab025dd55af,drop,,pilot,read and left out by the pilot
-512686,41135bbe5007b130,4e2e9601007e,drop,,pilot,read and left out by the pilot
+512531,b09b62b661e5ac1a,cab025dd55af,drop,,rule,title does not say the money is settlement money
+512686,41135bbe5007b130,4e2e9601007e,drop,,rule,title does not say the money is settlement money
 512812,43709dfedeb433be,749a11bc99ec,keep,allocation,pilot,
 514142,11bdd01bf75e956f,245d4277308c,keep,litigation,hand,
-517821,b920aafe7d044aa4,838e0f45f8ad,drop,,pilot,read and left out by the pilot
+517821,b920aafe7d044aa4,838e0f45f8ad,drop,,rule,title does not say the money is settlement money
 520301,722ebe52be37617a,8f521c7caea1,keep,plan,pilot,
 524589,78f1d314085dbf3a,cec6b27242c3,keep,allocation,pilot,
 524607,b0737b352bf0bb6a,8bc93aea1758,keep,allocation,pilot,
@@ -327,12 +327,12 @@ item_id,title_key,hash,decision,category,by,reason
 526594,c3e6c72dc64e7d53,6278209a9832,keep,funds_in,hand,
 526596,6692ad1b0913a488,7ad0360ff1a1,drop,,pilot,read and left out by the pilot
 526598,d38bb483c0a5d245,a86656622ea2,drop,,pilot,read and left out by the pilot
-526599,9138d11af4dacbcf,74f9457b62a0,drop,,pilot,read and left out by the pilot
+526599,9138d11af4dacbcf,74f9457b62a0,drop,,rule,title does not say the money is settlement money
 526600,8fec25938ae7bebe,8da2bf873a97,drop,,pilot,read and left out by the pilot
 526680,c3e6c72dc64e7d53,0b5d782c14a4,keep,funds_in,hand,
 526682,6692ad1b0913a488,21f0bc7d4ff3,drop,,pilot,read and left out by the pilot
 526684,d38bb483c0a5d245,4a417fa24e0e,drop,,pilot,read and left out by the pilot
-526685,9138d11af4dacbcf,3049bdd0f18d,drop,,pilot,read and left out by the pilot
+526685,9138d11af4dacbcf,3049bdd0f18d,drop,,rule,title does not say the money is settlement money
 526686,8fec25938ae7bebe,053e99e7333c,drop,,pilot,read and left out by the pilot
 526708,,,keep,allocation,pilot,
 526709,,,keep,allocation,pilot,
@@ -368,7 +368,7 @@ item_id,title_key,hash,decision,category,by,reason
 527849,1cbb5a0cdcf3840d,c228000b974f,drop,,pilot,read and left out by the pilot
 528011,2e011a7483d0cfc2,143e91f2d6c3,keep,allocation,pilot,
 528012,1cbb5a0cdcf3840d,73b09c1068e1,drop,,pilot,read and left out by the pilot
-528459,4ff80fc395c3dd9c,0fe0a0d0a4cd,drop,,pilot,read and left out by the pilot
+528459,4ff80fc395c3dd9c,0fe0a0d0a4cd,drop,,rule,title does not say the money is settlement money
 529189,1aa9190c9cf9f508,5f35d16dcca9,keep,allocation,pilot,
 529312,56b1b814a4bc2ba2,c16bb9814e97,keep,allocation,hand,
 529351,d8d85412ea744d41,03f7f4f3c5d6,keep,participation,hand,
@@ -376,7 +376,7 @@ item_id,title_key,hash,decision,category,by,reason
 529862,bb97f6025515421c,17aad80e3475,drop,,pilot,read and left out by the pilot
 529995,9741b186f55ea745,72bb0e00758a,keep,participation,hand,
 530055,caf4588c84fe332b,52a78e921196,keep,allocation,hand,
-530066,e682efc31f188c47,085aca0261a3,drop,,pilot,read and left out by the pilot
+530066,e682efc31f188c47,085aca0261a3,drop,,rule,title does not say the money is settlement money
 530369,fc2e04170cc860d3,408d84156e14,drop,,pilot,read and left out by the pilot
 530468,a5912c78f7538550,23f077cf057a,keep,allocation,pilot,
 530664,a2b580ebf3845992,df1d24d29452,keep,litigation,hand,
@@ -384,29 +384,29 @@ item_id,title_key,hash,decision,category,by,reason
 531012,579397f446216818,e4492faccade,keep,plan,pilot,
 531053,150e5d3260cc5b12,20f07bdc2716,keep,allocation,pilot,
 531364,3001069a3abc7cc6,16f90fb696c5,keep,allocation,pilot,
-531647,f9f1e01dfe21b4eb,68b15a2fb0af,drop,,pilot,read and left out by the pilot
+531647,f9f1e01dfe21b4eb,68b15a2fb0af,drop,,rule,title does not say the money is settlement money
 533354,359eb0f99b4ad735,1ccdb3e4f778,keep,allocation,pilot,
 533369,359eb0f99b4ad735,fe256f137d6e,keep,allocation,pilot,
 533759,f0ebc76392a7ca96,e91db713ebcf,keep,participation,pilot,
 536947,1f53753656d5f24c,fe01914155d5,keep,participation,pilot,
 539912,baac082f063f79dc,5f364e3ca4de,keep,allocation,hand,
-541684,28a3697bf8025f39,c5eaa52aac28,drop,,same_title,read and left out by the pilot
-541697,28a3697bf8025f39,c5eaa52aac28,drop,,pilot,read and left out by the pilot
-541712,28a3697bf8025f39,0a5938750902,drop,,pilot,read and left out by the pilot
+541684,28a3697bf8025f39,c5eaa52aac28,drop,,rule,title does not say the money is settlement money
+541697,28a3697bf8025f39,c5eaa52aac28,drop,,rule,title does not say the money is settlement money
+541712,28a3697bf8025f39,0a5938750902,drop,,rule,title does not say the money is settlement money
 542459,d977995cae639603,89a388a0bb98,keep,participation,pilot,
 543710,cf4181a5bc7236ce,4e9ba8ed1061,keep,allocation,pilot,
 550967,cb79833be7b5ed83,27bd71410f7d,keep,participation,pilot,
 554718,b658b2fd5753dcf4,d006dd26b214,keep,participation,hand,
 555848,19c2621bc743543e,07a9cfb1f831,drop,,pilot,read and left out by the pilot
 557765,b2728d71a87ba6b9,b40f383b95d1,keep,litigation,hand,
-558246,9cd4cab1e9e996ee,a985de3eb624,drop,,pilot,read and left out by the pilot
+558246,9cd4cab1e9e996ee,a985de3eb624,drop,,rule,title does not say the money is settlement money
 558410,702e9f88c4428dff,89c47bb38b51,keep,litigation,pilot,
 560032,0f7db6ed3a3bd414,1c8f87baab8d,keep,participation,pilot,
 561071,545cc71ba8076a5b,9caa3119db19,keep,participation,pilot,
 562394,39dd47a136575984,870e683dac1e,keep,participation,pilot,
 562408,39dd47a136575984,fed233402579,keep,participation,pilot,
-562510,2397119366f5e152,4587dedbbaa3,drop,,pilot,read and left out by the pilot
-562519,2397119366f5e152,d36af1691dac,drop,,pilot,read and left out by the pilot
+562510,2397119366f5e152,4587dedbbaa3,drop,,rule,title does not say the money is settlement money
+562519,2397119366f5e152,d36af1691dac,drop,,rule,title does not say the money is settlement money
 562926,bd49e7e5c14d7e6f,365c5a7e9068,keep,plan,pilot,
 562949,bd49e7e5c14d7e6f,323aecae7543,keep,plan,pilot,
 562986,f751ad3889417e46,c4716f25a1a7,keep,allocation,hand,
@@ -445,7 +445,7 @@ item_id,title_key,hash,decision,category,by,reason
 598041,,,keep,allocation,pilot,
 598431,,,keep,allocation,pilot,
 604412,,,keep,participation,pilot,
-605313,a275d4d07b6ad39e,0c58daf5378d,drop,,pilot,read and left out by the pilot
+605313,a275d4d07b6ad39e,0c58daf5378d,drop,,rule,title does not say the money is settlement money
 607490,fd05c416b9f8e2c8,549a0d4cb180,keep,participation,pilot,
 610147,54b9c29b90c89d0a,f132d4d5fa20,keep,allocation,pilot,
 610187,9a57aad6b3239263,92e62b4b763e,drop,,pilot,read and left out by the pilot
@@ -453,7 +453,7 @@ item_id,title_key,hash,decision,category,by,reason
 612874,00b46f740eb19a12,69b086a30e97,keep,allocation,pilot,
 614552,effdd58456cac941,6b0ce46fdc81,drop,,pilot,read and left out by the pilot
 614955,577d3ee0b87f8b13,f2269a1e1a9d,keep,participation,pilot,
-615588,b0acbb10a5d41ff2,e0460a92fcd8,drop,,pilot,read and left out by the pilot
+615588,b0acbb10a5d41ff2,e0460a92fcd8,drop,,rule,title does not say the money is settlement money
 615893,cb1f047973516d57,5852b19d1265,keep,funds_in,hand,
 620459,2f4ef314dcae5379,bc99a4390143,keep,participation,pilot,
 620729,7925b2ab56e62be0,147e4fc74d3c,keep,participation,pilot,
@@ -471,7 +471,7 @@ item_id,title_key,hash,decision,category,by,reason
 631932,,,keep,participation,pilot,
 632023,,,keep,participation,pilot,
 633171,9b8ff7169af39a88,e196ed606750,keep,report,pilot,
-634054,e4cb0315a93c7dad,928712ce6257,drop,,pilot,read and left out by the pilot
+634054,e4cb0315a93c7dad,928712ce6257,drop,,rule,title does not say the money is settlement money
 634057,9c18c518c75c8f2c,6ac720b723be,drop,,pilot,read and left out by the pilot
 637521,9e131f00cd18d492,518ce84b6c54,keep,allocation,pilot,
 638013,,,keep,allocation,pilot,
@@ -520,7 +520,7 @@ item_id,title_key,hash,decision,category,by,reason
 684484,cd498026458e04a8,d263d9b87c52,keep,allocation,pilot,
 685372,48be8a78954dc5e2,708e08ec9dbe,keep,allocation,pilot,
 687856,c4d07323d41059d7,8f17666e13ff,keep,litigation,hand,
-687973,485def4ca53b75c9,ce115c8e4953,drop,,pilot,read and left out by the pilot
+687973,485def4ca53b75c9,ce115c8e4953,drop,,rule,title does not say the money is settlement money
 688037,,,keep,allocation,pilot,
 688471,f7ea95e4cbe1eb1d,9a1488bfcc81,keep,plan,pilot,
 691139,cce91bf406928b6b,d306abc76fb0,keep,allocation,pilot,
@@ -531,18 +531,18 @@ item_id,title_key,hash,decision,category,by,reason
 692912,,,keep,litigation,pilot,
 693690,6e586111d9b6c4b8,33595607da61,keep,participation,pilot,
 693729,dea044141d35d46d,de89d03c2b64,keep,litigation,hand,
-694542,172d23b604cbd8cc,6a9fe334b24f,drop,,pilot,read and left out by the pilot
-694543,188af097b475aed7,ce91ebf63d9a,drop,,pilot,read and left out by the pilot
-694544,11a3212784bf9912,21aab3d38c8a,drop,,pilot,read and left out by the pilot
-694545,0c7743090290f83c,61ae742fac9e,drop,,pilot,read and left out by the pilot
-694546,cd9097e6355e043a,7f666c82a89e,drop,,pilot,read and left out by the pilot
-694547,2dff5146d8047dc7,615a3d762376,drop,,pilot,read and left out by the pilot
-694669,c5243c13e791161f,17f2a58d6d61,drop,,pilot,read and left out by the pilot
-694670,2c0fc92d2640fe16,6f146c841b35,drop,,pilot,read and left out by the pilot
-694671,4f61d1fe28d99fad,77762a72ab7b,drop,,pilot,read and left out by the pilot
-694672,969fd8c66457be25,51d33f67a7ef,drop,,pilot,read and left out by the pilot
-694673,6412f57ec440b7e5,4b42a9344a3a,drop,,pilot,read and left out by the pilot
-694674,aa7f5df588bed014,d260b4fafe9b,drop,,pilot,read and left out by the pilot
+694542,172d23b604cbd8cc,6a9fe334b24f,drop,,rule,title does not say the money is settlement money
+694543,188af097b475aed7,ce91ebf63d9a,drop,,rule,title does not say the money is settlement money
+694544,11a3212784bf9912,21aab3d38c8a,drop,,rule,title does not say the money is settlement money
+694545,0c7743090290f83c,61ae742fac9e,drop,,rule,title does not say the money is settlement money
+694546,cd9097e6355e043a,7f666c82a89e,drop,,rule,title does not say the money is settlement money
+694547,2dff5146d8047dc7,615a3d762376,drop,,rule,title does not say the money is settlement money
+694669,c5243c13e791161f,17f2a58d6d61,drop,,rule,title does not say the money is settlement money
+694670,2c0fc92d2640fe16,6f146c841b35,drop,,rule,title does not say the money is settlement money
+694671,4f61d1fe28d99fad,77762a72ab7b,drop,,rule,title does not say the money is settlement money
+694672,969fd8c66457be25,51d33f67a7ef,drop,,rule,title does not say the money is settlement money
+694673,6412f57ec440b7e5,4b42a9344a3a,drop,,rule,title does not say the money is settlement money
+694674,aa7f5df588bed014,d260b4fafe9b,drop,,rule,title does not say the money is settlement money
 695898,,,keep,committee,pilot,
 695995,425da03f899f9db4,4501a593cd2c,keep,participation,pilot,
 696910,,,keep,funds_in,pilot,
@@ -574,12 +574,12 @@ item_id,title_key,hash,decision,category,by,reason
 720879,48f92bf19bf1c8d1,67981294d4bb,keep,allocation,pilot,
 721483,,,keep,committee,pilot,
 721666,74a991ad43a4bbe3,4e116da9fbcd,keep,participation,pilot,
-722100,587334d573b7021f,763984275489,drop,,pilot,read and left out by the pilot
-722101,01b5e006b6b1826f,5a8b38c79bd7,drop,,pilot,read and left out by the pilot
+722100,587334d573b7021f,763984275489,drop,,rule,title does not say the money is settlement money
+722101,01b5e006b6b1826f,5a8b38c79bd7,drop,,rule,title does not say the money is settlement money
 722299,8de6d2cf43cc83d8,7a89f2850044,keep,committee,pilot,
-722563,587334d573b7021f,566a6d2c1418,drop,,pilot,read and left out by the pilot
-722682,01b5e006b6b1826f,366453acfc60,drop,,pilot,read and left out by the pilot
-722684,587334d573b7021f,566a6d2c1418,drop,,pilot,read and left out by the pilot
+722563,587334d573b7021f,566a6d2c1418,drop,,rule,title does not say the money is settlement money
+722682,01b5e006b6b1826f,366453acfc60,drop,,rule,title does not say the money is settlement money
+722684,587334d573b7021f,566a6d2c1418,drop,,rule,title does not say the money is settlement money
 723152,b2ec3ade6e15dcdb,998feffa7e18,keep,committee,pilot,
 723169,d8fba7d283e90c08,473877ff73f3,keep,plan,pilot,
 723566,d69919f410d68316,b07c35c6d3c6,keep,allocation,pilot,
@@ -595,7 +595,7 @@ item_id,title_key,hash,decision,category,by,reason
 726711,b46c3204f3be006b,5e31de7a339c,drop,,pilot,read and left out by the pilot
 727937,990be9c57f4d0992,cab4c88e6eb8,drop,,pilot,read and left out by the pilot
 729296,cf886b18cbd1f592,c8930bf00e36,keep,funds_in,pilot,
-738577,f448632fd394e93e,9acaf84011ab,drop,,pilot,read and left out by the pilot
+738577,f448632fd394e93e,9acaf84011ab,drop,,rule,title does not say the money is settlement money
 739575,4dbcc3dcff66bf8b,930f592def30,keep,allocation,pilot,
 740233,4dbcc3dcff66bf8b,a886b249bc50,keep,allocation,pilot,
 741600,e8df3a3aa293b0c5,3734d670a3d4,keep,participation,pilot,
@@ -619,11 +619,11 @@ item_id,title_key,hash,decision,category,by,reason
 758658,,,keep,committee,pilot,
 758659,,,keep,allocation,pilot,
 760008,61c6de945a8751a5,463166b36707,keep,litigation,hand,
-760520,043f98bc7a50489f,ef40e935ec28,drop,,pilot,read and left out by the pilot
+760520,043f98bc7a50489f,ef40e935ec28,drop,,rule,title does not say the money is settlement money
 767249,,,keep,participation,pilot,
-769327,75c17b73d77a572c,2b18f9e234f1,drop,,pilot,read and left out by the pilot
-780456,f3d9c1eb4f40eca9,75b21bdcc31e,drop,,pilot,read and left out by the pilot
-780658,4e4ccea181416bad,4c5f3e393656,drop,,pilot,read and left out by the pilot
+769327,75c17b73d77a572c,2b18f9e234f1,drop,,rule,title does not say the money is settlement money
+780456,f3d9c1eb4f40eca9,75b21bdcc31e,drop,,rule,title does not say the money is settlement money
+780658,4e4ccea181416bad,4c5f3e393656,drop,,rule,title does not say the money is settlement money
 781606,9bf95ea4ce9d42e4,eb5ba49813a3,keep,participation,hand,
 783039,fd829d4cda96e218,c09fd7e044dd,keep,allocation,pilot,
 783213,ab19970b49316002,f6b4974940a3,keep,allocation,pilot,
@@ -654,7 +654,7 @@ item_id,title_key,hash,decision,category,by,reason
 791015,60e3f5d9b7b0b7e8,af1c940d8944,keep,participation,pilot,
 791749,60e3f5d9b7b0b7e8,af1c940d8944,keep,participation,pilot,
 791903,60e3f5d9b7b0b7e8,9d473b40ba96,keep,participation,pilot,
-792679,3fde410b239ffcae,9997eea94be5,drop,,pilot,read and left out by the pilot
+792679,3fde410b239ffcae,9997eea94be5,drop,,rule,title does not say the money is settlement money
 793072,33b0366552d6a3af,58fd5ca9d635,keep,plan,pilot,
 793345,f833fee0b5680000,3bd71f9e3fb5,keep,report,pilot,
 793346,f7edb148baa20f30,1dcc026903b0,keep,allocation,pilot,
@@ -693,7 +693,7 @@ item_id,title_key,hash,decision,category,by,reason
 825157,29c155355867916f,890e41be0aa7,drop,,pilot,read and left out by the pilot
 825309,76707cc61373bb1c,858a7e8bdcf6,drop,,pilot,read and left out by the pilot
 825454,ad420332fda116b1,c37233e69bdb,keep,allocation,pilot,
-825726,5f93e4b1a1fe3099,3aa61b277ea0,drop,,pilot,read and left out by the pilot
+825726,5f93e4b1a1fe3099,3aa61b277ea0,drop,,rule,title does not say the money is settlement money
 825875,142085f7d93d6a22,11cce8a79409,keep,allocation,pilot,
 827303,9706aa41fce1b8e4,9c3e290fff54,drop,,pilot,read and left out by the pilot
 827304,efd3322645bd40dc,ea348d07802e,keep,funds_in,pilot,
@@ -734,16 +734,16 @@ item_id,title_key,hash,decision,category,by,reason
 855503,567416bdb8706b26,f7694607d6c1,keep,participation,pilot,
 856928,ae7a5c8a40013343,c946d3e3ef2f,keep,plan,pilot,
 861250,352f211eb36d226b,3da60f7bb268,keep,participation,hand,
-861708,8c078b09670d9402,816c9f3a0db0,drop,,pilot,read and left out by the pilot
-861853,f0e2200b4d9fc05a,c442d5e1dec6,drop,,pilot,read and left out by the pilot
-861891,819ce53ac7fd394f,c51af12d16c4,drop,,pilot,read and left out by the pilot
-861987,3c7a595fdaa22502,cbeca4e0ecb7,drop,,pilot,read and left out by the pilot
+861708,8c078b09670d9402,816c9f3a0db0,drop,,rule,payment warrant
+861853,f0e2200b4d9fc05a,c442d5e1dec6,drop,,rule,payment warrant
+861891,819ce53ac7fd394f,c51af12d16c4,drop,,rule,payment warrant
+861987,3c7a595fdaa22502,cbeca4e0ecb7,drop,,rule,title does not say the money is settlement money
 862204,,,keep,report,pilot,
 862232,,,keep,allocation,pilot,
 862988,f042d01773db66cb,0ed2e61b3a75,keep,litigation,hand,
 865722,16502123126addb0,5e4b376576a0,keep,participation,pilot,
 866063,a020e211bfc4ac80,20036a4446dd,drop,,pilot,read and left out by the pilot
-868022,b579fc53f2529890,def9f76024d5,drop,,pilot,read and left out by the pilot
+868022,b579fc53f2529890,def9f76024d5,drop,,rule,title does not say the money is settlement money
 868425,85f49d817e13397b,e6f59e48a808,drop,,pilot,read and left out by the pilot
 868431,64a46c742671b3b8,7ad39aee4a11,keep,allocation,pilot,
 869277,c3e0a62cd8d896f5,1b92d2df6ef7,keep,allocation,pilot,
@@ -758,9 +758,9 @@ item_id,title_key,hash,decision,category,by,reason
 892703,,,keep,allocation,pilot,
 893177,d942f2191634f5f5,90bf5c430ad5,keep,participation,pilot,
 894110,08f8e6d75c2c1fb3,93ab66fa053f,keep,committee,pilot,
-894133,145cb09045a62671,eb23ea5017b1,drop,,pilot,read and left out by the pilot
+894133,145cb09045a62671,eb23ea5017b1,drop,,rule,title does not say the money is settlement money
 894183,08f8e6d75c2c1fb3,a363f079c4e1,keep,committee,pilot,
-894186,145cb09045a62671,f9b63118c18d,drop,,pilot,read and left out by the pilot
+894186,145cb09045a62671,f9b63118c18d,drop,,rule,title does not say the money is settlement money
 894199,ebac09df44d73f8a,3d2bc8df2420,keep,committee,pilot,
 894200,f6ea4dcf35613467,c0d9c96859d9,keep,committee,pilot,
 894201,4f8702c12d2eb3c5,b5cb1258f867,keep,committee,pilot,
@@ -794,10 +794,10 @@ item_id,title_key,hash,decision,category,by,reason
 896512,da24c9ae5d429f29,c8ca6ad03692,keep,allocation,pilot,
 896513,1e4a5d7183e7088d,132a8bcb51cd,keep,allocation,pilot,
 896514,f3023d95edd740d9,3ac2fb2d6a55,keep,allocation,pilot,
-896565,5e4fad5c5711e3eb,7065e2fe0ef2,drop,,pilot,read and left out by the pilot
+896565,5e4fad5c5711e3eb,7065e2fe0ef2,drop,,rule,title does not say the money is settlement money
 897506,c4d60745247be5f3,1d22607451bf,drop,,hand,title does not say the money is settlement money
 899716,049ec40381cc6e4e,47c4c956bd49,keep,allocation,pilot,
-903998,f19e928fe8d383dd,d1aa5662f5d0,drop,,pilot,read and left out by the pilot
+903998,f19e928fe8d383dd,d1aa5662f5d0,drop,,rule,title does not say the money is settlement money
 905193,f2389b517f2bd309,f79d0ad63061,keep,litigation,same_title,
 905261,f2389b517f2bd309,e3936122bb7e,keep,litigation,pilot,
 907395,e34a954bbad7be9b,15afc84de5cd,drop,,pilot,read and left out by the pilot

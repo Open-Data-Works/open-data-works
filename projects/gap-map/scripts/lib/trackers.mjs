@@ -189,6 +189,8 @@ export function votesOf(body) {
         name: wordsOf(String(x.agendaObjectItemName ?? "").replace(/<[^>]+>/g, " ")),
         motions: x.minutesItemVotes.map((v) => ({
           name: oneLine(v.motionName),
+          yes: count(v.yesVotes),
+          no: count(v.noVotes),
           result:
             v.passFail === 1
               ? "passed"
@@ -219,6 +221,41 @@ export function decidingVote(votes, title) {
   const said = motions.filter((m) => APPROVED.test(m.name) && !STEP.test(m.name) && !NOT_SETTLED.test(m.name)); // prettier-ignore
   const putOff = motions.find((m) => m.result === "passed" && PUT_OFF.test(m.name));
   return said.find((m) => m.result === "passed") ?? said[0] ?? putOff ?? null;
+}
+
+/** The votes cast on an item's own motion that the portal left without a result: "7 to 0". */
+export function unmarkedVote(votes, title) {
+  const parts = oneLine(title).split("[name withheld]").map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
+  const mine = (votes ?? []).filter((v) => parts.length && parts.every((x) => v.name.includes(x)));
+  const cast = mine.flatMap((v) => v.motions).filter((m) => !m.result && m.yes + m.no > 0);
+  const same = cast.length > 0 && cast.every((m) => m.yes === cast[0].yes && m.no === cast[0].no);
+  return same ? `${cast[0].yes} to ${cast[0].no}` : null;
+}
+
+/** Legistar's motions on each item of a stored answer: [{name, action, passed, text}]. */
+export function motionsOf(body) {
+  let j;
+  try {
+    j = JSON.parse(body);
+  } catch {
+    return [];
+  }
+  const items = Array.isArray(j) ? j : (j.items ?? j.eventItems ?? j.EventItems ?? []);
+  return (Array.isArray(items) ? items : []).filter((x) => x?.EventItemActionName).map((x) => ({
+    name: wordsOf(String(x.EventItemTitle ?? "").replace(/<[^>]+>/g, " ")),
+    action: oneLine(x.EventItemActionName),
+    passed: x.EventItemPassedFlagName === "Pass",
+    text: oneLine(x.EventItemActionText),
+  })); // prettier-ignore
+}
+
+const TO_STAFF = /\bdirect(s|ing|ed)? (the )?((city|county|town|village|legal) )*(staff|manager|attorney|administrat)|\b(staff|attorney) to (draft|prepare|return|bring)\b/i; // prettier-ignore
+/** True when every passed motion behind "approved" tells staff what to do: a step, not a decision. */
+export function onlyDirectsStaff(motions, title, action) {
+  const parts = oneLine(title).split("[name withheld]").map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
+  if (!/^(approv|adopt)/i.test(oneLine(action))) return false; // "Passed" is of the matter itself
+  const mine = (motions ?? []).filter((m) => m.passed && m.action === oneLine(action) && parts.every((x) => m.name.includes(x))); // prettier-ignore
+  return mine.length > 0 && mine.every((m) => TO_STAFF.test(m.text));
 }
 
 const MASK_WORDS = 8;
@@ -333,7 +370,7 @@ export function withholdNames(text, hashes) {
   for (let i = 0; i < words.length; i++)
     for (let n = Math.min(5, words.length - i); n >= 1; n--) {
       const last = words[i + n - 1];
-      const stop = last.index + last[0].replace(/\.$/, "").length;
+      const stop = last.index + last[0].replace(/(['’]s?)?\.?$/, "").length;
       const run = text.slice(words[i].index, stop);
       if (/[^\p{L}\s'’.-]/u.test(run) || !set.has(nameHash(run))) continue;
       out += text.slice(end, words[i].index) + NAME_MASK;
@@ -352,6 +389,8 @@ const NOT_SETTLED =
   /\b(tabled?|off table|postpone\w*|defer\w*|withdr\w+|held|hold|continued?|re-?refer\w*|referred|removed?|pulled|discharged|recommend\w*|for filing|do pass|informational|no action|discussed(?! and motion)|first reading|(call|calling|schedule|set|initiate)\b.{0,30}\bpublic hearing|not support|item ["“'])|^(to )?amend\b/i;
 const FIRST_READING = /\bfirst reading\b/i;
 const LATER_READING = /\b(second|third|final) (and final )?reading|adoption\b/i;
+const SECOND_READING = /\bsecond reading\b/i;
+const LAST_READING = /\b(third|final) reading\b/i;
 /**
  * The outcome of the matter, from the record's own action word. The platform's mark is about the
  * motion: "passed" next to "Tabled" settled nothing, and "Denied" next to "passed" was turned
@@ -442,10 +481,12 @@ const RESULT_IN_TITLE = /[.)]\s+(approved|adopted|denied|tabled|withdrawn|postpo
 /** Dollar amounts written in a text, in order and without repeats. */
 export function dollarAmounts(text) {
   const out = [];
-  const re = /\$\s?(\d[\d,]*(?:\.\d+)?)(?:\s*-?\s*(thousand|million|billion|M|B|K)\b)?/gi;
+  // "$500,000 K Street" and "$250,000 M-1 zoning" are not thousands and millions.
+  const re =
+    /\$\s?(\d[\d,]*(?:\.\d+)?)(?:\s*-?\s*(thousand|million|billion)\b|(?<!,\d{3})\s?(M|B|K)\b(?!-))?/gi;
   for (const m of String(text ?? "").matchAll(re)) {
     const n = Number(m[1].replace(/,/g, ""));
-    const u = (m[2] ?? "").toLowerCase();
+    const u = (m[2] ?? m[3] ?? "").toLowerCase();
     const x = { thousand: 1e3, k: 1e3, million: 1e6, m: 1e6, billion: 1e9, b: 1e9 }[u] ?? 1;
     const v = Math.round(n * x * 100) / 100;
     if (v > 0 && !out.includes(v)) out.push(v);
@@ -660,23 +701,30 @@ export function planJudgements(topic, items, judgements) {
   const byTitle = new Map();
   // Items a re-read replaced are gone from the files; their answers still stand by title.
   for (const j of judgements.values())
-    if (j.title_key && (!byTitle.has(j.title_key) || j.by === "hand")) byTitle.set(j.title_key, j);
+    if (j.by !== "rule" && j.title_key && (!byTitle.has(j.title_key) || j.by === "hand")) byTitle.set(j.title_key, j); // prettier-ignore
   const key = titleKey;
+  const ruleOf = (i) => rules.find((r) => r.re.test(i.title) && !r.unless?.test(i.title));
   const rest = [];
   const counts = { stands: 0, rule: 0, same_title: 0, to_read: 0 };
   for (const i of items) {
     const j = judgements.get(Number(i.item_id));
-    if (j && j.hash === contentHash(i)) {
+    // A reader's call beats a rule. Any other call is tried on today's rules again, so a new rule
+    // reaches items judged before it, and an item a removed rule had dropped is read.
+    const stands = j && j.hash === contentHash(i) && (j.by === "hand" || (j.by === "rule") === Boolean(ruleOf(i))); // prettier-ignore
+    if (stands) {
       settled.set(Number(i.item_id), { ...j, title_key: key(i) });
-      if (!byTitle.has(key(i)) || j.by === "hand") byTitle.set(key(i), j);
+      if (j.by !== "rule" && (!byTitle.has(key(i)) || j.by === "hand")) byTitle.set(key(i), j);
       counts.stands++;
     } else rest.push(i);
   }
   const groups = new Map();
   for (const i of rest) {
     const base = { item_id: Number(i.item_id), title_key: key(i), hash: contentHash(i) };
-    const rule = rules.find((r) => r.re.test(i.title) && !r.unless?.test(i.title));
-    const same = byTitle.get(key(i));
+    const rule = ruleOf(i);
+    // A kept item whose action or outcome changed is read again: its kind may have changed.
+    const own = judgements.get(base.item_id);
+    const changed = own?.decision === "keep" && own.title_key === key(i) && own.hash !== base.hash;
+    const same = changed ? null : byTitle.get(key(i));
     if (rule) {
       settled.set(base.item_id, { ...base, decision: "drop", category: "", by: "rule", reason: rule.reason }); // prettier-ignore
       counts.rule++;
@@ -710,6 +758,8 @@ export function readVerdicts(text, drawn) {
     if (out.has(id)) throw new Error(`${id} is judged twice`);
     if (verdict !== "ok" && (verdict !== "wrong" || !why.length))
       throw new Error(`${id}: write "ok", or "wrong" and what is wrong`);
+    if (/private|\bnames?\b/i.test(why.join(" ")) && !/^private_name\b/.test(why[0]))
+      throw new Error(`${id}: start the reason with private_name if a private person is named`);
     out.set(id, { ok: verdict === "ok", why: why.join(" ") });
   }
   const missing = drawn.filter((id) => !out.has(id));
@@ -877,7 +927,8 @@ export function buildRows(topic, options) {
     // The stored record's own votes come first: the table keeps one motion per item, not always the
     // one that decided it, and no result for a motion that failed.
     const vote = item.platform === "civicclerk" ? decidingVote(stored(item)?.votes, item.title) : null; // prettier-ignore
-    const i = vote ? { ...item, action: vote.name, outcome: vote.result } : item;
+    const tally = item.platform === "civicclerk" && !vote ? unmarkedVote(stored(item)?.votes, item.title) : null; // prettier-ignore
+    const i = vote ? { ...item, action: vote.name, outcome: vote.result } : { ...item, tally };
     const k = matterKey(i);
     matters.set(k, [...(matters.get(k) ?? []), i]);
   }
@@ -936,8 +987,11 @@ export function buildRows(topic, options) {
     // A first reading is a step: the adoption comes at a later one.
     const firstReading =
       marked === "passed" && FIRST_READING.test(said) && !LATER_READING.test(said);
+    const toStaff =
+      marked === "passed" && !mixed && onlyDirectsStaff(s?.motions, m.title, m.action);
+    const bare = marked === null && /^(approv(e|al)|adopt(ion)?)$/i.test(action);
     const outcome =
-      mixed || firstReading || (marked === "passed" && s && markDisputed(m, s.text))
+      mixed || firstReading || toStaff || (bare && m.tally) || (marked === "passed" && s && markDisputed(m, s.text)) // prettier-ignore
         ? "other"
         : marked;
     // The page shows the wording of an open outcome alone: it must not say "tabled" of a vote to
@@ -945,7 +999,21 @@ export function buildRows(topic, options) {
     const disputed = marked === "passed" && s !== null && markDisputed(m, s.text);
     const lost = !mixed && action && ((outcome === "other" && m.outcome === "failed") || disputed);
     // "Adopt" without a result is only what was to be moved: it reads like a decision.
-    const unvoted = outcome === null && /^(approv(e|al)|adopt(ion)?)$/i.test(action);
+    const unvoted = bare && !m.tally;
+    const secondReading = outcome === "passed" && SECOND_READING.test(said) && !LAST_READING.test(said) && !/reading/i.test(quote + action); // prettier-ignore
+    const note = lost
+      ? "; motion failed"
+      : mixed
+        ? ""
+        : firstReading
+          ? " (first reading)"
+          : toStaff
+            ? " (a direction to staff)"
+            : secondReading
+              ? " (second reading)"
+              : bare && m.tally
+                ? `; vote ${m.tally}`
+                : "";
     const judged = judgements.get(Number(m.item_id)).category;
     // A kind that says the matter was decided needs a recorded result; else the open kind is shown.
     const category = outcome === "passed" ? judged : (topic.undecided?.[judged] ?? judged);
@@ -967,9 +1035,7 @@ export function buildRows(topic, options) {
       title: facts.technology ? `${facts.technology}: ${label.toLowerCase()}` : label,
       detail: { ...Object.fromEntries(Object.entries(olds[0]?.detail ?? {}).filter(([d]) => ["recipient", "settlement_share", "jobs", ...(manyTerms(said) ? [] : ["term"])].includes(d))), ...facts }, // prettier-ignore
       outcome,
-      outcome_text:
-        focusQuote(unvoted ? "" : action, [], 120) +
-          (lost ? "; motion failed" : firstReading && !mixed ? " (first reading)" : "") || null,
+      outcome_text: focusQuote(unvoted ? "" : action, [], 120) + note || null,
       outcome_basis: outcome ? "platform" : null,
       amount_usd: amounts.length ? Math.max(...amounts) : null,
       amounts,
@@ -997,7 +1063,15 @@ export function buildRows(topic, options) {
     (a.matter_key < b.matter_key ? -1 : 1);
   for (const r of fresh.sort(order)) r.id = `${topic.prefix}-${String(++last).padStart(4, "0")}`;
   // A result the record states only in running text, read by hand: {outcome, outcome_text}.
-  for (const r of rows) Object.assign(r, r.status === "shown" ? topic.read_outcomes?.[r.id] : null);
+  // It holds for the meeting it was read from (`on`): a later one has a result of its own.
+  for (const r of rows) {
+    const { on, ...read } = topic.read_outcomes?.[r.id] ?? {};
+    if (r.status === "shown" && on === r.date) Object.assign(r, read);
+  }
+  // "Other" says something happened: with nothing to say of it, no outcome is recorded.
+  for (const r of rows)
+    if (r.status === "shown" && r.outcome === "other" && !r.outcome_text)
+      Object.assign(r, { outcome: null, outcome_basis: null });
   const readByHand = (r) => ({ ...r, title: topic.categories[r.category] ?? r.title });
   // An earlier row whose items the public data no longer carries is held, never deleted.
   const judged = (r) => r.item_ids.some((i) => judgements.get(i)?.decision === "keep");
@@ -1006,6 +1080,12 @@ export function buildRows(topic, options) {
     if (r.item_ids.length === 0)
       rows.push(r.status === "held" ? holdRow(r, r.hold_reason) : readByHand({ ...r, ...topic.read_outcomes?.[r.id] })); // prettier-ignore
     else if (judged(r)) rows.push(holdRow(r, "not_in_public_data"));
+  }
+  // Every text of every row, also of rows and details carried over from an earlier file.
+  const clean = (v) => (typeof v === "string" ? withholdNames(v, withheld) : v);
+  for (const r of rows) {
+    for (const k of ["quote", "outcome_text", "body"]) r[k] = clean(r[k]);
+    r.detail = Object.fromEntries(Object.entries(r.detail).map(([k, v]) => [k, clean(v)]));
   }
   return { rows: rows.sort((a, b) => number(a.id) - number(b.id)), lastId: last, hidden };
 }

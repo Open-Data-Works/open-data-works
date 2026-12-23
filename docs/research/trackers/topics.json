@@ -155,16 +155,19 @@
       },
       "read_outcomes": {
         "dc-0004": {
+          "on": "2026-10-21",
           "outcome": "other",
           "outcome_text": "recommend approval of the draft ordinance as written, but prohibiting data centers in all zones ... Motion passed 4-0",
           "outcome_basis": "document"
         },
         "dc-0415": {
+          "on": "2026-09-22",
           "outcome": "passed",
           "outcome_text": "This item was approved in the Consent Section",
           "outcome_basis": "document"
         },
         "dc-0648": {
+          "on": "2026-10-27",
           "outcome": "passed",
           "outcome_text": "Consent Agenda Items A through E be approved. The motion passed by unanimous vote",
           "outcome_basis": "document"
@@ -172,7 +175,9 @@
         "dc-0134": {
           "outcome": "passed",
           "outcome_text": "Passed",
-          "outcome_basis": "document"
+          "outcome_basis": "document",
+          "date": "2026-06-10",
+          "dates": ["2026-06-10"]
         },
         "dc-0119": {
           "outcome": "passed",
@@ -192,12 +197,16 @@
           "outcome": "passed",
           "outcome_text": "Motion carried",
           "outcome_basis": "document",
-          "category": "moratorium_adopted"
+          "category": "moratorium_adopted",
+          "date": "2026-09-16",
+          "dates": ["2026-09-16"]
         },
         "dc-0122": {
           "outcome": "other",
           "outcome_text": "All in favor, the motion was approved",
-          "outcome_basis": "document"
+          "outcome_basis": "document",
+          "date": "2026-04-23",
+          "dates": ["2026-04-23"]
         },
         "dc-0232": {
           "outcome": "passed",
@@ -237,6 +246,36 @@
           "category": "moratorium_adopted",
           "date": "2026-08-03",
           "dates": ["2026-08-03"]
+        },
+        "dc-0406": {
+          "on": "2026-10-26",
+          "outcome": "other",
+          "outcome_text": "adopt (moved forward to second reading)"
+        },
+        "dc-0554": {
+          "on": "2026-10-06",
+          "outcome": "other",
+          "outcome_text": "approve the first reading"
+        },
+        "dc-0411": {
+          "on": "2026-12-07",
+          "outcome": "other",
+          "outcome_text": "approved (a member to speak for the board)"
+        },
+        "dc-0357": {
+          "on": "2026-10-20",
+          "outcome": "other",
+          "outcome_text": "Adopted (note and file)"
+        },
+        "dc-0407": {
+          "on": "2026-07-21",
+          "outcome": "other",
+          "outcome_text": "approved (a direction to staff)"
+        },
+        "dc-0414": {
+          "on": "2026-08-25",
+          "outcome": "other",
+          "outcome_text": "approved (a direction to staff)"
         }
       }
     },
@@ -569,11 +608,13 @@
       "own_fund": "opioid",
       "read_outcomes": {
         "os-0014": {
+          "on": "2026-04-07",
           "outcome": "passed",
           "outcome_text": "Consent item approved",
           "outcome_basis": "document"
         },
         "os-0015": {
+          "on": "2026-12-01",
           "outcome": "passed",
           "outcome_text": "Consent item approved",
           "outcome_basis": "document"
@@ -871,18 +912,22 @@
       ],
       "read_outcomes": {
         "st-0008": {
+          "on": "2026-03-19",
           "outcome": "other",
           "outcome_text": "Action to Withdrawal the Resolution was APPROVED"
         },
         "st-0056": {
+          "on": "2026-04-07",
           "outcome": "other",
           "outcome_text": "This Resolution was withdrawn"
         },
         "st-0800": {
+          "on": "2026-12-01",
           "outcome": "other",
           "outcome_text": "move ORDINANCE 26-017 to first reading"
         },
         "st-0257": {
+          "on": "2026-03-03",
           "outcome": "failed",
           "outcome_text": "Approved as Revised; motion failed"
         }

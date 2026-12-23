@@ -14,7 +14,14 @@
 //
 // Every step can be run again: judged items are not read twice and stored copies are kept in D.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
@@ -26,7 +33,7 @@ import {
   publicText,
   wilson,
 } from "../core/dist/index.js";
-import { accuracyOf, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { accuracyOf, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, motionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
@@ -119,6 +126,15 @@ function judge() {
     if (answers.has(Number(n))) fail(`packet ${n} is answered twice`);
     answers.set(Number(n), { what, why: why.join(" ") });
   }
+  // Packet numbers change with every run of candidates.
+  if (
+    statSync(option(args, "answers", undefined)).mtimeMs <
+    statSync(join(dir, topic.id, "read.jsonl")).mtimeMs
+  )
+    // prettier-ignore
+    fail("these answers are older than read.jsonl: they are for other titles");
+  const extra = [...answers.keys()].filter((n) => !packets.some((p) => p.n === n));
+  if (extra.length) fail(`answers for packets that do not exist: ${extra.join(", ")}`);
   const missing = packets.filter((p) => !answers.has(p.n)).map((p) => p.n);
   if (missing.length) fail(`no answer for packets ${missing.slice(0, 20).join(", ")}`);
   const judgements = readJudgements(topic);
@@ -157,6 +173,7 @@ async function readStored(ids) {
             sha256: createHash("sha256").update(s.body).digest("hex"),
             text: answerText(s.body),
             votes: votesOf(s.body),
+            motions: motionsOf(s.body),
           });
         } catch (e) {
           failed.push(`${id}: ${String(e).slice(0, 160)}`);
@@ -164,7 +181,8 @@ async function readStored(ids) {
       }
     }),
   );
-  if (failed.length) say(`${failed.length} stored copies not read, first: ${failed[0]}`);
+  // A row held for a copy that could not be read loses its details, so nothing is written.
+  if (failed.length) fail(`${failed.length} stored copies not read, run it again; first: ${failed[0]}`); // prettier-ignore
   return out;
 }
 
@@ -180,7 +198,12 @@ async function build() {
   // Rows taken out for good (topics.json "removed_rows"); their ids are never used again.
   const lastBefore = old.last_id ?? Math.max(0, ...old.rows.map((r) => Number(r.id.split("-")[1])));
   const removed = new Set(topic.removed_rows ?? []);
+  const back = old.rows.filter((r) => removed.has(r.id) && kept.some((i) => r.item_ids.includes(Number(i.item_id)))); // prettier-ignore
+  if (back.length)
+    fail(`removed_rows ${back.map((r) => r.id).join(", ")}: their items are still judged "keep", so they would come back under a new id`); // prettier-ignore
   old.rows = old.rows.filter((r) => !removed.has(r.id));
+  // Also the calls on items no longer in the files: they keep an earlier row held, not lost.
+  const all = new Map([...judgements, ...plan.settled]);
   const patterns = compileSearch(topic.search).flatMap((g) => [...g.any, ...g.all]);
   const asOf = searched.build_date;
   const {
@@ -188,7 +211,10 @@ async function build() {
     withheld_names: withheld = [],
     government_names: names = {},
   } = readJson(join(HOME, "topics.json"));
-  const { rows, lastId, hidden } = buildRows(topic, { names, notNames, withheld: [...withheld, ...(topic.withheld_names ?? [])], patterns, kept, judgements, previous: old.rows, stored: (i) => stored.get(i.snapshot_id) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
+  const { rows, lastId, hidden } = buildRows(topic, { names, notNames, withheld: [...withheld, ...(topic.withheld_names ?? [])], patterns, kept, judgements: all, previous: old.rows, stored: (i) => stored.get(i.snapshot_id) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
+  const ids = new Set(rows.map((r) => r.id));
+  const lost = old.rows.filter((r) => !ids.has(r.id)).map((r) => r.id);
+  if (lost.length) say(`${topic.id}: ${lost.length} earlier rows are gone, joined to another row or no longer kept: ${lost.slice(0, 20).join(", ")}`); // prettier-ignore
   const checks = readJson(join(HOME, topic.id, "checks.json"), null);
   // The page's own guards (core/src/topics.ts), on the public files themselves.
   const problems = rows

@@ -77,7 +77,10 @@ describe("the vote that decided", () => {
 
   it("takes the adoption, not the amendment that came after it", () => {
     const v = answer([vote("adopt", 1, 4, 3), vote("Amendment 1", 0, 3, 4)]);
-    expect(t.decidingVote(v, "Data center rules")).toEqual({ name: "adopt", result: "passed" });
+    expect(t.decidingVote(v, "Data center rules")).toMatchObject({
+      name: "adopt",
+      result: "passed",
+    });
   });
   it("calls a motion voted down failed, and one nobody voted on unknown", () => {
     expect(t.decidingVote(answer([vote("Approve", 0, 3, 4)]), "Data center rules").result).toBe("failed"); // prettier-ignore
@@ -167,6 +170,7 @@ describe("buildRows", () => {
     expect(lost).toMatchObject({ outcome: "other", outcome_text: "tabled; motion failed" });
     const unvoted = build([item({ action: "Adopt", outcome: "other" })]).rows[0];
     expect(unvoted).toMatchObject({ outcome: null, outcome_text: null, category: "open" });
+    expect(build([item({ action: "None", outcome: "other" })]).rows[0].outcome).toBeNull();
     expect(build([item({ action: "None", outcome: "passed" })]).rows[0].outcome_text).toBeNull();
   });
   it("does not call a first reading an adoption", () => {
@@ -189,6 +193,40 @@ describe("buildRows", () => {
     const facet = (over: object) => build([item({ title })], { topic: { ...topic, facets, ...over } }).rows[0].detail; // prettier-ignore
     expect(facet({})).toEqual({ settlement: "Acme" });
     expect(facet({ facets_ignore: "\\(excluding [^)]*\\)" })).toEqual({});
+  });
+  it("uses a hand reading only for the meeting it was read from", () => {
+    const read = { ...topic, read_outcomes: { "dm-0001": { on: "2026-05-01", outcome: "other", outcome_text: "sent on" } } }; // prettier-ignore
+    const first = build([item({ action: "Approved", outcome: "passed" })], { topic: read });
+    expect(first.rows[0]).toMatchObject({ outcome: "other", outcome_text: "sent on" });
+    const meeting = { ...item().meeting, meeting_date: "2026-06-01" };
+    const later = item({ item_id: "2", action: "Adopted", outcome: "passed", meeting });
+    const next = build([item({ action: "Approved", outcome: "passed" }), later], { topic: read, previous: first.rows }); // prettier-ignore
+    expect(next.rows[0]).toMatchObject({ id: "dm-0001", outcome: "passed", outcome_text: "Adopted" }); // prettier-ignore
+  });
+  it("says when an approval only tells staff what to do", () => {
+    const motion = (text: string) => ({ EventItemTitle: item().title, EventItemActionName: "approved", EventItemPassedFlagName: "Pass", EventItemActionText: text }); // prettier-ignore
+    const read = (...texts: string[]) => {
+      const body = JSON.stringify(texts.map(motion));
+      const stored = () => ({ source_url: "https://example.gov/api", sha256: "x", text: t.answerText(body), votes: [], motions: t.motionsOf(body) }); // prettier-ignore
+      return build([item({ action: "approved", outcome: "passed" })], { stored }).rows[0];
+    };
+    expect(read("moved to direct the City Attorney to draft rules")).toMatchObject({ outcome: "other", outcome_text: "approved (a direction to staff)" }); // prettier-ignore
+    expect(read("moved to direct staff to return", "moved to adopt").outcome).toBe("passed");
+  });
+  it("shows the count of a vote the portal left without a result", () => {
+    const votes = t.votesOf(JSON.stringify({ items: [{ agendaObjectItemName: item().title, minutesItemVotes: [{ motionName: "Approve", passFail: -1, yesVotes: ["a", "b"], noVotes: ["c"] }] }] })); // prettier-ignore
+    const text = t.wordsOf(item().title);
+    const stored = () => ({ source_url: "https://example.gov/api", sha256: "x", text, votes });
+    const row = build([item({ platform: "civicclerk", action: "Approve", outcome: "other" })], { stored }).rows[0]; // prettier-ignore
+    expect(row).toMatchObject({ outcome: "other", outcome_text: "Approve; vote 2 to 1" });
+  });
+  it("masks a withheld name in every text, also of rows and details carried over", () => {
+    const withheld = [t.nameHash("Avery Sample")];
+    const old = { ...build([item()]).rows[0], detail: { recipient: "Avery Sample" } };
+    const item1 = build([item()], { previous: [old], withheld }).rows[0];
+    expect(item1.detail.recipient).toBe("[name withheld]");
+    const paper = { ...old, item_ids: [], matter_key: "x", quote: "Avery Sample's rezoning" };
+    expect(build([], { previous: [paper], withheld }).rows[0].quote).toBe("[name withheld]'s rezoning"); // prettier-ignore
   });
   it("holds a row whose quote is not in the stored record, without its quote", () => {
     const { rows } = build([item()], { stored: () => ({ text: "something else", votes: [] }) });
@@ -234,4 +272,34 @@ describe("the committed files", () => {
       expect(meta.publishable).toBe(t.isPublishable(checked));
     },
   );
+});
+
+describe("planJudgements", () => {
+  const call = (i: any, over: object) => new Map([[Number(i.item_id), { item_id: Number(i.item_id), title_key: t.titleKey(i), hash: t.contentHash(i), decision: "keep", category: "open", by: "pilot", ...over }]]); // prettier-ignore
+  const rules = { ...topic, drop_rules: [{ pattern: "data centers", reason: "r" }] };
+  const decided = (p: any) => p.settled.get(1)?.decision ?? "read";
+  it("lets a new rule reach an earlier call, but not one made by a reader", () => {
+    const i = item();
+    expect(decided(t.planJudgements(rules, [i], call(i, {})))).toBe("drop");
+    expect(decided(t.planJudgements(rules, [i], call(i, { by: "hand" })))).toBe("keep");
+  });
+  it("reads an item again that only a removed rule had dropped", () => {
+    const i = item();
+    expect(decided(t.planJudgements(topic, [i], call(i, { decision: "drop", by: "rule" })))).toBe("read"); // prettier-ignore
+  });
+  it("reads a kept item again when its outcome changed", () => {
+    const now = item({ action: "Adopted", outcome: "passed" });
+    expect(decided(t.planJudgements(topic, [now], call(item(), {})))).toBe("read");
+    expect(decided(t.planJudgements(topic, [now], call(item(), { decision: "drop" })))).toBe("drop"); // prettier-ignore
+  });
+});
+
+describe("small readers", () => {
+  it("does not take a street or a zone for thousands and millions", () => {
+    expect(t.dollarAmounts("$500,000 K Street, $250,000 M-1 zoning")).toEqual([500_000, 250_000]);
+    expect(t.dollarAmounts("$1.5M, $2 M and $3 million")).toEqual([1_500_000, 2_000_000, 3_000_000]); // prettier-ignore
+  });
+  it("does not let a private name pass under another wording", () => {
+    expect(() => t.readVerdicts("dm-0001 wrong shows a private name", ["dm-0001"])).toThrow(/private_name/); // prettier-ignore
+  });
 });
