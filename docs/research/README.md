@@ -18,6 +18,7 @@ continued.
 | [`local-ai-pilot`](local-ai-pilot/README.md)                               | pilot    | Decisions on artificial intelligence and automated tools (2026-12-03)            |
 | [`minutes-in-packets`](minutes-in-packets/README.md)                       | pilot    | Minutes found inside the next packets of the same board (2026-12-23)             |
 | [`nbi-bridges`](nbi-bridges/README.md)                                     | pilot    | Federal bridge inventory: bridges and condition per government                   |
+| [`new-data-by-place`](new-data-by-place/README.md)                         | archived | New kinds of data by place: ten tested against our governments (2026-12-23)      |
 | [`no-bid-contracts-pilot`](no-bid-contracts-pilot/README.md)               | pilot    | No-bid and emergency contracts in agendas (2026-12-03)                           |
 | [`officials-roster`](officials-roster/README.md)                           | live     | Local officials roster: people, offices and terms                                |
 | [`opioid-settlements-pilot`](opioid-settlements-pilot/README.md)           | pilot    | Spending and receipt of opioid settlement money (2026-12-03)                     |
