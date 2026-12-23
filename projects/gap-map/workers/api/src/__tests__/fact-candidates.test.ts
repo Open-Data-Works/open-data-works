@@ -55,7 +55,7 @@ describe("GET /admin/fact-candidates", () => {
       ...db,
       prepare: (sql: string) => {
         if (!sql.includes("agenda_items")) return db.prepare(sql);
-        const fail = () => Promise.reject(new Error("D1_ERROR: D1 DB is overloaded"));
+        const fail = () => Promise.reject(new Error("D1_ERROR: malformed"));
         const stmt = { all: fail, first: fail, run: fail, bind: () => stmt };
         return stmt;
       },
@@ -67,7 +67,7 @@ describe("GET /admin/fact-candidates", () => {
     expect(body.errors).toEqual(
       FACT_KINDS.filter((k) => KIND_PROFILES[k].table === "agenda_items").map((kind) => ({
         kind,
-        error: "D1_ERROR: D1 DB is overloaded",
+        error: "D1_ERROR: malformed",
       })),
     );
   });
