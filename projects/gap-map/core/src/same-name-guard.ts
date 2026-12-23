@@ -106,7 +106,11 @@ export function pickSameName<G extends GuardGovernment>(
 ): SameNameResult<G> {
   const fits = (
     index.byPlace.get(placeKey(named.fips_state, named.fips_county, named.base)) ?? []
-  ).filter((e) => typeFits(named.kind, e.gov.gov_type));
+  ).filter(
+    // Alaska's boroughs are counties to Census: only the very same word may name one.
+    (e) =>
+      typeFits(named.kind, e.gov.gov_type) || (named.kind === "BOROUGH" && e.kind === "BOROUGH"),
+  );
   const exact = fits.filter((e) => e.kind === named.kind);
   const found = exact.length ? exact : fits;
   if (found.length === 1) return { ok: true, gov: found[0]!.gov };

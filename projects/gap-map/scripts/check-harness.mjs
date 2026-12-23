@@ -15,8 +15,8 @@
 //             fewer rows than asked is refused unless --frame-complete names it)
 //   draw    --dir D --type rows --rows FILE --seed S --n N [--key lcg1|lcg2|knuth] [--id-field id]
 //             (a finding's sample: FILE is its sample SQL's result, a JSON array of objects)
-//   fetch   --dir D [--min-delay-ms 3000] [--retry]   (check-fetch.mjs etiquette; resumable;
-//             --retry asks again for no answer, 429 and 5xx)
+//   fetch   --dir D [--min-delay-ms 3000] [--retry] [--stops DIR]   (check-fetch.mjs etiquette; resumable;
+//             --retry asks again for no answer, 5xx, and a host stopped more than a day ago)
 //   triage  --dir D [--as-parsed]            (certain verdicts; packets.jsonl for the readers;
 //                                             --as-parsed: judge this branch's parse, pre-deploy)
 //   third   --dir D --a A.json --b B.json [--on-fail]   (third-packets.jsonl)
@@ -38,6 +38,7 @@ import { dirname, join, relative, resolve, isAbsolute, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
 import { createPoliteFetcher, extensionOf } from "./lib/polite-fetch.mjs";
+import { serviceOf, stopList } from "./lib/stop-list.mjs";
 import {
   CHECK_TYPES,
   asParsedRow,
@@ -308,10 +309,10 @@ async function fetchAll() {
   mkdirSync(pages, { recursive: true });
   const fp = join(dir, "fetch.json");
   const done = existsSync(fp) ? readJson(fp) : [];
-  // --retry: ask again for answers that can pass (no answer, a 429, a server error). A robots
+  // --retry: ask again for answers that can pass (no answer, a server error, a host that refused over a day ago). A robots
   // block, a wall (any status) or a 404 is an answer: never retried.
   const retry = args.includes("--retry");
-  const passing = (o) => o === "no_answer" || /^http_(429|5\d\d)$/.test(o);
+  const passing = (o) => o === "no_answer" || o === "host_stopped" || /^http_(429|5\d\d)$/.test(o);
   const byUrl = new Map(done.filter((f) => !(retry && passing(f.outcome))).map((f) => [f.url, f]));
   // New files take a number past every one used before (fetch.json and pages/): a retried URL's
   // old entry leaves fetch.json, but its file stays.
@@ -321,7 +322,15 @@ async function fetchAll() {
     .map(Number);
   let next = used.length ? Math.max(...used) + 1 : 0;
   const urls = [...new Set(s.rows.flatMap((r) => evidenceUrlsOf(s.type, r).map((e) => e.url)))];
-  const { politeFetch } = createPoliteFetcher({ minDelayMs: minDelay });
+  // A host that refuses once is not asked again for a day; its rows are "not judged".
+  const stopsDir = option(args, "stops", undefined);
+  const refusals = stopList(stopsDir);
+  const { politeFetch } = createPoliteFetcher({
+    minDelayMs: minDelay,
+    stopOnRefusal: true,
+    serviceOf,
+    stopList: refusals,
+  });
   const readOne = async (url) => {
     const got = await politeFetch(url);
     const entry = { url, outcome: got.outcome };
@@ -351,6 +360,7 @@ async function fetchAll() {
     }),
   );
   writeJson(fp, [...byUrl.values()]);
+  process.stderr.write(refusals.summary());
 }
 
 /** A fetched answer with its body, and a PDF's page-1 text for the meetings types. */

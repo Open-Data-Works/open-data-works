@@ -109,6 +109,11 @@ city X". A city that owns a bridge outside its limits could be credited to its n
 
 ## 2. Direct grants in detail
 
+> **Correction, 2026-12-23.** The download below was filtered to recipients that call themselves
+> local governments. Many grants to cities and counties, above all HUD's, are recorded under another
+> recipient type, so every dollar figure for grants in this study is too low. The card uses the
+> unfiltered file: [`../federal-grants/README.md`](../federal-grants/README.md).
+
 The API's filtered download returned 44,553 FY2025 grant transactions to local governments. 9,625
 recipients call themselves a county, city or township government.
 

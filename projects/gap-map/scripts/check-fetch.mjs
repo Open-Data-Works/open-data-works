@@ -9,11 +9,16 @@
 //       [--max-bytes 30000000]   (larger answers stop being read: too_large)
 //       [--min-delay-ms 5000]    (wait at least this long per host, when asked to go slower
 //                                 than the 2 s floor; robots' Crawl-delay still wins if longer)
+//       [--stops DIR]           (the shared list of hosts that refused us, lib/stop-list.mjs)
+//
+// The first 401, 403, 429 or wall page from a host, robots.txt included, ends that host for this
+// command and every later one for a day: its other URLs answer host_stopped and nothing is sent.
+// Record such a page as "could not check"; do not look for another way in.
 //
 // Writes each body to DIR/<n>.<ext> and DIR/fetch.json ([{url, outcome, status?, file?,
 // contentType?, fetchedAt?}]);
 // outcome is fetched | robots | robots_unreachable | robots_crawl_delay | wall_<status> |
-// http_<status> | no_answer | too_many_redirects. Why it exists: on 2026-12-02 a hand check fetched
+// http_<status> | no_answer | too_many_redirects | host_stopped. Why it exists: on 2026-12-02 a hand check fetched
 // Legistar agenda PDFs from legistar1.com / legistar2.granicus.com with curl before reading their
 // robots.txt, which disallows every crawler. Legistar items are checked through
 // webapi.legistar.com instead (civic-essentials skill, "Agenda items").
@@ -21,12 +26,14 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { option } from "./lib/admin.mjs";
 import { createPoliteFetcher, extensionOf, MAX_BYTES_DEFAULT } from "./lib/polite-fetch.mjs";
+import { serviceOf, stopList } from "./lib/stop-list.mjs";
 
 const args = process.argv.slice(2);
 const outDir = option(args, "out", undefined);
 const urlsFile = option(args, "urls", undefined);
 const maxBytesArg = option(args, "max-bytes", undefined);
 const MAX_BYTES = maxBytesArg === undefined ? MAX_BYTES_DEFAULT : Number(maxBytesArg);
+const stopsDir = option(args, "stops", undefined);
 const minDelayArg = option(args, "min-delay-ms", undefined);
 const MIN_DELAY = minDelayArg === undefined ? 0 : Number(minDelayArg);
 if (!Number.isInteger(MIN_DELAY) || MIN_DELAY < 0) {
@@ -50,6 +57,8 @@ const skip = new Set([
   maxBytesArg,
   "--min-delay-ms",
   minDelayArg,
+  "--stops",
+  stopsDir,
 ]);
 const urls = [
   ...args.filter((a) => !skip.has(a) && /^https?:\/\//.test(a)),
@@ -62,7 +71,14 @@ const urls = [
 ];
 mkdirSync(outDir, { recursive: true });
 
-const { politeFetch } = createPoliteFetcher({ maxBytes: MAX_BYTES, minDelayMs: MIN_DELAY });
+const refusals = stopList(stopsDir);
+const { politeFetch } = createPoliteFetcher({
+  maxBytes: MAX_BYTES,
+  minDelayMs: MIN_DELAY,
+  stopOnRefusal: true,
+  serviceOf,
+  stopList: refusals,
+});
 
 const results = [];
 for (const [n, url] of urls.entries()) {
@@ -81,3 +97,4 @@ for (const [n, url] of urls.entries()) {
   process.stdout.write(`${entry.outcome}\t${url}\n`);
 }
 writeFileSync(join(outDir, "fetch.json"), JSON.stringify(results, null, 1));
+process.stderr.write(refusals.summary());

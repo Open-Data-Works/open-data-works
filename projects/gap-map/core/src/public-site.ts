@@ -780,6 +780,7 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[
   { section: "employment", word: "jobs" },
   { section: "building_permits", word: "housing permits" },
   { section: "bridges", word: "bridges" },
+  { section: "federal_grants", word: "federal grants" },
   { section: "drinking_water", word: "water" },
   { section: "opioid_payments", word: "opioid payments" },
 ];
@@ -1293,6 +1294,20 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
         description:
           "no: some bridges here could not be matched to a government, so the counts are only what was matched.",
       },
+    ],
+  },
+  {
+    id: "federal_grants",
+    title: "Federal grants",
+    columns: [
+      {
+        name: "awarded_usd",
+        description:
+          "Direct federal grants awarded in the federal fiscal year, net of cuts, dollars. Zero or less when cuts to older grants matched or passed the new awards. Money passed through the state is not included.",
+      },
+      { name: "grants", description: "Grants with a new award or a change in the year." },
+      { name: "largest_program", description: "The federal program that gave the most." },
+      { name: "largest_program_usd", description: "What that program awarded, net, dollars." },
     ],
   },
   {
