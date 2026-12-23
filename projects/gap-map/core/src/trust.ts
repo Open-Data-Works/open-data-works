@@ -21,6 +21,7 @@ import {
 import { WEBSITE_RESEARCH_FLOW } from "./website-research.js";
 import { outcomeSentence } from "./agenda-outcome.js";
 import {
+  isTitleHidden,
   itemTextRule,
   publicTitleSql,
   screenItemText,
@@ -387,6 +388,30 @@ export async function agendaItemReceipt(
       attribution: str(v["attribution"]),
     })),
   };
+}
+
+/** Bound parameters per statement (D1 allows 100). */
+const WITHHELD_IDS_PER_READ = 100;
+
+/**
+ * Which of these agenda items show no title today, by the rule their own receipts follow. An id
+ * that is not in the database counts as withheld: nothing says it may show.
+ */
+export async function withheldItems(db: D1Database, ids: readonly number[]): Promise<Set<number>> {
+  const withheld = new Set(ids);
+  const all = [...withheld];
+  for (let i = 0; i < all.length; i += WITHHELD_IDS_PER_READ) {
+    const page = all.slice(i, i + WITHHELD_IDS_PER_READ);
+    const { results } = await db
+      .prepare(
+        `SELECT i.id, ${publicTitleSql("i")} AS shown FROM agenda_items i
+         WHERE i.id IN (${page.map(() => "?").join(", ")})`,
+      )
+      .bind(...page)
+      .all<Row>();
+    for (const r of results) if (!isTitleHidden(r["shown"])) withheld.delete(num(r["id"]));
+  }
+  return withheld;
 }
 
 export interface VoteReceipt {

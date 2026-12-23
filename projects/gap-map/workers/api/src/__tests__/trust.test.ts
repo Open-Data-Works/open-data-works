@@ -51,6 +51,12 @@ function fakeDb(answers: [RegExp, Row[]][] = []) {
   return { db, queries: () => queries };
 }
 
+/** The answer to withheldItems: these agenda items show `shown` as their title. */
+const shownItems = (ids: readonly number[], shown = "Approve the contract"): [RegExp, Row[]] => [
+  /AS shown FROM agenda_items/,
+  ids.map((id) => ({ id, shown })),
+];
+
 /** R2 stand-in holding one object. */
 function fakeR2(key: string, bytes: Uint8Array) {
   return {
@@ -294,9 +300,27 @@ describe("GET /receipts/evidence/:rowId", () => {
     (r) => r.copies.length > 0 && r.copies[0]!.snapshotId !== null && r.agendaItemIds.length > 0,
   )!;
 
+  it("refuses a row that cites a withheld or unknown agenda item, and prints nothing of it", async () => {
+    const [first, ...rest] = stored.agendaItemIds;
+    for (const answer of [
+      shownItems([first!], "[case title withheld]"),
+      shownItems([first!], "[title under review]"),
+      shownItems(rest), // the first is not in the database
+    ]) {
+      const e = env({}, [answer]);
+      const res = await app.request(`/receipts/evidence/${stored.id}`, { headers: AUTH }, e);
+      expect(res.status).toBe(404);
+      const body = await res.text();
+      expect(body).toContain("This evidence row is withheld");
+      expect(body).not.toContain("The record says");
+      expect(body).not.toContain("/receipts/snapshot/");
+    }
+  });
+
   it("renders a pilot row with its stored copy and agenda items", async () => {
     const copy = stored.copies[0]!;
     const e = env({}, [
+      shownItems(stored.agendaItemIds),
       [
         /FROM source_snapshots WHERE id IN/,
         [
@@ -324,6 +348,7 @@ describe("GET /receipts/evidence/:rowId", () => {
   it("flags a stored copy whose sha256 differs from the evidence file", async () => {
     const copy = stored.copies[0]!;
     const e = env({}, [
+      shownItems(stored.agendaItemIds),
       [
         /FROM source_snapshots WHERE id IN/,
         [
@@ -351,7 +376,8 @@ describe("GET /receipts/evidence/:rowId", () => {
       ["nb-0001", "No-bid and emergency contracts"],
       ["hz-0001", "Housing and zoning"],
     ]) {
-      const res = await app.request(`/receipts/evidence/${id}`, { headers: AUTH }, env());
+      const e = env({}, [shownItems(rows.find((r) => r.id === id)!.agendaItemIds)]);
+      const res = await app.request(`/receipts/evidence/${id}`, { headers: AUTH }, e);
       expect(res.status).toBe(200);
       expect((await res.text()).replace(/\s+/g, " ")).toContain(`Receipt · ${label} · ${id}`);
     }
@@ -684,6 +710,9 @@ describe("private individuals (rulings/odw-no-private-names)", () => {
     } as unknown as R2Bucket;
     const sweepEnv = (over: Partial<Env>) =>
       env({ SOURCES: anyR2, TRUST_PAGES: "public", ...over }, [
+        shownItems(
+          (pilotJson as unknown as PilotEvidence[]).find((r) => r.id === "ps-0001")!.agendaItemIds,
+        ),
         [/./, [{ ...MEETING, ...ITEM, ...snapRow }]],
       ]);
     const routes = (app as unknown as { routes: { method: string; path: string }[] }).routes;
@@ -800,6 +829,7 @@ describe("private individuals (rulings/odw-no-private-names)", () => {
     expect(ps.quote).toContain("[name removed]");
     for (const headers of [{}, AUTH]) {
       const e = pub({ TRUST_PAGES: headers === AUTH ? "closed" : "public" }, [
+        shownItems(ps.agendaItemIds),
         [/FROM agenda_items i/, [named]],
         [
           /FROM agenda_item_votes/,
@@ -818,6 +848,7 @@ describe("private individuals (rulings/odw-no-private-names)", () => {
 
   it("prints the redacted pilot quote on a vote on a cited item, without the motion text", async () => {
     const e = pub({}, [
+      shownItems(ps.agendaItemIds),
       [
         /FROM agenda_item_votes v/,
         [{ ...named, v_id: 11, v_person: "Ann Lee", v_vote: "yes", v_motion: `Pay ${SECRET}` }],
@@ -829,6 +860,22 @@ describe("private individuals (rulings/odw-no-private-names)", () => {
     expect(body).not.toContain(SECRET);
     expect(body).toContain("[name removed]");
     expect(body).toContain("Ann Lee voted yes");
+  });
+
+  it("prints neither quote nor title when a citing row cites another item that is withheld", async () => {
+    const all = pilotJson as unknown as PilotEvidence[];
+    const two = all.find((r) => r.agendaItemIds.length === 2)!;
+    const [here, other] = two.agendaItemIds;
+    const e = pub({}, [
+      shownItems([here!]), // `other` is not shown
+      [/FROM agenda_items i/, [{ ...named, i_id: here }]],
+    ]);
+    const res = await app.request(`/receipts/agenda-item/${here}`, {}, e);
+    const body = (await res.text()).replace(/\s+/g, " ");
+    expect(other).toBeDefined();
+    expect(body).toContain("<blockquote>[title withheld: may name a private person]</blockquote>");
+    expect(body).not.toContain(SECRET);
+    expect(body).not.toContain(two.quote.slice(0, 40));
   });
 
   it("leaves an agenda item no pilot row cites as it was", async () => {

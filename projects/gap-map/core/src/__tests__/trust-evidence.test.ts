@@ -10,6 +10,7 @@ import {
   humanize,
   normalizePilotEvidence,
   pilotQuotesByAgendaItem,
+  pilotRowRefused,
 } from "../trust-evidence.js";
 import { RESEARCH_TOPIC_NAMES } from "../research-archive.js";
 
@@ -195,11 +196,24 @@ describe("pilotQuotesByAgendaItem", () => {
     ].join("\n");
     const m = pilotQuotesByAgendaItem(normalizePilotEvidence("police_settlements", csv));
     expect(m.get(101)).toEqual([
-      { id: "ps-0001", quote: "Estate of [name removed] v. City" },
-      { id: "ps-0002", quote: "Second claim" },
+      { id: "ps-0001", quote: "Estate of [name removed] v. City", agendaItemIds: [101] },
+      { id: "ps-0002", quote: "Second claim", agendaItemIds: [101, 102] },
     ]);
-    expect(m.get(102)).toEqual([{ id: "ps-0002", quote: "Second claim" }]);
+    expect(m.get(102)).toEqual([
+      { id: "ps-0002", quote: "Second claim", agendaItemIds: [101, 102] },
+    ]);
     expect(m.size).toBe(2);
+  });
+});
+
+describe("pilotRowRefused", () => {
+  it("refuses a row when any item it cites is withheld, or its quote is a private case", () => {
+    const row = { quote: "Approve the software contract", agendaItemIds: [1, 2] };
+    expect(pilotRowRefused(row, new Set())).toBe(false);
+    expect(pilotRowRefused(row, new Set([2]))).toBe(true);
+    expect(pilotRowRefused({ ...row, agendaItemIds: [] }, new Set([2]))).toBe(false);
+    const seat = "Appoint one lived experience member to the opioid committee: [name removed]";
+    expect(pilotRowRefused({ quote: seat, agendaItemIds: [] }, new Set())).toBe(true);
   });
 });
 

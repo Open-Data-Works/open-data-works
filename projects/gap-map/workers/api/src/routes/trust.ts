@@ -41,7 +41,10 @@ import {
   searchRecordOf,
   groupHandChecks,
   parseCheckSample,
+  PRIVATE_TITLE_WITHHELD,
   pilotQuotesByAgendaItem,
+  pilotRowRefused,
+  withheldItems,
   getSnapshot,
   getSnapshots,
   humanize,
@@ -97,10 +100,16 @@ async function pilotRow(id: string): Promise<PilotEvidence | undefined> {
 }
 
 let quotesByItem: Promise<Map<number, PilotQuote[]>> | null = null;
-/** The pilot rows citing an agenda item (empty when none does). */
-async function pilotQuotes(itemId: number): Promise<PilotQuote[]> {
+/** The pilot rows citing an agenda item: null when none does, else those that may show. */
+async function pilotQuotes(db: D1Database, itemId: number): Promise<PilotQuote[] | null> {
   quotesByItem ??= loadPilotRows().then(pilotQuotesByAgendaItem);
-  return (await quotesByItem).get(itemId) ?? [];
+  const quotes = (await quotesByItem).get(itemId);
+  if (!quotes) return null;
+  const withheld = await withheldItems(
+    db,
+    quotes.flatMap((q) => q.agendaItemIds),
+  );
+  return quotes.filter((q) => !pilotRowRefused(q, withheld));
 }
 
 let statusCache: { at: number; value: TrustStatus } | null = null;
@@ -373,8 +382,10 @@ trust.get("/receipts/meeting/:id", async (c) => {
  * What an agenda item says. When pilot rows cite it, their redacted quotes stand in for the
  * platform's title, which can name the private individuals they removed.
  */
-function itemText(i: ReceiptAgendaItem, quotes: PilotQuote[]): Html {
-  if (!quotes.length || isTitleHidden(i.title)) return html`<blockquote>${i.title}</blockquote>`;
+function itemText(i: ReceiptAgendaItem, quotes: PilotQuote[] | null): Html {
+  if (!quotes || isTitleHidden(i.title)) return html`<blockquote>${i.title}</blockquote>`;
+  // Cited, but no quote may show: the platform's title can name whoever the pilot removed.
+  if (!quotes.length) return html`<blockquote>${PRIVATE_TITLE_WITHHELD}</blockquote>`;
   return html`${quotes.map(
       (q) =>
         html`<blockquote>${q.quote}</blockquote>
@@ -394,7 +405,7 @@ trust.get("/receipts/agenda-item/:id", async (c) => {
   const r = await agendaItemReceipt(c.env.GAPMAP_DB, Number(id));
   if (!r) return c.html(notFound("agenda item", id), 404);
   const { item: i, meeting: m, government: g } = r;
-  const quotes = await pilotQuotes(i.id);
+  const quotes = await pilotQuotes(c.env.GAPMAP_DB, i.id);
   // One tally per motion; a misattributed vote (taken on an item outside this meeting) is listed
   // but never counted, as everywhere else.
   const tallies = new Map<number, Map<string, number>>();
@@ -425,22 +436,22 @@ trust.get("/receipts/agenda-item/:id", async (c) => {
         <h2>What we claim</h2>
         <p>
           The ${m.body ?? "meeting"}
-          agenda${i.section && !quotes.length ? html` lists under “${i.section}”` : " lists"}:
+          agenda${i.section && !quotes ? html` lists under “${i.section}”` : " lists"}:
         </p>
         ${itemText(i, quotes)}
         <dl>
-          ${i.matterFile && !quotes.length
+          ${i.matterFile && !quotes
             ? html`<dt>File</dt>
                 <dd>${i.matterFile}${i.matterType ? ` (${i.matterType})` : ""}</dd>`
             : ""}
-          ${quotes.length
+          ${quotes
             ? ""
             : html`<dt>Action</dt>
                 <dd>${i.action ?? html`<span class="muted">none recorded</span>`}</dd>`}
           <dt>Result of the motion</dt>
           <dd>
             ${i.outcomeText ?? html`<span class="muted">none recorded</span>`}${i.outcomeRaw &&
-            !quotes.length
+            !quotes
               ? html` <small>(platform: ${i.outcomeRaw})</small>`
               : ""}
           </dd>
@@ -623,7 +634,7 @@ trust.get("/receipts/vote/:id", async (c) => {
   const r = await voteReceipt(c.env.GAPMAP_DB, Number(id));
   if (!r) return c.html(notFound("vote", id), 404);
   const { vote: v, item: i, meeting: m, government: g } = r;
-  const quotes = await pilotQuotes(i.id);
+  const quotes = await pilotQuotes(c.env.GAPMAP_DB, i.id);
   const attribution: Record<string, string> = {
     direct: "taken on this item",
     inherited: "taken on another item of the same meeting (a shared vote, such as a consent block)",
@@ -641,7 +652,7 @@ trust.get("/receipts/vote/:id", async (c) => {
         <dl>
           <dt>Vote</dt>
           <dd>${v.vote}${v.voteRaw ? html` <small>(platform: ${v.voteRaw})</small>` : ""}</dd>
-          ${v.motion && !quotes.length
+          ${v.motion && !quotes
             ? html`<dt>Motion</dt>
                 <dd>${v.motion}</dd>`
             : ""}
@@ -669,6 +680,15 @@ trust.get("/receipts/vote/:id", async (c) => {
   );
 });
 
+/** The page for a pilot row the title rules withhold: its id and why, nothing of the row. */
+const withheldRow = (rowId: string): Html =>
+  page(
+    `Evidence ${rowId}`,
+    html`<p class="kicker">Receipt · ${rowId}</p>
+      <h1>This evidence row is withheld</h1>
+      <p>It cites an agenda item that may name a private person, so we do not show it.</p>`,
+  );
+
 const PILOT_ID_RE = /^[a-z]{2}-\d{1,6}$/;
 
 trust.get("/receipts/evidence/:rowId", async (c) => {
@@ -676,6 +696,9 @@ trust.get("/receipts/evidence/:rowId", async (c) => {
   if (!PILOT_ID_RE.test(rowId)) return c.json({ error: "rowId must look like dc-0001" }, 400);
   const r = await pilotRow(rowId);
   if (!r) return c.html(notFound("evidence row", rowId), 404);
+  // Before anything of the row is printed, its stored copy included.
+  if (pilotRowRefused(r, await withheldItems(c.env.GAPMAP_DB, r.agendaItemIds)))
+    return c.html(withheldRow(rowId), 404);
   const ids = r.copies.map((s) => s.snapshotId).filter((s): s is number => s !== null);
   const snaps = await getSnapshots(c.env.GAPMAP_DB, ids);
   const pilot = RESEARCH_TOPICS[r.topic].pilot;

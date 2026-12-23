@@ -575,7 +575,8 @@ A day's filings are capped (`REPORTS_DAILY_CAP`, the route answers 503 past it a
 
 Plain HTML pages served by the api worker (`workers/api/src/routes/trust.ts`, queries in
 `core/src/trust.ts`): `GET /status`, `GET /receipts/{meeting|agenda-item|vote}/<id>`,
-`GET /receipts/evidence/<row_id>` (topic-pilot rows such as `dc-0001`) and
+`GET /receipts/evidence/<row_id>` (topic-pilot rows such as `dc-0001`; 404 "withheld" when an
+agenda item it cites is withheld or unknown, by rule on each request) and
 `GET /receipts/snapshot/<id>[?bytes=a-b]` (the stored bytes, served as inert text or PDF).
 
 - **Not public until the principal says so.** The `TRUST_PAGES` var opens them only when it is

@@ -1302,6 +1302,7 @@ export {
   getSnapshots,
   meetingReceipt,
   agendaItemReceipt,
+  withheldItems,
   voteReceipt,
   searchReceipt,
   searchRecordOf,
@@ -1350,6 +1351,7 @@ export {
   normalizePilotEvidence,
   pilotFolder,
   pilotQuotesByAgendaItem,
+  pilotRowRefused,
 } from "./trust-evidence.js";
 export type { PilotEvidence, PilotQuote, PilotStoredCopy } from "./trust-evidence.js";
 

@@ -8,6 +8,7 @@
  * CSVs, so the receipt pages never show a hand-typed value.
  * @module
  */
+import { itemTextRule } from "./name-screen.js";
 import { parseCsv } from "./csv.js";
 import { RESEARCH_TOPICS, type ResearchTopic } from "./research-archive.js";
 
@@ -207,6 +208,8 @@ export function normalizePilotEvidence(
 export interface PilotQuote {
   id: string;
   quote: string;
+  /** Every agenda item the row cites: the quote may come from any of them. */
+  agendaItemIds: number[];
 }
 
 /**
@@ -219,11 +222,23 @@ export function pilotQuotesByAgendaItem(rows: readonly PilotEvidence[]): Map<num
   for (const r of rows) {
     for (const a of r.agendaItemIds) {
       const list = out.get(a) ?? [];
-      list.push({ id: r.id, quote: r.quote });
+      list.push({ id: r.id, quote: r.quote, agendaItemIds: r.agendaItemIds });
       out.set(a, list);
     }
   }
   return out;
+}
+
+/**
+ * Whether a pilot row may not show: an agenda item it cites is withheld or unknown (`withheld`,
+ * from withheldItems), or its quote is itself a case about a private person. The rows were read by
+ * hand before the title rules existed, so the rules decide on every request, not a list.
+ */
+export function pilotRowRefused(
+  row: Pick<PilotEvidence, "quote" | "agendaItemIds">,
+  withheld: ReadonlySet<number>,
+): boolean {
+  return row.agendaItemIds.some((id) => withheld.has(id)) || itemTextRule(row.quote, {}).docket;
 }
 
 /** The pilot folder of a topic, relative to docs/research/. */
