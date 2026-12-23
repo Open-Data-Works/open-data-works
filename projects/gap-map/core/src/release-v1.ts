@@ -155,7 +155,8 @@ export const V1_MEETING_PAGES: V1Table = {
     "deleted) when a document was opened and names no date that fits, or contradicts the row (another " +
     "government, date or meeting type, or a cancelled / moved / no-meeting notice), when its " +
     "agenda and minutes are the same file, when it has only a video, or, under " +
-    "`document_not_opened`, when its page lists one of its files under several dates. Dead links " +
+    "`document_not_opened`, when its page lists one of its files under several dates (looked for " +
+    "among neighbouring rows, so a rare pair can remain). Dead links " +
     "and links that are pages rather than documents are dropped from a published row, not exported.",
   omitted:
     "`body` and `title` (the extractor reads them from link text; they are not checked and stay " +
@@ -666,6 +667,9 @@ export interface MeetingPageItem {
   snapshot_id: number;
   extractor_version: string;
   meeting_date: string;
+  /** The links as the page lists them, kept by the gate or not. */
+  agenda_url?: string | null;
+  minutes_url?: string | null;
   publish: Pick<
     PublishDecision,
     "agendaUrl" | "minutesUrl" | "videoUrl" | "reading" | "linksCheckedOn"
@@ -680,30 +684,28 @@ export interface MeetingPageItem {
  * between two pages is missed.
  */
 export function shapeMeetingPageRows(items: readonly MeetingPageItem[], where: string): V1Row[] {
-  const files = (r: MeetingPageItem) =>
-    [r.publish.agendaUrl, r.publish.minutesUrl].flatMap((u) =>
-      u ? [`${r.government_id} ${u}`] : [],
-    );
+  const key = (r: MeetingPageItem, url: string) => `${r.government_id} ${url}`;
   const dates = new Map<string, Set<string>>();
   for (const r of items)
-    if (r.publish.reading)
-      for (const f of files(r)) dates.set(f, (dates.get(f) ?? new Set()).add(r.meeting_date));
+    for (const u of [r.agenda_url, r.minutes_url])
+      if (u) dates.set(key(r, u), (dates.get(key(r, u)) ?? new Set()).add(r.meeting_date));
+  const oneDate = (r: MeetingPageItem) =>
+    [r.publish.agendaUrl, r.publish.minutesUrl].every(
+      (u) => !u || (dates.get(key(r, u))?.size ?? 0) <= 1,
+    );
   const seen = new Set<string>();
   return items
     .filter((r) => {
       if (!r.publish.reading) return false;
-      const key = JSON.stringify([
+      const same = JSON.stringify([
         r.government_id,
         r.meeting_date,
         r.publish.agendaUrl,
         r.publish.minutesUrl,
       ]);
-      const repeat = seen.has(key);
-      seen.add(key);
-      return (
-        r.publish.reading !== "document_not_opened" ||
-        (!repeat && files(r).every((f) => dates.get(f)?.size === 1))
-      );
+      const repeat = seen.has(same);
+      seen.add(same);
+      return r.publish.reading !== "document_not_opened" || (!repeat && oneDate(r));
     })
     .map((r) =>
       shapeV1Row(

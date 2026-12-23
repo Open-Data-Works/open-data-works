@@ -799,6 +799,8 @@ export interface LatestDocText {
   pages: number | null;
   text: string;
   checkedAt: string;
+  /** Some answer, this or an earlier one, had the document itself: read, or unreadable (a scan). */
+  opened: boolean;
 }
 
 /** The latest recorded answer for each URL (URLs never tried are absent). */
@@ -807,7 +809,8 @@ export async function latestDocTexts(
   urls: Iterable<string>,
 ): Promise<Map<string, LatestDocText>> {
   const unique = [...new Set(urls)];
-  const out = new Map<string, LatestDocText & { id: number }>();
+  const out = new Map<string, Omit<LatestDocText, "opened"> & { id: number }>();
+  const opened = new Set<string>();
   for (let i = 0; i < unique.length; i += LOOKUP_CHUNK) {
     const chunk = unique.slice(i, i + LOOKUP_CHUNK);
     const { results } = await db
@@ -826,6 +829,7 @@ export async function latestDocTexts(
       }>();
     for (const r of results) {
       if (!isOneOf(DOC_TEXT_STATUSES, r.status)) continue;
+      if (r.status !== "not_read") opened.add(r.subject_id);
       const prev = out.get(r.subject_id);
       if (prev && (prev.checkedAt > r.ran_at || (prev.checkedAt === r.ran_at && prev.id > r.id))) {
         continue;
@@ -847,7 +851,9 @@ export async function latestDocTexts(
       });
     }
   }
-  return new Map([...out].map(([url, { id: _id, ...rest }]) => [url, rest]));
+  return new Map(
+    [...out].map(([url, { id: _id, ...rest }]) => [url, { ...rest, opened: opened.has(url) }]),
+  );
 }
 
 /** One extraction row as documentsByGovernment weighs it: its live, unread document links. */

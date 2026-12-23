@@ -317,6 +317,7 @@ describe("shapeMeetingPageRows", () => {
     snapshot_id: 2,
     extractor_version: "page-v14",
     meeting_date: over.date ?? "2026-10-13",
+    agenda_url: over.agenda ?? "https://one.example/a.pdf",
     publish: {
       ...(reading ? { reading, linksCheckedOn: "2026-12-01" } : {}),
       agendaUrl: over.agenda ?? "https://one.example/a.pdf",
@@ -352,6 +353,8 @@ describe("shapeMeetingPageRows", () => {
     expect(ids(item(1, n), item(2, n, { date: "2026-10-27" }))).toEqual([]);
     // The document was read: it vouches for its own row, not for the other date.
     expect(ids(item(1, "document_read"), item(2, n, { date: "2026-10-27" }))).toEqual([1]);
+    // A withheld row's date counts too: the page still lists the file under it.
+    expect(ids(item(1, n), item(2, null, { date: "2026-10-27" }))).toEqual([]);
     // Two files on one date, and two governments with one file, are not repeats.
     expect(ids(item(1, n), item(2, n, { agenda: "https://one.example/b.pdf" }))).toEqual([1, 2]);
     expect(ids(item(1, n), item(2, n, { government: "2", date: "2026-10-27" }))).toEqual([1, 2]);

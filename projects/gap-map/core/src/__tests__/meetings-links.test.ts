@@ -741,9 +741,46 @@ describe("publishableMeeting", () => {
       ["document_not_opened", day(1)],
       ...Array.from({ length: 5 }, () => [undefined, undefined]),
     ]);
+    // The sweep still sees the 60-day-old link as due, and doc-text does not pick the row yet.
+    expect(got[1]!.publish).toMatchObject({ linksOk: false, links: { minutes: "stale" } });
+    expect(got[1]!.publish.minutesUrl).toBe(u("older"));
     // The strict gate is unchanged, and a dropped link stays dropped.
     expect(got.some((r) => r.publish.publishable)).toBe(false);
     expect(got[2]!.publish.minutesUrl).toBeNull();
+  });
+
+  it("never calls a document unopened once one was, even when a later try failed", async () => {
+    const { db } = await migratedD1();
+    await recordLinkChecks(db, [
+      {
+        url: A,
+        status: "live",
+        reason: "ok",
+        httpStatus: 200,
+        finalUrl: null,
+        contentType: "application/pdf",
+        checkedAt: fresh,
+      },
+    ]);
+    const answer = (status: "unreadable" | "not_read", checkedAt: string) => ({
+      url: A,
+      status,
+      reason: status === "not_read" ? ("no_answer" as const) : ("no_text" as const),
+      snapshotId: null,
+      pages: null,
+      text: "",
+      checkedAt,
+    });
+    const reading = async () =>
+      (
+        await withPublishDecisions(db, [{ agenda_url: A, minutes_url: null, video_url: null }], now)
+      )[0]!.publish.reading;
+    await recordDocTexts(db, [answer("not_read", "2026-12-01T00:00:00Z")]);
+    expect(await reading()).toBe("document_not_opened");
+    await recordDocTexts(db, [answer("unreadable", "2026-12-02T00:00:00Z")]);
+    expect(await reading()).toBeUndefined();
+    await recordDocTexts(db, [answer("not_read", "2026-12-03T00:00:00Z")]);
+    expect(await reading()).toBeUndefined();
   });
 
   it("withPublishDecisions judges each read document against its row and government", async () => {

@@ -649,28 +649,31 @@ export function publishableMeeting(
 }
 
 /**
- * The decision with the label the row is public under. `publishable` keeps its meaning (a document
- * was read and fits); a row with working links whose documents nobody opened is public too, as
- * `document_not_opened`, and its links may be older. A document that was read and did not settle
- * the row, or an agenda and minutes that are one file, leave it unpublished.
+ * The decision with the label the row is public under. `publishable`, `linksOk` and `links` keep
+ * the strict rule's answer, so the sweep still sees a link past LINK_CHECK_MAX_AGE_DAYS as due. A
+ * row with working links whose documents nobody opened (`opened`: any answer ever had one of them,
+ * even if a later try failed) is public as `document_not_opened`, and its links may be older. A
+ * document that did not settle the row, or an agenda and minutes that are one file, leave it out.
  */
 function withReading(
   strict: PublishDecision,
   labelled: () => PublishDecision,
+  opened: boolean,
   checks: Map<string, LatestLinkCheck>,
 ): PublishDecision {
-  let d = strict;
+  let kept = strict;
   let reading: MeetingReading = "document_read";
   if (!strict.publishable) {
-    d = strict.withheld === "links" ? labelled() : strict;
-    if (d.withheld !== "no_document_fits" || d.docText || !(d.agendaUrl ?? d.minutesUrl))
-      return strict;
+    if (opened) return strict;
+    if (strict.withheld === "links") kept = labelled();
+    if (kept.withheld !== "no_document_fits" || !(kept.agendaUrl ?? kept.minutesUrl)) return strict;
     reading = "document_not_opened";
   }
-  const days = [d.agendaUrl, d.minutesUrl, d.videoUrl]
+  const { agendaUrl, minutesUrl, videoUrl } = kept;
+  const days = [agendaUrl, minutesUrl, videoUrl]
     .flatMap((u) => (u ? [checks.get(u)?.checkedAt.slice(0, 10) ?? ""] : []))
     .sort();
-  return { ...d, reading, linksCheckedOn: days[0] ?? "" };
+  return { ...strict, agendaUrl, minutesUrl, videoUrl, reading, linksCheckedOn: days[0] ?? "" };
 }
 
 /** The row fields the document-text verdict needs; rows without them are judged by links only. */
@@ -740,6 +743,7 @@ export async function withPublishDecisions<
       publish: withReading(
         decide(LINK_CHECK_MAX_AGE_DAYS),
         () => decide(LABELLED_LINK_MAX_AGE_DAYS),
+        [r.agenda_url, r.minutes_url].some((u) => u !== null && texts.get(u)?.opened === true),
         checks,
       ),
     };
