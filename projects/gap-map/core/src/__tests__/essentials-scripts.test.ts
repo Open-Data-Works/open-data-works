@@ -1658,6 +1658,8 @@ describe("check-fetch.mjs: hand-check fetches obey robots.txt first", () => {
     const r = await runNode(
       [
         join(SCRIPTS, "check-fetch.mjs"),
+        "--stops",
+        join(dir, "stops.json"),
         "--out",
         join(dir, "out"),
         `${base}/agenda`,
@@ -1678,6 +1680,23 @@ describe("check-fetch.mjs: hand-check fetches obey robots.txt first", () => {
     // robots.txt first, once; the disallowed path is never requested; no cookie is sent back.
     expect(seen.map((s) => s.url)).toEqual(["/robots.txt", "/agenda", "/moved", "/walled"]);
     expect(seen.every((s) => s.cookie === undefined)).toBe(true);
+
+    // The host refused /walled: a later command does not ask it again, robots.txt included.
+    seen.length = 0;
+    const again = await runNode(
+      [
+        join(SCRIPTS, "check-fetch.mjs"),
+        "--stops",
+        join(dir, "stops.json"),
+        "--out",
+        join(dir, "again"),
+        `${base}/agenda`,
+      ],
+      dir,
+    );
+    expect(again.code, again.stderr).toBe(0);
+    expect(again.stdout).toContain("host_stopped");
+    expect(seen).toEqual([]);
   }, 60_000);
 
   it("stops reading an answer past --max-bytes and saves a Word file as .docx", async () => {
@@ -1686,6 +1705,8 @@ describe("check-fetch.mjs: hand-check fetches obey robots.txt first", () => {
     const r = await runNode(
       [
         join(SCRIPTS, "check-fetch.mjs"),
+        "--stops",
+        join(dir, "stops.json"),
         "--out",
         join(dir, "out"),
         "--max-bytes",
@@ -1721,6 +1742,8 @@ describe("check-fetch.mjs --min-delay-ms", () => {
     const r = await runNode(
       [
         join(SCRIPTS, "check-fetch.mjs"),
+        "--stops",
+        join(dir, "stops.json"),
         "--out",
         join(dir, "out"),
         "--min-delay-ms",

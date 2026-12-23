@@ -21,6 +21,7 @@
 //                             wall); the rest get a step-4 brief (the four fixed web searches)
 //       [--concurrency N]     governments worked at once (default 8 with --standard, else 1); the fetcher still makes one
 //                             request at a time per host, 2 s apart
+//       [--stops FILE]        the shared list of hosts that refused us (lib/stop-list.mjs)
 //       [--resolve-file FILE] [--stub-origin URL]  tests only: a JSON {host: true|false} in
 //                             place of DNS, and a stub serving the probe and platform addresses
 //   node projects/gap-map/scripts/directory-dossier.mjs --out DIR --ids 123,456 | --ids FILE
@@ -49,6 +50,7 @@ import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { defaultConcurrency } from "./lib/dossier-pace.mjs";
 import { createPoliteFetcher, extensionOf } from "./lib/polite-fetch.mjs";
+import { readStops, saveStops } from "./lib/stop-list.mjs";
 import {
   DOSSIER_VERSION,
   MAX_GOVERNMENT_LIST,
@@ -122,7 +124,13 @@ const wikipediaOrigin = option(args, "wikipedia-origin", "https://en.wikipedia.o
   "",
 );
 const call = adminClient(args);
-const { politeFetch } = createPoliteFetcher({ maxBytes: 5_000_000 });
+// A host that refuses once is not asked again, by this run or another command within a day.
+const stopsFile = option(args, "stops", undefined);
+const { politeFetch, stoppedHosts } = createPoliteFetcher({
+  maxBytes: 5_000_000,
+  stopOnRefusal: true,
+  stopped: readStops(stopsFile),
+});
 mkdirSync(join(outDir, "pages"), { recursive: true });
 
 // --- the governments ------------------------------------------------------------------------
@@ -221,6 +229,7 @@ async function once(url) {
 }
 async function fetchOnce(url) {
   const r = await politeFetch(url);
+  saveStops(stoppedHosts(), stopsFile);
   const entry = { outcome: r.outcome };
   if (r.finalUrl) entry.finalUrl = r.finalUrl;
   if (r.body) {

@@ -90,7 +90,8 @@ beforeAll(async () => {
           population: 340,
           candidates: [
             {
-              url: `${siteBase}/walled`,
+              // Another host than the rest: a refusal ends the whole host.
+              url: `${siteBase.replace("127.0.0.1", "localhost")}/walled`,
               source: "census",
               verdict: "inconclusive",
               reason: "blocked:403",
@@ -178,6 +179,8 @@ describe("directory-dossier.mjs", () => {
     const r = await run(
       [
         join(SCRIPTS, "directory-dossier.mjs"),
+        "--stops",
+        join(dir, "stops.json"),
         "--api",
         apiBase,
         "--out",
@@ -220,7 +223,7 @@ describe("directory-dossier.mjs", () => {
 
     // robots.txt first; nothing robots.txt disallows; each URL once in the run.
     expect(siteHits[0]).toBe("/robots.txt");
-    expect(siteHits.filter((h) => h === "/robots.txt")).toHaveLength(1);
+    expect(siteHits.filter((h) => h === "/robots.txt")).toHaveLength(2); // two hosts, once each
     expect(siteHits.some((h) => h.startsWith("/private/"))).toBe(false);
     const counted = siteHits.filter((h) => h !== "/robots.txt");
     expect(new Set(counted).size).toBe(counted.length);
@@ -243,6 +246,8 @@ describe("directory-dossier.mjs", () => {
     const r = await run(
       [
         join(SCRIPTS, "directory-dossier.mjs"),
+        "--stops",
+        join(dir, "stops.json"),
         "--api",
         apiBase,
         "--out",
@@ -328,6 +333,8 @@ describe("directory-dossier.mjs", () => {
     const r = await run(
       [
         join(SCRIPTS, "directory-dossier.mjs"),
+        "--stops",
+        join(dir, "stops.json"),
         "--api",
         apiBase,
         "--out",
@@ -365,6 +372,8 @@ describe("directory-dossier.mjs", () => {
     const r = await run(
       [
         join(SCRIPTS, "directory-dossier.mjs"),
+        "--stops",
+        join(dir, "stops.json"),
         "--api",
         apiBase,
         "--out",
@@ -385,6 +394,8 @@ describe("directory-dossier.mjs", () => {
     const r = await run(
       [
         join(SCRIPTS, "directory-dossier.mjs"),
+        "--stops",
+        join(dir, "stops.json"),
         "--api",
         apiBase,
         "--out",
