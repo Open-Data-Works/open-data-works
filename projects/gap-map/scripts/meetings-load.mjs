@@ -34,8 +34,10 @@
 //   --apply-sweeps FILE    post the sweeps saved there, and nothing else: no listing is read. One
 //                          whose source was asked again since is not applied. With --max-minutes
 //                          the same command resumes: what is settled is noted in FILE.done (a
-//                          source held after its lookup stopped too), and not posted again. No
-//                          reload while it runs: each would keep the pace on its own
+//                          source held after its lookup stopped too), and not posted again
+//
+// Takes the run marker (lib/run-marker.mjs): exit 3 when another long run has it.
+//
 // A held CivicClerk source is settled by asking for each held meeting at its own address, at the
 // same pace, LOOKUP_CONTROLS listed ones among them: those that answer 404 are marked. A wall, a
 // robots rule, an error, a listed one that does not open, or more than MAX_LOOKUPS of them: held.
@@ -65,6 +67,7 @@ import {
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
+import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
   allowed,
   isWall,
@@ -181,6 +184,7 @@ if (sweepsFile !== undefined && (dryRun || !sweep || applyFile !== undefined)) {
 }
 const admin = dryRun ? null : adminClient(args);
 const api = (method, path, body) => withRetry(`${method} ${path}`, () => admin(method, path, body));
+await (dryRun ? holdRunMarkerIfKeyed(args) : holdRunMarker(args));
 
 // ── Polite fetching ────────────────────────────────────────────────────────────────────────
 

@@ -66,8 +66,8 @@ export function rereadWindow(now: Date): { since: string; until: string } {
 
 /**
  * The last write of an agenda load, roll-call pass or reshape (flow_runs `agenda_items_load`: methods items, votes,
- * reshape) at or after `since`, or null. Reads idx_flow_runs_recent only. A reshape's dry run
- * writes nothing, so it cannot be seen here. `flows`: look for other flows' runs too.
+ * reshape) at or after `since`, or null. Reads idx_flow_runs_recent only. What
+ * writes nothing is seen by its run marker (run-marker.ts), not here. `flows`: look for other flows' runs too.
  */
 export async function lastAgendaWrite(
   db: D1Database,

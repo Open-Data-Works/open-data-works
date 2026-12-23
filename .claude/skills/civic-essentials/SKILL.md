@@ -700,15 +700,28 @@ document text; local-government copyright varies by state.
    platform lists, and a year back once in 28 days (each source on its own days); a source that
    fails, or is never read whole, is asked after 1, 2, 4, 8, then 16 days, for the month only until it is
    read whole (one that gives no answer at all is asked daily). The last line is the report; `PROBLEM` (exit 1) says why
-   someone has to look. Exit 3: another load wrote in the last 5 minutes. A stopped run is resumed by
+   someone has to look. Exit 3: another long run is on (**Run marker** below), or one wrote in the last 5 minutes. A stopped run is resumed by
    running it again. `--count` says what is due and asks no platform; `--sweep-dry-run FILE` marks
    nothing: repeat it with the same FILE until nothing is left, then `meetings-load.mjs --apply-sweeps
    FILE` before those sources are read again. The report also counts the sources not read whole for 8 days, failing ones included. Until
    the first pass has been through every source it says PROBLEM (a source still waits): run it again.
-   `agenda-reread.mjs` and this never run together (each sees the
-   other as busy, and exits 3 for the day): schedule them two hours or more apart. New sources come from `--refresh` or
+   `agenda-reread.mjs` and this never run together (the later one
+   exits 3 for the day): schedule them two hours or more apart. New sources come from `--refresh` or
    `meetings-discover.mjs`, not from this. Rules: `core/src/meetings-reload.ts`.
-3. **Dry run first** (no admin key, nothing written): `--sources sources.tsv --out DIR` with lines
+   - **Run marker** (`core/src/run-marker.ts`): one long run at a time. `meetings-load.mjs` (every
+     mode), `meetings-reload.mjs`, `meetings-discover.mjs`, `meetings-reshape.mjs`,
+     `agenda-items-load.mjs`, `agenda-reread.mjs`, `agenda-rollcalls.mjs` and
+     `agenda-items-reshape.mjs`, dry runs too, take it before their first request; exit 3 names the
+     run that has it and since when: wait for that one. A run that ends or fails gives it back; a killed one frees it
+     `RUN_MARKER_EXPIRY_MINUTES` after its last sign of life; never free it by hand. Without it (the
+     api is down or not yet deployed) a script does not start, exit 1; a refresh that fails later
+     never stops a run. A script started by one that has it shares it. Not covered, so still yours
+     to keep apart: a dry run with no admin key (it says so), an older checkout, and the
+     scripts that read documents or check pages (`meetings-doc-text`, `meetings-link-sweep`,
+     `agenda-crosscheck`, `agenda-pdf-cancelled`, `officials-terms`, `check-harness`, `check-fetch`)
+     or are run on their own (`meetings-rediscover`, `essentials-verify`, `agenda-name-screen`,
+     `agenda-votes-attribution`).
+3. **Dry run first** (no admin key, nothing written but the run marker when there is a key): `--sources sources.tsv --out DIR` with lines
    `id<TAB>platform<TAB>tenant`; read `DIR/summary.json`. The same `--sources` file without
    `--out` loads exactly those sources live (re-load the few a fix touched; one loader at a time).
 4. **Depth (migration 0021, ADR 0026).** Each load also writes `meeting_details` (meeting type,
@@ -739,7 +752,7 @@ document text; local-government copyright varies by state.
    marks nothing, prints per source what a sweep would mark or the 25% rule holds, and saves the
    sweeps; `--apply-sweeps FILE` posts them later without reading a listing (with `--max-minutes`,
    above the 12 minutes one source's lookup can take, repeat it with the same FILE until none is
-   left; `FILE.done` lists the settled ones, delete it to post them all again; start no reload while it runs). Limit: a meeting whose date was corrected from its title (`title_date`) may sit in a window
+   left; `FILE.done` lists the settled ones, delete it to post them all again). Limit: a meeting whose date was corrected from its title (`title_date`) may sit in a window
    its platform date is outside of. `page_meeting_extractions` (self-hosted pages) and
    `meeting_checks` (hand checks) are written by the trial's extractor and checkers; neither is
    published.
@@ -1079,8 +1092,8 @@ chief's go-ahead and a hand check per the rule.
    **Re-reads in chunks** (background jobs stop at 2 h): `--not-read-since <ISO time>` (the
    re-read's own start) skips meetings whose items were loaded since, `--max-minutes 110` stops
    starting new meetings in time and prints `stopped ... resume with the same --not-read-since`,
-   and `--after-id N` starts past a meeting id (a `progress ... last N` line). Pass `--max-votes 0`
-   when the roll-call pass is running: only one client on webapi.legistar.com at a time.
+   and `--after-id N` starts past a meeting id (a `progress ... last N` line). It does not
+   start beside the roll-call pass (**Run marker**): one client on webapi.legistar.com at a time.
 2. **Dry run first** (no admin key, nothing written): `--tenants tenants.tsv --out DIR` with lines
    `platform<TAB>tenant`; meetings come from each tenant's own listing (`--per-tenant`, most recent
    with an agenda); read `DIR/summary.json`.
@@ -1213,9 +1226,8 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    `progress` line every 3 minutes. Rates on 2026-12-22: about 4 s a CivicClerk meeting (two slots),
    and 20 s a Legistar one (7 roll calls): a normal weekday takes 10 to
    20 minutes, and a backlog of 900 Legistar meetings three daily runs. `PROBLEM` (exit 1) means
-   someone has to look. Exit 3 means it did not start because another load, roll-call pass or
-   reshape wrote in the last few minutes; a reshape's dry run writes nothing and is not seen, so
-   never schedule the two together. To resume, run it again, the same day or the next. A platform
+   someone has to look. Exit 3 means it did not start because another long run is on
+   (**Run marker** above) or wrote in the last few minutes. To resume, run it again, the same day or the next. A platform
    that refuses 5 clients in a row (403, 429, a challenge) is asked no more that day (core
    `RefusalStop`, in every loader run; `meetings-discover.mjs` then ends after its name screen):
    never retry it another way. A meeting that keeps failing, or

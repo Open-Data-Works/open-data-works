@@ -7,8 +7,8 @@
 //   ADMIN_SECRET=proxy-injected GAPMAP_API_URL=https://... node projects/gap-map/scripts/agenda-reread.mjs
 //       [--platform legistar] [--max-minutes 100] [--count] [--progress-minutes 3]
 //
-// 1. Does not start (exit 3) when an agenda or meetings load, roll-call pass or reshape wrote in the last few minutes. A
-//    reshape's dry run writes nothing, so it is not seen: do not schedule this beside one.
+// 1. Does not start (exit 3) while another long run has the marker (lib/run-marker.mjs: loads,
+//    roll-call passes, reshapes, their dry runs), or when one wrote in the last few minutes.
 // 2. agenda-items-load.mjs --pending --backoff on the window (core rereadWindow), politely as ever,
 //    the oldest meetings first, with a line on how far it is every few minutes,
 //    stopping a platform that refuses REFUSALS_TO_STOP clients in a row. AgendaCenter is not read.
@@ -22,6 +22,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
+import { holdRunMarker, underRunMarker } from "./lib/run-marker.mjs";
 import {
   MAX_AGENDA_MEETINGS_PAGE,
   REREAD_ID_SPAN,
@@ -69,6 +70,8 @@ if (args.includes("--count")) {
   process.exit(0);
 }
 
+await holdRunMarker(args);
+// A run without a marker (an older checkout, or one that just ended) shows by what it wrote.
 const { busy, last, minutes } = await get("/admin/agenda-items/busy");
 if (busy)
   fail(
@@ -84,9 +87,11 @@ const connection = ["api", "secret-file"].flatMap((k) => {
 /** Runs a script: its stdout, shown as it is printed, and its exit code (null when killed). */
 function run(script, scriptArgs, timeoutMinutes) {
   return new Promise((done) => {
-    const child = spawn(process.execPath, [join(here, script), ...scriptArgs, ...connection], {
-      stdio: ["ignore", "pipe", "inherit"],
-    });
+    const child = underRunMarker(
+      spawn(process.execPath, [join(here, script), ...scriptArgs, ...connection], {
+        stdio: ["ignore", "pipe", "inherit"],
+      }),
+    );
     let stdout = "";
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (text) => {

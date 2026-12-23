@@ -16,7 +16,7 @@ import {
 } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
-import type { Server } from "node:http";
+import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -24,6 +24,14 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { detectCrawl } from "../essentials-crawl.js";
 import { checkPage } from "../essentials-verify.js";
+import {
+  RUN_MARKER_FLOW,
+  endRunMarker,
+  holdRunMarker,
+  parseRunMarker,
+  type RunMarkerInput,
+} from "../run-marker.js";
+import { migratedD1 } from "./sqlite-d1.js";
 
 const CORE = resolve(__dirname, "../..");
 /** <tmp>/scripts (a copy of projects/gap-map/scripts) next to <tmp>/core/dist (built here). */
@@ -66,6 +74,33 @@ function runNode(
     child.stderr.on("data", (d: Buffer) => (stderr += d.toString()));
     child.on("close", (code) => done({ code, stdout, stderr, ms: Date.now() - t0 }));
   });
+}
+
+/**
+ * Answers a script's run marker calls as the api does, on one real database for all these tests: a
+ * script that ends without giving the marker back stops the next one here.
+ */
+let markers: Awaited<ReturnType<typeof migratedD1>>;
+beforeAll(async () => {
+  markers = await migratedD1();
+});
+function answersRunMarker(req: IncomingMessage, res: ServerResponse): boolean {
+  if (!req.url?.startsWith("/admin/run-marker")) return false;
+  const { db } = markers;
+  let text = "";
+  req.on("data", (d: Buffer) => (text += d.toString()));
+  req.on("end", () => {
+    const input = parseRunMarker(JSON.parse(text)) as RunMarkerInput;
+    void (
+      req.url!.endsWith("/end")
+        ? endRunMarker(db, input.runId, new Date())
+        : holdRunMarker(db, input, new Date())
+    ).then((answer) => {
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify(answer));
+    });
+  });
+  return true;
 }
 
 describe("essentials-verify.mjs dry run", () => {
@@ -538,6 +573,7 @@ describe("meetings-load.mjs: what a sweep marks, source by source", () => {
       ["1\tcivicclerk\taa", "2\tcivicclerk\tbb", "3\tcivicclerk\tcc"].join("\n"),
     );
     api = createServer((req, res) => {
+      if (answersRunMarker(req, res)) return;
       let text = "";
       req.on("data", (d: Buffer) => (text += d.toString()));
       req.on("end", () => {
@@ -705,6 +741,7 @@ describe("meetings-load.mjs: held CivicClerk meetings are looked up one by one",
        };`,
     );
     api = createServer((req, res) => {
+      if (answersRunMarker(req, res)) return;
       let text = "";
       req.on("data", (d: Buffer) => (text += d.toString()));
       req.on("end", () => {
@@ -1671,6 +1708,7 @@ describe("agenda-items-load.mjs resume options (matcher-v2)", () => {
 
   beforeAll(async () => {
     api = createServer((req, res) => {
+      if (answersRunMarker(req, res)) return;
       asked.push(req.url ?? "");
       res.setHeader("content-type", "application/json");
       const afterId = Number(new URL(req.url ?? "/", "http://x").searchParams.get("after_id"));
@@ -1797,6 +1835,7 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", () => {
        };`,
     );
     api = createServer((req, res) => {
+      if (answersRunMarker(req, res)) return;
       let text = "";
       req.on("data", (d: Buffer) => (text += d.toString()));
       req.on("end", () => {
@@ -1989,6 +2028,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
        };`,
     );
     api = createServer((req, res) => {
+      if (answersRunMarker(req, res)) return;
       const url = new URL(req.url ?? "/", "http://x");
       asked.push(`${req.method} ${url.pathname}${url.search}`);
       let body = "";
@@ -3439,4 +3479,185 @@ describe("external-weekly.mjs, with verify-external.mjs under it", () => {
       expect(asked).toEqual([]);
     },
   );
+});
+
+describe("the run marker: one long run at a time (lib/run-marker.mjs)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "run-marker-"));
+  const FILE = join(dir, "sweeps.jsonl");
+  const OTHER = "11111111-1111-4111-8111-111111111111";
+  let api: Server;
+  let port = 0;
+  /** Everything a script asked but its marker. */
+  let asked: string[] = [];
+  let markerCalls = 0;
+  /** From this marker call on, the api is down for them. */
+  let downFrom = Infinity;
+  let release: (() => void) | undefined;
+  let slow = false;
+
+  beforeAll(async () => {
+    writeFileSync(FILE, "");
+    api = createServer((req, res) => {
+      res.setHeader("content-type", "application/json");
+      if (req.url?.startsWith("/admin/run-marker") && ++markerCalls >= downFrom) {
+        res.statusCode = 400;
+        res.end(JSON.stringify({ error: "no" }));
+        return;
+      }
+      if (answersRunMarker(req, res)) return;
+      asked.push(req.url ?? "");
+      const answer = () => res.end(JSON.stringify({ nextAfterId: null, samples: [] }));
+      if (slow) release = answer;
+      else answer();
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    port = (api.address() as AddressInfo).port;
+  });
+  beforeEach(() => {
+    asked = [];
+    markerCalls = 0;
+    downFrom = Infinity;
+    slow = false;
+    release = undefined;
+    markers.sqlite.prepare(`DELETE FROM flow_runs WHERE flow = ?`).all(RUN_MARKER_FLOW);
+  });
+  afterAll(() => {
+    api.closeAllConnections();
+    api.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const start = (script: string, args: string[], env: NodeJS.ProcessEnv = {}) =>
+    runNode([join(SCRIPTS, script), ...args, "--api", `http://127.0.0.1:${port}`], dir, {
+      ADMIN_SECRET: "k",
+      ...env,
+    });
+  const reshape = (env?: NodeJS.ProcessEnv) =>
+    start("meetings-reshape.mjs", ["--platform", "legistar"], env);
+  const other = () =>
+    holdRunMarker(markers.db, { runId: OTHER, script: "another.mjs" }, new Date());
+  const until = async (ready: () => boolean) => {
+    while (!ready()) await new Promise((r) => setTimeout(r, 20));
+  };
+
+  it.each([
+    ["meetings-load.mjs", ["--due"]],
+    ["meetings-load.mjs", ["--refresh"]],
+    ["meetings-load.mjs", ["--apply-sweeps", FILE]],
+    ["meetings-load.mjs", ["--sources", FILE, "--out", join(dir, "out")]],
+    ["meetings-reload.mjs", []],
+    ["meetings-discover.mjs", ["--state", join(dir, "state.json"), "--session", "s"]],
+    ["meetings-reshape.mjs", ["--platform", "legistar"]],
+    ["agenda-items-load.mjs", ["--pending"]],
+    ["agenda-items-load.mjs", ["--tenants", FILE, "--out", join(dir, "out")]],
+    ["agenda-items-reshape.mjs", []],
+    ["agenda-reread.mjs", []],
+    ["agenda-rollcalls.mjs", []],
+    ["agenda-rollcalls.mjs", ["--items", FILE, "--out", join(dir, "out")]],
+  ])("%s %j does not start beside another run, and says whose", async (script, args) => {
+    const { holder } = await other();
+    const r = await start(script, args);
+    expect(r.code, r.stderr).toBe(3);
+    expect(r.stderr).toContain(`another.mjs has been running since ${holder.since}`);
+    expect(asked).toEqual([]);
+  });
+
+  it("lets one of two starts at the same moment run, and the next one after it", async () => {
+    slow = true;
+    const runs = [reshape(), reshape()];
+    const first = await Promise.race(runs);
+    expect(first.code, first.stderr).toBe(3);
+    await until(() => release !== undefined);
+    release!();
+    expect((await Promise.all(runs)).map((r) => r.code).sort()).toEqual([0, 3]);
+    slow = false;
+    expect((await reshape()).code).toBe(0);
+  });
+
+  it.each([
+    ["by its own exit", "agenda-rollcalls.mjs", ["--items", join(dir, "bad.tsv")], 2],
+    ["by an error nobody caught", "meetings-load.mjs", ["--sources", join(dir, "none.tsv")], 1],
+  ])("gives the marker back when the script fails %s", async (_, script, args, code) => {
+    writeFileSync(join(dir, "bad.tsv"), "not an item\n");
+    const r = await start(script, args);
+    expect(r.code, r.stderr).toBe(code);
+    expect(markerCalls).toBe(2);
+    expect(await other()).toMatchObject({ held: true });
+  });
+
+  it("keeps the marker when a script fails while one it started still works", async () => {
+    // Its child outlives it by a second, as a load does when its reload fails.
+    writeFileSync(
+      join(SCRIPTS, "parent.mjs"),
+      `import { spawn } from "node:child_process";
+       import { holdRunMarker, underRunMarker } from "./lib/run-marker.mjs";
+       await holdRunMarker(process.argv.slice(2));
+       const child = spawn(process.execPath, ["-e", "setTimeout(() => {}, 1000)"], { stdio: "ignore" });
+       underRunMarker(child);
+       process.exit(1);`,
+    );
+    expect((await start("parent.mjs", [])).code).toBe(1);
+    expect(await other()).toMatchObject({ held: false, holder: { script: "parent.mjs" } });
+    // Every script that starts one that loads names it.
+    for (const script of ["meetings-reload.mjs", "agenda-reread.mjs", "meetings-discover.mjs"])
+      expect(readFileSync(join(SCRIPTS, script), "utf8")).toContain("underRunMarker(");
+  });
+
+  it("does not start when the marker cannot be taken", async () => {
+    downFrom = 1;
+    const r = await reshape();
+    expect(r.code).toBe(1);
+    expect(r.stderr).toMatch(/not started: no run marker/);
+    expect(asked).toEqual([]);
+  });
+
+  it("goes on when a refresh fails", async () => {
+    slow = true;
+    downFrom = 2;
+    const run = reshape({ GAPMAP_RUN_MARKER_REFRESH_MS: "50" });
+    await until(() => markerCalls > 4 && release !== undefined);
+    release!();
+    const r = await run;
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stderr).toMatch(/not refreshed, going on/);
+  });
+
+  it("stops when another run took over after its marker lapsed", async () => {
+    slow = true;
+    const run = reshape({ GAPMAP_RUN_MARKER_REFRESH_MS: "50" });
+    await until(() => release !== undefined);
+    // In one step, as after a machine asleep: past its expiry, and taken.
+    markers.sqlite
+      .prepare(
+        `INSERT INTO flow_runs (flow, subject_id, status, method, detail, ran_at)
+         SELECT flow, subject_id, 'running', 'another.mjs', ?, ran_at FROM flow_runs
+         WHERE flow = ? ORDER BY id DESC LIMIT 1`,
+      )
+      .all(JSON.stringify({ runId: OTHER, startedAt: "2026-12-23T01:00:00Z" }), RUN_MARKER_FLOW);
+    const r = await run;
+    expect(r.code).toBe(3);
+    expect(r.stderr).toMatch(/stopped, this run no longer has the marker: another\.mjs/);
+  });
+
+  it("joins the marker of the script that started it, and leaves it to that one", async () => {
+    await other();
+    const r = await reshape({ GAPMAP_RUN_MARKER: OTHER });
+    expect(r.code, r.stderr).toBe(0);
+    expect(
+      await holdRunMarker(markers.db, { runId: OTHER.replace("1", "2"), script: "x" }, new Date()),
+    ).toMatchObject({
+      held: false,
+      holder: { script: "another.mjs" },
+    });
+  });
+
+  it("runs a dry run with no admin key unmarked, and says so", async () => {
+    const r = await start("agenda-rollcalls.mjs", ["--items", FILE, "--out", join(dir, "out")], {
+      ADMIN_SECRET: "",
+      HOME: dir,
+    });
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stderr).toMatch(/no admin key, so no run marker/);
+    expect(markerCalls).toBe(0);
+  });
 });

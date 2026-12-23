@@ -45,7 +45,8 @@ docs/                data card, audits, benchmarks, research pilots, decisions (
    from a platform account shared with another government is withheld). Accuracy is measured on
    seeded random samples checked by hand (`docs/benchmarks/`, summarised in
    `release/v1/TRUST.md`).
-7. **Run log.** Every job writes an append-only `flow_runs` row.
+7. **Run log.** Every job writes an append-only `flow_runs` row (a `run_marker` row alone is updated,
+   while its run is on).
 
 The schema is in `projects/gap-map/migrations/`; the v1 columns are described in
 `release/v1/DATA-DICTIONARY.md`.

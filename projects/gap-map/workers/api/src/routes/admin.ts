@@ -83,6 +83,7 @@ import type { Env } from "../index.js";
 import { adminAuth } from "../middleware/admin-auth.js";
 import agendaItemsRoute from "./agenda-items.js";
 import { adminReportsRoute } from "./reports.js";
+import runMarkerRoute from "./run-marker.js";
 import aiReadRoute from "./ai-read.js";
 import whisperTestRoute from "./whisper-test.js";
 import censusBpsRoute from "./census-bps.js";
@@ -117,6 +118,7 @@ admin.route("/opioid-payments", opioidPaymentsRoute);
 admin.route("/fact-candidates", factCandidatesRoute);
 admin.route("/check-sample", checkSampleRoute);
 admin.route("/reports", adminReportsRoute);
+admin.route("/run-marker", runMarkerRoute);
 
 /** Parses a JSON object body; anything else (bad JSON, arrays, primitives) becomes {}. */
 async function readJson(req: Request): Promise<Record<string, unknown>> {

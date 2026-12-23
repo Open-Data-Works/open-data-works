@@ -8,7 +8,8 @@
 //       [--platform legistar] [--max-minutes 100] [--count] [--progress-minutes 3]
 //       [--sweep-dry-run FILE]
 //
-// 1. Does not start (exit 3) when a meetings or agenda load wrote in the last few minutes.
+// 1. Does not start (exit 3) while another long run has the marker (lib/run-marker.mjs), or when a
+//    meetings or agenda load wrote in the last few minutes.
 // 2. meetings-load.mjs --due: the sources not read whole for RELOAD_AFTER_DAYS days, the oldest
 //    first, from 30 days back to as far ahead as the platform lists, and a year back once in
 //    28 days (core meetings-reload.ts). Politely as ever, stopping a platform that refuses REFUSALS_TO_STOP
@@ -23,6 +24,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
+import { holdRunMarker, underRunMarker } from "./lib/run-marker.mjs";
 import {
   MEETING_PLATFORMS,
   RELOAD_KILL_MINUTES,
@@ -73,6 +75,8 @@ if (args.includes("--count")) {
   process.exit(0);
 }
 
+await holdRunMarker(args);
+// A run without a marker (an older checkout, or one that just ended) shows by what it wrote.
 const { busy, last, minutes } = await get("/admin/meetings/busy");
 if (busy)
   fail(
@@ -88,14 +92,16 @@ const passed = ["api", "secret-file", "platform", "progress-minutes", "sweep-dry
   },
 );
 const load = await new Promise((done) => {
-  const child = spawn(
-    process.execPath,
-    [
-      join(here, "meetings-load.mjs"),
-      ...["--due", "--hosts", String(RELOAD_HOSTS), "--max-minutes", String(maxMinutes)],
-      ...passed,
-    ],
-    { stdio: ["ignore", "pipe", "inherit"] },
+  const child = underRunMarker(
+    spawn(
+      process.execPath,
+      [
+        join(here, "meetings-load.mjs"),
+        ...["--due", "--hosts", String(RELOAD_HOSTS), "--max-minutes", String(maxMinutes)],
+        ...passed,
+      ],
+      { stdio: ["ignore", "pipe", "inherit"] },
+    ),
   );
   let stdout = "";
   child.stdout.setEncoding("utf8");

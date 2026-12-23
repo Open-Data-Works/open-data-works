@@ -15,6 +15,7 @@
 import { appendFileSync } from "node:fs";
 import { adminClient, API_TIMEOUT_MS, option } from "./lib/admin.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
+import { holdRunMarker } from "./lib/run-marker.mjs";
 import {
   MAX_MEETING_RESHAPE_PAGE,
   MEETING_PLATFORMS,
@@ -46,6 +47,7 @@ if (![afterId, limit, maxPages, maxMinutes].every((n) => Number.isInteger(n) && 
   process.exit(2);
 }
 const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
+await holdRunMarker(args);
 const deadline = Date.now() + maxMinutes * 60_000;
 
 const totals = {

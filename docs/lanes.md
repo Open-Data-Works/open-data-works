@@ -16,7 +16,8 @@ the user and coordinates the lanes. Read this file at the start of every session
 
 Each layer is the **only writer** of its tables. Later layers link to earlier ones by a foreign
 key on their own tables, or by linking tables for many-to-many; they read earlier layers and never
-write them. Shared logs (`source_snapshots`, `flow_runs`) are append-only and conflict-free.
+write them. Shared logs (`source_snapshots`, `flow_runs`) are append-only and conflict-free
+(one exception: a `run_marker` row is updated while its run is on).
 
 | Layer                    | Lane | Owns (only writer)                                                                                                                                                   | Links to                            |
 | ------------------------ | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
