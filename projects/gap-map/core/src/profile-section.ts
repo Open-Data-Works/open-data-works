@@ -162,7 +162,8 @@ export const SECTION_HOLDING: Partial<Record<NumberSectionId, Holding>> = {
 /** What a section is not, where a reader could take it for something else (Section.not_from). */
 export const SECTION_NOT_FROM: Partial<Record<NumberSectionId, string>> = {
   site_map: "We found these pages and link to them; we have not read them.",
-  officials: "Office titles only, never names.",
+  officials:
+    "As each source listed them on the day we read it. Someone may have left office since.",
   finance: "From the Census survey of government finances, not the government's own budget.",
   employment: "From the Census survey of public employment, not the government's payroll records.",
   building_permits: "From the Census permits survey, not the government's own permit office.",

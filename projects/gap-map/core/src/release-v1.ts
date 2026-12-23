@@ -40,6 +40,7 @@ import {
 import { receiptPath } from "./trust.js";
 import { wilson } from "./trust.js";
 import { publicOutcomeReading } from "./agenda-outcome.js";
+import { officialPublishedSql, officialTermState, voteOfficialSql } from "./officials-public.js";
 
 /** Largest page GET /admin/export-v1/page returns. */
 export const V1_PAGE_MAX = 1000;
@@ -235,6 +236,104 @@ export const V1_VOTES: V1Table = {
     s("vote", "agenda_item_votes.vote"),
     i("snapshot_id", "agenda_item_votes.snapshot_id"),
     s("updated_at", "agenda_item_votes.updated_at"),
+    {
+      ...i(
+        "official_id",
+        "official_vote_names.official_id",
+        "the person in `odw-officials` this name was linked to, by the platform's own person id or " +
+          "the same full name in the same government; empty when it was not linked",
+      ),
+      storedAs: "id of the person in `odw-officials`",
+    },
+  ],
+};
+
+/** Officials: the people, and the offices a source states for them. */
+export const V1_OFFICIALS: V1Table = {
+  name: "officials",
+  file: "odw-officials",
+  what:
+    "One row per person we hold in an office of a government, or named in its recorded votes. " +
+    "A person is never shared between governments: the same name in two is two rows.",
+  gate:
+    "Every person except one taken down on request (`status` `retired`). `observed` rows are " +
+    "published too: they are not a claim that the person is an elected official.",
+  omitted: "Home addresses, phone numbers and email addresses: we do not store them.",
+  columns: [
+    i("official_id", "officials.id"),
+    s("government_id", "officials.government_id"),
+    s("name", "officials.display_name"),
+    s(
+      "status",
+      "officials.status",
+      "`verified`: a stated term on the governing body covers every date we have the person voting. " +
+        "`observed`: that check does not hold or could not be made",
+    ),
+    {
+      ...i(
+        "stated_terms",
+        "official_terms.id",
+        "rows in `odw-official-terms`; 0 when the person is only named in recorded votes and no " +
+          "source we read states an office",
+      ),
+      storedAs: "counted at export",
+    },
+    s("updated_at", "officials.updated_at"),
+  ],
+};
+
+export const V1_OFFICIAL_TERMS: V1Table = {
+  name: "official_terms",
+  file: "odw-official-terms",
+  what: "One row per office a source states for a person in `odw-officials`, past ones included.",
+  gate: "The person is in `odw-officials`.",
+  omitted:
+    "`district` and `party` (no source we read fills them), and the bookkeeping of our own check.",
+  columns: [
+    i("term_id", "official_terms.id"),
+    i("official_id", "official_terms.official_id"),
+    s("government_id", "official_terms.government_id"),
+    s("name", "officials.display_name"),
+    s(
+      "office_title",
+      "official_terms.office_title",
+      "as the source states it; empty when it states none",
+    ),
+    s("body", "official_terms.body"),
+    s(
+      "body_kind",
+      "official_terms.body_kind",
+      "how the platform types the body, not a checked fact: some councils are typed otherwise",
+    ),
+    s("start_date", "official_terms.start_date"),
+    s(
+      "end_date",
+      "official_terms.end_date",
+      "as stated; some sources use a far date, such as 2100, for no end",
+    ),
+    {
+      ...s(
+        "term_when_read",
+        "official_terms.end_date",
+        "`current`, `past` or `upcoming` on the day of `source_fetched_at`. A `current` term may " +
+          "have ended since: compare `end_date` with today",
+      ),
+      storedAs: "computed at export",
+      compute: (raw) =>
+        officialTermState(
+          {
+            start: textOrNull(raw["start_date"]),
+            end: textOrNull(raw["end_date"]),
+            hasTerm: true,
+          },
+          String(raw["source_fetched_at"] ?? raw["updated_at"]).slice(0, 10),
+        ),
+    },
+    s("source", "official_terms.source"),
+    s("source_url", "official_terms.source_url"),
+    i("snapshot_id", "official_terms.snapshot_id"),
+    s("source_fetched_at", "source_snapshots.fetched_at", "fetched_at of the row's snapshot"),
+    s("updated_at", "official_terms.updated_at"),
   ],
 };
 
@@ -296,7 +395,14 @@ export const V1_FINANCE: V1Table = {
 };
 
 /** Tables exported through GET /admin/export-v1/page (SQL-gated). */
-export const V1_SQL_TABLES = [V1_MEETINGS, V1_AGENDA_ITEMS, V1_VOTES, V1_FINANCE] as const;
+export const V1_SQL_TABLES = [
+  V1_MEETINGS,
+  V1_AGENDA_ITEMS,
+  V1_VOTES,
+  V1_FINANCE,
+  V1_OFFICIALS,
+  V1_OFFICIAL_TERMS,
+] as const;
 export type V1SqlTableName = (typeof V1_SQL_TABLES)[number]["name"];
 /** Every meetings-index table in v1, in file order. */
 export const V1_TABLES: readonly V1Table[] = [
@@ -305,6 +411,8 @@ export const V1_TABLES: readonly V1Table[] = [
   V1_AGENDA_ITEMS,
   V1_VOTES,
   V1_FINANCE,
+  V1_OFFICIALS,
+  V1_OFFICIAL_TERMS,
 ];
 
 export function isV1SqlTable(name: unknown): name is V1SqlTableName {
@@ -452,8 +560,26 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
     key: "v.id",
     select: `v.id vote_id, v.agenda_item_id item_id, i.meeting_id, i.government_id, v.motion_seq,
               v.motion, v.person_name, v.vote, v.snapshot_id, v.updated_at,
+              ${voteOfficialSql("v", "i")} official_id,
               ${publicTitleSql("i")} shown_title, i.section item_section,
               ${meetingNamesSql("i")} meeting_names`,
+  },
+  officials: {
+    from: "officials o",
+    where: officialPublishedSql("o"),
+    key: "o.id",
+    select: `o.id official_id, o.government_id, o.display_name name, o.status,
+              (SELECT COUNT(*) FROM official_terms t WHERE t.official_id = o.id) stated_terms,
+              o.updated_at`,
+  },
+  official_terms: {
+    from: `official_terms t JOIN officials o ON o.id = t.official_id
+       LEFT JOIN source_snapshots ss ON ss.id = t.snapshot_id`,
+    where: officialPublishedSql("o"),
+    key: "t.id",
+    select: `t.id term_id, t.official_id, t.government_id, o.display_name name, t.office_title,
+              t.body, t.body_kind, t.start_date, t.end_date, t.source, t.source_url, t.snapshot_id,
+              ss.fetched_at source_fetched_at, t.updated_at`,
   },
   // The table's primary key is (snapshot_id, finance_id), so the page cursor is the rowid. It is
   // a paging aid only and is not exported (it can change on VACUUM).
@@ -540,12 +666,14 @@ export function v1PageSql(table: V1SqlTableName): string {
 /** Rows and distinct governments that pass the gate. */
 export function v1CountSql(table: V1SqlTableName): string {
   const q = sqlOf(table);
-  const gov =
-    table === "meetings"
-      ? "m.government_id"
-      : table === "census_finance"
-        ? "f.government_id"
-        : "i.government_id";
+  const gov = {
+    meetings: "m.government_id",
+    agenda_items: "i.government_id",
+    agenda_item_votes: "i.government_id",
+    census_finance: "f.government_id",
+    officials: "o.government_id",
+    official_terms: "t.government_id",
+  }[table];
   return `SELECT COUNT(*) n, COUNT(DISTINCT ${gov}) governments FROM ${q.from} WHERE ${q.where}`;
 }
 
@@ -872,7 +1000,7 @@ export function renderDataDictionary(schema: Schema): string {
     "",
     "Keys: `government_id` is the Census of Governments id in every file. `meeting_id` in",
     "`odw-agenda-items` and `odw-votes` points at `odw-meetings`; `item_id` in `odw-votes` points at",
-    "`odw-agenda-items`.",
+    "`odw-agenda-items`; `official_id` in `odw-official-terms` and `odw-votes` points at `odw-officials`.",
     "",
     "## Provenance",
     "",

@@ -25,7 +25,7 @@ function manifest(content = "a", builtAt = "2026-12-14T04:50:00Z") {
   return buildNightlyManifest({
     builtAt,
     files,
-    fingerprint: { directory: {}, meetings: {}, finance: {} },
+    fingerprint: { directory: {}, meetings: {}, finance: {}, officials: {} },
   });
 }
 

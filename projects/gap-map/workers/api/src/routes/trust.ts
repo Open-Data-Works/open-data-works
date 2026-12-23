@@ -641,6 +641,15 @@ trust.get("/receipts/vote/:id", async (c) => {
         <dl>
           <dt>Vote</dt>
           <dd>${v.vote}${v.voteRaw ? html` <small>(platform: ${v.voteRaw})</small>` : ""}</dd>
+          ${v.officialId !== null
+            ? html`<dt>Who</dt>
+                <dd>
+                  ${link(
+                    `https://opendataworks.org/g/${encodeURIComponent(g.id)}#official-${v.officialId}`,
+                    `${v.person}, office and term`,
+                  )}
+                </dd>`
+            : ""}
           ${v.motion && !quotes.length
             ? html`<dt>Motion</dt>
                 <dd>${v.motion}</dd>`

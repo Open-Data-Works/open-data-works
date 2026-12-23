@@ -20,7 +20,12 @@ export const NIGHTLY_SCHEMA_VERSION = "1";
  * its own (OUTCOME_READING_VERSION, FINANCE_BLANK_VERSION): no stored row changes then, and the
  * change check would keep the old files. export-rules.test.ts fails when this is forgotten.
  */
-export const NIGHTLY_EXPORT_RULES = { directory: "1", meetings: "1", finance: "1" } as const;
+export const NIGHTLY_EXPORT_RULES = {
+  directory: "1",
+  meetings: "2",
+  finance: "1",
+  officials: "1",
+} as const;
 /** Dated nightly folders kept in R2 (the latest is one of them). */
 export const NIGHTLY_KEEP = 30;
 
@@ -42,6 +47,12 @@ export const NIGHTLY_PACKS = [
     label: "Finance",
     what: "Census revenue, expenditure and debt totals per government.",
     tables: ["census_finance"],
+  },
+  {
+    id: "officials",
+    label: "Officials",
+    what: "People in office by name, with each office and term a source states.",
+    tables: ["officials", "official_terms"],
   },
 ] as const;
 export type NightlyPackId = (typeof NIGHTLY_PACKS)[number]["id"];
@@ -150,6 +161,9 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("meetings_doc_text", "flow_runs WHERE flow = 'meetings_doc_text'", "ran_at"),
     weekly(),
     src("agenda_item_votes", "agenda_item_votes", "updated_at"),
+    // Which person a vote's name links to (`official_id`), and people taken down on request.
+    src("official_vote_names", "official_vote_names", "updated_at"),
+    src("officials_published", "officials WHERE status <> 'retired'", "updated_at"),
     src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
     // The rule behind the computed `outcome_reading` column: no row changes when the rule does.
     rule("outcome_reading_rule", OUTCOME_READING_VERSION),
@@ -160,6 +174,13 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     // The rule that leaves unlisted amounts empty: no row changes when the rule does.
     rule("finance_blank_rule", FINANCE_BLANK_VERSION),
     rule("export_rules", NIGHTLY_EXPORT_RULES.finance),
+    weekly(),
+  ],
+  officials: [
+    src("officials", "officials", "updated_at"),
+    src("officials_published", "officials WHERE status <> 'retired'", "updated_at"),
+    src("official_terms", "official_terms", "updated_at"),
+    rule("export_rules", NIGHTLY_EXPORT_RULES.officials),
     weekly(),
   ],
 };

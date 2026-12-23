@@ -628,6 +628,8 @@ export {
   V1_MEETING_PAGES,
   V1_AGENDA_ITEMS,
   V1_VOTES,
+  V1_OFFICIALS,
+  V1_OFFICIAL_TERMS,
   V1_SQL_TABLES,
   V1_TABLES,
   V1_DIRECTORY,
@@ -2373,3 +2375,10 @@ export type {
   TopicsBuild,
   TopicsFile,
 } from "./topics.js";
+export {
+  OFFICIAL_SOURCE_LABELS,
+  OFFICIAL_TERM_STATES,
+  officialRows,
+  officialTermState,
+} from "./officials-public.js";
+export type { OfficialTermState, StoredOfficial } from "./officials-public.js";

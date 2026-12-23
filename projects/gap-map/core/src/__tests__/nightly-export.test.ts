@@ -49,6 +49,7 @@ const fp = (n = 1): NightlyFingerprint => ({
   directory: { governments: { rows: n, latest: "2026-12-01" } },
   meetings: { meetings: { rows: n, latest: null } },
   finance: { src_census_finance: { rows: n, latest: 2 } },
+  officials: { officials: { rows: n, latest: "2026-12-03" } },
 });
 
 describe("nightly packs and file names", () => {
@@ -112,7 +113,7 @@ describe("manifest", () => {
 describe("change check and upload skip", () => {
   it("lists changed packs, all when there was no last build", () => {
     expect(changedPacks(fp(1), fp(1))).toEqual([]);
-    expect(changedPacks(null, fp(1))).toEqual(["directory", "meetings", "finance"]);
+    expect(changedPacks(null, fp(1))).toEqual(["directory", "meetings", "finance", "officials"]);
     const next = fp(1);
     next.finance = { src_census_finance: { rows: 2, latest: 2 } };
     expect(changedPacks(fp(1), next)).toEqual(["finance"]);

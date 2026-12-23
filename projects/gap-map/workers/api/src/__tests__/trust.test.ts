@@ -271,6 +271,7 @@ describe("GET /receipts/vote/:id", () => {
             v_attr: "misattributed",
             v_source_item: "77",
             v_updated: "2026-12-01",
+            v_official: 5,
           },
         ],
       ],
@@ -281,6 +282,7 @@ describe("GET /receipts/vote/:id", () => {
     expect(body).toContain("Ann Lee voted no");
     expect(body).toContain("left out of every count");
     expect(body).toContain('href="/receipts/agenda-item/3"');
+    expect(body).toContain('#official-5"');
   });
 });
 
