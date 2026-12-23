@@ -988,6 +988,57 @@ body[data-page="explore"] .wrap {
 .mrow .num {
   font-weight: 600;
 }
+/* "On the agenda" (agenda.js) */
+.gsec h3 {
+  font-size: 16px;
+  margin: 14px 0 6px;
+}
+ul.ag {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+ul.ag > li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+ul.ag p {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+.ag-t {
+  font-size: 16px;
+}
+.ag-out {
+  font-size: 14px;
+}
+.ag-m {
+  border-bottom: 1px solid var(--line);
+}
+.ag-m > summary small {
+  display: block;
+  color: var(--mute);
+  font-size: 13px;
+}
+.ag-m summary,
+.ag-key summary,
+ul.ag summary {
+  cursor: pointer;
+  padding: 10px 0;
+  min-height: 44px;
+  font-size: 15px;
+}
+.ag-more {
+  background: none;
+  border: 0;
+  padding: 10px 0;
+  min-height: 44px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--blue);
+  text-decoration: underline;
+  cursor: pointer;
+}
 details.more-boards summary {
   cursor: pointer;
   padding: 10px 0;

@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const core = vi.hoisted(() => ({
   searchGovernments: vi.fn(),
   governmentProfile: vi.fn(),
   governmentMeetings: vi.fn(),
+  governmentAgenda: vi.fn(),
   exportGovernment: vi.fn(),
   publicCoverage: vi.fn(),
 }));
@@ -109,6 +112,47 @@ describe("GET /v1/governments/:id/meetings", () => {
     expect((await get("/v1/governments/2/meetings")).status).toBe(404);
     expect((await get("/v1/governments/a-b/meetings")).status).toBe(404);
     expect(core.governmentMeetings).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("GET /v1/governments/:id/agenda (the TOWN_AGENDA switch)", () => {
+  const at = (path: string, value?: string) =>
+    app.request(path, {}, { ...env, ...(value === undefined ? {} : { TOWN_AGENDA: value }) });
+  const routes = async (value?: string) =>
+    (await (await at("/v1/dictionary", value)).json<{ routes: { path: string }[] }>()).routes.map(
+      (r) => r.path,
+    );
+
+  it("is closed unless the switch says public: 404, undocumented, and the page is not told", async () => {
+    core.governmentProfile.mockResolvedValue({ id: "1", sections: [] });
+    for (const v of [undefined, "", "off", "true"]) {
+      expect((await at("/v1/governments/1/agenda", v)).status).toBe(404);
+      expect(await (await at("/v1/governments/1", v)).json()).toEqual({ id: "1", sections: [] });
+      expect(await routes(v)).not.toContain("/v1/governments/{id}/agenda");
+    }
+    expect(core.governmentAgenda).not.toHaveBeenCalled();
+  });
+
+  it("ships closed", () => {
+    const toml = readFileSync(
+      fileURLToPath(new URL("../../wrangler.toml", import.meta.url).href),
+      "utf8",
+    );
+    expect(toml).not.toMatch(/^\s*TOWN_AGENDA\s*=/m);
+  });
+
+  it("open: returns the agenda, 404 for an unknown or malformed id", async () => {
+    core.governmentProfile.mockResolvedValue({ id: "1", sections: [] });
+    core.governmentAgenda.mockResolvedValue({ id: "1", decisions: [], meetings: [], checks: [] });
+    const res = await at("/v1/governments/1/agenda", "public");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toContain("max-age=300");
+    expect(await (await at("/v1/governments/1", "public")).json()).toMatchObject({ agenda: true });
+    expect(await routes("public")).toContain("/v1/governments/{id}/agenda");
+    core.governmentAgenda.mockResolvedValue(null);
+    expect((await at("/v1/governments/2/agenda", "public")).status).toBe(404);
+    expect((await at("/v1/governments/a-b/agenda", "public")).status).toBe(404);
+    expect(core.governmentAgenda).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -237,7 +281,9 @@ describe("GET /v1/dictionary", () => {
   });
 
   it("documents exactly the routes the router serves", () => {
-    const docs = publicRouteDocs().map((r) => `${r.method} ${r.path.replace(/\{id\}/g, ":id")}`);
+    const docs = publicRouteDocs(true).map(
+      (r) => `${r.method} ${r.path.replace(/\{id\}/g, ":id")}`,
+    );
     const served = app.routes
       .filter((r) => r.path.startsWith("/v1/") && ["GET", "POST"].includes(r.method))
       .map((r) => `${r.method} ${r.path.replace(/\/$/, "")}`);

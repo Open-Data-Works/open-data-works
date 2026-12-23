@@ -2079,6 +2079,21 @@ export type {
   Topic,
   UpcomingSummary,
 } from "./public-site.js";
+export {
+  AGENDA_CHECK_WORDS,
+  SAME_MATTER_MAX,
+  TOWN_AGENDA_DECISIONS,
+  TOWN_AGENDA_ITEMS,
+  TOWN_AGENDA_MEETINGS,
+  governmentAgenda,
+} from "./town-agenda.js";
+export type {
+  TownAgenda,
+  TownAgendaDecision,
+  TownAgendaEntry,
+  TownAgendaItem,
+  TownAgendaMeeting,
+} from "./town-agenda.js";
 export { NUMBER_BASIS, NUMBER_DATASETS, NUMBER_DRAFTS } from "./numbers.js";
 // The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
 export {

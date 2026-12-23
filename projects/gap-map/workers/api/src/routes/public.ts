@@ -11,8 +11,12 @@ import {
   SEARCH_MIN_CHARS,
   SECTION_DOCS,
   SECTION_FIELDS,
+  TOWN_AGENDA_DECISIONS,
+  TOWN_AGENDA_ITEMS,
+  TOWN_AGENDA_MEETINGS,
   exportGovernment,
   foldName,
+  governmentAgenda,
   governmentMeetings,
   governmentProfile,
   meetingPlatformDocs,
@@ -57,8 +61,16 @@ export const COVERAGE_CACHE_MS = 60 * 60 * 1000;
 /** A government id is a short alphanumeric Census id; anything else is not looked up. */
 export const GOVERNMENT_ID_RE = /^[A-Za-z0-9]{1,20}$/;
 
+/**
+ * The TOWN_AGENDA value that opens "On the agenda" (GET /v1/governments/:id/agenda and the town
+ * page's section). Unset or anything else keeps it closed: the route is 404 and undocumented, and
+ * the page is not told there is one, so merging publishes nothing.
+ */
+export const TOWN_AGENDA_PUBLIC = "public";
+const agendaOpen = (env: Env) => env.TOWN_AGENDA === TOWN_AGENDA_PUBLIC;
+
 /** The public routes as the Data page documents them (GET /v1/dictionary); limits come from the constants above. */
-export function publicRouteDocs() {
+export function publicRouteDocs(withAgenda = false) {
   return [
     {
       method: "GET",
@@ -88,6 +100,19 @@ export function publicRouteDocs() {
       per_minute: PROFILE_PER_MINUTE,
       response: `{ total, upcoming: { shown, more }, bodies: [{ name, count, meetings }], sources }; the next ${UPCOMING_SHOWN} upcoming meetings, up to ${EXPORT_MEETINGS_MAX} in all.`,
     },
+    ...(withAgenda
+      ? [
+          {
+            method: "GET",
+            path: "/v1/governments/{id}/agenda",
+            summary:
+              "What was on the latest agendas, in the government's own words, with the recorded action.",
+            params: [{ name: "id", description: "Census government id." }],
+            per_minute: PROFILE_PER_MINUTE,
+            response: `{ decisions, meetings, checks }: up to ${TOWN_AGENDA_DECISIONS} decisions and the latest ${TOWN_AGENDA_MEETINGS} meetings with up to ${TOWN_AGENDA_ITEMS} items each. An outcome is the recorded motion's; null when the record lists none.`,
+          },
+        ]
+      : []),
     {
       method: "POST",
       path: "/v1/reports",
@@ -227,7 +252,7 @@ publicRoute.get("/dictionary", publicLimit("dictionary", DICTIONARY_PER_MINUTE),
       exceeded: "HTTP 429 with a Retry-After header (seconds)",
       note: "Counted per Cloudflare location, so approximate.",
     },
-    routes: publicRouteDocs(),
+    routes: publicRouteDocs(agendaOpen(c.env)),
     government_fields: GOVERNMENT_FIELDS,
     section_fields: SECTION_FIELDS,
     sections: SECTION_DOCS,
@@ -258,7 +283,8 @@ publicRoute.get(
     const profile = await governmentProfile(c.env.GAPMAP_DB, id, new Date(), await bundledFiles());
     if (!profile) return c.json({ error: "Government not found." }, 404);
     c.header("Cache-Control", "public, max-age=300");
-    return c.json(profile);
+    // Tells the page to ask for the agenda section; absent while it is closed.
+    return c.json(agendaOpen(c.env) ? { ...profile, agenda: true } : profile);
   },
 );
 
@@ -272,6 +298,20 @@ publicRoute.get(
     if (!page) return c.json({ error: "Government not found." }, 404);
     c.header("Cache-Control", "public, max-age=300");
     return c.json(page);
+  },
+);
+
+publicRoute.get(
+  "/governments/:id/agenda",
+  publicLimit("agenda", PROFILE_PER_MINUTE, "PROFILE_LIMITER"),
+  async (c) => {
+    if (!agendaOpen(c.env)) return c.json({ error: "Not found" }, 404);
+    const id = c.req.param("id");
+    if (!GOVERNMENT_ID_RE.test(id)) return c.json({ error: "Government not found." }, 404);
+    const agenda = await governmentAgenda(c.env.GAPMAP_DB, id);
+    if (!agenda) return c.json({ error: "Government not found." }, 404);
+    c.header("Cache-Control", "public, max-age=300");
+    return c.json(agenda);
   },
 );
 

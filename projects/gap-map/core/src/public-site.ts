@@ -442,7 +442,7 @@ const meetingGate = (s: string, d: string) => `${s}.status <> 'shared' AND ${d}.
  * per date and body (the dedupe looks only at rows that would also be shown, so a cancelled or
  * withdrawn twin never hides the live meeting).
  */
-const MEETINGS_FROM = `FROM meetings m
+export const MEETINGS_FROM = `FROM meetings m
   JOIN meeting_sources s ON s.id = m.meeting_source_id
   LEFT JOIN meeting_details d ON d.meeting_id = m.id
   WHERE m.government_id = ?1 AND m.cancelled = 0 AND ${meetingGate("s", "d")}

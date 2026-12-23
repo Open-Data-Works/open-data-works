@@ -7,6 +7,7 @@ import {
   agendaItemReceipt,
   exportGovernment,
   findFacts,
+  governmentAgenda,
   governmentMeetings,
   governmentProfile,
   meetingReceipt,
@@ -28,6 +29,7 @@ type Read = { run: (db: Db) => Promise<unknown>; shows: string };
 
 export const PUBLIC_READS: Record<string, Read> = {
   profile: { run: (db) => governmentProfile(db, "1", new Date()), shows: "Zoning Board" },
+  agenda: { run: (db) => governmentAgenda(db, "1", new Date("2026-11-01")), shows: SHOWN },
   meetings: { run: (db) => governmentMeetings(db, "1", new Date()), shows: "Zoning Board" },
   download: {
     run: async (db) => {

@@ -74,12 +74,13 @@ describe("gap-map-site", () => {
       "/v1/explore/export?state=AL&format=json",
       `/v1/explore/download/${"a".repeat(48)}`,
       "/v1/governments/161097/meetings",
+      "/v1/governments/161097/agenda",
       "/v1/reports",
       "/v1/reports?government=161097",
     ]) {
       expect(await (await call(e, p)).text()).toBe("api");
     }
-    expect(api).toHaveBeenCalledTimes(12);
+    expect(api).toHaveBeenCalledTimes(13);
   });
 
   it("does not forward anything else under /v1 or /admin", async () => {

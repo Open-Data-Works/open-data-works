@@ -26,6 +26,8 @@ export const PUBLIC_API_PATHS: readonly RegExp[] = [
   /^\/v1\/governments\/[A-Za-z0-9]{1,20}$/,
   /^\/v1\/governments\/[A-Za-z0-9]{1,20}\/export$/,
   /^\/v1\/governments\/[A-Za-z0-9]{1,20}\/meetings$/,
+  // "On the agenda": the api answers 404 while its TOWN_AGENDA switch is off.
+  /^\/v1\/governments\/[A-Za-z0-9]{1,20}\/agenda$/,
   // Reports (Desk ruling odw-reports-and-sources-2026-12-20): the public list, and filing one.
   /^\/v1\/reports$/,
   // Explore (Desk spec 2026-12-14): the form's options, a live count, an instant download, and an
