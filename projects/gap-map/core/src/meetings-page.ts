@@ -15,6 +15,7 @@
  * @module
  */
 import { recordFlowRun } from "./flow-runs.js";
+import { PAGE_TITLE_MAX, withSiteTakedowns } from "./takedowns.js";
 import {
   EARLIEST_SANE_MEETING_DATE,
   bodyName,
@@ -1506,7 +1507,7 @@ function groupMeetings(links: DocLink[]): PageMeeting[] {
     return {
       meetingDate: date,
       body,
-      title: lead.text.slice(0, 300) || null,
+      title: lead.text.slice(0, PAGE_TITLE_MAX) || null,
       agendaUrl: of("agenda") ?? of("packet"),
       minutesUrl: of("minutes"),
       videoUrl: of("video"),
@@ -1933,7 +1934,7 @@ export async function extractStateMeetingPages(
 /** Most extraction rows one GET /admin/meetings/extractions page returns. */
 export const MAX_PAGE_EXTRACTIONS_LIST = 500;
 
-export interface PageExtractionRow {
+interface StoredPageRow {
   id: number;
   government_id: string;
   essential_location_id: number;
@@ -1948,6 +1949,11 @@ export interface PageExtractionRow {
   video_url: string | null;
   date_source: string;
   confidence: number | null;
+}
+export interface PageExtractionRow extends StoredPageRow {
+  /** The board and link text without names removed on request: the ones a public surface shows. */
+  public_body: string | null;
+  public_title: string | null;
 }
 
 /**
@@ -1981,8 +1987,8 @@ export async function listPageExtractions(
        LIMIT ?4`,
     )
     .bind(opts.state, opts.version ?? PAGE_EXTRACTOR_VERSION, opts.afterId ?? 0, limit)
-    .all<PageExtractionRow>();
-  return results;
+    .all<StoredPageRow>();
+  return withSiteTakedowns(db, results);
 }
 
 /**
@@ -2014,6 +2020,6 @@ export async function governmentPageExtractions(
        LIMIT ?4`,
     )
     .bind(governmentId, until, PAGE_EXTRACTOR_VERSION, limit)
-    .all<PageExtractionRow & { read_at: string }>();
-  return results;
+    .all<StoredPageRow & { read_at: string }>();
+  return withSiteTakedowns(db, results);
 }

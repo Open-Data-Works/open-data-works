@@ -22,6 +22,7 @@ import {
   addTakedown,
   liftTakedown,
   listTakedowns,
+  takedownName,
   EXTERNAL_WEEKLY_SCOPE,
   externalQueue,
   MAX_EXTERNAL_PAGES,
@@ -630,6 +631,8 @@ admin.get("/export-v1/count", async (c) => {
 //   POST /admin/takedowns {item_id, words: ["Jane Roe"]}  remove the words from all that item's
 //                                                         meeting shows (or give meeting_id)
 //   POST /admin/takedowns {meeting_id, lift: true}        show the meeting as published again
+//   Own-website rows: extraction_id or government_id in place of item_id or meeting_id; the words
+//   go from all rows of that government's website.
 // Answers and logs carry ids and counts, never a word.
 admin.get("/takedowns", async (c) => c.json({ takedowns: await listTakedowns(c.env.GAPMAP_DB) }));
 
@@ -637,15 +640,21 @@ admin.post("/takedowns", async (c) => {
   const b: unknown = await c.req.json().catch(() => null);
   if (typeof b !== "object" || b === null || Array.isArray(b))
     return c.json({ error: "send a JSON object" }, 400);
-  const { meeting_id: meetingId, item_id: itemId, words, lift } = b as Record<string, unknown>;
+  const { words, lift, ...ids } = b as Record<string, unknown>;
+  const target = {
+    meetingId: ids["meeting_id"],
+    itemId: ids["item_id"],
+    extractionId: ids["extraction_id"],
+    governmentId: ids["government_id"],
+  };
   if (lift !== undefined && (lift !== true || words !== undefined))
     return c.json({ error: "send words, or lift: true, not both" }, 400);
   try {
     const out = lift
-      ? await liftTakedown(c.env.GAPMAP_DB, { meetingId, itemId })
-      : await addTakedown(c.env.GAPMAP_DB, { meetingId, itemId, words });
+      ? await liftTakedown(c.env.GAPMAP_DB, target)
+      : await addTakedown(c.env.GAPMAP_DB, { ...target, words });
     log.info("takedown list changed", {
-      meeting_id: out.meeting_id,
+      place: takedownName(out),
       lifted: lift === true,
     });
     return c.json(out);

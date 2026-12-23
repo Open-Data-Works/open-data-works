@@ -11,7 +11,14 @@ function env(title: string) {
   const answer = ({ sql, binds }: Stmt) => {
     if (/^\s*(?:INSERT|UPDATE)/.test(sql)) writes.push({ sql, binds });
     if (/FROM flow_runs/.test(sql) && /LIMIT 200/.test(sql))
-      return [{ subject_id: "4", ran_at: "2026-12-24", detail: '{"words":["Frayne"]}' }];
+      return [
+        { flow: "takedown", subject_id: "4", ran_at: "2026-12-24", detail: '{"words":["Frayne"]}' },
+      ];
+    if (/FROM page_meeting_extractions/.test(sql))
+      return binds[0] === 7
+        ? [{ government_id: "5" }]
+        : [{ body: null, title: `Notice, ${title}` }];
+    if (/SELECT government_id FROM meetings/.test(sql)) return [{ government_id: "5" }];
     if (/UNION/.test(sql)) return [{ id: 9 }];
     if (/FROM meetings/.test(sql)) return [{ body: "Council", title: null }];
     if (/SELECT meeting_id/.test(sql)) return binds[0] === 3 ? [{ meeting_id: 1 }] : [];
@@ -59,6 +66,7 @@ describe("/admin/takedowns", () => {
       words: 4, // each as spelled and in capitals
       places: 1,
       other_meetings: [9],
+      own_website: 1, // the own-website rows show it until they get their own request
     });
     // The longest first, so the surname does not break up the full name.
     const full = "Quillon Frayne"; // pr-gate: allow (invented name)
@@ -66,6 +74,14 @@ describe("/admin/takedowns", () => {
     expect(writes.at(-1)!.binds).toContain(JSON.stringify(stored));
     const lift = await app.request("/admin/takedowns", post({ meeting_id: 1, lift: true }), e);
     expect(await lift.json()).toEqual({ meeting_id: 1, lifted: 1 });
+  });
+
+  it("takes an own-website row by its extraction_id, kept under the government", async () => {
+    const { e, writes } = env("Quillon Frayne"); // pr-gate: allow (invented name)
+    const body = { extraction_id: 7, words: ["Quillon Frayne"] }; // pr-gate: allow (invented name)
+    const res = await app.request("/admin/takedowns", post(body), e);
+    expect(await res.json()).toMatchObject({ government_id: "5", places: 1 });
+    expect(writes.at(-1)!.binds.slice(0, 2)).toEqual(["takedown_site", "5"]);
   });
 
   it("answers 400 for a bad request and writes nothing", async () => {

@@ -2248,17 +2248,20 @@ export type { ScreenMode } from "./screen-mode.js";
 export { publicTextSql } from "./public-title.js";
 export {
   MAX_TAKEDOWN_WORDS,
+  SITE_TAKEDOWN_FLOW,
   TAKEDOWN_FLOW,
   TAKEDOWN_MASK,
   TakedownInputError,
+  withSiteTakedowns,
   addTakedown,
   liftTakedown,
   listTakedowns,
   removeWords,
+  takedownName,
   takedownsToCheck,
   withTakedownsSql,
 } from "./takedowns.js";
-export type { TakedownTarget } from "./takedowns.js";
+export type { TakedownCheck, TakedownTarget } from "./takedowns.js";
 export {
   ACCEPTED_NAME_SCREENS,
   ADDRESS_MASK,

@@ -10,6 +10,7 @@ import {
   type GovernmentRow,
 } from "../website-verify.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+import { noSleep } from "./polite-test.js";
 
 const NOW = new Date("2026-12-18T12:00:00Z");
 const bucket = { put: () => Promise.resolve(null) } as unknown as R2Bucket;
@@ -225,6 +226,7 @@ describe("a verification run rejects the neighbour's page (real SQL)", () => {
       limit: 5,
       candidateIds: [10],
       fetchImpl,
+      sleep: noSleep,
       now: () => NOW,
     });
     const c = sqlite.prepare("SELECT verdict, reasons FROM website_candidates WHERE id = 10").get();

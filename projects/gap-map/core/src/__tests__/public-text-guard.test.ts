@@ -113,7 +113,11 @@ const TEXT_SITES: Record<string, Site> = {
     raw: { action: 1, body: 1, matter_file: 1, motion: 1, outcome_raw: 1, section: 1, title: 2 },
     internal: "finds other meetings that hold a removed name; answers ids",
   },
-  "core/src/takedowns.ts#textsOf": {
+  "core/src/takedowns.ts#siteTextsOf": {
+    raw: { body: 1, title: 1 },
+    internal: "the same for own-website rows",
+  },
+  "core/src/takedowns.ts#meetingTextsOf": {
     raw: {
       action: 1,
       body: 1,

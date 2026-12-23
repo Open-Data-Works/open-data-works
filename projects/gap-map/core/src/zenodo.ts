@@ -88,7 +88,7 @@ const RECORD_TEXTS = ["title", "section", "matter_file", "action"] as const;
 export function zenodoRecordGate(
   built: readonly RecordRow[],
   stored: readonly RecordRow[],
-  takedowns: readonly { meeting_id: number; since: string; words: readonly string[] }[],
+  takedowns: readonly { meeting_id: number | null; since: string; words: readonly string[] }[],
   builtAt: string,
 ): { ok: true; compared: number; changed: number } | { ok: false; reason: string } {
   const byId = new Map(stored.map((r) => [r.item_id, r]));
@@ -97,7 +97,7 @@ export function zenodoRecordGate(
   if (late.length)
     return {
       ok: false,
-      reason: `names were removed from ${late.length} meetings on request after this build started: use a newer build`,
+      reason: `names were removed on request in ${late.length} places after this build started: use a newer build`,
     };
   const no = (what: string, ids: number[]) => ({
     ok: false as const,

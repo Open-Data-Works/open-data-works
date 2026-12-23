@@ -4,15 +4,19 @@ import {
   addTakedown,
   agendaItemReceipt,
   liftTakedown,
+  listPageExtractions,
   listTakedowns,
   meetingReceipt,
+  PAGE_EXTRACTOR_VERSION,
   nameScreenStatus,
   publicText,
   screenAgendaTitles,
   screenItemTitle,
   screenMeetingName,
   screenPublicText,
+  shapeMeetingPageRows,
   TAKEDOWN_MASK,
+  takedownsToCheck,
   voteReceipt,
 } from "../index.js";
 import { HIDDEN, NAME, PUBLIC_READS, publicTextDb, type Db } from "./public-reads.js";
@@ -73,6 +77,7 @@ describe("the takedown list", () => {
       meeting_id: 1,
       words: 2, // as spelled, and in capitals
       other_meetings: [2],
+      own_website: 0,
       // name, title, one document; five texts of each item but one title; one motion; three files
       places: 3 + 4 * 3 + 1 + 1 + 3,
     });
@@ -163,5 +168,154 @@ describe("the takedown list", () => {
     await run("UPDATE agenda_items SET title = ?1 WHERE id = 1", many.join(" "));
     expect(await add({ words: many })).toMatch(/spellings to remove; 20 is the most/);
     expect(await listTakedowns(db)).toMatchObject([{ meeting_id: 1, words: 2 }]);
+  });
+});
+
+describe("names removed from the rows of a government's own website", () => {
+  let db: Db;
+  const word = `Zelmira ${NAME}`;
+  const run = (sql: string, ...p: unknown[]) =>
+    db
+      .prepare(sql)
+      .bind(...p)
+      .run();
+  /** One read of a meetings page: a new snapshot, with new rows. */
+  const read = async (snapshot: number, page: string, texts: [body: string, title: string][]) => {
+    await run(
+      `INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at, row_count)
+       VALUES (?1, 'page', ?2, ?3, ?3, 1, '2026-12-01', 1)`,
+      snapshot,
+      page,
+      `s${snapshot}`,
+    );
+    for (const [n, [body, title]] of texts.entries())
+      await run(
+        `INSERT INTO page_meeting_extractions (government_id, essential_location_id, page_url,
+           snapshot_id, extractor_version, meeting_date, body, title, agenda_url, date_source,
+           created_at)
+         VALUES ('1', 101, ?1, ?2, ?3, '2026-10-13', ?4, ?5, ?6, 'link_text', 'x')`,
+        page,
+        snapshot,
+        PAGE_EXTRACTOR_VERSION,
+        body,
+        title,
+        `https://one.example/${snapshot}-${n}.pdf`,
+      );
+  };
+  /** The board and link text of every row, as the public file has them. */
+  const shown = async () => {
+    const items = await listPageExtractions(db, { state: "TX" });
+    const rows = shapeMeetingPageRows(
+      items.map((r) => ({
+        ...r,
+        publish: {
+          agendaUrl: r.agenda_url,
+          minutesUrl: null,
+          videoUrl: null,
+          reading: "document_read" as const,
+          linksCheckedOn: "2026-12-01",
+        },
+      })),
+      "TX",
+    );
+    return rows.map((r) => [r["body"], r["page_title"]]);
+  };
+  beforeEach(async () => {
+    db = await publicTextDb();
+    await read(20, "https://one.example/meetings", [
+      ["Zoning Board", `Variance for ${word}`],
+      ["City Council", "October 13, 2026"],
+    ]);
+  });
+
+  it("replaces the name in every row, and says where else it is", async () => {
+    const { id } = (await db
+      .prepare("SELECT MIN(id) id FROM page_meeting_extractions")
+      .first<{ id: number }>())!;
+    expect(await addTakedown(db, { extractionId: id, words: [word.toLowerCase()] })).toEqual({
+      government_id: "1",
+      words: 1,
+      places: 1,
+      other_meetings: [2, 1], // the platform meetings are separate requests
+      own_website: 0,
+    });
+    expect(await shown()).toEqual([
+      ["Zoning Board", `Variance for ${TAKEDOWN_MASK}`],
+      ["City Council", "October 13, 2026"],
+    ]);
+    // Meeting 1 has the same number as the government, and is not touched.
+    expect((await meetingReceipt(db, 1))!.meeting.title).toContain(NAME);
+  });
+
+  it("holds after the page is read again, at a new address and in capitals", async () => {
+    await addTakedown(db, { governmentId: "1", words: [word] });
+    await read(21, "https://one.example/new/agendas", [
+      [`Hearing of ${word}`, `VARIANCE FOR ${word.toUpperCase()}, REVISED`],
+    ]);
+    expect(await shown()).toEqual([
+      [`Hearing of ${TAKEDOWN_MASK}`, `VARIANCE FOR ${TAKEDOWN_MASK}, REVISED`],
+    ]);
+    await read(22, "https://one.example/new/agendas", [["Council", word.toLowerCase()]]);
+    expect(await shown()).toEqual([["Council", TAKEDOWN_MASK]]);
+    expect(await takedownsToCheck(db)).toEqual([]);
+  });
+
+  it("holds for another quote, dash or spacing, and a name cut at the end of a long text", async () => {
+    await read(21, "https://one.example/a", [["Council", "Permit for Ann O'Vex-Lee"]]); // pr-gate: allow (invented name)
+    await addTakedown(db, { governmentId: "1", words: ["ann o'vex-lee"] }); // pr-gate: allow (invented name)
+    const long = `Notice ${"a".repeat(285)}`;
+    await read(22, "https://one.example/a", [
+      ["Council", "Permit for Ann  O’Vex–Lee, 12 Elm Street"], // pr-gate: allow (invented name)
+      ["Council", `${long} Ann O'V`],
+    ]);
+    expect((await shown()).map((r) => r[1])).toEqual([
+      `Permit for ${TAKEDOWN_MASK}, 12 Elm Street`,
+      `${long} ${TAKEDOWN_MASK}`,
+    ]);
+  });
+
+  it("takes whole names only, and any number of them", async () => {
+    const names = Array.from({ length: 30 }, (_, i) => `Quill Frayne${i}x`);
+    await read(21, "https://one.example/a", [
+      ["Council", "Variance for Ann Vexley"], // pr-gate: allow (invented name)
+      ["Council", "Variance for Ann Vex"], // pr-gate: allow (invented name)
+      ...names.map((n): [string, string] => ["Council", `Appeal of ${n}`]),
+    ]);
+    await addTakedown(db, { governmentId: "1", words: ["Ann Vex"] }); // pr-gate: allow (invented name)
+    for (const n of names) await addTakedown(db, { governmentId: "1", words: [n] });
+    const texts = (await shown()).map((r) => r[1]);
+    expect(texts.slice(0, 2)).toEqual(["Variance for Ann Vexley", `Variance for ${TAKEDOWN_MASK}`]); // pr-gate: allow (invented name)
+    expect(new Set(texts.slice(2))).toEqual(new Set([`Appeal of ${TAKEDOWN_MASK}`]));
+  });
+
+  it("does not raise a name whose meeting left the page", async () => {
+    await addTakedown(db, { governmentId: "1", words: [word] });
+    await run("DELETE FROM page_meeting_extractions WHERE title LIKE 'Variance%'");
+    expect(await listTakedowns(db)).toMatchObject([{ government_id: "1", places: 0 }]);
+    expect(await takedownsToCheck(db)).toEqual([]);
+  });
+
+  it("a removal from a platform meeting says the own website still shows the name", async () => {
+    const first = await addTakedown(db, { meetingId: 1, words: [word] });
+    expect(first.own_website).toBe(1);
+    await addTakedown(db, { governmentId: "1", words: [word] });
+    expect((await addTakedown(db, { meetingId: 1, words: [word] })).own_website).toBe(0);
+  });
+
+  it("lifts it alone, and refuses what it cannot place", async () => {
+    await addTakedown(db, { meetingId: 1, words: [word] });
+    await addTakedown(db, { governmentId: "1", words: [word] });
+    expect(await liftTakedown(db, { governmentId: "1" })).toEqual({
+      government_id: "1",
+      lifted: 1,
+    });
+    expect((await shown())[0]![1]).toContain(NAME);
+    expect(await listTakedowns(db)).toMatchObject([{ meeting_id: 1 }]);
+    const add = (o: object) =>
+      addTakedown(db, { words: [word], ...o }).catch((e: Error) => e.message);
+    expect(await add({ governmentId: 1 })).toMatch(/text of digits/);
+    expect(await add({ governmentId: "2" })).toMatch(/no rows from the own website/);
+    expect(await add({ extractionId: 999 })).toBe("no own-website row 999");
+    expect(await add({ extractionId: 1, meetingId: 1 })).toMatch(/one of them/);
   });
 });

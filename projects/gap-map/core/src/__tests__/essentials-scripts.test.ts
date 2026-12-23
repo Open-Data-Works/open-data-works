@@ -3701,6 +3701,7 @@ describe("the run marker: one long run at a time (lib/run-marker.mjs)", () => {
   let downFrom = Infinity;
   let release: (() => void) | undefined;
   let slow = false;
+  let reply: unknown;
 
   beforeAll(async () => {
     writeFileSync(FILE, "");
@@ -3713,7 +3714,7 @@ describe("the run marker: one long run at a time (lib/run-marker.mjs)", () => {
       }
       if (answersRunMarker(req, res)) return;
       asked.push(req.url ?? "");
-      const answer = () => res.end(JSON.stringify({ nextAfterId: null, samples: [] }));
+      const answer = () => res.end(JSON.stringify(reply));
       if (slow) release = answer;
       else answer();
     });
@@ -3726,6 +3727,7 @@ describe("the run marker: one long run at a time (lib/run-marker.mjs)", () => {
     downFrom = Infinity;
     slow = false;
     release = undefined;
+    reply = { nextAfterId: null, samples: [] };
     markers.sqlite.prepare(`DELETE FROM flow_runs WHERE flow = ?`).all(RUN_MARKER_FLOW);
   });
   afterAll(() => {
@@ -3761,6 +3763,10 @@ describe("the run marker: one long run at a time (lib/run-marker.mjs)", () => {
     ["agenda-reread.mjs", []],
     ["agenda-rollcalls.mjs", []],
     ["agenda-rollcalls.mjs", ["--items", FILE, "--out", join(dir, "out")]],
+    ["meetings-page-reread.mjs", []],
+    ["meetings-link-recheck.mjs", ["--labelled"]],
+    ["meetings-link-sweep.mjs", ["--state", "WI"]],
+    ["meetings-link-sweep.mjs", ["--urls", FILE]],
   ])("%s %j does not start beside another run, and says whose", async (script, args) => {
     const { holder } = await other();
     const r = await start(script, args);
@@ -3808,6 +3814,30 @@ describe("the run marker: one long run at a time (lib/run-marker.mjs)", () => {
     // Every script that starts one that loads names it.
     for (const script of ["meetings-reload.mjs", "agenda-reread.mjs", "meetings-discover.mjs"])
       expect(readFileSync(join(SCRIPTS, script), "utf8")).toContain("underRunMarker(");
+  });
+
+  it("keeps the marker while the script that took it waits for its link sweep", async () => {
+    // spawnSync stops the parent's own refreshes: the sweep it waits for makes them.
+    writeFileSync(
+      join(SCRIPTS, "waits.mjs"),
+      `import { spawnSync } from "node:child_process";
+       import { holdRunMarker } from "./lib/run-marker.mjs";
+       const args = process.argv.slice(2);
+       await holdRunMarker(args);
+       process.exitCode = spawnSync(process.execPath,
+         [new URL("./meetings-link-sweep.mjs", import.meta.url).pathname, "--state", "WI", ...args]).status;`,
+    );
+    slow = true;
+    const run = start("waits.mjs", [], { GAPMAP_RUN_MARKER_REFRESH_MS: "50" });
+    await until(() => release !== undefined);
+    const before = markerCalls;
+    await until(() => markerCalls > before + 3);
+    expect(await other()).toMatchObject({ held: false, holder: { script: "waits.mjs" } });
+    reply = { items: [] };
+    release!();
+    const r = await run;
+    expect(r.code, r.stderr).toBe(0);
+    expect(await other()).toMatchObject({ held: true });
   });
 
   it("does not start when the marker cannot be taken", async () => {

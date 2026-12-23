@@ -17,6 +17,7 @@ import {
   verifyWebsiteCandidates,
 } from "../website-verify.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+import { noSleep } from "./polite-test.js";
 
 // The accepted rows below are dated after ALTERNATE_RULES_SINCE: checked under the current rules.
 const NOW = new Date("2026-12-23T12:00:00Z");
@@ -116,6 +117,7 @@ describe("a host-only audit keeps www. and the bare host apart (Shortsville NY, 
       limit: 10,
       candidateIds: [91603, 133458, 200],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(urls.some((u) => new URL(u).hostname.startsWith("www."))).toBe(false);
@@ -138,6 +140,7 @@ describe("a host-only audit keeps www. and the bare host apart (Shortsville NY, 
       limit: 10,
       candidateIds: [200],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(cand(200).verdict).toBe("rejected");
@@ -146,6 +149,7 @@ describe("a host-only audit keeps www. and the bare host apart (Shortsville NY, 
       limit: 10,
       candidateIds: [133458],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(cand(133458).verdict).toBe("accepted");
@@ -162,6 +166,7 @@ describe("a host-only audit keeps www. and the bare host apart (Shortsville NY, 
       limit: 10,
       candidateIds: [301, 302],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     const hosts = urls.map((u) => new URL(u).hostname);
@@ -182,6 +187,7 @@ describe("a host-only audit keeps www. and the bare host apart (Shortsville NY, 
       limit: 10,
       candidateIds: [301, 302],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(cand(302).reasons[0]).toBe("same_site_as:301");
@@ -197,6 +203,7 @@ describe("a host-only audit keeps www. and the bare host apart (Shortsville NY, 
       limit: 1,
       candidateIds: [133458],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(cand(133458).verdict).toBe("accepted");
@@ -212,6 +219,7 @@ describe("a host-only audit keeps www. and the bare host apart (Shortsville NY, 
       limit: 1,
       candidateIds: [133458],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(cand(202)).toMatchObject({ verdict: "accepted" });

@@ -437,8 +437,8 @@ describe("shapeMeetingPageRows", () => {
     extractor_version: "page-v14",
     meeting_date: over.date ?? "2026-10-13",
     agenda_url: over.agenda ?? "https://one.example/a.pdf",
-    body: "Archived City Council",
-    title: "October 13,  2026",
+    public_body: "Archived City Council",
+    public_title: "October 13,  2026",
     publish: {
       ...(reading ? { reading, linksCheckedOn: "2026-12-01" } : {}),
       agendaUrl: over.agenda ?? "https://one.example/a.pdf",

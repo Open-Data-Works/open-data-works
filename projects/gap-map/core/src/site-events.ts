@@ -9,7 +9,7 @@
  * device class the page picked from its width, and what the visitor did.
  * @module
  */
-import { takedownsToCheck } from "./takedowns.js";
+import { takedownName, takedownsToCheck, type TakedownCheck } from "./takedowns.js";
 
 export const DEVICES = ["phone", "tablet", "desktop"] as const;
 export type Device = (typeof DEVICES)[number];
@@ -381,7 +381,7 @@ export interface DailyReport {
   /** The latest nightly file job result in the last 36 hours, when one was recorded. */
   nightly: { status: string; note: string | null; at: string } | null;
   /** Names removed on request that may show again (takedowns.ts): ids and counts, never a name. */
-  takedowns: { meeting_id: number; places: number; missed: number }[];
+  takedowns: TakedownCheck[];
 }
 
 /** The flow name the nightly file job records its result under in flow_runs. */
@@ -555,8 +555,8 @@ export function renderReport(r: DailyReport): string {
           "Names removed on request, to look at (nightly-export skill):",
           ...r.takedowns.map((t) =>
             t.missed > 0
-              ? `  meeting ${t.meeting_id}: ${t.missed} texts still show it`
-              : `  meeting ${t.meeting_id}: the name is no longer there as listed`,
+              ? `  ${takedownName(t)}: ${t.missed} texts still show it`
+              : `  ${takedownName(t)}: the name is no longer there as listed`,
           ),
           "",
         ]

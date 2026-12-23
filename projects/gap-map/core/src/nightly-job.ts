@@ -26,6 +26,10 @@ import { nameScreenStatus } from "./name-screen-run.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
 import {
   NIGHTLY_ALONE_PACKS,
+  NIGHTLY_FINGERPRINT_SOURCES,
+  TAKEDOWNS_KEY,
+  readTakedowns,
+  type FingerprintEntry,
   NIGHTLY_FILE_NAMES,
   NIGHTLY_FORMATS,
   NIGHTLY_MANIFEST,
@@ -154,12 +158,15 @@ export interface NightlyReads {
   fingerprint(db: D1Database): Promise<NightlyFingerprint>;
   nameScreenPending(db: D1Database): Promise<number>;
   page(db: D1Database, table: V1Table, cursor: Cursor | null): Promise<Page>;
+  /** The removed names now, read again when a pack's old files might stay. */
+  takedowns(db: D1Database): Promise<FingerprintEntry>;
 }
 
 const EXTRACTIONS_PAGE = 500;
 
 export const defaultReads: NightlyReads = {
   fingerprint: nightlyFingerprint,
+  takedowns: readTakedowns,
   nameScreenPending: async (db) => (await nameScreenStatus(db)).pending,
   async page(db, table, cursor) {
     if (table.name === V1_DIRECTORY.name) {
@@ -874,6 +881,23 @@ async function packStep(
 // Publish.
 
 /**
+ * Whether a name was removed on request (or one put back) since the last build, up to this moment. A
+ * pack that shows platform text then has no files until it is built again: a removal must not wait
+ * for that. Compared with a core pack's check, which is in every manifest, also after a night this
+ * pack failed. A check that cannot be made counts as a removal.
+ */
+async function removalSince(
+  deps: NightlyDeps,
+  last: NightlyManifest | null,
+  pack: NightlyPackId,
+): Promise<boolean> {
+  if (!NIGHTLY_FINGERPRINT_SOURCES[pack].some((s) => s.key === TAKEDOWNS_KEY)) return false;
+  const before = last?.fingerprint.meetings?.[TAKEDOWNS_KEY];
+  const now = await (deps.reads ?? defaultReads).takedowns(deps.db).catch(() => null);
+  return !before || !now || before.rows !== now.rows || before.latest !== now.latest;
+}
+
+/**
  * Copies the last build's files of a pack this run could not make into its folder. Any trouble
  * means the pack has no files in this build: it must not stop the others.
  */
@@ -916,8 +940,10 @@ async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<Ni
   const fingerprint = { ...state.fingerprint };
   const notRebuilt: NightlyNotRebuilt[] = [];
   for (const { pack } of failed) {
-    // Its old files, and no fingerprint: the next night sees a change and builds it again.
-    const kept = await keepLastFiles(bucket, state.date, lastManifest, pack);
+    // Its old files, unless they may show a removed name, and no fingerprint: the next night sees a
+    // change and builds it again.
+    const old = (await removalSince(deps, lastManifest, pack)) ? null : lastManifest;
+    const kept = await keepLastFiles(bucket, state.date, old, pack);
     files.push(...kept.files);
     notRebuilt.push({ pack, files_from: kept.from });
     fingerprint[pack] = {};
