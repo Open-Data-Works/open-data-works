@@ -32,8 +32,8 @@ export async function holdRunMarker(
 ) {
   const call = adminClient(args, { timeoutMs: CALL_TIMEOUT_MS });
   const joined = process.env[ENV];
-  const token = joined || randomUUID();
-  const body = { token, script: basename(process.argv[1]) };
+  const runId = joined || randomUUID();
+  const body = { runId, script: basename(process.argv[1]) };
   const hold = async () => {
     const answer = await call("POST", "/admin/run-marker", body);
     if (typeof answer.held !== "boolean") throw new Error("the api's answer is no run marker");
@@ -57,7 +57,7 @@ export async function holdRunMarker(
     process.exit(1);
   }
   if (!first.held) stop("not started", first);
-  process.env[ENV] = token;
+  process.env[ENV] = runId;
   let over = false;
   const timer = setInterval(async () => {
     try {

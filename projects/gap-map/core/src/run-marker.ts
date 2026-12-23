@@ -5,13 +5,13 @@
  * as we promise and load D1 twice. What a run writes does not show it: a lookup, a dry run or a
  * slow listing writes nothing for minutes.
  *
- * One `flow_runs` row per run (flow RUN_MARKER_FLOW): `method` the script, `detail` its token and
+ * One `flow_runs` row per run (flow RUN_MARKER_FLOW): `method` the script, `detail` its id and
  * start, `ran_at` the last sign of life. A row is added only when the newest one is over, and only
  * the newest one is refreshed or ended, so the newest row alone says whether a run is on: every
  * statement here reads that one row (idx_flow_runs_subject). Taking it is a single INSERT, which
  * D1 runs one at a time, so of two starts at the same moment one wins.
  *
- * A child script sends its parent's token, so both hold the one marker, and a child that outlives
+ * A child script sends its parent's id, so both hold the one marker, and a child that outlives
  * its parent keeps it.
  * @module
  */
@@ -31,7 +31,7 @@ export const RUN_MARKER_EXPIRY_MINUTES = 10;
 
 export interface RunMarkerInput {
   /** The run's own, random; a child sends its parent's. */
-  token: string;
+  runId: string;
   script: string;
 }
 export interface RunMarkerHolder {
@@ -48,19 +48,19 @@ export interface RunMarkerAnswer {
 
 /** The request body, or why it is none. */
 export function parseRunMarker(body: unknown): RunMarkerInput | { error: string } {
-  const { token, script } = (body ?? {}) as Record<string, unknown>;
-  if (typeof token !== "string" || !/^[0-9a-f-]{36}$/.test(token))
-    return { error: "token must be a UUID" };
+  const { runId, script } = (body ?? {}) as Record<string, unknown>;
+  if (typeof runId !== "string" || !/^[0-9a-f-]{36}$/.test(runId))
+    return { error: "runId must be a UUID" };
   if (typeof script !== "string" || !/^[\w.-]{1,60}$/.test(script))
     return { error: "script must be the script's file name" };
-  return { token, script };
+  return { runId, script };
 }
 
 const NEWEST = `(SELECT id FROM flow_runs WHERE flow = '${RUN_MARKER_FLOW}' AND subject_id = '${SUBJECT}'
    ORDER BY id DESC LIMIT 1)`;
 
 /**
- * Takes the marker, or refreshes it when this token has it already: safe to repeat. Not held means
+ * Takes the marker, or refreshes it when this run has it already: safe to repeat. Not held means
  * another run is on.
  */
 export async function holdRunMarker(
@@ -74,10 +74,10 @@ export async function holdRunMarker(
   const kept = await db
     .prepare(
       `UPDATE flow_runs SET ran_at = ?1
-       WHERE id = ${NEWEST} AND status = '${RUNNING}' AND json_extract(detail, '$.token') = ?2
+       WHERE id = ${NEWEST} AND status = '${RUNNING}' AND json_extract(detail, '$.runId') = ?2
        RETURNING id`,
     )
-    .bind(at, input.token)
+    .bind(at, input.runId)
     .first<{ id: number }>();
   const taken =
     kept ??
@@ -89,7 +89,7 @@ export async function holdRunMarker(
                            WHERE id = ${NEWEST} AND status = '${RUNNING}' AND ran_at > ?4)
          RETURNING id`,
       )
-      .bind(input.script, JSON.stringify({ token: input.token, startedAt: at }), at, cutoff)
+      .bind(input.script, JSON.stringify({ runId: input.runId, startedAt: at }), at, cutoff)
       .first<{ id: number }>());
   const row = await db
     .prepare(
@@ -104,15 +104,15 @@ export async function holdRunMarker(
   };
 }
 
-/** Ends the run this token holds. False when it holds none: there is nothing to end. */
-export async function endRunMarker(db: D1Database, token: string, now: Date): Promise<boolean> {
+/** Ends this run. False when it does not hold the marker: there is nothing to end. */
+export async function endRunMarker(db: D1Database, runId: string, now: Date): Promise<boolean> {
   const row = await db
     .prepare(
       `UPDATE flow_runs SET status = '${ENDED}', ran_at = ?1
-       WHERE id = ${NEWEST} AND status = '${RUNNING}' AND json_extract(detail, '$.token') = ?2
+       WHERE id = ${NEWEST} AND status = '${RUNNING}' AND json_extract(detail, '$.runId') = ?2
        RETURNING id`,
     )
-    .bind(now.toISOString(), token)
+    .bind(now.toISOString(), runId)
     .first<{ id: number }>();
   return row !== null;
 }

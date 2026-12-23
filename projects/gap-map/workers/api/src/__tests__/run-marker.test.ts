@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { app, type Env } from "../index.js";
 import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
 
-const TOKEN = "aaaaaaaa-0000-4000-8000-000000000000";
+const RUN_ID = "aaaaaaaa-0000-4000-8000-000000000000";
 
 /** A D1 stand-in whose newest marker is another run's: no statement writes, the last one reads it. */
 function envHeldByAnother(): Env {
@@ -38,7 +38,7 @@ describe("POST /admin/run-marker", () => {
   });
 
   it("names the run that has it", async () => {
-    const res = await post("/admin/run-marker", { token: TOKEN, script: "a.mjs" });
+    const res = await post("/admin/run-marker", { runId: RUN_ID, script: "a.mjs" });
     expect(await res.json()).toMatchObject({
       held: false,
       holder: { script: "other.mjs", since: "2026-12-23T01:00:00Z" },
@@ -46,9 +46,9 @@ describe("POST /admin/run-marker", () => {
   });
 
   it("refuses a body that is no run, and ends nothing for a run without it", async () => {
-    expect((await post("/admin/run-marker", { token: "x", script: "a" })).status).toBe(400);
+    expect((await post("/admin/run-marker", { runId: "x", script: "a" })).status).toBe(400);
     expect((await post("/admin/run-marker/end", null)).status).toBe(400);
-    const res = await post("/admin/run-marker/end", { token: TOKEN, script: "a.mjs" });
+    const res = await post("/admin/run-marker/end", { runId: RUN_ID, script: "a.mjs" });
     expect(await res.json()).toEqual({ ended: false });
   });
 });

@@ -8,7 +8,7 @@ import type { Env } from "../index.js";
 const log = createLogger({ service: "gap-map-api" });
 const runMarker = new Hono<{ Bindings: Env }>();
 
-// POST /admin/run-marker {token, script} — takes the marker, or refreshes the caller's own.
+// POST /admin/run-marker {runId, script} — takes the marker, or refreshes the caller's own.
 // `held: false` names the run that has it: the caller does not start.
 runMarker.post("/", async (c) => {
   const input = parseRunMarker(await c.req.json().catch(() => null));
@@ -19,11 +19,11 @@ runMarker.post("/", async (c) => {
   return c.json(answer);
 });
 
-// POST /admin/run-marker/end {token, script} — the run is over.
+// POST /admin/run-marker/end {runId, script} — the run is over.
 runMarker.post("/end", async (c) => {
   const input = parseRunMarker(await c.req.json().catch(() => null));
   if ("error" in input) return c.json(input, 400);
-  return c.json({ ended: await endRunMarker(c.env.GAPMAP_DB, input.token, new Date()) });
+  return c.json({ ended: await endRunMarker(c.env.GAPMAP_DB, input.runId, new Date()) });
 });
 
 export default runMarker;

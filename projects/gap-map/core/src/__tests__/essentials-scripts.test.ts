@@ -93,7 +93,7 @@ function answersRunMarker(req: IncomingMessage, res: ServerResponse): boolean {
     const input = parseRunMarker(JSON.parse(text)) as RunMarkerInput;
     void (
       req.url!.endsWith("/end")
-        ? endRunMarker(db, input.token, new Date())
+        ? endRunMarker(db, input.runId, new Date())
         : holdRunMarker(db, input, new Date())
     ).then((answer) => {
       res.setHeader("content-type", "application/json");
@@ -3535,7 +3535,7 @@ describe("the run marker: one long run at a time (lib/run-marker.mjs)", () => {
   const reshape = (env?: NodeJS.ProcessEnv) =>
     start("meetings-reshape.mjs", ["--platform", "legistar"], env);
   const other = () =>
-    holdRunMarker(markers.db, { token: OTHER, script: "another.mjs" }, new Date());
+    holdRunMarker(markers.db, { runId: OTHER, script: "another.mjs" }, new Date());
   const until = async (ready: () => boolean) => {
     while (!ready()) await new Promise((r) => setTimeout(r, 20));
   };
@@ -3604,7 +3604,7 @@ describe("the run marker: one long run at a time (lib/run-marker.mjs)", () => {
          SELECT flow, subject_id, 'running', 'another.mjs', ?, ran_at FROM flow_runs
          WHERE flow = ? ORDER BY id DESC LIMIT 1`,
       )
-      .all(JSON.stringify({ token: OTHER, startedAt: "2026-12-23T01:00:00Z" }), RUN_MARKER_FLOW);
+      .all(JSON.stringify({ runId: OTHER, startedAt: "2026-12-23T01:00:00Z" }), RUN_MARKER_FLOW);
     const r = await run;
     expect(r.code).toBe(3);
     expect(r.stderr).toMatch(/stopped, another run took over: another\.mjs/);
@@ -3615,7 +3615,7 @@ describe("the run marker: one long run at a time (lib/run-marker.mjs)", () => {
     const r = await reshape({ GAPMAP_RUN_MARKER: OTHER });
     expect(r.code, r.stderr).toBe(0);
     expect(
-      await holdRunMarker(markers.db, { token: OTHER.replace("1", "2"), script: "x" }, new Date()),
+      await holdRunMarker(markers.db, { runId: OTHER.replace("1", "2"), script: "x" }, new Date()),
     ).toMatchObject({
       held: false,
       holder: { script: "another.mjs" },
