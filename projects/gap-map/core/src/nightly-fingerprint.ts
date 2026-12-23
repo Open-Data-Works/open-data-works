@@ -118,6 +118,17 @@ const src = (key: string, table: string, column: string | null): FingerprintSour
     : `SELECT COUNT(*) AS n, MAX(snapshot_id) AS latest FROM ${table}`,
 });
 
+const takedownSource = () =>
+  src(TAKEDOWNS_KEY, `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at");
+
+/** The removed names as they are now: a build's own check was read when it started. */
+export async function readTakedowns(db: D1Database): Promise<FingerprintEntry> {
+  const r = await db
+    .prepare(takedownSource().sql)
+    .first<{ n: number; latest: string | number | null }>();
+  return { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
+}
+
 /**
  * A safety net for changes no timestamp shows (an UPDATE that skips updated_at, a re-parse that
  * rewrites values in place): the calendar week changes, so every pack is rebuilt at least weekly
@@ -179,7 +190,7 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("meeting_checks", "meeting_checks", "checked_at"),
     src("agenda_items", "agenda_items", "updated_at"),
     // A takedown, or one lifted, changes no row of its own table.
-    src(TAKEDOWNS_KEY, `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at"),
+    takedownSource(),
     // The screen writes titles without touching updated_at, so new rules must show here.
     rule("name_screen_rules", NAME_SCREEN_VERSION),
     // Superseding a row (empty headings, items no longer listed) does not touch updated_at.
@@ -203,7 +214,7 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
   // Their own tables, and what the meetings and agenda-items gates read (the same queries as above:
   // nightlyFingerprint runs each once).
   links: [
-    src(TAKEDOWNS_KEY, `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at"),
+    takedownSource(),
     // The "names" setting masks document and attachment names by these rules.
     rule("name_screen_rules", NAME_SCREEN_VERSION),
     src("meeting_documents", "meeting_documents", "updated_at"),
