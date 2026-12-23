@@ -74,7 +74,7 @@ const ESCRIBE = fixture("escribe-hollister-calendar.json");
 const MUNICODE = fixture("municode-meetings-synthetic.html");
 
 describe("platform registry", () => {
-  it("maps every platform to a meetings vendor fingerprint label, one held for its check to none", () => {
+  it("maps every platform to a meetings vendor fingerprint label, one still unchecked to none", () => {
     const labels = VENDOR_FINGERPRINTS.meetings.map((v) => v.label as string);
     for (const p of MEETING_PLATFORMS)
       expect(labels.includes(MEETING_PLATFORM_VENDOR[p]), p).toBe(

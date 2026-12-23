@@ -61,7 +61,7 @@ export interface MeetingBody {
 
 export interface MeetingSourceSummary {
   platform: string;
-  /** The platform's name for people (CivicClerk, Legistar, AgendaCenter). */
+  /** The platform's name for people (PLATFORM_NAMES). */
   platform_name: string;
   host: string | null;
   portal_url: string;

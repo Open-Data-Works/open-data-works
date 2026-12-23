@@ -1,0 +1,15 @@
+{
+  "kind": "accuracy",
+  "dataset": "meetings",
+  "scope": "Platform meetings, Municode Meetings (before its first load)",
+  "measure": "Right government, date, time, body, links and cancelled flag",
+  "sample": "municode-meetings-check-2026-12-23",
+  "checked_on": "2026-12-23",
+  "drawn": 68,
+  "judged": 68,
+  "correct": 65,
+  "bar": 0.95,
+  "method": "Four meetings from each of the 17 places, a seeded random draw from a dry read of the listings. Two readers, blind to each other and on different models, compared each stored record with the meeting's own page and the first page of the agenda and minutes it links. Wrong counts against accuracy.",
+  "source": "docs/audits/municode-meetings-check-2026-12-23/README.md",
+  "notes": "The interval reaches down to about 88%. The readers left 14 document links open because the text was missing, scanned or cut off; the session that ran the check opened those itself and found all of them right, so that third reading is not independent. Whether one meeting titled 'No cases' was held could not be settled; it is counted as correct. Counted as wrong it would be 64 of 68 (94.1%)."
+}

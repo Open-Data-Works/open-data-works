@@ -155,7 +155,7 @@ describe("Municode Meetings tenants", () => {
     expect(tenantOfOtherState("bristol-xx", "IN")).toBe(false);
   });
 
-  it("makes no source until the platform's check passes, then holds another's portal", async () => {
+  it("makes no source of a platform on the unchecked list; off it, holds another's portal", async () => {
     const { db, sqlite } = await migratedD1();
     seedGovernments(sqlite, [
       { id: "1", name: "TOWN OF BRISTOL", status: "found" },
@@ -188,11 +188,12 @@ describe("Municode Meetings tenants", () => {
     const sources = () =>
       sqlite.prepare(`SELECT government_id AS g, status FROM meeting_sources ORDER BY 1`).all();
 
-    expect(UNCHECKED_MEETING_PLATFORMS).toContain("municode_meetings");
-    expect(await refreshMeetingSources(db)).toMatchObject({ unchecked: 2, changed: 0 });
+    const held = await refreshMeetingSources(db, { unchecked: ["municode_meetings"] });
+    expect(held).toMatchObject({ unchecked: 2, changed: 0 });
     expect(sources()).toEqual([]);
 
-    const r = await refreshMeetingSources(db, { unchecked: [] });
+    expect(UNCHECKED_MEETING_PLATFORMS).toEqual([]);
+    const r = await refreshMeetingSources(db);
     expect(r.holds).toMatchObject([
       { governmentId: "1", reason: "tenant_state", otherGovernmentId: null },
     ]);
@@ -203,7 +204,7 @@ describe("Municode Meetings tenants", () => {
   });
 });
 
-describe("Municode Meetings, held and strict", () => {
+describe("Municode Meetings, read and strict", () => {
   const rows = (n: number) =>
     `<table><caption>Meetings Directory</caption><tbody>${Array.from(
       { length: n },
@@ -257,7 +258,7 @@ describe("Municode Meetings, held and strict", () => {
     expect(m.documents.map((d) => [d.kind, d.label])).toEqual([["other", "Agenda Summary (PDF)"]]);
   });
 
-  it("layer 2 judges a portal by its content, not by its address", () => {
+  it("layer 2 confirms a tenant's portal by its address, never the vendor's own site", () => {
     const page = {
       category: "meetings",
       url: `https://${T}.municodemeetings.com/`,
@@ -265,14 +266,18 @@ describe("Municode Meetings, held and strict", () => {
       access: "ok",
       status: 200,
     } as const;
-    const nothing = `<title>Portal</title><p>${"Nothing here to read. ".repeat(20)}</p>`;
-    expect(checkPage({ ...page, body: nothing }).verdict).not.toBe("confirmed");
+    const body = `<title>Portal</title><p>${"Nothing here to read. ".repeat(20)}</p>`;
+    expect(checkPage({ ...page, body }).verdict).toBe("confirmed");
+    const vendor = { ...page, url: "https://www.municodemeetings.com/", body };
+    expect(checkPage(vendor).verdict).not.toBe("confirmed");
   });
 
-  it("proposes no location and says the platform is not read yet", () => {
+  it("proposes a government's portal as a location, and no longer calls it unread", () => {
     const html = `<a href="https://${T}.municodemeetings.com/">Agendas</a>`;
-    expect(platformLinksOn(html, "https://www.sampletown.gov/")).toEqual([]);
-    expect(unreadPlatformsOn(html, "https://www.sampletown.gov/")).toEqual(["municode_meetings"]);
+    expect(platformLinksOn(html, "https://www.sampletown.gov/")).toMatchObject([
+      { platform: "municode_meetings", tenant: T },
+    ]);
+    expect(unreadPlatformsOn(html, "https://www.sampletown.gov/")).toEqual([]);
   });
 
   it.each([

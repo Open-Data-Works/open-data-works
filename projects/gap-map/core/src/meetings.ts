@@ -64,9 +64,10 @@ export const MEETING_PLATFORM_VENDOR: Record<MeetingPlatform, string> = {
  * no source for them, so no daily reload, discovery or refresh run loads (and so publishes) one.
  * Meetings re-discovery proposes no location on one either, and layer 2 has no fingerprint for it
  * (vendors.ts), so its pages are still judged by their content. Take a platform off this list, and
- * add its fingerprint, only with a passing check in docs/audits and the chief's go-ahead.
+ * add its fingerprint, only with a passing check in docs/audits and the chief's go-ahead. Empty
+ * since Municode Meetings passed (docs/audits/municode-meetings-check-2026-12-23).
  */
-export const UNCHECKED_MEETING_PLATFORMS: readonly MeetingPlatform[] = ["municode_meetings"];
+export const UNCHECKED_MEETING_PLATFORMS: readonly MeetingPlatform[] = [];
 
 /** What a platform's listing is served as (the loader's Accept, the stored file's extension). */
 export function meetingListingFormat(platform: MeetingPlatform): "html" | "json" {
