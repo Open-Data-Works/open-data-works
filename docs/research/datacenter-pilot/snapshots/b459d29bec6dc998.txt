@@ -1,9 +1,0 @@
-source_file: https://gainesvillega.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=9346,plainText=false)
-sha256: b459d29bec6dc99834cf8a71e16bcb3ebe0993a32b52ac803f0b9e6bce547357
-bytes: 152163
-fetched_at: 2026-12-02T18:25:52Z
-text_method: keyword
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
-
----
-moratorium on data centers

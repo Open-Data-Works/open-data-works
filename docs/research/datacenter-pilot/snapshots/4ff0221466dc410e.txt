@@ -3,7 +3,7 @@ sha256: 4ff0221466dc410ed97d7be469d4c0ada03eb02e480e780177239631bfe90089
 bytes: 2117
 fetched_at: 2026-12-02T18:23:37Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-b8c9e6e5 e1bf 4770 903f 8f19e8407679 2026 06 22t19 28 30 187 aaaaaaddvme 26 7663 resolution no r2026 15 project tango a resolution of wellington florida s council expressing concerns regarding project tango and other hyperscale ai data center developments proposed in palm beach county urging careful review of potential impac resolution no r2026 15 project tango a resolution of wellington florida s council express
+resolution no r2026 15 project tango a resolution of wellington florida s council expressing concerns regarding project tango and other hypers

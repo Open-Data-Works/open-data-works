@@ -3,7 +3,7 @@ sha256: e53d694c59cff85ced57cd41c92c8202af73411d68b3f8495b1e67186ad08263
 bytes: 149567
 fetched_at: 2026-12-02T18:29:44Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-h page 1 of 3 9 accept for record required monthly operation reports from county officials a fairgrounds b jp1 c jp2 d jp3 e constable 1 f constable 2 g constable 3 h constable 4 i sheriff j auditors k county clerk l district clerk m indigent health 10 for record limestone county moratorium on data centers approved at 05 26 26 meeting a limetone county moratorium on data centers 05 26 26 11 discuss and or take action on resolution authorizing signatories for the glo grant 12 discuss and or take action on ground water certification passed from 06 09 meeting 13 discuss and or take action 
+ors k county clerk l district clerk m indigent health 10 for record limestone county moratorium on data centers approved at 05 26 26 meeting a limetone county moratorium on data centers 05 26 26 11 di

@@ -3,7 +3,7 @@ sha256: 5ddd656d0d8e16f5253e7f000b51cd9e86727d6c2a6ec690c5e237ae4e309380
 bytes: 104849
 fetched_at: 2026-12-02T18:28:50Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-f allegiance roll call public hearing 1 proposed community residential facility 6 05pm presentations 2 community bank town board department heads 3 town board minutes town clerk epolito 4 post canvas for park naturalist i director elsey 5 post for highway meo superintendent conte 6 data center moratorium amendment refer to attorney natoli planning board check register warrant submitted by comptroller fusco 7 check register 11 10 2026 check register 11 11 2026 8 check register 11 11 2026 2 town board updates executive session www dewittny gov
+nvas for park naturalist i director elsey 5 post for highway meo superintendent conte 6 data center moratorium amendment refer to attorney natoli planning board check register warrant submitted by comptrol

@@ -1,9 +1,0 @@
-source_file: https://brownsvilletx.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=6422,plainText=true)
-sha256: 4da6176868eb3e03d6a659b39a308af11c5a9e2397c5a1652b4c2fa23f25e1fe
-bytes: 6055170
-fetched_at: 2026-12-02T18:42:36Z
-text_method: civicclerk_text
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
-
----
-opment citing concerns related to environmental impacts loss of green space increased industrialization and protection of local natural resources christopher basald 651 old port isabel rd brownsville advocated for approval and extension of a data center moratorium and expressed concerns regarding water usage pollution energy demands and environmental justice etienne rosas 704 paredes line rd suite c 2 brownsville encouraged greater transparency and accountability regarding data center projects and emphasized the importance of protecting local lan

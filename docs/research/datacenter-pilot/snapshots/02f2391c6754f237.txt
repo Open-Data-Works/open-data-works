@@ -3,7 +3,7 @@ sha256: 02f2391c6754f23752797ec9c6eeddd21be92cbb969766b3d3f6d37e586aeff0
 bytes: 217444
 fetched_at: 2026-12-02T18:29:38Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-enda 9 conduct a public hearing and consider approval of ordinance no 26 032 of the city council of the city of red oak texas approving a zoning change from pd planned development 66 revised 7 pd 66r 7 to pd planned development 66 revised 8 pd 66r 8 for construction of a data center complex and auxiliary structures and to refine development standards located at the northwest corner of east ovilla road and state highway 342 property identification numbers 309733 309734 309735 309737 and 191222 in ellis county appraisal district city of red oak ellis county texas zc26 15 requested b
+66r 7 to pd planned development 66 revised 8 pd 66r 8 for construction of a data center complex and auxiliary structures and to refine development standards located at the northwest corner of ea

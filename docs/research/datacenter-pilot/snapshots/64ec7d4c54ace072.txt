@@ -3,7 +3,7 @@ sha256: 64ec7d4c54ace072f93d8520bdbe73113f306e7dc8d24722f32c2b9baf427bfc
 bytes: 1552
 fetched_at: 2026-12-02T18:29:48Z
 text_method: exact_fields
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-1a259088 8e41 454e a60a f2f2f70ccc7d 2025 03 06t17 09 12 01 aaaaaabtl 8 id 24 432 zoning ordinance amendment to allow data centers in m 1 consider a request from the city of harrisonburg to amend the zoning ordinance to allow data centers as a use permitted by special use permit in m 1 ph zoning ordinance passed city council 2024 12 02t00 00 00 2025 01 14t00 00 00 2025 01 28t00 00 00 community development 2 email
+consider a request from the city of harrisonburg to amend the zoning ordinance to allow data centers as a use permitted by special use permit in m 1 zoning ordinance amendment to allow data centers in m 1

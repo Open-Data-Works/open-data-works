@@ -3,7 +3,7 @@ sha256: 275376880272907bad699ef6c2e4cceb5c62770f190592fbf65207b5b277750e
 bytes: 3680087
 fetched_at: 2026-12-02T18:24:02Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-ing definitions establishing prohibitions providing exemptions establishing enforcement procedures and penalties providing for severability repealing conflicting ordinances and providing an effective date discussion of ordinance 2026 06 02 an ordinance establishing a temporary one year moratorium on all property development approvals and permits for data center campuses and similar high impact facilities in the city of leeds discussion of of amending ordinance 2010 07 01 zoning ordinance of the city of leeds alabama discussion of the planning and zoning board terms need clarification adjou
+e date discussion of ordinance 2026 06 02 an ordinance establishing a temporary one year moratorium on all property development approvals and permits for data center campuses and similar high impact facilities

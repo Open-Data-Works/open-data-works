@@ -1,9 +1,0 @@
-source_file: https://hoffmanestatesil.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2881,plainText=false)
-sha256: 4d17a1913d5a44e011f1c6d5ec11da080061d87a253fb4f7aa5855c101727dff
-bytes: 41497851
-fetched_at: 2026-12-02T18:26:34Z
-text_method: keyword
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
-
----
-moratorium or additional local regulations governing data center

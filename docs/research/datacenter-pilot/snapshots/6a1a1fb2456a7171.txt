@@ -3,7 +3,7 @@ sha256: 6a1a1fb2456a7171cc3fb29e81d1a9e6a3159991d711425a45e12da944ceb4f6
 bytes: 1596
 fetched_at: 2026-12-02T18:26:32Z
 text_method: exact_fields
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-37eb514b 603c 496b 9da0 746faff5a710 2026 09 09t21 21 46 847 aaaaaaiha a 26 1018 data centers moratorium ordinance amending chapter 151 unified development ordinance of the lake county illinois code of ordinances relating to defining and imposing a temporary moratorium on data centers in unincorporated lake county ordinance passed planning building zoning and environment committee 2026 08 14t00 00 00 2026 09 08t00 00 00 planning building development 1 email
+e lake county illinois code of ordinances relating to defining and imposing a temporary moratorium on data centers in unincorporated lake county data centers moratorium

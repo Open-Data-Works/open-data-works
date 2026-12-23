@@ -3,26 +3,26 @@
 **What this is.** Every 2026 agenda item, in 561 U.S. cities and counties (66.8M people) whose
 meetings Open Data Works indexes, that names license-plate readers, police drones, real-time
 crime centers and police analytics software, gunshot detection, facial recognition, or a
-surveillance ordinance. **779 items, 563 matters, 229 governments, 42 states, 40.6M people**
-(343 items from the first pass, 436 added by the re-run over the 2026 backfill).
+surveillance ordinance. **753 items, 545 matters, 229 governments, 42 states, 40.6M people**
+(342 items from the first pass, 411 added by the re-run over the 2026 backfill).
 Each row in [`evidence.csv`](evidence.csv) links to the official record and to the raw copy we
-stored. All 779 quotes were found word for word in that copy; 155 were re-fetched from the
-government's platform on 2026-12-03 and 153 matched (Ledyard CT has since retitled two items). Method and limits:
+stored. All 753 quotes were found word for word in that copy; 138 were re-fetched from the
+government's platform on 2026-12-03 and 136 matched (Ledyard CT has since retitled two items). Method and limits:
 [`README.md`](README.md). The file records what governments did; it does not rate it.
 
 ## By technology
 
 | Technology                                      | Matters | Governments |
 | ----------------------------------------------- | ------: | ----------: |
-| License-plate readers (ALPR)                    |     338 |         172 |
+| License-plate readers (ALPR)                    |     329 |         172 |
 | Drones, incl. drone as first responder          |      84 |          57 |
 | Real-time centers and police analytics software |      45 |          28 |
-| Surveillance ordinances and oversight           |      43 |          15 |
+| Surveillance ordinances and oversight           |      34 |          12 |
 | Several at once                                 |      23 |          20 |
 | Facial recognition                              |      19 |          12 |
 | Gunshot detection                               |      11 |           9 |
 
-Flock Safety is named in 205 matters; Axon 25, Peregrine Technologies 17, Motorola Solutions 13,
+Flock Safety is named in 200 matters; Axon 25, Peregrine Technologies 17, Motorola Solutions 13,
 BRINC 9, SoundThinking 8, Skydio 7 (re-run rows only), Clearview AI 6.
 
 ## By state (governments with an item)
@@ -101,5 +101,5 @@ Per-state matters and rows: `python3 -I summary.py`.
 
 Titles only (not attachments or minutes); Legistar, CivicClerk and eScribe agendas from January
 2026 after the re-run; 561 of about 17,000 governments with a meetings page; outcomes
-blank where the platform has not recorded one. Counter-drone systems, body cameras and plain
+blank where the platform has not recorded one. Items that only record public comment are left out. Counter-drone systems, body cameras and plain
 security cameras are left out.

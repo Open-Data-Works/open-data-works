@@ -3,7 +3,7 @@ sha256: 8de261eb9ea4d84d376cbee0165994b6c7a76587f114cdc169640380e73ce3b4
 bytes: 82471
 fetched_at: 2026-12-02T18:27:26Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-3 terrace street muskegon mi 49440 call to order roll call approval of minutes a approve the minutes of may 27 2026 city clerk old business new business a state and federal legislative update manager s office b muskegon farmers market renovation expansion project update city clerk c data center moratorium discussion city commissioners d virtual attendance policy for public meetings city clerk e maximum lot widths city commissioners any other business public comment adjournment american disability act policy for access to open meetings of the city of muskegon and any of its committees or sub
+ger s office b muskegon farmers market renovation expansion project update city clerk c data center moratorium discussion city commissioners d virtual attendance policy for public meetings city clerk e maxim

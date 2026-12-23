@@ -60,7 +60,11 @@ jobs:
         run: pnpm turbo build --filter=@gap-map/core
 
       - name: Scanner tests
-        run: node --test scripts/pr-gate.test.mjs
+        run: node --test scripts/pr-gate.test.mjs scripts/research-privacy.test.mjs
+
+      # Every file of docs/research, not only the added lines: those folders are published whole.
+      - name: Research files (emails, phones, private names, residents' comments)
+        run: node scripts/research-privacy.mjs
 
       - name: Added lines (secrets, Cloudflare ids, emails, private names)
         run: node scripts/pr-gate.mjs --base "origin/${{ github.base_ref || 'main' }}"

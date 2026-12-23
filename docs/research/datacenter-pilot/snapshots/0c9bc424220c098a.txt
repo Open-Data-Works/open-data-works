@@ -3,7 +3,7 @@ sha256: 0c9bc424220c098a35195011511e48b91da14000615db83f223609e97082b9de
 bytes: 1451
 fetched_at: 2026-12-02T18:28:01Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-ac20e760 25c6 459a 85fb 853bac1ba651 2026 10 02t22 59 37 053 aaaaaahs72c tmp 34288 a udc revisions data center use specific standards conditional use permit criteria planning and zoning commission item agenda ready planning and zoning commission 2026 10 02t00 00 00 2026 10 08t00 00 00 community development 1 email
+a udc revisions data center use specific standards conditional use permit criteria

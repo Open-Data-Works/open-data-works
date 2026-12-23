@@ -1,9 +1,0 @@
-source_file: https://isleofwightcova.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=7746,plainText=false)
-sha256: 2586281e4a98bdb1b5af1a8ed12e846348f65aed411b70c43be772894527fcec
-bytes: 156847465
-fetched_at: 2026-12-02T18:29:57Z
-text_method: keyword
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
-
----
-moratorium on new data center

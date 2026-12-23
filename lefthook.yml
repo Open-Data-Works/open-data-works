@@ -19,6 +19,12 @@ pre-commit:
       glob: "*.{ts,tsx}"
       run: pnpm turbo lint type-check test
 
+    # The research folders are published whole: emails, phones, private names, residents' comments
+    # (docs/pr-gate.md). Needs core built; Turbo caches it.
+    research-privacy:
+      glob: "docs/research/**"
+      run: pnpm turbo build --filter=@gap-map/core && node scripts/research-privacy.mjs
+
     # Lockfile integrity — CI installs with --frozen-lockfile on a clean checkout;
     # catch drift here before it fails that install. Only when a manifest is staged.
     lockfile:

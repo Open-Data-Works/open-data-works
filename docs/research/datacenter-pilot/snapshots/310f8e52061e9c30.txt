@@ -3,7 +3,7 @@ sha256: 310f8e52061e9c30ee4bf918e28a68536500e69278dc9e5c6eb68087db465d6d
 bytes: 1380
 fetched_at: 2026-12-02T18:24:32Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-403fa194 2eb2 4823 97e5 e0ec9a1b0265 2026 08 18t20 51 16 483 aaaaaailrca 26 1192 update on data center moratorium presentation heard in committee community planning and housing 2026 08 11t00 00 00 2026 08 18t00 00 00 2026 08 18t00 00 00 1 email
+update on data center moratorium

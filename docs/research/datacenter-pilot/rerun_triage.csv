@@ -115,7 +115,7 @@ agenda_item_id,decision,row_id_or_reason
 38268,repeat,covered: the government has a stronger row
 38547,kept,dc-0260
 38722,kept,dc-0260
-39375,repeat,repeat: dc-0019 already records this government and class
+39375,repeat,covered: dc-0218
 39826,kept,dc-0218
 39938,kept,dc-0219
 40501,repeat,dc-0063
@@ -444,13 +444,13 @@ agenda_item_id,decision,row_id_or_reason
 220747,kept,dc-0289
 221548,repeat,dc-0140
 223573,kept,dc-0233
-223716,repeat,dc-0167
+223716,repeat,covered: dc-0297
 223862,kept,dc-0251
 224083,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
 224194,repeat,dc-0062
 224407,kept,dc-0251
 225162,kept,dc-0251
-225510,repeat,repeat: dc-0095 already records this government and class
+225510,repeat,covered: dc-0251
 225600,repeat,repeat: dc-0195 already records this government and class
 225984,kept,dc-0317
 225985,kept,dc-0317
@@ -464,25 +464,25 @@ agenda_item_id,decision,row_id_or_reason
 230864,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
 231249,kept,dc-0275
 231325,kept,dc-0275
-231621,kept,dc-0310
-231664,kept,dc-0310
+231621,removed,records only a resident's comment
+231664,removed,records only a resident's comment
 231711,repeat,dc-0184
-231824,repeat,repeat: dc-0138 already records this government and class
+231824,repeat,covered: dc-0275
 231975,kept,dc-0275
 231982,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
-232252,repeat,dc-0138
-232260,repeat,dc-0138
+232252,repeat,covered: dc-0275
+232260,repeat,covered: dc-0275
 232996,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
 234404,kept,dc-0303
 234480,kept,dc-0311
-234563,repeat,repeat: dc-0183 already records this government and class
-234565,repeat,repeat: dc-0183 already records this government and class
+234563,repeat,covered: dc-0311
+234565,repeat,covered: dc-0311
 234612,kept,dc-0311
 235625,kept,dc-0267
 235626,repeat,covered: the government has a stronger row
 235878,repeat,dc-0204
 235982,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
-236013,repeat,covered: the moratorium is shown adopted (dc-0108)
+236013,kept,dc-0323
 236125,repeat,dc-0115
 236730,repeat,dc-0197
 236732,repeat,dc-0197
@@ -1072,7 +1072,7 @@ agenda_item_id,decision,row_id_or_reason
 617258,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
 618980,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
 619132,kept,dc-0292
-619513,repeat,covered: the moratorium is shown adopted (dc-0160)
+619513,kept,dc-0324
 619784,repeat,covered: the government has a stronger row
 623485,repeat,dc-0206
 624141,repeat,covered: the government has a stronger row
@@ -1219,12 +1219,12 @@ agenda_item_id,decision,row_id_or_reason
 695408,repeat,dc-0096
 695881,repeat,covered: the government has a stronger row
 698173,repeat,covered: the government has a stronger row
-698221,repeat,repeat: dc-0110 already records this government and class
-698849,repeat,repeat: dc-0110 already records this government and class
+698221,kept,dc-0325
+698849,repeat,dc-0325 already records this government and class
 699011,kept,dc-0257
-699210,repeat,repeat: dc-0110 already records this government and class
+699210,repeat,dc-0325 already records this government and class
 699357,kept,dc-0255
-699775,repeat,repeat: dc-0110 already records this government and class
+699775,repeat,dc-0325 already records this government and class
 699925,repeat,covered: the government has a stronger row
 700032,repeat,covered: the government has a stronger row
 701914,repeat,covered: the government has a stronger row
@@ -1234,7 +1234,7 @@ agenda_item_id,decision,row_id_or_reason
 702702,repeat,dc-0025
 703081,repeat,repeat: dc-0109 already records this government and class
 703542,repeat,repeat: dc-0109 already records this government and class
-703904,repeat,repeat: dc-0110 already records this government and class
+703904,repeat,dc-0325 already records this government and class
 703964,dropped,not_confirmable: large-load customer report; the record does not mention data centers
 704026,repeat,repeat: dc-0109 already records this government and class
 704163,repeat,covered: the government has a stronger row
@@ -1272,7 +1272,7 @@ agenda_item_id,decision,row_id_or_reason
 711024,kept,dc-0256
 712679,repeat,covered: the government has a stronger row
 713176,kept,dc-0256
-713995,repeat,repeat: dc-0100 already records this government and class
+713995,kept,dc-0326
 714077,repeat,covered: the government has a stronger row
 715566,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
 716481,kept,dc-0256
@@ -1432,7 +1432,7 @@ agenda_item_id,decision,row_id_or_reason
 786250,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
 786493,repeat,covered: the government has a stronger row
 786968,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
-787095,kept,dc-0237
+787095,removed,records only a resident's comment
 787312,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
 787489,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
 787742,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
@@ -1616,15 +1616,15 @@ agenda_item_id,decision,row_id_or_reason
 849389,kept,dc-0312
 849553,kept,dc-0314
 849722,repeat,repeat: dc-0182 already records this government and class
-849765,kept,dc-0310
+849765,removed,records only a resident's comment
 849878,kept,dc-0312
 849954,repeat,dc-0189
 850295,kept,dc-0312
 850448,kept,dc-0312
 850897,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
-850918,kept,dc-0310
-851042,kept,dc-0310
-851078,kept,dc-0310
+850918,removed,records only a resident's comment
+851042,removed,records only a resident's comment
+851078,removed,records only a resident's comment
 851512,dropped,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
 851811,kept,dc-0319
 851814,repeat,covered: the moratorium is shown adopted (new row)

@@ -3,7 +3,7 @@ sha256: 66a2283aa0b297291b0aab08810dc5f7de7479929451f7d0969dccc6d85f15f0
 bytes: 134623
 fetched_at: 2026-12-02T18:26:17Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-rd of adjustment term 11 23 26 03 31 29 replacing heidi hogan 4 appoint james johnson to the building board of appeals term 11 23 26 12 31 28 replacing heidi hogan h resolutions 1 resolution adopting the 2027 city council goal setting report 2 resolution extending the temporary data center moratorium established by ordinance 15123 i ordinances 1 ordinance 15129 amending the code of ordinances of the city of marshalltown iowa chapter 156 zoning relating to data centers and development review second reading 2 ordinance 15130 amending the code of ordinances of the city of marshalltown iowa b
+adopting the 2027 city council goal setting report 2 resolution extending the temporary data center moratorium established by ordinance 15123 i ordinances 1 ordinance 15129 amending the code of ordinances of

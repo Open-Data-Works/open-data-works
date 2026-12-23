@@ -47,7 +47,7 @@ PILOTS = {
             "rules": "Zoning or siting rules",
             "moratorium_adopted": "Moratorium adopted or extended",
             "in_progress": "Named project, still in progress",
-            "asked_only": "Residents asked for a moratorium, or a mention only",
+            "asked_only": "Discussed or mentioned, no action on a rule",
             "approved": "Named project approved",
             "secrecy": "Secrecy signal (code name, closed session)",
             "rule_nda": "Rule on NDAs",
@@ -64,8 +64,7 @@ PILOTS = {
             "CivicClerk search returns a capped number of hits per term, so busy portals are cut "
             "off.",
             "An item on an agenda may not have been adopted; minutes were not read for every item.",
-            "Rows quoting residents' requests confirm the record only; the comment itself is "
-            "withheld.",
+            "Residents' comments and requests are left out.",
         ],
         "update": (
             "The README proposes a weekly run over the API governments as an alert feed of new "

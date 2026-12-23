@@ -3,7 +3,7 @@ sha256: 734a3e6962016070a6e8e36cbbd417bb5e4cf634e617321bceba9166ca0c897b
 bytes: 1446
 fetched_at: 2026-12-02T18:26:30Z
 text_method: exact_fields
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-b1ff1828 3bdc 4f7d b111 e5b5ec3f9800 2026 08 14t14 08 32 94 aaaaaadzhcg tmp 26 925 disc data center moratorium data center moratorium discussion presentation discussion completed kc energy and environmental committee 2026 07 15t00 00 00 2026 07 24t00 00 00 2026 07 24t00 00 00 environmental water resources 1 email
+data center moratorium discussion disc data center moratorium

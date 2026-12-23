@@ -3,7 +3,7 @@ sha256: f4d8fbdd6441685676957efd6cfa1bc06a2afb9d64839a28463f12f3b4624572
 bytes: 4500486
 fetched_at: 2026-12-02T18:27:58Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
- activities on the township roads leading to the park s public access commissioners mentioned possible funding options could include applying for state grants such as the sate park road account grant to assist with road improvements recommendation informational only d 12 30 pm data center moratorium workgroup update at 12 43 p m moynagh provided an update on the first data center moratorium workgroup meeting which occurred prior to the workshop meeting moynagh noted the comprehensiveness of the members and stated the meeting went well recommendation informational only e 12 40 p m closed
+rant to assist with road improvements recommendation informational only d 12 30 pm data center moratorium workgroup update at 12 43 p m moynagh provided an update on the first data center moratorium work

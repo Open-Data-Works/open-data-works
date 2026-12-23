@@ -3,7 +3,7 @@ sha256: 742d2c0a3ffbcd3b45651d68f1c216344df40a7f8c585b6b8e0cc538adbca162
 bytes: 201869
 fetched_at: 2026-12-02T18:22:58Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-ide real property tax exemptions 15 172 2026 auth mayor or serv dir to enter community reinvestment area agmt and compensation agmt with georgetown road pg llc to provide real property tax exemptions 16 173 2026 auth mayor or serv dir to enter community reinvestment area agmt with damac digital solution ohio llc to provide real property tax exemptions 17 174 2026 amend resolution 126 2019 to expand canton city community reinvestment area of city of canton and allow for megaprojects 
+tions 16 173 2026 auth mayor or serv dir to enter community reinvestment area agmt with damac digi

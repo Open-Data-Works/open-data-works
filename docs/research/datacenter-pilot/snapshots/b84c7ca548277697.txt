@@ -3,7 +3,7 @@ sha256: b84c7ca5482776977d5838a63e2a887f9dfbdf0b498e76a641deb0750b23bdd9
 bytes: 1820170
 fetched_at: 2026-12-02T18:23:51Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-aff to move forward with all aspects of the financing and construction of the project transportation merge presentation public works director seth sorenson recently provided an update to city council on various transportation and infrastructure projects across the city global ai data center presentation council approved a pre annexation agreement that provides temporary water to the company and sets forth an 18th month period for the two organizations to negotiate a potential annexation into the city of greeley other news the budget team welcomed our two new analysts to the team at the end 
+ouncil on various transportation and infrastructure projects across the city global ai data center presentation council approved a pre annexation agreement that provides temporary water to the company and s
