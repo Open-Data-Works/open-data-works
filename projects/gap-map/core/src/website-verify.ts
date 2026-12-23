@@ -1895,7 +1895,13 @@ function flowRun(
  * Inconclusive reasons that mean the page was not read (a wall, an empty shell, a file): they
  * say nothing about whose site it is, so a website re-checked into one of them is kept.
  */
-const UNREAD_PREFIXES = ["blocked:", "empty_page", "not_html:", ROBOTS_NO, OUT_OF_TIME] as const;
+export const UNREAD_PREFIXES = [
+  "blocked:",
+  "empty_page",
+  "not_html:",
+  ROBOTS_NO,
+  OUT_OF_TIME,
+] as const;
 
 /**
  * Whether this verdict, on a government's current website, withdraws it. A dead or rejected
