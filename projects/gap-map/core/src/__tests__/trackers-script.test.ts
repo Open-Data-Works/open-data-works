@@ -65,7 +65,7 @@ describe("private names never reach the repository", () => {
     expect(repoText(TITLE)).toBe("Appeal by [name withheld], [address withheld], of the ordinance on data centers that the Planning Commission adopted in May"); // prettier-ignore
     expect(repoText(null)).toBeNull();
     expect(repoMeetingName(`Appeal by ${NAME}`)).not.toContain("Zquorvath");
-    expect(repoMeetingName("Jane Roe Public Library Board")).toBe("Jane Roe Public Library Board");
+    expect(repoMeetingName("Jane Roe Public Library Board")).toBe("Jane Roe Public Library Board"); // pr-gate: allow (invented name)
   });
   it("masks a title and a motion, also one read from the stored answer", () => {
     const motion = `Approve the appeal by ${NAME}`;
@@ -125,8 +125,8 @@ describe("private names never reach the repository", () => {
     expect(known.quote).toContain(NAME);
   });
   it("puts an approved phrase back at the end of a sentence", () => {
-    const text = t.answerText(JSON.stringify([{ a: "Settlement with Six Remnant Defendants." }, { a: "Next item" }])); // prettier-ignore
-    expect(t.unmask("Settlement with [name withheld].", text, ["Six Remnant Defendants"]).text).toBe("Settlement with Six Remnant Defendants."); // prettier-ignore
+    const text = t.answerText(JSON.stringify([{ a: "Signs that are Free Standing." }, { a: "Next item" }])); // prettier-ignore
+    expect(t.unmask("Signs that are [name withheld].", text, ["Free Standing"]).text).toBe("Signs that are Free Standing."); // prettier-ignore
   });
   it("never cuts a quote inside a mask", () => {
     for (let n = 0; n < 60; n++) {
