@@ -505,5 +505,8 @@
         }
       }
     ]
+  },
+  "settled": {
+    "dc-0050": "the final minutes of the meeting record the vote; the check's packet did not show it"
   }
 }

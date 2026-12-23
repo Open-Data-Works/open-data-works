@@ -445,12 +445,11 @@
       {
         "row": "st-0633",
         "why": "the quote was over the length limit",
-        "was": {
-          "quote": "WE MOVE that the Administration take the necessary steps to prohibit sharing any real-time data, information or footage obtained through City-owned surveillance technology (including but not limited to cameras, drones and license plate readers) with any third-party for the purpose of assisting or supporting civil immigration enforcement"
-        },
-        "now": {
-          "quote": "WE MOVE that the Administration take the necessary steps to prohibit sharing any real-time data, information or footage obtained through City-owned surveillance technology ... with any third-party for the purpose of assisting or supporting civil immigration enforcement"
-        }
+        "was": {},
+        "now": {},
+        "fields": [
+          "quote"
+        ]
       },
       {
         "row": "st-0677",

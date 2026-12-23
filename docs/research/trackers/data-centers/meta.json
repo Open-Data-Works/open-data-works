@@ -131,7 +131,7 @@
       "the link to the record",
       "no private person is named"
     ],
-    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 116 right. The first reading of 628 rows found 59 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. Earlier files of this topic did not hold up, so none of these figures count here: 58 of 60, 53 of 60, 56 of 60, 56 of 60, 56 of 60, 57 of 60, 56 of 60, 109 of 120, 81 of 90 right. The rows the check found wrong were then corrected or left out; they still count as wrong here.",
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 116 right. The first reading of 628 rows found 59 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. Earlier files of this topic did not hold up, so none of these figures count here: 58 of 60, 53 of 60, 56 of 60, 56 of 60, 56 of 60, 57 of 60, 56 of 60, 109 of 120, 81 of 90 right. The rows the check found wrong were then corrected or left out, except one that the final minutes showed to be right; they still count as wrong here.",
     "passed": true
   },
   "missed": {

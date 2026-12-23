@@ -258,7 +258,8 @@
         },
         "dc-0042": {
           "category": "moratorium_proposed",
-          "quote": "ORDINANCE 26-17 - AN ORDINANCE OF THE CITY COMMISSION FOR THE CITY OF ALACHUA, FLORIDA, IMPOSING A TEMPORARY MORATORIUM ON THE ACCEPTANCE, PROCESSING, REVIEW, AND APPROVAL OF APPLICATIONS"
+          "quote": "ORDINANCE 26-17 - AN ORDINANCE OF THE CITY COMMISSION FOR THE CITY OF ALACHUA, FLORIDA, IMPOSING A TEMPORARY MORATORIUM ON THE ACCEPTANCE, PROCESSING, REVIEW, AND APPROVAL OF APPLICATIONS",
+          "quote_read_in": "document"
         },
         "dc-0050": {
           "outcome": "passed",
@@ -309,6 +310,7 @@
           "outcome_text": "approved (a direction to staff to give notice and report back)"
         },
         "dc-0221": {
+          "on": "2026-10-20",
           "outcome": "other",
           "outcome_text": "adopted, with the words on a potential ban taken out (a direction to staff)"
         },
@@ -352,7 +354,8 @@
         },
         "dc-0034": {
           "category": "rules",
-          "quote": "Larimer County Land Use Code Update to Address Data Center Regulations"
+          "quote": "Larimer County Land Use Code Update to Address Data Center Regulations",
+          "quote_read_in": "document"
         },
         "dc-0045": {
           "category": "discussed"
@@ -847,6 +850,7 @@
           "outcome_text": "approved (a direction to staff to draft an ordinance)"
         },
         "ti-0634": {
+          "on": "2026-06-17",
           "detail": {
             "term": "35 years"
           }
@@ -861,16 +865,19 @@
           "outcome_basis": "platform"
         },
         "ti-0139": {
+          "on": "2026-12-02",
           "detail": {
             "term": null
           }
         },
         "ti-0176": {
+          "on": "2026-11-10",
           "detail": {
             "term": null
           }
         },
         "ti-0578": {
+          "on": "2026-07-02",
           "detail": {
             "term": null
           }
@@ -1761,14 +1768,17 @@
           "outcome_basis": "document"
         },
         "os-0164": {
+          "on": "2026-03-18",
           "hold": "other_money"
         },
         "os-0207": {
+          "on": "2026-01-12",
           "detail": {
             "recipient": null
           }
         },
         "os-0423": {
+          "on": "2026-06-04",
           "category": "plan"
         },
         "os-0033": {
@@ -2291,10 +2301,12 @@
           "hold": "minutes_differ"
         },
         "st-0177": {
+          "on": "2026-11-09",
           "outcome": "other",
           "outcome_text": "Approved a Motion (the record does not say which)"
         },
         "st-0203": {
+          "on": "2026-11-23",
           "category": "other_resolution"
         },
         "st-0044": {

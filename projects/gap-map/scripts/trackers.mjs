@@ -38,7 +38,7 @@ import {
   publicText,
   wilson,
 } from "../core/dist/index.js";
-import { accuracyOf, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
@@ -219,7 +219,7 @@ async function build() {
     government_names: names = {},
     minutes_check: minutes,
   } = readJson(join(HOME, "topics.json"));
-  const { rows, lastId, hidden } = buildRows(topic, { names, notNames, withheld: [...withheld, ...(topic.withheld_names ?? [])], patterns, kept, judgements: all, previous: old.rows, stored: (i) => stored.get(i.snapshot_id) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
+  const { rows, lastId, hidden } = buildRows(topic, { names, notNames, withheld: [...withheld, ...(topic.withheld_names ?? [])], patterns, kept, judgements: all, previous: old.rows, stored: (i) => stored.get(String(i.snapshot_id)) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
   const ids = new Set(rows.map((r) => r.id));
   const lost = old.rows.filter((r) => !ids.has(r.id)).map((r) => r.id);
   if (lost.length) say(`${topic.id}: ${lost.length} earlier rows are gone, joined to another row or no longer kept: ${lost.slice(0, 20).join(", ")}`); // prettier-ignore
@@ -327,8 +327,7 @@ function sample() {
   if (fixed !== undefined && fixed !== seed) fail(`the confirming seed is fixed: ${fixed}`);
   const { rows } = readJson(join(HOME, topic.id, "rows.json"));
   const known = readJson(checksFile(topic), {});
-  if (known.full_read && known.accuracy && known.accuracy.seed !== seed)
-    fail("a full read gets one check, and it was made");
+  assertNewRound(known, seed);
   const checked = new Set(known.checked_ids ?? []);
   const pool = rows.filter((r) => r.status === "shown" && !checked.has(r.id));
   const n = Number(option(args, "n", "60"));
@@ -351,11 +350,12 @@ function tally() {
   if (nowSha !== drawn.rows_sha256) fail("rows.json changed since the sample was drawn: tally before correcting rows"); // prettier-ignore
   const accuracy = accuracyOf(verdicts, { seed, on: dayOf(), pool: drawn.pool, interval: wilson(correct, ids.length) }); // prettier-ignore
   Object.assign(accuracy, { data_sha256: nowSha }); // prettier-ignore
+  assertNewRound(readJson(checksFile(topic), {}), seed);
   if (args.includes("--confirms")) return confirm(topic, accuracy, ids);
   writeChecks(topic, (old) => ({
     accuracy,
     corrected_after: undefined,
-    earlier: old.accuracy && old.accuracy.seed !== seed ? [...(old.earlier ?? []), old.accuracy] : (old.earlier ?? []), // prettier-ignore
+    earlier: [...(old.earlier ?? []), ...(old.accuracy ? [old.accuracy] : [])],
     checked_ids: [...new Set([...(old.checked_ids ?? []), ...ids])].sort(),
   }));
   say(

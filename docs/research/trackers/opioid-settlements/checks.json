@@ -378,12 +378,11 @@
       {
         "row": "os-0048",
         "why": "the quote left out what was approved",
-        "was": {
-          "quote": "... managed care services for beneficiaries, pursuant to Welfare and Institutions Code Section 14197. FUNDING: 32% Medi-Cal Federal Financial Participation, 25% BHSA funding, 16% Realignment, 14% Opioid Settlement Funds, 4% State General Fund, 2% Federal grants, 7% other various sources."
-        },
-        "now": {
-          "quote": "Adopt El Dorado County’s Behavioral Health Services Act (BHSA) Fiscal Year (FY) 2026/27 through 2028/29 Integrated Plan (IP) ... FUNDING: 32% Medi-Cal Federal Financial Participation, 25% BHSA funding, 16% Realignment, 14% Opioid Settlement Funds"
-        }
+        "was": {},
+        "now": {},
+        "fields": [
+          "quote"
+        ]
       },
       {
         "row": "os-0062",
@@ -412,12 +411,9 @@
       {
         "row": "os-0183",
         "why": "the quote ended inside a name",
-        "was": {
-          "quote": "Discussion and possible action regarding approval of the FY26 Opioid Abatement Grant Award Agreement between the State of Oklahoma, by and through the Office of Attorney General and the Oklahoma ... on December 31, 2029. Amount not to exceed $900,000.00. Requested by Jessica ..."
-        },
-        "now": {
-          "quote": "Discussion and possible action regarding approval of the FY26 Opioid Abatement Grant Award Agreement between the State of Oklahoma, by and through the Office of Attorney General and the Oklahoma ... on December 31, 2029. Amount not to exceed $900,000.00."
-        }
+        "fields": [
+          "quote"
+        ]
       }
     ]
   }

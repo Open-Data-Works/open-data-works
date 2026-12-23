@@ -53,7 +53,7 @@ changed is asked again.
    against its stored record by AI readers (packets of about 70, one reader each), and every wrong
    row is corrected or held. Then `$T fullread --read N --wrong M --on DAY` ends the old rounds, `$T sample --n 120` draws
    from all rows, and **different** readers who see only the row and its record check it: 95% or the
-   topic stays off, one check only. Mend what it finds with `correct --after`. On 2026-12-23 the
+   topic stays off, one check only (the script refuses a second). The build wants every wrong row in `corrected_after` or, with a reason, in `settled`. Mend what it finds with `correct --after`. On 2026-12-23 the
    first reading found 8 to 14% of rows wrong after many rounds of 60; the four checks after it gave
    115 to 117 of 120.
 8. The readers need the whole context in the packet: every motion on the item with its vote, the
@@ -66,7 +66,7 @@ changed is asked again.
 `matterOutcome` reads the record's own action word, not the portal's mark alone: "Pass" beside
 "Tabled" settled nothing. A portal lists an item once per motion; the row reports the one that
 decided it. A result that stands only in running text goes into the topic's `read_outcomes`, by row id, with `on`, the date of the meeting it was read from: a later meeting
-replaces it. An entry can also mend one `detail` (null takes it away) or `hold` the row. "(first reading)", "(sets a hearing)", "(a committee's vote)", "(a direction to staff)", "; motion failed" and "; vote 7 to 0" are
+replaces it, but a `hold` stays until a person lifts it. An entry can also mend one `detail` (null takes it away) or `hold` the row. "(first reading)", "(sets a hearing)", "(a committee's vote)", "(a direction to staff)", "; motion failed" and "; vote 7 to 0" are
 the script's own notes. A document often reprints an earlier meeting's minutes: use that date.
 An entry can also change the `category` (the title follows) or the `quote`, which must stand in the
 stored copy and fit 300 characters.

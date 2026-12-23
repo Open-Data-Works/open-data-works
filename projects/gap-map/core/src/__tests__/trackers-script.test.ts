@@ -180,7 +180,7 @@ describe("buildRows", () => {
     expect(read("Ordinance on data centers, first and final reading").outcome).toBe("passed");
   });
   it("takes a result read by hand from the running text", () => {
-    const read = { ...topic, read_outcomes: { "dm-0001": { outcome: "passed", outcome_text: "Motion carried", category: "adopted" } } }; // prettier-ignore
+    const read = { ...topic, read_outcomes: { "dm-0001": { on: item().meeting.meeting_date, outcome: "passed", outcome_text: "Motion carried", category: "adopted" } } }; // prettier-ignore
     const old = { ...build([item()]).rows[0], item_ids: [], category: "open", status: "shown" };
     const { rows } = build([], { previous: [old], topic: read });
     expect(rows[0]).toMatchObject({ outcome: "passed", category: "adopted", title: "Rule adopted" }); // prettier-ignore
@@ -253,6 +253,8 @@ describe("buildRows", () => {
     const body = (motion: string) => JSON.stringify({ items: [{ agendaObjectItemName: "Consent Agenda", minutesItemVotes: [{ motionName: motion, passFail: 1 }], childItems: [{ agendaObjectItemName: "Bill 1", minutesItemVotes: [] }] }] }); // prettier-ignore
     expect(t.consentItemsOf(body("Approve"))).toEqual([{ name: t.wordsOf("Bill 1"), approved: true }]); // prettier-ignore
     expect(t.consentItemsOf(body("Approve with item 3 removed"))[0].approved).toBe(false);
+    const late = { items: [...JSON.parse(body("Approve")).items, { agendaObjectItemName: "Items pulled from the Consent Agenda" }] }; // prettier-ignore
+    expect(t.consentItemsOf(JSON.stringify(late))[0].approved).toBe(false);
   });
   it("reads which items a consent motion leaves out, and which items the portal files as consent", () => {
     const own = (over: object) => ({ EventItemTitle: "Bill 1", EventItemMatterId: 7, ...over });
@@ -262,6 +264,15 @@ describe("buildRows", () => {
     expect(read({ ...typed, EventItemAgendaNumber: "7.3.1" }, vote)).toBe(true);
     expect(read({ ...typed, EventItemAgendaNumber: "7.2.1" }, vote)).toBe(false);
     expect(read({ ...typed, EventItemAgendaNumber: null }, vote)).toBe(false);
+    const said = (text: string, over: object) => read({ ...typed, ...over }, { ...vote, EventItemActionText: text }); // prettier-ignore
+    expect(said("Item 7.2.1 was removed. Motion to approve 7.1.1 through 7.8.1", { EventItemAgendaNumber: "7.2.1" })).toBe(false); // prettier-ignore
+    expect(said("approve the rest, excluding 7.2.1 through 7.2.4", { EventItemAgendaNumber: "7.2.3" })).toBe(false); // prettier-ignore
+    const list = "motion to approve Items 8-11 and 13-26";
+    expect(said(list, { EventItemAgendaNumber: "12." })).toBe(false);
+    expect(said(list, { EventItemAgendaNumber: "18." })).toBe(true);
+    expect(said("approve", { EventItemActionText: "This item was pulled" })).toBe(false);
+    const lease = { EventItemTitle: "Consent to a lease assignment", EventItemMatterId: 9, EventItemPassedFlagName: "Pass" }; // prettier-ignore
+    expect(read(typed, lease)).toBe(false);
     expect(read({ EventItemMatterStatus: "Consent Calendar" })).toBe(false);
     expect(read({ EventItemMatterType: "Ordinance" }, vote)).toBeUndefined();
     const head = { EventItemTitle: "CONSENT AGENDA" };
@@ -278,7 +289,7 @@ describe("buildRows", () => {
     expect(t.consentOf(items, "Another matter")).toBeUndefined();
   });
   it("takes a category, a title and a quote read by hand, but only a quote that is in the record", () => {
-    const read = (over: object) => build([item()], { topic: { ...topic, read_outcomes: { "dm-0001": over } } }).rows[0]; // prettier-ignore
+    const read = (over: object) => build([item()], { topic: { ...topic, read_outcomes: { "dm-0001": { on: item().meeting.meeting_date, ...over } } } }).rows[0]; // prettier-ignore
     expect(read({ category: "open" })).toMatchObject({ category: "open", title: "Rule on the agenda" }); // prettier-ignore
     expect(read({ quote: "ordinance on data centers" }).quote).toBe("ordinance on data centers");
     expect(() => read({ quote: "ordinance on airports" })).toThrow(/not in the stored copy/);
@@ -296,7 +307,7 @@ describe("buildRows", () => {
   it("mends or takes away one detail by hand, or holds the row", () => {
     const first = build([item()]).rows[0];
     const old = { ...first, detail: { term: "5 years", recipient: "Acme LLC" } };
-    const by = (read: object) => build([item()], { topic: { ...topic, read_outcomes: { [first.id]: read } }, previous: [old] }).rows[0]; // prettier-ignore
+    const by = (read: object) => build([item()], { topic: { ...topic, read_outcomes: { [first.id]: { on: first.date, ...read } } }, previous: [old] }).rows[0]; // prettier-ignore
     expect(by({ detail: { term: "35 years", recipient: null } }).detail).toEqual({ term: "35 years" }); // prettier-ignore
     expect(by({ hold: "minutes_differ" })).toMatchObject({ status: "held", hold_reason: "minutes_differ", quote: null }); // prettier-ignore
   });
@@ -391,6 +402,44 @@ describe("the confirming round", () => {
     );
     expect(t.correctedAfter({ accuracy, earlier: [] }, { ...how, countWrong: new Map([["dm-2", "x"]]) , idsOf: () => ["dm-1", "dm-2", "dm-7"] }, wilsonOf).accuracy.passed).toBe(false); // prettier-ignore
     expect(() => t.correctedAfter({ accuracy }, { ...how, from: "other" }, wilsonOf)).toThrow(/--before/); // prettier-ignore
+  });
+  it("asks for the meeting a hand reading was made from, and keeps a hold when the date moves", () => {
+    const read = (over: object) => build([item()], { topic: { ...topic, read_outcomes: { "dm-0001": over } } }).rows[0]; // prettier-ignore
+    expect(() => read({ outcome: "passed" })).toThrow(/say "on"/);
+    expect(read({ on: "2020-01-01", hold: "wrong_topic" })).toMatchObject({ status: "held" });
+    const blind = { topic: { ...topic, read_outcomes: { "dm-0001": { on: item().meeting.meeting_date, quote: "Rule" } } }, stored: () => null }; // prettier-ignore
+    expect(build([item()], blind).rows[0].status).toBe("held");
+  });
+  it("refuses a second try at a check that was made", () => {
+    const made = { full_read: {}, accuracy: { seed: 5 } };
+    expect(() => t.assertNewRound(made, 5)).toThrow(/one check/);
+    expect(() => t.assertNewRound(made, 6)).toThrow(/one check/);
+    expect(() => t.assertNewRound({ earlier: [{ seed: 5 }] }, 5)).toThrow(/seed 5/);
+    expect(() => t.assertNewRound({ full_read: {}, earlier: [{ seed: 5 }] }, 6)).not.toThrow();
+  });
+  it("passes a full read only on 120 rows, with every wrong row dealt with", () => {
+    const text = "rows";
+    const data_sha256 = createHash("sha256").update(text).digest("hex");
+    const accuracy = { seed: 3, n: 120, right: 119, wrong: { "dm-9": "x" }, private_names_found: 0, passed: true, rows_to_draw_from: 300, data_sha256 }; // prettier-ignore
+    const checks = { full_read: { read: 300, wrong: 2, earlier: [] }, accuracy };
+    const passed = (over: object) => t.checkBlock({ ...checks, ...over }, text).passed;
+    expect(passed({})).toBe(false);
+    expect(passed({ settled: { "dm-9": "the minutes show it" } })).toBe(true);
+    expect(passed({ corrected_after: { rows: [{ row: "dm-9" }] } })).toBe(true);
+    expect(passed({ accuracy: { ...accuracy, n: 60, right: 60, wrong: {} } })).toBe(false);
+  });
+  it("lets no new row ride on an old check, and counts a name found later", () => {
+    const wilsonOf = () => ({ low: 90, high: 99 });
+    const accuracy = { seed: 3, n: 120, right: 120, wrong: {}, private_names_found: 0, passed: true, data_sha256: "a" }; // prettier-ignore
+    const after = (row: object) => t.correctedAfter({ full_read: {}, accuracy }, { on: "d", from: "a", to: "b", rows: [row], idsOf: () => ["dm-1"] }, wilsonOf); // prettier-ignore
+    expect(() => after({ row: "dm-2", why: "new", change: "added" })).toThrow(/no check has seen/);
+    expect(after({ row: "dm-1", why: "private_name shown" }).accuracy.private_names_found).toBe(1);
+  });
+  it("writes no old quote and no old words of a held or renamed row into the public checks", () => {
+    const [was, now] = [{ quote: "old", outcome: null, status: "shown" }, { quote: "new", outcome: "other", status: "shown" }]; // prettier-ignore
+    expect(t.changedFields(["quote", "outcome"], was, now, "the kind")).toEqual({ fields: ["quote", "outcome"], was: { outcome: null }, now: { outcome: "other" } }); // prettier-ignore
+    expect(t.changedFields(["quote"], was, now, "ended inside a name")).toEqual({ fields: ["quote"] }); // prettier-ignore
+    expect(t.changedFields(["status"], was, { ...now, status: "held" }, "wrong topic")).toEqual({ fields: ["status"] }); // prettier-ignore
   });
   it("says how many known rows are not shown, and why", () => {
     const held = (hold_reason: string, platform = "civicclerk") => ({ status: "held", hold_reason, platform }); // prettier-ignore
