@@ -10,8 +10,8 @@
     "tables": {
       "meetings": "13d40b8c86b19e5c",
       "meeting_pages": "f0ecc7d467a2e280",
-      "agenda_items": "86ba53c120283e37",
-      "agenda_item_votes": "2f106dc9e71cec8e"
+      "agenda_items": "ec878a825f7a42fa",
+      "agenda_item_votes": "8fd7afa7230775c6"
     }
   },
   "meetings_full": {
@@ -19,8 +19,8 @@
     "tables": {
       "meetings": "0a48d9cbdf213091",
       "meeting_pages": "f0ecc7d467a2e280",
-      "agenda_items": "f0004b0c9e5aeced",
-      "agenda_item_votes": "f4fda19fb615f6ed"
+      "agenda_items": "5408f77876ecf043",
+      "agenda_item_votes": "5db2a8f177d1f39f"
     }
   },
   "finance": {

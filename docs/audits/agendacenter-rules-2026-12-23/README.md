@@ -80,3 +80,21 @@ parser version listed in `AGENDA_PDF_CHECKED_PARSERS` is published.
   `--backoff`, or first skip what this parser version already refused.
 - A refusal does not withdraw items an earlier parser version loaded for the same meeting.
 - After any rule change: bump the version and check fresh agendas again. All four sets are now used.
+
+## Later the same day, on 861 more links
+
+Two new draws, one agenda per meeting source, no source in any set above: 296 links and 565 links.
+`2026-12-23.2` accepted 49 and 110 of them (17% and 19%), as in the first four sets.
+
+**A wrong section, fixed in `2026-12-24.1`.** In 3 of those 159 agendas a line printed over the list
+("CALL TO ORDER", or the agenda's own name) was shown as the section of the items below it: 34 of 1,948
+items, with the right number and title. `2026-12-24.1` gives them no section. Run on all 1,645 PDFs of the
+six sets, it accepts the same agendas with the same numbers and titles, and these 34 sections are the only
+difference. That comparison, not a new blind check, is why it may be published beside `2026-12-23.2`.
+
+**Tried, not merged: reading entries printed without a number** (#179). On the five sets used to write
+it, it accepted 210 agendas against 197 (7% more). On the 565 unseen links it gained nothing: 110 against
+110, seven gained and seven lost. Two review rounds also found layouts where it dropped, cut or misplaced
+an entry with no doubt raised, though its first version had read 99 of 100 randomly drawn items right in a
+blind check of 56 agendas: a passing sample did not show that risk. To accept more agendas, start from what
+is refused most (scans, agendas with no numbers at all), not from this.

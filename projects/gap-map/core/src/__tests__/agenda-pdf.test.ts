@@ -1160,6 +1160,23 @@ describe("parseAgendaPdfLines: rules", () => {
     });
   });
 
+  it("the agenda's own name or an opening line right above the list is no section", () => {
+    const list = [L(700, 72, "1. Approval of minutes"), L(686, 72, "2. Budget hearing")];
+    const sections = (head: string) =>
+      parseAgendaPdfLines([L(714, 72, head), ...list]).items.map((i) => i.section);
+    expect(sections("PRESERVATION COMMISSION MEETING AGENDA")).toEqual([null, null]);
+    expect(sections("CALL TO ORDER")).toEqual([null, null]);
+    expect(sections("ROLL CALL")).toEqual([null, null]);
+    expect(sections("CONSENT AGENDA")).toEqual(["CONSENT AGENDA", "CONSENT AGENDA"]);
+    // A numbered "I. CALL TO ORDER" is the parent of what is lettered under it.
+    const numbered = parseAgendaPdfLines([
+      L(700, 72, "I. CALL TO ORDER"),
+      L(686, 90, "A. Prayer"),
+      L(672, 72, "II. Budget hearing"),
+    ]);
+    expect(numbered.items.find((i) => i.title === "Prayer")?.section).toBe("CALL TO ORDER");
+  });
+
   it("non-ASCII text is kept as printed", () => {
     const r = parseAgendaPdfLines([
       L(700, 72, "1. Résolution — Café Señor’s permit, 2026–27"),

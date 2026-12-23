@@ -1471,8 +1471,13 @@ const latestVerdictSql = (meetingId: string) =>
  * check on agendas nobody had opened, of the items AND of what the agendas are missing
  * (docs/audits/agendacenter-rules-2026-12-23). Add a version only after its own check; until then
  * what it reads stays out of every public file. An AI reader's version never goes here.
+ * 2026-12-24.1 is 2026-12-23.2 with one kind of wrong section cleared: on 1,645 PDFs it accepts the
+ * same agendas with the same numbers and titles, and only sets 34 wrong sections to none (same doc).
  */
-export const AGENDA_PDF_CHECKED_PARSERS = ["agenda-pdf/2026-12-23.2"] as const;
+export const AGENDA_PDF_CHECKED_PARSERS = [
+  "agenda-pdf/2026-12-23.2",
+  "agenda-pdf/2026-12-24.1",
+] as const;
 /** That check: items judged and right; agendas judged and with no business entry missed. */
 export const AGENDA_PDF_CHECK = {
   checkedOn: "2026-12-23",
