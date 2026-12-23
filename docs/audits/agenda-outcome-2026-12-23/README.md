@@ -5,20 +5,21 @@ Counts and ids only (ruling `odw-no-private-names`). Measured on the public nigh
 
 ## Result
 
-`outcome` is the result of the recorded **motion**, not of the item. **2,619 of the 139,000 items
+`outcome` is the result of the recorded **motion**, not of the item. **2,635 of the 139,000 items
 marked `passed` (1.9%) were not approved by that motion**, as far as the action beside it shows:
 
 | The recorded action beside `passed`        | Legistar | CivicClerk | Total |
 | ------------------------------------------ | -------: | ---------: | ----: |
-| Deny, disallow, reject, or recommend that  |      863 |        106 |   969 |
-| Refer, table, continue, postpone, withdraw |    1,152 |        480 | 1,632 |
+| Deny, disallow, reject, or recommend that  |      865 |        107 |   972 |
+| Refer, table, continue, postpone, withdraw |    1,164 |        481 | 1,645 |
 | "Failed" or "not adopted"                  |       17 |          1 |    18 |
 
-Two wider groups are not in that total. 3,361 passed motions were only about an amendment or
-procedure. 107 passed items have a plain action but a file status such as "Failed" or "Dead", which
+Two wider groups are not in that total. 3,286 passed motions were only about an amendment or
+procedure. 107 passed items have a plain action but a file status of failed, dead, denied,
+disallowed, rejected, defeated, vetoed, perfection failed or recommended for denial, which
 is often a later meeting's result.
 
-Of the 987 items marked `failed`, 209 have an action that denies the item and 140 were motions to
+Of the 987 items marked `failed`, 209 have an action that denies the item and 139 were motions to
 put it off, amend it or change procedure. eScribe records no outcome.
 
 ## Against the official record

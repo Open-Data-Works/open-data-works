@@ -3,8 +3,8 @@ import { isDeferralAction } from "./agenda-items.js";
 /**
  * What a stored agenda outcome says about the item, read from the action recorded beside it.
  *
- * `agenda_items.outcome` is the platform's result of the last recorded MOTION, not of the item: a
- * motion to deny that passes is stored as `passed`, and the item was turned down. These are the
+ * `agenda_items.outcome` is the result of the last recorded MOTION, not of the item (with no result from
+ * the platform, it is read from the action's words): a motion to deny that passes is stored as `passed`, and the item was turned down. These are the
  * forms where showing the outcome alone would mislead. No reader may print an outcome without this.
  *
  * - `against`: the motion was to deny, disallow or reject the item (or to recommend that);
@@ -29,20 +29,27 @@ const LEAD_RE =
   /^(?:(?:a |the )?motion(?: was made)? to |move[ds]? (?:to |for )|to |be |approved? to (?=den|disallow|reject)|(?:the )?(?:committee |staff )?(?:rec\.|recommend(?:ed|s|ation|ing)?)(?: to (?:the )?(?:city |full )?(?:council|board|commission))?(?: (?:to|for|of|that))?(?: be)? )/;
 
 const AGAINST_RE =
-  /^(?:den(?:y|ied|ies|ying|ial)|disallow(?:ed|ance)?|disapprov(?:e|ed|al)|reject(?:ed|ion)?|not (?:be )?(?:adopt|approv|pass|perfect|grant)\w*|do not (?:adopt|approve|pass|perfect)|adv(?:ance)? and do not pass|defeated)\b/;
+  /^(?:den(?:y|ied|ies|ying|ial)|disallow(?:ed|ance)?|disapprov(?:e|ed|al)|reject(?:ed|ion)?|defeated)\b/;
 // An action that also decides for the item ("denied in part, granted in part") is not clear, and
-// rejecting bids, or an offer or amendment, is not turning the item down.
+// rejecting bids, or an amendment, is not turning the item down.
 const NOT_AGAINST_RE =
   /\b(?:approv(?:e|ed|al)|adopt(?:ed)?|grant(?:ed)?|in part|bids?|bidders?|proposals|amendments?)\b/;
+const NOT_DONE_RE =
+  /^(?:(?:to )?(?:be )?not (?:be )?(?:adopt|approv|pass|perfect|grant)\w*|(?:adv(?:ance)? and )?do not (?:adopt|approve|pass|perfect))\b/;
 
 const PUT_OFF_RE =
-  /^(?:re-?refer|refer|table|defer(?:ral)?|continue|continuance|continuation|postpone(?:ment)?|indefinite(?:ly)? postpone(?:d|ment)?|hold|lay over|withdraw(?:al|n)?|withdrew|recommit(?:ted)?|remand(?:ed)?)\b(?! (?:negotiat|discuss|to (?:work|negotiate|monitor)|the (?:contract|agreement|program|lease|service)))/;
+  /^(?:re-?refer|refer|table|defer(?:ral)?|full cycle deferral|laid on the table|main motion - table|continue|continuance|continuation|postpone(?:ment)?|indefinite(?:ly)? postpone(?:d|ment)?|hold|lay over|withdraw(?:al|n)?|withdrew|recommit(?:ted)?|remand(?:ed)?|take no action)\b/;
+// "Continue" and "hold" can be the item's own act: continue a contract, hold a public hearing.
+const OWN_ACT_RE =
+  /^(?:continue (?:with|an?|membership|\w+ing|the (?:contract|agreement|program|lease|service))\b|hold an? )/;
 
+// Only the bare act or its object in procedure: "amend the fee schedule" and "waive the bidding
+// policy" are what their items ask for.
 const SUBSIDIARY_RE =
-  /^(?:amend(?:ed|ment)?|substitut(?:e|ed)|close|closed|reconsider(?:ed)?|suspen(?:d|ded|sion)|call(?:ed)? the question|waive|take from|taken off|discharge|emergency)\b/;
-
+  /^(?:amend(?:ed|ment)?(?: (?:as|by|on|and laid over|the motion)\b.*)?$|substitut(?:e|ed)\b|closed?(?:$| (?:on )?(?:the )?(?:public )?hearing\b)|reconsider(?:ed)?\b|suspen(?:d|ded|sion)\b|call(?:ed)? the question\b|(?:to )?waive (?:the )?(?:rules?|(?:\w+ )*readings?)\b|take from|taken? off|discharge\b|emergency\b)/;
 // "Close the public hearing and adopt" also decides the item.
-const DECIDES_RE = /\b(?:approv(?:e|ed|al)|adopt(?:ed)?|pass(?:ed)?|grant(?:ed)?|den(?:y|ied))\b/;
+const DECIDES_RE =
+  /\b(?:approv(?:e|ed|al)|adopt(?:ed|ion)?|pass(?:ed|age)?|grant(?:ed)?|accept(?:ed|ance)?|authoriz\w+|den(?:y|ied))\b/;
 
 const FAILED_RE =
   /^(?:(?:motion|item|resolution|ordinance|order) (?:has )?)?(?:failed|fails|defeated|not (?:adopted|approved|passed))\b|[-–] ?fail(?:ed)?$|\b(?:motion|order|resolution|ordinance) failed\b/;
@@ -56,9 +63,12 @@ export function outcomeReading(outcome: string | null, action: string | null): O
   if (FAILED_RE.test(full)) return outcome === "passed" ? "contradicts" : "plain";
   let act = full;
   for (let i = 0; i < 3; i++) act = act.replace(LEAD_RE, "");
-  if (AGAINST_RE.test(act) && !NOT_AGAINST_RE.test(act)) return "against";
-  if (PUT_OFF_RE.test(act) || isDeferralAction(act)) return "put_off";
-  if (SUBSIDIARY_RE.test(act) && !DECIDES_RE.test(act)) return "subsidiary";
+  if (NOT_DONE_RE.test(act) || (AGAINST_RE.test(act) && !NOT_AGAINST_RE.test(act)))
+    return "against";
+  if ((PUT_OFF_RE.test(act) || isDeferralAction(act)) && !OWN_ACT_RE.test(act)) return "put_off";
+  // "Amended and laid over for final adoption" names the later vote, not this one.
+  if (SUBSIDIARY_RE.test(act) && !DECIDES_RE.test(act.replace(/\blaid over\b.*/, "")))
+    return "subsidiary";
   return "plain";
 }
 
@@ -78,13 +88,13 @@ export function outcomeSentence(outcome: string | null, action: string | null): 
     case "against":
       return did === "passed"
         ? "The motion passed, and it was a motion to deny or reject"
-        : "Unclear: marked failed, and the recorded action is to deny or reject";
+        : "Unclear: recorded as failed, and the recorded action is to deny or reject";
     case "put_off":
       return `The motion ${did}, and it was to put the item off, not to decide it`;
     case "subsidiary":
       return `The motion ${did}, and it was about an amendment or procedure, not the item itself`;
     case "contradicts":
-      return "Unclear: marked passed, and the recorded action says it failed";
+      return "Unclear: recorded as passed, and the recorded action says it failed";
     case "plain":
       return `The motion ${did}`;
   }

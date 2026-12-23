@@ -647,6 +647,7 @@ export interface FactQuery {
 }
 
 const num = (v: unknown): number => (typeof v === "number" ? v : Number(v ?? 0));
+const nullable = (v: unknown) => (v === null || v === undefined ? null : str(v));
 const str = (v: unknown): string =>
   typeof v === "string" ? v : typeof v === "number" ? String(v) : "";
 
@@ -1128,7 +1129,6 @@ export function isNamedThing(text: string, needle: string): boolean {
 }
 
 /** An agenda row as a hit: its odd terms (names dropped), its showable title, its tally. */
-const nullable = (v: unknown) => (v === null || v === undefined ? null : str(v));
 function oddHitOf(r: Row, kind: FactKind, rejected: FactRejection[]): OddHit {
   const t = str(r["t"]);
   const raw = r["title"] === null || r["title"] === undefined ? null : str(r["title"]);
@@ -1237,15 +1237,14 @@ const govsWith = (hits: OddHit[], term: string) =>
   new Set(hits.filter((h) => h.terms.includes(term)).map((h) => h.government_id));
 
 /**
- * "It passed 3 to 2." / "It passed." / "" when nothing is recorded. "It" is the item, so only an
- * outcome that is about the item says so: a passed motion to deny, table or amend does not.
+ * "It passed 3 to 2." / "It passed." / "" when nothing is recorded. "It" is the item, so a motion
+ * to deny, table or amend it says nothing here: its tally can also be another motion's.
  */
 function outcomeWords(h: OddHit): string {
+  if (h.reading !== "plain") return "";
   const tally = h.yes + h.no > 0 ? ` ${h.yes} to ${h.no}` : "";
-  if (h.reading === "plain" && h.outcome === "passed") return `It passed${tally}.`;
-  if (h.reading === "plain" && h.outcome === "failed") return `It failed${tally}.`;
-  if (h.reading === "against" && h.outcome === "passed")
-    return `The motion to deny it passed${tally}.`;
+  if (h.outcome === "passed") return `It passed${tally}.`;
+  if (h.outcome === "failed") return `It failed${tally}.`;
   return tally ? `The recorded vote was${tally}.` : "";
 }
 
@@ -1443,7 +1442,8 @@ const PLACE_QUERIES = {
       const rejected: FactRejection[] = [];
       const close = rows
         .map((r) => oddHitOf(r, "agenda_close_vote", rejected))
-        .filter((h) => h.shown !== null && isSubstantive(h.shown))
+        // "One vote decided it" is about the item: not a vote to table, amend or deny it.
+        .filter((h) => h.reading === "plain" && h.shown !== null && isSubstantive(h.shown))
         .sort((a, b) => closeVoteScore(b) - closeVoteScore(a) || a.id - b.id)
         .filter((h, i, all) => all.findIndex((x) => x.government_id === h.government_id) === i)
         .slice(0, 5);
