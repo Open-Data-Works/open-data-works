@@ -10,33 +10,50 @@ description: Topic page publisher. ALWAYS invoke this skill when publishing, ref
 (`TOPICS`), and one generated file, `workers/site/src/data/topics.json`. Without a passing check a
 topic is in none of them, nor in the sitemap or the block on `/findings`, and its addresses answer 404.
 
+The data is `docs/research/trackers/<folder>/rows.json` and `meta.json`; that folder's README has
+every field. Only rows with status `shown` are read, for the page and the download alike.
+
 ## Publish or refresh a topic
 
-1. Refresh the evidence CSV in `docs/research/<folder>/` (columns: `row_id`, `state`, `government`,
-   `gov_id`, `date`, `quote`, `evidence`, the topic's facet columns; `body`, and the outcome and
-   amount columns where the registry says so).
-2. Hand check a fresh seeded sample of that exact file (skill `accuracy-check`): is the quote in the
-   official record, and are the place, date and kind right? Look for private people's names too: the
-   name screen misses many. Fix a name in the CSV, then check the new file.
-3. Write `docs/research/<folder>/check.json` with `data_sha256` (`sha256sum` of the CSV), `read_at`,
-   `checked_at`, `seed`, `n`, `right` and `method` (plain words; it is shown on the page).
-   The floor is `TOPIC_MIN_SAMPLE` rows and `TOPIC_MIN_AGREEMENT`.
-4. `pnpm turbo build --filter=@gap-map/core && node projects/gap-map/scripts/topic-pages.mjs`. It
-   prints each topic as published or left out, with the reason. Commit the generated file.
-5. Any later change to the CSV, even one row, voids the check: go back to step 2.
+1. Refresh `rows.json` and `meta.json` with the trackers' own script. Both files are public, so they
+   must already be clean: no private person's name, email, phone or home address, and no row that
+   only reports a resident's comment.
+2. Hand check a fresh seeded sample of that exact `rows.json` (skill `accuracy-check`): 60 rows, or
+   every shown row when there are fewer. Is the quote in the official record, and are the place,
+   date, kind and outcome right? Look for private people's names: the name screen misses many.
+3. Record it in `meta.json` as `accuracy`, and set `publishable` to true:
 
-To take a topic down, delete its `check.json` and run step 4.
+   | Field                 | Meaning                                                                |
+   | --------------------- | ---------------------------------------------------------------------- |
+   | `data_sha256`         | `sha256sum rows.json`                                                  |
+   | `checked_at`, `seed`  | The day (YYYY-MM-DD) and the sample's seed                             |
+   | `n`, `right`          | Rows judged, and rows with every part right (95% needed)               |
+   | `private_names_found` | Must be 0                                                              |
+   | `checks`              | The parts judged, in plain words: `["the quote", "the date"]`          |
+   | `method`              | How the sample was drawn and judged, in plain words; shown on the page |
+
+   The page computes the 95% interval itself. `missed` is null or `{ "note": "<one sentence>" }`.
+
+4. `pnpm turbo build --filter=@gap-map/core && node projects/gap-map/scripts/topic-pages.mjs`. It
+   prints each topic as published or left out, with the reason, and notes: rows its guard dropped,
+   names it still had to mask, contact details to remove. A contact detail in a topic that would
+   publish stops the run. Fix every note in the source, then check again. Commit the generated file.
+5. Any later change to `rows.json`, even one row, voids the check: go back to step 2. CI runs the
+   script on every PR and fails when the committed file is not what it writes.
+
+To take a topic down, set `publishable` to false and run step 4.
 
 ## Add a topic
 
 One entry in `TOPICS`: the approval ruling's id (the principal approves each topic), the address, a
-plain first sentence, facets with a label for every code, and where we did and did not look. Then add
-it to the approved list in `core/src/__tests__/topics.test.ts`. No HTML.
+plain first sentence, the data folder and, if useful, a second filter (`facet`, a key of the rows'
+`detail`). Kinds, limits and coverage come from `meta.json`. Then add it to the approved list in
+`core/src/__tests__/topics.test.ts`. No HTML.
 
 ## Rules
 
 - Say what the record says, never an allegation. Counts are "found in the meetings we read", never
   "all". No figures or dates in the registry: the page counts them from the data.
-- Quotes go through `publicText` (names masked, emails and phone numbers removed). A kind whose
-  quote is a resident's own words goes in `withholdQuote`.
+- The guards in `topics.ts` (`publicText`, `contactDetail`, `isResidentComment`) are a second line,
+  not the fix.
 - Look at the page in a browser before publishing, at phone and desktop width.

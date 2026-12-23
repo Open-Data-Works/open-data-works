@@ -3,20 +3,25 @@ import {
   SITE_FOOTER_HTML,
   SITE_HEADER_HTML,
   SITE_HEAD_FONTS_HTML,
-  WITHHELD_QUOTE,
   facetCounts,
   filterTopicRows,
+  outcomeWords,
   parseTopicFilter,
   publishedTopics,
   stateName,
+  statedAmounts,
   topicAccuracy,
   topicCsv,
+  topicDetailKeys,
+  topicFacets,
   topicFilterQuery,
   topicNumbers,
   type PublishedTopic,
+  type TopicFacet,
   type TopicFilter,
   type TopicRow,
   type TopicsFile,
+  type TopicData,
   type TrackerTopic,
 } from "@gap-map/core";
 import topicsJson from "./data/topics.json";
@@ -98,7 +103,7 @@ export function topicList(published: readonly PublishedTopic[]): string {
     .map(({ topic, data }) => {
       const n = topicNumbers(data);
       return `<li><a href="${TOPICS_PATH}/${esc(topic.slug)}"><b>${esc(topic.title)}</b><span class="meta">${esc(
-        `${plural(n.items, "item")} in ${plural(n.governments, "government")}, as of ${day(data.check.read_at)}`,
+        `${plural(n.items, "item")} in ${plural(n.governments, "government")}, as of ${day(data.meta.as_of)}`,
       )}</span></a></li>`;
     })
     .join("")}</ul>`;
@@ -131,17 +136,17 @@ function filterForm(p: PublishedTopic, f: TopicFilter): string {
   const states = [...byState]
     .map(([code, n]) => ({ code, n, name: stateName(code) }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const facets = topic.facets.map((facet, i) => {
+  const facets = topicFacets(topic, data.meta).map((facet, i) => {
     const chosen = f.facets[i] ?? null;
     return `<label class="fld"><span>${esc(facet.label)}</span><select name="${esc(facet.key)}">${option("", "Any", chosen === null)}${facetCounts(
       data,
-      i,
+      facet,
     )
       .map((c) =>
         option(
-          c.code === "" ? BLANK_FACET : c.code,
-          `${facet.values[c.code] ?? c.code} (${fmt(c.items)})`,
-          c.code === chosen,
+          c.value || BLANK_FACET,
+          `${facet.words(c.value)} (${fmt(c.items)})`,
+          c.value === chosen,
         ),
       )
       .join("")}</select></label>`;
@@ -156,16 +161,10 @@ function filterForm(p: PublishedTopic, f: TopicFilter): string {
 ${facets.join("\n")}
 </div>
 <div class="actions"><button class="btn" type="submit">Show items</button>${
-    topicFilterQuery(topic, f) ? `<a href="${esc(path)}#items">Clear filters</a>` : ""
+    topicFilterQuery(p, f) ? `<a href="${esc(path)}#items">Clear filters</a>` : ""
   }</div>
 </form>`;
 }
-
-const OUTCOME_TEXT = {
-  passed: "Recorded outcome: passed",
-  failed: "Recorded outcome: failed",
-  other: "Recorded outcome: neither passed nor failed",
-} as const;
 
 function cut(quote: string): string {
   if (quote.length <= QUOTE_MAX) return quote;
@@ -173,30 +172,41 @@ function cut(quote: string): string {
   return `${quote.slice(0, at > QUOTE_MAX / 2 ? at : QUOTE_MAX)} …`;
 }
 
-function item(topic: TrackerTopic, r: TopicRow): string {
+function item(topic: TrackerTopic, data: TopicData, r: TopicRow): string {
+  const { categories, detail_labels } = data.meta;
   const place = `${r.government}, ${stateName(r.state)}`;
   const link = `${TOPICS_PATH}/${topic.slug}?id=${encodeURIComponent(r.id)}`;
-  const facets = topic.facets.map((f, i) => f.values[r.facets[i] ?? ""] ?? "").filter(Boolean);
+  const kind = categories[r.category] ?? r.category;
+  const tags = [kind, ...(topic.facet && r.detail[topic.facet] ? [r.detail[topic.facet]!] : [])];
+  // Many descriptions only repeat the kind; show one that says more.
+  const title = r.title.toLowerCase().includes(kind.toLowerCase()) ? "" : r.title;
+  const amounts = statedAmounts(r.amounts);
   const facts = [
-    r.outcome ? OUTCOME_TEXT[r.outcome] : topic.hasOutcome ? "No outcome recorded" : "",
-    r.amount ? `Amount stated: ${r.amount}` : "",
+    outcomeWords(r),
+    ...topicDetailKeys(data)
+      .filter((k) => k !== topic.facet && r.detail[k])
+      .map((k) => `${detail_labels[k]}: ${r.detail[k]}`),
+    amounts ? `Amount stated: ${amounts}` : "",
+    r.also.length
+      ? `Also at the meeting${r.also.length > 1 ? "s" : ""} of ${r.also.map(day).join("; ")}`
+      : "",
   ].filter(Boolean);
   return `<li class="rpt titem" id="${esc(r.id)}">
 <h3><a href="/g/${esc(r.gov_id)}">${esc(place)}</a></h3>
 <p class="sm"><time datetime="${esc(r.date)}">${esc(day(r.date))}</time>${r.body ? ` · ${esc(r.body)}` : ""}</p>
-<p class="tkind">${facets.map((t) => `<span class="tag t-none">${esc(t)}</span>`).join(" ")}</p>
-${r.quote === null ? `<p class="none">${esc(WITHHELD_QUOTE)}</p>` : `<blockquote>${esc(cut(r.quote))}</blockquote>`}
-${facts.length ? `<p class="sm">${esc(facts.join(" · "))}</p>` : ""}
+<p class="tkind">${tags.map((t) => `<span class="tag t-none">${esc(t)}</span>`).join(" ")}</p>
+${title ? `<p>${esc(title)}</p>\n` : ""}<blockquote>${esc(cut(r.quote))}</blockquote>
+<p class="sm">${esc(facts.join(" · "))}</p>
 <p class="tlinks"><a href="${esc(r.url)}" rel="noopener noreferrer" aria-label="Official record for ${esc(place)}, ${esc(day(r.date))}">Official record</a> <a href="${esc(link)}" aria-label="Link to item ${esc(r.id)}"><code>${esc(r.id)}</code></a></p>
 </li>`;
 }
 
-function pager(topic: TrackerTopic, f: TopicFilter, page: number, pages: number): string {
+function pager(p: PublishedTopic, f: TopicFilter, page: number, pages: number): string {
   if (pages < 2) return "";
-  const query = topicFilterQuery(topic, f);
+  const query = topicFilterQuery(p, f);
   const to = (n: number, label: string, rel: string) =>
     `<a class="btn sec" rel="${rel}" href="${esc(
-      `${TOPICS_PATH}/${topic.slug}?${query ? `${query}&` : ""}page=${n}#items`,
+      `${TOPICS_PATH}/${p.topic.slug}?${query ? `${query}&` : ""}page=${n}#items`,
     )}">${label}</a>`;
   return `<nav class="actions" aria-label="Pages of items">${page > 1 ? to(page - 1, "Newer items", "prev") : ""}<span>Page ${fmt(page)} of ${fmt(pages)}</span>${page < pages ? to(page + 1, "Older items", "next") : ""}</nav>`;
 }
@@ -204,20 +214,37 @@ function pager(topic: TrackerTopic, f: TopicFilter, page: number, pages: number)
 const bullets = (items: readonly string[]): string =>
   `<ul class="ol">${items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`;
 
+/** "Legistar, CivicClerk and eScribe". */
+const list = (words: readonly string[]): string =>
+  words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+
+function countsTable(data: TopicData, facet: TopicFacet): string {
+  return `<div class="tw"><table><caption class="sm">Items found in the meetings we read, by ${esc(facet.label.toLowerCase())}</caption><thead><tr><th scope="col">${esc(facet.label)}</th><th scope="col">Items</th><th scope="col">Governments</th></tr></thead><tbody>${facetCounts(
+    data,
+    facet,
+  )
+    .map(
+      (c) =>
+        `<tr><th scope="row">${esc(facet.words(c.value))}</th><td class="num">${fmt(c.items)}</td><td class="num">${fmt(c.governments)}</td></tr>`,
+    )
+    .join("")}</tbody></table></div>`;
+}
+
 export function renderTopicPage(p: PublishedTopic, params: URLSearchParams): string {
-  const { topic, data } = p;
-  const { check } = data;
+  const { topic, data, check } = p;
+  const { meta } = data;
+  const { searched } = meta;
   const path = `${TOPICS_PATH}/${topic.slug}`;
   const n = topicNumbers(data);
   const acc = topicAccuracy(check);
-  const f = parseTopicFilter(topic, params);
-  const query = topicFilterQuery(topic, f);
-  const rows = filterTopicRows(topic, data.rows, f);
+  const f = parseTopicFilter(p, params);
+  const query = topicFilterQuery(p, f);
+  const rows = filterTopicRows(p, f);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const asked = Number(params.get("page") ?? "1");
   const page = Number.isInteger(asked) ? Math.min(pages, Math.max(1, asked)) : 1;
   const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const first = topic.facets[0];
+  const facets = topicFacets(topic, meta);
   const report = f.id ? `${ORIGIN}${path}?id=${encodeURIComponent(f.id)}` : `${ORIGIN}${path}`;
   const stat = (value: string, label: string) =>
     `<div class="stat"><b>${esc(value)}</b><span>${esc(label)}</span></div>`;
@@ -234,12 +261,16 @@ ${stat(fmt(n.governments), "governments with an item")}
 ${stat(fmt(n.states), n.states === 1 ? "state" : "states")}
 ${stat(`${acc.pct}%`, `right in our hand check of ${fmt(check.n)}`)}
 </div>
-<p class="sm">As of ${esc(day(check.read_at))}. Meetings from ${esc(day(n.first))} to ${esc(day(n.last))}.${
+<p class="sm">As of ${esc(day(meta.as_of))}. Meetings from ${esc(day(n.first))} to ${esc(day(n.last))}.${
       n.upcoming
         ? ` ${plural(n.upcoming, "item is", "items are")} on the agenda of a meeting that was still to come.`
         : ""
-    } One matter can appear at several meetings and is counted each time.</p>
-<p>${esc(topic.lean)} See <a href="#where">where we looked</a>.</p>
+    }${
+      data.matters < n.items
+        ? ` The items are about ${plural(data.matters, "matter")}: one matter can come up at several meetings.`
+        : ""
+    }</p>
+<p>We read ${esc(list(searched.platforms))}, the meeting portals of ${fmt(searched.governments)} governments, mostly larger places. See <a href="#where">where we looked</a>.</p>
 <nav class="toc" aria-label="On this page"><a href="#items">Items</a> · <a href="#kinds">Counts</a> · <a href="#where">Where we looked</a> · <a href="#accuracy">Accuracy</a> · <a href="#download">Download</a> · <a href="#cite">Cite</a></nav>
 
 <h2 id="items">Items</h2>
@@ -253,32 +284,26 @@ ${filterForm(p, f)}
     }</p>
 ${
   rows.length
-    ? `<ul class="rpts">${shown.map((r) => item(topic, r)).join("\n")}</ul>
-${pager(topic, f, page, pages)}`
+    ? `<ul class="rpts">${shown.map((r) => item(topic, data, r)).join("\n")}</ul>
+${pager(p, f, page, pages)}`
     : `<p class="none">Nothing we found matches. That does not mean nothing happened there: we may not read that government's meetings. See <a href="#where">where we looked</a>.</p>`
 }
 
 <h2 id="kinds">Counts</h2>
-<div class="tw"><table><caption class="sm">Items found in the meetings we read, by ${esc(first.label.toLowerCase())}</caption><thead><tr><th scope="col">${esc(first.label)}</th><th scope="col">Items</th><th scope="col">Governments</th></tr></thead><tbody>${facetCounts(
-      data,
-      0,
-    )
-      .map(
-        (c) =>
-          `<tr><th scope="row">${esc(first.values[c.code] ?? c.code)}</th><td class="num">${fmt(c.items)}</td><td class="num">${fmt(c.governments)}</td></tr>`,
-      )
-      .join("")}</tbody></table></div>
-
+${facets.map((x) => countsTable(data, x)).join("\n")}
+${facets.length > 1 ? `<p class="sm">An item that names more than one is counted under each.</p>\n` : ""}
 <h2 id="where">Where we looked</h2>
-<p>${esc(topic.looked)}</p>
+<p>${esc(meta.definition)}</p>
+<p>We searched ${fmt(searched.items)} agenda items from ${fmt(searched.governments)} governments in ${fmt(searched.states)} states, home to ${fmt(searched.population)} people. Their meetings are on ${esc(list(searched.platforms))}.</p>
 <h3>Where we did not look</h3>
-${bullets(topic.notLooked)}
+<p>Governments that publish their meetings anywhere else, such as on their own website. Most small towns are in this group.${meta.missed ? ` ${esc(meta.missed)}` : ""}</p>
 <h3>Read this before you use it</h3>
-${bullets(topic.caveats)}
-<p>We replace private people's names that our screen finds with “[name withheld]”. If you see one it missed, please <a href="/contact">tell us</a> which item.</p>
+${bullets(meta.limits)}
+<p>If you see a private person's name that we missed, please <a href="/contact">tell us</a> which item.</p>
 
 <h2 id="accuracy">Accuracy</h2>
-<p>${fmt(check.right)} of ${fmt(check.n)} items we checked by hand agreed with the official record (${acc.pct}%). The 95% interval is ${acc.low}% to ${acc.high}%.</p>
+<p>${fmt(check.right)} of ${fmt(check.n)} items we checked by hand were right in every part (${acc.pct}%). The 95% interval is ${acc.low}% to ${acc.high}%.</p>
+<p>For each one we compared these with the official record: ${esc(list(check.checks))}.</p>
 <p class="sm">Checked ${esc(day(check.checked_at))}, seed ${check.seed}. ${esc(check.method)}</p>
 <p class="sm">Data file sha256: <code>${esc(data.data_sha256)}</code></p>
 
@@ -287,7 +312,7 @@ ${bullets(topic.caveats)}
 <p class="sm">Free to reuse under <a href="/data#license">CC BY 4.0</a>.</p>
 
 <h2 id="cite">Cite</h2>
-<p>Open Data Works, “${esc(topic.title)}”, data as of ${esc(day(check.read_at))}, ${ORIGIN}${esc(path)}. CC BY 4.0.</p>
+<p>Open Data Works, “${esc(topic.title)}”, data as of ${esc(day(meta.as_of))}, ${ORIGIN}${esc(path)}. CC BY 4.0.</p>
 <p>To cite one item, use the link on its id, and cite the official record beside it.</p>
 
 <h2 id="report">Report a problem</h2>
@@ -328,11 +353,11 @@ export function serveTopics(
     new Response(request.method === "HEAD" ? null : body, { headers: { ...HEADERS, ...headers } });
   if (!p) return send(renderTopicsIndex(published), { "Content-Type": "text/html; charset=utf-8" });
   if (match?.[2]) {
-    const f = parseTopicFilter(p.topic, url.searchParams);
-    const part = topicFilterQuery(p.topic, f) ? "-filtered" : "";
-    return send(topicCsv(p.topic, filterTopicRows(p.topic, p.data.rows, f)), {
+    const f = parseTopicFilter(p, url.searchParams);
+    const part = topicFilterQuery(p, f) ? "-filtered" : "";
+    return send(topicCsv(p.data, filterTopicRows(p, f)), {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="odw-${p.topic.slug}-${p.data.check.read_at}${part}.csv"`,
+      "Content-Disposition": `attachment; filename="odw-${p.topic.slug}-${p.data.meta.as_of}${part}.csv"`,
       "Access-Control-Allow-Origin": "*",
     });
   }

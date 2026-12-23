@@ -1,40 +1,32 @@
 // The public topic trackers (/topics): one registry of topics, the reader that shapes a topic's
-// evidence CSV into public rows, and the gate that decides whether a topic is published. The site
-// worker renders whatever passes (workers/site/src/topics-page.ts); topic five is one entry here.
+// data (docs/research/trackers/<folder>/rows.json and meta.json, format in that folder's README)
+// into public rows, and the gate that decides whether a topic is published. The site worker renders
+// whatever passes (workers/site/src/topics-page.ts); topic five is one entry here.
 //
 // A topic is public only when (Desk ruling odw-tracker-pages-2026-12-23):
 //   1. it has a TOPICS entry, which names the principal's approval;
-//   2. its folder in docs/research holds a check.json that passes TOPIC_MIN_SAMPLE and
-//      TOPIC_MIN_AGREEMENT; and
-//   3. that check was made on the exact data file now in the folder (same sha256).
+//   2. its meta.json says `publishable`; and
+//   3. the hand check in its meta.json was made on the exact rows.json now in the folder (same
+//      sha256), judged TOPIC_MIN_SAMPLE rows (or every shown row), found TOPIC_MIN_AGREEMENT of
+//      them right and found no private person's name.
 // scripts/topic-pages.mjs writes only such topics into the site's bundle, and the site asks the
 // same gate again before it serves one, so an unchecked topic is never deployed or rendered.
 //
 // Wording (docs/CONTENT-POLICY.md): what the record says, never an allegation; counts are "found in
-// the meetings we read", never "all"; no private person's name, email address or phone number.
+// the meetings we read", never "all"; no private person's name, email, phone or home address.
 import { stateName, displayName, rowsToCsv, type Row } from "./public-site.js";
 import { NAME_SCREEN_VERSION, screenTitle } from "./name-screen.js";
 import { sha256Hex } from "./sources.js";
-import { csvRecords } from "./trust-evidence.js";
 import { wilson } from "./trust.js";
 
 /** The floor a topic's hand check must clear (the standing 95% on at least 60 judged rows). */
 export const TOPIC_MIN_SAMPLE = 60;
 export const TOPIC_MIN_AGREEMENT = 0.95;
 
-/** The check's file name in each topic's folder. */
-export const TOPIC_CHECK_FILE = "check.json";
-
-/** One way to sort a topic's rows: a coded column of the evidence file and the words for each code. */
-export interface TopicFacet {
-  /** The query-string name and the CSV column of the download. */
-  key: string;
-  /** The evidence file's column. */
-  column: string;
-  label: string;
-  /** Every code the column may hold; a code not listed here fails the build. "" is a blank cell. */
-  values: Readonly<Record<string, string>>;
-}
+export const TOPIC_ROWS_FILE = "rows.json";
+export const TOPIC_META_FILE = "meta.json";
+const ROWS_FORMAT = "odw-tracker-rows/1";
+const META_FORMAT = "odw-tracker-meta/1";
 
 export interface TrackerTopic {
   id: string;
@@ -45,246 +37,97 @@ export interface TrackerTopic {
   summary: string;
   /** The Desk ruling in which the principal approved publishing this topic. */
   approval: string;
-  /** Folder and evidence file under docs/research. */
+  /** Folder under docs/research/trackers. */
   folder: string;
-  file: string;
-  /** The first facet is the one the page counts in a table; each is a filter. */
-  facets: readonly [TopicFacet, ...TopicFacet[]];
-  /** The evidence file's column with the money an item states, when it has one. */
-  amountColumn: string | null;
-  /** The file records what the portal says happened (its `outcome` column). */
-  hasOutcome: boolean;
-  /** One sentence beside the headline numbers: what they lean toward. */
-  lean: string;
-  looked: string;
-  notLooked: readonly string[];
-  caveats: readonly string[];
-  /** Codes of the first facet whose quote is a resident's own words: never shown. */
-  withholdQuote: readonly string[];
+  /**
+   * A second filter and count beside the kind of item: a key of the rows' `detail`, whose values
+   * are plain labels (several are joined by "; "). Its words come from the data's detail_labels.
+   */
+  facet: string | null;
 }
 
 const APPROVAL = "odw-tracker-pages-2026-12-23";
-const LOOKED =
-  "Agendas and meeting records that local governments publish on three meeting portals we can read: Legistar, CivicClerk and eScribe.";
-const LEAN =
-  "We read three meeting portals. Larger places use them more, so most small towns are missing.";
-const NOT_ELSEWHERE =
-  "Governments that publish their meetings anywhere else, such as AgendaCenter or their own website. Most small towns are in this group, so this list leans toward larger places.";
-const NOT_ATTACHMENTS =
-  "Most attachments. An item whose title does not name the subject can be missing.";
-const ON_AGENDA =
-  "An item on an agenda was not necessarily approved. The official record says what happened.";
 
 export const TOPICS: readonly TrackerTopic[] = [
   {
-    id: "datacenter",
+    id: "data-centers",
     slug: "data-centers",
     title: "Data centers in local government records",
     summary:
-      "This is a list of local government agenda items and records about data centers: zoning rules, moratoriums, and named projects.",
+      "This is a list of local government agenda items about data centers: zoning rules, moratoriums, and named projects.",
     approval: APPROVAL,
-    folder: "datacenter-pilot",
-    file: "datacenter_evidence.csv",
-    facets: [
-      {
-        key: "kind",
-        column: "cls",
-        label: "Kind of item",
-        values: {
-          rules: "Zoning or siting rules",
-          moratorium_proposed: "Moratorium on the agenda or proposed",
-          moratorium_adopted: "Moratorium adopted or extended",
-          in_progress: "Named project, no final decision recorded",
-          approved: "Named project approved",
-          rejected: "Named project rejected",
-          withdrawn: "Named project withdrawn",
-          secrecy: "Project under a code name or in a closed session",
-          rule_nda: "Rule on non-disclosure agreements",
-          asked_only: "Resident request or brief mention",
-          public_comment: "Public comment",
-        },
-      },
-    ],
-    amountColumn: null,
-    hasOutcome: false,
-    lean: LEAN,
-    looked: LOOKED,
-    notLooked: [
-      NOT_ELSEWHERE,
-      "Projects that a record names only by a company or code name we do not know.",
-      "Every result on busy portals: some portal searches return a limited number of results.",
-    ],
-    caveats: [
-      ON_AGENDA,
-      "Where a record holds a resident's own words, we link to it and do not repeat them.",
-    ],
-    withholdQuote: ["asked_only", "public_comment"],
+    folder: "data-centers",
+    facet: null,
   },
   {
-    id: "tax_incentives",
+    id: "tax-incentives",
     slug: "tax-breaks",
     title: "Local tax breaks and incentive deals",
     summary:
       "This is a list of local government agenda items about tax breaks and other incentives for businesses and development.",
     approval: APPROVAL,
-    folder: "tax-incentives-pilot",
-    file: "evidence.csv",
-    facets: [
-      {
-        key: "kind",
-        column: "instrument",
-        label: "Kind of incentive",
-        values: {
-          tif: "Tax increment financing or reinvestment district",
-          grant_or_agreement: "Grant or incentive agreement",
-          abatement: "Tax abatement",
-          ch380_381: "Texas Chapter 380 or 381 agreement",
-          pilot: "Payment or fee in lieu of tax",
-          cra_exemption: "Ohio Community Reinvestment Area exemption",
-          enterprise_zone: "Enterprise zone",
-          revenue_bond: "Revenue bonds",
-          nmtc: "New Markets Tax Credit",
-          "": "Kind not stated in the item",
-        },
-      },
-      {
-        key: "action",
-        column: "cls",
-        label: "What the item does",
-        values: {
-          deal: "A specific deal",
-          district: "A district created or changed",
-          policy: "Incentive policy",
-          policy_nda: "Rule on non-disclosure agreements",
-          terminated: "A deal or district ended",
-          secrecy: "Project under a code name or in a closed session",
-          secrecy_terminated: "Ended, project under a code name",
-        },
-      },
-    ],
-    amountColumn: "amount_stated",
-    hasOutcome: true,
-    lean: LEAN,
-    looked: LOOKED,
-    notLooked: [NOT_ELSEWHERE, NOT_ATTACHMENTS],
-    caveats: [
-      ON_AGENDA,
-      "Amounts are what an item states. They mix caps, estimates and awards, so do not add them up.",
-      "States differ in how they name incentives, which affects what a search finds. Do not compare states as rates.",
-    ],
-    withholdQuote: [],
+    folder: "tax-incentives",
+    facet: "instrument",
   },
   {
-    id: "opioid_settlements",
+    id: "opioid-settlements",
     slug: "opioid-settlement-money",
     title: "Opioid settlement money in local meetings",
     summary:
       "This is a list of local government agenda items about opioid settlement money: joining settlements, planning for the money and spending it.",
     approval: APPROVAL,
-    folder: "opioid-settlements-pilot",
-    file: "evidence.csv",
-    facets: [
-      {
-        key: "kind",
-        column: "cls",
-        label: "Kind of item",
-        values: {
-          allocation: "Spending decision",
-          participation: "Joining a settlement",
-          plan: "Spending plan, program or rule",
-          committee: "Advisory committee",
-          report: "Report",
-          funds_in: "Grant applied for or accepted",
-          litigation: "Closed session on the lawsuits",
-          fund_transfer: "Transfer out of a settlement fund",
-        },
-      },
-    ],
-    amountColumn: "amount_stated",
-    hasOutcome: true,
-    lean: LEAN,
-    looked: LOOKED,
-    notLooked: [
-      NOT_ELSEWHERE,
-      NOT_ATTACHMENTS,
-      "Items about opioids that do not say the money comes from a settlement.",
-    ],
-    caveats: [
-      ON_AGENDA,
-      "Amounts are what an item states, such as a contract's total. They are not audited and are not money paid.",
-    ],
-    withholdQuote: [],
+    folder: "opioid-settlements",
+    facet: null,
   },
   {
-    id: "surveillance_tech",
+    id: "surveillance-technology",
     slug: "police-surveillance-technology",
     title: "Police surveillance technology in local meetings",
     summary:
       "This is a list of local government agenda items about police surveillance technology, such as license plate readers, drones and facial recognition.",
     approval: APPROVAL,
-    folder: "surveillance-tech-pilot",
-    file: "evidence.csv",
-    facets: [
-      {
-        key: "kind",
-        column: "tech",
-        label: "Technology",
-        values: {
-          alpr: "License plate readers",
-          drone: "Drones",
-          surveillance_general: "Surveillance ordinances and oversight",
-          rtcc_analytics: "Real-time centers and analytics",
-          multiple: "Several technologies",
-          facial_recognition: "Facial recognition",
-          gunshot: "Gunshot detection",
-        },
-      },
-      {
-        key: "action",
-        column: "cls",
-        label: "What the item does",
-        values: {
-          contract_new: "New contract or purchase",
-          contract_renewal: "Contract renewal or change",
-          funding_grant: "Grant or other funding",
-          policy_rules: "Use policy or rules",
-          oversight_review: "Oversight report or review",
-          data_sharing: "Agreement to share data or equipment",
-          ban_or_end: "Proposal to ban, end or defund",
-          discussion: "Discussion or presentation",
-          other_resolution: "Other resolution",
-        },
-      },
-    ],
-    amountColumn: "amount",
-    hasOutcome: true,
-    lean: LEAN,
-    looked: LOOKED,
-    notLooked: [
-      NOT_ELSEWHERE,
-      NOT_ATTACHMENTS,
-      "Body cameras, ordinary security cameras, counter-drone systems and parking-only plate readers: we left these out.",
-    ],
-    caveats: [ON_AGENDA, "Amounts are what an item states, not money paid."],
-    withholdQuote: [],
+    folder: "surveillance-technology",
+    facet: "technology",
   },
 ];
 
-// ── The check and the published file ─────────────────────────────────────────────────────────
+// ── The data files and the published file ────────────────────────────────────────────────────
 
-/** docs/research/<folder>/check.json: the hand check of one exact data file. */
+/** meta.json's `accuracy`: the hand check of one exact rows.json. */
 export interface TopicCheck {
-  /** sha256 of the evidence CSV the sample was drawn from. */
+  /** sha256 of the rows.json the sample was drawn from. */
   data_sha256: string;
-  /** The day the meetings were last read into the file (YYYY-MM-DD): the page's "as of" date. */
-  read_at: string;
   checked_at: string;
   seed: number;
-  /** Rows judged against the official record, and those that agreed with it. */
+  /** Shown rows judged against the official record, and those with every part right. */
   n: number;
   right: number;
-  /** How the sample was drawn and judged, in plain words. */
+  /** Private people's names seen in the judged rows; one is enough to keep the topic out. */
+  private_names_found: number;
+  /** The parts judged, in plain words ("the quote", "the date", ...); shown on the page. */
+  checks: string[];
+  /** How the sample was drawn and judged, in plain words; shown on the page. */
   method: string;
+}
+
+/** What the page needs from meta.json. */
+export interface TopicMeta {
+  publishable: boolean;
+  as_of: string;
+  definition: string;
+  searched: {
+    items: number;
+    governments: number;
+    states: number;
+    population: number;
+    platforms: string[];
+  };
+  categories: Record<string, string>;
+  detail_labels: Record<string, string>;
+  /** What the search is estimated to miss, in one plain sentence (`missed.note`). */
+  missed: string | null;
+  limits: string[];
+  check: TopicCheck | null;
 }
 
 export interface TopicRow {
@@ -293,20 +136,36 @@ export interface TopicRow {
   gov_id: string;
   government: string;
   date: string;
+  /** Other meetings that took the matter up. */
+  also: string[];
   body: string | null;
-  /** The codes of the topic's facets, in the registry's order. */
-  facets: string[];
+  /** A key of the meta file's categories. */
+  category: string;
+  /** Our short description. */
+  title: string;
+  detail: Record<string, string>;
+  /** How the portal marked the vote. It can be a vote on a motion ("Table"), not on the item. */
   outcome: "passed" | "failed" | "other" | null;
-  amount: string | null;
-  /** The record's own words, screened (publicText); null when withheld. */
-  quote: string | null;
+  /** The record's own word, which can differ from the mark, or stand without one. */
+  outcome_text: string | null;
+  amounts: number[];
+  /** The record's own words, screened (publicText). */
+  quote: string;
   url: string;
+  /** The file the quote was found in (null when its address is not recorded), and the hash of the
+   * copy we stored. */
+  source_url: string | null;
+  source_sha256: string;
 }
 
 export interface TopicData {
   id: string;
   data_sha256: string;
-  check: TopicCheck;
+  meta: TopicMeta;
+  /** Shown rows in the checked file, before this module's own guard left any out. */
+  file_rows: number;
+  /** Different matters among `rows`. */
+  matters: number;
   rows: TopicRow[];
 }
 
@@ -326,53 +185,113 @@ const isDay = (v: unknown): v is string =>
   !Number.isNaN(Date.parse(v)) &&
   new Date(v).toISOString().startsWith(v);
 const isCount = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
+const isText = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
+const isTexts = (v: unknown): v is string[] => Array.isArray(v) && v.every(isText);
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const isLabels = (v: unknown): v is Record<string, string> =>
+  isObject(v) && Object.values(v).every(isText);
 
-/** Reads check.json; throws with the field to fix when it is not what the gate needs. */
-export function parseTopicCheck(json: string, where = TOPIC_CHECK_FILE): TopicCheck {
-  const bad = (what: string) => new TopicDataError(`${where}: ${what}`);
+function readJson(text: string, where: string): Record<string, unknown> {
   let raw: unknown;
   try {
-    raw = JSON.parse(json);
+    raw = JSON.parse(text);
   } catch {
-    throw bad("not valid JSON");
+    throw new TopicDataError(`${where}: not valid JSON`);
   }
-  if (typeof raw !== "object" || raw === null) throw bad("expected an object");
-  const { data_sha256, read_at, checked_at, seed, n, right, method } = raw as Record<
-    string,
-    unknown
-  >;
+  if (!isObject(raw)) throw new TopicDataError(`${where}: expected an object`);
+  return raw;
+}
+
+/** Reads meta.json's `accuracy`; throws with the field to fix when the gate could not use it. */
+export function parseTopicCheck(raw: unknown, where = `${TOPIC_META_FILE} accuracy`): TopicCheck {
+  const bad = (what: string) => new TopicDataError(`${where}: ${what}`);
+  if (!isObject(raw)) throw bad("expected an object");
+  const { data_sha256, checked_at, seed, n, right, private_names_found, checks, method } = raw;
   if (typeof data_sha256 !== "string" || !SHA256_RE.test(data_sha256))
-    throw bad("data_sha256 must be the 64-character sha256 of the checked file");
-  if (!isDay(read_at)) throw bad("read_at must be YYYY-MM-DD");
+    throw bad(`data_sha256 must be the 64-character sha256 of the checked ${TOPIC_ROWS_FILE}`);
   if (!isDay(checked_at)) throw bad("checked_at must be YYYY-MM-DD");
   if (!isCount(seed)) throw bad("seed must be a whole number");
   if (!isCount(n) || !isCount(right) || right > n)
     throw bad("n and right must be whole numbers with right <= n");
-  if (typeof method !== "string" || method.trim() === "") throw bad("method is required");
-  return { data_sha256, read_at, checked_at, seed, n, right, method: method.trim() };
+  if (!isCount(private_names_found)) throw bad("private_names_found must be a whole number");
+  if (!isTexts(checks) || !checks.length) throw bad("checks must list the parts judged");
+  if (!isText(method)) throw bad("method is required");
+  return { data_sha256, checked_at, seed, n, right, private_names_found, checks, method };
+}
+
+/** Reads a topic's meta.json; throws with the field to fix. */
+export function parseTopicMeta(
+  topic: TrackerTopic,
+  text: string,
+): TopicMeta & { shown_rows: number } {
+  const where = `${topic.folder}/${TOPIC_META_FILE}`;
+  const raw = readJson(text, where);
+  const bad = (what: string) => new TopicDataError(`${where}: ${what}`);
+  if (raw["format"] !== META_FORMAT) throw bad(`format must be ${META_FORMAT}`);
+  if (raw["topic"] !== topic.folder) throw bad(`topic must be ${topic.folder}`);
+  const { publishable, as_of, definition, searched, categories, detail_labels, limits } = raw;
+  if (typeof publishable !== "boolean") throw bad("publishable must be true or false");
+  if (!isDay(as_of)) throw bad("as_of must be YYYY-MM-DD");
+  if (!isText(definition)) throw bad("definition is required");
+  if (!isObject(searched)) throw bad("searched is required");
+  const { items, governments, states, population, platforms } = searched;
+  if (!isCount(items) || !isCount(governments) || !isCount(states) || !isCount(population))
+    throw bad("searched needs items, governments, states and population as whole numbers");
+  if (!isTexts(platforms) || !platforms.length) throw bad("searched.platforms is required");
+  if (!isLabels(categories)) throw bad("categories must map each key to its words");
+  if (!isLabels(detail_labels)) throw bad("detail_labels must map each key to its words");
+  if (topic.facet && !Object.hasOwn(detail_labels, topic.facet))
+    throw bad(`detail_labels has no "${topic.facet}", which this topic filters by`);
+  if (!isTexts(limits) || !limits.length) throw bad("limits is required");
+  const counts = raw["counts"];
+  if (!isObject(counts) || !isCount(counts["rows"])) throw bad("counts.rows is required");
+  const missed = raw["missed"] ?? null;
+  if (missed !== null && !(isObject(missed) && isText(missed["note"])))
+    throw bad("missed must be null or hold a plain sentence in note");
+  const accuracy = raw["accuracy"] ?? null;
+  return {
+    publishable,
+    as_of,
+    definition,
+    searched: { items, governments, states, population, platforms },
+    categories,
+    detail_labels,
+    missed: missed === null ? null : (missed["note"] as string),
+    limits,
+    check: accuracy === null ? null : parseTopicCheck(accuracy, `${where} accuracy`),
+    shown_rows: counts["rows"],
+  };
 }
 
 /** Why a topic is not published, or null when it is. Every surface asks this and nothing else. */
 export function topicBlocker(
   topic: TrackerTopic | undefined,
-  data: { data_sha256: string; check: TopicCheck | null; rows: number } | undefined,
+  data: Pick<TopicData, "data_sha256" | "file_rows"> & {
+    meta: Pick<TopicMeta, "publishable" | "check">;
+  },
 ): string | null {
   if (!topic) return "not in the registry";
   if (!topic.approval) return "no approval recorded";
-  if (!data || data.rows === 0) return "no data";
-  const { check } = data;
-  if (!check) return `no ${TOPIC_CHECK_FILE}`;
+  if (data.file_rows < 1) return "no rows to show";
+  if (!data.meta.publishable) return "its meta file says not publishable";
+  const { check } = data.meta;
+  if (!check) return "no hand check recorded";
   if (check.data_sha256 !== data.data_sha256) return "the check was made on another data file";
-  if (check.n < TOPIC_MIN_SAMPLE)
-    return `only ${check.n} rows checked (${TOPIC_MIN_SAMPLE} needed)`;
+  if (check.n > data.file_rows) return "the check judged more rows than the file shows";
+  const needed = Math.min(TOPIC_MIN_SAMPLE, data.file_rows);
+  if (check.n < needed) return `only ${check.n} rows checked (${needed} needed)`;
   if (check.right > check.n || check.right / check.n < TOPIC_MIN_AGREEMENT)
     return `${check.right} of ${check.n} right (${TOPIC_MIN_AGREEMENT * 100}% needed)`;
+  if (check.private_names_found !== 0)
+    return `the check found ${check.private_names_found} private names`;
   return null;
 }
 
 export interface PublishedTopic {
   topic: TrackerTopic;
   data: TopicData;
+  check: TopicCheck;
 }
 
 /** The topics a visitor may see, in registry order. */
@@ -382,29 +301,58 @@ export function publishedTopics(
 ): PublishedTopic[] {
   return registry.flatMap((topic) => {
     const data = file.topics.find((t) => t.id === topic.id);
-    if (!data || topicBlocker(topic, { ...data, rows: data.rows.length }) !== null) return [];
-    return [{ topic, data }];
+    const check = data?.meta.check;
+    if (!data?.rows.length || !check || topicBlocker(topic, data) !== null) return [];
+    return [{ topic, data, check }];
   });
 }
 
-// ── Shaping an evidence file ─────────────────────────────────────────────────────────────────
+// ── The pages' own privacy guard ─────────────────────────────────────────────────────────────
 
-const EMAIL_RE = /[^\s<>()[\]"',;:]+@[^\s<>()[\]"',;]*/g;
-const PHONE_RE = /(?<![\d-])(?:\+?1[-. ]?)?(?:\(\d{3}\)\s?|\d{3}[-. ])\d{3}[-. ]\d{4}(?!\d|-\d)/g;
+const EMAIL_RE = /[\w.%+-]*[A-Za-z][\w.%+-]*@(?!\s?\$)/;
+// North American numbers only: an area code or exchange never starts with 0 or 1, account codes do.
+const PHONE_RE =
+  /(?<![\d-])(?:\+?1[-. ]?)?(?:\([2-9]\d{2}\)\s?|[2-9]\d{2}[-–. ])[2-9]\d{2}[-–. ]\d{4}(?!\d|-\d)/;
+// A street address is normal in an agenda (a project's site). It is a person's only when the words
+// before it say someone lives there, or when it follows a withheld name.
+const HOME_ADDRESS_RE =
+  /(?:\b(?:resid(?:es|ing) (?:at|on)|resident (?:of|at)|liv(?:es?|ing) (?:at|on)|home address)\b[^.;]{0,20}|\[(?:name withheld|name removed|resident)\][\s,(–-]*(?:of |at )?)\b\d{1,6} (?:[NSEW]\.? )?(?:[A-Z]\w+|\d+(?:st|nd|rd|th))(?: \w+){0,3} (?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ln|Lane|Ct|Court|Blvd|Boulevard|Way|Cir|Circle|Pl|Place|Ter|Terrace|Pkwy|Parkway|Trail|Highway|Hwy)\b/i;
+
+/** What contact detail a text holds, or null. The source must be fixed: it is public too. */
+export function contactDetail(text: string): string | null {
+  if (EMAIL_RE.test(text)) return "an email address";
+  if (PHONE_RE.test(text)) return "a phone number";
+  if (HOME_ADDRESS_RE.test(text)) return "a person's street address";
+  return null;
+}
+
+// Minutes, letters and slots that only report what a resident said or will say. Such a row is left
+// out whole; an item titled "Public comment on the ordinance" is the government's own and stays.
+const RESIDENT_WORDS_RE =
+  /\bresident ?#\d|\[resident\]|\bhear from an? (?:citizen|resident)\b|\bwe the people\b|\bregards,|\bcorrespondence #\d|\b(?:residents?|speakers?|citizens?|commenters?|members? of the public)\b[^.;]{0,80}\b(?<!\bas )(?:spoke|expressed|asked|requested|advocated|commented|urged|opposed|said|stated|voiced|shared)\b(?! by\b)|\bexpressed (?:that|support|opposition|concerns?)\b/i;
+// The same, from our own description of the row.
+const RESIDENT_TITLE_RE =
+  /^public (?:asks|comment (?:opposing|against|supporting|from))\b|\b(?:raised|stated) in public comment\b|^(?:residents?|citizens?) (?:spoke|asked)\b/i;
+
+const foldMarks = (t: string): string =>
+  t
+    .replace(/\s+/g, " ")
+    .replace(/\[name removed\]/gi, "[name withheld]")
+    .trim();
+
+/** True when the record only reports a resident's own comment or request. */
+export const isResidentComment = (quote: string, title = ""): boolean =>
+  RESIDENT_WORDS_RE.test(quote) || RESIDENT_TITLE_RE.test(title);
 
 /**
- * The record's words as we may show them: spaces folded, email addresses and phone numbers
- * removed, and every name the private-name screen flags masked. The screen misses names, so a
- * topic's hand check looks for them too (.claude/skills/topic-pages).
+ * The record's words as we may show them: spaces folded and every name the private-name screen
+ * flags masked. A second line only: the data file is public too and must already be clean, and the
+ * screen misses names, so a topic's hand check looks for them (.claude/skills/topic-pages).
+ * The source marks a removed name in two ways; the page explains one, so both read the same.
  */
 export function publicText(text: string): string {
-  const plain = text
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(EMAIL_RE, "[email removed]")
-    .replace(PHONE_RE, "[phone removed]");
   // Masking one name can bring a neighbour into view, so screen until nothing more is found.
-  let out = plain;
+  let out = foldMarks(text);
   for (let i = 0; i < 5; i++) {
     const s = screenTitle(out);
     if (!s.flagged || s.masked === out) return out;
@@ -413,103 +361,193 @@ export function publicText(text: string): string {
   return out;
 }
 
-/** "49500.00" and "$290,000," as "$49,500" and "$290,000"; several amounts stay separate. */
-export function statedAmount(raw: string | undefined): string | null {
-  const parts = (raw ?? "")
-    .split(";")
-    .map((p) => p.trim().replace(/[,.]+$/, ""))
-    .filter(Boolean)
-    .map((p) => {
-      if (!/^\d+(\.\d+)?$/.test(p)) return p;
-      const cents = Number(p) % 1 !== 0;
-      return `$${Number(p).toLocaleString("en-US", {
-        minimumFractionDigits: cents ? 2 : 0,
-        maximumFractionDigits: 2,
-      })}`;
-    });
-  return parts.length ? [...new Set(parts)].join("; ") : null;
-}
+// ── Shaping a data file ──────────────────────────────────────────────────────────────────────
 
 const OUTCOMES = ["passed", "failed", "other"] as const;
+const isWebAddress = (v: unknown): v is string =>
+  typeof v === "string" && /^https?:\/\/[^\s/]+\S*$/.test(v);
 
-/** One evidence CSV as public rows, newest first. Throws on anything the page could not show. */
-export function shapeTopicRows(topic: TrackerTopic, csv: string): TopicRow[] {
+export interface ShapedTopic {
+  rows: TopicRow[];
+  file_rows: number;
+  matters: number;
+  /** Ids this module's guard left out: they only report a resident's words. */
+  resident: string[];
+  /** Contact details in the file, as "id: what": the topic must not be built. */
+  contacts: string[];
+  /** Ids where the name screen still found something to mask. */
+  masked: string[];
+}
+
+/** rows.json as public rows, newest first. Throws on anything the page could not show. */
+export function shapeTopicRows(
+  topic: TrackerTopic,
+  meta: Pick<TopicMeta, "as_of" | "categories" | "detail_labels">,
+  text: string,
+): ShapedTopic {
+  const where = `${topic.folder}/${TOPIC_ROWS_FILE}`;
+  const raw = readJson(text, where);
+  if (raw["format"] !== ROWS_FORMAT)
+    throw new TopicDataError(`${where}: format must be ${ROWS_FORMAT}`);
+  if (raw["topic"] !== topic.folder)
+    throw new TopicDataError(`${where}: topic must be ${topic.folder}`);
+  if (raw["as_of"] !== meta.as_of)
+    throw new TopicDataError(`${where}: as_of differs from ${TOPIC_META_FILE}`);
+  const list = raw["rows"];
+  if (!Array.isArray(list)) throw new TopicDataError(`${where}: rows is required`);
+
   const seen = new Set<string>();
-  const rows = csvRecords(csv).map((r, i): TopicRow => {
-    const cell = (k: string) => (r[k] ?? "").trim();
-    const fail = (what: string) => new TopicDataError(`${topic.file} row ${i + 2}: ${what}`);
-    const id = cell("row_id");
-    if (!/^[A-Za-z0-9-]{1,30}$/.test(id)) throw fail("row_id is missing or malformed");
-    if (seen.has(id)) throw fail(`row_id ${id} appears twice`);
+  const matters = new Set<string>();
+  const out: ShapedTopic = {
+    rows: [],
+    file_rows: 0,
+    matters: 0,
+    resident: [],
+    contacts: [],
+    masked: [],
+  };
+  list.forEach((r: unknown, i) => {
+    const fail = (what: string) => new TopicDataError(`${where} row ${i + 1}: ${what}`);
+    if (!isObject(r)) throw fail("expected an object");
+    const { id, state, gov_id, government, date, body, category, title, quote } = r;
+    if (typeof id !== "string" || !/^[A-Za-z0-9-]{1,30}$/.test(id))
+      throw fail("id is missing or malformed");
+    if (seen.has(id)) throw fail(`id ${id} appears twice`);
     seen.add(id);
-    const state = cell("state");
-    if (!/^[A-Z]{2}$/.test(state) || stateName(state) === state) throw fail("unknown state");
-    if (topic.hasOutcome && r["outcome"] === undefined) throw fail("no outcome column");
-    if (topic.amountColumn && r[topic.amountColumn] === undefined)
-      throw fail(`no ${topic.amountColumn} column`);
-    const govId = cell("gov_id");
-    if (!/^[A-Za-z0-9]{1,20}$/.test(govId)) throw fail("gov_id is missing or malformed");
-    if (!cell("government")) throw fail("government is missing");
-    if (!isDay(cell("date"))) throw fail("date must be YYYY-MM-DD");
-    if (!cell("quote")) throw fail("quote is missing");
-    const url = cell("evidence");
-    if (!/^https?:\/\/[^\s/]+\S*$/.test(url)) throw fail("evidence must be a web address");
-    const facets = topic.facets.map((f) => {
-      if (r[f.column] === undefined) throw fail(`no ${f.column} column`);
-      const code = cell(f.column);
-      if (!Object.hasOwn(f.values, code))
-        throw fail(`${f.column} "${code}" has no label in core/src/topics.ts`);
-      return code;
-    });
-    const outcome = topic.hasOutcome ? cell("outcome") : "";
-    if (outcome && !(OUTCOMES as readonly string[]).includes(outcome))
-      throw fail(`unknown outcome "${outcome}"`);
-    return {
+    if (r["status"] === "held") return;
+    if (r["status"] !== "shown") throw fail("status must be shown or held");
+    if (typeof state !== "string" || !/^[A-Z]{2}$/.test(state) || stateName(state) === state)
+      throw fail("unknown state");
+    if (typeof gov_id !== "string" || !/^[A-Za-z0-9]{1,20}$/.test(gov_id))
+      throw fail("gov_id is missing or malformed");
+    if (!isText(government)) throw fail("government is missing");
+    if (!isDay(date)) throw fail("date must be YYYY-MM-DD");
+    const dates = r["dates"];
+    if (!Array.isArray(dates) || !dates.every(isDay)) throw fail("dates must be YYYY-MM-DD");
+    if (body !== null && typeof body !== "string") throw fail("body must be text or null");
+    if (typeof category !== "string" || !Object.hasOwn(meta.categories, category))
+      throw fail(`category "${String(category)}" is not in ${TOPIC_META_FILE}`);
+    if (!isText(title)) throw fail("title is missing");
+    if (!isText(quote)) throw fail("quote is missing");
+    const detail = r["detail"];
+    if (!isLabels(detail)) throw fail("detail must map each key to text");
+    for (const k of Object.keys(detail))
+      if (!Object.hasOwn(meta.detail_labels, k)) throw fail(`detail "${k}" has no label`);
+    const outcome = r["outcome"] ?? null;
+    if (outcome !== null && !(OUTCOMES as readonly unknown[]).includes(outcome))
+      throw fail("unknown outcome");
+    const said = r["outcome_text"] ?? null;
+    if (said !== null && typeof said !== "string") throw fail("outcome_text must be text or null");
+    const amounts = r["amounts"];
+    if (
+      !Array.isArray(amounts) ||
+      !amounts.every((a): a is number => typeof a === "number" && Number.isFinite(a) && a >= 0)
+    )
+      throw fail("amounts must be numbers");
+    if (r["evidence"] !== "document" && r["evidence"] !== "record")
+      throw fail("a shown row needs a word-for-word quote (evidence document or record)");
+    const { record_url, source_url, sha256, matter_key } = r;
+    if (!isWebAddress(record_url)) throw fail("record_url must be a web address");
+    if (source_url !== null && !isWebAddress(source_url))
+      throw fail("source_url must be a web address or null");
+    if (typeof sha256 !== "string" || !SHA256_RE.test(sha256)) throw fail("sha256 is malformed");
+    if (!isText(matter_key)) throw fail("matter_key is missing");
+
+    out.file_rows++;
+    const texts = [title, quote, body ?? "", said ?? "", ...Object.values(detail)];
+    // As written and as shown: masking a name can turn a plain address into a person's.
+    for (const what of new Set([...texts, ...texts.map(publicText)].map(contactDetail)))
+      if (what) out.contacts.push(`${id}: ${what}`);
+    if (isResidentComment(quote, title)) {
+      out.resident.push(id);
+      return;
+    }
+    if (texts.some((t) => publicText(t) !== foldMarks(t))) out.masked.push(id);
+    matters.add(matter_key);
+    out.rows.push({
       id,
       state,
-      gov_id: govId,
-      government: displayName(cell("government")),
-      date: cell("date"),
-      body: cell("body") ? publicText(cell("body")) : null,
-      facets,
-      outcome: outcome ? (outcome as (typeof OUTCOMES)[number]) : null,
-      amount: topic.amountColumn ? statedAmount(r[topic.amountColumn]) : null,
-      quote: topic.withholdQuote.includes(facets[0]!) ? null : publicText(cell("quote")),
-      url,
-    };
+      gov_id,
+      government: displayName(government),
+      date,
+      also: [...new Set(dates)].filter((d) => d !== date).sort(),
+      body: body?.trim() ? publicText(body) : null,
+      category,
+      title: publicText(title),
+      detail: Object.fromEntries(Object.entries(detail).map(([k, v]) => [k, publicText(v)])),
+      outcome: outcome as TopicRow["outcome"],
+      outcome_text: said?.trim() ? publicText(said) : null,
+      amounts,
+      quote: publicText(quote),
+      url: record_url,
+      source_url,
+      source_sha256: sha256,
+    });
   });
-  return rows.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  out.matters = matters.size;
+  out.rows.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  return out;
+}
+
+export interface TopicsBuild {
+  file: TopicsFile;
+  left_out: { id: string; reason: string }[];
+  /** Topics that pass the gate but hold a contact detail: the build must fail. */
+  failed: { id: string; reason: string }[];
+  /** Things to fix or know, for every topic with data, published or not. */
+  notes: { id: string; note: string }[];
 }
 
 /**
- * The site's file from docs/research, with the reason for each topic left out. `read` returns a
- * file's text, or null when it is missing.
+ * The site's file from docs/research/trackers, with the reason for each topic left out. `read`
+ * returns a file's text, or null when it is missing.
  */
 export async function buildTopicsFile(
   read: (folder: string, file: string) => string | null,
   registry: readonly TrackerTopic[] = TOPICS,
-): Promise<{ file: TopicsFile; left_out: { id: string; reason: string }[] }> {
-  const topics: TopicData[] = [];
-  const leftOut: { id: string; reason: string }[] = [];
+): Promise<TopicsBuild> {
+  const out: TopicsBuild = {
+    file: { name_screen: NAME_SCREEN_VERSION, topics: [] },
+    left_out: [],
+    failed: [],
+    notes: [],
+  };
   for (const topic of registry) {
-    const csv = read(topic.folder, topic.file);
-    const checkText = read(topic.folder, TOPIC_CHECK_FILE);
-    const check = checkText
-      ? parseTopicCheck(checkText, `${topic.folder}/${TOPIC_CHECK_FILE}`)
-      : null;
-    // A topic with no check is left out before it is shaped: its file may be mid-refresh.
-    const sha = csv ? await sha256Hex(new TextEncoder().encode(csv).buffer as ArrayBuffer) : "";
-    const reason = topicBlocker(
-      topic,
-      csv ? { data_sha256: sha, check, rows: csvRecords(csv).length } : undefined,
-    );
-    if (reason !== null || !csv || !check) {
-      leftOut.push({ id: topic.id, reason: reason ?? "no data" });
+    const { id } = topic;
+    const rowsText = read(topic.folder, TOPIC_ROWS_FILE);
+    const metaText = read(topic.folder, TOPIC_META_FILE);
+    if (rowsText === null || metaText === null) {
+      out.left_out.push({ id, reason: "no data" });
       continue;
     }
-    topics.push({ id: topic.id, data_sha256: sha, check, rows: shapeTopicRows(topic, csv) });
+    const { shown_rows, ...meta } = parseTopicMeta(topic, metaText);
+    const { rows, file_rows, matters, ...found } = shapeTopicRows(topic, meta, rowsText);
+    if (shown_rows !== file_rows)
+      throw new TopicDataError(
+        `${topic.folder}: ${TOPIC_META_FILE} counts ${shown_rows} shown rows, ${TOPIC_ROWS_FILE} has ${file_rows}`,
+      );
+    if (found.contacts.length)
+      out.notes.push({ id, note: `contact details to remove: ${found.contacts.join(", ")}` });
+    if (found.resident.length)
+      out.notes.push({
+        id,
+        note: `only a resident's words, left out: ${found.resident.join(", ")}`,
+      });
+    if (found.masked.length)
+      out.notes.push({
+        id,
+        note: `a name masked that the file still shows: ${found.masked.join(", ")}`,
+      });
+
+    const data_sha256 = await sha256Hex(new TextEncoder().encode(rowsText).buffer as ArrayBuffer);
+    const data: TopicData = { id, data_sha256, meta, file_rows, matters, rows };
+    const reason = topicBlocker(topic, data) ?? (rows.length ? null : "no rows to show");
+    if (reason !== null) out.left_out.push({ id, reason });
+    else if (found.contacts.length)
+      out.failed.push({ id, reason: `the data holds ${found.contacts.join(", ")}` });
+    else out.file.topics.push(data);
   }
-  return { file: { name_screen: NAME_SCREEN_VERSION, topics }, left_out: leftOut };
+  return out;
 }
 
 // ── Reading a topic: numbers, filters, download ──────────────────────────────────────────────
@@ -520,7 +558,7 @@ export interface TopicNumbers {
   states: number;
   first: string;
   last: string;
-  /** Items on agendas for meetings after the file was read. */
+  /** Items on agendas for meetings after the data's as-of date. */
   upcoming: number;
 }
 
@@ -532,7 +570,7 @@ export function topicNumbers(data: TopicData): TopicNumbers {
     states: new Set(data.rows.map((r) => r.state)).size,
     first: dates[0] ?? "",
     last: dates.at(-1) ?? "",
-    upcoming: dates.filter((d) => d > data.check.read_at).length,
+    upcoming: dates.filter((d) => d > data.meta.as_of).length,
   };
 }
 
@@ -546,22 +584,92 @@ export function topicAccuracy(check: TopicCheck): { pct: string; low: string; hi
   };
 }
 
-/** Items and governments per code of one facet, most items first. */
+/** Dollar amounts as an item states them, apart: "$50,175; $10,035". Never added up. */
+export function statedAmounts(amounts: readonly number[]): string | null {
+  const parts = amounts.map((a) => {
+    const cents = a % 1 !== 0;
+    return `$${a.toLocaleString("en-US", {
+      minimumFractionDigits: cents ? 2 : 0,
+      maximumFractionDigits: 2,
+    })}`;
+  });
+  return parts.length ? [...new Set(parts)].join("; ") : null;
+}
+
+const PASS_RE =
+  /^(?:item |motion |resolution |ordinance )?(?:approved?|adopt(?:ed)?|pass(?:ed)?|enact(?:ed)?|carried)\b/i;
+const FAIL_RE =
+  /^(?:item |motion |resolution |ordinance )?(?:denied|defeated|fail(?:ed)?|rejected)\b/i;
+// Words that make an approval something else: "Approve to table", "approved as amended" stays.
+const UNSURE_RE =
+  /\b(?:tabl|postpon|defer|den(?:y|ied)|fail|reject|withdr|refer|continu|recommend|not)\w*/i;
+
+/**
+ * The outcome in words that hold whatever the portal's mark means. "Passed" or "failed" is said
+ * only when the record's own word agrees; otherwise the word leads and the mark follows it.
+ */
+export function outcomeWords(r: Pick<TopicRow, "outcome" | "outcome_text">): string {
+  const { outcome, outcome_text: said } = r;
+  const mark = outcome === "passed" || outcome === "failed" ? outcome : null;
+  if (!said) {
+    if (mark) return `The portal marks the vote as ${mark}`;
+    return outcome === null ? "No outcome recorded" : "The portal gives no pass or fail";
+  }
+  const agrees =
+    mark === "passed" ? PASS_RE.test(said) && !UNSURE_RE.test(said) : FAIL_RE.test(said);
+  if (mark && agrees)
+    return `Recorded outcome: ${mark}${said.toLowerCase() === mark ? "" : ` (“${said}”)`}`;
+  return `The record says “${said}”${mark ? `; the portal marks the vote as ${mark}` : ""}`;
+}
+
+/** One way to sort a topic's rows. `values` is what a row counts under; none is [""]. */
+export interface TopicFacet {
+  /** The name in the address. */
+  key: string;
+  label: string;
+  values: (r: TopicRow) => string[];
+  words: (value: string) => string;
+}
+
+/** The kind of item, then the topic's own second facet when it has one. */
+export function topicFacets(topic: TrackerTopic, meta: TopicMeta): TopicFacet[] {
+  const { facet } = topic;
+  return [
+    {
+      key: "kind",
+      label: "Kind of item",
+      values: (r) => [r.category],
+      words: (v) => meta.categories[v] ?? v,
+    },
+    ...(facet
+      ? [
+          {
+            key: facet,
+            label: meta.detail_labels[facet] ?? facet,
+            values: (r: TopicRow) => (r.detail[facet] ?? "").split(";").map((v) => v.trim()),
+            words: (v: string) => v || "Not stated in the item",
+          },
+        ]
+      : []),
+  ];
+}
+
+/** Items and governments per value of one facet, most items first. */
 export function facetCounts(
   data: TopicData,
-  index: number,
-): { code: string; items: number; governments: number }[] {
+  facet: TopicFacet,
+): { value: string; items: number; governments: number }[] {
   const by = new Map<string, { items: number; govs: Set<string> }>();
-  for (const r of data.rows) {
-    const code = r.facets[index] ?? "";
-    const e = by.get(code) ?? { items: 0, govs: new Set<string>() };
-    e.items++;
-    e.govs.add(r.gov_id);
-    by.set(code, e);
-  }
+  for (const r of data.rows)
+    for (const value of new Set(facet.values(r))) {
+      const e = by.get(value) ?? { items: 0, govs: new Set<string>() };
+      e.items++;
+      e.govs.add(r.gov_id);
+      by.set(value, e);
+    }
   return [...by]
-    .map(([code, e]) => ({ code, items: e.items, governments: e.govs.size }))
-    .sort((a, b) => b.items - a.items || a.code.localeCompare(b.code));
+    .map(([value, e]) => ({ value, items: e.items, governments: e.govs.size }))
+    .sort((a, b) => b.items - a.items || a.value.localeCompare(b.value));
 }
 
 export interface TopicFilter {
@@ -570,19 +678,19 @@ export interface TopicFilter {
   q: string;
   /** One row by its id: the address to cite a single item by. */
   id: string;
-  /** The chosen code per facet, or null for any. */
+  /** The chosen value per facet, or null for any. */
   facets: (string | null)[];
 }
 
 const FILTER_TEXT_MAX = 80;
-/** A blank cell's code in the address ("" already means "any"). */
+/** A facet's blank value in the address ("" already means "any"). */
 export const BLANK_FACET = "none";
 
 const fold = (s: string): string =>
   s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Filters from the address. A value that means nothing here is ignored, not an error. */
-export function parseTopicFilter(topic: TrackerTopic, params: URLSearchParams): TopicFilter {
+export function parseTopicFilter(p: PublishedTopic, params: URLSearchParams): TopicFilter {
   const text = (k: string) => (params.get(k) ?? "").trim().slice(0, FILTER_TEXT_MAX);
   const state = text("state").toUpperCase();
   return {
@@ -590,83 +698,105 @@ export function parseTopicFilter(topic: TrackerTopic, params: URLSearchParams): 
     place: text("place"),
     q: text("q"),
     id: text("id"),
-    facets: topic.facets.map((f) => {
-      const v = text(f.key);
-      const code = v === BLANK_FACET ? "" : v;
-      return v !== "" && Object.hasOwn(f.values, code) ? code : null;
+    facets: topicFacets(p.topic, p.data.meta).map((f) => {
+      const asked = params.get(f.key) ?? "";
+      const value = asked === BLANK_FACET ? "" : asked;
+      return asked !== "" && p.data.rows.some((r) => f.values(r).includes(value)) ? value : null;
     }),
   };
 }
 
 /** The filter as a query string, without empty parts ("" when nothing is set). */
-export function topicFilterQuery(topic: TrackerTopic, f: TopicFilter): string {
-  const p = new URLSearchParams();
-  for (const k of ["state", "place", "q", "id"] as const) if (f[k]) p.set(k, f[k]);
-  topic.facets.forEach((facet, i) => {
-    const code = f.facets[i];
-    if (code !== null && code !== undefined) p.set(facet.key, code === "" ? BLANK_FACET : code);
+export function topicFilterQuery(p: PublishedTopic, f: TopicFilter): string {
+  const q = new URLSearchParams();
+  for (const k of ["state", "place", "q", "id"] as const) if (f[k]) q.set(k, f[k]);
+  topicFacets(p.topic, p.data.meta).forEach((facet, i) => {
+    const value = f.facets[i];
+    if (value !== null && value !== undefined) q.set(facet.key, value || BLANK_FACET);
   });
-  return p.toString();
+  return q.toString();
 }
 
-/** Every word of `q` must appear in the quote, the meeting body, the amount or a facet's label. */
-export function filterTopicRows(
-  topic: TrackerTopic,
-  rows: readonly TopicRow[],
-  f: TopicFilter,
-): TopicRow[] {
+/** Every word of `q` must appear in what the page shows for the item, its place apart. */
+export function filterTopicRows(p: PublishedTopic, f: TopicFilter): TopicRow[] {
+  const facets = topicFacets(p.topic, p.data.meta);
   const place = fold(f.place);
   const words = fold(f.q).split(" ").filter(Boolean);
-  return rows.filter((r) => {
+  return p.data.rows.filter((r) => {
     if (f.id && r.id !== f.id) return false;
     if (f.state && r.state !== f.state) return false;
-    if (f.facets.some((code, i) => code !== null && r.facets[i] !== code)) return false;
+    if (
+      facets.some((x, i) => typeof f.facets[i] === "string" && !x.values(r).includes(f.facets[i]))
+    )
+      return false;
     if (place && !fold(r.government).includes(place)) return false;
     if (!words.length) return true;
-    const labels = topic.facets.map((facet, i) => facet.values[r.facets[i] ?? ""] ?? "");
-    const hay = fold([r.quote ?? "", r.body ?? "", r.amount ?? "", ...labels].join(" "));
+    const hay = fold(
+      [
+        r.title,
+        r.quote,
+        r.body ?? "",
+        statedAmounts(r.amounts) ?? "",
+        p.data.meta.categories[r.category] ?? "",
+        ...Object.values(r.detail),
+      ].join(" "),
+    );
     return words.every((w) => hay.includes(w));
   });
 }
 
-export const WITHHELD_QUOTE = "Not repeated here: it holds a resident's own words. See the record.";
+/** The detail keys the topic's rows use, in the meta file's order. */
+export const topicDetailKeys = (data: TopicData): string[] =>
+  Object.keys(data.meta.detail_labels).filter((k) => data.rows.some((r) => r.detail[k]));
 
 /** The download's columns; the header of an empty result. */
-export function topicCsvColumns(topic: TrackerTopic): string[] {
+export function topicCsvColumns(data: TopicData): string[] {
   return [
     "row_id",
     "state",
     "government",
     "government_id",
     "meeting_date",
+    "other_meeting_dates",
     "meeting_body",
-    ...topic.facets.map((f) => f.key),
-    ...(topic.hasOutcome ? ["recorded_outcome"] : []),
-    ...(topic.amountColumn ? ["amount_stated"] : []),
+    "kind",
+    "description",
+    ...topicDetailKeys(data),
+    "portal_vote_mark",
+    "outcome_in_the_record",
+    "amounts_stated",
     "quote",
     "official_record",
+    "source_file",
+    "source_file_sha256",
     "directory_page",
   ];
 }
 
-export function topicCsv(topic: TrackerTopic, rows: readonly TopicRow[]): string {
-  const columns = topicCsvColumns(topic);
+export function topicCsv(data: TopicData, rows: readonly TopicRow[]): string {
+  const columns = topicCsvColumns(data);
   return rowsToCsv(
     rows.map((r): Row => {
       const all: Row = {
+        ...r.detail,
         row_id: r.id,
         state: r.state,
         government: r.government,
         government_id: r.gov_id,
         meeting_date: r.date,
+        other_meeting_dates: r.also.join("; ") || null,
         meeting_body: r.body,
-        recorded_outcome: r.outcome,
-        amount_stated: r.amount,
-        quote: r.quote ?? WITHHELD_QUOTE,
+        kind: data.meta.categories[r.category] ?? r.category,
+        description: r.title,
+        portal_vote_mark: r.outcome,
+        outcome_in_the_record: r.outcome_text,
+        amounts_stated: statedAmounts(r.amounts),
+        quote: r.quote,
         official_record: r.url,
+        source_file: r.source_url,
+        source_file_sha256: r.source_sha256,
         directory_page: `https://opendataworks.org/g/${r.gov_id}`,
       };
-      topic.facets.forEach((f, i) => (all[f.key] = f.values[r.facets[i] ?? ""] ?? ""));
       return Object.fromEntries(columns.map((c) => [c, all[c] ?? null]));
     }),
     columns,
