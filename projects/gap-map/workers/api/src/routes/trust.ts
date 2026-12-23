@@ -339,7 +339,7 @@ trust.get("/receipts/meeting/:id", async (c) => {
           ? html`<p>Documents the platform lists:</p>
               <ul>
                 ${r.documents.map(
-                  (d) => html`<li>${d.kind}: ${link(d.url, d.label ?? d.url)}</li>`,
+                  (d) => html`<li>${d.kind}: ${link(d.url, d.label ?? "document")}</li>`,
                 )}
               </ul>`
           : ""}
