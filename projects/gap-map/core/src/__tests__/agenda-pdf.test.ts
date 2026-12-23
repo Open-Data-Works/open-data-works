@@ -1171,10 +1171,12 @@ describe("parseAgendaPdfLines: rules", () => {
     // A numbered "I. CALL TO ORDER" is the parent of what is lettered under it.
     const numbered = parseAgendaPdfLines([
       L(700, 72, "I. CALL TO ORDER"),
-      L(686, 90, "A. Prayer"),
+      L(686, 90, "A. Moment of silence"),
       L(672, 72, "II. Budget hearing"),
     ]);
-    expect(numbered.items.find((i) => i.title === "Prayer")?.section).toBe("CALL TO ORDER");
+    expect(numbered.items.find((i) => i.title === "Moment of silence")?.section).toBe(
+      "CALL TO ORDER",
+    );
   });
 
   it("non-ASCII text is kept as printed", () => {
