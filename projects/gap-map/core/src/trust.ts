@@ -27,6 +27,7 @@ import {
 } from "./directory-answers.js";
 import { WEBSITE_RESEARCH_FLOW } from "./website-research.js";
 import { outcomeSentence } from "./agenda-outcome.js";
+import { voteOfficialSql } from "./officials-public.js";
 import {
   itemTextRule,
   publicTitleSql,
@@ -425,6 +426,8 @@ export interface VoteReceipt {
   vote: {
     id: number;
     person: string;
+    /** The published official the name links to, when the record links it. */
+    officialId: number | null;
     vote: string;
     voteRaw: string | null;
     motionSeq: number;
@@ -445,6 +448,7 @@ export async function voteReceipt(db: D1Database, id: number): Promise<VoteRecei
       `SELECT v.id v_id, v.person_name v_person, v.vote v_vote, v.vote_raw v_raw,
               v.motion_seq v_seq, v.motion v_motion, v.attribution v_attr,
               v.source_vendor_item_id v_source_item, v.updated_at v_updated,
+              ${voteOfficialSql("v", "i")} v_official,
               ${ITEM_COLUMNS}, ${MEETING_COLUMNS}, ${SNAP_PREFIXED("ss")}
        FROM agenda_item_votes v JOIN agenda_items i ON i.id = v.agenda_item_id
        JOIN meetings m ON m.id = i.meeting_id ${MEETING_JOINS}
@@ -458,6 +462,7 @@ export async function voteReceipt(db: D1Database, id: number): Promise<VoteRecei
     vote: {
       id: num(r["v_id"]),
       person: text(r["v_person"]),
+      officialId: r["v_official"] == null ? null : num(r["v_official"]),
       vote: text(r["v_vote"]),
       voteRaw: str(r["v_raw"]),
       motionSeq: num(r["v_seq"]),

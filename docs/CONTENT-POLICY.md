@@ -18,9 +18,9 @@ candidates ([`CONTRIBUTING.md`](../CONTRIBUTING.md)).
 - Pages that impersonate a government (a look-alike or hijacked site). A directory that sends
   residents to one does harm, so a link found to be one is withdrawn.
 - Private individuals' personal details: home addresses, phone numbers, email addresses, or names
-  of people who are not public officials. The public site shows officials as office titles only.
-  The votes file names the elected officials who cast recorded votes, as the government published
-  them; it does not name private people. Agenda titles can contain a name a government printed. A
+  of people who are not public officials. Officials are named in their office: the site and the
+  officials files list each person with office, board and term, and the votes file names the members
+  who cast recorded votes, as the government published them. Agenda titles can contain a name a government printed. A
   screen for private names in agenda titles is being built (pull request #8) and is not yet live.
 
 ## Report something
@@ -30,6 +30,9 @@ candidates ([`CONTRIBUTING.md`](../CONTRIBUTING.md)).
 - **Illegal content found through a link:** email the contact address with the link and nothing
   else. Do not copy the content into an issue or an email. We will remove the link as soon as the
   maintainer reads it, and report it to the authority that handles that kind of material.
+- **Your name as an official:** email the contact address. We take a person off the government's page
+  and out of new officials files (the last 30 builds keep it until newer ones replace them). Recorded votes stay as the government published them: a vote is
+  an act in office.
 - **A private person's name in our data:** say which row, without repeating the name in a public
   issue.
 - **A site owner who wants us to stop fetching:** see [`CRAWL-POLICY.md`](CRAWL-POLICY.md).

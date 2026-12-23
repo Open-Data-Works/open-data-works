@@ -185,6 +185,8 @@ const ROWS = {
   agenda_items: 40,
   agenda_item_votes: 33,
   census_finance: 5,
+  officials: 4,
+  official_terms: 9,
 };
 
 /** Steps until the run ends (published, unchanged, refused, idle), at most `max` steps. */
@@ -225,7 +227,7 @@ describe("the dictionary the job carries", () => {
 });
 
 describe("a full run", () => {
-  it("collects, packs six zips, and publishes the same layout the script does", async () => {
+  it("collects, packs eight zips, and publishes the same layout the script does", async () => {
     const { bucket, objects } = memoryBucket();
     const { reads } = scripted(ROWS);
     const outcomes = await drive(bucket, reads, T0);
@@ -233,11 +235,11 @@ describe("a full run", () => {
     expect(last).toMatchObject({
       status: "published",
       date: "2026-12-16",
-      files: 6,
+      files: 8,
       skipped: false,
     });
 
-    // The published set: six zips + manifest, the pointers, and nothing left over from the run.
+    // The published set: eight zips + manifest, the pointers, and nothing left over from the run.
     const keys = [...objects.keys()].sort();
     expect(keys).toEqual(
       [
@@ -445,6 +447,8 @@ describe("the change check and the upload skip", () => {
       agenda_items: 1,
       agenda_item_votes: 1,
       census_finance: 1,
+      officials: 1,
+      official_terms: 1,
     });
     const dates: string[] = [];
     for (let d = 0; d < NIGHTLY_KEEP + 2; d++) {
@@ -590,7 +594,7 @@ describe("failure and retry safety", () => {
     expect(objects.has("latest.json")).toBe(true);
     failIndex = false;
     const done = await runNightlyStep({ db, bucket, now: next, reads }, { start: true });
-    expect(done).toMatchObject({ status: "published", skipped: false, files: 6 });
+    expect(done).toMatchObject({ status: "published", skipped: false, files: 8 });
     for (const n of NIGHTLY_FILE_NAMES) expect(objects.has(`2026-12-16/${n}`)).toBe(true);
     expect(JSON.parse(await text(bucket, "index.json"))).toEqual({ dates: ["2026-12-16"] });
   });
@@ -704,7 +708,7 @@ describe("nightlyStatus", () => {
     expect(await nightlyStatus(bucket)).toMatchObject({
       run: null,
       latest: { date: "2026-12-16" },
-      manifest_files: 6,
+      manifest_files: 8,
     });
   });
 });

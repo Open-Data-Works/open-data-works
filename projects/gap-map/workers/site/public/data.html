@@ -139,7 +139,8 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
         <p>
           To cite a fixed copy of the bulk files, use the Zenodo record. A new version is deposited
           monthly when the data changed; the concept DOI always points to the latest version, and
-          each version has its own DOI.
+          each version has its own DOI. It leaves out the officials files, so a name can still be
+          taken down on request.
         </p>
         <p>
           Concept DOI: <span id="concept-doi">to be assigned at the first deposit</span>. A citation
@@ -197,6 +198,14 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
                 <td><a href="/data/latest/odw-finance-csv.zip">odw-finance-csv.zip</a></td>
                 <td><a href="/data/latest/odw-finance-parquet.zip">odw-finance-parquet.zip</a></td>
               </tr>
+              <tr data-pack="officials">
+                <td><b>Officials</b></td>
+                <td>People in office by name, with each office and term a source states.</td>
+                <td><a href="/data/latest/odw-officials-csv.zip">odw-officials-csv.zip</a></td>
+                <td>
+                  <a href="/data/latest/odw-officials-parquet.zip">odw-officials-parquet.zip</a>
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -230,6 +239,12 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
             <b>December 24, 2026, Finance.</b> An amount Census does not list is now an empty cell.
             Files built before this date show 0 there, which could be read as zero dollars. If you
             use an older file, treat a 0 as not known.
+          </li>
+          <li>
+            <b>December 24, 2026, Officials.</b> New files: <code>odw-officials</code> (people by
+            name) and <code>odw-official-terms</code> (each office and term). In
+            <code>odw-votes</code>, a new last column, <code>official_id</code>, links a vote to the
+            person.
           </li>
         </ul>
 

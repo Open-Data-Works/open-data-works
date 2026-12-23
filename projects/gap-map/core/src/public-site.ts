@@ -4,8 +4,8 @@
  * was checked when it is empty), and the single-government export (one CSV per section plus JSON,
  * zipped). Read-only: it never writes a table.
  *
- * Privacy: officials are office titles only (no names) until the principal's privacy ruling, and no
- * email address appears anywhere. A fresh code path reads only the columns named here.
+ * Privacy: officials are shown by name in their office (officials-public.ts), and no email address
+ * appears anywhere. A fresh code path reads only the columns named here.
  * @module
  */
 import { buildZip, type ZipEntry } from "./zip.js";
@@ -27,6 +27,14 @@ import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import { isGoverningBodyName } from "./governing-body-names.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { screenMeetingName } from "./name-screen.js";
+import {
+  GOVERNMENT_OFFICIALS_SQL,
+  officialRows,
+  officialSources,
+  YOUTH_NOT_NAMED_SQL,
+  youthNotNamedNote,
+  type StoredOfficial,
+} from "./officials-public.js";
 import {
   PLATFORM_NAMES,
   meetingBodyKey,
@@ -99,7 +107,6 @@ export const MEETING_GROUPS_MAX = 300;
 export const EXPORT_MEETINGS_MAX = 2000;
 /** Meetings dated more than this many days ahead are source errors (Contra Costa 2199-09-09). */
 export const MEETING_FUTURE_DAYS = 366;
-export const OFFICIAL_TITLES_MAX = 50;
 
 // ── Search ────────────────────────────────────────────────────────────────────────────────────
 
@@ -541,7 +548,8 @@ export async function governmentProfile(
     mCount,
     mRows,
     mAll,
-    titles,
+    officials,
+    youthNotNamed,
     mGroups,
     mNext,
     ...numberResults
@@ -592,15 +600,8 @@ export async function governmentProfile(
            ORDER BY s.id LIMIT ${MEETING_SOURCES_MAX}`,
       )
       .bind(id),
-    db
-      .prepare(
-        `SELECT t.office_title title, MAX(COALESCE(t.verified_at, t.updated_at)) checked, t.source
-           FROM official_terms t JOIN officials o ON o.id = t.official_id
-           WHERE t.government_id = ?1 AND o.status <> 'retired' AND t.office_title IS NOT NULL
-             AND (t.end_date IS NULL OR t.end_date >= date('now'))
-           GROUP BY t.office_title ORDER BY t.office_title LIMIT ${OFFICIAL_TITLES_MAX}`,
-      )
-      .bind(id),
+    db.prepare(GOVERNMENT_OFFICIALS_SQL).bind(id),
+    db.prepare(YOUTH_NOT_NAMED_SQL).bind(id),
     db.prepare(MEETING_GROUPS_SQL).bind(id, today, upcomingUntil(today)),
     db
       .prepare(
@@ -735,23 +736,21 @@ export async function governmentProfile(
   );
   sections.push(meetingsSection);
 
-  // Officials: office titles only
-  const t = rowsOf<{ title: string; checked: string | null; source: string }>(titles);
+  // Officials: by name, in their office
+  const o = officialRows(rowsOf<StoredOfficial>(officials), today);
+  const youthNote = youthNotNamedNote(rowsOf<{ n: number }>(youthNotNamed)[0]?.n ?? 0);
   sections.push(
     section(
       "officials",
       "Officials",
-      t.length
-        ? `Office records (${[...new Set(t.map((x) => x.source))].join(", ")}), office titles only`
-        : "Office records",
-      day(
-        t
-          .map((x) => x.checked ?? "")
-          .sort()
-          .at(-1) || null,
-      ),
-      t.map((x) => ({ office_title: x.title })),
-      "No office records read yet (Legistar office records, rosters).",
+      officialSources(o),
+      o
+        .map((r) => String(r["read"] ?? ""))
+        .sort()
+        .at(-1) || null,
+      o,
+      youthNote ?? "No office records read yet (Legistar office records, rosters).",
+      { note: o.length ? youthNote : null },
     ),
   );
 
@@ -1156,7 +1155,40 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
   {
     id: "officials",
     title: "Officials",
-    columns: [{ name: "office_title", description: "An office title. Never a person's name." }],
+    columns: [
+      { name: "name", description: "The person's name, as the source spells it." },
+      {
+        name: "office_title",
+        description: "The office, as the source states it. Empty when it states none.",
+      },
+      { name: "body", description: "The council, board or committee, as the source names it." },
+      {
+        name: "governing_body",
+        description: "yes when the source marks the body as the government's own council or board.",
+      },
+      {
+        name: "term",
+        description:
+          "current, past or upcoming, from the stated dates and today. not_stated: the person is named in recorded votes and no source we read states an office.",
+      },
+      { name: "start_date", description: "Start of the term as stated (YYYY-MM-DD)." },
+      {
+        name: "end_date",
+        description:
+          "End of the term as stated (YYYY-MM-DD); empty when not stated. Some sources use a far date, such as 2100, for no end.",
+      },
+      { name: "source", description: "Where the office was read." },
+      { name: "source_url", description: "The source record or page, when there is one." },
+      {
+        name: "read",
+        description:
+          "Date we read the source (YYYY-MM-DD). Someone may have left office since. Empty when the person is known only from recorded votes.",
+      },
+      {
+        name: "official_id",
+        description: "The same person across rows here, and in the officials and votes files.",
+      },
+    ],
   },
   {
     id: "finance",

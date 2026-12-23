@@ -112,7 +112,7 @@ work-arounds of walls, stop on any block.
 
 Committed evidence, data cards and receipts carry no names of private individuals (plaintiffs,
 payees, applicants, residents), even when an official agenda prints them. Public officials acting
-in office, agencies and companies may be named. The officials roster stores no contact details;
+in office, agencies and companies may be named. The officials roster names people in office and stores no contact details;
 payroll is carried only as Census totals by function, never per person. v1 agenda item titles are
 copied as published and are not screened for names (`TRUST.md`, "Known gaps").
 

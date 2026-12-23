@@ -172,12 +172,17 @@ const TEXT_SITES: Record<string, Site> = {
   },
   "core/src/public-site.ts#governmentProfile": { raw: { body: 2, title: 1 }, by: ["profile"] },
   "core/src/public-title.ts#meetingNamesSql": { raw: { body: 1, title: 1 }, internal: SCREEN },
+  // The board an official sits on (official_terms.body), as the office record names it.
+  "core/src/officials-public.ts#GOVERNMENT_OFFICIALS_SQL": {
+    raw: { body: 1 },
+    by: ["profile", "download"],
+  },
   "core/src/release-v1.ts#V1_MEETINGS": {
     raw: { body: 1, title: 1 },
     internal: "the column list; the rows come from V1_SQL",
   },
   "core/src/release-v1.ts#V1_SQL": {
-    raw: { action: 1, body: 1, matter_file: 1, motion: 1, section: 2, title: 2 },
+    raw: { action: 1, body: 2, matter_file: 1, motion: 1, section: 2, title: 2 },
     by: ["exportedFiles"],
   },
   "core/src/trust.ts#MEETING_COLUMNS": {
