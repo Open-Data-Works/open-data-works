@@ -342,6 +342,10 @@ const APPLICANT_TITLE_RES: readonly RegExp[] = [
   /\bcase\s*(?:no\.?|number|#|:)*\s*[A-Z]{0,5}-?\d/i,
   // One property's upkeep.
   /\b(?:abate(?:ment)?|demolish|demolition|raze|condemn\w*|blight\w*|weeds?|(?:tall|high|overgrown) grass|junk(?:ed)? (?:vehicles?|cars?)|unsafe|dangerous|dilapidated|nuisance|show cause|citation)\b/i,
+  // People who only applied for a board seat, and an appointee's home address.
+  /\bapplicants? (?:to|for) (?:fill|the|service|serve|appointment)\b|\b(?:applications?|interviews?) for (?:service|appointment|(?:the )?(?:\w+ ){0,4}(?:board|commission|committee|council))\b/i,
+  /^(?=[^]*\b(?:applicants?|candidates?|interview(?:s|ing)?)\b)(?=[^]*\b(?:appoint\w*|vacan\w+|seats?|to serve|slate)\b)(?=[^]*\b(?:board|commission|committee|council|authority)s?\b)/i,
+  /\bappoint[^;]{0,120},\s*\d{2,6} [A-Z][^;]{0,80}\b\d{5}\b/i,
   // Liens and land-use files: "a municipal lien on ... owned by Roe Jane", "File Number: Roe Jane".
   /\bowned by\b|\bliens?\b|\bassessor['’]?s parcel n|\bproject planner\s*:/i,
   /\b(?:dogs?|cats?|animals?|chickens?|hens|horses?|livestock|kennels?|beekeep\w*)\b[^]{0,120}\b(?:permits?|licen[sc]es?|requests?|owners?|hearing|variance|residence|exemption)\b/i,
@@ -349,12 +353,12 @@ const APPLICANT_TITLE_RES: readonly RegExp[] = [
 
 // ---------------------------------------------------------------- residents and health seats
 
-/** What a body or seat is about when holding a seat on it can tell something about one's health. */
-const HEALTH_TOPIC = String.raw`(?:opioid|alcoholism|drug (?:use|abuse|misuse)|substance (?:use|abuse|misuse)|addiction|overdose|harm reduction|(?:mental|behaviou?ral|brain) (?:health|illness|wellness|healthcare|organization)|mental hygiene|disabilit(?:y|ies)|disabled|accessibility|accessible community|special needs|autis\w+|drug[- ]free|hiv|aids\b|suicide|drug (?:and|&) alcohol|alcohol (?:and|&|or) (?:other )?drug|(?:drug|alcohol|treatment|recovery) (?:advisory|court|board|committee|council|task))`;
+/** What a body is about when a seat on it can tell of one's health, housing or justice history. */
+const HEALTH_TOPIC = String.raw`(?:opioid|alcoholism|drug (?:use|abuse|misuse)|substance (?:use|abuse|misuse)|addiction|overdose|harm reduction|(?:mental|behaviou?ral|brain) (?:health|illness|wellness|healthcare|organization)|mental hygiene|disabilit(?:y|ies)|disabled|accessibility|accessible community|special needs|autis\w+|drug[- ]free|homeless\w*|unhoused|continuum of care|re-?entry|incarcerat\w+|justice[- ]involved|returning citizens|hiv|aids\b|suicide|drug (?:and|&) alcohol|alcohol (?:and|&|or) (?:other )?drug|(?:drug|alcohol|treatment|recovery) (?:advisory|court|board|committee|council|task))`;
 const SEAT_BODY = String.raw`(?:board|committee|commission|council|task force|coalition|alliance|communities|consortium|authority|panel|group|collaborative|advisory|seats?)`;
 const SEAT_ACT = String.raw`(?:(?:re-?)?appoint(?!ing authority)\w*|(?:re-?)?nominat\w*|applicants?|candidates?|interview\w*|resign\w*|remov(?:e|al|ing)|vacanc\w+|vacant|seats?|members?|(?:re-?)?elect(?:ion)?)`;
 const LIVED_RE =
-  /\blived[- ]experience\b|\bin recovery\b|\b(?:consumer|peer|patient|family member) (?:seat|member|representative|position)\b|\bcmh board\b|\bconsumer(?: #| \d|-(?:primary|secondary))/i;
+  /\blived[- ]experience\b|\bprimary consumer\b|\bformerly (?:homeless|unhoused|incarcerated)\b|\bin recovery\b|\b(?:consumer|peer|patient|family member) (?:seat|member|representative|position)\b|\bcmh board\b|\bconsumer(?: #| \d|-(?:primary|secondary))/i;
 const HEALTH_BODY_RE = new RegExp(
   `${HEALTH_TOPIC}[^.;]{0,60}\\b${SEAT_BODY}\\b|\\b${SEAT_BODY}\\b[^.;]{0,30}\\b(?:on|for|of|with)\\b[^.;]{0,30}${HEALTH_TOPIC}`,
   "i",
@@ -383,7 +387,7 @@ const RESIDENT_TITLE_RE = new RegExp(
 const COMMENT_HEAD = String.raw`(?:public|citizens?|audience|visitors?|residents?|community|open)['’]?s?['’]? (?:comments?|forum|input|participation|presentations?|speakers?|speaking|communications?|concerns?|remarks|requests?|appearances?|to be heard)`;
 /** A section whose items are residents speaking, and not "New business (public comment taken)". */
 const COMMENT_SECTION_RE = new RegExp(
-  String.raw`^\W*(?:\w{1,5}[.)]\s+)*(?:\d{1,2}[:.]\d\d\s*(?:[ap]\.?m\.?)?\W*)?(?:(?:scheduled|unscheduled|registered|general|non-?agenda|comments? (?:from|by)(?: the)?)\s+)*(?:${COMMENT_HEAD}|(?:public|citizens|audience|visitors|guests?)\W*$|oral communications?|(?:requests?|sign(?:ed)? up) to (?:speak|address)|delegations?\b|(?:guest )?speakers?\b|privilege of the floor|(?:persons?|people|anyone|those) (?:wishing|requesting|desiring|registered) to|(?:petitions|communications)\b[^.;]{0,60}\bpublic (?:comment|input))|\bhear(?:ing)? (?:of|from) (?:the )?(?:citizens|visitors|audience)|\b(?:citizens|visitors|persons) to be heard`,
+  String.raw`^\W*(?:\w{1,5}[.)]\s+)*(?:\d{1,2}[:.]\d\d\s*(?:[ap]\.?m\.?)?\W*)?(?:(?:scheduled|unscheduled|registered|general|non-?agenda|comments? (?:from|by)(?: the)?)\s+)*(?:${COMMENT_HEAD}|(?:public|citizens|audience|visitors|guests?)\W*$|oral communications?|(?:requests?|sign(?:ed)? up) to (?:speak|address)|delegations?\b|(?:guest )?speakers?\b|privilege of the floor|(?:persons?|people|anyone|those) (?:wishing|requesting|desiring|registered) to|(?:petitions|communications)\b[^.;]{0,60}\bpublic (?:comment|input))|\b(?:welcome|correspondence|announcements)\W+(?:(?:and|&)\W+)?public comments?\b|\bhear(?:ing)? (?:of|from) (?:the )?(?:citizens|visitors|audience)|\b(?:citizens|visitors|persons) to be heard`,
   "i",
 );
 /** "Public comment - Roe, 12 Elm St": a name may follow the heading, or a letter's "from". */
@@ -392,9 +396,19 @@ const COMMENT_TITLE_RE = new RegExp(
   "i",
 );
 
+/** Marks a title that names someone already: a mask the name rules left. */
+const NAMED_RE = /\[(?:name|contact) withheld\]/;
+
 /** A resident's own comment, or a seat whose holder's health it may tell. */
 function isPrivateItem(title: string, ctx: TitleContext): boolean {
   if (RESIDENT_TITLE_RE.test(title)) return true;
+  // "Advertise one vacancy on the opioid committee" names nobody and may show.
+  if (
+    /\b(?:vacan\w+|advertis\w+|re-?post\w*|openings?)\b/i.test(title) &&
+    !NAMED_RE.test(title) &&
+    !possiblePerson(title, ctx)
+  )
+    return false;
   if (LIVED_RE.test(title) && SEAT_ACT_RE.test(title)) return true;
   if (!APPOINT_RE.test(`${title} ; ${ctx.section ?? ""}`)) return false;
   return HEALTH_BODY_RE.test(
@@ -452,7 +466,7 @@ const CIVIC_WORDS = new Set(
   block unit apt suite ste parcel apn pin folio section sec chapter article exhibit item no nos page
   agenda minutes quorum adjourn adjournment invocation pledge allegiance flag oath consent calendar
   fema dhhs arpa njdep ncdot txdot ada swppp usda fdot mdot odot noaa epcra lihtc sfha ldc
-  non exempt nonexempt sergeant lieutenant captain corporal firefighter firefighters paramedic paramedics
+  non lived steering homelessness exempt nonexempt sergeant lieutenant captain corporal firefighter firefighters paramedic paramedics
   patrol deputy detective inspector technician coordinator specialist supervisor engineer planner
   clerk clerical accountant analyst custodian mechanic operator foreman superintendent librarian
   homestead cemetery christmas thanksgiving easter memorial veterans juneteenth independence halloween`

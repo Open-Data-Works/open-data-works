@@ -347,6 +347,12 @@ describe("residents' comments and seats that tell of someone's health (invented 
     ["Quillon Frayne", "Oral Communications"], // pr-gate: allow (invented name)
     ["Quillon Frayne", "Requests to Speak"], // pr-gate: allow (invented name)
     ["Quillon Frayne", "Persons Wishing to Address the Council"], // pr-gate: allow (invented name)
+    ["Quillon Frayne's comment", "7:00 Welcome & Public Comment"], // pr-gate: allow (invented name)
+    ["Applicants to fill the Arts Board seat: Quillon Frayne", "Appointments"], // pr-gate: allow (invented name)
+    ["Appoint Quillon Frayne, 12 Elmvale Grove, Elmville, Ohio 43000, to the Arts Board", null], // pr-gate: allow (invented name)
+    ["Interview of Quillon Frayne for appointment to the Arts Commission", null], // pr-gate: allow (invented name)
+    ["Appointments to vacancies on the Ferry Committee, Applicant(s) Quillon Frayne", null], // pr-gate: allow (invented name)
+    ["Council interviewing Quillon Frayne to serve on the Arts Committee", null], // pr-gate: allow (invented name)
     ["Letters from Quillon Frayne", null], // pr-gate: allow (invented name)
     ["Appoint Quillon Frayne to the Board of Health", null], // pr-gate: allow (invented name)
   ])("%s (section %s) is withheld when it may name someone", (title, section) => {
@@ -358,6 +364,8 @@ describe("residents' comments and seats that tell of someone's health (invented 
     ["Public Comment [Non-action item]", null],
     ["Presentation by representatives of the Water Authority", null],
     ["Update from the Opioid Advisory Committee", null],
+    ["Advertise one vacancy on the Opioid Settlement Steering Committee", "Appointments"],
+    ["Hear from the District Attorney", null],
     ["Funding to Zebulon House recommended by the Opioid Settlement Committee", null], // pr-gate: allow (invented name)
     ["Contract with Elmvale Partners for opioid treatment services", "Consent"],
     ["Purchase of snow removal machine with accessories", "Adoption of Consent Agenda"],

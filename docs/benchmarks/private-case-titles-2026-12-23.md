@@ -16,8 +16,9 @@ unit is now the class of item, not the name:
   foreclosures): withheld whole when the name rules masked anything, or when a capitalized word is
   left that is not an ordinary word, place, street or business. Otherwise shown.
 - **Private**: a resident's own comment ("Hear from a citizen ..."), or a seat (appointment,
-  resignation, vacancy, interview) on an opioid, addiction, mental health or disability body, where
-  the seat itself tells something about the person's health. The whole title shows
+  resignation, vacancy, interview) on an opioid, addiction, mental health, disability, homelessness
+  or reentry body, where the seat itself tells something about the person's health, housing or
+  justice history. A vacancy or advertisement that names no one may show. The whole title shows
   `[title withheld: may name a private person]`. Items in a public comment section, and seats on
   other health boards, follow the applicant rule.
 - **Other**: names masked as before. Phones, emails and vehicle plates are masked everywhere.
@@ -79,9 +80,26 @@ and least common values were read), so they are published as they are.
   opioid appointment or application titles and 17 with "lived experience", 10 each still show; all
   20 were read and are grants, contracts or programs that name no private person.
 
+- The 1,305 live titles of that stopgap (read from D1): 544 show, and the rest stay withheld. All
+  136 shown ones with an unrecognised capital or a masked name were read, plus a seeded 60 of the
+  rest: 0 private people (0/60, 0–6.0). They are budget bills, hearings and staff reports under
+  sections that only mention public comment, instructions, vacancies and programs.
+
+## People who apply for a board seat
+
+People appointed to a public board may be named; people who only applied may not. Two draws:
+
+- 60 appointment titles on boards in general (seed 20261225, of 11,818): 1 named people who only
+  applied (item 823655), 1.7% (0.3–8.9). One more (1099793) gave an appointee's home address.
+- 60 titles that speak of applicants, candidates or interviews for a seat (seed 20261227, of 483): 3
+  still named one (905395, 742527, 819534), 5.0% (1.7–13.7).
+
+Such titles now follow the applicant rule. After it, every title of this kind that still shows was
+read, not sampled; the three more that named someone (557274, 557512, 659043) are now covered too.
+
 ## What it costs
 
-47,637 titles (10.2%) are withheld under the final rule. In the first sample most withheld titles outside case
+48,269 titles (10.3%) are withheld under the final rule. In the first sample most withheld titles outside case
 dockets were not leaks (for example 37 of 60 variance titles, 32 of 60 tax titles). That is the choice made: in doubt,
 withhold.
 
