@@ -224,6 +224,12 @@ function ownSiteBody(o) {
   const opened = o.meetings.some((m) => m.reading === "document_read");
   const ahead = (m) => (m.upcoming ? "Upcoming · " : "");
   const unopened = o.meetings.some((m) => m.reading !== "document_read");
+  // One column per kind any row has, so the links line up from row to row.
+  const kinds = [
+    ["agenda_url", "Agenda"],
+    ["minutes_url", "Minutes"],
+    ["video_url", "Video"],
+  ].filter(([k]) => o.meetings.some((m) => m[k]));
   return el(
     "div",
     {},
@@ -242,7 +248,7 @@ function ownSiteBody(o) {
     o.meetings.map((m) =>
       el(
         "div",
-        { class: "mrow" },
+        { class: "mrow own" },
         el(
           "span",
           {},
@@ -256,14 +262,8 @@ function ownSiteBody(o) {
         ),
         el(
           "span",
-          {},
-          [
-            [m.agenda_url, "Agenda"],
-            [m.minutes_url, "Minutes"],
-            [m.video_url, "Video"],
-          ]
-            .filter(([u]) => u)
-            .flatMap(([u, t], i) => [i ? " · " : null, link(u, t)]),
+          { class: "docs" },
+          kinds.map(([k, t]) => el("span", {}, m[k] ? link(m[k], t) : null)),
         ),
       ),
     ),
