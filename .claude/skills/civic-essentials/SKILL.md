@@ -730,7 +730,10 @@ document text; local-government copyright varies by state.
    `--out` loads exactly those sources live (re-load the few a fix touched; one loader at a time).
 4. **Depth (migration 0021, ADR 0026).** Each load also writes `meeting_details` (meeting type,
    place) and `meeting_documents` (every agenda, packet,
-   minutes, video, notice ... link the platform lists, kinds in `MEETING_DOCUMENT_KINDS`). After a
+   minutes, video, notice ... link the platform lists, kinds in `MEETING_DOCUMENT_KINDS`). One kind
+   is ours: `minutes_in_packet`, minutes found inside a later meeting's packet
+   (`core/src/packet-minutes.ts`, `POST /admin/meetings/packet-minutes`; never write it with SQL),
+   written by the daily `packet-minutes.mjs`. After a
    source's listing is read whole (every page loaded, not truncated, no failure) the loader posts
    `POST /admin/meetings/complete` with the ids of every page; meetings in the window that are not
    among them get
