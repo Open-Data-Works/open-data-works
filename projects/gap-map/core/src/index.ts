@@ -979,6 +979,7 @@ export {
 export {
   MAX_PACKET_MINUTES_PAGE,
   PACKET_MINUTES_FLOW,
+  PACKET_MINUTES_RETRY_DAYS,
   PACKET_MINUTES_STATUSES,
   PacketMinutesError,
   listPacketMinutesRead,

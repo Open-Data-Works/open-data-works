@@ -89,8 +89,8 @@ describe("packet minutes", () => {
     ]);
     expect(await listPacketMinutesRead(db)).toEqual({
       items: [
-        { meetingId: 5, status: "found" },
-        { meetingId: 6, status: "not_found" },
+        { meetingId: 5, status: "found", packetUrl: PACKET, at: "2026-12-24T02:00:00.000Z" },
+        { meetingId: 6, status: "not_found", packetUrl: null, at: "2026-12-24T02:00:00.000Z" },
       ],
       nextAfterId: null,
     });

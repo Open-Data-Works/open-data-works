@@ -26,7 +26,11 @@ export const PACKET_MINUTES_STATUSES = [
   /** Not found, but some packet or page could not be read. */
   "not_found_some_unread",
   "nothing_readable",
+  /** The host refused us, or gave no usable answer: asked again after PACKET_MINUTES_RETRY_DAYS. */
+  "refused",
+  "no_answer",
 ] as const;
+export const PACKET_MINUTES_RETRY_DAYS = 7;
 export type PacketMinutesStatus = (typeof PACKET_MINUTES_STATUSES)[number];
 
 export interface PacketMinutesResult {
@@ -284,11 +288,18 @@ export async function recordPacketMinutes(
   };
 }
 
+export interface PacketMinutesRead {
+  meetingId: number;
+  status: string;
+  packetUrl: string | null;
+  at: string;
+}
+
 /** The meetings already read, each with its latest status (SQLite takes it from the MAX(id) row): the runner leaves them out. */
 export async function listPacketMinutesRead(
   db: D1Database,
   opts: { afterId?: number; limit?: number } = {},
-): Promise<{ items: { meetingId: number; status: string }[]; nextAfterId: number | null }> {
+): Promise<{ items: PacketMinutesRead[]; nextAfterId: number | null }> {
   const limit = Math.min(
     Math.max(opts.limit ?? MAX_PACKET_MINUTES_PAGE, 1),
     MAX_PACKET_MINUTES_PAGE,
@@ -296,12 +307,18 @@ export async function listPacketMinutesRead(
   // Paged by the id as text, which the index is ordered by.
   const { results } = await db
     .prepare(
-      `SELECT subject_id, status, MAX(id) FROM flow_runs
+      `SELECT subject_id, status, json_extract(detail, '$.packet_url') url, ran_at, MAX(id)
+       FROM flow_runs
        WHERE flow = ?1 AND subject_id > ?2 GROUP BY subject_id
        ORDER BY subject_id LIMIT ?3`,
     )
     .bind(PACKET_MINUTES_FLOW, opts.afterId ? String(opts.afterId) : "", limit)
-    .all<{ subject_id: string; status: string }>();
-  const items = results.map((r) => ({ meetingId: Number(r.subject_id), status: r.status }));
+    .all<{ subject_id: string; status: string; url: string | null; ran_at: string }>();
+  const items = results.map((r) => ({
+    meetingId: Number(r.subject_id),
+    status: r.status,
+    packetUrl: r.url,
+    at: r.ran_at,
+  }));
   return { items, nextAfterId: items.length === limit ? items[items.length - 1]!.meetingId : null };
 }

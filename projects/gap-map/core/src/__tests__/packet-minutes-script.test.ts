@@ -33,6 +33,9 @@ describe("packet-minutes.mjs", () => {
   const posts: { results: Record<string, unknown>[] }[] = [];
   const pages: string[] = [];
   let held = true;
+  let apiDown = false;
+  let refuseRow = 0;
+  let known: { meetingId: number; status: string; packetUrl: string | null; at: string }[] = [];
 
   beforeAll(async () => {
     tree = buildScriptTree();
@@ -68,9 +71,17 @@ describe("packet-minutes.mjs", () => {
           return json({ snapshotId: 77 });
         }
         if (url.startsWith("/admin/meetings/packet-minutes")) {
-          if (req.method === "GET")
-            return json({ items: [{ meetingId: 40, status: "found" }], nextAfterId: null });
-          posts.push(JSON.parse(body) as (typeof posts)[number]);
+          if (req.method === "GET") return json({ items: known, nextAfterId: null });
+          if (apiDown) {
+            res.statusCode = 503;
+            return json({ error: "down" });
+          }
+          const post = JSON.parse(body) as (typeof posts)[number];
+          if (post.results.some((r) => r["meeting_id"] === refuseRow)) {
+            res.statusCode = 400;
+            return json({ error: "not a later meeting" });
+          }
+          posts.push(post);
           return json({ added: 1, skipped: 0 });
         }
         if (url.startsWith("/admin/")) return json({});
@@ -81,6 +92,10 @@ describe("packet-minutes.mjs", () => {
             `%PDF-1.4\nAGENDA ${day(ago(190))}${pad}\n\fCITY COUNCIL MINUTES\n${day(ago(200))}\n` +
               `The meeting was called to order at 7 p.m. Members present: all. It was moved and seconded.${pad}\n\f`,
           );
+        if (url === "/plain/61.pdf") {
+          res.statusCode = 500;
+          return res.end("");
+        }
         if (url.startsWith("/ViewFile/Agenda/_21"))
           return res.end(`%PDF-1.4\nAGENDA ${day(ago(170))}${pad}\n\f`);
         res.statusCode = 403;
@@ -97,6 +112,9 @@ describe("packet-minutes.mjs", () => {
   beforeEach(() => {
     asked.length = posts.length = pages.length = 0;
     held = true;
+    apiDown = false;
+    refuseRow = 0;
+    known = [{ meetingId: 40, status: "found", packetUrl: null, at: "2026-01-01" }];
     work = mkdtempSync(join(tree.repo, "work-"));
     writeFileSync(join(work, "rows.json"), JSON.stringify(rows()));
   });
@@ -207,8 +225,11 @@ describe("packet-minutes.mjs", () => {
           evidence_snapshot_id: 77,
         },
         expect.objectContaining({ meeting_id: 20, status: "not_found" }),
+        expect.objectContaining({ meeting_id: 30, status: "refused" }),
       ]);
-      expect(out).toMatch(/2 of 4 due read.*found 1 \(1 links added.*host refused.* 2$/);
+      expect(out).toMatch(
+        /^packet.*2 of 4 due read.*found 1 \(1 links added.*refused us 1.*behind a refusal 1$/,
+      );
       expect(err).toContain("1 host(s) refused us in this run, 0 at robots.txt");
       expect(existsSync(join(work, "state/packet-10.pdf"))).toBe(false);
     },
@@ -216,21 +237,95 @@ describe("packet-minutes.mjs", () => {
   );
 
   it.skipIf(quiet)(
-    "keeps its results when another run has the marker, and sends them later",
+    "keeps its results while another run has the marker, then sends them",
     async () => {
       held = false;
-      expect((await run("--limit", "1")).code).toBe(3);
+      const first = await run("--limit", "1");
+      expect(first.code).toBe(3);
+      expect(first.out).toContain("another long job is on; 1 kept, run it again");
       expect(posts).toEqual([]);
       held = true;
       asked.length = 0;
-      const again = await run("--gb", "0.0000001");
+      const again = await run();
       expect(again.code, again.err).toBe(0);
-      expect(asked).toEqual([]); // the day's bytes are spent, across runs
+      expect(asked).toEqual([]); // it sends what was kept, and reads nothing more
       expect(posts[0]!.results.map((r) => r["meeting_id"])).toEqual([10]);
-      expect(
-        (JSON.parse(readFileSync(join(work, "state/state.json"), "utf8")) as { unsent: unknown[] })
-          .unsent,
-      ).toEqual([]);
+      expect(kept()).toEqual([]);
+      expect((await run("--gb", "0.0000001")).out).toContain("stopped at gb"); // counted across runs
+      expect(asked).toEqual([]);
+    },
+    60_000,
+  );
+
+  const kept = () =>
+    (JSON.parse(readFileSync(join(work, "state/state.json"), "utf8")) as { unsent: unknown[] })
+      .unsent;
+
+  it.skipIf(quiet)(
+    "drops a row the api refuses, and sends the others",
+    async () => {
+      refuseRow = 20;
+      const { code, out, err } = await run();
+      expect(code, err).toBe(0);
+      expect(posts.flatMap((p) => p.results.map((r) => r["meeting_id"]))).toEqual([10, 30]);
+      expect(out).toContain("1 refused by the api and dropped");
+      expect(kept()).toEqual([]);
+    },
+    60_000,
+  );
+
+  it.skipIf(quiet)(
+    "keeps everything when the api is down, trying one batch only",
+    async () => {
+      apiDown = true;
+      const { code, out, err } = await run("--limit", "2");
+      expect(code).toBe(1);
+      expect(out).toMatch(/^PROBLEM the api did not take the results .*2 kept, run it again/);
+      expect(err.match(/packet-minutes: attempt/g)).toHaveLength(4);
+      expect(kept()).toHaveLength(2);
+    },
+    90_000,
+  );
+
+  it.skipIf(quiet)(
+    "leaves a host that refused us alone for a week, then asks again",
+    async () => {
+      const at = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+      known = [{ meetingId: 30, status: "refused", packetUrl: `${base}/x`, at: at(2) }];
+      expect((await run()).out).toContain("0 of 4 due read");
+      expect(asked).toEqual([]);
+      known[0]!.at = at(8);
+      await run("--limit", "1");
+      expect(asked).toContain("/ViewFile/Agenda/_11?packet=true");
+    },
+    60_000,
+  );
+
+  it.skipIf(quiet)(
+    "does not call a packet that gave no answer read",
+    async () => {
+      writeFileSync(
+        join(work, "rows.json"),
+        JSON.stringify([
+          row(60, "f", ago(200)),
+          row(61, "f", ago(190), { agenda_url: `${base}/plain/61.pdf`, minutes_url: "x" }),
+        ]),
+      );
+      expect((await run()).out).toContain("0 of 1 due read");
+      expect(posts[0]!.results).toEqual([
+        expect.objectContaining({ meeting_id: 60, status: "no_answer" }),
+      ]);
+    },
+    60_000,
+  );
+
+  it.skipIf(quiet)(
+    "reports in one line even when it breaks off",
+    async () => {
+      writeFileSync(join(work, "rows.json"), "[]");
+      const { code, out } = await run();
+      expect(code).toBe(1);
+      expect(out).toMatch(/^PROBLEM the run broke off/);
     },
     60_000,
   );

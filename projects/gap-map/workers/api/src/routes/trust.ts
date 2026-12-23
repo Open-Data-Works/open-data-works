@@ -348,7 +348,7 @@ trust.get("/receipts/meeting/:id", async (c) => {
         ${r.packetMinutes.map(
           (d) =>
             html`<p>
-              ${d.label} ${link(d.url, "Open the packet")}. In our hand check,
+              ${d.label} ${link(d.url, "Open the packet")}. In our check,
               ${PACKET_MINUTES_CHECK.right} of ${PACKET_MINUTES_CHECK.read} such finds were right
               (${Math.round((100 * PACKET_MINUTES_CHECK.right) / PACKET_MINUTES_CHECK.read)}%).
             </p>`,
