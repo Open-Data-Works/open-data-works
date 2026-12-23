@@ -6,9 +6,10 @@
 // A result belongs to the motion, not the matter: a motion to deny can pass. So the recorded action
 // always travels with it, and `basis` says when the platform listed no motion result and we only
 // read one from the action's words ("Denied"): the page then shows the words alone. A result we only
-// worked out from the votes (CivicClerk's flag was unclear) is given as unclear, as the platform has it.
+// worked out from the votes (CivicClerk's flag was unclear), or one its own action contradicts, is
+// given as unclear.
 import { agendaCheckSql, agendaItemPublishableSql, type AgendaCheck } from "./agenda-crosscheck.js";
-import { outcomeSourceSql } from "./agenda-outcome.js";
+import { outcomeReading, outcomeSourceSql, type OutcomeSource } from "./agenda-outcome.js";
 import { meetingBodyKey } from "./meetings-summary.js";
 import { screenMeetingName, screenPublicText } from "./name-screen.js";
 import { PUBLISHED_MEETINGS_FROM } from "./public-site.js";
@@ -70,6 +71,8 @@ export interface TownAgendaItem {
 }
 interface MeetingLinks {
   date: string;
+  /** Local start time as stored (HH:MM); the page leaves out placeholders (clockText). */
+  time: string | null;
   body: string;
   upcoming: boolean;
   agenda_url: string | null;
@@ -128,7 +131,7 @@ interface TextRow {
   matter_file: string | null;
   action: string | null;
   outcome: string | null;
-  basis: "motion" | "action" | null;
+  source: OutcomeSource | null;
   check: AgendaCheck;
 }
 interface DecidedRow {
@@ -137,6 +140,11 @@ interface DecidedRow {
   platform: string;
   matter_id: string | null;
   title: string;
+  /** 1 when agenda-items.ts tagged it procedural. */
+  tagged: number;
+  outcome: string | null;
+  action: string | null;
+  source: OutcomeSource | null;
 }
 
 const MEETING_COLS = `m.id, m.meeting_source_id source_id, m.meeting_date date, m.meeting_time time,
@@ -146,13 +154,12 @@ const HAS_ITEMS = `EXISTS (SELECT 1 FROM agenda_items ai WHERE ai.meeting_id = m
   AND ${agendaItemPublishableSql("ai")})`;
 const NEWEST_FIRST = "m.meeting_date DESC, m.meeting_time DESC, m.id DESC";
 const AGENDA_ORDER = "ai.sequence IS NULL, ai.sequence, ai.id";
-const SOURCE = outcomeSourceSql("ai");
-/** CivicClerk's flag was unclear and we counted the votes: our reading, not the platform's result. */
-const OUR_VOTE_COUNT = `(COALESCE(${SOURCE}, '') = 'vote')`;
+const SOURCE = `(${outcomeSourceSql("ai")})`;
+const PROCEDURAL = "(COALESCE(ai.item_type, '') = 'procedural')";
+/** The platform's pass or fail, or one we read from the action; not our count of the votes. */
+const CLEAR_RESULT = `(ai.outcome IN ('passed', 'failed') AND ${SOURCE} <> 'vote')`;
 const TEXT_COLS = `ai.id, ai.meeting_id, ai.item_number number,
-  CASE WHEN ${OUR_VOTE_COUNT} THEN 'other' ELSE ai.outcome END outcome,
-  CASE (${SOURCE}) WHEN 'action' THEN 'action' WHEN 'platform' THEN 'motion'
-       WHEN 'vote' THEN 'motion' END basis,
+  ai.outcome, ${SOURCE} source,
   ${publicTextSql("item", "ai", "title")} AS title,
   ${publicTextSql("item", "ai", "matter_file")} AS matter_file,
   ${publicTextSql("item", "ai", "action")} AS action,
@@ -164,6 +171,7 @@ const publicUrl = (u: string | null) => (isPrivateUrl(u) ? null : u);
 const bodyName = (m: MeetingRow) => screenMeetingName(m.meeting_name) ?? "Meeting";
 const meetingLinks = (m: MeetingRow, today: string): MeetingLinks => ({
   date: m.date,
+  time: m.time,
   body: bodyName(m),
   upcoming: m.date > today,
   agenda_url: publicUrl(m.agenda_url),
@@ -177,7 +185,11 @@ function publicItem(rows: readonly TextRow[]): TownAgendaItem {
   const results = new Map<string, TownAgendaResult>();
   for (const r of rows) {
     if (r.outcome === null && !r.action) continue;
-    const x = { outcome: r.outcome, basis: r.basis, action: screenPublicText(r.action) };
+    const x: TownAgendaResult = {
+      outcome: isUnclear(r) ? "other" : r.outcome,
+      basis: r.source === null ? null : r.source === "action" ? "action" : "motion",
+      action: screenPublicText(r.action),
+    };
     results.set(JSON.stringify(x), x);
   }
   // The agenda row and the minutes row can give the same action, one of them without the motion's
@@ -225,27 +237,82 @@ export function foldMinutesRows<
 const APPROVE =
   "^\\W*(?:motion to |consider(?:ation)?(?: of| to)? |discussion and )?(?:approv|accept|adopt)\\w*(?: of)?";
 const DATE =
-  "(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\\.? \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?";
+  "(?:(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\\.? \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?|\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4})";
 /** The words a past meeting is named with; any other word gives the title a subject of its own. */
-const MEETING_WORDS =
-  "(?: (?:the|of|from|and|regular|special|called|joint|public|city|town|township|village|county|borough|council|commission|commissioners|committee|board|trustees|supervisors|selectmen|planning|zoning|p&z|work|workshop|session|business|monthly))*";
+const MEETING_WORD =
+  "the|of|from|and|regular|special|called|joint|public|city|town|township|village|county|borough|council|commission|commissioners|committee|board|trustees|supervisors|selectmen|planning|zoning|p&z|work|workshop|session|business|monthly";
+const MEETING_WORDS = `(?: (?:${MEETING_WORD}))*`;
 const ROUTINE_RES = [
-  /^\W*(?:motion to )?adjourn(?:ment)?\s*(?:\(.*\)|at .*)?\W*$/i,
+  new RegExp(
+    `^\\W*(?:motion to |meeting )?adjourn(?:ment)?\\s*(?:\\(.*\\)|at .*|(?:to|until) ${DATE})?\\W*$`,
+    "i",
+  ),
   // "limiting public comment to three minutes" is not about a meeting's minutes.
-  /^\W*(?:motion to )?(?:approv\w*|accept\w*|adopt\w*)\b.*(?<!\b\d{1,3}[ -]|\b(?:one|two|three|four|five|six|ten|fifteen|twenty|thirty|sixty)[ -])\bminutes\W*$/i,
+  /^\W*(?:motion to )?(?:approv\w*|accept\w*|adopt\w*)\b.*(?<!\b\d{1,3}\)?[ -]|\b(?:one|two|three|four|five|six|ten|fifteen|twenty|thirty|sixty)[ -])\bminutes\W*$/i,
   new RegExp(`${APPROVE}${MEETING_WORDS} minutes (?:of|from|for)\\b`, "i"),
   new RegExp(`${APPROVE}${MEETING_WORDS} ${DATE}${MEETING_WORDS} meeting\\W*$`, "i"),
-  new RegExp(`${APPROVE}${MEETING_WORDS} meeting(?: of| on| held)* ${DATE}\\W*$`, "i"),
+  new RegExp(`${APPROVE}${MEETING_WORDS} meeting(?: of| on| held|,| [-–])* ${DATE}\\W*$`, "i"),
   new RegExp(
-    `${APPROVE}(?: today['’]s| this)?${MEETING_WORDS}(?: (?:consent|meeting|regular|amended|revised|final))* agenda(?: items? [\\d ,&-]+(?:(?:and|through|to) \\d+)?)?(?: as (?:amended|presented|written|submitted|revised|posted))?\\W*$`,
+    `${APPROVE}(?: today['’]s| this)?${MEETING_WORDS}(?: ${DATE},?)?(?: (?:consent|meeting|regular|amended|revised|final))* agenda(?: items? [\\w ,&-]{1,30}?)?(?: as (?:amended|presented|written|submitted|revised|posted))?\\W*$`,
     "i",
   ),
 ];
+/** The words that name a meeting's own business (what agenda-items.ts tags `procedural`). */
+const OWN_BUSINESS_RE =
+  /\b(?:call to order|roll call|pledge|invocation|adjourn\w*|minutes|agenda|calendar|schedule|meetings?|request to speak|public comment|citizen comment|announcements?|closed session|executive session|open session|recess|moment of silence)\b/i;
+const SUBSTANCE_RE =
+  /\b(?:ordinance|resolution|contract|agreement|grant|lease|purchase|policy|rules(?! committee)|authoriz\w*|amend(?:ing|ment)|limiting|public hearing)\b/i;
+/** "Resolution approving the June 4 meeting minutes": a meeting's own business, done by resolution. */
+const BY_RESOLUTION_RE = new RegExp(
+  `\\b(?:approving|adopting|accepting|relating to|certifying|authorizing|convening|setting|establishing)(?: (?:${MEETING_WORD}|an?|its|plan|meeting|\\d{4}|${DATE}),?)* (?:minutes|agenda|(?:closed|executive) session|meeting (?:dates|calendar|schedule))\\b`,
+  "i",
+);
+/** Mississippi boards record any business this way ("spread on the Minutes the lease with..."). */
+const SPREAD_RE = /\bspread\w* (?:up)?on (?:the |its )?minutes\b/i;
+/** "Ordinance setting rules for public comment": what is decided comes before the meeting word. */
+function hasOwnSubject(title: string): boolean {
+  if (BY_RESOLUTION_RE.test(title)) return false;
+  const rest = title.replace(SPREAD_RE, "");
+  const at = OWN_BUSINESS_RE.exec(rest)?.index;
+  if (at === undefined) return rest !== title;
+  return SUBSTANCE_RE.test(rest.slice(0, at));
+}
+
 /**
  * Titles of the acts every meeting has (adjourning, approving past minutes or the agenda). They are
  * listed under their meeting like any item, but never picked as one of the latest decisions.
+ * `tagged`: our tagger called the item procedural, which it does for any title with such a word in it.
  */
-export const isRoutineTitle = (title: string): boolean => ROUTINE_RES.some((re) => re.test(title));
+export const isRoutineTitle = (title: string, tagged = false): boolean =>
+  !hasOwnSubject(title) && (tagged || ROUTINE_RES.some((re) => re.test(title)));
+
+/**
+ * Whether a result says the item itself was decided: not when it was put off, when the motion was
+ * about an amendment, or when the record contradicts itself (agenda-outcome.ts).
+ */
+const decidesItem = (r: {
+  outcome: string | null;
+  action: string | null;
+  source: OutcomeSource | null;
+}): boolean =>
+  (r.outcome === "passed" || r.outcome === "failed") &&
+  !isUnclear(r) &&
+  !["put_off", "subsidiary"].includes(outcomeReading(r.outcome, r.action));
+
+/**
+ * A result whose own words leave it unclear (outcomeSentence says so too): "passed" beside "Failed",
+ * or a failed motion beside "Denied", which can mean either.
+ */
+function isUnclear(r: {
+  outcome: string | null;
+  action: string | null;
+  source: OutcomeSource | null;
+}) {
+  if (r.source === "vote") return true;
+  if (r.source !== "platform") return false;
+  const reading = outcomeReading(r.outcome, r.action);
+  return reading === "contradicts" || (r.outcome === "failed" && reading === "against");
+}
 
 /**
  * The latest decisions, newest first: one per matter (its newest, even when the body's share is
@@ -340,23 +407,25 @@ export async function governmentAgenda(
          ORDER BY ai.meeting_id, ${AGENDA_ORDER}`,
       )
       .bind(JSON.stringify(listed.map((m) => m.id))),
-    // The first few of each meeting, so one long consent agenda cannot crowd out the rest. A matter
-    // decided again later is left out here (matter_n), before that limit: the later vote may be past it.
+    // The first few of each meeting, so one long consent agenda cannot crowd out the rest, with the
+    // procedural and the unclear counted apart. Of a matter, only its newest meeting with a result
+    // (matter_n), whatever that result is: an older vote never stands for a later one.
     db
       .prepare(
-        `SELECT ai.id, ai.meeting_id, ai.platform, ai.matter_id,
-                ${publicTextSql("item", "ai", "title")} AS title
+        `SELECT ai.id, ai.meeting_id, ai.platform, ai.matter_id, ai.outcome, ${SOURCE} source,
+                ${PROCEDURAL} tagged, ${publicTextSql("item", "ai", "title")} AS title,
+                ${publicTextSql("item", "ai", "action")} AS action
          FROM agenda_items ai JOIN meetings m ON m.id = ai.meeting_id
          WHERE ai.id IN (SELECT id FROM (
-             SELECT ai.id, ai.matter_id,
-                    ROW_NUMBER() OVER (PARTITION BY ai.meeting_id ORDER BY ${AGENDA_ORDER}) n,
-                    ROW_NUMBER() OVER (PARTITION BY m.meeting_source_id, ai.matter_id
-                      ORDER BY ${NEWEST_FIRST}, ${AGENDA_ORDER}) matter_n
+             SELECT ai.id, ai.matter_id, ${CLEAR_RESULT} clear,
+                    ROW_NUMBER() OVER (PARTITION BY ai.meeting_id, ${PROCEDURAL}, ${CLEAR_RESULT}
+                      ORDER BY ${AGENDA_ORDER}) n,
+                    DENSE_RANK() OVER (PARTITION BY m.meeting_source_id, ai.matter_id
+                      ORDER BY ${NEWEST_FIRST}) matter_n
              FROM agenda_items ai JOIN meetings m ON m.id = ai.meeting_id
              WHERE ai.meeting_id IN ${IN_LIST} AND ${agendaItemPublishableSql("ai")}
-               AND ai.outcome IN ('passed', 'failed') AND NOT ${OUR_VOTE_COUNT}
-               AND COALESCE(ai.item_type, '') <> 'procedural')
-           WHERE n <= ${DECISIONS_PER_MEETING} AND (matter_id IS NULL OR matter_n = 1))
+               AND ai.outcome IS NOT NULL)
+           WHERE clear AND n <= ${DECISIONS_PER_MEETING} AND (matter_id IS NULL OR matter_n = 1))
          ORDER BY ${NEWEST_FIRST}, ${AGENDA_ORDER}`,
       )
       .bind(JSON.stringify(held.map((m) => m.id))),
@@ -379,7 +448,7 @@ export async function governmentAgenda(
   });
   const { picked, perBody } = pickDecisions(
     rowsOf<DecidedRow>(decidedRows)
-      .filter((r) => !isRoutineTitle(r.title))
+      .filter((r) => decidesItem(r) && !isRoutineTitle(r.title, r.tagged === 1))
       .map((r) => {
         const m = byId.get(r.meeting_id)!;
         return { ...r, source_id: m.source_id, body: bodyName(m) };

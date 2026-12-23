@@ -6,6 +6,7 @@ import {
   TOWN_AGENDA_MEETINGS,
   addTakedown,
   governmentAgenda,
+  tagAgendaItem,
 } from "../index.js";
 import { foldMinutesRows, isRoutineTitle, pickDecisions } from "../town-agenda.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
@@ -282,6 +283,73 @@ describe("governmentAgenda, which vote is the latest", () => {
   });
 });
 
+describe("governmentAgenda, what counts as a decision", () => {
+  const decided = async (v: Record<string, unknown>) => {
+    meeting(1, "2026-11-01");
+    item(1, 1, v);
+    const a = await read();
+    return [a.decisions.length, a.meetings[0]!.items[0]!.results[0]!.outcome];
+  };
+
+  it.each<[string, string, string, number, string]>([
+    ["passed", "", "Referred to Finance Committee", 0, "passed"],
+    ["passed", "", "Motion to table", 0, "passed"],
+    ["passed", "", "Failed", 0, "other"],
+    ["failed", "", "Denied", 0, "other"],
+    ["passed", "", "Motion to deny", 1, "passed"],
+    ["failed", "action: Denied", "Denied", 1, "failed"],
+  ])("%s (%s) with %s", async (outcome, outcome_raw, action, n, shown) => {
+    expect(await decided({ outcome, outcome_raw, action })).toEqual([n, shown]);
+  });
+
+  it("does not let an older vote stand for one put off or left unclear later", async () => {
+    meeting(1, "2026-10-01", "Finance Committee");
+    meeting(2, "2026-11-01");
+    for (const [i, action, outcome] of [
+      [1, "Referred", "passed"],
+      [2, "Adopted", "other"],
+    ] as const) {
+      item(i, 1, { matter_id: `m${i}`, outcome: "passed", action: "Recommended for approval" });
+      item(10 + i, 2, { matter_id: `m${i}`, outcome, action });
+    }
+    expect((await read()).decisions).toEqual([]);
+  });
+
+  it("keeps an item decided after a vote on its amendment at the same meeting", async () => {
+    meeting(1, "2026-11-01");
+    item(1, 1, { sequence: 1, matter_id: "7", outcome: "passed", action: "Amended" });
+    item(2, 1, { matter_id: "7", outcome: "passed", action: "Adopted" });
+    expect((await read()).decisions.map((d) => d.results.map((r) => r.action))).toEqual([
+      ["Amended", "Adopted"],
+    ]);
+  });
+
+  it("keeps business our tagger calls procedural for one word, and leaves out what it is right on", async () => {
+    meeting(1, "2026-11-01");
+    const titles = [
+      "Ordinance 14 setting rules for public comment",
+      "Approve a contract to record meeting minutes for 2027",
+      "Approve limiting public comment to three minutes",
+      "Motion to spread on the Minutes the Data Systems contract",
+      "Waterways Grant Agreement - Roll Call Vote",
+      "Regular Finance and Budget Committee Minutes",
+      "Closed session to discuss the purchase of real estate",
+      "2027 Meeting Schedule",
+      "A Resolution of the City Commission approving the special City Commission meeting minutes of June 3, 2026",
+      "Resolution relating to the June 4, 2026, meeting minutes",
+      "Resolution approving the 2027 City Plan Commission meeting dates.",
+      "Resolution Certifying Closed Session",
+      "Approval of the Action Letter for the July 16, 2026 Rules Committee meeting minutes",
+    ];
+    titles.forEach((title, i) => {
+      const { itemType } = tagAgendaItem(title, null);
+      expect(itemType, title).toBe("procedural");
+      item(i + 1, 1, { sequence: i, title, item_type: itemType, outcome: "passed" });
+    });
+    expect((await read()).decisions.map((d) => d.title)).toEqual(titles.slice(0, 5));
+  });
+});
+
 describe("governmentAgenda, which meetings", () => {
   it("lists two sessions of one day, and an empty twin hides neither", async () => {
     meeting(1, "2026-11-01");
@@ -408,6 +476,12 @@ it("isRoutineTitle knows the acts every meeting has, and nothing with substance"
     "Motion to approve the agenda",
     "Approve the minutes of the previous meeting",
     "Approve the agenda as amended",
+    "Approve the November 3, 2026 agenda",
+    "Approve the 10/05/2026 regular meeting",
+    "Approve the Special Called Meeting - October 5, 2026",
+    "Approve consent agenda items A-F",
+    "Adjournment to December 8, 2026",
+    "Meeting Adjournment",
     "Approve Consent Agenda Items 1-9",
     "Consider approval of the October 5, 2026 regular meeting",
     "Approve Regular Meeting of October 5, 2026",
@@ -421,6 +495,8 @@ it("isRoutineTitle knows the acts every meeting has, and nothing with substance"
     "Approve cancellation of the December 22, 2026 City Council meeting",
     "Approve moving the May 5 Planning Commission meeting",
     "Approve limiting public comment to three minutes",
+    "Approve resolution limiting speakers to three (3) minutes",
+    "Approve agreement for transcription of Council minutes",
     "Approve a grant for the annual community meeting",
     "Approve a contract to record meeting minutes for 2027",
     "Resolution consenting to the assignment of the agreement",

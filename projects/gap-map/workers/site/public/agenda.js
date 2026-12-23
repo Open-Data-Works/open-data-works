@@ -1,7 +1,7 @@
 // "On the agenda" on a town page: the latest decisions and what was on the latest meetings, in the
 // government's own words (GET /v1/governments/<id>/agenda, core/src/town-agenda.ts). Shown only when
 // the government's data says it is open. Everything is written with textContent.
-import { api, el } from "./layout.js";
+import { api, clockText, el } from "./layout.js";
 import { reportButton } from "./report.js";
 
 export const AGENDA_TITLE = "On the agenda";
@@ -20,6 +20,10 @@ const dateText = (d) =>
     day: "numeric",
     timeZone: "UTC",
   });
+
+/** "Dec 1, 2026, 7:00 PM · City Council": the time tells two meetings of one day apart. */
+const heading = (m) =>
+  `${[dateText(m.date), clockText(m.time)].filter(Boolean).join(", ")} · ${m.body}`;
 
 // A result belongs to the motion: a motion to deny can pass. So these never say "approved".
 const MOTION = {
@@ -99,7 +103,7 @@ function decision(d, checks) {
   return el(
     "li",
     {},
-    el("p", { class: "sm", text: `${dateText(d.date)} · ${d.body}` }),
+    el("p", { class: "sm", text: heading(d) }),
     titleBlock(d.title),
     resultLines(d, false),
     factLine(d, checks),
@@ -122,7 +126,7 @@ function decision(d, checks) {
               el(
                 "li",
                 {},
-                el("p", { class: "sm", text: `${dateText(x.date)} · ${x.body}` }),
+                el("p", { class: "sm", text: heading(x) }),
                 resultLines(x, x.upcoming),
                 el("p", { class: "sm" }, docLinks(x)),
               ),
@@ -166,12 +170,7 @@ function meeting(m, open, checks) {
   return el(
     "details",
     { class: "ag-m", open },
-    el(
-      "summary",
-      {},
-      el("b", { text: `${dateText(m.date)} · ${m.body}` }),
-      el("small", { text: meetingCounts(m) }),
-    ),
+    el("summary", {}, el("b", { text: heading(m) }), el("small", { text: meetingCounts(m) })),
     el(
       "p",
       { class: "sm" },
