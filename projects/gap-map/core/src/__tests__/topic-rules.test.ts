@@ -76,13 +76,13 @@ describe("what each topic takes", () => {
     ["immigration-enforcement", "Resolution prohibiting the use of city property for civil immigration enforcement", "limits"], // prettier-ignore
     ["immigration-enforcement", "Contract for ice control and snow removal", null],
     ["immigration-enforcement", "Resolution calling for the release of a resident detained by ICE", null], // prettier-ignore
-    ["settlements", "Authorize settlement of the lawsuit styled, Pat Sample v. City of Example, Cause No. 1", "not_said"], // prettier-ignore
+    ["settlements", "Authorize settlement of the lawsuit styled, Example Foods LLC v. City of Example, Cause No. 1", "not_said"], // prettier-ignore
     ["settlements", "Vote on Settlement Approval in Case 25LA999", "not_said"],
     ["settlements", "Resolution No. 1 - Settlement Agreement - Sample v TXI - 10 minutes", "not_said"], // prettier-ignore
     ["settlements", "Class Action Settlement of Pat Sample, et al. v. City of Example", "not_said"],
-    ["settlements", "Approving a settlement in Sample v. City of Example. (Note: The Council may convene in closed session to confer with legal counsel.)", "not_said"], // prettier-ignore
-    ["settlements", "Settlement of a claim of inverse condemnation, Sample v. City of Example", "not_said"], // prettier-ignore
-    ["settlements", "Settlement of Sample v. Example Police Association and City of Example", "not_said"], // prettier-ignore
+    ["settlements", "Approving a settlement in Example Foods LLC v. City of Example. (Note: The Council may convene in closed session to confer with legal counsel.)", "not_said"], // prettier-ignore
+    ["settlements", "Settlement of a claim of inverse condemnation, Example Foods LLC v. City of Example", "not_said"], // prettier-ignore
+    ["settlements", "Settlement of Example Foods LLC v. Example Police Association and City of Example", "not_said"], // prettier-ignore
     ["settlements", "Settle the claim of Example Foods LLC against the Example Police Department", "police_jail"], // prettier-ignore
     ["settlements", "Approve the settlement of the bodily injury claim of Example Foods LLC for $5,000", "injury"], // prettier-ignore
     ["settlements", "Settlement of Claim for Property Damage for Example Foods LLC", "property"],
@@ -95,17 +95,25 @@ describe("what each topic takes", () => {
     ],
     ["settlements", "Settlement in connection with Sample County Flood Control District v. Example Foods LLC", null], // prettier-ignore
     // Left out by the brief: work injuries, children, taxes, land, suppliers, money received.
-    ["settlements", "Settlement of Workers’ Compensation claim, Sample v. City of Example", null],
+    [
+      "settlements",
+      "Settlement of Workers’ Compensation claim, Example Foods LLC v. City of Example",
+      null,
+    ],
     ["settlements", "Vote on Settlement Approval in Case 23WC01234", null],
     ["settlements", "Settlement of the claim of P.S., an infant, v. City of Example", null],
     ["settlements", "Stipulation to settle tax certiorari claim, Example LLC v. Town of Sample", null], // prettier-ignore
-    ["settlements", "Settlement of claim for an easement, Sample v. City of Example", null],
+    [
+      "settlements",
+      "Settlement of claim for an easement, Example Foods LLC v. City of Example",
+      null,
+    ],
     ["settlements", "Execute a settlement agreement to provide settlement and full compensation for services, claim 1", null], // prettier-ignore
     ["settlements", "Pre-Litigation Settlement resolves all outstanding invoices for Example LLC", null], // prettier-ignore
     ["settlements", "Accept payment of $10 in settlement of a claim against an insurer", null],
     ["settlements", "Participation in the national opioid litigation settlement", null],
     // Nothing is settled yet.
-    ["settlements", "Authorize a settlement offer of $1,500 in Sample v. Example County: make a settlement offer", null], // prettier-ignore
+    ["settlements", "Authorize a settlement offer of $1,500 in Example Foods LLC v. Example County: make a settlement offer", null], // prettier-ignore
     ["settlements", "Consult with the Township attorney regarding trial or settlement strategy, Case No. 1", null], // prettier-ignore
     ["settlements", "Receive public report of litigation settlement agreements that became final", null], // prettier-ignore
   ])("%s: %s", (id, title, want) => {
