@@ -235,6 +235,53 @@ describe("governmentAgenda, results as the record gives them", () => {
   });
 });
 
+describe("governmentAgenda, which vote is the latest", () => {
+  it("finds a matter's newest vote past the items read from its meeting", async () => {
+    meeting(1, "2026-10-01", "Finance Committee");
+    item(1, 1, { matter_id: "900", outcome: "passed", action: "recommended" });
+    meeting(2, "2026-11-01");
+    for (let i = 1; i <= 30; i++)
+      item(100 + i, 2, { sequence: i, matter_id: `m${i}`, outcome: "passed" });
+    item(200, 2, { sequence: 31, matter_id: "900", outcome: "failed" });
+    const a = await read();
+    expect(a.decisions.map((d) => d.id)).not.toContain(1);
+  });
+
+  it("orders two meetings of one day by their time", async () => {
+    meeting(1, "2026-11-01", "City Council");
+    meeting(2, "2026-11-01", "Finance Committee");
+    run("UPDATE meetings SET meeting_time = CASE id WHEN 1 THEN '19:00' ELSE '09:00' END");
+    item(1, 1, { matter_id: "900", outcome: "passed" });
+    item(2, 2, { matter_id: "900", outcome: "passed" });
+    expect((await read()).decisions.map((d) => d.id)).toEqual([1]);
+  });
+
+  it("gives a result we worked out from the votes as unclear, and never as a decision", async () => {
+    meeting(1, "2026-11-01");
+    item(1, 1, { outcome: "passed", outcome_raw: "passFail=-1", action: "Approve" });
+    const a = await read();
+    expect(a.decisions).toEqual([]);
+    expect(a.meetings[0]!.items[0]!.results).toEqual([
+      { outcome: "other", basis: "motion", action: "Approve" },
+    ]);
+  });
+
+  it("gives an action once when only one of a matter's rows has the motion's result", async () => {
+    meeting(1, "2026-11-01");
+    item(1, 1, {
+      sequence: 1,
+      matter_id: "7",
+      action: "Denied",
+      outcome: "failed",
+      outcome_raw: "action: Denied",
+    });
+    item(2, 1, { matter_id: "7", action: "Denied", outcome: "passed" });
+    expect((await read()).meetings[0]!.items.map((x) => x.results)).toEqual([
+      [{ outcome: "passed", basis: "motion", action: "Denied" }],
+    ]);
+  });
+});
+
 describe("governmentAgenda, which meetings", () => {
   it("lists two sessions of one day, and an empty twin hides neither", async () => {
     meeting(1, "2026-11-01");
@@ -288,7 +335,7 @@ describe("pickDecisions", () => {
     matter_id,
     source_id: 1,
   });
-  const ids = (rows: ReturnType<typeof row>[]) => pickDecisions(rows).map((r) => r.id);
+  const ids = (rows: ReturnType<typeof row>[]) => pickDecisions(rows).picked.map((r) => r.id);
 
   it("takes at most two per body, one per matter and five in all", () => {
     expect(
@@ -307,8 +354,22 @@ describe("pickDecisions", () => {
 
   it("never lets an older vote stand for a newer one the body's share left out", () => {
     expect(
-      ids([row(1, "Council"), row(2, "Council"), row(3, "Council", "m"), row(4, "Finance", "m")]),
-    ).toEqual([1, 2]);
+      ids([
+        row(1, "Council"),
+        row(2, "Council"),
+        row(3, "Council", "m"),
+        row(4, "Finance", "m"),
+        row(5, "Parks"),
+      ]),
+    ).toEqual([1, 2, 5]);
+  });
+
+  it("counts bodies after an older vote on the same matter is left out", () => {
+    const rows = [1, 2, 3].map((i) => row(i, "Council", `m${i}`));
+    expect(pickDecisions([...rows, row(4, "Finance", "m1")])).toEqual({
+      picked: rows,
+      perBody: null,
+    });
   });
 
   it("has no share when only one body decides", () => {
@@ -325,12 +386,12 @@ it("foldMinutesRows keeps a minutes row that has no agenda row, and every placed
     sequence,
   });
   const rows = [row(1, "a", 1), row(2, "a", 2), row(3, null, 3), row(4, "a", null)];
-  rows.push(row(5, "b", null), row(6, null, null));
+  rows.push(row(5, "b", null), row(6, null, null), row(7, "b", null));
   expect(foldMinutesRows(rows).map((g) => g.map((r) => r.id))).toEqual([
     [1, 4],
     [2],
     [3],
-    [5],
+    [5, 7],
     [6],
   ]);
 });
@@ -344,11 +405,22 @@ it("isRoutineTitle knows the acts every meeting has, and nothing with substance"
     "Approval of the October 5th, 2026 meeting",
     "Approve the November 3, 2026 minutes",
     "Discussion and approval of today’s Agenda",
+    "Motion to approve the agenda",
+    "Approve the minutes of the previous meeting",
+    "Approve the agenda as amended",
+    "Approve Consent Agenda Items 1-9",
+    "Consider approval of the October 5, 2026 regular meeting",
+    "Approve Regular Meeting of October 5, 2026",
   ])
     expect(isRoutineTitle(t), t).toBe(true);
   for (const t of [
     "Adjourned hearing from October 5: rezoning of 1 Elm Street",
     "Approval of the 2027 Budget",
+    "Approve $5,000 sponsorship of the May 12 League of Cities meeting",
+    "Approve street closure on July 4 for the fire department's annual meeting",
+    "Approve cancellation of the December 22, 2026 City Council meeting",
+    "Approve moving the May 5 Planning Commission meeting",
+    "Approve limiting public comment to three minutes",
     "Approve a grant for the annual community meeting",
     "Approve a contract to record meeting minutes for 2027",
     "Resolution consenting to the assignment of the agreement",

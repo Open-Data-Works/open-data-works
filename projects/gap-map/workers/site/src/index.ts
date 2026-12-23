@@ -171,7 +171,7 @@ export async function serveDataFile(request: Request, env: Env, url: URL): Promi
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     // /findings is rendered from the checked-in registry (core/src/findings.ts), not a static file.
     if (url.pathname === FINDINGS_PATH || url.pathname === `${FINDINGS_PATH}/`) {
@@ -235,9 +235,42 @@ export default {
         },
       );
     }
+    if (EDGE_CACHED_PATH.test(url.pathname) && request.method === "GET")
+      return forwardCached(request, env, ctx, url);
     return forward(request, env);
   },
 } satisfies ExportedHandler<Env>;
+
+/**
+ * "On the agenda" reads tens of thousands of rows for the largest places, so one answer serves every
+ * view from the same Cloudflare location until its own max-age (5 minutes) runs out. The cached copy
+ * carries its Age, so a browser does not keep it longer than that either: a name taken down, or the
+ * section closed, is gone everywhere within the 5 minutes the page was always allowed.
+ */
+const EDGE_CACHED_PATH = /^\/v1\/governments\/[A-Za-z0-9]{1,20}\/agenda$/;
+
+async function forwardCached(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  url: URL,
+): Promise<Response> {
+  // No query string in the key: the route takes none, and one would get past the cache.
+  const key = new Request(new URL(url.pathname, url));
+  const hit = await caches.default.match(key).catch((err: unknown) => {
+    log.error("edge cache read failed", { error: err, error_kind: "cache" });
+    return undefined;
+  });
+  if (hit) return hit;
+  const res = await forward(request, env);
+  if (res.status === 200)
+    ctx.waitUntil(
+      caches.default.put(key, res.clone()).catch((err: unknown) => {
+        log.error("edge cache write failed", { error: err, error_kind: "cache" });
+      }),
+    );
+  return res;
+}
 
 async function forward(request: Request, env: Env): Promise<Response> {
   try {

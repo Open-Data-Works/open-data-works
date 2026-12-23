@@ -5,7 +5,8 @@
 //
 // A result belongs to the motion, not the matter: a motion to deny can pass. So the recorded action
 // always travels with it, and `basis` says when the platform listed no motion result and we only
-// read one from the action's words ("Denied"): the page then shows the words alone.
+// read one from the action's words ("Denied"): the page then shows the words alone. A result we only
+// worked out from the votes (CivicClerk's flag was unclear) is given as unclear, as the platform has it.
 import { agendaCheckSql, agendaItemPublishableSql, type AgendaCheck } from "./agenda-crosscheck.js";
 import { meetingBodyKey } from "./meetings-summary.js";
 import { screenMeetingName, screenPublicText } from "./name-screen.js";
@@ -85,12 +86,15 @@ export interface TownAgendaMeeting extends MeetingLinks {
   /** The date of the newest stored answer its items come from; unchanged items keep an older one. */
   items_as_of: string | null;
   items_total: number;
+  /** Items for which the record lists a result or an action. */
   items_with_result: number;
   items: TownAgendaItem[];
 }
 export interface TownAgenda {
   id: string;
   decisions: TownAgendaDecision[];
+  /** The most decisions listed from one body; null when only one body decided anything (no limit). */
+  decisions_per_body: number | null;
   meetings: TownAgendaMeeting[];
   checks: { key: AgendaCheck; label: string; means: string }[];
 }
@@ -99,6 +103,7 @@ interface MeetingRow {
   id: number;
   source_id: number;
   date: string;
+  time: string | null;
   meeting_name: string | null;
   agenda_url: string | null;
   page_url: string | null;
@@ -110,7 +115,8 @@ interface PlaceRow {
   meeting_id: number;
   matter_id: string | null;
   sequence: number | null;
-  outcome: string | null;
+  /** 1 when the record lists a result or an action. */
+  recorded: number;
   read_on: string | null;
 }
 interface TextRow {
@@ -132,14 +138,19 @@ interface DecidedRow {
   title: string;
 }
 
-const MEETING_COLS = `m.id, m.meeting_source_id source_id, m.meeting_date date,
+const MEETING_COLS = `m.id, m.meeting_source_id source_id, m.meeting_date date, m.meeting_time time,
   COALESCE(${publicTextSql("meeting", "m", "body")}, ${publicTextSql("meeting", "m", "title")}) AS meeting_name,
   m.agenda_url, m.detail_url page_url, m.minutes_url`;
 const HAS_ITEMS = `EXISTS (SELECT 1 FROM agenda_items ai WHERE ai.meeting_id = m.id
   AND ${agendaItemPublishableSql("ai")})`;
+const NEWEST_FIRST = "m.meeting_date DESC, m.meeting_time DESC, m.id DESC";
 const AGENDA_ORDER = "ai.sequence IS NULL, ai.sequence, ai.id";
+/** CivicClerk's flag was unclear and we counted the votes: our reading, not the platform's result. */
+const OUR_VOTE_COUNT =
+  "(ai.outcome = 'passed' AND COALESCE(ai.outcome_raw, '') LIKE 'passFail=-%')";
 /** outcome_raw 'action:...' marks a result the loader read from the action's words. */
-const TEXT_COLS = `ai.id, ai.meeting_id, ai.item_number number, ai.outcome,
+const TEXT_COLS = `ai.id, ai.meeting_id, ai.item_number number,
+  CASE WHEN ${OUR_VOTE_COUNT} THEN 'other' ELSE ai.outcome END outcome,
   CASE WHEN ai.outcome IS NULL THEN NULL WHEN ai.outcome_raw LIKE 'action:%' THEN 'action'
        ELSE 'motion' END basis,
   ${publicTextSql("item", "ai", "title")} AS title,
@@ -169,12 +180,20 @@ function publicItem(rows: readonly TextRow[]): TownAgendaItem {
     const x = { outcome: r.outcome, basis: r.basis, action: screenPublicText(r.action) };
     results.set(JSON.stringify(x), x);
   }
+  // The agenda row and the minutes row can give the same action, one of them without the motion's
+  // result: the row that has the result says it all.
+  const all = [...results.values()];
+  const kept = all.filter(
+    (x, i) =>
+      x.basis === "motion" ||
+      !all.some((y, j) => y.action === x.action && (y.basis === "motion" || j < i)),
+  );
   return {
     id: first.id,
     number: first.number,
     title: first.title,
     matter_file: screenPublicText(first.matter_file),
-    results: [...results.values()],
+    results: kept,
     check: first.check,
   };
 }
@@ -182,7 +201,8 @@ function publicItem(rows: readonly TextRow[]): TownAgendaItem {
 /**
  * One meeting's items in agenda order, each with the ids of its rows. Legistar can list a matter
  * again in the minutes, with the result and no place on the agenda (sequence null): such a row joins
- * the matter's agenda row instead of showing as a second item.
+ * the matter's agenda row instead of showing as a second item, and minutes rows of a matter that is
+ * not on the agenda join each other. A matter placed on the agenda twice stays two items.
  */
 export function foldMinutesRows<
   T extends { id: number; matter_id: string | null; sequence: number | null },
@@ -190,27 +210,36 @@ export function foldMinutesRows<
   const placed = new Map<string, T[]>();
   const out: T[][] = [];
   for (const r of rows) {
-    const agendaRow =
-      r.sequence === null && r.matter_id !== null ? placed.get(r.matter_id) : undefined;
-    if (agendaRow) {
-      agendaRow.push(r);
+    const first = r.sequence === null && r.matter_id !== null ? placed.get(r.matter_id) : undefined;
+    if (first) {
+      first.push(r);
       continue;
     }
     const group = [r];
     out.push(group);
-    if (r.sequence !== null && r.matter_id !== null && !placed.has(r.matter_id))
-      placed.set(r.matter_id, group);
+    if (r.matter_id !== null && !placed.has(r.matter_id)) placed.set(r.matter_id, group);
   }
   return out;
 }
 
-const MONTH =
-  "(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\\.? \\d{1,2}(?:st|nd|rd|th)?\\b";
+const APPROVE =
+  "^\\W*(?:motion to |consider(?:ation)?(?: of| to)? |discussion and )?(?:approv|accept|adopt)\\w*(?: of)?";
+const DATE =
+  "(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]*\\.? \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?";
+/** The words a past meeting is named with; any other word gives the title a subject of its own. */
+const MEETING_WORDS =
+  "(?: (?:the|of|from|and|regular|special|called|joint|public|city|town|township|village|county|borough|council|commission|commissioners|committee|board|trustees|supervisors|selectmen|planning|zoning|p&z|work|workshop|session|business|monthly))*";
 const ROUTINE_RES = [
   /^\W*(?:motion to )?adjourn(?:ment)?\s*(?:\(.*\)|at .*)?\W*$/i,
-  /^\W*(?:approv\w*|accept\w*|adopt\w*)\b.*\bminutes\W*$/i,
-  new RegExp(`^\\W*(?:approv\\w*|accept\\w*|adopt\\w*)\\b.*${MONTH}.*\\bmeeting\\W*$`, "i"),
-  /^\W*(?:discussion and )?(?:approv\w*|accept\w*|adopt\w*)(?: of)?(?: the| today['’]s| this)?(?: (?:consent|meeting|regular))* agenda\W*$/i,
+  // "limiting public comment to three minutes" is not about a meeting's minutes.
+  /^\W*(?:motion to )?(?:approv\w*|accept\w*|adopt\w*)\b.*(?<!\b\d{1,3}[ -]|\b(?:one|two|three|four|five|six|ten|fifteen|twenty|thirty|sixty)[ -])\bminutes\W*$/i,
+  new RegExp(`${APPROVE}${MEETING_WORDS} minutes (?:of|from|for)\\b`, "i"),
+  new RegExp(`${APPROVE}${MEETING_WORDS} ${DATE}${MEETING_WORDS} meeting\\W*$`, "i"),
+  new RegExp(`${APPROVE}${MEETING_WORDS} meeting(?: of| on| held)* ${DATE}\\W*$`, "i"),
+  new RegExp(
+    `${APPROVE}(?: today['’]s| this)?${MEETING_WORDS}(?: (?:consent|meeting|regular|amended|revised|final))* agenda(?: items? [\\d ,&-]+(?:(?:and|through|to) \\d+)?)?(?: as (?:amended|presented|written|submitted|revised|posted))?\\W*$`,
+    "i",
+  ),
 ];
 /**
  * Titles of the acts every meeting has (adjourning, approving past minutes or the agenda). They are
@@ -221,27 +250,28 @@ export const isRoutineTitle = (title: string): boolean => ROUTINE_RES.some((re) 
 /**
  * The latest decisions, newest first: one per matter (its newest, even when the body's share is
  * used up, so an older committee vote never stands for a later one) and at most
- * TOWN_AGENDA_PER_BODY per body, unless only one body decided anything.
+ * TOWN_AGENDA_PER_BODY per body, unless only one body decided anything (`perBody` null).
  */
 export function pickDecisions<
   T extends { id: number; source_id: number; matter_id: string | null; body: string },
->(rows: readonly T[]): T[] {
-  const oneBody = new Set(rows.map((r) => meetingBodyKey(r.body))).size <= 1;
+>(rows: readonly T[]): { picked: T[]; perBody: number | null } {
   const matters = new Set<string>();
-  const perBody = new Map<string, number>();
-  const out: T[] = [];
-  for (const r of rows) {
-    if (out.length === TOWN_AGENDA_DECISIONS) break;
+  const newest = rows.filter((r) => {
     const matter = r.matter_id ? `${r.source_id}:${r.matter_id}` : `item:${r.id}`;
-    if (matters.has(matter)) continue;
-    matters.add(matter);
+    return !matters.has(matter) && matters.add(matter);
+  });
+  const oneBody = new Set(newest.map((r) => meetingBodyKey(r.body))).size <= 1;
+  const taken = new Map<string, number>();
+  const picked = newest.filter((r) => {
     const body = meetingBodyKey(r.body);
-    const n = perBody.get(body) ?? 0;
-    if (!oneBody && n >= TOWN_AGENDA_PER_BODY) continue;
-    perBody.set(body, n + 1);
-    out.push(r);
-  }
-  return out;
+    const n = taken.get(body) ?? 0;
+    taken.set(body, n + 1);
+    return oneBody || n < TOWN_AGENDA_PER_BODY;
+  });
+  return {
+    picked: picked.slice(0, TOWN_AGENDA_DECISIONS),
+    perBody: oneBody ? null : TOWN_AGENDA_PER_BODY,
+  };
 }
 
 /** The section's data, or null for a government we do not list. Empty lists when we hold no items. */
@@ -252,10 +282,13 @@ export async function governmentAgenda(
 ): Promise<TownAgenda | null> {
   const today = now.toISOString().slice(0, 10);
   const until = new Date(now.getTime() + AHEAD_DAYS * 86_400_000).toISOString().slice(0, 10);
-  // Most places have no items: one index look-up settles them before any meeting is read.
+  // Most places have no items: two index look-ups settle them before any meeting is read. The
+  // site comes first, so a place with only AgendaCenter items never has them all looked through.
   const gov = await db
     .prepare(
-      `SELECT g.id, EXISTS (SELECT 1 FROM agenda_items ai WHERE ai.government_id = g.id
+      `SELECT g.id, EXISTS (SELECT 1 FROM meeting_sources s WHERE s.government_id = g.id
+                 AND s.platform <> 'agendacenter')
+               AND EXISTS (SELECT 1 FROM agenda_items ai WHERE ai.government_id = g.id
                  AND ai.superseded_at IS NULL AND ai.platform <> 'agendacenter') has_items
        FROM governments g WHERE g.id = ?1 AND g.is_active = 1`,
     )
@@ -266,7 +299,13 @@ export async function governmentAgenda(
     key,
     ...AGENDA_CHECK_WORDS[key],
   }));
-  const none: TownAgenda = { id: gov.id, decisions: [], meetings: [], checks };
+  const none: TownAgenda = {
+    id: gov.id,
+    decisions: [],
+    decisions_per_body: null,
+    meetings: [],
+    checks,
+  };
   if (!gov.has_items) return none;
 
   const [aheadRows, heldRows] = await db.batch([
@@ -274,13 +313,13 @@ export async function governmentAgenda(
       .prepare(
         `SELECT ${MEETING_COLS} ${PUBLISHED_MEETINGS_FROM}
            AND m.meeting_date > ?2 AND m.meeting_date <= ?3 AND ${HAS_ITEMS}
-         ORDER BY m.meeting_date, m.id LIMIT ${TOWN_AGENDA_UPCOMING}`,
+         ORDER BY m.meeting_date, m.meeting_time, m.id LIMIT ${TOWN_AGENDA_UPCOMING}`,
       )
       .bind(id, today, until),
     db
       .prepare(
         `SELECT ${MEETING_COLS} ${PUBLISHED_MEETINGS_FROM} AND m.meeting_date <= ?2 AND ${HAS_ITEMS}
-         ORDER BY m.meeting_date DESC, m.id DESC LIMIT ${DECISION_MEETINGS}`,
+         ORDER BY ${NEWEST_FIRST} LIMIT ${DECISION_MEETINGS}`,
       )
       .bind(id, today),
   ]);
@@ -293,27 +332,32 @@ export async function governmentAgenda(
   const [placeRows, decidedRows] = await db.batch([
     db
       .prepare(
-        `SELECT ai.id, ai.meeting_id, ai.matter_id, ai.sequence, ai.outcome,
+        `SELECT ai.id, ai.meeting_id, ai.matter_id, ai.sequence,
+                (ai.outcome IS NOT NULL OR COALESCE(ai.action, '') <> '') recorded,
                 substr(sn.fetched_at, 1, 10) read_on
          FROM agenda_items ai LEFT JOIN source_snapshots sn ON sn.id = ai.snapshot_id
          WHERE ai.meeting_id IN ${IN_LIST} AND ${agendaItemPublishableSql("ai")}
          ORDER BY ai.meeting_id, ${AGENDA_ORDER}`,
       )
       .bind(JSON.stringify(listed.map((m) => m.id))),
-    // The first few of each meeting, so one long consent agenda cannot crowd out the rest.
+    // The first few of each meeting, so one long consent agenda cannot crowd out the rest. A matter
+    // decided again later is left out here (matter_n), before that limit: the later vote may be past it.
     db
       .prepare(
         `SELECT ai.id, ai.meeting_id, ai.platform, ai.matter_id,
                 ${publicTextSql("item", "ai", "title")} AS title
          FROM agenda_items ai JOIN meetings m ON m.id = ai.meeting_id
          WHERE ai.id IN (SELECT id FROM (
-             SELECT ai.id, ROW_NUMBER() OVER (PARTITION BY ai.meeting_id ORDER BY ${AGENDA_ORDER}) n
-             FROM agenda_items ai
+             SELECT ai.id, ai.matter_id,
+                    ROW_NUMBER() OVER (PARTITION BY ai.meeting_id ORDER BY ${AGENDA_ORDER}) n,
+                    ROW_NUMBER() OVER (PARTITION BY m.meeting_source_id, ai.matter_id
+                      ORDER BY ${NEWEST_FIRST}, ${AGENDA_ORDER}) matter_n
+             FROM agenda_items ai JOIN meetings m ON m.id = ai.meeting_id
              WHERE ai.meeting_id IN ${IN_LIST} AND ${agendaItemPublishableSql("ai")}
-               AND ai.outcome IN ('passed', 'failed')
+               AND ai.outcome IN ('passed', 'failed') AND NOT ${OUR_VOTE_COUNT}
                AND COALESCE(ai.item_type, '') <> 'procedural')
-           WHERE n <= ${DECISIONS_PER_MEETING})
-         ORDER BY m.meeting_date DESC, m.id DESC, ${AGENDA_ORDER}`,
+           WHERE n <= ${DECISIONS_PER_MEETING} AND (matter_id IS NULL OR matter_n = 1))
+         ORDER BY ${NEWEST_FIRST}, ${AGENDA_ORDER}`,
       )
       .bind(JSON.stringify(held.map((m) => m.id))),
   ]);
@@ -325,7 +369,7 @@ export async function governmentAgenda(
     return {
       m,
       total: items.length,
-      withResult: items.filter((g) => g.some((r) => r.outcome !== null)).length,
+      withResult: items.filter((g) => g.some((r) => r.recorded)).length,
       asOf: rows.reduce<string | null>(
         (a, r) => (r.read_on && (!a || r.read_on > a) ? r.read_on : a),
         null,
@@ -333,7 +377,7 @@ export async function governmentAgenda(
       items: items.slice(0, TOWN_AGENDA_ITEMS),
     };
   });
-  const picked = pickDecisions(
+  const { picked, perBody } = pickDecisions(
     rowsOf<DecidedRow>(decidedRows)
       .filter((r) => !isRoutineTitle(r.title))
       .map((r) => {
@@ -354,6 +398,7 @@ export async function governmentAgenda(
   return {
     ...none,
     decisions: picked.flatMap((p) => decisionOf(p, matters, today)),
+    decisions_per_body: perBody,
     meetings: folded.map((f) => ({
       ...meetingLinks(f.m, today),
       items_as_of: f.asOf,
@@ -404,7 +449,7 @@ function matterStatement(
                AND m.id IN (SELECT y.meeting_id FROM f JOIN agenda_items y ON y.id = f.id)) mt
          ON mt.id = ai.meeting_id AND mt.source_id = f.source
        WHERE ${agendaItemPublishableSql("ai")}
-       ORDER BY mt.date DESC, ai.meeting_id DESC, ${AGENDA_ORDER}`,
+       ORDER BY mt.date DESC, mt.time DESC, ai.meeting_id DESC, ${AGENDA_ORDER}`,
     )
     .bind(governmentId, JSON.stringify(keys), until);
 }

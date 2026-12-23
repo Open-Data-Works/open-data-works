@@ -181,7 +181,11 @@ describe("an unpublished topic", () => {
     const live = new Set(publishedTopics(TOPICS_FILE).map((p) => p.topic.slug));
     const dead = TOPICS.filter((t) => !live.has(t.slug)).map((t) => `/topics/${t.slug}`);
     for (const p of [...dead, ...dead.map((d) => `${d}.csv`), "/topics/nope", "/topics/a/b"])
-      expect((await worker.fetch(new Request(`https://site.test${p}`), e)).status, p).toBe(404);
+      expect(
+        (await worker.fetch(new Request(`https://site.test${p}`), e, {} as ExecutionContext))
+          .status,
+        p,
+      ).toBe(404);
   });
 
   it("leaves /findings and the sitemap as they were when nothing is published", () => {
@@ -331,7 +335,11 @@ describe("the download and the methods", () => {
       API_SVC: {},
       EXPORTS: {},
     } as unknown as Env;
-    const res = await worker.fetch(new Request("https://site.test/sitemap.xml"), e);
+    const res = await worker.fetch(
+      new Request("https://site.test/sitemap.xml"),
+      e,
+      {} as ExecutionContext,
+    );
     expect(res.status).toBe(200);
     expect(await res.text()).toBe(addTopicsToSitemap(xml, publishedTopics(TOPICS_FILE)));
   });

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   EXPORT_KINDS,
   NIGHTLY_FILE_NAMES,
@@ -57,8 +57,19 @@ function env(
     } as unknown as Env,
   };
 }
+/** The edge cache, empty and keeping nothing; the test that needs one stubs its own. */
+const noCache = {
+  default: { match: () => Promise.resolve(undefined), put: () => Promise.resolve() },
+};
+beforeEach(() => void vi.stubGlobal("caches", noCache));
+const waiting: Promise<unknown>[] = [];
+const ctx = {
+  waitUntil: (p: Promise<unknown>) => void waiting.push(p),
+  passThroughOnException: () => undefined,
+  props: {},
+} as unknown as ExecutionContext;
 const call = (e: Env, path: string, method = "GET") =>
-  worker.fetch(new Request(`https://site.test${path}`, { method }), e);
+  worker.fetch(new Request(`https://site.test${path}`, { method }), e, ctx);
 
 describe("gap-map-site", () => {
   it("forwards only the public API paths", async () => {
@@ -582,11 +593,44 @@ describe("the Report sheet (public/report.js)", () => {
       "Result unclear in the record",
     );
     expect(meetingCounts({ items_total: 1, items_with_result: 0, upcoming: false })).toBe(
-      "1 item, no results in the records we read",
+      "1 item, no actions or results in the records we read",
     );
     expect(meetingCounts({ items_total: 7, items_with_result: 0, upcoming: true })).toBe(
       "7 items, not held yet",
     );
+  });
+
+  it("serves the agenda from the edge after the first view, and caches nothing but a 200", async () => {
+    const store = new Map<string, Response>();
+    vi.stubGlobal("caches", {
+      default: {
+        match: (k: Request) => Promise.resolve(store.get(k.url)?.clone()),
+        put: (k: Request, r: Response) => Promise.resolve(void store.set(k.url, r)),
+      },
+    });
+    let asked = 0;
+    let status = 404;
+    const e = {
+      API_SVC: {
+        fetch: () => {
+          asked++;
+          return Promise.resolve(Response.json({ asked }, { status }));
+        },
+      },
+    } as unknown as Env;
+    try {
+      expect((await call(e, "/v1/governments/1/agenda")).status).toBe(404);
+      status = 200;
+      await call(e, "/v1/governments/1/agenda");
+      await Promise.all(waiting);
+      const again = await call(e, "/v1/governments/1/agenda?x=1");
+      expect(await again.json()).toEqual({ asked: 2 });
+      await call(e, "/v1/governments/1");
+      await call(e, "/v1/governments/1");
+      expect(asked).toBe(4);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("the agenda section is drawn, linked and asked for only when the api says it is open", () => {

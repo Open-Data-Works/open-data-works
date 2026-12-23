@@ -135,10 +135,10 @@ function decision(d, checks) {
 
 export function meetingCounts(m) {
   const results = m.items_with_result
-    ? `${m.items_with_result.toLocaleString("en-US")} with a result listed`
+    ? `${m.items_with_result.toLocaleString("en-US")} with an action or result listed`
     : m.upcoming
       ? "not held yet"
-      : "no results in the records we read";
+      : "no actions or results in the records we read";
   return `${plural(m.items_total, "item")}, ${results}`;
 }
 
@@ -218,10 +218,9 @@ function agendaBody(a) {
           {},
           el("p", {
             class: "sm",
-            text:
-              new Set(a.decisions.map((d) => d.body)).size > 1
-                ? "At most two from each body, routine business left out. A committee's vote is often a recommendation; the council's own vote is a separate entry."
-                : "Routine business, such as approving past minutes, is left out.",
+            text: a.decisions_per_body
+              ? `At most ${a.decisions_per_body} from each body, routine business left out. A committee's vote is often a recommendation; the council's own vote is a separate entry.`
+              : "Routine business, such as approving past minutes, is left out.",
           }),
           el(
             "ul",
@@ -231,7 +230,7 @@ function agendaBody(a) {
         )
       : el("p", {
           class: "none",
-          text: "The records we read list no results for its latest meetings.",
+          text: "The records we read list no clear results for its latest meetings, routine business aside.",
         }),
     el("h3", { text: "Latest meetings" }),
     a.meetings.map((m) => meeting(m, m === open, a.checks)),

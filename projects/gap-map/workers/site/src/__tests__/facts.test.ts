@@ -32,7 +32,7 @@ function env(api: () => Promise<Response>) {
   };
 }
 const get = (e: Env, method = "GET") =>
-  worker.fetch(new Request("https://site.test/facts.json", { method }), e);
+  worker.fetch(new Request("https://site.test/facts.json", { method }), e, {} as ExecutionContext);
 
 describe("home page facts (/facts.json)", () => {
   it("makes one fact per published finding, from its answer, linking to it", () => {
@@ -128,6 +128,7 @@ describe("home page facts (/facts.json)", () => {
         headers: { "cf-connecting-ip": "203.0.113.9" },
       }),
       e,
+      {} as ExecutionContext,
     );
     const req = (fetch.mock.calls[0] as unknown as [Request])[0];
     expect(req.headers.get("cf-connecting-ip")).toBe("203.0.113.9");

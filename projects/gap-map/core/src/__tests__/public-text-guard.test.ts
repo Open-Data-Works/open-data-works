@@ -34,6 +34,14 @@ const TEXT_SITES: Record<string, Site> = {
     raw: { outcome_raw: 1 },
     internal: "answers only 'motion' or 'action', never the text",
   },
+  "core/src/town-agenda.ts#OUR_VOTE_COUNT": {
+    raw: { outcome_raw: 1 },
+    internal: "tells our vote count from the platform's result; answers yes or no",
+  },
+  "core/src/town-agenda.ts#governmentAgenda": {
+    raw: { action: 1 },
+    internal: "whether an item has an action at all; answers yes or no, never the text",
+  },
   "core/src/agenda-crosscheck.ts#agendaCheckSql": {
     raw: { title: 1 },
     internal: "compares a title with the misses a check names; answers only an AGENDA_CHECKS label",
