@@ -27,6 +27,7 @@ import {
 import { isD1Overloaded } from "../d1-overload.js";
 import { storeSourceSnapshot } from "../sources.js";
 import { migratedD1 } from "./sqlite-d1.js";
+import { noSleep } from "./polite-test.js";
 
 const readText = readFileSync as unknown as (path: URL, encoding: "latin1") => string;
 /** Excerpts of the real files (header + a few rows, byte for byte), fetched 2026-12-04. */
@@ -536,11 +537,16 @@ describe("storeCensusBpsSnapshot", () => {
     const urls: string[] = [];
     const body = fixture("co2610c.txt");
     const fetchImpl = ((url: string) => {
+      if (url.endsWith("/robots.txt")) return Promise.resolve(new Response("", { status: 404 }));
       urls.push(url);
       return Promise.resolve(new Response(body, { status: 200 }));
     }) as unknown as typeof fetch;
     const now = () => new Date("2026-12-04T15:00:00Z");
-    const first = await storeCensusBpsSnapshot(db, bucket, "co2610c.txt", { fetchImpl, now });
+    const first = await storeCensusBpsSnapshot(db, bucket, "co2610c.txt", {
+      fetchImpl,
+      now,
+      sleep: noSleep,
+    });
     expect(first).toMatchObject({
       source: CENSUS_BPS_SOURCE,
       sourceUrl: `${BPS_BASE_URL}/County/co2610c.txt`,
@@ -548,15 +554,24 @@ describe("storeCensusBpsSnapshot", () => {
       duplicate: false,
       file: { period: "2026-10", geo_level: "county" },
     });
-    const again = await storeCensusBpsSnapshot(db, bucket, "co2610c.txt", { fetchImpl, now });
+    const again = await storeCensusBpsSnapshot(db, bucket, "co2610c.txt", {
+      fetchImpl,
+      now,
+      sleep: noSleep,
+    });
     expect(first.rowCount).toBeNull();
     expect(again).toMatchObject({ snapshotId: first.snapshotId, duplicate: true, rowCount: null });
     sqlite.prepare(`UPDATE source_snapshots SET row_count = 2 WHERE id = ?`).all(first.snapshotId);
-    const loaded = await storeCensusBpsSnapshot(db, bucket, "co2610c.txt", { fetchImpl, now });
+    const loaded = await storeCensusBpsSnapshot(db, bucket, "co2610c.txt", {
+      fetchImpl,
+      now,
+      sleep: noSleep,
+    });
     expect(loaded).toMatchObject({ duplicate: true, rowCount: 2 });
     // Same bytes under another file name is another file, stored on its own.
     const other = await storeCensusBpsSnapshot(db, bucket, "co2609c.txt", {
       fetchImpl,
+      sleep: noSleep,
       now: () => new Date("2026-12-05T15:00:00Z"),
     });
     expect(other.duplicate).toBe(false);
@@ -586,10 +601,10 @@ describe("storeCensusBpsSnapshot", () => {
     const fetchImpl = (() =>
       Promise.resolve(new Response(body, { status: 200 }))) as unknown as typeof fetch;
     const now = () => new Date("2026-12-04T15:00:00Z");
-    await storeCensusBpsSnapshot(db, bucket, "co2610c.txt", { fetchImpl, now });
+    await storeCensusBpsSnapshot(db, bucket, "co2610c.txt", { fetchImpl, now, sleep: noSleep });
     body = body.replace("Autauga", "AUTAUGA");
     await expect(
-      storeCensusBpsSnapshot(db, bucket, "co2610c.txt", { fetchImpl, now }),
+      storeCensusBpsSnapshot(db, bucket, "co2610c.txt", { fetchImpl, now, sleep: noSleep }),
     ).rejects.toThrow(/already holds another version/);
     expect([...stored.values()]).toEqual([fixture("co2610c.txt")]);
     const n = sqlite
@@ -610,8 +625,8 @@ describe("storeCensusBpsSnapshot", () => {
     } as unknown as R2Bucket;
     const fetchImpl = (() =>
       Promise.resolve(new Response("domain\n", { status: 200 }))) as unknown as typeof fetch;
-    const a = await storeSourceSnapshot(db, bucket, "cisa_dotgov", { fetchImpl });
-    const b = await storeSourceSnapshot(db, bucket, "cisa_dotgov", { fetchImpl });
+    const a = await storeSourceSnapshot(db, bucket, "cisa_dotgov", { fetchImpl, sleep: noSleep });
+    const b = await storeSourceSnapshot(db, bucket, "cisa_dotgov", { fetchImpl, sleep: noSleep });
     expect(a.duplicate).toBe(false);
     expect(b).toMatchObject({ snapshotId: a.snapshotId, duplicate: true });
     expect(keys).toHaveLength(1);
@@ -625,7 +640,10 @@ describe("storeCensusBpsSnapshot", () => {
       return Promise.resolve(new Response(""));
     }) as unknown as typeof fetch;
     await expect(
-      storeCensusBpsSnapshot(db, {} as R2Bucket, "https://evil.example/x", { fetchImpl }),
+      storeCensusBpsSnapshot(db, {} as R2Bucket, "https://evil.example/x", {
+        fetchImpl,
+        sleep: noSleep,
+      }),
     ).rejects.toThrow(BpsInputError);
     expect(fetched).toBe(false);
   });

@@ -45,8 +45,10 @@ import {
   columnIndex,
   parseGrantRecord,
 } from "../core/dist/index.js";
+import { politeFetcher } from "./lib/polite-request.mjs";
 
 const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/open-data-works/open-data-works)";
+const { politeFetch } = politeFetcher(USER_AGENT);
 /** USAspending cuts a download here. */
 const ROW_LIMIT = 500_000;
 const BUNDLE = fileURLToPath(
@@ -132,11 +134,10 @@ async function readGovernments(path, statesPath) {
 }
 
 async function json(url, body) {
-  const res = await fetch(url, {
-    method: body ? "POST" : "GET",
-    headers: { "User-Agent": USER_AGENT, "Content-Type": "application/json" },
-    body: body && JSON.stringify(body),
-    signal: AbortSignal.timeout(120_000),
+  const res = await politeFetch(url, {
+    ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
+    headers: { "Content-Type": "application/json" },
+    timeoutMs: 120_000,
   });
   if (!res.ok) fail(`${new URL(url).hostname} answered ${res.status}`);
   return res.json();
@@ -160,10 +161,7 @@ async function download(half) {
   }
   if (!s.total_rows || s.total_rows >= ROW_LIMIT)
     fail(`${s.total_rows} rows: the download is empty or was cut at the row limit`);
-  const res = await fetch(s.file_url, {
-    headers: { "User-Agent": USER_AGENT },
-    signal: AbortSignal.timeout(1_800_000),
-  });
+  const res = await politeFetch(s.file_url, { timeoutMs: 1_800_000 });
   if (!res.ok || !res.body) fail(`files.usaspending.gov answered ${res.status}`);
   const zip = `${pathOf(half)}.zip`;
   await pipeline(Readable.fromWeb(res.body), createWriteStream(zip));

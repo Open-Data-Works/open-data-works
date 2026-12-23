@@ -6,6 +6,7 @@
  * @module
  */
 import { recordFlowRun } from "./flow-runs.js";
+import { PoliteGetter, siteSlots, whyRefused } from "./polite-get.js";
 
 /**
  * Every Wikidata item with a FIPS code and an official website, in a stable order so an
@@ -120,13 +121,15 @@ export interface SourceSnapshot {
 export interface StoreSnapshotOptions {
   fetchImpl?: typeof fetch;
   now?: () => Date;
+  /** The wait between robots.txt and the file (tests). */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
 
 /**
- * Downloads one source, stores it raw in R2 and registers it. Throws on a non-2xx
- * download so a failed fetch never produces an empty snapshot.
+ * Downloads one source, stores it raw in R2 and registers it. Throws on a non-2xx download, or when
+ * the publisher's robots.txt closes the file, so a failed fetch never produces an empty snapshot.
  */
 export async function storeSourceSnapshot(
   db: D1Database,
@@ -170,23 +173,33 @@ async function storeDownload(
   opts: StoreSnapshotOptions,
 ): Promise<UrlSnapshot> {
   const { source, url, filename } = target;
-  const fetchFn = opts.fetchImpl ?? fetch;
+  const getter = new PoliteGetter(opts.fetchImpl ?? fetch, {
+    userAgent: USER_AGENT,
+    slots: siteSlots,
+    ...(opts.sleep === undefined ? {} : { sleep: opts.sleep }),
+  });
   const fetchedAt = (opts.now ?? (() => new Date()))().toISOString();
 
-  const res = await fetchFn(url, {
-    headers: { "User-Agent": USER_AGENT, Accept: target.accept },
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!res.ok) {
+  const failed = async (failureReason: string, said: string) => {
     await recordFlowRun(db, {
       flow: SOURCE_SNAPSHOT_FLOW,
       subjectId: source,
       status: "fetch_failed",
-      failureReason: `http_${res.status}`,
+      failureReason,
       detail: { url },
     });
-    throw new Error(`download of ${source} (${url}) failed: HTTP ${res.status}`);
-  }
+    return new Error(`download of ${source} (${url}) failed: ${said}`);
+  };
+  const got = await getter.get(url, { accept: target.accept, timeoutMs: 60_000 });
+  if ("refused" in got)
+    throw await failed(
+      `robots_${got.refused.replace(/^robots_/, "")}`,
+      await whyRefused(getter, got),
+    );
+  const { res } = got;
+  if (got.byRobotsTxt)
+    throw await failed(`robots_http_${res.status}`, `its robots.txt answered HTTP ${res.status}`);
+  if (!res.ok) throw await failed(`http_${res.status}`, `HTTP ${res.status}`);
   const data = await res.arrayBuffer();
   const sha256 = await sha256Hex(data);
 
