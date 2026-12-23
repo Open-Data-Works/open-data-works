@@ -16,15 +16,22 @@ KIND=r'(CITY AND COUNTY|CITY|TOWN|TOWNSHIP|VILLAGE|BOROUGH|COUNTY|PARISH|MUNICIP
 for g in G:
   m=re.match(KIND+r' OF (.*)',norm(g['name'])); g['kind'],g['base']=(m.group(1),m.group(2)) if m else ('',norm(g['name']))
   g['co']=norm(re.sub(r'(?i) (county|parish)$','',g['county'] or ''))
+# a file's short name for a place we hold under a longer one, where another county has the short name
+ALIAS={('TX','CLARKSVILLE','GREGG'):'CLARKSVILLECITY',('TX','CLARKSVILLE','UPSHUR'):'CLARKSVILLECITY',('MN','STANTHONY','HENNEPIN'):'STANTHONYVILLAGE'}
+CROSS={} # joins that cross a county line: a person must read these
 class Ix:
   def __init__(s,st,types=('municipal','township','county')):
     s.g=[g for g in G if g['st']==st and g['type'] in types]; s.d=collections.defaultdict(list)
     for g in s.g: s.d[g['base'].replace(' ','')].append(g)
   def find(s,name,kinds=None,county=None):
-    n=norm(name).replace(' ',''); c=s.d.get(n,[])
+    n=norm(name).replace(' ',''); co=norm(county or '').replace(' ',''); st=s.g[0]['st']; c=s.d.get(ALIAS.get((st,n,co),n),[])
     if kinds: c=[g for g in c if g['kind'] in kinds]
-    if len(c)>1 and county: c=[g for g in c if g['co'].replace(' ','')==norm(county).replace(' ','')]
-    return c[0] if len(c)==1 else None
+    if len(c)>1 and county: c=[g for g in c if g['co'].replace(' ','')==co]
+    if len(c)!=1: return None
+    if co and c[0]['co'].replace(' ','')!=co:
+      if c[0]['type']=='township': return None # a township is in one county, so this is another place
+      CROSS[(st,n,co)]=c[0]
+    return c[0]
 OUT=[]; ALL={}; ROWS={}; random.seed(20261223)
 def report(label,rows,uni,years=''):
   """rows: list of (label text, gov or None); uni: governments the source is about"""

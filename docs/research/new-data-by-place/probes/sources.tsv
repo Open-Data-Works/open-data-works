@@ -20,3 +20,8 @@ x/2024_EAVS_for_Public_Release_nolabel_V2.csv	unzip	https://www.eac.gov/sites/de
 x/Govt_Units_2022_Final.xlsx	unzip	https://www2.census.gov/programs-surveys/gus/datasets/2022/govt_units_2022.ZIP
 x/eia/Sales_Ult_Cust_2025.xlsx	unzip	https://www.eia.gov/electricity/data/eia861/zip/f8612025.zip
 raw/sba22.xlsx	as is	https://data.sba.gov/sites/default/files/distribution/SBA-ODA-2022-09-002/sba_disaster_loan_data_fy22.xlsx
+raw/nyosc-tax26.xlsx	as is	https://www.osc.ny.gov/files/local-government/data/excel/2026-local-governments.xlsx
+raw/nyosc-tax24.xlsx	as is	https://www.osc.ny.gov/files/local-government/data/excel/2024-local-governments.xlsx
+raw/mn-cert26.xlsx	as is	https://www.revenue.state.mn.us/sites/default/files/2026-02/2026-certified-levies-website.xlsx
+raw/nj26-<County>2026.xlsx, one per county; Essex and Monmouth 2025	as is	https://www.nj.gov/treasury/taxation/lpt/absractratables/<County>2026.xlsx
+raw/wi-tvc25.xlsx	as is	https://www.revenue.wi.gov/SLFReportscotvc/tvc25.xlsx
