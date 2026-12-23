@@ -76,6 +76,23 @@ describe("GET /admin/agenda-items/meetings", () => {
     ]);
   });
 
+  it("passes the parser, the size limit and without_items", async () => {
+    const e = env();
+    const res = await app.request(
+      "/admin/agenda-items/meetings?since=2026-10-01&until=2026-12-31&platform=agendacenter&pending=1&parser=agenda-pdf%2F2026-12-23.2&max_population=9999&without_items=1",
+      { headers: AUTH },
+      e.env,
+    );
+    expect(res.status).toBe(200);
+    expect(e.sql[0]!.binds.slice(7)).toEqual([
+      "agendacenter",
+      "agenda-pdf/2026-12-23.2",
+      expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+      9999,
+    ]);
+    expect(e.sql[0]!.text).toMatch(/superseded_at IS NULL/);
+  });
+
   it.each([
     "",
     "since=2026-10-01",
@@ -84,6 +101,10 @@ describe("GET /admin/agenda-items/meetings", () => {
     "since=2026-10-01&until=2026-12-31&state=Colorado",
     "since=2026-10-01&until=2026-12-31&pending=yes",
     "since=2026-10-01&until=2026-12-31&after_id=-1",
+    "since=2026-10-01&until=2026-12-31&pending=1&parser=ai:x",
+    "since=2026-10-01&until=2026-12-31&parser=agenda-pdf/2026-12-23.2",
+    "since=2026-10-01&until=2026-12-31&max_population=0",
+    "since=2026-10-01&until=2026-12-31&without_items=yes",
   ])("refuses %s", async (q) => {
     const res = await app.request(
       `/admin/agenda-items/meetings?${q}`,
