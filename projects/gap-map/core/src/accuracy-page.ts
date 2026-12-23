@@ -4,7 +4,7 @@
 // Nothing is typed into HTML by hand: scripts/release-v1-docs.mjs writes
 // workers/site/public/accuracy.html from renderAccuracyPage, and a test fails when it is stale.
 
-import { AGENDA_PDF_CHECK } from "./agenda-crosscheck.js";
+import { AGENDA_PDF_CHECK, AGENDA_PDF_SECTION_NOTE } from "./agenda-crosscheck.js";
 import { SCREEN_MODE } from "./screen-mode.js";
 import { ACCURACY_MIN_JUDGED, accuracyBenchmarksOf, type AccuracyBenchmark } from "./release-v1.js";
 import { wilson } from "./trust.js";
@@ -268,7 +268,7 @@ export function renderAccuracyPage(benchmarks: readonly { file: string; json: un
     ),
     `<li><b>What an agenda item's outcome means.</b> The outcome is the result of the recorded motion, not of the item: a motion to deny that passes is “passed”. Where the platform gives no clear result, we read the recorded action or the votes instead; the bulk file's <code>outcome_from</code> column says so. Our checks compare it with the platform's own flag. The bulk file's <code>outcome_reading</code> column marks such items from the action's wording. <a href="${ACCURACY_REPO_BLOB}/docs/audits/agenda-outcome-2026-12-23/README.md" rel="noopener noreferrer">What we found on 2026-12-23</a></li>`,
     "<li><b>CivicClerk agenda items whose meeting does not match its agenda as a whole.</b> The CivicClerk item and vote checks above were drawn from meetings that match. The files now hold the others too, each with an <code>agenda_check</code> label; a first check of 160 of them asked only whether they are on the printed agenda (156 are).</li>",
-    `<li><b>AgendaCenter agenda items.</b> Read from agenda PDFs by our own rules (<code>agenda_check</code> is <code>read_from_pdf</code>). In a blind check of ${AGENDA_PDF_CHECK.checkedOn}, ${AGENDA_PDF_CHECK.itemsRight} of ${AGENDA_PDF_CHECK.items} items were right and ${AGENDA_PDF_CHECK.agendasComplete} of ${AGENDA_PDF_CHECK.agendas} agendas missed no item of business. These are the items we could read; the agenda may list more. <a href="${ACCURACY_REPO_BLOB}/${AGENDA_PDF_CHECK.source}" rel="noopener noreferrer">The check</a></li>`,
+    `<li><b>AgendaCenter agenda items.</b> Read from agenda PDFs by our own rules (<code>agenda_check</code> is <code>read_from_pdf</code>). In a blind check of ${AGENDA_PDF_CHECK.checkedOn}, ${AGENDA_PDF_CHECK.itemsRight} of ${AGENDA_PDF_CHECK.items} items were right and ${AGENDA_PDF_CHECK.agendasComplete} of ${AGENDA_PDF_CHECK.agendas} agendas missed no item of business. ${AGENDA_PDF_SECTION_NOTE}. These are the items we could read; the agenda may list more. <a href="${ACCURACY_REPO_BLOB}/${AGENDA_PDF_CHECK.source}" rel="noopener noreferrer">The check</a></li>`,
     "<li><b>Other fields.</b> A check covers only the fields named in its row. Agenda item section headings on the vendor-platform check, CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403 to our crawler), meeting titles and types, matter fields, item types and topics have no hand check yet.</li>",
     "</ul>",
   ].join("\n");

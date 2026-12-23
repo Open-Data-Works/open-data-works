@@ -51,6 +51,7 @@ Every v1 dataset has at least one hand check above.
   own rules, and not in the table above. In a blind check of 2026-12-23,
   99 of 100 items were right and 36 of 37 agendas missed no item of business
   ([check](../../docs/audits/agendacenter-rules-2026-12-23/README.md)). The agenda may list more than we could read.
+  On later agendas, 3 of the 159 we could read had a wrong section over some items. The version we publish leaves those sections empty, its only difference on 1,645 agenda PDFs.
 - **Fields no check has covered**: agenda item section headings on the vendor-platform check,
   CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403
   to our crawler), meeting `title` and `meeting_type`, `matter_*`, `item_type` and `topic`.
