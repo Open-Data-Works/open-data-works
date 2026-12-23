@@ -220,7 +220,9 @@ describe("a topic page", () => {
       "the quote, the date and the place",
     ])
       expect(h).toContain(s);
-    expect(h).toContain("97 of 100 items we checked by hand");
+    expect(h).toContain("97 of 100 items we checked again were right");
+    expect(h).toContain("AI readers did the checking");
+    expect(h).not.toMatch(/by hand|hand check/i);
     expect(h).toContain("91.5% to 99.0%");
     expect(h).toContain("Seeded sample &lt;read&gt; against");
     expect(h).toContain(`href="${PATH}.csv"`);
