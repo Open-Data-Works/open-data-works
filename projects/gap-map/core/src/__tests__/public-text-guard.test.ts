@@ -118,7 +118,7 @@ const TEXT_SITES: Record<string, Site> = {
   },
   "core/src/case-screen.ts#caseBodySql": { raw: { body: 1, title: 1 }, internal: SCREEN },
   "core/src/check-harness.ts#checkSampleSql": {
-    raw: { body: 3, outcome_raw: 1, section: 1, title: 2 },
+    raw: { body: 4, outcome_raw: 1, section: 1, title: 2 },
     internal: "hand-check sheets from an /admin route; sheets stay out of git",
   },
   "core/src/data-wonder.ts#agendaTermCtes": { raw: { title: 3 }, internal: COUNTS },
