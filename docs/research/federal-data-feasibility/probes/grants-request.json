@@ -1,0 +1,26 @@
+{
+  "filters": {
+    "time_period": [{ "start_date": "2024-10-01", "end_date": "2025-09-30" }],
+    "award_type_codes": ["02", "03", "04", "05"],
+    "recipient_type_names": ["local_government"]
+  },
+  "columns": [
+    "assistance_transaction_unique_key",
+    "assistance_award_unique_key",
+    "action_date",
+    "federal_action_obligation",
+    "recipient_uei",
+    "recipient_name",
+    "recipient_parent_name",
+    "recipient_city_code",
+    "recipient_city_name",
+    "prime_award_transaction_recipient_county_fips_code",
+    "recipient_state_code",
+    "cfda_number",
+    "cfda_title",
+    "awarding_agency_name",
+    "assistance_type_code",
+    "business_types_code"
+  ],
+  "file_format": "csv"
+}
