@@ -28,7 +28,7 @@
     "plan": "Plan or rules for the money",
     "committee": "Advisory committee",
     "report": "Report or update",
-    "funds_in": "Money received or accepted",
+    "funds_in": "Money applied for or received",
     "litigation": "Lawsuit or closed session on it",
     "fund_transfer": "Transfer between funds"
   },
@@ -54,13 +54,13 @@
     "first_date": "2026-01-06",
     "last_date": "2026-12-17",
     "by_category": {
-      "allocation": 211,
+      "allocation": 214,
       "participation": 117,
       "plan": 33,
       "committee": 29,
       "litigation": 27,
       "funds_in": 26,
-      "report": 22,
+      "report": 19,
       "fund_transfer": 1
     },
     "by_state": {

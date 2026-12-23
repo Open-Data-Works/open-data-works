@@ -146,7 +146,13 @@
         "dc-0179",
         "dc-0287",
         "dc-0320"
-      ]
+      ],
+      "undecided": {
+        "moratorium_adopted": "moratorium_proposed",
+        "moratorium_ended": "moratorium_proposed",
+        "project_approved": "project_in_progress",
+        "project_rejected": "project_in_progress"
+      }
     },
     {
       "id": "tax-incentives",
@@ -155,7 +161,7 @@
       "definition": "Agenda items on tax breaks and incentive deals for private development: abatements, payments in lieu of taxes, tax increment and reinvestment districts, Texas Chapter 380 and 381 agreements, enterprise zones, revenue bonds and cash incentives, and rules on them. Relief for a homeowner or another private person is left out.",
       "categories": {
         "deal": "Deal with a named project or company",
-        "district": "District proposed, created or changed",
+        "district": "District proposed, created, changed or closed",
         "policy": "Incentive policy, program or plan",
         "nda_rule": "Rule on confidentiality agreements",
         "closed_or_code_name": "Code name or closed session",
@@ -368,7 +374,7 @@
         "plan": "Plan or rules for the money",
         "committee": "Advisory committee",
         "report": "Report or update",
-        "funds_in": "Money received or accepted",
+        "funds_in": "Money applied for or received",
         "litigation": "Lawsuit or closed session on it",
         "fund_transfer": "Transfer between funds"
       },

@@ -723,13 +723,13 @@ item_id,title_key,hash,decision,category,by,reason
 680330,eb18f4d33a7794b5,e0f06dea2e7a,keep,oversight_review,pilot,
 680990,c0a86415f8c41950,d9b753c66176,drop,,pilot,read and left out by the pilot
 682618,a3719a2c589b98d4,6682880ea3fe,keep,oversight_review,pilot,
-682619,4177340653623c50,86b0753cb5d7,keep,discussion,pilot,
+682619,4177340653623c50,86b0753cb5d7,drop,,hand,general talk about media items
 682621,eb18f4d33a7794b5,e0f06dea2e7a,keep,oversight_review,pilot,
 682844,f04317ad80450384,efac9b462543,keep,discussion,hand,
 683134,da396cbd5ee9e960,37ab6788bb53,drop,,hand,"hobby, commercial, fire or counter-drone item"
 683256,4e4d91bbc883b529,4f06763f3862,keep,oversight_review,pilot,
 683651,d785f1cd7e30dde0,68d33d8f9db7,drop,,hand,"another meaning of the word (a place, a person, a business)"
-684221,fee2064b7661ee36,ec3401fe90db,keep,discussion,pilot,
+684221,fee2064b7661ee36,ec3401fe90db,drop,,hand,general talk about media items
 684222,d41bca50228212e9,3f7143198b76,keep,policy_rules,pilot,
 684223,eb18f4d33a7794b5,e0f06dea2e7a,keep,oversight_review,pilot,
 685574,37e42412e4220601,43985d51b834,keep,oversight_review,pilot,

@@ -57,12 +57,12 @@
     "by_category": {
       "rules": 226,
       "discussed": 158,
-      "moratorium_proposed": 143,
-      "moratorium_adopted": 44,
-      "project_in_progress": 44,
+      "moratorium_proposed": 146,
+      "project_in_progress": 46,
+      "moratorium_adopted": 41,
       "closed_or_code_name": 8,
-      "project_approved": 4,
-      "nda_rule": 3
+      "nda_rule": 3,
+      "project_approved": 2
     },
     "by_state": {
       "TX": 81,
@@ -103,9 +103,9 @@
       "OK": 1
     },
     "by_outcome": {
-      "none_recorded": 456,
-      "passed": 141,
-      "other": 30,
+      "none_recorded": 454,
+      "passed": 145,
+      "other": 28,
       "failed": 3
     },
     "by_evidence": {

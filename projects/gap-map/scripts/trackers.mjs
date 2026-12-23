@@ -26,7 +26,7 @@ import {
   publicText,
   wilson,
 } from "../core/dist/index.js";
-import { accuracyOf, answerText, buildRows, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey } from "./lib/trackers.mjs"; // prettier-ignore
+import { accuracyOf, answerText, buildRows, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
@@ -156,6 +156,7 @@ async function readStored(ids) {
             source_url: s.source_url,
             sha256: createHash("sha256").update(s.body).digest("hex"),
             text: answerText(s.body),
+            votes: votesOf(s.body),
           });
         } catch (e) {
           failed.push(`${id}: ${String(e).slice(0, 160)}`);

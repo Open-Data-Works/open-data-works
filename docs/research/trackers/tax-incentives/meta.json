@@ -24,7 +24,7 @@
   },
   "categories": {
     "deal": "Deal with a named project or company",
-    "district": "District proposed, created or changed",
+    "district": "District proposed, created, changed or closed",
     "policy": "Incentive policy, program or plan",
     "nda_rule": "Rule on confidentiality agreements",
     "closed_or_code_name": "Code name or closed session",
@@ -98,8 +98,8 @@
       "NV": 1
     },
     "by_outcome": {
-      "none_recorded": 574,
-      "passed": 507,
+      "none_recorded": 563,
+      "passed": 518,
       "other": 29,
       "failed": 6
     },

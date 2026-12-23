@@ -46,8 +46,8 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 484,
-    "matters": 484,
+    "rows": 482,
+    "matters": 482,
     "governments": 204,
     "states": 41,
     "population": 40134354,
@@ -55,7 +55,7 @@
     "first_date": "2026-01-06",
     "last_date": "2026-12-17",
     "by_category": {
-      "discussion": 133,
+      "discussion": 131,
       "contract_new": 96,
       "policy_rules": 54,
       "contract_renewal": 52,
@@ -66,7 +66,7 @@
       "other_resolution": 8
     },
     "by_state": {
-      "CA": 116,
+      "CA": 114,
       "TX": 58,
       "WI": 44,
       "FL": 42,
@@ -109,13 +109,13 @@
       "UT": 1
     },
     "by_outcome": {
-      "none_recorded": 310,
-      "passed": 147,
+      "none_recorded": 304,
+      "passed": 148,
       "other": 21,
-      "failed": 6
+      "failed": 9
     },
     "by_evidence": {
-      "record": 484
+      "record": 482
     },
     "with_amount": 113
   },

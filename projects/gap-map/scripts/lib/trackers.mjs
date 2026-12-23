@@ -167,6 +167,58 @@ export function answerText(body) {
   return wordsOf(out.join(" \n "));
 }
 
+/**
+ * The votes a stored CivicClerk answer lists per item: the item's words and its motions, each with
+ * its result. The mark 1 is passed; 0 is failed only when somebody voted (else the vote is not
+ * recorded); anything else is unknown.
+ */
+export function votesOf(body) {
+  let j;
+  try {
+    j = JSON.parse(body);
+  } catch {
+    return [];
+  }
+  const count = (v) => (Array.isArray(v) ? v.length : Number(v) || 0);
+  const out = [];
+  const walk = (x) => {
+    if (Array.isArray(x)) return x.forEach(walk);
+    if (!x || typeof x !== "object") return;
+    if (Array.isArray(x.minutesItemVotes) && x.minutesItemVotes.length)
+      out.push({
+        name: wordsOf(String(x.agendaObjectItemName ?? "").replace(/<[^>]+>/g, " ")),
+        motions: x.minutesItemVotes.map((v) => ({
+          name: oneLine(v.motionName),
+          result:
+            v.passFail === 1
+              ? "passed"
+              : v.passFail === 0 && count(v.yesVotes) + count(v.noVotes) > 0
+                ? "failed"
+                : null,
+        })),
+      });
+    Object.values(x).forEach(walk);
+  };
+  walk(j);
+  return out;
+}
+
+const STEP =
+  /\b(amend(?! ?ed)|amendment|suspend|waive|open|close|emergency|substitute|reconsider\w*|table|postpone\w*|public hearing|first reading|refer)\b/i;
+/**
+ * The vote that decided an item, from the stored record: a motion to approve or adopt with a known
+ * result, not a step on the way. When several disagree, the item passed. Null when there is none.
+ */
+export function decidingVote(votes, title) {
+  const parts = oneLine(title).split("[name withheld]").map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
+  if (!parts.length) return null;
+  const mine = (votes ?? []).filter((v) => parts.every((x) => v.name.includes(x)));
+  const said = mine
+    .flatMap((v) => v.motions)
+    .filter((m) => m.result && APPROVED.test(m.name) && !STEP.test(m.name) && !NOT_SETTLED.test(m.name)); // prettier-ignore
+  return said.find((m) => m.result === "passed") ?? said[0] ?? null;
+}
+
 const MASK_WORDS = 8;
 /**
  * The words each mask stands for, or null when the text does not hold the quote. The parts around
@@ -323,6 +375,8 @@ export function matterOutcome(outcome, action) {
  * portal often gives these no mark), 0 a step or nothing ("Taken off table", "Suspend the rules").
  */
 export function weightOf(item) {
+  // "Denied" marked "Fail" can also be a motion to deny that failed: a later step weighs as much.
+  if (item.outcome === "failed" && TURNED_DOWN.test(item.action ?? "")) return 1;
   if (["passed", "failed"].includes(matterOutcome(item.outcome, item.action))) return 2;
   const a = item.action ?? "";
   return /\b(tabled?|withdr\w+|defer\w*|postpone\w*|held|hold|continued?|denied|veto\w*|reconsider\w*)\b/i.test(
@@ -331,6 +385,18 @@ export function weightOf(item) {
     ? 1
     : 0;
 }
+
+/**
+ * Both wordings when one meeting passed one motion on a matter and turned down another: neither
+ * "passed" nor "failed" is the whole answer. Null when its motions agree.
+ */
+const mixedVotes = (m, group) => {
+  const result = (i) => matterOutcome(i.outcome, i.action);
+  const day = group.filter((i) => i.meeting.meeting_date === m.meeting.meeting_date);
+  const down = result(m) === "failed" ? m : day.find((i) => /^motion failed$/i.test(oneLine(i.action))); // prettier-ignore
+  const up = result(m) === "passed" ? m : day.find((i) => result(i) === "passed");
+  return up && down ? `${oneLine(up.action)}; ${oneLine(down.action)}` : null;
+};
 
 /** Whether the stored record says in words that the motion marked "Pass" failed. */
 const markDisputed = (item, text) => {
@@ -343,9 +409,9 @@ const markDisputed = (item, text) => {
  * stray letter in the motion field ("t") is no wording.
  */
 export const cleanAction = (action, withheld) => {
-  const a = withholdNames(oneLine(action), withheld);
-  // A motion on a list ("approve item A") does not say which item it means.
-  return /\p{L}{2}/u.test(a) && !/\bitems? ["“'][^"”']{1,3}["”']/i.test(a) ? a : "";
+  const a = withholdNames(oneLine(action).replace(/[\u200b-\u200d\ufeff]/g, ""), withheld);
+  // A motion about a listed item ("approve item A") does not say which one it means.
+  return /\p{L}{2}/u.test(a) && !/\bitems? ["“']/i.test(a) ? a : "";
 };
 
 const ORG = /\b(county|city|town|township|village|state|states|district|bank|people|board|commission|council|department|university|hospital|association|authority|tribe|nation|pharma\w*|llc|l\.?p|inc|corp|co|company|companies|trust|fund|re|matter|cvs|walgreens?|walmart|mckesson|janssen|teva|allergan|kroger|albertsons?|flock|axon|attorney|manager|police|chief|director|staff|clerk|treasurer|mayor)\b/i; // prettier-ignore
@@ -800,7 +866,11 @@ export function buildRows(topic, options) {
   } = options;
   const hidden = [];
   const matters = new Map();
-  for (const i of kept) {
+  for (const item of kept) {
+    // The stored record's own votes come first: the table keeps one motion per item, not always the
+    // one that decided it, and no result for a motion that failed.
+    const vote = item.platform === "civicclerk" ? decidingVote(stored(item)?.votes, item.title) : null; // prettier-ignore
+    const i = vote ? { ...item, action: vote.name, outcome: vote.result } : item;
     const k = matterKey(i);
     matters.set(k, [...(matters.get(k) ?? []), i]);
   }
@@ -837,7 +907,7 @@ export function buildRows(topic, options) {
     // one meeting's motions the one that weighs most.
     const decided = group.some((i) => weightOf(i) === 2);
     const says = (i) => Number(decided ? weightOf(i) > 0 : Boolean(i.outcome || i.action));
-    group.sort((a, b) => says(a) - says(b) || a.meeting.meeting_date.localeCompare(b.meeting.meeting_date) || weightOf(a) - weightOf(b) || (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0) || a.item_id - b.item_id); // prettier-ignore
+    group.sort((a, b) => says(a) - says(b) || a.meeting.meeting_date.localeCompare(b.meeting.meeting_date) || weightOf(a) - weightOf(b) || (weightOf(a) === 1 ? 0 : (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0)) || a.item_id - b.item_id); // prettier-ignore
     const m = group.at(-1);
     const olds =
       [...new Set([...group.map((i) => idOf.get(Number(i.item_id))), byKey.get(k), ...group.flatMap(pastText)])] // prettier-ignore
@@ -849,13 +919,18 @@ export function buildRows(topic, options) {
     for (const h of shown.hidden) hidden.push({ item_id: Number(m.item_id), hidden: h });
     const said = maskPeople(withholdNames(shown.text, withheld));
     const quote = focusQuote(said, patterns);
-    const action = cleanAction(m.action, withheld) || RESULT_IN_TITLE.exec(said)?.[1] || "";
+    const mixed = mixedVotes(m, group);
+    const action =
+      cleanAction(mixed ?? m.action, withheld) || RESULT_IN_TITLE.exec(said)?.[1] || "";
     const marked =
       action || m.outcome !== "other"
         ? matterOutcome(m.outcome || (RESULT_IN_TITLE.test(said) ? "other" : null), action)
         : null;
-    const outcome = marked === "passed" && s && markDisputed(m, s.text) ? "other" : marked;
-    const category = judgements.get(Number(m.item_id)).category;
+    const outcome =
+      mixed || (marked === "passed" && s && markDisputed(m, s.text)) ? "other" : marked;
+    const judged = judgements.get(Number(m.item_id)).category;
+    // A kind that says the matter was decided needs a recorded result; else the open kind is shown.
+    const category = outcome === "passed" ? judged : (topic.undecided?.[judged] ?? judged);
     const label = topic.categories[category];
     const facts = facetsOf(topic.facets, said);
     const amounts = dollarAmounts(ownFundText(quote, topic.own_fund));

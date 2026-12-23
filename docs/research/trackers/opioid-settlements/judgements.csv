@@ -463,8 +463,8 @@ item_id,title_key,hash,decision,category,by,reason
 622568,,,keep,allocation,pilot,
 623664,1d5ef6b590380973,b6eafcae7dc2,drop,,pilot,read and left out by the pilot
 623855,f8a241db4f377899,8c8a6d6e9014,drop,,pilot,read and left out by the pilot
-623856,ee7c1017a3f0d8be,c8579d777ed5,keep,report,pilot,
-623857,e855706f1c7adc90,300f62e24675,keep,report,pilot,
+623856,ee7c1017a3f0d8be,c8579d777ed5,keep,allocation,pilot,
+623857,e855706f1c7adc90,300f62e24675,keep,allocation,pilot,
 624105,b5ce1b98a07b5cb1,84acc1afeaec,drop,,pilot,read and left out by the pilot
 626037,ae465f270a435cc2,b4eb5681d0fd,keep,report,pilot,
 631169,,,keep,participation,pilot,
@@ -615,7 +615,7 @@ item_id,title_key,hash,decision,category,by,reason
 758298,,,keep,allocation,pilot,
 758299,,,keep,plan,pilot,
 758397,9cc2f7c635da45a4,0de5fc928cfe,keep,committee,pilot,
-758417,8802fb071d6ea77c,d39b223bd551,keep,report,pilot,
+758417,8802fb071d6ea77c,d39b223bd551,keep,allocation,pilot,
 758658,,,keep,committee,pilot,
 758659,,,keep,allocation,pilot,
 760008,61c6de945a8751a5,463166b36707,keep,litigation,hand,
