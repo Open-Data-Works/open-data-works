@@ -7,9 +7,9 @@ One maintainer runs the project, so everything here is best effort.
 
 Addresses and metadata, not other people's content: a government's website address, the address
 of a page or document, dates, titles, and values read from public documents with the document
-they came from. We link to documents and never copy their text
-([`CRAWL-POLICY.md`](CRAWL-POLICY.md)). The site has no comments, uploads, accounts or messaging, so
-no visitor can add content to it. Corrections arrive as GitHub issues or email and become checked
+they came from. We link to documents and quote at most a short passage, only what is needed to show
+what the record says, never whole documents ([`CRAWL-POLICY.md`](CRAWL-POLICY.md)). The site has no
+comments, uploads, accounts or messaging, so no visitor can add content to it. Corrections arrive as GitHub issues or email and become checked
 candidates ([`CONTRIBUTING.md`](../CONTRIBUTING.md)).
 
 ## What we will not publish or link to
