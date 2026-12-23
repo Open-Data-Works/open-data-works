@@ -14,6 +14,12 @@ import { OUTCOME_READING_VERSION } from "./agenda-outcome.js";
 
 /** Bumped when a published column is renamed or removed (adding one at the end is not a break). */
 export const NIGHTLY_SCHEMA_VERSION = "1";
+/**
+ * Bump a pack's number with any change to its export query, gate or shaping that has no version of
+ * its own (OUTCOME_READING_VERSION, FINANCE_BLANK_VERSION): no stored row changes then, and the
+ * change check would keep the old files. export-rules.test.ts fails when this is forgotten.
+ */
+export const NIGHTLY_EXPORT_RULES = { directory: "1", meetings: "1", finance: "1" } as const;
 /** Dated nightly folders kept in R2 (the latest is one of them). */
 export const NIGHTLY_KEEP = 30;
 
@@ -89,6 +95,12 @@ const weekly = (): FingerprintSource => ({
   sql: "SELECT 0 AS n, strftime('%Y-%W', 'now') AS latest",
 });
 
+/** A rule's version as a source: it changes only when the version does. */
+const rule = (key: string, version: string): FingerprintSource => ({
+  key,
+  sql: `SELECT 0 AS n, '${version}' AS latest`,
+});
+
 /** Tables read by each pack, with the column that says when a row last changed. */
 export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, FingerprintSource[]>> = {
   directory: [
@@ -114,6 +126,7 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
       "flow_runs WHERE flow = 'website_research' AND status = 'not_found' AND ran_at > datetime('now', '-365 days')",
       "ran_at",
     ),
+    rule("export_rules", NIGHTLY_EXPORT_RULES.directory),
     weekly(),
   ],
   meetings: [
@@ -134,15 +147,14 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("agenda_item_votes", "agenda_item_votes", "updated_at"),
     src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
     // The rule behind the computed `outcome_reading` column: no row changes when the rule does.
-    {
-      key: "outcome_reading_rule",
-      sql: `SELECT 0 AS n, '${OUTCOME_READING_VERSION}' AS latest`,
-    },
+    rule("outcome_reading_rule", OUTCOME_READING_VERSION),
+    rule("export_rules", NIGHTLY_EXPORT_RULES.meetings),
   ],
   finance: [
     src("src_census_finance", "src_census_finance WHERE government_id IS NOT NULL", null),
     // The rule that leaves unlisted amounts empty: no row changes when the rule does.
-    { key: "finance_blank_rule", sql: `SELECT 0 AS n, '${FINANCE_BLANK_VERSION}' AS latest` },
+    rule("finance_blank_rule", FINANCE_BLANK_VERSION),
+    rule("export_rules", NIGHTLY_EXPORT_RULES.finance),
     weekly(),
   ],
 };
