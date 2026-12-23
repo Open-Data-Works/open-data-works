@@ -76,6 +76,7 @@ export const DOC_TEXT_CONTRADICTIONS = [
   "other_type",
   "not_held",
   "other_kind",
+  "not_a_meeting",
 ] as const;
 export type DocTextContradiction = (typeof DOC_TEXT_CONTRADICTIONS)[number];
 export type DocTextVerdict =
@@ -396,6 +397,29 @@ function notHeldSentence(head: string, date: string): string | null {
 }
 
 /**
+ * A school district's own meeting on the town's page ("SANDGATE, VERMONT TOWN SCHOOL DISTRICT
+ * MEETING", linked from Sandgate VT's town meetings page): the Census counts a school district as
+ * another government. Only "school district" directly followed by a meeting word, with no sentence
+ * end between them. A "School Committee" or "Board of Education" is left alone: in New England it
+ * is often the town's own body.
+ */
+const SCHOOL_DISTRICT_TITLE_RE =
+  /\bschool\s{1,3}district\s{1,3}(?:(?:annual|special|regular|board|public|budget)\s{1,3}){0,3}(?:meeting|minutes|agenda|hearing)\b/i;
+/** A title that also names the government's own body, or a joint meeting, is its meeting too. */
+const OWN_BODY_TITLE_RE =
+  /\b(?:joint|council|select\s?(?:board|men)|town\s{1,3}(?:board|meeting)|village\s{1,3}board|supervisors|commissioners?|trustees|alder(?:men|persons)|mayor)\b/i;
+
+/**
+ * A notice that members may be at some event together ("NOTICE OF POTENTIAL QUORUM ... invited to
+ * participate in an event", Tijeras NM), filed among the agendas. A committee's agenda that only
+ * warns of a council quorum is that committee's meeting: any sign of an agenda or minutes keeps it.
+ */
+const QUORUM_NOTICE_RE =
+  /\bnotice\s{1,3}of\s{1,3}(?:an?\s{1,3})?(?:potential|possible)\s{1,3}quorum\b/i;
+const AGENDA_SIGN_RE =
+  /\b(?:agendas?|minutes|roll\s?call|adjourn\w*|call(?:ed)?\s[^.]{0,40}?\bto\s{1,3}order)\b/i;
+
+/**
  * What only minutes say, in the past tense of a meeting held: "Called to order by Linda Walinsky"
  * or "called to order at 7:01", "A motion was made", "seconded by Mike", "Present were", "was not
  * in attendance", "adjourned at". An agenda says "Meeting Called to Order", "Roll Call - Present:"
@@ -435,8 +459,9 @@ function readsAsMinutes(head: string): boolean {
  * contradiction needs both the row's value missing from the whole page AND another value in the
  * page's head (its first HEADER_CHARS characters), checked in this order:
  *   - other_government: the page never names this government, and its head names another
- *     municipality ("Gordon Borough Council" for Port Vue). A county, school district or
- *     authority is no other government; a head naming none (a logo image) proves nothing.
+ *     municipality ("Gordon Borough Council" for Port Vue). A county or authority is no other
+ *     government; a head naming none (a logo image) proves nothing. A title that is a school
+ *     district's own meeting (SCHOOL_DISTRICT_TITLE_RE) is one, whatever place it names.
  *   - other_date: no date on the page is the row's (full dates, or its month and day with no
  *     year; page-v16: no day's slack), and the head names a full date that is not (a posting
  *     date is skipped).
@@ -449,6 +474,8 @@ function readsAsMinutes(head: string): boolean {
  *   - other_kind (page-v16, only when `kind` says the link is the agenda): the page reads as
  *     minutes (readsAsMinutes). Minutes under a minutes link and agendas are not judged by kind:
  *     many minutes keep the agenda's headings ("Council Meeting Agenda ... Call to Order – 7:01pm").
+ *   - not_a_meeting: the page is a notice that a quorum may be at an event (QUORUM_NOTICE_RE),
+ *     with no sign of an agenda or minutes.
  * A page with fewer than MIN_LETTERS letters (a scan) is `unreadable`, never a contradiction.
  * Otherwise `fits` when the page names the row's date, else `no_signal`.
  */
@@ -465,6 +492,16 @@ export function classifyDocText(
   const notice =
     NOT_HELD_TITLE_RE.exec(titleBlock(head))?.[0] ?? notHeldSentence(head, row.meeting_date);
   if (notice) return { verdict: "contradicts", reason: "not_held", detail: notice };
+
+  const quorum = QUORUM_NOTICE_RE.exec(head)?.[0];
+  if (quorum && !AGENDA_SIGN_RE.test(text)) {
+    return { verdict: "contradicts", reason: "not_a_meeting", detail: quorum };
+  }
+
+  const title = titleBlock(head);
+  if (SCHOOL_DISTRICT_TITLE_RE.test(title) && !OWN_BODY_TITLE_RE.test(title)) {
+    return { verdict: "contradicts", reason: "other_government", detail: "school district" };
+  }
 
   const own = namesGovernment(text, gov);
   if (!own.named) {
@@ -488,7 +525,6 @@ export function classifyDocText(
   const rowTypes = meetingTypes(`${row.title ?? ""} ${row.body ?? ""}`);
   if (rowTypes.size > 0) {
     const pageTypes = meetingTypes(text);
-    const title = titleBlock(head);
     // "Council Meeting and Work Session": one document for two meetings names no other one.
     const combined = /\b(?:meeting|session|hearing)s?\s*(?:and|&|\/|\+)\s/i.test(title);
     const headTypes = combined ? new Set<string>() : meetingTypes(title);
