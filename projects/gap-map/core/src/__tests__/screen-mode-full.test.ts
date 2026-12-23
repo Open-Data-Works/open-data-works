@@ -19,6 +19,7 @@ import {
   takedownsToCheck,
   voteReceipt,
 } from "../index.js";
+import { readRemovals } from "../nightly-fingerprint.js";
 import { HIDDEN, NAME, PUBLIC_READS, publicTextDb, type Db } from "./public-reads.js";
 
 vi.mock("../screen-mode.js", () => ({ SCREEN_MODE: "full" }));
@@ -286,6 +287,60 @@ describe("names removed from the rows of a government's own website", () => {
     const texts = (await shown()).map((r) => r[1]);
     expect(texts.slice(0, 2)).toEqual(["Variance for Ann Vexley", `Variance for ${TAKEDOWN_MASK}`]); // pr-gate: allow (invented name)
     expect(new Set(texts.slice(2))).toEqual(new Set([`Appeal of ${TAKEDOWN_MASK}`]));
+  });
+
+  it("holds however the page writes the name the next time", async () => {
+    // Asked for once, as the first row has it; pr-gate: allow (invented names below)
+    await read(21, "https://one.example/a", [
+      ["Council", "Permit for Zoé O'Vex Muñoz"], // pr-gate: allow (invented name)
+      ["Council", "Permit for İpek Vexar"], // pr-gate: allow (invented name)
+    ]);
+    await addTakedown(db, { governmentId: "1", words: ["Zoé O'Vex Muñoz", "İpek Vexar"] }); // pr-gate: allow (invented name)
+    const at = (name: string) => `Permit for ${name}`;
+    const forms = [
+      "Zo&eacute; O&rsquo;Vex Mu&ntilde;oz", // pr-gate: allow (invented name)
+      "ZOE O’VEX MUNOZ", // pr-gate: allow (invented name)
+      "Zo\u200bé O'Vex\u00ad Mun\u0303oz", // pr-gate: allow (invented name)
+      "ipek vexar",
+      "İPEK VEXAR", // pr-gate: allow (invented name)
+    ];
+    await read(22, "https://one.example/a", [
+      ...forms.map((f): [string, string] => ["Council", at(f)]),
+      ["Council", "Caf&eacute; permit"],
+    ]);
+    expect((await shown()).map((r) => r[1])).toEqual([
+      ...forms.map(() => at(TAKEDOWN_MASK)),
+      "Café permit",
+    ]);
+  });
+
+  it("takes out a name cut after a space, inside an accent or inside an HTML code", async () => {
+    const name = "Zoé O'Vex Muñoz"; // pr-gate: allow (invented name)
+    await read(21, "https://one.example/a", [["Council", name]]);
+    await addTakedown(db, { governmentId: "1", words: [name] });
+    const cuts = ["Zoé O'Vex ", "Zoé O'Vex Mun", "Zoé O&rsq"]; // pr-gate: allow (invented name)
+    await read(
+      22,
+      "https://one.example/a",
+      cuts.map((c): [string, string] => ["Council", `N${"o".repeat(298 - c.length)} ${c}`]),
+    );
+    for (const [i, [, title]] of (await shown()).entries())
+      expect(title).toBe(`N${"o".repeat(298 - cuts[i]!.length)} ${TAKEDOWN_MASK}`);
+  });
+
+  it("takes two names that share a word out together", async () => {
+    await read(21, "https://one.example/a", [["Council", "Ann Vex Frayne"]]); // pr-gate: allow (invented name)
+    await addTakedown(db, { governmentId: "1", words: ["Ann Vex", "Vex Frayne"] }); // pr-gate: allow (invented name)
+    expect((await shown())[0]![1]).toBe(TAKEDOWN_MASK);
+  });
+
+  it("is seen by the check made right before a build is published", async () => {
+    const before = await readRemovals(db);
+    expect(Object.keys(before)).toEqual(["takedowns", "site_takedowns"]);
+    await addTakedown(db, { governmentId: "1", words: [word] });
+    const after = await readRemovals(db);
+    expect(after["takedowns"]).toEqual(before["takedowns"]);
+    expect(after["site_takedowns"]!.rows).toBe(1);
   });
 
   it("does not raise a name whose meeting left the page", async () => {

@@ -96,6 +96,19 @@ $N compare --dir $D --reader $R --out docs/audits/numbers-<name>/sample.json
   matching names, also list what matched nothing and read the largest
   (`unmatched_names.py` in `docs/research/federal-grants` and `docs/research/wastewater`), before the first release.
 
+- **Single records, for a card built by matching names** (sewage; `core/src/records-check.ts`): run this
+  with every new build, beside the values. One list mixes every record the new build matches differently,
+  60 we match to no government, and 20 decoys. Never tell the reader there are groups.
+
+  ```bash
+  $N draw-records --dir $D --reader $R --seed 20261223 --datasets sewage --files RAW1,RAW2 \
+    --stored wastewater=NEW/wastewater.json --before OLD/wastewater.json
+  $N compare-records --dir $D --reader $R --out docs/audits/numbers-<name>/records.json
+  ```
+
+  Every changed record and decoy must be read as we show it. The share of unmatched records that belong
+  to a government is how many we miss: publish it, and fix its kinds in the next build.
+
 - The reader runs on a different model from the card's author and gets `$D/blind` only. `$D/ours`
   holds our values. The draw stops if a question carries one of them.
 - `compare` first changes every right answer by the smallest step the page shows; if one still

@@ -156,12 +156,20 @@ const src = (key: string, table: string, column: string | null): FingerprintSour
 const takedownSource = () =>
   src(TAKEDOWNS_KEY, `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at");
 
-/** The removed names as they are now: a build's own check was read when it started. */
-export async function readTakedowns(db: D1Database): Promise<FingerprintEntry> {
-  const r = await db
-    .prepare(takedownSource().sql)
-    .first<{ n: number; latest: string | number | null }>();
-  return { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
+const siteTakedownSource = () =>
+  src("site_takedowns", `flow_runs WHERE flow = '${SITE_TAKEDOWN_FLOW}'`, "ran_at");
+
+/** The checks of names removed on request, read again before a build is published. */
+const REMOVAL_SOURCES: readonly FingerprintSource[] = [takedownSource(), siteTakedownSource()];
+
+/** The removed names as they are now, by check: a build's own checks were read when it started. */
+export async function readRemovals(db: D1Database): Promise<Record<string, FingerprintEntry>> {
+  const out: Record<string, FingerprintEntry> = {};
+  for (const { key, sql } of REMOVAL_SOURCES) {
+    const r = await db.prepare(sql).first<{ n: number; latest: string | number | null }>();
+    out[key] = { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
+  }
+  return out;
 }
 
 /**
@@ -236,7 +244,7 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     // A takedown, or one lifted, changes no row of its own table.
     takedownSource(),
     // The same for own-website rows, which only this pack holds.
-    src("site_takedowns", `flow_runs WHERE flow = '${SITE_TAKEDOWN_FLOW}'`, "ran_at"),
+    siteTakedownSource(),
     // The screen writes titles without touching updated_at, so new rules must show here.
     rule("name_screen_rules", NAME_SCREEN_VERSION),
     // Superseding a row (empty headings, items no longer listed) does not touch updated_at.

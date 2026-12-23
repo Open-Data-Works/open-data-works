@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  ESSENTIALS_USER_AGENT,
-  RENDER_HELD_STATUS,
-  verifyEssentialsBatch,
-} from "../essentials-verify-job.js";
+import { RENDER_HELD_STATUS, verifyEssentialsBatch } from "../essentials-verify-job.js";
 import { isWall, robotsAnswer } from "../bot-wall.js";
+import { USER_AGENT } from "../polite-get.js";
 import { verifyQueue } from "../essentials-verify.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
@@ -112,7 +109,7 @@ describe("verifyEssentialsBatch", () => {
     expect(verdict(sqlite, ids[0]!)).toBe("confirmed");
     expect(puts).toHaveLength(1);
     expect(calls[0]?.url).toBe("https://union.gov/robots.txt");
-    expect(calls.every((c) => c.ua === ESSENTIALS_USER_AGENT)).toBe(true);
+    expect(calls.every((c) => c.ua === USER_AGENT)).toBe(true);
     const run = sqlite
       .prepare(`SELECT method FROM flow_runs WHERE flow = 'essentials_verify' ORDER BY id DESC`)
       .get() as { method: string };

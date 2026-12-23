@@ -63,8 +63,7 @@ const listingsFile = option(args, "listings", "");
 const fileStem = countyListings
   ? `${slug}-${basename(listingsFile).replace(/\.json$/, "")}`
   : (dir.fileStemFor?.(slug) ?? slug);
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
-const { politeFetch } = politeFetcher(USER_AGENT);
+const { politeFetch } = politeFetcher();
 
 async function get(url) {
   const res = await politeFetch(url, {

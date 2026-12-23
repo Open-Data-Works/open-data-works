@@ -125,8 +125,6 @@ export interface StoreSnapshotOptions {
   sleep?: (ms: number) => Promise<void>;
 }
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
-
 /**
  * Downloads one source, stores it raw in R2 and registers it. Throws on a non-2xx download, or when
  * the publisher's robots.txt closes the file, so a failed fetch never produces an empty snapshot.
@@ -174,7 +172,6 @@ async function storeDownload(
 ): Promise<UrlSnapshot> {
   const { source, url, filename } = target;
   const getter = new PoliteGetter(opts.fetchImpl ?? fetch, {
-    userAgent: USER_AGENT,
     slots: siteSlots,
     ...(opts.sleep === undefined ? {} : { sleep: opts.sleep }),
   });

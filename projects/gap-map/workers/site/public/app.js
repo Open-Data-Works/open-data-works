@@ -291,7 +291,7 @@ function sectionBody(s, gov) {
         el("p", {
           class: "sm",
           style: "margin:4px 0 0",
-          text: `Accepted after a live check${r.http_status ? ` (HTTP ${r.http_status})` : ""}.`,
+          text: r.check || "",
         }),
       );
     }
@@ -656,7 +656,10 @@ function meetingsBody(s, gov) {
   );
 }
 
-/** "rockporttx.gov · verified 2026-10-08" under the name, from the Website section. */
+/**
+ * "rockporttx.gov · verified 2026-10-08" under the name, from the Website section; a site that
+ * blocks automated visits says so instead (core website-check.ts).
+ */
 function websiteLine(g) {
   const w = g.sections.find((s) => s.id === "website");
   const r = w && w.status !== "none" ? w.rows[0] : null;
@@ -671,7 +674,7 @@ function websiteLine(g) {
     "p",
     { class: "lead" },
     link(r.url, host),
-    w.source_date ? ` · verified ${w.source_date}` : "",
+    w.source_date && r.check_short ? ` · ${r.check_short} ${w.source_date}` : "",
   );
 }
 

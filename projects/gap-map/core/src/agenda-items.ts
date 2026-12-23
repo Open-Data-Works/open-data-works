@@ -4248,7 +4248,7 @@ export interface AgendaMeetingsQuery {
    * on by date: ran_at is UTC, meeting_date local, and an evening run in UTC is still the day
    * before in the west), or less
    * than AGENDA_PDF_RECHECK_DAYS ago, when that read loaded items (any parser) or this same parser
-   * refused it. An agenda PDF carries no outcomes, so nothing arrives later to read it again for.
+   * (or one whose refusals stand, AGENDA_PDF_REFUSALS_STAND) refused it. An agenda PDF carries no outcomes, so nothing arrives later to read it again for.
    */
   pdfParser?: { version: string; now: Date } | undefined;
   /** Only governments of at most this many people. */
@@ -4260,6 +4260,14 @@ export interface AgendaMeetingsQuery {
   throughId?: number;
   limit: number;
 }
+
+/**
+ * AgendaCenter parser versions that read what an earlier one read and only refuse more: what the
+ * earlier one refused stays refused, so those PDFs are not downloaded again.
+ */
+export const AGENDA_PDF_REFUSALS_STAND: Readonly<Record<string, readonly string[]>> = {
+  "agenda-pdf/2026-12-24.4": ["agenda-pdf/2026-12-24.1"],
+};
 
 /**
  * Meetings whose items the loader should read: on an agenda-item platform, held between since
@@ -4277,7 +4285,8 @@ export async function listAgendaMeetings(
   const slice = q.throughId === undefined ? "" : `AND m.id <= ${param(q.throughId)}`;
   let pdfDone = "";
   if (q.pdfParser !== undefined) {
-    const version = param(q.pdfParser.version);
+    const { version } = q.pdfParser;
+    const refusers = [version, ...(AGENDA_PDF_REFUSALS_STAND[version] ?? [])].map(param).join(", ");
     const recent = param(
       new Date(q.pdfParser.now.getTime() - AGENDA_PDF_RECHECK_DAYS * 86_400_000).toISOString(),
     );
@@ -4285,7 +4294,7 @@ export async function listAgendaMeetings(
                SELECT 1 FROM flow_runs f WHERE f.flow = ?1 AND f.subject_id = 'meeting:' || m.id
                  AND f.method = 'items'
                  AND (f.status = 'loaded' OR (f.status = 'parse_failed'
-                        AND json_extract(f.detail, '$.parser') = ${version}))
+                        AND json_extract(f.detail, '$.parser') IN (${refusers})))
                  AND json_extract(f.detail, '$.url') = substr(m.agenda_url, 1, 500)
                  AND (substr(f.ran_at, 1, 10) > date(m.meeting_date, '+1 day') OR f.ran_at > ${recent})))`;
   }

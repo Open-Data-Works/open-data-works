@@ -9,8 +9,10 @@
 // The rows read from a government's own website have no meeting id, and every re-read of the page
 // makes new ones. Their names are kept per government, under a second flow: they go from the boards
 // and link texts of all its rows, whichever page or read they come from. These are matched in code
-// (withSiteTakedowns), as whole names in any case or punctuation, so a re-read cannot bring one
+// (removed-names.ts), as whole names in any case, accents or punctuation, so a re-read cannot bring one
 // back and one government can have any number.
+
+import { removeNames, spellingsIn } from "./removed-names.js";
 
 /** flow_runs.flow; subject_id is the meeting id. Status `active` applies, `lifted` does not. */
 export const TAKEDOWN_FLOW = "takedown";
@@ -38,7 +40,7 @@ export function withTakedownsSql(meetingId: string, text: string): string {
 
 /** The same in code, for a list entry of either kind. */
 const remove = (place: Place, text: string, words: readonly string[]): string =>
-  isSite(place) ? removeNames(text, words) : removeWords(text, words);
+  isSite(place) ? removeNames(text, words, TAKEDOWN_MASK) : removeWords(text, words);
 
 /** The same in code: what the public text of a listed meeting must read. */
 export const removeWords = (text: string, words: readonly string[]): string =>
@@ -147,8 +149,8 @@ async function textsOf(db: D1Database, place: Place): Promise<string[] | null> {
   return texts.length > 0 ? texts : null;
 }
 
-/** The source of a pattern that finds a word in any spacing, quote or dash style, and accent encoding. */
-function anyFormSource(word: string): string {
+/** Finds a word in any case, spacing, quote or dash style, and accent encoding. */
+function anyForm(word: string): RegExp {
   const pattern = (w: string) =>
     w
       .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
@@ -156,36 +158,7 @@ function anyFormSource(word: string): string {
       .replace(/['‘’ʼ`]/g, "['‘’ʼ`]")
       .replace(/["“”]/g, '["“”]')
       .replace(/[-‐‑–—]/g, "[-‐‑–—]");
-  return `(?:${pattern(word.normalize("NFC"))}|${pattern(word.normalize("NFD"))})`;
-}
-/** The same in any case. */
-const anyForm = (word: string): RegExp => new RegExp(anyFormSource(word), "giu");
-
-/** A whole name in any form: "Ann Lee" is not in "Ann Leeds". */
-const wholeName = (word: string, atEnd = false): RegExp =>
-  new RegExp(
-    (/^[\p{L}\p{N}]/u.test(word) ? "(?<![\\p{L}\\p{M}\\p{N}])" : "") +
-      anyFormSource(word) +
-      (atEnd ? "$" : /[\p{L}\p{M}\p{N}]$/u.test(word) ? "(?![\\p{L}\\p{M}\\p{N}])" : ""),
-    "giu",
-  );
-
-/** The extractor keeps this much of a link text (meetings-page.ts), so a name can be cut there. */
-export const PAGE_TITLE_MAX = 300;
-/** A cut name is taken out from this many characters of it. */
-const CUT_NAME_MIN = 3;
-
-/** An own-website text without the removed names. */
-export function removeNames(text: string, names: readonly string[]): string {
-  let out = text;
-  for (const n of names) out = out.replace(wholeName(n), TAKEDOWN_MASK);
-  if (text.length < PAGE_TITLE_MAX) return out;
-  for (const n of names)
-    for (let k = n.length - 1; k >= CUT_NAME_MIN; k--) {
-      const cut = out.replace(wholeName(n.slice(0, k).trim(), true), TAKEDOWN_MASK);
-      if (cut !== out) return cut;
-    }
-  return out;
+  return new RegExp(`${pattern(word.normalize("NFC"))}|${pattern(word.normalize("NFD"))}`, "giu");
 }
 
 /** Own-website rows with `public_body` and `public_title`: the two texts a public surface shows. */
@@ -207,7 +180,8 @@ export async function withSiteTakedowns<
   );
   return rows.map((r) => {
     const removed = names.get(r.government_id) ?? [];
-    const shown = (t: string | null) => (t === null ? null : removeNames(t, removed));
+    const shown = (t: string | null) =>
+      t === null ? null : removeNames(t, removed, TAKEDOWN_MASK);
     return { ...r, public_body: shown(r.body), public_title: shown(r.title) };
   });
 }
@@ -316,13 +290,15 @@ export async function addTakedown(
     if (TAKEDOWN_MASK.toLowerCase().includes(word.toLowerCase()))
       throw new TakedownInputError(`${where} is part of the text that replaces a name`);
     const found = texts.flatMap((t) =>
-      [...t.matchAll(isSite(place) ? wholeName(word) : anyForm(word))].map((m) => ({
-        text: m[0],
-        inside:
-          !isSite(place) &&
-          ((/^[\p{L}\p{N}]/u.test(m[0]) && /[\p{L}\p{N}]$/u.test(t.slice(0, m.index))) ||
-            (/[\p{L}\p{N}]$/u.test(m[0]) && /^[\p{L}\p{N}]/u.test(t.slice(m.index + m[0].length)))),
-      })),
+      isSite(place)
+        ? spellingsIn(t, word).map((text) => ({ text, inside: false }))
+        : [...t.matchAll(anyForm(word))].map((m) => ({
+            text: m[0],
+            inside:
+              (/^[\p{L}\p{N}]/u.test(m[0]) && /[\p{L}\p{N}]$/u.test(t.slice(0, m.index))) ||
+              (/[\p{L}\p{N}]$/u.test(m[0]) &&
+                /^[\p{L}\p{N}]/u.test(t.slice(m.index + m[0].length))),
+          })),
     );
     if (found.length === 0) throw new TakedownInputError(`${where} is not in the text of ${name}`);
     if (found.some((f) => f.inside))
@@ -333,7 +309,9 @@ export async function addTakedown(
       if (!isSite(place)) spelled.add(f);
       asked.add(f);
     }
-    if (isSite(place)) spelled.add(word.replace(/\s+/g, " ").toLowerCase());
+    // Kept as asked for; the same name spelled another way adds nothing.
+    if (isSite(place) && ![...spelled].some((s) => removeNames(word, [s], "") === ""))
+      spelled.add(word.replace(/\s+/g, " "));
   });
   if (!isSite(place) && spelled.size > MAX_TAKEDOWN_WORDS)
     throw new TakedownInputError(
@@ -368,7 +346,7 @@ export async function addTakedown(
     places: texts.filter((t) => remove(place, t, all) !== t).length,
     other_meetings: await otherMeetings(db, place, governmentId, [...asked]),
     own_website: (await siteTextsOf(db, governmentId)).filter((t) =>
-      words.some((w: string) => removeNames(t, removed).search(wholeName(w.trim())) >= 0),
+      words.some((w: string) => spellingsIn(removeNames(t, removed, TAKEDOWN_MASK), w).length > 0),
     ).length,
   };
 }
@@ -419,7 +397,7 @@ export async function listTakedowns(
     const texts = (await textsOf(db, place)) ?? [];
     const places = texts.filter((t) => remove(place, t, words) !== t).length;
     const missed = isSite(place)
-      ? 0 // every form of the name is matched
+      ? 0 // every way to write the name is matched
       : texts.filter((t) => words.some((w) => anyForm(w).test(removeWords(t, words)))).length;
     out.push({ ...place, since: r.ran_at, words: words.length, places, missed });
   }

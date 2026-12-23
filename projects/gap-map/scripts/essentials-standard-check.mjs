@@ -35,6 +35,7 @@ import {
   sleep,
   MAX_CRAWL_DELAY_MS,
   MIN_DELAY_MS,
+  NO_ROBOTS,
 } from "./lib/polite.mjs";
 import {
   ESSENTIAL_CATEGORIES,
@@ -108,8 +109,6 @@ async function hostTurn(url, delayMs) {
   lastAsked.set(host, slot);
   if (slot > now) await sleep(slot - now);
 }
-
-const NO_ROBOTS = { rules: [], delayMs: MIN_DELAY_MS, sitemaps: [] };
 
 async function check(site) {
   const checkedAt = new Date().toISOString();

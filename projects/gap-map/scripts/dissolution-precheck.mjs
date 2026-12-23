@@ -31,7 +31,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { adminClient, option } from "./lib/admin.mjs";
-import { USER_AGENT } from "./lib/polite.mjs";
 import { logUncaught } from "./lib/retry.mjs";
 import {
   BAS_YEARS,
@@ -69,7 +68,7 @@ try {
 const call = adminClient(args, { timeoutMs: 300_000 });
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
-const { politeFetch } = politeFetcher(USER_AGENT);
+const { politeFetch } = politeFetcher();
 
 function run(cmd, argv) {
   const r = spawnSync(cmd, argv, { maxBuffer: 200 * 1024 * 1024, encoding: "utf8" });

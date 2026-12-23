@@ -164,7 +164,6 @@ const retryIsDue = (reasons: string, now: string): string =>
 
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_BODY_BYTES = 2_000_000;
-const USER_AGENT = "Mozilla/5.0 (compatible; CivicLedgerBot/1.0; government website directory)";
 
 export interface VerifyOptions {
   /** Candidates to check this run (capped at MAX_VERIFY_BATCH). */
@@ -184,7 +183,7 @@ export interface VerifyOptions {
   /** Waits between two requests to one site; tests pass a no-op. */
   sleep?: (ms: number) => Promise<void>;
   /** The polite getter's clock and budget, for tests. */
-  polite?: Partial<Omit<PoliteOptions, "userAgent">>;
+  polite?: Partial<PoliteOptions>;
   now?: () => Date;
 }
 
@@ -197,9 +196,9 @@ export const RUN_BUDGET_MS = 8 * 60 * 1000;
 /** The getter every page of this job is read through (robots.txt first, polite-get.ts). */
 export function websiteGetter(
   fetchFn: typeof fetch,
-  opts: Partial<Omit<PoliteOptions, "userAgent">> = {},
+  opts: Partial<PoliteOptions> = {},
 ): PoliteGetter {
-  return new PoliteGetter(fetchFn, { userAgent: USER_AGENT, ...opts });
+  return new PoliteGetter(fetchFn, opts);
 }
 
 export interface VerifySummary {
@@ -1895,7 +1894,13 @@ function flowRun(
  * Inconclusive reasons that mean the page was not read (a wall, an empty shell, a file): they
  * say nothing about whose site it is, so a website re-checked into one of them is kept.
  */
-const UNREAD_PREFIXES = ["blocked:", "empty_page", "not_html:", ROBOTS_NO, OUT_OF_TIME] as const;
+export const UNREAD_PREFIXES = [
+  "blocked:",
+  "empty_page",
+  "not_html:",
+  ROBOTS_NO,
+  OUT_OF_TIME,
+] as const;
 
 /**
  * Whether this verdict, on a government's current website, withdraws it. A dead or rejected

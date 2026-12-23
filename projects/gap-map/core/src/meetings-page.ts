@@ -15,7 +15,8 @@
  * @module
  */
 import { recordFlowRun } from "./flow-runs.js";
-import { PAGE_TITLE_MAX, withSiteTakedowns } from "./takedowns.js";
+import { PAGE_TITLE_MAX } from "./removed-names.js";
+import { withSiteTakedowns } from "./takedowns.js";
 import {
   EARLIEST_SANE_MEETING_DATE,
   bodyName,

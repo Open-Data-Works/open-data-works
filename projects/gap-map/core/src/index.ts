@@ -455,7 +455,14 @@ export {
   isAutoRequeueTick,
 } from "./essentials-auto-requeue.js";
 export type { AutoRequeueSummary, RequeueCohort } from "./essentials-auto-requeue.js";
-export { MAX_CRAWL_DELAY_MS, PoliteGetter, robotsAllows, whyRefused } from "./polite-get.js";
+export {
+  MAX_CRAWL_DELAY_MS,
+  PoliteGetter,
+  USER_AGENT,
+  readRobots,
+  robotsAllows,
+  whyRefused,
+} from "./polite-get.js";
 export {
   ESSENTIALS_VERIFY_VIA,
   RENDER_HELD_STATUS,
@@ -2101,6 +2108,8 @@ export {
   tallyNumbers,
 } from "./numbers-check.js";
 export type { NumbersRecordRow, NumbersSampleRow, ShownNumber } from "./numbers-check.js";
+export { RECORD_CHECKS, compareRecords, drawRecords, tallyRecords } from "./records-check.js";
+export type { RecordCheckRow, RecordOwners, RecordSampleRow } from "./records-check.js";
 export type {
   NumberBasis,
   NumberCard,
