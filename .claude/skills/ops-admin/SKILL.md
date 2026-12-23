@@ -543,6 +543,11 @@ its sentence there. Never add a cookie, an IP, a user agent or a full URL to an 
 - **Removed names:** the same daily run checks every name removed on request (`takedownsToCheck`). One
   that may show again is listed in the email, by meeting id only, even on a day with no events, and
   logged as `error_kind: takedown_check`. What to do: `nightly-export` skill.
+- **Stored files:** `/health` lists each built file the api reads from R2 (`STORED_FILES` in
+  `workers/api/src/bundled-files.ts`) as `ok`, `missing`, `different` or `unreadable`. Anything but `ok` hides
+  that file's card. The deploy's smoke test warns and the daily email lists it (`error_kind: stored_file`).
+  Right after a new pin deploys this is expected: run the loader's `store`
+  (`load-wastewater.mjs store --dir DIR`). `unreadable` means R2 did not answer: look again.
 - **Wiring:** the destination address is the GitHub secret `ANALYTICS_EMAIL_TO`; CI
   (`.github/scripts/wire-report-email.mjs`) fills `destination_address` and `REPORT_TO` at deploy, or
   removes the binding when the secret is unset. `REPORT_FROM` (wrangler.toml `[vars]`) must be an address

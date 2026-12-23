@@ -2505,8 +2505,8 @@ export {
 export type { OfficialTermState, StoredOfficial } from "./officials-public.js";
 export { REREAD_REASON, rereadWork } from "./meetings-reread.js";
 export type { RereadWork } from "./meetings-reread.js";
-export { readStoredFile, storedFileReader } from "./stored-files.js";
-export type { FileCache, StoredFile, StoredFilePin } from "./stored-files.js";
+export { readStoredFile, storedFileReader, storedFileState } from "./stored-files.js";
+export type { FileCache, StoredFile, StoredFilePin, StoredFileState } from "./stored-files.js";
 export {
   WASTEWATER_BUILD,
   WASTEWATER_BUILT_SOURCE,

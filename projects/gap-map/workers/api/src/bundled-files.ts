@@ -1,12 +1,14 @@
 // National files that need no D1 table. Two ship with the api. The sewage plants name private permit
 // holders, so that file stays out of the public repository: it is read from R2 against the sha256 in
 // data/wastewater-file.json (.claude/rules/sources.md, "Built files with names").
-import { maskPermits, recordKeysTakenDown, storedFileReader } from "@gap-map/core";
+import { maskPermits, recordKeysTakenDown, storedFileReader, storedFileState } from "@gap-map/core";
 import type {
   BridgeBundle,
   BundledFiles,
   FileCache,
   GrantBundle,
+  StoredFilePin,
+  StoredFileState,
   WastewaterBundle,
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
@@ -14,6 +16,21 @@ import type { Env } from "./index.js";
 import wastewaterPin from "./data/wastewater-file.json";
 
 const log = createLogger({ service: "gap-map-api" });
+
+/** Every pinned file the api reads from R2, by the name in data/<name>-file.json. */
+export const STORED_FILES: Readonly<Record<string, StoredFilePin>> = { wastewater: wastewaterPin };
+
+/** Whether each is in R2 as pinned: /health and the daily report say so. Names only, never a key. */
+export const storedFileStates = async (
+  env: Pick<Env, "SOURCES">,
+): Promise<Record<string, StoredFileState>> =>
+  Object.fromEntries(
+    await Promise.all(
+      Object.entries(STORED_FILES).map(
+        async ([name, pin]) => [name, await storedFileState(env.SOURCES, pin)] as const,
+      ),
+    ),
+  );
 
 // The bridge totals (~400 KB, built by scripts/load-nbi.mjs) load on first use, not at isolate start.
 // The grant totals come from scripts/load-grants.mjs the same way.
