@@ -30,3 +30,11 @@ pre-commit:
     lockfile:
       glob: "{pnpm-lock.yaml,**/package.json}"
       run: pnpm install --frozen-lockfile
+
+# Privacy and safety check on what the branch adds, before it leaves this machine: the repository
+# is public, so CI's copy of the check runs after the text is already out (docs/pr-gate.md). A
+# failed build, a missing origin/main or a finding all stop the push.
+pre-push:
+  commands:
+    pr-gate:
+      run: pnpm turbo build --filter=@gap-map/core --output-logs=errors-only && node scripts/pr-gate.mjs --base origin/main
