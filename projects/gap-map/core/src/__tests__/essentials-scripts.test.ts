@@ -2371,7 +2371,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
       childEnv(),
     );
     expect(r.code).toBe(1);
-    expect(r.stderr).toContain("civicclerk refused several clients in a row; ended the run");
+    expect(r.stderr).toContain("civicclerk refused 5 clients in a row; ended the run");
     expect((JSON.parse(readFileSync(state, "utf8")) as { chunks: unknown[] }).chunks).toHaveLength(
       1,
     );
@@ -2409,7 +2409,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
       TREE,
       childEnv(),
     );
-    expect(r.stderr).toMatch(/legistar refused several clients in a row; ended the run/);
+    expect(r.stderr).toMatch(/legistar refused 5 clients in a row; ended the run/);
     expect(r.code).toBe(1);
     expect(asked).toContain("POST /admin/agenda-items/name-screen");
     const saved = JSON.parse(readFileSync(state, "utf8")) as {
@@ -3682,4 +3682,73 @@ describe("the run marker: one long run at a time (lib/run-marker.mjs)", () => {
     expect(r.stderr).toMatch(/no admin key, so no run marker/);
     expect(markerCalls).toBe(0);
   });
+});
+
+describe("meetings-link-sweep.mjs --urls: a recheck of published links", () => {
+  const asked: string[] = [];
+  let server: Server;
+  let port = 0;
+
+  beforeAll(async () => {
+    server = createServer((req, res) => {
+      const host = (req.headers.host ?? "").split(":")[0]!;
+      asked.push(`${host}${req.url}`);
+      if (req.url === "/robots.txt") {
+        res.statusCode = 404;
+        res.end();
+      } else if (req.url?.startsWith("/go")) {
+        res.statusCode = 302;
+        res.setHeader("location", `http://localhost:${port}/file${req.url}`);
+        res.end();
+      } else if (host === "localhost") {
+        res.statusCode = 403;
+        res.end("Forbidden");
+      } else if (req.url === "/error.pdf") {
+        res.statusCode = 500;
+        res.end();
+      } else {
+        res.setHeader("content-type", "application/pdf");
+        res.end("%PDF-1.4");
+      }
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    port = (server.address() as AddressInfo).port;
+  });
+  afterAll(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+
+  const done = (stdout: string) =>
+    JSON.parse(/^done (.*)$/m.exec(stdout)![1]!) as Record<string, unknown>;
+
+  it("asks a refusing host no more, whichever link leads there, and records neither the wall nor a 500", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sweep-"));
+    const base = `http://127.0.0.1:${port}`;
+    const urls = ["/go1", "/error.pdf", "/go2", "/live.pdf"].map((p) => base + p);
+    writeFileSync(join(dir, "urls.json"), JSON.stringify(urls));
+    const script = join(SCRIPTS, "meetings-link-sweep.mjs");
+    const out = join(dir, "out.json");
+    const r = await runNode(
+      [script, "--urls", join(dir, "urls.json"), "--dry-run", "--out", out],
+      dir,
+    );
+    expect(r.code, r.stderr).toBe(0);
+    expect(done(r.stdout)).toMatchObject({ live: 1, refused: 1, notRecorded: 2 });
+    const answers = JSON.parse(readFileSync(out, "utf8")) as { url: string; reason: string }[];
+    expect(answers.map((a) => a.reason)).toEqual(["blocked_waf", "server_error", "ok"]);
+    expect(asked.filter((a) => a.startsWith("localhost/file"))).toEqual(["localhost/file/go1"]);
+
+    const again = await runNode([script, "--post", out, "--dry-run"], dir);
+    expect(done(again.stdout)).toMatchObject({ notRecorded: 2, live: 0 });
+  }, 60_000);
+
+  it("wants exactly one of --state, --urls and --post", async () => {
+    const r = await runNode(
+      [join(SCRIPTS, "meetings-link-sweep.mjs"), "--state", "WI", "--urls", "x"],
+      tmpdir(),
+    );
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain("exactly one of");
+  }, 60_000);
 });

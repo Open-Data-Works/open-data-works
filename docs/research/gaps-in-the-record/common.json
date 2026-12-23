@@ -1,0 +1,180 @@
+{
+  "as_of": "2026-12-23",
+  "min_places": 20,
+  "minutes": [
+    {
+      "portal": "agendacenter",
+      "size": "100,000 or more",
+      "none": 4,
+      "under_80_pct": 3,
+      "most": 5,
+      "all": 38,
+      "places": 50,
+      "comparable": true
+    },
+    {
+      "portal": "agendacenter",
+      "size": "25,000 to 99,999",
+      "none": 16,
+      "under_80_pct": 20,
+      "most": 45,
+      "all": 208,
+      "places": 289,
+      "comparable": true
+    },
+    {
+      "portal": "agendacenter",
+      "size": "5,000 to 24,999",
+      "none": 40,
+      "under_80_pct": 62,
+      "most": 106,
+      "all": 532,
+      "places": 740,
+      "comparable": true
+    },
+    {
+      "portal": "agendacenter",
+      "size": "under 5,000",
+      "none": 20,
+      "under_80_pct": 49,
+      "most": 89,
+      "all": 244,
+      "places": 402,
+      "comparable": true
+    },
+    {
+      "portal": "civicclerk",
+      "size": "100,000 or more",
+      "none": 6,
+      "under_80_pct": 6,
+      "most": 11,
+      "all": 34,
+      "places": 57,
+      "comparable": true
+    },
+    {
+      "portal": "civicclerk",
+      "size": "25,000 to 99,999",
+      "none": 28,
+      "under_80_pct": 17,
+      "most": 34,
+      "all": 80,
+      "places": 159,
+      "comparable": true
+    },
+    {
+      "portal": "civicclerk",
+      "size": "5,000 to 24,999",
+      "none": 23,
+      "under_80_pct": 24,
+      "most": 46,
+      "all": 118,
+      "places": 211,
+      "comparable": true
+    },
+    {
+      "portal": "civicclerk",
+      "size": "under 5,000",
+      "none": 2,
+      "under_80_pct": 5,
+      "most": 13,
+      "all": 17,
+      "places": 37,
+      "comparable": true
+    }
+  ],
+  "minutes_candidates": {
+    "meetings": 361,
+    "governments": 253
+  },
+  "sole_source": [
+    {
+      "portal": "civicclerk",
+      "size": "100,000 or more",
+      "places": 49,
+      "with_one": 12,
+      "matters": 62,
+      "comparable": true
+    },
+    {
+      "portal": "civicclerk",
+      "size": "25,000 to 99,999",
+      "places": 120,
+      "with_one": 11,
+      "matters": 46,
+      "comparable": true
+    },
+    {
+      "portal": "civicclerk",
+      "size": "5,000 to 24,999",
+      "places": 153,
+      "with_one": 13,
+      "matters": 36,
+      "comparable": true
+    },
+    {
+      "portal": "civicclerk",
+      "size": "under 5,000",
+      "places": 27,
+      "with_one": 1,
+      "matters": 2,
+      "comparable": true
+    },
+    {
+      "portal": "escribe",
+      "size": "100,000 or more",
+      "places": 5,
+      "with_one": 0,
+      "matters": 0,
+      "comparable": false
+    },
+    {
+      "portal": "escribe",
+      "size": "25,000 to 99,999",
+      "places": 6,
+      "with_one": 1,
+      "matters": 1,
+      "comparable": false
+    },
+    {
+      "portal": "escribe",
+      "size": "5,000 to 24,999",
+      "places": 3,
+      "with_one": 1,
+      "matters": 1,
+      "comparable": false
+    },
+    {
+      "portal": "legistar",
+      "size": "100,000 or more",
+      "places": 105,
+      "with_one": 50,
+      "matters": 482,
+      "comparable": true
+    },
+    {
+      "portal": "legistar",
+      "size": "25,000 to 99,999",
+      "places": 68,
+      "with_one": 19,
+      "matters": 81,
+      "comparable": true
+    },
+    {
+      "portal": "legistar",
+      "size": "5,000 to 24,999",
+      "places": 20,
+      "with_one": 2,
+      "matters": 2,
+      "comparable": true
+    },
+    {
+      "portal": "legistar",
+      "size": "under 5,000",
+      "places": 3,
+      "with_one": 0,
+      "matters": 0,
+      "comparable": false
+    }
+  ]
+}

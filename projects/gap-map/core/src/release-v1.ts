@@ -92,7 +92,8 @@ export const V1_MEETINGS: V1Table = {
     "The meeting's source is one the loader still reads (listMeetingSources): not `shared`, on " +
     "the government's current found website, from a meetings location that is still confirmed. " +
     "The platform still lists the meeting (`meeting_details.withdrawn_at` is empty). Cancelled " +
-    "meetings stay, flagged by `cancelled`.",
+    "meetings stay, flagged by `cancelled` when the platform's listing says so; a cancellation stated " +
+    "only inside the agenda or minutes document is not flagged.",
   omitted:
     "The platform's internal ids and source/tenant keys, and every column about our own loads.",
   columns: [

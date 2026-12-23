@@ -11,12 +11,15 @@
 //
 // Only links with no fresh check (unchecked, stale or unknown) are fetched, unless --recheck.
 // --ids FILE limits the sweep to those extraction ids (a JSON array, e.g. a hand-check sample).
+// --urls FILE sweeps those links (a JSON array) instead of a state's rows, reading nothing from the
+// api: with --dry-run --out, a sweep whose answers wait for their turn to be written. --post FILE
+// sends such a file's answers and fetches nothing; each keeps the time it was checked.
 // --dry-run fetches and classifies but posts nothing; --out writes every answer as JSON.
 //
 // Etiquette, never relaxed (scripts/lib/polite.mjs): our real User-Agent; robots.txt honoured
 // on every redirect hop (a link it disallows is recorded unknown/blocked_robots, not fetched); at
 // least 2 s, or the site's Crawl-delay, between any two requests to one host (robots.txt included); a bot wall is recorded unknown/blocked_waf and
-// never worked around; so is a bot challenge served with a 200 (core classifyLinkCheck reads its
+// never worked around, and that host is asked no more in the run (its other links stay unchecked); so is a bot challenge served with a 200 (core classifyLinkCheck reads its
 // markers and the WAF's cf-mitigated / x-amzn-waf-action header). Only the headers and, for an
 // HTML, plain-text or untyped answer, the first 32 KB are read.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -40,6 +43,8 @@ const args = process.argv.slice(2);
 const state = option(args, "state", "")?.toUpperCase();
 const version = option(args, "version", undefined);
 const idsFile = option(args, "ids", undefined);
+const urlsFile = option(args, "urls", undefined);
+const postFile = option(args, "post", undefined);
 const outFile = option(args, "out", undefined);
 const limit = Number(option(args, "limit", "0"));
 const concurrency = Number(option(args, "concurrency", "6"));
@@ -48,7 +53,11 @@ const REQUEST_TIMEOUT_MS = 20_000;
 const HTML_BYTES = 32_000;
 const recheck = args.includes("--recheck");
 const dryRun = args.includes("--dry-run");
-if (!/^[A-Z]{2}$/.test(state)) {
+if ([state, urlsFile, postFile].filter(Boolean).length !== 1) {
+  process.stderr.write("give exactly one of --state, --urls FILE and --post FILE\n");
+  process.exit(2);
+}
+if (state && !/^[A-Z]{2}$/.test(state)) {
   process.stderr.write("--state must be a two-letter USPS code\n");
   process.exit(2);
 }
@@ -57,15 +66,16 @@ if (!Number.isInteger(concurrency) || concurrency < 1 || !Number.isInteger(limit
   process.exit(2);
 }
 const onlyIds = idsFile ? new Set(JSON.parse(readFileSync(idsFile, "utf8")).map(Number)) : null;
-const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
+// A dry run that reads no rows from the api needs no admin key.
+const call = dryRun && !state ? null : adminClient(args, { timeoutMs: API_TIMEOUT_MS });
 const answers = [];
 const heartbeat = startHeartbeat(() => ({ checked: answers.length }));
 
 // ── Which links need a check ────────────────────────────────────────────────────────────────
-const urls = new Set();
+const urls = new Set(urlsFile ? JSON.parse(readFileSync(urlsFile, "utf8")) : []);
 let rows = 0;
 let afterId = 0;
-for (;;) {
+while (state) {
   const q = new URLSearchParams({
     state,
     after_id: String(afterId),
@@ -187,11 +197,15 @@ async function politeTurn(url) {
   return {};
 }
 
+/** Hosts that showed a wall in this run: asked no more, whichever link leads there. */
+const refusedHosts = new Set();
+
 async function check(url) {
   const base = { url, httpStatus: null, finalUrl: null, contentType: null, bodyStart: "" };
   let at = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     // Each hop, on any host, honours that host's robots.txt and delay.
+    if (refusedHosts.has(new URL(at).hostname)) return null;
     const turn = await politeTurn(at);
     if (turn.stop === "no_answer") return { ...base, finalUrl: at };
     if (turn.stop === "wall") return { ...base, finalUrl: at, wall: true };
@@ -237,11 +251,26 @@ const totals = {
   dead: 0,
   unknown: 0,
   notReached: 0,
+  /** Links left unchecked because their host, or the one they lead to, refused us in this run. */
+  refused: 0,
   tooLong: 0,
   posted: 0,
+  /** Rechecks that say nothing new (see keep). */
+  notRecorded: 0,
   failedPosts: 0,
 };
 let postChain = Promise.resolve();
+
+/**
+ * Queue an answer for posting. In a recheck (--urls, --post) no answer, a server error and a wall
+ * say nothing new about a link that was live: recorded, they would withhold its row at once.
+ * Unrecorded, the last check stands until it is too old.
+ */
+const NOTHING_NEW = new Set(["no_answer", "server_error", "blocked_waf"]);
+function keep(answer) {
+  if ((urlsFile || postFile) && NOTHING_NEW.has(answer.reason)) totals.notRecorded++;
+  else buffer.push(answer);
+}
 
 function flush(all = false) {
   while (buffer.length >= MAX_LINK_CHECKS_POST || (all && buffer.length > 0)) {
@@ -275,6 +304,10 @@ await Promise.all(
           break;
         }
         const seen = await check(url);
+        if (seen === null) {
+          totals.refused++; // leads to a host that refused us: left unchecked
+          continue;
+        }
         const { status, reason } = classifyLinkCheck(seen);
         totals[status]++;
         const answer = {
@@ -287,13 +320,16 @@ await Promise.all(
           checked_at: new Date().toISOString(),
         };
         answers.push(answer);
-        buffer.push(answer);
+        keep(answer);
         flush();
         heartbeat.notify();
+        // A wall is that host's answer to us, not to one link.
+        if (reason === "blocked_waf") refusedHosts.add(new URL(seen.finalUrl ?? url).hostname);
       }
     }
   }),
 );
+if (postFile) for (const a of JSON.parse(readFileSync(postFile, "utf8"))) keep(a);
 flush(true);
 await postChain;
 heartbeat.stop();

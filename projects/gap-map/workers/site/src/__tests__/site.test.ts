@@ -3,13 +3,16 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
+  EXPORT_KINDS,
   NIGHTLY_FILE_NAMES,
+  NUMBER_DATASETS,
   REPORT_HONEYPOT_FIELD,
   REPORT_KINDS,
   REPORT_KIND_LABELS,
   REPORT_NOTE_MAX,
   REPORT_SECTIONS,
   REPORT_URL_MAX,
+  SECTION_IDS,
   SITE_FONT_PRELOADS,
   SITE_FOOTER_HTML,
   SITE_HEAD_FONTS_HTML,
@@ -222,6 +225,27 @@ describe("static site files", () => {
     const privacy = read("privacy.html").replace(/\s+/g, " ");
     expect(privacy).not.toMatch(/no tracking or analytics|Nothing is stored in your browser/i);
     expect(privacy).toMatch(/session storage/);
+  });
+
+  it("the beacon counts a download by its kind only, whole files from the Data page included", async () => {
+    // analytics.js is a plain browser module with no types: imported by a computed path.
+    const path = "../../public/analytics.js";
+    const { exportKind } = (await import(/* @vite-ignore */ path)) as {
+      exportKind: (href: string) => string | null;
+    };
+    const links = [...read("data.html").matchAll(/href="(\/data\/[^"]+)"/g)].map((m) => m[1]!);
+    const zips = links.filter((h) => h.endsWith(".zip"));
+    expect(zips.length).toBeGreaterThanOrEqual(6);
+    for (const h of zips) expect(exportKind(h), h).toBe("whole_file");
+    expect(exportKind("/data/latest/manifest.json")).toBeNull();
+    expect(exportKind("/data/2026-12-14/odw-finance-csv.zip")).toBe("whole_file");
+    expect(exportKind("/v1/governments/161097/export")).toBe("government");
+    expect(exportKind("/v1/explore/export?state=TX&format=csv")).toBe("list");
+    expect(exportKind("/explore")).toBeNull();
+    expect(exportKind("https://example.gov/data/x/y.zip")).toBeNull();
+    expect(exportKind("/topics/data-centers.csv")).toBe("topic");
+    const kinds = [...read("analytics.js").matchAll(/return "([a-z_]+)";/g)].map((m) => m[1]!);
+    expect([...new Set(kinds)].sort()).toEqual(Object.keys(EXPORT_KINDS).sort());
   });
 
   it("makes no funding claim that is not true, and About has a Support section with funding.json and contact", () => {
@@ -506,6 +530,18 @@ describe("the Report sheet (public/report.js)", () => {
     expect(sheet.HONEYPOT).toBe(REPORT_HONEYPOT_FIELD);
     expect(sheet.NOTE_MAX).toBe(REPORT_NOTE_MAX);
     expect(sheet.URL_MAX).toBe(REPORT_URL_MAX);
+  });
+
+  it("the town page draws every section: in its own case, or as a dataset of The numbers", () => {
+    const dir = join(dirname(fileURLToPath(import.meta.url)), "../../public");
+    const app = readFileSync(join(dir, "app.js"), "utf8");
+    const datasets = new Set<string>(NUMBER_DATASETS.map((d) => d.section));
+    for (const id of SECTION_IDS)
+      expect(datasets.has(id) || app.includes(`case "${id}":`), id).toBe(true);
+    // Old addresses (#s-finance, ...) keep working: cards and missing lines carry them.
+    const numbers = readFileSync(join(dir, "numbers.js"), "utf8");
+    expect(numbers).toContain("`s-${c.section}`");
+    expect(numbers).toContain("`s-${m.section}`");
   });
 
   it("the town page has no mailto report link left, and writes no reporter text into the page", () => {

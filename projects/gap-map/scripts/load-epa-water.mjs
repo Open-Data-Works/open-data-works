@@ -9,7 +9,8 @@
 //      unchanged file comes back as a duplicate of the snapshot already holding it.
 //   3. Stream the zip's systems, areas, violations and lead files, aggregate per system, and match
 //      each system to a government (GET /admin/epa-water/governments, one state at a time).
-//   4. Post the rows in batches (POST /admin/epa-water/upsert), record the row count on the
+//   4. Post the rows in batches (POST /admin/epa-water/upsert; refused until EPA_WATER_AS_OF in
+//      core/src/epa-water.ts has this file's quarter, and the refusal prints the line), record the row count on the
 //      snapshot, and print the join rate (GET /admin/epa-water/status).
 // The parse runs here rather than in a Worker: the violations file is 4 GB of CSV.
 //
@@ -346,9 +347,17 @@ try {
 
   // Governments, one state at a time (states come from the systems themselves).
   const states = new Set();
+  let asOf = "";
   await eachRecord(zip, EPA_SDWA_FILES.systems, SYSTEM_COLUMNS, (get, r) => {
     const s = parseSystemRecord(get, r);
     if (s && /^[A-Z]{2}$/.test(s.state)) states.add(s.state);
+    if (s) asOf = s.as_of;
+  });
+  // Refused here, before the 4 GB of violations, when EPA_WATER_AS_OF does not list this file.
+  await admin("POST", "/admin/epa-water/upsert", {
+    snapshot_id: snapshotId,
+    as_of: asOf,
+    rows: [],
   });
   const governments = [];
   for (const state of [...states].sort()) {
@@ -368,6 +377,7 @@ try {
     const batch = rows.slice(i, i + MAX_WATER_UPSERT_ROWS);
     const r = await admin("POST", "/admin/epa-water/upsert", {
       snapshot_id: snapshotId,
+      as_of: asOf,
       rows: batch,
     });
     upserted += r.upserted;

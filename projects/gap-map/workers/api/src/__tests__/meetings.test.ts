@@ -91,6 +91,7 @@ describe("POST /admin/meetings/sources/refresh", () => {
       scanned: 0,
       changed: 0,
       noTenant: 0,
+      unchecked: 0,
       offSite: 0,
       shared: 0,
       held: 0,
@@ -572,5 +573,18 @@ describe("GET /admin/meetings/extractions?with_links=1", () => {
       e.env,
     );
     expect(bad.status).toBe(400);
+  });
+});
+
+describe("GET /admin/meetings/extraction-links", () => {
+  it("takes 1 to 90 row ids", async () => {
+    const e = env();
+    const get = (ids: string) =>
+      app.request(`/admin/meetings/extraction-links?ids=${ids}`, { headers: AUTH }, e.env);
+    const ok = await get("3,5");
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ items: [] });
+    for (const bad of ["", "0", "3,x", "3,", Array(91).fill("1").join(",")])
+      expect((await get(bad)).status).toBe(400);
   });
 });

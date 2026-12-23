@@ -649,7 +649,7 @@ a website lane A has since changed count as unresolved. A test runs all three on
 and checks the category list against `ESSENTIAL_CATEGORIES`. Milestones (25 → 50 → … → 100%) read
 `found_pct` and `found_pop_pct`.
 
-## Meetings index (Legistar, CivicClerk, AgendaCenter, eScribe)
+## Meetings index (Legistar, CivicClerk, AgendaCenter, eScribe, Municode Meetings)
 
 Built on this layer's meetings locations (migration 0020, `core/src/meetings.ts`). Metadata and
 links only (body, local date and time, agenda / minutes / video / detail URLs): never store or serve
@@ -882,6 +882,16 @@ projects/gap-map/scripts/meetings-extract.mjs --state CO [--dry-run] [--out FILE
      pages only, no document reads) with every bump, and confirm the live counts after it.
      Rows are listed only while their page's location rests on the government's current website
      (the extractor's own rule), so an audit that withdraws a website withholds its rows.
+   - **Weekly link recheck (published rows):** a check older than 30 days withholds its row, so
+     run `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/meetings-link-recheck.mjs`
+     once a week, after the nightly export has published. It checks the links last checked
+     `LINK_RECHECK_AGE_DAYS` (14) or more days ago, oldest first: each link at 14 to 20 days, and
+     one a run could not reach comes first in the next, before day 28. The rows come from the
+     public nightly file and their links by row id: no scan of D1. No answer, a server error or a
+     wall is not recorded (`notRecorded`): the last check stands until it is too old. A host that
+     shows a wall is asked no more in the run (`refused`). A row already withheld is no longer in the public file: `meetings-link-sweep.mjs
+--state XX` brings it back. `--plan FILE` writes the links and fetches nothing. A sweep made
+     earlier with `--dry-run --out FILE` is recorded with `meetings-link-sweep.mjs --post FILE`.
    - **Dead-link sweep (before any row is published):** the stored copy may be older than the
      site, so links get re-fetched. `ADMIN_SECRET=proxy-injected node
 projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-run] [--out FILE]`
@@ -912,11 +922,13 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      government's document under a name that fits (Port Vue PA's "Agenda – October 1st, 2023" is
      its November 1 agenda; its "February 3rd, 2025" is Gordon Borough's). `ADMIN_SECRET=proxy-injected
 node projects/gap-map/scripts/meetings-doc-text.mjs --states PA,WI [--max-docs 2000] [--seed N]
-[--ids FILE] [--dry-run --out FILE]` fetches link-passing (`linksOk`) rows' agenda and minutes PDFs in a
+[--per-government 2] [--ids FILE] [--dry-run --out FILE]` fetches link-passing (`linksOk`) rows' agenda and minutes PDFs in a
      seeded order (at most 2,000 per run; robots, ≥ 2 s per host, the whole run stops at the first
      429, walls never worked around, 10 MB per file), stores each raw (`PUT
 /admin/meetings/documents`: R2 source `meeting_pdfs`, refused with 507 once 6 GB are stored)
-     and posts its page-1 text (`POST /admin/meetings/doc-texts`: flow `meetings_doc_text`). The
+     and posts its page-1 text (`POST /admin/meetings/doc-texts`: flow `meetings_doc_text`).
+     `--per-government 2` picks by government: up to two PDFs, the newest meetings held, for each
+     government none of whose documents was ever opened, so a run adds governments. The
      gate judges the text against each row (core `classifyDocText`): a link whose page never names
      the government and whose head names another municipality, or never names the row's date and
      whose head names another (the row's exact date: no day's slack since page-v16; Wysox PA's
@@ -969,6 +981,32 @@ window rides in the stored URL's query, `ESCRIBE_WINDOW_YEARS` after `--since`);
 wall time; document links are relative to the tenant (links to other hosts are dropped); a
 cancelled meeting is renamed "CANCELLED MEETING". A meeting the platform deletes later stays in
 `meetings`; `meeting_details.withdrawn_at` marks it (step 4).
+
+**Municode Meetings** (`<place>-<st>.municodemeetings.com`, tenant e.g. `clearlake-ca`; allowed by the
+chief 2026-12-23): the portal's listing table (`parseMunicodeMeetings`), 25 meetings a page, newest
+first; the loader follows the page's own pager link until a page is entirely older than `--since`.
+The meeting's id is board, date and time (`bc-citycouncil/2026-12-22T17:00`; no time shown: the date
+alone), so a retitled or cancelled meeting stays one row and a rescheduled one is a new row. True
+doubles are numbered in page order (`~2`; 18 pairs in 1,699 meetings); a pair split over two pages
+gets one id and the later page's meeting is kept. Its body is the listing's group, else the title. A
+meeting taken off the site while a load is reading pages can push another past a page break: that one
+is marked withdrawn until the next load lists it again.
+`robots.txt` asks for `Crawl-delay: 15`, which the loader waits, one queue for the platform. The
+first wall, challenge or robots.txt that keeps us out, or no longer states a Crawl-delay, ends the
+platform's run (core `RefusalStop`, `strictRobotsFailure`):
+tell the chief, do not run it again. This is not Municode's code library (`library.municode.com`,
+paused above). Its terms could not be read: civicplus.com answered 403 on 2026-12-23, and was not
+asked again. Look for a terms link on each new tenant's page; if one forbids this, stop and tell the
+chief. A tenant whose ending names another state is held (`tenant_state`).
+**Checked** 2026-12-23: 65 of 68 meetings right (`docs/audits/municode-meetings-check-2026-12-23`,
+benchmark `meetings-municode-2026-12-23.json`). A cancellation stated only inside the document is not
+flagged. A new platform starts on `UNCHECKED_MEETING_PLATFORMS`, which keeps every refresh from making
+a source of it (counted as `unchecked`), re-discovery from proposing one, and layer 2 judging its pages
+by content; take it off, with its fingerprint in `vendors.ts`, in a PR that names its benchmark.
+
+Not read, checked 2026-12-23 with our User-Agent: Granicus, CivicWeb and AgendaQuick (robots.txt
+`Disallow: /`), Swagit (allowed; on hold, same company as Granicus). iQM2 allows us at
+`Crawl-delay: 60`, longer than the 30 s cap; no reader yet.
 
 Date check at load (`checkMeetingDate`, `MEETING_DATE_FLAGS`): a date before 2000 or more than 3
 years after the load is out of range. If the title names exactly one date and it is in range, that

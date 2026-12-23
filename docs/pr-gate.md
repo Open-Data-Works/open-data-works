@@ -64,6 +64,12 @@ reading each new name, add it with
 `node scripts/topic-names.mjs --add "<topic>|<name>|<kind>"`; without `--add` it prints the names
 not reviewed yet.
 
+## Before a push
+
+The `pre-push` hook (`lefthook.yml`) runs `pr-gate.mjs` on the branch's committed lines and stops the
+push on a finding, a failed build or a missing `origin/main`. It checks the checked-out branch, so
+push the branch you are on. gitleaks runs in CI only.
+
 ## Run it yourself
 
 ```

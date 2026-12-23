@@ -48,9 +48,11 @@ function locationUrl(g: number, rnd: () => number): string {
     `https://${tenant}.portal.civicclerk.com/`,
     `https://${tenant}.api.civicclerk.com/v1/Events`,
     `https://pub-${tenant}.escribemeetings.com/?Year=2026`,
+    `https://${tenant}.municodemeetings.com/`,
     `${site(g)}AgendaCenter`,
     `https://town${g}.gov/agendacenter/Council-2`,
     `https://${others}.legistar.com/Calendar.aspx`,
+    `https://${others}.municodemeetings.com/`,
     `${site(host(g))}AgendaCenter`,
     `${site(host(g)).replace("www.", "")}AgendaCenter`, // the bare spelling of the same site
     `${site(1 + Math.floor(rnd() * GOVERNMENTS))}AgendaCenter`, // often another's: off-site
@@ -177,7 +179,8 @@ describe("refreshMeetingSources: shared tenants", () => {
   it.each([1, 2, 3])("gives every source the status the old search did (seed %i)", async (seed) => {
     const { db, sqlite } = await generated(seed);
     for (let afterId: number | null = 0; afterId !== null; )
-      afterId = (await refreshMeetingSources(db, { afterId, limit: 25 })).nextAfterId;
+      afterId = (await refreshMeetingSources(db, { unchecked: [], afterId, limit: 25 }))
+        .nextAfterId;
     const sources = sqlite.prepare(`SELECT * FROM meeting_sources`).all() as unknown as Source[];
     expect(sources.length).toBeGreaterThan(40);
     expect(new Set(sources.map((s) => s.status))).toEqual(new Set(["active", "shared"]));
@@ -205,7 +208,7 @@ describe("refreshMeetingSources: shared tenants", () => {
   it("with since, marks a tenant shared on claimants confirmed before it", async () => {
     const { db, sqlite } = await generated(4);
     const since = "2026-12-21T00:00:00.000Z";
-    const r = await refreshMeetingSources(db, { since });
+    const r = await refreshMeetingSources(db, { unchecked: [], since });
     expect(r.nextAfterId).toBeNull();
     const sources = sqlite.prepare(`SELECT * FROM meeting_sources`).all() as unknown as Source[];
     const shared = sources.filter((s) => s.status === "shared");
@@ -254,7 +257,7 @@ describe("refreshMeetingSources: shared tenants", () => {
         .all(String(id), id, url);
     });
     expect((await claimantsBefore(db, "agendacenter", "https://www.town1.gov")).size).toBe(1);
-    await refreshMeetingSources(db);
+    await refreshMeetingSources(db, { unchecked: [] });
     const sources = sqlite.prepare(`SELECT * FROM meeting_sources`).all() as unknown as Source[];
     expect(sources.map((x) => x.status)).toEqual(["shared", "shared"]);
   });
@@ -306,7 +309,7 @@ describe("refreshMeetingSources: shared tenants", () => {
         .all(String(g), g, ac ? `${site(g)}AgendaCenter` : `https://owner${g + 1}.legistar.com/`);
     }
     const reads: string[] = [];
-    const r = await refreshMeetingSources(spy(db, reads));
+    const r = await refreshMeetingSources(spy(db, reads), { unchecked: [] });
     expect(r).toMatchObject({ scanned: n, held: n / 2, shared: 0 });
     for (const q of reads) expect(q.split("?").length - 1).toBeLessThanOrEqual(100);
     // The page, the claimants, 4 host scans, 2 name look-ups, 1 state, 2 spelling look-ups.

@@ -34,7 +34,7 @@ describe("readers of src_census_bps", () => {
     );
     // The profile page, the fact finder and the data-wonder benchmark: the scan really finds them.
     expect(new Set(readers.map((r) => r.f.split("/").pop()))).toEqual(
-      new Set(["public-site.ts", "fact-finder.ts", "data-wonder.ts"]),
+      new Set(["numbers.ts", "fact-finder.ts", "data-wonder.ts"]),
     );
     expect(readers.filter((r) => unsummed(r.sql)).map((r) => r.f)).toEqual([]);
   });

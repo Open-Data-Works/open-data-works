@@ -39,7 +39,7 @@ docs/                data card, audits, benchmarks, research pilots, decisions (
    permits, public records and notices live on each found website; a validator confirms each
    page, and the page is kept as evidence.
 5. **Meetings index.** Meeting listings, agenda items and roll-call votes are read from the
-   platforms a government's website links to (Legistar, CivicClerk, eScribe, AgendaCenter) and
+   platforms a government's website links to (Legistar, CivicClerk, eScribe, AgendaCenter, Municode Meetings) and
    from governments' own meetings pages. Documents are linked, never copied.
 6. **Publishing gates.** Exports and the public api apply the same gates (for example, a meeting
    from a platform account shared with another government is withheld). Accuracy is measured on

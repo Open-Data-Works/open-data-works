@@ -31,7 +31,7 @@ const PROXY_ERROR_RE = /^upstream connect error or disconnect\/reset before head
  * 5xx or 3xx home, so the crawl was `partial`, was retried, and stored the wall as the site's page.
  */
 const CHALLENGE_RE =
-  /<title>\s*(access denied|just a moment|attention required|request rejected|you are being redirected|your access to this site has been limited|verifying your browser)|errors\.edgesuite\.net|_incapsula_resource|cf-chl-|sgcaptcha|app\.ddosnull\.com|sucuri_cloudproxy_js|document\.cookie\s*=\s*["']humans_\d+=/i;
+  /<title>\s*(access denied|just a moment|one moment, please|attention required|request rejected|you are being redirected|your access to this site has been limited|verifying your browser)|errors\.edgesuite\.net|_incapsula_resource|cf-chl-|sgcaptcha|app\.ddosnull\.com|sucuri_cloudproxy_js|document\.cookie\s*=\s*["']humans_\d+=/i;
 /**
  * The bare word "captcha" is a wall only on a page too small to be a site: a challenge page is a
  * few KB. On a real home it is a form's spam guard: Revize's `form_captcha` config, a reCAPTCHA

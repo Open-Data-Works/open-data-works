@@ -24,6 +24,8 @@ export const VENDOR_FINGERPRINTS = {
     { pattern: "primegov\\.com", label: "primegov" },
     { pattern: "novusagenda\\.com", label: "novusagenda" },
     { pattern: "escribemeetings\\.com", label: "escribemeetings" },
+    // The meetings portal, not the code library (municode.com, under ordinances).
+    { pattern: "municodemeetings\\.com", label: "municode_meetings" },
   ],
   budget_finance: [
     { pattern: "cleargov\\.com", label: "cleargov" },

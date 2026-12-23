@@ -163,6 +163,10 @@ describe("review page queue", () => {
     expect(reviewQueueUsedIds(m)).toEqual(["a:1", "b:1", "c:1"]);
     expect(html).toContain("<b>Do not post</b> Old &lt;count&gt;.");
     expect(html).toContain("2 fact videos ready for review, 1 held back");
+    expect(html).toContain(
+      "<b>3 of 3</b><span>passed the first hand check; 1 later held back</span>",
+    );
+    expect(html).not.toContain("every number was checked by hand");
     expect(readReviewQueue(html)).toEqual(m);
     expect(reviewPageHtml(q)).toContain("3 fact videos ready for review</h1>");
     const bad = (id: string, status: string, why: string) => () =>

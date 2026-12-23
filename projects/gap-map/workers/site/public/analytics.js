@@ -159,13 +159,27 @@ export function trackHistoryMove() {
 }
 
 // ── Clicks: exports, links to other websites (the Report sheet tracks itself: report.js) ─────
+/**
+ * What kind of download a link starts, or null for any other link: one government's zip, a list
+ * (Explore), a topic's CSV, or a whole file from the Data page. Never which file, list or place:
+ * the Privacy page says exports are counted, "not what the file holds". Kinds: EXPORT_KINDS in
+ * core/src/site-events.ts.
+ */
+export function exportKind(href) {
+  const path = href.split(/[?#]/, 1)[0];
+  if (/^\/v1\/governments\/[^/]+\/export$/.test(path)) return "government";
+  if (path === "/v1/explore/export") return "list";
+  if (/^\/topics\/.+\.csv$/.test(path)) return "topic";
+  if (/^\/data\/[^/]+\/[^/]+\.zip$/.test(path)) return "whole_file";
+  return null;
+}
+
 function onClick(e) {
   const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
   if (!a) return;
   const href = a.getAttribute("href") || "";
-  if (a.hasAttribute("download") || /^\/v1\/governments\/[^/]+\/export$/.test(href)) {
-    return track("export", { name: "government" });
-  }
+  const kind = exportKind(href);
+  if (kind) return track("export", { name: kind });
   if (/^https?:\/\//i.test(a.href)) {
     const u = new URL(a.href);
     if (u.origin !== location.origin) track("outbound", { value: u.hostname });

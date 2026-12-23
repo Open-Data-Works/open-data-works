@@ -813,3 +813,61 @@ export async function latestDocTexts(
   }
   return new Map([...out].map(([url, { id: _id, ...rest }]) => [url, rest]));
 }
+
+/** One extraction row as documentsByGovernment weighs it: its live, unread document links. */
+export interface DocumentCandidate {
+  governmentId: string;
+  meetingDate: string;
+  /** Whether a document of the row or its government was opened before, readable or not. */
+  opened: boolean;
+  /** Live agenda and minutes links the gate keeps. */
+  urls: string[];
+}
+
+const PDF_PATH_RE = /\.pdf(?:$|[?#])/i;
+
+/**
+ * Which documents to open so that the most governments get a first published meeting: for each
+ * government none of whose documents was ever opened, up to `perGovernment`, each of another
+ * meeting. Links that say PDF come first (only a PDF's text can be read), then the newest meetings
+ * held by `today`. Governments come in id order, so the same rows always give the same plan.
+ */
+export function documentsByGovernment(
+  rows: readonly DocumentCandidate[],
+  perGovernment: number,
+  today: string,
+): Map<string, string[]> {
+  const byGov = new Map<string, DocumentCandidate[]>();
+  const opened = new Set<string>();
+  for (const r of rows) {
+    if (r.opened) opened.add(r.governmentId);
+    byGov.set(r.governmentId, [...(byGov.get(r.governmentId) ?? []), r]);
+  }
+  const out = new Map<string, string[]>();
+  for (const gov of [...byGov.keys()].sort()) {
+    if (opened.has(gov)) continue;
+    const best = byGov
+      .get(gov)!
+      .flatMap((r) => {
+        const url = r.urls.find((u) => PDF_PATH_RE.test(u)) ?? r.urls[0];
+        return url === undefined ? [] : [{ url, date: r.meetingDate, pdf: PDF_PATH_RE.test(url) }];
+      })
+      .sort(
+        (a, b) =>
+          Number(b.pdf) - Number(a.pdf) ||
+          Number(b.date <= today) - Number(a.date <= today) ||
+          b.date.localeCompare(a.date) ||
+          a.url.localeCompare(b.url),
+      );
+    const urls: string[] = [];
+    const dates = new Set<string>();
+    for (const b of best) {
+      if (urls.length >= perGovernment) break;
+      if (dates.has(b.date) || urls.includes(b.url)) continue;
+      dates.add(b.date);
+      urls.push(b.url);
+    }
+    if (urls.length > 0) out.set(gov, urls);
+  }
+  return out;
+}
