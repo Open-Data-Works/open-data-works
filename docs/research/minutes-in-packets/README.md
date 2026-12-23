@@ -45,11 +45,12 @@ no minutes link that day for the government.
 decides whether a page opens the minutes: the meeting's date near the top, and the words of a meeting
 that has happened ("called to order", who was present, who moved). No model is used. `results.json` has
 one row per meeting: ids, status, page, and for finds the verdict, who checked it and whether the
-finder's present rules keep it. No page text is stored.
+finder's present rules keep it. No page text is stored. Its `known_19` is the test on
+19 known cases.
 
 `find.mjs` uses `polite-fetch.mjs` with the new `stopOnRefusal`: the first 401, 403, 429 or wall page,
 robots.txt included, ends that host, and for CivicClerk every tenant. Legistar and Granicus are never
-asked. `known_19` in the same file is the test on 19 known cases. For about a minute two copies ran at once, so some hosts may have been asked at twice the usual
+asked. For about a minute two copies ran at once, so some hosts may have been asked at twice the usual
 pace; a lock now prevents it. An independent review then found that a packet answered with a web page was counted as read; the 19 meetings concerned were run again with the fixed finder, which added one find.
 
 ## Next, if approved
