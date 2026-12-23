@@ -4,6 +4,7 @@
  * files (trust-evidence.ts), never from hand-typed numbers. Read-only.
  * @module
  */
+import { possiblePerson } from "./case-screen.js";
 import { agendaCrosscheckStatus, type AgendaCrosscheckStatus } from "./agenda-crosscheck.js";
 import { AGENDA_CROSSCHECK_FLOW, AGENDA_CROSSCHECK_VERDICTS } from "./agenda-crosscheck.js";
 import { agendaItemPublishableSql, treeKeySql } from "./agenda-crosscheck.js";
@@ -208,6 +209,16 @@ const SNAP_PREFIXED = (alias: string) =>
    ${alias}.r2_key s_r2_key, ${alias}.sha256 s_sha256, ${alias}.bytes s_bytes,
    ${alias}.fetched_at s_fetched_at`;
 
+/**
+ * A document's label as shown. Boards name a case's file after the applicant ("Permit 26-19 Roe"),
+ * so a label that may name a person is left out whole.
+ */
+function documentLabel(r: Row, label: string | null): string | null {
+  if (label !== null && possiblePerson(label, { government: str(r["g_name"]) })) return null;
+  const at = { body: str(r["m_body"]), meetingTitle: str(r["m_title"]) };
+  return screenItemText(label, itemTextRule("", at));
+}
+
 export async function meetingReceipt(db: D1Database, id: number): Promise<MeetingReceipt | null> {
   const [main, docs, checks] = await db.batch([
     db
@@ -240,10 +251,7 @@ export async function meetingReceipt(db: D1Database, id: number): Promise<Meetin
     snapshot: snapshotFromPrefixed(r),
     documents: rows(docs).map((d) => ({
       kind: text(d["kind"]),
-      label: screenItemText(
-        str(d["label"]),
-        itemTextRule("", { body: str(r["m_body"]), meetingTitle: str(r["m_title"]) }),
-      ),
+      label: documentLabel(r, str(d["label"])),
       url: text(d["url"]),
     })),
     handChecks: rows(checks).map((c) => ({

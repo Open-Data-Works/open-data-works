@@ -58,12 +58,13 @@ Run: `pnpm turbo test --filter=@gap-map/*`
 
 ## When you add something, add a test
 
-| What you add                 | Where to add the test                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------------------- |
-| New function in `packages/`  | `packages/{name}/src/__tests__/*.test.ts`                                                   |
-| New category-extraction flow | `core/src/__tests__/{flow}.test.ts` (completeness test covers the flow's status vocabulary) |
-| New API route                | `workers/api/src/__tests__/{route}.test.ts`                                                 |
-| New worker                   | `workers/{name}/src/__tests__/{name}.test.ts`                                               |
+| What you add                       | Where to add the test                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------------------- |
+| New function in `packages/`        | `packages/{name}/src/__tests__/*.test.ts`                                                   |
+| New category-extraction flow       | `core/src/__tests__/{flow}.test.ts` (completeness test covers the flow's status vocabulary) |
+| New API route                      | `workers/api/src/__tests__/{route}.test.ts`                                                 |
+| New worker                         | `workers/{name}/src/__tests__/{name}.test.ts`                                               |
+| New read of agenda or meeting text | An entry in `core/src/__tests__/public-text-guard.test.ts` (it fails until there is one)    |
 
 ---
 
