@@ -48,6 +48,12 @@ A line that must hold a flagged value on purpose (the name screen's own test nam
 role mailbox a test needs) carries `pr-gate: allow` in a comment. The marker is in the diff, so the
 reviewer sees every exception. It excuses a name or an email only: a secret or a Cloudflare id on that line still fails.
 
+## Before a push
+
+The `pre-push` hook (`lefthook.yml`) runs `pr-gate.mjs` on the branch's committed lines and stops the
+push on a finding, a failed build or a missing `origin/main`. It checks the checked-out branch, so
+push the branch you are on. gitleaks runs in CI only.
+
 ## Run it yourself
 
 ```

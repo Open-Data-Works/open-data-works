@@ -692,6 +692,7 @@ export type {
 export {
   LOOKUP_CONTROLS,
   LOOKUP_PLATFORMS,
+  meetingLookupBase,
   LOOKUP_SOURCE,
   MAX_LOOKUPS,
   MEETINGS_LOOKUP_FLOW,
@@ -717,6 +718,9 @@ export {
   MEETING_LOAD_OUTCOMES,
   MEETING_PLATFORMS,
   MEETING_PLATFORM_VENDOR,
+  UNCHECKED_MEETING_PLATFORMS,
+  meetingListingFormat,
+  parseMunicodeMeetings,
   MEETING_SOURCE_STATUSES,
   MeetingInputError,
   MeetingParseError,
@@ -1507,6 +1511,7 @@ export {
   WaterInputError,
   MAX_WATER_UPSERT_ROWS,
   validateWaterRow,
+  epaAsOfProblem,
   upsertWaterSystems,
   waterStatus,
   WATER_COVERAGE_FROM,
@@ -1933,6 +1938,29 @@ export type {
   Topic,
   UpcomingSummary,
 } from "./public-site.js";
+export { NUMBER_BASIS, NUMBER_DATASETS, NUMBER_DRAFTS } from "./numbers.js";
+// The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
+export {
+  NUMBERS_CHECK_BAR,
+  NUMBERS_CHECK_MIN,
+  NUMBER_CHECKS,
+  compareNumbers,
+  numbersDrawRows,
+  numbersDrawSql,
+  numbersSample,
+  passingRecord,
+  questionLeaks,
+  shownNumbers,
+  tallyNumbers,
+} from "./numbers-check.js";
+export type { NumbersRecordRow, NumbersSampleRow, ShownNumber } from "./numbers-check.js";
+export type {
+  NumberBasis,
+  NumberCard,
+  NumberDataset,
+  NumberDetail,
+  NumbersBlock,
+} from "./numbers.js";
 export {
   PLATFORM_NAMES,
   QUIET_DAYS,
@@ -2069,7 +2097,10 @@ export {
   purgeExports,
 } from "./explore-requests.js";
 export type { Mailer } from "./explore-requests.js";
+export { CASE_TITLE_WITHHELD, PRIVATE_TITLE_WITHHELD } from "./case-screen.js";
 export {
+  ACCEPTED_NAME_SCREENS,
+  CONTACT_MASK,
   NAME_MASK,
   NAME_SCREEN_REASONS,
   NAME_SCREEN_VERSION,
@@ -2077,6 +2108,12 @@ export {
   nameKeys,
   officialNameKeys,
   publicTitleSql,
+  screenItemTitle,
+  screenMeetingName,
+  isTitleHidden,
+  itemTextRule,
+  screenItemText,
+  screenPublicText,
   screenTitle,
 } from "./name-screen.js";
 export type { NameScreenReason, NameScreenResult } from "./name-screen.js";

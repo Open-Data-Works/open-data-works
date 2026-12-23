@@ -472,8 +472,8 @@ a{color:inherit}
 </style>
 <header class="band top"><div class="in">
   <h1>${postable} fact videos ready for review${held > 0 ? `, ${held} held back` : ""}</h1>
-  <p class="lede">${posted > 0 ? `${posted} recorded as posted.` : "No posting is recorded."} Each clip is 30 to 60 seconds, 1080 by 1920, voiced with the open-source flite synthesizer, and every number was checked by hand against the public source file named under it.</p>
-  <div class="figs"><div><b>${passed} of ${queue.videos.length}</b><span>hand checks passed</span></div><div><b>${escapeHtml(last)}</b><span>last added</span></div></div>
+  <p class="lede">${posted > 0 ? `${posted} recorded as posted.` : "No posting is recorded."} Each clip is 30 to 60 seconds, 1080 by 1920, voiced with the open-source flite synthesizer. The public source file is named under each one.</p>
+  <div class="figs"><div><b>${passed} of ${queue.videos.length}</b><span>passed the first hand check${held > 0 ? `; ${held} later held back` : ""}</span></div><div><b>${escapeHtml(last)}</b><span>last added</span></div></div>
 </div></header>
 <main class="band">${[...REVIEW_SERIES]
     .reverse()

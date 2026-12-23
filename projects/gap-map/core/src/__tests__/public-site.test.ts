@@ -525,9 +525,9 @@ describe("governmentProfile", () => {
       debt_outstanding_usd: null,
     });
     expect(z.note).toContain(FINANCE_NOT_LISTED_NOTE);
-    expect(f.note).toBeNull();
+    expect(f.note).toContain(FINANCE_NOT_LISTED_NOTE); // its taxes are not listed
     const zip = new TextDecoder().decode((await exportGovernment(db, "4"))!.zip);
-    expect(zip).toMatch(/\r\n,2022,51000,,,no\r\n/);
+    expect(zip).toMatch(/\r\n,2022,51000,,,no,,,,,1,0\r\n/);
   });
 
   it("says when the fiscal year ended, not only the survey year", async () => {
@@ -565,14 +565,15 @@ describe("governmentProfile", () => {
     const permits = async () =>
       (await governmentProfile(db, "1"))!.sections.find((s) => s.id === "building_permits")!;
     const city = await permits();
+    const rest = { permit_value_usd: 0, units_in_5_plus: 0, reported_units: null };
     expect(city.rows).toEqual([
-      { period: "2025", permitted_units: 100, permit_value_usd: 0 },
-      { period: "2026-10", permitted_units: 9, permit_value_usd: 0 },
+      { period: "2025", permitted_units: 100, ...rest },
+      { period: "2026-10", permitted_units: 9, ...rest },
     ]);
     expect(city.note).toBeNull();
     run(sqlite, `UPDATE governments SET gov_type = 'county' WHERE id = '1'`);
     const county = await permits();
-    expect(county.rows).toEqual([{ period: "2025", permitted_units: 1156, permit_value_usd: 0 }]);
+    expect(county.rows).toEqual([{ period: "2025", permitted_units: 1156, ...rest }]);
     expect(county.note).toMatch(/every city and town in the county/);
   });
 
@@ -957,5 +958,20 @@ describe("governmentMeetings", () => {
       upcoming: { shown: [], more: 0 },
       sources: [],
     });
+  });
+});
+
+describe("private names in meeting titles (invented)", () => {
+  it("masks a name and a phone in what the page and the export show", async () => {
+    const { db, sqlite } = await seeded();
+    run(
+      sqlite,
+      `UPDATE meetings SET body = NULL, title = 'Town hall with Gerald Voss, dial 555-010-0199' -- pr-gate: allow (invented name)
+       WHERE id = 7`,
+    );
+    const text = JSON.stringify(await governmentProfile(db, "1"));
+    expect(text).toContain("Town hall with [name withheld], dial [contact withheld]");
+    expect(text).not.toMatch(/Voss|010-0199/);
+    expect(JSON.stringify(await governmentMeetings(db, "1"))).not.toMatch(/Voss|010-0199/);
   });
 });

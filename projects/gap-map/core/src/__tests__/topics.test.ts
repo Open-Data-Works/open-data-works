@@ -344,6 +344,12 @@ describe("the pages' own privacy guard", () => {
     expect(marked.masked).toEqual([]);
   });
 
+  it("leaves out a case about a private person, whatever its hand check says", () => {
+    const s = shape(row(), row({ id: "st-0002", body: "Code Enforcement Board" }));
+    expect(s.rows.map((r) => r.id)).toEqual(["st-0001"]);
+    expect(s.cases).toEqual(["st-0002"]);
+  });
+
   it("leaves out a row that only reports a resident's words, and keeps the government's own", () => {
     for (const t of [
       "Resident #1 — Expressed support for the moratorium",

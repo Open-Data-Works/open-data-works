@@ -294,7 +294,7 @@ async function exportTable(table) {
  * that join them) while any item is pending: run agenda-name-screen.mjs --apply first.
  */
 async function requireNameScreenComplete() {
-  if (!tables.some((t) => t.name === "agenda_items")) return;
+  if (!tables.some((t) => t.name === "agenda_items" || t.name === "agenda_item_votes")) return;
   const status = await get("name-screen status", "/admin/agenda-items/name-screen");
   if (status.pending > 0) {
     const msg = `${status.pending} agenda items are not screened for private names (rules ${status.version}): run agenda-name-screen.mjs --apply, then export again`;

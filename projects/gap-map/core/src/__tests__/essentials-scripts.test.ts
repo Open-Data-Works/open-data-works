@@ -700,7 +700,7 @@ describe("meetings-load.mjs: what a sweep marks, source by source", () => {
   }, 60_000);
 });
 
-describe("meetings-load.mjs: held CivicClerk meetings are looked up one by one", () => {
+describe("meetings-load.mjs: held meetings are looked up one by one", () => {
   const dir = mkdtempSync(join(tmpdir(), "meetings-lookup-"));
   const preload = join(TREE, "fake-lookups.mjs");
   let api: Server;
@@ -723,8 +723,10 @@ describe("meetings-load.mjs: held CivicClerk meetings are looked up one by one",
        globalThis.fetch = async (url, init) => {
          const u = new URL(String(url));
          if (u.hostname === "127.0.0.1") return real(url, init);
-         const tenant = u.hostname.split(".")[0];
          const id = u.pathname.split("/").pop();
+         const legistar = u.hostname === "webapi.legistar.com";
+         const tenant =
+           legistar && id !== "robots.txt" ? u.pathname.split("/")[2] : u.hostname.split(".")[0];
          appendFileSync(${JSON.stringify(join(dir, "asked.txt"))}, tenant + " " + id + "\\n");
          if (id === "robots.txt")
            return tenant === "norobots"
@@ -737,7 +739,7 @@ describe("meetings-load.mjs: held CivicClerk meetings are looked up one by one",
          const listed = Number(id) < 10;
          if (listed ? tenant === "badcontrol" : !(tenant === "oneopen" && id === "52"))
            return new Response("", { status: 404 });
-         return Response.json({ id: Number(id) });
+         return Response.json({ [legistar ? "EventId" : "id"]: Number(id) });
        };`,
     );
     api = createServer((req, res) => {
@@ -790,11 +792,12 @@ describe("meetings-load.mjs: held CivicClerk meetings are looked up one by one",
       GAPMAP_API_URL: `http://127.0.0.1:${port}`,
       NODE_OPTIONS: `--import ${pathToFileURL(preload).href}`,
     });
+  let platform = "civicclerk";
   const apply = (tenants: string[], ...more: string[]) => {
     const file = join(dir, "sweeps.jsonl");
     const line = (tenant: string, i: number) =>
       JSON.stringify({
-        ...{ platform: "civicclerk", tenant },
+        ...{ platform, tenant },
         body: {
           meeting_source_id: i + 1,
           listed_ids: ["1", "2", "3"],
@@ -835,6 +838,25 @@ describe("meetings-load.mjs: held CivicClerk meetings are looked up one by one",
     expect(totalsOf(r.stdout)).toMatchObject({
       ...{ lookedUp: 8, gone: 7, open: 1, kept: 4, withdrawn: 7, suspicious: 0, left: 0 },
     });
+  }, 60_000);
+
+  it("asks Legistar at its shared host, one robots file for all its clients", async () => {
+    platform = "legistar";
+    const r = await apply(["allgone", "oneopen"]);
+    platform = "civicclerk";
+    expect(r.code, r.stderr).toBe(0);
+    const ids = ["1", "50", "51", "2", "52", "53", "3"];
+    expect(portal()).toEqual([
+      "webapi robots.txt",
+      ...ids.map((x) => `allgone ${x}`),
+      ...ids.map((x) => `oneopen ${x}`),
+    ]);
+    const lookup = asked[1]!.lookup as Record<string, unknown>[];
+    expect(lookup[1]).toMatchObject({
+      url: "https://webapi.legistar.com/v1/allgone/events/50",
+      status: 404,
+    });
+    expect(totalsOf(r.stdout)).toMatchObject({ lookedUp: 8, gone: 7, open: 1, suspicious: 0 });
   }, 60_000);
 
   it("stops at a wall, an error, a robots rule or a control that does not open, and goes on", async () => {
@@ -2349,7 +2371,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
       childEnv(),
     );
     expect(r.code).toBe(1);
-    expect(r.stderr).toContain("civicclerk refused several clients in a row; ended the run");
+    expect(r.stderr).toContain("civicclerk refused 5 clients in a row; ended the run");
     expect((JSON.parse(readFileSync(state, "utf8")) as { chunks: unknown[] }).chunks).toHaveLength(
       1,
     );
@@ -2387,7 +2409,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
       TREE,
       childEnv(),
     );
-    expect(r.stderr).toMatch(/legistar refused several clients in a row; ended the run/);
+    expect(r.stderr).toMatch(/legistar refused 5 clients in a row; ended the run/);
     expect(r.code).toBe(1);
     expect(asked).toContain("POST /admin/agenda-items/name-screen");
     const saved = JSON.parse(readFileSync(state, "utf8")) as {

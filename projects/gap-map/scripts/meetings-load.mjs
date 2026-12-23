@@ -38,7 +38,7 @@
 //
 // Takes the run marker (lib/run-marker.mjs): exit 3 when another long run has it.
 //
-// A held CivicClerk source is settled by asking for each held meeting at its own address, at the
+// A held CivicClerk or Legistar source is settled by asking for each held meeting at its own address, at the
 // same pace, LOOKUP_CONTROLS listed ones among them: those that answer 404 are marked. A wall, a
 // robots rule, an error, a listed one that does not open, or more than MAX_LOOKUPS of them: held.
 // Out of time: nothing is posted, so the source stays due (or in FILE).
@@ -50,6 +50,8 @@
 //
 // A platform that refuses REFUSALS_TO_STOP clients in a row (core RefusalStop) is asked no more in
 // this run, whatever the mode. A source whose last answer was already a failure does not count.
+// Municode Meetings is asked no more after its first refusal: a wall, or a robots.txt that keeps us
+// out, is walled, or no longer states a Crawl-delay (core strictRobotsFailure).
 //
 // Etiquette, never relaxed: our real User-Agent; robots.txt honoured per host (our group, else
 // `*`; Crawl-delay, at least 2 s between requests to one host); a wall (401/403/429 or a challenge
@@ -70,6 +72,7 @@ import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
 import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
   allowed,
+  isRobotsText,
   isWall,
   parseRobots,
   sleep,
@@ -77,7 +80,9 @@ import {
   USER_AGENT,
 } from "./lib/polite.mjs";
 import {
-  REFUSALS_TO_STOP,
+  platformDelayMs,
+  refusedNote,
+  strictRobotsFailure,
   RefusalStop,
   agendaCenterHttpUrl,
   byLastComplete,
@@ -98,6 +103,7 @@ import {
   lookupControls,
   lookupProblem,
   meetingLookupUrl,
+  meetingListingFormat,
   meetingListingUrl,
   meetingLoadQueue,
   nextListingUrl,
@@ -230,12 +236,19 @@ async function fetchRaw(url, accept, post) {
  * {unreachable} on a 5xx (RFC 9309: an unreachable robots.txt disallows everything). A 4xx means
  * no robots.txt: nothing disallowed, the 2 s floor still applies.
  */
-async function robotsFor(origin) {
+async function robotsFor(origin, platform) {
   if (robotsByHost.get(origin)?.until < Date.now()) robotsByHost.delete(origin);
   if (!robotsByHost.has(origin)) {
     const r = await fetchRaw(`${origin}/robots.txt`, "text/plain,*/*;q=0.5");
     if (!r) return null; // not cached: the next source on this host asks again
     lastHitByHost.set(origin, Date.now());
+    const refused = strictRobotsFailure(platform, {
+      status: r.status,
+      isFile: isRobotsText(r),
+      wall: isWall(r),
+      body: r.body,
+    });
+    if (refused) return { refused };
     if (r.status >= 500) {
       // Held for 5 minutes, then asked again: one 503 must not fail every source on a shared
       // host (all Legistar clients are on webapi.legistar.com) for the whole run.
@@ -243,7 +256,11 @@ async function robotsFor(origin) {
     } else {
       if (r.status === 429) return null; // asked to slow down: not an answer, try later
       const text = r.status === 200 && !/<html/i.test(r.body.slice(0, 500)) ? r.body : "";
-      robotsByHost.set(origin, parseRobots(text));
+      const robots = parseRobots(text);
+      robotsByHost.set(origin, {
+        ...robots,
+        delayMs: platformDelayMs(platform, robots.delayMs),
+      });
     }
   }
   return robotsByHost.get(origin);
@@ -258,8 +275,9 @@ async function politeAsk(url, accept, platform) {
   url = req.url;
   const post = req.method === "POST" ? req : undefined;
   const origin = new URL(url).origin;
-  const robots = await robotsFor(origin);
+  const robots = await robotsFor(origin, platform);
   if (!robots) return { failure: "no_answer" };
+  if (robots.refused) return { failure: robots.refused };
   if (robots.unreachable) return { failure: "robots_unreachable" };
   if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { failure: "robots_crawl_delay" };
   if (!allowed(robots, url)) return { failure: "robots" };
@@ -303,7 +321,7 @@ const totals = {
   suspicious: 0,
   // --sweep-dry-run: the meetings the sweeps would mark.
   wouldWithdraw: 0,
-  // Held CivicClerk meetings asked for one by one: marked, still open, past ones left alone.
+  // Held meetings asked for one by one: marked, still open, past ones left alone.
   lookedUp: 0,
   gone: 0,
   open: 0,
@@ -321,7 +339,7 @@ async function deliver(source, url, result) {
   if (dryRun) {
     const base = `${source.id}-${summary.filter((s) => s.id === source.id).length}`;
     if (result.page) {
-      const ext = source.platform === "agendacenter" ? "html" : "json";
+      const ext = meetingListingFormat(source.platform);
       writeFileSync(join(outDir, `${base}.${ext}`), result.page.body);
       let parsed;
       try {
@@ -401,7 +419,9 @@ async function loadSource(source) {
   totals.sources++;
   const since = source.since ?? defaultSince;
   const accept =
-    source.platform === "agendacenter" ? "text/html,*/*;q=0.8" : "application/json,*/*;q=0.5";
+    meetingListingFormat(source.platform) === "html"
+      ? "text/html,*/*;q=0.8"
+      : "application/json,*/*;q=0.5";
   const maxPages = MAX_LISTING_PAGES[source.platform];
   const firstUrl = meetingListingUrl(source.platform, source.tenant, since);
   let url = firstUrl;
@@ -431,8 +451,7 @@ async function loadSource(source) {
     // A source that failed last time too is no news about the platform (7 eScribe clients always
     // answer 401); its answers still count.
     const known = source.failing === true || source.status === "failing";
-    if (!(known && result.failure))
-      refusals.note(source.platform, source.tenant, result.failure ?? null);
+    refusals.note(source.platform, source.tenant, result.failure ?? null, known);
     if (result.failure === "no_answer") totals.noAnswer++;
     else if (result.failure) totals.failures++;
     else totals.responses++;
@@ -480,7 +499,10 @@ async function lookUp(source, heldIds, listedIds) {
     ...controls.slice(1).slice(-1),
   ];
   // A robots delay so long that no run could finish would leave the source due for ever.
-  const robots = await robotsFor(new URL(meetingLookupUrl(source.tenant, "1")).origin);
+  const robots = await robotsFor(
+    new URL(meetingLookupUrl(source.platform, source.tenant, "1")).origin,
+    source.platform,
+  );
   if (robots && order.length * robots.delayMs > RELOAD_MAX_MINUTES * 60_000)
     return { failure: "robots_crawl_delay" };
   const answers = [];
@@ -488,7 +510,7 @@ async function lookUp(source, heldIds, listedIds) {
   for (const id of order) {
     if (outOfTime()) return { outOfTime: true };
     if (refusals.stopped(source.platform)) return { failure: `${source.platform} refuses us` };
-    const url = meetingLookupUrl(source.tenant, id);
+    const url = meetingLookupUrl(source.platform, source.tenant, id);
     if (!url) return { failure: `${id} is not a meeting number` };
     const at = new Date().toISOString();
     const { page, failure } = await politeAsk(url, "application/json", source.platform);
@@ -496,7 +518,7 @@ async function lookUp(source, heldIds, listedIds) {
     if (failure) return { failure };
     if (page.finalUrl !== url) return { failure: "redirected" };
     const answer = { id, url, status: page.status, at, body: page.body };
-    const problem = lookupProblem(answer, controls.includes(id));
+    const problem = lookupProblem(source.platform, answer, controls.includes(id));
     if (problem) return { failure: problem };
     chars += page.body.length;
     if (chars > MAX_LOOKUP_CHARS) return { failure: "too_large" };
@@ -643,7 +665,15 @@ if (sourcesFile !== undefined) {
 } else {
   if (args.includes("--refresh")) {
     let afterId = 0;
-    const sum = { scanned: 0, changed: 0, noTenant: 0, offSite: 0, shared: 0, held: 0 };
+    const sum = {
+      scanned: 0,
+      changed: 0,
+      noTenant: 0,
+      unchecked: 0,
+      offSite: 0,
+      shared: 0,
+      held: 0,
+    };
     const holds = [];
     while (afterId !== null) {
       const r = await api("POST", "/admin/meetings/sources/refresh", { after_id: afterId });
@@ -696,9 +726,7 @@ if (dryRun)
   );
 const refusedBy = refusals.platforms();
 if (refusedBy.length > 0)
-  process.stdout.write(
-    `PROBLEM ${refusedBy.join(", ")} refused ${REFUSALS_TO_STOP} clients in a row: not asked again in this run\n`,
-  );
+  process.stdout.write(`PROBLEM ${refusedNote(refusedBy)}: not asked again in this run\n`);
 const oldestLeft = left.map((s) => s.lastComplete ?? null).filter((d) => d !== null);
 process.stdout.write(
   `done ${JSON.stringify({ ...totals, due: sources.length, left: left.length, oldestLeft: oldestLeft.sort()[0] ?? null, refusedBy })}\n`,

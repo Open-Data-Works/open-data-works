@@ -10,6 +10,8 @@ import { outcomeReading } from "./agenda-outcome.js";
 import type { OutcomeReading } from "./agenda-outcome.js";
 import { DIRECTORY_POPULATION_YEAR, directoryPopulationYear } from "./directory-population.js";
 import { LEAD_ACTION_LEVEL_MG_L } from "./epa-water.js";
+import { isPartyMeeting, partyMeetingName } from "./case-screen.js";
+import { publicTitleSql } from "./public-title.js";
 
 export const FACT_KINDS = [
   "finance_debt_per_resident",
@@ -176,6 +178,8 @@ const SURNAME_FIRST = /\b[A-Z][A-Z'-]{2,}, [A-Z][A-Z]+(?: [A-Z][A-Z]+)*(?: & [A-
 const STREET_SUFFIX =
   "St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ct|Court|Ln|Lane|Blvd|Boulevard|Way|Hwy|Highway|Pl|Place|Cir|Circle|Ter|Terrace|Pkwy|Parkway";
 const PERSONAL_INFO_PATTERNS: [string, RegExp][] = [
+  // The name screen masked or withheld something (public-title.ts).
+  ["name_screen", /\[(?:[a-z ]+ withheld(?:: [a-z ]+)?|title under review)\]/],
   ["email", /[\w.+-]+@[\w-]+\.[\w.]+/],
   ["phone", /\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}\b/],
   [
@@ -956,7 +960,8 @@ function agendaSummary(rows: Row[]): AgendaSummary {
 
 const AGENDA_HITS_SQL = `WITH k(key, n1, n2, n3) AS (VALUES ${AGENDA_KEYWORDS.map(() => "(?, ?, ?, ?)").join(", ")}),
 hits AS MATERIALIZED (
-  SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.title, lower(a.title) AS t
+  SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, ${publicTitleSql("a")} AS title,
+    lower(a.title) AS t
   FROM agenda_items a
   WHERE a.superseded_at IS NULL AND a.platform <> 'agendacenter'
     AND (${AGENDA_LIKE_PATTERNS.map(() => "a.title LIKE ? ESCAPE '\\'").join("\n      OR ")})
@@ -1149,7 +1154,8 @@ const ownVoteSql = (v: string, item: string) => `${v}.motion_seq = (
  * the five agenda_* place kinds through BuildContext.cache.
  */
 const ODD_AGENDA_SQL = `WITH hits AS MATERIALIZED (
-  SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.action, a.title
+  SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.action,
+    ${publicTitleSql("a")} AS title, lower(substr(a.title, 1, 2000)) AS t
   FROM agenda_items a
   WHERE a.superseded_at IS NULL AND a.platform <> 'agendacenter'
     AND (${ODD_LIKE_PATTERNS.map(() => "a.title LIKE ? ESCAPE '\\'").join("\n      OR ")})
@@ -1157,7 +1163,7 @@ const ODD_AGENDA_SQL = `WITH hits AS MATERIALIZED (
 SELECT h.id, h.government_id, h.meeting_id, h.snapshot_id, h.outcome, h.action, m.meeting_date, m.body,
   g.name, g.state, g.population,
   CASE WHEN length(h.title) <= ${AGENDA_EXAMPLE_FETCH_MAX_CHARS} THEN h.title END AS title,
-  lower(substr(h.title, 1, 2000)) AS t
+  h.t
 FROM hits h JOIN meetings m ON m.id = h.meeting_id
   JOIN governments g ON g.id = h.government_id
 WHERE m.cancelled = 0`;
@@ -1266,7 +1272,7 @@ function oddHitOf(r: Row, kind: FactKind, rejected: FactRejection[]): OddHit {
   for (const k of ODD_AGENDA_TERMS) {
     const found = k.needles.filter((n) => t.includes(n));
     if (found.length === 0) continue;
-    if (found.every((n) => isNamedThing(raw ?? t, n))) {
+    if (found.every((n) => isNamedThing(t, n))) {
       rejected.push({
         kind,
         key: `item:${str(r["id"])}:${k.key}`,
@@ -1294,7 +1300,7 @@ function oddHitOf(r: Row, kind: FactKind, rejected: FactRejection[]): OddHit {
     outcome: nullable(r["outcome"]),
     reading: outcomeReading(nullable(r["outcome"]), nullable(r["action"])),
     meeting_date: str(r["meeting_date"]),
-    body: showableTitle(nullable(r["body"])).title,
+    body: showableTitle(boardName(nullable(r["body"]))).title,
     name: str(r["name"]),
     state: str(r["state"]),
     population: num(r["population"]),
@@ -1304,6 +1310,10 @@ function oddHitOf(r: Row, kind: FactKind, rejected: FactRejection[]): OddHit {
     terms,
   };
 }
+
+/** A board's name without the party some meetings add to it ("Zoning Board - Roe, 12 Elm St"). */
+export const boardName = (body: string | null): string | null =>
+  body !== null && isPartyMeeting(body) ? partyMeetingName(body) : body;
 
 function oddAgendaPass(db: FactDb, ctx: BuildContext): Promise<OddPass> {
   const cached = ctx.cache.get("odd_agenda") as Promise<OddPass> | undefined;
@@ -1352,7 +1362,7 @@ const CLOSE_VOTE_SQL = `WITH v AS (
   GROUP BY agenda_item_id, motion_seq
   HAVING no > 0 AND yes + no >= ?1 AND abs(yes - no) <= 1)
 SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.action, m.meeting_date, m.body,
-  g.name, g.state, g.population, a.title, lower(a.title) AS t, v.yes, v.no
+  g.name, g.state, g.population, ${publicTitleSql("a")} AS title, lower(a.title) AS t, v.yes, v.no
 FROM v JOIN agenda_items a ON a.id = v.agenda_item_id
   JOIN meetings m ON m.id = a.meeting_id
   JOIN governments g ON g.id = a.government_id

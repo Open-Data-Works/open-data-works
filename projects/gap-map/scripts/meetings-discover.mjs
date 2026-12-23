@@ -54,6 +54,7 @@ import {
   emptyDiscoverState,
   nextDiscoverStage,
   nextDiscoverWork,
+  refusedNote,
   sourcesTsv,
   unreadSources,
 } from "../core/dist/index.js";
@@ -192,7 +193,15 @@ const stages = {
     chunk.counts.verify = total;
   },
   async sources(chunk) {
-    const sum = { scanned: 0, changed: 0, noTenant: 0, offSite: 0, shared: 0, held: 0 };
+    const sum = {
+      scanned: 0,
+      changed: 0,
+      noTenant: 0,
+      unchecked: 0,
+      offSite: 0,
+      shared: 0,
+      held: 0,
+    };
     const holds = [];
     // Only the locations confirmed since the chunk began (its own verify, and the cron's): a full
     // pass reads every confirmed location (~18k) per chunk, load D1 shares with the essentials cron.
@@ -335,7 +344,7 @@ try {
       ]),
     ];
     if (chunk.stage === "done" && refusedBy.length > 0)
-      throw new Error(`${refusedBy.join(", ")} refused several clients in a row; ended the run`);
+      throw new Error(`${refusedNote(refusedBy)}; ended the run`);
   }
 } catch (err) {
   if (!(err instanceof OutOfTime)) {

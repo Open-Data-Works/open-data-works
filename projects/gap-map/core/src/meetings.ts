@@ -19,22 +19,35 @@
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
 import { recordSaysCancelled, titleSaysCancelled } from "./meeting-flags.js";
-import { isHomePage, tenantOfOther, tenantSpells } from "./meeting-ownership.js";
+import {
+  isHomePage,
+  tenantOfOther,
+  tenantOfOtherState,
+  tenantSpells,
+} from "./meeting-ownership.js";
 import type { MeetingHoldReason } from "./meeting-ownership.js";
 import {
   LOOKUP_CONTROLS,
-  LOOKUP_PLATFORMS,
   LOOKUP_SOURCE,
   MAX_LOOKUPS,
   MEETINGS_LOOKUP_FLOW,
+  isLookupPlatform,
   judgeLookup,
+  meetingLookupBase,
   parseLookupAnswers,
 } from "./meetings-lookup.js";
 import type { LookupAnswer } from "./meetings-lookup.js";
+import { clearMeetingScreens, rescreenMeetings } from "./name-screen-run.js";
 import type { GovName } from "./other-government.js";
 
 /** Platforms with a reader. Each maps to its `VENDOR_FINGERPRINTS.meetings` label. */
-export const MEETING_PLATFORMS = ["legistar", "civicclerk", "agendacenter", "escribe"] as const;
+export const MEETING_PLATFORMS = [
+  "legistar",
+  "civicclerk",
+  "agendacenter",
+  "escribe",
+  "municode_meetings",
+] as const;
 export type MeetingPlatform = (typeof MEETING_PLATFORMS)[number];
 
 /** `essential_locations.vendor` (VENDOR_FINGERPRINTS.meetings label) per platform. */
@@ -43,7 +56,22 @@ export const MEETING_PLATFORM_VENDOR: Record<MeetingPlatform, string> = {
   civicclerk: "civicclerk",
   agendacenter: "civicplus",
   escribe: "escribemeetings",
+  municode_meetings: "municode_meetings",
 };
+
+/**
+ * Platforms whose reader is built but whose hand check has not passed: refreshMeetingSources makes
+ * no source for them, so no daily reload, discovery or refresh run loads (and so publishes) one.
+ * Meetings re-discovery proposes no location on one either, and layer 2 has no fingerprint for it
+ * (vendors.ts), so its pages are still judged by their content. Take a platform off this list, and
+ * add its fingerprint, only with a passing check in docs/audits and the chief's go-ahead.
+ */
+export const UNCHECKED_MEETING_PLATFORMS: readonly MeetingPlatform[] = ["municode_meetings"];
+
+/** What a platform's listing is served as (the loader's Accept, the stored file's extension). */
+export function meetingListingFormat(platform: MeetingPlatform): "html" | "json" {
+  return platform === "agendacenter" || platform === "municode_meetings" ? "html" : "json";
+}
 
 /**
  * What every URL `meetingTenant` reads for a platform holds, lower case, also inside a link wrapper:
@@ -54,6 +82,7 @@ export const PLATFORM_URL_MARKER: Record<MeetingPlatform, string> = {
   civicclerk: "civicclerk",
   agendacenter: "agendacenter",
   escribe: "escribemeetings",
+  municode_meetings: "municodemeetings",
 };
 
 /**
@@ -134,7 +163,13 @@ export function isMeetingPlatform(value: unknown): value is MeetingPlatform {
 const LEGISTAR_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.legistar1?\.com$/;
 const CIVICCLERK_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.(?:portal|api)\.civicclerk\.com$/;
 const ESCRIBE_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.escribemeetings\.com$/;
+const MUNICODE_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.municodemeetings\.com$/;
 const NOT_A_TENANT = new Set(["www", "webapi", "api", "portal"]);
+/**
+ * eScribe's Board Manager (`bm-public-missoula`): a list of boards, members and vacancies, with no
+ * meetings. The same government's calendar, when it has one, is on `pub-<name>`.
+ */
+const ESCRIBE_BOARD_MANAGER_RE = /^bm-public(?:-|$)/;
 /** eScribe's calendar endpoint (a JSON page method, POSTed: meetingFetchRequest). */
 const ESCRIBE_CALENDAR_PATH = "/MeetingsCalendarView.aspx/GetCalendarMeetings";
 /** Years after `since` an eScribe listing asks for (its calendar needs an end date). */
@@ -145,8 +180,10 @@ export const ESCRIBE_WINDOW_YEARS = 2;
  * `seattle.legistar.com/Calendar.aspx` → legistar / `seattle`;
  * `carpinteriaca.portal.civicclerk.com` → civicclerk / `carpinteriaca`;
  * `https://www.ankenyiowa.gov/AgendaCenter` → agendacenter / `https://www.ankenyiowa.gov`;
- * `pub-hollister.escribemeetings.com/?Year=2026` → escribe / `pub-hollister`.
- * Legacy CivicClerk (`<tenant>.civicclerk.com/web/...`) has another API and is not read.
+ * `pub-hollister.escribemeetings.com/?Year=2026` → escribe / `pub-hollister`;
+ * `clearlake-ca.municodemeetings.com` → municode_meetings / `clearlake-ca`.
+ * Legacy CivicClerk (`<tenant>.civicclerk.com/web/...`) has another API and is not read; eScribe's
+ * Board Manager (`bm-public-...`) lists no meetings.
  */
 export function meetingTenant(url: string): { platform: MeetingPlatform; tenant: string } | null {
   const direct = platformTenant(url);
@@ -221,7 +258,15 @@ function platformTenant(url: string): { platform: MeetingPlatform; tenant: strin
   }
   const escribe = ESCRIBE_HOST_RE.exec(host);
   if (escribe) {
-    return NOT_A_TENANT.has(escribe[1]!) ? null : { platform: "escribe", tenant: escribe[1]! };
+    return NOT_A_TENANT.has(escribe[1]!) || ESCRIBE_BOARD_MANAGER_RE.test(escribe[1]!)
+      ? null
+      : { platform: "escribe", tenant: escribe[1]! };
+  }
+  const municode = MUNICODE_HOST_RE.exec(host);
+  if (municode) {
+    return NOT_A_TENANT.has(municode[1]!)
+      ? null
+      : { platform: "municode_meetings", tenant: municode[1]! };
   }
   if (/^\/agendacenter(?:\/|$)/i.test(u.pathname)) {
     return { platform: "agendacenter", tenant: `https://${host}` };
@@ -272,6 +317,9 @@ export function meetingListingUrl(
     }
     case "agendacenter":
       return `${tenant}/AgendaCenter`;
+    case "municode_meetings":
+      // Newest first, 25 a page, no date in the address: nextListingUrl stops at `since`.
+      return `https://${tenant}.municodemeetings.com/`;
     case "escribe": {
       // The window rides in the query so the stored source_url records it; meetingFetchRequest
       // moves it into the POST body the endpoint reads.
@@ -360,6 +408,11 @@ export function urlMatchesTenant(platform: MeetingPlatform, tenant: string, url:
         host === `${tenant.toLowerCase()}.escribemeetings.com` &&
         u.pathname.toLowerCase() === ESCRIBE_CALENDAR_PATH.toLowerCase()
       );
+    case "municode_meetings":
+      return (
+        host === `${tenant.toLowerCase()}.municodemeetings.com` &&
+        MUNICODE_LISTING_PATH_RE.test(u.pathname)
+      );
     case "agendacenter":
       // www and the bare domain are one site (a www ↔ apex redirect stays on the tenant).
       return (
@@ -435,6 +488,17 @@ export function nextListingUrl(
       } catch {
         return null;
       }
+    case "municode_meetings":
+      try {
+        const listing = parseMunicodeMeetings(body, tenant);
+        const dates = listing.meetings.map((m) => m.meetingDate);
+        // Past the window only when the whole page is, in the platform's newest-first order: a
+        // page out of order says nothing about the next one.
+        const newestFirst = dates.every((d, i) => i === 0 || d <= dates[i - 1]!);
+        return dates.length > 0 && newestFirst && dates[0]! < since ? null : listing.nextUrl;
+      } catch {
+        return null;
+      }
     case "agendacenter":
     case "escribe":
       return null;
@@ -447,6 +511,7 @@ export const MAX_LISTING_PAGES: Record<MeetingPlatform, number> = {
   civicclerk: 150,
   agendacenter: 1,
   escribe: 1,
+  municode_meetings: 60,
 };
 
 // ── Parsers ─────────────────────────────────────────────────────────────────────────────────
@@ -1154,6 +1219,143 @@ export function parseEscribeMeetings(text: string, tenant: string): ParsedListin
   return { meetings, skipped, nextUrl: null };
 }
 
+/** The listing's address: the front page, or the view its "View Additional Meetings" link pages. */
+const MUNICODE_LISTING_PATH_RE = /^\/(?:meetings\d*\/?)?$/i;
+const MUNICODE_LISTING_RE = /<caption>\s*Meetings Directory|id="views-exposed-form-calendar-page/i;
+/** The next page's link: "View Additional Meetings", or the "next" of a portal with numbered pages. */
+const MUNICODE_NEXT_RE = /<li class="(?:pager__item|pager-next[^"]*)">\s*<a\s[^>]*?href="([^"]*)"/i;
+const MUNICODE_PAGE_ROWS = 25;
+const MUNICODE_GROUP_RE =
+  /<select[^>]*name="field_microsite_tid_selective"[^>]*>([\s\S]*?)<\/select>/i;
+const MUNICODE_DETAIL_RE = /<a\s[^>]*?href="(\/[^"?#]*)"/i;
+
+/** "Plan & Zoning Board" → "planandzoningboard": how the platform spells a group in `/bc-<slug>/`. */
+function groupSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]/g, "");
+}
+
+/**
+ * A Municode Meetings front page (`https://<tenant>.municodemeetings.com/`, a Drupal table, checked
+ * on Whitewater WI and Madison AL 2026-12-23): one row per meeting, newest first. A row has no id
+ * of its own, and its "View Details" path follows the title, so the id is the board the path names,
+ * the date and the time (`bc-citycouncil/2026-12-22T17:00`; the date alone when no time is shown):
+ * a retitled or cancelled meeting stays the same row. Two meetings of one board at one time (18
+ * pairs in 1,699 meetings of 17 places) are told apart by their order on the page (`~2`). The date
+ * is the local wall time in the span's `content`; the clock time is read from what the page shows,
+ * since a meeting with no time has midnight there. The body is the meeting group the detail path
+ * names, when the page's own group list has it, else what the title states.
+ *
+ * Known limit: a pair split over two pages gets one id, and the later page's meeting is kept.
+ */
+export function parseMunicodeMeetings(html: string, tenant: string): ParsedListing {
+  if (!MUNICODE_LISTING_RE.test(html)) {
+    throw new MeetingParseError("not a Municode Meetings listing (no meetings directory)");
+  }
+  const base = `https://${tenant}.municodemeetings.com/`;
+  const groups = new Map<string, string>();
+  for (const o of (MUNICODE_GROUP_RE.exec(html)?.[1] ?? "").matchAll(
+    /<option value="(\d+)"[^>]*>([^<]*)</g,
+  )) {
+    const name = htmlText(o[2]!);
+    if (name) groups.set(groupSlug(name), name);
+  }
+  const meetings: ParsedMeeting[] = [];
+  const seen = new Set<string>();
+  const sameTime = new Map<string, number>();
+  let skipped = 0;
+  const table = html.split("<tbody>")[1]?.split("</tbody>")[0] ?? "";
+  const rows = table.split(/<tr[\s>]/).slice(1);
+  for (const row of rows) {
+    const cells = new Map<string, string>();
+    for (const cell of row.split(/<td[\s>]/).slice(1)) {
+      const label = /^[^>]*data-th="([^"]*)"[^>]*>/.exec(` ${cell}`);
+      if (label) cells.set(label[1]!.toLowerCase(), ` ${cell}`.slice(label[0].length));
+    }
+    const when = cells.get("date") ?? "";
+    const date = isoDate(/\scontent="([^"]*)"/.exec(when)?.[1]);
+    const path = MUNICODE_DETAIL_RE.exec(cells.get("view") ?? "")?.[1];
+    const detailPath = path?.replace(/^\/+|\/+$/g, "");
+    if (!date || !detailPath) {
+      skipped++;
+      continue;
+    }
+    if (seen.has(detailPath)) continue;
+    seen.add(detailPath);
+    const shown = htmlText(when);
+    const time = clockTime(/(\d{1,2}:\d{2}\s?[ap]m)/i.exec(shown ?? "")?.[1]);
+    const key = `${detailPath.split("/")[0]}/${date}${time ? `T${time}` : ""}`;
+    const nth = (sameTime.get(key) ?? 0) + 1;
+    sameTime.set(key, nth);
+    const detailUrl = new URL(path!, base).toString();
+    const title = htmlText(cells.get("meeting") ?? "");
+    const documents = documentList(
+      (
+        [
+          ["agenda", "agenda"],
+          ["packet", "agenda packet"],
+          ["minutes", "minutes"],
+          ["other", "agenda summary"],
+          ["video", "video"],
+        ] as const
+      ).flatMap(([kind, column]) =>
+        [...(cells.get(column) ?? "").matchAll(/<a\s[^>]*?href="([^"]*)"([\s\S]*?)<\/a>/gi)].map(
+          (a) => {
+            const url = httpUrl(decodeEntities(a[1]!), base);
+            // The Video column usually links the meeting's own page, where the player is: no video link.
+            if (kind === "video")
+              return url === detailUrl ? null : doc("video", "Video", url, "video");
+            const icon =
+              /class="meetings-icon (pdf|html)"/i.exec(a[2]!)?.[1]?.toLowerCase() ?? null;
+            const name = {
+              agenda: "Agenda",
+              packet: "Agenda Packet",
+              minutes: "Minutes",
+              other: "Agenda Summary",
+            }[kind];
+            return doc(kind, icon ? `${name} (${icon.toUpperCase()})` : name, url, icon);
+          },
+        ),
+      ),
+    );
+    const first = (kind: MeetingDocumentKind): string | null => {
+      const all = documents.filter((d) => d.kind === kind);
+      return (all.find((d) => d.format === "pdf") ?? all[0])?.url ?? null;
+    };
+    const group = groups.get(
+      /^bc-([^/]+)\//.exec(detailPath)?.[1]?.replace(/[^a-z0-9]/gi, "") ?? "",
+    );
+    meetings.push({
+      vendorEventId: nth > 1 ? `${key}~${nth}` : key,
+      body: bodyName(group ?? null) ?? bodyFromTitle(title),
+      title,
+      meetingDate: date,
+      meetingTime: time,
+      cancelled: titleSaysCancelled(title, date),
+      agendaUrl: first("agenda") ?? first("packet"),
+      minutesUrl: first("minutes"),
+      videoUrl: first("video"),
+      detailUrl,
+      vendorLastModified: null,
+      documents,
+      meetingType: meetingTypeOf(title, group),
+      location: null,
+    });
+  }
+  const link = MUNICODE_NEXT_RE.exec(html)?.[1];
+  const next = link === undefined ? null : httpUrl(decodeEntities(link), base);
+  const ok = next !== null && urlMatchesTenant("municode_meetings", tenant, next);
+  return {
+    meetings,
+    skipped,
+    nextUrl: ok ? next : null,
+    // A full page with no next link we can read may be cut short: never taken for the whole listing.
+    nextRefused: link !== undefined ? !ok : rows.length >= MUNICODE_PAGE_ROWS,
+  };
+}
+
 /** The parser for a platform's raw listing. */
 export function parseMeetingListing(
   platform: MeetingPlatform,
@@ -1169,6 +1371,8 @@ export function parseMeetingListing(
       return parseAgendaCenterPage(body, tenant);
     case "escribe":
       return parseEscribeMeetings(body, tenant);
+    case "municode_meetings":
+      return parseMunicodeMeetings(body, tenant);
   }
 }
 
@@ -1428,8 +1632,8 @@ export interface MeetingSourceHold {
   platform: MeetingPlatform;
   tenant: string;
   reason: MeetingHoldReason;
-  /** The government the portal looks to be. */
-  otherGovernmentId: string;
+  /** The government the portal looks to be. Null for `tenant_state`: the tenant says which state, not which government. */
+  otherGovernmentId: string | null;
 }
 
 export interface MeetingSourceRefresh {
@@ -1438,6 +1642,8 @@ export interface MeetingSourceRefresh {
   changed: number;
   /** Locations whose URL names no tenant we can read (a city page that embeds the vendor). */
   noTenant: number;
+  /** Locations on a platform whose hand check has not passed (UNCHECKED_MEETING_PLATFORMS): no source. */
+  unchecked: number;
   /** AgendaCenter locations on another host than the government's own website. */
   offSite: number;
   /** Locations whose tenant other governments' locations name too (recorded, never loaded). */
@@ -1484,6 +1690,7 @@ const REPOINT = `(website_candidate_id IS NOT excluded.website_candidate_id
  *                     own a site whose homepage has one (lampasas.org/1/Home).
  *   tenant_other      Legistar, CivicClerk, eScribe: the tenant is another government's name in
  *                     the claimant's state and not the claimant's.
+ *   tenant_state      Municode Meetings: the tenant ends in another state than the claimant's.
  * Reads only the hosts and states a location puts in doubt, which is few of them.
  */
 async function heldLocations(
@@ -1497,7 +1704,7 @@ async function heldLocations(
   }[],
 ): Promise<MeetingSourceHold[]> {
   const holds: MeetingSourceHold[] = [];
-  const hold = (l: (typeof locations)[number], reason: MeetingHoldReason, other: string) =>
+  const hold = (l: (typeof locations)[number], reason: MeetingHoldReason, other: string | null) =>
     holds.push({
       governmentId: l.governmentId,
       locationId: l.locationId,
@@ -1553,7 +1760,12 @@ async function heldLocations(
   const states = new Map<string, GovName[]>();
   for (const l of vendor) {
     const g = govs.get(l.governmentId);
-    if (!g || tenantSpells(l.tenant, g.state, g)) continue;
+    if (!g) continue;
+    if (l.platform === "municode_meetings" && tenantOfOtherState(l.tenant, g.state)) {
+      hold(l, "tenant_state", null);
+      continue;
+    }
+    if (tenantSpells(l.tenant, g.state, g)) continue;
     let all = states.get(g.state);
     if (!all) {
       const { results } = await db
@@ -1621,7 +1833,14 @@ async function agendaCenterSpellings(
  */
 export async function refreshMeetingSources(
   db: D1Database,
-  opts: { afterId?: number; limit?: number; since?: string; now?: Date } = {},
+  opts: {
+    afterId?: number;
+    limit?: number;
+    since?: string;
+    now?: Date;
+    /** UNCHECKED_MEETING_PLATFORMS, for a test of a platform still on it. */
+    unchecked?: readonly MeetingPlatform[];
+  } = {},
 ): Promise<MeetingSourceRefresh> {
   const limit = Math.min(Math.max(opts.limit ?? MEETING_REFRESH_PAGE, 1), MEETING_REFRESH_PAGE);
   if (opts.since !== undefined && !isRefreshSince(opts.since))
@@ -1644,6 +1863,7 @@ export async function refreshMeetingSources(
     }>();
   const at = (opts.now ?? new Date()).toISOString();
   let noTenant = 0;
+  let unchecked = 0;
   let offSite = 0;
   const wanted: {
     row: (typeof results)[number];
@@ -1655,6 +1875,10 @@ export async function refreshMeetingSources(
     const t = meetingTenant(r.url);
     if (!t) {
       noTenant++;
+      continue;
+    }
+    if ((opts.unchecked ?? UNCHECKED_MEETING_PLATFORMS).includes(t.platform)) {
+      unchecked++;
       continue;
     }
     if (t.platform === "agendacenter" && bareHost(t.tenant) !== bareHost(r.website_url ?? "")) {
@@ -1776,6 +2000,7 @@ export async function refreshMeetingSources(
     scanned: results.length,
     changed,
     noTenant,
+    unchecked,
     offSite,
     shared,
     held: holds.length,
@@ -1959,7 +2184,7 @@ export async function recordMeetingSnapshot(
     throw new MeetingInputError(`response over ${MAX_MEETING_RESPONSE_BYTES} bytes`);
   }
   const at = now.toISOString();
-  const ext = src.platform === "agendacenter" ? "html" : "json";
+  const ext = meetingListingFormat(src.platform);
   const snap = await storeUploadedSnapshot(
     db,
     bucket,
@@ -2010,18 +2235,28 @@ export async function recordMeetingSnapshot(
   const meetings = dates.meetings;
   const ids = meetings.map((m) => m.vendorEventId);
   const existing = new Set<string>();
+  /** Stored meetings whose body or title this read changes: their items' titles are screened again. */
+  const renamed: number[] = [];
+  const byEvent = new Map(meetings.map((m) => [m.vendorEventId, m]));
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90);
     const { results } = await db
       .prepare(
-        `SELECT vendor_event_id FROM meetings
+        `SELECT id, vendor_event_id, body, title FROM meetings
          WHERE meeting_source_id = ? AND vendor_event_id IN (${chunk.map(() => "?").join(",")})`,
       )
       .bind(src.id, ...chunk)
-      .all<{ vendor_event_id: string }>();
-    for (const r of results) existing.add(r.vendor_event_id);
+      .all<{ id: number; vendor_event_id: string; body: string | null; title: string | null }>();
+    for (const r of results) {
+      existing.add(r.vendor_event_id);
+      const now = byEvent.get(r.vendor_event_id);
+      if (now && (now.body !== r.body || now.title !== r.title)) renamed.push(r.id);
+    }
   }
 
+  // The case rule reads the meeting's body and title. Cleared before the write, screened after it:
+  // if this load dies in between, the items stay under review for the next name-screen pass.
+  await clearMeetingScreens(db, renamed);
   const upserts = meetings.map((m) =>
     db
       .prepare(
@@ -2079,6 +2314,9 @@ export async function recordMeetingSnapshot(
     });
   }
 
+  await rescreenMeetings(db, renamed.slice(0, MAX_RESCREEN_PER_LOAD));
+  // The rest wait; cleared again, as a screen pass running meanwhile may have read the old names.
+  await clearMeetingScreens(db, renamed.slice(MAX_RESCREEN_PER_LOAD));
   const documents = await writeMeetingDepth(db, src.id, meetings, snap.snapshotId, at);
   const placeholdersRemoved = await removeStoredPlaceholders(db, src.id, dates.placeholderIds);
 
@@ -2250,6 +2488,7 @@ export const WITHDRAWAL_PLATFORMS: readonly MeetingPlatform[] = [
   "legistar",
   "civicclerk",
   "escribe",
+  "municode_meetings",
 ];
 
 /** `needs_lookup`: nothing was written; ask for each of `lookupIds` first (meetings-lookup.ts). */
@@ -2476,7 +2715,8 @@ async function sweepMeetings(
   const unlisted = `(m.vendor_event_id NOT IN (SELECT value FROM json_each(?5))
       AND COALESCE(d.last_seen_at, ss.fetched_at) < ?4)`;
   // Left unmarked by an earlier lookup and still not listed: outside the rule and the marking below.
-  const canLookUp = LOOKUP_PLATFORMS.includes(src.platform);
+  const asks = isLookupPlatform(src.platform) ? src.platform : null;
+  const canLookUp = asks !== null;
   if (input.lookup && !canLookUp) {
     throw new MeetingInputError(`${src.platform} meetings are not looked up`);
   }
@@ -2549,8 +2789,9 @@ async function sweepMeetings(
   }
 
   let proven: { gone: string[]; open: string[]; refused: number } | null = null;
-  if (input.lookup && input.dryRun !== true) {
+  if (input.lookup && asks && input.dryRun !== true) {
     const judged = judgeLookup(input.lookup, {
+      platform: asks,
       tenant: src.tenant,
       listedIds,
       after: through - WITHDRAWAL_CLOCK_MARGIN_MS,
@@ -2599,7 +2840,7 @@ async function sweepMeetings(
   const statements: { old: boolean; run: D1PreparedStatement }[] = [];
   if (!holdAll) statements.push({ old: false, run: mark(true, inRule, input.snapshotId) });
   if (!holdOld) statements.push({ old: true, run: mark(false, inRule, input.snapshotId) });
-  if (proven && ask.length > 0) {
+  if (proven && asks && ask.length > 0) {
     // Stored, and what stays unmarked written down, before anything is marked on its word.
     if (!bucket || !input.lookup) throw new Error("a lookup needs a bucket for its answers");
     const file = JSON.stringify({
@@ -2613,7 +2854,7 @@ async function sweepMeetings(
       bucket,
       {
         source: LOOKUP_SOURCE,
-        sourceUrl: `https://${src.tenant}.api.civicclerk.com/v1/Events`,
+        sourceUrl: meetingLookupBase(asks, src.tenant),
         filename: `${safeName(src.tenant)}-${at.slice(11, 19).replace(/:/g, "")}.json`,
         contentType: "application/json",
       },
@@ -3043,6 +3284,8 @@ export function parseMeetingPost(
 export const MAX_MEETING_RESHAPE_PAGE = 200;
 /** Changed meetings a reshape page returns for reading by hand (all of them are counted). */
 export const MAX_MEETING_RESHAPE_SAMPLES = 40;
+/** Renamed meetings whose items one listing load screens itself; more wait for the next pass. */
+const MAX_RESCREEN_PER_LOAD = 100;
 /** flow_runs.flow of an applied reshape page (apart from the loader's meetings_load). */
 export const MEETINGS_RESHAPE_FLOW = "meetings_reshape";
 
@@ -3167,6 +3410,7 @@ export async function reshapeMeetings(
   };
   const at = now.toISOString();
   const writes: D1PreparedStatement[] = [];
+  const renamed: number[] = [];
   for (const r of rows) {
     const parsed = r.r2_key ? (await listing(r.r2_key, r.tenant))?.get(r.vendor_event_id) : null;
     if (!parsed) {
@@ -3203,6 +3447,7 @@ export async function reshapeMeetings(
     out.changed++;
     if (bodyDiffers) out.bodyChanged++;
     if (titleDiffers) out.titleChanged++;
+    renamed.push(r.id);
     if (out.samples.length < MAX_MEETING_RESHAPE_SAMPLES) {
       out.samples.push({
         meetingId: r.id,
@@ -3220,7 +3465,10 @@ export async function reshapeMeetings(
     );
   }
   if (opts.dryRun || writes.length === 0) return out;
+  // Their items show as under review until the name screen has run (agenda-name-screen.mjs --apply).
+  await clearMeetingScreens(db, renamed);
   out.written = await runBatched(db, writes);
+  await clearMeetingScreens(db, renamed); // a screen pass meanwhile may have read the old names
   await recordFlowRun(db, {
     flow: MEETINGS_RESHAPE_FLOW,
     subjectId: `meetings:${opts.platform}`,

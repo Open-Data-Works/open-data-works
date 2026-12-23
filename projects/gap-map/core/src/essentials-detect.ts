@@ -153,7 +153,7 @@ const STATE_NAMES = [
   "wyoming",
 ];
 /** USPS codes of the states and DC: `registertovotenv.gov` names Nevada. */
-const STATE_CODES =
+export const STATE_CODES =
   "al|ak|az|ar|ca|co|ct|de|dc|fl|ga|hi|id|il|in|ia|ks|ky|la|me|md|ma|mi|mn|ms|mo|mt|ne|nv|nh|nj|nm|ny|nc|nd|oh|ok|or|pa|ri|sc|sd|tn|tx|ut|vt|va|wa|wv|wi|wy";
 /** michigan.gov, pavoterservices.pa.gov, myvote.wi.gov, sos.state.tx.us: a state, not a local office. */
 export const STATE_HOST_RE = new RegExp(

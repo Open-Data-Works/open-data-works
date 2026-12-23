@@ -92,6 +92,7 @@ import censusEmploymentRoute from "./census-employment.js";
 import censusFinanceRoute from "./census-finance.js";
 import epaWaterRoute from "./epa-water.js";
 import checkSampleRoute from "./check-sample.js";
+import numbersCheckRoute from "./numbers-check.js";
 import factCandidatesRoute from "./fact-candidates.js";
 import essentialsRoute from "./essentials.js";
 import meetingsRoute from "./meetings.js";
@@ -117,6 +118,7 @@ admin.route("/officials", officialsRoute);
 admin.route("/opioid-payments", opioidPaymentsRoute);
 admin.route("/fact-candidates", factCandidatesRoute);
 admin.route("/check-sample", checkSampleRoute);
+admin.route("/numbers-check", numbersCheckRoute);
 admin.route("/reports", adminReportsRoute);
 admin.route("/run-marker", runMarkerRoute);
 
