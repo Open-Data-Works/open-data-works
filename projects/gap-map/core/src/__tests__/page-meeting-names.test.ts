@@ -42,6 +42,15 @@ describe("publicPageBody", () => {
     ["City Council", "Planning Minutes"],
     ["City Council", "P&Z Agenda"],
     ["Town Board", "ZBA minutes"],
+    ["Planning Commission", "Board of Trustees Minutes"],
+    ["Planning Commission", "Selectboard Minutes"],
+    ["Library Board", "Select Board Minutes"],
+    ["Board of Commissioners", "Board of Equalization"],
+    ["Village Board", "Liquor Commission"],
+    ["City Council", "BZA Minutes"],
+    ["City Council", "HPC Minutes"],
+    ["City Council", "Planning Comm Minutes"],
+    ["Library Advisory Board", "Airport Advisory Board Minutes"],
   ])("%s is not shown when the link says %s", (body, title) => {
     expect(publicPageBody(body, title)).toBeNull();
   });
@@ -61,6 +70,14 @@ describe("publicPageBody", () => {
     ["Board of Adjustment", "Zoning Board of Adjustment Agenda"],
     ["Library Board", "Board Minutes"],
     ["Tree Commission", "May 3rd, 2017"],
+    ["Library Board", "Board of Trustees Minutes"],
+    ["City Council", "Joint City Council and Planning Commission Minutes"],
+    ["City Council", "City Council/Housing Authority Minutes"],
+    ["Town Board", "Joint Town Board/Planning Board Minutes"],
+    ["City Council", "City Council Minutes - Council District 2"],
+    ["City Council", "Committee of the Whole Minutes"],
+    ["Orland Park Board of Trustees", "Village Board Minutes"],
+    ["Plan Commission", "Planning Commission Minutes"],
     ["Town Board", null],
   ])("%s stays when the link says %s", (body, title) => {
     expect(publicPageBody(body, title)).toBe(body);

@@ -41,7 +41,7 @@ const NOT_A_BOARD_RE = new RegExp(
 );
 /** What a special board is about. Governing boards have none of these before or after their noun. */
 const KIND_RE =
-  /^(?:librar(?:y|ies)|tourism|parks?|recreation|cemetery|airport|housing|beer|historic(?:al)?|preservation|utilit(?:y|ies)|police|pension|harbor|sewer|wastewater|tree|arts|ethics|personnel|museum|planning|plan|zoning|finance|budget|water|streets?|roads?|propert(?:y|ies)|revitalization|development|economic|health|education|school|appeals|adjustment|elections?|audit|insurance|safety|fire|rules|technology|legislative|transportation|traffic|buildings?|grounds|environmental|conservation|events|services|works|ordinance|review|advisory|redevelopment|increment|tif|downtown|senior|youth|aging|salary|retirement|assessors?|assessment|land|use|steering|charter)$/;
+  /^(?:librar(?:y|ies)|tourism|parks?|recreation|cemetery|airport|housing|beer|historic(?:al)?|preservation|utilit(?:y|ies)|police|pension|harbor|sewer|wastewater|tree|arts|ethics|personnel|museum|planning|plan|zoning|finance|budget|water|streets?|roads?|propert(?:y|ies)|revitalization|development|economic|health|education|school|appeals|adjustment|elections?|audit|insurance|safety|fire|rules|technology|legislative|transportation|traffic|buildings?|grounds|environmental|conservation|events|services|works|ordinance|review|advisory|redevelopment|increment|tif|downtown|senior|youth|aging|salary|retirement|assessors?|assessment|land|use|steering|charter|equalization|social|liquor|human|relations|civil|tax|animal)$/;
 /** The only kinds read before "council": "Orchard Park Council" is a place's council. */
 const COUNCIL_KIND_RE = /^(?:youth|arts|library|senior|planning)$/;
 /** A place word before the noun: the governing board ("Park City Council", "Town Board"). */
@@ -59,6 +59,8 @@ interface NamedBoard {
   kinds: Set<string>;
   /** Named as the government's own: "Town Board", "Board of Selectmen", "Council". */
   governing: boolean;
+  /** Governing as "Board of Trustees", which is also what a library calls its board. */
+  trustees: boolean;
 }
 const stem = (w: string) => w.replace(/(?:ies|y|s)$/, "");
 
@@ -68,7 +70,13 @@ function boardsIn(text: string): NamedBoard[] {
     .toLowerCase()
     .replace(/[^a-z0-9&]+/g, " ")
     .replace(/\bp ?(?:&|and) ?z\b/g, "planning zoning commission")
-    .replace(/\bz ?b ?a\b/g, "zoning board of appeals")
+    .replace(/\b(?:z ?b ?a|b ?z ?a)\b/g, "zoning board of appeals")
+    .replace(/\bh ?p ?c\b/g, "historic preservation commission")
+    .replace(/\bplan(?:ning)? comm?(?:ission)?\b/g, "planning commission")
+    .replace(/\bselect ?board\b/g, "board of selectmen")
+    // The council itself, sitting as a committee.
+    .replace(/\bcommittee of the whole\b/g, " ")
+    .replace(/\bdistrict (?:no )?\d+\b/g, " ")
     // "Planning & Zoning Agenda", "Planning Minutes": the board without its noun.
     .replace(
       /\b((?:planning|zoning)(?: (?:& |and )?(?:planning|zoning))?)(?= (?:agendas?|minutes|packets?|meetings?)\b)/g,
@@ -88,10 +96,22 @@ function boardsIn(text: string): NamedBoard[] {
     const place = kinds.size === 0 && PLACE_RE.test(words[k] ?? "");
     // "Board of Zoning Appeals", "Council on Aging", "Trustees of the Public Library".
     let member = false;
+    let trustees = false;
     if (/^(?:of|on|for)$/.test(words[i + 1] ?? "")) {
       for (const w of words.slice(i + 2, i + 6)) {
         if (NOUN_RE.test(w)) {
-          member = kinds.size === 0 && /^(?:commissioners|selectmen|aldermen|supervisors)$/.test(w);
+          member = /^(?:commissioners|selectmen|aldermen|supervisors|trustees)$/.test(w);
+          trustees = w === "trustees";
+          // "Orland Park Board of Trustees": the place, unless it is a "Park Board".
+          if (
+            member &&
+            kinds.size === 1 &&
+            kinds.has("park") &&
+            k >= 0 &&
+            !PLACE_RE.test(words[k]!)
+          )
+            kinds.clear();
+          member &&= kinds.size === 0;
           break;
         }
         if (KIND_RE.test(w)) kinds.add(stem(w));
@@ -99,21 +119,41 @@ function boardsIn(text: string): NamedBoard[] {
       }
     }
     const governing = kinds.size === 0 && (place || member || /^(?:council|selectmen)$/.test(noun));
-    out.push({ noun, kinds, governing });
+    out.push({ noun, kinds, governing, trustees });
   }
   return out;
 }
+
+/** A joint meeting's text: "Joint Council and Planning Commission", "City Council/Housing Authority". */
+const JOINT_RE = new RegExp(`\\bjoint\\b|\\b(?:${NOUN})\\s*(?:/|&|\\band\\b)`, "i");
+/** Kinds many boards share: they tell two boards apart only when nothing else does. */
+const SHARED_KINDS = [stem("advisory"), stem("review")];
 
 /** Whether a link text names a board that is not the heading's. */
 function namesAnother(heading: string, linkText: string): boolean {
   const own = boardsIn(heading);
   const ownKinds = new Set(own.flatMap((b) => [...b.kinds]));
-  return boardsIn(linkText).some((b) => {
+  const linked = boardsIn(linkText);
+  const same = (b: NamedBoard) =>
+    own.some(
+      (o) =>
+        sameNoun(o.noun, b.noun) &&
+        o.kinds.size === b.kinds.size &&
+        [...b.kinds].every((k) => o.kinds.has(k)),
+    );
+  if (JOINT_RE.test(linkText) && linked.some(same)) return false;
+  const telling = (kinds: Set<string>) => {
+    const own = [...kinds].filter((k) => !SHARED_KINDS.includes(k));
+    return own.length > 0 ? own : [...kinds];
+  };
+  return linked.some((b) => {
     // A zoning board of appeals is no zoning and planning board, though both are about zoning.
     if (b.kinds.has("appeal") && !ownKinds.has("appeal") && !ownKinds.has("adjustment"))
       return true;
-    if (b.kinds.size > 0) return ![...b.kinds].some((k) => ownKinds.has(k));
-    if (ownKinds.size > 0) return b.governing;
+    if (b.kinds.size > 0) return !telling(b.kinds).some((k) => telling(ownKinds).includes(k));
+    // A library's or a cemetery's own board is often a "Board of Trustees".
+    if (ownKinds.size > 0)
+      return b.governing && !(b.trustees && ["librar", "cemeter"].some((k) => ownKinds.has(k)));
     return own.length > 0 && !own.some((o) => sameNoun(o.noun, b.noun));
   });
 }
