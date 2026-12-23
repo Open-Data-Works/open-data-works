@@ -10,6 +10,8 @@
 //   $T correct    --dir D --topic T --before F --reasons F --seed S --on YYYY-MM-DD
 //                 records rows corrected since the passing round and fixes the confirming seed
 //   $T tally ... --confirms   joins that seed's round with the passing one: the published figure
+//   $T fullread   --dir D --topic T --read N --wrong M --on YYYY-MM-DD [--reread F]
+//                 every row was read: ends the old rounds; the next sample draws from all rows
 //   $T probe      --dir D --topic T --seed S     a sample of near items the search did not pick
 //   $T missed     --dir D --topic T --seed S --found K --on YYYY-MM-DD   scores that sample
 //
@@ -36,7 +38,7 @@ import {
   publicText,
   wilson,
 } from "../core/dist/index.js";
-import { accuracyOf, correctedAfter, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { accuracyOf, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
@@ -178,6 +180,7 @@ async function readStored(ids) {
             votes: votesOf(s.body),
             motions: motionsOf(s.body),
             sections: sectionsOf(s.body),
+            consent: consentItemsOf(s.body),
           });
         } catch (e) {
           failed.push(`${id}: ${String(e).slice(0, 160)}`);
@@ -304,13 +307,29 @@ function correct() {
   });
 }
 
+/** Every row was read and corrected: the old rounds end, and one check of the new file follows. */
+function fullRead() {
+  const topic = topicOf();
+  const number = (name) => {
+    const n = Number(option(args, name, undefined));
+    return Number.isInteger(n) && n >= 0 ? n : fail(`--${name} must be a whole number`);
+  };
+  const reread = option(args, "reread", null);
+  const change = { on: dayOf(), read: number("read"), wrong: number("wrong"), reread: reread ? readJson(reread) : [] }; // prettier-ignore
+  writeChecks(topic, (old) => startFullRead(old, change));
+  say(`${topic.id}: every row read, ${change.wrong} of ${change.read} wrong and dealt with; draw its one check`); // prettier-ignore
+}
+
 function sample() {
   const topic = topicOf();
   const seed = seedOf();
   const fixed = readJson(checksFile(topic), {}).confirming_seed;
   if (fixed !== undefined && fixed !== seed) fail(`the confirming seed is fixed: ${fixed}`);
   const { rows } = readJson(join(HOME, topic.id, "rows.json"));
-  const checked = new Set(readJson(checksFile(topic), {}).checked_ids ?? []);
+  const known = readJson(checksFile(topic), {});
+  if (known.full_read && known.accuracy && known.accuracy.seed !== seed)
+    fail("a full read gets one check, and it was made");
+  const checked = new Set(known.checked_ids ?? []);
   const pool = rows.filter((r) => r.status === "shown" && !checked.has(r.id));
   const n = Number(option(args, "n", "60"));
   const drawn = drawSeeded(pool, { kind: "lcg1", seed, n, idOf: drawId });
@@ -400,7 +419,7 @@ function missed() {
   say(`${topic.id}: ${found} of ${checked} on topic, about ${block.estimated_missed_items} items missed`); // prettier-ignore
 }
 
-const commands = { candidates, judge, build, correct, sample, tally, probe, missed, fetch: async () => {
+const commands = { candidates, judge, build, correct, fullread: fullRead, sample, tally, probe, missed, fetch: async () => {
   const m = await fetchExport(dir, { day: option(args, "day", "latest") });
   say(`files of ${m.build_date}`);
 } }; // prettier-ignore

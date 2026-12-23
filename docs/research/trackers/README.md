@@ -39,6 +39,10 @@ screen takes for people. **Publish a page only when `publishable` is true.**
   Its numbers are written by the script from the verdicts. `checks.json` keeps every round, also
   those that failed, with the rows found wrong. `corrected_after` lists the rows corrected after a
   passed check; each one that was in the check counts as wrong in the figure.
+- `full_read` in `checks.json`: every row was read against its stored record (`read`, `wrong`) and
+  mended before the one check that `accuracy` gives. `earlier` keeps the rounds of the files before
+  it; none of them counts in the figure.
+- One of the `limits` says how many known rows are not shown, and why.
 - `minutes_check` in `topics.json` is the comparison of "passed" rows with the published minutes
   (seeded; ids of the rows that differed). The build writes it into every topic's `limits`.
 - Quotes are at most 300 characters, exact, with "..." where cut.

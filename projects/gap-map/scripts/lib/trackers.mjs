@@ -332,6 +332,114 @@ export function stepOfItem({ title, body, section }) {
   return COMMITTEE.test(oneLine(body)) ? " (a committee's vote)" : null;
 }
 
+export const BY_CONSENT = "approved with the consent agenda";
+export const ON_CONSENT = "no result recorded for this item; it was on the consent agenda";
+/** Words that say an item may have been taken off the consent agenda or put off. */
+const TAKEN_OFF =
+  /\b(pull(ed|ing)?|remov(ed?|al|ing)|except(ion|ing|ed)?|exclud\w+|minus|balance|remaining|postpon\w+|separate(ly)?|withdr\w+|tabled?|defer\w*|continued? to)\b/i;
+const CONSENT_ENDS =
+  /\b(end|pulled|removed|continued|non)\b.{0,20}\bconsent\b|\bconsent\b.{0,20}\b(ends?|continued)\b/i;
+/** A heading that starts another part of the meeting, not a department inside the consent block. */
+const OTHER_PART =
+  /\b(public hearings?|regular|(new|old|unfinished|other) business|action (items|agenda)|discussion|adjourn\w*|executive|closed session|presentations?|public comments?|further consideration|scheduled matters|routine agenda|work session|addend(a|ums?))\b/i;
+/** A matter that the platform files as a consent item: "Consent Items", "Consent Calendar". */
+const TYPED_CONSENT = /^\W*consent\b/i;
+/** Or as something that is never one, whatever heading it stands under. */
+const TYPED_OTHER =
+  /\b(presentation|discuss\w*|work session|administrator|closed session|further consideration)\b/i;
+/** A heading's standing text ("items may be removed on request"), not what happened. */
+const STANDING_TEXT = /\b(routine|may be|request(s|ed)?|unless|desires?|wish(es)?)\b/i;
+const ITEM_NUMBERS = /\b\d+(?:\.{1,2}\d+){1,3}\b/g;
+/**
+ * Whether a motion on the consent agenda names, by number, the items it leaves out, and not this
+ * one: "to approve 7.1.1 through 7.8.1, excluding 7.2.1".
+ */
+function leftOutOthers(texts, number) {
+  const mine = /^\d+(\.\d+)+/.exec(oneLine(number))?.[0];
+  if (!mine) return false;
+  return texts
+    .filter((x) => TAKEN_OFF.test(x))
+    .every((x) => {
+      const named = x.slice(x.search(TAKEN_OFF)).match(ITEM_NUMBERS) ?? [];
+      return named.length > 0 && !named.includes(mine);
+    });
+}
+/**
+ * The items of a stored answer that stand on a consent agenda and that have no
+ * action of their own: [{name, approved}]. `approved` only when the vote passed and no text of the
+ * meeting's motions speaks of an item taken off or put off, unless it names others by number.
+ */
+export function consentItemsOf(body) {
+  let j;
+  try {
+    j = JSON.parse(body);
+  } catch {
+    return [];
+  }
+  const plain = (x) => oneLine(String(x ?? "").replace(/<[^>]+>/g, " "));
+  const out = [];
+  if (Array.isArray(j)) {
+    const about = (x) => /\bconsent\b/i.test(`${plain(x?.EventItemTitle)} ${plain(x?.EventItemActionText)}`); // prettier-ignore
+    const passed = j.some((x) => about(x) && x.EventItemPassedFlagName === "Pass");
+    const said = j.filter((x) => about(x) || /\bagenda\b/i.test(plain(x?.EventItemTitle)));
+    const headings = said
+      .map((x) => plain(x.EventItemTitle))
+      .filter((x) => x.length < 150 && !STANDING_TEXT.test(x));
+    const motions = said.map((x) => `${plain(x.EventItemActionText)} ${plain(x.EventItemMinutesNote)}`); // prettier-ignore
+    const texts = [...headings, ...motions];
+    const whole = !texts.some((x) => TAKEN_OFF.test(x));
+    let inside = false;
+    for (const x of j) {
+      const title = plain(x?.EventItemTitle);
+      if (!x?.EventItemMatterId && title.length < 90) {
+        if (CONSENT_ENDS.test(title)) inside = false;
+        else if (/\bconsent\b/i.test(title)) inside = true;
+        else if (OTHER_PART.test(title)) inside = false;
+        continue;
+      }
+      if (x.EventItemActionName || x.EventItemPassedFlagName) continue;
+      const type = plain(x.EventItemMatterType);
+      const typed = TYPED_CONSENT.test(type) || TYPED_CONSENT.test(plain(x.EventItemMatterStatus));
+      if (TYPED_OTHER.test(type) || !(inside || typed || x.EventItemConsent === 1)) continue;
+      const approved = passed && (whole || leftOutOthers(texts, x.EventItemAgendaNumber));
+      out.push({ name: wordsOf(title), approved });
+    }
+    return out;
+  }
+  // `inside`: null outside a consent agenda, else whether its vote passed with nothing taken off.
+  const walk = (x, inside) => {
+    if (Array.isArray(x)) return x.forEach((y) => walk(y, inside));
+    if (!x || typeof x !== "object") return;
+    const name = plain(x.agendaObjectItemName);
+    const votes = Array.isArray(x.minutesItemVotes) ? x.minutesItemVotes : [];
+    if (inside !== null && name && !votes.length)
+      out.push({ name: wordsOf(name), approved: inside });
+    const consent = /\bconsent\b/i.test(name) && !CONSENT_ENDS.test(name);
+    const here = consent
+      ? votes.some((v) => v.passFail === 1) &&
+        !votes.some((v) => TAKEN_OFF.test(oneLine(v.motionName)))
+      : /\baddend(a|ums?)\b/i.test(name) && name.length < 40
+        ? null
+        : inside;
+    Object.values(x).forEach((y) => walk(y, here));
+  };
+  walk(j, null);
+  return out;
+}
+
+/**
+ * An item's entry among consentItemsOf's: the public title can mask a name in it or end early, so
+ * its parts are looked for, in order. Undefined when two entries fit and only one was approved.
+ */
+export function consentOf(items, title) {
+  const parts = oneLine(title).split(NAME_MASK).map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
+  const fits = (items ?? []).filter((x) => {
+    let at = 0;
+    return parts.length > 0 && parts.every((p) => (at = x.name.indexOf(p, at) + 1) > 0);
+  });
+  return fits.every((x) => x.approved === fits[0].approved) ? fits[0] : undefined;
+}
+
 /** The agenda section each CivicClerk item stands under: [{name, section}]. */
 export function sectionsOf(body) {
   let j;
@@ -726,6 +834,24 @@ export function rowsFile(topic, asOf, rows, lastId) {
 }
 
 /** The meta file: everything a page says around the rows. `checks` null = not checked yet. */
+/** How many known items the page leaves out, and why; null when it leaves out none. */
+export function leftOut(rows) {
+  const held = rows.filter((r) => r.status === "held");
+  const missing = held.filter((r) => r.hold_reason === "not_in_public_data");
+  const unmatched = missing.filter((r) => r.platform === "civicclerk").length;
+  const parts = [
+    [unmatched, "the meeting's full item list has not been matched to its printed agenda"],
+    [missing.length - unmatched, "no longer in our public files"],
+    [
+      held.length - missing.length,
+      "did not hold up against the record, or could not be read clearly",
+    ],
+  ].filter(([n]) => n > 0);
+  return held.length
+    ? `Known rows on this topic that are not shown: ${held.length} (${parts.map(([n, why]) => `${n}: ${why}`).join("; ")}).`
+    : null;
+}
+
 export function metaFile(
   topic,
   { asOf, rows, rowsText, searched, checks, reviewed = [], minutes },
@@ -755,7 +881,7 @@ export function metaFile(
       counts: countRows(rows),
       accuracy: check,
       missed: checks?.missed ?? null,
-      limits: [...topic.limits, ...(minutes ? [minutesLimit(minutes)] : []), MAY_BE_WRONG],
+      limits: [...topic.limits, leftOut(rows), minutes && minutesLimit(minutes), MAY_BE_WRONG].filter(Boolean), // prettier-ignore
       // Of topics.json "not_names", those this topic's shown rows hold.
       reviewed_names: reviewed.filter((w) => rows.some((r) => r.quote?.includes(w))),
     },
@@ -944,8 +1070,50 @@ const roundsBefore = ({ earlier = [] }) =>
 
 const count = (n) => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"][n] ?? String(n); // prettier-ignore
 
+/**
+ * How the page tells a topic whose every row was read (checks.json "full_read"): the reading, the
+ * check of the corrected file by others, and every earlier round with its figure.
+ */
+function methodOfFullRead({ accuracy: a, full_read: f, corrected_after: after }) {
+  const said = [
+    `Every row was read against the meeting record, by AI readers, then ${a.n} were checked again by others, ${a.right} right.`,
+    `The first reading of ${f.read} rows found ${f.wrong} wrong; each was corrected against the record or left out before the check, which drew its rows at random.`,
+    "That record is the meeting system's own; the final minutes can differ.",
+  ];
+  if (f.earlier.length)
+    said.push(`Earlier files of this topic did not hold up, so none of these figures count here: ${f.earlier.map((e) => `${e.right} of ${e.n}`).join(", ")} right.`); // prettier-ignore
+  if (after)
+    said.push(`The rows the check found wrong were then corrected or left out; they still count as wrong here.`); // prettier-ignore
+  return said.join(" ");
+}
+
+/**
+ * Starts a topic again after every row was read: a new file made a new way. The rounds of the old
+ * files become the "earlier" list, and the next sample is drawn from all rows, read before or not.
+ */
+export function startFullRead(checks, { on, read, wrong, reread = [] }) {
+  if (checks.full_read)
+    throw new Error("this file was already made by a full read: one check only");
+  const rounds = [
+    ...(checks.earlier ?? []),
+    ...(checks.accuracy ? [checks.accuracy] : []),
+    ...reread,
+  ];
+  const earlier = rounds.map(({ seed, n, right }) => ({ seed, n, right }));
+  return {
+    full_read: { on, read, wrong, earlier },
+    earlier: rounds,
+    accuracy: undefined,
+    corrected: undefined,
+    corrected_after: undefined,
+    confirming_seed: undefined,
+    checked_ids: undefined,
+  };
+}
+
 /** How the page tells what was read, and every round that came before. */
 export function methodOf(checks) {
+  if (checks.full_read) return methodOfFullRead(checks);
   const { accuracy: a, corrected_after: after } = checks;
   const earlier = roundsBefore(checks);
   const all = !a.rounds && a.n === a.rows_to_draw_from && earlier.length > 0;
@@ -992,12 +1160,18 @@ export function correctedAfter(
   wilsonOf,
 ) {
   const { accuracy: a, corrected_after: before } = checks;
-  if (!a?.rounds) throw new Error("only a check of two joined rounds is corrected afterwards");
+  if (!a?.rounds && !checks.full_read)
+    throw new Error(
+      "only a check of two joined rounds, or of a full read, is corrected afterwards",
+    );
   if (from !== a.data_sha256) throw new Error("--before is not the file the check holds for");
   const held = [...rows, ...[...countWrong].map(([row, why]) => ({ row, why }))];
-  const [first, second] = a.rounds.map((r) => restatedRound(r, idsOf(r.seed), held));
+  const counted = (a.rounds ?? [a]).map((r) => restatedRound(r, idsOf(r.seed), held));
+  const [first, second] = counted;
+  const interval = second ? null : wilsonOf(first.right, first.n);
+  const one = second ? null : { ...first, percent: Math.round((1000 * first.right) / first.n) / 10, ci_low: interval.low, ci_high: interval.high, passed: (100 * first.right) / first.n >= PASS_BAR }; // prettier-ignore
   return {
-    accuracy: { ...pooledAccuracy(first, second, wilsonOf), data_sha256: to },
+    accuracy: { ...(one ?? pooledAccuracy(first, second, wilsonOf)), data_sha256: to },
     corrected_after: {
       on,
       from_sha256: before?.from_sha256 ?? from,
@@ -1016,7 +1190,8 @@ export function checkBlock(checks, rowsText) {
   const a = checks?.accuracy;
   if (!a || a.data_sha256 !== sha(rowsText)) return null;
   // Enough on its own: two joined rounds, a round as large as both, or every row not read before.
-  const whole = Boolean(a.rounds) || a.n >= 120 || a.n === a.rows_to_draw_from;
+  const whole =
+    Boolean(a.rounds) || Boolean(checks.full_read) || a.n >= 120 || a.n === a.rows_to_draw_from;
   const confirmed = whole || roundsBefore(checks).length < ROUNDS_BEFORE_CONFIRMING;
   const { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, passed } = a; // prettier-ignore
   return { data_sha256, checked_at, seed, n, right, ci_low, ci_high, private_names_found, checks: CHECKS, method: methodOf(checks), passed: passed && confirmed }; // prettier-ignore
@@ -1201,10 +1376,12 @@ export function buildRows(topic, options) {
     const said = maskPeople(withholdNames(shown.text, withheld));
     const quote = focusQuote(said, patterns);
     const mixed = mixedVotes(m, group);
-    const action =
-      cleanAction(mixed ?? m.action, withheld) || RESULT_IN_TITLE.exec(said)?.[1] || "";
-    const marked =
-      action || m.outcome !== "other"
+    const own = cleanAction(mixed ?? m.action, withheld) || RESULT_IN_TITLE.exec(said)?.[1] || "";
+    const consent = !own && !m.outcome ? consentOf(s?.consent, m.title) : undefined; // prettier-ignore
+    const action = consent?.approved ? BY_CONSENT : own;
+    const marked = consent?.approved
+      ? "passed"
+      : action || m.outcome !== "other"
         ? matterOutcome(m.outcome || (RESULT_IN_TITLE.test(said) ? "other" : null), action)
         : null;
     // A first reading is a step: the adoption comes at a later one.
@@ -1242,9 +1419,9 @@ export function buildRows(topic, options) {
               ? step
               : secondReading
                 ? " (second reading)"
-                : bare && m.tally
-                  ? `; vote ${m.tally}`
-                  : "";
+                : "";
+    // The portal left the result unset: the count of the vote says what the row cannot.
+    const counted = m.tally && !mixed && !denial && !lost ? `; vote ${m.tally}` : "";
     const judged = judgements.get(Number(m.item_id)).category;
     // A kind that says the matter was decided needs a recorded result; else the open kind is shown.
     const category = outcome === "passed" ? judged : (topic.undecided?.[judged] ?? judged);
@@ -1266,7 +1443,7 @@ export function buildRows(topic, options) {
       title: facts.technology ? `${facts.technology}: ${label.toLowerCase()}` : label,
       detail: { ...Object.fromEntries(Object.entries(olds[0]?.detail ?? {}).filter(([d]) => ["recipient", "settlement_share", "jobs", ...(manyTerms(said) ? [] : ["term"])].includes(d))), ...facts }, // prettier-ignore
       outcome,
-      outcome_text: focusQuote(unvoted ? "" : action, [], 120) + note || null,
+      outcome_text: consent && !consent.approved ? ON_CONSENT : focusQuote(unvoted ? "" : action, [], 120) + note + counted || null, // prettier-ignore
       outcome_basis: outcome ? "platform" : null,
       amount_usd: amounts.length ? Math.max(...amounts) : null,
       amounts,
@@ -1303,10 +1480,29 @@ export function buildRows(topic, options) {
     const out = { ...r, ...read };
     if (detail)
       out.detail = Object.fromEntries(Object.entries({ ...r.detail, ...detail }).filter(([, v]) => v !== null)); // prettier-ignore
+    // A quote chosen by hand is cut from the stored record like any other, never retyped.
+    if (read.quote) {
+      if (read.quote.length > QUOTE_MAX) throw new Error(`${r.id}: the quote read by hand is too long`); // prettier-ignore
+      const text = stored({ snapshot_id: r.stored_copy })?.text;
+      if (text && !quoteInText(read.quote, text))
+        throw new Error(`${r.id}: the quote read by hand is not in the stored copy`);
+    }
     if (out.outcome !== "passed" && !read.category) out.category = topic.undecided?.[out.category] ?? out.category; // prettier-ignore
+    const [was, now] = [topic.categories[r.category], topic.categories[out.category]];
+    if (was !== now && out.title === r.title)
+      out.title = out.detail.technology ? `${out.detail.technology}: ${now.toLowerCase()}` : now;
     return out;
   };
   for (const [i, r] of rows.entries()) if (topic.read_outcomes?.[r.id]) rows[i] = readByHand(r);
+  // The platform's own word for what happened ("withdrawn", "referred") is an open outcome.
+  for (const r of rows)
+    if (
+      r.status === "shown" &&
+      r.outcome === null &&
+      r.outcome_text &&
+      !r.outcome_text.startsWith("no result recorded")
+    )
+      Object.assign(r, { outcome: "other", outcome_basis: "platform" });
   // "Other" says something happened: with nothing to say of it, no outcome is recorded.
   for (const r of rows)
     if (r.status === "shown" && r.outcome === "other" && !r.outcome_text)

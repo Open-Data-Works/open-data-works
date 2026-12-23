@@ -17,78 +17,6 @@
     ],
     "items_shown": 941
   },
-  "accuracy": {
-    "checked_at": "2026-12-23",
-    "seed": 612026123,
-    "rows_to_draw_from": 151,
-    "n": 120,
-    "right": 109,
-    "percent": 90.8,
-    "ci_low": 84.3,
-    "ci_high": 94.8,
-    "bar": 95,
-    "passed": false,
-    "private_names_found": 0,
-    "wrong": {
-      "dc-0388": "the row says other and the record has no action at all",
-      "dc-0277": "counted wrong later: adopted subject to a later final vote",
-      "dc-0462": "counted wrong later: a step shown as a decision: sets a hearing",
-      "dc-0355": "outcome: the motions that passed only extended the meeting and directed staff to analyze and return; no rule adopted, should be other",
-      "dc-0252": "outcome: the approved action only directs the Planning Commission to review the ordinance; the record says no zoning amendments are adopted, should be other",
-      "dc-0577": "outcome: the approved motion only set a public hearing for December 7, 2026; the moratorium was not approved, should be other",
-      "dc-0217": "outcome: the adopted substitute motion only added NDA concerns to staff analysis and a future discussion; no NDA rule adopted, should be other",
-      "dc-0034": "counted wrong later: no vote is recorded, so not shown as adopted",
-      "dc-0139": "counted wrong later: the final minutes differ from the portal: held",
-      "dc-0176": "counted wrong later: no vote is recorded, so not shown as adopted",
-      "dc-0647": "counted wrong later: a step shown as a decision: a planning body's vote"
-    },
-    "data_sha256": "f92b1276ca0e618a4a44ea96cf21a6fe4d2e1de0643118f9c662dac030622bd5",
-    "rounds": [
-      {
-        "checked_at": "2026-12-23",
-        "seed": 418826093,
-        "rows_to_draw_from": 211,
-        "n": 60,
-        "right": 57,
-        "percent": 98.3,
-        "ci_low": 91.1,
-        "ci_high": 99.7,
-        "bar": 95,
-        "passed": true,
-        "private_names_found": 0,
-        "wrong": {
-          "dc-0388": "the row says other and the record has no action at all",
-          "dc-0277": "counted wrong later: adopted subject to a later final vote",
-          "dc-0462": "counted wrong later: a step shown as a decision: sets a hearing"
-        },
-        "data_sha256": "7a0162c621cb386821d8a72b5e8342ea2e57485cbaa9d9206774a3213071ce64"
-      },
-      {
-        "checked_at": "2026-12-23",
-        "seed": 612026123,
-        "rows_to_draw_from": 151,
-        "n": 60,
-        "right": 52,
-        "percent": 93.3,
-        "ci_low": 84.1,
-        "ci_high": 97.4,
-        "bar": 95,
-        "passed": false,
-        "private_names_found": 0,
-        "wrong": {
-          "dc-0355": "outcome: the motions that passed only extended the meeting and directed staff to analyze and return; no rule adopted, should be other",
-          "dc-0252": "outcome: the approved action only directs the Planning Commission to review the ordinance; the record says no zoning amendments are adopted, should be other",
-          "dc-0577": "outcome: the approved motion only set a public hearing for December 7, 2026; the moratorium was not approved, should be other",
-          "dc-0217": "outcome: the adopted substitute motion only added NDA concerns to staff analysis and a future discussion; no NDA rule adopted, should be other",
-          "dc-0034": "counted wrong later: no vote is recorded, so not shown as adopted",
-          "dc-0139": "counted wrong later: the final minutes differ from the portal: held",
-          "dc-0176": "counted wrong later: no vote is recorded, so not shown as adopted",
-          "dc-0647": "counted wrong later: a step shown as a decision: a planning body's vote"
-        },
-        "data_sha256": "1952ea602a21affc662c1c96af4099f11e7ea841aa9de50e144e4378f7f0eb1e"
-      }
-    ]
-  },
   "earlier": [
     {
       "checked_at": "2026-12-23",
@@ -229,1121 +157,351 @@
         "dc-0635": "approved at second reading, which the row does not say"
       },
       "data_sha256": "b0aefdcb74c9125b53677c19cb98f8572a985ec7ccd12c783f2b7894c9245041"
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 612026123,
+      "rows_to_draw_from": 151,
+      "n": 120,
+      "right": 109,
+      "percent": 90.8,
+      "ci_low": 84.3,
+      "ci_high": 94.8,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "dc-0388": "the row says other and the record has no action at all",
+        "dc-0277": "counted wrong later: adopted subject to a later final vote",
+        "dc-0462": "counted wrong later: a step shown as a decision: sets a hearing",
+        "dc-0355": "outcome: the motions that passed only extended the meeting and directed staff to analyze and return; no rule adopted, should be other",
+        "dc-0252": "outcome: the approved action only directs the Planning Commission to review the ordinance; the record says no zoning amendments are adopted, should be other",
+        "dc-0577": "outcome: the approved motion only set a public hearing for December 7, 2026; the moratorium was not approved, should be other",
+        "dc-0217": "outcome: the adopted substitute motion only added NDA concerns to staff analysis and a future discussion; no NDA rule adopted, should be other",
+        "dc-0034": "counted wrong later: no vote is recorded, so not shown as adopted",
+        "dc-0139": "counted wrong later: the final minutes differ from the portal: held",
+        "dc-0176": "counted wrong later: no vote is recorded, so not shown as adopted",
+        "dc-0647": "counted wrong later: a step shown as a decision: a planning body's vote"
+      },
+      "data_sha256": "f92b1276ca0e618a4a44ea96cf21a6fe4d2e1de0643118f9c662dac030622bd5",
+      "rounds": [
+        {
+          "checked_at": "2026-12-23",
+          "seed": 418826093,
+          "rows_to_draw_from": 211,
+          "n": 60,
+          "right": 57,
+          "percent": 98.3,
+          "ci_low": 91.1,
+          "ci_high": 99.7,
+          "bar": 95,
+          "passed": true,
+          "private_names_found": 0,
+          "wrong": {
+            "dc-0388": "the row says other and the record has no action at all",
+            "dc-0277": "counted wrong later: adopted subject to a later final vote",
+            "dc-0462": "counted wrong later: a step shown as a decision: sets a hearing"
+          },
+          "data_sha256": "7a0162c621cb386821d8a72b5e8342ea2e57485cbaa9d9206774a3213071ce64"
+        },
+        {
+          "checked_at": "2026-12-23",
+          "seed": 612026123,
+          "rows_to_draw_from": 151,
+          "n": 60,
+          "right": 52,
+          "percent": 93.3,
+          "ci_low": 84.1,
+          "ci_high": 97.4,
+          "bar": 95,
+          "passed": false,
+          "private_names_found": 0,
+          "wrong": {
+            "dc-0355": "outcome: the motions that passed only extended the meeting and directed staff to analyze and return; no rule adopted, should be other",
+            "dc-0252": "outcome: the approved action only directs the Planning Commission to review the ordinance; the record says no zoning amendments are adopted, should be other",
+            "dc-0577": "outcome: the approved motion only set a public hearing for December 7, 2026; the moratorium was not approved, should be other",
+            "dc-0217": "outcome: the adopted substitute motion only added NDA concerns to staff analysis and a future discussion; no NDA rule adopted, should be other",
+            "dc-0034": "counted wrong later: no vote is recorded, so not shown as adopted",
+            "dc-0139": "counted wrong later: the final minutes differ from the portal: held",
+            "dc-0176": "counted wrong later: no vote is recorded, so not shown as adopted",
+            "dc-0647": "counted wrong later: a step shown as a decision: a planning body's vote"
+          },
+          "data_sha256": "1952ea602a21affc662c1c96af4099f11e7ea841aa9de50e144e4378f7f0eb1e"
+        }
+      ]
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 723026124,
+      "rows_to_draw_from": 90,
+      "n": 90,
+      "right": 81,
+      "percent": 90,
+      "ci_low": 82.1,
+      "ci_high": 94.6,
+      "bar": 95,
+      "passed": false,
+      "private_names_found": 0,
+      "wrong": {
+        "dc-0003": "outcome: matter status is Consent Agenda - RS and the consent agenda passed (only AM 26-137 excepted), but the row shows no outcome",
+        "dc-0005": "date: the quoted item stands in the attached June 8, 2026 work session minutes, not shown as an item of the July 13 meeting",
+        "dc-0042": "quote: background sentence on the September 14 vote, cut without a mark before the direction to draft an ordinance; reads as if the moratorium was already set, while the item is second reading of Ordinance 26-17",
+        "dc-0295": "outcome: the vote only directed staff to negotiate and draft an agreement and return in 45 days, shown as passed",
+        "dc-0404": "outcome/kind: a carried motion for a 12-month moratorium on a discussion item is shown as a discussion that 'passed'; no ordinance was adopted by it",
+        "dc-0116": "date/kind: text is from the Oct 20 EDA minutes (a verbal update on a moratorium already enacted by the council), not a moratorium on the Nov 17 agenda",
+        "dc-0657": "outcome: the vote only directed the city manager to develop a framework within 60 days, shown as passed",
+        "dc-0081": "date/outcome: text and vote are from the July 21 minutes, and it was a plan commission vote, shown as passed on Aug 18",
+        "dc-0443": "outcome: board approved the moratorium resolution 5 to 0, a final decision, shown as other"
+      },
+      "data_sha256": "f92b1276ca0e618a4a44ea96cf21a6fe4d2e1de0643118f9c662dac030622bd5"
     }
   ],
-  "checked_ids": [
-    "dc-0001",
-    "dc-0002",
-    "dc-0004",
-    "dc-0006",
-    "dc-0010",
-    "dc-0012",
-    "dc-0013",
-    "dc-0014",
-    "dc-0016",
-    "dc-0017",
-    "dc-0018",
-    "dc-0020",
-    "dc-0022",
-    "dc-0023",
-    "dc-0024",
-    "dc-0025",
-    "dc-0026",
-    "dc-0027",
-    "dc-0030",
-    "dc-0034",
-    "dc-0035",
-    "dc-0043",
-    "dc-0045",
-    "dc-0049",
-    "dc-0050",
-    "dc-0051",
-    "dc-0056",
-    "dc-0057",
-    "dc-0058",
-    "dc-0067",
-    "dc-0068",
-    "dc-0074",
-    "dc-0078",
-    "dc-0080",
-    "dc-0082",
-    "dc-0084",
-    "dc-0092",
-    "dc-0093",
-    "dc-0094",
-    "dc-0096",
-    "dc-0099",
-    "dc-0109",
-    "dc-0115",
-    "dc-0117",
-    "dc-0119",
-    "dc-0120",
-    "dc-0122",
-    "dc-0123",
-    "dc-0124",
-    "dc-0125",
-    "dc-0126",
-    "dc-0129",
-    "dc-0134",
-    "dc-0135",
-    "dc-0137",
-    "dc-0139",
-    "dc-0140",
-    "dc-0142",
-    "dc-0144",
-    "dc-0145",
-    "dc-0148",
-    "dc-0158",
-    "dc-0159",
-    "dc-0162",
-    "dc-0170",
-    "dc-0173",
-    "dc-0176",
-    "dc-0179",
-    "dc-0181",
-    "dc-0191",
-    "dc-0196",
-    "dc-0197",
-    "dc-0198",
-    "dc-0199",
-    "dc-0200",
-    "dc-0202",
-    "dc-0210",
-    "dc-0211",
-    "dc-0212",
-    "dc-0213",
-    "dc-0214",
-    "dc-0215",
-    "dc-0216",
-    "dc-0217",
-    "dc-0218",
-    "dc-0220",
-    "dc-0222",
-    "dc-0224",
-    "dc-0226",
-    "dc-0228",
-    "dc-0229",
-    "dc-0230",
-    "dc-0231",
-    "dc-0232",
-    "dc-0233",
-    "dc-0234",
-    "dc-0235",
-    "dc-0236",
-    "dc-0239",
-    "dc-0240",
-    "dc-0241",
-    "dc-0242",
-    "dc-0243",
-    "dc-0244",
-    "dc-0245",
-    "dc-0246",
-    "dc-0247",
-    "dc-0248",
-    "dc-0249",
-    "dc-0250",
-    "dc-0251",
-    "dc-0252",
-    "dc-0255",
-    "dc-0257",
-    "dc-0259",
-    "dc-0261",
-    "dc-0263",
-    "dc-0264",
-    "dc-0265",
-    "dc-0266",
-    "dc-0267",
-    "dc-0268",
-    "dc-0269",
-    "dc-0270",
-    "dc-0271",
-    "dc-0272",
-    "dc-0273",
-    "dc-0274",
-    "dc-0275",
-    "dc-0276",
-    "dc-0277",
-    "dc-0278",
-    "dc-0279",
-    "dc-0280",
-    "dc-0281",
-    "dc-0282",
-    "dc-0283",
-    "dc-0284",
-    "dc-0286",
-    "dc-0288",
-    "dc-0289",
-    "dc-0290",
-    "dc-0292",
-    "dc-0294",
-    "dc-0296",
-    "dc-0298",
-    "dc-0300",
-    "dc-0301",
-    "dc-0302",
-    "dc-0303",
-    "dc-0304",
-    "dc-0305",
-    "dc-0307",
-    "dc-0308",
-    "dc-0309",
-    "dc-0311",
-    "dc-0312",
-    "dc-0313",
-    "dc-0314",
-    "dc-0315",
-    "dc-0316",
-    "dc-0317",
-    "dc-0318",
-    "dc-0319",
-    "dc-0321",
-    "dc-0322",
-    "dc-0323",
-    "dc-0324",
-    "dc-0325",
-    "dc-0327",
-    "dc-0329",
-    "dc-0331",
-    "dc-0333",
-    "dc-0335",
-    "dc-0337",
-    "dc-0338",
-    "dc-0339",
-    "dc-0340",
-    "dc-0341",
-    "dc-0342",
-    "dc-0343",
-    "dc-0344",
-    "dc-0345",
-    "dc-0346",
-    "dc-0347",
-    "dc-0348",
-    "dc-0349",
-    "dc-0350",
-    "dc-0351",
-    "dc-0352",
-    "dc-0353",
-    "dc-0354",
-    "dc-0355",
-    "dc-0356",
-    "dc-0357",
-    "dc-0358",
-    "dc-0359",
-    "dc-0360",
-    "dc-0361",
-    "dc-0362",
-    "dc-0364",
-    "dc-0366",
-    "dc-0368",
-    "dc-0370",
-    "dc-0372",
-    "dc-0373",
-    "dc-0374",
-    "dc-0375",
-    "dc-0376",
-    "dc-0377",
-    "dc-0378",
-    "dc-0380",
-    "dc-0381",
-    "dc-0382",
-    "dc-0383",
-    "dc-0384",
-    "dc-0385",
-    "dc-0386",
-    "dc-0387",
-    "dc-0388",
-    "dc-0389",
-    "dc-0390",
-    "dc-0391",
-    "dc-0392",
-    "dc-0393",
-    "dc-0394",
-    "dc-0395",
-    "dc-0396",
-    "dc-0397",
-    "dc-0399",
-    "dc-0401",
-    "dc-0403",
-    "dc-0405",
-    "dc-0407",
-    "dc-0409",
-    "dc-0410",
-    "dc-0411",
-    "dc-0412",
-    "dc-0413",
-    "dc-0414",
-    "dc-0415",
-    "dc-0416",
-    "dc-0417",
-    "dc-0418",
-    "dc-0419",
-    "dc-0420",
-    "dc-0421",
-    "dc-0422",
-    "dc-0423",
-    "dc-0424",
-    "dc-0425",
-    "dc-0426",
-    "dc-0427",
-    "dc-0428",
-    "dc-0429",
-    "dc-0430",
-    "dc-0431",
-    "dc-0432",
-    "dc-0433",
-    "dc-0434",
-    "dc-0436",
-    "dc-0438",
-    "dc-0440",
-    "dc-0442",
-    "dc-0444",
-    "dc-0445",
-    "dc-0446",
-    "dc-0447",
-    "dc-0448",
-    "dc-0449",
-    "dc-0450",
-    "dc-0451",
-    "dc-0452",
-    "dc-0453",
-    "dc-0454",
-    "dc-0455",
-    "dc-0456",
-    "dc-0457",
-    "dc-0458",
-    "dc-0459",
-    "dc-0460",
-    "dc-0461",
-    "dc-0462",
-    "dc-0463",
-    "dc-0464",
-    "dc-0465",
-    "dc-0466",
-    "dc-0467",
-    "dc-0468",
-    "dc-0469",
-    "dc-0471",
-    "dc-0473",
-    "dc-0475",
-    "dc-0477",
-    "dc-0479",
-    "dc-0481",
-    "dc-0482",
-    "dc-0483",
-    "dc-0484",
-    "dc-0485",
-    "dc-0486",
-    "dc-0487",
-    "dc-0488",
-    "dc-0489",
-    "dc-0490",
-    "dc-0491",
-    "dc-0492",
-    "dc-0493",
-    "dc-0494",
-    "dc-0495",
-    "dc-0496",
-    "dc-0497",
-    "dc-0498",
-    "dc-0499",
-    "dc-0500",
-    "dc-0501",
-    "dc-0502",
-    "dc-0503",
-    "dc-0504",
-    "dc-0505",
-    "dc-0506",
-    "dc-0508",
-    "dc-0510",
-    "dc-0512",
-    "dc-0514",
-    "dc-0516",
-    "dc-0517",
-    "dc-0518",
-    "dc-0519",
-    "dc-0520",
-    "dc-0521",
-    "dc-0522",
-    "dc-0523",
-    "dc-0524",
-    "dc-0525",
-    "dc-0526",
-    "dc-0527",
-    "dc-0528",
-    "dc-0529",
-    "dc-0530",
-    "dc-0531",
-    "dc-0532",
-    "dc-0533",
-    "dc-0534",
-    "dc-0535",
-    "dc-0536",
-    "dc-0537",
-    "dc-0538",
-    "dc-0539",
-    "dc-0540",
-    "dc-0541",
-    "dc-0543",
-    "dc-0545",
-    "dc-0547",
-    "dc-0549",
-    "dc-0551",
-    "dc-0553",
-    "dc-0554",
-    "dc-0555",
-    "dc-0557",
-    "dc-0558",
-    "dc-0559",
-    "dc-0560",
-    "dc-0561",
-    "dc-0562",
-    "dc-0563",
-    "dc-0564",
-    "dc-0565",
-    "dc-0566",
-    "dc-0567",
-    "dc-0568",
-    "dc-0569",
-    "dc-0570",
-    "dc-0571",
-    "dc-0572",
-    "dc-0573",
-    "dc-0574",
-    "dc-0575",
-    "dc-0576",
-    "dc-0577",
-    "dc-0578",
-    "dc-0580",
-    "dc-0582",
-    "dc-0584",
-    "dc-0586",
-    "dc-0588",
-    "dc-0589",
-    "dc-0590",
-    "dc-0591",
-    "dc-0592",
-    "dc-0593",
-    "dc-0594",
-    "dc-0595",
-    "dc-0596",
-    "dc-0597",
-    "dc-0598",
-    "dc-0599",
-    "dc-0600",
-    "dc-0601",
-    "dc-0602",
-    "dc-0603",
-    "dc-0604",
-    "dc-0605",
-    "dc-0606",
-    "dc-0607",
-    "dc-0608",
-    "dc-0609",
-    "dc-0610",
-    "dc-0611",
-    "dc-0612",
-    "dc-0613",
-    "dc-0614",
-    "dc-0615",
-    "dc-0617",
-    "dc-0619",
-    "dc-0621",
-    "dc-0623",
-    "dc-0625",
-    "dc-0626",
-    "dc-0627",
-    "dc-0628",
-    "dc-0629",
-    "dc-0630",
-    "dc-0631",
-    "dc-0632",
-    "dc-0633",
-    "dc-0634",
-    "dc-0635",
-    "dc-0636",
-    "dc-0637",
-    "dc-0638",
-    "dc-0639",
-    "dc-0640",
-    "dc-0641",
-    "dc-0642",
-    "dc-0643",
-    "dc-0644",
-    "dc-0645",
-    "dc-0646",
-    "dc-0647",
-    "dc-0648",
-    "dc-0649",
-    "dc-0650",
-    "dc-0652",
-    "dc-0654",
-    "dc-0656",
-    "dc-0658",
-    "dc-0660",
-    "dc-0661",
-    "dc-0662",
-    "dc-0663",
-    "dc-0664",
-    "dc-0665",
-    "dc-0666",
-    "dc-0667",
-    "dc-0668",
-    "dc-0669",
-    "dc-0670",
-    "dc-0671",
-    "dc-0672",
-    "dc-0673",
-    "dc-0674",
-    "dc-0675",
-    "dc-0676",
-    "dc-0677",
-    "dc-0678",
-    "dc-0679",
-    "dc-0680",
-    "dc-0681",
-    "dc-0682",
-    "dc-0683",
-    "dc-0684",
-    "dc-0685",
-    "dc-0686",
-    "dc-0687",
-    "dc-0689",
-    "dc-0693",
-    "dc-0695",
-    "dc-0699",
-    "dc-0700",
-    "dc-0701",
-    "dc-0702",
-    "dc-0703",
-    "dc-0704",
-    "dc-0705",
-    "dc-0706",
-    "dc-0707",
-    "dc-0708",
-    "dc-0709",
-    "dc-0710",
-    "dc-0711",
-    "dc-0712",
-    "dc-0713",
-    "dc-0714",
-    "dc-0715",
-    "dc-0716",
-    "dc-0717",
-    "dc-0718",
-    "dc-0719",
-    "dc-0720",
-    "dc-0721",
-    "dc-0722",
-    "dc-0724",
-    "dc-0726",
-    "dc-0728",
-    "dc-0730",
-    "dc-0732",
-    "dc-0733",
-    "dc-0734",
-    "dc-0735",
-    "dc-0736",
-    "dc-0737",
-    "dc-0738",
-    "dc-0739",
-    "dc-0740",
-    "dc-0741",
-    "dc-0742",
-    "dc-0743",
-    "dc-0744",
-    "dc-0745",
-    "dc-0746",
-    "dc-0747",
-    "dc-0748",
-    "dc-0749",
-    "dc-0750",
-    "dc-0751",
-    "dc-0752",
-    "dc-0753",
-    "dc-0754",
-    "dc-0755",
-    "dc-0756",
-    "dc-0757",
-    "dc-0758",
-    "dc-0759",
-    "dc-0761",
-    "dc-0782",
-    "dc-0783",
-    "dc-0784",
-    "dc-0785",
-    "dc-0786"
-  ],
-  "corrected": {
+  "full_read": {
     "on": "2026-12-23",
-    "from_sha256": "7a0162c621cb386821d8a72b5e8342ea2e57485cbaa9d9206774a3213071ce64",
-    "to_sha256": "1952ea602a21affc662c1c96af4099f11e7ea841aa9de50e144e4378f7f0eb1e",
-    "rows": [
+    "read": 628,
+    "wrong": 59,
+    "earlier": [
       {
-        "row": "dc-0365",
-        "why": "approved a direction to staff to return with an ordinance; it was shown as passed",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "approved the Consent Calendar"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "approved the Consent Calendar (a direction to staff)"
-        }
+        "seed": 512340987,
+        "n": 60,
+        "right": 58
       },
       {
-        "row": "dc-0388",
-        "why": "the record has no action; it was shown as other",
-        "was": {
-          "outcome": "other",
-          "outcome_basis": "platform"
-        },
-        "now": {
-          "outcome": null,
-          "outcome_basis": null
-        }
+        "seed": 201223417,
+        "n": 60,
+        "right": 53
       },
       {
-        "row": "dc-0389",
-        "why": "the record has no action; it was shown as other",
-        "was": {
-          "outcome": "other",
-          "outcome_basis": "platform"
-        },
-        "now": {
-          "outcome": null,
-          "outcome_basis": null
-        }
+        "seed": 610384127,
+        "n": 60,
+        "right": 56
       },
       {
-        "row": "dc-0391",
-        "why": "the record has no action; it was shown as other",
-        "was": {
-          "outcome": "other",
-          "outcome_basis": "platform"
-        },
-        "now": {
-          "outcome": null,
-          "outcome_basis": null
-        }
+        "seed": 154728391,
+        "n": 60,
+        "right": 56
       },
       {
-        "row": "dc-0597",
-        "why": "the record has no action; it was shown as other",
-        "was": {
-          "outcome": "other",
-          "outcome_basis": "platform"
-        },
-        "now": {
-          "outcome": null,
-          "outcome_basis": null
-        }
+        "seed": 165928374,
+        "n": 60,
+        "right": 56
+      },
+      {
+        "seed": 271620413,
+        "n": 60,
+        "right": 57
+      },
+      {
+        "seed": 733190257,
+        "n": 60,
+        "right": 56
+      },
+      {
+        "seed": 612026123,
+        "n": 120,
+        "right": 109
+      },
+      {
+        "seed": 723026124,
+        "n": 90,
+        "right": 81
       }
     ]
   },
+  "accuracy": {
+    "checked_at": "2026-12-23",
+    "seed": 831026125,
+    "rows_to_draw_from": 625,
+    "n": 120,
+    "right": 116,
+    "percent": 96.7,
+    "ci_low": 91.7,
+    "ci_high": 98.7,
+    "bar": 95,
+    "passed": true,
+    "private_names_found": 0,
+    "wrong": {
+      "dc-0445": "the note says 'motions that included a moratorium failed', but only one failed motion mentions a moratorium (2 to 5); the other two failed motions are '6 month timeline' and 'Forward this to PZ for amendment'",
+      "dc-0050": "the record text in the packet only shows the second reading being added to the agenda as item 9b; no vote on 9b is shown, and the 'Motion carried unanimously' lines in it are about proclamations, so 'adopted' and 'passed' are not supported by what is shown",
+      "dc-0451": "Only the motion to waive the second and third readings failed (4 yes, 3 no). The heading above it shows a motion to adopt on the same ordinance passed, so 'failed' beside 'approve' reads as if the moratorium was turned down.",
+      "dc-0346": "The item adopted is a City Resolution; the record lists only piece 1, adopting the written report required after the 45-day moratorium. Nothing in the record shows this item extended the moratorium."
+    },
+    "data_sha256": "11f31d1c2232078bcb75d46180c649b02c162a2077ae48d0878d4541d3ad4408"
+  },
+  "checked_ids": [
+    "dc-0011",
+    "dc-0013",
+    "dc-0017",
+    "dc-0046",
+    "dc-0050",
+    "dc-0056",
+    "dc-0058",
+    "dc-0081",
+    "dc-0093",
+    "dc-0120",
+    "dc-0122",
+    "dc-0124",
+    "dc-0126",
+    "dc-0159",
+    "dc-0196",
+    "dc-0198",
+    "dc-0200",
+    "dc-0202",
+    "dc-0225",
+    "dc-0227",
+    "dc-0229",
+    "dc-0231",
+    "dc-0233",
+    "dc-0235",
+    "dc-0262",
+    "dc-0264",
+    "dc-0266",
+    "dc-0268",
+    "dc-0270",
+    "dc-0272",
+    "dc-0274",
+    "dc-0297",
+    "dc-0299",
+    "dc-0301",
+    "dc-0303",
+    "dc-0305",
+    "dc-0307",
+    "dc-0309",
+    "dc-0334",
+    "dc-0336",
+    "dc-0338",
+    "dc-0340",
+    "dc-0342",
+    "dc-0344",
+    "dc-0346",
+    "dc-0369",
+    "dc-0371",
+    "dc-0373",
+    "dc-0375",
+    "dc-0377",
+    "dc-0381",
+    "dc-0383",
+    "dc-0406",
+    "dc-0408",
+    "dc-0410",
+    "dc-0412",
+    "dc-0414",
+    "dc-0416",
+    "dc-0418",
+    "dc-0441",
+    "dc-0443",
+    "dc-0445",
+    "dc-0447",
+    "dc-0449",
+    "dc-0451",
+    "dc-0453",
+    "dc-0455",
+    "dc-0478",
+    "dc-0480",
+    "dc-0482",
+    "dc-0484",
+    "dc-0486",
+    "dc-0488",
+    "dc-0490",
+    "dc-0515",
+    "dc-0517",
+    "dc-0519",
+    "dc-0521",
+    "dc-0523",
+    "dc-0525",
+    "dc-0527",
+    "dc-0550",
+    "dc-0552",
+    "dc-0554",
+    "dc-0558",
+    "dc-0560",
+    "dc-0562",
+    "dc-0587",
+    "dc-0589",
+    "dc-0591",
+    "dc-0593",
+    "dc-0595",
+    "dc-0597",
+    "dc-0599",
+    "dc-0622",
+    "dc-0624",
+    "dc-0626",
+    "dc-0628",
+    "dc-0630",
+    "dc-0632",
+    "dc-0634",
+    "dc-0659",
+    "dc-0661",
+    "dc-0663",
+    "dc-0665",
+    "dc-0667",
+    "dc-0669",
+    "dc-0671",
+    "dc-0694",
+    "dc-0700",
+    "dc-0702",
+    "dc-0704",
+    "dc-0706",
+    "dc-0731",
+    "dc-0733",
+    "dc-0735",
+    "dc-0737",
+    "dc-0739",
+    "dc-0741",
+    "dc-0743"
+  ],
   "corrected_after": {
     "on": "2026-12-23",
-    "from_sha256": "1952ea602a21affc662c1c96af4099f11e7ea841aa9de50e144e4378f7f0eb1e",
-    "to_sha256": "f92b1276ca0e618a4a44ea96cf21a6fe4d2e1de0643118f9c662dac030622bd5",
-    "right_before": 115,
+    "from_sha256": "e728bc0971948ddc0cef3fb74433c1b72121d37a4d94ba5da07ed48f1a836ce9",
+    "to_sha256": "11f31d1c2232078bcb75d46180c649b02c162a2077ae48d0878d4541d3ad4408",
+    "right_before": 116,
     "rows": [
       {
-        "row": "dc-0011",
-        "why": "a step shown as a decision: a planning body's vote",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "APPROVED"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "APPROVED (a planning body's vote)"
-        }
-      },
-      {
-        "row": "dc-0034",
-        "why": "no vote is recorded, so not shown as adopted",
+        "row": "dc-0346",
+        "why": "the record shows only the report adopted, not an extension",
         "was": {
           "category": "moratorium_adopted",
           "title": "Moratorium adopted or extended"
         },
         "now": {
-          "category": "moratorium_proposed",
-          "title": "Moratorium on the agenda"
+          "category": "discussed",
+          "title": "Study, statement, committee or discussion"
         }
       },
       {
-        "row": "dc-0044",
-        "why": "a step shown as a decision: a direction to staff",
+        "row": "dc-0445",
+        "why": "only one of the failed motions included a moratorium",
         "was": {
-          "outcome": "passed",
-          "outcome_text": "approved"
+          "outcome_text": "Staff to work with Chamber to establish DA (passed; motions that included a moratorium failed)"
+        },
+        "now": {
+          "outcome_text": "Staff to work with Chamber to establish DA (passed 6 to 1; a motion that included a moratorium failed 2 to 5)"
+        }
+      },
+      {
+        "row": "dc-0451",
+        "why": "only the motion to waive two readings failed",
+        "was": {
+          "outcome": "failed",
+          "outcome_text": "approve"
         },
         "now": {
           "outcome": "other",
-          "outcome_text": "approved (a direction to staff)"
+          "outcome_text": "approve (a motion to waive the second and third readings); motion failed; vote 4 to 3"
         }
       },
       {
-        "row": "dc-0045",
-        "why": "no vote is recorded, so not shown as adopted",
+        "row": "dc-0674",
+        "why": "the record says that no action was taken",
         "was": {
-          "category": "moratorium_adopted",
-          "title": "Moratorium adopted or extended"
-        },
-        "now": {
-          "category": "moratorium_proposed",
-          "title": "Moratorium on the agenda"
-        }
-      },
-      {
-        "row": "dc-0116",
-        "why": "no vote is recorded, so not shown as adopted",
-        "was": {
-          "category": "moratorium_adopted",
-          "title": "Moratorium adopted or extended"
-        },
-        "now": {
-          "category": "moratorium_proposed",
-          "title": "Moratorium on the agenda"
-        }
-      },
-      {
-        "row": "dc-0120",
-        "why": "a step shown as a decision: a planning body's vote",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Approved a Motion"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Approved a Motion (a planning body's vote)"
-        }
-      },
-      {
-        "row": "dc-0139",
-        "why": "the final minutes differ from the portal: held",
-        "was": {
-          "category": "moratorium_proposed",
-          "title": "Moratorium on the agenda",
           "outcome": null,
-          "outcome_basis": null,
-          "quote": "... Add Chapter 17 of the Town Code of the Town of Brookhaven Entitled “Moratorium” and Creating a New Article I entitled “Data Centers” ...",
-          "source_url": "https://brookhavenny.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=8380,plainText=false)",
-          "sha256": "c9ab50a2b6d0b66f79b695cd16d03eacf7cd1254d667660260c5c5ce9ed50a5b",
-          "status": "shown",
-          "hold_reason": null
-        },
-        "now": {
-          "category": "moratorium_adopted",
-          "title": "Moratorium adopted or extended",
-          "outcome": "passed",
-          "outcome_basis": "document",
-          "quote": null,
-          "source_url": "https://brookhavenny.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=8379,plainText=false)",
-          "sha256": "395cdd2ca27559471e1f8f83c90b93b6824cb3afbc048fd12fe1e51e6da3ee91",
-          "status": "held",
-          "hold_reason": "minutes_differ"
-        }
-      },
-      {
-        "row": "dc-0176",
-        "why": "no vote is recorded, so not shown as adopted",
-        "was": {
-          "category": "moratorium_adopted",
-          "title": "Moratorium adopted or extended"
-        },
-        "now": {
-          "category": "moratorium_proposed",
-          "title": "Moratorium on the agenda"
-        }
-      },
-      {
-        "row": "dc-0217",
-        "why": "a step shown as a decision: adds confidentiality concerns to staff's study",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Adopted"
+          "outcome_text": null,
+          "outcome_basis": null
         },
         "now": {
           "outcome": "other",
-          "outcome_text": "Adopted (adds confidentiality concerns to staff's study)"
-        }
-      },
-      {
-        "row": "dc-0221",
-        "why": "a step shown as a decision: a direction to staff",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "adopted"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "adopted, with the words on a potential ban taken out (a direction to staff)"
-        }
-      },
-      {
-        "row": "dc-0231",
-        "why": "a step shown as a decision: a direction to staff",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Adopted"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Adopted (a direction to staff)"
-        }
-      },
-      {
-        "row": "dc-0252",
-        "why": "a step shown as a decision: asks the Planning Commission to review the ordinance",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "APPROVE"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "APPROVE (asks the Planning Commission to review the ordinance)"
-        }
-      },
-      {
-        "row": "dc-0277",
-        "why": "adopted subject to a later final vote",
-        "was": {
-          "category": "moratorium_adopted",
-          "title": "Moratorium adopted or extended",
-          "outcome": "passed",
-          "outcome_text": "Adopt Subject to Suffolk County Planning"
-        },
-        "now": {
-          "category": "moratorium_proposed",
-          "title": "Moratorium on the agenda",
-          "outcome": "other",
-          "outcome_text": "Adopt Subject to Suffolk County Planning (the final vote came on August 13, 2026)"
-        }
-      },
-      {
-        "row": "dc-0302",
-        "why": "a step shown as a decision: a planning body's vote",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "approved with conditions"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "approved with conditions (a planning body's vote)"
-        }
-      },
-      {
-        "row": "dc-0304",
-        "why": "a step shown as a decision: a direction to staff to give notice and report back",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "approved"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "approved (a direction to staff to give notice and report back)"
-        }
-      },
-      {
-        "row": "dc-0315",
-        "why": "a step shown as a decision: a committee's vote",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "adopt the Data Center Definitions for City of Cle Elum Municipal Code as a working document"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "adopt the Data Center Definitions for City of Cle Elum Municipal Code as a working document (a committee's vote)"
-        }
-      },
-      {
-        "row": "dc-0342",
-        "why": "a step shown as a decision: starts the process",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "ADOPTED"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "ADOPTED (starts the process)"
-        }
-      },
-      {
-        "row": "dc-0355",
-        "why": "a step shown as a decision: a step, not a decision",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Adopted"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Adopted (a step, not a decision)"
-        }
-      },
-      {
-        "row": "dc-0360",
-        "why": "a step shown as a decision: about a future agenda",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Adopted"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Adopted (about a future agenda)"
-        }
-      },
-      {
-        "row": "dc-0403",
-        "why": "a step shown as a decision: a discussion",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Approve"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Approve (a discussion)"
-        }
-      },
-      {
-        "row": "dc-0415",
-        "why": "a step shown as a decision: sets a hearing",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "This item was approved in the Consent Section"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "This item was approved in the Consent Section (sets a hearing)"
-        }
-      },
-      {
-        "row": "dc-0448",
-        "why": "a step shown as a decision: sets a hearing",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "approve"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "approve (sets a hearing)"
-        }
-      },
-      {
-        "row": "dc-0462",
-        "why": "a step shown as a decision: sets a hearing",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "approve"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "approve (sets a hearing)"
-        }
-      },
-      {
-        "row": "dc-0470",
-        "why": "the final minutes differ from the portal: held",
-        "was": {
-          "quote": "A Resolution Establishing a Temporary Moratorium on the Acceptance of New Applications to Rezone Property to the EU-3 Large-Scale Data Center District",
-          "status": "shown",
-          "hold_reason": null
-        },
-        "now": {
-          "quote": null,
-          "status": "held",
-          "hold_reason": "minutes_differ"
-        }
-      },
-      {
-        "row": "dc-0483",
-        "why": "a step shown as a decision: a direction to staff",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Adopted"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Adopted (a direction to staff)"
-        }
-      },
-      {
-        "row": "dc-0552",
-        "why": "a step shown as a decision: a planning body's vote",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "approve"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "approve (a planning body's vote)"
-        }
-      },
-      {
-        "row": "dc-0570",
-        "why": "a step shown as a decision: sets a hearing",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "approve"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "approve (sets a hearing)"
-        }
-      },
-      {
-        "row": "dc-0577",
-        "why": "a step shown as a decision: sets a hearing",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "approved"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "approved (sets a hearing)"
-        }
-      },
-      {
-        "row": "dc-0632",
-        "why": "a step shown as a decision: a discussion",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Approve"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Approve (a discussion)"
-        }
-      },
-      {
-        "row": "dc-0633",
-        "why": "a step shown as a decision: a discussion",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Approve"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Approve (a discussion)"
-        }
-      },
-      {
-        "row": "dc-0647",
-        "why": "a step shown as a decision: a planning body's vote",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Approved"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Approved (a planning body's vote)"
-        }
-      },
-      {
-        "row": "dc-0677",
-        "why": "a step shown as a decision: a recommendation",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "approved"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "approved (a recommendation)"
-        }
-      },
-      {
-        "row": "dc-0681",
-        "why": "a step shown as a decision: a planning body's vote",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "approved"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "approved (a planning body's vote)"
-        }
-      },
-      {
-        "row": "dc-0690",
-        "why": "a step shown as a decision: sets a hearing",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "PASSED"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "PASSED (sets a hearing)"
-        }
-      },
-      {
-        "row": "dc-0718",
-        "why": "a step shown as a decision: a committee's vote",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "adopt the 75-term Data Center Glossary as a working document"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "adopt the 75-term Data Center Glossary as a working document (a committee's vote)"
-        }
-      },
-      {
-        "row": "dc-0728",
-        "why": "a step shown as a decision: a planning body's vote",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Approve"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Approve (a planning body's vote)"
-        }
-      },
-      {
-        "row": "dc-0731",
-        "why": "a step shown as a decision: a planning body's vote",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Approve"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Approve (a planning body's vote)"
-        }
-      },
-      {
-        "row": "dc-0741",
-        "why": "a step shown as a decision: sets a hearing",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Approved"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Approved (sets a hearing)"
-        }
-      },
-      {
-        "row": "dc-0742",
-        "why": "a step shown as a decision: a planning body's vote",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Approved"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Approved (a planning body's vote)"
-        }
-      },
-      {
-        "row": "dc-0782",
-        "why": "a step shown as a decision: sets a hearing",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "PASSED"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "PASSED (sets a hearing)"
+          "outcome_text": "No action was taken (staff was asked to draft a resolution)",
+          "outcome_basis": "platform"
         }
       }
     ]

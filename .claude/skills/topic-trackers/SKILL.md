@@ -49,7 +49,17 @@ changed is asked again.
    known wrong rows one by one, record them and the next seed with `$T correct` **before** drawing,
    then `sample` and `tally --confirms`. Both rounds together must reach 95% of 120. One draw only:
    a miss goes back to the chief. One round of 120, or of every row not read before, also stands alone. Packets for the readers must carry the parent's consent-agenda vote.
-7. `$T probe` and `$T missed` estimate what the search did not find.
+7. **Sampling keeps finding new causes? Read the whole topic.** Every shown row is read once
+   against its stored record by AI readers (packets of about 70, one reader each), and every wrong
+   row is corrected or held. Then `$T fullread --read N --wrong M --on DAY` ends the old rounds, `$T sample --n 120` draws
+   from all rows, and **different** readers who see only the row and its record check it: 95% or the
+   topic stays off, one check only. Mend what it finds with `correct --after`. On 2026-12-23 the
+   first reading found 8 to 14% of rows wrong after many rounds of 60; the four checks after it gave
+   115 to 117 of 120.
+8. The readers need the whole context in the packet: every motion on the item with its vote, the
+   heading and its vote, the consent agenda's motions, the action's running text. A doubt about the
+   packet is a wrong verdict, so a thin packet costs rows.
+9. `$T probe` and `$T missed` estimate what the search did not find.
 
 ## Outcomes
 
@@ -58,6 +68,15 @@ changed is asked again.
 decided it. A result that stands only in running text goes into the topic's `read_outcomes`, by row id, with `on`, the date of the meeting it was read from: a later meeting
 replaces it. An entry can also mend one `detail` (null takes it away) or `hold` the row. "(first reading)", "(sets a hearing)", "(a committee's vote)", "(a direction to staff)", "; motion failed" and "; vote 7 to 0" are
 the script's own notes. A document often reprints an earlier meeting's minutes: use that date.
+An entry can also change the `category` (the title follows) or the `quote`, which must stand in the
+stored copy and fit 300 characters.
+
+An item on a consent agenda that passed reads "approved with the consent agenda"; when the record
+speaks of an item taken off and does not say which, "no result recorded for this item; it was on the
+consent agenda". Causes the readers found most, to look for first: "No action was taken" only in the running text,
+a section heading's vote, second readings, a development authority's or zone board's vote on a plan
+that the council decides, acknowledgements, a motion worded in the negative, a recipient cut from
+the wrong words, a quote that starts inside a company's name.
 
 ## Names
 

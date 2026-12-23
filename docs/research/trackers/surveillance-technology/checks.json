@@ -17,64 +17,6 @@
     ],
     "items_shown": 693
   },
-  "accuracy": {
-    "checked_at": "2026-12-23",
-    "seed": 612026123,
-    "rows_to_draw_from": 130,
-    "n": 120,
-    "right": 116,
-    "percent": 96.7,
-    "ci_low": 91.7,
-    "ci_high": 98.7,
-    "bar": 95,
-    "passed": true,
-    "private_names_found": 0,
-    "wrong": {
-      "st-0271": "an agreement with a company, filed as one with another agency",
-      "st-0203": "kind: ordinance authorizes applying for a state DOT permit for red-light cameras with plate reading; not a contract or purchase",
-      "st-0388": "outcome: deciding motion was to note and file the informational report and direct staff to return within 6 months; should be other, not passed",
-      "st-0563": "counted wrong later: a reader called the vote not recorded; the consent agenda that held it passed 8 to 0, so the row stands, but we count it as wrong"
-    },
-    "data_sha256": "65dfb14af9c33c2c2103fc77f9093015e327e291556b3a4fd88285d1e2715783",
-    "rounds": [
-      {
-        "checked_at": "2026-12-23",
-        "seed": 905513377,
-        "rows_to_draw_from": 190,
-        "n": 60,
-        "right": 59,
-        "percent": 98.3,
-        "ci_low": 91.1,
-        "ci_high": 99.7,
-        "bar": 95,
-        "passed": true,
-        "private_names_found": 0,
-        "wrong": {
-          "st-0271": "an agreement with a company, filed as one with another agency"
-        },
-        "data_sha256": "995204fbb3eec5009493efdf34d79141192a37194625318158c94d9cbfff1874"
-      },
-      {
-        "checked_at": "2026-12-23",
-        "seed": 612026123,
-        "rows_to_draw_from": 130,
-        "n": 60,
-        "right": 57,
-        "percent": 96.7,
-        "ci_low": 88.6,
-        "ci_high": 99.1,
-        "bar": 95,
-        "passed": true,
-        "private_names_found": 0,
-        "wrong": {
-          "st-0203": "kind: ordinance authorizes applying for a state DOT permit for red-light cameras with plate reading; not a contract or purchase",
-          "st-0388": "outcome: deciding motion was to note and file the informational report and direct staff to return within 6 months; should be other, not passed",
-          "st-0563": "counted wrong later: a reader called the vote not recorded; the consent agenda that held it passed 8 to 0, so the row stands, but we count it as wrong"
-        },
-        "data_sha256": "c6bf46ed098b84c0fbc10790055feb8acb741636b52586d1a3d89a156b4671f6"
-      }
-    ]
-  },
   "earlier": [
     {
       "checked_at": "2026-12-23",
@@ -182,450 +124,337 @@
         "st-0695": "an agreement with a company, filed as one with another agency"
       },
       "data_sha256": "4fa4ff4df0f3f3467c5d2163850831b987da7b5cd4f88d53d896a856a0fd9500"
+    },
+    {
+      "checked_at": "2026-12-23",
+      "seed": 612026123,
+      "rows_to_draw_from": 130,
+      "n": 120,
+      "right": 116,
+      "percent": 96.7,
+      "ci_low": 91.7,
+      "ci_high": 98.7,
+      "bar": 95,
+      "passed": true,
+      "private_names_found": 0,
+      "wrong": {
+        "st-0271": "an agreement with a company, filed as one with another agency",
+        "st-0203": "kind: ordinance authorizes applying for a state DOT permit for red-light cameras with plate reading; not a contract or purchase",
+        "st-0388": "outcome: deciding motion was to note and file the informational report and direct staff to return within 6 months; should be other, not passed",
+        "st-0563": "counted wrong later: a reader called the vote not recorded; the consent agenda that held it passed 8 to 0, so the row stands, but we count it as wrong"
+      },
+      "data_sha256": "65dfb14af9c33c2c2103fc77f9093015e327e291556b3a4fd88285d1e2715783",
+      "rounds": [
+        {
+          "checked_at": "2026-12-23",
+          "seed": 905513377,
+          "rows_to_draw_from": 190,
+          "n": 60,
+          "right": 59,
+          "percent": 98.3,
+          "ci_low": 91.1,
+          "ci_high": 99.7,
+          "bar": 95,
+          "passed": true,
+          "private_names_found": 0,
+          "wrong": {
+            "st-0271": "an agreement with a company, filed as one with another agency"
+          },
+          "data_sha256": "995204fbb3eec5009493efdf34d79141192a37194625318158c94d9cbfff1874"
+        },
+        {
+          "checked_at": "2026-12-23",
+          "seed": 612026123,
+          "rows_to_draw_from": 130,
+          "n": 60,
+          "right": 57,
+          "percent": 96.7,
+          "ci_low": 88.6,
+          "ci_high": 99.1,
+          "bar": 95,
+          "passed": true,
+          "private_names_found": 0,
+          "wrong": {
+            "st-0203": "kind: ordinance authorizes applying for a state DOT permit for red-light cameras with plate reading; not a contract or purchase",
+            "st-0388": "outcome: deciding motion was to note and file the informational report and direct staff to return within 6 months; should be other, not passed",
+            "st-0563": "counted wrong later: a reader called the vote not recorded; the consent agenda that held it passed 8 to 0, so the row stands, but we count it as wrong"
+          },
+          "data_sha256": "c6bf46ed098b84c0fbc10790055feb8acb741636b52586d1a3d89a156b4671f6"
+        }
+      ]
+    },
+    {
+      "seed": 612026123,
+      "n": 120,
+      "right": 113
     }
   ],
+  "full_read": {
+    "on": "2026-12-23",
+    "read": 481,
+    "wrong": 36,
+    "earlier": [
+      {
+        "seed": 845671320,
+        "n": 60,
+        "right": 50
+      },
+      {
+        "seed": 504253720,
+        "n": 60,
+        "right": 56
+      },
+      {
+        "seed": 943617451,
+        "n": 60,
+        "right": 58
+      },
+      {
+        "seed": 487051624,
+        "n": 60,
+        "right": 54
+      },
+      {
+        "seed": 498161032,
+        "n": 60,
+        "right": 55
+      },
+      {
+        "seed": 612026123,
+        "n": 120,
+        "right": 116
+      },
+      {
+        "seed": 612026123,
+        "n": 120,
+        "right": 113
+      }
+    ]
+  },
+  "accuracy": {
+    "checked_at": "2026-12-23",
+    "seed": 831026125,
+    "rows_to_draw_from": 478,
+    "n": 120,
+    "right": 115,
+    "percent": 95.8,
+    "ci_low": 90.6,
+    "ci_high": 98.2,
+    "bar": 95,
+    "passed": true,
+    "private_names_found": 0,
+    "wrong": {
+      "st-0369": "The consent calendar was adopted at this meeting, the item was on it (status Consent Agenda) and nothing shows it was taken off; the row says no result is recorded.",
+      "st-0046": "The item is the committee's Old Business discussion, not shown to stand on a consent agenda; only the portal's matter type says 'Consent Item'. No action is recorded.",
+      "st-0735": "The council decided the matter: the motion not to support the renewal has 3 yes and 2 no votes, so the renewal was turned down; 'other' presents it as unsettled.",
+      "st-0025": "The consent note is not supported: the item stands under Rules Committee Reviews, Recommendations and Approvals, the section after the Consent Calendar; no result is recorded",
+      "st-0278": "The record names Vigilant Solutions, LLC as the company; it never names Motorola Solutions"
+    },
+    "data_sha256": "96cb6145b2711ad25f707563eafafc68d129b252e8d29d43dc965a628600d3f6"
+  },
   "checked_ids": [
-    "st-0004",
-    "st-0005",
-    "st-0006",
-    "st-0007",
-    "st-0008",
     "st-0009",
-    "st-0010",
     "st-0011",
-    "st-0012",
-    "st-0014",
     "st-0015",
-    "st-0016",
     "st-0017",
     "st-0019",
-    "st-0020",
-    "st-0022",
-    "st-0024",
     "st-0025",
-    "st-0026",
-    "st-0027",
-    "st-0028",
-    "st-0029",
-    "st-0031",
-    "st-0033",
-    "st-0035",
-    "st-0037",
-    "st-0042",
-    "st-0043",
-    "st-0044",
-    "st-0045",
     "st-0046",
-    "st-0047",
     "st-0048",
-    "st-0049",
     "st-0050",
-    "st-0051",
     "st-0052",
-    "st-0053",
     "st-0054",
-    "st-0055",
     "st-0056",
-    "st-0057",
     "st-0058",
-    "st-0059",
     "st-0060",
-    "st-0064",
-    "st-0066",
-    "st-0068",
-    "st-0070",
-    "st-0072",
-    "st-0074",
-    "st-0076",
-    "st-0077",
-    "st-0078",
-    "st-0079",
-    "st-0080",
     "st-0081",
-    "st-0082",
     "st-0083",
-    "st-0084",
     "st-0085",
-    "st-0086",
     "st-0087",
-    "st-0088",
     "st-0089",
-    "st-0119",
-    "st-0123",
-    "st-0125",
     "st-0126",
-    "st-0127",
-    "st-0129",
     "st-0130",
-    "st-0131",
-    "st-0133",
-    "st-0134",
-    "st-0135",
-    "st-0136",
-    "st-0138",
-    "st-0140",
-    "st-0144",
-    "st-0148",
-    "st-0149",
-    "st-0152",
-    "st-0153",
     "st-0155",
-    "st-0156",
-    "st-0158",
-    "st-0162",
     "st-0163",
-    "st-0164",
     "st-0167",
-    "st-0168",
     "st-0169",
-    "st-0170",
-    "st-0173",
-    "st-0177",
-    "st-0179",
-    "st-0181",
-    "st-0187",
     "st-0190",
-    "st-0191",
-    "st-0193",
-    "st-0197",
     "st-0198",
-    "st-0199",
     "st-0200",
-    "st-0201",
     "st-0202",
-    "st-0203",
     "st-0204",
-    "st-0208",
-    "st-0209",
-    "st-0210",
-    "st-0214",
-    "st-0222",
-    "st-0223",
-    "st-0227",
     "st-0231",
-    "st-0232",
-    "st-0234",
     "st-0237",
-    "st-0245",
-    "st-0247",
-    "st-0249",
-    "st-0253",
-    "st-0255",
-    "st-0257",
-    "st-0259",
-    "st-0260",
-    "st-0261",
     "st-0262",
-    "st-0265",
     "st-0266",
-    "st-0267",
     "st-0268",
-    "st-0271",
     "st-0272",
-    "st-0273",
     "st-0274",
-    "st-0275",
     "st-0276",
     "st-0278",
-    "st-0279",
-    "st-0280",
-    "st-0281",
-    "st-0282",
-    "st-0284",
-    "st-0286",
-    "st-0292",
-    "st-0294",
-    "st-0295",
-    "st-0296",
     "st-0297",
-    "st-0298",
     "st-0301",
-    "st-0302",
     "st-0303",
-    "st-0304",
     "st-0307",
-    "st-0310",
     "st-0311",
     "st-0313",
-    "st-0314",
-    "st-0317",
-    "st-0318",
-    "st-0323",
-    "st-0331",
     "st-0336",
-    "st-0337",
-    "st-0341",
     "st-0342",
-    "st-0343",
     "st-0344",
-    "st-0347",
     "st-0348",
-    "st-0349",
     "st-0350",
-    "st-0352",
-    "st-0353",
-    "st-0354",
-    "st-0356",
-    "st-0358",
-    "st-0360",
-    "st-0362",
-    "st-0366",
-    "st-0367",
     "st-0369",
-    "st-0370",
     "st-0371",
     "st-0373",
-    "st-0374",
     "st-0375",
-    "st-0376",
     "st-0377",
-    "st-0378",
     "st-0379",
-    "st-0380",
     "st-0381",
-    "st-0382",
     "st-0383",
-    "st-0384",
     "st-0385",
-    "st-0386",
-    "st-0387",
-    "st-0388",
-    "st-0390",
-    "st-0393",
-    "st-0395",
-    "st-0397",
-    "st-0401",
-    "st-0402",
-    "st-0403",
-    "st-0405",
     "st-0406",
-    "st-0407",
-    "st-0408",
-    "st-0417",
     "st-0418",
-    "st-0420",
-    "st-0421",
     "st-0422",
-    "st-0423",
-    "st-0428",
-    "st-0430",
-    "st-0432",
-    "st-0434",
-    "st-0436",
-    "st-0438",
-    "st-0439",
-    "st-0440",
     "st-0441",
-    "st-0442",
     "st-0443",
-    "st-0444",
     "st-0445",
-    "st-0446",
     "st-0447",
-    "st-0448",
     "st-0455",
-    "st-0456",
-    "st-0458",
-    "st-0459",
-    "st-0460",
-    "st-0461",
-    "st-0462",
-    "st-0463",
-    "st-0465",
-    "st-0469",
-    "st-0473",
-    "st-0474",
-    "st-0476",
-    "st-0477",
-    "st-0479",
     "st-0480",
     "st-0482",
-    "st-0485",
     "st-0486",
     "st-0490",
-    "st-0491",
-    "st-0493",
     "st-0494",
-    "st-0495",
-    "st-0496",
-    "st-0497",
-    "st-0498",
-    "st-0502",
-    "st-0506",
-    "st-0508",
-    "st-0511",
-    "st-0512",
-    "st-0513",
-    "st-0514",
     "st-0515",
-    "st-0518",
     "st-0523",
     "st-0525",
-    "st-0526",
-    "st-0528",
     "st-0529",
-    "st-0535",
-    "st-0539",
-    "st-0543",
-    "st-0545",
-    "st-0546",
-    "st-0548",
     "st-0552",
-    "st-0553",
     "st-0554",
-    "st-0563",
     "st-0566",
-    "st-0568",
-    "st-0569",
-    "st-0570",
-    "st-0572",
-    "st-0574",
-    "st-0576",
-    "st-0582",
-    "st-0583",
-    "st-0584",
     "st-0587",
-    "st-0588",
-    "st-0592",
     "st-0593",
     "st-0597",
     "st-0599",
-    "st-0600",
     "st-0601",
-    "st-0617",
-    "st-0619",
-    "st-0620",
-    "st-0621",
     "st-0622",
-    "st-0623",
     "st-0624",
-    "st-0625",
     "st-0628",
-    "st-0629",
     "st-0630",
-    "st-0631",
     "st-0632",
-    "st-0633",
     "st-0636",
     "st-0638",
-    "st-0639",
-    "st-0640",
-    "st-0641",
-    "st-0644",
-    "st-0646",
-    "st-0650",
-    "st-0654",
     "st-0661",
-    "st-0662",
     "st-0663",
-    "st-0664",
-    "st-0668",
     "st-0671",
-    "st-0672",
     "st-0673",
-    "st-0674",
-    "st-0675",
-    "st-0677",
-    "st-0678",
-    "st-0679",
-    "st-0681",
-    "st-0683",
-    "st-0685",
-    "st-0687",
     "st-0694",
-    "st-0695",
-    "st-0697",
-    "st-0699",
     "st-0700",
-    "st-0701",
     "st-0702",
-    "st-0705",
     "st-0706",
-    "st-0707",
     "st-0708",
     "st-0710",
-    "st-0711",
-    "st-0728",
     "st-0733",
-    "st-0734",
     "st-0735",
-    "st-0738",
     "st-0739",
-    "st-0740",
     "st-0741",
-    "st-0742",
     "st-0743",
-    "st-0744",
     "st-0745",
     "st-0747",
-    "st-0749",
-    "st-0750",
-    "st-0751",
-    "st-0759",
-    "st-0762",
-    "st-0763",
-    "st-0764",
-    "st-0765",
     "st-0766",
-    "st-0767",
     "st-0768",
     "st-0770",
-    "st-0771",
     "st-0772",
-    "st-0773",
-    "st-0777",
     "st-0778",
-    "st-0779",
     "st-0780",
-    "st-0781",
     "st-0782",
-    "st-0783",
-    "st-0784",
-    "st-0785",
-    "st-0786",
-    "st-0788",
-    "st-0790",
-    "st-0792",
-    "st-0794",
-    "st-0796",
-    "st-0798",
-    "st-0799",
-    "st-0800",
-    "st-0803",
-    "st-0805",
-    "st-0807",
-    "st-0808",
     "st-0809",
-    "st-0810",
     "st-0811",
-    "st-0812",
     "st-0813",
-    "st-0814",
     "st-0815",
-    "st-0816",
-    "st-0817",
-    "st-0818"
+    "st-0817"
   ],
-  "corrected": {
+  "corrected_after": {
     "on": "2026-12-23",
-    "from_sha256": "995204fbb3eec5009493efdf34d79141192a37194625318158c94d9cbfff1874",
-    "to_sha256": "c6bf46ed098b84c0fbc10790055feb8acb741636b52586d1a3d89a156b4671f6",
+    "from_sha256": "038d6b9a489bb9d535e360db2319738224bc639b51d73c3b56a6b89e439fa91e",
+    "to_sha256": "96cb6145b2711ad25f707563eafafc68d129b252e8d29d43dc965a628600d3f6",
+    "right_before": 115,
     "rows": [
       {
-        "row": "st-0271",
-        "why": "an agreement with a company was filed as one with another agency",
+        "row": "st-0025",
+        "why": "stood in the section after the consent calendar",
         "was": {
-          "category": "data_sharing",
-          "title": "Agreement with another agency or access to its data"
+          "outcome_text": "no result recorded for this item; it was on the consent agenda"
         },
         "now": {
-          "category": "contract_new",
-          "title": "New contract or purchase"
+          "outcome_text": null
         }
       },
       {
-        "row": "st-0493",
-        "why": "the vote count was left out",
+        "row": "st-0046",
+        "why": "not shown to stand on a consent agenda",
+        "was": {
+          "outcome_text": "no result recorded for this item; it was on the consent agenda"
+        },
+        "now": {
+          "outcome_text": null
+        }
+      },
+      {
+        "row": "st-0278",
+        "why": "the record gives the vendor as Vigilant Solutions",
+        "was": {
+          "detail": {
+            "technology": "License plate readers",
+            "vendor": "Motorola Solutions"
+          }
+        },
+        "now": {
+          "detail": {
+            "technology": "License plate readers",
+            "vendor": "Vigilant Solutions"
+          }
+        }
+      },
+      {
+        "row": "st-0369",
+        "why": "the consent calendar was adopted and nothing shows the item was taken off it",
+        "was": {
+          "outcome": null,
+          "outcome_text": "no result recorded for this item; it was on the consent agenda",
+          "outcome_basis": null
+        },
+        "now": {
+          "outcome": "passed",
+          "outcome_text": "approved with the consent agenda",
+          "outcome_basis": "platform"
+        }
+      },
+      {
+        "row": "st-0735",
+        "why": "the vote turned the renewal down",
+        "was": {
+          "outcome": "other",
+          "outcome_text": "move to not support the renewal of the flock contract; vote 3 to 2"
+        },
+        "now": {
+          "outcome": "failed",
+          "outcome_text": "move to not support the renewal of the flock contract; vote 3 to 2 (the renewal was not approved)"
+        }
+      },
+      {
+        "row": "st-0633",
+        "why": "the quote was over the length limit",
+        "was": {
+          "quote": "WE MOVE that the Administration take the necessary steps to prohibit sharing any real-time data, information or footage obtained through City-owned surveillance technology (including but not limited to cameras, drones and license plate readers) with any third-party for the purpose of assisting or supporting civil immigration enforcement"
+        },
+        "now": {
+          "quote": "WE MOVE that the Administration take the necessary steps to prohibit sharing any real-time data, information or footage obtained through City-owned surveillance technology ... with any third-party for the purpose of assisting or supporting civil immigration enforcement"
+        }
+      },
+      {
+        "row": "st-0677",
+        "why": "the record says that no action was taken",
         "was": {
           "outcome": null,
           "outcome_text": null,
@@ -633,173 +462,8 @@
         },
         "now": {
           "outcome": "other",
-          "outcome_text": "Approve; vote 3 to 0",
+          "outcome_text": "No action was taken",
           "outcome_basis": "platform"
-        }
-      },
-      {
-        "row": "st-0702",
-        "why": "approved a direction to staff to draft; it was shown as passed",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "approved"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "approved (a direction to staff)"
-        }
-      }
-    ]
-  },
-  "corrected_after": {
-    "on": "2026-12-23",
-    "from_sha256": "c6bf46ed098b84c0fbc10790055feb8acb741636b52586d1a3d89a156b4671f6",
-    "to_sha256": "65dfb14af9c33c2c2103fc77f9093015e327e291556b3a4fd88285d1e2715783",
-    "right_before": 117,
-    "rows": [
-      {
-        "row": "st-0029",
-        "why": "a step shown as a decision: a report",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "approved"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "approved (a report)"
-        }
-      },
-      {
-        "row": "st-0176",
-        "why": "a step shown as a decision: sets a hearing",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Adopted"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Adopted (sets a hearing)"
-        }
-      },
-      {
-        "row": "st-0177",
-        "why": "a step shown as a decision: the record does not say which",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Approved a Motion"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Approved a Motion (the record does not say which)"
-        }
-      },
-      {
-        "row": "st-0181",
-        "why": "a step shown as a decision: first reading",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "approve"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "approve (first reading)"
-        }
-      },
-      {
-        "row": "st-0203",
-        "why": "an application for a permit, not a contract",
-        "was": {
-          "category": "contract_new"
-        },
-        "now": {
-          "category": "other_resolution"
-        }
-      },
-      {
-        "row": "st-0388",
-        "why": "a step shown as a decision: a report",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Adopted"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Adopted (a report)"
-        }
-      },
-      {
-        "row": "st-0501",
-        "why": "a step shown as a decision: a committee's vote",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Approved"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Approved (a committee's vote)"
-        }
-      },
-      {
-        "row": "st-0583",
-        "why": "a step shown as a decision: a report",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Approve"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Approve (a report)"
-        }
-      },
-      {
-        "row": "st-0706",
-        "why": "a step shown as a decision: an introduction",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Approve"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Approve (an introduction)"
-        }
-      },
-      {
-        "row": "st-0747",
-        "why": "a step shown as a decision: a committee's vote",
-        "was": {
-          "outcome": "passed",
-          "outcome_text": "Motion to Approve New Automated License Plate Reader (ALPR) Policy for the Police Department"
-        },
-        "now": {
-          "outcome": "other",
-          "outcome_text": "Motion to Approve New Automated License Plate Reader (ALPR) Policy for the Police Department (a committee's vote)"
-        }
-      },
-      {
-        "row": "st-0786",
-        "why": "the final minutes differ from the portal: held",
-        "was": {
-          "detail": {
-            "technology": "License plate readers",
-            "vendor": "Flock Safety"
-          },
-          "outcome_text": "approved",
-          "amount_usd": 66500,
-          "amounts": [
-            66500
-          ],
-          "quote": "APPROVE and AUTHORIZE the Sheriff-Coroner, or designee, to execute a contract with Flock Group, Inc., in an amount not to exceed $66,500, for the installation, maintenance, and technical support of a 10-camera License Plate Reader system to assist with crime investigations in Discovery Bay ...",
-          "status": "shown",
-          "hold_reason": null
-        },
-        "now": {
-          "detail": {},
-          "outcome_text": null,
-          "amount_usd": null,
-          "amounts": [],
-          "quote": null,
-          "status": "held",
-          "hold_reason": "minutes_differ"
         }
       }
     ]
