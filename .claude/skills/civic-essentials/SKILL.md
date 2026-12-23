@@ -722,13 +722,15 @@ document text; local-government copyright varies by state.
    - **Run marker** (`core/src/run-marker.ts`): one long run at a time. `meetings-load.mjs` (every
      mode), `meetings-reload.mjs`, `meetings-discover.mjs`, `meetings-reshape.mjs`,
      `agenda-items-load.mjs`, `agenda-reread.mjs`, `agenda-crosscheck.mjs`, `agenda-rollcalls.mjs` and
-     `agenda-items-reshape.mjs`, dry runs too, take it before their first request; exit 3 names the
+     `agenda-items-reshape.mjs`, dry runs too, take it before their first request. So do
+     `meetings-page-reread.mjs`, `meetings-link-recheck.mjs` and `meetings-link-sweep.mjs`, for
+     their own pace with each website, but not with `--dry-run`, `--plan` or `--post`. Exit 3 names the
      run that has it and since when: wait for that one. A run that ends or fails gives it back; a killed one frees it
      `RUN_MARKER_EXPIRY_MINUTES` after its last sign of life; never free it by hand. Without it (the
      api is down or not yet deployed) a script does not start, exit 1; a refresh that fails later
      never stops a run. A script started by one that has it shares it. Not covered, so still yours
      to keep apart: a dry run with no admin key (it says so), an older checkout, and the
-     scripts that read documents or check pages (`meetings-doc-text`, `meetings-link-sweep`,
+     scripts that read documents or check pages (`meetings-doc-text`,
      `agenda-pdf-cancelled`, `officials-terms`, `check-harness`, `check-fetch`)
      or are run on their own (`meetings-rediscover`, `essentials-verify`, `agenda-name-screen`,
      `agenda-votes-attribution`).
@@ -944,7 +946,7 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      carries it with `links_checked_on`. Every other withheld kind (link not confirmed, only a video, a
      scan) needs its own blind check at 95% before it gets a value. The weekly recheck covers
      `document_read` rows only: sweep a state again before its labelled links are 90 days old.
-   - **Read the pages again** (chief, 2026-12-23): every day, after the nightly export, `ADMIN_SECRET=proxy-injected
+   - **Read the pages again** (chief, 2026-12-23): every day, `ADMIN_SECRET=proxy-injected
 node projects/gap-map/scripts/meetings-page-reread.mjs` (`--dry-run` says what is due). It sends up to
      `REREAD_SEND_MAX` pages not read for `REREAD_CYCLE_DAYS` days back to verification, the governments whose latest
      meeting is oldest first; the verify cron fetches them. Then it reads every copy newer than our last read and
