@@ -64,6 +64,11 @@ Proposed locations: confirmed 91,850 · rejected 13,841 · unreadable 11,679.
 (1,436 governments), 459,736 agenda items (550 governments) and 795,468 roll-call votes (352
 governments). Files, columns and gates: [`release/v1/`](../release/v1/README.md).
 
+An agenda item's `outcome` is the result of the recorded motion, not of the item: a motion to deny
+that passes is `passed`. Read it with `action` and `outcome_reading`, which marks such items from the
+action's wording. In the file built 2026-12-23 they were 2,635 of the 139,000 `passed` items
+([check](audits/agenda-outcome-2026-12-23/README.md)).
+
 ## Government finances (Census of Governments 2022, Annual Survey 2024)
 
 Revenue, spending and debt for each county, city and township, from the U.S. Census Bureau's

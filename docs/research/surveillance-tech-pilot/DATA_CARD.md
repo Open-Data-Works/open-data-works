@@ -74,6 +74,7 @@ These counts show where Open Data Works has loaded agendas, not where the activi
 - **Quote check against the stored copy** (`stored_check`): sha_match+exact 753.
 - **Live re-fetch of the official record** (`live_check`): not_rechecked 615, exact 136, missing 2.
 - **Outcome:** 473 of 753 rows have no outcome in the record yet.
+- **What `outcome` means:** the result of the recorded motion, not of the item. A motion to deny that passes is `passed`, so read the action in the record before citing one ([check](../../audits/agenda-outcome-2026-12-23/README.md)).
 - Every row links the official record (`evidence`) and the stored source it was checked against (sha256). How rows were classified, the hand checks, and what was set aside are in the README.
 
 ## Blind spots
