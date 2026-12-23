@@ -80,7 +80,9 @@ describe("GET /v1/governments/:id", () => {
     core.governmentProfile.mockResolvedValue({ id: "161097", sections: [] });
     const res = await get("/v1/governments/161097");
     expect(res.status).toBe(200);
-    expect(core.governmentProfile).toHaveBeenCalledWith(env.GAPMAP_DB, "161097");
+    expect(core.governmentProfile).toHaveBeenCalledWith(env.GAPMAP_DB, "161097", expect.any(Date), {
+      bridges: expect.objectContaining({ source: "fhwa_nbi" }) as unknown,
+    });
     expect(res.headers.get("cache-control")).toContain("max-age=300");
   });
 
@@ -118,6 +120,9 @@ describe("GET /v1/governments/:id/export", () => {
     const res = await get("/v1/governments/1/export");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("application/zip");
+    expect(core.exportGovernment).toHaveBeenCalledWith(env.GAPMAP_DB, "1", {
+      bridges: expect.objectContaining({ source: "fhwa_nbi" }) as unknown,
+    });
     expect(res.headers.get("content-disposition")).toBe(
       'attachment; filename="city-of-daphne-al.zip"',
     );

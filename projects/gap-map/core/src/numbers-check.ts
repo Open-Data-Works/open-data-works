@@ -9,8 +9,9 @@
  * @module
  */
 import { isCheckSeed, seedKey, seedKeySql } from "./check-harness.js";
+import { NBI_MERGED_GOVERNMENTS } from "./nbi.js";
 import { readNumbers, type NumberCard, type NumberDataset, type NumberPlace } from "./numbers.js";
-import type { Cell, Row } from "./profile-section.js";
+import type { BundledFiles, Cell, Row } from "./profile-section.js";
 import { displayName } from "./public-site.js";
 
 export const NUMBERS_CHECK_BAR = 0.95;
@@ -49,6 +50,8 @@ export interface NumberStratum {
 export interface NumberCheck {
   /** One row per government, `government_id` plus the columns `when` reads. One table scan. */
   frame: string;
+  /** For a file shipped with the api: what `frame` reads as ?1, through json_each. */
+  frameInput?(files: BundledFiles): string;
   strata: readonly NumberStratum[];
   /** Facts the reader needs to find the record, by column of the api section. */
   context: readonly string[];
@@ -84,6 +87,15 @@ const MONEY_ASKS = [
   num("Buildings and equipment, part of spending", "Buildings and equipment (capital outlay)"),
 ];
 const CAPITAL = MONEY_ASKS[5]!;
+
+const BRIDGE_ASKS = [
+  num("Bridges", "How many bridges this government owns"),
+  num("Rated poor"),
+  num("Rated good"),
+  num("Rated fair"),
+  num("Oldest last inspection", "Year of the oldest last inspection among its bridges"),
+  num("Newest inspection", "Year of the newest inspection among its bridges"),
+];
 
 export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
   money: {
@@ -207,6 +219,53 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "Census Building Permits Survey annual files. The county file counts the whole county; its unincorporated area is a row of the place file. Add up the rows of a place Census splits by county or borough.",
       "The first four size columns include Census estimates; the rep columns are reported only.",
       "Reported when 12 months were reported and every home was; Estimated when no month was reported; otherwise Partly estimated.",
+    ],
+  },
+  bridges: {
+    // The bundle itself, not a table: government id -> [bridges, good, fair, poor, closed, ..., 1 if a minimum].
+    frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') bridges,
+        json_extract(j.value, '$[3]') poor, json_extract(j.value, '$[4]') closed,
+        json_extract(j.value, '$[7]') partial
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
+    frameInput: ({ bridges }) => {
+      const held = new Set(bridges?.held);
+      const rows = Object.entries(bridges?.governments ?? {});
+      return JSON.stringify(
+        Object.fromEntries(rows.map(([id, t]) => [id, [...t, held.has(id) ? 1 : 0]])),
+      );
+    },
+    context: [],
+    strata: [
+      { id: "county", when: "gov_type = 'county'", n: 14, asks: BRIDGE_ASKS },
+      { id: "city", when: "gov_type = 'municipal'", n: 16, asks: BRIDGE_ASKS },
+      { id: "township", when: "gov_type = 'township'", n: 14, asks: BRIDGE_ASKS },
+      {
+        id: "many bridges",
+        when: "bridges >= 100 AND gov_type <> 'county'",
+        n: 6,
+        asks: [BRIDGE_ASKS[0]!],
+      },
+      { id: "poor", when: "poor > 0", n: 8, asks: [num("Rated poor")] },
+      { id: "closed", when: "closed > 0", n: 8, asks: [num("Closed to traffic")] },
+      { id: "at least", when: "partial = 1", n: 10, asks: BRIDGE_ASKS },
+      {
+        id: "merged city and county",
+        when: `government_id IN (${Object.keys(NBI_MERGED_GOVERNMENTS)
+          .map((x) => `'${x}'`)
+          .join(", ")})`,
+        n: 6,
+        asks: [BRIDGE_ASKS[0]!],
+      },
+    ],
+    rules: [
+      "Use the National Bridge Inventory file for bridges and Census's 2020 place, county subdivision and place-by-county code lists to find each government's codes.",
+      "A government's bridges are the rows where owner_022 is its kind and the location codes are its own. owner_022: 2 is a county highway agency, 3 a town or township highway agency, 4 a city or municipal highway agency.",
+      "County: owner 2 with its state and county code. Town, township, city, village or borough: owner 3 or 4 with its state and its 5-digit Census code in the place code field, in a county it reaches into. An independent city also counts as its own county.",
+      "A city merged with its county counts the county's owner 2 rows, and the owner 3 and 4 rows under the merged city's code and its older city-only code. Cities and towns inside that county that kept their own government are not part of it.",
+      "Some New England cities and towns have two Census codes, one as a place and one as a county subdivision. Count the rows under either.",
+      "Leave a bridge out when its owner type and code disagree and the owner is not certain: owner 3 (town) under the code of a city or village, or owner 4 (city) under the code of a town or township. It still counts in Connecticut, Massachusetts, Rhode Island, New Hampshire and Maine, in a state with no township governments, and for owner 3 under a Pennsylvania borough's or city's code. Leave it out too when a town and a city or village in one county have the same name and the owner type does not fit the code.",
+      "Condition: G good, F fair, P poor. Closed to traffic: open_closed_posted_041 is K. The inspection date is month and year (0624 is June 2024); answer with the year. Ignore dates that cannot be right.",
+      "Every row is one bridge, also when a structure number repeats.",
     ],
   },
   water: {
@@ -529,9 +588,11 @@ export async function shownNumber(
   db: D1Database,
   dataset: NumberDataset,
   place: ShownNumber["place"],
+  files: BundledFiles = {},
 ): Promise<ShownNumber> {
-  const results = await db.batch(dataset.statements(db, place));
-  const { sections, numbers } = readNumbers(db, place, results, [dataset]);
+  const statements = dataset.statements(db, place);
+  const results = statements.length ? await db.batch(statements) : [];
+  const { sections, numbers } = readNumbers(db, place, results, files, [dataset]);
   return { place, card: numbers.cards[0] ?? null, rows: sections[0]?.rows ?? [] };
 }
 
@@ -540,6 +601,7 @@ export async function shownNumbers(
   db: D1Database,
   dataset: NumberDataset,
   ids: readonly string[],
+  files: BundledFiles = {},
 ): Promise<Record<string, ShownNumber>> {
   const { results } = await db
     .prepare(
@@ -550,6 +612,6 @@ export async function shownNumbers(
     .all<ShownNumber["place"]>();
   const out: Record<string, ShownNumber> = {};
   for (const g of results)
-    out[g.id] = await shownNumber(db, dataset, { ...g, name: displayName(g.name) });
+    out[g.id] = await shownNumber(db, dataset, { ...g, name: displayName(g.name) }, files);
   return out;
 }

@@ -13,6 +13,7 @@ import {
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
 import type { Env } from "../index.js";
+import { bundledFiles } from "../bundled-files.js";
 
 const log = createLogger({ service: "gap-map-api" });
 const numbersCheck = new Hono<{ Bindings: Env }>();
@@ -37,7 +38,9 @@ numbersCheck.get("/draw", async (c) => {
   const raw = c.req.query("seed") ?? "";
   const seed: unknown = /^\d{1,9}$/.test(raw) ? Number(raw) : null;
   if (!isCheckSeed(seed)) return c.json({ error: "seed must be a date, YYYYMMDD" }, 400);
-  const { results, meta } = await c.env.GAPMAP_DB.prepare(numbersDrawSql(found.check, seed)).all<
+  const statement = c.env.GAPMAP_DB.prepare(numbersDrawSql(found.check, seed));
+  const input = found.check.frameInput?.(await bundledFiles());
+  const { results, meta } = await (input === undefined ? statement : statement.bind(input)).all<
     Record<string, unknown>
   >();
   const rows = numbersDrawRows(found.check, seed, results);
@@ -52,7 +55,9 @@ numbersCheck.get("/shown", async (c) => {
   const ids = [...new Set((c.req.query("ids") ?? "").split(","))];
   if (ids.length > MAX_SHOWN_IDS || !ids.every((x) => /^\d{1,12}$/.test(x)))
     return c.json({ error: `ids: 1 to ${MAX_SHOWN_IDS} government ids, comma separated` }, 400);
-  return c.json({ shown: await shownNumbers(c.env.GAPMAP_DB, found.dataset, ids) });
+  return c.json({
+    shown: await shownNumbers(c.env.GAPMAP_DB, found.dataset, ids, await bundledFiles()),
+  });
 });
 
 export default numbersCheck;

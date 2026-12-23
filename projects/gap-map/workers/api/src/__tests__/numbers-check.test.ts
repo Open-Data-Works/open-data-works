@@ -17,7 +17,8 @@ async function env(): Promise<Env> {
       VALUES (1, 'census_finance_2024', 'https://example.gov/f.zip', 'k', 'x', 5000000, '2026-12-03');
     INSERT INTO governments (id, name, gov_type, state, fips_state, fips_county, population,
                              snapshot_id, updated_at, is_active)
-      VALUES ('150000', 'COUNTY OF WRIGHT', 'county', 'MN', '27', '171', 1, 1, '2026-10-01', 1);
+      VALUES ('150000', 'COUNTY OF WRIGHT', 'county', 'MN', '27', '171', 1, 1, '2026-10-01', 1),
+             ('207957', 'CITY OF INDIANAPOLIS', 'municipal', 'IN', '18', '097', 1, 1, '2026-10-01', 1);
     INSERT INTO src_census_finance (snapshot_id, finance_id, government_id, fips_state, unit_type, name, data_year,
         fiscal_year_end, item_count, imputed_item_count, reported_item_count, imputed,
         total_revenue, taxes, property_tax, intergovernmental_revenue, total_expenditure,
@@ -56,6 +57,14 @@ describe("GET /admin/numbers-check", () => {
       card: { id: "money", period: "Year ended Dec 31, 2023" },
       rows: [{ total_revenue_usd: 1_000_000 }],
     });
+  });
+
+  it("draws and shows a dataset that ships as a file", async () => {
+    const { body } = await get("draw?dataset=bridges&seed=20261223");
+    const kinds = (body["rows"] as { stratum: string }[]).map((r) => r.stratum);
+    expect(kinds).toContain("merged city and county");
+    const shown = (await get("shown?dataset=bridges&ids=207957")).body["shown"];
+    expect(shown).toMatchObject({ "207957": { card: { id: "bridges" } } });
   });
 
   it("refuses an unknown dataset, a bad seed and bad or too many ids", async () => {

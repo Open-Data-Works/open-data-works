@@ -16,6 +16,7 @@ import {
   rowsOf,
   section,
   stateName,
+  type BundledFiles,
   type Row,
   type Cell,
   type Section,
@@ -34,12 +35,18 @@ import {
   type SummarySourceRow,
 } from "./meetings-summary.js";
 
-export { FINANCE_NOT_LISTED_NOTE, employmentEstimated, noOpioidPayments } from "./numbers.js";
+export {
+  FINANCE_NOT_LISTED_NOTE,
+  employmentEstimated,
+  noBridges,
+  noOpioidPayments,
+} from "./numbers.js";
 export {
   SECTION_HOLDING,
   SECTION_IDS,
   SECTION_NOT_FROM,
   stateName,
+  type BundledFiles,
   type Cell,
   type Holding,
   type MeetingBody,
@@ -489,6 +496,7 @@ export async function governmentProfile(
   db: D1Database,
   id: string,
   now: Date = new Date(),
+  files: BundledFiles = {},
 ): Promise<GovernmentProfile | null> {
   const today = now.toISOString().slice(0, 10);
   const gov = await db
@@ -748,7 +756,7 @@ export async function governmentProfile(
   );
 
   // The number datasets: a section each, and a card on the page's "The numbers" block.
-  const read = readNumbers(db, place, numberResults);
+  const read = readNumbers(db, place, numberResults, files);
   sections.push(...read.sections);
 
   return {
@@ -772,6 +780,7 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[
   { section: "finance", word: "finance" },
   { section: "employment", word: "jobs" },
   { section: "building_permits", word: "housing permits" },
+  { section: "bridges", word: "bridges" },
   { section: "drinking_water", word: "water" },
   { section: "opioid_payments", word: "opioid payments" },
 ];
@@ -1223,6 +1232,38 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
     ],
   },
   {
+    id: "bridges",
+    title: "Bridges",
+    columns: [
+      {
+        name: "bridges",
+        description:
+          "Bridges and large culverts on public roads, longer than about 20 feet, that the federal inventory lists as this government's.",
+      },
+      { name: "rated_good", description: "Of those, in good condition (federal rating)." },
+      { name: "rated_fair", description: "Of those, in fair condition (federal rating)." },
+      {
+        name: "rated_poor",
+        description:
+          "Of those, in poor condition: a main part scored 4 or lower out of 9. Not a safety verdict.",
+      },
+      { name: "closed_to_traffic", description: "Of all of them, closed to all traffic." },
+      {
+        name: "first_inspection_year",
+        description: "Year of the oldest last inspection among them; empty when not known.",
+      },
+      {
+        name: "last_inspection_year",
+        description: "Year of the newest inspection among them; empty when not known.",
+      },
+      {
+        name: "all_matched",
+        description:
+          "no: some bridges here could not be matched to a government, so the counts are only what was matched.",
+      },
+    ],
+  },
+  {
     id: "drinking_water",
     title: "Drinking water",
     columns: [
@@ -1310,8 +1351,9 @@ export interface GovernmentExport {
 export async function exportGovernment(
   db: D1Database,
   id: string,
+  files: BundledFiles = {},
 ): Promise<GovernmentExport | null> {
-  const p = await governmentProfile(db, id);
+  const p = await governmentProfile(db, id, new Date(), files);
   if (!p) return null;
   const meetings = p.sections.find((s) => s.id === "meetings");
   const full = meetings && meetings.status === "data" ? await allMeetings(db, id) : [];

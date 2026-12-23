@@ -19,12 +19,14 @@ import {
 } from "./census-employment.js";
 import { CENSUS_FINANCE_CAUTION, fiscalYearEnded, listedFinanceDollars } from "./census-finance.js";
 import { EPA_WATER_AS_OF, LEAD_ACTION_LEVEL_MG_L, windowStart } from "./epa-water.js";
+import { NBI_LABEL, NBI_PAGE_URL, bridgeFacts, type BridgeFacts } from "./nbi.js";
 import { OPIOID_SETTLEMENTS, OPIOID_SOURCES, isOpioidSource } from "./opioid-payments.js";
 import {
   day,
   rowsOf,
   section,
   stateName,
+  type BundledFiles,
   type NumberSectionId,
   type Row,
   type Section,
@@ -39,6 +41,7 @@ export const NUMBER_BASIS = {
   estimated: "Estimated",
   census_record: "Census record",
   epa_record: "EPA record",
+  federal_record: "Federal record",
   calculated: "Calculated",
 } as const;
 export type NumberBasis = keyof typeof NUMBER_BASIS;
@@ -95,10 +98,10 @@ export interface NumberDataset {
   id: string;
   section: NumberSectionId;
   label: string;
-  /** The queries it needs, run in the profile's one batch. */
+  /** The queries it needs, run in the profile's one batch; none for a file shipped with the api. */
   statements(db: D1Database, place: NumberPlace): D1PreparedStatement[];
   /** The results of those queries, in the same order. */
-  read(results: readonly unknown[], place: NumberPlace): Read;
+  read(results: readonly unknown[], place: NumberPlace, files: BundledFiles): Read;
   source_caution?: { source: string; statements: readonly string[] };
 }
 
@@ -587,6 +590,101 @@ const permits: NumberDataset = {
   },
 };
 
+// ── Bridges (National Bridge Inventory, a file shipped with the api) ──────────────────────────
+
+/** Why the bridges section has no count. A missing match is never "no bridges". */
+export function noBridges(
+  status: Exclude<BridgeFacts["status"], "total" | "partial">,
+  state: string,
+): string {
+  if (status === "state_place_codes")
+    return `Not matched yet. The federal bridge inventory lists ${stateName(state)}'s town and city bridges under the state's own numbers, which we have not matched to governments. This government may own bridges.`;
+  if (status === "held")
+    return "Not matched yet. We could not tell which government owns some of the bridges here. This government may own bridges.";
+  return "We matched no bridge in the federal inventory to this government. That does not mean it has none: a bridge may be listed under another code. The state, the county or another government may also own the bridges here.";
+}
+
+const bridges: NumberDataset = {
+  id: "bridges",
+  section: "bridges",
+  label: "Bridges",
+  statements: () => [],
+  read(_results, place, files) {
+    const file = files.bridges;
+    const empty = (source: string, date: string | null, why: string): Read => ({
+      section: section("bridges", "Bridges", source, date, [], why),
+      card: null,
+    });
+    if (!file) return empty(NBI_LABEL, null, "We could not read our bridge file.");
+    const facts = bridgeFacts(file, place);
+    const source = `${NBI_LABEL}, ${file.data_year}`;
+    const date = day(file.fetched_at);
+    if (!("totals" in facts)) return empty(source, date, noBridges(facts.status, place.state));
+    const [total, good, fair, poor, closed, first, last] = facts.totals;
+    const partial = facts.status === "partial";
+    const owner =
+      place.gov_type === "county"
+        ? "the county highway agency, which in some states is a separate road board"
+        : placeWord(place);
+    const what = `Bridges and large culverts on public roads, longer than about 20 feet, listed as owned by ${owner}.${partial ? " A few may belong to a neighboring government." : " A few may be missing, or belong to a neighboring government."}`;
+    const partialMeans = partial
+      ? "These are only the bridges we could match. We could not tell which government owns some others here, so the real numbers are probably higher."
+      : null;
+    const poorWords = `${poor ? count(poor) : partial ? "none of those" : "none"} rated poor`;
+    const matched = partial ? " matched so far" : "";
+    const poorMeans =
+      '"Poor" is the federal rating word: at the last inspection a main part of the bridge scored 4 or lower out of 9. It does not by itself mean the bridge is unsafe.';
+    const year = (y: number | null): string => (y === null ? NONE_LISTED : String(y));
+    return {
+      section: section(
+        "bridges",
+        "Bridges",
+        source,
+        date,
+        [
+          {
+            bridges: total,
+            rated_good: good,
+            rated_fair: fair,
+            rated_poor: poor,
+            closed_to_traffic: closed,
+            first_inspection_year: first,
+            last_inspection_year: last,
+            all_matched: partial ? "no" : "yes",
+          },
+        ],
+        "",
+        { note: [partialMeans, what, poorMeans].filter(Boolean).join(" ") },
+      ),
+      card: {
+        basis: "federal_record",
+        headline: `${partial ? "" : "Owns "}${plural(total, "bridge")}${matched}, ${poorWords}`,
+        period:
+          first === null || last === null
+            ? `${file.data_year} inventory`
+            : `Last inspected ${first === last ? first : `${first} to ${last}`}`,
+        source: { label: "Federal Highway Administration (dataset page)", url: NBI_PAGE_URL },
+        citation: `The federal bridge inventory of ${file.data_year} lists ${plural(total, "bridge")} owned by ${place.gov_type === "county" ? `the county highway agency of ${place.name}` : place.name}${partial ? " that could be matched so far" : ""}, ${poorWords}. Source: ${NBI_LABEL}, ${file.data_year}, ${NBI_PAGE_URL}`,
+        details: [
+          { label: "Bridges", value: count(total) },
+          { label: "Rated good", value: count(good) },
+          { label: "Rated fair", value: count(fair) },
+          { label: "Rated poor", value: count(poor) },
+          { label: "Closed to traffic", value: count(closed) },
+          { label: "Oldest last inspection", value: year(first) },
+          { label: "Newest inspection", value: year(last) },
+        ],
+        cautions: [
+          partialMeans,
+          poorMeans,
+          what,
+          "Other bridges here may belong to the state or another local government.",
+        ].filter((x): x is string => x !== null),
+      },
+    };
+  },
+};
+
 // ── Drinking water (EPA) ──────────────────────────────────────────────────────────────────────
 
 interface WaterRow extends FileRow {
@@ -873,7 +971,14 @@ const opioid: NumberDataset = {
 // ── The registry ──────────────────────────────────────────────────────────────────────────────
 
 /** Every dataset of the numbers block, in page order. Add a dataset by adding an entry. */
-export const NUMBER_DATASETS: readonly NumberDataset[] = [money, jobs, permits, water, opioid];
+export const NUMBER_DATASETS: readonly NumberDataset[] = [
+  money,
+  jobs,
+  permits,
+  bridges,
+  water,
+  opioid,
+];
 
 /**
  * Datasets with a finished card that is not public yet: only GET /admin/numbers-check reads them.
@@ -896,6 +1001,7 @@ export function readNumbers(
   db: D1Database,
   place: NumberPlace,
   results: readonly unknown[],
+  files: BundledFiles = {},
   datasets: readonly NumberDataset[] = NUMBER_DATASETS,
 ): { sections: Section[]; numbers: NumbersBlock } {
   const sections: Section[] = [];
@@ -908,7 +1014,7 @@ export function readNumbers(
   let at = 0;
   for (const d of datasets) {
     const n = d.statements(db, place).length;
-    const { section: sec, card, why } = d.read(results.slice(at, at + n), place);
+    const { section: sec, card, why } = d.read(results.slice(at, at + n), place, files);
     at += n;
     sections.push(sec);
     const { id, section: sectionId, label } = d;

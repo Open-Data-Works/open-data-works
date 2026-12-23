@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CENSUS_EMPLOYMENT_DISCLAIMER } from "../census-employment.js";
 import { CENSUS_FINANCE_CAUTION } from "../census-finance.js";
 import { EPA_WATER_AS_OF } from "../epa-water.js";
+import type { BridgeTotals } from "../nbi.js";
 import {
   NUMBER_BASIS,
   NUMBER_DATASETS,
@@ -14,7 +15,7 @@ import {
   type NumberDataset,
   type NumberPlace,
 } from "../numbers.js";
-import { SECTION_IDS } from "../profile-section.js";
+import { SECTION_IDS, type BundledFiles } from "../profile-section.js";
 import { SECTION_DOCS } from "../public-site.js";
 
 const city: NumberPlace = { id: "1", name: "City of Daphne", gov_type: "municipal", state: "AL" };
@@ -90,6 +91,7 @@ function read(id: string, place: NumberPlace, ...rows: object[][]) {
   const out = d.read(
     rows.map((results) => ({ results })),
     place,
+    {},
   );
   return { ...out, text: JSON.stringify(out.card) };
 }
@@ -112,7 +114,7 @@ describe("the dataset registry", () => {
       statements: () => ["a", "b"] as unknown as D1PreparedStatement[],
       read: (results, place) => {
         expect(results).toEqual(["ra", "rb"]);
-        return { ...NUMBER_DATASETS[1]!.read([{ results: [JOBS] }], place) };
+        return { ...NUMBER_DATASETS[1]!.read([{ results: [JOBS] }], place, {}) };
       },
     };
     const db = {
@@ -121,7 +123,7 @@ describe("the dataset registry", () => {
     const all = [...NUMBER_DATASETS, extra];
     const n = numberStatements(db, city, all).length;
     const empty = Array.from({ length: n - 2 }, () => ({ results: [] }));
-    const { sections, numbers } = readNumbers(db, city, [...empty, "ra", "rb"], all);
+    const { sections, numbers } = readNumbers(db, city, [...empty, "ra", "rb"], {}, all);
     expect(sections).toHaveLength(all.length);
     expect(numbers.cards.map((c) => c.id)).toEqual(["extra"]);
     expect(numbers.missing.map((m) => m.id)).toEqual(NUMBER_DATASETS.map((d) => d.id));
@@ -324,4 +326,69 @@ describe("opioid settlement money", () => {
 
 it("every basis has a word for its tag", () => {
   for (const w of Object.values(NUMBER_BASIS)) expect(w.length).toBeGreaterThan(0);
+});
+
+describe("bridges", () => {
+  const files = (total: BridgeTotals): BundledFiles => ({
+    bridges: {
+      source: "fhwa_nbi",
+      source_url: "https://data.transportation.gov/x",
+      data_year: 2025,
+      fetched_at: "2026-12-23T09:23:36Z",
+      sha256: "0",
+      bridges: 9,
+      matched: 8,
+      governments: { "1": total, "2": total, "4": total },
+      held: ["3", "4"],
+    },
+  });
+  const card = (place: NumberPlace, total: BridgeTotals) =>
+    NUMBER_DATASETS.find((d) => d.id === "bridges")!.read([], place, files(total));
+
+  it("says how many, how many are poor, when inspected, and what Poor means", () => {
+    const { card: c, section } = card(city, [1204, 1000, 200, 4, 1, 2022, 2025]);
+    expect(c).toMatchObject({
+      basis: "federal_record",
+      headline: "Owns 1,204 bridges, 4 rated poor",
+      period: "Last inspected 2022 to 2025",
+      // The dataset's page, never the 186 MB file.
+      source: { url: "https://data.transportation.gov/d/pced-83j4" },
+    });
+    expect(c!.citation).toMatch(
+      /^The federal bridge inventory of 2025 lists 1,204 bridges owned by City of Daphne, 4 rated poor\. Source: .*https:/,
+    );
+    expect(c!.cautions.join(" ")).toMatch(/not by itself mean the bridge is unsafe/);
+    expect(c!.cautions.join(" ")).toMatch(
+      /owned by the city\. A few may be missing, or belong to a neighbor/,
+    );
+    expect(section.rows).toHaveLength(1);
+  });
+
+  it("reads right for one bridge, no poor ones, one year or no usable date", () => {
+    const one = card(county, [1, 1, 0, 0, 0, 2024, 2024]).card!;
+    expect(one.headline).toBe("Owns 1 bridge, none rated poor");
+    expect(one.period).toBe("Last inspected 2024");
+    expect(one.cautions.join(" ")).toMatch(/county highway agency, which in some states/);
+    const undated = card(city, [1, 1, 0, 0, 0, null, null]).card!;
+    expect(undated.period).toBe("2025 inventory");
+    expect(undated.details.at(-1)).toEqual({ label: "Newest inspection", value: "None listed" });
+  });
+
+  it("says matched so far, with the reason, when some bridges here were not matched", () => {
+    const some = card({ ...city, id: "4" }, [165, 100, 53, 12, 0, 2023, 2025]);
+    expect(some.card!.headline).toBe("165 bridges matched so far, 12 rated poor");
+    expect(some.card!.citation).toContain(
+      "lists 165 bridges owned by City of Daphne that could be matched so far, 12 rated poor",
+    );
+    expect(some.card!.cautions[0]).toMatch(/only the bridges we could match.* are probably higher/);
+    expect(some.section.rows[0]).toMatchObject({ bridges: 165, all_matched: "no" });
+    const none = card({ ...city, id: "4" }, [2, 2, 0, 0, 0, 2023, 2025]).card!;
+    expect(none.headline).toBe("2 bridges matched so far, none of those rated poor");
+  });
+
+  it("puts a government we could not match under missing, never as zero", () => {
+    const held = card({ ...city, id: "3" }, [1, 1, 0, 0, 0, null, null]);
+    expect(held.card).toBeNull();
+    expect(held.section.checked).toMatch(/^Not matched yet\./);
+  });
 });

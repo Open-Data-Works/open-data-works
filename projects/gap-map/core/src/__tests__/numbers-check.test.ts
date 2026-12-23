@@ -18,7 +18,8 @@ import {
   type NumbersSampleRow,
   type ShownNumber,
 } from "../numbers-check.js";
-import { DRAFT_SECTION_IDS } from "../profile-section.js";
+import type { BridgeTotals } from "../nbi.js";
+import { DRAFT_SECTION_IDS, type BundledFiles } from "../profile-section.js";
 import { migratedD1 } from "./sqlite-d1.js";
 
 const SEED = 20261223;
@@ -72,7 +73,27 @@ describe("the gate", () => {
   });
 });
 
-/** Forty governments, each with rows in every table the five datasets read. */
+/** Bridge totals of the same forty governments, as the api's bundled file holds them. */
+const FILES: BundledFiles = {
+  bridges: {
+    source: "fhwa_nbi",
+    source_url: "https://example.gov/fhwa_nbi",
+    data_year: 2025,
+    fetched_at: "2026-12-23T00:00:00Z",
+    sha256: "0",
+    bridges: 1,
+    matched: 1,
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, BridgeTotals] => [
+        String(150_000 + i * 7),
+        [105 + i, 100, 2 + i, 3, i % 2, 2021, 2025],
+      ]),
+    ),
+    held: Array.from({ length: 13 }, (_, i) => String(150_000 + i * 21)),
+  },
+};
+
+/** Forty governments, each with rows in every table the datasets read. */
 async function seeded() {
   const { db, sqlite } = await migratedD1();
   sqlite.exec("PRAGMA foreign_keys = OFF");
@@ -111,7 +132,7 @@ async function seeded() {
     insert("governments", {
       id,
       name: `CITY OF PLACE ${i}`,
-      gov_type: county ? "county" : "municipal",
+      gov_type: county ? "county" : i % 4 === 3 ? "township" : "municipal",
       state: "MN",
       county_name: "WRIGHT",
       snapshot_id: 1,
@@ -205,11 +226,14 @@ async function drawAll(seed = SEED): Promise<NumbersSampleRow[]> {
   const sample: NumbersSampleRow[] = [];
   for (const d of NUMBER_DATASETS) {
     const check = NUMBER_CHECKS[d.id]!;
-    const { results } = await db
-      .prepare(numbersDrawSql(check, seed))
-      .all<Record<string, unknown>>();
+    const statement = db.prepare(numbersDrawSql(check, seed));
+    const input = check.frameInput?.(FILES);
+    const { results } = await (input === undefined ? statement : statement.bind(input)).all<
+      Record<string, unknown>
+    >();
     const drawn = numbersDrawRows(check, seed, results);
-    const shown = await shownNumbers(db, d, [...new Set(drawn.map((x) => x.government_id))]);
+    const ids = [...new Set(drawn.map((x) => x.government_id))];
+    const shown = await shownNumbers(db, d, ids, FILES);
     sample.push(...numbersSample(d.id, drawn, shown, sample.length + 1));
   }
   return sample;
@@ -221,6 +245,7 @@ describe("the draw", () => {
     for (const d of NUMBER_DATASETS)
       for (const s of NUMBER_CHECKS[d.id]!.strata) {
         if (d.id === "opioid" && s.id !== "MN") continue; // only Minnesota rows are seeded
+        if (s.id === "merged city and county") continue; // a fixed list; none is seeded
         expect(
           sample.some((r) => r.dataset === d.id && r.stratum === s.id),
           `${d.id}: ${s.id}`,
