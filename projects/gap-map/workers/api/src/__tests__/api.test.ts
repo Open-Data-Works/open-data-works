@@ -19,6 +19,15 @@ describe("api shell", () => {
     expect(await res.json()).toMatchObject({ status: "ok", checks: { d1: { ok: true } } });
   });
 
+  it("says when a stored file is not there, without turning red or giving its key", async () => {
+    const SOURCES = { head: () => Promise.resolve(null) } as unknown as R2Bucket;
+    const res = await app.request("/health", {}, { ...env(true), SOURCES });
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(JSON.parse(text)).toMatchObject({ stored_files: { wastewater: "missing" } });
+    expect(text).not.toMatch(/sources\/|[0-9a-f]{12}/);
+  });
+
   it("reports degraded with 503 when D1 fails", async () => {
     const res = await app.request("/health", {}, env(false));
     expect(res.status).toBe(503);

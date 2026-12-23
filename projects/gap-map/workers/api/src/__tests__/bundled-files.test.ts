@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sha256Hex } from "@gap-map/core";
@@ -75,6 +75,15 @@ describe("bundledFiles", () => {
       "bridges",
       "grants",
     ]);
+  });
+
+  it("checks every pinned file (completeness)", async () => {
+    vi.doUnmock("../data/wastewater-file.json");
+    const { STORED_FILES } = await import("../bundled-files.js");
+    const pins = readdirSync(fileURLToPath(new URL("../data", import.meta.url).href))
+      .filter((f) => f.endsWith("-file.json"))
+      .map((f) => f.replace("-file.json", ""));
+    expect(Object.keys(STORED_FILES).sort()).toEqual(pins.sort());
   });
 
   it("keeps the file with holders' names out of the repository", () => {

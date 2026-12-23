@@ -169,4 +169,6 @@ jobs:
       - name: Health
         run: |
           curl -sf --retry 3 --retry-delay 5 "https://gap-map-api.${{ vars.CF_WORKERS_SUBDOMAIN }}.workers.dev/health" \
-            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s);console.log(d);if(d.status!=="ok")process.exit(1);});'
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s);console.log(d);if(d.status!=="ok")process.exit(1);
+              for(const [name,state] of Object.entries(d.stored_files??{}))
+                if(state!=="ok")console.log(`::warning title=Stored file ${name}::${state==="unreadable"?"R2 did not answer. Look at /health again.":`${state} in R2, so its card is hidden. Run its loader with store.`} See the ops-admin skill.`);});'
