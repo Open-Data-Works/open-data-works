@@ -918,6 +918,15 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      (`WITHHELD_REASONS`: links, document_contradicts, same_document, no_document_fits) otherwise,
      kept in D1, never deleted. Without it the page-v14 check found 10 of 16 errors were the site's
      own labels (posting dates, another meeting's file). Hand-check "date + links" on publishable rows.
+   - **One step below a hub (measurement only, 2026-12-23):** 5,781 governments' own meetings pages in
+     the 23 states read give no dated meeting; many only link to a page per year or per board.
+     `node projects/gap-map/scripts/meetings-subpages.mjs --out DIR [--states PA,WI]
+[--max-population 10000]` lists them (`GET /admin/meetings/undated-pages`), reads each page as it
+     is today and at most two subpages of the same site (core `meetingSubpages`: newest year, governing
+     body, general list), and writes what the extractor reads to `DIR/results.jsonl`. It stores and
+     posts nothing. Do not feed its rows to D1 by hand: a location's rows are current only under its
+     newest snapshot (`listPageExtractions`), so a stored subpage would hide the page's own rows until
+     that rule is changed, and the rows need their own blind check first.
    - **Document-text check (after the sweep):** a site can link another meeting's or another
      government's document under a name that fits (Port Vue PA's "Agenda – October 1st, 2023" is
      its November 1 agenda; its "February 3rd, 2025" is Gordon Borough's). `ADMIN_SECRET=proxy-injected
