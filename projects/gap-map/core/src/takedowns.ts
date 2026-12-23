@@ -221,6 +221,18 @@ export async function addTakedown(
   };
 }
 
+/**
+ * Listed meetings a person must look at: a name may show again (`missed`), or the government's text
+ * no longer holds it as listed (`places` 0). The daily report raises them; ids and counts only.
+ */
+export async function takedownsToCheck(
+  db: D1Database,
+): Promise<{ meeting_id: number; places: number; missed: number }[]> {
+  return (await listTakedowns(db))
+    .filter((t) => t.missed > 0 || t.places === 0)
+    .map(({ meeting_id, places, missed }) => ({ meeting_id, places, missed }));
+}
+
 /** Takes a meeting off the list: all its text shows as published again. */
 export async function liftTakedown(
   db: D1Database,

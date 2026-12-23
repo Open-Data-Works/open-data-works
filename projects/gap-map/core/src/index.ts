@@ -2222,6 +2222,7 @@ export {
   liftTakedown,
   listTakedowns,
   removeWords,
+  takedownsToCheck,
   withTakedownsSql,
 } from "./takedowns.js";
 export type { TakedownTarget } from "./takedowns.js";

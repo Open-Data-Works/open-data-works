@@ -210,9 +210,8 @@ export interface PilotQuote {
 }
 
 /**
- * Agenda item id → the pilot rows that cite it, in bundle order. A receipt reached from a pilot
- * row prints these quotes, never the item's platform title, which can name private individuals
- * the pilot removed (rulings/odw-no-private-names).
+ * Agenda item id → the pilot rows that cite it, in bundle order. The quotes come from files in
+ * git, which hold no private names; only the "names" setting (screen-mode.ts) prints them.
  */
 export function pilotQuotesByAgendaItem(rows: readonly PilotEvidence[]): Map<number, PilotQuote[]> {
   const out = new Map<number, PilotQuote[]>();
