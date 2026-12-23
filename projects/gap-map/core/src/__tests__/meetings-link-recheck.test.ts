@@ -1,15 +1,46 @@
 import { describe, expect, it } from "vitest";
 import {
+  LABELLED_LINK_MAX_AGE_DAYS,
+  LABELLED_RECHECK_CYCLE_DAYS,
   LINK_CHECK_MAX_AGE_DAYS,
   LINK_RECHECK_AGE_DAYS,
   MAX_EXTRACTION_LINK_IDS,
   extractionLinks,
+  inRecheckSlice,
   linksDue,
 } from "../meetings-links.js";
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 1);
 const at = (day: number) => new Date(T0 + day * DAY);
+
+describe("inRecheckSlice", () => {
+  const day = (n: number) => at(n).toISOString().slice(0, 10);
+  it("checks every labelled row once a cycle, before its links are too old", () => {
+    for (const date of ["2026-10-13", "2026-10-14", "2025-01-02"]) {
+      const days = Array.from({ length: 2 * LABELLED_RECHECK_CYCLE_DAYS }, (_, n) => n).filter(
+        (n) => inRecheckSlice("191750", date, day(n)),
+      );
+      expect(days).toHaveLength(2);
+      expect(days[1]! - days[0]!).toBe(LABELLED_RECHECK_CYCLE_DAYS);
+    }
+    expect(LABELLED_RECHECK_CYCLE_DAYS).toBeLessThan(LABELLED_LINK_MAX_AGE_DAYS);
+  });
+
+  it("spreads one government's monthly meetings, and all rows, over the cycle", () => {
+    const slices = Array.from({ length: 6000 }, (_, i) => [
+      String(100_000 + (i % 100)),
+      at(i).toISOString().slice(0, 10),
+    ]).filter(([g, d]) => inRecheckSlice(g!, d!, day(0)));
+    expect(slices.length).toBeGreaterThan(50);
+    expect(slices.length).toBeLessThan(160);
+  });
+
+  it("refuses a day it cannot read", () => {
+    expect(() => inRecheckSlice("1", "2026-01-01", "tomorrow")).toThrow("not a day");
+    expect(() => inRecheckSlice("1", "2026-01-01", "2026-13-40")).toThrow("not a day");
+  });
+});
 
 describe("linksDue", () => {
   it("takes the links checked too long ago or never, the longest unchecked first", () => {

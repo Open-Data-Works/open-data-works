@@ -851,6 +851,21 @@ export {
 } from "./meetings-discover.js";
 export type { DiscoverChunk, DiscoverStage, DiscoverState } from "./meetings-discover.js";
 export {
+  MEETING_PLATFORM_REGISTRY,
+  MEETING_PLATFORM_STATUSES,
+  avoidedWordsIn,
+  meetingPlatform,
+  meetingPlatformDocs,
+  meetingPlatformOf,
+  placeMeetingPlatform,
+  platformPortal,
+} from "./meeting-platforms.js";
+export type {
+  MeetingPlatformEntry,
+  MeetingPlatformStanding,
+  PlacePlatform,
+} from "./meeting-platforms.js";
+export {
   MAX_REDISCOVERY_MEETING_PAGES,
   MAX_REDISCOVERY_QUEUE,
   MAX_STALE_REDISCOVERY_QUEUE,
@@ -905,12 +920,24 @@ export type {
 } from "./meetings-page.js";
 export {
   MAX_MEETING_SUBPAGES,
+  MAX_SUBPAGE_READ_CHARS,
   MAX_UNDATED_PAGES,
   SUBPAGE_KINDS,
+  SUBPAGE_READ_FLOW,
+  SUBPAGE_READ_STATUSES,
   listUndatedPages,
   meetingSubpages,
+  parseSubpageRead,
+  recordSubpageRead,
+  siteOfUrl,
 } from "./meetings-subpages.js";
-export type { MeetingSubpage, SubpageKind, UndatedPage } from "./meetings-subpages.js";
+export type {
+  MeetingSubpage,
+  SubpageKind,
+  SubpageRead,
+  SubpageReadResult,
+  UndatedPage,
+} from "./meetings-subpages.js";
 export {
   MAX_MEETING_CHECKS_POST,
   MEETING_CHECK_FIELDS,
@@ -928,6 +955,7 @@ export {
   LINK_RECHECK_AGE_DAYS,
   MAX_EXTRACTION_LINK_IDS,
   extractionLinks,
+  inRecheckSlice,
   linksDue,
   LABELLED_LINK_MAX_AGE_DAYS,
   LINK_CHECK_MAX_AGE_DAYS,
@@ -1154,6 +1182,7 @@ export {
   AgendaParseError,
   MATTER_TYPE_SOURCE,
   MAX_AGENDA_ITEMS,
+  AGENDA_PDF_RECHECK_DAYS,
   MAX_AGENDA_MEETINGS_PAGE,
   MAX_ROLLCALLS_PAGE,
   ROLLCALL_MAX_FAILURES,
@@ -2210,9 +2239,25 @@ export {
   purgeExports,
 } from "./explore-requests.js";
 export type { Mailer } from "./explore-requests.js";
-export { CASE_TITLE_WITHHELD, PRIVATE_TITLE_WITHHELD } from "./case-screen.js";
+export { SCREEN_MODE } from "./screen-mode.js";
+export type { ScreenMode } from "./screen-mode.js";
+export { publicTextSql } from "./public-title.js";
+export {
+  MAX_TAKEDOWN_WORDS,
+  TAKEDOWN_FLOW,
+  TAKEDOWN_MASK,
+  TakedownInputError,
+  addTakedown,
+  liftTakedown,
+  listTakedowns,
+  removeWords,
+  takedownsToCheck,
+  withTakedownsSql,
+} from "./takedowns.js";
+export type { TakedownTarget } from "./takedowns.js";
 export {
   ACCEPTED_NAME_SCREENS,
+  ADDRESS_MASK,
   CONTACT_MASK,
   NAME_MASK,
   NAME_SCREEN_REASONS,
@@ -2222,10 +2267,9 @@ export {
   officialNameKeys,
   publicTitleSql,
   screenItemTitle,
+  repoMeetingName,
+  repoText,
   screenMeetingName,
-  isTitleHidden,
-  itemTextRule,
-  screenItemText,
   screenPublicText,
   screenTitle,
 } from "./name-screen.js";
@@ -2451,3 +2495,5 @@ export {
   officialTermState,
 } from "./officials-public.js";
 export type { OfficialTermState, StoredOfficial } from "./officials-public.js";
+export { REREAD_REASON, rereadWork } from "./meetings-reread.js";
+export type { RereadWork } from "./meetings-reread.js";

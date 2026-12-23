@@ -1,0 +1,1713 @@
+{
+  "seed": 20261223,
+  "seed_kind": "lcg2",
+  "item_id": "meeting id * 1000 + the item's place in the reading",
+  "round1": {
+    "parser": "agenda-pdf/2026-12-23.1",
+    "items": [
+      {
+        "item": 1235001,
+        "meeting": 1235,
+        "source": 19,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 1235003,
+        "meeting": 1235,
+        "source": 19,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 1235010,
+        "meeting": 1235,
+        "source": 19,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 1235011,
+        "meeting": 1235,
+        "source": 19,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 45597002,
+        "meeting": 45597,
+        "source": 228,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 45597007,
+        "meeting": 45597,
+        "source": 228,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 45927004,
+        "meeting": 45927,
+        "source": 230,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 45927012,
+        "meeting": 45927,
+        "source": 230,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 45927015,
+        "meeting": 45927,
+        "source": 230,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 45927017,
+        "meeting": 45927,
+        "source": 230,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 45927018,
+        "meeting": 45927,
+        "source": 230,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 49016003,
+        "meeting": 49016,
+        "source": 253,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 56383002,
+        "meeting": 56383,
+        "source": 330,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 56383004,
+        "meeting": 56383,
+        "source": 330,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 56383005,
+        "meeting": 56383,
+        "source": 330,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 56383006,
+        "meeting": 56383,
+        "source": 330,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 56383009,
+        "meeting": 56383,
+        "source": 330,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 60998002,
+        "meeting": 60998,
+        "source": 360,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 60998005,
+        "meeting": 60998,
+        "source": 360,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 61013001,
+        "meeting": 61013,
+        "source": 360,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 61013005,
+        "meeting": 61013,
+        "source": 360,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 105360002,
+        "meeting": 105360,
+        "source": 647,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 105360003,
+        "meeting": 105360,
+        "source": 647,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 105720002,
+        "meeting": 105720,
+        "source": 648,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 114950003,
+        "meeting": 114950,
+        "source": 697,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 137740001,
+        "meeting": 137740,
+        "source": 828,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 137740003,
+        "meeting": 137740,
+        "source": 828,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 137740012,
+        "meeting": 137740,
+        "source": 828,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 138430002,
+        "meeting": 138430,
+        "source": 832,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 144241002,
+        "meeting": 144241,
+        "source": 886,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 144241004,
+        "meeting": 144241,
+        "source": 886,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 144241009,
+        "meeting": 144241,
+        "source": 886,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 144256005,
+        "meeting": 144256,
+        "source": 886,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 144256006,
+        "meeting": 144256,
+        "source": 886,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 158637006,
+        "meeting": 158637,
+        "source": 987,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 158637007,
+        "meeting": 158637,
+        "source": 987,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 158652001,
+        "meeting": 158652,
+        "source": 987,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 178353001,
+        "meeting": 178353,
+        "source": 1119,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 178353004,
+        "meeting": 178353,
+        "source": 1119,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 182447007,
+        "meeting": 182447,
+        "source": 1141,
+        "a": "wrong",
+        "b": "wrong",
+        "counted": "wrong"
+      },
+      {
+        "item": 182447008,
+        "meeting": 182447,
+        "source": 1141,
+        "a": "wrong",
+        "b": "wrong",
+        "counted": "wrong"
+      },
+      {
+        "item": 192558006,
+        "meeting": 192558,
+        "source": 1198,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 192558010,
+        "meeting": 192558,
+        "source": 1198,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 196161001,
+        "meeting": 196161,
+        "source": 1220,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 197878004,
+        "meeting": 197878,
+        "source": 1245,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 197878005,
+        "meeting": 197878,
+        "source": 1245,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 198208003,
+        "meeting": 198208,
+        "source": 1247,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 198208009,
+        "meeting": 198208,
+        "source": 1247,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 198208010,
+        "meeting": 198208,
+        "source": 1247,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 201627002,
+        "meeting": 201627,
+        "source": 1278,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 201627005,
+        "meeting": 201627,
+        "source": 1278,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 228871001,
+        "meeting": 228871,
+        "source": 1588,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 228871006,
+        "meeting": 228871,
+        "source": 1588,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 228871007,
+        "meeting": 228871,
+        "source": 1588,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 231454001,
+        "meeting": 231454,
+        "source": 1615,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 231454003,
+        "meeting": 231454,
+        "source": 1615,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 231454010,
+        "meeting": 231454,
+        "source": 1615,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 231454011,
+        "meeting": 231454,
+        "source": 1615,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 243436001,
+        "meeting": 243436,
+        "source": 1749,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 243436002,
+        "meeting": 243436,
+        "source": 1749,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 248227001,
+        "meeting": 248227,
+        "source": 1797,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 248227005,
+        "meeting": 248227,
+        "source": 1797,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 248227009,
+        "meeting": 248227,
+        "source": 1797,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 248227012,
+        "meeting": 248227,
+        "source": 1797,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 248227014,
+        "meeting": 248227,
+        "source": 1797,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 248227019,
+        "meeting": 248227,
+        "source": 1797,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 248227024,
+        "meeting": 248227,
+        "source": 1797,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 248227027,
+        "meeting": 248227,
+        "source": 1797,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 248242001,
+        "meeting": 248242,
+        "source": 1797,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 248242007,
+        "meeting": 248242,
+        "source": 1797,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 268948007,
+        "meeting": 268948,
+        "source": 2137,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 268963003,
+        "meeting": 268963,
+        "source": 2137,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 268963005,
+        "meeting": 268963,
+        "source": 2137,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 268963010,
+        "meeting": 268963,
+        "source": 2137,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 270320003,
+        "meeting": 270320,
+        "source": 2166,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 376522002,
+        "meeting": 376522,
+        "source": 4389,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 714506007,
+        "meeting": 714506,
+        "source": 334,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 714506010,
+        "meeting": 714506,
+        "source": 334,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 714506012,
+        "meeting": 714506,
+        "source": 334,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 714506013,
+        "meeting": 714506,
+        "source": 334,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 719987005,
+        "meeting": 719987,
+        "source": 676,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 719987008,
+        "meeting": 719987,
+        "source": 676,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 719987011,
+        "meeting": 719987,
+        "source": 676,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 765545002,
+        "meeting": 765545,
+        "source": 22090,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 780110001,
+        "meeting": 780110,
+        "source": 22190,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 780110003,
+        "meeting": 780110,
+        "source": 22190,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 780271003,
+        "meeting": 780271,
+        "source": 22190,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 780271004,
+        "meeting": 780271,
+        "source": 22190,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 802379001,
+        "meeting": 802379,
+        "source": 22589,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 802379002,
+        "meeting": 802379,
+        "source": 22589,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 813341001,
+        "meeting": 813341,
+        "source": 22693,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 813341002,
+        "meeting": 813341,
+        "source": 22693,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 813341004,
+        "meeting": 813341,
+        "source": 22693,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 817105001,
+        "meeting": 817105,
+        "source": 25855,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 817105002,
+        "meeting": 817105,
+        "source": 25855,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 817105009,
+        "meeting": 817105,
+        "source": 25855,
+        "a": "wrong",
+        "b": "correct",
+        "counted": "wrong"
+      },
+      {
+        "item": 817105010,
+        "meeting": 817105,
+        "source": 25855,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 819512003,
+        "meeting": 819512,
+        "source": 29056,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 1093227001,
+        "meeting": 1093227,
+        "source": 1356,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 1093227002,
+        "meeting": 1093227,
+        "source": 1356,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      }
+    ],
+    "agendas": [
+      { "meeting": 105360, "missed": 0, "missed_sub": 0 },
+      { "meeting": 105705, "missed": 0, "missed_sub": 0 },
+      { "meeting": 105720, "missed": 14, "missed_sub": 0 },
+      { "meeting": 1093227, "missed": 22, "missed_sub": 0 },
+      { "meeting": 114950, "missed": 0, "missed_sub": 0 },
+      { "meeting": 114965, "missed": 1, "missed_sub": 0 },
+      { "meeting": 1220, "missed": 0, "missed_sub": 0 },
+      { "meeting": 1235, "missed": 0, "missed_sub": 0 },
+      { "meeting": 137740, "missed": 0, "missed_sub": 0 },
+      { "meeting": 138430, "missed": 0, "missed_sub": 0 },
+      { "meeting": 144241, "missed": 0, "missed_sub": 0 },
+      { "meeting": 144256, "missed": 0, "missed_sub": 0 },
+      { "meeting": 154352, "missed": 0, "missed_sub": 0 },
+      { "meeting": 158637, "missed": 0, "missed_sub": 3 },
+      { "meeting": 158652, "missed": 0, "missed_sub": 0 },
+      { "meeting": 178353, "missed": 0, "missed_sub": 0 },
+      { "meeting": 182447, "missed": 9, "missed_sub": 0 },
+      { "meeting": 182792, "missed": 2, "missed_sub": 0 },
+      { "meeting": 192558, "missed": 1, "missed_sub": 0 },
+      { "meeting": 192573, "missed": 5, "missed_sub": 0 },
+      { "meeting": 196161, "missed": 0, "missed_sub": 0 },
+      { "meeting": 197863, "missed": 0, "missed_sub": 5 },
+      { "meeting": 197878, "missed": 0, "missed_sub": 0 },
+      { "meeting": 198208, "missed": 0, "missed_sub": 0 },
+      { "meeting": 201627, "missed": 0, "missed_sub": 0 },
+      { "meeting": 228871, "missed": 0, "missed_sub": 0 },
+      { "meeting": 231454, "missed": 0, "missed_sub": 0 },
+      { "meeting": 237610, "missed": 10, "missed_sub": 5 },
+      { "meeting": 237786, "missed": 1, "missed_sub": 0 },
+      { "meeting": 243436, "missed": 0, "missed_sub": 3 },
+      { "meeting": 248066, "missed": 4, "missed_sub": 0 },
+      { "meeting": 248227, "missed": 1, "missed_sub": 0 },
+      { "meeting": 248242, "missed": 0, "missed_sub": 0 },
+      { "meeting": 268948, "missed": 0, "missed_sub": 0 },
+      { "meeting": 268963, "missed": 0, "missed_sub": 0 },
+      { "meeting": 270320, "missed": 10, "missed_sub": 2 },
+      { "meeting": 376522, "missed": 0, "missed_sub": 0 },
+      { "meeting": 45597, "missed": 0, "missed_sub": 6 },
+      { "meeting": 45927, "missed": 0, "missed_sub": 0 },
+      { "meeting": 49016, "missed": 18, "missed_sub": 0 },
+      { "meeting": 56383, "missed": 4, "missed_sub": 0 },
+      { "meeting": 60323, "missed": 0, "missed_sub": 0 },
+      { "meeting": 60998, "missed": 0, "missed_sub": 0 },
+      { "meeting": 61013, "missed": 0, "missed_sub": 0 },
+      { "meeting": 714506, "missed": 0, "missed_sub": 0 },
+      { "meeting": 719987, "missed": 0, "missed_sub": 0 },
+      { "meeting": 758692, "missed": 0, "missed_sub": 0 },
+      { "meeting": 761436, "missed": 3, "missed_sub": 0 },
+      { "meeting": 765545, "missed": 0, "missed_sub": 0 },
+      { "meeting": 777197, "missed": 0, "missed_sub": 0 },
+      { "meeting": 780110, "missed": 0, "missed_sub": 0 },
+      { "meeting": 780271, "missed": 0, "missed_sub": 0 },
+      { "meeting": 802379, "missed": 0, "missed_sub": 4 },
+      { "meeting": 813341, "missed": 0, "missed_sub": 0 },
+      { "meeting": 817105, "missed": 0, "missed_sub": 1 },
+      { "meeting": 819512, "missed": 0, "missed_sub": 0 },
+      { "meeting": 96306, "missed": 4, "missed_sub": 0 }
+    ]
+  },
+  "round2": {
+    "parser": "agenda-pdf/2026-12-23.2",
+    "items": [
+      {
+        "item": 57234003,
+        "meeting": 57234,
+        "source": 337,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 57234006,
+        "meeting": 57234,
+        "source": 337,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 57234011,
+        "meeting": 57234,
+        "source": 337,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 57755002,
+        "meeting": 57755,
+        "source": 341,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 57755005,
+        "meeting": 57755,
+        "source": 341,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 57755011,
+        "meeting": 57755,
+        "source": 341,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 57755012,
+        "meeting": 57755,
+        "source": 341,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 74543002,
+        "meeting": 74543,
+        "source": 469,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 79327006,
+        "meeting": 79327,
+        "source": 498,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 109990001,
+        "meeting": 109990,
+        "source": 678,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 109990004,
+        "meeting": 109990,
+        "source": 678,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 109990005,
+        "meeting": 109990,
+        "source": 678,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 109990006,
+        "meeting": 109990,
+        "source": 678,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 110335002,
+        "meeting": 110335,
+        "source": 678,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 110335007,
+        "meeting": 110335,
+        "source": 678,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 110335010,
+        "meeting": 110335,
+        "source": 678,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 111186002,
+        "meeting": 111186,
+        "source": 681,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 111186006,
+        "meeting": 111186,
+        "source": 681,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 130036001,
+        "meeting": 130036,
+        "source": 786,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 130036003,
+        "meeting": 130036,
+        "source": 786,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 130036005,
+        "meeting": 130036,
+        "source": 786,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 133991004,
+        "meeting": 133991,
+        "source": 809,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 133991007,
+        "meeting": 133991,
+        "source": 809,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 133991010,
+        "meeting": 133991,
+        "source": 809,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 138775001,
+        "meeting": 138775,
+        "source": 834,
+        "a": "correct",
+        "b": "wrong",
+        "counted": "wrong"
+      },
+      {
+        "item": 138775010,
+        "meeting": 138775,
+        "source": 834,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 138775014,
+        "meeting": 138775,
+        "source": 834,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 138775018,
+        "meeting": 138775,
+        "source": 834,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 138775022,
+        "meeting": 138775,
+        "source": 834,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 138775026,
+        "meeting": 138775,
+        "source": 834,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 159327002,
+        "meeting": 159327,
+        "source": 993,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 159327004,
+        "meeting": 159327,
+        "source": 993,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 159503003,
+        "meeting": 159503,
+        "source": 994,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 159503006,
+        "meeting": 159503,
+        "source": 994,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 168587001,
+        "meeting": 168587,
+        "source": 1048,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 168587002,
+        "meeting": 168587,
+        "source": 1048,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 168587009,
+        "meeting": 168587,
+        "source": 1048,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 168587010,
+        "meeting": 168587,
+        "source": 1048,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 172336001,
+        "meeting": 172336,
+        "source": 1074,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 175785003,
+        "meeting": 175785,
+        "source": 1097,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 184164001,
+        "meeting": 184164,
+        "source": 1152,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 184164002,
+        "meeting": 184164,
+        "source": 1152,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 184164004,
+        "meeting": 184164,
+        "source": 1152,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 184164005,
+        "meeting": 184164,
+        "source": 1152,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 184164006,
+        "meeting": 184164,
+        "source": 1152,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 193593005,
+        "meeting": 193593,
+        "source": 1203,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 213800003,
+        "meeting": 213800,
+        "source": 1414,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 213800004,
+        "meeting": 213800,
+        "source": 1414,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 216713001,
+        "meeting": 216713,
+        "source": 1440,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 216713003,
+        "meeting": 216713,
+        "source": 1440,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 216713004,
+        "meeting": 216713,
+        "source": 1440,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 216713005,
+        "meeting": 216713,
+        "source": 1440,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 216713007,
+        "meeting": 216713,
+        "source": 1440,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 216713008,
+        "meeting": 216713,
+        "source": 1440,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 216713009,
+        "meeting": 216713,
+        "source": 1440,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 216713011,
+        "meeting": 216713,
+        "source": 1440,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 216713012,
+        "meeting": 216713,
+        "source": 1440,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 222539001,
+        "meeting": 222539,
+        "source": 1519,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 222539002,
+        "meeting": 222539,
+        "source": 1519,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 222539004,
+        "meeting": 222539,
+        "source": 1519,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 222539005,
+        "meeting": 222539,
+        "source": 1519,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 222539006,
+        "meeting": 222539,
+        "source": 1519,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 222539008,
+        "meeting": 222539,
+        "source": 1519,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 222539011,
+        "meeting": 222539,
+        "source": 1519,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 222539015,
+        "meeting": 222539,
+        "source": 1519,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 241565005,
+        "meeting": 241565,
+        "source": 1729,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 241565008,
+        "meeting": 241565,
+        "source": 1729,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 241565010,
+        "meeting": 241565,
+        "source": 1729,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 241565011,
+        "meeting": 241565,
+        "source": 1729,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 241565012,
+        "meeting": 241565,
+        "source": 1729,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 247376005,
+        "meeting": 247376,
+        "source": 1781,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 247376006,
+        "meeting": 247376,
+        "source": 1781,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 247376013,
+        "meeting": 247376,
+        "source": 1781,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 250964001,
+        "meeting": 250964,
+        "source": 1829,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 250964003,
+        "meeting": 250964,
+        "source": 1829,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 262271002,
+        "meeting": 262271,
+        "source": 2012,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 262271004,
+        "meeting": 262271,
+        "source": 2012,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 262271006,
+        "meeting": 262271,
+        "source": 2012,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 262271008,
+        "meeting": 262271,
+        "source": 2012,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 267752015,
+        "meeting": 267752,
+        "source": 2118,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 341596006,
+        "meeting": 341596,
+        "source": 445,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 341596009,
+        "meeting": 341596,
+        "source": 445,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 612237003,
+        "meeting": 612237,
+        "source": 1386,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 612237004,
+        "meeting": 612237,
+        "source": 1386,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 612237005,
+        "meeting": 612237,
+        "source": 1386,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 612237006,
+        "meeting": 612237,
+        "source": 1386,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 669102001,
+        "meeting": 669102,
+        "source": 2171,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 764173003,
+        "meeting": 764173,
+        "source": 19606,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 781291001,
+        "meeting": 781291,
+        "source": 22200,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 781291005,
+        "meeting": 781291,
+        "source": 22200,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 781306001,
+        "meeting": 781306,
+        "source": 22199,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 781306002,
+        "meeting": 781306,
+        "source": 22199,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 781306007,
+        "meeting": 781306,
+        "source": 22199,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 793119003,
+        "meeting": 793119,
+        "source": 22513,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 793119006,
+        "meeting": 793119,
+        "source": 22513,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 809731001,
+        "meeting": 809731,
+        "source": 22642,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 967148003,
+        "meeting": 967148,
+        "source": 417,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 967148006,
+        "meeting": 967148,
+        "source": 417,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 967148008,
+        "meeting": 967148,
+        "source": 417,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      },
+      {
+        "item": 967148009,
+        "meeting": 967148,
+        "source": 417,
+        "a": "correct",
+        "b": "correct",
+        "counted": "correct"
+      }
+    ],
+    "agendas": [
+      { "meeting": 109990, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 110335, "missed": 0, "missed_procedural": 0, "missed_sub": 3 },
+      { "meeting": 111186, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 130036, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 133991, "missed": 0, "missed_procedural": 0, "missed_sub": 8 },
+      { "meeting": 138775, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 159327, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 159503, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 163612, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 168587, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 172336, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 175785, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 179534, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 184164, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 193593, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 213800, "missed": 1, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 216713, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 222539, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 241565, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 247376, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 250964, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 262271, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 267752, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 341596, "missed": 0, "missed_procedural": 1, "missed_sub": 0 },
+      { "meeting": 57234, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 57755, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 612237, "missed": 0, "missed_procedural": 1, "missed_sub": 0 },
+      { "meeting": 669102, "missed": 0, "missed_procedural": 0, "missed_sub": 2 },
+      { "meeting": 74543, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 764173, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 766235, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 781291, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 781306, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 793119, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 79327, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 809731, "missed": 0, "missed_procedural": 0, "missed_sub": 0 },
+      { "meeting": 967148, "missed": 0, "missed_procedural": 0, "missed_sub": 0 }
+    ]
+  }
+}

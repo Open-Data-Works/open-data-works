@@ -72,6 +72,7 @@ const AC_FRAGMENT = fixture("agendacenter-ankeny-update-category-list.html");
 const ESCRIBE = fixture("escribe-hollister-calendar.json");
 // An invented government in the markup of a Municode Meetings front page (2026-12-23).
 const MUNICODE = fixture("municode-meetings-synthetic.html");
+const IQM2 = fixture("iqm2-synthetic.html");
 
 describe("platform registry", () => {
   it("maps every platform to a meetings vendor fingerprint label, one still unchecked to none", () => {
@@ -90,6 +91,7 @@ describe("platform registry", () => {
       agendacenter: "https://www.watsonville.gov",
       escribe: "pub-hollister",
       municode_meetings: "sampletown-ca",
+      iqm2: "sampletownny",
     };
     const bodies = {
       legistar: LEGISTAR,
@@ -97,6 +99,7 @@ describe("platform registry", () => {
       agendacenter: AC_PAGE,
       escribe: ESCRIBE,
       municode_meetings: MUNICODE,
+      iqm2: IQM2,
     };
     for (const p of MEETING_PLATFORMS) {
       const url = meetingListingUrl(p, tenants[p], "2025-11-25");
@@ -1324,19 +1327,8 @@ describe("reshapeMeetings (stored answers, no new read)", () => {
 
   it("applies it with the same snapshot, logs the page apart from loads, then has nothing to do", async () => {
     const t = await spoiled();
-    t.run(`INSERT INTO agenda_items (meeting_id, government_id, platform, vendor_item_id, title,
-             name_screen, snapshot_id, first_seen_at, updated_at)
-           SELECT id, government_id, platform, 'x', 'Approve the budget', 'names-v3', snapshot_id,
-             'x', 'x' FROM meetings`);
     const r = await reshapeMeetings(t.db, t.b.r2, { ...opts, dryRun: false });
     expect(r).toMatchObject({ changed: 1, written: 1 });
-    // The case rule reads the body, so the item waits for the name screen again.
-    expect(
-      t.run(
-        `SELECT m.body b FROM agenda_items i JOIN meetings m ON m.id = i.meeting_id
-         WHERE i.name_screen IS NULL`,
-      ),
-    ).toEqual([{ b: "Coal Mines Trail Commission" }]);
     expect(t.row()).toMatchObject({
       body: "Coal Mines Trail Commission",
       snapshot_id: t.read.snapshotId,
@@ -1583,36 +1575,6 @@ describe("recordMeetingSnapshot", () => {
       last_outcome: "loaded",
       last_fetched_at: "2026-11-25T10:00:00.000Z",
     });
-  });
-
-  it("screens a meeting's items again when a read changes its name (the private-case rule)", async () => {
-    const { db, sqlite, id } = await withSources();
-    const load = (body: string) =>
-      recordMeetingSnapshot(db, bucket().r2, {
-        meetingSourceId: id.legistar,
-        url: legistarUrl,
-        contentType: "application/json",
-        body,
-      });
-    await load(LEGISTAR);
-    const events = JSON.parse(LEGISTAR) as Record<string, unknown>[];
-    const [first, second] = sqlite
-      .prepare("SELECT id, vendor_event_id v FROM meetings ORDER BY id LIMIT 2")
-      .all() as { id: number; v: string }[];
-    for (const m of [first!, second!])
-      sqlite
-        .prepare(
-          `INSERT INTO agenda_items (meeting_id, government_id, platform, vendor_item_id, title,
-             title_public, name_screen, snapshot_id, first_seen_at, updated_at)
-           VALUES (?, '1', 'legistar', ?, 'Frayne, 12 Elm St', NULL, 'names-v3', 1, 'x', 'x')`,
-        )
-        .all(m.id, m.v);
-    const renamed = events.find((e) => String(e.EventId) === first!.v)!;
-    renamed.EventBodyName = "Code Enforcement Board";
-    await load(JSON.stringify(events));
-    expect(
-      sqlite.prepare("SELECT title_public t FROM agenda_items ORDER BY meeting_id").all(),
-    ).toEqual([{ t: "[case title withheld]" }, { t: null }]);
   });
 
   it("is idempotent, and moves only changed rows to the new snapshot", async () => {

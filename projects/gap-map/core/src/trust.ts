@@ -5,7 +5,6 @@
  * @module
  */
 import { PACKET_MINUTES_KIND } from "./packet-minutes-kind.js";
-import { possiblePerson } from "./case-screen.js";
 import { agendaCrosscheckStatus, type AgendaCrosscheckStatus } from "./agenda-crosscheck.js";
 import { AGENDA_CROSSCHECK_FLOW, AGENDA_CROSSCHECK_VERDICTS } from "./agenda-crosscheck.js";
 import {
@@ -28,13 +27,8 @@ import {
 import { WEBSITE_RESEARCH_FLOW } from "./website-research.js";
 import { outcomeSentence } from "./agenda-outcome.js";
 import { voteOfficialSql } from "./officials-public.js";
-import {
-  itemTextRule,
-  publicTitleSql,
-  screenItemText,
-  screenMeetingName,
-  type ItemTextRule,
-} from "./name-screen.js";
+import { screenMeetingName, screenPublicText } from "./name-screen.js";
+import { publicTextSql } from "./public-title.js";
 
 /** Receipt kinds served from D1; pilot rows (`evidence`) come from the bundled evidence files. */
 export const RECEIPT_KINDS = ["meeting", "agenda-item", "vote", "evidence", "search"] as const;
@@ -165,7 +159,7 @@ export interface MeetingReceipt {
   handChecks: ReceiptHandCheck[];
 }
 
-const MEETING_COLUMNS = `m.id m_id, m.platform m_platform, m.body m_body, m.title m_title,
+const MEETING_COLUMNS = `m.id m_id, m.platform m_platform, ${publicTextSql("meeting", "m", "body")} m_body, ${publicTextSql("meeting", "m", "title")} m_title,
   m.meeting_date m_date, m.meeting_time m_time, m.cancelled m_cancelled, m.agenda_url m_agenda,
   m.minutes_url m_minutes, m.video_url m_video, m.detail_url m_detail, s.portal_url m_portal,
   m.first_seen_at m_first_seen, m.updated_at m_updated,
@@ -177,8 +171,8 @@ function meetingOf(r: Row): ReceiptMeeting {
   return {
     id: num(r["m_id"]),
     platform: text(r["m_platform"]),
-    body: screenMeetingName(str(r["m_body"]), str(r["m_title"])),
-    title: screenMeetingName(str(r["m_title"]), str(r["m_body"])),
+    body: screenMeetingName(str(r["m_body"])),
+    title: screenMeetingName(str(r["m_title"])),
     date: text(r["m_date"]),
     time: str(r["m_time"]),
     cancelled: num(r["m_cancelled"]) === 1,
@@ -218,16 +212,6 @@ const SNAP_PREFIXED = (alias: string) =>
    ${alias}.r2_key s_r2_key, ${alias}.sha256 s_sha256, ${alias}.bytes s_bytes,
    ${alias}.fetched_at s_fetched_at`;
 
-/**
- * A document's label as shown. Boards name a case's file after the applicant ("Permit 26-19 Roe"),
- * so a label that may name a person is left out whole.
- */
-function documentLabel(r: Row, label: string | null): string | null {
-  if (label !== null && possiblePerson(label, { government: str(r["g_name"]) })) return null;
-  const at = { body: str(r["m_body"]), meetingTitle: str(r["m_title"]) };
-  return screenItemText(label, itemTextRule("", at));
-}
-
 export async function meetingReceipt(db: D1Database, id: number): Promise<MeetingReceipt | null> {
   const [main, docs, checks] = await db.batch([
     db
@@ -240,8 +224,9 @@ export async function meetingReceipt(db: D1Database, id: number): Promise<Meetin
       .bind(id),
     db
       .prepare(
-        `SELECT kind, label, url FROM meeting_documents WHERE meeting_id = ?1
-         ORDER BY kind <> '${PACKET_MINUTES_KIND}', kind, id LIMIT ${RECEIPT_LIST_LIMIT + 1}`,
+        `SELECT d.kind, ${publicTextSql("document", "d", "label")} AS label, d.url FROM meeting_documents d
+         WHERE d.meeting_id = ?1
+         ORDER BY d.kind <> '${PACKET_MINUTES_KIND}', d.kind, d.id LIMIT ${RECEIPT_LIST_LIMIT + 1}`,
       )
       .bind(id),
     db
@@ -272,7 +257,7 @@ export async function meetingReceipt(db: D1Database, id: number): Promise<Meetin
       .slice(0, RECEIPT_LIST_LIMIT)
       .map((d) => ({
         kind: text(d["kind"]),
-        label: documentLabel(r, str(d["label"])),
+        label: screenPublicText(str(d["label"])),
         url: text(d["url"]),
       })),
     handChecks: rows(checks).map((c) => ({
@@ -299,7 +284,7 @@ export interface ReceiptAgendaItem {
   matterType: string | null;
   action: string | null;
   outcome: string | null;
-  /** The outcome in words, read beside the action even where the action itself may not show. */
+  /** The outcome in words, read beside the action as stored. */
   outcomeText: string | null;
   outcomeRaw: string | null;
   supersededAt: string | null;
@@ -330,19 +315,8 @@ export interface AgendaItemReceipt {
   }[];
 }
 
-/** How this item's other text may show (rows read with ITEM_COLUMNS and MEETING_COLUMNS). */
-function textRuleOf(r: Row): ItemTextRule {
-  return itemTextRule(text(r["i_title"]), {
-    body: str(r["m_body"]),
-    meetingTitle: str(r["m_title"]),
-    section: str(r["i_section"]),
-  });
-}
-
 function itemOf(r: Row): ReceiptAgendaItem {
-  // A withheld title takes the item's other platform text with it (it repeats the name).
-  const rule = textRuleOf(r);
-  const shown = (v: unknown) => screenItemText(str(v), rule);
+  const shown = (v: unknown) => screenPublicText(str(v));
   return {
     id: num(r["i_id"]),
     platform: text(r["i_platform"]),
@@ -362,9 +336,9 @@ function itemOf(r: Row): ReceiptAgendaItem {
 }
 
 const ITEM_COLUMNS = `i.id i_id, i.platform i_platform, i.item_number i_number,
-  i.section i_section, ${publicTitleSql("i")} i_title, i.matter_file i_matter_file,
-  i.matter_type i_matter_type, i.action i_action, i.outcome i_outcome,
-  i.outcome_raw i_outcome_raw, i.superseded_at i_superseded_at,
+  ${publicTextSql("item", "i", "section")} i_section, ${publicTextSql("item", "i", "title")} i_title, ${publicTextSql("item", "i", "matter_file")} i_matter_file,
+  i.matter_type i_matter_type, ${publicTextSql("item", "i", "action")} i_action, i.outcome i_outcome,
+  ${publicTextSql("item", "i", "outcome_raw")} i_outcome_raw, i.superseded_at i_superseded_at,
   i.first_seen_at i_first_seen, i.updated_at i_updated`;
 
 export async function agendaItemReceipt(
@@ -446,7 +420,7 @@ export async function voteReceipt(db: D1Database, id: number): Promise<VoteRecei
   const r = await db
     .prepare(
       `SELECT v.id v_id, v.person_name v_person, v.vote v_vote, v.vote_raw v_raw,
-              v.motion_seq v_seq, v.motion v_motion, v.attribution v_attr,
+              v.motion_seq v_seq, ${publicTextSql("vote", "v", "motion")} v_motion, v.attribution v_attr,
               v.source_vendor_item_id v_source_item, v.updated_at v_updated,
               ${voteOfficialSql("v", "i")} v_official,
               ${ITEM_COLUMNS}, ${MEETING_COLUMNS}, ${SNAP_PREFIXED("ss")}
@@ -466,7 +440,7 @@ export async function voteReceipt(db: D1Database, id: number): Promise<VoteRecei
       vote: text(r["v_vote"]),
       voteRaw: str(r["v_raw"]),
       motionSeq: num(r["v_seq"]),
-      motion: screenItemText(str(r["v_motion"]), textRuleOf(r)),
+      motion: screenPublicText(str(r["v_motion"])),
       attribution: str(r["v_attr"]),
       sourceVendorItemId: str(r["v_source_item"]),
       updatedAt: text(r["v_updated"]),

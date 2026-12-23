@@ -24,7 +24,6 @@ import {
   v1PageSql,
   v1ExportCount,
   v1ExportPage,
-  screenV1Row,
   type MeetingPageItem,
 } from "../release-v1.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
@@ -422,10 +421,29 @@ describe("shapeMeetingPageRows", () => {
     expect(ids(item(1, n), item(2, n, { agenda: "https://one.example/b.pdf" }))).toEqual([1, 2]);
     expect(ids(item(1, n), item(2, n, { government: "2", date: "2026-10-27" }))).toEqual([1, 2]);
   });
+  it("leaves out a link with a sign-in, an email address or a token, and keeps the rest", () => {
+    const read = (id: number, path: string) =>
+      item(id, "document_read", { agenda: `https://${path}` });
+    expect(
+      ids(
+        read(1, "www.@one.example/a.pdf"),
+        read(2, "one.example/scanner@one.example_1.pdf"),
+        read(3, "one.example/a.pdf?access_token=abc"),
+        read(4, "one.example/2026/@May%2014%202026%20Agenda.pdf"),
+        read(5, "one.example/b.pdf?t=202601"),
+      ),
+    ).toEqual([4, 5]);
+  });
+  it("counts the dates of rows not handed in, when told of them", () => {
+    const [a, b] = [item(1, "document_not_opened"), item(2, null, { date: "2026-10-27" })];
+    expect(shapeMeetingPageRows([a], "TX")).toHaveLength(1);
+    expect(shapeMeetingPageRows([a], "TX", [a, b])).toHaveLength(0);
+  });
   it("says in the dictionary what each label means and how the check came out", () => {
     const note = V1_MEETING_PAGES.columns.find((c) => c.name === "reading")!.derived!;
     for (const r of MEETING_READINGS) expect(note).toContain(`\`${r}\``);
     expect(note).toContain("126 of 132 were right (95% interval 90% to 98%); 6 more");
+    expect(note).toContain("75 of 76 were right and 4 could not be settled");
   });
   it("an empty page is no rows", () => {
     expect(shapeMeetingPageRows([], "TX")).toEqual([]);
@@ -726,91 +744,5 @@ describe("spot checks", () => {
       "### Website directory: No website (website_status confirmed_none), both checks combined (superseded)",
     );
     expect(page).not.toContain("a larger sample is needed before it is gated");
-  });
-});
-
-describe("private names in the exported text (invented names only)", () => {
-  it("reads a withheld item's outcome from the action it does not show", () => {
-    const raw = {
-      item_id: 1,
-      title: "[case title withheld]",
-      section: null,
-      matter_file: null,
-      action: "Motion to deny",
-      outcome: "passed",
-      meeting_names: "City Council ; ",
-    };
-    const row = screenV1Row("agenda_items", raw);
-    expect(row).toMatchObject({ action: null, outcome_reading: "against" });
-    const column = V1_AGENDA_ITEMS.columns.find((c) => c.name === "outcome_reading")!;
-    expect(column.compute!(row)).toBe("against");
-  });
-
-  it("leaves a withheld item's other text empty and screens the rest", async () => {
-    const { db, sqlite } = await seeded();
-    sqlite
-      .prepare(
-        `UPDATE agenda_items SET title = 'Voss, 12 Elm St', name_screen = 'names-v3',
-           section = 'Appeal of Gerald Voss', matter_file = 'Voss-1', action = 'Fined Voss'`, // pr-gate: allow (invented name)
-      )
-      .all();
-    // The trigger cleared the screen with the title: under review, so nothing else shows either.
-    const read = async () => (await v1ExportPage(db, "agenda_items", 0, 10)).rows[0]!;
-    expect(await read()).toMatchObject({ section: null, matter_file: null, action: null });
-    sqlite.prepare("UPDATE agenda_items SET name_screen = 'names-v3'").all();
-    expect(await read()).toMatchObject({
-      title: "Voss, 12 Elm St",
-      section: null, // the section names an appellant itself
-      matter_file: null,
-    });
-    sqlite.prepare("UPDATE meetings SET body = 'Special Magistrate'").all();
-    expect(await read()).toMatchObject({
-      title: "[case title withheld]",
-      section: null,
-      matter_file: null,
-      action: null,
-    });
-    // A procedural title shows, but the docket's section and action still name the case.
-    sqlite.prepare("UPDATE agenda_items SET title = 'Continued matters'").all();
-    sqlite.prepare("UPDATE agenda_items SET name_screen = 'names-v3'").all();
-    expect(await read()).toMatchObject({
-      title: "Continued matters",
-      section: null,
-      matter_file: null,
-      action: null,
-    });
-  });
-
-  it("a vote's motion follows its item's title; a meeting's title and body are screened", () => {
-    const motion = "Move to thank Gerald Voss"; // pr-gate: allow (invented name)
-    const vote = (shown_title: string) =>
-      screenV1Row("agenda_item_votes", { motion, shown_title })["motion"];
-    expect(vote("[case title withheld]")).toBeNull();
-    expect(vote("[title under review]")).toBeNull();
-    expect(
-      screenV1Row("agenda_item_votes", {
-        motion,
-        shown_title: "Public hearing",
-        meeting_names: "Special Magistrate ; ",
-      })["motion"],
-    ).toBeNull();
-    // A clean title at an applicant board, or a procedural one in a case section, hides nothing itself.
-    const grant = { motion: "Grant Frayne, 12 Elm Street, as submitted" };
-    for (const at of [
-      { shown_title: "Side yard setback at 12 Elm Street", meeting_names: "Zoning Board ; " },
-      {
-        shown_title: "Public hearing",
-        meeting_names: "City Council ; ",
-        item_section: "Citations",
-      },
-    ])
-      expect(screenV1Row("agenda_item_votes", { ...grant, ...at })["motion"]).toBeNull();
-    expect(
-      screenV1Row("meetings", { body: "Special Magistrate", title: "Frayne - 12 Elm Street" }),
-    ).toMatchObject({ body: "Special Magistrate", title: null });
-    expect(vote("Approve the calendar")).toBe("Move to thank [name withheld]");
-    expect(
-      screenV1Row("meetings", { body: "City Council", title: "Join: 555-010-0199" }),
-    ).toMatchObject({ body: "City Council", title: "Join: [contact withheld]" });
   });
 });

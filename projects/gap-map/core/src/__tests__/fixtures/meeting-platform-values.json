@@ -1,0 +1,22 @@
+{
+  "source": "civic-directory, read-only: SELECT vendor, COUNT(*) FROM essential_locations WHERE category='meetings' AND verdict IN ('confirmed','unreadable','pending') GROUP BY vendor; SELECT platform, COUNT(*) FROM meeting_sources GROUP BY platform",
+  "queriedAt": "2026-12-23",
+  "location_vendor": {
+    "boarddocs": 30,
+    "civicclerk": 615,
+    "civicplus": 2151,
+    "escribemeetings": 30,
+    "granicus": 3,
+    "legistar": 234,
+    "novusagenda": 10,
+    "primegov": 26,
+    "swagit": 48
+  },
+  "source_platform": {
+    "agendacenter": 2368,
+    "civicclerk": 579,
+    "escribe": 30,
+    "legistar": 230,
+    "municode_meetings": 19
+  }
+}

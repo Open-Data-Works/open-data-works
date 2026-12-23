@@ -12,8 +12,10 @@ import { AGENDA_CHECK_VERSION } from "./agenda-crosscheck.js";
 import { officialPublishedSql } from "./officials-public.js";
 import { isD1Overloaded } from "./d1-overload.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
+import { TAKEDOWN_FLOW } from "./takedowns.js";
 import { FINANCE_BLANK_VERSION } from "./census-finance.js";
 import { OUTCOME_READING_VERSION } from "./agenda-outcome.js";
+import { MEETING_PLATFORM_RULE_VERSION } from "./meeting-platforms-version.js";
 
 /** Bumped when a published column is renamed or removed (adding one at the end is not a break). */
 export const NIGHTLY_SCHEMA_VERSION = "1";
@@ -24,7 +26,7 @@ export const NIGHTLY_SCHEMA_VERSION = "1";
  */
 export const NIGHTLY_EXPORT_RULES = {
   directory: "1",
-  meetings: "4",
+  meetings: "5",
   finance: "1",
   officials: "1",
 } as const;
@@ -128,6 +130,12 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     ),
     src("government_essentials", "government_essentials", "updated_at"),
     src("website_absences", "website_absences", "found_at"),
+    // `meetings_platform` (meeting-platforms.ts): the sources we publish, and the rule itself.
+    src("meeting_sources_published", "meeting_sources WHERE status <> 'shared'", "created_at"),
+    {
+      key: "meeting_platform_rule",
+      sql: `SELECT 0 AS n, '${MEETING_PLATFORM_RULE_VERSION}' AS latest`,
+    },
     // directory_status and the not-found answer come from these results, which leave
     // website_absences alone; one drops out of the answer after 365 days (NOT_FOUND_REPEAT_DAYS).
     src(
@@ -153,6 +161,8 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("page_meeting_extractions", "page_meeting_extractions", "created_at"),
     src("meeting_checks", "meeting_checks", "checked_at"),
     src("agenda_items", "agenda_items", "updated_at"),
+    // A takedown, or one lifted, changes no row of its own table.
+    src("takedowns", `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at"),
     // The screen writes titles without touching updated_at, so new rules must show here.
     rule("name_screen_rules", NAME_SCREEN_VERSION),
     // Superseding a row (empty headings, items no longer listed) does not touch updated_at.

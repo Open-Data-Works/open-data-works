@@ -6,6 +6,13 @@ import { createHash } from "node:crypto";
 export const ROWS_FORMAT = "odw-tracker-rows/1";
 export const META_FORMAT = "odw-tracker-meta/1";
 export const NAME_MASK = "[name withheld]";
+/** Every mask core's repoText writes: beside a private name also a contact, a home address, a plate. */
+const MASKS = /\[(?:name|contact|address|plate) withheld\]/;
+/**
+ * An item's title and motion as published, kept in memory to match votes and tell matters apart. A
+ * symbol, so no JSON file can carry it: these files go into a public repository.
+ */
+export const RAW = Symbol("text as published, never written");
 export const EVIDENCE_LEVELS = {
   document:
     "The quote is word for word in the government's own document (agenda, packet, minutes or matter record), stored with its sha256.",
@@ -214,7 +221,7 @@ const STEP =
  * disagree, the item passed. Null when there is none.
  */
 export function decidingVote(votes, title) {
-  const parts = oneLine(title).split("[name withheld]").map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
+  const parts = oneLine(title).split(MASKS).map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
   if (!parts.length) return null;
   const mine = (votes ?? []).filter((v) => parts.every((x) => v.name.includes(x)));
   const motions = mine.flatMap((v) => v.motions).filter((m) => m.result);
@@ -225,7 +232,7 @@ export function decidingVote(votes, title) {
 
 /** The votes cast on the item's motion of that name, where the portal left without a result: "7 to 0". */
 export function unmarkedVote(votes, title, action) {
-  const parts = oneLine(title).split("[name withheld]").map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
+  const parts = oneLine(title).split(MASKS).map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
   const mine = (votes ?? []).filter((v) => parts.length && parts.every((x) => v.name.includes(x)));
   const cast = mine.flatMap((v) => v.motions).filter((m) => !m.result && m.yes + m.no > 0 && wordsOf(m.name) === wordsOf(action ?? "")); // prettier-ignore
   const same = cast.length > 0 && cast.every((m) => m.yes === cast[0].yes && m.no === cast[0].no);
@@ -258,7 +265,7 @@ const OF_SUBSTANCE = /\b(approv|adopt|authoriz|accept|award|enact|continu|extend
  */
 export function deniedByFailedVote(motions, title, action) {
   if (!TO_TURN_DOWN.test(oneLine(action))) return null;
-  const parts = oneLine(title).split("[name withheld]").map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
+  const parts = oneLine(title).split(MASKS).map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
   const mine = (motions ?? []).filter((m) => m.failed && TO_TURN_DOWN.test(m.action) && parts.every((x) => m.name.includes(x))); // prettier-ignore
   if (!mine.length) return null;
   const toApprove = /\bbe (approv|adopt)ed\b[^]*\bmotion failed\b/i;
@@ -277,7 +284,7 @@ const HEARING_MOVED = /\b(set|schedule|call|open|close|conduct|hold)\b.{0,40}\bh
  */
 export function onlyAStep(motions, title, action) {
   if (!/^(approv|adopt)/i.test(oneLine(action))) return null; // "Passed" is of the matter itself
-  const parts = oneLine(title).split("[name withheld]").map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
+  const parts = oneLine(title).split(MASKS).map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
   const mine = (motions ?? []).filter((m) => m.passed && parts.every((x) => m.name.includes(x)));
   const kind = ({ text }) => {
     // Of the first step the text names: what stands before it, and for a hearing what comes after.
@@ -469,7 +476,7 @@ export function consentItemsOf(body) {
  * its parts are looked for, in order. Undefined when two entries fit and only one was approved.
  */
 export function consentOf(items, title) {
-  const parts = oneLine(title).split(NAME_MASK).map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
+  const parts = oneLine(title).split(MASKS).map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
   const fits = (items ?? []).filter((x) => {
     let at = 0;
     return parts.length > 0 && parts.every((p) => (at = x.name.indexOf(p, at) + 1) > 0);
@@ -503,7 +510,7 @@ const MASK_WORDS = 8;
  * the masks must follow each other with 1 to 8 words between. A search by position, not a regular
  * expression: with several masks one took minutes on a long agenda.
  */
-export function maskedWords(quoteParts, text) {
+export function maskedWords(quoteParts, text, max = MASK_WORDS) {
   // A full stop after a masked name belongs to the name's word in the text ("Voss." is one word).
   const parts = quoteParts.map((p, n) => (n ? p.replace(/^[. ]+/, "") : p));
   const hay = ` ${text} `;
@@ -513,7 +520,7 @@ export function maskedWords(quoteParts, text) {
   const next = (n, end) => {
     if (n === parts.length) return [];
     const rest = hay.slice(end + 1, end + 1 + 400);
-    const words = rest.split(" ").slice(0, MASK_WORDS);
+    const words = rest.split(" ").slice(0, max);
     if (parts[n] === "") {
       const more = n === parts.length - 1 ? [] : null; // two masks side by side: unclear
       return more && words[0] ? [words.join(" ").trim(), ...more] : null;
@@ -532,7 +539,7 @@ export function maskedWords(quoteParts, text) {
   if (first > 1) return null;
   for (let at = hay.indexOf(parts[first]); at >= 0; at = hay.indexOf(parts[first], at + 1)) {
     if (!isWord(at, parts[first].length)) continue;
-    const before = hay.slice(0, at).trim().split(" ").slice(-MASK_WORDS).join(" ");
+    const before = hay.slice(0, at).trim().split(" ").slice(-max).join(" ");
     if (first === 1 && !before) continue;
     const more = next(first + 1, at + parts[first].length);
     if (more) return first === 1 ? [before, ...more] : more;
@@ -543,18 +550,25 @@ export function maskedWords(quoteParts, text) {
 export const CUT = "...";
 /**
  * Whether a quote is in an answer's text word for word. "..." marks a cut: each part must be there.
- * A masked name matches 1 to 8 words.
+ * A masked name matches 1 to 8 words, one with a masked address or contact beside it up to 16.
  */
 export function quoteInText(quote, text) {
   const pieces = String(quote).split(CUT).map((p) => p.trim()).filter(Boolean); // prettier-ignore
   const inText = (piece) => {
     // Two masks with nothing but punctuation between them hide one run of words.
-    const all = piece.split(NAME_MASK).map(wordsOf);
+    const all = piece.split(MASKS).map(wordsOf);
     const parts = all.filter((p, n) => p !== "" || n === 0 || n === all.length - 1);
     if (parts.length === 1) return ` ${text} `.includes(parts[0]);
-    return parts.every((p) => p === "") || maskedWords(parts, text) !== null;
+    return (
+      parts.every((p) => p === "") ||
+      maskedWords(
+        parts,
+        text,
+        piece.replaceAll(NAME_MASK, "").search(MASKS) < 0 ? MASK_WORDS : 2 * MASK_WORDS,
+      ) !== null
+    );
   };
-  const longest = Math.max(0, ...String(quote).split(CUT).join(NAME_MASK).split(NAME_MASK).map((p) => wordsOf(p).length)); // prettier-ignore
+  const longest = Math.max(0, ...String(quote).split(CUT).join(NAME_MASK).split(MASKS).map((p) => wordsOf(p).length)); // prettier-ignore
   return longest >= 8 && pieces.every(inText);
 }
 
@@ -575,7 +589,7 @@ export function unmask(text, stored, known) {
     for (const [w, k] of byWords) {
       if (words === w) return k;
       if (n === 0 && wordsOf(parts[0]) === "" && words.endsWith(` ${w}`)) return k;
-      if (n === parts.length - 2 && wordsOf(parts.at(-1)) === "" && words.startsWith(`${w} `)) return k; // prettier-ignore
+      if (n === parts.length - 2 && /^\.?$/.test(wordsOf(parts.at(-1))) && /^\.? /.test(words.startsWith(w) ? words.slice(w.length) : "")) return k; // prettier-ignore
     }
     return undefined;
   };
@@ -689,7 +703,7 @@ const markDisputed = (item, text) => {
 };
 
 /**
- * The recorded action without the names of private people: motions are not screened upstream. A
+ * The recorded action without the private names a reader found (buildRows masked the others). A
  * stray letter in the motion field ("t") is no wording.
  */
 export const cleanAction = (action, withheld) => {
@@ -1070,7 +1084,7 @@ export const ROUNDS_BEFORE_CONFIRMING = 2;
  * when a row is held or a name was taken out: the old words are what had to go.
  */
 export function changedFields(fields, was, now, why) {
-  if (now.status === "held" || /\bname/i.test(why)) return { fields };
+  if (now.status === "held" || /name/i.test(why)) return { fields };
   const pick = (r) => Object.fromEntries(fields.filter((k) => k !== "quote").map((k) => [k, r[k] ?? null])); // prettier-ignore
   return { ...(fields.includes("quote") ? { fields } : {}), was: pick(was), now: pick(now) };
 }
@@ -1316,7 +1330,7 @@ export function focusQuote(s, patterns = [], max = QUOTE_MAX) {
     let b = Math.min(to, t.length);
     if (a > 0) a = t.indexOf(" ", a) + 1;
     if (b < t.length) b = t.lastIndexOf(" ", b);
-    for (const m of t.matchAll(/\[name withheld\]/g)) {
+    for (const m of t.matchAll(new RegExp(MASKS, "g"))) {
       const end = m.index + m[0].length;
       if (m.index < a && a < end) a = end;
       if (m.index < b && b < end) b = m.index;
@@ -1372,15 +1386,23 @@ export function pastRowsByText(previous) {
 
 /**
  * The kept items of a topic as rows, one per matter and government. `stored(item)` gives the
- * stored answer's {sha256, source_url, text}, or null when it could not be read.
+ * stored answer's {sha256, source_url, text}, or null when it could not be read. `mask` (core's
+ * repoText) takes private names out of every text of a row, whatever it came from: the rows go into
+ * the public repository, and neither the public files nor the stored answers are masked. Votes and
+ * matters are matched on the text as published, or two applicants' appeals would read as one.
  */
 export function buildRows(topic, options) {
+  for (const k of ["mask", "maskBody"])
+    if (typeof options[k] !== "function")
+      throw new Error(`buildRows needs \`${k}\` (core's repoText, repoMeetingName)`);
   const {
     kept,
     judgements,
     previous,
     stored,
     asOf,
+    mask,
+    maskBody,
     lastId = 0,
     notNames = [],
     withheld = [],
@@ -1392,10 +1414,14 @@ export function buildRows(topic, options) {
   for (const item of kept) {
     // The stored record's own votes come first: the table keeps one motion per item, not always the
     // one that decided it, and no result for a motion that failed.
-    const vote = item.platform === "civicclerk" ? decidingVote(stored(item)?.votes, item.title) : null; // prettier-ignore
-    const tally = item.platform === "civicclerk" && !vote ? unmarkedVote(stored(item)?.votes, item.title, item.action) : null; // prettier-ignore
+    const raw = item[RAW] ?? item;
+    const vote = item.platform === "civicclerk" ? decidingVote(stored(item)?.votes, raw.title) : null; // prettier-ignore
+    const tally = item.platform === "civicclerk" && !vote ? unmarkedVote(stored(item)?.votes, raw.title, raw.action) : null; // prettier-ignore
     const i = vote ? { ...item, action: vote.name, outcome: vote.result } : { ...item, tally };
-    const k = matterKey(i);
+    i[RAW] = { title: raw.title, action: vote ? vote.name : (raw.action ?? "") };
+    i.title = mask(i.title);
+    i.action = mask(i.action ?? "");
+    const k = matterKey({ ...i, title: raw.title });
     matters.set(k, [...(matters.get(k) ?? []), i]);
   }
   // One title twice on one agenda (the public hearing, then the vote) is one matter, even under
@@ -1403,7 +1429,7 @@ export function buildRows(topic, options) {
   const onAgenda = new Map();
   for (const [k, group] of [...matters])
     for (const i of group) {
-      const title = i.title.replace(/\W*\b(first|second|third|final) (and final )?reading\b\W*(\[name withheld\]\W*)?$/i, ""); // prettier-ignore
+      const title = i[RAW].title.replace(/\W*\b(first|second|third|final) (and final )?reading\b\W*(\[name withheld\]\W*)?$/i, ""); // prettier-ignore
       const same = `${i.meeting.meeting_date}|${titleKey({ ...i, title })}`;
       const first = onAgenda.get(same) ?? k;
       onAgenda.set(same, first);
@@ -1415,17 +1441,27 @@ export function buildRows(topic, options) {
   // By text only where the row's own items are gone: a sibling on the same agenda ("Phase 2",
   // "Phase 3") keeps its id.
   const present = new Set(kept.map((i) => Number(i.item_id)));
+  const keys = new Set([...matters.values()].flat().map(matterKey));
   const pastText = pastRowsByText(
-    previous.filter((r) => !matters.has(r.matter_key) && !r.item_ids.some((i) => present.has(i))),
+    previous.filter((r) => !keys.has(r.matter_key) && !r.item_ids.some((i) => present.has(i))),
   );
   const idOf = new Map(previous.flatMap((r) => r.item_ids.map((i) => [i, r])));
+  const written = new Set();
+  /** The key a row is stored with: of the masked title, numbered when two matters differ by name. */
+  const storedKey = (m) => {
+    const key = matterKey(m);
+    let k = key;
+    for (let n = 2; written.has(k); n++) k = `${key}:${n}`;
+    written.add(k);
+    return k;
+  };
   const byKey = new Map(previous.map((r) => [r.matter_key, r]));
   const used = new Set();
   const number = (id) => Number(id.split("-")[1]);
   let last = Math.max(lastId, 0, ...previous.map((r) => number(r.id)));
   const rows = [];
   const fresh = [];
-  for (const [k, group] of matters) {
+  for (const group of matters.values()) {
     // The row reports the newest meeting that decided the matter, put it off or reopened it; when
     // none did, the newest with a recorded action. A portal lists an item once per motion, so of
     // one meeting's motions the one that weighs most.
@@ -1433,19 +1469,21 @@ export function buildRows(topic, options) {
     const says = (i) => Number(decided ? weightOf(i) > 0 : Boolean(i.outcome || i.action));
     group.sort((a, b) => says(a) - says(b) || a.meeting.meeting_date.localeCompare(b.meeting.meeting_date) || weightOf(a) - weightOf(b) || (weightOf(a) === 1 ? 0 : (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0)) || a.item_id - b.item_id); // prettier-ignore
     const m = group.at(-1);
+    const k = storedKey(m);
     const olds =
       [...new Set([...group.map((i) => idOf.get(Number(i.item_id))), byKey.get(k), ...group.flatMap(pastText)])] // prettier-ignore
         .filter((r) => r && !used.has(r.id))
         .sort((a, b) => number(a.id) - number(b.id));
     for (const o of olds) used.add(o.id);
     const s = stored(m);
+    const raw = m[RAW];
     const shown = unmask(oneLine(m.title), s?.text ?? "", notNames);
     for (const h of shown.hidden) hidden.push({ item_id: Number(m.item_id), hidden: h });
     const said = maskPeople(withholdNames(shown.text, withheld));
     const quote = focusQuote(said, patterns);
     const mixed = mixedVotes(m, group);
     const own = cleanAction(mixed ?? m.action, withheld) || RESULT_IN_TITLE.exec(said)?.[1] || "";
-    const consent = !own && !m.outcome ? consentOf(s?.consent, m.title) : undefined; // prettier-ignore
+    const consent = !own && !m.outcome ? consentOf(s?.consent, raw.title) : undefined; // prettier-ignore
     const action = consent?.approved ? BY_CONSENT : own;
     const marked = consent?.approved
       ? "passed"
@@ -1455,22 +1493,22 @@ export function buildRows(topic, options) {
     // A first reading is a step: the adoption comes at a later one.
     const firstReading =
       marked === "passed" && FIRST_READING.test(said) && !LATER_READING.test(said);
-    const under = (s?.sections ?? []).find((x) => x.name === wordsOf(m.title))?.section;
+    const under = (s?.sections ?? []).find((x) => x.name === wordsOf(raw.title))?.section;
     const step =
       marked === "passed" && !mixed
-        ? (stepOfItem({ title: said, body: m.meeting.body, section: under }) ?? onlyAStep(s?.motions, m.title, m.action)) // prettier-ignore
+        ? (stepOfItem({ title: said, body: m.meeting.body, section: under }) ?? onlyAStep(s?.motions, raw.title, m.action)) // prettier-ignore
         : null;
     const bare = marked === null && /^(approv(e|al)|adopt(ion)?)$/i.test(action);
     // "Denied" with a failed vote: the motion to deny failed, unless the record says that the motion
     // was to approve.
-    const denial = mixed ? null : deniedByFailedVote(s?.motions, m.title, m.action);
+    const denial = mixed ? null : deniedByFailedVote(s?.motions, raw.title, m.action);
     const outcome =
-      mixed || denial || firstReading || step || (bare && m.tally) || (marked === "passed" && s && markDisputed(m, s.text)) // prettier-ignore
+      mixed || denial || firstReading || step || (bare && m.tally) || (marked === "passed" && s && markDisputed(raw, s.text)) // prettier-ignore
         ? "other"
         : marked;
     // The page shows the wording of an open outcome alone: it must not say "tabled" of a vote to
     // table that failed.
-    const disputed = marked === "passed" && s !== null && markDisputed(m, s.text);
+    const disputed = marked === "passed" && s !== null && markDisputed(raw, s.text);
     const lost = !mixed && action && ((outcome === "other" && m.outcome === "failed") || disputed);
     // "Adopt" without a result is only what was to be moved: it reads like a decision.
     const unvoted = bare && !m.tally;
@@ -1590,9 +1628,11 @@ export function buildRows(topic, options) {
     else if (judged(r)) rows.push(holdRow(r, "not_in_public_data"));
   }
   // Every text of every row, also of rows and details carried over from an earlier file.
-  const clean = (v) => (typeof v === "string" ? withholdNames(v, withheld) : v);
+  // The mask again: rows read by hand or carried over did not pass it above. Approved phrases stay.
+  const clean = (v) => (typeof v === "string" ? withholdNames(unmask(mask(v), wordsOf(v), notNames).text, withheld) : v); // prettier-ignore
   for (const r of rows) {
-    for (const k of ["quote", "outcome_text", "body"]) r[k] = clean(r[k]);
+    for (const k of ["quote", "outcome_text"]) r[k] = clean(r[k]);
+    r.body = maskBody(withholdNames(r.body ?? "", withheld)) || r.body;
     r.detail = Object.fromEntries(Object.entries(r.detail).map(([k, v]) => [k, clean(v)]));
   }
   return { rows: rows.sort((a, b) => number(a.id) - number(b.id)), lastId: last, hidden };

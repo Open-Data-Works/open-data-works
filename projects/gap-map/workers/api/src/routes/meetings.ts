@@ -5,6 +5,8 @@
 // (core/src/meetings.ts) plus the shared snapshot and run logs. GET /status is read-only.
 import { Hono } from "hono";
 import {
+  parseSubpageRead,
+  recordSubpageRead,
   parsePlatformRefusal,
   recordPlatformRefusal,
   AGENDA_BUSY_MINUTES,
@@ -33,6 +35,7 @@ import {
   parseLinkChecks,
   parseMeetingChecks,
   parsePageExtract,
+  rereadWork,
   recordLinkChecks,
   withPublishDecisions,
   parseMeetingPost,
@@ -263,7 +266,8 @@ meetings.post("/checks", async (c) => {
 // (ADR 0026 Trial B): one page (≤ MAX_PAGE_EXTRACT_BATCH) of a state's confirmed own-site meetings
 // locations, in id order; each page layer-2 verification stored in R2 is registered as a snapshot
 // and read into page_meeting_extractions (unpublished). No fetch. Repeat with after_id =
-// nextAfterId until null (scripts/meetings-extract.mjs). dry_run returns the rows, writes nothing.
+// nextAfterId until null (scripts/meetings-extract.mjs). {location_ids} reads those instead and
+// answers each one's new_links. dry_run returns the rows, writes nothing.
 meetings.post("/extract", async (c) => {
   const parsed = parsePageExtract(await readBody(c.req));
   if (!parsed.ok) return c.json({ error: parsed.error }, 400);
@@ -309,6 +313,10 @@ meetings.get("/extractions", async (c) => {
   return c.json({ items });
 });
 
+// GET /admin/meetings/reread — read-only: the own-site meetings pages to send back to verification
+// now and those whose new copy is not read yet (scripts/meetings-page-reread.mjs).
+meetings.get("/reread", async (c) => c.json(await rereadWork(c.env.GAPMAP_DB)));
+
 // GET /admin/meetings/undated-pages?state=CO&after_id=0&limit=500 — read-only: own-site meetings
 // pages the current extractor found no dated meeting on (scripts/meetings-subpages.mjs reads one
 // step below them). Page on with after_id = the last location_id until fewer than limit come back.
@@ -325,6 +333,22 @@ meetings.get("/undated-pages", async (c) => {
     limit: Number(limit),
   });
   return c.json({ items });
+});
+
+// POST /admin/meetings/subpages {location_id, fetched_at, pages: [{url, html}]} — one location's
+// meetings page and the pages one step below it, from one visit (scripts/meetings-subpages.mjs
+// --post): stored raw as one snapshot and read into page_meeting_extractions.
+meetings.post("/subpages", async (c) => {
+  const parsed = parseSubpageRead(await readBody(c.req));
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+  const out = await recordSubpageRead(c.env.GAPMAP_DB, c.env.SOURCES, parsed.input);
+  log.info("meeting subpages recorded", {
+    location_id: parsed.input.location_id,
+    status: out.status,
+    rows: out.rows,
+    count: out.inserted,
+  });
+  return c.json(out);
 });
 
 // GET /admin/meetings/extraction-links?ids=1,2,3 — read-only: every link of these extraction rows

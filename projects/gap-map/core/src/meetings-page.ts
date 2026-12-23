@@ -1534,7 +1534,10 @@ function groupMeetings(links: DocLink[]): PageMeeting[] {
 // ── D1 + R2 ───────────────────────────────────────────────────────────────────────────────
 
 export interface PageExtractInput {
+  /** A state's code, or "" with `locationIds`. */
   state: string;
+  /** Read these locations instead of a state's (the daily re-read, meetings-reread.ts). */
+  locationIds?: number[];
   afterId: number;
   limit: number;
   /** Read and extract, return the rows, write nothing (no snapshot, no rows, no flow run). */
@@ -1552,6 +1555,8 @@ export interface PageExtractLocation {
   document_links: number;
   ambiguous: number;
   undated: number;
+  /** With `locationIds`: the links of the rows this read added, to be checked before they show. */
+  new_links?: string[];
   /** Dry run only: what would be written. */
   meetings?: PageMeeting[];
 }
@@ -1564,11 +1569,20 @@ export interface PageExtractResult {
   scanned: number;
   /** Own-site locations on a v1 platform (AgendaCenter): the loader reads those. */
   platform: number;
+  /** Locations whose current rows came from the pages one step below: not read here. */
+  bySubpages: number;
   byOutcome: Record<PageExtractOutcome, number>;
   rows: number;
   inserted: number;
   locations: PageExtractLocation[];
   nextAfterId: number | null;
+}
+
+/** The page rows come from: its government, its location, its address. */
+export interface ExtractedPage {
+  id: number;
+  government_id: string;
+  url: string;
 }
 
 interface LocationRow {
@@ -1586,8 +1600,22 @@ export function parsePageExtract(
     return { ok: false, error: "body must be a JSON object" };
   }
   const b = body as Record<string, unknown>;
-  const state = typeof b.state === "string" ? b.state.toUpperCase() : null;
-  if (!isStateCode(state)) return { ok: false, error: "state must be a two-letter USPS code" };
+  const ids = b.location_ids;
+  if (
+    ids !== undefined &&
+    (b.state !== undefined ||
+      !Array.isArray(ids) ||
+      ids.length < 1 ||
+      ids.length > MAX_PAGE_EXTRACT_BATCH ||
+      !ids.every((n) => Number.isInteger(n) && n > 0))
+  )
+    return {
+      ok: false,
+      error: `location_ids must be 1–${MAX_PAGE_EXTRACT_BATCH} integers, without a state`,
+    };
+  const state = ids ? "" : typeof b.state === "string" ? b.state.toUpperCase() : null;
+  if (state === null || (!ids && !isStateCode(state)))
+    return { ok: false, error: "state must be a two-letter USPS code" };
   const afterId = b.after_id ?? 0;
   const limit = b.limit ?? PAGE_EXTRACT_BATCH;
   if (!Number.isInteger(afterId) || (afterId as number) < 0) {
@@ -1607,6 +1635,7 @@ export function parsePageExtract(
     ok: true,
     input: {
       state,
+      ...(ids ? { locationIds: ids as number[] } : {}),
       afterId: afterId as number,
       limit: limit as number,
       dryRun: b.dry_run === true,
@@ -1614,10 +1643,13 @@ export function parsePageExtract(
   };
 }
 
-async function sha256Hex(data: ArrayBuffer): Promise<string> {
+export async function sha256Hex(data: ArrayBuffer): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", data);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+/** `flow_runs.flow` of a read one step below a meetings page (meetings-subpages.ts). */
+export const SUBPAGE_READ_FLOW = "meetings_subpage_read";
 
 /** The source_snapshots id of a stored verification page, registering it on first read. */
 async function evidenceSnapshot(
@@ -1655,12 +1687,17 @@ async function evidenceSnapshot(
 const ROW_PARAMS = 15;
 const ROWS_PER_STATEMENT = Math.floor(96 / ROW_PARAMS);
 
-async function insertRows(
+export async function insertRows(
   db: D1Database,
-  loc: LocationRow,
+  loc: ExtractedPage,
   snapshotId: number,
-  rows: PageMeeting[],
+  /** `pageUrl`: the page a row was read on, when it is not `loc.url`. */
+  rows: (PageMeeting & { pageUrl?: string })[],
   at: string,
+  /** Statements per transaction; `Infinity` stores all the rows or none. */
+  perBatch = 50,
+  /** Statements to run first, in the first transaction; not counted. */
+  before: readonly D1PreparedStatement[] = [],
 ): Promise<number> {
   const statements: D1PreparedStatement[] = [];
   for (let i = 0; i < rows.length; i += ROWS_PER_STATEMENT) {
@@ -1677,7 +1714,7 @@ async function insertRows(
           ...chunk.flatMap((r) => [
             loc.government_id,
             loc.id,
-            loc.url,
+            r.pageUrl ?? loc.url,
             snapshotId,
             PAGE_EXTRACTOR_VERSION,
             r.meetingDate,
@@ -1695,11 +1732,67 @@ async function insertRows(
     );
   }
   let inserted = 0;
-  for (let i = 0; i < statements.length; i += 50) {
-    const results = await db.batch(statements.slice(i, i + 50));
-    for (const r of results) inserted += r.meta?.changes ?? 0;
+  const all = [...before, ...statements];
+  for (let i = 0; i < all.length; i += perBatch) {
+    const results = await db.batch(all.slice(i, i + perBatch));
+    results.forEach((r, j) => {
+      if (i + j >= before.length) inserted += r.meta?.changes ?? 0;
+    });
   }
   return inserted;
+}
+
+const rowKey = (r: PageMeeting): string =>
+  JSON.stringify([r.meetingDate, r.agendaUrl, r.minutesUrl, r.videoUrl, r.body, r.title]);
+
+/** Row ids per UPDATE (D1 binds at most 100 parameters). */
+const MOVE_IDS = 90;
+
+/**
+ * Stores a page read again: a meeting the page still lists the same way moves to the new copy and
+ * keeps its id, a new or changed one is a new row, and one no longer listed stays with the old copy,
+ * out of every reader's sight. All in one transaction: readers use a location's latest snapshot, so
+ * a half-moved set would hide the rest. A page's first read, or an older copy, is stored in full.
+ */
+async function storePageRows(
+  db: D1Database,
+  loc: ExtractedPage,
+  snapshotId: number,
+  rows: PageMeeting[],
+  at: string,
+): Promise<{ inserted: number; added: PageMeeting[] }> {
+  const { results } = await db
+    .prepare(
+      `SELECT id, snapshot_id, meeting_date meetingDate, body, title, agenda_url agendaUrl,
+              minutes_url minutesUrl, video_url videoUrl
+       FROM page_meeting_extractions p
+       WHERE essential_location_id = ?1 AND extractor_version = ?2
+         AND snapshot_id = (SELECT MAX(snapshot_id) FROM page_meeting_extractions
+                            WHERE essential_location_id = ?1 AND extractor_version = ?2)`,
+    )
+    .bind(loc.id, PAGE_EXTRACTOR_VERSION)
+    .all<PageMeeting & { id: number; snapshot_id: number }>();
+  const held = new Map(results.map((r) => [rowKey(r), r.id]));
+  if (rows.length === 0 || results.length === 0 || results[0]!.snapshot_id >= snapshotId) {
+    const inserted = await insertRows(db, loc, snapshotId, rows, at);
+    return { inserted, added: inserted > 0 ? rows : [] };
+  }
+  const added = rows.filter((r) => !held.has(rowKey(r)));
+  const still = new Set(rows.map(rowKey));
+  const moved = [...held].filter(([key]) => still.has(key)).map(([, id]) => id);
+  const moves: D1PreparedStatement[] = [];
+  for (let i = 0; i < moved.length; i += MOVE_IDS) {
+    const ids = moved.slice(i, i + MOVE_IDS);
+    moves.push(
+      db
+        .prepare(
+          `UPDATE page_meeting_extractions SET snapshot_id = ?
+           WHERE id IN (${ids.map(() => "?").join(", ")})`,
+        )
+        .bind(snapshotId, ...ids),
+    );
+  }
+  return { inserted: await insertRows(db, loc, snapshotId, added, at, Infinity, moves), added };
 }
 
 /**
@@ -1707,8 +1800,10 @@ async function insertRows(
  * behind), in id order: each stored verification page is read from R2, registered as a snapshot
  * and extracted into page_meeting_extractions. Re-runs add nothing for a stored copy already
  * extracted under this version (migration 0022's key: location, version, snapshot and the row's
- * date, links and body); a re-verified page's new copy gets a complete set of its own, and readers
- * use each location's latest snapshot. Locations on a v1 platform are left to the loader.
+ * date, links and body); a re-verified page's new copy takes over the rows it still lists and adds
+ * the rest (storePageRows), and readers use each location's latest snapshot. Locations on a v1 platform are left to the loader, and those
+ * whose rows came from the pages one step below (meetings-subpages.ts) to the next such read: one
+ * dated link on the page itself would otherwise take the place of them all.
  */
 export async function extractStateMeetingPages(
   db: D1Database,
@@ -1718,25 +1813,37 @@ export async function extractStateMeetingPages(
 ): Promise<PageExtractResult> {
   const { results } = await db
     .prepare(
-      `SELECT el.id, el.government_id, el.url, el.evidence_r2_key, el.verified_at
+      `SELECT el.id, el.government_id, el.url, el.evidence_r2_key, el.verified_at,
+              EXISTS (
+                SELECT 1 FROM flow_runs r
+                WHERE r.flow = ?4 AND r.subject_id = el.government_id AND r.method = ?5
+                  AND r.status = 'extracted'
+                  AND json_extract(r.detail, '$.location_id') = el.id) by_subpages
        FROM essential_locations el
        JOIN governments g ON g.id = el.government_id
        JOIN government_websites gw
          ON gw.government_id = el.government_id AND gw.status = 'found'
         AND gw.candidate_id = el.website_candidate_id
        WHERE el.category = 'meetings' AND el.verdict = 'confirmed' AND el.host_kind = 'own_site'
-         AND g.state = ?1 AND el.id > ?2
+         AND ${input.locationIds ? `el.id IN (SELECT value FROM json_each(?1)) AND el.id > ?2` : `g.state = ?1 AND el.id > ?2`}
        ORDER BY el.id
        LIMIT ?3`,
     )
-    .bind(input.state, input.afterId, input.limit)
-    .all<LocationRow>();
+    .bind(
+      input.locationIds ? JSON.stringify(input.locationIds) : input.state,
+      input.afterId,
+      input.limit,
+      SUBPAGE_READ_FLOW,
+      PAGE_EXTRACTOR_VERSION,
+    )
+    .all<LocationRow & { by_subpages: number }>();
   const out: PageExtractResult = {
     state: input.state,
     extractorVersion: PAGE_EXTRACTOR_VERSION,
     dryRun: input.dryRun,
     scanned: 0,
     platform: 0,
+    bySubpages: 0,
     byOutcome: { extracted: 0, no_meetings: 0, no_evidence: 0 },
     rows: 0,
     inserted: 0,
@@ -1747,6 +1854,10 @@ export async function extractStateMeetingPages(
   for (const loc of results) {
     if (meetingTenant(loc.url) !== null) {
       out.platform++;
+      continue;
+    }
+    if (loc.by_subpages === 1) {
+      out.bySubpages++;
       continue;
     }
     out.scanned++;
@@ -1782,7 +1893,16 @@ export async function extractStateMeetingPages(
           data,
           loc.verified_at ?? at,
         );
-        item.inserted = await insertRows(db, loc, item.snapshot_id, found.meetings, at);
+        const stored = await storePageRows(db, loc, item.snapshot_id, found.meetings, at);
+        item.inserted = stored.inserted;
+        if (input.locationIds)
+          item.new_links = [
+            ...new Set(
+              stored.added.flatMap((r) =>
+                [r.agendaUrl, r.minutesUrl, r.videoUrl].filter((u): u is string => u !== null),
+              ),
+            ),
+          ];
       }
     }
     if (!input.dryRun) {
@@ -1862,5 +1982,38 @@ export async function listPageExtractions(
     )
     .bind(opts.state, opts.version ?? PAGE_EXTRACTOR_VERSION, opts.afterId ?? 0, limit)
     .all<PageExtractionRow>();
+  return results;
+}
+
+/**
+ * One government's current rows, newest meeting first, up to `until` (YYYY-MM-DD): the rows
+ * listPageExtractions gives for it, by the index on (government_id, meeting_date).
+ */
+export async function governmentPageExtractions(
+  db: D1Database,
+  governmentId: string,
+  until: string,
+  limit: number,
+): Promise<(PageExtractionRow & { read_at: string })[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id, p.government_id, p.essential_location_id, p.page_url, p.snapshot_id,
+              p.extractor_version, p.meeting_date, p.body, p.title, p.agenda_url, p.minutes_url,
+              p.video_url, p.date_source, p.confidence, ss.fetched_at read_at
+       FROM page_meeting_extractions p INDEXED BY idx_page_meeting_extractions_gov
+       JOIN essential_locations el ON el.id = p.essential_location_id
+       JOIN government_websites gw
+         ON gw.government_id = el.government_id AND gw.status = 'found'
+        AND gw.candidate_id = el.website_candidate_id
+       JOIN source_snapshots ss ON ss.id = p.snapshot_id
+       WHERE p.government_id = ?1 AND p.meeting_date <= ?2 AND p.extractor_version = ?3
+         AND p.snapshot_id = (SELECT MAX(q.snapshot_id) FROM page_meeting_extractions q
+                              WHERE q.essential_location_id = p.essential_location_id
+                                AND q.extractor_version = p.extractor_version)
+       ORDER BY p.meeting_date DESC, p.id
+       LIMIT ?4`,
+    )
+    .bind(governmentId, until, PAGE_EXTRACTOR_VERSION, limit)
+    .all<PageExtractionRow & { read_at: string }>();
   return results;
 }

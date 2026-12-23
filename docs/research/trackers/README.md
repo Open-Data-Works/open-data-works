@@ -65,4 +65,5 @@ screen takes for people. **Publish a page only when `publishable` is true.**
 
 ## Refresh
 
-Skill `topic-trackers`. The search runs over the nightly public files, so it reads no database.
+Skill `topic-trackers`. The search runs over the nightly public files, so it reads no database. Those
+files print names as published; private names are masked before anything is written here.

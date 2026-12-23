@@ -15,7 +15,8 @@ import type { PassedGate, SectionChange } from "./reshape-gate.js";
 import { AI_CONFIDENCE, isAiEvidence, isAiReaderVersion, type AiEvidence } from "./ai-reader.js";
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
-import { MAX_MEETING_RESPONSE_BYTES, type MeetingPlatform } from "./meetings.js";
+import { MAX_MEETING_RESPONSE_BYTES } from "./meeting-limits.js";
+import type { MeetingPlatform } from "./meetings.js";
 import { CIVICCLERK_VOTE_LISTS, normalizeVote } from "./vote-values.js";
 
 // ── Vocabularies (code-owned; migration 0024 has no CHECKs) ─────────────────────────────────
@@ -130,6 +131,11 @@ export const MAX_MOTION_VOTES = 60;
 export const AGENDA_SETTLE_DAYS = 14;
 /** GET /admin/agenda-items/meetings page size cap. */
 export const MAX_AGENDA_MEETINGS_PAGE = 500;
+/**
+ * AgendaCenter: an agenda read before its meeting (it may still change) is asked for again after
+ * this many days, not on every run.
+ */
+export const AGENDA_PDF_RECHECK_DAYS = 3;
 /** GET /admin/agenda-items/rollcalls page size cap. */
 export const MAX_ROLLCALLS_PAGE = 500;
 /**
@@ -3637,7 +3643,11 @@ export async function recordAgendaResponse(
   // AgendaCenter: the loader's reading of the PDF. A malformed post is the loader's fault (400),
   // checked before anything is stored; a reading that found no items is recorded parse_failed below.
   const pdf = m.platform === "agendacenter";
-  if (pdf && input.kind === "items") checkAgendaPdfPost(input.body);
+  // Which PDF was read, by which parser: listAgendaMeetings leaves out what need not be read again.
+  const pdfRead =
+    pdf && input.kind === "items"
+      ? { parser: checkAgendaPdfPost(input.body).parser, url: input.url.slice(0, 500) }
+      : null;
   const at = now.toISOString();
   const source = input.kind === "items" ? `agenda_items_${m.platform}` : "agenda_votes_legistar";
   const ext = m.platform === "escribe" && input.kind === "items" ? "html" : "json";
@@ -3667,6 +3677,7 @@ export async function recordAgendaResponse(
       detail: {
         snapshotId: snap.snapshotId,
         url: input.url.slice(0, 500),
+        ...(pdfRead ?? {}),
         ...(input.kind === "votes" ? { item: input.vendorItemId } : {}),
       },
     });
@@ -3782,6 +3793,7 @@ export async function recordAgendaResponse(
       attachments,
       superseded,
       ...(truncated ? { truncated: true } : {}),
+      ...(pdfRead ?? {}),
     },
   });
   return {
@@ -3970,9 +3982,6 @@ async function upsertItems(
          matter_status = excluded.matter_status, action = excluded.action,
          outcome = excluded.outcome, outcome_raw = excluded.outcome_raw,
          snapshot_id = excluded.snapshot_id, updated_at = excluded.updated_at,
-         -- The case rule reads the section, so a changed one needs a new screen (a changed title
-         -- clears it by trigger, migration 0035). Until then the title shows as under review.
-         name_screen = CASE WHEN section IS NOT excluded.section THEN NULL ELSE name_screen END,
          -- Listed again: no longer superseded.
          superseded_at = NULL, superseded_reason = NULL, superseded_snapshot_id = NULL,
          -- A tag set by another tagger (a later, better one) is never overwritten by the rules;
@@ -4233,6 +4242,19 @@ export interface AgendaMeetingsQuery {
    * after the last one has passed (1, 2, 4, 8, then 16 days). Omitted = ask every time.
    */
   retryOn?: string;
+  /**
+   * With pendingOnly, for AgendaCenter: the parser that will read the PDFs
+   * (AGENDA_PDF_PARSER_VERSION). Leaves out an agenda file already read after its meeting (two days
+   * on by date: ran_at is UTC, meeting_date local, and an evening run in UTC is still the day
+   * before in the west), or less
+   * than AGENDA_PDF_RECHECK_DAYS ago, when that read loaded items (any parser) or this same parser
+   * refused it. An agenda PDF carries no outcomes, so nothing arrives later to read it again for.
+   */
+  pdfParser?: { version: string; now: Date } | undefined;
+  /** Only governments of at most this many people. */
+  maxPopulation?: number;
+  /** Only governments with no current agenda item, on any platform. */
+  withoutItems?: boolean;
   afterId: number;
   /** Last meeting id to look at, so one query covers a slice of the table. Omitted = no bound. */
   throughId?: number;
@@ -4253,6 +4275,31 @@ export async function listAgendaMeetings(
   const extra: (string | number)[] = [];
   const param = (v: string | number) => `?${7 + platforms.length + extra.push(v)}`;
   const slice = q.throughId === undefined ? "" : `AND m.id <= ${param(q.throughId)}`;
+  let pdfDone = "";
+  if (q.pdfParser !== undefined) {
+    const version = param(q.pdfParser.version);
+    const recent = param(
+      new Date(q.pdfParser.now.getTime() - AGENDA_PDF_RECHECK_DAYS * 86_400_000).toISOString(),
+    );
+    pdfDone = `AND (?6 = 0 OR m.platform != 'agendacenter' OR NOT EXISTS (
+               SELECT 1 FROM flow_runs f WHERE f.flow = ?1 AND f.subject_id = 'meeting:' || m.id
+                 AND f.method = 'items'
+                 AND (f.status = 'loaded' OR (f.status = 'parse_failed'
+                        AND json_extract(f.detail, '$.parser') = ${version}))
+                 AND json_extract(f.detail, '$.url') = substr(m.agenda_url, 1, 500)
+                 AND (substr(f.ran_at, 1, 10) > date(m.meeting_date, '+1 day') OR f.ran_at > ${recent})))`;
+  }
+  const small =
+    q.maxPopulation === undefined ? "" : `AND g.population <= ${param(q.maxPopulation)}`;
+  const without = q.withoutItems
+    ? `AND NOT EXISTS (SELECT 1 FROM agenda_items i
+                        WHERE i.government_id = m.government_id AND i.superseded_at IS NULL)`
+    : "";
+  // Another parser's refusal says nothing about what this one will read: no gap for it.
+  const refusals =
+    q.pdfParser === undefined
+      ? ""
+      : `AND NOT (m.platform = 'agendacenter' AND f.status = 'parse_failed')`;
   const gap =
     q.retryOn === undefined
       ? ""
@@ -4260,6 +4307,7 @@ export async function listAgendaMeetings(
                SELECT 1 FROM flow_runs f WHERE f.flow = ?1 AND f.subject_id = 'meeting:' || m.id
                  AND f.status IN ('fetch_failed', 'parse_failed', 'no_agenda') AND f.method = 'items'
                  AND substr(f.ran_at, 1, 10) >= date(m.meeting_date, '+${AGENDA_SETTLE_DAYS} days')
+                 ${refusals}
                GROUP BY f.subject_id
                HAVING date(substr(MAX(f.ran_at), 1, 10),
                            '+' || (1 << MIN(COUNT(*) - 1, 4)) || ' days') > ${param(q.retryOn)})`;
@@ -4288,6 +4336,9 @@ export async function listAgendaMeetings(
                SELECT 1 FROM flow_runs f WHERE f.flow = ?1 AND f.subject_id = 'meeting:' || m.id
                  AND f.status = 'loaded' AND f.method = 'items'
                  AND substr(f.ran_at, 1, 10) >= date(m.meeting_date, '+${AGENDA_SETTLE_DAYS} days')))
+         ${pdfDone}
+         ${small}
+         ${without}
          ${slice}
          ${gap}
        ORDER BY m.id LIMIT ?7`,
