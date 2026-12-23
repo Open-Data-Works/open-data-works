@@ -40,6 +40,7 @@ import {
   probeHostnames,
   siteHost,
 } from "../core/dist/index.js";
+import { RobotsRefused, politeFetcher } from "./lib/polite-request.mjs";
 
 const args = process.argv.slice(2);
 const call = adminClient(args);
@@ -129,6 +130,7 @@ if (!args.includes("--run") || states.length === 0) {
 }
 
 const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
+const { politeFetch } = politeFetcher(USER_AGENT);
 const limit = Number(option(args, "limit", "0")) || Infinity;
 const dryRun = args.includes("--dry-run");
 const only = new Set(
@@ -172,22 +174,24 @@ async function lookupOnce(host) {
  */
 async function fetchRoot(host) {
   let errorPage = null;
+  let closed = null;
   for (const scheme of ["https", "http"]) {
     try {
-      const res = await fetch(`${scheme}://${host}/`, {
-        headers: { "User-Agent": USER_AGENT, Accept: "text/html,*/*" },
-        redirect: "follow",
-        signal: AbortSignal.timeout(12_000),
+      const res = await politeFetch(`${scheme}://${host}/`, {
+        headers: { Accept: "text/html,*/*" },
+        timeoutMs: 12_000,
       });
       const body = (await res.text()).slice(0, 400_000);
       const page = { url: res.url, status: res.status, body };
       if (res.status < 400) return page;
       errorPage = page;
-    } catch {
-      // try the next scheme
+    } catch (err) {
+      // Closed by robots.txt: there may be a site, as behind a wall.
+      if (err instanceof RobotsRefused) closed = { url: err.url, status: 403, body: "" };
+      // else try the next scheme
     }
   }
-  return errorPage;
+  return closed ?? errorPage;
 }
 
 /**

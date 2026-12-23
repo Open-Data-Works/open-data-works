@@ -28,7 +28,6 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
-import { allowed, parseRobots } from "./lib/polite.mjs";
 import {
   MAX_OPIOID_UPSERT_ROWS,
   OPIOID_SOURCES,
@@ -44,10 +43,12 @@ import {
   readXlsxSheet,
   xlsxSheetMembers,
 } from "../core/dist/index.js";
+import { politeFetcher } from "./lib/polite-request.mjs";
 
 const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
+const { politeFetch, delayFor } = politeFetcher(USER_AGENT);
 // The least wait between two GETs to a publisher's host (nationalopioidsettlement.com asks for
-// Crawl-delay: 10); a longer Crawl-delay in its robots.txt wins.
+// Crawl-delay: 10); a longer one in its robots.txt wins, up to the 30 s we wait at most.
 const CRAWL_DELAY_MS = 11_000;
 
 const args = process.argv.slice(2);
@@ -65,35 +66,20 @@ if (SOURCE === undefined || !isOpioidSource(SOURCE)) {
 const SPEC = OPIOID_SOURCES[SOURCE];
 
 async function download(url) {
-  const res = await fetch(url, {
-    headers: { "User-Agent": USER_AGENT },
-    signal: AbortSignal.timeout(120_000),
-  });
+  const res = await politeFetch(url, { timeoutMs: 120_000 });
   if (!res.ok) throw new Error(`download failed: HTTP ${res.status} ${url} (not retried)`);
   return Buffer.from(await res.arrayBuffer());
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/**
- * Reads the host's robots.txt (as our User-Agent) and stops unless the file's path is allowed.
- * Returns the wait to keep between GETs to the host. A missing robots.txt (4xx) allows all; a
- * 5xx or 429 stops the run.
- */
+/** The wait to keep between GETs to the host; stops when robots.txt keeps us (and so the api) out. */
 async function robotsDelay(url) {
-  const res = await fetch(new URL("/robots.txt", url), {
-    headers: { "User-Agent": USER_AGENT },
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (res.status === 429 || res.status >= 500) {
-    throw new Error(`robots.txt answered HTTP ${res.status}; stopping (not retried)`);
-  }
-  const robots = parseRobots(res.ok ? await res.text() : "");
-  if (!allowed(robots, url)) {
-    process.stderr.write(`robots.txt of ${new URL(url).host} disallows ${url}; nothing fetched\n`);
+  const asked = await delayFor(url).catch((err) => {
+    process.stderr.write(`${err.message}; nothing fetched\n`);
     process.exit(3);
-  }
-  return Math.max(CRAWL_DELAY_MS, robots.delayMs + 1_000);
+  });
+  return Math.max(CRAWL_DELAY_MS, asked + 1_000);
 }
 
 function run(cmd, argv, encoding = "utf8") {

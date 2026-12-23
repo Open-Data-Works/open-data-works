@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Every day, after the nightly export: keep the meetings read from governments' own websites
+// Every day: keep the meetings read from governments' own websites
 // current (core/src/meetings-reread.ts). Three steps, each safe to repeat:
 //   1. send the pages not read for three weeks back to verification, those of the governments whose
 //      latest meeting is oldest first: the cron fetches them, politely;
@@ -12,6 +12,7 @@
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/meetings-page-reread.mjs
 //       [--dry-run] [--concurrency 10] [--api URL] [--secret-file PATH]
 //
+// Takes the run marker (exit 3: another run has it; run it again later).
 // --dry-run says what is due and writes nothing. No page is fetched here, only the new links.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -25,6 +26,7 @@ import {
 } from "../core/dist/index.js";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
+import { holdRunMarker } from "./lib/run-marker.mjs";
 
 logUncaught();
 const args = process.argv.slice(2);
@@ -34,9 +36,12 @@ const call = (method, path, body) =>
 const chunks = (xs, n) =>
   Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, (i + 1) * n));
 
+const dryRun = args.includes("--dry-run");
+// For the whole run: two link sweeps at once would each keep their own pace with the same website.
+if (!dryRun) await holdRunMarker(args);
 const due = await call("GET", "/admin/meetings/reread");
 const report = { due: due.due, toSend: due.send.length, toRead: due.read.length };
-if (args.includes("--dry-run")) {
+if (dryRun) {
   process.stdout.write(`dry run ${JSON.stringify(report)}\n`);
 } else {
   // Sent first: a run that stops while checking links has still asked for the pages.

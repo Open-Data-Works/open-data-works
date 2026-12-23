@@ -8,6 +8,7 @@
 // read one from the action's words ("Denied"): the page then shows the words alone. A result we only
 // worked out from the votes (CivicClerk's flag was unclear) is given as unclear, as the platform has it.
 import { agendaCheckSql, agendaItemPublishableSql, type AgendaCheck } from "./agenda-crosscheck.js";
+import { outcomeSourceSql } from "./agenda-outcome.js";
 import { meetingBodyKey } from "./meetings-summary.js";
 import { screenMeetingName, screenPublicText } from "./name-screen.js";
 import { PUBLISHED_MEETINGS_FROM } from "./public-site.js";
@@ -145,14 +146,13 @@ const HAS_ITEMS = `EXISTS (SELECT 1 FROM agenda_items ai WHERE ai.meeting_id = m
   AND ${agendaItemPublishableSql("ai")})`;
 const NEWEST_FIRST = "m.meeting_date DESC, m.meeting_time DESC, m.id DESC";
 const AGENDA_ORDER = "ai.sequence IS NULL, ai.sequence, ai.id";
+const SOURCE = outcomeSourceSql("ai");
 /** CivicClerk's flag was unclear and we counted the votes: our reading, not the platform's result. */
-const OUR_VOTE_COUNT =
-  "(ai.outcome = 'passed' AND COALESCE(ai.outcome_raw, '') LIKE 'passFail=-%')";
-/** outcome_raw 'action:...' marks a result the loader read from the action's words. */
+const OUR_VOTE_COUNT = `(COALESCE(${SOURCE}, '') = 'vote')`;
 const TEXT_COLS = `ai.id, ai.meeting_id, ai.item_number number,
   CASE WHEN ${OUR_VOTE_COUNT} THEN 'other' ELSE ai.outcome END outcome,
-  CASE WHEN ai.outcome IS NULL THEN NULL WHEN ai.outcome_raw LIKE 'action:%' THEN 'action'
-       ELSE 'motion' END basis,
+  CASE (${SOURCE}) WHEN 'action' THEN 'action' WHEN 'platform' THEN 'motion'
+       WHEN 'vote' THEN 'motion' END basis,
   ${publicTextSql("item", "ai", "title")} AS title,
   ${publicTextSql("item", "ai", "matter_file")} AS matter_file,
   ${publicTextSql("item", "ai", "action")} AS action,

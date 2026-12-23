@@ -804,6 +804,13 @@ describe("private individuals (rulings/odw-no-private-names)", () => {
     expect(await page({ ...ITEM, i_action: "denied" }, 3)).toContain(
       "The motion passed, and it was a motion to deny or reject",
     );
+    // Our loader's own reading: never a motion's result, never the platform's word.
+    const ours = await page(
+      { ...ITEM, i_action: "Denied", i_outcome: "failed", i_outcome_raw: "action: Denied" },
+      3,
+    );
+    expect(ours).toContain("The platform gives no motion result. We read the recorded action as");
+    expect(ours).not.toContain("(platform:");
     const held = await page({ ...named, i_action: `deny claim of ${SECRET}` }, cited);
     expect(held).toContain("The motion passed, and it was a motion to deny or reject");
     expect(held.includes(SECRET)).toBe(!MASKS);

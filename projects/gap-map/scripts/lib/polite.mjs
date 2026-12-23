@@ -7,10 +7,15 @@
 // this module before it does anything.
 import "./proxy-relaunch.mjs";
 import { withDeadline } from "./retry.mjs";
+import { MAX_ROBOTS_REDIRECTS, redirectOf, siteOf } from "./redirects.mjs";
+import { politeFetcher } from "./polite-request.mjs";
 import { compactHtml, robotsAllowsPath } from "../../core/dist/index.js";
 
 export const USER_AGENT = "CivicLedger/1.0 opendataworks.org";
 const UA_TOKEN = "civicledger";
+const { getter } = politeFetcher(USER_AGENT);
+/** Crawl-delay by site, from the robots.txt files read here: kept across a redirect too. */
+const delayBySite = new Map();
 const TIMEOUT_MS = 20_000;
 export const MIN_DELAY_MS = 2_000;
 /**
@@ -19,6 +24,7 @@ export const MIN_DELAY_MS = 2_000;
  */
 export const MAX_CRAWL_DELAY_MS = 30_000;
 const MAX_BODY_CHARS = 300_000;
+const HTML_ACCEPT = "text/html,application/xhtml+xml,*/*;q=0.8";
 /** Read at most this much of a page before compacting it to MAX_BODY_CHARS (memory bound). */
 const MAX_READ_CHARS = 5_000_000;
 
@@ -78,37 +84,78 @@ export const sleep = (ms, signal) =>
     );
   });
 
-export async function get(url, { timeoutMs = TIMEOUT_MS, signal } = {}) {
+/**
+ * One page; null when nothing answered. The caller has read the robots.txt of `url` and waited its
+ * delay. Where it redirects to is read by the core getter, which asks that address's own robots.txt
+ * first and keeps its delay. When robots.txt closes it: null, or with `refusals` {refused, status:
+ * 0, finalUrl: the closed address}. A robots.txt is followed to another robots.txt only.
+ */
+export async function get(url, { timeoutMs = TIMEOUT_MS, signal, refusals = false } = {}) {
   // Two bounds: the abort signal stops the request (connect, headers and body), and a hard
   // deadline abandons it should the abort never take effect (see withDeadline: an unsettled fetch
   // must not end the process with exit 13). Neither can fire while the event loop is blocked by
   // synchronous work: keep CPU-heavy code (regexes over site-supplied input) linear.
-  try {
-    return await withDeadline(
+  const read = async (res, at) => {
+    // Links past a huge inline <head> survive: compactHtml empties scripts and styles first.
+    const body = compactHtml((await res.text()).slice(0, MAX_READ_CHARS), MAX_BODY_CHARS);
+    if (res.status >= 500 && PROXY_ERROR_RE.test(body)) return null;
+    return {
+      status: res.status,
+      finalUrl: res.url || at,
+      contentType: res.headers.get("content-type") ?? "",
+      body,
+    };
+  };
+  const once = (at) =>
+    withDeadline(
       (async () => {
-        const res = await fetch(url, {
-          redirect: "follow",
-          headers: {
-            "User-Agent": USER_AGENT,
-            Accept: "text/html,application/xhtml+xml,*/*;q=0.8",
-          },
+        const res = await fetch(at, {
+          redirect: "manual",
+          headers: { "User-Agent": USER_AGENT, Accept: HTML_ACCEPT },
           signal: signal
             ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])
             : AbortSignal.timeout(timeoutMs),
         });
-        // Links past a huge inline <head> survive: compactHtml empties scripts and styles first.
-        const body = compactHtml((await res.text()).slice(0, MAX_READ_CHARS), MAX_BODY_CHARS);
-        if (res.status >= 500 && PROXY_ERROR_RE.test(body)) return null;
-        return {
-          status: res.status,
-          finalUrl: res.url || url,
-          contentType: res.headers.get("content-type") ?? "",
-          body,
-        };
+        const next = redirectOf(res, at);
+        return { next, page: await read(res, at) };
       })(),
       timeoutMs + 5_000,
       "get",
     );
+  const isRobots = (u) => new URL(u).pathname.endsWith("/robots.txt");
+  try {
+    let at = url;
+    for (let hop = 0; ; hop++) {
+      await getter.turn(at, delayBySite.get(siteOf(at)) ?? MIN_DELAY_MS);
+      if (signal?.aborted) return null;
+      const { next, page } = await once(at);
+      if (!next) {
+        if (isRobots(url) && page && robotsAnswer(page) === "file") {
+          const { delayMs } = parseRobots(page.body);
+          if (delayMs <= MAX_CRAWL_DELAY_MS)
+            for (const u of [url, at])
+              delayBySite.set(siteOf(u), Math.max(delayMs, delayBySite.get(siteOf(u)) ?? 0));
+        }
+        return page;
+      }
+      if (isRobots(url)) {
+        if (!isRobots(next) || hop === MAX_ROBOTS_REDIRECTS) return page;
+        at = next;
+        continue;
+      }
+      return await withDeadline(
+        (async () => {
+          const got = await getter.get(next, { accept: HTML_ACCEPT, timeoutMs, signal });
+          if (!("refused" in got)) return read(got.res, got.url);
+          if (!refusals || got.refused === "robots_unreachable") return null;
+          const closed = { refused: got.refused, finalUrl: got.blockedUrl };
+          return { ...closed, status: 0, contentType: "", body: "" };
+        })(),
+        // Each hop: its robots.txt, the longest delay kept, the page.
+        4 * (2 * timeoutMs + MAX_CRAWL_DELAY_MS),
+        "redirect",
+      );
+    }
   } catch {
     return null;
   }

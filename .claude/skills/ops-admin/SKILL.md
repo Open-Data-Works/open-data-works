@@ -237,6 +237,15 @@ never fetched: it is logged `blocked_by_robots` (`disallowed`, `robots_unreachab
 robots.txt, `crawl_delay` past 30 s), its verdict untouched, skipped for a week. robots.txt is
 always honoured (user ruling 2026-12-05): there is no override.
 
+The Worker's check follows the same rules since 2026-12-23 (`core/src/polite-get.ts`; every page
+goes through its `PoliteGetter`, never a bare `fetch`). A government's website that robots.txt
+closes keeps its place and the date it was last read, gets the reason `robots:<why>`, is logged
+`blocked_by_robots` and is asked again after 30 days (`ROBOTS_RETRY_DAYS`); a candidate never
+decided becomes `inconclusive` and is never accepted on its source's word. A run starts no request
+after 8 minutes (`RUN_BUDGET_MS`); the tick's `outOfTime` counts the rows it gave back. A rule written for any name we
+use or have used (`OUR_ROBOTS_NAMES`) holds. About 1.7% of websites are closed
+(`docs/audits/robots-in-worker-2026-12-23/README.md`).
+
 The container's egress proxy answers for sites it cannot reach with its own HTTP 503
 (`upstream connect error or disconnect/reset before headers`). That is no answer from the site:
 the script skips it and the assessor calls it `network:proxy_error`. Before 2026-10-13 it was
@@ -400,6 +409,8 @@ paid: MO, OK, KY, MN, KS, IL townships (Township Officials of Illinois). Townshi
 directory of websites: MN, IN, KS, ND, SD.
 
 ## Wikipedia as a directory (`<st>_wikipedia`)
+
+No new loads: robots.txt closes Wikipedia's API to us (`docs/CRAWL-POLICY.md`). What is loaded stays.
 
 `node projects/gap-map/scripts/load-directory.mjs mi_wikipedia [--type municipal] [--dry-run]`
 (`scripts/directories/wikipedia.mjs`): every article in the state's "Townships in <County> County,
@@ -641,13 +652,13 @@ source, from an agent session with network access:
 
 ```bash
 node projects/gap-map/scripts/load-source.mjs cisa_dotgov
-node projects/gap-map/scripts/load-source.mjs wikidata
 ```
 
 It stores the raw file in R2 and registers it (skipped when the sha256 matches the latest
 snapshot), then shapes it slice by slice (`POST /admin/sources/cisa_dotgov/load`) into
 `src_cisa_dotgov` / `src_wikidata` and proposes candidates: CISA by unambiguous city/county
 name, Wikidata by exact FIPS code (P774 place / P882 county = the Census FIPS key).
+`load-source.mjs wikidata` stops: robots.txt closes the query service to us (`docs/CRAWL-POLICY.md`).
 New candidates reach the verification cron automatically. `--force-load` re-shapes an unchanged
 file after a matcher change. Census (`census_gus`) loads with `scripts/load_census_gus.py`.
 

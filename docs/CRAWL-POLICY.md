@@ -21,4 +21,17 @@ source loaders and research pilots.
 6. **Links, not copies.** We publish the address of a document, never its text. Pages kept as
    evidence of a check are stored privately and not redistributed (`DATA-LICENSE.md`).
 
+## Sources closed to us
+
+Their robots.txt disallows the addresses we used, so we no longer load them (checked 2026-12-23).
+Files stored before then, and the websites found through them, stay.
+
+| Source                                              | robots.txt rule     |
+| --------------------------------------------------- | ------------------- |
+| Wikidata query service, `query.wikidata.org/sparql` | `Disallow: /sparql` |
+| Wikipedia's API, `en.wikipedia.org/w/api.php`       | `Disallow: /w/`     |
+
+If we need Wikidata again, its published bulk files come first, after a check of the robots.txt
+where they are served.
+
 To ask us to stop fetching from your site, open an issue in this repository.

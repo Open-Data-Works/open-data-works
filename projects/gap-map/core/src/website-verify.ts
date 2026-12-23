@@ -36,11 +36,18 @@ import {
   OWN_SITE,
   type Assessment,
   type CandidateVerdict,
+  type CheckVerdict,
   type FetchedPage,
   type GovernmentIdentity,
 } from "./website-assess.js";
 import { CISA_SOURCE, isVendorOriginHost, websiteHostRank, websiteRank } from "./cisa-dotgov.js";
-import { robotsAllowsPath, type RobotsRule } from "./robots-match.js";
+import {
+  OutOfTimeError,
+  PoliteGetter,
+  siteSlots,
+  type PoliteOptions,
+  type RobotsRefusal,
+} from "./polite-get.js";
 import { EXTERNAL_WEEKLY_RETRY_DAYS, type EXTERNAL_WEEKLY_SCOPE } from "./external-weekly.js";
 
 export const WEBSITE_VERIFY_FLOW = "website_verify";
@@ -103,6 +110,16 @@ function auditKey(govId: string, url: string, hostOnly: boolean): string {
 function auditLookupKeys(govId: string, url: string): [string, string] {
   return [auditKey(govId, url, false), auditKey(govId, url, true)];
 }
+/** Reason prefix of a page robots.txt kept us from reading (`robots:disallowed`, ...). */
+export const ROBOTS_NO = "robots:";
+/** Reason of a row the run had no time left for (RUN_BUDGET_MS): given back, never stored. */
+const OUT_OF_TIME = "out_of_time";
+/**
+ * A government's website that robots.txt closes to us is kept as it stands, with the date we last
+ * read it, and asked again after this many days.
+ */
+export const ROBOTS_RETRY_DAYS = 30;
+
 /** The reason an unloadable site is accepted on: evidence only, re-checked more often. */
 export const UNLOADABLE_REASON = "research_unreachable_confirmed";
 export const UNLOADABLE_RECHECK_DAYS = 30;
@@ -150,7 +167,25 @@ export interface VerifyOptions {
   /** Simultaneous fetches. Workers allow 6 open connections per invocation. */
   concurrency?: number;
   fetchImpl?: typeof fetch;
+  /** Waits between two requests to one site; tests pass a no-op. */
+  sleep?: (ms: number) => Promise<void>;
+  /** The polite getter's clock and budget, for tests. */
+  polite?: Partial<Omit<PoliteOptions, "userAgent">>;
   now?: () => Date;
+}
+
+/**
+ * A run starts no request later than this: results are written at its end, inside the claim's
+ * STALE_CLAIM_MS and the cron's 15 minutes. Sites with a long Crawl-delay can use it up.
+ */
+export const RUN_BUDGET_MS = 8 * 60 * 1000;
+
+/** The getter every page of this job is read through (robots.txt first, polite-get.ts). */
+export function websiteGetter(
+  fetchFn: typeof fetch,
+  opts: Partial<Omit<PoliteOptions, "userAgent">> = {},
+): PoliteGetter {
+  return new PoliteGetter(fetchFn, { userAgent: USER_AGENT, ...opts });
 }
 
 export interface VerifySummary {
@@ -173,8 +208,10 @@ export interface VerifySummary {
   held: number;
   /** External fetches that got no HTTP answer, logged as `no_answer`. */
   noAnswer: number;
-  /** External fetches robots.txt did not allow, never made: logged as `blocked_by_robots`. */
+  /** Pages robots.txt did not let us read, never fetched: logged as `blocked_by_robots`. */
   blockedByRobots: number;
+  /** Rows given back unchecked because the run's time was up (RUN_BUDGET_MS). */
+  outOfTime: number;
 }
 
 interface ClaimedCandidate {
@@ -190,6 +227,8 @@ interface ClaimedCandidate {
   reasons: string | null;
   /** `snapshot:<id>` (+ UNLOADABLE_REF when research vouched for a site we cannot load). */
   source_ref: string | null;
+  /** What this row said before it was claimed; absent on a row never decided. */
+  was?: { verdict: string; verified_at: string | null };
 }
 
 export interface GovernmentRow extends GovernmentIdentity {
@@ -334,28 +373,35 @@ async function readCapped(res: Response): Promise<string> {
   return new TextDecoder().decode(all);
 }
 
-/** One GET, following HTTP redirects. Never throws: failures come back as a null status. */
-export async function fetchPage(fetchFn: typeof fetch, url: string): Promise<FetchedPage> {
+/**
+ * One GET through the polite getter: robots.txt first, on every redirect hop. Never throws:
+ * failures come back as a null status, and a page robots.txt closes to us as `robots`.
+ */
+export async function fetchPage(getter: PoliteGetter, url: string): Promise<FetchedPage> {
+  const none = { status: null, finalUrl: url, contentType: null, body: null };
   try {
-    const res = await fetchFn(url, {
-      redirect: "follow",
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    const got = await getter.get(url, {
+      accept: "text/html,application/xhtml+xml,*/*;q=0.8",
+      timeoutMs: FETCH_TIMEOUT_MS,
     });
+    if ("refused" in got)
+      return {
+        ...none,
+        robots: {
+          reason: got.refused,
+          blockedUrl: got.blockedUrl,
+          ...(got.status === undefined ? {} : { status: got.status }),
+        },
+      };
     return {
-      status: res.status,
-      finalUrl: cleanLandingUrl(res.url || url),
-      contentType: res.headers.get("content-type"),
-      body: await readCapped(res),
+      status: got.res.status,
+      finalUrl: cleanLandingUrl(got.url),
+      contentType: got.res.headers.get("content-type"),
+      body: await readCapped(got.res),
     };
   } catch (err) {
-    return {
-      status: null,
-      finalUrl: url,
-      contentType: null,
-      body: null,
-      networkError: networkErrorKind(err),
-    };
+    if (err instanceof OutOfTimeError) return { ...none, outOfTime: true };
+    return { ...none, networkError: networkErrorKind(err) };
   }
 }
 
@@ -491,6 +537,8 @@ export const OWN_RULE_SOURCES: readonly string[] = [CISA_SOURCE, ...Object.keys(
 export function acceptOnSource(source: string, a: Assessment): Assessment {
   if (a.verdict !== "inconclusive") return a;
   if (a.reasons.some((r) => r.startsWith(OFF_SITE))) return a;
+  // Never read because robots.txt says so: no source's word stands in for the page.
+  if (a.reasons.some((r) => r.startsWith(ROBOTS_NO))) return a;
   const blocked = a.reasons[0]?.startsWith("blocked:") ?? false;
   // A page whose title names another government and which never says this one's name anywhere
   // (a county homepage, Schoharie County's notice for seven towns, Fulton County OH's for Dover
@@ -537,7 +585,8 @@ export function acceptOnSource(source: string, a: Assessment): Assessment {
 /**
  * Fetches a candidate: the listed URL, up to two alternates after a failure (alternateUrls), one
  * client redirect. At most five subrequests (page, DNS check, alternates, redirect hop), and one
- * more for an address with a path (markSoft404).
+ * more for an address with a path (markSoft404); robots.txt of each origin comes on top. Where
+ * robots.txt closes the page, that is the answer: no other spelling is tried to get around it.
  *
  * `wwwTwin: false` keeps to the candidate's own host after a connection failure: a re-check of a
  * government's current website (an outage must stay a transient failure, not become the twin's
@@ -545,14 +594,19 @@ export function acceptOnSource(source: string, a: Assessment): Assessment {
  * (AUDIT_HOST_ONLY).
  */
 export async function fetchCandidate(
-  fetchFn: typeof fetch,
+  getter: PoliteGetter,
   url: string,
   opts: { wwwTwin?: boolean } = {},
 ): Promise<FetchedPage> {
-  let page = await explain530(fetchFn, await fetchPage(fetchFn, url));
+  let page = await explain530(getter.rawFetch, await fetchPage(getter, url));
+  if (page.robots || page.outOfTime) return page;
   const unresolved = page.networkError === "dns";
   for (const [i, alt] of alternateUrls(url, page, opts.wwwTwin ?? true).entries()) {
-    const second = await fetchPage(fetchFn, alt);
+    const second = await fetchPage(getter, alt);
+    if (second.outOfTime) return second;
+    // The listed address under another scheme or spelling: its robots.txt speaks for the site. The
+    // www twin's of a host that failed to connect says nothing about that host.
+    if (second.robots && (i === 0 || unresolved)) return second;
     // The www twin of a host that failed to connect counts only when it serves a page: its error
     // says nothing about the listed address.
     const limit = i > 0 && !unresolved ? 400 : 500;
@@ -564,11 +618,13 @@ export async function fetchCandidate(
   if (page.status !== null && page.status < 400 && page.body) {
     const target = clientRedirectTarget(page.body, page.finalUrl);
     if (target && target !== page.finalUrl) {
-      const hop = await fetchPage(fetchFn, target);
+      const hop = await fetchPage(getter, target);
+      // The page only points on to one we may not read: nothing here says whose site it is.
+      if (hop.robots || hop.outOfTime) return hop;
       if (hop.status !== null && hop.status < 400)
         page = page.twinFor ? { ...hop, twinFor: page.twinFor } : hop;
     }
-    page = await markSoft404(fetchFn, page);
+    page = await markSoft404(getter, page);
   }
   return page;
 }
@@ -576,55 +632,6 @@ export async function fetchCandidate(
 /** An assessment without its trailing `via:` reason (followCivicLink works on the page's own). */
 function stripVia(a: Assessment): Assessment {
   return a.reasons.at(-1)?.startsWith("via:") ? { ...a, reasons: a.reasons.slice(0, -1) } : a;
-}
-
-/** The robots.txt product token our User-Agent carries. */
-const ROBOTS_AGENT = "civicledgerbot";
-
-/** The rules robots.txt gives our crawler: its own group if named, else the `*` group. */
-export function robotsRulesFor(text: string, agent: string = ROBOTS_AGENT): RobotsRule[] {
-  const groups: { agents: string[]; rules: RobotsRule[] }[] = [];
-  let current: { agents: string[]; rules: RobotsRule[] } | null = null;
-  let lastWasAgent = false;
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.replace(/#.*$/, "").trim();
-    const i = line.indexOf(":");
-    if (i < 0) continue;
-    const key = line.slice(0, i).trim().toLowerCase();
-    const value = line.slice(i + 1).trim();
-    if (key === "user-agent") {
-      if (!current || !lastWasAgent) groups.push((current = { agents: [], rules: [] }));
-      current.agents.push(value.toLowerCase());
-      lastWasAgent = true;
-    } else {
-      lastWasAgent = false;
-      if (!current || (key !== "allow" && key !== "disallow") || value === "") continue;
-      current.rules.push({ allow: key === "allow", path: value });
-    }
-  }
-  const mine = groups.filter((g) => g.agents.some((a) => a.split("/")[0] === agent));
-  const chosen = mine.length > 0 ? mine : groups.filter((g) => g.agents.includes("*"));
-  return chosen.flatMap((g) => g.rules);
-}
-
-/**
- * Whether robots.txt lets us fetch `url`. A missing file (4xx) allows everything (RFC 9309);
- * an unreachable one (5xx, no answer) allows nothing: the civic link is a courtesy fetch.
- */
-async function robotsAllow(fetchFn: typeof fetch, url: URL): Promise<boolean> {
-  try {
-    const res = await fetchFn(`${url.origin}/robots.txt`, {
-      redirect: "follow",
-      headers: { "User-Agent": USER_AGENT },
-      signal: AbortSignal.timeout(5_000),
-    });
-    if (res.status >= 400 && res.status < 500 && res.status !== 429) return true;
-    if (!res.ok) return false;
-    const rules = robotsRulesFor((await readCapped(res)).slice(0, 500_000));
-    return robotsAllowsPath(rules, `${url.pathname}${url.search}`);
-  } catch {
-    return false;
-  }
 }
 
 /**
@@ -636,7 +643,7 @@ async function robotsAllow(fetchFn: typeof fetch, url: URL): Promise<boolean> {
  * `linked_civic:<path>`; otherwise the reasons say why not. At most two subrequests.
  */
 export async function followCivicLink(
-  fetchFn: typeof fetch,
+  getter: PoliteGetter,
   gov: GovernmentIdentity,
   page: FetchedPage,
   a: Assessment,
@@ -665,8 +672,9 @@ export async function followCivicLink(
     assessment: { ...a, reasons: [...a.reasons, reason] },
     linked,
   });
-  if (!(await robotsAllow(fetchFn, target))) return note("linked_robots");
-  const linked = await fetchPage(fetchFn, link);
+  const linked = await fetchPage(getter, link);
+  if (linked.outOfTime) return { assessment: a, linked };
+  if (linked.robots) return note("linked_robots");
   if (linked.status === null || linked.status >= 400 || !linked.body)
     return note("linked_unreachable");
   if (!staysOnSite(page.finalUrl, linked.finalUrl)) return note("linked_off_site");
@@ -697,7 +705,7 @@ const ERROR_HOMEPAGE = "error_homepage:";
  * subrequests, only for such a page. The reasons carry `error_homepage:<status>`.
  */
 export async function readErrorHomepage(
-  fetchFn: typeof fetch,
+  getter: PoliteGetter,
   gov: GovernmentIdentity,
   page: FetchedPage,
   a: Assessment,
@@ -712,8 +720,8 @@ export async function readErrorHomepage(
   const link = civicLinkFor(page.body, page.finalUrl) ?? contactLinkFor(page.body, page.finalUrl);
   if (!link) return unchanged;
   const target = new URL(link);
-  if (!(await robotsAllow(fetchFn, target))) return unchanged;
-  const linked = await fetchPage(fetchFn, link);
+  const linked = await fetchPage(getter, link);
+  if (linked.outOfTime) return { assessment: a, linked };
   if (!linked.body || !staysOnSite(page.finalUrl, linked.finalUrl)) return unchanged;
   const inner = assessHomepage(gov, { ...linked, status: 200 });
   // A site whose every page is sent with a 500 (Norwood NY's WordPress) still shows each page's
@@ -745,7 +753,7 @@ const titleOf = (html: string) => /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?
  */
 const INDEX_FILE_RE = /^(?:index|default|home)(?:\.(?:html?|php|aspx?|jsp|cfm))?$/i;
 
-async function markSoft404(fetchFn: typeof fetch, page: FetchedPage): Promise<FetchedPage> {
+async function markSoft404(getter: PoliteGetter, page: FetchedPage): Promise<FetchedPage> {
   let u: URL;
   try {
     u = new URL(page.finalUrl);
@@ -760,7 +768,8 @@ async function markSoft404(fetchFn: typeof fetch, page: FetchedPage): Promise<Fe
   if (segs.length === 0 || !page.body) return page;
   u.pathname = nonsenseSiblingPath(u.pathname, segs);
   u.search = "";
-  const sibling = await fetchPage(fetchFn, u.toString());
+  const sibling = await fetchPage(getter, u.toString());
+  if (sibling.outOfTime) return sibling;
   if (sibling.status === null || sibling.status >= 400 || !sibling.body) return page;
   const a = page.body.length;
   const b = sibling.body.length;
@@ -952,6 +961,7 @@ async function claim(
   const limit = Math.max(0, Math.min(Math.floor(opts.limit), MAX_VERIFY_BATCH));
   if (opts.candidateIds && opts.candidateIds.length > 0) {
     const ids = opts.candidateIds.slice(0, MAX_VERIFY_BATCH);
+    const was = await selectByIds<EarlierRow, number>(db, "website_candidates", EARLIER, ids);
     const { results } = await db
       .prepare(
         `UPDATE website_candidates SET verdict = 'checking', verified_at = ?
@@ -961,7 +971,7 @@ async function claim(
       )
       .bind(nowIso, ...ids)
       .all<ClaimedCandidate>();
-    return { claimed: results, reclaimed: 0, rechecked: 0 };
+    return { claimed: withEarlier(results, was), reclaimed: 0, rechecked: 0 };
   }
   if (limit === 0) return { claimed: [], reclaimed: 0, rechecked: 0 };
   const staleBefore = new Date(Date.parse(nowIso) - STALE_CLAIM_MS).toISOString();
@@ -988,37 +998,77 @@ async function claim(
   // table, so callers ask for it only now and then (the cron: every 10 minutes).
   const day = 24 * 60 * 60 * 1000;
   const before = (days: number) => new Date(Date.parse(nowIso) - days * day).toISOString();
-  const stale = await db
+  // Read before they are claimed: the claim overwrites the verdict and its date, which a check that
+  // reads nothing (robots.txt, out of time) has to put back.
+  const due = await db
     .prepare(
-      `UPDATE website_candidates SET verdict = 'checking', verified_at = ?
-       WHERE id IN (SELECT id FROM website_candidates
-                    WHERE (verdict = 'accepted' AND verified_at < ?
-                           AND (reasons IS NULL OR reasons NOT LIKE '%"via:%'
-                                OR reasons LIKE '%"via:worker"%'))
-                       OR (verdict = 'accepted' AND verified_at < ?
-                           AND reasons LIKE '%"${UNLOADABLE_REASON}"%')
-                       OR (verdict = 'rejected' AND verified_at < ?
-                           AND (reasons IS NULL
-                                OR (reasons NOT LIKE '%"${AUDIT_PREFIX}%'
-                                    AND reasons NOT LIKE '%"${DEPARTMENT_DOMAIN}"%')))
-                       OR (verdict IN ('unreachable', 'inconclusive') AND verified_at < ?)
-                    ORDER BY verified_at LIMIT ?)
-       RETURNING ${RETURNED}`,
+      `SELECT ${EARLIER} FROM website_candidates
+       WHERE ((verdict = 'accepted' AND verified_at < ?
+               AND (reasons IS NULL OR reasons NOT LIKE '%"via:%'
+                    OR reasons LIKE '%"via:worker"%'))
+           OR (verdict = 'accepted' AND verified_at < ?
+               AND reasons LIKE '%"${UNLOADABLE_REASON}"%')
+           OR (verdict = 'rejected' AND verified_at < ?
+               AND (reasons IS NULL
+                    OR (reasons NOT LIKE '%"${AUDIT_PREFIX}%'
+                        AND reasons NOT LIKE '%"${DEPARTMENT_DOMAIN}"%')))
+           OR (verdict IN ('unreachable', 'inconclusive') AND verified_at < ?))
+         -- A row robots.txt closed to us keeps its old date: ask only now and then.
+         AND NOT (COALESCE(reasons, '') LIKE '%"${ROBOTS_NO}%'
+                  AND EXISTS (SELECT 1 FROM flow_runs f
+                    WHERE f.flow = '${WEBSITE_VERIFY_FLOW}'
+                      AND f.subject_id = website_candidates.government_id
+                      AND f.status = '${ROBOTS_BLOCKED_STATUS}'
+                      AND f.note = website_candidates.url AND f.ran_at > ?))
+       ORDER BY verified_at LIMIT ?`,
     )
     .bind(
-      nowIso,
       before(RECHECK_AFTER_DAYS.accepted),
       before(UNLOADABLE_RECHECK_DAYS),
       before(RECHECK_AFTER_DAYS.rejected),
       before(RECHECK_AFTER_DAYS.retry),
+      before(ROBOTS_RETRY_DAYS),
       limit - results.length,
     )
+    .all<EarlierRow>();
+  if (due.results.length === 0) return { claimed: results, reclaimed, rechecked: 0 };
+  // A run that overlaps may have claimed one of them since.
+  const stale = await db
+    .prepare(
+      `UPDATE website_candidates SET verdict = 'checking', verified_at = ?
+       WHERE id IN (SELECT value FROM json_each(?)) AND verdict NOT IN ('checking', 'pending')
+       RETURNING ${RETURNED}`,
+    )
+    .bind(nowIso, JSON.stringify(due.results.map((r) => r.id)))
     .all<ClaimedCandidate>();
   return {
-    claimed: [...results, ...stale.results],
+    claimed: [...results, ...withEarlier(stale.results, due.results)],
     reclaimed,
     rechecked: stale.results.length,
   };
+}
+
+const EARLIER = "id, verdict, verified_at";
+interface EarlierRow {
+  id: number;
+  verdict: string;
+  verified_at: string | null;
+}
+
+/** The claimed rows with what each said before (`was`), where it had been decided. */
+function withEarlier(
+  claimed: readonly ClaimedCandidate[],
+  earlier: readonly EarlierRow[],
+): ClaimedCandidate[] {
+  const byId = new Map(
+    earlier
+      .filter((r) => r.verdict && r.verdict !== "pending" && r.verdict !== "checking")
+      .map((r) => [r.id, { verdict: r.verdict, verified_at: r.verified_at }]),
+  );
+  return claimed.map((c) => {
+    const was = byId.get(c.id);
+    return was ? { ...c, was } : c;
+  });
 }
 
 /** D1 binds at most 100 parameters per statement. */
@@ -1056,7 +1106,11 @@ async function loadGovernments(
     string
   >(db, "governments", "id, name, gov_type, state, county_name", ids);
   const sites = await selectByIds<
-    { government_id: string; candidate_id: number | null; website_url: string | null },
+    {
+      government_id: string;
+      candidate_id: number | null;
+      website_url: string | null;
+    },
     string
   >(db, "government_websites", "government_id, candidate_id, website_url", ids, "government_id");
   const siteOf = new Map(sites.map((w) => [w.government_id, w]));
@@ -1075,11 +1129,23 @@ async function loadGovernments(
   );
 }
 
+/**
+ * robots.txt answered 5xx, so the page may not be read. A government's website is kept: its pages
+ * may well work, and we never asked for them. For any other candidate the status is the site's
+ * answer, judged as the homepage's own would be.
+ */
+function robotsDown(current: boolean, page: FetchedPage): FetchedPage {
+  const { robots } = page;
+  if (current || robots?.reason !== "robots_unreachable" || robots.status === undefined)
+    return page;
+  return { status: robots.status, finalUrl: robots.blockedUrl, contentType: null, body: "" };
+}
+
 async function check(
   candidate: ClaimedCandidate,
   gov: GovernmentRow | undefined,
   bucket: R2Bucket,
-  fetchFn: typeof fetch,
+  getter: PoliteGetter,
   at: Date,
   /** False when an audit judged one of this government's hosts apart from its www twin. */
   wwwTwin = true,
@@ -1114,13 +1180,22 @@ async function check(
       ? normalizeCandidateUrl(cleanLandingUrl(candidate.final_url))
       : null;
   const target = landed && staysOnSite(url, landed) ? landed : url;
-  let page = await fetchCandidate(fetchFn, target, { wwwTwin: wwwTwin && !current });
+  let page = await fetchCandidate(getter, target, { wwwTwin: wwwTwin && !current });
   // A website whose www twin redirects to its domain is found the same way again, and only there.
-  if (current && wwwTwin && page.status === null && candidate.final_url && target !== landed) {
-    const again = await fetchCandidate(fetchFn, url);
+  if (
+    current &&
+    wwwTwin &&
+    page.status === null &&
+    !page.robots &&
+    !page.outOfTime &&
+    candidate.final_url &&
+    target !== landed
+  ) {
+    const again = await fetchCandidate(getter, url);
     if (bareHost(cleanLandingUrl(again.finalUrl)) === bareHost(candidate.final_url)) page = again;
   }
-  return assessAndStore(candidate, gov, url, page, bucket, at, "worker", fetchFn);
+  page = robotsDown(current, page);
+  return assessAndStore(candidate, gov, url, page, bucket, at, "worker", getter);
 }
 
 /** Judges a fetched page and saves it as evidence (unless an identical copy is stored). */
@@ -1133,8 +1208,39 @@ async function assessAndStore(
   at: Date,
   via: FetchMethod,
   /** Set to follow a civic link (followCivicLink); pages fetched elsewhere are judged as given. */
-  fetchFn: typeof fetch | null = null,
+  getter: PoliteGetter | null = null,
 ): Promise<CheckResult> {
+  const unread = (page: FetchedPage, verdict: CheckVerdict, reasons: string[]): CheckResult => ({
+    candidate,
+    page,
+    assessment: { verdict, score: 0, reasons: [...reasons, `via:${via}`], title: null },
+    evidenceKey: null,
+    via,
+  });
+  if (fetched.outOfTime) return unread(fetched, "inconclusive", [OUT_OF_TIME]);
+  if (fetched.robots) {
+    const reason = `${ROBOTS_NO}${fetched.robots.reason}`;
+    const { blockedUrl } = fetched.robots;
+    // The address sends visitors to another site, and it is that one we may not read. Where it
+    // sends them is known: judged by its host alone, as any landing on another site is. Unless it
+    // is where this candidate was accepted before (a town's new domain): that site closed itself.
+    const known =
+      candidate.was?.verdict === "accepted" &&
+      candidate.final_url !== null &&
+      staysOnSite(candidate.final_url, blockedUrl);
+    if (!known && !staysOnSite(url, blockedUrl)) {
+      const page = { status: 302, finalUrl: blockedUrl, contentType: null, body: null };
+      const byHost = assessHomepage(gov, { ...page, status: 403, body: "" });
+      if (byHost.verdict === "rejected") return unread(page, "rejected", byHost.reasons);
+      // A registered .gov may point where it likes: kept or undecided, like its own refusal.
+      if (candidate.source !== CISA_SOURCE)
+        return unread(page, "inconclusive", [
+          `${OFF_SITE}${bareHost(blockedUrl) ?? "unknown"}`,
+          reason,
+        ]);
+    }
+    return unread(fetched, "inconclusive", [reason]);
+  }
   let read = { ...fetched, finalUrl: cleanLandingUrl(fetched.finalUrl) };
   let assessed = assessHomepage(gov, read);
   // A parked or foreign twin says nothing about a host that did not connect today.
@@ -1145,8 +1251,9 @@ async function assessAndStore(
   // A location block stands in front of the site; it is not where the site lives.
   const page = isGeoBlockPage(read) ? { ...read, finalUrl: url } : read;
   let linked: FetchedPage | null = null;
-  if (fetchFn)
-    ({ assessment: assessed, linked } = await readErrorHomepage(fetchFn, gov, page, assessed));
+  if (getter)
+    ({ assessment: assessed, linked } = await readErrorHomepage(getter, gov, page, assessed));
+  if (linked?.outOfTime) return unread(linked, "inconclusive", [OUT_OF_TIME]);
   // A registered .gov is the government's own: where it redirects is the government's choice.
   if (
     assessed.verdict === "inconclusive" &&
@@ -1156,10 +1263,11 @@ async function assessAndStore(
     const host = bareHost(page.finalUrl) ?? "unknown";
     assessed = { ...assessed, reasons: [`${OFF_SITE}${host}`, ...assessed.reasons] };
   }
-  if (fetchFn && candidate.source === "directory") {
-    const followed = await followCivicLink(fetchFn, gov, page, assessed);
+  if (getter && candidate.source === "directory") {
+    const followed = await followCivicLink(getter, gov, page, assessed);
     assessed = followed.assessment;
     linked = followed.linked ?? linked;
+    if (linked?.outOfTime) return unread(linked, "inconclusive", [OUT_OF_TIME]);
   }
   const judged = acceptOnSource(candidate.source, assessed);
   const assessment = { ...judged, reasons: [...judged.reasons, `via:${via}`] };
@@ -1204,6 +1312,11 @@ export async function verifyWebsiteCandidates(
 ): Promise<VerifySummary> {
   const now = opts.now ?? (() => new Date());
   const fetchFn = opts.fetchImpl ?? fetch;
+  const getter = websiteGetter(
+    fetchFn,
+    opts.polite ??
+      (opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots, budgetMs: RUN_BUDGET_MS }),
+  );
   const started = now();
   const startedIso = started.toISOString();
   const { claimed, reclaimed, rechecked } = await claim(db, opts, startedIso);
@@ -1220,6 +1333,7 @@ export async function verifyWebsiteCandidates(
     held: 0,
     noAnswer: 0,
     blockedByRobots: 0,
+    outOfTime: 0,
   };
   if (claimed.length === 0) return summary;
 
@@ -1252,7 +1366,7 @@ export async function verifyWebsiteCandidates(
       c,
       govs.get(c.government_id),
       bucket,
-      fetchFn,
+      getter,
       started,
       !hostOnlyGovs.has(c.government_id),
     ),
@@ -1261,6 +1375,8 @@ export async function verifyWebsiteCandidates(
   // A directory candidate whose site was fetched for another source first: that check never
   // followed the civic link (only a listing has the doubt to clear), so follow it here once.
   const linkedFor = new Map<number, Assessment>();
+  /** Those whose link the run had no time left for: given back, not judged without it. */
+  const lateFor = new Map<number, FetchedPage>();
   for (const c of claimed) {
     if (c.source !== "directory" || audited.has(c.id)) continue;
     const first = firstBySite.get(fetchKey(c))!;
@@ -1268,7 +1384,8 @@ export async function verifyWebsiteCandidates(
     const gov = govs.get(c.government_id);
     if (first.id === c.id || first.source === "directory" || !gov) continue;
     const own = stripVia(r.assessment);
-    const followed = await followCivicLink(fetchFn, gov, r.page, own);
+    const followed = await followCivicLink(getter, gov, r.page, own);
+    if (followed.linked?.outOfTime) lateFor.set(c.id, followed.linked);
     if (followed.assessment !== own) linkedFor.set(c.id, followed.assessment);
   }
   const results: CheckResult[] = claimed.map((c) => {
@@ -1294,6 +1411,15 @@ export async function verifyWebsiteCandidates(
     const first = firstBySite.get(fetchKey(c))!;
     const r = byId.get(first.id)!;
     if (first.id === c.id) return r;
+    const late = lateFor.get(c.id);
+    if (late)
+      return {
+        candidate: c,
+        page: late,
+        assessment: { verdict: "inconclusive", score: 0, reasons: [OUT_OF_TIME], title: null },
+        evidenceKey: null,
+        via: "worker",
+      };
     // Same page, but judged as this candidate: its source's own rule (registry_owner,
     // research_confirmed) applies even when the first copy came from another source.
     const linkedOwn = linkedFor.get(c.id);
@@ -1718,7 +1844,7 @@ function flowRun(
  * Inconclusive reasons that mean the page was not read (a wall, an empty shell, a file): they
  * say nothing about whose site it is, so a website re-checked into one of them is kept.
  */
-const UNREAD_PREFIXES = ["blocked:", "empty_page", "not_html:"] as const;
+const UNREAD_PREFIXES = ["blocked:", "empty_page", "not_html:", ROBOTS_NO, OUT_OF_TIME] as const;
 
 /**
  * Whether this verdict, on a government's current website, withdraws it. A dead or rejected
@@ -1875,6 +2001,31 @@ function withdrawalRow(
     );
 }
 
+/** The log row of a page robots.txt kept us from reading, by the Worker or from outside. */
+function robotsBlockedRow(
+  db: D1Database,
+  c: ClaimedCandidate,
+  via: FetchMethod,
+  refusal: { reason: string; blockedUrl: string | null },
+  atIso: string,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO flow_runs (flow, subject_id, status, method, failure_reason, note, detail, ran_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      WEBSITE_VERIFY_FLOW,
+      c.government_id,
+      ROBOTS_BLOCKED_STATUS,
+      via,
+      refusal.reason,
+      c.url,
+      JSON.stringify({ candidate_id: c.id, source: c.source, blocked_url: refusal.blockedUrl }),
+      atIso,
+    );
+}
+
 /** Records each result: the candidate's verdict, the government's website, siblings, the log. */
 async function writeResults(
   db: D1Database,
@@ -1929,6 +2080,33 @@ async function writeResults(
   const alternates = await chooseAlternates(db, govs, losing, condemned);
   for (const r of ordered) {
     const { candidate: c, page, assessment: a } = r;
+    if (page.robots || page.outOfTime) {
+      // Not read, so nothing is known that was not known before: the row says what it said, dated
+      // by the check that did read it, and so does the website it may be. A row never decided is
+      // undecided when robots.txt closes it, and still waits when the run's time was up. The log
+      // row is what keeps the next claims away (ROBOTS_RETRY_DAYS).
+      const reasons = parseReasons(c.reasons).filter((x) => !x.startsWith(ROBOTS_NO));
+      if (page.robots) {
+        summary.blockedByRobots++;
+        reasons.push(`${ROBOTS_NO}${page.robots.reason}`);
+        stmts.push(robotsBlockedRow(db, c, r.via, page.robots, doneIso));
+      } else summary.outOfTime++;
+      const undecided = page.robots
+        ? { verdict: a.verdict, verified_at: doneIso, reasons: JSON.stringify(a.reasons) }
+        : { verdict: "pending", verified_at: null, reasons: c.reasons };
+      const row = c.was
+        ? { ...c.was, reasons: page.robots ? JSON.stringify(reasons) : c.reasons }
+        : undecided;
+      stmts.push(
+        db
+          .prepare(
+            `UPDATE website_candidates SET verdict = ?, verified_at = ?, reasons = ?
+             WHERE id = ? AND verdict = 'checking'`,
+          )
+          .bind(row.verdict, row.verified_at, row.reasons, c.id),
+      );
+      continue;
+    }
     summary.checked++;
     summary.verdicts[a.verdict] = (summary.verdicts[a.verdict] ?? 0) + 1;
     const gov = govs.get(c.government_id);
@@ -2176,14 +2354,18 @@ export interface ExternalPage {
 /** Most pages one external report may carry (keeps one request inside a Worker's budget). */
 export const MAX_EXTERNAL_PAGES = 25;
 
-/** flow_runs.status of an external fetch robots.txt did not allow (scripts/verify-external.mjs). */
+/** flow_runs.status of a fetch robots.txt did not allow (this job, scripts/verify-external.mjs). */
 export const ROBOTS_BLOCKED_STATUS = "blocked_by_robots";
 /**
  * Why robots.txt kept the external checker from fetching a page: a rule disallows it (on the
  * page or on a redirect hop), the file answered 5xx (RFC 9309: unreachable means disallow all),
  * or its Crawl-delay is longer than a run honours (lib/polite.mjs MAX_CRAWL_DELAY_MS).
  */
-export const ROBOTS_BLOCK_REASONS = ["disallowed", "robots_unreachable", "crawl_delay"] as const;
+export const ROBOTS_BLOCK_REASONS = [
+  "disallowed",
+  "robots_unreachable",
+  "crawl_delay",
+] as const satisfies readonly RobotsRefusal[];
 export type RobotsBlockReason = (typeof ROBOTS_BLOCK_REASONS)[number];
 
 /** A candidate whose page the external checker did not fetch because robots.txt said no. */
@@ -2224,6 +2406,7 @@ export async function recordExternalPages(
     held: 0,
     noAnswer: 0,
     blockedByRobots: 0,
+    outOfTime: 0,
   };
   const usable = pages.filter((p) => p.page.status !== null && p.page.body !== null);
   if (usable.length === 0 && noAnswer.length === 0 && robotsBlocked.length === 0) return summary;
@@ -2298,25 +2481,7 @@ export async function recordExternalPages(
     .map((b) => ({ b, c: byId.get(b.candidateId) }))
     .filter((x): x is { b: RobotsBlocked; c: ClaimedCandidate } => x.c !== undefined);
   if (blocked.length > 0) {
-    await db.batch(
-      blocked.map(({ b, c }) =>
-        db
-          .prepare(
-            `INSERT INTO flow_runs (flow, subject_id, status, method, failure_reason, note, detail, ran_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          )
-          .bind(
-            WEBSITE_VERIFY_FLOW,
-            c.government_id,
-            ROBOTS_BLOCKED_STATUS,
-            via,
-            b.reason,
-            c.url,
-            JSON.stringify({ candidate_id: c.id, source: c.source, blocked_url: b.blockedUrl }),
-            at.toISOString(),
-          ),
-      ),
-    );
+    await db.batch(blocked.map(({ b, c }) => robotsBlockedRow(db, c, via, b, at.toISOString())));
     summary.blockedByRobots = blocked.length;
   }
   return summary;

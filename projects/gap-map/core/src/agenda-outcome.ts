@@ -3,9 +3,14 @@ import { isDeferralAction } from "./agenda-items.js";
 /**
  * What a stored agenda outcome says about the item, read from the action recorded beside it.
  *
- * `agenda_items.outcome` is the result of the last recorded MOTION, not of the item (with no result from
- * the platform, it is read from the action's words): a motion to deny that passes is stored as `passed`, and the item was turned down. These are the
- * forms where showing the outcome alone would mislead. No reader may print an outcome without this.
+ * `agenda_items.outcome` is the result of the last recorded MOTION, not of the item: a motion to deny
+ * that passes is stored as `passed`, and the item was turned down. These are the forms where showing
+ * the outcome alone would mislead. No reader may print an outcome without this.
+ *
+ * Not every stored outcome is the platform's (`outcomeSource`). With no motion result, the loader reads
+ * one from the action's own words ("Denied" is stored as `failed`), or takes a CivicClerk motion to
+ * approve with more yes than no votes as `passed`. No reader may call these the platform's result,
+ * or read the first kind as a motion's.
  *
  * - `against`: the motion was to deny, disallow or reject the item (or to recommend that);
  * - `put_off`: the motion was to refer, table, continue or withdraw it, so nothing was decided;
@@ -28,7 +33,23 @@ export type OutcomeReading = (typeof OUTCOME_READINGS)[number];
  * Bump with any change to what `outcomeReading` returns: the nightly export's change check reads it,
  * so the public `outcome_reading` column is rebuilt even when no row changed.
  */
-export const OUTCOME_READING_VERSION = "1";
+export const OUTCOME_READING_VERSION = "2";
+
+/** Where an outcome comes from: the public `outcome_from` column. */
+export const OUTCOME_SOURCES = ["platform", "action", "vote"] as const;
+export type OutcomeSource = (typeof OUTCOME_SOURCES)[number];
+
+/** The source, from `outcome_raw` as the loader writes it (agenda-items.ts). */
+export function outcomeSource(outcome: string | null, raw: string | null): OutcomeSource {
+  if (raw?.startsWith("action:")) return "action";
+  // CivicClerk's flag is 1 for a pass; a negative one is unclear.
+  return outcome === "passed" && raw?.startsWith("passFail=-") ? "vote" : "platform";
+}
+/** The same in SQL, null with no outcome. */
+export const outcomeSourceSql = (alias: string): string =>
+  `CASE WHEN ${alias}.outcome IS NULL THEN NULL WHEN ${alias}.outcome_raw LIKE 'action:%' THEN 'action'
+    WHEN ${alias}.outcome = 'passed' AND ${alias}.outcome_raw LIKE 'passFail=-%' THEN 'vote'
+    ELSE 'platform' END`;
 
 /** Words before the act itself: "Motion to", "Move to", "recommended for", "Committee recommends". */
 const LEAD_RE =
@@ -82,8 +103,12 @@ export function outcomeReading(outcome: string | null, action: string | null): O
 export function publicOutcomeReading(
   outcome: string | null,
   action: string | null,
+  from: OutcomeSource = "platform",
 ): OutcomeReading | null {
-  return outcome === "passed" || outcome === "failed" ? outcomeReading(outcome, action) : null;
+  if (outcome !== "passed" && outcome !== "failed") return null;
+  const reading = outcomeReading(outcome, action);
+  // "Denied" with no motion result is `failed` because the item was denied: no motion to deny failed.
+  return from === "action" && reading === "against" ? "plain" : reading;
 }
 
 /**
@@ -94,9 +119,19 @@ export function publicOutcomeReading(
  * ("Disallow notice of claim"). In the 2026-12-23 check 35 of 39 such items were turned down, and
  * 10 of 16 where a "denied" row is marked failed, so that form is unclear.
  */
-export function outcomeSentence(outcome: string | null, action: string | null): string | null {
+export function outcomeSentence(
+  outcome: string | null,
+  action: string | null,
+  from: OutcomeSource = "platform",
+): string | null {
   if (!outcome) return null;
   const did = outcome === "passed" || outcome === "failed" ? outcome : null;
+  if (did && from === "action")
+    return `The platform gives no motion result. We read the recorded action as “${did}”`;
+  if (did && from === "vote")
+    return "The platform's own result is unclear. We read the motion as passed: it was to approve, with more yes than no votes";
+  // `other` is our word: the platform's flag is neither pass nor fail.
+  if (outcome === "other") return "Unclear: the platform marks it as neither passed nor failed";
   if (!did) return `Recorded as “${outcome}”`;
   switch (outcomeReading(outcome, action)) {
     case "against":

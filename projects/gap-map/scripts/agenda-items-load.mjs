@@ -75,6 +75,7 @@ import {
   MIN_DELAY_MS,
   USER_AGENT,
 } from "./lib/polite.mjs";
+import { askRobots, followRedirects, redirectOf, siteOf } from "./lib/redirects.mjs";
 import {
   AGENDA_ITEM_PLATFORMS,
   AGENDA_SETTLE_DAYS,
@@ -205,7 +206,21 @@ await (admin === null ? holdRunMarkerIfKeyed(args) : holdRunMarker(args));
 // ── Polite fetching (the same rules as meetings-load.mjs) ──────────────────────────────────
 
 const robotsByHost = new Map();
+/** By site (siteOf): http, https and www. are one server, asked at one pace. */
 const lastHitByHost = new Map();
+/** The longest delay a site's robots.txt asked for: kept before its other robots.txt files too. */
+const delayBySite = new Map();
+/** Waits until `delayMs` after the site's last request; books the time first, so none share it. */
+async function turn(url, delayMs = MIN_DELAY_MS) {
+  const site = siteOf(url);
+  const now = Date.now();
+  const at = Math.max(
+    now,
+    (lastHitByHost.get(site) ?? 0) + Math.max(delayMs, delayBySite.get(site) ?? 0),
+  );
+  lastHitByHost.set(site, at);
+  if (at > now) await sleep(at - now);
+}
 const requestsByHost = new Map();
 
 /** A response body as bytes, or null once it passes `cap` (the rest is never downloaded). */
@@ -236,10 +251,16 @@ async function fetchRaw(url, accept, post, binary = false) {
         const res = await fetch(url, {
           method: post ? "POST" : "GET",
           body: post ? post.body : undefined,
-          redirect: "follow",
+          redirect: "manual",
           headers,
           signal: AbortSignal.timeout(binary ? TIMEOUT_MS * 4 : TIMEOUT_MS),
         });
+        // Followed by followRedirects; what a redirect says besides its address is not read.
+        const redirect = redirectOf(res, url);
+        if (redirect) {
+          await res.body?.cancel();
+          return { status: res.status, finalUrl: url, redirect, contentType: "", body: "" };
+        }
         if (binary) {
           // The agent proxy's own failure page is no answer from the site, as below.
           if (res.status >= 500 && !/pdf/i.test(res.headers.get("content-type") ?? "")) {
@@ -287,11 +308,9 @@ async function robotsFor(origin, p) {
   if (robotsByHost.get(origin)?.until < Date.now()) robotsByHost.delete(origin);
   if (!robotsByHost.has(origin)) {
     // After a refused robots.txt it is asked for again: no sooner than any other request.
-    const wait = (lastHitByHost.get(origin) ?? 0) + MIN_ROBOTS_GAP_MS - Date.now();
-    if (wait > 0) await sleep(wait);
-    const r = await fetchRaw(`${origin}/robots.txt`, "text/plain,*/*;q=0.5");
+    const r = await askRobots(origin, (at) => fetchRaw(at, "text/plain,*/*;q=0.5"), turn);
     // No answer is a request too: the next one, here or at the vendor's next city, waits for it.
-    lastHitByHost.set(origin, Date.now());
+    lastHitByHost.set(siteOf(origin), Date.now());
     if (!r) return null;
     // Asked again next time, but counted as the refusal it is.
     const refused = robotsRefusal(p, r, origin);
@@ -300,14 +319,18 @@ async function robotsFor(origin, p) {
       robotsByHost.set(origin, { unreachable: true, until: Date.now() + 300_000 });
     } else {
       const text = r.status === 200 && !/<html/i.test(r.body.slice(0, 500)) ? r.body : "";
-      robotsByHost.set(origin, parseRobots(text));
+      const robots = parseRobots(text);
+      robotsByHost.set(origin, robots);
+      if (robots.delayMs <= MAX_CRAWL_DELAY_MS)
+        delayBySite.set(
+          siteOf(origin),
+          Math.max(robots.delayMs, delayBySite.get(siteOf(origin)) ?? 0),
+        );
     }
   }
   return robotsByHost.get(origin);
 }
 
-/** Between two requests for the same robots.txt, when the first was refused. */
-const MIN_ROBOTS_GAP_MS = 2_000;
 const refusals = new RefusalStop();
 
 /** Clients whose robots.txt was refused: left alone for the rest of the run. */
@@ -332,6 +355,19 @@ async function fetchFor(p, tenant, req, accept, binary = false) {
 
 /** {page} or {failure}. `req` is {method, url, contentType?, body?} (core meetingFetchRequest). */
 async function politeFetch(p, req, accept, binary = false, isLeftAlone = () => false) {
+  // AgendaCenter: www and the bare domain are one site, and an http tenant may upgrade to https
+  // (urlMatchesTenant, as the meetings index reads it); other platforms stay on their origin.
+  const { origin } = new URL(req.url);
+  const onTenant = (at) =>
+    binary ? urlMatchesTenant("agendacenter", origin, at) : new URL(at).origin === origin;
+  const offSite = "redirected_off_tenant";
+  const ask = (at) => askOnce(p, at, accept, binary, isLeftAlone);
+  const r = await followRedirects(req, ask, { stays: onTenant, offSite });
+  return r.page && !onTenant(r.page.finalUrl) ? { failure: offSite } : r;
+}
+
+/** One request of politeFetch, by its own site's robots.txt; `page.redirect` when it redirects. */
+async function askOnce(p, req, accept, binary, isLeftAlone) {
   const origin = new URL(req.url).origin;
   const robots = await robotsFor(origin, p);
   if (!robots) return { failure: "no_answer" };
@@ -339,27 +375,20 @@ async function politeFetch(p, req, accept, binary = false, isLeftAlone = () => f
   if (robots.unreachable) return { failure: "robots_unreachable" };
   if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { failure: "robots_crawl_delay" };
   if (!allowed(robots, req.url)) return { failure: "robots" };
-  const wait = (lastHitByHost.get(origin) ?? 0) + robots.delayMs - Date.now();
-  if (wait > 0) await sleep(wait);
+  await turn(req.url, robots.delayMs);
   // Another host's queue may have met the last refusal during the wait.
   if (isLeftAlone()) return { failure: "left_alone" };
-  lastHitByHost.set(origin, Date.now());
   requestsByHost.set(origin, (requestsByHost.get(origin) ?? 0) + 1);
   const page = await fetchRaw(req.url, accept, req.method === "POST" ? req : undefined, binary);
-  lastHitByHost.set(origin, Date.now());
+  lastHitByHost.set(siteOf(origin), Date.now());
   if (!page) return { failure: "no_answer" };
+  if (page.redirect) return { page };
   if (isWall(page)) return { failure: `wall_${page.status}` };
   if (page.status !== 200) return { failure: `http_${page.status}` };
   if (binary && page.tooLarge) return { failure: "too_large" };
   // AgendaCenter answers a removed file with its HTML page: not an agenda.
   if (binary && !page.bytes) return { failure: "not_pdf" };
   if (page.body.length > MAX_MEETING_RESPONSE_BYTES) return { failure: "too_large" };
-  // AgendaCenter: www and the bare domain are one site, and an http tenant may upgrade to https
-  // (urlMatchesTenant, as the meetings index reads it); other platforms stay on their origin.
-  const onTenant = binary
-    ? urlMatchesTenant("agendacenter", origin, page.finalUrl)
-    : new URL(page.finalUrl).origin === origin;
-  if (!onTenant) return { failure: "redirected_off_tenant" };
   return { page };
 }
 
@@ -993,7 +1022,7 @@ if (oldestFirst)
     // CivicClerk and eScribe give every city a host of its own: a slot that goes from one to
     // another asks the vendor no faster than one that stays.
     pause: async (host) => {
-      const wait = (lastHitByHost.get(`https://${host}`) ?? 0) + MIN_DELAY_MS - Date.now();
+      const wait = (lastHitByHost.get(siteOf(`https://${host}`)) ?? 0) + MIN_DELAY_MS - Date.now();
       if (wait > 0 && !timeUp()) await sleep(wait);
     },
   });
