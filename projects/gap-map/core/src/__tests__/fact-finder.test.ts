@@ -877,6 +877,40 @@ describe("place-specific kinds: a surprise about one real place", () => {
     }
   });
 
+  it("on CivicClerk the votes told are the recorded action's, never another motion's", async () => {
+    // Item 207's stored votes (3 to 2) become its first motion; the recorded action is the second.
+    const closesWith = async (action: string, second: [yes: number, no: number] | null) => {
+      const { db, run } = await seededPlaces();
+      run(
+        "UPDATE agenda_items SET platform = 'civicclerk', action = ? WHERE government_id = '207'",
+        action,
+      );
+      run(`UPDATE agenda_item_votes SET motion = 'Amend' WHERE agenda_item_id IN
+             (SELECT id FROM agenda_items WHERE government_id = '207')`);
+      const [yes, no] = second ?? [0, 0];
+      for (let i = 0; i < yes + no; i++)
+        run(
+          `INSERT INTO agenda_item_votes (agenda_item_id, motion_seq, motion, person_name, vote,
+             snapshot_id, updated_at)
+           SELECT id, 1, 'Approve', ?, ?, 60, '2026-10-01' FROM agenda_items
+           WHERE government_id = '207'`,
+          `Member Votername${i}`,
+          i < yes ? "yes" : "no",
+        );
+      const { facts } = await findFacts(db, {
+        asOf: "2026-12-05",
+        thresholds: { waterStateSystems: 3 },
+      });
+      return byKind(facts, "agenda_close_vote").find((f) => f.subject === "City of Zipville");
+    };
+    // The deciding motion was unanimous: the amendment's 3 to 2 is not the item's vote.
+    expect(await closesWith("Approve", [5, 0])).toBeUndefined();
+    // Its own count is told, not the first motion's.
+    expect((await closesWith("Approve", [4, 3]))?.narration[0]).toContain("voted 4 to 3");
+    // The recorded action has no votes of its own: no count at all.
+    expect(await closesWith("Approve", null)).toBeUndefined();
+  });
+
   it("a recurring item counts meetings; odd and only-one count governments read", async () => {
     const { facts } = await placeFacts();
     const rec = byKind(facts, "agenda_recurring_item").find((f) => f.key.startsWith("submarine"));
