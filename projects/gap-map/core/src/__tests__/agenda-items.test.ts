@@ -5181,6 +5181,20 @@ describe("reshapeAgendaItems (stored answers, no new read)", () => {
     const dry = await reshapeAgendaItems(t.db, t.b.r2, { ...page, meetingIds, dryRun: true });
     expect(dry).toMatchObject({ limitedTo: 1, scanned: 1, meetingsChanged: 1, nextAfterId: null });
     expect(new Set(dry.sectionChanges.map((c) => c.meetingId))).toEqual(new Set([101]));
+    // Page by page, past the unlisted meeting between them.
+    const seen = [];
+    for (let afterId: number | null = 0; afterId !== null; ) {
+      const r = await reshapeAgendaItems(t.db, t.b.r2, {
+        ...page,
+        afterId,
+        limit: 1,
+        meetingIds: [10, 102],
+        dryRun: true,
+      });
+      seen.push(...new Set(r.sectionChanges.map((c) => c.meetingId)));
+      afterId = r.nextAfterId;
+    }
+    expect(seen).toEqual([10, 102]);
     const run = { platform: "legistar", keepDropped: false, meetingIds };
     const g = reshapeGateOf({ ...run, complete: true, seed: 1, rows: dry.sectionChanges });
     const gate = passGate(

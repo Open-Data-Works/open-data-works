@@ -174,6 +174,10 @@ const reshapePage = (dryRun) =>
 for (let page = 0; page < maxPages && afterId !== null; page++) {
   if (Date.now() > deadline) break;
   let out = await reshapePage(true);
+  if (meetingIds && out.limitedTo !== meetingIds.length) {
+    stopped = "the api stopped limiting the reshape to --ids (another version answered)";
+    break;
+  }
   if (apply && (out.meetingsChanged > 0 || out.rowsDropped > 0)) {
     const dry = out;
     const unknown = changesOutsideGate(gate, dry.sectionChanges);
@@ -203,7 +207,8 @@ for (let page = 0; page < maxPages && afterId !== null; page++) {
 }
 if (!apply) {
   // A listed meeting that was not read (another platform's, a shared source, a wrong id).
-  const unread = meetingIds && afterId === null ? meetingIds.length - totals.scanned : 0;
+  const unread =
+    meetingIds && firstAfterId === 0 && afterId === null ? meetingIds.length - totals.scanned : 0;
   if (unread > 0)
     process.stderr.write(
       `${unread} of the ${meetingIds.length} meetings in ${idsFile} are not ${platform} meetings a reshape reads: correct the list\n`,

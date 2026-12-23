@@ -33,6 +33,8 @@ let objects: Map<string, string>;
 /** Statements that would change a table. */
 let writes: string[];
 let env: Env;
+/** Which reshape calls an api from before --ids answers: it does not know meeting_ids. */
+let oldApi: (limit: number | undefined) => boolean;
 
 const answer = JSON.stringify([
   { EventItemId: 1, EventItemAgendaSequence: 1, EventItemTitle: "CONSENT AGENDA" },
@@ -87,6 +89,7 @@ beforeEach(async () => {
   sections = ["OLD", null, null];
   objects = new Map([["answer", answer]]);
   writes = [];
+  oldApi = () => false;
   const stmt = (text: string, binds: unknown[] = []): unknown => {
     const ran = () => {
       if (/^\s*(insert|update|delete)\b/i.test(text)) writes.push(text);
@@ -126,12 +129,19 @@ beforeEach(async () => {
     let body = "";
     req.on("data", (c: Buffer) => (body += c.toString()));
     req.on("end", () => {
-      const ask = JSON.parse(body) as { limit?: number; dry_run?: boolean };
+      const ask = JSON.parse(body) as {
+        limit?: number;
+        dry_run?: boolean;
+        meeting_ids?: number[];
+      };
+      const old = req.url!.endsWith("/reshape") && oldApi(ask.limit);
+      if (old) delete ask.meeting_ids;
       if (req.url!.endsWith("/reshape") && ask.limit !== 1) pages.push(ask.dry_run!);
       void post(req.url!, ask, req.headers.authorization).then(async (r) => {
         res.statusCode = r.status;
         res.setHeader("content-type", "application/json");
-        res.end(await r.text());
+        const text = await r.text();
+        res.end(old ? text.replace(/"limitedTo":null,/, "") : text);
       });
     });
   });
@@ -261,6 +271,26 @@ describe("scripts/agenda-items-reshape.mjs --ids", () => {
       const done = await run("--apply", "--gate", file, "--ids", ids);
       expect(done.status, done.err).toBe(0);
       expect(writes.length).toBeGreaterThan(0);
+    },
+    SPAWNS_MS,
+  );
+
+  it(
+    "stops before a write when the api does not know the list, at the start or later",
+    async () => {
+      const ids = list("1\n");
+      await run("--gate", file, "--ids", ids);
+      judge("right");
+      oldApi = () => true;
+      const first = await run("--apply", "--gate", file, "--ids", ids);
+      expect(first.status).toBe(1);
+      expect(first.err).toContain("does not limit a reshape to --ids yet");
+      // The probe (limit 1) meets the new api, the pages after it the old one.
+      oldApi = (limit) => limit !== 1;
+      const later = await run("--apply", "--gate", file, "--ids", ids);
+      expect(later.status).toBe(1);
+      expect(later.out).toContain("the api stopped limiting the reshape");
+      expect(writes).toEqual([]);
     },
     SPAWNS_MS,
   );
