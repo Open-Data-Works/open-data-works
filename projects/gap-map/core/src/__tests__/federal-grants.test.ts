@@ -266,15 +266,15 @@ describe("grantFacts", () => {
     programs: { "20.106": ["AIRPORTS", "DOT"] },
     governments: { "1": [500, 2, [["20.106", 500]]], "2": [0, 1, []], "3": [-9, 1, []] },
   } as unknown as GrantBundle;
-  it("shows a positive total only, and keeps not matched apart from zero", () => {
+  it("gives every matched total, zero and below too, and keeps not matched apart from zero", () => {
     expect(grantFacts(bundle, "1")).toEqual({
       status: "total",
       dollars: 500,
       awards: 2,
       top: [{ title: "AIRPORTS", dollars: 500 }],
     });
-    expect(grantFacts(bundle, "2").status).toBe("not_positive");
-    expect(grantFacts(bundle, "3").status).toBe("not_positive");
+    expect(grantFacts(bundle, "2")).toMatchObject({ status: "total", dollars: 0 });
+    expect(grantFacts(bundle, "3")).toMatchObject({ status: "total", dollars: -9 });
     expect(grantFacts(bundle, "4").status).toBe("none");
     expect(grantFacts(bundle, "toString").status).toBe("none");
   });

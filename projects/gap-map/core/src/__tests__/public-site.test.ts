@@ -389,7 +389,7 @@ describe("federal grants section", () => {
         },
       ],
     });
-    expect((await s("2")).checked).toMatch(/^Not shown\./);
+    expect((await s("2")).rows[0]).toMatchObject({ awarded_usd: -9, grants: 1 });
     expect((await s("4")).checked).toMatch(/^Not matched\./);
   });
 });

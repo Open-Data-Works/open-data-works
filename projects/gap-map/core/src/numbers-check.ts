@@ -276,8 +276,7 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
   grants: {
     frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') dollars,
         json_extract(j.value, '$[1]') awards, json_extract(j.value, '$[2]') departments
-      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1
-      WHERE json_extract(j.value, '$[0]') > 0`,
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1`,
     frameInput: ({ grants }) => {
       const parts = new Set(grants?.in_parts);
       const rows = Object.entries(grants?.governments ?? {});
@@ -287,14 +286,16 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
     },
     context: [],
     strata: [
-      { id: "county", when: "gov_type = 'county'", n: 16, asks: GRANT_ASKS },
-      { id: "city", when: "gov_type = 'municipal'", n: 20, asks: GRANT_ASKS },
-      { id: "township", when: "gov_type = 'township'", n: 14, asks: GRANT_ASKS },
+      { id: "county", when: "gov_type = 'county' AND dollars > 0", n: 14, asks: GRANT_ASKS },
+      { id: "city", when: "gov_type = 'municipal' AND dollars > 0", n: 18, asks: GRANT_ASKS },
+      { id: "township", when: "gov_type = 'township' AND dollars > 0", n: 12, asks: GRANT_ASKS },
       { id: "large", when: "dollars >= 20000000", n: 10, asks: [GRANT_ASKS[0]!] },
-      { id: "with departments", when: "departments = 1", n: 12, asks: GRANT_ASKS },
+      { id: "with departments", when: "departments = 1", n: 10, asks: GRANT_ASKS },
+      { id: "below zero", when: "dollars < 0", n: 12, asks: [GRANT_ASKS[0]!] },
+      { id: "net zero", when: "dollars = 0", n: 6, asks: GRANT_ASKS },
     ],
     rules: [
-      "Use the USAspending file of the year's grant actions (award types 02 to 05). Add up federal_action_obligation over the rows whose recipient is this government or a department of it; count different assistance_award_unique_key values.",
+      "Use the USAspending file of the year's grant actions (award types 02 to 05). Add up federal_action_obligation over the rows whose recipient is this government or a department of it; count different assistance_award_unique_key values. The sum can be zero or negative: write it with its minus sign.",
       "Names are free text: CITY OF X, X CITY OF, X, CITY OF and X COUNTY BOARD OF COMMISSIONERS are the government itself. All rows of one recipient_uei are one recipient.",
       "Leave out separate bodies, even when their recorded parent is this government: housing authorities and commissions, other authorities, districts, schools, colleges, hospitals, libraries, companies, charities, water and other utility boards, airport boards, planning commissions, volunteer fire companies, joint city-county bodies, Louisiana sheriffs, tribes and regional councils.",
       "A department counts when its name holds this government's name, or when its recorded parent is this government: police, aviation, transit, health, a county attorney, a county human services or health care agency.",

@@ -372,13 +372,22 @@ describe("federal grants", () => {
     expect(dc.cautions.join(" ")).toMatch(/also treated as a state/);
   });
 
-  it("shows no number for a net of zero or less, and says why", () => {
-    for (const net of [0, -30_214_878]) {
-      const { card, section } = read(files([net, 2, []]));
-      expect(card).toBeNull();
-      expect(section.checked).toMatch(/^Not shown\. .*zero or less/);
-      expect(JSON.stringify(section)).not.toContain("30");
-    }
+  it("shows a net of zero or less plainly, and says why it happens", () => {
+    const below = read(files([-30_214_878, 2, []]));
+    expect(below.card!.headline).toBe(
+      "$30.2 million more in direct federal grants was taken back than awarded",
+    );
+    expect(below.card!.details[0]!.value).toBe("-$30,214,878");
+    expect(below.card!.cautions[0]).toMatch(
+      /^A total below zero can mean .*cut by the federal agency.*does not know which/,
+    );
+    expect(below.card!.citation).toContain("$30,214,878 more in direct federal grants taken back");
+    expect(below.section.rows[0]).toMatchObject({ awarded_usd: -30_214_878 });
+    expect(below.card!.cautions.join(" ")).not.toMatch(/largest programs/);
+    const zero = read(files([0, 2, []])).card!;
+    expect(zero.headline).toBe("Net $0 in direct federal grants");
+    expect(zero.cautions[0]).toMatch(/^A net of \$0 can mean/);
+    expect(read(files([5, 2, []])).card!.cautions.join(" ")).not.toMatch(/can mean/);
   });
 
   it("never says a government without a match has no grants", () => {

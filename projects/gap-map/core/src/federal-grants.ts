@@ -572,13 +572,11 @@ export class GrantAggregator {
 
 export type GrantFacts =
   | { status: "total"; dollars: number; awards: number; top: { title: string; dollars: number }[] }
-  | { status: "not_positive" }
   | { status: "none" };
 
 export function grantFacts(bundle: GrantBundle, id: string): GrantFacts {
   if (!Object.prototype.hasOwnProperty.call(bundle.governments, id)) return { status: "none" };
   const [dollars, awards, top] = bundle.governments[id]!;
-  if (dollars <= 0) return { status: "not_positive" };
   return {
     status: "total",
     dollars,

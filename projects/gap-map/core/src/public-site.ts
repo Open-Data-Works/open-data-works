@@ -1271,7 +1271,7 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       {
         name: "awarded_usd",
         description:
-          "Direct federal grants awarded in the federal fiscal year, net of cuts, dollars. Money passed through the state is not included.",
+          "Direct federal grants awarded in the federal fiscal year, net of cuts, dollars. Zero or less when cuts to older grants matched or passed the new awards. Money passed through the state is not included.",
       },
       { name: "grants", description: "Grants with a new award or a change in the year." },
       { name: "largest_program", description: "The federal program that gave the most." },

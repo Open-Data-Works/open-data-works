@@ -15,16 +15,16 @@ year. On the government page as the **Federal grants** card of "The numbers". Co
 | 2025-04-01 to 2025-09-30 | 457,169 | 119,691,929 | `947655dcb6094e9668e982bbae6c3e8554f56c1903e722da0ddf1c1c985474d7` |
 
 - **Raw files:** not in R2 yet. The api accepts source `usaspending_grants` only once this code is
-  deployed. USAspending hides individuals' names, but up to 4 rows filed under "individual" still carry
-  one, so storing waits for the chief's decision. The page data has only government ids, dollars and
-  program titles.
+  deployed; then run `load-grants.mjs store` (below). They are stored as published. USAspending hides
+  individuals' names, but up to 4 rows filed under "individual" may still carry one. The page data has only
+  government ids, dollars and program titles.
 
 ## Result
 
 |                                                    | Governments |
 | -------------------------------------------------- | ----------: |
 | Show a total                                       |       4,358 |
-| Net of zero or less: "Not shown", with reason      |         837 |
+| Show a net of zero (374) or below zero (463)       |         837 |
 | All other governments: "Not matched", never "none" |    the rest |
 
 29,779 of the 753,138 grant actions match a government, for $28.45 billion net. Washington DC is
@@ -39,22 +39,24 @@ actions go to states, universities, nonprofits and separate local bodies.
 2. **Match on name, state and county.** The directory's own names are the reference
    (`core/src/same-name-guard.ts`). A town and a village of one name are never swapped. A match outside
    the recipient's county is refused when that county has a government of the same name: Superior
-   Charter Township's $1.4 million had landed on Superior Township, 300 miles north.
+   Charter Township's $1.4 million had landed on a different Superior Township in Chippewa County.
 3. **The recipient id (UEI) carries the unclear rows.** Once an id is matched by name, its other rows
    follow, however they are spelled.
 4. **Separate bodies are left out**, even when the city is their recorded parent: housing authorities and
    commissions, school districts, utilities, hospitals, companies, planning commissions, volunteer
    fire companies, joint city-county bodies, Louisiana sheriffs, tribes. A word such as "College" or "District" counts
    against a name only outside the place name, so College Station and Indian River County match.
-5. **A net of zero or less is not shown as a number.** It means cuts to earlier grants were as large as the
-   new awards.
+5. **A net of zero or less is shown plainly**, for example "$39.3 million more in direct federal grants
+   was taken back than awarded" (Pima County, Arizona). The card lists possible reasons and says it does not know which
+   applies. In Pima's case, $49.5 million of one program, Shelter and Services, was withdrawn on
+   2025-02-10.
 6. **Programs that add up to more than the total** get a line saying grants in other programs were cut.
 
 ## Checks
 
 | Check                                                                                            | Result                                              |
 | ------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| **The card's numbers:** a blind reader on a different model, from the official files             | 67 of 68 (`docs/audits/numbers-grants-2026-12-23/`) |
+| **The card's numbers:** a blind reader on a different model, from the official files             | 75 of 76 (`docs/audits/numbers-grants-2026-12-23/`) |
 | **Totals:** ours against USAspending's own totals for the same recipient ids (`check_totals.py`) | 60 of 60 (seed 20270105)                            |
 | **Arithmetic:** an independent review recomputed every matched government from the raw files     | 5,126 of 5,126                                      |
 
@@ -78,6 +80,6 @@ node projects/gap-map/scripts/load-grants.mjs build --year 2025 --dir DIR \
   --governments General_Purpose.csv --states national_place_by_county2020.txt --joins joins.jsonl
 python3 -I docs/research/federal-grants/check_totals.py joins.jsonl \
   projects/gap-map/workers/api/src/data/federal-grants.json 20261231 60
-# after the code is deployed, and only once storing is approved:
+# after the code is deployed:
 ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/load-grants.mjs store --year 2025 --dir DIR
 ```

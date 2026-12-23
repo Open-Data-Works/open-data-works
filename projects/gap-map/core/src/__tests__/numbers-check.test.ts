@@ -103,7 +103,7 @@ const FILES: BundledFiles = {
     governments: Object.fromEntries(
       Array.from({ length: 40 }, (_, i): [string, GrantTotals] => [
         String(150_000 + i * 7),
-        [i === 39 ? -5 : 20_000_000 + i, 1 + i, [["20.106", 20_000_000 + i]]],
+        [i > 36 ? 37 - i : 20_000_000 + i, 1 + i, [["20.106", 20_000_000 + i]]],
       ]),
     ),
     in_parts: Array.from({ length: 13 }, (_, i) => String(150_000 + i * 21)),
