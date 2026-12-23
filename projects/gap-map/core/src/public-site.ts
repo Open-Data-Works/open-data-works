@@ -8,6 +8,12 @@
  * email address appears anywhere. A fresh code path reads only the columns named here.
  * @module
  */
+import {
+  CENSUS_EMPLOYMENT_SOURCES,
+  employmentFlagKind,
+  isCensusEmploymentSource,
+  isEmploymentFlag,
+} from "./census-employment.js";
 import { buildZip, type ZipEntry } from "./zip.js";
 import { STATE_NAMES } from "./website-assess.js";
 import type { VendorCategory } from "./vendors.js";
@@ -635,6 +641,16 @@ const MEETING_GROUPS_SQL = `SELECT s.id source_id, s.platform, COALESCE(m.body, 
   GROUP BY s.id, COALESCE(m.body, m.title, 'Meeting')
   ORDER BY n DESC LIMIT ${MEETING_GROUPS_MAX}`;
 
+/** Whether Census estimated a government's four job figures: yes, some figures, no, or null (not said). */
+export function employmentEstimated(flags: readonly (string | null)[]): string | null {
+  const kinds = flags.map((f) =>
+    f !== null && isEmploymentFlag(f) ? employmentFlagKind(f) : "unflagged",
+  );
+  if (kinds.every((k) => k === "imputed")) return "yes";
+  if (kinds.includes("imputed")) return "some figures";
+  return kinds.includes("unflagged") ? null : "no";
+}
+
 /** Latest-snapshot pick: the highest data year, then the newest snapshot. */
 export async function governmentProfile(
   db: D1Database,
@@ -752,7 +768,8 @@ export async function governmentProfile(
       .bind(id),
     db
       .prepare(
-        `SELECT e.ft_employees, e.ft_payroll, e.pt_employees, e.pt_payroll, s.source, s.fetched_at
+        `SELECT e.ft_employees, e.ft_payroll, e.pt_employees, e.pt_payroll, e.ft_employees_flag,
+             e.ft_payroll_flag, e.pt_employees_flag, e.pt_payroll_flag, s.source, s.fetched_at
            FROM src_census_employment e JOIN source_snapshots s ON s.id = e.snapshot_id
            WHERE e.government_id = ?1 AND e.function_code = '000'
            ORDER BY e.snapshot_id DESC LIMIT 1`,
@@ -983,21 +1000,35 @@ export async function governmentProfile(
     ft_payroll: number;
     pt_employees: number;
     pt_payroll: number;
+    ft_employees_flag: string | null;
+    ft_payroll_flag: string | null;
+    pt_employees_flag: string | null;
+    pt_payroll_flag: string | null;
+    source: string;
     fetched_at: string;
   }>(emp)[0];
+  const jobsYear =
+    e && isCensusEmploymentSource(e.source) ? CENSUS_EMPLOYMENT_SOURCES[e.source].year : null;
   sections.push(
     section(
       "employment",
       "Employment",
-      "Census Annual Survey of Public Employment & Payroll",
+      `Census survey of government employment and payroll${jobsYear ? `, March ${jobsYear}` : ""}`,
       day(e?.fetched_at),
       e
         ? [
             {
+              survey_month: jobsYear ? `${jobsYear}-03` : null,
               full_time_employees: e.ft_employees,
               full_time_march_payroll_usd: e.ft_payroll,
               part_time_employees: e.pt_employees,
               part_time_march_payroll_usd: e.pt_payroll,
+              estimated_by_census: employmentEstimated([
+                e.ft_employees_flag,
+                e.ft_payroll_flag,
+                e.pt_employees_flag,
+                e.pt_payroll_flag,
+              ]),
             },
           ]
         : [],
@@ -1512,10 +1543,16 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
     id: "employment",
     title: "Employment",
     columns: [
+      { name: "survey_month", description: "The month Census counted, such as 2022-03." },
       { name: "full_time_employees", description: "Full-time employees." },
       { name: "full_time_march_payroll_usd", description: "Full-time payroll for March, dollars." },
       { name: "part_time_employees", description: "Part-time employees." },
       { name: "part_time_march_payroll_usd", description: "Part-time payroll for March, dollars." },
+      {
+        name: "estimated_by_census",
+        description:
+          "yes when Census estimated all four figures, some figures when it estimated part of them, no when all were reported, empty when Census does not say.",
+      },
     ],
   },
   {

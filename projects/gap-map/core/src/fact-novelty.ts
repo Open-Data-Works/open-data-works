@@ -21,6 +21,7 @@ export const NOVELTY_RULES = {
 /** Why a candidate may not come next; registry for tests and the run's report. */
 export const NOVELTY_BLOCKS = [
   "used", // already on the page (or skipped there)
+  "held", // needs an explanation first (Fact.hold): rendered only when named with --only
   "kind_recent", // same kind within kindCooldownDays
   "family_recent", // same fact family (FACT_KIND_FAMILY) within familyCooldownDays
   "place_recent", // same place within placeCooldownDays
@@ -33,7 +34,9 @@ export type NoveltyBlock = (typeof NOVELTY_BLOCKS)[number];
 
 /** What the rule reads from a fact. Facts saved before these fields existed fall back by kind. */
 export type NoveltyFact = Pick<Fact, "id" | "kind" | "state" | "subject"> &
-  Partial<Pick<Fact, "shape" | "table" | "population" | "surprise" | "specificity" | "place_ids">>;
+  Partial<
+    Pick<Fact, "shape" | "table" | "population" | "surprise" | "specificity" | "place_ids" | "hold">
+  >;
 export interface NoveltyHistoryEntry {
   fact: NoveltyFact;
   added: string; // YYYY-MM-DD
@@ -95,6 +98,7 @@ export function noveltyBlock(
   used: ReadonlySet<string> = new Set(),
 ): NoveltyBlock | null {
   if (used.has(candidate.id) || history.some((h) => h.fact.id === candidate.id)) return "used";
+  if (candidate.hold) return "held";
   const c = noveltyProfile(candidate);
   const recent = (days: number) => history.filter((h) => daysBetween(h.added, today) < days);
   if (recent(NOVELTY_RULES.kindCooldownDays).some((h) => h.fact.kind === candidate.kind)) {

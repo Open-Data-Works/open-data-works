@@ -15,6 +15,7 @@ import {
   censusThousandsToDollars,
   displayGovName,
   findFacts,
+  isGoverningBodyName,
   isLeadUnitError,
   isRecentLeadSample,
   narrationWordCount,
@@ -25,6 +26,7 @@ import {
   displayMoney,
   type Fact,
 } from "../fact-finder.js";
+import { directoryPopulationYear } from "../directory-population.js";
 import { LEAD_ACTION_LEVEL_MG_L } from "../epa-water.js";
 import { migratedD1 } from "./sqlite-d1.js";
 
@@ -1095,6 +1097,111 @@ describe("place-specific kinds: a surprise about one real place", () => {
     expect(JSON.stringify(f)).not.toContain("Hugedebt");
     // The cited parameters re-run both statements (?1, ?2 and the yardstick's ?3).
     expect(f?.params).toEqual([2_500, 25_000, 250_000]);
+  });
+
+  it("holds a debt figure that moved more than 2x since the last survey, or has none to compare", async () => {
+    const { db, run, snap } = await seededPlaces();
+    snap(9, "census_finance_2022", "https://example.test/fin2022.zip");
+    const prior = (id: string, debt: number) =>
+      run(
+        `INSERT INTO src_census_finance (snapshot_id, finance_id, government_id, fips_state,
+           unit_type, name, data_year, item_count, imputed_item_count, reported_item_count,
+           imputed, long_term_debt_outstanding)
+         VALUES (9, ?, ?, '21', 'municipal', 'x', 2022, 10, 0, 10, 0, ?)`,
+        `f${id}`,
+        id,
+        debt,
+      );
+    const holdOf = async (kind: "small_town_debt_per_resident" | "town_vs_town_debt") =>
+      (await findFacts(db, { asOf: "2026-12-05", kinds: [kind] })).facts[0]?.hold;
+    expect(await holdOf("small_town_debt_per_resident")).toContain("Bondville: no debt figure");
+    prior("200", 0); // stored 0 is "not listed", not a figure
+    expect(await holdOf("small_town_debt_per_resident")).toContain("Bondville: no debt figure");
+    run("DELETE FROM src_census_finance WHERE snapshot_id = 9");
+    prior("200", 750_000); // exactly 2x: not more than 2x
+    expect(await holdOf("small_town_debt_per_resident")).toBeUndefined();
+    run("UPDATE src_census_finance SET long_term_debt_outstanding = 500000 WHERE snapshot_id = 9");
+    const hold = await holdOf("small_town_debt_per_resident");
+    expect(hold).toContain("Bondville: debt is 3.00 times the 2022 survey's figure");
+    run("UPDATE src_census_finance SET long_term_debt_outstanding = 4500000 WHERE snapshot_id = 9");
+    expect(await holdOf("small_town_debt_per_resident")).toContain("0.33 times");
+    // Either side of a contrast holds it.
+    prior("201", 200_000);
+    prior("202", 100);
+    const pair = await holdOf("town_vs_town_debt");
+    expect(pair).toContain("Twinb: debt is 21.00 times");
+    expect(pair).not.toContain("Twina");
+    // A held fact is still listed, and never picked.
+    const { facts } = await findFacts(db, { asOf: "2026-12-05", kinds: ["town_vs_town_debt"] });
+    expect(facts).toHaveLength(1);
+    expect(pickFacts(facts, 1)).toEqual([]);
+  });
+
+  it("per-resident facts say the year of the population they divide by", async () => {
+    const { facts } = await placeFacts();
+    const per = facts.filter((f) => f.unit.includes("resident"));
+    expect(new Set(per.map((f) => f.kind)).size).toBe(6);
+    for (const f of per) {
+      expect(`${f.narration.join(" ")} ${f.caveat}`, f.id).toMatch(/as of 2021|for 2021/);
+    }
+    expect(directoryPopulationYear("110213")).toBe(2021);
+    expect(directoryPopulationYear("183701")).toBe(2020); // Honolulu
+  });
+
+  it("names the board that voted unless it is the governing body, and holds an unnamed one", async () => {
+    const { db, run } = await seededPlaces();
+    const at = async (body: string | null) => {
+      run("UPDATE meetings SET body = ? WHERE government_id IN ('206', '207', '208')", body);
+      const { facts } = await findFacts(db, { asOf: "2026-12-05" });
+      const one = (kind: string) => facts.find((f) => f.kind === kind && f.state !== "PA");
+      return {
+        close: one("agenda_close_vote"),
+        unanimous: one("agenda_unanimous_vote"),
+        only: byKind(facts, "agenda_only_one").find((f) => f.subject === "City of Zipville"),
+      };
+    };
+    const board = await at("America 250 Commission");
+    expect(board.unanimous?.narration[0]).toBe(
+      "Not a single no vote: the America 250 Commission of Quiet Island, Florida voted 5 to 0 on leaf blowers.",
+    );
+    expect(board.close?.narration[0]).toContain("the America 250 Commission of Zipville");
+    expect(board.only?.narration.join(" ")).toContain(
+      "It passed 3 to 2. The vote was by the America 250 Commission.",
+    );
+    expect(board.close?.hold).toBeUndefined();
+    const council = await at("City Council Regular Meeting");
+    expect(council.close?.narration[0]).toContain(": Zipville, California voted");
+    expect(council.only?.narration.join(" ")).not.toContain("The vote was by");
+    const none = await at(null);
+    expect(none.close?.hold).toContain("does not say which board voted");
+    expect(none.unanimous?.hold).toContain("does not say which board voted");
+    // No passed or failed result: nobody can say what the tie decided.
+    run("UPDATE agenda_items SET outcome = 'other' WHERE government_id = '207'");
+    expect((await at("City Council")).close?.hold).toContain("no passed or failed result");
+  });
+
+  it("only the elected board's own names count as the governing body", () => {
+    for (const b of [
+      "City Council",
+      "City Council - Regular Meeting",
+      "City Council Work Session",
+      "Special City Council",
+      "Board of Aldermen",
+      "County Commissioners",
+      "Board of Supervisors",
+      "Mayor and Council",
+    ])
+      expect(isGoverningBodyName(b), b).toBe(true);
+    for (const b of [
+      "America 250 Commission",
+      "Planning Commission",
+      "City Council Finance Committee",
+      "Library Board of Trustees",
+      "Board of Public Works",
+      "Board of Water and Sewer Commissioners",
+      "Zoning Board",
+    ])
+      expect(isGoverningBodyName(b), b).toBe(false);
   });
 
   it("odd terms are lower case with at most three needles each", () => {

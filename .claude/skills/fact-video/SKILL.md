@@ -86,6 +86,30 @@ your scratchpad; `$P` is the page as saved by step 1.
 8. **Republish** `$S/review.html` with the Artifact tool and `url` = the review page (no
    `capabilities`: the page keeps `assets`). Then add one timeline event on the Desk.
 
+## Held facts
+
+A fact with `hold` needs an explanation before anyone sees it, so the daily pick never takes it; the
+run prints each one with its reason. Held today: a debt figure more than `maxSurveyJump` times the
+last survey's (or under that share of it, or with no earlier figure), a vote whose record names no
+board, and a close vote with no passed or failed result. To use one, find the reason in the public
+source, then render it by name (step 5's `--only`) and put the reason in the check's note. Staffing
+has one survey loaded (2022), so nothing holds a staffing jump yet.
+
+Per-resident figures use one population source, the Census directory, and say its year
+(`core/src/directory-population.ts`). Known limit: that is 2021 for nearly every
+government, so a fast-growing place's rate is overstated (Horace, ND: $58,389 of debt per resident
+on 2021's 3,358 people, $45,843 on the 4,277 in the 2024 finance file). Storing the finance file's
+own population needs a migration, which the principal has not approved: keep "as of 2021" on every
+such fact. A vote names the board when it is not the governing body.
+
+## Marking a video already on the page
+
+When a later check finds a video wrong or unclear, mark it; never delete it. Read the page (step 1),
+write `$S/marks.json` as `{"<fact id>": {"status": "do_not_post", "why": "one line"}}` (`wait` = hold
+until the reason is settled, `note` = say this when posting), run
+`node projects/gap-map/scripts/fact-video-page.mjs --page "$P" --mark "$S/marks.json" --out "$S/review.html"`,
+then republish (step 8). The page keeps no record of what was posted.
+
 ## Measuring how diverse the data is (the data-wonder index)
 
 A model-free benchmark, re-run to see whether new data widens what the videos can say

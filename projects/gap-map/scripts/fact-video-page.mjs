@@ -13,6 +13,9 @@
 //       (urls.json: {"<video file name>": "/_blob/<asset id>"} from the asset upload; videos
 //        whose hand check is "pass" are added, "fail" ones are recorded as skipped so no later
 //        day picks them again; a fact already on the page is refused)
+//   node projects/gap-map/scripts/fact-video-page.mjs --page page.html --mark marks.json --out page.html
+//       (marks.json: {"<fact id>": {"status": "do_not_post" | "wait" | "note", "why": "one line"}}:
+//        shows the mark on that video's card; the video stays, and its fact is never picked again)
 //   node projects/gap-map/scripts/fact-video-page.mjs --new --add DIR/manifest.json --urls urls.json
 //       --out page.html   (a brand-new page only: never republish it over the live page)
 //
@@ -21,6 +24,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import {
   appendToReviewQueue,
   emptyReviewQueue,
+  markReviewQueue,
   readReviewQueue,
   reviewPageHtml,
   reviewQueueHistory,
@@ -80,4 +84,20 @@ if (add) {
   process.stdout.write(
     `added ${queue.videos.length - before}; ${queue.videos.length} on the page -> ${out}\n`,
   );
+}
+
+const mark = option(args, "mark", undefined);
+if (mark) {
+  if (add) fail("--mark and --add are separate runs");
+  const out = option(args, "out", undefined);
+  if (!out) fail("--out PATH is required with --mark");
+  const marks = JSON.parse(readFileSync(mark, "utf8"));
+  const date = option(args, "date", new Date().toLocaleDateString("en-CA"));
+  try {
+    queue = markReviewQueue(queue, marks, date);
+  } catch (err) {
+    fail(err.message);
+  }
+  writeFileSync(out, reviewPageHtml(queue));
+  process.stdout.write(`marked ${Object.keys(marks).length} -> ${out}\n`);
 }

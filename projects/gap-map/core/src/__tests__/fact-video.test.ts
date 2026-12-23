@@ -3,6 +3,7 @@ import { DATASET_LINK_PLACEHOLDER, type Fact } from "../fact-finder.js";
 import {
   appendToReviewQueue,
   emptyReviewQueue,
+  markReviewQueue,
   readReviewQueue,
   reviewPageHtml,
   reviewQueueUsedIds,
@@ -120,6 +121,34 @@ describe("manifest", () => {
 });
 
 describe("review page queue", () => {
+  it("marks a video without removing it, and refuses unknown facts, marks and empty reasons", () => {
+    const q = appendToReviewQueue(
+      emptyReviewQueue(),
+      [entry("a:1"), entry("b:1"), entry("c:1")],
+      {},
+      "2026-12-05",
+    );
+    const m = markReviewQueue(
+      q,
+      {
+        "a:1": { status: "do_not_post", why: "Old <count>." },
+        "b:1": { status: "note", why: "n" },
+      },
+      "2026-12-23",
+    );
+    const html = reviewPageHtml(m);
+    expect(reviewQueueUsedIds(m)).toEqual(["a:1", "b:1", "c:1"]);
+    expect(html).toContain("<b>Do not post</b> Old &lt;count&gt;.");
+    expect(html).toContain("2 fact videos ready for review, 1 held back");
+    expect(readReviewQueue(html)).toEqual(m);
+    expect(reviewPageHtml(q)).toContain("3 fact videos ready for review</h1>");
+    const bad = (id: string, status: string, why: string) => () =>
+      markReviewQueue(q, { [id]: { status, why } }, "2026-12-23");
+    expect(bad("z:1", "wait", "x")).toThrow(/not on the review page/);
+    expect(bad("a:1", "delete", "x")).toThrow(/Valid: do_not_post, wait, note/);
+    expect(bad("a:1", "wait", " ")).toThrow(/needs a why/);
+  });
+
   const entry = (id: string, verdict: "pass" | "fail" = "pass") => ({
     n: "01",
     fact: { ...fact, id, headline: `Headline </script><b>${id}</b>` },
