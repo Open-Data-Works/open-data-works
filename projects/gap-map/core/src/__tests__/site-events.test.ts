@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   EVENTS_PER_REQUEST,
   EVENT_TYPES,
+  EXPORT_KINDS,
   EVENT_TYPE_NAMES,
   FRUSTRATION_SIGNALS,
   NIGHTLY_FLOW,
@@ -129,6 +130,10 @@ describe("parseEvent", () => {
 
   it("needs a name for export, report, error and filter (and a value for filter)", () => {
     expect(parseEvent({ type: "export" })).toBeNull();
+    // Only the kind, never which file.
+    expect(parseEvent({ type: "export", name: "odw-directory-csv.zip" })).toBeNull();
+    for (const name of Object.keys(EXPORT_KINDS))
+      expect(parseEvent({ type: "export", name })?.name).toBe(name);
     expect(parseEvent({ type: "report", name: "Bad Name!" })).toBeNull();
     expect(parseEvent({ type: "error" })).toBeNull();
     expect(parseEvent({ type: "filter", name: "state" })).toBeNull();
@@ -288,6 +293,7 @@ describe("daily report", () => {
       visits: 2,
       pageviews: 4,
       exports: 1,
+      exportKinds: [{ label: "government", count: 1 }],
       outbound: 1,
       reports: 1,
       nightly: null,
@@ -320,6 +326,7 @@ describe("daily report", () => {
     expect(r.nightly).toEqual({ status: "ok", note: "5 files", at: "2026-12-14T03:00:00Z" });
     const text = renderReport(r);
     expect(text).toContain("Nightly file job: ok (5 files)");
+    expect(text).toContain("Exports started: 1 (one government 1)");
     expect(text).toContain("2 × daphne");
     expect(text).toContain("Searches with no result:\n  1 × xyzzy");
   });
