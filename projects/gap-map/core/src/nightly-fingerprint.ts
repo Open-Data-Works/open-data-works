@@ -141,10 +141,7 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("meeting_checks", "meeting_checks", "checked_at"),
     src("agenda_items", "agenda_items", "updated_at"),
     // The screen writes titles without touching updated_at, so new rules must show here.
-    {
-      key: "name_screen_rules",
-      sql: `SELECT 0 AS n, '${NAME_SCREEN_VERSION}' AS latest`,
-    },
+    rule("name_screen_rules", NAME_SCREEN_VERSION),
     // Superseding a row (empty headings, items no longer listed) does not touch updated_at.
     src("agenda_items_live", "agenda_items WHERE superseded_at IS NULL", "updated_at"),
     // Link sweeps decide which page-meeting links are published.
