@@ -23,12 +23,17 @@ rows are in [`sample.json`](sample.json).
 ## What changed after the reader finished
 
 The reader noticed that Danville, Illinois reports exactly 9,000 voters, and that its office wrote it
-could not match its data. Reading all such notes gave 28 that are about the totals, and the card now
-quotes them. No count changed: the same seed drew the same 110 questions, word for word.
+could not match its data. Reading all such notes gave 29 that are about the totals, and the card now
+quotes them.
+
+An independent review then joined the file again with its own code: no row was on a wrong government and
+every sum matched. It found one missed village (Yorkville, Wisconsin), seven more counts to hold back, a
+wrong note for Montana, and merged cities that did not say whose voters they count. All are fixed. No
+other count changed: the same seed drew the same 110 questions, word for word.
 
 ## What it does not show
 
 - **Whether the file is right.** The reader copied the file, as the card does. How we look for counts
   that do not fit is in `docs/research/voter-turnout/README.md`.
-- **The 55 governments with a count held back** are not drawn.
-- **A government we missed.** The 50 rows without a government were read one by one instead.
+- **The 60 governments with a count held back** are not drawn.
+- **A government we missed.** The 49 rows without a government were read one by one instead.

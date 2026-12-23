@@ -141,7 +141,7 @@ if (mode === "build") {
   const lines = Object.entries(built.governments).map(([id, t]) => `"${id}":${JSON.stringify(t)}`);
   writeFileSync(
     option(args, "out", BUNDLE),
-    `${JSON.stringify(meta).slice(0, -1)},\n"combined":${JSON.stringify(built.combined)},\n"notes":${JSON.stringify(built.notes)},\n"held":${JSON.stringify(built.held)},\n"governments":{\n${lines.join(",\n")}\n}}\n`,
+    `${JSON.stringify(meta).slice(0, -1)},\n"combined":${JSON.stringify(built.combined)},\n"notes":${JSON.stringify(built.notes)},\n"merged":${JSON.stringify(built.merged)},\n"inside":${JSON.stringify(built.inside)},\n"held":${JSON.stringify(built.held)},\n"governments":{\n${lines.join(",\n")}\n}}\n`,
   );
   const joinsPath = option(args, "joins", undefined);
   if (joinsPath)

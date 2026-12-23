@@ -386,6 +386,8 @@ const TURNOUT: TurnoutBundle = {
   governments: { "1": [600, 800, 700, 100, 3, ["X COUNTY"]] },
   combined: {},
   notes: {},
+  inside: {},
+  merged: {},
   held: {},
 };
 

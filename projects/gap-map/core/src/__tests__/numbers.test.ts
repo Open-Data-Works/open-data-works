@@ -587,7 +587,7 @@ describe("bridges", () => {
 describe("voters and turnout", () => {
   const file = (
     t: TurnoutTuple,
-    more: Partial<Pick<TurnoutBundle, "held" | "combined" | "notes">> = {},
+    more: Partial<Pick<TurnoutBundle, "held" | "combined" | "notes" | "inside" | "merged">> = {},
   ): BundledFiles => ({
     turnout: {
       source: "eac_eavs",
@@ -598,6 +598,8 @@ describe("voters and turnout", () => {
       governments: { "1": t },
       combined: {},
       notes: {},
+      inside: {},
+      merged: {},
       held: {},
       ...more,
     },
@@ -675,6 +677,31 @@ describe("voters and turnout", () => {
     );
     expect(none.card).toBeNull();
     expect(none.section.checked).toContain("NUMBERS INCLUDED WITH PORTAGE LAKE");
+  });
+
+  it("says when a merged city's counts include other cities, and sends those to its page", () => {
+    const f = file(FULL, { merged: { "1": ["CITY OF INDIANAPOLIS", 23] }, inside: { "2": "1" } });
+    const city = { ...place, gov_type: "municipal", state: "IN" };
+    expect(read(f, city).card!.cautions.join(" ")).toContain("23 other cities and towns inside it");
+    expect(read(f, { ...city, id: "2" }).section.checked).toContain(
+      "The numbers are on the page of City of Indianapolis",
+    );
+  });
+
+  it("shows no parts that add up to more than the total", () => {
+    // Grundy County, Illinois repeats its total as "other".
+    const { card, section } = read(file([26815, 38854, 35856, 2998, 38854, ["GRUNDY COUNTY"]]));
+    expect(of(card!, "Of those, active")).toContain("Not shown");
+    expect(of(card!, "Of those, other")).toBeUndefined();
+    expect(of(card!, "Voted, as a share of active registered")).toBeUndefined();
+    expect(of(card!, "Voted, as a share of all registered")).toBe("69.0%");
+    expect(section.rows[0]).toMatchObject({ registered: 38854, registered_active: null });
+  });
+
+  it("does not say a Virginia county's counts include cities", () => {
+    const va = read(file(FULL), { ...place, state: "VA" }).card!.cautions.join(" ");
+    expect(va).toContain("not part of a county");
+    expect(va).not.toContain("including its cities");
   });
 
   it("points to the pages that have the numbers, and never says nobody voted", () => {

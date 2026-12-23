@@ -112,6 +112,7 @@ describe("which government a row belongs to", () => {
     gov("12", "CITY OF OLD TOWN", "ME", "2301955225"),
     gov("13", "TOWN OF OLD ORCHARD BEACH", "ME", "2303155085"),
     gov("14", "CITY OF SOUTH BURLINGTON", "VT", "5000766175"),
+    gov("15", "VILLAGE OF YORKVILLE", "WI", "5510189575"),
   ]);
   const id = (code: string, name: string, state: string) =>
     match(row(code, name, state)).government_id;
@@ -146,6 +147,7 @@ describe("which government a row belongs to", () => {
   it("puts right two towns that carry each other's code, by name", () => {
     expect(id("2303155085", "OLD TOWN", "ME")).toBe("12");
     expect(id("2301955225", "OLD ORCHARD BEACH", "ME")).toBe("13");
+    expect(id("0000089550", "VILLAGE OF YORKVILLE - RACINE COUNTY", "WI")).toBe("15");
   });
 
   it("takes the town, not the village of the same name", () => {
@@ -195,6 +197,39 @@ describe("numbers that do not fit", () => {
     expect(misfit({ registered: 600, voted: 620 }, w)).toEqual(no);
   });
 
+  it("holds the count that moved when nearly everyone on the list would have voted", () => {
+    // Laclede County, Missouri: voters up 1.7 times, the list unchanged.
+    const mo = { ...w, population: 36000, registered_before: [23420, 24093], voted_before: 12852 };
+    expect(misfit({ registered: 23961, voted: 21997 }, { ...mo, state_voted: 0.71 })).toEqual({
+      registered: false,
+      voted: true,
+    });
+    // Tuscarawas County, Ohio: the list shrank by a quarter, voters did not.
+    const oh = { ...w, population: 93000, registered_before: [58781, 59638], voted_before: 44580 };
+    expect(misfit({ registered: 44321, voted: 43684 }, { ...oh, state_voted: 0.72 })).toEqual({
+      registered: true,
+      voted: false,
+    });
+    // A share far above the state's with counts that did not move is shown.
+    expect(misfit({ registered: 800, voted: 740 }, { ...w, voted_before: 700 })).toEqual(no);
+  });
+
+  it("holds voters that only repeat a registered count that is held", () => {
+    const il = { ...w, population: 34000, registered_before: [21912, 39692], voted_before: 19004 };
+    expect(misfit({ registered: 10767, voted: 10767 }, { ...il, state_registered: 0.7 })).toEqual({
+      registered: true,
+      voted: true,
+    });
+  });
+
+  it("holds a registered count that is nearly the whole population and far from earlier ones", () => {
+    const il = { ...w, population: 53159, registered_before: [30454, 27410], voted_before: 22718 };
+    expect(misfit({ registered: 48465, voted: 24421 }, il)).toEqual({
+      registered: true,
+      voted: false,
+    });
+  });
+
   it("never lets zero voters stand beside registered ones", () => {
     expect(misfit({ registered: 800, voted: 0 }, { ...w, voted_before: null }).voted).toBe(true);
   });
@@ -236,6 +271,20 @@ describe("the bundle", () => {
     expect(built.held).toEqual({ "1": ["voted"], "2": ["row"] });
     expect(built.combined).toEqual({ "4": "NUMBERS INCLUDE EDMUNDS TWP" });
     expect(MISPLACED_ROWS.size).toBe(17);
+  });
+
+  it("knows which cities a merged city and county counts", () => {
+    const merged = buildTurnout(
+      [row("1809700000", "MARION COUNTY", "IN")],
+      { "2022": [], "2020": [] },
+      [
+        gov("207957", "CITY OF INDIANAPOLIS", "IN", "1809736003"),
+        gov("4", "CITY OF SPEEDWAY", "IN", "1809771828"),
+        gov("5", "CITY OF CARMEL", "IN", "1805710342"),
+      ],
+    );
+    expect(merged.inside).toEqual({ "4": "207957" });
+    expect(merged.merged).toEqual({ "207957": ["CITY OF INDIANAPOLIS", 1] });
   });
 
   it("refuses two rows for one government that are not its parts", () => {

@@ -19,16 +19,16 @@ turnout** card of "The numbers". Code: `core/src/voter-turnout.ts`, `scripts/loa
 
 |                                            | Governments |
 | ------------------------------------------ | ----------: |
-| With a row                                 |       6,346 |
-| Show both voters and registered            |       6,232 |
+| With a row                                 |       6,347 |
+| Show both voters and registered            |       6,228 |
 | Show voters only                           |          62 |
-| Show registered only                       |          30 |
-| Have a row but show no number, and say why |          22 |
-| Of all these, with a count held back       |          55 |
+| Show registered only                       |          33 |
+| Have a row but show no number, and say why |          24 |
+| Of all these, with a count held back       |          60 |
 
-6,411 of the 6,461 rows match a government. The other 50 are Alaska (one row for the whole state), five
-territories, Maine's and New Hampshire's unorganized places, two tribal voting districts, Kalawao County
-(Hawaii), one row for Maine's overseas voters, and four new Wisconsin villages our Census list does not have.
+6,412 of the 6,461 rows match a government. The other 49 are Alaska (one row for the whole state), five
+territories, Maine's and New Hampshire's unorganized places, three tribal voting districts, Kalawao County
+(Hawaii), one row for Maine's overseas voters, and three new Wisconsin villages our Census list does not have (Greenleaf, Lisbon, Rib Mountain).
 
 Every city and township outside the seven town states has no row of its own. Its page says the numbers
 are on the county's page.
@@ -36,11 +36,13 @@ are on the county's page.
 ## Rules that keep a wrong number off the page
 
 1. **A code is not enough; the name must agree.** Old Town and Old Orchard Beach, Maine, have each
-   other's codes. Chebeague Island has a made-up one.
+   other's codes. Chebeague Island has a made-up one, and Yorkville, Wisconsin a wrong one.
 2. **A count that does not fit the place is held back, and the card says so.** A registered count is held
    when it is far from both earlier surveys (over 1.5 times, either way) and also far from what the
    place's size suggests. A voter count is held when it fits neither the registered voters nor the last
-   presidential election. We never move a number to the place it seems to belong to.
+   presidential election. When almost everyone on the list would have voted, far above the state's usual
+   share, the count that changed by a quarter or more is held.
+   We never move a number to the place it seems to belong to.
 3. **Seventeen Vermont rows are out of line.** From Salisbury to St. Johnsbury, each row carries another
    town's numbers: St. Albans Town's row has South Burlington's 17,485 registered voters. The same happened in 2020,
    but not in 2022. All seventeen are held, also those that look right by chance.
@@ -51,8 +53,9 @@ are on the county's page.
    and the county's card says its row leaves them out.
 7. **Rows are added up only for one government's parts:** New York City's boroughs, New Hampshire's
    wards. If one part is missing, the total is missing.
-
-8. **What an election office wrote about its own totals is quoted on the card.** 28 rows have such a note
+   A merged city and county (Indianapolis, Louisville and nine more) counts the voters of 130 other
+   cities and towns inside it. Its card says so, and their pages point to it.
+8. **What an election office wrote about its own totals is quoted on the card.** 29 rows have such a note
    (`OFFICE_NOTES`). Jefferson County, Texas has 147,938 registered in the file, and its office wrote
    143,961. We show the file's count and the note beside it. Notes on questions we do not show are left out.
 
@@ -60,9 +63,11 @@ are on the county's page.
 
 | State | Governments                                                                                                                            |
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| CT    | registered: Stratford, Windsor, Windsor Locks, Somers; voters: East Hartford, East Windsor, Woodstock                                  |
-| IL    | registered: Christian, Logan and Morgan counties                                                                                       |
+| CT    | registered: Stratford, Windsor, Windsor Locks, Somers; voters: Clinton, East Hartford, East Windsor, Woodstock                         |
+| IL    | registered: Boone and Morgan counties; both counts: Christian and Logan counties                                                       |
 | MS    | registered: Jefferson and Jefferson Davis counties (they look swapped)                                                                 |
+| MO    | voters: Laclede and Phelps counties                                                                                                    |
+| OH    | registered: Tuscarawas County                                                                                                          |
 | AR    | voters: Ouachita County                                                                                                                |
 | SD    | voters: Potter County                                                                                                                  |
 | VA    | voters: Appomattox County                                                                                                              |
@@ -75,10 +80,10 @@ These are likely mistakes in the file, not proof of one. Some small towns may be
 
 - **The share of citizens who voted.** Voter lists hold people who moved or died, so the survey's authors
   warn against shares of registered voters. The card says this beside the number.
-- **How one state compares with another.** States differ on who counts as inactive or registered. Twelve
-  states' own notes are shown on their cards (`TURNOUT_STATE_NOTES`).
-- **A mistake that looks plausible.** Laclede County, Missouri shows 21,997 voters of 23,961 registered,
-  against 12,852 in 2020. It passes our rules, so it is shown as reported.
+- **How one state compares with another.** States differ on who counts as inactive or registered. Thirteen
+  states' notes are shown on their cards (`TURNOUT_STATE_NOTES`).
+- **A mistake that looks plausible.** Lawrence County, Missouri shows 23,178 voters of 26,053 registered,
+  against 17,993 voters in 2020. Our rules hold only larger changes, so it is shown as reported.
 - **The official result.** Election offices fill in the survey months later.
 
 ## Run it again

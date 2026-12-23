@@ -11,6 +11,7 @@
 import { websiteCheckText } from "./website-check.js";
 import { buildZip, type ZipEntry } from "./zip.js";
 import { STATE_NAMES } from "./website-assess.js";
+import { displayName } from "./display-name.js";
 import { numberStatements, readNumbers, type NumberPlace, type NumbersBlock } from "./numbers.js";
 import {
   day,
@@ -211,14 +212,7 @@ export function matchScore(query: string, name: string): number | null {
   return best <= budget ? 4 + best : null;
 }
 
-/** "BIRMINGHAM CITY" → "Birmingham City"; a name that already has lower case is left alone. */
-export function displayName(name: string): string {
-  if (/[a-z]/.test(name)) return name;
-  return name
-    .toLowerCase()
-    .replace(/(^|[\s'-])([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase())
-    .replace(/(?<=\S) Of /g, " of ");
-}
+export { displayName };
 
 interface SearchRow {
   id: string;
