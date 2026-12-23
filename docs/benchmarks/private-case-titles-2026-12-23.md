@@ -75,9 +75,13 @@ reader among titles that still show:
 `matter_type`, `matter_status` and `item_number` hold the platform's own lists and numbers (the most
 and least common values were read), so they are published as they are.
 
+- The stopgap's own groups, rebuilt on the file: all 157 "Hear from ..." titles are withheld. Of 32
+  opioid appointment or application titles and 17 with "lived experience", 10 each still show; all
+  20 were read and are grants, contracts or programs that name no private person.
+
 ## What it costs
 
-47,403 titles (10.1%) are withheld under the final rule. In the first sample most withheld titles outside case
+47,779 titles (10.2%) are withheld under the final rule. In the first sample most withheld titles outside case
 dockets were not leaks (for example 37 of 60 variance titles, 32 of 60 tax titles). That is the choice made: in doubt,
 withhold.
 

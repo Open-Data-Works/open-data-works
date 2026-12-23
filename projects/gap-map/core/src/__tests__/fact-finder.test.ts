@@ -130,6 +130,11 @@ describe("agenda titles: no private individuals", () => {
     }
   });
 
+  it("a withheld title is never the item a fact shows", () => {
+    for (const t of ["[case title withheld]", "[title withheld: may name a private person]"])
+      expect(personalInfoReasons(t)).toContain("name_screen");
+  });
+
   it("scrubbing removes applicant labels, contacts and leading names; what is left still passes the check", () => {
     const raw =
       "CHICKEN TENDER WORLD - PRE-APPLICATION Proposed food truck Project Manager: Angi Gates (407) 665-7465 (agates@example.gov) Applicant: Jorge Mora Brandt (954) 853-0947 Consultant: N/A";

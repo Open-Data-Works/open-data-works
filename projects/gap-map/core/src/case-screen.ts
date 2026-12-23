@@ -350,11 +350,11 @@ const APPLICANT_TITLE_RES: readonly RegExp[] = [
 // ---------------------------------------------------------------- residents and health seats
 
 /** What a body or seat is about when holding a seat on it can tell something about one's health. */
-const HEALTH_TOPIC = String.raw`(?:opioid|alcoholism|drug (?:use|abuse|misuse)|substance (?:use|abuse|misuse)|addiction|overdose|harm reduction|(?:mental|behaviou?ral|brain) (?:health|illness|wellness|healthcare|organization)|mental hygiene|disabilit(?:y|ies)|disabled|accessibility|accessible community|special needs|hiv|aids\b|suicide|drug (?:and|&) alcohol|alcohol (?:and|&|or) (?:other )?drug|(?:drug|alcohol|treatment|recovery) (?:advisory|court|board|committee|council|task))`;
-const SEAT_BODY = String.raw`(?:board|committee|commission|council|task force|coalition|alliance|consortium|authority|panel|group|collaborative|advisory|seats?)`;
+const HEALTH_TOPIC = String.raw`(?:opioid|alcoholism|drug (?:use|abuse|misuse)|substance (?:use|abuse|misuse)|addiction|overdose|harm reduction|(?:mental|behaviou?ral|brain) (?:health|illness|wellness|healthcare|organization)|mental hygiene|disabilit(?:y|ies)|disabled|accessibility|accessible community|special needs|autis\w+|drug[- ]free|hiv|aids\b|suicide|drug (?:and|&) alcohol|alcohol (?:and|&|or) (?:other )?drug|(?:drug|alcohol|treatment|recovery) (?:advisory|court|board|committee|council|task))`;
+const SEAT_BODY = String.raw`(?:board|committee|commission|council|task force|coalition|alliance|communities|consortium|authority|panel|group|collaborative|advisory|seats?)`;
 const SEAT_ACT = String.raw`(?:(?:re-?)?appoint(?!ing authority)\w*|(?:re-?)?nominat\w*|applicants?|candidates?|interview\w*|resign\w*|remov(?:e|al|ing)|vacanc\w+|vacant|seats?|members?|(?:re-?)?elect(?:ion)?)`;
 const LIVED_RE =
-  /\blived[- ]experience\b|\bin recovery\b|\b(?:consumer|peer|patient|family member) (?:seat|member|representative|position)\b|\bconsumer(?: #| \d|-(?:primary|secondary))/i;
+  /\blived[- ]experience\b|\bin recovery\b|\b(?:consumer|peer|patient|family member) (?:seat|member|representative|position)\b|\bcmh board\b|\bconsumer(?: #| \d|-(?:primary|secondary))/i;
 const HEALTH_BODY_RE = new RegExp(
   `${HEALTH_TOPIC}[^.;]{0,60}\\b${SEAT_BODY}\\b|\\b${SEAT_BODY}\\b[^.;]{0,30}\\b(?:on|for|of|with)\\b[^.;]{0,30}${HEALTH_TOPIC}`,
   "i",
@@ -362,7 +362,7 @@ const HEALTH_BODY_RE = new RegExp(
 const SEAT_ACT_RE = new RegExp(`\\b${SEAT_ACT}\\b`, "i");
 /** Acts on a seat that name its holder; "members" alone is any mention of a board. */
 const APPOINT_RE =
-  /\b(?:(?:re-?)?appoint(?:s|ed|ing|ments?|ees?)?|(?:re-?)?nominat\w*|applicants?|candidates?|interviews?|resign\w*|remov(?:e|al|ing)\b[^.;]{0,60}\b(?:from|as|member)|vacanc\w+|vacant|(?:un)?expired term|terms? (?:expiring|ending|to expire)|members? of the|seats?)\b(?! authority)/i;
+  /\b(?:(?:re-?)?appoint(?:s|ed|ing|ments?|ees?)?|(?:re-?)?nominat\w*|confirm(?:s|ed|ing|ation)?|ratif\w+|swear\w*|sworn|to serve|designat\w+|applicants?|candidates?|interviews?|resign\w*|remov(?:e|al|ing)\b[^.;]{0,60}\b(?:from|as|member)|vacanc\w+|vacant|(?:un)?expired term|terms? (?:expiring|ending|to expire|of)|\d[- ]years? terms?|members? of the|seats?)\b(?! authority)/i;
 /** A health board of any kind: its members are officials, so only a possible name withholds. */
 const ANY_HEALTH_BOARD_RE =
   /\bhealth\b[^.;]{0,40}\b(?:board|committee|commission|council)\b|\b(?:board|commission|council) (?:of|on)\b[^.;]{0,20}\bhealth\b/i;
@@ -372,19 +372,19 @@ const RESIDENT = String.raw`(?:citizens?|residents?|members? of the public|(?:gr
 const RESIDENT_TITLE_RE = new RegExp(
   [
     String.raw`\bhear from (?:an? |the )?(?:\w+ ){0,2}${RESIDENT}\b`,
-    String.raw`^\W*(?:\w{1,4}[.)]\s*)?(?:letters?|e-?mails?|comments?|correspondence|requests? to (?:speak|address)[^.;]{0,30}|remarks|presentation) (?:received )?(?:from|by) (?:an? |the )?(?:area |local )?${RESIDENT}\b(?!\W*$)`,
+    String.raw`^\W*(?:\w{1,4}[.)]\s*)?(?:letters?|e-?mails?|comments?|statements?|correspondence|requests? to (?:speak|address)[^.;]{0,30}|remarks) (?:received )?(?:from|by) (?:an? |the )?(?:area |local )?${RESIDENT}\b(?!\W*$)`,
   ].join("|"),
   "i",
 );
 const COMMENT_HEAD = String.raw`(?:public|citizens?|audience|visitors?|residents?|community|open)['’]?s?['’]? (?:comments?|forum|input|participation|presentations?|speakers?|speaking|communications?|concerns?|remarks|requests?|appearances?|to be heard)`;
 /** A section whose items are residents speaking, and not "New business (public comment taken)". */
 const COMMENT_SECTION_RE = new RegExp(
-  String.raw`^\W*(?:\w{1,5}[.)]\s+)*(?:\d{1,2}[:.]\d\d\s*(?:[ap]\.?m\.?)?\W*)?(?:(?:scheduled|unscheduled|registered|general|comments? (?:from|by)(?: the)?)\s+)*(?:${COMMENT_HEAD}|(?:public|citizens|audience|visitors)\W*$|(?:petitions|communications)\b[^.;]{0,60}\bpublic (?:comment|input))|\bhear(?:ing)? (?:of|from) (?:the )?(?:citizens|visitors|audience)|\b(?:citizens|visitors|persons) to be heard`,
+  String.raw`^\W*(?:\w{1,5}[.)]\s+)*(?:\d{1,2}[:.]\d\d\s*(?:[ap]\.?m\.?)?\W*)?(?:(?:scheduled|unscheduled|registered|general|non-?agenda|comments? (?:from|by)(?: the)?)\s+)*(?:${COMMENT_HEAD}|(?:public|citizens|audience|visitors|guests?)\W*$|oral communications?|(?:requests?|sign(?:ed)? up) to (?:speak|address)|delegations?\b|(?:guest )?speakers?\b|privilege of the floor|(?:persons?|people|anyone|those) (?:wishing|requesting|desiring|registered) to|(?:petitions|communications)\b[^.;]{0,60}\bpublic (?:comment|input))|\bhear(?:ing)? (?:of|from) (?:the )?(?:citizens|visitors|audience)|\b(?:citizens|visitors|persons) to be heard`,
   "i",
 );
 /** "Public comment - Roe, 12 Elm St": a name may follow the heading, or a letter's "from". */
 const COMMENT_TITLE_RE = new RegExp(
-  String.raw`^\W*(?:\w{1,4}[.)]\s*)?(?:${COMMENT_HEAD}\b|(?:letters?|e-?mails?|comments?|correspondence|requests? to (?:speak|address)[^.;]{0,30}|remarks) (?:received )?(?:from|by)\b)`,
+  String.raw`^\W*(?:\w{1,4}[.)]\s*)?(?:${COMMENT_HEAD}\b|(?:letters?|e-?mails?|comments?|correspondence|requests? to (?:speak|address)[^.;]{0,30}|remarks|statements?) (?:received )?(?:from|by)\b|requests? to (?:speak|address)\b|resident\b)|\bhear from\b|\bto (?:address|speak (?:to|before)) (?:the )?(?:\w+ )?(?:council|board|commission|committee)\b`,
   "i",
 );
 
@@ -418,7 +418,7 @@ export function titleClass(title: string, ctx: TitleContext): TitleClass {
     COMMENT_SECTION_RE.test(section) ||
     COMMENT_TITLE_RE.test(title) ||
     (ANY_HEALTH_BOARD_RE.test(title) && APPOINT_RE.test(`${title} ; ${section}`)) ||
-    HEALTH_BODY_RE.test(`${ctx.body ?? ""} ; ${ctx.meetingTitle ?? ""}`) ||
+    HEALTH_BODY_RE.test(`${title} ; ${section} ; ${ctx.body ?? ""} ; ${ctx.meetingTitle ?? ""}`) ||
     APPLICANT_BODY_RE.test(`${ctx.body ?? ""} ; ${ctx.meetingTitle ?? ""}`) ||
     APPLICANT_SECTION_RE.test(section) ||
     APPLICANT_TITLE_RES.some((re) => re.test(title))
@@ -569,7 +569,10 @@ function docketPart(part: string): string {
 
 /** Whether a meeting is about one party at a time: a case docket, or a board that hears applicants. */
 export function isPartyMeeting(...names: (string | null | undefined)[]): boolean {
-  return isCaseBody(...names) || names.some((n) => APPLICANT_BODY_RE.test(n ?? ""));
+  return (
+    isCaseBody(...names) ||
+    names.some((n) => APPLICANT_BODY_RE.test(n ?? "") || HEALTH_BODY_RE.test(n ?? ""))
+  );
 }
 
 /**

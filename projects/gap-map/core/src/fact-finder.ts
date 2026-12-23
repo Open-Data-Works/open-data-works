@@ -173,7 +173,7 @@ const STREET_SUFFIX =
   "St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ct|Court|Ln|Lane|Blvd|Boulevard|Way|Hwy|Highway|Pl|Place|Cir|Circle|Ter|Terrace|Pkwy|Parkway";
 const PERSONAL_INFO_PATTERNS: [string, RegExp][] = [
   // The name screen masked or withheld something (public-title.ts).
-  ["name_screen", /\[(?:[a-z ]+ withheld|title under review)\]/],
+  ["name_screen", /\[(?:[a-z ]+ withheld(?:: [a-z ]+)?|title under review)\]/],
   ["email", /[\w.+-]+@[\w-]+\.[\w.]+/],
   ["phone", /\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}\b/],
   [
