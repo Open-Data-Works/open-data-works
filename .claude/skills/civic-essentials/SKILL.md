@@ -958,7 +958,8 @@ verdict, note}]}` (≤ 50 a post; unknown ids refuse the post; a target the samp
      changed meanwhile, and logs flow `meetings_reshape`.
    - **Cancelled meetings:** `meetings.cancelled` is what the platform's own record says, read with
      `core/src/meeting-flags.ts` (Legistar's status and comment are still tested in its parser);
-     every load rewrites it. After a
+     every load rewrites it. A title that says there is no meeting
+     ("NO MEETING", "Not held") counts as cancelled (`titleSaysNoMeeting`). After a
      change there, run the same script with `--field cancelled` (writes only the flag). Never set the
      flag from a document's text: the next load would undo it. `scripts/agenda-pdf-cancelled.mjs`
      lists what stored agenda PDFs say (read-only, and only 94% right: each hit needs a reader); no rule may hide a minutes link
