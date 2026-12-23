@@ -145,8 +145,8 @@ const textOrNull = (v: unknown): string | null => (typeof v === "string" && v !=
 
 /** What `outcome` means, for every reader of the public file. */
 const OUTCOME_NOTE =
-  "the result of the recorded motion (on CivicClerk the last one), not of the item: a motion to " +
-  "deny that passes is `passed`. Read it with `action` and `outcome_reading`";
+  "the result of the recorded motion, not of the item: a motion to deny that passes is `passed`. " +
+  "CivicClerk: the item's own pass or fail, else its last motion's. Read it with `action` and `outcome_reading`";
 
 /** Each value of agenda-outcome.ts OUTCOME_READINGS; a test checks none is missing. */
 const OUTCOME_READING_NOTE =

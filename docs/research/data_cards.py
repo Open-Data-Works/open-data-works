@@ -564,9 +564,11 @@ def card(slug, cfg):
         blank_ids = {r["row_id"] for r in rows if not r["outcome"].strip()}
         blank = len(blank_ids)
         w(f"- **Outcome:** {blank} of {len(rows)} rows have no outcome in the record yet.")
-        w("- **What `outcome` means:** the result of the recorded motion, not of the item. A motion to "
-          "deny that passes is `passed`, so read the action in the record before citing one "
-          "([check](../../audits/agenda-outcome-2026-12-23/README.md)).")
+        # Energy siting words its outcomes by hand ("approved", "motion to deny passed").
+        if {r["outcome"] for r in rows} <= {"passed", "failed", "other", ""}:
+            w("- **What `outcome` means:** the result of the recorded motion, not of the item. A "
+              "motion to deny that passes is `passed`, so read the action in the record before "
+              "citing one ([check](../../audits/agenda-outcome-2026-12-23/README.md)).")
         if att:
             filled = len(blank_ids & att_outcome)
             w(

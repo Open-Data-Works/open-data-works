@@ -159,7 +159,7 @@ One row per agenda item a vendor platform numbers or links to a legislative file
 | `matter_type` | string | `agenda_items.matter_type` | TEXT | as the platform names it ("Resolution", "Consent Agenda") |
 | `matter_status` | string | `agenda_items.matter_status` | TEXT |  |
 | `action` | string | `agenda_items.action` | TEXT | the recorded action ("approve the first reading") |
-| `outcome` | string | `agenda_items.outcome` | TEXT | the result of the recorded motion (on CivicClerk the last one), not of the item: a motion to deny that passes is `passed`. Read it with `action` and `outcome_reading`. passed \| failed \| other; NULL = nothing recorded yet |
+| `outcome` | string | `agenda_items.outcome` | TEXT | the result of the recorded motion, not of the item: a motion to deny that passes is `passed`. CivicClerk: the item's own pass or fail, else its last motion's. Read it with `action` and `outcome_reading`. passed \| failed \| other; NULL = nothing recorded yet |
 | `item_type` | string | `agenda_items.item_type` | TEXT | what the item does (AGENDA_ITEM_TYPES) |
 | `topic` | string | `agenda_items.topic` | TEXT | subject bucket (AGENDA_ITEM_TOPICS) |
 | `snapshot_id` | integer | `agenda_items.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
