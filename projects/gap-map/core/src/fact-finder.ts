@@ -5,6 +5,7 @@
 // (source_snapshots rows: upstream URL + raw file in R2) it came from. A fact with no registered
 // source is rejected. Nothing here writes, posts or publishes; scripts/fact-video.mjs renders the
 // facts into review videos and a human hand-checks each one against its source.
+import { isD1Overloaded } from "./d1-overload.js";
 import { outcomeReading } from "./agenda-outcome.js";
 import type { OutcomeReading } from "./agenda-outcome.js";
 import { DIRECTORY_POPULATION_YEAR, directoryPopulationYear } from "./directory-population.js";
@@ -649,7 +650,7 @@ interface QueryResult {
 export interface FactQuery {
   /** The SQL as run (parameters as ?n); cited on every fact it produces. */
   sql: string;
-  run(db: D1Database, ctx: BuildContext): Promise<QueryResult>;
+  run(db: FactDb, ctx: BuildContext): Promise<QueryResult>;
 }
 
 const num = (v: unknown): number => (typeof v === "number" ? v : Number(v ?? 0));
@@ -657,12 +658,80 @@ const nullable = (v: unknown) => (v === null || v === undefined ? null : str(v))
 const str = (v: unknown): string =>
   typeof v === "string" ? v : typeof v === "number" ? String(v) : "";
 
-async function all(db: D1Database, sql: string, params: (string | number)[]): Promise<Row[]> {
-  const res = await db
-    .prepare(sql)
-    .bind(...params)
-    .all<Row>();
-  return res.results;
+/** Each statement is followed by a rest this many times as long as it took: at most a quarter busy. */
+export const FACT_REST_FACTOR = 3;
+
+/** D1 is overloaded, or cut a statement short for its cost: more statements only hurt the site. */
+const isStrained = (err: unknown, message: string): boolean =>
+  isD1Overloaded(err) || /time limit|time-?out|timed out|was reset/i.test(message);
+
+/**
+ * The only way the fact queries reach D1, which the public site shares: one statement at a time,
+ * each after a rest measured by the one before it, and none at all once D1 is strained.
+ */
+export interface FactDb {
+  all(sql: string, params: (string | number)[]): Promise<Row[]>;
+  /** Whether D1 said it is strained: nothing more is asked then. */
+  stopped(): boolean;
+}
+
+function pacedDb(d1: D1Database, sleep: (ms: number) => Promise<void>): FactDb {
+  let rest = 0;
+  let stopped = false;
+  return {
+    stopped: () => stopped,
+    async all(sql, params) {
+      if (stopped) throw new Error(NOT_RUN);
+      if (rest > 0) await sleep(rest);
+      const started = Date.now();
+      try {
+        const res = await d1
+          .prepare(sql)
+          .bind(...params)
+          .all<Row>();
+        return res.results;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        if (isStrained(err, message)) stopped = true;
+        throw err;
+      } finally {
+        rest = (Date.now() - started) * FACT_REST_FACTOR;
+      }
+    },
+  };
+}
+/** The error of a kind left alone because D1 was strained before its turn. */
+export const NOT_RUN = "not run: the database was overloaded or out of time";
+
+/** Ids of agenda_items one statement reads: about 0.2 s of work for the longest term list. */
+export const AGENDA_SCAN_IDS = 50_000;
+
+/** The newest agenda item's id, read once per findFacts call: where every agenda scan ends. */
+function lastAgendaItem(db: FactDb, ctx: BuildContext): Promise<number> {
+  const cached = ctx.cache.get("last_agenda_item") as Promise<number> | undefined;
+  if (cached) return cached;
+  const p = db.all("SELECT MAX(id) AS id FROM agenda_items", []).then((r) => num(r[0]?.["id"]));
+  ctx.cache.set("last_agenda_item", p);
+  // One failed read is not every agenda kind's failure: the next kind asks again.
+  p.catch(() => ctx.cache.delete("last_agenda_item"));
+  return p;
+}
+
+/**
+ * Runs a scan whose last two parameters bound the agenda item ids (`> ?` and `<= ?`), in steps of
+ * AGENDA_SCAN_IDS. `params` are those of the same statement over all of it at once, as cited.
+ */
+async function scanAgenda(
+  db: FactDb,
+  ctx: BuildContext,
+  sql: string,
+  params: (string | number)[],
+): Promise<{ rows: Row[]; params: (string | number)[] }> {
+  const last = await lastAgendaItem(db, ctx);
+  const rows: Row[] = [];
+  for (let from = 0; from < last; from += AGENDA_SCAN_IDS)
+    rows.push(...(await db.all(sql, [...params, from, Math.min(from + AGENDA_SCAN_IDS, last)])));
+  return { rows, params: [...params, 0, last] };
 }
 
 /** Bars for the top rows of a ranked query, highlighting one. */
@@ -850,10 +919,10 @@ export const AGENDA_EXAMPLES_PER_KEYWORD = 40;
  * any search term (case-insensitive LIKE, so no lower() copy of 600k titles), materialized;
  * only those few thousand rows are matched to keywords and joined. Counts and examples are
  * worked out from the returned rows. Two scans per keyword (14 full scans) overloaded D1 in
- * production (500 after 3-5 s, 2026-12-05); this runs in about 1 s.
+ * production (500 after 3-5 s, 2026-12-05); this takes about 1 s in all, in steps (scanAgenda).
  * Only current items of meetings not cancelled count: superseded rows (migration 0025: every
  * reader skips them) and cancelled meetings never do. Parameters: four per keyword in
- * AGENDA_KEYWORDS order (key, three needles), then AGENDA_LIKE_PATTERNS.
+ * AGENDA_KEYWORDS order (key, three needles), then AGENDA_LIKE_PATTERNS, then the id bounds.
  */
 interface AgendaSummary {
   items: number;
@@ -890,7 +959,8 @@ hits AS MATERIALIZED (
   SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.title, lower(a.title) AS t
   FROM agenda_items a
   WHERE a.superseded_at IS NULL AND a.platform <> 'agendacenter'
-    AND (${AGENDA_LIKE_PATTERNS.map(() => "a.title LIKE ? ESCAPE '\\'").join("\n      OR ")}))
+    AND (${AGENDA_LIKE_PATTERNS.map(() => "a.title LIKE ? ESCAPE '\\'").join("\n      OR ")})
+    AND a.id > ? AND a.id <= ?)
 SELECT k.key, h.id, h.government_id, h.snapshot_id, m.meeting_date, g.name, g.state,
   CASE WHEN length(h.title) <= ${AGENDA_EXAMPLE_FETCH_MAX_CHARS} THEN h.title END AS title
 FROM hits h CROSS JOIN k
@@ -1074,36 +1144,50 @@ const ownVoteSql = (v: string, item: string) => `${v}.motion_seq = (
 
 /**
  * One pass over agenda_items for every odd term (a LIKE prefilter, as AGENDA_HITS_SQL: about 3 s
- * on the 2026-12 table), with each hit's meeting, government and roll-call tally (the item's own
- * vote, ownVoteSql; misattributed Legistar votes skipped, as every reader does). Terms are matched
- * to rows in code. Shared by the five agenda_* place kinds through BuildContext.cache.
+ * in all on the 2026-12 table, in steps: scanAgenda), with each hit's meeting and government. Terms
+ * are matched to rows in code, and the roll calls looked up for the rows kept (tallySql). Shared by
+ * the five agenda_* place kinds through BuildContext.cache.
  */
 const ODD_AGENDA_SQL = `WITH hits AS MATERIALIZED (
-  SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.action, a.title,
-    a.platform
+  SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.action, a.title
   FROM agenda_items a
   WHERE a.superseded_at IS NULL AND a.platform <> 'agendacenter'
-    AND (${ODD_LIKE_PATTERNS.map(() => "a.title LIKE ? ESCAPE '\\'").join("\n      OR ")}))
+    AND (${ODD_LIKE_PATTERNS.map(() => "a.title LIKE ? ESCAPE '\\'").join("\n      OR ")})
+    AND a.id > ? AND a.id <= ?)
 SELECT h.id, h.government_id, h.meeting_id, h.snapshot_id, h.outcome, h.action, m.meeting_date, m.body,
   g.name, g.state, g.population,
   CASE WHEN length(h.title) <= ${AGENDA_EXAMPLE_FETCH_MAX_CHARS} THEN h.title END AS title,
-  lower(substr(h.title, 1, 2000)) AS t,
-  (SELECT SUM(v.vote = 'yes') FROM agenda_item_votes v WHERE v.agenda_item_id = h.id
-     AND ${ownVoteSql("v", "h")} AND (v.attribution IS NULL OR v.attribution = 'direct')) AS yes,
-  (SELECT SUM(v.vote = 'no') FROM agenda_item_votes v WHERE v.agenda_item_id = h.id
-     AND ${ownVoteSql("v", "h")} AND (v.attribution IS NULL OR v.attribution = 'direct')) AS no
+  lower(substr(h.title, 1, 2000)) AS t
 FROM hits h JOIN meetings m ON m.id = h.meeting_id
   JOIN governments g ON g.id = h.government_id
 WHERE m.cancelled = 0`;
-/** The denominator of "only N of the M governments whose agendas we read". */
+/** Items one roll-call lookup asks for (D1 takes at most 100 parameters). */
+const TALLY_ITEMS = 90;
+/**
+ * The roll calls of some items: each one's own vote (ownVoteSql), misattributed Legistar votes
+ * skipped, as every reader does.
+ */
+const tallySql = (ids: string) => `SELECT a.id, SUM(v.vote = 'yes') AS yes, SUM(v.vote = 'no') AS no
+FROM agenda_items a JOIN agenda_item_votes v ON v.agenda_item_id = a.id
+WHERE a.id IN (${ids}) AND ${ownVoteSql("v", "a")}
+  AND (v.attribution IS NULL OR v.attribution = 'direct')
+GROUP BY a.id`;
+/**
+ * The denominator of "only N of the M governments whose agendas we read". From the sources, with
+ * one look into each one's items, not from a scan of all items.
+ */
 const AGENDA_GOVERNMENTS_SQL = `SELECT g.state, COUNT(*) AS n
-FROM (SELECT DISTINCT government_id FROM agenda_items WHERE platform <> 'agendacenter') a
-  JOIN governments g ON g.id = a.government_id
+FROM governments g
+WHERE g.id IN (SELECT government_id FROM meeting_sources WHERE platform <> 'agendacenter')
+  AND EXISTS (SELECT 1 FROM agenda_items a
+    WHERE a.government_id = g.id AND a.platform <> 'agendacenter')
 GROUP BY g.state`;
 
-const ODD_SQL_CITED = `${ODD_AGENDA_SQL};\n${AGENDA_GOVERNMENTS_SQL}`;
+const ODD_SQL_CITED = `${ODD_AGENDA_SQL};\n${tallySql("?")};\n${AGENDA_GOVERNMENTS_SQL}`;
 
 interface OddHit {
+  /** What ODD_SQL_CITED takes to give this item and its roll call. */
+  params?: (string | number)[];
   id: number;
   government_id: string;
   meeting_id: number;
@@ -1124,6 +1208,8 @@ interface OddHit {
   terms: string[];
 }
 interface OddPass {
+  /** Of the pass as cited: the search terms, then the id bounds. */
+  params: (string | number)[];
   hits: OddHit[];
   totalGovernments: number;
   /** Governments whose agendas are read, per state. */
@@ -1219,21 +1305,34 @@ function oddHitOf(r: Row, kind: FactKind, rejected: FactRejection[]): OddHit {
   };
 }
 
-function oddAgendaPass(db: D1Database, ctx: BuildContext): Promise<OddPass> {
+function oddAgendaPass(db: FactDb, ctx: BuildContext): Promise<OddPass> {
   const cached = ctx.cache.get("odd_agenda") as Promise<OddPass> | undefined;
   if (cached) return cached;
   const p = (async () => {
-    const rows = await all(db, ODD_AGENDA_SQL, ODD_LIKE_PATTERNS);
-    const govs = await all(db, AGENDA_GOVERNMENTS_SQL, []);
+    const { rows, params } = await scanAgenda(db, ctx, ODD_AGENDA_SQL, ODD_LIKE_PATTERNS);
+    const govs = await db.all(AGENDA_GOVERNMENTS_SQL, []);
     const rejected: FactRejection[] = [];
     const hits: OddHit[] = [];
     for (const r of rows) {
       const h = oddHitOf(r, "agenda_odd_item", rejected);
+      h.params = [...params, h.id];
       if (h.terms.length > 0) hits.push(h);
+    }
+    for (let i = 0; i < hits.length; i += TALLY_ITEMS) {
+      const some = hits.slice(i, i + TALLY_ITEMS);
+      const tallies = await db.all(
+        tallySql(some.map(() => "?").join(", ")),
+        some.map((h) => h.id),
+      );
+      const of = new Map(tallies.map((r) => [num(r["id"]), r]));
+      for (const h of some) {
+        h.yes = num(of.get(h.id)?.["yes"]);
+        h.no = num(of.get(h.id)?.["no"]);
+      }
     }
     const governmentsByState = new Map(govs.map((g) => [str(g["state"]), num(g["n"])]));
     const totalGovernments = [...governmentsByState.values()].reduce((a, b) => a + b, 0);
-    return { hits, totalGovernments, governmentsByState, rejected };
+    return { params, hits, totalGovernments, governmentsByState, rejected };
   })();
   ctx.cache.set("odd_agenda", p);
   return p;
@@ -1242,13 +1341,14 @@ function oddAgendaPass(db: D1Database, ctx: BuildContext): Promise<OddPass> {
 /**
  * Items decided by one vote or tied, on any subject (a roll call on an odd term is too rare to
  * fill a kind: one in the 2026-12 data, and its title was hidden). The item's own vote
- * (ownVoteSql), misattributed Legistar votes skipped. About 0.7 s on live D1.
+ * (ownVoteSql), misattributed Legistar votes skipped. In steps: scanAgenda.
  */
 const CLOSE_VOTE_SQL = `WITH v AS (
   SELECT agenda_item_id, motion_seq, MAX(motion) AS motion, SUM(vote = 'yes') AS yes,
     SUM(vote = 'no') AS no
   FROM agenda_item_votes
-  WHERE attribution IS NULL OR attribution = 'direct'
+  WHERE agenda_item_id > ?2 AND agenda_item_id <= ?3
+    AND (attribution IS NULL OR attribution = 'direct')
   GROUP BY agenda_item_id, motion_seq
   HAVING no > 0 AND yes + no >= ?1 AND abs(yes - no) <= 1)
 SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.action, m.meeting_date, m.body,
@@ -1384,6 +1484,7 @@ function agendaDraft(
       "Agenda titles as the government published them; counts cover only the governments whose agendas Open Data Works reads.",
     source_label: AGENDAS,
     snapshot_ids: [h.snapshot_id],
+    ...(h.params ? { params: h.params } : {}),
   };
 }
 
@@ -1393,7 +1494,7 @@ const READ_SCOPE =
 const PLACE_QUERIES = {
   agenda_odd_item: {
     sql: ODD_SQL_CITED,
-    async run(db: D1Database, ctx: BuildContext): Promise<QueryResult> {
+    async run(db: FactDb, ctx: BuildContext): Promise<QueryResult> {
       const pass = await oddAgendaPass(db, ctx);
       const drafts: Draft[] = [];
       const usedItems = new Set<number>();
@@ -1423,13 +1524,13 @@ const PLACE_QUERIES = {
           ),
         );
       }
-      return { drafts, rejected: pass.rejected, params: ODD_LIKE_PATTERNS };
+      return { drafts, rejected: pass.rejected, params: pass.params };
     },
   },
 
   agenda_recurring_item: {
     sql: ODD_SQL_CITED,
-    async run(db: D1Database, ctx: BuildContext): Promise<QueryResult> {
+    async run(db: FactDb, ctx: BuildContext): Promise<QueryResult> {
       const pass = await oddAgendaPass(db, ctx);
       const drafts: Draft[] = [];
       for (const term of ODD_AGENDA_TERMS) {
@@ -1471,13 +1572,13 @@ const PLACE_QUERIES = {
           ),
         );
       }
-      return { drafts, rejected: [], params: ODD_LIKE_PATTERNS };
+      return { drafts, rejected: [], params: pass.params };
     },
   },
 
   agenda_only_one: {
     sql: ODD_SQL_CITED,
-    async run(db: D1Database, ctx: BuildContext): Promise<QueryResult> {
+    async run(db: FactDb, ctx: BuildContext): Promise<QueryResult> {
       const pass = await oddAgendaPass(db, ctx);
       const drafts: Draft[] = [];
       for (const term of ODD_AGENDA_TERMS) {
@@ -1520,15 +1621,16 @@ const PLACE_QUERIES = {
           break;
         }
       }
-      return { drafts, rejected: [], params: ODD_LIKE_PATTERNS };
+      return { drafts, rejected: [], params: pass.params };
     },
   },
 
   agenda_close_vote: {
     sql: CLOSE_VOTE_SQL,
-    async run(db: D1Database, ctx: BuildContext): Promise<QueryResult> {
-      const params = [ctx.t.closeVoteMinVoters];
-      const rows = await all(db, CLOSE_VOTE_SQL, params);
+    async run(db: FactDb, ctx: BuildContext): Promise<QueryResult> {
+      const { rows, params } = await scanAgenda(db, ctx, CLOSE_VOTE_SQL, [
+        ctx.t.closeVoteMinVoters,
+      ]);
       const rejected: FactRejection[] = [];
       const close = rows
         .map((r) => oddHitOf(r, "agenda_close_vote", rejected))
@@ -1569,7 +1671,7 @@ const PLACE_QUERIES = {
 
   agenda_unanimous_vote: {
     sql: ODD_SQL_CITED,
-    async run(db: D1Database, ctx: BuildContext): Promise<QueryResult> {
+    async run(db: FactDb, ctx: BuildContext): Promise<QueryResult> {
       const pass = await oddAgendaPass(db, ctx);
       const drafts: Draft[] = [];
       const usedItems = new Set<number>();
@@ -1605,17 +1707,17 @@ const PLACE_QUERIES = {
           hold: voteHold(h),
         });
       }
-      return { drafts, rejected: [], params: ODD_LIKE_PATTERNS };
+      return { drafts, rejected: [], params: pass.params };
     },
   },
 
   small_town_debt_per_resident: {
     sql: `${SMALL_DEBT_SQL};\n${BIG_DEBT_SQL}`,
-    async run(db: D1Database, { t }: BuildContext): Promise<QueryResult> {
+    async run(db: FactDb, { t }: BuildContext): Promise<QueryResult> {
       const params = [t.smallTownMinPopulation, t.smallTownMaxPopulation, BIG_CITY_POPULATION];
       // SMALL_DEBT_SQL reads ?1 and ?2, BIG_DEBT_SQL ?3: the cited params re-run both.
-      const rows = await all(db, SMALL_DEBT_SQL, params.slice(0, 2));
-      const big = (await all(db, BIG_DEBT_SQL, params))[0];
+      const rows = await db.all(SMALL_DEBT_SQL, params.slice(0, 2));
+      const big = (await db.all(BIG_DEBT_SQL, params))[0];
       const debt = (r: Row) => censusThousandsToDollars(num(r["debt_thousands"]));
       const per = (r: Row) => Math.round(debt(r) / num(r["population"]));
       const out = ranked(
@@ -1680,9 +1782,9 @@ const PLACE_QUERIES = {
 
   small_town_employees_per_resident: {
     sql: SMALL_EMPLOYMENT_SQL,
-    async run(db: D1Database, { t }: BuildContext): Promise<QueryResult> {
+    async run(db: FactDb, { t }: BuildContext): Promise<QueryResult> {
       const params = [t.smallTownMinPopulation, t.smallTownMaxPopulation];
-      const rows = await all(db, SMALL_EMPLOYMENT_SQL, params);
+      const rows = await db.all(SMALL_EMPLOYMENT_SQL, params);
       const perK = (r: Row) =>
         Math.round((num(r["ft_employees"]) * 10000) / num(r["population"])) / 10;
       const out = ranked(
@@ -1740,9 +1842,9 @@ const PLACE_QUERIES = {
 
   town_vs_town_debt: {
     sql: CONTRAST_DEBT_SQL,
-    async run(db: D1Database, { t }: BuildContext): Promise<QueryResult> {
+    async run(db: FactDb, { t }: BuildContext): Promise<QueryResult> {
       const params = [t.contrastMinPopulation, t.contrastMaxPopulation];
-      const rows = await all(db, CONTRAST_DEBT_SQL, params);
+      const rows = await db.all(CONTRAST_DEBT_SQL, params);
       const value = (r: Row) =>
         censusThousandsToDollars(num(r["debt_thousands"])) / num(r["population"]);
       const pairs = sameSizePairs(rows, value, 100, t.contrastPopulationRatio);
@@ -1792,9 +1894,9 @@ const PLACE_QUERIES = {
 
   town_vs_town_employees: {
     sql: CONTRAST_EMPLOYMENT_SQL,
-    async run(db: D1Database, { t }: BuildContext): Promise<QueryResult> {
+    async run(db: FactDb, { t }: BuildContext): Promise<QueryResult> {
       const params = [t.contrastMinPopulation, t.contrastMaxPopulation];
-      const rows = await all(db, CONTRAST_EMPLOYMENT_SQL, params);
+      const rows = await db.all(CONTRAST_EMPLOYMENT_SQL, params);
       const perK = (r: Row) => (num(r["ft_employees"]) * 1000) / num(r["population"]);
       const pairs = sameSizePairs(rows, perK, 1, t.contrastPopulationRatio);
       const drafts = pairs.map(({ hi, lo, ratio }) => {
@@ -1842,9 +1944,9 @@ const PLACE_QUERIES = {
 
   water_small_town_violations: {
     sql: SMALL_WATER_SQL,
-    async run(db: D1Database, { t }: BuildContext): Promise<QueryResult> {
+    async run(db: FactDb, { t }: BuildContext): Promise<QueryResult> {
       const params = [t.waterSmallSystemMinServed, t.smallTownMaxPopulation];
-      const rows = await all(db, SMALL_WATER_SQL, params);
+      const rows = await db.all(SMALL_WATER_SQL, params);
       const out = ranked(
         "water_small_town_violations",
         rows,
@@ -1949,7 +2051,7 @@ export const FACT_QUERIES: Record<FactKind, FactQuery> = {
     sql: FINANCE_SQL,
     async run(db, { t }) {
       const params = [t.financePopulation];
-      const rows = await all(db, FINANCE_SQL, params);
+      const rows = await db.all(FINANCE_SQL, params);
       const perResident = (r: Row) =>
         Math.round(censusThousandsToDollars(num(r["debt_thousands"])) / num(r["population"]));
       const out = ranked(
@@ -2008,7 +2110,7 @@ export const FACT_QUERIES: Record<FactKind, FactQuery> = {
     sql: EMPLOYMENT_SQL,
     async run(db, { t }) {
       const params = [t.employmentPopulation];
-      const rows = await all(db, EMPLOYMENT_SQL, params);
+      const rows = await db.all(EMPLOYMENT_SQL, params);
       const perK = (r: Row) =>
         Math.round((num(r["ft_employees"]) * 10000) / num(r["population"])) / 10;
       const out = ranked(
@@ -2055,7 +2157,7 @@ export const FACT_QUERIES: Record<FactKind, FactQuery> = {
   permits_most_homes: {
     sql: PERMITS_SQL,
     async run(db) {
-      const rows = await all(db, PERMITS_SQL, []);
+      const rows = await db.all(PERMITS_SQL, []);
       const out = ranked(
         "permits_most_homes",
         rows,
@@ -2105,7 +2207,7 @@ export const FACT_QUERIES: Record<FactKind, FactQuery> = {
     sql: WATER_SHARE_SQL,
     async run(db, { t }) {
       const params = [t.waterStateSystems];
-      const rows = await all(db, WATER_SHARE_SQL, params);
+      const rows = await db.all(WATER_SHARE_SQL, params);
       const share = (r: Row) => num(r["with_health"]) / num(r["systems"]);
       const pct = (r: Row) => Math.round(share(r) * 100);
       const out = ranked(
@@ -2165,8 +2267,8 @@ export const FACT_QUERIES: Record<FactKind, FactQuery> = {
         ceiling,
       ];
       const rows = [
-        ...(await all(db, LEAD_DROPPED_SQL, params)),
-        ...(await all(db, LEAD_SQL, params)),
+        ...(await db.all(LEAD_DROPPED_SQL, params)),
+        ...(await db.all(LEAD_SQL, params)),
       ];
       const rejected: FactRejection[] = [];
       const drafts: Draft[] = [];
@@ -2230,7 +2332,7 @@ export const FACT_QUERIES: Record<FactKind, FactQuery> = {
   opioid_paid_national: {
     sql: OPIOID_SETTLEMENTS_SQL,
     async run(db) {
-      const rows = await all(db, OPIOID_SETTLEMENTS_SQL, []);
+      const rows = await db.all(OPIOID_SETTLEMENTS_SQL, []);
       if (rows.length === 0) return { drafts: [], rejected: [], params: [] };
       const dollars = (r: Row) => num(r["paid_cents"]) / 100;
       const total = rows.reduce((s, r) => s + dollars(r), 0);
@@ -2283,7 +2385,7 @@ export const FACT_QUERIES: Record<FactKind, FactQuery> = {
   opioid_paid_state: {
     sql: OPIOID_STATE_SQL,
     async run(db) {
-      const rows = await all(db, OPIOID_STATE_SQL, []);
+      const rows = await db.all(OPIOID_STATE_SQL, []);
       const dollars = (r: Row) => num(r["paid_cents"]) / 100;
       const out = ranked(
         "opioid_paid_state",
@@ -2323,15 +2425,16 @@ export const FACT_QUERIES: Record<FactKind, FactQuery> = {
 
   agenda_keyword: {
     sql: AGENDA_HITS_SQL,
-    async run(db, { t }) {
+    async run(db, ctx) {
+      const { t } = ctx;
       const drafts: Draft[] = [];
       const rejected: FactRejection[] = [];
-      const params = AGENDA_KEYWORDS.flatMap((kw) => {
+      const asked: (string | number)[] = AGENDA_KEYWORDS.flatMap((kw) => {
         const n: readonly string[] = kw.needles;
         return [kw.key, n[0] ?? kw.key, n[1] ?? n[0] ?? kw.key, n[2] ?? n[0] ?? kw.key];
       });
-      params.push(...AGENDA_LIKE_PATTERNS);
-      const hits = await all(db, AGENDA_HITS_SQL, params);
+      asked.push(...AGENDA_LIKE_PATTERNS);
+      const { rows: hits, params } = await scanAgenda(db, ctx, AGENDA_HITS_SQL, asked);
       const summaries = new Map(
         AGENDA_KEYWORDS.map((kw) => [
           kw.key,
@@ -2418,22 +2521,26 @@ export interface FindFactsOptions {
   asOf?: string;
   kinds?: FactKind[];
   thresholds?: Partial<FactThresholds>;
+  /** Waits between statements; tests replace it. */
+  sleep?: (ms: number) => Promise<void>;
 }
 export interface FindFactsResult {
   as_of: string;
   facts: Fact[];
   rejected: FactRejection[];
-  /** Kinds whose queries failed (D1 overloaded, a timeout): the other kinds still answer. */
+  /**
+   * Kinds whose queries failed: the other kinds still answer, except after D1 was strained. Then
+   * nothing more is asked, and each kind left says NOT_RUN.
+   */
   errors: { kind: FactKind | "sources"; error: string }[];
 }
 
-async function sourcesFor(db: D1Database, ids: number[]): Promise<Map<number, FactSource>> {
+async function sourcesFor(db: FactDb, ids: number[]): Promise<Map<number, FactSource>> {
   const map = new Map<number, FactSource>();
   const unique = [...new Set(ids)].filter((n) => Number.isInteger(n));
   for (let i = 0; i < unique.length; i += 90) {
     const chunk = unique.slice(i, i + 90);
-    const rows = await all(
-      db,
+    const rows = await db.all(
       `SELECT id, source, source_url, r2_key, fetched_at FROM source_snapshots
        WHERE id IN (${chunk.map(() => "?").join(", ")})`,
       chunk,
@@ -2459,36 +2566,44 @@ function hostOf(url: string): string {
   }
 }
 
-/** Runs the fact queries (all, or `kinds`), applies the guards and attaches every source. */
+/**
+ * Runs the fact queries (all, or `kinds`), applies the guards and attaches every source. It rests
+ * between statements (pacedDb), so all kinds take well over half a minute on live data.
+ */
 export async function findFacts(
-  db: D1Database,
+  d1: D1Database,
   opts: FindFactsOptions = {},
 ): Promise<FindFactsResult> {
   const asOf = opts.asOf ?? new Date().toISOString().slice(0, 10);
   const t = { ...DEFAULT_FACT_THRESHOLDS, ...opts.thresholds };
   const kinds = opts.kinds ?? [...FACT_KINDS];
   const cache = new Map<string, Promise<unknown>>();
+  const db = pacedDb(d1, opts.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms))));
   const drafts: { draft: Draft; params: (string | number)[] }[] = [];
   const rejected: FactRejection[] = [];
   const errors: FindFactsResult["errors"] = [];
+  const sources = new Map<number, FactSource>();
   for (const kind of kinds) {
+    if (db.stopped()) {
+      errors.push({ kind, error: NOT_RUN });
+      continue;
+    }
+    let ids: number[] = [];
     try {
       const res = await FACT_QUERIES[kind].run(db, { asOf, t, cache });
       for (const d of res.drafts) drafts.push({ draft: d, params: d.params ?? res.params });
       rejected.push(...res.rejected);
+      ids = res.drafts.flatMap((d) => d.snapshot_ids).filter((id) => !sources.has(id));
     } catch (err) {
       errors.push({ kind, error: err instanceof Error ? err.message : String(err) });
     }
-  }
-  let sources = new Map<number, FactSource>();
-  try {
-    sources = await sourcesFor(
-      db,
-      drafts.flatMap((d) => d.draft.snapshot_ids),
-    );
-  } catch (err) {
-    // No citation, no fact: every draft is then rejected below as no_source.
-    errors.push({ kind: "sources", error: err instanceof Error ? err.message : String(err) });
+    try {
+      // Kind by kind, so an overload later does not cost the facts found before it.
+      for (const [id, source] of await sourcesFor(db, ids)) sources.set(id, source);
+    } catch (err) {
+      // No citation, no fact: these drafts are then rejected below as no_source.
+      errors.push({ kind: "sources", error: err instanceof Error ? err.message : String(err) });
+    }
   }
   const facts: Fact[] = [];
   for (const { draft, params } of drafts) {
