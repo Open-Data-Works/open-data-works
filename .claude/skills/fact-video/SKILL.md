@@ -96,7 +96,11 @@ source, then render it by name (step 5's `--only`) and put the reason in the che
 has one survey loaded (2022), so nothing holds a staffing jump yet.
 
 Per-resident figures use one population source, the Census directory, and say its year
-(`core/src/directory-population.ts`). A vote names the board when it is not the governing body.
+(`core/src/directory-population.ts`). Known limit: that is 2021 for nearly every
+government, so a fast-growing place's rate is overstated (Horace, ND: $58,389 of debt per resident
+on 2021's 3,358 people, $45,843 on the 4,277 in the 2024 finance file). Storing the finance file's
+own population needs a migration, which the principal has not approved: keep "as of 2021" on every
+such fact. A vote names the board when it is not the governing body.
 
 ## Marking a video already on the page
 
