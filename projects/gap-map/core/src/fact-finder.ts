@@ -1554,13 +1554,13 @@ const PLACE_QUERIES = {
             unit: "dollars of long-term debt per resident",
             headline: `${displayMoney(per(r))} of debt for every resident of ${placeName(name, state).name}`,
             narration: [
-              `${placeAndState(name, state)}, owed ${spokenMoney(debt(r))} in long-term debt in fiscal year ${year}, and the Census Bureau's government directory lists ${count(num(r["population"]))} residents.`,
+              `${placeAndState(name, state)}, owed ${spokenMoney(debt(r))} in long-term debt in the Census Bureau's ${year} finance survey, and its government directory lists ${count(num(r["population"]))} residents.`,
               `That is about ${spokenMoney(per(r))} for every resident${big && per(r) > bigPer ? `, more than ${bigName}, the big city with the most debt per resident, at ${spokenMoney(bigPer)}` : ""}.`,
               `Among ${count(num(r["peer_count"]))} places with ${count(t.smallTownMinPopulation)} to ${count(t.smallTownMaxPopulation - 1)} residents that reported their finances to the Census Bureau, that is ${RANK_WORDS[rank]} debt per resident.`,
               `A small place can carry big debt when it borrows for an arena, a power plant or bonds issued for a company's plant, and the Census survey counts it all.`,
             ],
             bars,
-            bars_title: `Long-term debt per resident, FY${year}`,
+            bars_title: `Long-term debt per resident, ${year} Census survey`,
             map_states: [state],
             caveat:
               "Census unit figures; debt a government issues for others (such as industrial revenue bonds) can be counted too.",
@@ -1664,7 +1664,7 @@ const PLACE_QUERIES = {
           headline: `Similar size, ${count(Math.round(ratio))} times the debt: ${a} vs ${b}`,
           narration: [
             `${a} and ${b}, ${stateName(state).replace(/^the /, "")}, are about the same size, and ${a} owes ${count(Math.round(ratio))} times as much debt per resident.`,
-            `${sentence(hi)} That was fiscal year ${year}.`,
+            `${sentence(hi)} That is from the Census Bureau's ${year} finance survey.`,
             sentence(lo),
             `Debt follows what a place builds and runs, like a water plant, a hospital or an arena, so the bigger number is not automatically the worse one.`,
           ],
@@ -1674,7 +1674,7 @@ const PLACE_QUERIES = {
             display: displayMoney(Math.round(value(r))),
             highlight: i === 0,
           })),
-          bars_title: `Long-term debt per resident, FY${year}`,
+          bars_title: `Long-term debt per resident, ${year} Census survey`,
           map_states: [state],
           caveat: "Census unit figures; populations are the Census government directory's.",
           source_label: CENSUS_FINANCE,
@@ -1874,7 +1874,7 @@ export const FACT_QUERIES: Record<FactKind, FactQuery> = {
             unit: "dollars of long-term debt per resident",
             headline: `${displayMoney(value)} of long-term debt per resident`,
             narration: [
-              `${subject}, ${stateName(state)}, owed ${spokenMoney(debt)} in long-term debt in fiscal year ${year}, according to the Census Bureau's survey of government finances.`,
+              `${subject}, ${stateName(state)}, owed ${spokenMoney(debt)} in long-term debt, according to the Census Bureau's ${year} survey of government finances.`,
               `That works out to about ${spokenMoney(value)} for each of the ${count(num(r["population"]))} residents the Census Bureau's government directory lists.`,
               `Among ${count(num(r["peer_count"]))} city, county and town governments with at least ${count(t.financePopulation)} residents that reported their finances to the Census Bureau, that is ${RANK_WORDS[rank]} debt per resident.`,
               `Long-term debt usually pays for things that last, like water plants, airports, transit and buildings, so a big number is not automatically a bad sign.`,
@@ -1886,7 +1886,7 @@ export const FACT_QUERIES: Record<FactKind, FactQuery> = {
               displayMoney,
               rank,
             ),
-            bars_title: `Long-term debt per resident, FY${year}`,
+            bars_title: `Long-term debt per resident, ${year} Census survey`,
             map_states: [state],
             caveat:
               "Census unit figures; a government that also runs county services, an airport or a utility carries that debt too.",

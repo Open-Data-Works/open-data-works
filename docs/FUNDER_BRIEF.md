@@ -141,7 +141,7 @@ copied as published and are not screened for names (`TRUST.md`, "Known gaps").
 
 [^q11]: Q11.
 
-[^fin]: `docs/data-card.md`, "Government finances", including the Census Bureau's caution that unit figures are not a time series.
+[^fin]: `docs/data-card.md`, "Government finances", including what a survey year covers and the Census Bureau's caution that unit figures are not a time series.
 
 [^emp]: `docs/data-card.md`, "Government employment and payroll".
 

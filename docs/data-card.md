@@ -77,8 +77,16 @@ shaped into `src_census_finance`.
   (PID6), FIPS state and type (county, city, township) all match. A dry run of the parser on the
   file finds 38,411 county, city and township units (38,265 with figures). The live join rate,
   by count and by population, is reported by `GET /admin/census-finance/status` after each load.
-- **Figures:** amounts in thousands of dollars, for each unit's fiscal year ending in Census's
-  2022 survey year (`fiscal_year_end` is the month and day as published). Totals (total and
+- **Fiscal year:** the survey year is not the fiscal year. A survey year covers fiscal years that
+  ended from July 1 of the year before through June 30 of the survey year ([Census
+  methodology](https://www2.census.gov/programs-surveys/gov-finances/tables/2022/2022_methodology.pdf)).
+  So a December year in survey year 2024 ended on December 31, 2023. `data_year` is the survey
+  year and `fiscal_year_end` the month and day as published; the government page shows the date
+  worked out from both (`fiscalYearEnded` in `core/src/census-finance.ts`).
+- **A 0 is not a zero:** Census leaves out items it has no amount for, and a total with no lines is
+  stored, and published in the bulk file, as 0. It may be zero or missing: 308 units in the 2024
+  file and 1,661 in the 2022 file have interest but no debt. The government page says "Not listed".
+- **Figures:** amounts in thousands of dollars. Totals (total and
   general revenue, taxes, property tax, general sales tax, charges, intergovernmental revenue,
   utility revenue, total expenditure, current operations, capital outlay, interest on debt,
   intergovernmental expenditure, debt outstanding, long-term debt outstanding, issued and

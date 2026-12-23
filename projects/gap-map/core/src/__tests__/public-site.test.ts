@@ -15,7 +15,9 @@ import {
   publicCoverage,
   UPCOMING_SHOWN,
   UPCOMING_WINDOW_DAYS,
+  FINANCE_NOT_LISTED_NOTE,
   exportGovernment,
+  noOpioidPayments,
   governmentMeetings,
   governmentProfile,
   matchScore,
@@ -115,6 +117,27 @@ async function seeded() {
      VALUES (1, 'f4', '4', '05', 'municipal', 'MAMMOTH SPRING', 2022, 1, 0, 1, 0, 51, 0)`,
   );
   return { db, sqlite };
+}
+
+/** Insert a row giving every NOT NULL column a plain default, then the given values. */
+function fill(s: Sqlite, table: string, values: Record<string, unknown>) {
+  const cols = s.prepare(`PRAGMA table_info(${table})`).all() as {
+    name: string;
+    type: string;
+    notnull: number;
+    dflt_value: unknown;
+  }[];
+  const row: Record<string, unknown> = { ...values };
+  for (const c of cols) {
+    if (c.name in row || !c.notnull || c.dflt_value !== null) continue;
+    row[c.name] = /INT|REAL/i.test(c.type) ? 0 : "x";
+  }
+  const names = Object.keys(row);
+  run(
+    s,
+    `INSERT INTO ${table} (${names.join(",")}) VALUES (${names.map(() => "?").join(",")})`,
+    ...names.map((n) => row[n]),
+  );
 }
 
 describe("searchGovernments", () => {
@@ -487,7 +510,7 @@ describe("governmentProfile", () => {
     expect(JSON.stringify(p)).not.toContain("Jane");
   });
 
-  it("converts Census thousands to dollars and flags an expenditure of $0", async () => {
+  it("converts Census thousands to dollars; an amount Census does not list is null, never $0", async () => {
     const { db } = await seeded();
     const f = (await governmentProfile(db, "1"))!.sections.find((s) => s.id === "finance")!;
     expect(f.rows[0]).toMatchObject({
@@ -495,7 +518,72 @@ describe("governmentProfile", () => {
       total_expenditure_usd: 42_000_000,
     });
     const z = (await governmentProfile(db, "4"))!.sections.find((s) => s.id === "finance")!;
-    expect(z.note).toMatch(/\$0/);
+    expect(z.rows[0]).toMatchObject({
+      total_revenue_usd: 51_000,
+      total_expenditure_usd: null,
+      debt_outstanding_usd: null,
+    });
+    expect(z.note).toContain(FINANCE_NOT_LISTED_NOTE);
+    expect(f.note).toBeNull();
+    const zip = new TextDecoder().decode((await exportGovernment(db, "4"))!.zip);
+    expect(zip).toMatch(/\r\n,2022,51000,,,no\r\n/);
+  });
+
+  it("says when the fiscal year ended, not only the survey year", async () => {
+    const { db, sqlite } = await seeded();
+    run(sqlite, `UPDATE src_census_finance SET fiscal_year_end = '1231' WHERE finance_id = 'f1'`);
+    const f = (await governmentProfile(db, "1"))!.sections.find((s) => s.id === "finance")!;
+    expect(f.rows[0]).toMatchObject({ fiscal_year_ended: "2021-12-31", data_year: 2022 });
+    expect(f.source).toContain("survey year 2022");
+  });
+
+  it("takes a county's permits from the county file, whichever loaded last, and sums a split city", async () => {
+    const { db, sqlite } = await seeded();
+    for (const id of [30, 31, 32])
+      run(
+        sqlite,
+        `INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at) VALUES (?, 'census_bps', ?, ?, ?, 1, '2026-12-04')`,
+        id,
+        `u${id}`,
+        `k${id}`,
+        `s${id}`,
+      );
+    const bps = (snapshot_id: number, level: string, unit: string, period: string, units: number) =>
+      fill(sqlite, "src_census_bps", {
+        snapshot_id,
+        government_id: "1",
+        geo_level: level,
+        bps_id: unit,
+        period,
+        units_1: units,
+      });
+    bps(30, "county", "005", "2025", 1156);
+    bps(31, "place", "990", "2025", 80); // unincorporated part, loaded later
+    bps(31, "place", "991", "2025", 20);
+    bps(32, "place", "990", "2026-10", 9);
+    const permits = async () =>
+      (await governmentProfile(db, "1"))!.sections.find((s) => s.id === "building_permits")!;
+    const city = await permits();
+    expect(city.rows).toEqual([
+      { period: "2025", permitted_units: 100, permit_value_usd: 0 },
+      { period: "2026-10", permitted_units: 9, permit_value_usd: 0 },
+    ]);
+    expect(city.note).toBeNull();
+    run(sqlite, `UPDATE governments SET gov_type = 'county' WHERE id = '1'`);
+    const county = await permits();
+    expect(county.rows).toEqual([{ period: "2025", permitted_units: 1156, permit_value_usd: 0 }]);
+    expect(county.note).toMatch(/every city and town in the county/);
+  });
+
+  it("an empty section says what we do not know, never that the government has none", async () => {
+    const { db } = await seeded();
+    const p = (await governmentProfile(db, "4"))!;
+    const said = (id: string) => p.sections.find((s) => s.id === id)!.checked;
+    expect(said("drinking_water")).toMatch(/have not linked .* does not mean it has no water/);
+    expect(said("opioid_payments")).toBe(
+      "We hold no payment file for Arkansas, only for Minnesota, New York and Ohio. This government may have been paid.",
+    );
+    expect(noOpioidPayments("OH")).toMatch(/found no direct payment .* Ohio payment file we hold/);
   });
 
   it("says what was checked for a government with no website and no data", async () => {
@@ -515,7 +603,9 @@ describe("governmentProfile", () => {
     });
     expect(p.sections.find((s) => s.id === "building_permits")).toMatchObject({
       status: "none",
-      checked: "No record in the Census Building Permits Survey.",
+      checked: expect.stringMatching(
+        /^We found no permit office .* may issue permits here\.$/,
+      ) as string,
     });
   });
 });
@@ -574,7 +664,7 @@ describe("export", () => {
     const { db } = await seeded();
     const text = new TextDecoder().decode((await exportGovernment(db, "1"))!.zip);
     expect(text).toContain(
-      "status,checked,source,source_date\r\nno data,None recorded.,Opioid settlement payment tables,",
+      `status,checked,source,source_date\r\nno data,"${noOpioidPayments("AL")}",Opioid settlement payment tables,`,
     );
   });
 });
@@ -621,27 +711,6 @@ describe("buildZip", () => {
 });
 
 describe("field dictionary", () => {
-  /** Insert a row giving every NOT NULL column a plain default, then the given values. */
-  function fill(s: Sqlite, table: string, values: Record<string, unknown>) {
-    const cols = s.prepare(`PRAGMA table_info(${table})`).all() as {
-      name: string;
-      type: string;
-      notnull: number;
-      dflt_value: unknown;
-    }[];
-    const row: Record<string, unknown> = { ...values };
-    for (const c of cols) {
-      if (c.name in row || !c.notnull || c.dflt_value !== null) continue;
-      row[c.name] = /INT|REAL/i.test(c.type) ? 0 : "x";
-    }
-    const names = Object.keys(row);
-    run(
-      s,
-      `INSERT INTO ${table} (${names.join(",")}) VALUES (${names.map(() => "?").join(",")})`,
-      ...names.map((n) => row[n]),
-    );
-  }
-
   it("documents every column a filled section can emit, and nothing else", async () => {
     const { db, sqlite } = await seeded();
     run(
@@ -653,7 +722,12 @@ describe("field dictionary", () => {
       government_id: "1",
       function_code: "000",
     });
-    fill(sqlite, "src_census_bps", { snapshot_id: 20, government_id: "1", period: "2024" });
+    fill(sqlite, "src_census_bps", {
+      snapshot_id: 20,
+      government_id: "1",
+      period: "2024",
+      geo_level: "place",
+    });
     fill(sqlite, "src_epa_water_systems", { snapshot_id: 20, government_id: "1" });
     fill(sqlite, "src_opioid_payments", {
       snapshot_id: 20,

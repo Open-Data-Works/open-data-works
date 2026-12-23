@@ -369,7 +369,7 @@ describe("findFacts on the migrated schema", () => {
     // 9,000,000 thousand / 500,000 people = $18,000 per resident (Census thousands x 1000)
     expect(debt[0]?.value).toBe(18_000);
     // The year comes from the data, not from code: the latest file may be any survey year.
-    expect(debt[0]?.narration.join(" ")).toContain("fiscal year 2024");
+    expect(debt[0]?.narration.join(" ")).toContain("Census Bureau's 2024 ");
     expect(debt[0]?.narration.join(" ")).not.toContain("2022");
     expect(debt[0]?.bars_title).toContain("2024");
     expect(debt.map((f) => f.subject)).not.toContain("City of Tiny");
