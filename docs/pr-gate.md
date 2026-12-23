@@ -48,6 +48,22 @@ A line that must hold a flagged value on purpose (the name screen's own test nam
 role mailbox a test needs) carries `pr-gate: allow` in a comment. The marker is in the diff, so the
 reviewer sees every exception. It excuses a name or an email only: a secret or a Cloudflare id on that line still fails.
 
+## The topic pages' data
+
+`projects/gap-map/workers/site/src/data/topics.json` is generated JSON and cannot carry the marker,
+while its quotes name places and firms the screen takes for people ("Ann Arbor"). A flagged name in
+**that one file** passes only when (`scripts/pr-gate-topics.mjs`):
+
+- the file is byte for byte what `topic-pages.mjs` writes from `docs/research/trackers`
+  (`topic-pages.mjs --check`), so a hand edit gets no exception;
+- the topic and name are in `scripts/topic-names-reviewed.json`: a hash and what it is (place,
+  agency, company, statute, or ordinary words such as "Large Scale"). A person is never entered.
+
+An email, phone number or street address there fails as `contact` and has no exception. After
+reading each new name, add it with
+`node scripts/topic-names.mjs --add "<topic>|<name>|<kind>"`; without `--add` it prints the names
+not reviewed yet.
+
 ## Run it yourself
 
 ```

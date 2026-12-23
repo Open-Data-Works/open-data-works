@@ -32,7 +32,7 @@ changed is asked again.
 
 ## The hand check
 
-1. Finish every correction, then `$T sample --topic ... --seed <new seed>`: 60 shown rows, none
+1. Finish every correction and look for the known error causes in **all** rows first, then `$T sample --topic ... --seed <new seed>`: 60 shown rows, none
    checked before.
 2. Judge each against the stored record, blind: topic, kind, government, date, outcome, amounts,
    exact quote, link, private names. Read the action's running text too: "APPROVED" can be the vote
@@ -43,7 +43,11 @@ changed is asked again.
    to 1. All rounds stay in `checks.json`; report them all.
 5. Passed: leave the topic's rows alone. Any change voids the check, and `build` says so. A wrong
    row the check found waits for the next refresh; name it in the report.
-6. `$T probe` and `$T missed` estimate what the search did not find.
+6. A topic that needed more than two rounds passes only with a **confirming round**: correct the
+   known wrong rows one by one, record them and the next seed with `$T correct` **before** drawing,
+   then `sample` and `tally --confirms`. Both rounds together must reach 95% of 120. One draw only:
+   a miss goes back to the chief. Packets for the readers must carry the parent's consent-agenda vote.
+7. `$T probe` and `$T missed` estimate what the search did not find.
 
 ## Outcomes
 

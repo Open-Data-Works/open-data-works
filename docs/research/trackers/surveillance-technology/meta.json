@@ -4,7 +4,7 @@
   "title": "Police surveillance technology",
   "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers, cell-site simulators and the data platforms that join them, and local rules on surveillance technology. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
   "as_of": "2026-12-23",
-  "publishable": false,
+  "publishable": true,
   "searched": {
     "build_date": "2026-12-23",
     "files": {
@@ -119,7 +119,26 @@
     },
     "with_amount": 113
   },
-  "accuracy": null,
+  "accuracy": {
+    "data_sha256": "c6bf46ed098b84c0fbc10790055feb8acb741636b52586d1a3d89a156b4671f6",
+    "checked_at": "2026-12-23",
+    "seed": 612026123,
+    "n": 120,
+    "right": 117,
+    "ci_low": 92.9,
+    "ci_high": 99.1,
+    "private_names_found": 0,
+    "checks": [
+      "the topic and the kind of item",
+      "the government",
+      "the outcome and the amounts",
+      "the quote, word for word",
+      "the link to the record",
+      "no private person is named"
+    ],
+    "method": "We drew the rows at random and read each one against the official record we stored. The figure joins two rounds of 60 different rows (seeds 905513377 and 612026123). Before these, we ran five other rounds of 60: four did not pass. We fixed what each one found and started again on new rows, so they are not in this figure.",
+    "passed": true
+  },
   "missed": {
     "note": "We read 100 of 1,443 items that use nearby words and that our search did not pick: 1 belonged here. So we may miss up to about 78 items, and at least 3.",
     "checked_on": "2026-12-23",

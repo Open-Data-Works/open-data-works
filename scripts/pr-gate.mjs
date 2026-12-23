@@ -5,6 +5,7 @@
 //   cf_id       a 32-hex value (a real Cloudflare D1/KV/account id; placeholders are not hex)
 //   email       an address outside the allowlist (see ALLOWED_EMAIL below)
 //   name        a likely private individual's name in a test, fixture or data file
+//   contact     an email, phone number or street address in the generated topic file
 // What it checks and how to answer a finding: docs/pr-gate.md.
 //
 //   node scripts/pr-gate.mjs [--base origin/main] [--core projects/gap-map/core/dist/index.js]
@@ -13,9 +14,10 @@
 // copied into a CI log). A line carrying `pr-gate: allow` is skipped: a deliberate, reviewable
 // exception (for example a synthetic name in the name screen's own tests).
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { reviewedKeys, topicWaiver, TOPICS_FILE } from "./pr-gate-topics.mjs";
 
 export const ALLOW_MARKER = "pr-gate: allow";
 
@@ -121,9 +123,11 @@ export function addedLines(diff) {
 
 /**
  * Scans added lines. `screen(text)` is core's screenTitle (injected so tests need no build);
- * it returns {flagged}. Returns findings [{rule, file, line}], never the matched text.
+ * it returns {flagged, masked}. `topics` (pr-gate-topics.mjs) adds the generated topic file's two
+ * rules: `waives` excuses a reviewed name there, `contact` finds a contact detail, never excused.
+ * Returns findings [{rule, file, line}], never the matched text.
  */
-export function scanAdded(added, screen) {
+export function scanAdded(added, screen, topics = null) {
   const findings = [];
   for (const { file, line, text } of added) {
     if (SKIP_FILE.test(file)) continue;
@@ -133,10 +137,34 @@ export function scanAdded(added, screen) {
     if (SECRET_PATTERNS.some((re) => re.test(text))) hit("secret");
     if (hasCloudflareId(text)) hit("cf_id");
     if (!allowed && (text.match(EMAIL_RE) ?? []).some((a) => !isAllowedEmail(a))) hit("email");
-    if (!allowed && NAME_FILE.test(file) && nameCandidates(text).some((s) => screen(s).flagged))
-      hit("name");
+    if (topics && file === TOPICS_FILE && nameCandidates(text).some((s) => topics.contact(s)))
+      hit("contact");
+    if (!allowed && NAME_FILE.test(file)) {
+      const unexcused = nameCandidates(text).some((string) => {
+        const { flagged, masked } = screen(string);
+        return flagged && !topics?.waives({ file, line, string, masked });
+      });
+      if (unexcused) hit("name");
+    }
   }
   return findings;
+}
+
+/** The topic file's rules, when the diff touches it: read once, against the generator's own output. */
+function topicRules(added, contact) {
+  if (!added.some((l) => l.file === TOPICS_FILE)) return null;
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  let identical = true;
+  try {
+    execFileSync(process.execPath, [resolve(root, "projects/gap-map/scripts/topic-pages.mjs"), "--check"], { stdio: "ignore" }); // prettier-ignore
+    // What was compared is the working tree; the diff is of HEAD.
+    execFileSync("git", ["diff", "--quiet", "HEAD", "--", TOPICS_FILE, "docs/research/trackers"], { cwd: root }); // prettier-ignore
+  } catch {
+    identical = false;
+  }
+  const list = JSON.parse(readFileSync(resolve(root, "scripts/topic-names-reviewed.json"), "utf8"));
+  const content = readFileSync(resolve(root, TOPICS_FILE), "utf8");
+  return { contact, waives: topicWaiver({ content, identical, reviewed: reviewedKeys(list), contact }) }; // prettier-ignore
 }
 
 function main() {
@@ -153,7 +181,7 @@ function main() {
     );
     process.exit(2); // fail closed: an unrun name screen must not read as a pass
   }
-  return import(pathToFileURL(corePath).href).then(({ screenTitle }) => {
+  return import(pathToFileURL(corePath).href).then(({ screenTitle, contactDetail }) => {
     const diff = execFileSync(
       "git",
       ["diff", "-U0", "--no-color", "--no-ext-diff", base.includes("..") ? base : `${base}...HEAD`],
@@ -162,7 +190,9 @@ function main() {
         maxBuffer: 1 << 30,
       },
     );
-    const findings = scanAdded(addedLines(diff), (s) => screenTitle(s));
+    const added = addedLines(diff);
+    const contact = (s) => (/^https?:\S+$/.test(s) ? null : contactDetail(s));
+    const findings = scanAdded(added, (s) => screenTitle(s), topicRules(added, contact));
     for (const f of findings) process.stdout.write(`${f.rule}\t${f.file}:${f.line}\n`);
     process.stdout.write(
       `pr-gate: ${findings.length} finding(s). Meaning and fixes: docs/pr-gate.md\n`,
