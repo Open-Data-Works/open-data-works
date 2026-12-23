@@ -942,7 +942,15 @@ export function screenItemTitle(title: string, officials?: ReadonlySet<string>):
  */
 export function screenPublicText<T extends string | null>(text: T): T {
   if (text === null || SCREEN_MODE === "full") return text;
-  return (maskPrivate(text).titlePublic ?? text) as T;
+  return repoText(text);
+}
+
+/**
+ * Text bound for the public git repository, masked whatever SCREEN_MODE says: the site may print a
+ * government's own words with the names in them, but the repository holds no private person's name.
+ */
+export function repoText<T extends string | null>(text: T): T {
+  return (text === null ? null : (maskPrivate(text).titlePublic ?? text)) as T;
 }
 
 /** Words of a board's own name: "Jane Roe Public Library Board" is a board, not a person. */
@@ -953,6 +961,12 @@ const BODY_NAME_MAX_CHARS = 80;
 /** A meeting's title or body: as screenPublicText, but a board named after someone keeps its name. */
 export function screenMeetingName<T extends string | null>(text: T): T {
   if (text === null || SCREEN_MODE === "full") return text;
+  return repoMeetingName(text);
+}
+
+/** repoText for a meeting's title or body: a board named after someone keeps its name. */
+export function repoMeetingName<T extends string | null>(text: T): T {
+  if (text === null) return text;
   const r = screenTitle(text);
   // Only a bare name: "Hearing, Jane Roe, 12 Elm Street" has a tail the board's name has not.
   const board =

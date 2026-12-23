@@ -38,6 +38,7 @@ export async function seeded() {
     { id: "2", name: "City of Two", state: "TX", status: "found" },
     { id: "3", name: "City of Three", state: "TX" },
     { id: "4", name: "City of Four", state: "TX", status: "no_website" },
+    { id: "5", name: "City of Five", state: "TX", status: "found" }, // on a platform we do not read
   ]);
   sqlite.exec(`
     INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
@@ -47,15 +48,17 @@ export async function seeded() {
     INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict, verified_at)
       VALUES (11, '1', 'https://one.example/', 'manual', '2026-10-01', 'accepted', '2026-10-02'),
              (12, '1', 'https://old.example/', 'manual', '2026-09-01', 'rejected', '2026-10-02'),
-             (22, '2', 'https://two.example/', 'manual', '2026-10-01', 'accepted', '2026-10-02');
+             (22, '2', 'https://two.example/', 'manual', '2026-10-01', 'accepted', '2026-10-02'),
+             (55, '5', 'https://five.example/', 'manual', '2026-10-01', 'accepted', '2026-10-02');
     UPDATE government_websites SET candidate_id = CAST(government_id AS INTEGER) * 11,
       website_url = 'https://site.example/' || government_id WHERE status = 'found';
     INSERT INTO essential_locations (id, government_id, website_candidate_id, category, url,
-                                     host_kind, method, verdict, found_at, verified_at)
-      VALUES (101, '1', 11, 'meetings', 'https://one.example/m', 'vendor', 'vendor_link', 'confirmed', 'x', 'y'),
-             (102, '2', 22, 'meetings', 'https://two.example/m', 'vendor', 'vendor_link', 'confirmed', 'x', 'y'),
-             (103, '1', 11, 'meetings', 'https://no.example/m', 'vendor', 'vendor_link', 'rejected', 'x', 'y'),
-             (104, '1', 12, 'budget_finance', 'https://old.example/b', 'own_site', 'manual', 'confirmed', 'x', 'y');
+                                     host_kind, method, verdict, found_at, verified_at, found_on_url)
+      VALUES (101, '1', 11, 'meetings', 'https://one.example/m', 'vendor', 'vendor_link', 'confirmed', 'x', 'y', NULL),
+             (102, '2', 22, 'meetings', 'https://two.example/m', 'vendor', 'vendor_link', 'confirmed', 'x', 'y', NULL),
+             (103, '1', 11, 'meetings', 'https://no.example/m', 'vendor', 'vendor_link', 'rejected', 'x', 'y', NULL),
+             (104, '1', 12, 'budget_finance', 'https://old.example/b', 'own_site', 'manual', 'confirmed', 'x', 'y', NULL),
+             (105, '5', 55, 'meetings', 'https://five.civicweb.net/Portal/', 'other_site', 'strong_label', 'unreadable', 'x', 'y', 'https://five.example/');
     INSERT INTO government_essentials (government_id, category, website_candidate_id, status, location_id, updated_at)
       VALUES ('1', 'meetings', 11, 'found', 101, 'x'), ('1', 'budget_finance', 12, 'found', 104, 'x'),
              ('1', 'permits_licensing', 11, 'stale', NULL, 'x'), ('2', 'meetings', 22, 'found', NULL, 'x');

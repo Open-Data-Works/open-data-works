@@ -79,6 +79,7 @@ const TEXT_SITES: Record<string, Site> = {
     internal: "read for the export's gate; the place page drops both (public-site.test.ts)",
   },
   "core/src/meetings-page.ts#insertRows": { raw: { body: 1, title: 1 }, internal: LOADER },
+  "core/src/meetings-page.ts#storePageRows": { raw: { body: 1, title: 1 }, internal: LOADER },
   "core/src/meetings-page.ts#listPageExtractions": {
     raw: { body: 1, title: 1 },
     internal: "read for the export's gate; the file has no body or title column (tested below)",

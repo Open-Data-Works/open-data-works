@@ -732,6 +732,15 @@ document text; local-government copyright varies by state.
      `agenda-pdf-cancelled`, `officials-terms`, `check-harness`, `check-fetch`)
      or are run on their own (`meetings-rediscover`, `essentials-verify`, `agenda-name-screen`,
      `agenda-votes-attribution`).
+   - **Link checks beside a long run** (chief, 2026-12-23). A long link sweep fetches without the
+     marker and takes it only to post its answers (`--dry-run --out FILE`, then `--post FILE`). One
+     exception: while the AgendaCenter agenda load (the marker names `agenda-items-load.mjs`) holds it,
+     the answers may be posted without it: they only add `flow_runs` rows of their own flow, which
+     that load never reads or changes. Limits: small batches, one request at a time, a longer wait
+     after every 5xx, and nothing after 03:35 UTC. If the site or the load slows down, stop and wait
+     for the marker. Any other run that holds it is waited for: `meetings-load.mjs`, or a run that
+     starts the agenda load itself (`agenda-reread.mjs`, `meetings-discover.mjs`) and gives the
+     marker its own name.
 3. **Dry run first** (no admin key, nothing written but the run marker when there is a key): `--sources sources.tsv --out DIR` with lines
    `id<TAB>platform<TAB>tenant`; read `DIR/summary.json`. The same `--sources` file without
    `--out` loads exactly those sources live (re-load the few a fix touched; one loader at a time).
@@ -944,6 +953,13 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      carries it with `links_checked_on`. Every other withheld kind (link not confirmed, only a video, a
      scan) needs its own blind check at 95% before it gets a value. The weekly recheck covers
      `document_read` rows only: sweep a state again before its labelled links are 90 days old.
+   - **Read the pages again** (chief, 2026-12-23): every day, after the nightly export, `ADMIN_SECRET=proxy-injected
+node projects/gap-map/scripts/meetings-page-reread.mjs` (`--dry-run` says what is due). It sends up to
+     `REREAD_SEND_MAX` pages not read for `REREAD_CYCLE_DAYS` days back to verification, the governments whose latest
+     meeting is oldest first; the verify cron fetches them. Then it reads every copy newer than our last read and
+     checks the new meetings' links. A meeting still listed moves to the new copy and keeps its id
+     (`storePageRows`), so a re-read adds rows only for what changed. Rows from subpages are not covered:
+     those need `meetings-subpages.mjs` again. Rules: `core/src/meetings-reread.ts`.
    - **One step below a hub (2026-12-23):** 5,781 governments' own meetings pages in
      the 23 states read give no dated meeting; many only link to a page per year or per board.
      `node projects/gap-map/scripts/meetings-subpages.mjs --out DIR [--states PA,WI]

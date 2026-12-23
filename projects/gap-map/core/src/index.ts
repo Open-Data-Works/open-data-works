@@ -851,6 +851,21 @@ export {
 } from "./meetings-discover.js";
 export type { DiscoverChunk, DiscoverStage, DiscoverState } from "./meetings-discover.js";
 export {
+  MEETING_PLATFORM_REGISTRY,
+  MEETING_PLATFORM_STATUSES,
+  avoidedWordsIn,
+  meetingPlatform,
+  meetingPlatformDocs,
+  meetingPlatformOf,
+  placeMeetingPlatform,
+  platformPortal,
+} from "./meeting-platforms.js";
+export type {
+  MeetingPlatformEntry,
+  MeetingPlatformStanding,
+  PlacePlatform,
+} from "./meeting-platforms.js";
+export {
   MAX_REDISCOVERY_MEETING_PAGES,
   MAX_REDISCOVERY_QUEUE,
   MAX_STALE_REDISCOVERY_QUEUE,
@@ -2252,6 +2267,8 @@ export {
   officialNameKeys,
   publicTitleSql,
   screenItemTitle,
+  repoMeetingName,
+  repoText,
   screenMeetingName,
   screenPublicText,
   screenTitle,
@@ -2478,3 +2495,5 @@ export {
   officialTermState,
 } from "./officials-public.js";
 export type { OfficialTermState, StoredOfficial } from "./officials-public.js";
+export { REREAD_REASON, rereadWork } from "./meetings-reread.js";
+export type { RereadWork } from "./meetings-reread.js";

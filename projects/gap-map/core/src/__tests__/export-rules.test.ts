@@ -52,7 +52,7 @@ describe("a changed export rule changes its pack's rule version", () => {
   it("seeds both sides of the gates, so a gate change shows", async () => {
     const db = await seeded();
     const count = async (t: string) => (await exported(db, t)).rows.length;
-    expect(await count("governments")).toBe(4);
+    expect(await count("governments")).toBe(5);
     expect(await count("meetings")).toBe(9);
     expect(await count("meeting_pages")).toBe(2); // one read, one not opened
     expect(await count("agenda_items")).toBe(OUTCOMES.length * ACTIONS.length + 22);

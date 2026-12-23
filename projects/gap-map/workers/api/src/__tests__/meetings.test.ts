@@ -662,3 +662,13 @@ describe("GET /admin/meetings/undated-pages", () => {
       expect((await get(bad)).status).toBe(400);
   });
 });
+
+describe("GET /admin/meetings/reread", () => {
+  it("answers what is due, and needs the key", async () => {
+    const e = env();
+    const ok = await app.request("/admin/meetings/reread", { headers: AUTH }, e.env);
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ due: 0, send: [], read: [] });
+    expect((await app.request("/admin/meetings/reread", {}, e.env)).status).toBe(401);
+  });
+});
