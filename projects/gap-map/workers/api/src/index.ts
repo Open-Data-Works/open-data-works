@@ -66,9 +66,15 @@ export interface Env {
    * default) or any other value keeps them behind the admin key, so merging publishes nothing.
    */
   TRUST_PAGES?: string;
+  /**
+   * "On the agenda" on town pages (routes/public.ts): "public" opens it. Unset (the default) or any
+   * other value keeps the route 404 and the page without the section.
+   */
+  TOWN_AGENDA?: string;
   /** Rate Limiting bindings for the public routes (wrangler.toml [[ratelimits]]); optional so tests and a first deploy work without them. */
   SEARCH_LIMITER?: RateLimit;
   PROFILE_LIMITER?: RateLimit;
+  AGENDA_LIMITER?: RateLimit;
   EXPORT_LIMITER?: RateLimit;
   COVERAGE_LIMITER?: RateLimit;
   /** Rate limit for POST /v1/events (the site's analytics beacon). */

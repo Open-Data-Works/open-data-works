@@ -1,6 +1,7 @@
 // The public site: a search-first home and one page per government. Plain JavaScript, no build.
 // Everything from the API is written with textContent (never innerHTML), and links are only made
 // for http(s) addresses.
+import { AGENDA_TITLE, agendaBlock } from "./agenda.js";
 import { trackSearch, trackView } from "./analytics.js";
 import { api, el, renderChrome, clockText } from "./layout.js";
 import { numbersBlock, showHash } from "./numbers.js";
@@ -721,11 +722,19 @@ async function government(id) {
           "nav",
           { class: "jump", "aria-label": "Sections on this page" },
           el("a", { href: "#numbers" }, "The numbers"),
-          sections.map((s) => el("a", { href: `#${sectionAnchor(s)}` }, sectionTitle(s))),
+          sections.flatMap((s) => [
+            s.id === "meetings" && g.agenda ? el("a", { href: "#s-agenda" }, AGENDA_TITLE) : null,
+            el("a", { href: `#${sectionAnchor(s)}` }, sectionTitle(s)),
+          ]),
           el("a", { href: "#s-reports" }, "Reports"),
         ),
         numbersBlock(g),
-        ...sections.map((s) => sectionBlock(s, g)),
+        // "On the agenda" goes above Meetings, and only when the api says it is open (g.agenda).
+        ...sections.flatMap((s) =>
+          s.id === "meetings" && g.agenda
+            ? [agendaBlock(g), sectionBlock(s, g)]
+            : [sectionBlock(s, g)],
+        ),
         reportsBlock(g),
         el(
           "div",

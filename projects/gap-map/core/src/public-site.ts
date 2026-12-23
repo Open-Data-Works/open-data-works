@@ -438,6 +438,14 @@ const meetingGate = (s: string, d: string) => `${s}.status <> 'shared' AND ${d}.
     AND EXISTS (SELECT 1 FROM essential_locations el
                 WHERE el.id = ${s}.essential_location_id AND el.verdict = 'confirmed')`;
 
+/** Published meetings of government ?1: none cancelled, withdrawn or dated far ahead. */
+export const PUBLISHED_MEETINGS_FROM = `FROM meetings m
+  JOIN meeting_sources s ON s.id = m.meeting_source_id
+  LEFT JOIN meeting_details d ON d.meeting_id = m.id
+  WHERE m.government_id = ?1 AND m.cancelled = 0 AND ${meetingGate("s", "d")}
+    AND NOT ${quorumNoticeSql("m")}
+    AND m.meeting_date <= date('now', '+${MEETING_FUTURE_DAYS} days')`;
+
 /**
  * The kind of session a title names beyond its board: a board can hold a work session and its
  * regular meeting on one day, and AgendaCenter gives no time to tell them apart. Empty when the title
@@ -483,12 +491,7 @@ const listingRankSql = (m: string): string =>
  * per meeting (sameMeetingSql; the dedupe looks only at rows that would also be shown, so a
  * cancelled or withdrawn twin never hides the live meeting).
  */
-const MEETINGS_FROM = `FROM meetings m
-  JOIN meeting_sources s ON s.id = m.meeting_source_id
-  LEFT JOIN meeting_details d ON d.meeting_id = m.id
-  WHERE m.government_id = ?1 AND m.cancelled = 0 AND ${meetingGate("s", "d")}
-    AND NOT ${quorumNoticeSql("m")}
-    AND m.meeting_date <= date('now', '+${MEETING_FUTURE_DAYS} days')
+const MEETINGS_FROM = `${PUBLISHED_MEETINGS_FROM}
     AND NOT EXISTS (SELECT 1 FROM meetings m2
                 JOIN meeting_sources s2 ON s2.id = m2.meeting_source_id
                 LEFT JOIN meeting_details d2 ON d2.meeting_id = m2.id

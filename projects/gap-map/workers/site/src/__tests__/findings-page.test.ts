@@ -7,7 +7,7 @@ import { esc } from "../html.js";
 const env = () =>
   ({ API_SVC: { fetch: vi.fn() }, ASSETS: { fetch: vi.fn() }, EXPORTS: {} }) as unknown as Env;
 const get = (path: string, method = "GET") =>
-  worker.fetch(new Request(`https://site.test${path}`, { method }), env());
+  worker.fetch(new Request(`https://site.test${path}`, { method }), env(), {} as ExecutionContext);
 
 describe("/findings", () => {
   it("renders every registry entry with each part the brief names", async () => {

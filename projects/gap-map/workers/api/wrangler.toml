@@ -75,6 +75,9 @@ ADMIN_KEY_SHA256 = "34e12b931ea0e98485331feb17ad46915778c16d891cbdd1e7f7d8c645a3
 # need the admin key, and are 404 with no key listed. TRUST_PAGES = "public" opens them to everyone;
 # the principal decides when (ops-admin skill, "Trust pages").
 
+# "On the agenda" on town pages (routes/public.ts) stays closed while TOWN_AGENDA is unset: the route
+# is 404 and the page shows no section. TOWN_AGENDA = "public" opens it; the principal decides when.
+
 # Rate limits for the public routes (routes/public.ts, middleware/public-limit.ts). Counted per
 # Cloudflare location, approximately, keyed by client address; the period must be 10 or 60. Without
 # a binding the route falls back to an in-isolate limiter. Namespace ids only need to be unique
@@ -89,6 +92,14 @@ namespace_id = "7101"
 [[ratelimits]]
 name = "PROFILE_LIMITER"
 namespace_id = "7102"
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
+# GET /v1/governments/:id/agenda: its own count, since a town page asks for it beside the profile.
+[[ratelimits]]
+name = "AGENDA_LIMITER"
+namespace_id = "7109"
   [ratelimits.simple]
   limit = 60
   period = 60
