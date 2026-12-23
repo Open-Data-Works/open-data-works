@@ -21,6 +21,7 @@ import {
   type NightlyFingerprint,
 } from "../nightly-fingerprint.js";
 import { packZip } from "../nightly-pack.js";
+import { OUTCOME_READING_VERSION } from "../agenda-outcome.js";
 import { V1_DIRECTORY, V1_TABLES, v1ExportPage } from "../release-v1.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import { unzipSync } from "fflate";
@@ -62,6 +63,10 @@ describe("nightly packs and file names", () => {
   it("every pack has fingerprint sources", () => {
     for (const p of NIGHTLY_PACKS)
       expect(NIGHTLY_FINGERPRINT_SOURCES[p.id].length).toBeGreaterThan(0);
+  });
+  it("notices a new outcome-reading rule, which changes no row", () => {
+    const rule = NIGHTLY_FINGERPRINT_SOURCES.meetings.find((s) => s.key === "outcome_reading_rule");
+    expect(rule?.sql).toContain(`'${OUTCOME_READING_VERSION}' AS latest`);
   });
   it("accepts real dates only", () => {
     expect(isNightlyDate("2026-12-14")).toBe(true);

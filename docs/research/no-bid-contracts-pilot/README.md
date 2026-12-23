@@ -240,6 +240,7 @@ cost, no new research-archive topic. The live re-fetches were checks only; their
 - **Coverage:** only the 561 API-platform governments (of 38,736), skewed to larger places. After
   the backfill the window is Jan-Dec 2026 on both Legistar and CivicClerk. eScribe answers are HTML pages that
   `verify_snapshots.py` did not parse into items, so eScribe matters were not reported.
+- **An outcome is the motion's, not the item's.** A motion to deny that passes is `passed`, and `evidence.csv` has no `action` column, so open the record before citing an outcome ([check](../../audits/agenda-outcome-2026-12-23/README.md)).
 - **Outcome** is blank for 1,439 rows (agendas, not minutes); 1 row failed (`nb-0566`, Ocala), kept
   as recorded; `nb-3739` (Wausau committee) records a 1-4 vote with no outcome, kept as recorded. Amounts are as stated: caps, estimates, annual figures; not money paid.
 - Readers were language models following the rubric, one per batch; the 60-row hand check is the

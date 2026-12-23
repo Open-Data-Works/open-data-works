@@ -18,6 +18,8 @@ Public files operator. ALWAYS invoke this skill when changing or troubleshooting
 
 Add it to `V1_TABLES`/`V1_SQL_TABLES` (gate in `V1_SQL`), to a pack in `NIGHTLY_PACKS`, and its source tables to `NIGHTLY_FINGERPRINT_SOURCES` (a missing source means a change is never noticed). The tests check each of these. Regenerate `release/v1/DATA-DICTIONARY.md` with `node projects/gap-map/scripts/release-v1-docs.mjs`. Bump `NIGHTLY_SCHEMA_VERSION` when a column is renamed or removed.
 
+A column worked out at export (`compute` on the `V1Column`, such as `outcome_reading`) goes last in its table, and its rule's version goes into `NIGHTLY_FINGERPRINT_SOURCES`: no row changes when the rule does. Bump that version (`OUTCOME_READING_VERSION`) with any change to the rule. Merge such a change outside the export's run (04:45 UTC until it publishes): a run already collecting would mix rows with and without the column.
+
 ## Troubleshooting
 
 `GET /admin/export-nightly/status` with `run: null` and yesterday's `latest` after 06:45 UTC means no start got through: `POST …/run?start=1` prints why. "D1 DB is overloaded" at the start (2026-12-22) was the change check scanning every table back to back; `nightlyFingerprint` now rests between scans and retries. If it returns, the tables have outgrown the pacing.

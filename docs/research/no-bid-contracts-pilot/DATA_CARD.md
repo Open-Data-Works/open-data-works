@@ -68,6 +68,7 @@ These counts show where Open Data Works has loaded agendas, not where the activi
 - **Quote check against the record** (`quote_check`): exact 3750.
 - **Vendor, amount and basis each checked word for word** (`field_check`): vendor:exact amount:exact justification:exact 2248, vendor:exact justification:exact 657, justification:exact 338, vendor:exact amount:exact 264, amount:exact justification:exact 192, vendor:exact 29, blank 17, amount:exact 5.
 - **Outcome:** 1439 of 3750 rows have no outcome in the record yet.
+- **What `outcome` means:** the result of the recorded motion, not of the item. A motion to deny that passes is `passed`, so read the action in the record before citing one ([check](../../audits/agenda-outcome-2026-12-23/README.md)).
 - Every row links the official record (`evidence`) and the stored source it was checked against (sha256). How rows were classified, the hand checks, and what was set aside are in the README.
 
 ## Blind spots

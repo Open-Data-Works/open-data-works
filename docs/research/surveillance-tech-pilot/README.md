@@ -264,6 +264,7 @@ responses).
   clause: Toledo's termination request (R-435-26) failed passage four times while its emergency
   clause motion passed. `SUMMARY.md` states each ban or termination outcome by hand from the
   `action` column.
+- **An outcome is the motion's, not the item's.** 3 rows whose motion was to deny or reject the item are `passed`, and so are 12 that only put it off. Read `action` beside it ([check](../../audits/agenda-outcome-2026-12-23/README.md)).
 - **Votes as stored.** Named votes exist for 129 rows (67 first pass). Some CivicClerk tallies disagree with the
   recorded outcome (Poughkeepsie R-26-66: outcome passed, stored tally 4 yes, 5 no), probably
   because the vote belongs to another motion on the item. Use the outcome, check the vote in the

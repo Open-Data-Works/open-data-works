@@ -236,6 +236,7 @@ CivicClerk agendas have no outcome field, and some items are hearings or first r
 - **Code names hide recipients by design:** the York Co SC, Gaston Co NC and Fort Lauderdale rows
   name no company; this pilot did not try to unmask them.
 - **Closed sessions** show only that a deal was discussed, not what.
+- **An outcome is the motion's, not the item's.** Among the rows found again in the 2026-12-23 public file, `ti-0023` is `passed` on a motion to deny, `ti-0900` is `passed` beside an action that says it failed, and `ti-0354`, `ti-0857` were only put off. `evidence.csv` has no `action` column, so open the record before citing an outcome ([check](../../audits/agenda-outcome-2026-12-23/README.md)).
 - **Outcome is often blank** for CivicClerk (agendas, not minutes) and for first readings.
 - **Repeats:** a deal heard at several meetings appears once per item (e.g. York Co SC readings);
   counts are items, not distinct deals.

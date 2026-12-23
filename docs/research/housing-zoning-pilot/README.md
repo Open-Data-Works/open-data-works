@@ -269,6 +269,7 @@ with housing, from-district not stated). Other topics are filled only when the t
 - **Outcomes are as recorded.** Many items have no outcome yet, or come from a platform that does
   not record one. Each motion is its own row, so "passed" can mean a continuance or a first
   reading.
+- **An outcome is the motion's, not the item's.** 12 rows whose motion was to deny or reject the item are `passed`, and so are 21 that only put it off. Read `action` beside it ([check](../../audits/agenda-outcome-2026-12-23/README.md)).
 - **Votes as stored.** Named votes exist for 346 rows (first pass: 161). Some CivicClerk tallies belong to
   another motion on the item. Use the outcome, and check the vote in the minutes.
 - **Excluded on purpose:** single-property permits, variances and appeals; recreational camping;

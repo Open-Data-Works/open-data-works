@@ -282,6 +282,7 @@ use of AI; the closest are workplace rules on wearable AI devices (Winter Park, 
   conflict with their action text: Denver's Citibot amendment (2026-10-13, outcome failed, stored
   tally 3 yes, 9 no, action "adopted") and Dane Co's bid waiver (outcome failed, action
   "approved"). Check the minutes before citing either.
+- **An outcome is the motion's, not the item's.** 2 rows whose motion only put the item off are `passed`. Read `action` beside it ([check](../../audits/agenda-outcome-2026-12-23/README.md)).
 - **Texas training items.** Several Texas counties enrolled staff in AI training to meet Texas
   Government Code 2054.5191; these are state-mandated, not local initiatives.
 

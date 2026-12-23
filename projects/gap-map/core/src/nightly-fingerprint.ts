@@ -9,6 +9,7 @@
 // cannot happen for a gated row that was inserted, edited or withdrawn.
 
 import { isD1Overloaded } from "./d1-overload.js";
+import { OUTCOME_READING_VERSION } from "./agenda-outcome.js";
 
 /** Bumped when a published column is renamed or removed (adding one at the end is not a break). */
 export const NIGHTLY_SCHEMA_VERSION = "1";
@@ -131,6 +132,11 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     weekly(),
     src("agenda_item_votes", "agenda_item_votes", "updated_at"),
     src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
+    // The rule behind the computed `outcome_reading` column: no row changes when the rule does.
+    {
+      key: "outcome_reading_rule",
+      sql: `SELECT 0 AS n, '${OUTCOME_READING_VERSION}' AS latest`,
+    },
   ],
   finance: [
     src("src_census_finance", "src_census_finance WHERE government_id IS NOT NULL", null),
