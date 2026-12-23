@@ -779,7 +779,7 @@ describe(
         }
         res.setHeader("content-type", "text/html");
         res.end(
-          "<ul><li>Mayor Jane Doe</li><li>Stanley T. Grot</li><li>Planning: Pat Roe</li></ul>",
+          "<ul><li>Mayor Jane Doe</li><li>Stanley T. Grot</li><li>Planning: Pat Roe</li></ul>", // pr-gate: allow (an elected clerk, roster test)
         );
       });
       await new Promise<void>((r) => site.listen(0, "127.0.0.1", r));
@@ -823,7 +823,7 @@ describe(
         requests: number;
       };
       expect(out.rows.map((x) => [x.gid, x.failure ?? x.listed])).toEqual([
-        ["1", ["Jane Doe", "Stanley Grot"]],
+        ["1", ["Jane Doe", "Stanley Grot"]], // pr-gate: allow (an elected clerk, roster test)
         ["2", "robots"],
         ["3", "wall_403"],
         ["4", "redirect 301 -> /council-2"],
