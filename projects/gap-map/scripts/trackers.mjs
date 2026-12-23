@@ -38,8 +38,8 @@ import {
   publicText,
   wilson,
 } from "../core/dist/index.js";
-import { accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, oneLine, withoutTitle, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
-import { COMMON_LIMITS, stepBeyond } from "./lib/topic-candidates/steps.mjs";
+import { REASON_CODES, freeWords, accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, oneLine, withoutTitle, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { COMMON_LIMITS, advises, stepBeyond } from "./lib/topic-candidates/steps.mjs";
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
@@ -74,6 +74,7 @@ if (RULES.classify) {
   const classify = RULES.classify.bind(RULES);
   RULES.classify = (title) => (isResidentComment(title) ? null : classify(title));
   RULES.step_of = stepBeyond;
+  RULES.advises = advises;
   RULES.limits = [...RULES.limits, ...COMMON_LIMITS];
 }
 const topicOf = () => ({ ...RULES, ...chosen });
@@ -97,7 +98,11 @@ function writeJudgements(topic, judgements) {
 const candidatesOf = async (topic) => {
   // An item judged before stays a candidate, so a changed rule drops its row and does not hold it.
   const judged = topic.classify ? readJudgements(topic) : null;
-  if (judged) return readExport(dir, (i) => judged.has(Number(i.item_id)) || topic.classify(oneLine(i.title)) !== null); // prettier-ignore
+  if (judged) {
+    // Also a title a reader kept that the rules do not take, when a re-read gave it a new id.
+    const byHand = new Set([...judged.values()].filter((j) => j.by === "hand").map((j) => j.title_key)); // prettier-ignore
+    return readExport(dir, (i) => judged.has(Number(i.item_id)) || topic.classify(oneLine(i.title)) !== null || byHand.has(titleKey(i))); // prettier-ignore
+  }
   const search = compileSearch(topic.search);
   return readExport(dir, (i) => matchSearch(search, i) !== null);
 };
@@ -287,7 +292,11 @@ const dayOf = () => {
 };
 function writeChecks(topic, change) {
   const old = readJson(checksFile(topic), {});
-  writeFileSync(checksFile(topic), `${JSON.stringify({ ...old, ...change(old) }, null, 2)}\n`);
+  const next = change(old);
+  const free = freeWords(topic, next);
+  if (free.length)
+    fail(`${topic.id}: only these reasons may be written: ${REASON_CODES.join(", ")} (not so: ${[...new Set(free)].join(", ")})`); // prettier-ignore
+  writeFileSync(checksFile(topic), `${JSON.stringify({ ...old, ...next }, null, 2)}\n`);
 }
 
 const shaOfRows = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");

@@ -79,6 +79,7 @@ export default {
   categories: KINDS,
   detail_labels: { limit: "Amount is" },
   limits: [
+    "An item here is not proof that money was paid: for many, the record gives no result.",
     "Many titles do not say what a case was about, so police and jail cases are undercounted here.",
     'Many titles give no amount. An amount can be a limit ("not to exceed") rather than the sum paid, and insurance may have paid part of it.',
     "Settling a case is not admitting fault. A title holds the claim's name, not what a court found.",

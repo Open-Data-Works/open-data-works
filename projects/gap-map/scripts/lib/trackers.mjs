@@ -275,11 +275,13 @@ const HEARING_MOVED = /\b(set|schedule|call|open|close|conduct|hold)\b.{0,40}\bh
  * a hearing, files a report or extends the meeting: a step, not a decision. Null when one of them
  * decides. "Approve the plan and direct staff to sign it" is a decision.
  */
-export function onlyAStep(motions, title, action) {
+export function onlyAStep(motions, title, action, { ratifies = false } = {}) {
   if (!/^(approv|adopt)/i.test(oneLine(action))) return null; // "Passed" is of the matter itself
   const parts = oneLine(title).split("[name withheld]").map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
   const mine = (motions ?? []).filter((m) => m.passed && parts.every((x) => m.name.includes(x)));
   const kind = ({ text }) => {
+    // Filing the report and ratifying the purchase, in one motion, decides the purchase.
+    if (ratifies && /\bratif(y|ied|ication)\b/i.test(text)) return null;
     // Of the first step the text names: what stands before it, and for a hearing what comes after.
     const found = [
       ["a direction to staff", TO_STAFF],
@@ -740,11 +742,11 @@ export function dollarAmounts(text) {
  * the matter's amount. A figure with two points ("$78.952.80") is a typing error, not an amount.
  */
 export function wholeAmounts(quote, text) {
-  const read = (s) => dollarAmounts(s.replace(/\$\s?\d[\d,]*\.\d+\.[\d.]*/g, ""));
+  const read = (s) => dollarAmounts(s.replace(/\$\s?\d[\d,]*\.\d+\.\d[\d.]*/g, ""));
   const shown = read(quote);
-  return read(text).length > shown.length || shown.length < dollarAmounts(quote).length
-    ? []
-    : shown;
+  // By value: "$2.5" cut from "$2.5 million" is another amount, not the same one.
+  const whole = read(text).every((v) => shown.includes(v)) && shown.every((v) => read(text).includes(v)); // prettier-ignore
+  return whole && shown.length === dollarAmounts(quote).length ? shown : [];
 }
 
 /**
@@ -836,6 +838,33 @@ const TITLE_KEYS = ["title_item_id", "title_sha256"];
 const rowKeys = (topic) =>
   topic.titles === TITLES_PUBLISHED_ONLY ? [...ROW_KEYS, ...TITLE_KEYS] : ROW_KEYS;
 
+/**
+ * The words a published_only row may give for what happened. The record's own can name a claimant
+ * ("motion to approve the settlement with ..."), so any other word gives way to a plain sentence.
+ */
+const PLAIN = new Set("a action additional advises agenda amended an and approval approve approved as at be bill body by call committee consent council decision denial denied deny direction discussed discussion enacted failed final first for from hearing if introduction is it item items its made meeting motion motions no not of off on or other ordinance passage passed passes planning postponed presented reading recommendation recommended record recorded recommends referred report required resolution result results roll s second sent session settlement staff step submitted substitute tabled taken that the this to unanimous unanimously unanimous vote was were with withdrawn work adopt adopted adoption authority authorize authorized accept accepted emergency acted follows continued carried received different had day does say next".split(" ")); // prettier-ignore
+const isPlain = (s) => (s.toLowerCase().match(/[^\W\d_]+/gu) ?? []).every((w) => PLAIN.has(w)) && /^[\x20-\x7e]*$/.test(s); // prettier-ignore
+export function plainOutcome({ outcome, outcome_text: said }) {
+  if (said === null || isPlain(said)) return said;
+  const note = /\(([^()]*)\)$/.exec(said)?.[0] ?? "";
+  const plain = { passed: "recorded as passed", failed: "recorded as failed" }[outcome] ?? "recorded without a clear result"; // prettier-ignore
+  return note && isPlain(note) ? `${plain} ${note}` : plain;
+}
+
+/** What may stand as a reason in a published_only topic's files: a fixed code, never free words. */
+export const REASON_CODES = ["wrong_outcome", "only_a_step", "wrong_amount", "wrong_kind", "wrong_date", "wrong_place", "wrong_title", "off_topic", "money_received", "not_a_settlement", "duplicate", "unclear", "private_name"]; // prettier-ignore
+/** The free words in what goes into a published_only topic's checks.json. */
+export function freeWords(topic, value, key = "") {
+  if (topic.titles !== TITLES_PUBLISHED_ONLY || key === "was" || key === "now") return [];
+  if (typeof value === "string") {
+    const code = value.replace(/^(counted wrong later: )+/, "");
+    const known = REASON_CODES.includes(code) || /^[0-9a-f]{64}$|^\d{4}-\d\d-\d\d$|^[a-z]+-\d+$|^(added|taken out)$/.test(code); // prettier-ignore
+    return known ? [] : [key || "a value"];
+  }
+  if (value === null || typeof value !== "object") return [];
+  return Object.entries(value).flatMap(([k, v]) => freeWords(topic, v, Array.isArray(value) ? key : k)); // prettier-ignore
+}
+
 /** A published_only topic's row without the record's words, as rows.json holds it. */
 export const withoutTitle = (topic, row) =>
   topic.titles === TITLES_PUBLISHED_ONLY ? { ...row, quote: null } : row;
@@ -862,6 +891,7 @@ export function rowProblems(row, topic) {
   if (row.status === "shown") {
     need(row.evidence !== "partial", "a partial row is shown");
     if (topic.titles === TITLES_PUBLISHED_ONLY) {
+      need(row.outcome_text === plainOutcome(row), "the record's own words in outcome_text");
       need(row.quote === null, "a quote in a topic whose titles stay out of git");
       need(Number.isInteger(row.title_item_id), "title_item_id");
       need(/^[0-9a-f]{64}$/.test(row.title_sha256 ?? ""), "title_sha256");
@@ -980,6 +1010,8 @@ export function judgementProblems(j, topic) {
   if (j.decision === "keep" && !(j.category in topic.categories)) p.push(`category ${j.category}`);
   if (j.decision !== "keep" && j.category) p.push("a category on a row that is not kept");
   if (!["hand", "rule", "same_title", "pilot"].includes(j.by)) p.push(`by ${j.by}`);
+  if (topic.titles === TITLES_PUBLISHED_ONLY && ["hand", "same_title"].includes(j.by) && j.reason && !REASON_CODES.includes(j.reason))
+    p.push(`the reason must be one of ${REASON_CODES.join(", ")}`); // prettier-ignore
   return p;
 }
 
@@ -1384,8 +1416,8 @@ export function focusQuote(s, patterns = [], max = QUOTE_MAX, { wholeNot = false
     if (b < t.length) b = t.lastIndexOf(" ", b);
     if (wholeNot) {
       // "not to exceed" is never parted from its "not", at either end.
-      a -= /(\b(not|no|without) )+$/i.exec(t.slice(0, a))?.[0].length ?? 0;
-      if (b < t.length) b -= /( (not|no|without))+$/i.exec(t.slice(a, b))?.[0].length ?? 0;
+      a -= /(\b(not|no|without) (to )?)+$/i.exec(t.slice(0, a))?.[0].length ?? 0;
+      if (b < t.length) b -= /( (not|no|without)( to)?)+$/i.exec(t.slice(a, b))?.[0].length ?? 0;
     }
     for (const m of t.matchAll(/\[name withheld\]/g)) {
       const end = m.index + m[0].length;
@@ -1534,7 +1566,7 @@ export function buildRows(topic, options) {
     const step =
       marked === "passed" && !mixed
         ? (stepOfItem({ title: said, body: m.meeting.body, section: under }) ??
-          onlyAStep(s?.motions, m.title, m.action) ??
+          onlyAStep(s?.motions, m.title, m.action, { ratifies: Boolean(topic.classify) }) ??
           topic.step_of?.({
             title: m.title,
             body: m.meeting.body,
@@ -1544,18 +1576,22 @@ export function buildRows(topic, options) {
           }) ?? // prettier-ignore
           null)
         : null;
+    // An advising body that turns a matter down does not end it either.
+    const advises =
+      marked === "failed" && !mixed ? (topic.advises?.(m.meeting.body) ?? null) : null;
     const bare = marked === null && /^(approv(e|al)|adopt(ion)?)$/i.test(action);
     // "Denied" with a failed vote: the motion to deny failed, unless the record says that the motion
     // was to approve.
     const denial = mixed ? null : deniedByFailedVote(s?.motions, m.title, m.action);
     const outcome =
-      mixed || denial || firstReading || step || (bare && m.tally) || (marked === "passed" && s && markDisputed(m, s.text)) // prettier-ignore
+      mixed || denial || firstReading || step || advises || (bare && m.tally) || (marked === "passed" && s && markDisputed(m, s.text)) // prettier-ignore
         ? "other"
         : marked;
     // The page shows the wording of an open outcome alone: it must not say "tabled" of a vote to
     // table that failed.
     const disputed = marked === "passed" && s !== null && markDisputed(m, s.text);
-    const lost = !mixed && action && ((outcome === "other" && m.outcome === "failed") || disputed);
+    const lost =
+      !mixed && !advises && action && ((outcome === "other" && m.outcome === "failed") || disputed);
     // "Adopt" without a result is only what was to be moved: it reads like a decision.
     const unvoted = bare && !m.tally;
     const secondReading = outcome === "passed" && SECOND_READING.test(said) && !LAST_READING.test(said) && !/reading/i.test(quote + action); // prettier-ignore
@@ -1567,8 +1603,8 @@ export function buildRows(topic, options) {
           ? ""
           : firstReading
             ? " (first reading)"
-            : step
-              ? step
+            : step || advises
+              ? step || advises
               : secondReading
                 ? " (second reading)"
                 : "";
@@ -1615,6 +1651,7 @@ export function buildRows(topic, options) {
       hold_reason: found ? null : s ? "quote_not_in_stored_copy" : "stored_copy_not_read",
       added_on: olds[0]?.added_on ?? asOf,
     };
+    if (topic.titles === TITLES_PUBLISHED_ONLY) row.outcome_text = plainOutcome(row);
     const out = found ? row : holdRow(row, row.hold_reason);
     rows.push(out);
     if (!out.id) fresh.push(out);
@@ -1631,6 +1668,8 @@ export function buildRows(topic, options) {
   const readByHand = (r) => {
     const { on, detail, hold, quote_read_in, ...read } = topic.read_outcomes?.[r.id] ?? {};
     if (!on && r.item_ids.length) throw new Error(`${r.id}: say "on", the meeting that was read`);
+    if (topic.titles === TITLES_PUBLISHED_ONLY && (read.quote || detail))
+      throw new Error(`${r.id}: topics.json may not hold this topic's words`);
     if (r.status !== "shown") return r;
     // A hold stays until a person lifts it, also when the matter comes back.
     if (hold) return holdRow(r, hold);

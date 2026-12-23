@@ -58,7 +58,12 @@ export default {
     "A vote on a road use or easement agreement is not approval of the project itself.",
   ],
   near: /\b(substation|renewable|megawatt|\bMW\b|energy (facilit|project|system)|utility[- ]scale|generation facilit)/i,
-  classify(title) {
+  classify(name) {
+    // Battery storage is "BESS"; "Bess" is a name, unless a project follows it.
+    const title = name.replace(
+      /\bBess\b(?! ([Ss]pecial|[Pp]roject|[Ss]torage|[Ff]acility|[Ee]nergy|[Ss]ystem|[Ss]ite|LLC))/g,
+      "",
+    );
     // What a rule says it does not cover is not what it is about.
     const covers = title.replace(/[^.]*\bdoes not include\b[^.]*/gi, " ");
     const found = TECH.filter(([, re]) => re.test(covers));

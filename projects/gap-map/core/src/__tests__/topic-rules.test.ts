@@ -11,7 +11,7 @@ const LIB = resolve(__dirname, "../../../scripts/lib");
 const HOME = resolve(__dirname, "../../../../../docs/research/trackers");
 const lib = async (name: string): Promise<any> => import(pathToFileURL(join(LIB, name)).href);
 const t = await lib("trackers.mjs");
-const { stepBeyond, COMMON_LIMITS } = await lib("topic-candidates/steps.mjs");
+const { advises, stepBeyond, COMMON_LIMITS } = await lib("topic-candidates/steps.mjs");
 const config = JSON.parse(readFileSync(join(HOME, "topics.json"), "utf8"));
 const TOPICS = new Map<string, any>();
 for (const x of config.topics.filter((y: any) => y.rules))
@@ -31,8 +31,8 @@ const item = (over: Record<string, unknown> = {}) => ({
   meeting: { meeting_date: "2026-05-01", body: "City Council", detail_url: "https://example.gov/1" }, // prettier-ignore
   ...over,
 });
-const ai = () => ({ ...TOPICS.get("government-ai"), step_of: stepBeyond });
-const settlements = () => ({ ...TOPICS.get("settlements"), step_of: stepBeyond });
+const ai = () => ({ ...TOPICS.get("government-ai"), step_of: stepBeyond, advises });
+const settlements = () => ({ ...TOPICS.get("settlements"), step_of: stepBeyond, advises });
 function build(topic: any, kept: any[]) {
   const { settled } = t.planJudgements(topic, kept, new Map());
   const text = t.answerText(JSON.stringify(kept.map((i) => ({ EventItemTitle: i.title }))));
@@ -112,6 +112,11 @@ describe("what each topic takes", () => {
     expect(kind(id, title)).toBe(want);
   });
 
+  it("knows a person's or company's name from battery storage", () => {
+    expect(kind("energy-siting", "Special use permit for the Bess Hunt Club tower")).toBeNull();
+    expect(kind("energy-siting", "Parkwood Bess Special Use Permit")).not.toBeNull();
+  });
+
   it("gives each topic what its page needs", () => {
     expect(TOPICS.size).toBe(6);
     for (const x of TOPICS.values()) {
@@ -146,6 +151,13 @@ describe("a vote that is only a step", () => {
     ["Presentation and possible action on a sole source purchase"],
     ["Contract with Example Labs for software"],
     ["Ordinance waiving competitive bidding for a roof"],
+    [
+      "An ordinance to authorize the Public Safety Director to waive competitive bidding for training",
+    ],
+    ["Discussion and Possible Actions on a policy on immigration enforcement"],
+    ["Discussion and action to direct the City Manager to prevent a detention facility"],
+    ["Text amendment on lot coverage in the zoning code, adoption hearing"],
+    ["Consideration to Adopt Ordinance No. 2026-02 on multi-unit housing"],
   ])("%s is a decision", (title) => {
     expect(step(title)).toBeNull();
   });
@@ -156,6 +168,26 @@ describe("a vote that is only a step", () => {
     expect(step(title, { action: "Pulled from the consent agenda" })).toMatch(/consent/);
     expect(step(title, { action: "Approved for second reading" })).toMatch(/next reading/);
     expect(step(title, { action: "Approve the amendment" })).toMatch(/amendment/);
+  });
+  it("tells a reading, a joint meeting and an appeal from a decision", () => {
+    expect(step("Ordinance on housing", { action: "Approve Readings" })).toMatch(/not the adoption/); // prettier-ignore
+    expect(step("Ordinance on housing", { action: "adopted and numbered" })).toBeNull();
+    expect(step("Joint meeting on the code update")).toMatch(/discussion/);
+    expect(step("Appeal of the Planning Commission's denial of a solar project")).toMatch(/appeal ended/); // prettier-ignore
+    expect(step("REPORT - annual review report on the general plan and the zoning ordinance")).toMatch(/report/); // prettier-ignore
+    expect(step("Consider an update to the housing policy.", { action: "Adopted" })).toBeNull();
+  });
+  it("does not take an advising body's denial for the end of the matter", () => {
+    const meeting = { ...item().meeting, body: "Planning Commission" };
+    const denied = { action: "deny", outcome: "failed" };
+    expect(build(ai(), [item(denied)])[0].outcome).toBe("failed");
+    expect(build(ai(), [item({ ...denied, meeting })])[0]).toMatchObject({ outcome: "other", outcome_text: "deny (a planning body's vote)" }); // prettier-ignore
+  });
+  it("counts ratifying a purchase as deciding it, for these topics", () => {
+    const name = "ratify the sole source purchase of a pump";
+    const motions = [{ passed: true, name, text: "to note and file the report and to ratify the purchase" }]; // prettier-ignore
+    expect(t.onlyAStep(motions, name, "Adopted")).not.toBeNull();
+    expect(t.onlyAStep(motions, name, "Adopted", { ratifies: true })).toBeNull();
   });
   it("knows where an ordinance takes three readings", () => {
     const title = "Ordinance on short-term rentals, second reading";
@@ -203,6 +235,9 @@ describe("quotes and amounts of a topic with a rules module", () => {
     expect(t.wholeAmounts("a pump for $78,952.80", "a pump for $78,952.80")).toEqual([78952.8]);
     expect(t.wholeAmounts("a pump for $78.952.80", "a pump for $78.952.80")).toEqual([]);
     expect(t.wholeAmounts("a fee of $5,000", "a fee of $5,000 and work for $152,000")).toEqual([]);
+    expect(t.wholeAmounts("a pump for $12,984.", "a pump for $12,984.")).toEqual([12984]);
+    expect(t.wholeAmounts("a fee of $5,000", "a fee of $5,000 and tax of $900.")).toEqual([]);
+    expect(t.wholeAmounts("a bond of $2.5 ...", "a bond of $2.5 million")).toEqual([]);
   });
   it("never cuts off the word not", () => {
     for (let n = 0; n < 60; n++) {
@@ -233,6 +268,28 @@ describe("a topic whose titles stay out of git", () => {
     expect(text).not.toContain("Example Foods");
     expect(text).toContain(t.titleHash(title));
     expect(() => t.rowsFile(topic, "2026-12-23", [full], 1)).toThrow(/a quote in a topic/);
+  });
+  it("gives no words of the motion, which can name the claimant", () => {
+    const action = "Motion to approve the settlement with Example Foods LLC for $900";
+    const topic = settlements();
+    const [row] = build(topic, [item({ title, action })]);
+    expect(row).toMatchObject({ outcome: "passed", outcome_text: "recorded as passed" });
+    const free = { ...t.withoutTitle(topic, row), outcome_text: action };
+    expect(t.rowProblems(free, topic)).toContain("the record's own words in outcome_text");
+    expect(t.plainOutcome({ outcome: "other", outcome_text: "Example Foods (a discussion)" })).toBe("recorded without a clear result (a discussion)"); // prettier-ignore
+    expect(t.plainOutcome({ outcome: "passed", outcome_text: "Approved; vote 6 to 0" })).toBe("Approved; vote 6 to 0"); // prettier-ignore
+  });
+  it("takes fixed reason codes only, in the check and in the calls by hand", () => {
+    const topic = settlements();
+    const checks = (why: string) => ({ accuracy: { checked_at: "2026-12-24", seed: 1, wrong: { "se-0001": why } } }); // prettier-ignore
+    expect(t.freeWords(topic, checks("wrong_amount"))).toEqual([]);
+    expect(t.freeWords(topic, checks("counted wrong later: wrong_kind"))).toEqual([]);
+    expect(t.freeWords(topic, checks("the payee is Example Foods LLC"))).toEqual(["se-0001"]);
+    expect(t.freeWords(topic, { corrected: { rows: [{ row: "se-0001", why: "Example Foods" }] } })).toEqual(["why"]); // prettier-ignore
+    expect(t.freeWords(ai(), checks("any words"))).toEqual([]);
+    const j = { decision: "drop", category: "", by: "hand" };
+    expect(t.judgementProblems({ ...j, reason: "off_topic" }, topic)).toEqual([]);
+    expect(t.judgementProblems({ ...j, reason: "Example Foods" }, topic)).toHaveLength(1);
   });
   it("leaves the other topics' rows as they are", () => {
     const [row] = build(ai(), [item()]);

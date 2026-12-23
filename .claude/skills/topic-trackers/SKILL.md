@@ -34,6 +34,8 @@ An entry in `topics.json` with `rules` takes its title, kinds, limits and page t
 - `"titles": "published_only"` (settlements): the titles name private people and the name screen misses
   about a third of them, so `rows.json` holds `title_item_id` and `title_sha256`, never the words. The
   page fills in the published title when its hash matches. The readers use `$D/<topic>/rows.full.json`.
+  Reasons (verdicts, corrections, hand calls) are the fixed `REASON_CODES`, and an outcome worded with
+  anything but plain voting words is replaced: free words can name a claimant, so the script refuses them.
   Give the other topics' quotes a read for private names before each commit.
 - `"awaiting_data": true`: no rows are committed yet; remove it with the first `rows.json`.
 
