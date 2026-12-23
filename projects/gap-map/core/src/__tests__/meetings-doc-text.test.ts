@@ -12,6 +12,7 @@ import {
   MEETING_DOCUMENTS_BUDGET_BYTES,
   MEETING_DOCUMENT_SOURCE,
   classifyDocText,
+  documentsByGovernment,
   latestDocTexts,
   meetingDocumentFilename,
   parseDocTexts,
@@ -909,5 +910,42 @@ describe("classifyDocText other_kind: minutes linked as the agenda (Cressona PA,
       "CRESSONA BOROUGH COUNCIL BUSINESS MEETING OCTOBER 7, 2025 1. Call to Order 2. Roll " +
       "Call - Present: 3. Approval of Minutes";
     expect(classifyDocText(r, cressona, text, "agenda")).toEqual({ verdict: "fits" });
+  });
+});
+
+describe("documentsByGovernment", () => {
+  const row = (governmentId: string, meetingDate: string, urls: string[], opened = false) => ({
+    governmentId,
+    meetingDate,
+    urls,
+    opened,
+  });
+  const plan = (rows: ReturnType<typeof row>[], n = 2) =>
+    Object.fromEntries(documentsByGovernment(rows, n, "2026-12-23"));
+
+  it("leaves out a government with any document opened before, readable or not", () => {
+    expect(
+      plan([row("1", "2026-10-01", ["a.pdf"], true), row("1", "2026-11-01", ["b.pdf"])]),
+    ).toEqual({});
+  });
+
+  it("takes PDFs first, then the newest meetings held, one document a meeting", () => {
+    expect(
+      plan([
+        row("2", "2027-01-05", ["future.pdf"]),
+        row("2", "2026-12-01", ["page", "dec-minutes.pdf?v=2"]),
+        row("2", "2026-12-01", ["dec-other.pdf"]),
+        row("2", "2026-12-10", ["newest-page"]),
+        row("2", "2026-11-01", ["nov.pdf"]),
+        row("1", "2026-11-01", ["page-only"]),
+        row("3", "2026-11-01", []),
+      ]),
+    ).toEqual({ "1": ["page-only"], "2": ["dec-minutes.pdf?v=2", "nov.pdf"] });
+  });
+
+  it("never plans one file twice, nor more than asked", () => {
+    const same = [row("1", "2026-11-01", ["a.pdf"]), row("1", "2026-10-01", ["a.pdf"])];
+    expect(plan(same)).toEqual({ "1": ["a.pdf"] });
+    expect(plan([...same, row("1", "2026-09-01", ["c.pdf"])], 1)).toEqual({ "1": ["a.pdf"] });
   });
 });

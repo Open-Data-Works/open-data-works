@@ -24,6 +24,8 @@ import {
   meetingsIndexStatus,
   parseMeetingComplete,
   extractStateMeetingPages,
+  MAX_EXTRACTION_LINK_IDS,
+  extractionLinks,
   listPageExtractions,
   parseLinkChecks,
   parseMeetingChecks,
@@ -285,6 +287,16 @@ meetings.get("/extractions", async (c) => {
     return c.json({ items: await withPublishDecisions(c.env.GAPMAP_DB, items) });
   }
   return c.json({ items });
+});
+
+// GET /admin/meetings/extraction-links?ids=1,2,3 — read-only: every link of these extraction rows
+// with its latest check's time,
+// ≤ MAX_EXTRACTION_LINK_IDS ids, by primary key (scripts/meetings-link-recheck.mjs).
+meetings.get("/extraction-links", async (c) => {
+  const ids = (c.req.query("ids") ?? "").split(",");
+  if (ids.length > MAX_EXTRACTION_LINK_IDS || !ids.every((id) => /^[1-9]\d{0,9}$/.test(id)))
+    return c.json({ error: `ids must be 1 to ${MAX_EXTRACTION_LINK_IDS} row ids` }, 400);
+  return c.json({ items: await extractionLinks(c.env.GAPMAP_DB, ids.map(Number)) });
 });
 
 // POST /admin/meetings/link-checks {checks: [{url, status, reason, http_status?, final_url?,
