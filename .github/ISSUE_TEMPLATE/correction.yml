@@ -9,7 +9,7 @@ body:
         Thank you. A correction does not change the data directly: we record the URL you give
         as a candidate, check it like any other source, and the result lands in the next
         release. Please do not include personal contact details (emails, phone numbers) of
-        officials or staff; we only publish organization websites and page addresses.
+        officials or staff; we never publish those.
   - type: input
     id: government
     attributes:

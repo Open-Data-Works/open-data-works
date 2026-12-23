@@ -628,6 +628,8 @@ export {
   V1_MEETING_PAGES,
   V1_AGENDA_ITEMS,
   V1_VOTES,
+  V1_OFFICIALS,
+  V1_OFFICIAL_TERMS,
   V1_SQL_TABLES,
   V1_TABLES,
   V1_DIRECTORY,
@@ -981,6 +983,21 @@ export {
   recordDocTexts,
   storeMeetingDocument,
 } from "./meetings-doc-text.js";
+export {
+  MAX_PACKET_MINUTES_PAGE,
+  PACKET_MINUTES_FLOW,
+  PACKET_MINUTES_RETRY_DAYS,
+  PACKET_MINUTES_STATUSES,
+  PacketMinutesError,
+  listPacketMinutesRead,
+  parsePacketMinutes,
+  recordPacketMinutes,
+} from "./packet-minutes.js";
+export {
+  PACKET_MINUTES_CHECK,
+  PACKET_MINUTES_KIND,
+  packetMinutesLabel,
+} from "./packet-minutes-kind.js";
 export { docSaysCancelled } from "./doc-cancelled.js";
 export type {
   DocTextGovernment,
@@ -2312,6 +2329,13 @@ export {
   asParsedRow,
   benchmarkOf,
   checkSampleProblems,
+  DEFAULT_CONTROLS,
+  checkedIdFieldOf,
+  packetMinutesPacket,
+  packetPagesOf,
+  tallyControls,
+  triagePacketMinutes,
+  withControls,
   checkedIdOf,
   checkedIds,
   checkSampleSql,
@@ -2432,3 +2456,10 @@ export type {
   TopicsBuild,
   TopicsFile,
 } from "./topics.js";
+export {
+  OFFICIAL_SOURCE_LABELS,
+  OFFICIAL_TERM_STATES,
+  officialRows,
+  officialTermState,
+} from "./officials-public.js";
+export type { OfficialTermState, StoredOfficial } from "./officials-public.js";

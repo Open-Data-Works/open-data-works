@@ -262,8 +262,9 @@ except the row that marks a long run as still on.
 
 Finding where a government publishes its information, measuring civic transparency, journalism
 and research. Not for emergency use or legal service of notices. Most records are
-organization websites and page locations; the votes file names the elected officials who cast
-recorded votes. Agenda items and meeting names are exactly as the government published them, so some
+organization websites and page locations; the officials files name people in
+public office with their office and term, and the votes file names the members who cast recorded
+votes, as the government published them. Agenda items and meeting names are exactly as the government published them, so some
 name private people. A name is removed on request ([`CONTENT-POLICY.md`](CONTENT-POLICY.md)).
 
 ## License

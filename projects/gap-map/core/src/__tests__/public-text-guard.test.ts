@@ -25,6 +25,7 @@ type Site = { raw: RawUses; internal: string };
 const LOADER = "loader: writes or compares stored rows, prints none";
 const SCREEN = "the screen itself: its input, or a rule used inside a WHERE or CASE";
 const COUNTS = "prints counts or a fixed search term, never the text";
+const OFFICE = "official_terms.body: the board as an office record names it, not agenda text";
 const WHERE = "a filter or join condition, never selected";
 const MATCH = "search terms are matched on it; what is shown comes from publicTextSql";
 
@@ -55,7 +56,7 @@ const TEXT_SITES: Record<string, Site> = {
     internal: LOADER,
   },
   "core/src/check-harness.ts#checkSampleSql": {
-    raw: { body: 3, outcome_raw: 1, section: 1, title: 2 },
+    raw: { body: 4, outcome_raw: 1, section: 1, title: 2 },
     internal: "hand-check sheets from an /admin route; sheets stay out of git",
   },
   "core/src/data-wonder.ts#agendaTermCtes": { raw: { title: 3 }, internal: COUNTS },
@@ -91,7 +92,13 @@ const TEXT_SITES: Record<string, Site> = {
     raw: { body: 1 },
     internal: "matches an official's board; /admin only",
   },
+  "core/src/packet-minutes.ts#recordPacketMinutes": {
+    raw: { body: 1, label: 1 },
+    internal: "compares two meetings' boards; writes our own fixed label",
+  },
   "core/src/public-site.ts#MEETINGS_FROM": { raw: { body: 2, title: 2 }, internal: WHERE },
+  "core/src/officials-public.ts#GOVERNMENT_OFFICIALS_SQL": { raw: { body: 1 }, internal: OFFICE },
+  "core/src/release-v1.ts#V1_SQL": { raw: { body: 1 }, internal: OFFICE },
   "core/src/release-v1.ts#V1_MEETINGS": {
     raw: { body: 1, title: 1 },
     internal: "the column list; the rows come from V1_SQL",

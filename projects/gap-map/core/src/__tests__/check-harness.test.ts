@@ -6,6 +6,9 @@ import {
   SEED_KEYS,
   SHADOW_RULES,
   TRIAGE_RULES,
+  tallyControls,
+  triagePacketMinutes,
+  type PacketRead,
   asParsedRow,
   benchmarkOf,
   checkSampleProblems,
@@ -835,5 +838,36 @@ describe("readers and tally", () => {
       readerB: [{ n: 3, verdict: "uncertain", kind: "placeholder" }],
     });
     expect(v[0]).toMatchObject({ verdict: "wrong", kind: "placeholder", decided_by: "readers" });
+  });
+});
+
+describe("packet_minutes triage", () => {
+  const row = { row_id: 1, url: "https://one.example/p?packet=true#page=9" };
+  const call = (read: PacketRead, outcome = "fetched") => {
+    const t = triagePacketMinutes(row, { outcome }, read);
+    return t.decided ? [t.verdict, t.kind] : "readers";
+  };
+  const pdf = (pages: number, text: string) => ({ pdf: true, pages, texts: [{ page: 9, text }] });
+
+  it("calls a link that no longer opens the page wrong, and an unreadable file not judged", () => {
+    expect(call(pdf(20, "Minutes") as PacketRead)).toBe("readers");
+    expect(call({ pdf: false })).toEqual(["wrong", "not_a_pdf"]);
+    expect(call({ pdf: true, pages: 8, texts: [{ page: 8, text: "x" }] })).toEqual([
+      "wrong",
+      "page_gone",
+    ]);
+    expect(call(null, "http_404")).toEqual(["wrong", "dead_404"]);
+    expect(call(null)).toEqual(["not_judged", "unreadable_file"]);
+    expect(call(pdf(20, "") as PacketRead)).toEqual(["not_judged", "no_text"]);
+    expect(call(null, "wall_403")).toEqual(["not_judged", "wall_403"]);
+  });
+
+  it("does not count a control no reader was given", () => {
+    const answers = [{ n: 1, verdict: "correct" as const }];
+    expect(tallyControls(new Set([2]), answers, answers)).toEqual({
+      of: 0,
+      caught: [0, 0],
+      missed: [],
+    });
   });
 });

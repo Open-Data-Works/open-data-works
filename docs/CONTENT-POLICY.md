@@ -25,8 +25,11 @@ candidates ([`CONTRIBUTING.md`](../CONTRIBUTING.md)).
 We show the public record as it was published, and label what we have not checked instead of hiding
 it. Agenda items, motions, file numbers, document names and meeting names are the government's own
 words, on the site and in every download. Some name people who are not officials, or give an address
-or a phone number, because the public record does. We hide none of it on our own. The votes file
-names the elected officials who cast recorded votes.
+or a phone number, because the public record does. We hide none of it on our own.
+
+Officials are named in their office: the site and the officials files list each person with office,
+board and term, and the votes file names the members who cast recorded votes, as the government
+published them.
 
 Anyone can ask us to remove their name (below). We then replace it with "[name removed on request]"
 wherever the site shows that item or meeting and in every file built after that. The list of these
@@ -48,6 +51,9 @@ checks) leave private people's names out, so a topic page can show "[name withhe
   section of that government's page and give the meeting date, the item and the name. Reports are
   read only by the people who review them and are never published. You can also
   [write to us](https://opendataworks.org/contact). Do not use a public issue.
+- **Your name as an official:** email the contact address. We take a person off the government's page
+  and out of new officials files (the last 30 builds keep it until newer ones replace them). Recorded votes stay as the government published them: a vote is
+  an act in office.
 - **A site owner who wants us to stop fetching:** see [`CRAWL-POLICY.md`](CRAWL-POLICY.md).
 
 ## What happens next

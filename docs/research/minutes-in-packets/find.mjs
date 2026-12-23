@@ -13,7 +13,10 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createPoliteFetcher } from "../../../projects/gap-map/scripts/lib/polite-fetch.mjs";
-import { findMinutesPage, scannedPages } from "./minutes-text.mjs";
+import {
+  findMinutesPage,
+  scannedPages,
+} from "../../../projects/gap-map/scripts/lib/minutes-text.mjs";
 
 const [sampleFile, out] = process.argv.slice(2);
 const flag = (name, fallback) => {

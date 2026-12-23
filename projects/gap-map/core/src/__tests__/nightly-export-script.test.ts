@@ -39,6 +39,7 @@ beforeAll(async () => {
         directory: { governments: e },
         meetings: { meetings: e },
         finance: { src_census_finance: e },
+        officials: { officials: e },
       }),
     );
   });

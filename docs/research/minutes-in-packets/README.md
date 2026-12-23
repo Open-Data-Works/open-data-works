@@ -53,7 +53,7 @@ The rules were frozen and the finder read the next packet only, for 480 meetings
 
 ## Method
 
-`results-fresh.json` holds the fresh check. `draw.py` draws the meetings from the public files. `find.mjs` reads the packets and `minutes-text.mjs`
+`results-fresh.json` holds the fresh check. `draw.py` draws the meetings from the public files. `find.mjs` reads the packets and `projects/gap-map/scripts/lib/minutes-text.mjs`
 decides whether a page opens the minutes: the meeting's date near the top, and the words of a meeting
 that has happened ("called to order", who was present, who moved). No model is used. `results.json` has
 one row per meeting: ids, status, page, and for finds the verdict, who checked it and whether the
@@ -67,9 +67,11 @@ pace; a lock now prevents it. An independent review then found that a packet ans
 
 ## Next
 
-1. **Storage needs no migration.** `meeting_documents` takes a new kind, `minutes_in_packet`: the packet's
-   address with `#page=N`, and the stored results file as its snapshot, which holds the rules' version.
-2. **Run the next packet only,** each packet once, at most about 10 GB a night: about 73 GB at this
-   sample's 12 MB a meeting.
+1. **Stored without a migration** (`core/src/packet-minutes.ts`): a `meeting_documents` row of kind
+   `minutes_in_packet`, the packet's address with `#page=N`, and the stored results file as its
+   snapshot, which holds the rules' version. The proof page is stored, the packet is not.
+2. **Read daily** by `projects/gap-map/scripts/packet-minutes.mjs`: the next packet only, each once, at
+   most 10 GB a day; about 73 GB for all at this sample's 12 MB a meeting.
 3. **Label:** "Minutes found inside the packet of a later meeting (page N). Found by our software; the
-   platform does not label them."
+   platform does not label them." The receipt adds
+   the result of this check: 74 of 76 right, 97%.

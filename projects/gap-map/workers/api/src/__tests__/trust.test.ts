@@ -165,6 +165,25 @@ describe("trust pages gate", () => {
 });
 
 describe("GET /receipts/meeting/:id", () => {
+  it("says how packet minutes were found, and how often such finds were right", async () => {
+    const label =
+      "Minutes found inside the packet of a later meeting (page 9). Found by our software; the platform does not label them.";
+    const url = "https://x.gov/ViewFile/Agenda/_7?packet=true#page=9";
+    const res = await app.request(
+      "/receipts/meeting/5",
+      { headers: AUTH },
+      env({}, [
+        [/FROM meetings m/, [{ ...MEETING, m_minutes: null }]],
+        [/FROM meeting_documents/, [{ kind: "minutes_in_packet", label, url }]],
+      ]),
+    );
+    const body = (await res.text()).replace(/\s+/g, " ");
+    expect(body).toContain(label);
+    expect(body).toContain(`href="${url}"`);
+    expect(body).toContain("74 of 76 such finds were right (97%)");
+    expect(body).not.toContain("Documents the platform lists");
+  });
+
   it("renders the claim, the official link and the stored copy, escaped", async () => {
     const res = await app.request(
       "/receipts/meeting/5",
@@ -276,6 +295,7 @@ describe("GET /receipts/vote/:id", () => {
             v_attr: "misattributed",
             v_source_item: "77",
             v_updated: "2026-12-01",
+            v_official: 5,
           },
         ],
       ],
@@ -286,6 +306,7 @@ describe("GET /receipts/vote/:id", () => {
     expect(body).toContain("Ann Lee voted no");
     expect(body).toContain("left out of every count");
     expect(body).toContain('href="/receipts/agenda-item/3"');
+    expect(body).toContain('#official-5"');
   });
 });
 

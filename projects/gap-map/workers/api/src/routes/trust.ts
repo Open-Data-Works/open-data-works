@@ -61,6 +61,7 @@ import {
   type StatusHandCheck,
   type StoredSnapshot,
   type TrustStatus,
+  PACKET_MINUTES_CHECK,
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
 import type { Env } from "../index.js";
@@ -345,6 +346,14 @@ trust.get("/receipts/meeting/:id", async (c) => {
                 )}
               </ul>`
           : ""}
+        ${r.packetMinutes.map(
+          (d) =>
+            html`<p>
+              ${d.label} ${link(d.url, "Open the packet")}. In our check,
+              ${PACKET_MINUTES_CHECK.right} of ${PACKET_MINUTES_CHECK.read} such finds were right
+              (${Math.round((100 * PACKET_MINUTES_CHECK.right) / PACKET_MINUTES_CHECK.read)}%).
+            </p>`,
+        )}
         <h2>Our stored copy</h2>
         <p>The platform's answer we read this row from, kept byte for byte:</p>
         ${storedCopy(r.snapshot, c.env)}
@@ -650,6 +659,15 @@ trust.get("/receipts/vote/:id", async (c) => {
         <dl>
           <dt>Vote</dt>
           <dd>${v.vote}${v.voteRaw ? html` <small>(platform: ${v.voteRaw})</small>` : ""}</dd>
+          ${v.officialId !== null
+            ? html`<dt>Who</dt>
+                <dd>
+                  ${link(
+                    `https://opendataworks.org/g/${encodeURIComponent(g.id)}#official-${v.officialId}`,
+                    `${v.person}, office and term`,
+                  )}
+                </dd>`
+            : ""}
           ${v.motion && !quotes.length
             ? html`<dt>Motion</dt>
                 <dd>${v.motion}</dd>`

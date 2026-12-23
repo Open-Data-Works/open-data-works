@@ -16,6 +16,7 @@
  * for what a backtracking regex did to a crawler).
  * @module
  */
+import { PACKET_MINUTES_KIND } from "./packet-minutes-kind.js";
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
 import { recordSaysCancelled, titleSaysCancelled } from "./meeting-flags.js";
@@ -3150,6 +3151,7 @@ export async function meetingsIndexStatus(
     db.prepare(
       `SELECT m.platform, d.kind, COUNT(*) documents, COUNT(DISTINCT d.meeting_id) meetings
        FROM meeting_documents d JOIN meetings m ON m.id = d.meeting_id
+       WHERE d.kind <> '${PACKET_MINUTES_KIND}'  -- found by us, not listed by the platform
        GROUP BY m.platform, d.kind`,
     ),
     db

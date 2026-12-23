@@ -211,6 +211,37 @@ async function seeded() {
   finance(4, "48200000002", "2", 0);
   finance(4, "48200000003", null, 7); // no government
 
+  // Officials: in office, past, known from votes only, and taken down. One voter's name is linked.
+  for (const [n, status] of ["verified", "observed", "observed", "retired"].entries())
+    run(
+      `INSERT INTO officials (id, government_id, display_name, name_key, status, created_at, updated_at)
+       VALUES (?, '1', ?, ?, ?, 'x', 'y')`,
+      n + 1,
+      `Official ${n}`,
+      `official ${n}`,
+      status,
+    );
+  for (const [official, start, end] of [
+    [1, "2025-01-01", "2100-01-01"],
+    [1, "2020-01-01", "2024-12-31"],
+    [2, "2027-01-01", null],
+    [2, null, null],
+    [4, "2025-01-01", null],
+  ])
+    run(
+      `INSERT INTO official_terms (official_id, government_id, body, body_kind, office_title,
+         start_date, end_date, source, source_url, snapshot_id, updated_at)
+       VALUES (?, '1', 'City Council', 'governing', 'Member', ?, ?, 'legistar_officerecords',
+               'https://one.example/o', 2, 'y')`,
+      official,
+      start,
+      end,
+    );
+  run(`INSERT INTO official_vote_names (government_id, platform, tenant, person_name, official_id,
+                                        match_rule, updated_at)
+       VALUES ('1', 'legistar', 'one', 'Member 0', 1, 'vendor_id', 'y'),
+              ('1', 'legistar', 'one', 'Member 1', 4, 'vendor_id', 'y')`);
+
   // Page meetings: [link check, checked at, document text].
   const pages: [string | null, string, string | null][] = [
     ["live", "2026-11-30T00:00:00Z", "CITY OF ONE CITY COUNCIL AGENDA NOVEMBER 10, 2026"],
@@ -298,6 +329,8 @@ describe("a changed export rule changes its pack's rule version", () => {
       new Set(Object.keys(AGENDA_CHECKS)),
     );
     expect(await count("census_finance")).toBe(2);
+    expect(await count("officials")).toBe(3);
+    expect(await count("official_terms")).toBe(4);
   });
 
   it("every published table is in a pack", () => {

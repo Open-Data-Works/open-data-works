@@ -32,6 +32,8 @@ import type { GrantBundle } from "../federal-grants.js";
 import type { BridgeBundle } from "../nbi.js";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
 import { buildZip, crc32, ZipError } from "../zip.js";
+import { officialSourceUrl } from "../officials-public.js";
+import { v1ExportPage } from "../release-v1.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 // The masking test below is for the "names" setting; screen-mode-full.test.ts has the other.
@@ -611,12 +613,114 @@ describe("governmentProfile", () => {
     expect(shownMeetings([])).toEqual([]);
   });
 
-  it("gives office titles only, never a name", async () => {
+  it("names officials in their office, with the source and the day it was read", async () => {
     const { db } = await seeded();
-    const p = await governmentProfile(db, "1");
-    const o = p!.sections.find((s) => s.id === "officials")!;
-    expect(o.rows).toEqual([{ office_title: "Mayor" }]);
-    expect(JSON.stringify(p)).not.toContain("Jane");
+    const o = (await governmentProfile(db, "1"))!.sections.find((s) => s.id === "officials")!;
+    expect(o.rows).toEqual([
+      {
+        name: "Jane Q Person",
+        office_title: "Mayor",
+        body: null,
+        governing_body: null,
+        term: "current",
+        start_date: null,
+        end_date: null,
+        source: "the government's own roster page",
+        source_url: null,
+        read: "2026-12-03",
+        official_id: 1,
+      },
+    ]);
+    expect(o.source).toBe("The government's own roster page");
+    expect(o.source_date).toBe("2026-12-03");
+    expect(o.not_from).toContain("may have left office");
+  });
+
+  it("links a Legistar term to the one record with only the fields we read, never its email", () => {
+    const base = "https://webapi.legistar.com/v1/sampletown/officerecords";
+    const url = officialSourceUrl(`${base}/12`)!;
+    expect(url.startsWith(`${base}?$filter=OfficeRecordId%20eq%2012&$select=OfficeRecordId,`)).toBe(
+      true,
+    );
+    expect(url).not.toMatch(/email|phone|address/i);
+    expect(officialSourceUrl("https://one.example/council")).toBe("https://one.example/council");
+    expect(officialSourceUrl(null)).toBeNull();
+  });
+
+  it("counts people who sit only on a youth or student council instead of naming them", async () => {
+    const { db, sqlite } = await seeded();
+    run(
+      sqlite,
+      `INSERT INTO officials (id, government_id, display_name, name_key, status, created_at, updated_at)
+       VALUES (2, '1', 'Sample Student', 'sample student', 'observed', 'x', 'x'),
+              (3, '1', 'Sample Liaison', 'sample liaison', 'observed', 'x', 'x'),
+              (4, '4', 'Sample Other', 'sample other', 'observed', 'x', 'x')`,
+    );
+    run(
+      sqlite,
+      `INSERT INTO official_terms (official_id, government_id, body, office_title, source, updated_at)
+       VALUES (2, '1', 'Youth Council', 'Member', 'legistar_officerecords', 'x'),
+              (2, '1', 'STUDENT Advisory Board', 'Chair', 'legistar_officerecords', 'x'),
+              (3, '1', 'Youth Council', 'Member', 'legistar_officerecords', 'x'),
+              (3, '1', 'City Council', 'Member', 'legistar_officerecords', 'x'),
+              (4, '4', 'Youth Commission', 'Member', 'legistar_officerecords', 'x')`,
+    );
+    const officials = async (id: string) =>
+      (await governmentProfile(db, id))!.sections.find((s) => s.id === "officials")!;
+    const o = await officials("1");
+    expect(o.note).toBe("1 youth or student council member not named: they may be under 18.");
+    expect(o.rows.map((r) => [r["name"], r["body"]])).toEqual([
+      ["Jane Q Person", null],
+      ["Sample Liaison", "City Council"],
+      ["Sample Liaison", "Youth Council"],
+    ]);
+    const only = await officials("4");
+    expect([only.status, only.checked, only.note]).toEqual(["none", o.note, null]);
+    expect((await v1ExportPage(db, "officials", 0, 10)).rows.map((r) => r["official_id"])).toEqual([
+      1, 3,
+    ]);
+    const terms = (await v1ExportPage(db, "official_terms", 0, 10)).rows;
+    expect(new Set(terms.map((r) => r["official_id"]))).toEqual(new Set([1, 3]));
+  });
+
+  it("labels past, upcoming and vote-only people instead of leaving them out", async () => {
+    const { db, sqlite } = await seeded();
+    run(
+      sqlite,
+      `INSERT INTO officials (id, government_id, display_name, name_key, status, created_at, updated_at)
+       VALUES (2, '1', 'Sample Member', 'sample member', 'observed', 'x', '2026-12-02'),
+              (3, '1', 'Sample Voter', 'sample voter', 'observed', 'x', '2026-12-02'),
+              (4, '1', 'Sample Removed', 'sample removed', 'retired', 'x', 'x'),
+              (5, '2', 'Sample Elsewhere', 'sample elsewhere', 'verified', 'x', 'x')`,
+    );
+    run(
+      sqlite,
+      `INSERT INTO official_terms (official_id, government_id, body, body_kind, office_title,
+                                   start_date, end_date, source, updated_at)
+       VALUES (2, '1', 'Zoning Board', 'appointed', 'Member', '2020-01-01', '2026-12-10', 'legistar_officerecords', 'x'),
+              (2, '1', 'City Council', 'governing', 'Member', '2026-12-10', '2100-01-01', 'legistar_officerecords', 'x'),
+              (2, '1', 'Arts Board', 'appointed', 'Member', '2026-12-11', NULL, 'legistar_officerecords', 'x'),
+              (4, '1', 'City Council', 'governing', 'Member', '2020-01-01', NULL, 'legistar_officerecords', 'x')`,
+    );
+    const on = async (d: string) =>
+      (await governmentProfile(db, "1", new Date(`${d}T12:00:00Z`)))!.sections
+        .find((s) => s.id === "officials")!
+        .rows.map((r) => [r["name"], r["body"], r["term"]]);
+    // The first and the last day of a term both count as in office.
+    expect(await on("2026-12-10")).toEqual([
+      ["Sample Member", "City Council", "current"],
+      ["Jane Q Person", null, "current"],
+      ["Sample Member", "Zoning Board", "current"],
+      ["Sample Member", "Arts Board", "upcoming"],
+      ["Sample Voter", null, "not_stated"],
+    ]);
+    expect((await on("2026-12-11")).map((r) => r.slice(1))).toEqual([
+      ["City Council", "current"],
+      [null, "current"],
+      ["Arts Board", "current"],
+      ["Zoning Board", "past"],
+      [null, "not_stated"],
+    ]);
   });
 
   it("converts Census thousands to dollars; an amount Census does not list is null, never $0", async () => {
@@ -760,7 +864,7 @@ describe("export", () => {
     // 7 distinct meetings in the CSV, not just the 5 shown.
     expect(text.match(/2025-0\d-10,Planning Commission/g)).toHaveLength(7);
     expect(text).not.toContain("2199-09-09");
-    expect(text).not.toContain("Jane");
+    expect(text).toContain("Jane Q Person,Mayor");
     // No email address. Match an address, not a bare "@": the zip's binary headers (DOS time,
     // CRC-32) can hold the byte 0x40, which made a bare /@/ fail at random.
     expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.-]+/);
