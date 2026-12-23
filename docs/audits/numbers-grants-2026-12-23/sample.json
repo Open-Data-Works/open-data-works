@@ -1,0 +1,762 @@
+[
+  {
+    "n": 1,
+    "dataset": "grants",
+    "stratum": "county",
+    "government_id": "100012",
+    "value": "Awarded, net of cuts",
+    "shown": "$290,000",
+    "read": "290000",
+    "verdict": "correct"
+  },
+  {
+    "n": 2,
+    "dataset": "grants",
+    "stratum": "county",
+    "government_id": "134862",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 3,
+    "dataset": "grants",
+    "stratum": "county",
+    "government_id": "130806",
+    "value": "Awarded, net of cuts",
+    "shown": "$2,030,185",
+    "read": "2030185",
+    "verdict": "correct"
+  },
+  {
+    "n": 4,
+    "dataset": "grants",
+    "stratum": "county",
+    "government_id": "163452",
+    "value": "Grants with a change in the year",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 5,
+    "dataset": "grants",
+    "stratum": "county",
+    "government_id": "163420",
+    "value": "Awarded, net of cuts",
+    "shown": "$1,845,939",
+    "read": "1845939",
+    "verdict": "correct"
+  },
+  {
+    "n": 6,
+    "dataset": "grants",
+    "stratum": "county",
+    "government_id": "165794",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 7,
+    "dataset": "grants",
+    "stratum": "county",
+    "government_id": "131685",
+    "value": "Awarded, net of cuts",
+    "shown": "$1,462,196",
+    "read": "1462196",
+    "verdict": "correct"
+  },
+  {
+    "n": 8,
+    "dataset": "grants",
+    "stratum": "county",
+    "government_id": "114537",
+    "value": "Grants with a change in the year",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 9,
+    "dataset": "grants",
+    "stratum": "county",
+    "government_id": "171096",
+    "value": "Awarded, net of cuts",
+    "shown": "$1,427,480",
+    "read": "1427480",
+    "verdict": "correct"
+  },
+  {
+    "n": 10,
+    "dataset": "grants",
+    "stratum": "county",
+    "government_id": "161565",
+    "value": "Grants with a change in the year",
+    "shown": "9",
+    "read": "9",
+    "verdict": "correct"
+  },
+  {
+    "n": 11,
+    "dataset": "grants",
+    "stratum": "county",
+    "government_id": "166004",
+    "value": "Awarded, net of cuts",
+    "shown": "$33,552,691",
+    "read": "33552691",
+    "verdict": "correct"
+  },
+  {
+    "n": 12,
+    "dataset": "grants",
+    "stratum": "county",
+    "government_id": "113510",
+    "value": "Grants with a change in the year",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 13,
+    "dataset": "grants",
+    "stratum": "county",
+    "government_id": "194502",
+    "value": "Awarded, net of cuts",
+    "shown": "$8,151,000",
+    "read": "8151000",
+    "verdict": "correct"
+  },
+  {
+    "n": 14,
+    "dataset": "grants",
+    "stratum": "county",
+    "government_id": "170428",
+    "value": "Grants with a change in the year",
+    "shown": "7",
+    "read": "7",
+    "verdict": "correct"
+  },
+  {
+    "n": 15,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "191559",
+    "value": "Awarded, net of cuts",
+    "shown": "$22,682,090",
+    "read": "22682090",
+    "verdict": "correct"
+  },
+  {
+    "n": 16,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "172350",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 17,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "169591",
+    "value": "Awarded, net of cuts",
+    "shown": "$679,359",
+    "read": "679359",
+    "verdict": "correct"
+  },
+  {
+    "n": 18,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "209741",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 19,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "184447",
+    "value": "Awarded, net of cuts",
+    "shown": "$1,000,000",
+    "read": "1000000",
+    "verdict": "correct"
+  },
+  {
+    "n": 20,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "204122",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 21,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "193410",
+    "value": "Awarded, net of cuts",
+    "shown": "$160,000",
+    "read": "160000",
+    "verdict": "correct"
+  },
+  {
+    "n": 22,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "204815",
+    "value": "Grants with a change in the year",
+    "shown": "4",
+    "read": "4",
+    "verdict": "correct"
+  },
+  {
+    "n": 23,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "162204",
+    "value": "Awarded, net of cuts",
+    "shown": "$250,000",
+    "read": "250000",
+    "verdict": "correct"
+  },
+  {
+    "n": 24,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "132994",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 25,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "208050",
+    "value": "Awarded, net of cuts",
+    "shown": "$1,908,347",
+    "read": "1908347",
+    "verdict": "correct"
+  },
+  {
+    "n": 26,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "167495",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 27,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "164300",
+    "value": "Awarded, net of cuts",
+    "shown": "$79,977",
+    "read": "79977",
+    "verdict": "correct"
+  },
+  {
+    "n": 28,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "185450",
+    "value": "Grants with a change in the year",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 29,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "161656",
+    "value": "Awarded, net of cuts",
+    "shown": "$500,000",
+    "read": "500000",
+    "verdict": "correct"
+  },
+  {
+    "n": 30,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "211389",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 31,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "204869",
+    "value": "Awarded, net of cuts",
+    "shown": "$682,712",
+    "read": "682712",
+    "verdict": "correct"
+  },
+  {
+    "n": 32,
+    "dataset": "grants",
+    "stratum": "city",
+    "government_id": "172339",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 33,
+    "dataset": "grants",
+    "stratum": "township",
+    "government_id": "161493",
+    "value": "Awarded, net of cuts",
+    "shown": "$22,364",
+    "read": "22364",
+    "verdict": "correct"
+  },
+  {
+    "n": 34,
+    "dataset": "grants",
+    "stratum": "township",
+    "government_id": "176616",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 35,
+    "dataset": "grants",
+    "stratum": "township",
+    "government_id": "170312",
+    "value": "Awarded, net of cuts",
+    "shown": "$1,000,692",
+    "read": "1000692",
+    "verdict": "correct"
+  },
+  {
+    "n": 36,
+    "dataset": "grants",
+    "stratum": "township",
+    "government_id": "115178",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 37,
+    "dataset": "grants",
+    "stratum": "township",
+    "government_id": "101730",
+    "value": "Awarded, net of cuts",
+    "shown": "$321,582",
+    "read": "321582",
+    "verdict": "correct"
+  },
+  {
+    "n": 38,
+    "dataset": "grants",
+    "stratum": "township",
+    "government_id": "186517",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 39,
+    "dataset": "grants",
+    "stratum": "township",
+    "government_id": "139363",
+    "value": "Awarded, net of cuts",
+    "shown": "$2,000,000",
+    "read": "2000000",
+    "verdict": "correct"
+  },
+  {
+    "n": 40,
+    "dataset": "grants",
+    "stratum": "township",
+    "government_id": "191851",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 41,
+    "dataset": "grants",
+    "stratum": "township",
+    "government_id": "208273",
+    "value": "Awarded, net of cuts",
+    "shown": "$65,995",
+    "read": "65995",
+    "verdict": "correct"
+  },
+  {
+    "n": 42,
+    "dataset": "grants",
+    "stratum": "township",
+    "government_id": "183913",
+    "value": "Grants with a change in the year",
+    "shown": "5",
+    "read": "5",
+    "verdict": "correct"
+  },
+  {
+    "n": 43,
+    "dataset": "grants",
+    "stratum": "township",
+    "government_id": "166283",
+    "value": "Awarded, net of cuts",
+    "shown": "$35,171",
+    "read": "35171",
+    "verdict": "correct"
+  },
+  {
+    "n": 44,
+    "dataset": "grants",
+    "stratum": "township",
+    "government_id": "204630",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 45,
+    "dataset": "grants",
+    "stratum": "large",
+    "government_id": "212233",
+    "value": "Awarded, net of cuts",
+    "shown": "$57,968,136",
+    "read": "57968136",
+    "verdict": "correct"
+  },
+  {
+    "n": 46,
+    "dataset": "grants",
+    "stratum": "large",
+    "government_id": "167574",
+    "value": "Awarded, net of cuts",
+    "shown": "$161,925,314",
+    "read": "161925314",
+    "verdict": "correct"
+  },
+  {
+    "n": 47,
+    "dataset": "grants",
+    "stratum": "large",
+    "government_id": "176517",
+    "value": "Awarded, net of cuts",
+    "shown": "$27,139,098",
+    "read": "27139098",
+    "verdict": "correct"
+  },
+  {
+    "n": 48,
+    "dataset": "grants",
+    "stratum": "large",
+    "government_id": "161755",
+    "value": "Awarded, net of cuts",
+    "shown": "$40,595,925",
+    "read": "40785648",
+    "verdict": "wrong"
+  },
+  {
+    "n": 49,
+    "dataset": "grants",
+    "stratum": "large",
+    "government_id": "108124",
+    "value": "Awarded, net of cuts",
+    "shown": "$20,540,616",
+    "read": "20540616",
+    "verdict": "correct"
+  },
+  {
+    "n": 50,
+    "dataset": "grants",
+    "stratum": "large",
+    "government_id": "170425",
+    "value": "Awarded, net of cuts",
+    "shown": "$56,391,211",
+    "read": "56391211",
+    "verdict": "correct"
+  },
+  {
+    "n": 51,
+    "dataset": "grants",
+    "stratum": "large",
+    "government_id": "137157",
+    "value": "Awarded, net of cuts",
+    "shown": "$57,720,207",
+    "read": "57720207",
+    "verdict": "correct"
+  },
+  {
+    "n": 52,
+    "dataset": "grants",
+    "stratum": "large",
+    "government_id": "169979",
+    "value": "Awarded, net of cuts",
+    "shown": "$138,010,164",
+    "read": "138010164",
+    "verdict": "correct"
+  },
+  {
+    "n": 53,
+    "dataset": "grants",
+    "stratum": "with departments",
+    "government_id": "161179",
+    "value": "Awarded, net of cuts",
+    "shown": "$4,175,126",
+    "read": "4175126",
+    "verdict": "correct"
+  },
+  {
+    "n": 54,
+    "dataset": "grants",
+    "stratum": "with departments",
+    "government_id": "184443",
+    "value": "Grants with a change in the year",
+    "shown": "10",
+    "read": "10",
+    "verdict": "correct"
+  },
+  {
+    "n": 55,
+    "dataset": "grants",
+    "stratum": "with departments",
+    "government_id": "161944",
+    "value": "Awarded, net of cuts",
+    "shown": "$8,023,980",
+    "read": "8023980",
+    "verdict": "correct"
+  },
+  {
+    "n": 56,
+    "dataset": "grants",
+    "stratum": "with departments",
+    "government_id": "176325",
+    "value": "Grants with a change in the year",
+    "shown": "21",
+    "read": "21",
+    "verdict": "correct"
+  },
+  {
+    "n": 57,
+    "dataset": "grants",
+    "stratum": "with departments",
+    "government_id": "160762",
+    "value": "Awarded, net of cuts",
+    "shown": "$4,573,324",
+    "read": "4573324",
+    "verdict": "correct"
+  },
+  {
+    "n": 58,
+    "dataset": "grants",
+    "stratum": "with departments",
+    "government_id": "176517",
+    "value": "Grants with a change in the year",
+    "shown": "14",
+    "read": "14",
+    "verdict": "correct"
+  },
+  {
+    "n": 59,
+    "dataset": "grants",
+    "stratum": "below zero",
+    "government_id": "129294",
+    "value": "Awarded, net of cuts",
+    "shown": "-$31,451",
+    "read": "-31451",
+    "verdict": "correct"
+  },
+  {
+    "n": 60,
+    "dataset": "grants",
+    "stratum": "below zero",
+    "government_id": "132397",
+    "value": "Awarded, net of cuts",
+    "shown": "-$5,331",
+    "read": "-5331",
+    "verdict": "correct"
+  },
+  {
+    "n": 61,
+    "dataset": "grants",
+    "stratum": "below zero",
+    "government_id": "128254",
+    "value": "Awarded, net of cuts",
+    "shown": "-$20",
+    "read": "-20",
+    "verdict": "correct"
+  },
+  {
+    "n": 62,
+    "dataset": "grants",
+    "stratum": "below zero",
+    "government_id": "175874",
+    "value": "Awarded, net of cuts",
+    "shown": "-$1,694,282",
+    "read": "-1694282",
+    "verdict": "correct"
+  },
+  {
+    "n": 63,
+    "dataset": "grants",
+    "stratum": "below zero",
+    "government_id": "129293",
+    "value": "Awarded, net of cuts",
+    "shown": "-$108,694",
+    "read": "-108694",
+    "verdict": "correct"
+  },
+  {
+    "n": 64,
+    "dataset": "grants",
+    "stratum": "below zero",
+    "government_id": "175919",
+    "value": "Awarded, net of cuts",
+    "shown": "-$367,454",
+    "read": "-367454",
+    "verdict": "correct"
+  },
+  {
+    "n": 65,
+    "dataset": "grants",
+    "stratum": "below zero",
+    "government_id": "161135",
+    "value": "Awarded, net of cuts",
+    "shown": "-$282,987",
+    "read": "-282987",
+    "verdict": "correct"
+  },
+  {
+    "n": 66,
+    "dataset": "grants",
+    "stratum": "below zero",
+    "government_id": "160575",
+    "value": "Awarded, net of cuts",
+    "shown": "-$3,729",
+    "read": "-3729",
+    "verdict": "correct"
+  },
+  {
+    "n": 67,
+    "dataset": "grants",
+    "stratum": "below zero",
+    "government_id": "173325",
+    "value": "Awarded, net of cuts",
+    "shown": "-$34,926",
+    "read": "-34926",
+    "verdict": "correct"
+  },
+  {
+    "n": 68,
+    "dataset": "grants",
+    "stratum": "below zero",
+    "government_id": "130903",
+    "value": "Awarded, net of cuts",
+    "shown": "-$5,147,372",
+    "read": "-5147372",
+    "verdict": "correct"
+  },
+  {
+    "n": 69,
+    "dataset": "grants",
+    "stratum": "below zero",
+    "government_id": "161367",
+    "value": "Awarded, net of cuts",
+    "shown": "-$10,627",
+    "read": "-10627",
+    "verdict": "correct"
+  },
+  {
+    "n": 70,
+    "dataset": "grants",
+    "stratum": "below zero",
+    "government_id": "124656",
+    "value": "Awarded, net of cuts",
+    "shown": "-$10,366",
+    "read": "-10366",
+    "verdict": "correct"
+  },
+  {
+    "n": 71,
+    "dataset": "grants",
+    "stratum": "net zero",
+    "government_id": "194215",
+    "value": "Awarded, net of cuts",
+    "shown": "$0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 72,
+    "dataset": "grants",
+    "stratum": "net zero",
+    "government_id": "160853",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 73,
+    "dataset": "grants",
+    "stratum": "net zero",
+    "government_id": "123113",
+    "value": "Awarded, net of cuts",
+    "shown": "$0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 74,
+    "dataset": "grants",
+    "stratum": "net zero",
+    "government_id": "169998",
+    "value": "Grants with a change in the year",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 75,
+    "dataset": "grants",
+    "stratum": "net zero",
+    "government_id": "131225",
+    "value": "Awarded, net of cuts",
+    "shown": "$0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 76,
+    "dataset": "grants",
+    "stratum": "net zero",
+    "government_id": "176858",
+    "value": "Grants with a change in the year",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  }
+]
