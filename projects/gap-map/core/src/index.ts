@@ -1615,6 +1615,7 @@ export type {
 export {
   appendToReviewQueue,
   emptyReviewQueue,
+  markReviewQueue,
   readReviewQueue,
   reviewPageHtml,
   reviewQueueHistory,
