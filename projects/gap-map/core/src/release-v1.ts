@@ -233,7 +233,8 @@ export const V1_FINANCE: V1Table = {
     "Only units Census identifies by the same PID6, state and government type as a row of the " +
     "directory (`government_id` is set); an unjoined unit is not exported. When Census reissues a " +
     "year's file, only the newest load of it is exported. Census imputes " +
-    "non-respondents: `imputed` = 1 marks a unit whose every item is imputed.",
+    "non-respondents: `imputed` = 1 marks a unit whose every item is imputed. An amount of 0 means " +
+    "Census lists no line for it: it may be zero, or it may be missing.",
   omitted: "Census's own finance id is kept; item-level records stay in the raw source file.",
   unique: ["snapshot_id", "finance_id"],
   columns: [
@@ -243,8 +244,16 @@ export const V1_FINANCE: V1Table = {
     s("fips_state", "src_census_finance.fips_state"),
     s("unit_type", "src_census_finance.unit_type"),
     s("name", "src_census_finance.name"),
-    s("fiscal_year_end", "src_census_finance.fiscal_year_end"),
-    i("data_year", "src_census_finance.data_year"),
+    s(
+      "fiscal_year_end",
+      "src_census_finance.fiscal_year_end",
+      "month and day only: after 0630 it fell in the year before `data_year`",
+    ),
+    i(
+      "data_year",
+      "src_census_finance.data_year",
+      "the survey year, not the fiscal year: it covers fiscal years ended July 1 of the year before to June 30",
+    ),
     i("item_count", "src_census_finance.item_count"),
     i("imputed_item_count", "src_census_finance.imputed_item_count"),
     i("reported_item_count", "src_census_finance.reported_item_count"),
