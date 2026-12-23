@@ -8,13 +8,15 @@
  *
  * A total is shown only when we are fairly sure it is whole. A bridge that cannot be matched to a
  * government counts against the governments that might own it (`NBI_MAX_UNMATCHED_SHARE`), and those
- * missing too many are held as "not matched yet": a low count would read as a fact about the government.
+ * missing too many are held: the page says "matched so far", or "not matched yet", never a total.
  */
 import { buildSameNameIndex, sameNameOtherType, type GuardGovernment } from "./same-name-guard.js";
 
 export const NBI_SOURCE = "fhwa_nbi";
 export const NBI_LABEL = "Federal Highway Administration, National Bridge Inventory";
 export const NBI_DATASET_URL = "https://data.transportation.gov/resource/pced-83j4.csv";
+/** The dataset's page for people; the file we read is one 186 MB download. */
+export const NBI_PAGE_URL = "https://data.transportation.gov/d/pced-83j4";
 /** The whole local-owner file is ~190 MB; growth must be looked at, not absorbed. */
 export const NBI_MAX_BYTES = 600 * 1024 * 1024;
 
@@ -324,9 +326,9 @@ export interface BridgeBundle {
   sha256: string;
   bridges: number;
   matched: number;
-  /** Government id → totals. */
+  /** Government id → what was matched: a total, or only a part when the id is also in `held`. */
   governments: Readonly<Record<string, BridgeTotals>>;
-  /** Governments whose bridges we could not fully match, so no total is shown. */
+  /** Governments whose bridges we could not fully match: their numbers are only a part. */
   held: readonly string[];
 }
 
@@ -417,12 +419,10 @@ export class BridgeAggregator {
     return [...held].sort((x, y) => Number(x) - Number(y));
   }
 
-  /** Totals of the governments that are not held, by id. */
+  /** What was matched, by government id; for a held one it is only a part. */
   governments(): Record<string, BridgeTotals> {
-    const held = new Set(this.held());
     const out: Record<string, BridgeTotals> = {};
     for (const [id, t] of [...this.totals].sort((x, y) => Number(x[0]) - Number(y[0]))) {
-      if (held.has(id)) continue;
       const dated = Number.isFinite(t.first);
       out[id] = [t.n, t.G, t.F, t.P, t.closed, dated ? t.first : null, dated ? t.last : null];
     }
@@ -441,7 +441,7 @@ export class BridgeAggregator {
 }
 
 export type BridgeFacts =
-  | { status: "total"; totals: BridgeTotals }
+  | { status: "total" | "partial"; totals: BridgeTotals }
   | { status: "state_place_codes" | "held" | "none" };
 
 /** What we can say about one government's bridges. */
@@ -452,8 +452,9 @@ export function bridgeFacts(
   const totals = Object.prototype.hasOwnProperty.call(bundle.governments, gov.id)
     ? bundle.governments[gov.id]
     : undefined;
-  if (totals) return { status: "total", totals };
+  const held = bundle.held.includes(gov.id);
+  if (totals) return { status: held ? "partial" : "total", totals };
   if (gov.gov_type !== "county" && Object.values(NBI_STATE_CODE_STATES).includes(gov.state))
     return { status: "state_place_codes" };
-  return { status: bundle.held.includes(gov.id) ? "held" : "none" };
+  return { status: held ? "held" : "none" };
 }

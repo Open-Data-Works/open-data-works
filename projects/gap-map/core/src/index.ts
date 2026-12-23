@@ -1511,6 +1511,7 @@ export {
   WaterInputError,
   MAX_WATER_UPSERT_ROWS,
   validateWaterRow,
+  epaAsOfProblem,
   upsertWaterSystems,
   waterStatus,
   WATER_COVERAGE_FROM,
@@ -1978,6 +1979,29 @@ export type {
   Topic,
   UpcomingSummary,
 } from "./public-site.js";
+export { NUMBER_BASIS, NUMBER_DATASETS, NUMBER_DRAFTS } from "./numbers.js";
+// The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
+export {
+  NUMBERS_CHECK_BAR,
+  NUMBERS_CHECK_MIN,
+  NUMBER_CHECKS,
+  compareNumbers,
+  numbersDrawRows,
+  numbersDrawSql,
+  numbersSample,
+  passingRecord,
+  questionLeaks,
+  shownNumbers,
+  tallyNumbers,
+} from "./numbers-check.js";
+export type { NumbersRecordRow, NumbersSampleRow, ShownNumber } from "./numbers-check.js";
+export type {
+  NumberBasis,
+  NumberCard,
+  NumberDataset,
+  NumberDetail,
+  NumbersBlock,
+} from "./numbers.js";
 export {
   PLATFORM_NAMES,
   QUIET_DAYS,

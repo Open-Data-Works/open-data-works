@@ -25,6 +25,8 @@ import {
   parseSystemRecord,
   quarterEnd,
   systemState,
+  EPA_WATER_AS_OF,
+  epaAsOfProblem,
   upsertWaterSystems,
   validateWaterRow,
   waterStatus,
@@ -840,6 +842,7 @@ describe("validateWaterRow", () => {
 });
 
 describe("storage (real SQLite with the migrations)", () => {
+  const AS_OF = "2026-09-30"; // EPA_WATER_AS_OF for 2026-12-03, the seeded download day
   async function seeded() {
     const { db, sqlite } = await migratedD1();
     sqlite
@@ -866,11 +869,36 @@ describe("storage (real SQLite with the migrations)", () => {
     return { db, sqlite };
   }
 
+  it("refuses a new file until EPA_WATER_AS_OF has its quarter, and says which line to add", async () => {
+    const { db, sqlite } = await seeded();
+    sqlite.exec("UPDATE source_snapshots SET fetched_at = '2027-01-20T08:00:00Z' WHERE id = 2");
+    await expect(upsertWaterSystems(db, 2, "2026-12-31", [])).rejects.toThrow(
+      /no entry for this file; add "2027-01-20": "2026-12-31"/,
+    );
+    await expect(upsertWaterSystems(db, 2, "2026-12-31", [row()])).rejects.toThrow(/no entry/);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM src_epa_water_systems").get()).toEqual({ n: 0 });
+    const known = { "2027-01-20": "2026-12-31" };
+    expect(epaAsOfProblem("2027-01-20T08:00:00Z", "2026-12-31", known)).toBeNull();
+    expect(epaAsOfProblem("2027-01-20", "2026-09-30", known)).toMatch(/runs to 2026-12-31, but/);
+    expect(epaAsOfProblem("2027-01-20", "2026-12-30", known)).toMatch(/last day of a quarter/);
+  });
+
+  it("every recorded quarter ended before its file was downloaded", () => {
+    for (const [day, asOf] of Object.entries(EPA_WATER_AS_OF)) {
+      expect(epaAsOfProblem(day, asOf)).toBeNull();
+      expect(asOf < day).toBe(true);
+    }
+  });
+
   it("refuses another source's snapshot and an unknown one", async () => {
     const { db } = await seeded();
-    await expect(upsertWaterSystems(db, 1, [row()])).rejects.toThrow(/census_gus, not epa_sdwa/);
-    await expect(upsertWaterSystems(db, 9, [row()])).rejects.toThrow(/unknown snapshot/);
-    await expect(upsertWaterSystems(db, 2, [row(), row()])).rejects.toThrow(/duplicate pwsid/);
+    await expect(upsertWaterSystems(db, 1, AS_OF, [row()])).rejects.toThrow(
+      /census_gus, not epa_sdwa/,
+    );
+    await expect(upsertWaterSystems(db, 9, AS_OF, [row()])).rejects.toThrow(/unknown snapshot/);
+    await expect(upsertWaterSystems(db, 2, AS_OF, [row(), row()])).rejects.toThrow(
+      /duplicate pwsid/,
+    );
   });
 
   it("stores rows, unjoins an inactive government, replaces on re-post, and reports coverage", async () => {
@@ -896,7 +924,7 @@ describe("storage (real SQLite with the migrations)", () => {
         match_reason: "owner_not_local_government",
       }),
     ];
-    expect(await upsertWaterSystems(db, 2, rows)).toEqual({
+    expect(await upsertWaterSystems(db, 2, AS_OF, rows)).toEqual({
       upserted: 5,
       joined: 2,
       not_in_directory: 1,
@@ -936,7 +964,7 @@ describe("storage (real SQLite with the migrations)", () => {
       },
     ]);
     // Re-posting replaces in place.
-    await upsertWaterSystems(db, 2, [row({ open_health_violations: 3 })]);
+    await upsertWaterSystems(db, 2, AS_OF, [row({ open_health_violations: 3 })]);
     expect(
       sqlite
         .prepare(`SELECT COUNT(*) n, SUM(open_health_violations) o FROM src_epa_water_systems`)

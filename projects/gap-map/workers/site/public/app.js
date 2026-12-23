@@ -3,6 +3,7 @@
 // for http(s) addresses.
 import { trackSearch, trackView } from "./analytics.js";
 import { api, el, renderChrome } from "./layout.js";
+import { numbersBlock, showHash } from "./numbers.js";
 import { REPORT_KINDS, SECTION_LABELS, openReport, reportButton } from "./report.js";
 
 const main = document.getElementById("main");
@@ -23,49 +24,6 @@ const link = (href, text, attrs) =>
   isWebUrl(href)
     ? el("a", { href, rel: "noopener noreferrer", ...attrs }, text)
     : document.createTextNode(text);
-
-const LABELS = {
-  pwsid: "EPA system ID",
-  violations_5y: "Violations, last 5 years",
-  health_based_violations_5y: "Health-based violations, last 5 years",
-  full_time_employees: "Full-time employees",
-  part_time_employees: "Part-time employees",
-  full_time_march_payroll_usd: "Full-time payroll, March",
-  part_time_march_payroll_usd: "Part-time payroll, March",
-  imputed_by_census: "Estimated by Census",
-  estimated_by_census: "Estimated by Census",
-  survey_month: "Month counted",
-  fiscal_year_ended: "Fiscal year ended",
-  data_year: "Census survey year",
-  permitted_units: "Permitted housing units",
-  permit_value_usd: "Permit value",
-  population_served: "Population served",
-  first_inspection_year: "Oldest last inspection",
-  last_inspection_year: "Newest inspection",
-};
-
-function humanKey(k) {
-  if (LABELS[k]) return LABELS[k];
-  const s = k.replace(/_usd$/, "").replace(/_/g, " ");
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-function money(n) {
-  const abs = Math.abs(n);
-  const f = (v, s) =>
-    `${n < 0 ? "-" : ""}$${(Math.round(v * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}${s}`;
-  if (abs >= 1e9) return f(abs / 1e9, "B");
-  if (abs >= 1e6) return f(abs / 1e6, "M");
-  if (abs >= 1e4) return f(abs / 1e3, "K");
-  return `${n < 0 ? "-" : ""}$${abs.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
-}
-
-function fmt(key, v) {
-  if (v === null || v === undefined || v === "") return "";
-  if (typeof v === "number" && (key === "period" || key.endsWith("_year"))) return String(v);
-  if (typeof v === "number") return key.endsWith("_usd") ? money(v) : v.toLocaleString("en-US");
-  return String(v);
-}
 
 // ── Home ──────────────────────────────────────────────────────────────────────────────────────
 const TYPE_WORD = { county: "County", municipal: "Municipality", township: "Township" };
@@ -260,61 +218,6 @@ function srcLine(s) {
   });
 }
 
-function kvRows(row) {
-  return Object.entries(row).map(([k, v]) =>
-    el(
-      "div",
-      { class: "kv" },
-      el("span", { text: humanKey(k) }),
-      // An empty value is something the source does not list, never a zero.
-      el(
-        "span",
-        {},
-        el("b", {
-          text:
-            v === null
-              ? k === "estimated_by_census"
-                ? "Census does not say"
-                : "Not listed"
-              : fmt(k, v),
-        }),
-      ),
-    ),
-  );
-}
-
-function plainTable(rows) {
-  const cols = Object.keys(rows[0]);
-  return el(
-    "div",
-    { class: "tw" },
-    el(
-      "table",
-      {},
-      el(
-        "thead",
-        {},
-        el(
-          "tr",
-          {},
-          cols.map((c) => el("th", { text: humanKey(c) })),
-        ),
-      ),
-      el(
-        "tbody",
-        {},
-        rows.map((r) =>
-          el(
-            "tr",
-            {},
-            cols.map((c) => el("td", { text: fmt(c, r[c]) })),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 function sectionBody(s, gov) {
   if (s.status === "none")
     return el("div", { class: "none", text: s.checked || "Nothing recorded." });
@@ -372,7 +275,7 @@ function sectionBody(s, gov) {
         rows.map((r) => el("li", { text: r.office_title })),
       );
     default:
-      return rows.length === 1 ? el("div", {}, kvRows(rows[0])) : plainTable(rows);
+      return null;
   }
 }
 
@@ -387,12 +290,6 @@ const REPORT_PROMPTS = {
   site_map: "Report a wrong link, or a page that is somewhere else",
   meetings: "Report a missing or wrong meeting",
   officials: "Report a missing or wrong office",
-  finance: "Report a wrong figure",
-  employment: "Report a wrong figure",
-  building_permits: "Report a wrong figure",
-  bridges: "Report a wrong figure",
-  drinking_water: "Report a wrong water system",
-  opioid_payments: "Report a wrong payment",
 };
 
 const HOLDING_TAG = { read: ["Read", ""], linked: ["Linked only", "t-none"] };
@@ -638,6 +535,11 @@ async function government(id) {
     trackView(g.state_name);
     setCanonical(`/g/${encodeURIComponent(g.id)}`);
     const typeWord = TYPE_WORD[g.gov_type] || g.gov_type;
+    // The number datasets are drawn as one block, each at its section's old address.
+    const inNumbers = new Set(
+      [...(g.numbers?.cards ?? []), ...(g.numbers?.missing ?? [])].map((x) => x.section),
+    );
+    const sections = g.sections.filter((s) => !inNumbers.has(s.id));
     main.replaceChildren(
       el(
         "div",
@@ -666,10 +568,12 @@ async function government(id) {
         el(
           "nav",
           { class: "jump", "aria-label": "Sections on this page" },
-          g.sections.map((s) => el("a", { href: `#${sectionAnchor(s)}` }, sectionTitle(s))),
+          el("a", { href: "#numbers" }, "The numbers"),
+          sections.map((s) => el("a", { href: `#${sectionAnchor(s)}` }, sectionTitle(s))),
           el("a", { href: "#s-reports" }, "Reports"),
         ),
-        ...g.sections.map((s) => sectionBlock(s, g)),
+        numbersBlock(g),
+        ...sections.map((s) => sectionBlock(s, g)),
         reportsBlock(g),
         el(
           "div",
@@ -691,8 +595,7 @@ async function government(id) {
       ),
     );
     // A shared section address (/g/<id>#s-meetings): the sections exist only now.
-    if (location.hash)
-      document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+    showHash();
   } catch (err) {
     notFound(err);
   }
@@ -1034,5 +937,6 @@ document.addEventListener("click", (e) => {
   route();
 });
 window.addEventListener("popstate", route);
+window.addEventListener("hashchange", showHash);
 renderChrome();
 route();

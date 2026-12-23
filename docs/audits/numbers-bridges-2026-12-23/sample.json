@@ -1,0 +1,792 @@
+[
+  {
+    "n": 1,
+    "dataset": "bridges",
+    "stratum": "county",
+    "government_id": "162144",
+    "value": "Bridges",
+    "shown": "35",
+    "read": "35",
+    "verdict": "correct"
+  },
+  {
+    "n": 2,
+    "dataset": "bridges",
+    "stratum": "county",
+    "government_id": "193180",
+    "value": "Rated poor",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 3,
+    "dataset": "bridges",
+    "stratum": "county",
+    "government_id": "108369",
+    "value": "Rated good",
+    "shown": "11",
+    "read": "11",
+    "verdict": "correct"
+  },
+  {
+    "n": 4,
+    "dataset": "bridges",
+    "stratum": "county",
+    "government_id": "160527",
+    "value": "Rated fair",
+    "shown": "179",
+    "read": "179",
+    "verdict": "correct"
+  },
+  {
+    "n": 5,
+    "dataset": "bridges",
+    "stratum": "county",
+    "government_id": "164629",
+    "value": "Oldest last inspection",
+    "shown": "2023",
+    "read": "2023",
+    "verdict": "correct"
+  },
+  {
+    "n": 6,
+    "dataset": "bridges",
+    "stratum": "county",
+    "government_id": "129431",
+    "value": "Newest inspection",
+    "shown": "2024",
+    "read": "2024",
+    "verdict": "correct"
+  },
+  {
+    "n": 7,
+    "dataset": "bridges",
+    "stratum": "county",
+    "government_id": "211997",
+    "value": "Bridges",
+    "shown": "88",
+    "read": "88",
+    "verdict": "correct"
+  },
+  {
+    "n": 8,
+    "dataset": "bridges",
+    "stratum": "county",
+    "government_id": "166366",
+    "value": "Rated poor",
+    "shown": "15",
+    "read": "15",
+    "verdict": "correct"
+  },
+  {
+    "n": 9,
+    "dataset": "bridges",
+    "stratum": "county",
+    "government_id": "124405",
+    "value": "Rated good",
+    "shown": "88",
+    "read": "88",
+    "verdict": "correct"
+  },
+  {
+    "n": 10,
+    "dataset": "bridges",
+    "stratum": "county",
+    "government_id": "194519",
+    "value": "Rated fair",
+    "shown": "30",
+    "read": "30",
+    "verdict": "correct"
+  },
+  {
+    "n": 11,
+    "dataset": "bridges",
+    "stratum": "county",
+    "government_id": "166018",
+    "value": "Oldest last inspection",
+    "shown": "2024",
+    "read": "2024",
+    "verdict": "correct"
+  },
+  {
+    "n": 12,
+    "dataset": "bridges",
+    "stratum": "county",
+    "government_id": "168725",
+    "value": "Newest inspection",
+    "shown": "2024",
+    "read": "2024",
+    "verdict": "correct"
+  },
+  {
+    "n": 13,
+    "dataset": "bridges",
+    "stratum": "county",
+    "government_id": "176440",
+    "value": "Bridges",
+    "shown": "33",
+    "read": "33",
+    "verdict": "correct"
+  },
+  {
+    "n": 14,
+    "dataset": "bridges",
+    "stratum": "county",
+    "government_id": "113476",
+    "value": "Rated poor",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 15,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "208311",
+    "value": "Bridges",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 16,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "176260",
+    "value": "Rated poor",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 17,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "113563",
+    "value": "Rated good",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 18,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "208729",
+    "value": "Rated fair",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 19,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "169212",
+    "value": "Oldest last inspection",
+    "shown": "2024",
+    "read": "2024",
+    "verdict": "correct"
+  },
+  {
+    "n": 20,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "113553",
+    "value": "Newest inspection",
+    "shown": "2024",
+    "read": "2024",
+    "verdict": "correct"
+  },
+  {
+    "n": 21,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "129526",
+    "value": "Bridges",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 22,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "175831",
+    "value": "Rated poor",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 23,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "194771",
+    "value": "Rated good",
+    "shown": "6",
+    "read": "6",
+    "verdict": "correct"
+  },
+  {
+    "n": 24,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "135173",
+    "value": "Rated fair",
+    "shown": "2",
+    "read": "2",
+    "verdict": "correct"
+  },
+  {
+    "n": 25,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "207513",
+    "value": "Oldest last inspection",
+    "shown": "2025",
+    "read": "2025",
+    "verdict": "correct"
+  },
+  {
+    "n": 26,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "128343",
+    "value": "Newest inspection",
+    "shown": "2024",
+    "read": "2024",
+    "verdict": "correct"
+  },
+  {
+    "n": 27,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "184395",
+    "value": "Bridges",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 28,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "184810",
+    "value": "Rated poor",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 29,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "208611",
+    "value": "Rated good",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 30,
+    "dataset": "bridges",
+    "stratum": "city",
+    "government_id": "161538",
+    "value": "Rated fair",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 31,
+    "dataset": "bridges",
+    "stratum": "township",
+    "government_id": "167760",
+    "value": "Bridges",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 32,
+    "dataset": "bridges",
+    "stratum": "township",
+    "government_id": "115200",
+    "value": "Rated poor",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 33,
+    "dataset": "bridges",
+    "stratum": "township",
+    "government_id": "177724",
+    "value": "Rated good",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 34,
+    "dataset": "bridges",
+    "stratum": "township",
+    "government_id": "167958",
+    "value": "Rated fair",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 35,
+    "dataset": "bridges",
+    "stratum": "township",
+    "government_id": "161467",
+    "value": "Oldest last inspection",
+    "shown": "2024",
+    "read": "2024",
+    "verdict": "correct"
+  },
+  {
+    "n": 36,
+    "dataset": "bridges",
+    "stratum": "township",
+    "government_id": "107061",
+    "value": "Newest inspection",
+    "shown": "2024",
+    "read": "2024",
+    "verdict": "correct"
+  },
+  {
+    "n": 37,
+    "dataset": "bridges",
+    "stratum": "township",
+    "government_id": "170066",
+    "value": "Bridges",
+    "shown": "5",
+    "read": "5",
+    "verdict": "correct"
+  },
+  {
+    "n": 38,
+    "dataset": "bridges",
+    "stratum": "township",
+    "government_id": "174678",
+    "value": "Rated poor",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 39,
+    "dataset": "bridges",
+    "stratum": "township",
+    "government_id": "130751",
+    "value": "Rated good",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 40,
+    "dataset": "bridges",
+    "stratum": "township",
+    "government_id": "131370",
+    "value": "Rated fair",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 41,
+    "dataset": "bridges",
+    "stratum": "township",
+    "government_id": "174414",
+    "value": "Oldest last inspection",
+    "shown": "2023",
+    "read": "2023",
+    "verdict": "correct"
+  },
+  {
+    "n": 42,
+    "dataset": "bridges",
+    "stratum": "township",
+    "government_id": "174472",
+    "value": "Newest inspection",
+    "shown": "2024",
+    "read": "2024",
+    "verdict": "correct"
+  },
+  {
+    "n": 43,
+    "dataset": "bridges",
+    "stratum": "township",
+    "government_id": "177741",
+    "value": "Bridges",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 44,
+    "dataset": "bridges",
+    "stratum": "township",
+    "government_id": "136752",
+    "value": "Rated poor",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 45,
+    "dataset": "bridges",
+    "stratum": "many bridges",
+    "government_id": "194726",
+    "value": "Bridges",
+    "shown": "165",
+    "read": "165",
+    "verdict": "correct"
+  },
+  {
+    "n": 46,
+    "dataset": "bridges",
+    "stratum": "many bridges",
+    "government_id": "189585",
+    "value": "Bridges",
+    "shown": "227",
+    "read": "227",
+    "verdict": "correct"
+  },
+  {
+    "n": 47,
+    "dataset": "bridges",
+    "stratum": "many bridges",
+    "government_id": "169987",
+    "value": "Bridges",
+    "shown": "107",
+    "read": "107",
+    "verdict": "correct"
+  },
+  {
+    "n": 48,
+    "dataset": "bridges",
+    "stratum": "many bridges",
+    "government_id": "100745",
+    "value": "Bridges",
+    "shown": "136",
+    "read": "136",
+    "verdict": "correct"
+  },
+  {
+    "n": 49,
+    "dataset": "bridges",
+    "stratum": "many bridges",
+    "government_id": "187649",
+    "value": "Bridges",
+    "shown": "635",
+    "read": "635",
+    "verdict": "correct"
+  },
+  {
+    "n": 50,
+    "dataset": "bridges",
+    "stratum": "many bridges",
+    "government_id": "133602",
+    "value": "Bridges",
+    "shown": "156",
+    "read": "156",
+    "verdict": "correct"
+  },
+  {
+    "n": 51,
+    "dataset": "bridges",
+    "stratum": "poor",
+    "government_id": "162144",
+    "value": "Rated poor",
+    "shown": "2",
+    "read": "2",
+    "verdict": "correct"
+  },
+  {
+    "n": 52,
+    "dataset": "bridges",
+    "stratum": "poor",
+    "government_id": "108369",
+    "value": "Rated poor",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 53,
+    "dataset": "bridges",
+    "stratum": "poor",
+    "government_id": "160527",
+    "value": "Rated poor",
+    "shown": "6",
+    "read": "6",
+    "verdict": "correct"
+  },
+  {
+    "n": 54,
+    "dataset": "bridges",
+    "stratum": "poor",
+    "government_id": "164629",
+    "value": "Rated poor",
+    "shown": "10",
+    "read": "10",
+    "verdict": "correct"
+  },
+  {
+    "n": 55,
+    "dataset": "bridges",
+    "stratum": "poor",
+    "government_id": "129431",
+    "value": "Rated poor",
+    "shown": "30",
+    "read": "30",
+    "verdict": "correct"
+  },
+  {
+    "n": 56,
+    "dataset": "bridges",
+    "stratum": "poor",
+    "government_id": "211997",
+    "value": "Rated poor",
+    "shown": "4",
+    "read": "4",
+    "verdict": "correct"
+  },
+  {
+    "n": 57,
+    "dataset": "bridges",
+    "stratum": "poor",
+    "government_id": "194519",
+    "value": "Rated poor",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 58,
+    "dataset": "bridges",
+    "stratum": "closed",
+    "government_id": "129431",
+    "value": "Closed to traffic",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 59,
+    "dataset": "bridges",
+    "stratum": "closed",
+    "government_id": "211997",
+    "value": "Closed to traffic",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 60,
+    "dataset": "bridges",
+    "stratum": "closed",
+    "government_id": "166366",
+    "value": "Closed to traffic",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 61,
+    "dataset": "bridges",
+    "stratum": "closed",
+    "government_id": "194519",
+    "value": "Closed to traffic",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 62,
+    "dataset": "bridges",
+    "stratum": "closed",
+    "government_id": "168725",
+    "value": "Closed to traffic",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 63,
+    "dataset": "bridges",
+    "stratum": "closed",
+    "government_id": "174414",
+    "value": "Closed to traffic",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 64,
+    "dataset": "bridges",
+    "stratum": "closed",
+    "government_id": "129267",
+    "value": "Closed to traffic",
+    "shown": "8",
+    "read": "8",
+    "verdict": "correct"
+  },
+  {
+    "n": 65,
+    "dataset": "bridges",
+    "stratum": "closed",
+    "government_id": "105848",
+    "value": "Closed to traffic",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 66,
+    "dataset": "bridges",
+    "stratum": "at least",
+    "government_id": "176260",
+    "value": "Bridges",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 67,
+    "dataset": "bridges",
+    "stratum": "at least",
+    "government_id": "131370",
+    "value": "Rated poor",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 68,
+    "dataset": "bridges",
+    "stratum": "at least",
+    "government_id": "139402",
+    "value": "Oldest last inspection",
+    "shown": "2023",
+    "read": "2023",
+    "verdict": "correct"
+  },
+  {
+    "n": 69,
+    "dataset": "bridges",
+    "stratum": "at least",
+    "government_id": "193630",
+    "value": "Newest inspection",
+    "shown": "2023",
+    "read": "2023",
+    "verdict": "correct"
+  },
+  {
+    "n": 70,
+    "dataset": "bridges",
+    "stratum": "at least",
+    "government_id": "209729",
+    "value": "Bridges",
+    "shown": "4",
+    "read": "4",
+    "verdict": "correct"
+  },
+  {
+    "n": 71,
+    "dataset": "bridges",
+    "stratum": "at least",
+    "government_id": "194009",
+    "value": "Rated poor",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 72,
+    "dataset": "bridges",
+    "stratum": "at least",
+    "government_id": "109686",
+    "value": "Rated good",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 73,
+    "dataset": "bridges",
+    "stratum": "at least",
+    "government_id": "209593",
+    "value": "Rated fair",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 74,
+    "dataset": "bridges",
+    "stratum": "merged city and county",
+    "government_id": "194679",
+    "value": "Bridges",
+    "shown": "68",
+    "read": "68",
+    "verdict": "correct"
+  },
+  {
+    "n": 75,
+    "dataset": "bridges",
+    "stratum": "merged city and county",
+    "government_id": "175834",
+    "value": "Bridges",
+    "shown": "67",
+    "read": "67",
+    "verdict": "correct"
+  },
+  {
+    "n": 76,
+    "dataset": "bridges",
+    "stratum": "merged city and county",
+    "government_id": "165866",
+    "value": "Bridges",
+    "shown": "194",
+    "read": "194",
+    "verdict": "correct"
+  },
+  {
+    "n": 77,
+    "dataset": "bridges",
+    "stratum": "merged city and county",
+    "government_id": "102163",
+    "value": "Bridges",
+    "shown": "79",
+    "read": "79",
+    "verdict": "correct"
+  },
+  {
+    "n": 78,
+    "dataset": "bridges",
+    "stratum": "merged city and county",
+    "government_id": "164742",
+    "value": "Bridges",
+    "shown": "25",
+    "read": "25",
+    "verdict": "correct"
+  },
+  {
+    "n": 79,
+    "dataset": "bridges",
+    "stratum": "merged city and county",
+    "government_id": "175728",
+    "value": "Bridges",
+    "shown": "347",
+    "read": "347",
+    "verdict": "correct"
+  }
+]

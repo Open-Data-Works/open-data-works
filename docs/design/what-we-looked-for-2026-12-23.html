@@ -1,0 +1,1998 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>What we looked for</title>
+    <meta
+      name="claude:search"
+      content="Clickable design mockup for a public records site. It shows a section on four places' pages, Rolling Hills, Lisbon, De Land and El Paso, that says what was found in each government's own agendas and what is held back, plus one national page on how common that is. Buttons open a report form that sends nothing. Paper and ink look with blue links, light and dark."
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Schibsted+Grotesk:wght@600;700&display=swap"
+    />
+    <style>
+      /* Open Data Works. Tokens, type and parts from the design library
+   (docs/design/design-library.html), layout from the approved mockup
+   (docs/design/site-redesign-2026-12-20.html). Ink and paper do the work; civic blue means
+   "you can go there" (links, focus); stamp red only for the mark and the fact bar. */
+
+      /* Fonts: self-hosted variable woff2 (SIL Open Font License, texts in /fonts). */
+
+      :root {
+        color-scheme: light dark;
+        --paper: #f8f7f3;
+        --surface: #ffffff;
+        --ink: #14171b;
+        --mute: #5a6068;
+        --line: #dcd8cf;
+        --blue: #1b4a8a;
+        --stamp: #b8401a;
+        --ok-bg: #e6eef8;
+        --ok: #1b4a8a;
+        --warn-bg: #f7edd8;
+        --warn: #7a5200;
+        --none-bg: #eceae4;
+        --none: #4f555c;
+        --bad-bg: #f9e3dc;
+        --bad: #9b2c10;
+        --scrim: rgba(20, 23, 27, 0.4);
+        --head: "Schibsted Grotesk", system-ui, -apple-system, sans-serif;
+        --body: "Atkinson Hyperlegible Next", system-ui, -apple-system, sans-serif;
+        --mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        --r: 4px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --paper: #111316;
+          --surface: #1a1d21;
+          --ink: #ecebe6;
+          --mute: #a3a8ae;
+          --line: #2d3137;
+          --blue: #8fb5ec;
+          --stamp: #ef8a5e;
+          --ok-bg: #1b2738;
+          --ok: #8fb5ec;
+          --warn-bg: #2f2713;
+          --warn: #e7c37b;
+          --none-bg: #24272c;
+          --none: #b4b9bf;
+          --bad-bg: #3a1f16;
+          --bad: #f0a487;
+          --scrim: rgba(0, 0, 0, 0.6);
+        }
+      }
+      :root[data-theme="dark"] {
+        --paper: #111316;
+        --surface: #1a1d21;
+        --ink: #ecebe6;
+        --mute: #a3a8ae;
+        --line: #2d3137;
+        --blue: #8fb5ec;
+        --stamp: #ef8a5e;
+        --ok-bg: #1b2738;
+        --ok: #8fb5ec;
+        --warn-bg: #2f2713;
+        --warn: #e7c37b;
+        --none-bg: #24272c;
+        --none: #b4b9bf;
+        --bad-bg: #3a1f16;
+        --bad: #f0a487;
+        --scrim: rgba(0, 0, 0, 0.6);
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 16px/1.5 var(--body);
+        overflow-wrap: break-word;
+      }
+      html.menu-open {
+        overflow: hidden;
+      }
+      .hidden {
+        display: none !important;
+      }
+      a {
+        color: var(--blue);
+        text-underline-offset: 3px;
+      }
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      button:focus-visible,
+      summary:focus-visible,
+      a:focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--head);
+        letter-spacing: -0.015em;
+      }
+      code,
+      pre,
+      .mono {
+        font-family: var(--mono);
+      }
+
+      /* Page frame: header and footer run the full width (to 1100px), content in a 760px column. */
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 0 16px;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .wrap > main {
+        width: 100%;
+        max-width: 760px;
+        margin: 0 auto;
+        flex: 1 0 auto;
+      }
+      .wrap.wide > main {
+        max-width: 880px;
+      }
+      main:focus {
+        outline: none;
+      }
+      .skip {
+        position: absolute;
+        left: 8px;
+        top: -60px;
+        background: var(--ink);
+        color: var(--paper);
+        padding: 10px 14px;
+        border-radius: var(--r);
+        z-index: 30;
+      }
+      .skip:focus {
+        top: 8px;
+      }
+
+      /* Wordmark: the list mark (three bars, the last one stamp red) and the name. */
+      .word {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        font-family: var(--head);
+        font-weight: 800;
+        font-size: 17px;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .mark {
+        width: 18px;
+        height: 18px;
+        border: 2px solid var(--ink);
+        display: grid;
+        grid-template-rows: 1fr 1fr 1fr;
+        padding: 2px;
+        gap: 2px;
+        flex: none;
+      }
+      .mark i {
+        display: block;
+        background: var(--ink);
+      }
+      .mark i:nth-child(2) {
+        width: 70%;
+      }
+      .mark i:nth-child(3) {
+        width: 45%;
+        background: var(--stamp);
+      }
+
+      /* Header */
+      header.top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0 16px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .dnav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 20px;
+        font-size: 15px;
+      }
+      .dnav a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .dnav a:hover,
+      .dnav a[aria-current="page"] {
+        text-decoration: underline;
+        text-underline-offset: 5px;
+        text-decoration-thickness: 2px;
+      }
+      .menubtn {
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        min-height: 44px;
+        min-width: 44px;
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: var(--r);
+        cursor: pointer;
+      }
+      /* With JavaScript the phone gets one Menu button; without it, the links stay in the header. */
+      header.top.has-menu .menubtn {
+        display: inline-block;
+      }
+      .menubtn {
+        display: none;
+      }
+      @media (max-width: 759.98px) {
+        header.top.has-menu .dnav {
+          display: none;
+        }
+      }
+      @media (min-width: 760px) {
+        header.top.has-menu .menubtn {
+          display: none;
+        }
+      }
+
+      /* The phone menu: a sheet over a scrim. */
+      .sheet {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: var(--scrim);
+      }
+      .sheet[hidden] {
+        display: none;
+      }
+      .sheet .panel {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        max-height: 100%;
+        overflow-y: auto;
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+        padding: 6px 0 12px;
+      }
+      .sheet .x {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 16px 6px;
+      }
+      .sheet .x .menubtn {
+        display: inline-block;
+      }
+      .sheet nav a {
+        display: block;
+        padding: 12px 16px;
+        font-size: 17px;
+        font-weight: 600;
+        color: var(--ink);
+        text-decoration: none;
+        border-top: 1px solid var(--line);
+      }
+      .sheet nav a small {
+        display: block;
+        font-weight: 400;
+        color: var(--mute);
+        font-size: 13px;
+      }
+      .sheet nav a[aria-current="page"] {
+        text-decoration: underline;
+        text-underline-offset: 5px;
+      }
+
+      /* Footer: small fine print. */
+      footer.foot {
+        margin-top: 56px;
+        padding: 14px 0 24px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        color: var(--mute);
+      }
+      footer.foot a {
+        color: var(--mute);
+      }
+      /* Fine print: 24px targets with spacing (WCAG 2.2 target size, minimum), not the 44px of the
+   header, menu and search. Inline links with balanced wrapping, so on a phone they break into two
+   even lines and no link sits alone. */
+      footer.foot .links {
+        text-wrap: balance;
+      }
+      footer.foot .links a {
+        display: inline-block;
+        min-height: 24px;
+        padding: 3px 0;
+        margin-right: 14px;
+      }
+      footer.foot .links a:last-child {
+        margin-right: 0;
+      }
+      footer.foot p a {
+        display: inline-block;
+        min-height: 24px;
+        padding: 3px 0;
+      }
+      footer.foot p {
+        margin: 6px 0 0;
+      }
+      @media (min-width: 760px) {
+        footer.foot {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 0 24px;
+        }
+      }
+
+      /* Type */
+      h1.page {
+        font-size: 26px;
+        font-weight: 700;
+        line-height: 1.15;
+        margin: 16px 0 4px;
+      }
+      h2 {
+        font-size: 18px;
+        font-weight: 700;
+        margin: 0;
+      }
+      .lead {
+        color: var(--mute);
+        margin: 0 0 14px;
+      }
+      .sm {
+        color: var(--mute);
+        font-size: 13px;
+      }
+      .hint {
+        font-size: 13px;
+        color: var(--mute);
+        margin: 6px 0;
+      }
+      .k {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--mute);
+        font-weight: 600;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Home */
+      .hero {
+        padding: 72px 0 24px;
+      }
+      .hero h1 {
+        font-size: 28px;
+        font-weight: 800;
+        line-height: 1.12;
+        letter-spacing: -0.02em;
+        margin: 0 0 8px;
+      }
+      .hero .sub {
+        margin: 0 0 20px;
+        color: var(--mute);
+      }
+      @media (min-width: 760px) {
+        .hero {
+          padding: 120px 0 24px;
+        }
+        .hero h1 {
+          font-size: 40px;
+        }
+      }
+      label.sl {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 6px;
+      }
+      .search {
+        display: flex;
+        border: 2px solid var(--ink);
+        border-radius: var(--r);
+        background: var(--surface);
+      }
+      .search:focus-within {
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+      .search input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 17px;
+        padding: 12px;
+        min-height: 48px;
+        border-radius: var(--r) 0 0 var(--r);
+      }
+      .search input:focus-visible {
+        outline: none;
+      }
+      .search input::-webkit-search-cancel-button {
+        cursor: pointer;
+      }
+      .search button {
+        border: 0;
+        background: var(--ink);
+        color: var(--paper);
+        font: inherit;
+        font-weight: 600;
+        padding: 0 16px;
+        min-width: 44px;
+        cursor: pointer;
+      }
+      .search button:focus-visible {
+        outline-offset: -5px;
+        outline-color: var(--paper);
+      }
+      .fact {
+        margin-top: 28px;
+        min-height: 72px;
+        border-left: 3px solid var(--stamp);
+        padding: 2px 0 2px 12px;
+      }
+      .fact .t {
+        transition: opacity 0.4s;
+      }
+      .fact .t.out {
+        opacity: 0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .fact .t {
+          transition: none;
+        }
+      }
+
+      /* Search results */
+      ul.res {
+        list-style: none;
+        margin: 12px 0 0;
+        padding: 0;
+        border-top: 1px solid var(--line);
+      }
+      ul.res li {
+        border-bottom: 1px solid var(--line);
+      }
+      ul.res a {
+        display: block;
+        padding: 11px 2px;
+        color: var(--ink);
+        text-decoration: none;
+      }
+      ul.res a:hover b {
+        text-decoration: underline;
+      }
+      ul.res b {
+        font-weight: 700;
+      }
+      ul.res .meta {
+        display: block;
+        font-size: 13px;
+        color: var(--mute);
+      }
+      ul.res .tag {
+        margin-left: 6px;
+      }
+
+      /* Tags (status). The old "pill" name is kept for the pages that still use it. */
+      .tag,
+      .pill {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 3px;
+        background: var(--ok-bg);
+        color: var(--ok);
+        white-space: nowrap;
+      }
+      .pill.no,
+      .tag.t-warn {
+        background: var(--warn-bg);
+        color: var(--warn);
+      }
+      .tag.t-none {
+        background: var(--none-bg);
+        color: var(--none);
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--ink);
+        color: var(--paper);
+        border: 1px solid var(--ink);
+        border-radius: var(--r);
+        padding: 9px 14px;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        min-height: 44px;
+        text-decoration: none;
+      }
+      .btn.sec {
+        background: transparent;
+        color: var(--ink);
+        border: 1px solid var(--ink);
+      }
+
+      /* Government page */
+      .crumb {
+        font-size: 13px;
+        color: var(--mute);
+        margin: 16px 0 4px;
+      }
+      .gov h1.page {
+        margin-top: 0;
+      }
+      .gov .lead a {
+        color: var(--blue);
+      }
+      .jump {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 2px 2px 6px;
+        margin: 0 -2px 8px;
+      }
+      .jump a {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        font-size: 14px;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        padding: 0 10px;
+        color: var(--ink);
+        text-decoration: none;
+        background: var(--surface);
+      }
+      @media (min-width: 760px) {
+        .jump {
+          flex-wrap: wrap;
+          overflow-x: visible;
+        }
+      }
+      .gsec {
+        border-top: 1px solid var(--line);
+        padding: 16px 0;
+        scroll-margin-top: 8px;
+      }
+      .gsec h2 {
+        font-size: 18px;
+        margin: 0 0 8px;
+      }
+      .sec-h {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .actions {
+        border-top: 1px solid var(--line);
+        padding: 16px 0 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+      }
+      .actions .hint {
+        flex-basis: 100%;
+        margin: 0;
+      }
+      .report {
+        margin: 0;
+        font-size: 15px;
+      }
+      .report a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+      .src {
+        font-size: 12px;
+        color: var(--mute);
+        margin-top: 8px;
+      }
+      .kv {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0;
+        font-size: 15px;
+      }
+      .kv span:first-child {
+        color: var(--mute);
+      }
+      .kv b {
+        font-variant-numeric: tabular-nums;
+      }
+      .none {
+        background: var(--none-bg);
+        color: var(--ink);
+        border-radius: var(--r);
+        padding: 10px;
+        font-size: 14px;
+      }
+
+      /* Tables */
+      .tw {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+      }
+      td,
+      th {
+        border-bottom: 1px solid var(--line);
+        padding: 7px 6px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: var(--mute);
+        font-weight: 600;
+      }
+      thead th {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .ol {
+        margin: 0;
+        padding-left: 20px;
+      }
+      .ol li {
+        margin: 4px 0;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 16px;
+        margin: 12px 0;
+      }
+
+      /* Content pages */
+      .doc h2 {
+        font-size: 22px;
+        margin: 32px 0 6px;
+      }
+      .doc h3 {
+        font-size: 16px;
+        margin: 18px 0 6px;
+      }
+      .doc p,
+      .doc li {
+        max-width: 68ch;
+      }
+      .doc code {
+        font-size: 0.88em;
+        background: var(--none-bg);
+        padding: 1px 5px;
+        border-radius: 3px;
+        overflow-wrap: anywhere;
+      }
+      .doc pre.code {
+        background: var(--none-bg);
+        border-radius: var(--r);
+        padding: 12px;
+        overflow-x: auto;
+        font-size: 13px;
+      }
+      .doc pre.code code {
+        background: none;
+        padding: 0;
+        overflow-wrap: normal;
+      }
+      .doc .toc {
+        margin: 8px 0 0;
+      }
+      .doc .toc li {
+        margin: 8px 0;
+      }
+      .doc details.card summary {
+        cursor: pointer;
+        min-height: 24px;
+      }
+      .doc table {
+        margin: 8px 0;
+      }
+      .doc table.acc th,
+      .doc table.acc td {
+        padding: 6px 8px;
+      }
+      .doc .sub {
+        color: var(--mute);
+        font-weight: normal;
+      }
+      .finding {
+        border-top: 2px solid var(--ink);
+        margin-top: 40px;
+      }
+      .finding h2 {
+        margin-top: 16px;
+      }
+
+      /* Explore */
+      #explore .fs {
+        border: 0;
+        padding: 0;
+        margin: 14px 0;
+        min-width: 0;
+      }
+      #explore legend,
+      #explore summary {
+        font-weight: 600;
+        padding: 0;
+        margin-bottom: 6px;
+        cursor: pointer;
+      }
+      #explore legend {
+        cursor: default;
+      }
+      #explore details.fs {
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 8px 12px;
+        background: var(--surface);
+      }
+      .chks {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 2px 12px;
+      }
+      .chk {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+      }
+      .chk input {
+        width: 20px;
+        height: 20px;
+        accent-color: var(--ink);
+        flex: none;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .fld {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1 1 200px;
+        font-weight: 600;
+      }
+      .fld small {
+        font-weight: 400;
+        color: var(--mute);
+      }
+      .fld input,
+      .fld select {
+        font: inherit;
+        font-weight: 400;
+        color: var(--ink);
+        background: var(--surface);
+        border: 1px solid var(--ink);
+        border-radius: var(--r);
+        padding: 10px 12px;
+        min-height: 44px;
+        width: 100%;
+      }
+      #explore .gap {
+        margin-top: 24px;
+      }
+      .count {
+        font-size: 18px;
+        margin: 6px 0 12px;
+      }
+      .count b {
+        font-family: var(--head);
+        font-size: 26px;
+        font-variant-numeric: tabular-nums;
+      }
+      /* Room under the footer for Explore's fixed count bar, so the footer links stay reachable. */
+      body[data-page="explore"] .wrap {
+        padding-bottom: calc(72px + env(safe-area-inset-bottom));
+      }
+      .bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 5;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+        background: var(--surface);
+        border-top: 1px solid var(--line);
+        font-weight: 600;
+      }
+      .mail {
+        margin-top: 8px;
+        max-width: 420px;
+      }
+      .mail .btn {
+        margin-top: 8px;
+      }
+
+      /* Town page: "What we have, and from where", section sources, meetings by board, reports
+   (Desk ruling odw-reports-and-sources-2026-12-20; docs/design/town-page-sources-2026-12-20.html). */
+      .tag.t-read {
+        background: var(--ok-bg);
+        color: var(--ok);
+      }
+      .glance {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: var(--r);
+        padding: 12px;
+        margin: 4px 0 4px;
+      }
+      .glance h2 {
+        font-size: 15px;
+        margin: 0 0 6px;
+      }
+      .glance ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .glance li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+      }
+      .glance li:first-child {
+        border-top: 0;
+      }
+      .glance li a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+        color: var(--ink);
+        text-decoration-color: var(--line);
+      }
+      .glance .sm {
+        margin: 8px 0 0;
+      }
+      .how {
+        font-size: 14px;
+        color: var(--mute);
+        margin: 0 0 10px;
+      }
+      .how ul.srcs {
+        margin: 2px 0 0;
+        padding-left: 18px;
+      }
+      .how ul.srcs li {
+        margin: 2px 0;
+      }
+      .rep {
+        font: inherit;
+        font-size: 14px;
+        background: none;
+        border: 0;
+        color: var(--blue);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        padding: 10px 0;
+        min-height: 44px;
+        cursor: pointer;
+        text-align: left;
+      }
+      .rep:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+      .mrow {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 10px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+      }
+      .mrow small {
+        display: block;
+        color: var(--mute);
+        font-size: 13px;
+      }
+      .mrow .num {
+        font-weight: 600;
+      }
+      details.more-boards summary {
+        cursor: pointer;
+        padding: 10px 0;
+        min-height: 44px;
+        font-size: 14px;
+        color: var(--blue);
+      }
+      .warnbox {
+        background: var(--warn-bg);
+        color: var(--ink);
+        border-left: 3px solid var(--warn);
+        padding: 8px 10px;
+        font-size: 14px;
+        margin: 8px 0;
+      }
+      .warnbox p {
+        margin: 0;
+      }
+      .warnbox p + p {
+        margin-top: 6px;
+      }
+      .more {
+        font-size: 14px;
+        margin: 8px 0;
+      }
+
+      /* The Report sheet: a bottom sheet over a scrim (the Menu sheet comes from the top). */
+      .rsheet {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        background: var(--scrim);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+      }
+      .rsheet[hidden] {
+        display: none;
+      }
+      .rsheet .panel {
+        background: var(--paper);
+        width: 100%;
+        max-width: 560px;
+        max-height: 100%;
+        overflow-y: auto;
+        border-top: 1px solid var(--line);
+        border-radius: 6px 6px 0 0;
+        padding: 14px 16px 18px;
+      }
+      @media (min-width: 760px) {
+        .rsheet {
+          align-items: center;
+        }
+        .rsheet .panel {
+          border: 1px solid var(--line);
+          border-radius: 6px;
+        }
+      }
+      .rsheet h2 {
+        font-size: 18px;
+        margin: 0 0 2px;
+      }
+      .rsheet .ctx {
+        font-size: 13px;
+        color: var(--mute);
+        margin: 0 0 10px;
+      }
+      .rsheet .choices {
+        display: grid;
+        gap: 6px;
+        margin: 0 0 10px;
+        padding: 0;
+        border: 0;
+      }
+      .rsheet .choices legend {
+        margin-bottom: 6px;
+        padding: 0;
+      }
+      .rsheet .choices label {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: var(--r);
+        padding: 10px;
+        min-height: 44px;
+        font-size: 15px;
+        cursor: pointer;
+      }
+      .rsheet .choices label:has(input:checked) {
+        border-color: var(--ink);
+      }
+      .rsheet .fl {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .rsheet textarea,
+      .rsheet input[type="url"] {
+        display: block;
+        width: 100%;
+        font: inherit;
+        font-size: 16px;
+        border: 1px solid var(--ink);
+        border-radius: var(--r);
+        background: var(--surface);
+        color: var(--ink);
+        padding: 8px;
+        margin: 4px 0 10px;
+      }
+      .rsheet .hp {
+        position: absolute;
+        left: -10000px;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+      }
+      .rsheet .err {
+        color: var(--bad);
+        background: var(--bad-bg);
+        border-radius: var(--r);
+        padding: 8px 10px;
+        font-size: 14px;
+        margin: 0 0 10px;
+      }
+      .rsheet .act {
+        display: flex;
+        gap: 8px;
+      }
+      .rsheet .sm {
+        margin: 10px 0 0;
+      }
+
+      /* Reports: on a town page and on /reports. */
+      ul.rpts {
+        list-style: none;
+        margin: 0 0 8px;
+        padding: 0;
+      }
+      li.rpt {
+        border-bottom: 1px solid var(--line);
+        padding: 10px 0;
+        font-size: 15px;
+      }
+      .rpt-h {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .rpt .pnote {
+        margin: 4px 0 0;
+        font-size: 14px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin: 8px 0;
+      }
+      @media (min-width: 760px) {
+        .stats {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+      }
+      .stat {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 10px 12px;
+      }
+      .stat b {
+        display: block;
+        font-family: var(--head);
+        font-size: 26px;
+        line-height: 1.1;
+      }
+      .stat span {
+        font-size: 13px;
+        color: var(--mute);
+      }
+      ul.bystatus {
+        list-style: none;
+        padding: 0;
+        margin: 8px 0 18px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        font-size: 14px;
+      }
+      ul.bystatus li span {
+        color: var(--mute);
+        margin-right: 6px;
+      }
+      .nowrap {
+        white-space: nowrap;
+      }
+      .rsheet .choices input[type="radio"] {
+        accent-color: var(--blue);
+        width: 18px;
+        height: 18px;
+        margin: 0;
+      }
+
+      /* Topic trackers (/topics): the parts above, plus the quoted record. */
+      .tfilter .row {
+        align-items: flex-end;
+      }
+      .tfilter .fld {
+        min-width: 0;
+      }
+      .tfilter .actions {
+        border-top: 0;
+        padding: 12px 0 0;
+      }
+      .tfilter .actions a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+      }
+      .doc .titem,
+      .doc ul.res li {
+        max-width: none;
+      }
+      .tcount {
+        margin: 18px 0 6px;
+      }
+      .doc .titem h3 {
+        margin: 0;
+      }
+      .titem p {
+        margin: 4px 0;
+      }
+      .titem blockquote {
+        margin: 8px 0;
+        padding: 0 0 0 12px;
+        border-left: 3px solid var(--line);
+        max-width: 68ch;
+      }
+      .titem .tag {
+        white-space: normal;
+      }
+      .tlinks a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        margin-right: 16px;
+      }
+
+      .mk {
+        background: var(--ink);
+        color: var(--paper);
+        font-size: 14px;
+      }
+      .mk .in,
+      .wrapm {
+        max-width: 760px;
+        margin: 0 auto;
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+      .mk .in {
+        padding-top: 10px;
+        padding-bottom: 10px;
+      }
+      .mk p {
+        margin: 0 0 8px;
+      }
+      .mk .tabs {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .mk button {
+        font: inherit;
+        min-height: 44px;
+        padding: 0 11px;
+        border-radius: 4px;
+        border: 1px solid var(--paper);
+        background: transparent;
+        color: var(--paper);
+        cursor: pointer;
+      }
+      .mk button[aria-pressed="true"] {
+        background: var(--paper);
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .brand {
+        font: 700 18px/1 var(--head);
+        padding: 16px 0;
+        border-bottom: 1px solid var(--line);
+        margin: 0;
+      }
+      .wrapm {
+        padding-bottom: 56px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: 14px;
+        margin: 12px 0;
+      }
+      .card h3,
+      .nat h3 {
+        font: 600 17px/1.3 var(--head);
+        margin: 0 0 6px;
+      }
+      .card p {
+        margin: 0 0 10px;
+      }
+      .card h4 {
+        font: 600 14px/1.4 var(--body);
+        margin: 14px 0 4px;
+      }
+      .rows {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 6px;
+      }
+      .rows li {
+        border-top: 1px solid var(--line);
+        padding: 9px 0;
+        font-size: 15px;
+      }
+      .rows .sm {
+        display: block;
+      }
+      .rows a,
+      .card p a {
+        display: inline-block;
+        padding: 3px 0;
+      }
+      .pb {
+        display: flex;
+        height: 22px;
+        border-radius: 3px;
+        overflow: hidden;
+        gap: 2px;
+        margin: 6px 0;
+      }
+      .pb i {
+        display: block;
+        min-width: 2px;
+      }
+      .b1 {
+        background: var(--blue);
+      }
+      .b2 {
+        background: color-mix(in srgb, var(--blue) 45%, var(--paper));
+      }
+      .b3 {
+        background: color-mix(in srgb, var(--mute) 40%, var(--paper));
+      }
+      .leg {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 8px;
+        font-size: 14px;
+      }
+      .leg li {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+      }
+      .leg i {
+        flex: none;
+        width: 11px;
+        height: 11px;
+        border-radius: 2px;
+      }
+      .leg b {
+        font-variant-numeric: tabular-nums;
+      }
+      details {
+        margin: 8px 0;
+      }
+      summary {
+        cursor: pointer;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        color: var(--blue);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      summary::before {
+        content: "+";
+        width: 16px;
+        display: inline-block;
+      }
+      details[open] > summary::before {
+        content: "\2212";
+      }
+      details ul {
+        margin: 0 0 8px;
+        padding-left: 20px;
+      }
+      details li {
+        margin: 4px 0;
+      }
+      .ask {
+        background: var(--none-bg);
+        border-radius: var(--r);
+        padding: 12px;
+        margin: 10px 0;
+      }
+      .ask p {
+        margin: 0 0 8px;
+      }
+      .acts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .lk {
+        background: none;
+        border: 0;
+        padding: 0;
+        font: inherit;
+        color: var(--blue);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+        min-height: 44px;
+        text-align: left;
+      }
+      .kindh {
+        font: 600 14px/1.4 var(--body);
+        color: var(--mute);
+        margin: 20px 0 0;
+      }
+      .fade {
+        color: var(--mute);
+        border: 1px dashed var(--line);
+        border-radius: var(--r);
+        padding: 12px;
+        font-size: 14px;
+        margin: 16px 0;
+      }
+      .nat .grp {
+        margin: 14px 0 0;
+      }
+      .nat .grp > b {
+        font-size: 15px;
+      }
+      .thin .pb {
+        height: 16px;
+        margin: 4px 0 2px;
+      }
+      .find {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 8px 0 4px;
+      }
+      .find select {
+        flex: 1 1 200px;
+        font: inherit;
+        font-size: 16px;
+        min-height: 44px;
+        border: 1px solid var(--ink);
+        border-radius: var(--r);
+        background: var(--surface);
+        color: var(--ink);
+        padding: 0 8px;
+      }
+      button:focus-visible,
+      summary:focus-visible,
+      select:focus-visible,
+      a:focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+      .mk button:focus-visible {
+        outline-color: var(--paper);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mk">
+      <div class="in">
+        <p>
+          Design mockup. Real data from the December 23, 2026 public files; reports are not sent.
+          Pick a view:
+        </p>
+        <div class="tabs" id="tabs"></div>
+      </div>
+    </div>
+    <div class="wrapm">
+      <p class="brand">Open Data Works</p>
+      <main id="main" tabindex="-1"></main>
+    </div>
+    <div class="rsheet" id="sheet" hidden>
+      <div class="panel" role="dialog" aria-modal="true" aria-labelledby="rs-title">
+        <form id="rs-form" novalidate>
+          <h2 id="rs-title"></h2>
+          <p class="ctx" id="rs-ctx"></p>
+          <fieldset class="choices">
+            <legend class="fl">What did you find?</legend>
+            <label
+              ><input type="radio" name="kind" value="missing" id="k-missing" /> Something is
+              missing</label
+            >
+            <label
+              ><input type="radio" name="kind" value="wrong" id="k-wrong" /> Something is
+              wrong</label
+            >
+            <label
+              ><input type="radio" name="kind" value="outdated" id="k-outdated" /> It's out of
+              date</label
+            >
+            <label
+              ><input type="radio" name="kind" value="more_data" id="k-more_data" /> There's more
+              data here we could read</label
+            >
+          </fieldset>
+          <label class="fl" for="rs-url">A link to the right page (optional)</label
+          ><input type="url" id="rs-url" placeholder="https://" autocomplete="off" />
+          <label class="fl" for="rs-note">What should we know? (optional)</label
+          ><textarea
+            id="rs-note"
+            rows="3"
+            maxlength="1000"
+            placeholder="e.g. Minutes are on the town clerk's page"
+          ></textarea>
+          <p class="err" id="rs-err" role="alert" hidden></p>
+          <div class="act">
+            <button class="btn" type="submit">Send report</button
+            ><button class="btn sec" type="button" data-close>Cancel</button>
+          </div>
+          <p class="sm">
+            No name or email needed. What you write stays private; reports are reviewed, and fixes
+            go through the same checks as everything else.
+          </p>
+        </form>
+        <div id="rs-thanks" hidden>
+          <h2 tabindex="-1" id="rs-th">Thank you</h2>
+          <p>
+            We will look at the page you sent, and correct this section if we looked in the wrong
+            place. (Mockup: nothing was sent.)
+          </p>
+          <button class="btn sec" type="button" data-close>Close</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      {
+        const D = {
+          places: [
+            {
+              name: "City of Rolling Hills",
+              kind: "California · Municipality",
+              pop: 1702,
+              web: "https://www.rolling-hills.org/",
+              portalUrl: "https://rollinghillsca.portal.civicclerk.com/",
+              items: 337,
+              looked: "2026-12-22",
+              sole: [],
+              peerS: {
+                portal: "civicclerk",
+                size: "under 5,000",
+                places: 27,
+                with_one: 1,
+                matters: 2,
+                comparable: true,
+              },
+            },
+            {
+              name: "Town of Lisbon",
+              kind: "Maine · Township",
+              pop: 9674,
+              web: "https://www.lisbonmaine.gov/",
+              portalUrl: "https://lisbonme.portal.civicclerk.com/",
+              items: 722,
+              looked: "2026-12-22",
+              sole: [
+                {
+                  d: "2026-08-11",
+                  b: "Town Council",
+                  t: "… Authorize the Town Manager to Initiate the Community Resiliency Project by Contracting a Resilience Coordinator through a Sole Source Selection Process and by Executing an Agreement with the …",
+                  u: "https://lisbonme.portal.civicclerk.com/event/1294/files",
+                },
+                {
+                  d: "2026-07-28",
+                  b: "Town Council",
+                  t: "(2026-136) Approve the Use of a Sole Source Bidding Process for the Procurement of a Grader and Authorize the Town Manager to Execute an Agreement with the Town of Auburn for Grading Equipment",
+                  u: "https://lisbonme.portal.civicclerk.com/event/1324/files",
+                },
+                {
+                  d: "2026-07-28",
+                  b: "Town Council",
+                  t: "… Manager to Execute a Professional Services Agreement with Berry, Dunn, McNeil & Parker, LLC for Financial Support Services Using Sole Source Bidding and an Amount Not to Exceed $50,000 from Already …",
+                  u: "https://lisbonme.portal.civicclerk.com/event/1324/files",
+                },
+                {
+                  d: "2026-06-16",
+                  b: "Town Council",
+                  t: "(2026-107) Authorize the Public Works Director to Purchase a Sidewalk Machine and Accessories through a Sole Source Bidding Process",
+                  u: "https://lisbonme.portal.civicclerk.com/event/1267/files",
+                },
+              ],
+              peerS: {
+                portal: "civicclerk",
+                size: "5,000 to 24,999",
+                places: 153,
+                with_one: 13,
+                matters: 36,
+                comparable: true,
+              },
+            },
+            {
+              name: "City of De Land",
+              kind: "Florida · Municipality",
+              pop: 38764,
+              web: "https://www.deland.org/",
+              portalUrl: "https://delandfl.portal.civicclerk.com/",
+              items: 549,
+              looked: "2026-11-26",
+              sole: [
+                {
+                  d: "2026-09-21",
+                  b: "City Commission",
+                  t: "Consideration re: Resolution 2026-55, Authorizing Sole Source Purchase, Ferguson Water Works, Inc., FY 2026-2027",
+                  u: "https://delandfl.portal.civicclerk.com/event/751/files",
+                },
+                {
+                  d: "2026-09-09",
+                  b: "City Commission",
+                  t: "Consideration re: Approval of Resolution 2026-51, Authorizing Sole Source Purchase of PlanIT GEO Data Collection for the Remaining Southwest Quadrant of the City-wide Tree Inventory",
+                  u: "https://delandfl.portal.civicclerk.com/event/716/files",
+                },
+                {
+                  d: "2026-09-09",
+                  b: "City Commission",
+                  t: "Consideration re: Approval of Resolution 2026-54 Authorizing Sole Source Purchase from DataFlow Communications for Camera System Upgrades — Water Treatment Expansion Project, Phase 2",
+                  u: "https://delandfl.portal.civicclerk.com/event/716/files",
+                },
+                {
+                  d: "2026-04-06",
+                  b: "City Commission",
+                  t: "Consideration of Resolution authorizing the use of Zoll as a sole source to purchase seven Zoll Autopulses (Grant funded).",
+                  u: "https://delandfl.portal.civicclerk.com/event/711/files",
+                },
+                {
+                  d: "2026-04-06",
+                  b: "City Commission",
+                  t: "Resolution authorizing the use of Entertainment Arts, Inc. as the sole source for installation and set up of new audio system at Spec Martin Stadium.",
+                  u: "https://delandfl.portal.civicclerk.com/event/711/files",
+                },
+                {
+                  d: "2026-01-05",
+                  b: "City Commission",
+                  t: "Resolution Approving Sole Source Purchase Agreement for Sewage Pumping Stations.",
+                  u: "https://delandfl.portal.civicclerk.com/event/708/files",
+                },
+              ],
+              peerS: {
+                portal: "civicclerk",
+                size: "25,000 to 99,999",
+                places: 120,
+                with_one: 11,
+                matters: 46,
+                comparable: true,
+              },
+            },
+            {
+              name: "City of El Paso",
+              kind: "Texas · Municipality",
+              pop: 678415,
+              web: "https://www.elpasotexas.gov/",
+              portalUrl: "https://elpasotexas.legistar.com/Calendar.aspx",
+              items: 2267,
+              looked: "2026-12-09",
+              sole: [
+                {
+                  d: "2026-12-08",
+                  b: "Mass Transit Department Board",
+                  t: "… for Solicitation 2027-0042 HVAC Proprietary Parts & Service, to Trane Technologies Hold Co., Inc. dba Thermo King West, LLC., sole source and authorized distributor of Thermo King parts and …",
+                  u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2683&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
+                },
+                {
+                  d: "2026-11-10",
+                  b: "Mass Transit Department Board",
+                  t: "… Purchase Order(s) for Solicitation 2026-0344 Enterprise Resource Planning Software & Support to Avail Technologies, Inc. the sole source of myAvail Enterprise Transit Management Software for a …",
+                  u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2639&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
+                },
+                {
+                  d: "2026-09-29",
+                  b: "City Council",
+                  t: "… for Solicitation 2027-0028 Toll System Maintenance to The Revenue Markets, Inc. for a term of one (1) year … This is a Non-Competitive Award - Sole Source …",
+                  u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2602&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
+                },
+                {
+                  d: "2026-09-29",
+                  b: "City Council",
+                  t: "… for Solicitation 2026-0130 Bibliotheca to Bibliotheca, LLC the sole authorized distributor of self-checks, … be required to provide an updated sole source letter …",
+                  u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2602&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
+                },
+                {
+                  d: "2026-09-01",
+                  b: "Mass Transit Department Board",
+                  t: "… to issue Purchase Order(s) for Solicitation 2026-0254 Genfare Ticket Vending Machines Farebox Parts to Genfare, LLC the sole source of Genfare Ticket Vending Machine Parts for a term of …",
+                  u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2581&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
+                },
+                {
+                  d: "2026-07-21",
+                  b: "City Council",
+                  t: "… to issue Purchase Order(s) for Solicitation 2026-0237 Caterpillar Proprietary Parts and Service to Wagner Equipment Co. the sole source and authorized distributor of the Caterpillar proprietary …",
+                  u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2534&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
+                },
+                {
+                  d: "2026-06-23",
+                  b: "City Council",
+                  t: "… for Solicitation 2026-0169 Pro Patch Proprietary Parts to HD Industries, Inc., the sole and authorized … be required to provide an updated sole source letter …",
+                  u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2504&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
+                },
+                {
+                  d: "2026-06-23",
+                  b: "City Council",
+                  t: "… for Solicitation 2026-0231 Volvo, Doosan and Superior Broom Parts and Service to Romco Inc, dba ROMCO Equipment Co, LLC the sole source and authorized distributor of Volvo, Doosan and Superior …",
+                  u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2504&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
+                },
+                {
+                  d: "2026-04-28",
+                  b: "City Council",
+                  t: "… Sourcing be authorized to issue Purchase Order(s) for solicitation 2026-0271 Parvovirus Vaccine to Elanco Animal Health the sole source and authorized distributor of the Canine Parvovirus …",
+                  u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2427&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
+                },
+                {
+                  d: "2026-03-03",
+                  b: "City Council",
+                  t: "… for Solicitation 2025-0107 Sign Panels and Airfield Lighting to ADB Safegate Americas, LLC., the sole and … be required to provide an updated sole source letter …",
+                  u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2364&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
+                },
+                {
+                  d: "2026-03-03",
+                  b: "Mass Transit Department Board",
+                  t: "… 2026-0093 Truck Assemblies, Propulsion System, HVAC Parts and services for Streetcar to Brookville Equipment Corporation the sole source distributor of parts and service for the Streetcar for a …",
+                  u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2373&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
+                },
+                {
+                  d: "2026-02-03",
+                  b: "City Council",
+                  t: "… authorized to issue Purchase Order(s) for Solicitation 2026-0238 Hologic Testing Supplies to Hologic Sales and Service, LLC the sole source for the Panther instrument system supplies, firmware, and …",
+                  u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2333&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
+                },
+                {
+                  d: "2026-02-03",
+                  b: "Mass Transit Department Board",
+                  t: "… for Solicitation 2026-0159 New Alternators and Parts to Romaine Electric Corporation the sole authorized … be required to provide an updated sole source letter …",
+                  u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2346&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
+                },
+                {
+                  d: "2026-01-20",
+                  b: "City Council",
+                  t: "… Sourcing be authorized to issue Purchase Order(s) for Solicitation 2026-0105 Posi-Shell to LSC Environmental Products, LLC, the sole source provider for Posi-Shell base mix, for a term of three (3) …",
+                  u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2311&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
+                },
+              ],
+              peerS: {
+                portal: "legistar",
+                size: "100,000 or more",
+                places: 105,
+                with_one: 50,
+                matters: 482,
+                comparable: true,
+              },
+            },
+          ],
+          sole: [
+            {
+              portal: "civicclerk",
+              size: "100,000 or more",
+              places: 49,
+              with_one: 12,
+              matters: 62,
+              comparable: true,
+            },
+            {
+              portal: "civicclerk",
+              size: "25,000 to 99,999",
+              places: 120,
+              with_one: 11,
+              matters: 46,
+              comparable: true,
+            },
+            {
+              portal: "civicclerk",
+              size: "5,000 to 24,999",
+              places: 153,
+              with_one: 13,
+              matters: 36,
+              comparable: true,
+            },
+            {
+              portal: "civicclerk",
+              size: "under 5,000",
+              places: 27,
+              with_one: 1,
+              matters: 2,
+              comparable: true,
+            },
+            {
+              portal: "escribe",
+              size: "100,000 or more",
+              places: 5,
+              with_one: 0,
+              matters: 0,
+              comparable: false,
+            },
+            {
+              portal: "escribe",
+              size: "25,000 to 99,999",
+              places: 6,
+              with_one: 1,
+              matters: 1,
+              comparable: false,
+            },
+            {
+              portal: "escribe",
+              size: "5,000 to 24,999",
+              places: 3,
+              with_one: 1,
+              matters: 1,
+              comparable: false,
+            },
+            {
+              portal: "legistar",
+              size: "100,000 or more",
+              places: 105,
+              with_one: 50,
+              matters: 482,
+              comparable: true,
+            },
+            {
+              portal: "legistar",
+              size: "25,000 to 99,999",
+              places: 68,
+              with_one: 19,
+              matters: 81,
+              comparable: true,
+            },
+            {
+              portal: "legistar",
+              size: "5,000 to 24,999",
+              places: 20,
+              with_one: 2,
+              matters: 2,
+              comparable: true,
+            },
+            {
+              portal: "legistar",
+              size: "under 5,000",
+              places: 3,
+              with_one: 0,
+              matters: 0,
+              comparable: false,
+            },
+          ],
+        };
+        const $ = (i) => document.getElementById(i),
+          esc = (s) =>
+            String(s).replace(
+              /[&<>"']/g,
+              (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+            );
+        const nf = (n) => n.toLocaleString("en-US"),
+          M = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+        const day = (d) => {
+          const [y, m, x] = d.split("-");
+          return `${M[m - 1]} ${+x}, ${y}`;
+        };
+        const PN = {
+          agendacenter: "AgendaCenter",
+          civicclerk: "CivicClerk",
+          legistar: "Legistar",
+          escribe: "eScribe",
+        };
+        const sizeWords = (s) =>
+          s === "under 5,000"
+            ? "fewer than 5,000 people"
+            : s === "100,000 or more"
+              ? "100,000 or more people"
+              : s.replace(" to ", " to ") + " people";
+        const point = (kind, t) =>
+          `<button class="btn sec" type="button" data-rep="${kind}">${t}</button>`;
+        const heldBack = `<div class="card"><div class="sec-h"><h3>Meetings and their minutes</h3><span class="tag t-none">Not shown yet</span></div><p>We tried to say which meetings have no minutes. When we checked our own answers, too many were wrong: the minutes were there, most often inside the packet of a later meeting. We won't show this until we read those too.</p><p>If you know where this government keeps its minutes, tell us.</p><div class="acts">${point("minutes", "Point us to the minutes")}</div></div>`;
+        function soleCard(p) {
+          const n = p.sole.length,
+            s = p.peerS,
+            row = (x) =>
+              `<li>${esc(x.t)}<span class="sm">${esc(x.b)} · ${day(x.d)} · <a href="${esc(x.u)}">Official record</a></span></li>`;
+          const seen = `<p class="sm">Last looked: ${day(p.looked)}, on <a href="${esc(p.portalUrl)}">the meeting portal</a>.</p>`,
+            how = `<h4>How common this is</h4><p>We found at least one such title in <b>${s.with_one} of ${s.places}</b> governments with ${sizeWords(s.size)} on ${PN[s.portal]}. Others may buy this way and word it differently.</p>`;
+          if (!n)
+            return `<div class="card"><h3>No agenda titles say “sole source”</h3><p>None of the ${nf(p.items)} agenda titles we read since January 2026 use the words. That does not mean there were no such purchases: they may be worded differently, or not come to a public meeting.</p>${seen}${how}</div>`;
+          return `<div class="card"><h3>${n} agenda items say “sole source”</h3><p>These titles, in the government's own words, say a purchase or contract has one supplier. We read ${nf(p.items)} agenda items since January 2026. Others may use different words, so this is not a full count.</p>
+ <ul class="rows">${p.sole.slice(0, 3).map(row).join("")}</ul>${n > 3 ? `<details><summary>Show ${n - 3} more</summary><ul class="rows" style="padding:0">${p.sole.slice(3).map(row).join("")}</ul></details>` : ""}
+ <details><summary>What “sole source” means</summary><p>A purchase from one supplier without asking others to bid. Purchasing rules often allow it, for example when only one company makes the part, holds the patent or can service the equipment. An agenda title shows what was proposed, not what was bought. A place that writes the reason in its titles will show more items than one that does not.</p></details>
+ <div class="ask"><p><b>You could ask</b><br><span id="q">Why was this supplier the only one, and how was the price reviewed?</span></p><div class="acts"><button class="btn sec" type="button" data-copy>Copy the question</button></div><p class="sm" id="copied" role="status"></p></div>
+ ${seen}${how}
+ <button class="lk" type="button" data-rep="sole">Report a wrong item</button></div>`;
+        }
+        function place(p) {
+          return `<div class="gov"><p class="crumb">${esc(p.kind)} · pop. ${nf(p.pop)}</p><h1 class="page">${esc(p.name)}</h1><p class="lead"><a href="${esc(p.web)}">${esc(new URL(p.web).host.replace("www.", ""))}</a></p>
+ <p class="fade">The rest of the page stays as it is today: Website, Where things are, Meetings, Officials, Finance and more. The Meetings section gets one new line: “See what we looked for in these meetings”.</p>
+ <section class="gsec"><h2>What we looked for</h2><p>We read this government's own agendas for things a resident may want to ask about. What we don't find may still exist.</p>
+ <p class="kindh">Facts in the record</p>${soleCard(p)}
+ <p class="kindh">Still being checked</p>${heldBack}
+ <p><button class="lk" type="button" data-go="n">How common this is across the country, and how we check</button></p>
+ <div class="card"><h3>Do you work for this government?</h3><p>If a record is somewhere we didn't look, send us the page. No account needed. Once we've checked it, we read from there and correct this section.</p><div class="acts">${point("page", "Show us the page")}</div></div></section></div>`;
+        }
+        function national() {
+          const ss = D.sole.filter((x) => x.comparable),
+            S = ["under 5,000", "5,000 to 24,999", "25,000 to 99,999", "100,000 or more"],
+            cap = (s) => s[0].toUpperCase() + s.slice(1);
+          return `<div class="nat"><h1 class="page">What we looked for</h1><p class="lead">What we checked in the public meeting records of local governments, how common it is, and how to correct us.</p>
+ <div class="find"><select id="pick" aria-label="Choose a place"><option value="">Go to a place…</option>${D.places.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join("")}</select></div><p class="sm">On the site this is the usual place search. We list no places here and make no rankings.</p>
+ <section class="gsec"><h2>Agenda items that say “sole source”</h2><p>Governments with at least one such title since January 2026, among those with 50 or more agenda items we have read. A higher share can mean clearer titles, not more of these purchases.</p>
+ ${["legistar", "civicclerk"]
+   .map(
+     (o) =>
+       `<div class="card thin"><h3>On ${PN[o]}</h3>${ss
+         .filter((x) => x.portal === o)
+         .sort((a, b) => S.indexOf(a.size) - S.indexOf(b.size))
+         .map(
+           (x) =>
+             `<div class="grp"><b>${cap(x.size)} people</b><div class="pb" role="img" aria-label="${x.with_one} of ${x.places}"><i class="b1" style="flex:${x.with_one}"></i><i class="b3" style="flex:${x.places - x.with_one}"></i></div><span class="sm">${x.with_one} of ${x.places} governments</span></div>`,
+         )
+         .join("")}</div>`,
+   )
+   .join("")}<p class="sm">Shown only for groups of 20 or more governments.</p></section>
+ <section class="gsec"><h2>How we checked ourselves</h2><p>Before showing anything, we drew cases at random and had readers check them against the official site, without telling them what we expected. We show a finding only if at least 95 in 100 hold up.</p>
+ <div class="tw"><table><thead><tr><th>What we checked</th><th>Held up</th><th>Shown</th></tr></thead><tbody><tr><td>Agenda titles that say “sole source”</td><td style="white-space:nowrap">44 of 45</td><td>Yes</td></tr><tr><td>Meetings with no minutes found</td><td style="white-space:nowrap">19 of 37</td><td>No</td></tr><tr><td>Contracts of $1 million or more on a consent agenda</td><td style="white-space:nowrap">57 of 62</td><td>No</td></tr><tr><td>No budget or ordinances page found</td><td style="white-space:nowrap">30 of 40</td><td>No</td></tr>
+</tbody></table></div>
+ <p>We can't check these yet: agendas posted less than a day ahead, meetings cancelled at short notice, meetings removed after they were held, items added late, and minutes that differ from the portal's result. Our files don't record when things changed.</p></section>
+ <section class="gsec"><h2>If we looked in the wrong place</h2><p>Anyone can send us the right page, including the government itself. No account, name or email needed.</p><button class="btn sec" type="button" data-rep="general">Point us to the right page</button></section></div>`;
+        }
+        const example = () =>
+          `<div class="gov"><p class="fade">Everything on this tab is invented, to show how a “not found” card would read once the check passes. It is not on the site and names no real place.</p><h1 class="page">Example Township</h1><section class="gsec"><h2>What we looked for</h2><p class="kindh">What we didn't find</p><div class="card"><div class="sec-h"><h3>Minutes of regular meetings</h3><span class="tag t-none">Found for 12 of 14</span></div><p>We found no minutes on the portal, or in later packets, for 2 of 14 regular Township Board meetings. They may exist somewhere else.</p><ul class="rows"><li>Mar 3, 2026<span class="sm">Agenda found, no minutes found</span></li><li>May 5, 2026<span class="sm">Agenda found, no minutes found</span></li></ul><p class="sm">Last looked: Dec 1, 2026, on the portal and in the next three packets. We wait 90 days after a meeting before we look.</p><details><summary>Ordinary reasons this happens</summary><ul><li>The minutes are on another page, or at the clerk's office.</li><li>The meeting was held with another government, which keeps the minutes.</li><li>The meeting did not take place, and the agenda stayed up.</li><li>The board has not approved the minutes yet.</li><li>We misread the portal.</li></ul></details><div class="ask"><p><b>You could ask</b><br><span id="q">Are the minutes of the Township Board meetings of Mar 3 and May 5, 2026 available, and where are they kept?</span></p><div class="acts"><button class="btn sec" type="button" data-copy>Copy the question</button></div><p class="sm" id="copied" role="status"></p></div><div class="acts">${point("minutes", "Point us to the right page")}</div></div></section></div>`;
+        let cur = 0,
+          opener = null;
+        const names = [
+          ...D.places.map((p) => p.name.replace(/^(Town|City) of /, "")),
+          "National page",
+          "Invented gap card",
+        ];
+        $("tabs").innerHTML = names
+          .map((n, i) => `<button type="button" data-tab="${i}">${esc(n)}</button>`)
+          .join("");
+        function show(i, focus) {
+          cur = i;
+          $("main").innerHTML = i < 4 ? place(D.places[i]) : i === 4 ? national() : example();
+          document
+            .querySelectorAll("[data-tab]")
+            .forEach((b) => b.setAttribute("aria-pressed", +b.dataset.tab === i));
+          if (focus) {
+            scrollTo(0, 0);
+            $("main").focus({ preventScroll: true });
+          }
+        }
+        function open(kind, from) {
+          opener = from;
+          const p = cur < 4 ? D.places[cur] : null;
+          $("rs-form").reset();
+          $("rs-form").hidden = false;
+          $("rs-thanks").hidden = true;
+          $("rs-err").hidden = true;
+          $("rs-title").textContent =
+            kind === "sole" ? "Report a wrong item" : "Point us to the right page";
+          $("rs-ctx").textContent = p
+            ? `${p.name} · Meetings`
+            : cur === 5
+              ? "Example Township · Meetings"
+              : "What we looked for";
+          $(kind === "sole" ? "k-wrong" : "k-more_data").checked = true;
+          $("sheet").hidden = false;
+          $("rs-url").focus();
+        }
+        function close() {
+          $("sheet").hidden = true;
+          opener?.focus();
+        }
+        document.addEventListener("click", (e) => {
+          const t = e.target.closest("button") || e.target;
+          if (t.dataset.tab) show(+t.dataset.tab, true);
+          else if (t.dataset.go) show(4, true);
+          else if (t.dataset.rep) open(t.dataset.rep, t);
+          else if ("close" in t.dataset || t === $("sheet")) close();
+          else if ("copy" in t.dataset) {
+            const s = $("q").textContent,
+              ok = () => ($("copied").textContent = "Copied."),
+              no = () => ($("copied").textContent = "Select the question above to copy it.");
+            try {
+              navigator.clipboard.writeText(s).then(ok, no);
+            } catch {
+              no();
+            }
+          }
+        });
+        document.addEventListener("change", (e) => {
+          if (e.target.id === "pick" && e.target.value) show(+e.target.value, true);
+        });
+        document.addEventListener("keydown", (e) => {
+          if ($("sheet").hidden) return;
+          if (e.key === "Escape") close();
+          else if (e.key === "Tab") {
+            const f = [...$("sheet").querySelectorAll("input,textarea,button")].filter(
+                (n) => !n.closest("[hidden]") && (n.type !== "radio" || n.checked),
+              ),
+              a = f[0],
+              z = f.at(-1);
+            if (e.shiftKey && document.activeElement === a) {
+              e.preventDefault();
+              z.focus();
+            } else if (!e.shiftKey && document.activeElement === z) {
+              e.preventDefault();
+              a.focus();
+            }
+          }
+        });
+        $("rs-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const u = $("rs-url").value.trim();
+          if (u && !/^https?:\/\/\S+$/i.test(u)) {
+            $("rs-err").textContent = "The link must start with http:// or https://.";
+            $("rs-err").hidden = false;
+            $("rs-url").focus();
+            return;
+          }
+          $("rs-form").hidden = true;
+          $("rs-thanks").hidden = false;
+          $("rs-th").focus();
+        });
+        show(0);
+      }
+    </script>
+  </body>
+</html>

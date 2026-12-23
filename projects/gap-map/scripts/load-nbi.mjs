@@ -214,9 +214,14 @@ if (mode === "build") {
   out(`${report.matched} of ${report.bridges} bridges matched`);
   for (const [reason, n] of Object.entries(report.unmatched))
     if (n) out(`  ${n} ${reason}: ${NBI_UNMATCHED_REASONS[reason]}`);
+  const heldIds = new Set(held);
   const type = new Map(govs.map((g) => [g.id, g.gov_type]));
   for (const t of Object.values(NBI_OWNERS)) {
-    const shown = Object.keys(governments).filter((id) => type.get(id) === t).length;
-    out(`${t}: ${shown} with a total, ${held.filter((id) => type.get(id) === t).length} held`);
+    const matched = Object.keys(governments).filter((id) => type.get(id) === t);
+    const partial = matched.filter((id) => heldIds.has(id)).length;
+    const none = held.filter((id) => type.get(id) === t).length - partial;
+    out(
+      `${t}: ${matched.length - partial} with a total, ${partial} matched in part, ${none} not matched`,
+    );
   }
 }

@@ -230,10 +230,10 @@ describe("BridgeAggregator", () => {
   it("holds a government that is probably missing more than a tenth of its bridges", () => {
     const riverhead = bridge("36103", "61984", "3");
     const lost = bridge("36103", "00000", "3");
-    // One lost in ten: shown. Two lost in eleven: held, with the towns that matched none.
+    // One lost in ten: a total. Two lost in eleven: held as a minimum, with the towns that matched none.
     expect(run([...times(9, riverhead), lost]).governments()["4"]?.[0]).toBe(9);
     const a = run([...times(9, riverhead), lost, lost]);
-    expect(a.governments()).toEqual({});
+    expect(a.governments()["4"]?.[0]).toBe(9);
     expect(a.held()).toEqual(["2", "3", "4", "14"]);
   });
 
@@ -246,7 +246,7 @@ describe("BridgeAggregator", () => {
   it("holds both governments of a same-name pair the file leaves unclear", () => {
     const a = run([...times(30, bridge("36103", "68473", "3")), bridge("36103", "68462", "3")]);
     expect(a.held()).toEqual(["2", "3"]);
-    expect(a.governments()).toEqual({});
+    expect(Object.keys(a.governments())).toEqual(["2"]);
   });
 
   it("treats Connecticut as one area, because its county codes changed", () => {
@@ -257,14 +257,14 @@ describe("BridgeAggregator", () => {
 describe("bridgeFacts", () => {
   const bundle = {
     governments: { "1": [3, 1, 1, 1, 1, 2022, 2024], "7": [2, 2, 0, 0, 0, 2024, 2024] },
-    held: ["2"],
+    held: ["2", "7"],
   } as unknown as BridgeBundle;
   const facts = (gid: string, state: string, gov_type: string) =>
     bridgeFacts(bundle, { id: gid, state, gov_type }).status;
 
-  it("separates a total, a held government, a state's own codes and no match", () => {
+  it("separates a total, a minimum, a held government, a state's own codes and no match", () => {
     expect(facts("1", "NY", "county")).toBe("total");
-    expect(facts("7", "VA", "municipal")).toBe("total");
+    expect(facts("7", "VA", "municipal")).toBe("partial");
     expect(facts("2", "NY", "township")).toBe("held");
     expect(facts("10", "IL", "municipal")).toBe("state_place_codes");
     expect(facts("9", "IL", "county")).toBe("none");

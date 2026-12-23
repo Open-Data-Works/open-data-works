@@ -25,8 +25,8 @@ import {
   type Coverage,
   searchGovernments,
 } from "@gap-map/core";
-import type { BridgeBundle, BundledFiles } from "@gap-map/core";
 import type { Env } from "../index.js";
+import { bundledFiles } from "../bundled-files.js";
 import { REPORTS_PER_MINUTE, REPORTS_READ_PER_MINUTE } from "./reports.js";
 import { PUBLIC_WINDOW_MS, publicLimit } from "../middleware/public-limit.js";
 import {
@@ -55,13 +55,6 @@ export const DICTIONARY_PER_MINUTE = 30;
 export const COVERAGE_CACHE_MS = 60 * 60 * 1000;
 /** A government id is a short alphanumeric Census id; anything else is not looked up. */
 export const GOVERNMENT_ID_RE = /^[A-Za-z0-9]{1,20}$/;
-
-// The bridge totals (~400 KB, built by scripts/load-nbi.mjs) load on first use, not at isolate start.
-let bridges: Promise<BridgeBundle> | null = null;
-async function bundledFiles(): Promise<BundledFiles> {
-  bridges ??= import("../data/bridges.json").then((m) => m.default as unknown as BridgeBundle);
-  return { bridges: await bridges };
-}
 
 /** The public routes as the Data page documents them (GET /v1/dictionary); limits come from the constants above. */
 export function publicRouteDocs() {

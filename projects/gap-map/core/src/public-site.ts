@@ -8,22 +8,25 @@
  * email address appears anywhere. A fresh code path reads only the columns named here.
  * @module
  */
-import {
-  CENSUS_EMPLOYMENT_SOURCES,
-  employmentFlagKind,
-  isCensusEmploymentSource,
-  isEmploymentFlag,
-} from "./census-employment.js";
 import { buildZip, type ZipEntry } from "./zip.js";
 import { STATE_NAMES } from "./website-assess.js";
+import { numberStatements, readNumbers, type NumberPlace, type NumbersBlock } from "./numbers.js";
+import {
+  day,
+  rowsOf,
+  section,
+  stateName,
+  type BundledFiles,
+  type Row,
+  type Cell,
+  type Section,
+  type SectionId,
+} from "./profile-section.js";
 import type { VendorCategory } from "./vendors.js";
 import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import { isGoverningBodyName } from "./governing-body-names.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { screenMeetingName } from "./name-screen.js";
-import { fiscalYearEnded, listedFinanceDollars } from "./census-finance.js";
-import { NBI_LABEL, bridgeFacts, type BridgeBundle, type BridgeFacts } from "./nbi.js";
-import { OPIOID_SOURCES } from "./opioid-payments.js";
 import {
   PLATFORM_NAMES,
   meetingBodyKey,
@@ -31,6 +34,29 @@ import {
   type MeetingGroupRow,
   type SummarySourceRow,
 } from "./meetings-summary.js";
+
+export {
+  FINANCE_NOT_LISTED_NOTE,
+  employmentEstimated,
+  noBridges,
+  noOpioidPayments,
+} from "./numbers.js";
+export {
+  SECTION_HOLDING,
+  SECTION_IDS,
+  SECTION_NOT_FROM,
+  stateName,
+  type BundledFiles,
+  type Cell,
+  type Holding,
+  type MeetingBody,
+  type MeetingSourceSummary,
+  type QuietBody,
+  type Row,
+  type Section,
+  type SectionId,
+  type UpcomingSummary,
+} from "./profile-section.js";
 
 // ── Limits ────────────────────────────────────────────────────────────────────────────────────
 
@@ -178,11 +204,6 @@ export function displayName(name: string): string {
     .toLowerCase()
     .replace(/(^|[\s'-])([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase())
     .replace(/(?<=\S) Of /g, " of ");
-}
-
-export function stateName(code: string): string {
-  const n = STATE_NAMES[code];
-  return n ? n.replace(/(^|\s)([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase()) : code;
 }
 
 interface SearchRow {
@@ -346,96 +367,6 @@ export async function searchGovernments(db: D1Database, rawQuery: string): Promi
 
 // ── Government page ───────────────────────────────────────────────────────────────────────────
 
-export type Cell = string | number | null;
-export type Row = Record<string, Cell>;
-
-export interface Section {
-  id: string;
-  title: string;
-  /** "data": rows below. "none": nothing recorded, `checked` says what was looked at. */
-  status: "data" | "none";
-  source: string;
-  /** Date of the snapshot or check the rows come from (YYYY-MM-DD), when known. */
-  source_date: string | null;
-  /** What was checked, for an empty section. */
-  checked: string | null;
-  note: string | null;
-  rows: Row[];
-  /**
-   * How we hold this section's facts: `read` (we copied the records and keep the source),
-   * `linked` (we found the page and link to it; we have not read it), or null (neither applies).
-   */
-  holding: Holding | null;
-  /** What the section is not, where it matters ("From the Census, not the city's own budget."). */
-  not_from: string | null;
-  /** Meetings only: the full count and where all of them live. */
-  total?: number;
-  all_url?: string | null;
-  /** Meetings only: one entry per board, most meetings first. */
-  bodies?: MeetingBody[];
-  /** Meetings only: one entry per meeting platform we read for this government. */
-  sources?: MeetingSourceSummary[];
-  /** Meetings only: boards with nothing in QUIET_DAYS while another board or source is current. */
-  quiet?: QuietBody[];
-  /** Meetings only: what is scheduled ahead. */
-  upcoming?: UpcomingSummary;
-}
-
-export type Holding = "read" | "linked";
-
-/** One board's meetings across every source (names folded with meetingBodyKey). */
-export interface MeetingBody {
-  name: string;
-  /** Meetings held (dated today or earlier). */
-  held: number;
-  /** First and last held meeting (YYYY-MM-DD); null when none is held yet. */
-  first: string | null;
-  last: string | null;
-  /** Meetings scheduled in the next UPCOMING_WINDOW_DAYS days, and the next one at all. */
-  upcoming: number;
-  next: string | null;
-  /** Platforms the board's meetings were read from. */
-  platforms: string[];
-  /** True when the name reads as the government's own council or board. */
-  governing: boolean;
-}
-
-export interface MeetingSourceSummary {
-  platform: string;
-  /** The platform's name for people (CivicClerk, Legistar, AgendaCenter). */
-  platform_name: string;
-  host: string | null;
-  portal_url: string;
-  /** Meetings we publish from this source. */
-  held: number;
-  /** Date of the last read (YYYY-MM-DD). */
-  read_at: string | null;
-  /** Last held meeting from this source. */
-  last: string | null;
-  /**
-   * Set (to its last held meeting) when this source has nothing in QUIET_DAYS while another source
-   * is current: a source the government replaced. The page keeps it listed, marked "no longer
-   * updated since".
-   */
-  quiet_since: string | null;
-  /** Boards this source has gone quiet on while another source still has them. */
-  stale_bodies: { name: string; last: string }[];
-}
-
-export interface QuietBody {
-  name: string;
-  last: string;
-  governing: boolean;
-}
-
-export interface UpcomingSummary {
-  /** Meetings in the next `window_days` days. */
-  count: number;
-  window_days: number;
-  next_date: string | null;
-  next_body: string | null;
-}
-
 /** One row of the "What we have, and from where" block. */
 export interface Topic {
   id: string;
@@ -460,21 +391,9 @@ export interface GovernmentProfile {
   /** "What we have, and from where": one row per topic, derived from the sections. */
   topics: Topic[];
   sections: Section[];
+  /** The "The numbers" block: one card per dataset we hold, and why the others are missing. */
+  numbers: NumbersBlock;
 }
-
-export const SECTION_IDS = [
-  "website",
-  "site_map",
-  "meetings",
-  "officials",
-  "finance",
-  "employment",
-  "building_permits",
-  "bridges",
-  "drinking_water",
-  "opioid_payments",
-] as const;
-export type SectionId = (typeof SECTION_IDS)[number];
 
 /** Labels for the seven civic essentials; keyed by the vendor categories so a new one fails to compile. */
 export const CATEGORY_LABELS: Record<VendorCategory, string> = {
@@ -487,149 +406,9 @@ export const CATEGORY_LABELS: Record<VendorCategory, string> = {
   notices_news: "Notices",
 };
 
-const day = (s: string | null | undefined): string | null => (s ? s.slice(0, 10) : null);
-
-function section(
-  id: SectionId,
-  title: string,
-  source: string,
-  sourceDate: string | null,
-  rows: Row[],
-  checked: string,
-  extra: Partial<Section> = {},
-): Section {
-  return {
-    id,
-    title,
-    status: rows.length ? "data" : "none",
-    source,
-    source_date: sourceDate,
-    checked: rows.length ? null : checked,
-    note: null,
-    holding: rows.length ? (SECTION_HOLDING[id] ?? null) : null,
-    not_from: rows.length ? (SECTION_NOT_FROM[id] ?? null) : null,
-    rows,
-    ...extra,
-  };
-}
-
-/** How each section holds its facts when it has rows (Section.holding). */
-export const SECTION_HOLDING: Partial<Record<SectionId, Holding>> = {
-  site_map: "linked",
-  meetings: "read",
-  officials: "read",
-  finance: "read",
-  employment: "read",
-  building_permits: "read",
-  bridges: "read",
-  drinking_water: "read",
-  opioid_payments: "read",
-};
-
-/** Shown when an amount is null: a missing Census line, which the page must not call $0. */
-export const FINANCE_NOT_LISTED_NOTE =
-  "Not listed: Census's file has no amount for this item. It may be zero, or it may be missing.";
-
-/**
- * The newest period of one length (4 = a year, 7 = a month) from one kind of permits file (?2): a
- * county's own row is the county file's, which counts the whole county; its place-file row is the
- * unincorporated area only. Summed, because Census splits some places by county (New York City is
- * five borough rows).
- */
-const permitsPeriodSql = (length: 4 | 7) => `SELECT b.period,
-    SUM(b.units_1 + b.units_2 + b.units_3_4 + b.units_5p) units,
-    SUM(b.value_1 + b.value_2 + b.value_3_4 + b.value_5p) value, s.source, s.fetched_at
-  FROM src_census_bps b JOIN source_snapshots s ON s.id = b.snapshot_id
-  WHERE b.government_id = ?1 AND b.geo_level = ?2 AND length(b.period) = ${length}
-  GROUP BY b.period, b.snapshot_id ORDER BY b.period DESC, b.snapshot_id DESC LIMIT 1`;
-
-/** Postal codes of the states whose payment files name each government paid. */
-export const OPIOID_RECIPIENT_STATES: readonly string[] = Object.values(OPIOID_SOURCES).flatMap(
-  (x) => (x.state ? [x.state] : []),
-);
-
-/** Why the opioid section is empty: no file for the state, or a file we found no payment in. */
-export function noOpioidPayments(state: string): string {
-  if (OPIOID_RECIPIENT_STATES.includes(state))
-    return `We found no direct payment to this government in the ${stateName(state)} payment file we hold. That file may not cover every payment.`;
-  const held = OPIOID_RECIPIENT_STATES.map(stateName).sort();
-  return `We hold no payment file for ${stateName(state)}, only for ${held.slice(0, -1).join(", ")} and ${held.at(-1)}. This government may have been paid.`;
-}
-
-/** National files small enough to ship with the api instead of living in D1. */
-export interface BundledFiles {
-  bridges?: BridgeBundle;
-}
-
-/** Why the bridges section has no count. A missing match is never "no bridges". */
-export function noBridges(status: Exclude<BridgeFacts["status"], "total">, state: string): string {
-  if (status === "state_place_codes")
-    return `Not matched yet. The federal bridge inventory lists ${stateName(state)}'s town and city bridges under the state's own numbers, which we have not matched to governments. This government may own bridges.`;
-  if (status === "held")
-    return "Not matched yet. We could not tell which government owns some of the bridges here, so we show no count rather than one that may be too low. This government may own bridges.";
-  return "We matched no bridge in the federal inventory to this government. That does not mean it has none: a bridge may be listed under another code. The state, the county or another government may also own the bridges here.";
-}
-
-function bridgesSection(
-  gov: { id: string; state: string; gov_type: string },
-  bundle: BridgeBundle | undefined,
-): Section {
-  if (!bundle)
-    return section("bridges", "Bridges", NBI_LABEL, null, [], "We could not read our bridge file.");
-  const facts = bridgeFacts(bundle, gov);
-  const source = `${NBI_LABEL}, ${bundle.data_year}`;
-  const date = day(bundle.fetched_at);
-  if (facts.status !== "total")
-    return section("bridges", "Bridges", source, date, [], noBridges(facts.status, gov.state));
-  const [bridges, good, fair, poor, closed, first, last] = facts.totals;
-  const owner =
-    gov.gov_type === "county"
-      ? "the county highway agency, which in some states is a separate road board"
-      : "this government";
-  return section(
-    "bridges",
-    "Bridges",
-    source,
-    date,
-    [
-      {
-        bridges,
-        rated_good: good,
-        rated_fair: fair,
-        rated_poor: poor,
-        closed_to_traffic: closed,
-        first_inspection_year: first,
-        last_inspection_year: last,
-      },
-    ],
-    "",
-    {
-      note: `Bridges and large culverts on public roads, longer than about 20 feet, listed as owned by ${owner}. A few may be missing. "Poor" is the federal rating word: at the last inspection a main part of the bridge scored 4 or lower out of 9. It does not by itself mean the bridge is unsafe.`,
-    },
-  );
-}
-
-/** What a section is not, where a reader could take it for something else (Section.not_from). */
-export const SECTION_NOT_FROM: Partial<Record<SectionId, string>> = {
-  site_map: "We found these pages and link to them; we have not read them.",
-  officials: "Office titles only, never names.",
-  finance: "From the Census survey of government finances, not the government's own budget.",
-  employment: "From the Census survey of public employment, not the government's payroll records.",
-  building_permits: "From the Census permits survey, not the government's own permit office.",
-  bridges: "From the federal bridge inventory, not the government's own inspection reports.",
-  drinking_water: "From the EPA's records, not the water system's own reports.",
-  opioid_payments:
-    "From the settlement administrators' payment tables, not the government's books.",
-};
-
 const SOURCE_LABEL: Record<string, string> = {
   census_gus: "Census of Governments",
 };
-
-interface Rows<T> {
-  results: T[];
-}
-const rowsOf = <T>(r: unknown): T[] => (r as Rows<T> | undefined)?.results ?? [];
 
 /**
  * The publication gate of release-v1 (MEETING_GATE_SQL), for source alias `s` and details alias
@@ -712,16 +491,6 @@ const MEETING_GROUPS_SQL = `SELECT s.id source_id, s.platform, COALESCE(m.body, 
   GROUP BY s.id, COALESCE(m.body, m.title, 'Meeting')
   ORDER BY n DESC LIMIT ${MEETING_GROUPS_MAX}`;
 
-/** Whether Census estimated a government's four job figures: yes, some figures, no, or null (not said). */
-export function employmentEstimated(flags: readonly (string | null)[]): string | null {
-  const kinds = flags.map((f) =>
-    f !== null && isEmploymentFlag(f) ? employmentFlagKind(f) : "unflagged",
-  );
-  if (kinds.every((k) => k === "imputed")) return "yes";
-  if (kinds.includes("imputed")) return "some figures";
-  return kinds.includes("unflagged") ? null : "no";
-}
-
 /** Latest-snapshot pick: the highest data year, then the newest snapshot. */
 export async function governmentProfile(
   db: D1Database,
@@ -758,6 +527,12 @@ export async function governmentProfile(
     }>();
   if (!gov || gov.is_active !== 1) return null;
   const found = gov.website_status === "found" && gov.candidate_id !== null;
+  const place: NumberPlace = {
+    id: gov.id,
+    name: displayName(gov.name),
+    gov_type: gov.gov_type,
+    state: gov.state,
+  };
 
   const [
     cand,
@@ -767,13 +542,9 @@ export async function governmentProfile(
     mRows,
     mAll,
     titles,
-    fin,
-    emp,
-    bps,
-    water,
-    opioid,
     mGroups,
     mNext,
+    ...numberResults
   ] = await db.batch([
     db
       .prepare(
@@ -830,50 +601,6 @@ export async function governmentProfile(
            GROUP BY t.office_title ORDER BY t.office_title LIMIT ${OFFICIAL_TITLES_MAX}`,
       )
       .bind(id),
-    db
-      .prepare(
-        `SELECT f.data_year, f.fiscal_year_end, f.total_revenue, f.total_expenditure, f.debt_outstanding, f.imputed,
-                  f.snapshot_id, s.source, s.fetched_at
-           FROM src_census_finance f JOIN source_snapshots s ON s.id = f.snapshot_id
-           WHERE f.government_id = ?1 ORDER BY f.data_year DESC, f.snapshot_id DESC LIMIT 1`,
-      )
-      .bind(id),
-    db
-      .prepare(
-        `SELECT e.ft_employees, e.ft_payroll, e.pt_employees, e.pt_payroll, e.ft_employees_flag,
-             e.ft_payroll_flag, e.pt_employees_flag, e.pt_payroll_flag, s.source, s.fetched_at
-           FROM src_census_employment e JOIN source_snapshots s ON s.id = e.snapshot_id
-           WHERE e.government_id = ?1 AND e.function_code = '000'
-           ORDER BY e.snapshot_id DESC LIMIT 1`,
-      )
-      .bind(id),
-    db
-      .prepare(
-        `SELECT * FROM (${permitsPeriodSql(4)}) UNION ALL SELECT * FROM (${permitsPeriodSql(7)})`,
-      )
-      .bind(id, gov.gov_type === "county" ? "county" : "place"),
-    db
-      .prepare(
-        `SELECT w.name, w.pwsid, w.population_served, w.violations_5y, w.health_violations_5y,
-                  w.owner_type, w.match_method, s.source, s.fetched_at
-           FROM src_epa_water_systems w JOIN source_snapshots s ON s.id = w.snapshot_id
-           WHERE w.government_id = ?1
-             AND w.snapshot_id = (SELECT MAX(w2.snapshot_id) FROM src_epa_water_systems w2
-                                  WHERE w2.government_id = ?1)
-           ORDER BY w.population_served DESC, w.pwsid`,
-      )
-      .bind(id),
-    db
-      .prepare(
-        `SELECT o.settlement, o.round_label, o.round_date, o.amount_kind, o.amount_cents,
-                  s.source, s.fetched_at
-           FROM src_opioid_payments o JOIN source_snapshots s ON s.id = o.snapshot_id
-           WHERE o.government_id = ?1 AND o.match_status = 'matched' AND o.amount_kind <> 'projected'
-             AND o.snapshot_id = (SELECT MAX(o2.snapshot_id) FROM src_opioid_payments o2
-                                  WHERE o2.government_id = ?1)
-           ORDER BY o.round_date DESC, o.row_no LIMIT 200`,
-      )
-      .bind(id),
     db.prepare(MEETING_GROUPS_SQL).bind(id, today, upcomingUntil(today)),
     db
       .prepare(
@@ -881,6 +608,7 @@ export async function governmentProfile(
              AND m.meeting_date > ?2 ORDER BY m.meeting_date, m.id LIMIT 1`,
       )
       .bind(id, today),
+    ...numberStatements(db, place),
   ]);
 
   const sections: Section[] = [];
@@ -1027,179 +755,13 @@ export async function governmentProfile(
     ),
   );
 
-  // Finance (Census stores thousands of dollars)
-  const f = rowsOf<{
-    data_year: number | null;
-    fiscal_year_end: string | null;
-    total_revenue: number | null;
-    total_expenditure: number | null;
-    debt_outstanding: number | null;
-    imputed: number;
-    source: string;
-    fetched_at: string;
-  }>(fin)[0];
-  const amounts = f && {
-    total_revenue_usd: listedFinanceDollars(f.total_revenue),
-    total_expenditure_usd: listedFinanceDollars(f.total_expenditure),
-    debt_outstanding_usd: listedFinanceDollars(f.debt_outstanding),
-  };
-  const finSection = section(
-    "finance",
-    "Finance",
-    f
-      ? `Census survey of government finances${f.data_year ? `, survey year ${f.data_year}` : ""}`
-      : "Census finance files",
-    day(f?.fetched_at),
-    f
-      ? [
-          {
-            fiscal_year_ended: fiscalYearEnded(f.data_year, f.fiscal_year_end),
-            data_year: f.data_year,
-            ...amounts,
-            imputed_by_census: f.imputed ? "yes" : "no",
-          },
-        ]
-      : [],
-    "No row for this government in the Census finance files we loaded.",
-  );
-  if (amounts && Object.values(amounts).includes(null)) finSection.note = FINANCE_NOT_LISTED_NOTE;
-  if (f?.imputed)
-    finSection.note = [finSection.note, "Census imputed every item in this record."]
-      .filter(Boolean)
-      .join(" ");
-  sections.push(finSection);
-
-  // Employment
-  const e = rowsOf<{
-    ft_employees: number;
-    ft_payroll: number;
-    pt_employees: number;
-    pt_payroll: number;
-    ft_employees_flag: string | null;
-    ft_payroll_flag: string | null;
-    pt_employees_flag: string | null;
-    pt_payroll_flag: string | null;
-    source: string;
-    fetched_at: string;
-  }>(emp)[0];
-  const jobsYear =
-    e && isCensusEmploymentSource(e.source) ? CENSUS_EMPLOYMENT_SOURCES[e.source].year : null;
-  sections.push(
-    section(
-      "employment",
-      "Employment",
-      `Census survey of government employment and payroll${jobsYear ? `, March ${jobsYear}` : ""}`,
-      day(e?.fetched_at),
-      e
-        ? [
-            {
-              survey_month: jobsYear ? `${jobsYear}-03` : null,
-              full_time_employees: e.ft_employees,
-              full_time_march_payroll_usd: e.ft_payroll,
-              part_time_employees: e.pt_employees,
-              part_time_march_payroll_usd: e.pt_payroll,
-              estimated_by_census: employmentEstimated([
-                e.ft_employees_flag,
-                e.ft_payroll_flag,
-                e.pt_employees_flag,
-                e.pt_payroll_flag,
-              ]),
-            },
-          ]
-        : [],
-      "No row for this government in the Census employment files we loaded.",
-    ),
-  );
-
-  // Building permits: newest annual year and newest month
-  const b = rowsOf<{ period: string; units: number; value: number; fetched_at: string }>(bps);
-  const annual = b.filter((x) => /^\d{4}$/.test(x.period)).at(0);
-  const monthly = b.filter((x) => /^\d{4}-\d{2}$/.test(x.period)).at(0);
-  const bRows = [annual, monthly]
-    .filter((x): x is NonNullable<typeof x> => Boolean(x))
-    .map((x): Row => ({ period: x.period, permitted_units: x.units, permit_value_usd: x.value }));
-  sections.push(
-    section(
-      "building_permits",
-      "Building permits",
-      "Census Building Permits Survey",
-      day(
-        b
-          .map((x) => x.fetched_at)
-          .sort()
-          .at(-1),
-      ),
-      bRows,
-      "We found no permit office for this government in the Census Building Permits Survey. Another government, such as the county, may issue permits here.",
-      bRows.length && gov.gov_type === "county"
-        ? {
-            note: "Counts permits in every city and town in the county, not only those the county itself issued.",
-          }
-        : {},
-    ),
-  );
-
-  sections.push(bridgesSection(gov, files.bridges));
-
-  // Drinking water
-  const w = rowsOf<{
-    name: string;
-    pwsid: string;
-    population_served: number | null;
-    violations_5y: number;
-    health_violations_5y: number;
-    match_method: string | null;
-    fetched_at: string;
-  }>(water);
-  const waterSection = section(
-    "drinking_water",
-    "Drinking water",
-    "EPA Safe Drinking Water Information System",
-    day(w[0]?.fetched_at),
-    w.map((x) => ({
-      system: x.name,
-      pwsid: x.pwsid,
-      population_served: x.population_served,
-      violations_5y: x.violations_5y,
-      health_based_violations_5y: x.health_violations_5y,
-    })),
-    "We have not linked an EPA water system to this government. That does not mean it has no water service: a nearby city, a district or a private company may run it, or homes may have wells.",
-  );
-  if (w.some((x) => x.match_method && x.match_method !== "exact_name")) {
-    waterSection.note =
-      "Matched to this government by name; the system may be run by a separate board.";
-  }
-  sections.push(waterSection);
-
-  // Opioid payments
-  const o = rowsOf<{
-    settlement: string;
-    round_label: string;
-    round_date: string | null;
-    amount_kind: string;
-    amount_cents: number;
-    fetched_at: string;
-  }>(opioid);
-  sections.push(
-    section(
-      "opioid_payments",
-      "Opioid settlement payments",
-      "Opioid settlement payment tables",
-      day(o[0]?.fetched_at),
-      o.map((x) => ({
-        settlement: x.settlement,
-        round: x.round_label,
-        date: x.round_date,
-        kind: x.amount_kind,
-        amount_usd: x.amount_cents / 100,
-      })),
-      noOpioidPayments(gov.state),
-    ),
-  );
+  // The number datasets: a section each, and a card on the page's "The numbers" block.
+  const read = readNumbers(db, place, numberResults, files);
+  sections.push(...read.sections);
 
   return {
     id: gov.id,
-    name: displayName(gov.name),
+    name: place.name,
     topics: profileTopics(sections, found),
     gov_type: gov.gov_type,
     state: gov.state,
@@ -1209,6 +771,7 @@ export async function governmentProfile(
     population_source: SOURCE_LABEL[gov.pop_source] ?? gov.pop_source,
     population_source_date: day(gov.pop_date),
     sections,
+    numbers: read.numbers,
   };
 }
 
@@ -1497,6 +1060,11 @@ export const GOVERNMENT_FIELDS: readonly FieldDoc[] = [
       "What we have, and from where: per topic (meetings, budget, ... and federal data) read, linked or not_found, with the section holding it.",
   },
   { name: "sections", description: "One object per section below, always in the same order." },
+  {
+    name: "numbers",
+    description:
+      "The page's numbers block: per dataset one plain sentence with its period, source, basis (reported, estimated, ...), details and cautions; which datasets are missing and why; and the Census cautions word for word.",
+  },
 ];
 
 /** The fields every section carries, with its rows. */
@@ -1615,6 +1183,18 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
         description: "Debt outstanding, dollars. Empty when Census lists no amount.",
       },
       { name: "imputed_by_census", description: "yes when Census estimated every item." },
+      { name: "taxes_usd", description: "Taxes, dollars; part of total revenue." },
+      { name: "property_tax_usd", description: "Property tax, dollars; part of taxes." },
+      {
+        name: "from_other_governments_usd",
+        description: "Money from federal, state and other local governments, dollars.",
+      },
+      {
+        name: "capital_outlay_usd",
+        description: "Buildings, land and equipment, dollars; part of total expenditure.",
+      },
+      { name: "items", description: "Item lines Census lists for this government and year." },
+      { name: "items_estimated_by_census", description: "Of those, the ones Census estimated." },
     ],
   },
   {
@@ -1643,6 +1223,12 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
         description: "Housing units permitted (for a county, in the whole county).",
       },
       { name: "permit_value_usd", description: "Value of those permits, dollars." },
+      { name: "units_in_5_plus", description: "Of those units, in buildings with 5 or more." },
+      {
+        name: "reported_units",
+        description:
+          "Of the permitted units, those reported to Census; it estimated the rest. Empty for a month.",
+      },
     ],
   },
   {
@@ -1670,6 +1256,11 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
         name: "last_inspection_year",
         description: "Year of the newest inspection among them; empty when not known.",
       },
+      {
+        name: "all_matched",
+        description:
+          "no: some bridges here could not be matched to a government, so the counts are only what was matched.",
+      },
     ],
   },
   {
@@ -1681,6 +1272,15 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       { name: "population_served", description: "People the system serves." },
       { name: "violations_5y", description: "Violations in the last 5 years." },
       { name: "health_based_violations_5y", description: "Of those, health-based." },
+      {
+        name: "open_health_based_violations",
+        description: "Health-based violations of any year that are still open.",
+      },
+      {
+        name: "lead_90th_mg_l",
+        description: "Newest lead result, mg/L: nine in ten samples were at or below it.",
+      },
+      { name: "lead_period_end", description: "End of that lead sampling period (YYYY-MM-DD)." },
     ],
   },
   {

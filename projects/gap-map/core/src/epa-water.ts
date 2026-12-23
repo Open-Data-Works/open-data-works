@@ -1113,19 +1113,45 @@ function chunk<T>(items: readonly T[], size: number): T[][] {
  * active directory government is written unjoined with reason government_not_in_directory, so
  * a stored join always points at a live government.
  */
+/**
+ * The quarter each stored EPA file runs to, by the day we downloaded it. The file says so in every
+ * record, but the table keeps only the snapshot, and the page needs it to date its five years.
+ * upsertWaterSystems refuses a file with no entry here, so a load cannot go out undated: store the
+ * file (the loader does), add the line the refusal prints, deploy, run the loader again.
+ */
+export const EPA_WATER_AS_OF: Readonly<Record<string, string>> = { "2026-12-03": "2026-09-30" };
+
+/** Why a file downloaded at `fetchedAt` that runs to `asOf` may not be loaded; null when it may. */
+export function epaAsOfProblem(
+  fetchedAt: string,
+  asOf: string,
+  known: Readonly<Record<string, string>> = EPA_WATER_AS_OF,
+): string | null {
+  if (!/^\d{4}-(03-31|06-30|09-30|12-31)$/.test(asOf))
+    return `as_of must be the last day of a quarter (YYYY-MM-DD), not "${asOf}"`;
+  const day = fetchedAt.slice(0, 10);
+  if (known[day] === asOf) return null;
+  return known[day] === undefined
+    ? `EPA_WATER_AS_OF (core/src/epa-water.ts) has no entry for this file; add "${day}": "${asOf}", deploy, then load again`
+    : `EPA_WATER_AS_OF says the file of ${day} runs to ${known[day]}, but this one runs to ${asOf}`;
+}
+
 export async function upsertWaterSystems(
   db: D1Database,
   snapshotId: number,
+  asOf: string,
   rows: readonly WaterSystemRow[],
 ): Promise<{ upserted: number; joined: number; not_in_directory: number }> {
   const snap = await db
-    .prepare(`SELECT source FROM source_snapshots WHERE id = ?`)
+    .prepare(`SELECT source, fetched_at FROM source_snapshots WHERE id = ?`)
     .bind(snapshotId)
-    .first<{ source: string }>();
+    .first<{ source: string; fetched_at: string }>();
   if (!snap) throw new WaterInputError(`unknown snapshot ${snapshotId}`);
   if (snap.source !== EPA_SDWA_SOURCE) {
     throw new WaterInputError(`snapshot ${snapshotId} is ${snap.source}, not ${EPA_SDWA_SOURCE}`);
   }
+  const undated = epaAsOfProblem(snap.fetched_at, asOf);
+  if (undated) throw new WaterInputError(undated);
   if (rows.length === 0) return { upserted: 0, joined: 0, not_in_directory: 0 };
   if (new Set(rows.map((r) => r.pwsid)).size !== rows.length) {
     throw new WaterInputError("duplicate pwsid in one request");
