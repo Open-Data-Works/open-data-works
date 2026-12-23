@@ -1,7 +1,8 @@
-import { isNightlyDate, isNightlyFileName } from "@gap-map/core";
+import { isNightlyDate, isNightlyFileName, publishedTopics } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
 import { FACTS_PATH, serveFacts } from "./facts.js";
 import { FINDINGS_PATH, renderFindingsPage } from "./findings-page.js";
+import { TOPICS_FILE, TOPICS_PATH, addTopicsToSitemap, serveTopics } from "./topics-page.js";
 
 const log = createLogger({ service: "gap-map-site" });
 
@@ -60,6 +61,24 @@ export const REPORTS_PAGE = /^\/reports\/?$/;
 
 /** /data/<latest|YYYY-MM-DD>/<file>: the nightly public files. */
 export const DATA_FILE_PATH = /^\/data\/([^/]+)\/([^/]+)$/;
+
+/** The static sitemap, plus the published topics. */
+const SITEMAP_PATH = "/sitemap.xml";
+
+async function serveSitemap(request: Request, env: Env): Promise<Response> {
+  const published = publishedTopics(TOPICS_FILE);
+  if (!published.length || request.method !== "GET") return env.ASSETS.fetch(request);
+  // Asked for plainly: a conditional request could answer 304 for the file without the topics.
+  const res = await env.ASSETS.fetch(new Request(new URL(SITEMAP_PATH, request.url)));
+  if (!res.ok) return res;
+  return new Response(addTopicsToSitemap(await res.text(), published), {
+    headers: {
+      "Content-Type": "application/xml; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
 
 const CONTENT_TYPES: Record<string, string> = {
   zip: "application/zip",
@@ -167,6 +186,11 @@ export default {
         },
       });
     }
+    // Topic trackers: only those whose hand check passed on the data file in this bundle
+    // (core/src/topics.ts). Anything else here is the assets' ordinary 404 page.
+    if (url.pathname === TOPICS_PATH || url.pathname.startsWith(`${TOPICS_PATH}/`))
+      return serveTopics(request, url) ?? env.ASSETS.fetch(request);
+    if (url.pathname === SITEMAP_PATH) return serveSitemap(request, env);
     // The home page's rotating facts: findings from the registry plus live coverage counts.
     if (url.pathname === FACTS_PATH)
       return serveFacts(request, env.API_SVC, (err) =>

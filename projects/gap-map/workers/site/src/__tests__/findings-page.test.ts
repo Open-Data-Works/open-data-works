@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { FINDINGS, type Finding } from "@gap-map/core";
 import worker, { type Env } from "../index.js";
-import { esc, renderFindingsPage } from "../findings-page.js";
+import { renderFindingsPage } from "../findings-page.js";
+import { esc } from "../html.js";
 
 const env = () =>
   ({ API_SVC: { fetch: vi.fn() }, ASSETS: { fetch: vi.fn() }, EXPORTS: {} }) as unknown as Env;
@@ -29,8 +30,9 @@ describe("/findings", () => {
     expect(html).toContain("<pre");
   });
 
-  it("does not publish a finding that is not in the registry (the two not-ready ones)", async () => {
-    const html = await (await get("/findings")).text();
+  it("does not publish a finding that is not in the registry (the two not-ready ones)", () => {
+    // Without the topic links: a published opioid tracker is linked from this page.
+    const html = renderFindingsPage(FINDINGS, []);
     expect(html).not.toMatch(/opioid|cancellation/i);
   });
 

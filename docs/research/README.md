@@ -25,3 +25,7 @@ continued.
 
 [`topic-sources.md`](topic-sources.md) lists outside sources per topic. Every pilot follows
 [`../CRAWL-POLICY.md`](../CRAWL-POLICY.md).
+
+Four pilots (data centers, tax incentives, opioid settlements and surveillance technology) continue as
+topic trackers in `trackers/`, the source of the public pages at `/topics`. A topic is public only once
+its hand check passes. See the `topic-pages` skill.
