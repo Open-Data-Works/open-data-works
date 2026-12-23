@@ -45,8 +45,8 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 468,
-    "matters": 468,
+    "rows": 466,
+    "matters": 466,
     "governments": 160,
     "states": 30,
     "population": 44985444,
@@ -54,9 +54,9 @@
     "first_date": "2026-01-06",
     "last_date": "2026-12-17",
     "by_category": {
-      "allocation": 212,
+      "allocation": 211,
       "participation": 117,
-      "plan": 34,
+      "plan": 33,
       "committee": 29,
       "litigation": 27,
       "funds_in": 26,
@@ -74,15 +74,15 @@
       "WI": 24,
       "CO": 18,
       "NJ": 13,
-      "NY": 12,
       "OH": 12,
+      "NY": 11,
       "WA": 11,
       "AL": 10,
       "AZ": 10,
       "NV": 10,
       "IL": 9,
-      "MN": 8,
       "GA": 7,
+      "MN": 7,
       "AK": 5,
       "DE": 5,
       "IA": 5,
@@ -96,13 +96,13 @@
       "MD": 1
     },
     "by_outcome": {
-      "passed": 240,
-      "none_recorded": 215,
-      "other": 12,
+      "passed": 238,
+      "none_recorded": 216,
+      "other": 11,
       "failed": 1
     },
     "by_evidence": {
-      "record": 468
+      "record": 466
     },
     "with_amount": 141
   },

@@ -117,7 +117,7 @@ export function matchSearch(compiled, item) {
 /** What a judgement was made on: a new title, outcome or action means the item is read again. */
 export function contentHash(item) {
   return createHash("sha256")
-    .update([item.title, item.outcome ?? "", item.action ?? ""].map(oneLine).join("\n"))
+    .update([item.title, item.outcome || "", item.action ?? ""].map(oneLine).join("\n"))
     .digest("hex")
     .slice(0, 12);
 }
@@ -291,11 +291,11 @@ export function withholdNames(text, hashes) {
 }
 
 const APPROVED =
-  /\b(approv\w*|adopt\w*|pass(ed|age)?|enact\w*|authoriz\w*|carried|accept(ed)?|do pass)\b/i;
+  /\b(approv\w*|ordered|adopt\w*|pass(ed|age)?|enact\w*|authoriz\w*|carried|accept(ed)?)\b/i;
 const TURNED_DOWN = /\b(fail(ed)?|den(y|ied)|reject(ed)?|defeated)\b/i;
 /** Actions that settle nothing: put off, sent on, talked about, a first step, or about another item. */
 const NOT_SETTLED =
-  /\b(tabled?|off table|postpone\w*|defer\w*|withdr\w+|held|hold|continued?|re-?refer\w*|referred|removed?|pulled|discharged|recommend\w*|informational|no action|discussed(?! and motion)|first reading|(call|calling|schedule|set|initiate)\b.{0,30}\bpublic hearing|not support|item ["“'])|^(to )?amend\b/i;
+  /\b(tabled?|off table|postpone\w*|defer\w*|withdr\w+|held|hold|continued?|re-?refer\w*|referred|removed?|pulled|discharged|recommend\w*|for filing|do pass|informational|no action|discussed(?! and motion)|first reading|(call|calling|schedule|set|initiate)\b.{0,30}\bpublic hearing|not support|item ["“'])|^(to )?amend\b/i;
 /**
  * The outcome of the matter, from the record's own action word. The platform's mark is about the
  * motion: "passed" next to "Tabled" settled nothing, and "Denied" next to "passed" was turned
@@ -318,8 +318,55 @@ export function matterOutcome(outcome, action) {
   return up || a === "" ? null : "other";
 }
 
-/** The recorded action without the names of private people: motions are not screened upstream. */
-export const cleanAction = (action, withheld) => withholdNames(oneLine(action), withheld);
+/**
+ * How much a recorded action says about the matter: 2 passed or failed, 1 put off or withdrawn (the
+ * portal often gives these no mark), 0 a step or nothing ("Taken off table", "Suspend the rules").
+ */
+export function weightOf(item) {
+  if (["passed", "failed"].includes(matterOutcome(item.outcome, item.action))) return 2;
+  const a = item.action ?? "";
+  return /\b(tabled?|withdr\w+|defer\w*|postpone\w*|held|hold|continued?|denied|veto\w*|reconsider\w*)\b/i.test(
+    a,
+  ) && !/off table|recommend|item ["“']/i.test(a)
+    ? 1
+    : 0;
+}
+
+/** Whether the stored record says in words that the motion marked "Pass" failed. */
+const markDisputed = (item, text) => {
+  const at = text.indexOf(`pass ${wordsOf(item.title).slice(0, 80)}`);
+  return at > 0 && /the motion failed\W*$/.test(text.slice(Math.max(0, at - 30), at));
+};
+
+/**
+ * The recorded action without the names of private people: motions are not screened upstream. A
+ * stray letter in the motion field ("t") is no wording.
+ */
+export const cleanAction = (action, withheld) => {
+  const a = withholdNames(oneLine(action), withheld);
+  // A motion on a list ("approve item A") does not say which item it means.
+  return /\p{L}{2}/u.test(a) && !/\bitems? ["“'][^"”']{1,3}["”']/i.test(a) ? a : "";
+};
+
+const ORG = /\b(county|city|town|township|village|state|states|district|bank|people|board|commission|council|department|university|hospital|association|authority|tribe|nation|pharma\w*|llc|l\.?p|inc|corp|co|company|companies|trust|fund|re|matter|cvs|walgreens?|walmart|mckesson|janssen|teva|allergan|kroger|albertsons?|flock|axon|attorney|manager|police|chief|director|staff|clerk|treasurer|mayor)\b/i; // prettier-ignore
+/**
+ * Masks a person who is a party of a lawsuit ("Example v. City of ...") or who presents an item for
+ * a firm ("Presented by: ..."), whatever the screen said.
+ */
+export function maskPeople(text) {
+  const person = "[A-Z][\\p{Ll}'’-]+(?: (?:[A-Z]\\.|[A-Z][\\p{Ll}'’-]+)){0,2}";
+  const party = new RegExp(
+    `(?<=^|[·•;:()\\d–—-]\\s*)(${person})(?=,? et al\\.?,? vs?\\.? |,? vs?\\.? )`,
+    "gu",
+  );
+  const other = new RegExp(`(?<= vs?\\.? )(${person})(?=\\s*(?:[,;(·]|$))`, "gu");
+  const mask = (m) => (ORG.test(m) ? m : NAME_MASK);
+  const presenter = new RegExp(`(?<=present(?:ed by|er): )(${person})(?=[,;)&]| and | Adoption| First| Second|$)`, "giu"); // prettier-ignore
+  return String(text).replace(party, mask).replace(other, mask).replace(presenter, mask);
+}
+
+/** A result some portals print as the title's last sentence: "... Section 24.1. Approved." */
+const RESULT_IN_TITLE = /[.)]\s+(approved|adopted|denied|tabled|withdrawn|postponed)\.?$/i;
 
 /** Dollar amounts written in a text, in order and without repeats. */
 export function dollarAmounts(text) {
@@ -334,6 +381,26 @@ export function dollarAmounts(text) {
   }
   return out;
 }
+
+/**
+ * The text without the amounts it takes from or gives to another named fund ("$2M from the Highway
+ * Cash Fund") when `own` names the topic's fund and the text has an amount of that fund.
+ */
+export function ownFundText(text, own) {
+  if (!own) return text;
+  const part =
+    /\$\s?\d[\d,.]*\d?\s?(?:M|B|K|million|billion)?\s+(?:from|to) (?:the )?[^$;]{0,80}?(?:Fund\b|\(\d{4}\))/g;
+  const mine = new RegExp(own, "i");
+  const parts = text.match(part) ?? [];
+  if (!parts.some((x) => mine.test(x))) return text;
+  return text.replace(part, (x) => (mine.test(x) ? x : ""));
+}
+
+const YEARS =
+  /\b(\d+|two|three|four|five|six|seven|eight|nine|ten|twelve|fifteen|twenty|thirty)\b[^a-z]{0,6}[- ]years?\b/gi;
+/** Whether a text names two different terms: then the row gives none, for either would be half true. */
+export const manyTerms = (text) =>
+  new Set([...text.matchAll(YEARS)].map((m) => m[1].toLowerCase())).size > 1;
 
 /** Facet values (vendor, instrument, ...) whose pattern a text matches. */
 export function facetsOf(facets, text) {
@@ -651,7 +718,9 @@ export function focusQuote(s, patterns = [], max = QUOTE_MAX) {
   const t = oneLine(s);
   if (t.length <= max) return t;
   const hits = patterns.map((re) => t.search(re)).filter((n) => n >= 0);
-  const hit = hits.length ? Math.min(...hits) : 0;
+  // A closed-session notice proves its point where it names the incentive, after the statute's words.
+  const incentive = /551\.087/.test(t) ? t.search(/\boffers? of [^.]{0,40}incentive/i) : -1;
+  const hit = incentive >= 0 ? incentive : hits.length ? Math.min(...hits) : 0;
   const cut = (from, to) => {
     // Whole words only, and never through a mask.
     let a = from;
@@ -666,6 +735,7 @@ export function focusQuote(s, patterns = [], max = QUOTE_MAX) {
     return [a, b];
   };
   const window = (size) => {
+    if (incentive >= 0) return cut(Math.max(0, Math.min(hit - 1, t.length - size)), Math.max(0, Math.min(hit - 1, t.length - size)) + size); // prettier-ignore
     const from = hit < size * 0.7 ? 0 : Math.min(hit - Math.round(size / 3), t.length - size);
     return cut(from, from + size);
   };
@@ -677,7 +747,10 @@ export function focusQuote(s, patterns = [], max = QUOTE_MAX) {
     if (at < a || at + amounts[0][0].length > b) {
       const w = window(max - 100);
       const c = cut(Math.max(0, at - 45), at + amounts[0][0].length + 30);
-      if (c[0] > w[1] || c[1] < w[0]) spans = [w, c].sort((x, y) => x[0] - y[0]);
+      // Never the amount of another numbered point of the same item.
+      const between = c[0] > w[1] ? t.slice(w[1], c[0]) : t.slice(c[1], w[0]);
+      if ((c[0] > w[1] || c[1] < w[0]) && !/\s\d{1,2}\. ?[A-Z]/.test(between))
+        spans = [w, c].sort((x, y) => x[0] - y[0]);
     }
   }
   const parts = spans.map(([a, b]) => t.slice(a, b).trim());
@@ -723,6 +796,7 @@ export function buildRows(topic, options) {
     notNames = [],
     withheld = [],
     patterns = [],
+    names = {},
   } = options;
   const hidden = [];
   const matters = new Map();
@@ -730,7 +804,26 @@ export function buildRows(topic, options) {
     const k = matterKey(i);
     matters.set(k, [...(matters.get(k) ?? []), i]);
   }
-  const pastText = pastRowsByText(previous);
+  // One title twice on one agenda (the public hearing, then the vote) is one matter, even under
+  // two file numbers.
+  const onAgenda = new Map();
+  for (const [k, group] of [...matters])
+    for (const i of group) {
+      const title = i.title.replace(/\W*\b(first|second|third|final) (and final )?reading\b\W*(\[name withheld\]\W*)?$/i, ""); // prettier-ignore
+      const same = `${i.meeting.meeting_date}|${titleKey({ ...i, title })}`;
+      const first = onAgenda.get(same) ?? k;
+      onAgenda.set(same, first);
+      if (first === k || !matters.has(k) || !matters.has(first)) continue;
+      matters.set(first, [...matters.get(first), ...group]);
+      matters.delete(k);
+      for (const [a, b] of onAgenda) if (b === k) onAgenda.set(a, first);
+    }
+  // By text only where the row's own items are gone: a sibling on the same agenda ("Phase 2",
+  // "Phase 3") keeps its id.
+  const present = new Set(kept.map((i) => Number(i.item_id)));
+  const pastText = pastRowsByText(
+    previous.filter((r) => !matters.has(r.matter_key) && !r.item_ids.some((i) => present.has(i))),
+  );
   const idOf = new Map(previous.flatMap((r) => r.item_ids.map((i) => [i, r])));
   const byKey = new Map(previous.map((r) => [r.matter_key, r]));
   const used = new Set();
@@ -739,8 +832,12 @@ export function buildRows(topic, options) {
   const rows = [];
   const fresh = [];
   for (const [k, group] of matters) {
-    // The row reports the newest meeting with a recorded outcome, else the newest meeting.
-    group.sort((a, b) => (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0) || (a.meeting.meeting_date < b.meeting.meeting_date ? -1 : a.meeting.meeting_date > b.meeting.meeting_date ? 1 : a.item_id - b.item_id)); // prettier-ignore
+    // The row reports the newest meeting that decided the matter, put it off or reopened it; when
+    // none did, the newest with a recorded action. A portal lists an item once per motion, so of
+    // one meeting's motions the one that weighs most.
+    const decided = group.some((i) => weightOf(i) === 2);
+    const says = (i) => Number(decided ? weightOf(i) > 0 : Boolean(i.outcome || i.action));
+    group.sort((a, b) => says(a) - says(b) || a.meeting.meeting_date.localeCompare(b.meeting.meeting_date) || weightOf(a) - weightOf(b) || (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0) || a.item_id - b.item_id); // prettier-ignore
     const m = group.at(-1);
     const olds =
       [...new Set([...group.map((i) => idOf.get(Number(i.item_id))), byKey.get(k), ...group.flatMap(pastText)])] // prettier-ignore
@@ -750,19 +847,24 @@ export function buildRows(topic, options) {
     const s = stored(m);
     const shown = unmask(oneLine(m.title), s?.text ?? "", notNames);
     for (const h of shown.hidden) hidden.push({ item_id: Number(m.item_id), hidden: h });
-    const said = withholdNames(shown.text, withheld);
+    const said = maskPeople(withholdNames(shown.text, withheld));
     const quote = focusQuote(said, patterns);
-    const outcome = matterOutcome(m.outcome, m.action);
+    const action = cleanAction(m.action, withheld) || RESULT_IN_TITLE.exec(said)?.[1] || "";
+    const marked =
+      action || m.outcome !== "other"
+        ? matterOutcome(m.outcome || (RESULT_IN_TITLE.test(said) ? "other" : null), action)
+        : null;
+    const outcome = marked === "passed" && s && markDisputed(m, s.text) ? "other" : marked;
     const category = judgements.get(Number(m.item_id)).category;
     const label = topic.categories[category];
     const facts = facetsOf(topic.facets, said);
-    const amounts = dollarAmounts(quote);
+    const amounts = dollarAmounts(ownFundText(quote, topic.own_fund));
     const found = s !== null && quoteInText(quote, s.text);
     const row = {
       id: olds[0]?.id ?? null,
       topic: topic.id,
       gov_id: m.government_id,
-      government: m.government.name,
+      government: names[m.government_id] ?? m.government.name,
       state: m.government.state,
       population: Number(m.government.population) || null,
       date: m.meeting.meeting_date,
@@ -770,9 +872,9 @@ export function buildRows(topic, options) {
       platform: m.platform,
       category,
       title: facts.technology ? `${facts.technology}: ${label.toLowerCase()}` : label,
-      detail: { ...Object.fromEntries(Object.entries(olds[0]?.detail ?? {}).filter(([d]) => ["recipient", "settlement_share", "term", "jobs"].includes(d))), ...facts }, // prettier-ignore
+      detail: { ...Object.fromEntries(Object.entries(olds[0]?.detail ?? {}).filter(([d]) => ["recipient", "settlement_share", "jobs", ...(manyTerms(said) ? [] : ["term"])].includes(d))), ...facts }, // prettier-ignore
       outcome,
-      outcome_text: focusQuote(cleanAction(m.action, withheld), [], 120) || null,
+      outcome_text: focusQuote(action, [], 120) || null,
       outcome_basis: outcome ? "platform" : null,
       amount_usd: amounts.length ? Math.max(...amounts) : null,
       amounts,

@@ -2,7 +2,7 @@
   "format": "odw-tracker-meta/1",
   "topic": "surveillance-technology",
   "title": "Police surveillance technology",
-  "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers, cell-site simulators and the data platforms that join them, and local rules on them. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
+  "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers, cell-site simulators and the data platforms that join them, and local rules on surveillance technology. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
   "as_of": "2026-12-23",
   "publishable": false,
   "searched": {
@@ -26,11 +26,11 @@
     "contract_new": "New contract or purchase",
     "contract_renewal": "Renewal or amendment",
     "funding_grant": "Grant or funding",
-    "data_sharing": "Data sharing agreement",
+    "data_sharing": "Agreement with another agency or access to its data",
     "policy_rules": "Policy or rules",
     "ban_or_end": "Ban, pause or end of use",
     "oversight_review": "Audit, report or oversight",
-    "discussion": "Discussion or update",
+    "discussion": "Discussion, update or other agenda item",
     "other_resolution": "Other resolution"
   },
   "detail_labels": {
@@ -46,33 +46,33 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 495,
-    "matters": 495,
-    "governments": 205,
+    "rows": 484,
+    "matters": 484,
+    "governments": 204,
     "states": 41,
-    "population": 40179173,
+    "population": 40134354,
     "held_rows": 115,
     "first_date": "2026-01-06",
     "last_date": "2026-12-17",
     "by_category": {
-      "discussion": 135,
-      "contract_new": 97,
-      "policy_rules": 56,
+      "discussion": 133,
+      "contract_new": 96,
+      "policy_rules": 54,
       "contract_renewal": 52,
-      "oversight_review": 51,
-      "funding_grant": 45,
+      "oversight_review": 50,
+      "funding_grant": 44,
       "ban_or_end": 26,
-      "data_sharing": 25,
+      "data_sharing": 21,
       "other_resolution": 8
     },
     "by_state": {
-      "CA": 118,
+      "CA": 116,
       "TX": 58,
       "WI": 44,
-      "FL": 43,
-      "IL": 33,
-      "OH": 23,
-      "MA": 21,
+      "FL": 42,
+      "IL": 27,
+      "OH": 22,
+      "MA": 20,
       "MN": 19,
       "VA": 16,
       "MI": 14,
@@ -109,15 +109,15 @@
       "UT": 1
     },
     "by_outcome": {
-      "none_recorded": 315,
-      "passed": 149,
-      "other": 25,
+      "none_recorded": 310,
+      "passed": 147,
+      "other": 21,
       "failed": 6
     },
     "by_evidence": {
-      "record": 495
+      "record": 484
     },
-    "with_amount": 116
+    "with_amount": 113
   },
   "accuracy": null,
   "missed": {

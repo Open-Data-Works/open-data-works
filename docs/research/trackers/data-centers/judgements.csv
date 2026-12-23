@@ -85,7 +85,7 @@ item_id,title_key,hash,decision,category,by,reason
 39375,5d2ea5ca725aaa5b,f58e8e7c3ff7,keep,moratorium_proposed,hand,
 39826,7164288c74577045,750b6c2a2815,keep,moratorium_proposed,hand,
 39938,e935f95a0f9b2bf8,ffc0938f7c97,keep,rules,hand,
-40501,095a86d6da74e83e,9112f2795c7f,keep,project_in_progress,hand,
+40501,095a86d6da74e83e,9112f2795c7f,keep,rules,hand,
 41486,,a40caa744a6e,drop,,pilot,read and left out by the pilot
 41788,1f3ca113c6f6f5bd,51db13af2d77,keep,discussed,hand,
 41791,,6ddca518b009,drop,,pilot,read and left out by the pilot
@@ -1215,7 +1215,7 @@ item_id,title_key,hash,decision,category,by,reason
 777677,408f7826d2b81fbb,8869b001a069,keep,moratorium_proposed,hand,
 778002,7f801d17f0ea02bc,7c0bffc7765a,keep,moratorium_proposed,hand,
 778003,e8a0dee8f0904cc0,7263be6b7f88,keep,moratorium_proposed,hand,
-778209,904136a81c540ec2,b2bf12bbf60b,keep,moratorium_adopted,hand,
+778209,904136a81c540ec2,b2bf12bbf60b,keep,moratorium_proposed,hand,
 778470,,7f92b2a69b68,drop,,pilot,read and left out by the pilot
 780448,,f36661826b01,drop,,pilot,read and left out by the pilot
 781330,cca5a41c928cfc28,203a744fa943,keep,project_in_progress,hand,

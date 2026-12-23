@@ -182,10 +182,12 @@ async function build() {
   old.rows = old.rows.filter((r) => !removed.has(r.id));
   const patterns = compileSearch(topic.search).flatMap((g) => [...g.any, ...g.all]);
   const asOf = searched.build_date;
-  const { not_names: notNames = [], withheld_names: withheld = [] } = readJson(
-    join(HOME, "topics.json"),
-  );
-  const { rows, lastId, hidden } = buildRows(topic, { notNames, withheld, patterns, kept, judgements, previous: old.rows, stored: (i) => stored.get(i.snapshot_id) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
+  const {
+    not_names: notNames = [],
+    withheld_names: withheld = [],
+    government_names: names = {},
+  } = readJson(join(HOME, "topics.json"));
+  const { rows, lastId, hidden } = buildRows(topic, { names, notNames, withheld, patterns, kept, judgements, previous: old.rows, stored: (i) => stored.get(i.snapshot_id) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
   const checks = readJson(join(HOME, topic.id, "checks.json"), null);
   // The page's own guards (core/src/topics.ts), on the public files themselves.
   const problems = rows

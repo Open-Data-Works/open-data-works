@@ -46,20 +46,20 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 633,
-    "matters": 633,
-    "governments": 204,
-    "states": 37,
-    "population": 41101737,
+    "rows": 630,
+    "matters": 630,
+    "governments": 202,
+    "states": 36,
+    "population": 40925254,
     "held_rows": 100,
     "first_date": "2024-12-17",
     "last_date": "2026-12-16",
     "by_category": {
-      "rules": 227,
-      "discussed": 159,
-      "moratorium_proposed": 142,
-      "moratorium_adopted": 45,
-      "project_in_progress": 45,
+      "rules": 226,
+      "discussed": 158,
+      "moratorium_proposed": 143,
+      "moratorium_adopted": 44,
+      "project_in_progress": 44,
       "closed_or_code_name": 8,
       "project_approved": 4,
       "nda_rule": 3
@@ -67,7 +67,7 @@
     "by_state": {
       "TX": 81,
       "CA": 59,
-      "WI": 49,
+      "WI": 48,
       "FL": 43,
       "MN": 40,
       "CO": 35,
@@ -86,8 +86,8 @@
       "SC": 10,
       "CT": 9,
       "MS": 9,
-      "TN": 8,
       "MA": 7,
+      "TN": 7,
       "AK": 6,
       "AZ": 6,
       "KS": 6,
@@ -100,18 +100,17 @@
       "OR": 3,
       "DE": 2,
       "LA": 1,
-      "OK": 1,
-      "UT": 1
+      "OK": 1
     },
     "by_outcome": {
-      "none_recorded": 458,
-      "passed": 136,
-      "other": 36,
+      "none_recorded": 456,
+      "passed": 141,
+      "other": 30,
       "failed": 3
     },
     "by_evidence": {
-      "record": 596,
-      "document": 37
+      "record": 594,
+      "document": 36
     },
     "with_amount": 5
   },

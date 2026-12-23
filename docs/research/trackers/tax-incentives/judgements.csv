@@ -2293,10 +2293,10 @@ item_id,title_key,hash,decision,category,by,reason
 806394,86304cfc3c3ca35c,8481eaf7f362,keep,district,pilot,
 806773,,,keep,deal,pilot,
 807582,,,keep,deal,pilot,
-808046,e0edc77cff3cb6a0,c6f3692ef5aa,keep,policy,pilot,
-808129,274a89739e990591,5986553798e2,keep,policy,pilot,
-808405,497c151d868ad73a,3a080a849faf,keep,policy,pilot,
-808410,274a89739e990591,4a95e16476db,keep,policy,pilot,
+808046,e0edc77cff3cb6a0,c6f3692ef5aa,drop,,hand,zoning parking waiver
+808129,274a89739e990591,5986553798e2,drop,,hand,zoning parking waiver
+808405,497c151d868ad73a,3a080a849faf,drop,,hand,zoning parking waiver
+808410,274a89739e990591,4a95e16476db,drop,,hand,zoning parking waiver
 810358,,,keep,closed_or_code_name,pilot,
 810828,41a825a9e7d9ba11,f4072c721fe8,drop,,pilot,read and left out by the pilot
 810881,916645c6d5193cdd,d9d8b58a297e,keep,policy,pilot,

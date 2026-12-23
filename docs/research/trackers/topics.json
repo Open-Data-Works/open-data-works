@@ -1,4 +1,67 @@
 {
+  "not_names": [
+    "Large Scale",
+    "Free Standing",
+    "Brownsville",
+    "specifically",
+    "Sam Houston Parkway",
+    "BPP",
+    "N.C.Gen.Stat.",
+    "Ann Arbor",
+    "Acquisitions",
+    "O'Reilly Senior Living",
+    "Current",
+    "Cesar E. Chavez",
+    "Rialto",
+    "E. Div.",
+    "U.S. Global Resources",
+    "Carol Stream",
+    "LI Light Industrial",
+    "Light Industrial"
+  ],
+  "withheld_names": [
+    "01a15bdc82987a90",
+    "02498239c30110db",
+    "02985b2198e0089b",
+    "05895ad05cb67bd6",
+    "19df239d7f26d8d7",
+    "1ba2703717ab3058",
+    "1def884c4d666fd9",
+    "21a4b8a2779d206b",
+    "22943b04f1daf15f",
+    "22f82b3c2be278db",
+    "234ebf7eab974682",
+    "2633d6a864c6cec3",
+    "27639efcaf5e1360",
+    "28b7ca709bee1933",
+    "33e0f04e0482beac",
+    "3d647bf74ba88f71",
+    "3e866206849995c5",
+    "41e9d7d403563f59",
+    "453be1617e2ae202",
+    "4631cd31ee50c030",
+    "4a37c240466c697b",
+    "4dabc3b39ceeeb8d",
+    "4edb9104d011d6af",
+    "5ee4f621b9ec3371",
+    "646cd599f367bf40",
+    "68cd4e72e770e842",
+    "84c21369b3fbe66c",
+    "8d803d25e686f2ad",
+    "9379fb5735b15383",
+    "99f83fbd4faceb13",
+    "9fe3a166497745f7",
+    "a203028cc02a388b",
+    "aa9c1df33441ec84",
+    "addd91ac8d8ba559",
+    "b31e027eca22618a",
+    "c8daac3bff0f20cb",
+    "cb899fbadb959b38",
+    "fcf034e030521ef2"
+  ],
+  "government_names": {
+    "202328": "CITY OF GROVE CITY"
+  },
   "topics": [
     {
       "id": "data-centers",
@@ -79,7 +142,10 @@
         "dc-0194",
         "dc-0208",
         "dc-0237",
-        "dc-0310"
+        "dc-0310",
+        "dc-0179",
+        "dc-0287",
+        "dc-0320"
       ]
     },
     {
@@ -89,11 +155,11 @@
       "definition": "Agenda items on tax breaks and incentive deals for private development: abatements, payments in lieu of taxes, tax increment and reinvestment districts, Texas Chapter 380 and 381 agreements, enterprise zones, revenue bonds and cash incentives, and rules on them. Relief for a homeowner or another private person is left out.",
       "categories": {
         "deal": "Deal with a named project or company",
-        "district": "District created or changed",
-        "policy": "Incentive policy or program rule",
+        "district": "District proposed, created or changed",
+        "policy": "Incentive policy, program or plan",
         "nda_rule": "Rule on confidentiality agreements",
         "closed_or_code_name": "Code name or closed session",
-        "terminated": "Deal ended or revoked"
+        "terminated": "Ending or revoking a deal"
       },
       "search": [
         {
@@ -283,6 +349,10 @@
           "pattern": "551\\.087",
           "unless": "incentive|abatement|\\b38[01]\\b|tax|TIRZ|reinvestment zone|performance agreement",
           "reason": "closed session notice that names no incentive"
+        },
+        {
+          "pattern": "incentive agreement.{0,120}parking requirement",
+          "reason": "zoning parking waiver, not a tax or money incentive"
         }
       ],
       "probe": "incentive|abate|redevelopment (agreement|plan|project)|development agreement|economic development|tax (credit|exempt|rebate|increment)|reinvestment"
@@ -328,7 +398,7 @@
           "values": [
             {
               "value": "Purdue and Sackler",
-              "pattern": "purdue|sackler"
+              "pattern": "(?<!v\\. )(?<!vs\\. )(purdue|sackler)"
             },
             {
               "value": "Distributors",
@@ -403,22 +473,23 @@
           "reason": "title does not say the money is settlement money"
         }
       ],
-      "probe": "opioid|opiate|naloxone|narcan|overdose|substance (use|abuse)|settlement fund|recovery (housing|services)"
+      "probe": "opioid|opiate|naloxone|narcan|overdose|substance (use|abuse)|settlement fund|recovery (housing|services)",
+      "own_fund": "opioid"
     },
     {
       "id": "surveillance-technology",
       "prefix": "st",
       "title": "Police surveillance technology",
-      "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers, cell-site simulators and the data platforms that join them, and local rules on them. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
+      "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers, cell-site simulators and the data platforms that join them, and local rules on surveillance technology. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
       "categories": {
         "contract_new": "New contract or purchase",
         "contract_renewal": "Renewal or amendment",
         "funding_grant": "Grant or funding",
-        "data_sharing": "Data sharing agreement",
+        "data_sharing": "Agreement with another agency or access to its data",
         "policy_rules": "Policy or rules",
         "ban_or_end": "Ban, pause or end of use",
         "oversight_review": "Audit, report or oversight",
-        "discussion": "Discussion or update",
+        "discussion": "Discussion, update or other agenda item",
         "other_resolution": "Other resolution"
       },
       "search": [
@@ -636,6 +707,20 @@
         {
           "pattern": "use permit|tentative map|zone change|plat\\b",
           "reason": "land use application"
+        },
+        {
+          "pattern": "commandcentral aware",
+          "unless": "plate|camera|video|drone",
+          "reason": "911 radio and dispatch tool; the record shows no surveillance use"
+        },
+        {
+          "pattern": "(exterior|temporary) (video )?(surveillance )?camera",
+          "unless": "plate|reader|drone",
+          "reason": "plain security cameras"
+        },
+        {
+          "pattern": "media[- ](articles|related)",
+          "reason": "general talk about media articles"
         }
       ],
       "probe": "camera|surveillance|\\baxon\\b|motorola|\\bplate|\\bALPR|unmanned|police .{0,60}(software|technology|system)|sheriff.{0,80}(software|technology|system)|facial|biometric|cellebrite|forensic",
@@ -670,63 +755,5 @@
         "st-0822"
       ]
     }
-  ],
-  "not_names": [
-    "Large Scale",
-    "Free Standing",
-    "Brownsville",
-    "specifically",
-    "Sam Houston Parkway",
-    "BPP",
-    "N.C.Gen.Stat.",
-    "Ann Arbor",
-    "Acquisitions",
-    "O'Reilly Senior Living",
-    "Current",
-    "Cesar E. Chavez",
-    "Rialto",
-    "E. Div.",
-    "U.S. Global Resources",
-    "Carol Stream"
-  ],
-  "withheld_names": [
-    "01a15bdc82987a90",
-    "02498239c30110db",
-    "02985b2198e0089b",
-    "05895ad05cb67bd6",
-    "19df239d7f26d8d7",
-    "1ba2703717ab3058",
-    "1def884c4d666fd9",
-    "21a4b8a2779d206b",
-    "22943b04f1daf15f",
-    "22f82b3c2be278db",
-    "234ebf7eab974682",
-    "2633d6a864c6cec3",
-    "27639efcaf5e1360",
-    "28b7ca709bee1933",
-    "33e0f04e0482beac",
-    "3d647bf74ba88f71",
-    "3e866206849995c5",
-    "41e9d7d403563f59",
-    "453be1617e2ae202",
-    "4631cd31ee50c030",
-    "4a37c240466c697b",
-    "4dabc3b39ceeeb8d",
-    "4edb9104d011d6af",
-    "5ee4f621b9ec3371",
-    "646cd599f367bf40",
-    "68cd4e72e770e842",
-    "84c21369b3fbe66c",
-    "8d803d25e686f2ad",
-    "9379fb5735b15383",
-    "99f83fbd4faceb13",
-    "9fe3a166497745f7",
-    "a203028cc02a388b",
-    "aa9c1df33441ec84",
-    "addd91ac8d8ba559",
-    "b31e027eca22618a",
-    "c8daac3bff0f20cb",
-    "cb899fbadb959b38",
-    "fcf034e030521ef2"
   ]
 }

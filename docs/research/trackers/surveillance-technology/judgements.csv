@@ -63,7 +63,7 @@ item_id,title_key,hash,decision,category,by,reason
 22028,aa9f499720138761,5af40e9ab990,keep,funding_grant,pilot,
 22151,52720735a5e0993a,6f2fc102c744,drop,,pilot,read and left out by the pilot
 22344,3d54fde283a7b939,be69fee9036e,drop,,pilot,read and left out by the pilot
-23666,a83355d12492b918,5244398c436c,keep,oversight_review,pilot,
+23666,a83355d12492b918,5244398c436c,drop,,hand,record shows no surveillance technology in scope
 24357,cbd4d1d05655f5c3,3516031bdb8a,keep,contract_new,pilot,
 24501,b2fdd7afa5b12ead,6852ba181809,keep,oversight_review,pilot,
 24763,0261bf8480c93c07,60c31bf62147,keep,policy_rules,hand,
@@ -211,8 +211,8 @@ item_id,title_key,hash,decision,category,by,reason
 116376,84be777f6baa5083,2a1668d0ede2,drop,,hand,"hobby, commercial, fire or counter-drone item"
 118821,c45c7ea865680401,9d2b8a7bf213,keep,discussion,pilot,
 121461,61e4d37b7ddf0439,988621d04a47,keep,discussion,pilot,
-123511,76890963ec6324c7,f356eb0b9e8a,keep,data_sharing,hand,
-125253,dc630b84ec5aaa06,1991cc973d95,keep,policy_rules,hand,
+123511,76890963ec6324c7,f356eb0b9e8a,drop,,hand,record shows no surveillance technology in scope
+125253,dc630b84ec5aaa06,1991cc973d95,drop,,hand,record shows no surveillance technology in scope
 125389,555fa01e0a05964b,292cc17bdc8d,drop,,pilot,read and left out by the pilot
 125466,555fa01e0a05964b,292cc17bdc8d,drop,,pilot,read and left out by the pilot
 125845,02f81495ec88cac9,8010b7fe728a,keep,discussion,pilot,
@@ -280,10 +280,10 @@ item_id,title_key,hash,decision,category,by,reason
 457893,f99421857e20e4cc,2f55de0ae910,keep,contract_renewal,pilot,
 457981,f99421857e20e4cc,313c01d63ffa,keep,contract_renewal,pilot,
 457982,f99421857e20e4cc,2f4acf2646e4,keep,contract_renewal,pilot,
-458033,0b39fbac54009b5b,301758c84fe9,keep,contract_new,pilot,
-458064,0b39fbac54009b5b,6d4a49b318be,keep,contract_new,pilot,
-458163,0b39fbac54009b5b,301758c84fe9,keep,contract_new,pilot,
-458228,0b39fbac54009b5b,e19e43830bdc,keep,contract_new,pilot,
+458033,0b39fbac54009b5b,301758c84fe9,drop,,hand,record shows no surveillance technology in scope
+458064,0b39fbac54009b5b,6d4a49b318be,drop,,hand,record shows no surveillance technology in scope
+458163,0b39fbac54009b5b,301758c84fe9,drop,,hand,record shows no surveillance technology in scope
+458228,0b39fbac54009b5b,e19e43830bdc,drop,,hand,record shows no surveillance technology in scope
 458452,ff1d277a542c3787,bb355bcdd538,keep,oversight_review,pilot,
 458461,ec6347053aefc040,f4778fe1b24b,keep,discussion,pilot,
 458465,ff1d277a542c3787,bb355bcdd538,keep,oversight_review,pilot,
@@ -735,7 +735,7 @@ item_id,title_key,hash,decision,category,by,reason
 685574,37e42412e4220601,43985d51b834,keep,oversight_review,pilot,
 685575,69bbe8939d85d548,a026f5ded35c,keep,oversight_review,pilot,
 685576,bcbf835d229150bf,ef35e717da83,keep,policy_rules,pilot,
-685577,7b94fbe1779456fa,35b007e0d2a1,keep,discussion,pilot,
+685577,7b94fbe1779456fa,35b007e0d2a1,drop,,hand,general talk about media articles
 685578,eb18f4d33a7794b5,e0f06dea2e7a,keep,oversight_review,pilot,
 686675,,,keep,funding_grant,pilot,
 686681,ca29342244cb215a,f975aac3a1a8,drop,,pilot,read and left out by the pilot
@@ -749,7 +749,7 @@ item_id,title_key,hash,decision,category,by,reason
 687896,1b0a7fd24298c364,cfa48166d291,drop,,pilot,read and left out by the pilot
 688668,16fed0c5a2c09b70,69535aca3eee,drop,,pilot,read and left out by the pilot
 689150,eb18f4d33a7794b5,e0f06dea2e7a,keep,oversight_review,pilot,
-689152,7b94fbe1779456fa,35b007e0d2a1,keep,discussion,pilot,
+689152,7b94fbe1779456fa,35b007e0d2a1,drop,,hand,general talk about media articles
 689153,6d20a7a917725cb1,eba447df07d1,keep,oversight_review,pilot,
 689154,8c856429ebd7d0b8,355b7630d6cb,drop,,pilot,read and left out by the pilot
 689155,d085caa1727c0db2,ba4e95b52492,drop,,pilot,read and left out by the pilot
@@ -757,13 +757,13 @@ item_id,title_key,hash,decision,category,by,reason
 689471,e836fd27a05e53eb,8bc07696fb31,keep,oversight_review,pilot,
 690147,514864ea3970dcf9,c714ab8c2f2b,drop,,pilot,read and left out by the pilot
 690476,eb18f4d33a7794b5,e0f06dea2e7a,keep,oversight_review,pilot,
-690478,1857fa95276e7033,885c763286f4,keep,discussion,pilot,
+690478,1857fa95276e7033,885c763286f4,drop,,hand,general talk about media articles
 690479,11d953b91786211a,5c1b334096b8,keep,policy_rules,pilot,
 690480,5069527bc1a90bee,9a580f68ed62,drop,,pilot,read and left out by the pilot
 690481,a6cf8eccc03e98b6,3e789f462f38,keep,oversight_review,pilot,
 691801,3ba9d6e3c5bb4639,045ed26fb655,keep,oversight_review,pilot,
 692196,eb18f4d33a7794b5,e0f06dea2e7a,keep,oversight_review,pilot,
-692198,1857fa95276e7033,885c763286f4,keep,discussion,pilot,
+692198,1857fa95276e7033,885c763286f4,drop,,hand,general talk about media articles
 692199,11d953b91786211a,5c1b334096b8,keep,policy_rules,pilot,
 692200,574829f637451287,67a4bf10f1dd,keep,ban_or_end,pilot,
 692201,08d3daacd79e329a,4c1eca1e09cb,drop,,pilot,read and left out by the pilot
@@ -816,15 +816,15 @@ item_id,title_key,hash,decision,category,by,reason
 721525,363368453aa6a758,aba1293dcb1e,keep,policy_rules,pilot,
 723134,fba1daf169ff7884,2762c5ad00c8,drop,,pilot,read and left out by the pilot
 726132,be998cf89d3fbce0,5f5dbbcfbb67,keep,funding_grant,pilot,
-727739,a57c8c662ae271c5,37f8ed547391,keep,policy_rules,hand,
+727739,a57c8c662ae271c5,37f8ed547391,drop,,hand,record shows no surveillance technology in scope
 728718,,,keep,discussion,pilot,
 729016,a42cd65036120d0a,f6d89237e893,drop,,pilot,read and left out by the pilot
 729160,5df7c924d95f916a,d71d4898010f,keep,discussion,pilot,
-729643,fa513a06fa92a533,1806cfa0eee9,keep,data_sharing,hand,
+729643,fa513a06fa92a533,1806cfa0eee9,drop,,hand,record shows no surveillance technology in scope
 729725,165075ff3eddb7a0,31fc0e3b8d6b,keep,oversight_review,pilot,
 730467,,,keep,policy_rules,pilot,
 730659,4a54c5dfc70787ba,eb1dbb595977,keep,data_sharing,pilot,
-730669,fa513a06fa92a533,88f0b8e9c2fd,keep,data_sharing,hand,
+730669,fa513a06fa92a533,88f0b8e9c2fd,drop,,hand,record shows no surveillance technology in scope
 730866,2e6d183c85b474c2,0574cd81d82d,drop,,pilot,read and left out by the pilot
 731388,2e6d183c85b474c2,bf08b6bd4a51,drop,,pilot,read and left out by the pilot
 731508,2e6d183c85b474c2,bf08b6bd4a51,drop,,pilot,read and left out by the pilot
@@ -833,11 +833,11 @@ item_id,title_key,hash,decision,category,by,reason
 733565,c386821ab00ef1d2,d149bac10f04,drop,,pilot,read and left out by the pilot
 734173,c386821ab00ef1d2,15e38402ee70,drop,,pilot,read and left out by the pilot
 734316,c386821ab00ef1d2,15e38402ee70,drop,,pilot,read and left out by the pilot
-734993,c6b0cd3d68a4718a,63c397a08a38,keep,data_sharing,hand,
+734993,c6b0cd3d68a4718a,63c397a08a38,drop,,hand,record shows no surveillance technology in scope
 736450,cc38bc66b1f33d32,8ade6ecb4802,keep,discussion,pilot,
 737849,b910cf39cd02c259,2fc569934e1b,keep,funding_grant,pilot,
 738215,,,keep,contract_new,pilot,
-738852,50977edbe7f3bf6d,f3032b831e2e,keep,data_sharing,hand,
+738852,50977edbe7f3bf6d,f3032b831e2e,drop,,hand,record shows no surveillance technology in scope
 739363,7acfa806336fc722,e8884ff8f3d4,keep,contract_renewal,pilot,
 740827,96fea9c1fa089481,785f90940d21,keep,contract_renewal,pilot,
 741395,96fea9c1fa089481,1339c7852159,keep,contract_renewal,pilot,
