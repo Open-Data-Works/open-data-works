@@ -1,0 +1,115 @@
+{
+  "format": "odw-tracker-meta/1",
+  "topic": "tax-incentives",
+  "title": "Tax incentives",
+  "definition": "Agenda items on tax breaks and incentive deals for private development: abatements, payments in lieu of taxes, tax increment and reinvestment districts, Texas Chapter 380 and 381 agreements, enterprise zones, revenue bonds and cash incentives, and rules on them. Relief for a homeowner or another private person is left out.",
+  "as_of": "2026-12-03",
+  "publishable": false,
+  "searched": {
+    "build_date": "2026-12-22",
+    "items": 467344,
+    "governments": 592,
+    "states": 49,
+    "population": 78136487,
+    "platforms": [
+      "Legistar",
+      "CivicClerk",
+      "eScribe"
+    ],
+    "first_row": "2026-01-05"
+  },
+  "categories": {
+    "deal": "Deal with a named project or company",
+    "district": "District created or changed",
+    "policy": "Incentive policy or program rule",
+    "nda_rule": "Rule on confidentiality agreements",
+    "closed_or_code_name": "Code name or closed session",
+    "terminated": "Deal ended or revoked"
+  },
+  "detail_labels": {
+    "recipient": "Recipient",
+    "settlement_share": "Share paid from settlement money",
+    "term": "Term",
+    "jobs": "Jobs",
+    "instrument": "Kind of incentive"
+  },
+  "evidence_levels": {
+    "document": "The quote is word for word in the government's own document (agenda, packet, minutes or matter record), stored with its sha256.",
+    "record": "The quote is word for word in the meeting platform's official answer for the meeting, stored with its sha256.",
+    "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
+  },
+  "counts": {
+    "rows": 879,
+    "matters": 878,
+    "governments": 161,
+    "states": 33,
+    "population": 27910269,
+    "held_rows": 229,
+    "first_date": "2026-01-05",
+    "last_date": "2026-12-08",
+    "by_category": {
+      "deal": 479,
+      "district": 268,
+      "policy": 79,
+      "closed_or_code_name": 36,
+      "terminated": 11,
+      "nda_rule": 6
+    },
+    "by_state": {
+      "TX": 235,
+      "WI": 156,
+      "MO": 91,
+      "OH": 65,
+      "MN": 52,
+      "MI": 51,
+      "IL": 41,
+      "FL": 22,
+      "NC": 22,
+      "NJ": 21,
+      "SC": 18,
+      "IN": 15,
+      "IA": 14,
+      "CO": 11,
+      "SD": 11,
+      "CA": 6,
+      "MA": 6,
+      "TN": 5,
+      "AL": 4,
+      "AR": 4,
+      "UT": 4,
+      "VA": 4,
+      "ME": 3,
+      "MS": 3,
+      "VT": 3,
+      "AZ": 2,
+      "MD": 2,
+      "OK": 2,
+      "OR": 2,
+      "AK": 1,
+      "KS": 1,
+      "NV": 1,
+      "PA": 1
+    },
+    "by_outcome": {
+      "passed": 436,
+      "none_recorded": 429,
+      "other": 10,
+      "failed": 4
+    },
+    "by_evidence": {
+      "record": 820,
+      "document": 59
+    },
+    "with_amount": 52
+  },
+  "accuracy": null,
+  "missed": null,
+  "limits": [
+    "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates and states cannot be compared.",
+    "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
+    "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
+    "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
+    "Dollar amounts are what the title states: a bond ceiling, a grant, a loan or a contract. They are different kinds of money and are never added up.",
+    "Jobs, terms and recipients are usually in staff reports, which were not read for most rows."
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "format": "odw-tracker-meta/1",
+  "topic": "data-centers",
+  "title": "Data centers",
+  "definition": "Agenda items on data centers as a land use or a development: moratoria, zoning and siting rules, named projects, and code names, closed sessions or confidentiality agreements tied to a data center. A government's own server rooms and its cloud or hosting contracts are left out.",
+  "as_of": "2026-12-03",
+  "publishable": false,
+  "searched": {
+    "build_date": "2026-12-22",
+    "items": 467344,
+    "governments": 592,
+    "states": 49,
+    "population": 78136487,
+    "platforms": [
+      "Legistar",
+      "CivicClerk",
+      "eScribe"
+    ],
+    "first_row": "2024-12-17"
+  },
+  "categories": {
+    "moratorium_adopted": "Moratorium adopted or extended",
+    "moratorium_proposed": "Moratorium on the agenda",
+    "moratorium_ended": "Moratorium ended or repealed",
+    "rules": "Zoning or siting rules",
+    "project_approved": "Named project approved",
+    "project_rejected": "Named project turned down",
+    "project_withdrawn": "Named project withdrawn",
+    "project_in_progress": "Named project under review",
+    "closed_or_code_name": "Code name or closed session",
+    "nda_rule": "Rule on confidentiality agreements",
+    "discussed": "Discussed, no rule or project decision"
+  },
+  "detail_labels": {
+    "recipient": "Recipient",
+    "settlement_share": "Share paid from settlement money",
+    "term": "Term",
+    "jobs": "Jobs"
+  },
+  "evidence_levels": {
+    "document": "The quote is word for word in the government's own document (agenda, packet, minutes or matter record), stored with its sha256.",
+    "record": "The quote is word for word in the meeting platform's official answer for the meeting, stored with its sha256.",
+    "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
+  },
+  "counts": {
+    "rows": 298,
+    "matters": 298,
+    "governments": 215,
+    "states": 39,
+    "population": 38750408,
+    "held_rows": 24,
+    "first_date": "2024-12-17",
+    "last_date": "2026-12-09",
+    "by_category": {
+      "rules": 92,
+      "moratorium_proposed": 62,
+      "moratorium_adopted": 47,
+      "project_in_progress": 40,
+      "discussed": 33,
+      "project_approved": 10,
+      "closed_or_code_name": 7,
+      "nda_rule": 5,
+      "project_rejected": 1,
+      "project_withdrawn": 1
+    },
+    "by_state": {
+      "TX": 40,
+      "CA": 29,
+      "FL": 25,
+      "GA": 19,
+      "MI": 18,
+      "CO": 16,
+      "WI": 16,
+      "VA": 13,
+      "MN": 12,
+      "IL": 10,
+      "NC": 10,
+      "MO": 9,
+      "OH": 9,
+      "IA": 7,
+      "WA": 7,
+      "NY": 6,
+      "SC": 6,
+      "TN": 5,
+      "AK": 4,
+      "MA": 4,
+      "MS": 4,
+      "NJ": 4,
+      "CT": 3,
+      "PA": 3,
+      "AL": 2,
+      "KS": 2,
+      "KY": 2,
+      "OR": 2,
+      "AR": 1,
+      "AZ": 1,
+      "DE": 1,
+      "ID": 1,
+      "IN": 1,
+      "LA": 1,
+      "ND": 1,
+      "NV": 1,
+      "OK": 1,
+      "UT": 1,
+      "WV": 1
+    },
+    "by_outcome": {
+      "none_recorded": 268,
+      "passed": 28,
+      "failed": 2
+    },
+    "by_evidence": {
+      "document": 185,
+      "record": 113
+    },
+    "with_amount": 3
+  },
+  "accuracy": null,
+  "missed": null,
+  "limits": [
+    "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates and states cannot be compared.",
+    "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
+    "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
+    "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
+    "Deals named only by a company or a code name are found only when that name is on our list.",
+    "Rows before 2026 come from a one-time search of the platforms on 2026-12-02, not from the meeting index."
+  ]
+}

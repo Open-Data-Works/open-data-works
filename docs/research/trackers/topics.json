@@ -1,0 +1,490 @@
+{
+  "topics": [
+    {
+      "id": "data-centers",
+      "prefix": "dc",
+      "title": "Data centers",
+      "definition": "Agenda items on data centers as a land use or a development: moratoria, zoning and siting rules, named projects, and code names, closed sessions or confidentiality agreements tied to a data center. A government's own server rooms and its cloud or hosting contracts are left out.",
+      "categories": {
+        "moratorium_adopted": "Moratorium adopted or extended",
+        "moratorium_proposed": "Moratorium on the agenda",
+        "moratorium_ended": "Moratorium ended or repealed",
+        "rules": "Zoning or siting rules",
+        "project_approved": "Named project approved",
+        "project_rejected": "Named project turned down",
+        "project_withdrawn": "Named project withdrawn",
+        "project_in_progress": "Named project under review",
+        "closed_or_code_name": "Code name or closed session",
+        "nda_rule": "Rule on confidentiality agreements",
+        "discussed": "Discussed, no rule or project decision"
+      },
+      "search": [
+        {
+          "name": "data_center",
+          "any": ["data[ -]?cent(er|re)", "hyper-?scale"]
+        },
+        {
+          "name": "large_load",
+          "any": ["large[ -]load"]
+        },
+        {
+          "name": "nda",
+          "any": ["non-?disclosure", "confidentiality agreement"]
+        },
+        {
+          "name": "power",
+          "platforms": ["legistar"],
+          "any": ["substation", "transmission line easement"]
+        },
+        {
+          "name": "named_project",
+          "platforms": ["legistar"],
+          "any": ["project "],
+          "all": [
+            "abatement|pilot|payment in lieu|development agreement|incentive|chapter 380|industrial revenue"
+          ]
+        },
+        {
+          "name": "closed_session",
+          "platforms": ["legistar"],
+          "any": ["(executive|closed) session"],
+          "all": ["economic development|prospect|trade secret"]
+        },
+        {
+          "name": "company",
+          "any": [
+            "abilene dc|advance phase|amazon data services|amazon web services|amazon\\.com services|amber kestral|applied digital|ascendant site solutions|atlas development|balloonist|baymare|beale infrastructure|bitdeer|borderplex digital|brisbie|bristolville 25|cielo digital|cipher black pearl|cipher mining|cleanarc|cleanspark|cloudhq|cloverleaf infrastructure|compass datacenters|core scientific|coreweave|corscale|crg cumulus|crisham|crusoe|ctc property|cyrusone|db stu|dc blox|deep meadow ventures|degas llc|digital realty|edgeconnex|edgecore|edged energy|element critical|energy forge|equinix|fermi america|fireball group|flexential|franklin lowell|galaxy digital|global ai|goat systems|google llc|greater kudu|green fig|greenidge|groot llc|hatchbo|homebound group|housebound group|hunt digital|hut 8|ionic digital|iron mountain data|j5 llc|jimnist|joulent|jupiter star holdings|karis critical|laidley|lancium|liames|lincoln rackhouse|logistic land investment|mara holdings|marathon digital|meta platforms|microsoft corporation|milam county dc|montauk innovations|montera infrastructure|morning hornet|mzx tech|northern data|novva|ntt global|octans|openai|oracle america|orion dc|orla llc|panattoni data|pelican leap|plainsmen holdings|platon investments|polaris forge|poolside lf|powerhouse data|ppm data|premier data center development|prime data|project accordion|project aggie|project arrowhead|project avemore|project bigfoot|project bluegrass|project borealis|project boulder|project camellia|project cannoli|project cardinal|project colossus|project cornmaze|project cosmo|project cumulus|project eisenhower|project excalibur|project flo|project goodnight|project hyperion|project jarvis|project jupiter|project kilby|project klondike|project loon|project louie|project marvel|project matador|project mica|project mila|project peregrine|project pyramid|project rainier|project spalding|project stargate|project sucre|project tamarack|project tembo|project thunderbird|prologis|provident data|qts|quality technology services|raven northbrook|red chiles|related digital|riot platforms|rowan digital|rowan stampede|rushmark|sabey|sb energy|sentinel data|sharka|shaytura|shenandoah computing|sidecat|snowhawk|soluna|stack infrastructure|starwood digital|switch ltd|t5 data|takanock|terawulf|toreak|tract capital|vadata|vantage data|vemerald|vermaland|verrus|woodland caribou|wurldwide|xai|xscale|yondr|yucca growth"
+          ]
+        }
+      ],
+      "facets": {},
+      "limits": [
+        "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates and states cannot be compared.",
+        "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
+        "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
+        "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
+        "Deals named only by a company or a code name are found only when that name is on our list.",
+        "Rows before 2026 come from a one-time search of the platforms on 2026-12-02, not from the meeting index."
+      ]
+    },
+    {
+      "id": "tax-incentives",
+      "prefix": "ti",
+      "title": "Tax incentives",
+      "definition": "Agenda items on tax breaks and incentive deals for private development: abatements, payments in lieu of taxes, tax increment and reinvestment districts, Texas Chapter 380 and 381 agreements, enterprise zones, revenue bonds and cash incentives, and rules on them. Relief for a homeowner or another private person is left out.",
+      "categories": {
+        "deal": "Deal with a named project or company",
+        "district": "District created or changed",
+        "policy": "Incentive policy or program rule",
+        "nda_rule": "Rule on confidentiality agreements",
+        "closed_or_code_name": "Code name or closed session",
+        "terminated": "Deal ended or revoked"
+      },
+      "search": [
+        {
+          "name": "abatement",
+          "any": [
+            "tax abatement",
+            "abatement agreement",
+            "abatement of real property tax",
+            "abatement of ad valorem",
+            "tax phase-in",
+            "phase-in agreement"
+          ]
+        },
+        {
+          "name": "pilot",
+          "any": ["(=)PILOT", "payment.*in lieu of tax", "fee[ -]in[ -]lieu of.*tax"]
+        },
+        {
+          "name": "tif",
+          "any": [
+            "tax increment",
+            "(=)TIF[ ),]",
+            "(=)TIRZ",
+            "reinvestment zone",
+            "brownfield.*plan"
+          ]
+        },
+        {
+          "name": "ch380_381",
+          "any": ["chapter (380|381|312)", "38[01] agreement", "380 economic"]
+        },
+        {
+          "name": "enterprise_zone",
+          "any": ["enterprise zone"]
+        },
+        {
+          "name": "agreement",
+          "any": [
+            "economic development (agreement|incentive|grant)",
+            "incentive agreement",
+            "performance agreement",
+            "(development|business|economic) incentive",
+            "job creation",
+            "job.*grant",
+            "sales tax (rebate|sharing)",
+            "revenue sharing agreement",
+            "tax credit.*agreement"
+          ]
+        },
+        {
+          "name": "exemption",
+          "any": [
+            "community reinvestment area",
+            "industrial facilities exemption",
+            "LERTA",
+            "tax exemption agreement"
+          ]
+        },
+        {
+          "name": "bonds",
+          "any": ["industrial (development )?revenue"]
+        },
+        {
+          "name": "nda",
+          "any": ["non-?disclosure"]
+        }
+      ],
+      "facets": {
+        "instrument": {
+          "label": "Kind of incentive",
+          "values": [
+            {
+              "value": "Texas Chapter 380 or 381 agreement",
+              "pattern": "chapter (380|381)|38[01] (agreement|economic)"
+            },
+            {
+              "value": "Payment or fee in lieu of taxes",
+              "pattern": "payments?[ -]+in[ -]+lieu of|fee[ -]in[ -]lieu of|\\bPILOT\\b(?! (program|project))|\\bFILOT\\b"
+            },
+            {
+              "value": "Community Reinvestment Area or other exemption",
+              "pattern": "community reinvestment area|\\bCRA\\b|exemption|LERTA"
+            },
+            {
+              "value": "Tax abatement",
+              "pattern": "abatement|phase-in"
+            },
+            {
+              "value": "Tax increment or reinvestment district",
+              "pattern": "tax increment|\\bTIF\\b|\\bTIRZ\\b|\\bTID\\b|reinvestment zone|brownfield"
+            },
+            {
+              "value": "Enterprise zone",
+              "pattern": "enterprise zone"
+            },
+            {
+              "value": "Revenue bonds",
+              "pattern": "revenue bond"
+            },
+            {
+              "value": "Grant or incentive agreement",
+              "pattern": "incentive|grant|performance agreement|economic development agreement|job creation|rebate|sharing|tax credit"
+            }
+          ]
+        }
+      },
+      "limits": [
+        "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates and states cannot be compared.",
+        "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
+        "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
+        "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
+        "Dollar amounts are what the title states: a bond ceiling, a grant, a loan or a contract. They are different kinds of money and are never added up.",
+        "Jobs, terms and recipients are usually in staff reports, which were not read for most rows."
+      ]
+    },
+    {
+      "id": "opioid-settlements",
+      "prefix": "os",
+      "title": "Opioid settlement money",
+      "definition": "Agenda items on money from the national opioid settlements: joining a settlement, receiving the money, planning for it and spending it. Opioid items that do not say the money is settlement money are left out.",
+      "categories": {
+        "allocation": "Money allocated or spent",
+        "participation": "Joining a settlement",
+        "plan": "Plan or rules for the money",
+        "committee": "Advisory committee",
+        "report": "Report or update",
+        "funds_in": "Money received or accepted",
+        "litigation": "Lawsuit or closed session on it",
+        "fund_transfer": "Transfer between funds"
+      },
+      "search": [
+        {
+          "name": "opioid",
+          "any": [
+            "opioid",
+            "opiod",
+            "oneohio",
+            "abatement fund",
+            "sackler",
+            "mckesson",
+            "amerisource",
+            "mallinckrodt"
+          ]
+        }
+      ],
+      "facets": {
+        "settlement": {
+          "label": "Settlement named",
+          "many": true,
+          "values": [
+            {
+              "value": "Purdue and Sackler",
+              "pattern": "purdue|sackler"
+            },
+            {
+              "value": "Distributors",
+              "pattern": "mckesson|amerisource|cardinal health"
+            },
+            {
+              "value": "Johnson & Johnson",
+              "pattern": "janssen|johnson & johnson"
+            },
+            {
+              "value": "Teva",
+              "pattern": "\\bteva\\b"
+            },
+            {
+              "value": "Allergan",
+              "pattern": "allergan"
+            },
+            {
+              "value": "CVS",
+              "pattern": "\\bcvs\\b"
+            },
+            {
+              "value": "Walgreens",
+              "pattern": "walgreen"
+            },
+            {
+              "value": "Walmart",
+              "pattern": "walmart"
+            },
+            {
+              "value": "Kroger",
+              "pattern": "kroger"
+            },
+            {
+              "value": "Albertsons",
+              "pattern": "albertson"
+            },
+            {
+              "value": "Mallinckrodt",
+              "pattern": "mallinckrodt"
+            },
+            {
+              "value": "Remnant defendants",
+              "pattern": "remnant"
+            }
+          ]
+        }
+      },
+      "limits": [
+        "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates and states cannot be compared.",
+        "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
+        "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
+        "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
+        "Amounts are what an item states, such as a contract total. They are not money paid, are not audited and are not added up."
+      ]
+    },
+    {
+      "id": "surveillance-technology",
+      "prefix": "st",
+      "title": "Police surveillance technology",
+      "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers and cell-site simulators, and local rules on them. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
+      "categories": {
+        "contract_new": "New contract or purchase",
+        "contract_renewal": "Renewal or amendment",
+        "funding_grant": "Grant or funding",
+        "data_sharing": "Data sharing agreement",
+        "policy_rules": "Policy or rules",
+        "ban_or_end": "Ban, pause or end of use",
+        "oversight_review": "Audit, report or oversight",
+        "discussion": "Discussion or update",
+        "other_resolution": "Other resolution"
+      },
+      "search": [
+        {
+          "name": "plate_readers",
+          "any": [
+            "license plate",
+            "(^|[^a-z])lpr",
+            "alpr",
+            "flock(?!ing)",
+            "vigilant solutions",
+            "rekor",
+            "genetec"
+          ]
+        },
+        {
+          "name": "face_recognition",
+          "any": ["fac(ial|e) recognition", "clearview"]
+        },
+        {
+          "name": "gunshot",
+          "any": ["shotspotter", "soundthinking", "gunshot"]
+        },
+        {
+          "name": "crime_center",
+          "any": ["crime center", "rtcc", "fusus", "peregrine"]
+        },
+        {
+          "name": "cell_site",
+          "any": ["cell[ -]site", "stingray"]
+        },
+        {
+          "name": "drone",
+          "any": [
+            "drone",
+            "unmanned a",
+            "(^|[^a-z])uas([^a-z]|$)",
+            "(^|[^a-z])dfr([^a-z]|$)",
+            "skydio",
+            "brinc"
+          ]
+        },
+        {
+          "name": "surveillance",
+          "any": ["surveillance"],
+          "none": [
+            "mosquito|disease|west nile|wastewater|vector|epidemiolog|public health surveillance"
+          ]
+        }
+      ],
+      "facets": {
+        "technology": {
+          "label": "Technology",
+          "many": true,
+          "values": [
+            {
+              "value": "License plate readers",
+              "pattern": "license plate|\\bA?LPRs?\\b|flock|vigilant solutions|rekor"
+            },
+            {
+              "value": "Facial recognition",
+              "pattern": "fac(ial|e) (recognition|surveillance)|clearview"
+            },
+            {
+              "value": "Drones",
+              "pattern": "drone|unmanned a|\\bs?UAS\\b|\\bDFR\\b|skydio|\\bbrinc\\b"
+            },
+            {
+              "value": "Gunshot detection",
+              "pattern": "shotspotter|soundthinking|gunshot"
+            },
+            {
+              "value": "Real-time crime center or police analytics",
+              "pattern": "crime center|real[ -]time (information|intelligence)|\\bRTCC\\b|fusus|peregrine"
+            },
+            {
+              "value": "Cell-site simulator",
+              "pattern": "cell[ -]site|stingray"
+            },
+            {
+              "value": "Surveillance technology in general",
+              "pattern": "surveillance tech|surveillance ordinance|surveillance use|surveillance advisory|surveillance equipment"
+            }
+          ]
+        },
+        "vendor": {
+          "label": "Company named",
+          "many": true,
+          "values": [
+            {
+              "value": "Flock Safety",
+              "pattern": "flock (safety|group)|\\bflock\\b"
+            },
+            {
+              "value": "Motorola Solutions",
+              "pattern": "motorola|vigilant solutions|\\baware\\b"
+            },
+            {
+              "value": "Axon Enterprise",
+              "pattern": "\\baxon\\b|fusus"
+            },
+            {
+              "value": "SoundThinking",
+              "pattern": "soundthinking|shotspotter|forensic logic|crime ?trac"
+            },
+            {
+              "value": "Peregrine Technologies",
+              "pattern": "peregrine"
+            },
+            {
+              "value": "Clearview AI",
+              "pattern": "clearview ai"
+            },
+            {
+              "value": "Rekor Recognition Systems",
+              "pattern": "rekor"
+            },
+            {
+              "value": "LexisNexis Risk Solutions",
+              "pattern": "lexisnexis|accurint"
+            },
+            {
+              "value": "Verkada",
+              "pattern": "verkada"
+            },
+            {
+              "value": "DroneSense",
+              "pattern": "dronesense"
+            },
+            {
+              "value": "BRINC",
+              "pattern": "\\bbrinc\\b"
+            },
+            {
+              "value": "Insight LPR",
+              "pattern": "insight lpr"
+            },
+            {
+              "value": "Radio IP Software",
+              "pattern": "radio ip"
+            },
+            {
+              "value": "Minuteman Security Technologies",
+              "pattern": "minuteman"
+            },
+            {
+              "value": "Vetted Security Solutions",
+              "pattern": "vetted security"
+            },
+            {
+              "value": "Carasoft Technology",
+              "pattern": "carasoft"
+            },
+            {
+              "value": "DSLR Pros",
+              "pattern": "dslr pros"
+            },
+            {
+              "value": "Mark43",
+              "pattern": "mark ?43"
+            },
+            {
+              "value": "Skydio",
+              "pattern": "skydio"
+            },
+            {
+              "value": "Gtechna",
+              "pattern": "gtechna"
+            },
+            {
+              "value": "Noxaero",
+              "pattern": "noxaero"
+            }
+          ]
+        }
+      },
+      "limits": [
+        "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates and states cannot be compared.",
+        "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
+        "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
+        "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
+        "Rows show what governments put on their agendas, not which agencies use a technology."
+      ]
+    }
+  ]
+}
