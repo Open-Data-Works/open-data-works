@@ -140,7 +140,7 @@ const OFF = new RegExp(
   "i",
 );
 const TAKES_OFF =
-  /\b(?:pull|remov|withdr|mov(?:e|ing) |tabl(?:e|ing)|delet|omit|separate|defer|postpon|strik)/i;
+  /\b(?:pull|remov|withdr|mov(?:e|ing) |tabl(?:e|ing)|delet|omit|separate|defer|postpon|strik|hold\b|set aside)/i;
 /** No motion on any item. */
 const HOUSEKEEPING = /^\W*(?:to )?change the order of (?:business|the agenda)\b/i;
 
@@ -201,7 +201,8 @@ export function consentMotionScope(motion: string): MotionScope {
     if (OFF_TAIL.test(l.rest))
       // "approve the Consent Agenda, item 3 to be voted on separately" is on the agenda as well.
       return scope(agendaToo && l.names.length === 1 ? "whole" : "off", [], l.names);
-    const out = leftOut(l.rest);
+    const more = l.rest.replace(new RegExp(`^\\W*(?:on|of|in|from) the ${AGENDA}`, "i"), "");
+    const out = leftOut(more);
     if (out)
       return scope(
         "named",
@@ -212,14 +213,12 @@ export function consentMotionScope(motion: string): MotionScope {
     return l.names.length === 1 &&
       !agendaToo &&
       !/\b(?:items?|consent|rest|remain\w*|balance|others?)\b/i.test(
-        l.rest
-          .replace(new RegExp(`^\\W*(?:on|of|in|from) the ${AGENDA}`, "i"), "")
-          .replace(/\bline item\b/gi, ""),
+        more.replace(/\bline item\b/gi, ""),
       ) &&
       !new RegExp(
-        `^[^a-z]*(?:for |to |is |was |be )*(?:${TAKEN_OFF}|separate|held|not |moved|placed|sent|returned|taken|added)`,
+        `^[^a-z]*(?:for |to |is |was |be |being )*(?:${TAKEN_OFF}|separate|held|not |moved|placed|sent|returned|taken|added)`,
         "i",
-      ).test(l.rest)
+      ).test(more)
       ? { ...scope("named", l.names), partial: true }
       : scope("unread");
   }
@@ -259,6 +258,9 @@ function leftOut(text: string): string[] | null {
     ? l.names
     : null;
 }
+
+/** Every number that may be an item's, whatever stands before it. */
+const NUMBERS = /(?<![\w$.-])\d{1,3}(?![\d-])(?:\.\d{1,3}(?!\d))*(?:\.?[a-z](?![a-z]))?/gi;
 
 /** An item's number as its parts, and how many of them are the section's own. */
 function placeOf(number: string, section: string | null): { parts: string[]; top: number } {
@@ -347,6 +349,16 @@ export function consentMotionsFor<T>(
   // An item taken off in words not read may still stand in a list.
   const onConsent = unread.some((s) => /\bconsent\b/i.test(s.text));
   const takenOff = onConsent || unread.some((s) => TAKES_OFF.test(s.text));
+  // One that takes something off afterwards, or gives another item's number, is on another item.
+  const elsewhere = scopes.some(
+    (s, i) =>
+      s.kind === "unread" &&
+      ((TAKES_OFF.test(s.text) && scopes.slice(0, i).some((w) => whole.includes(w))) ||
+        [...s.text.replace(new RegExp(DATE, "gi"), "").matchAll(NUMBERS)].some((m) => {
+          const n = canon(m[0]);
+          return fits(n, section, numbers) && !isNamed(n, section, leftByWhole);
+        })),
+  );
   const doubt =
     named.some((s) => s.partial && ![...s.names].every((n) => leftByWhole.has(n))) ||
     // "The remaining items", with nothing that says which were taken off.
@@ -355,6 +367,7 @@ export function consentMotionsFor<T>(
       named.length === 0 &&
       whole.some((s) => /\b(?:remain\w*|balance|remainder|rest)\b/i.test(s.text))) ||
     onConsent ||
+    elsewhere ||
     unread.length > apart.length ||
     (whole.some((s) => s.kind === "bare") && left.size > 0);
   return (number) => {

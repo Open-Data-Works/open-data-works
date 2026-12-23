@@ -250,6 +250,24 @@ describe("consentMotionsFor", () => {
       { "1": [], "3": [] },
     ],
     ["approve pulling item 3", "approve Consent Agenda items 1-6", { "3": [] }],
+    [
+      "approve the Consent Agenda less item 3",
+      "pull item 4 at the request of staff",
+      { "1": [], "4": [] },
+    ],
+    ["approve the Consent Agenda less item 3", "pull the lease agreement", { "1": [], "3": [] }],
+    ["approve the Consent Agenda less item 3", "deny 4 as presented", { "1": [], "4": [] }],
+    [
+      "move Resolution 2026-15 to an action item",
+      "approve the Consent Agenda less item 3",
+      { "1": [1], "3": [] },
+    ],
+    [
+      "approve the Consent Agenda",
+      "approve item 3 of the Consent Agenda being moved to the next one",
+      { "3": [] },
+    ],
+    ["hold item 3 until May", "approve Consent Agenda items 1-6", { "3": [] }],
     // What was left out says which item the other motion is on.
     ["approve the Consent Agenda less item 3", "adopt Resolution 2026-15", { "1": [0], "3": [] }],
   ])("%s / %s", (one, two, want) => {
@@ -302,6 +320,7 @@ describe("consentMotionsFor", () => {
       "3.a": [0],
       "3.b": [],
     });
+    expect(taken(["approve item 3 of the Consent Agenda except 3.b"], numbers)["3.b"]).toEqual([]);
     expect(taken(["pull item 3.b", "approve Consent Items 1-5"], numbers)).toEqual({
       "3.a": [1],
       "3.b": [],
