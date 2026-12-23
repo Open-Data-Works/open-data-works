@@ -27,6 +27,18 @@ describe("the run marker", () => {
     });
   });
 
+  it("is one per subject: a fact finder's run and a load do not see each other", async () => {
+    const { db } = await migratedD1();
+    expect(await holdRunMarker(db, A, at(0))).toMatchObject({ held: true });
+    expect(await holdRunMarker(db, B, at(1), "facts")).toMatchObject({ held: true });
+    const C = { runId: "cccccccc-0000-4000-8000-000000000000", script: "c.mjs" };
+    expect(await holdRunMarker(db, C, at(2), "facts")).toMatchObject({ held: false });
+    expect(await endRunMarker(db, B.runId, at(3))).toBe(false); // it holds no marker of the loads
+    expect(await endRunMarker(db, B.runId, at(3), "facts")).toBe(true);
+    expect(await holdRunMarker(db, C, at(4))).toMatchObject({ held: false });
+    expect(await holdRunMarker(db, C, at(4), "facts")).toMatchObject({ held: true });
+  });
+
   it("goes to one of two that ask at once", async () => {
     const { db } = await migratedD1();
     const both = await Promise.all([A, B].map((run) => holdRunMarker(db, run, at(0))));
