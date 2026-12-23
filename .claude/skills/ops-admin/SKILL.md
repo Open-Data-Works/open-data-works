@@ -237,6 +237,15 @@ never fetched: it is logged `blocked_by_robots` (`disallowed`, `robots_unreachab
 robots.txt, `crawl_delay` past 30 s), its verdict untouched, skipped for a week. robots.txt is
 always honoured (user ruling 2026-12-05): there is no override.
 
+The Worker's check follows the same rules since 2026-12-23 (`core/src/polite-get.ts`; every page
+goes through its `PoliteGetter`, never a bare `fetch`). A government's website that robots.txt
+closes keeps its place and the date it was last read, gets the reason `robots:<why>`, is logged
+`blocked_by_robots` and is asked again after 30 days (`ROBOTS_RETRY_DAYS`); a candidate never
+decided becomes `inconclusive` and is never accepted on its source's word. A run starts no request
+after 8 minutes (`RUN_BUDGET_MS`); the tick's `outOfTime` counts the rows it gave back. A rule written for any name we
+use or have used (`OUR_ROBOTS_NAMES`) holds. About 1.7% of websites are closed
+(`docs/audits/robots-in-worker-2026-12-23/README.md`).
+
 The container's egress proxy answers for sites it cannot reach with its own HTTP 503
 (`upstream connect error or disconnect/reset before headers`). That is no answer from the site:
 the script skips it and the assessor calls it `network:proxy_error`. Before 2026-10-13 it was

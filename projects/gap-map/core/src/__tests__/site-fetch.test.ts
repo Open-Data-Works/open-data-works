@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { assessHomepage, type GovernmentIdentity } from "../website-assess.js";
 import { fetchCandidate, readErrorHomepage } from "../website-verify.js";
+import { getterFor, noRobots } from "./polite-test.js";
 
 type Answer = string | { status: number; body: string } | Error;
 /** A fetch over a fixed map; anything else is a refused connection. Records what was asked. */
@@ -24,7 +25,7 @@ describe("fetchCandidate: the www twin of a host that refuses the connection", (
       "https://lexingtonva.gov/": new Error("Too many redirects"),
       "https://www.lexingtonva.gov/": "<title>Lexington, VA | Home</title>",
     });
-    const page = await fetchCandidate(fetchFn, "https://lexingtonva.gov/");
+    const page = await fetchCandidate(getterFor(noRobots(fetchFn)), "https://lexingtonva.gov/");
     expect(page).toMatchObject({ status: 200, finalUrl: "https://www.lexingtonva.gov/" });
     expect(asked).toEqual([
       "https://lexingtonva.gov/",
@@ -38,27 +39,31 @@ describe("fetchCandidate: the www twin of a host that refuses the connection", (
       "http://www.x.gov/": { status: 526, body: "" },
       "https://x.gov/": "<title>ok</title>",
     });
-    expect(await fetchCandidate(fetchFn, "https://www.x.gov/")).toMatchObject({
+    expect(await fetchCandidate(getterFor(noRobots(fetchFn)), "https://www.x.gov/")).toMatchObject({
       status: 200,
       finalUrl: "https://x.gov/",
     });
   });
   it("keeps the first failure when the twin is no better, and never waits on a timeout twice over", async () => {
     const none = site({ "https://x.gov/": new Error("TLS handshake failed") });
-    expect(await fetchCandidate(none.fetchFn, "https://x.gov/")).toMatchObject({
-      status: null,
-      networkError: "tls",
-    });
+    expect(await fetchCandidate(getterFor(noRobots(none.fetchFn)), "https://x.gov/")).toMatchObject(
+      {
+        status: null,
+        networkError: "tls",
+      },
+    );
     const broken = site({
       "https://x.gov/": new Error("connection refused"),
       "https://www.x.gov/": { status: 404, body: "<title>404</title>" },
     });
-    expect(await fetchCandidate(broken.fetchFn, "https://x.gov/")).toMatchObject({
+    expect(
+      await fetchCandidate(getterFor(noRobots(broken.fetchFn)), "https://x.gov/"),
+    ).toMatchObject({
       status: null,
       networkError: "connection",
     });
     const slow = site({ "https://x.gov/": new Error("timeout") });
-    await fetchCandidate(slow.fetchFn, "https://x.gov/");
+    await fetchCandidate(getterFor(noRobots(slow.fetchFn)), "https://x.gov/");
     expect(slow.asked).not.toContain("https://www.x.gov/");
   });
 });
@@ -66,7 +71,9 @@ describe("fetchCandidate: the www twin of a host that refuses the connection", (
 describe("fetchCandidate: wwwTwin off", () => {
   it("stays on the candidate's own host after a connection failure", async () => {
     const { fetchFn, asked } = site({ "https://www.x.gov/": "<title>Parked</title>" });
-    const page = await fetchCandidate(fetchFn, "https://x.gov/", { wwwTwin: false });
+    const page = await fetchCandidate(getterFor(noRobots(fetchFn)), "https://x.gov/", {
+      wwwTwin: false,
+    });
     expect(page).toMatchObject({ status: null, networkError: "connection" });
     expect(asked).toEqual(["https://x.gov/", "http://x.gov/"]);
   });
@@ -96,9 +103,14 @@ describe("readErrorHomepage: a working homepage sent with an error status", () =
       "https://norwoodny.org/government/": INNER,
       ...over,
     });
-    const page = await fetchCandidate(fetchFn, url);
+    const page = await fetchCandidate(getterFor(noRobots(fetchFn)), url);
     const before = assessHomepage(NORWOOD, page);
-    const { assessment: after } = await readErrorHomepage(fetchFn, NORWOOD, page, before);
+    const { assessment: after } = await readErrorHomepage(
+      getterFor(fetchFn),
+      NORWOOD,
+      page,
+      before,
+    );
     return { before, after, asked };
   };
 

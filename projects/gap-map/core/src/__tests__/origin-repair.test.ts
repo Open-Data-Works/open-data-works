@@ -6,6 +6,7 @@
 import { describe, it, expect } from "vitest";
 import { liftAuditRejections, verifyWebsiteCandidates } from "../website-verify.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+import { noSleep } from "./polite-test.js";
 
 const NOW = new Date("2026-11-30T12:00:00Z");
 const bucket = { put: () => Promise.resolve(null) } as unknown as R2Bucket;
@@ -134,6 +135,7 @@ describe("after a lift, verification gives the government its real domain (real 
       limit: 10,
       candidateIds: lifted.liftedIds,
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(v.verdicts).toEqual({ accepted: 3 });
@@ -162,6 +164,7 @@ describe("after a lift, verification gives the government its real domain (real 
       limit: 10,
       candidateIds: [61],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(site()).toEqual({

@@ -11,6 +11,7 @@ import {
   siteKey,
   MAX_VERIFY_BATCH,
   RECHECK_AFTER_DAYS,
+  ROBOTS_RETRY_DAYS,
   UNLOADABLE_RECHECK_DAYS,
   evidenceKey,
   WEBSITE_VERIFY_FLOW,
@@ -24,6 +25,7 @@ import {
   RETRY_GAP_MS,
   RETRY_WINDOW_MS,
 } from "../website-verify.js";
+import { getterFor, noRobots, noSleep } from "./polite-test.js";
 
 describe("cleanLandingUrl", () => {
   it("reads a malformed redirect's doubled scheme as the host it names", () => {
@@ -171,7 +173,7 @@ describe("fetchCandidate", () => {
         return Promise.reject(new Error("DNS lookup failed: name not known"));
       return Promise.resolve(response("<title>ok</title>", url));
     }) as unknown as typeof fetch;
-    const page = await fetchCandidate(fetchFn, "http://www.example.org/");
+    const page = await fetchCandidate(getterFor(noRobots(fetchFn)), "http://www.example.org/");
     expect(seen).toEqual(["http://www.example.org/", "http://example.org/"]);
     expect(page.status).toBe(200);
   });
@@ -183,7 +185,7 @@ describe("fetchCandidate", () => {
           ? response("<title>Home</title>", url)
           : response(`<meta http-equiv="refresh" content="0;url=/home">`, url),
       )) as unknown as typeof fetch;
-    const page = await fetchCandidate(fetchFn, "https://x.gov/");
+    const page = await fetchCandidate(getterFor(noRobots(fetchFn)), "https://x.gov/");
     expect(page.finalUrl).toBe("https://x.gov/home");
   });
 
@@ -197,7 +199,7 @@ describe("fetchCandidate", () => {
       if (url.startsWith("https://cloudflare-dns.com")) return Promise.resolve(dohAnswer(3));
       return Promise.resolve(response("error code: 1016", url, 530));
     }) as unknown as typeof fetch;
-    const page = await fetchCandidate(fetchFn, "http://www.dead.org/");
+    const page = await fetchCandidate(getterFor(noRobots(fetchFn)), "http://www.dead.org/");
     expect(seen).toEqual([
       "http://www.dead.org/",
       "https://cloudflare-dns.com/dns-query?name=www.dead.org&type=A",
@@ -213,7 +215,7 @@ describe("fetchCandidate", () => {
           ? new Response(JSON.stringify({ Status: 0 }))
           : response("error code: 1016", url, 530),
       )) as unknown as typeof fetch;
-    const page = await fetchCandidate(fetchFn, "https://oc.gov/");
+    const page = await fetchCandidate(getterFor(noRobots(fetchFn)), "https://oc.gov/");
     expect(page).toMatchObject({ status: null, networkError: "dns" });
   });
 
@@ -224,7 +226,7 @@ describe("fetchCandidate", () => {
           ? dohAnswer(0)
           : response("error code: 1016", url, 530),
       )) as unknown as typeof fetch;
-    const page = await fetchCandidate(fetchFn, "https://live.gov/");
+    const page = await fetchCandidate(getterFor(noRobots(fetchFn)), "https://live.gov/");
     expect(page).toMatchObject({ status: null, networkError: "cf_routing" });
   });
 
@@ -233,14 +235,14 @@ describe("fetchCandidate", () => {
       Promise.resolve(
         url.startsWith("https:") ? response("", url, 526) : response("<title>ok</title>", url),
       )) as unknown as typeof fetch;
-    const page = await fetchCandidate(fetchFn, "https://x.gov/");
+    const page = await fetchCandidate(getterFor(noRobots(fetchFn)), "https://x.gov/");
     expect(page).toMatchObject({ status: 200, finalUrl: "http://x.gov/" });
   });
 
   it("reports the network failure kind when nothing answers", async () => {
     const fetchFn = (() =>
       Promise.reject(new Error("TLS handshake failed"))) as unknown as typeof fetch;
-    const page = await fetchCandidate(fetchFn, "https://x.gov/");
+    const page = await fetchCandidate(getterFor(noRobots(fetchFn)), "https://x.gov/");
     expect(page).toMatchObject({ status: null, networkError: "tls" });
   });
 });
@@ -289,21 +291,23 @@ function fakeDb(
           Promise.resolve({
             results: sql.includes("FROM website_candidates WHERE id IN")
               ? claimed
-              : sql.includes("RETURNING")
-                ? sql.includes("verdict = 'rejected' AND verified_at")
-                  ? stale
-                  : claimed
-                : sql.includes("FROM flow_runs")
-                  ? priorDeferrals
-                  : sql.includes("FROM government_websites")
-                    ? govs.map((g) => ({
-                        government_id: g.id,
-                        candidate_id: g.website_candidate_id,
-                        website_url: g.website_url ?? null,
-                      }))
-                    : sql.includes("FROM governments")
-                      ? govs
-                      : [],
+              : sql.includes("ORDER BY verified_at")
+                ? stale.map((c) => ({ id: c.id }))
+                : sql.includes("RETURNING")
+                  ? sql.includes("json_each")
+                    ? stale
+                    : claimed
+                  : sql.includes("FROM flow_runs")
+                    ? priorDeferrals
+                    : sql.includes("FROM government_websites")
+                      ? govs.map((g) => ({
+                          government_id: g.id,
+                          candidate_id: g.website_candidate_id,
+                          website_url: g.website_url ?? null,
+                        }))
+                      : sql.includes("FROM governments")
+                        ? govs
+                        : [],
           }),
         run: () => Promise.resolve({ meta: { changes: 0 } }),
       };
@@ -440,7 +444,12 @@ describe("off-site landings", () => {
           202,
         ),
       )) as unknown as typeof fetch;
-    await verifyWebsiteCandidates(db, fakeBucket().bucket, { limit: 1, fetchImpl: fetchFn, now });
+    await verifyWebsiteCandidates(db, fakeBucket().bucket, {
+      limit: 1,
+      fetchImpl: fetchFn,
+      sleep: noSleep,
+      now,
+    });
     const writes = batch();
     const gov = writes.find((s) => s.sql.includes("status = 'found'"))!;
     expect(gov.binds[1]).toBe("http://www.sheridan.in.gov/");
@@ -460,6 +469,7 @@ describe("off-site landings", () => {
     const summary = await verifyWebsiteCandidates(db, fakeBucket().bucket, {
       limit: 1,
       fetchImpl: fetchFn,
+      sleep: noSleep,
       now,
     });
     expect(summary.verdicts).toEqual({ inconclusive: 1 });
@@ -478,7 +488,12 @@ describe("off-site landings", () => {
       Promise.resolve(
         response(CHALLENGE, "https://www.cityofisle.com/", 403),
       )) as unknown as typeof fetch;
-    await verifyWebsiteCandidates(db, fakeBucket().bucket, { limit: 1, fetchImpl: fetchFn, now });
+    await verifyWebsiteCandidates(db, fakeBucket().bucket, {
+      limit: 1,
+      fetchImpl: fetchFn,
+      sleep: noSleep,
+      now,
+    });
     const gov = batch().find((s) => s.sql.includes("status = 'found'"))!;
     expect(gov.binds[1]).toBe("https://www.cityofisle.com/");
   });
@@ -495,6 +510,7 @@ describe("off-site landings", () => {
     const summary = await verifyWebsiteCandidates(db, fakeBucket().bucket, {
       limit: 1,
       fetchImpl: fetchFn,
+      sleep: noSleep,
       now,
     });
     expect(summary.verdicts).toEqual({ inconclusive: 1 });
@@ -519,7 +535,12 @@ describe("off-site landings", () => {
       seen.push(url);
       return Promise.resolve(response(OFFICIAL, url));
     }) as unknown as typeof fetch;
-    await verifyWebsiteCandidates(db, fakeBucket().bucket, { limit: 1, fetchImpl: fetchFn, now });
+    await verifyWebsiteCandidates(db, fakeBucket().bucket, {
+      limit: 1,
+      fetchImpl: noRobots(fetchFn),
+      sleep: noSleep,
+      now,
+    });
     expect(seen[0]).toBe("https://linden-nj.gov/");
   });
 
@@ -533,7 +554,12 @@ describe("off-site landings", () => {
     );
     const fetchFn = (() =>
       Promise.resolve(response(CHALLENGE, landing, 429))) as unknown as typeof fetch;
-    await verifyWebsiteCandidates(db, fakeBucket().bucket, { limit: 1, fetchImpl: fetchFn, now });
+    await verifyWebsiteCandidates(db, fakeBucket().bucket, {
+      limit: 1,
+      fetchImpl: noRobots(fetchFn),
+      sleep: noSleep,
+      now,
+    });
     const cand = batch().find((s) => s.sql.includes("UPDATE website_candidates SET verdict = ?"))!;
     expect(cand.binds[0]).toBe("rejected");
     expect((JSON.parse(cand.binds[6] as string) as string[])[0]).toBe(reason);
@@ -577,6 +603,7 @@ describe("verifyWebsiteCandidates", () => {
     const summary = await verifyWebsiteCandidates(db, bucket, {
       limit: 10,
       fetchImpl: fetchFn,
+      sleep: noSleep,
       now,
     });
 
@@ -629,6 +656,7 @@ describe("verifyWebsiteCandidates", () => {
     const summary = await verifyWebsiteCandidates(db, bucket, {
       limit: 1,
       fetchImpl: fetchFn,
+      sleep: noSleep,
       now,
     });
     expect(summary.verdicts).toEqual({ accepted: 1 });
@@ -672,6 +700,7 @@ describe("verifyWebsiteCandidates", () => {
     const summary = await verifyWebsiteCandidates(db, fakeBucket().bucket, {
       limit: 2,
       fetchImpl: fetchFn,
+      sleep: noSleep,
       now,
     });
     expect(summary.verdicts).toEqual({ inconclusive: 1, accepted: 1 });
@@ -707,7 +736,12 @@ describe("verifyWebsiteCandidates", () => {
     const { bucket, puts } = fakeBucket();
     const fetchFn = ((url: string) =>
       Promise.resolve(response(OFFICIAL, url))) as unknown as typeof fetch;
-    await verifyWebsiteCandidates(db, bucket, { limit: 1, fetchImpl: fetchFn, now });
+    await verifyWebsiteCandidates(db, bucket, {
+      limit: 1,
+      fetchImpl: fetchFn,
+      sleep: noSleep,
+      now,
+    });
     expect(puts).toHaveLength(0);
     const cand = batch().find((s) => s.sql.includes("UPDATE website_candidates SET verdict = ?"))!;
     expect(cand.binds[7]).toBe(previous);
@@ -725,17 +759,19 @@ describe("verifyWebsiteCandidates", () => {
       limit: 5,
       recheckStale: true,
       fetchImpl: fetchFn,
+      sleep: noSleep,
       now,
     });
     expect(summary).toMatchObject({ checked: 1, rechecked: 1, verdicts: { accepted: 1 } });
     const stale = prepared.find((s) => s.sql.includes("ORDER BY verified_at"))!;
     const day = 86_400_000;
     const ago = (d: number) => new Date(now().getTime() - d * day).toISOString();
-    expect(stale.binds.slice(1)).toEqual([
+    expect(stale.binds).toEqual([
       ago(RECHECK_AFTER_DAYS.accepted),
       ago(UNLOADABLE_RECHECK_DAYS),
       ago(RECHECK_AFTER_DAYS.rejected),
       ago(RECHECK_AFTER_DAYS.retry),
+      ago(ROBOTS_RETRY_DAYS),
       5,
     ]);
   });
@@ -753,7 +789,12 @@ describe("verifyWebsiteCandidates", () => {
     );
     const fetchFn = ((url: string) =>
       Promise.resolve(response(OFFICIAL, url))) as unknown as typeof fetch;
-    await verifyWebsiteCandidates(db, fakeBucket().bucket, { limit: 3, fetchImpl: fetchFn, now });
+    await verifyWebsiteCandidates(db, fakeBucket().bucket, {
+      limit: 3,
+      fetchImpl: fetchFn,
+      sleep: noSleep,
+      now,
+    });
     const sibling = batch().find((s) =>
       s.sql.includes("WHERE government_id = ? AND verdict = 'pending'"),
     )!;
@@ -788,7 +829,8 @@ describe("verifyWebsiteCandidates", () => {
     }) as unknown as typeof fetch;
     const summary = await verifyWebsiteCandidates(db, fakeBucket().bucket, {
       limit: 5,
-      fetchImpl: fetchFn,
+      fetchImpl: noRobots(fetchFn),
+      sleep: noSleep,
       now,
     });
     expect(fetches).toBe(1);
@@ -819,6 +861,7 @@ describe("verifyWebsiteCandidates", () => {
     const summary = await verifyWebsiteCandidates(db, fakeBucket().bucket, {
       limit: 5,
       fetchImpl: fetchFn,
+      sleep: noSleep,
       now,
     });
     expect(summary.verdicts).toEqual({ inconclusive: 1, accepted: 1 });
@@ -863,6 +906,7 @@ describe("verifyWebsiteCandidates", () => {
       limit: 1,
       candidateIds: [7],
       fetchImpl: fetchFn,
+      sleep: noSleep,
       now,
     });
     expect(summary).toMatchObject({ verdicts: { unreachable: 1 }, websitesWithdrawn: 1 });
@@ -881,6 +925,7 @@ describe("verifyWebsiteCandidates", () => {
       limit: 1,
       candidateIds: [7],
       fetchImpl: fetchFn,
+      sleep: noSleep,
       now,
     });
     const withdraw = batch().find((s) => s.sql.includes("website_url = NULL"));
@@ -908,6 +953,7 @@ describe("verifyWebsiteCandidates", () => {
       limit: 1,
       candidateIds: [7],
       fetchImpl: fetchFn,
+      sleep: noSleep,
       now,
     });
     expect(summary.verdicts).toEqual({ inconclusive: 1 });
@@ -927,6 +973,7 @@ describe("verifyWebsiteCandidates", () => {
       limit: 1,
       candidateIds: [8],
       fetchImpl: fetchFn,
+      sleep: noSleep,
       now,
     });
     const upsert = batch().find((s) => s.sql.includes("INSERT INTO government_websites"))!;
@@ -955,6 +1002,7 @@ describe("verifyWebsiteCandidates", () => {
         limit: 1,
         candidateIds: [2],
         fetchImpl: fetchPage,
+        sleep: noSleep,
         now,
       });
       return batch().find((s) => s.sql.includes("VALUES (?1, ?2, 'found', ?3, ?4, ?4)"))!;
@@ -1008,6 +1056,7 @@ describe("verifyWebsiteCandidates", () => {
       await verifyWebsiteCandidates(db, fakeBucket().bucket, {
         limit: 2,
         fetchImpl: fetchPage,
+        sleep: noSleep,
         now,
       });
       const upserts = batch().filter((s) => s.sql.includes("VALUES (?1, ?2, 'found', ?3, ?4, ?4)"));
@@ -1034,6 +1083,7 @@ describe("verifyWebsiteCandidates", () => {
     const summary = await verifyWebsiteCandidates(db, fakeBucket().bucket, {
       limit: 1,
       fetchImpl: fetchFn,
+      sleep: noSleep,
       now,
     });
     expect(summary.verdicts).toEqual({ rejected: 1 });
@@ -1185,6 +1235,7 @@ describe("how a check was done is recorded and respected", () => {
       limit: 1,
       candidateIds: [7],
       fetchImpl: fetchFn,
+      sleep: noSleep,
       now,
     });
     expect(summary).toMatchObject({ kept: 1, websitesWithdrawn: 0 });
@@ -1217,7 +1268,8 @@ describe("how a check was done is recorded and respected", () => {
     await verifyWebsiteCandidates(db, fakeBucket().bucket, {
       limit: 1,
       candidateIds: [7],
-      fetchImpl: fetchFn,
+      fetchImpl: noRobots(fetchFn),
+      sleep: noSleep,
       now,
     });
     expect(seen[0]).toBe("https://autaugaco.org/home");
@@ -1263,6 +1315,7 @@ describe("a website is withdrawn only after a second failure, hours apart", () =
       limit: 1,
       candidateIds: [7],
       fetchImpl: failWith(message),
+      sleep: noSleep,
       now,
     }).then((summary) => ({ summary, writes: batch(), prepared }));
   };
@@ -1320,6 +1373,7 @@ describe("a website is withdrawn only after a second failure, hours apart", () =
       limit: 1,
       candidateIds: [7],
       fetchImpl,
+      sleep: noSleep,
       now,
     });
     expect(asked.every((u) => u.includes("www."))).toBe(true);
@@ -1338,6 +1392,7 @@ describe("a website is withdrawn only after a second failure, hours apart", () =
       limit: 2,
       candidateIds: [5, 7],
       fetchImpl,
+      sleep: noSleep,
       now,
     });
     expect(summary).toMatchObject({ kept: 1 });
@@ -1367,6 +1422,7 @@ describe("a website is withdrawn only after a second failure, hours apart", () =
         limit: 1,
         candidateIds: [7],
         fetchImpl,
+        sleep: noSleep,
         now,
       });
     };
@@ -1382,9 +1438,9 @@ describe("a website is withdrawn only after a second failure, hours apart", () =
     const fetchImpl = ((url: string) =>
       Promise.resolve(
         response(
-          url.endsWith("robots.txt") ? "" : home,
+          url.endsWith("/government/") ? "" : home,
           url,
-          url.endsWith("robots.txt") ? 503 : 404,
+          url.endsWith("/government/") ? 503 : 404,
         ),
       )) as unknown as typeof fetch;
     const run404 = async (reasons: string) => {
@@ -1393,6 +1449,7 @@ describe("a website is withdrawn only after a second failure, hours apart", () =
         limit: 1,
         candidateIds: [7],
         fetchImpl,
+        sleep: noSleep,
         now,
       });
     };
