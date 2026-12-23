@@ -23,6 +23,9 @@ import { wilson } from "./trust.js";
 export const TOPIC_MIN_SAMPLE = 60;
 export const TOPIC_MIN_AGREEMENT = 0.95;
 
+/** The longest quote a topic may publish (docs/CONTENT-POLICY.md): the words that show the point. */
+export const TOPIC_QUOTE_MAX = 300;
+
 export const TOPIC_ROWS_FILE = "rows.json";
 export const TOPIC_META_FILE = "meta.json";
 const ROWS_FORMAT = "odw-tracker-rows/1";
@@ -375,6 +378,8 @@ export interface ShapedTopic {
   resident: string[];
   /** Contact details in the file, as "id: what": the topic must not be built. */
   contacts: string[];
+  /** Ids of quotes over TOPIC_QUOTE_MAX: the topic must not be built. */
+  long: string[];
   /** Ids where the name screen still found something to mask. */
   masked: string[];
 }
@@ -404,6 +409,7 @@ export function shapeTopicRows(
     matters: 0,
     resident: [],
     contacts: [],
+    long: [],
     masked: [],
   };
   list.forEach((r: unknown, i) => {
@@ -454,6 +460,7 @@ export function shapeTopicRows(
     if (!isText(matter_key)) throw fail("matter_key is missing");
 
     out.file_rows++;
+    if (foldMarks(quote).length > TOPIC_QUOTE_MAX) out.long.push(id);
     const texts = [title, quote, body ?? "", said ?? "", ...Object.values(detail)];
     // As written and as shown: masking a name can turn a plain address into a person's.
     for (const what of new Set([...texts, ...texts.map(publicText)].map(contactDetail)))
@@ -492,7 +499,7 @@ export function shapeTopicRows(
 export interface TopicsBuild {
   file: TopicsFile;
   left_out: { id: string; reason: string }[];
-  /** Topics that pass the gate but hold a contact detail: the build must fail. */
+  /** Topics that pass the gate but hold a contact detail or a long quote: the build must fail. */
   failed: { id: string; reason: string }[];
   /** Things to fix or know, for every topic with data, published or not. */
   notes: { id: string; note: string }[];
@@ -528,6 +535,8 @@ export async function buildTopicsFile(
       );
     if (found.contacts.length)
       out.notes.push({ id, note: `contact details to remove: ${found.contacts.join(", ")}` });
+    const tooLong = `quotes over ${TOPIC_QUOTE_MAX} characters`;
+    if (found.long.length) out.notes.push({ id, note: `${tooLong}: ${found.long.join(", ")}` });
     if (found.resident.length)
       out.notes.push({
         id,
@@ -545,6 +554,8 @@ export async function buildTopicsFile(
     if (reason !== null) out.left_out.push({ id, reason });
     else if (found.contacts.length)
       out.failed.push({ id, reason: `the data holds ${found.contacts.join(", ")}` });
+    else if (found.long.length)
+      out.failed.push({ id, reason: `${tooLong}: ${found.long.join(", ")}` });
     else out.file.topics.push(data);
   }
   return out;

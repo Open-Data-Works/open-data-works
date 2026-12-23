@@ -37,8 +37,6 @@ import { esc } from "./html.js";
 export const TOPICS_PATH = "/topics";
 const ORIGIN = "https://opendataworks.org";
 export const PAGE_SIZE = 25;
-/** Quotes longer than this are cut on the page (the download has them in full). */
-const QUOTE_MAX = 600;
 
 export const TOPICS_FILE = topicsJson as unknown as TopicsFile;
 
@@ -166,12 +164,6 @@ ${facets.join("\n")}
 </form>`;
 }
 
-function cut(quote: string): string {
-  if (quote.length <= QUOTE_MAX) return quote;
-  const at = quote.lastIndexOf(" ", QUOTE_MAX);
-  return `${quote.slice(0, at > QUOTE_MAX / 2 ? at : QUOTE_MAX)} …`;
-}
-
 function item(topic: TrackerTopic, data: TopicData, r: TopicRow): string {
   const { categories, detail_labels } = data.meta;
   const place = `${r.government}, ${stateName(r.state)}`;
@@ -195,7 +187,7 @@ function item(topic: TrackerTopic, data: TopicData, r: TopicRow): string {
 <h3><a href="/g/${esc(r.gov_id)}">${esc(place)}</a></h3>
 <p class="sm"><time datetime="${esc(r.date)}">${esc(day(r.date))}</time>${r.body ? ` · ${esc(r.body)}` : ""}</p>
 <p class="tkind">${tags.map((t) => `<span class="tag t-none">${esc(t)}</span>`).join(" ")}</p>
-${title ? `<p>${esc(title)}</p>\n` : ""}<blockquote>${esc(cut(r.quote))}</blockquote>
+${title ? `<p>${esc(title)}</p>\n` : ""}<blockquote>${esc(r.quote)}</blockquote>
 <p class="sm">${esc(facts.join(" · "))}</p>
 <p class="tlinks"><a href="${esc(r.url)}" rel="noopener noreferrer" aria-label="Official record for ${esc(place)}, ${esc(day(r.date))}">Official record</a> <a href="${esc(link)}" aria-label="Link to item ${esc(r.id)}"><code>${esc(r.id)}</code></a></p>
 </li>`;

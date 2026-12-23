@@ -6,6 +6,7 @@ import {
   SITE_FOOTER_HTML,
   SITE_HEADER_HTML,
   TOPICS,
+  TOPIC_QUOTE_MAX,
   buildTopicsFile,
   contactDetail,
   isResidentComment,
@@ -117,6 +118,8 @@ describe("the committed data file", () => {
 
   it("holds no topic that fails the gate, and no text the name screen or the contact rules flag", () => {
     expect(publishedTopics(TOPICS_FILE)).toHaveLength(TOPICS_FILE.topics.length);
+    for (const t of TOPICS_FILE.topics)
+      expect(t.rows.filter((r) => r.quote.length > TOPIC_QUOTE_MAX)).toEqual([]);
     for (const t of TOPICS_FILE.topics)
       for (const r of t.rows)
         for (const s of [
@@ -268,14 +271,6 @@ describe("a topic page", () => {
     const p = await html(PATH, f);
     expect(p).toContain("&lt;img src=x&gt; &amp; more");
     expect(p).not.toContain("<b>Board</b>");
-  });
-
-  it("cuts a very long quote on the page only", async () => {
-    const long = file(
-      topic("surveillance-technology", [one(1, { quote: "word ".repeat(300).trim() })]),
-    );
-    expect(await html(PATH, long)).toMatch(/<blockquote>(word ){10,120}…<\/blockquote>/);
-    expect(await serve(`${PATH}.csv`, long)!.text()).toContain("word ".repeat(299));
   });
 
   it("never prints an outcome the record's own word contradicts", async () => {

@@ -2,8 +2,8 @@
 // Writes the topic trackers the site may show (workers/site/src/data/topics.json) from
 // docs/research/trackers. A topic is written only when it passes the gate (core/src/topics.ts,
 // topicBlocker); every other topic is left out and named here. A topic that passes the gate but
-// holds an email address, a phone number or a person's street address stops the run: nothing is
-// written, and the source file must be fixed and checked again, because it is public too.
+// holds an email address, a phone number, a person's street address or a quote over
+// TOPIC_QUOTE_MAX characters stops the run: nothing is written, and the source file must be fixed and checked again, because it is public too.
 // Re-run after any change to a topic's rows.json or meta.json (a site test fails until you do).
 //
 //   pnpm turbo build --filter=@gap-map/core && node projects/gap-map/scripts/topic-pages.mjs

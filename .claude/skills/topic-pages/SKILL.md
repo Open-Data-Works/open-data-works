@@ -17,7 +17,8 @@ every field. Only rows with status `shown` are read, for the page and the downlo
 
 1. Refresh `rows.json` and `meta.json` with the trackers' own script. Both files are public, so they
    must already be clean: no private person's name, email, phone or home address, and no row that
-   only reports a resident's comment.
+   only reports a resident's comment. A quote is at most 300 characters (`TOPIC_QUOTE_MAX`): the
+   words that show the point, with "..." where cut.
 2. Hand check a fresh seeded sample of that exact `rows.json` (skill `accuracy-check`): 60 rows, or
    every shown row when there are fewer. Is the quote in the official record, and are the place,
    date, kind and outcome right? Look for private people's names: the name screen misses many.
@@ -36,8 +37,9 @@ every field. Only rows with status `shown` are read, for the page and the downlo
 
 4. `pnpm turbo build --filter=@gap-map/core && node projects/gap-map/scripts/topic-pages.mjs`. It
    prints each topic as published or left out, with the reason, and notes: rows its guard dropped,
-   names it still had to mask, contact details to remove. A contact detail in a topic that would
-   publish stops the run. Fix every note in the source, then check again. Commit the generated file.
+   names it still had to mask, contact details to remove. A contact detail or a long quote in a topic
+   that would publish stops the run. Fix every note in the source, then check again. Commit the
+   generated file.
 5. Any later change to `rows.json`, even one row, voids the check: go back to step 2. CI runs the
    script on every PR and fails when the committed file is not what it writes.
 

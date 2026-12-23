@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   TOPICS,
   TOPIC_MIN_SAMPLE,
+  TOPIC_QUOTE_MAX,
   buildTopicsFile,
   contactDetail,
   facetCounts,
@@ -311,6 +312,17 @@ describe("the pages' own privacy guard", () => {
     const early = await build([row({ quote: "jroe@example.com" })], {}, { publishable: false });
     expect(early.failed).toEqual([]);
     expect(early.notes[0]!.note).toMatch(/contact details to remove: st-0001: an email address/);
+  });
+
+  it("fails the build of a topic with a quote too long to publish", async () => {
+    const quote = (n: number) => row({ quote: "a".repeat(n) });
+    expect((await build([quote(TOPIC_QUOTE_MAX)])).file.topics).toHaveLength(1);
+    const long = await build([quote(TOPIC_QUOTE_MAX + 1)]);
+    expect(long.file.topics).toEqual([]);
+    expect(long.failed[0]!.reason).toBe("quotes over 300 characters: st-0001");
+    const early = await build([quote(400)], {}, { publishable: false });
+    expect(early.failed).toEqual([]);
+    expect(early.notes[0]!.note).toMatch(/quotes over 300/);
   });
 
   it("masks a private name in every shown field, and reports it", () => {

@@ -2249,6 +2249,7 @@ export {
   TOPIC_META_FILE,
   TOPIC_MIN_AGREEMENT,
   TOPIC_MIN_SAMPLE,
+  TOPIC_QUOTE_MAX,
   TOPIC_ROWS_FILE,
   TopicDataError,
   buildTopicsFile,
