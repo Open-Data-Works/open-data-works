@@ -36,7 +36,7 @@ export { MAX_AGENDA_PDF_BYTES };
  * The parser's version, recorded in every AgendaPdfPost: bump it when a change alters what is read
  * from the same PDF, so stored readings can be told apart.
  */
-export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-23.2";
+export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-24.1";
 
 const MAX_TITLE = 2000;
 /** A page's right margin is never taken to be left of this (points; a letter page is 612 wide). */
@@ -404,8 +404,11 @@ const DOCUMENT_WORD_RE =
 /** The section a heading line names; "" for one that names the document (no section). */
 function sectionName(text: string): string {
   const t = stripStrayDot(text.replace(/[\s:\-\u2013\u2014]+$/, "")).slice(0, MAX_SECTION);
-  return DOCUMENT_WORD_RE.test(t) ? "" : t;
+  return DOCUMENT_WORD_RE.test(t) || /\bmeeting agenda$/i.test(t) ? "" : t;
 }
+/** An opening line printed right above "1. ...": an entry before the list, never its heading. */
+const OPENING_LINE_RE =
+  /^(?:(?:the )?(?:meeting )?call(?:ing)?(?: the)?(?: meeting)? to order|roll call|(?:the )?pledge(?: of allegiance)?|invocation|moment of silence|salute to the flag)\b[^.]{0,60}$/i;
 /** Words a heading run over two lines breaks after ("... PUBLIC HEARING IF / APPLICATION IS ..."). */
 const HEADING_OPEN_END_RE =
   /(?:\b(?:and|or|of|the|to|for|if|in|on|at|by|with|from)|[,&\-\u2013])$/i;
@@ -1263,6 +1266,7 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
     if (section === null && it.parent) section = title(it.parent);
     if (section === null) {
       for (let p: OpenItem | null = it; p; p = p.parent) if (!p.parent) section = p.sectionLine;
+      if (section && OPENING_LINE_RE.test(section)) section = null;
     }
     let root: OpenItem = it;
     while (root.parent) root = root.parent;
