@@ -915,6 +915,10 @@ export type {
 } from "./meetings-checks.js";
 
 export {
+  LINK_RECHECK_AGE_DAYS,
+  MAX_EXTRACTION_LINK_IDS,
+  extractionLinks,
+  linksDue,
   LINK_CHECK_MAX_AGE_DAYS,
   LINK_CHECK_REASONS,
   LINK_CHECK_STATUSES,
@@ -957,6 +961,7 @@ export {
   MEETING_DOCUMENT_SOURCE,
   MeetingDocumentError,
   classifyDocText,
+  documentsByGovernment,
   latestDocTexts,
   meetingDocumentFilename,
   parseDocTexts,
@@ -971,6 +976,7 @@ export type {
   DocTextRow,
   DocTextStatus,
   DocTextVerdict,
+  DocumentCandidate,
   LatestDocText,
 } from "./meetings-doc-text.js";
 

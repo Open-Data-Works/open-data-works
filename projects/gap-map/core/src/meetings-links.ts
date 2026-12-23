@@ -707,3 +707,56 @@ async function governmentsById(
   }
   return out;
 }
+
+/**
+ * The weekly recheck checks a link again once its last check is this old. Runs are 7 days apart, so
+ * a link is checked at 14 to 20 days, once more before 28 when that run could not reach it, and
+ * still before LINK_CHECK_MAX_AGE_DAYS when a week is missed.
+ */
+export const LINK_RECHECK_AGE_DAYS = 14;
+/** Most rows one GET /admin/meetings/extraction-links answers (D1 binds at most 100). */
+export const MAX_EXTRACTION_LINK_IDS = 90;
+
+export interface ExtractionLinks {
+  id: number;
+  /** Every link of the row, with the time of its latest check; null: never checked. */
+  links: { url: string; checkedAt: string | null }[];
+}
+
+/**
+ * Every link of these extraction rows, by primary key. The public file leaves out the links the
+ * gate dropped, but a row with one that was not checked again is withheld all the same.
+ */
+export async function extractionLinks(
+  db: D1Database,
+  ids: readonly number[],
+): Promise<ExtractionLinks[]> {
+  if (ids.length === 0) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT id, agenda_url, minutes_url, video_url FROM page_meeting_extractions
+       WHERE id IN (${ids.map((_, i) => `?${i + 1}`).join(",")}) ORDER BY id`,
+    )
+    .bind(...ids)
+    .all<Pick<PageExtractionRow, "id" | "agenda_url" | "minutes_url" | "video_url">>();
+  const urls = (r: (typeof results)[number]): string[] => [
+    ...new Set([r.agenda_url, r.minutes_url, r.video_url].filter((u): u is string => !!u)),
+  ];
+  const checks = await latestLinkChecks(db, results.flatMap(urls));
+  return results.map((r) => ({
+    id: r.id,
+    links: urls(r).map((url) => ({ url, checkedAt: checks.get(url)?.checkedAt ?? null })),
+  }));
+}
+
+/** The links due for a recheck, longest unchecked first, so what one run misses leads the next. */
+export function linksDue(rows: readonly ExtractionLinks[], now: Date): string[] {
+  const limit = new Date(now.getTime() - LINK_RECHECK_AGE_DAYS * 86_400_000).toISOString();
+  const due = new Map<string, string>();
+  for (const { links } of rows)
+    for (const { url, checkedAt } of links)
+      if (checkedAt === null || checkedAt <= limit) due.set(url, checkedAt ?? "");
+  return [...due]
+    .sort(([a, x], [b, y]) => x.localeCompare(y) || a.localeCompare(b))
+    .map(([url]) => url);
+}

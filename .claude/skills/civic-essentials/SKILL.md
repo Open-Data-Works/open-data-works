@@ -882,6 +882,16 @@ projects/gap-map/scripts/meetings-extract.mjs --state CO [--dry-run] [--out FILE
      pages only, no document reads) with every bump, and confirm the live counts after it.
      Rows are listed only while their page's location rests on the government's current website
      (the extractor's own rule), so an audit that withdraws a website withholds its rows.
+   - **Weekly link recheck (published rows):** a check older than 30 days withholds its row, so
+     run `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/meetings-link-recheck.mjs`
+     once a week, after the nightly export has published. It checks the links last checked
+     `LINK_RECHECK_AGE_DAYS` (14) or more days ago, oldest first: each link at 14 to 20 days, and
+     one a run could not reach comes first in the next, before day 28. The rows come from the
+     public nightly file and their links by row id: no scan of D1. No answer, a server error or a
+     wall is not recorded (`notRecorded`): the last check stands until it is too old. A host that
+     shows a wall is asked no more in the run (`refused`). A row already withheld is no longer in the public file: `meetings-link-sweep.mjs
+--state XX` brings it back. `--plan FILE` writes the links and fetches nothing. A sweep made
+     earlier with `--dry-run --out FILE` is recorded with `meetings-link-sweep.mjs --post FILE`.
    - **Dead-link sweep (before any row is published):** the stored copy may be older than the
      site, so links get re-fetched. `ADMIN_SECRET=proxy-injected node
 projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-run] [--out FILE]`
@@ -912,11 +922,13 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      government's document under a name that fits (Port Vue PA's "Agenda – October 1st, 2023" is
      its November 1 agenda; its "February 3rd, 2025" is Gordon Borough's). `ADMIN_SECRET=proxy-injected
 node projects/gap-map/scripts/meetings-doc-text.mjs --states PA,WI [--max-docs 2000] [--seed N]
-[--ids FILE] [--dry-run --out FILE]` fetches link-passing (`linksOk`) rows' agenda and minutes PDFs in a
+[--per-government 2] [--ids FILE] [--dry-run --out FILE]` fetches link-passing (`linksOk`) rows' agenda and minutes PDFs in a
      seeded order (at most 2,000 per run; robots, ≥ 2 s per host, the whole run stops at the first
      429, walls never worked around, 10 MB per file), stores each raw (`PUT
 /admin/meetings/documents`: R2 source `meeting_pdfs`, refused with 507 once 6 GB are stored)
-     and posts its page-1 text (`POST /admin/meetings/doc-texts`: flow `meetings_doc_text`). The
+     and posts its page-1 text (`POST /admin/meetings/doc-texts`: flow `meetings_doc_text`).
+     `--per-government 2` picks by government: up to two PDFs, the newest meetings held, for each
+     government none of whose documents was ever opened, so a run adds governments. The
      gate judges the text against each row (core `classifyDocText`): a link whose page never names
      the government and whose head names another municipality, or never names the row's date and
      whose head names another (the row's exact date: no day's slack since page-v16; Wysox PA's
