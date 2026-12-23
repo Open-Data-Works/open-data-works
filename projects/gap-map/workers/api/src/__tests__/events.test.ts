@@ -225,6 +225,20 @@ describe("analytics cron ticks", () => {
     expect(core.verifyWebsiteCandidates).not.toHaveBeenCalled();
   });
 
+  it("logs each removed name that needs a look, by meeting id", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    core.runDailyReport.mockResolvedValue({
+      status: "sent",
+      day: "2026-12-13",
+      takedowns: [{ meeting_id: 7, places: 3, missed: 1 }],
+    });
+    await scheduled(at("2026-12-14T13:00:00Z"), e(), ctx);
+    expect(logged).toHaveBeenCalledWith(
+      expect.objectContaining({ error_kind: "takedown_check", meeting_id: 7, missed: 1 }),
+    );
+    logged.mockRestore();
+  });
+
   it("carries on with verification when today's report was already settled", async () => {
     core.runDailyReport.mockResolvedValue({ status: "already_done", day: "2026-12-13" });
     core.verifyWebsiteCandidates.mockResolvedValue({ checked: 0, reclaimed: 0 });
