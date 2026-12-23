@@ -5,7 +5,7 @@ item_id,title_key,hash,decision,category,by,reason
 5284,,,keep,participation,pilot,
 10418,,,keep,participation,pilot,
 14751,564440a8b30ae9f2,83a3a5c72952,keep,participation,pilot,
-14752,702fe8b2dc5b4cdb,7808904bc898,keep,allocation,pilot,
+14752,702fe8b2dc5b4cdb,7808904bc898,keep,funds_in,hand,
 16045,0b8bc1fc384658a7,5269de514fd3,drop,,pilot,read and left out by the pilot
 16230,,,keep,funds_in,pilot,
 17372,,,keep,funds_in,pilot,
@@ -44,11 +44,11 @@ item_id,title_key,hash,decision,category,by,reason
 59364,,,keep,participation,pilot,
 62791,b6e47cbf25e2c420,7a1dd594f9cb,drop,,pilot,read and left out by the pilot
 64094,7671174cd9528d6e,deca9eec9a1e,drop,,pilot,read and left out by the pilot
-64161,6e40b95bccc39997,5e150cf68b3e,keep,allocation,pilot,
+64161,6e40b95bccc39997,5e150cf68b3e,keep,funds_in,hand,
 65120,7e11f39b2fb5c673,1a0aba1f4730,keep,funds_in,hand,
 66642,b683f5692f550a5e,a4bbf8384114,keep,allocation,pilot,
 66916,93933feea7051d20,c9a8ab5556b4,keep,participation,pilot,
-66958,39ef77640810cc7c,d08dcbec83aa,keep,funds_in,hand,
+66958,39ef77640810cc7c,d08dcbec83aa,keep,allocation,hand,
 66986,8a565c6dcde1fdb9,680470eba9a5,keep,allocation,pilot,
 70906,8cb1757d1fff1c3e,a8a3979c59f4,drop,,same_title,read and left out by the pilot
 71033,8cb1757d1fff1c3e,73abfcfa80b0,drop,,pilot,read and left out by the pilot
@@ -56,23 +56,23 @@ item_id,title_key,hash,decision,category,by,reason
 72210,a027f67bd8a86968,5f2838df9976,drop,,pilot,read and left out by the pilot
 72391,3afd889d4ff14f43,f4f086e94785,keep,participation,pilot,
 72599,41d5700eef437270,393348408d9f,drop,,pilot,read and left out by the pilot
-72767,3e49fe1ceecf020c,bdd4d1218446,keep,committee,pilot,
+72767,3e49fe1ceecf020c,bdd4d1218446,keep,report,hand,
 74083,99fb3d7d81bafc6c,bd6b70171d84,keep,allocation,pilot,
 77223,b34fed1b449f6985,85edbd209606,keep,report,pilot,
 77409,83ab6676cb11d8ad,04f7ec73e60c,drop,,pilot,read and left out by the pilot
 77410,eaba1a304de6ac57,2b13289dbcd4,drop,,pilot,read and left out by the pilot
 77411,7c80bba2cbf28d8c,20c39c0846ee,drop,,pilot,read and left out by the pilot
-77453,f867853e6f93a544,1a1e001d1cc4,keep,allocation,pilot,
+77453,f867853e6f93a544,1a1e001d1cc4,keep,funds_in,hand,
 77462,7c80bba2cbf28d8c,f3c95ff796dc,drop,,pilot,read and left out by the pilot
 77463,eaba1a304de6ac57,123ef61a3a96,drop,,pilot,read and left out by the pilot
 77464,83ab6676cb11d8ad,54f6fcb6dd2f,drop,,pilot,read and left out by the pilot
-77496,f867853e6f93a544,ff426c91d801,keep,allocation,pilot,
+77496,f867853e6f93a544,ff426c91d801,keep,funds_in,hand,
 77514,7c80bba2cbf28d8c,818bc6e51d55,drop,,pilot,read and left out by the pilot
 77515,eaba1a304de6ac57,6a571fb186dc,drop,,pilot,read and left out by the pilot
 77516,83ab6676cb11d8ad,8c3a90ad770b,drop,,pilot,read and left out by the pilot
 77651,,,keep,allocation,pilot,
-77680,7b94ab67597225f9,00262e853cf6,keep,allocation,pilot,
-77742,7b94ab67597225f9,7cd8664eb4a7,keep,allocation,same_title,
+77680,7b94ab67597225f9,00262e853cf6,keep,funds_in,hand,
+77742,7b94ab67597225f9,7cd8664eb4a7,keep,funds_in,hand,
 79366,691381b2a8743bd7,6a8de84fa8d8,keep,participation,pilot,
 80983,c6cf37b665b33be1,571394af6dbe,keep,allocation,hand,
 81067,28fa103490b38e3d,552b73fd607b,keep,allocation,hand,
@@ -82,10 +82,10 @@ item_id,title_key,hash,decision,category,by,reason
 85327,528c6feb33f0cdbf,357f6a1e32a8,keep,litigation,hand,
 86546,32f4d86544541b8e,c5116a9a855c,keep,allocation,pilot,
 86567,32f4d86544541b8e,68909942fb7c,keep,allocation,pilot,
-88492,092074043bcaa8b3,a18c7e59195a,keep,allocation,same_title,
-88516,092074043bcaa8b3,a18c7e59195a,keep,allocation,pilot,
-88548,092074043bcaa8b3,a18c7e59195a,keep,allocation,pilot,
-93063,9a57aad6b3239263,679048a36ddf,keep,allocation,pilot,
+88492,092074043bcaa8b3,a18c7e59195a,keep,funds_in,hand,
+88516,092074043bcaa8b3,a18c7e59195a,keep,funds_in,hand,
+88548,092074043bcaa8b3,a18c7e59195a,keep,funds_in,hand,
+93063,9a57aad6b3239263,679048a36ddf,keep,funds_in,hand,
 93235,efa2fa30c2ce0fad,5e695ab08b77,keep,participation,pilot,
 95216,8ca2fa25c2fce71e,cd8a09a75d1e,keep,participation,pilot,
 95313,8382cffeeed4da2e,45ea31aa0a09,keep,participation,pilot,
@@ -191,19 +191,19 @@ item_id,title_key,hash,decision,category,by,reason
 477423,774792dd88584568,cb6d251d1177,keep,allocation,hand,
 479246,8d2d611e576aca0a,5fc6c25fdce8,keep,allocation,pilot,
 479434,39afe245f0debc34,959f61dd5758,drop,,pilot,read and left out by the pilot
-479574,42bb8a11a5181f1c,9d204d9748dc,keep,allocation,pilot,
+479574,42bb8a11a5181f1c,9d204d9748dc,keep,funds_in,hand,
 479576,4646f5360cc7e9ae,b625bf7bc448,drop,,pilot,read and left out by the pilot
 479595,1f7f3b0ce41c8061,5d0eeb7a88fa,drop,,pilot,read and left out by the pilot
-479772,6b01f7d7d909a464,af910e5935d7,keep,allocation,pilot,
-480058,70754bf0e47f07fb,09096ad07b67,keep,allocation,pilot,
-480157,a0aa2a9870cd1a68,2b7aed83d4e7,keep,allocation,pilot,
+479772,6b01f7d7d909a464,af910e5935d7,keep,funds_in,hand,
+480058,70754bf0e47f07fb,09096ad07b67,keep,funds_in,hand,
+480157,a0aa2a9870cd1a68,2b7aed83d4e7,keep,funds_in,hand,
 480408,959abd2baae2a46a,5b08c3c41a85,keep,participation,pilot,
 480521,06d87de4782b0a4d,18fcccb61c33,keep,plan,pilot,
 480522,4de440f4c416661c,79dd36ce74b2,keep,plan,pilot,
 480617,4de440f4c416661c,79dd36ce74b2,keep,plan,pilot,
 480684,277f1848988a0582,4361a26bfb17,keep,participation,pilot,
 480848,49542e8f4197ff8d,46a4ed12becb,keep,allocation,pilot,
-484528,eac77b1ac9a042c0,667da59581b2,keep,allocation,pilot,
+484528,eac77b1ac9a042c0,667da59581b2,keep,funds_in,hand,
 485343,3fa54ebb7a73c5ea,ba8703ab485f,keep,allocation,pilot,
 485510,4505552d910ba1b1,08808f6c07e3,keep,funds_in,pilot,
 485592,4505552d910ba1b1,08808f6c07e3,keep,funds_in,pilot,
@@ -213,8 +213,8 @@ item_id,title_key,hash,decision,category,by,reason
 485932,9dae951d642bde02,041885a09e58,keep,funds_in,pilot,
 485975,2f6dc07180b8d736,ee6cd07a2f51,keep,allocation,pilot,
 485993,c2f84eee1daa88ec,de2b36a7a75d,drop,,pilot,read and left out by the pilot
-486000,563329bc9c39bc74,ee297390eeb8,keep,allocation,pilot,
-486010,0e70927da13014aa,00cdaaeb92b3,keep,allocation,pilot,
+486000,563329bc9c39bc74,ee297390eeb8,keep,fund_transfer,hand,
+486010,0e70927da13014aa,00cdaaeb92b3,keep,fund_transfer,hand,
 486011,c2f84eee1daa88ec,ac19559a457c,drop,,pilot,read and left out by the pilot
 486230,63841d9780f3ea2a,00df9459541f,keep,participation,pilot,
 486410,aadf810a3a98833e,53d28c11f076,keep,allocation,pilot,
@@ -232,15 +232,15 @@ item_id,title_key,hash,decision,category,by,reason
 488614,7030b693ce05f050,560ddc4a9f26,keep,fund_transfer,pilot,
 488623,7030b693ce05f050,c0b2ba94ba87,keep,fund_transfer,pilot,
 488657,3e576e900ffd8811,b6efa7adc8d1,keep,allocation,pilot,
-488702,7409dc363240ad09,5fbb16545cb0,keep,allocation,pilot,
-488725,e7ef7771eeaa38af,8548816c4278,keep,allocation,pilot,
+488702,7409dc363240ad09,5fbb16545cb0,keep,fund_transfer,hand,
+488725,e7ef7771eeaa38af,8548816c4278,keep,funds_in,hand,
 490833,b140afb6e7d4aa14,9f03ece77819,drop,,pilot,read and left out by the pilot
 490867,b140afb6e7d4aa14,f3920e216342,drop,,pilot,read and left out by the pilot
 492575,41b5487878f22944,8516e07964d5,keep,funds_in,pilot,
 493663,d707d10d995f28e0,97ed818dabb6,drop,,pilot,read and left out by the pilot
-496414,48272bb2989fe8f3,f98dc661c91e,keep,allocation,pilot,
-496515,48272bb2989fe8f3,d99010abd660,keep,allocation,pilot,
-496689,48272bb2989fe8f3,a7feffaeacf4,keep,allocation,pilot,
+496414,48272bb2989fe8f3,f98dc661c91e,keep,funds_in,hand,
+496515,48272bb2989fe8f3,d99010abd660,keep,funds_in,hand,
+496689,48272bb2989fe8f3,a7feffaeacf4,keep,funds_in,hand,
 498210,8639ac4258c0b201,9ea9f1a37b8c,keep,allocation,pilot,
 498881,4eb9c5b8b84564e0,a5de7bc4ee0b,drop,,pilot,read and left out by the pilot
 498960,4eb9c5b8b84564e0,8d04b57f3a7b,drop,,pilot,read and left out by the pilot
@@ -320,32 +320,32 @@ item_id,title_key,hash,decision,category,by,reason
 526334,7b607752254b6bcf,47bc02cd78f0,keep,allocation,pilot,
 526335,87c0e88d35328c55,3a2d34a46615,keep,allocation,pilot,
 526494,5c2e967af21e1245,57f053f0a12c,keep,allocation,pilot,
-526505,48f3c71726ac7f1f,a315a8707921,keep,allocation,pilot,
-526506,082f670fee85c4ce,312b2d333314,keep,allocation,pilot,
+526505,48f3c71726ac7f1f,a315a8707921,keep,funds_in,hand,
+526506,082f670fee85c4ce,312b2d333314,keep,funds_in,hand,
 526519,5c2e967af21e1245,60c8f8304891,keep,allocation,pilot,
 526531,,,keep,allocation,pilot,
-526594,c3e6c72dc64e7d53,6278209a9832,keep,allocation,pilot,
+526594,c3e6c72dc64e7d53,6278209a9832,keep,funds_in,hand,
 526596,6692ad1b0913a488,7ad0360ff1a1,drop,,pilot,read and left out by the pilot
 526598,d38bb483c0a5d245,a86656622ea2,drop,,pilot,read and left out by the pilot
 526599,9138d11af4dacbcf,74f9457b62a0,drop,,pilot,read and left out by the pilot
 526600,8fec25938ae7bebe,8da2bf873a97,drop,,pilot,read and left out by the pilot
-526680,c3e6c72dc64e7d53,0b5d782c14a4,keep,allocation,pilot,
+526680,c3e6c72dc64e7d53,0b5d782c14a4,keep,funds_in,hand,
 526682,6692ad1b0913a488,21f0bc7d4ff3,drop,,pilot,read and left out by the pilot
 526684,d38bb483c0a5d245,4a417fa24e0e,drop,,pilot,read and left out by the pilot
 526685,9138d11af4dacbcf,3049bdd0f18d,drop,,pilot,read and left out by the pilot
 526686,8fec25938ae7bebe,053e99e7333c,drop,,pilot,read and left out by the pilot
 526708,,,keep,allocation,pilot,
 526709,,,keep,allocation,pilot,
-526728,f78b7d709d1136f8,e871ef4f170f,keep,allocation,pilot,
-526729,bbba152d04b809d2,13df049ab7f0,keep,allocation,pilot,
-526771,f78b7d709d1136f8,28b834953b1d,keep,allocation,pilot,
-526772,bbba152d04b809d2,642f3557a6ce,keep,allocation,pilot,
+526728,f78b7d709d1136f8,e871ef4f170f,keep,funds_in,hand,
+526729,bbba152d04b809d2,13df049ab7f0,keep,funds_in,hand,
+526771,f78b7d709d1136f8,28b834953b1d,keep,funds_in,hand,
+526772,bbba152d04b809d2,642f3557a6ce,keep,funds_in,hand,
 526787,,,keep,allocation,pilot,
 526788,,,keep,allocation,pilot,
 526790,,,keep,allocation,pilot,
 526791,,,keep,allocation,pilot,
-526852,4d5506c099a471c4,c86df0ef4fdc,keep,allocation,pilot,
-526853,e5674db283e69e6f,90049a17edb5,keep,allocation,pilot,
+526852,4d5506c099a471c4,c86df0ef4fdc,keep,funds_in,hand,
+526853,e5674db283e69e6f,90049a17edb5,keep,funds_in,hand,
 526855,23bc27eab400bee1,9034b14429af,keep,allocation,pilot,
 526856,8b10e39082213fac,02e316d07269,keep,allocation,pilot,
 526903,81cd2ed1064118ec,4ed8c638d526,drop,,pilot,read and left out by the pilot
@@ -354,12 +354,12 @@ item_id,title_key,hash,decision,category,by,reason
 527275,,,keep,allocation,pilot,
 527367,,,keep,allocation,pilot,
 527368,,,keep,allocation,pilot,
-527389,6077093635a9a0a1,bb988375c4c8,keep,allocation,pilot,
+527389,6077093635a9a0a1,bb988375c4c8,keep,funds_in,hand,
 527390,77653c50cda99d40,476fe90a08ce,keep,allocation,pilot,
-527421,96bee8d7f88dd0d8,bf578abdbc6f,keep,allocation,pilot,
+527421,96bee8d7f88dd0d8,bf578abdbc6f,keep,funds_in,hand,
 527424,a48b3be1d9a10fdc,5d028623f3e0,drop,,pilot,read and left out by the pilot
-527436,96bee8d7f88dd0d8,ae44ef89332e,keep,allocation,pilot,
-527456,6077093635a9a0a1,fc77bc464c8c,keep,allocation,pilot,
+527436,96bee8d7f88dd0d8,ae44ef89332e,keep,funds_in,hand,
+527456,6077093635a9a0a1,fc77bc464c8c,keep,funds_in,hand,
 527457,77653c50cda99d40,383e97914743,keep,allocation,pilot,
 527464,a48b3be1d9a10fdc,501ffbfb6ae8,drop,,pilot,read and left out by the pilot
 527786,,,keep,allocation,pilot,
@@ -689,7 +689,7 @@ item_id,title_key,hash,decision,category,by,reason
 820134,8633a97ee4e52dbd,43fa2f4297c5,keep,report,pilot,
 820745,,,keep,participation,pilot,
 821097,84448458aa7b6199,e49148a83a04,keep,allocation,pilot,
-824445,669c5d4a1602b12f,5e3ee9335f1c,keep,allocation,pilot,
+824445,669c5d4a1602b12f,5e3ee9335f1c,keep,funds_in,hand,
 825157,29c155355867916f,890e41be0aa7,drop,,pilot,read and left out by the pilot
 825309,76707cc61373bb1c,858a7e8bdcf6,drop,,pilot,read and left out by the pilot
 825454,ad420332fda116b1,c37233e69bdb,keep,allocation,pilot,
@@ -728,7 +728,7 @@ item_id,title_key,hash,decision,category,by,reason
 850959,4793608834a88896,ee6b0489cbae,keep,participation,pilot,
 851099,842d0b9fac0145c5,5ab4faaa5abc,keep,participation,pilot,
 852002,,,keep,allocation,pilot,
-852104,4361ef22ada74145,f6ed22d9e1bb,keep,allocation,pilot,
+852104,4361ef22ada74145,f6ed22d9e1bb,keep,funds_in,hand,
 853988,a706c418ff070a23,a7271158792d,keep,report,pilot,
 855400,9b87c2a5c9207f36,0a9447af2b25,keep,participation,pilot,
 855503,567416bdb8706b26,f7694607d6c1,keep,participation,pilot,

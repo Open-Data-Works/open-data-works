@@ -236,14 +236,14 @@ item_id,title_key,hash,decision,category,by,reason
 88477,,ff1860af772f,drop,,pilot,read and left out by the pilot
 90564,f449f10cc48941a1,cfae6fd01abe,keep,moratorium_proposed,hand,
 90579,f449f10cc48941a1,cfae6fd01abe,keep,moratorium_proposed,hand,
-95700,895f0fc40d9c8b63,b91a4ea243e8,keep,discussed,hand,
-95735,895f0fc40d9c8b63,b91a4ea243e8,keep,discussed,hand,
-95808,895f0fc40d9c8b63,b91a4ea243e8,keep,discussed,hand,
-95842,895f0fc40d9c8b63,b91a4ea243e8,keep,discussed,hand,
-95950,895f0fc40d9c8b63,b91a4ea243e8,keep,discussed,hand,
-95951,895f0fc40d9c8b63,b91a4ea243e8,keep,discussed,hand,
-96060,895f0fc40d9c8b63,b91a4ea243e8,keep,discussed,hand,
-96067,895f0fc40d9c8b63,b91a4ea243e8,keep,discussed,hand,
+95700,895f0fc40d9c8b63,b91a4ea243e8,keep,project_in_progress,hand,
+95735,895f0fc40d9c8b63,b91a4ea243e8,keep,project_in_progress,hand,
+95808,895f0fc40d9c8b63,b91a4ea243e8,keep,project_in_progress,hand,
+95842,895f0fc40d9c8b63,b91a4ea243e8,keep,project_in_progress,hand,
+95950,895f0fc40d9c8b63,b91a4ea243e8,keep,project_in_progress,hand,
+95951,895f0fc40d9c8b63,b91a4ea243e8,keep,project_in_progress,hand,
+96060,895f0fc40d9c8b63,b91a4ea243e8,keep,project_in_progress,hand,
+96067,895f0fc40d9c8b63,b91a4ea243e8,keep,project_in_progress,hand,
 96198,f08489c8ad2a221d,b188306b5171,keep,rules,hand,
 96232,dbb8699b404e634c,33e157731b41,keep,rules,hand,
 96745,,debdd16b97e6,drop,,pilot,read and left out by the pilot
@@ -818,14 +818,14 @@ item_id,title_key,hash,decision,category,by,reason
 548755,0ad3b9ddfa94f705,e5de61778e1e,drop,,hand,"a private person's comment, no government action"
 551027,6646cd7e71e8ebe2,4d1d5952c2ed,keep,rules,hand,
 551063,6e9f4881be4f4a77,93b3d00a8388,keep,rules,hand,
-551471,7e64b10d2d5a7d32,4d599b67ccde,keep,discussed,hand,
-551476,7e64b10d2d5a7d32,590625a99770,keep,discussed,hand,
-551484,7e64b10d2d5a7d32,beaee278d656,keep,discussed,hand,
-551485,7e64b10d2d5a7d32,beaee278d656,keep,discussed,hand,
-551486,7e64b10d2d5a7d32,beaee278d656,keep,discussed,hand,
-551487,7e64b10d2d5a7d32,590625a99770,keep,discussed,hand,
-551530,7e64b10d2d5a7d32,4d599b67ccde,keep,discussed,hand,
-551542,7e64b10d2d5a7d32,f80b3cd99206,keep,discussed,hand,
+551471,7e64b10d2d5a7d32,4d599b67ccde,keep,project_in_progress,hand,
+551476,7e64b10d2d5a7d32,590625a99770,keep,project_in_progress,hand,
+551484,7e64b10d2d5a7d32,beaee278d656,keep,project_in_progress,hand,
+551485,7e64b10d2d5a7d32,beaee278d656,keep,project_in_progress,hand,
+551486,7e64b10d2d5a7d32,beaee278d656,keep,project_in_progress,hand,
+551487,7e64b10d2d5a7d32,590625a99770,keep,project_in_progress,hand,
+551530,7e64b10d2d5a7d32,4d599b67ccde,keep,project_in_progress,hand,
+551542,7e64b10d2d5a7d32,f80b3cd99206,keep,project_in_progress,hand,
 551676,,5cbe4dbb59f4,drop,,pilot,read and left out by the pilot
 551704,,6e1037348534,drop,,pilot,read and left out by the pilot
 552130,8ddef23e7ca4ea70,45033207ff5b,keep,discussed,hand,
@@ -938,13 +938,13 @@ item_id,title_key,hash,decision,category,by,reason
 627188,9f97af9db7239591,d5bf9bc76070,keep,discussed,hand,
 628768,9b4779084ded06e2,a3b06260b7cf,keep,rules,hand,
 630170,9b4779084ded06e2,a3b06260b7cf,keep,rules,hand,
-630614,cbf01d251e011c9a,c3ff0ac070e0,keep,discussed,hand,
-630763,ef62ed7346bf2afb,636d9fd52190,keep,discussed,hand,
-630767,ef62ed7346bf2afb,636d9fd52190,keep,discussed,hand,
-630906,895f0fc40d9c8b63,b91a4ea243e8,keep,discussed,hand,
-630932,895f0fc40d9c8b63,b91a4ea243e8,keep,discussed,hand,
-631191,895f0fc40d9c8b63,b91a4ea243e8,keep,discussed,hand,
-631222,895f0fc40d9c8b63,b91a4ea243e8,keep,discussed,hand,
+630614,cbf01d251e011c9a,c3ff0ac070e0,keep,project_in_progress,hand,
+630763,ef62ed7346bf2afb,636d9fd52190,keep,project_in_progress,hand,
+630767,ef62ed7346bf2afb,636d9fd52190,keep,project_in_progress,hand,
+630906,895f0fc40d9c8b63,b91a4ea243e8,keep,project_in_progress,hand,
+630932,895f0fc40d9c8b63,b91a4ea243e8,keep,project_in_progress,hand,
+631191,895f0fc40d9c8b63,b91a4ea243e8,keep,project_in_progress,hand,
+631222,895f0fc40d9c8b63,b91a4ea243e8,keep,project_in_progress,hand,
 631432,b8c8fc75d10cb607,3b5b3e1cf9f7,keep,discussed,hand,
 632187,,b9626d22762a,drop,,pilot,read and left out by the pilot
 632362,,0130d7a79f19,drop,,pilot,read and left out by the pilot
@@ -1006,7 +1006,7 @@ item_id,title_key,hash,decision,category,by,reason
 658351,,ede5568fae79,drop,,pilot,read and left out by the pilot
 659486,,cad1c6a55d9e,drop,,pilot,read and left out by the pilot
 659550,a70aa9a24fc688fc,3b7e4f0aab1f,keep,rules,hand,
-659551,05a8aa8c5128bba2,446920b6c9d6,keep,project_in_progress,hand,
+659551,05a8aa8c5128bba2,446920b6c9d6,keep,rules,hand,
 659676,,f9dc9d2438ac,drop,,pilot,read and left out by the pilot
 659779,d1375613cd1fe682,8f27f63733c1,keep,project_in_progress,hand,
 662155,6be8a65bb1af61b2,1042b63a5f0b,keep,rules,hand,
@@ -1363,7 +1363,7 @@ item_id,title_key,hash,decision,category,by,reason
 842467,,f26eccc656bf,drop,,pilot,read and left out by the pilot
 842601,d4e88b1eabc9fde9,187c7f4c8fe4,keep,moratorium_proposed,hand,
 842831,,40a22c4e01f7,drop,,pilot,read and left out by the pilot
-843106,c4ff1cfb44cbe0e0,fb8688c11e6c,keep,discussed,hand,
+843106,c4ff1cfb44cbe0e0,fb8688c11e6c,keep,rules,hand,
 843243,,451bff1dacc9,drop,,pilot,read and left out by the pilot
 843396,,8a24dcd65bc2,drop,,pilot,read and left out by the pilot
 843501,,b9d0d9cf673f,drop,,pilot,read and left out by the pilot

@@ -54,14 +54,14 @@
     "first_date": "2026-01-06",
     "last_date": "2026-12-17",
     "by_category": {
-      "allocation": 214,
+      "allocation": 188,
       "participation": 117,
+      "funds_in": 49,
       "plan": 33,
-      "committee": 29,
+      "committee": 28,
       "litigation": 27,
-      "funds_in": 26,
-      "report": 19,
-      "fund_transfer": 1
+      "report": 20,
+      "fund_transfer": 4
     },
     "by_state": {
       "CA": 78,
@@ -96,8 +96,8 @@
       "MD": 1
     },
     "by_outcome": {
-      "passed": 238,
-      "none_recorded": 216,
+      "passed": 240,
+      "none_recorded": 214,
       "other": 11,
       "failed": 1
     },
@@ -131,5 +131,12 @@
     "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
     "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
     "Amounts are what an item states, such as a contract total. They are not money paid, are not audited and are not added up."
+  ],
+  "reviewed_names": [
+    "Ann Arbor",
+    "Current",
+    "Rialto",
+    "E. Div.",
+    "U.S. Global Resources"
   ]
 }

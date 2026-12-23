@@ -188,7 +188,7 @@ async function build() {
     withheld_names: withheld = [],
     government_names: names = {},
   } = readJson(join(HOME, "topics.json"));
-  const { rows, lastId, hidden } = buildRows(topic, { names, notNames, withheld, patterns, kept, judgements, previous: old.rows, stored: (i) => stored.get(i.snapshot_id) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
+  const { rows, lastId, hidden } = buildRows(topic, { names, notNames, withheld: [...withheld, ...(topic.withheld_names ?? [])], patterns, kept, judgements, previous: old.rows, stored: (i) => stored.get(i.snapshot_id) ?? null, asOf, lastId: lastBefore }); // prettier-ignore
   const checks = readJson(join(HOME, topic.id, "checks.json"), null);
   // The page's own guards (core/src/topics.ts), on the public files themselves.
   const problems = rows
@@ -208,7 +208,7 @@ async function build() {
     fail(`fix first (a drop rule, removed_rows or withheld_names):\n${problems.join("\n")}`);
   const rowsText = rowsFile(topic, asOf, rows, lastId);
   writeFileSync(join(HOME, topic.id, "rows.json"), rowsText);
-  writeFileSync(join(HOME, topic.id, "meta.json"), metaFile(topic, { asOf, rows, rowsText, searched, checks })); // prettier-ignore
+  writeFileSync(join(HOME, topic.id, "meta.json"), metaFile(topic, { asOf, rows, rowsText, searched, checks, reviewed: notNames })); // prettier-ignore
   writeFileSync(join(dir, topic.id, "hidden.json"), JSON.stringify(hidden, null, 1));
   const c = countRows(rows);
   const why = Object.entries(Object.groupBy(rows.filter((r) => r.hold_reason), (r) => r.hold_reason)).map(([k, v]) => `${k} ${v.length}`); // prettier-ignore

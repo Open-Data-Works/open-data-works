@@ -76,10 +76,10 @@
         "project_approved": "Named project approved",
         "project_rejected": "Named project turned down",
         "project_withdrawn": "Named project withdrawn",
-        "project_in_progress": "Named project under review",
+        "project_in_progress": "Specific project: review, step or related deal",
         "closed_or_code_name": "Code name or closed session",
         "nda_rule": "Rule on confidentiality agreements",
-        "discussed": "Discussed, no rule or project decision"
+        "discussed": "Study, statement, committee or discussion"
       },
       "search": [
         {
@@ -152,6 +152,28 @@
         "moratorium_ended": "moratorium_proposed",
         "project_approved": "project_in_progress",
         "project_rejected": "project_in_progress"
+      },
+      "read_outcomes": {
+        "dc-0004": {
+          "outcome": "other",
+          "outcome_text": "recommend approval of the draft ordinance as written, but prohibiting data centers in all zones ... Motion passed 4-0",
+          "outcome_basis": "document"
+        },
+        "dc-0415": {
+          "outcome": "passed",
+          "outcome_text": "This item was approved in the Consent Section",
+          "outcome_basis": "document"
+        },
+        "dc-0648": {
+          "outcome": "passed",
+          "outcome_text": "Consent Agenda Items A through E be approved. The motion passed by unanimous vote",
+          "outcome_basis": "document"
+        },
+        "dc-0134": {
+          "outcome": "passed",
+          "outcome_text": "Passed",
+          "outcome_basis": "document"
+        }
       }
     },
     {
@@ -404,7 +426,7 @@
           "values": [
             {
               "value": "Purdue and Sackler",
-              "pattern": "(?<!v\\. )(?<!vs\\. )(purdue|sackler)"
+              "pattern": "purdue|sackler"
             },
             {
               "value": "Distributors",
@@ -480,7 +502,21 @@
         }
       ],
       "probe": "opioid|opiate|naloxone|narcan|overdose|substance (use|abuse)|settlement fund|recovery (housing|services)",
-      "own_fund": "opioid"
+      "own_fund": "opioid",
+      "read_outcomes": {
+        "os-0014": {
+          "outcome": "passed",
+          "outcome_text": "Consent item approved",
+          "outcome_basis": "document"
+        },
+        "os-0015": {
+          "outcome": "passed",
+          "outcome_text": "Consent item approved",
+          "outcome_basis": "document"
+        }
+      },
+      "facets_ignore": "\\bvs?\\. [A-Z][^;,(]*|\\(exclud[^()]*(\\([^()]*\\)[^()]*)*\\)",
+      "withheld_names": ["e8c551968926e9c0"]
     },
     {
       "id": "surveillance-technology",
@@ -490,7 +526,7 @@
       "categories": {
         "contract_new": "New contract or purchase",
         "contract_renewal": "Renewal or amendment",
-        "funding_grant": "Grant or funding",
+        "funding_grant": "Grant, budget or payment",
         "data_sharing": "Agreement with another agency or access to its data",
         "policy_rules": "Policy or rules",
         "ban_or_end": "Ban, pause or end of use",
@@ -558,7 +594,7 @@
           "values": [
             {
               "value": "License plate readers",
-              "pattern": "license plate|\\bA?LPRs?\\b|flock|vigilant solutions|rekor"
+              "pattern": "license plate|\\bA?LPRs?\\b|flock( safety)?('s|’s)? (cameras?|falcon)|vigilant solutions|rekor"
             },
             {
               "value": "Facial recognition",
@@ -570,7 +606,7 @@
             },
             {
               "value": "Gunshot detection",
-              "pattern": "shotspotter|soundthinking|gunshot"
+              "pattern": "shotspotter|gunshot|gun shot"
             },
             {
               "value": "Real-time crime center or police analytics",
@@ -759,6 +795,15 @@
         "st-0730",
         "st-0821",
         "st-0822"
+      ],
+      "withheld_names": [
+        "9fdd214866bef947",
+        "827961b48d1f730d",
+        "61ea0803f8853523",
+        "7f0b629cbb9d794b",
+        "e8c551968926e9c0",
+        "2547234fa2754422",
+        "b6fc571639c10716"
       ]
     }
   ]

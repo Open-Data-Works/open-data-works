@@ -203,20 +203,22 @@ export function votesOf(body) {
   return out;
 }
 
+const PUT_OFF = /^(motion )?(to )?(table|postpone|defer|continue)\b/i;
 const STEP =
   /\b(amend(?! ?ed)|amendment|suspend|waive|open|close|emergency|substitute|reconsider\w*|table|postpone\w*|public hearing|first reading|refer)\b/i;
 /**
  * The vote that decided an item, from the stored record: a motion to approve or adopt with a known
- * result, not a step on the way. When several disagree, the item passed. Null when there is none.
+ * result, not a step on the way; else a motion to put the item off that passed. When several
+ * disagree, the item passed. Null when there is none.
  */
 export function decidingVote(votes, title) {
   const parts = oneLine(title).split("[name withheld]").map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
   if (!parts.length) return null;
   const mine = (votes ?? []).filter((v) => parts.every((x) => v.name.includes(x)));
-  const said = mine
-    .flatMap((v) => v.motions)
-    .filter((m) => m.result && APPROVED.test(m.name) && !STEP.test(m.name) && !NOT_SETTLED.test(m.name)); // prettier-ignore
-  return said.find((m) => m.result === "passed") ?? said[0] ?? null;
+  const motions = mine.flatMap((v) => v.motions).filter((m) => m.result);
+  const said = motions.filter((m) => APPROVED.test(m.name) && !STEP.test(m.name) && !NOT_SETTLED.test(m.name)); // prettier-ignore
+  const putOff = motions.find((m) => m.result === "passed" && PUT_OFF.test(m.name));
+  return said.find((m) => m.result === "passed") ?? said[0] ?? putOff ?? null;
 }
 
 const MASK_WORDS = 8;
@@ -584,7 +586,7 @@ export function rowsFile(topic, asOf, rows, lastId) {
 }
 
 /** The meta file: everything a page says around the rows. `checks` null = not checked yet. */
-export function metaFile(topic, { asOf, rows, rowsText, searched, checks }) {
+export function metaFile(topic, { asOf, rows, rowsText, searched, checks, reviewed = [] }) {
   const check = checkBlock(checks, rowsText);
   const facets = Object.fromEntries(
     Object.entries(topic.facets ?? {}).map(([k, f]) => [k, f.label]),
@@ -611,6 +613,8 @@ export function metaFile(topic, { asOf, rows, rowsText, searched, checks }) {
       accuracy: check,
       missed: checks?.missed ?? null,
       limits: topic.limits,
+      // Of topics.json "not_names", those this topic's shown rows hold.
+      reviewed_names: reviewed.filter((w) => rows.some((r) => r.quote?.includes(w))),
     },
     null,
     2,
@@ -932,7 +936,7 @@ export function buildRows(topic, options) {
     // A kind that says the matter was decided needs a recorded result; else the open kind is shown.
     const category = outcome === "passed" ? judged : (topic.undecided?.[judged] ?? judged);
     const label = topic.categories[category];
-    const facts = facetsOf(topic.facets, said);
+    const facts = facetsOf(topic.facets, topic.facets_ignore ? said.replace(new RegExp(topic.facets_ignore, "gi"), " ") : said); // prettier-ignore
     const amounts = dollarAmounts(ownFundText(quote, topic.own_fund));
     const found = s !== null && quoteInText(quote, s.text);
     const row = {
@@ -976,11 +980,14 @@ export function buildRows(topic, options) {
     (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) ||
     (a.matter_key < b.matter_key ? -1 : 1);
   for (const r of fresh.sort(order)) r.id = `${topic.prefix}-${String(++last).padStart(4, "0")}`;
+  // A result the record states only in running text, read by hand: {outcome, outcome_text}.
+  for (const r of rows) Object.assign(r, r.status === "shown" ? topic.read_outcomes?.[r.id] : null);
   // An earlier row whose items the public data no longer carries is held, never deleted.
   const judged = (r) => r.item_ids.some((i) => judgements.get(i)?.decision === "keep");
   for (const r of previous) {
     if (used.has(r.id)) continue;
-    if (r.item_ids.length === 0) rows.push(r.status === "held" ? holdRow(r, r.hold_reason) : r);
+    if (r.item_ids.length === 0)
+      rows.push(r.status === "held" ? holdRow(r, r.hold_reason) : { ...r, title: topic.categories[r.category] ?? r.title, ...topic.read_outcomes?.[r.id] }); // prettier-ignore
     else if (judged(r)) rows.push(holdRow(r, "not_in_public_data"));
   }
   return { rows: rows.sort((a, b) => number(a.id) - number(b.id)), lastId: last, hidden };

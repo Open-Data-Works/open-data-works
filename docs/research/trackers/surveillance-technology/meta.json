@@ -25,7 +25,7 @@
   "categories": {
     "contract_new": "New contract or purchase",
     "contract_renewal": "Renewal or amendment",
-    "funding_grant": "Grant or funding",
+    "funding_grant": "Grant, budget or payment",
     "data_sharing": "Agreement with another agency or access to its data",
     "policy_rules": "Policy or rules",
     "ban_or_end": "Ban, pause or end of use",
@@ -144,5 +144,8 @@
     "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
     "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
     "Rows show what governments put on their agendas, not which agencies use a technology."
+  ],
+  "reviewed_names": [
+    "Current"
   ]
 }

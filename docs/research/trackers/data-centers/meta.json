@@ -30,10 +30,10 @@
     "project_approved": "Named project approved",
     "project_rejected": "Named project turned down",
     "project_withdrawn": "Named project withdrawn",
-    "project_in_progress": "Named project under review",
+    "project_in_progress": "Specific project: review, step or related deal",
     "closed_or_code_name": "Code name or closed session",
     "nda_rule": "Rule on confidentiality agreements",
-    "discussed": "Discussed, no rule or project decision"
+    "discussed": "Study, statement, committee or discussion"
   },
   "detail_labels": {
     "recipient": "Recipient",
@@ -55,10 +55,10 @@
     "first_date": "2024-12-17",
     "last_date": "2026-12-16",
     "by_category": {
-      "rules": 226,
-      "discussed": 158,
+      "rules": 228,
+      "discussed": 148,
       "moratorium_proposed": 146,
-      "project_in_progress": 46,
+      "project_in_progress": 54,
       "moratorium_adopted": 41,
       "closed_or_code_name": 8,
       "nda_rule": 3,
@@ -103,9 +103,9 @@
       "OK": 1
     },
     "by_outcome": {
-      "none_recorded": 454,
-      "passed": 145,
-      "other": 28,
+      "none_recorded": 449,
+      "passed": 148,
+      "other": 30,
       "failed": 3
     },
     "by_evidence": {
@@ -140,5 +140,14 @@
     "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
     "A project that the agenda names only by a company or a code name, without the words data center, is not listed.",
     "Rows before 2026 come from a one-time search of the platforms on 2026-12-02, not from the meeting index."
+  ],
+  "reviewed_names": [
+    "Large Scale",
+    "Free Standing",
+    "Brownsville",
+    "specifically",
+    "Current",
+    "LI Light Industrial",
+    "Light Industrial"
   ]
 }
