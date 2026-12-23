@@ -3,7 +3,7 @@ sha256: 4afbace6ad365f2e34ee29fe4cee9894df841dfbea415e44d2d88bf2310f44d1
 bytes: 42159454
 fetched_at: 2026-12-02T18:27:23Z
 text_method: civicclerk_text
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-icts were stated citizens wishing to address the commission on agenda items nobody provided comments citizens wishing to address the commission on non agenda items nobody provided comments training a article from moratoriums to master plans local strategies for data center development michigan planner may june 2026 city staff and the planning commission discussed items that d stensaas highlighted in the article which was provided as a primer on data centers the ways co
+training article from moratoriums to master plans local strategies for data center development

@@ -172,6 +172,28 @@ describe("receipts", () => {
     ]);
   });
 
+  it("a withheld item keeps its outcome readable without its action", async () => {
+    const { db } = fakeDb([
+      [
+        /FROM agenda_items i/,
+        [
+          {
+            ...MEETING_ROW,
+            m_body: "Special Magistrate",
+            i_id: 3,
+            i_title: "[case title withheld]",
+            i_section: "Frayne, 12 Elm St",
+            i_action: "Denied the appeal of Frayne",
+            i_outcome: "passed",
+          },
+        ],
+      ],
+    ]);
+    const { item } = (await agendaItemReceipt(db, 3))!;
+    expect(item).toMatchObject({ section: null, action: null, outcome: "passed" });
+    expect(item.outcomeText).toMatch(/motion to deny/);
+  });
+
   it("shapes a vote", async () => {
     const { db } = fakeDb([
       [

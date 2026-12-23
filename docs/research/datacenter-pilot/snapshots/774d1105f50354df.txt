@@ -3,7 +3,7 @@ sha256: 774d1105f50354df5cf948dd7d84c1402eebc256eeb865e5cdc9b7b2489417bb
 bytes: 17951077
 fetched_at: 2026-12-02T18:27:01Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-ment approved by the collaboratively with the planning following vote commission and appropriate city staff yes commissioners kubit to evaluate and develop proposed kokaly doyle tenney zanotti dewitt zoning land use and runberg charlebois morris 9 operational standards for data center no none development and to return those motion as amended approved by recommendations to the the following vote city commission for consideration yes commissioners kubit including but not limited to kokaly doyle tenney zanotti dewitt maximum facility size and site acreage runberg charlebois morr
+dewitt zoning land use and runberg charlebois morris 9 operational standards for data center no none development and to return those motion as amended approved by recommendations to the the followi

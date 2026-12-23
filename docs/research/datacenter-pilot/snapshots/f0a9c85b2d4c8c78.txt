@@ -3,7 +3,7 @@ sha256: f0a9c85b2d4c8c78bcc8d5ae5bddf4361e4ed4ea3ce541a4a3f12b9695f1d31d
 bytes: 1558
 fetched_at: 2026-12-02T18:28:56Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-10 07t18 53 12 903 aaaaaacftig or16 26 an ordinance by the trotwood city council accepting the recommendation of the trotwood planning commission to repeal section 1123 02 definitions of the trotwood code of ordinances and enact a new section 1123 02 definitions adding the term data center ordinance passed city council 2026 09 15t00 00 00 2026 10 05t00 00 00 2026 10 05t00 00 00 1
+otwood code of ordinances and enact a new section 1123 02 definitions adding the term data center

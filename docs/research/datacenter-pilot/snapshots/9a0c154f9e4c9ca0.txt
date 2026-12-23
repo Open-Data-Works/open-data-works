@@ -3,7 +3,7 @@ sha256: 9a0c154f9e4c9ca0d23d937650898fecbba23fb521d6611432e0b5bb771224bf
 bytes: 10786960
 fetched_at: 2026-12-02T18:29:18Z
 text_method: civicclerk_text
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-oning part ii division 2 district regulations sections 4 02 and 4 03 amending the use of a automobile car wash as a use allowed only with prior approval of a specific use permit and appendix a zoning part i general provisions section 5 02 definitions to draftadd a definition for data center uses and appendix a zoning part ii division 2 district regulations section 7 specific uses to add section 7 03 1 requiring that data centers be permitted only in zoning district i industrial district through a specific use permit stephanie doland director of development services presented this it
+ning part i general provisions section 5 02 definitions to draftadd a definition for data center uses and appendix a zoning part ii division 2 district regulations section 7 specific uses to add s

@@ -3,7 +3,7 @@ sha256: 0269e67fd02cd00172558080c0b9bdf9b2556e6115bdb0c02d3bef0ae2f95218
 bytes: 212700
 fetched_at: 2026-12-02T18:26:29Z
 text_method: ocr
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-ayes motion carried public hearing closed prologis representative mark herzfeld commented they were told by the township attorney that the conditional request didn t follow the right process and they should apply for a straight rezone and then ask for a special land use if we want to do a data center the newest data centers use looped water systems that don t use much water they pay for all the infrastructure to upgrade everything and it will not increase residents electricity rates motion
+they should apply for a straight rezone and then ask for a special land use if we want to do a data center

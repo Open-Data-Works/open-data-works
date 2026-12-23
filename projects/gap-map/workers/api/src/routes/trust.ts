@@ -437,9 +437,9 @@ trust.get("/receipts/agenda-item/:id", async (c) => {
             ? ""
             : html`<dt>Action</dt>
                 <dd>${i.action ?? html`<span class="muted">none recorded</span>`}</dd>`}
-          <dt>Outcome</dt>
+          <dt>Result of the motion</dt>
           <dd>
-            ${i.outcome ?? html`<span class="muted">none recorded</span>`}${i.outcomeRaw &&
+            ${i.outcomeText ?? html`<span class="muted">none recorded</span>`}${i.outcomeRaw &&
             !quotes.length
               ? html` <small>(platform: ${i.outcomeRaw})</small>`
               : ""}

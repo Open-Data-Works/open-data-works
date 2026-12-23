@@ -3,7 +3,7 @@ sha256: 72b18b5e4c2383495656133dba40cdc2d9232ab6bd84266cde57e5efd53d303a
 bytes: 377180
 fetched_at: 2026-12-02T18:31:13Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
- presented to the board the first of three proposals with required public hearings for a large scale amendment to change 1 218 rural ag 5 acres into a special district for a hyperscale technology and data center park the site is a former citrus area near orange avenue and minute maid road the special district would allow data center facilities it and utility infrastructure limited supporting uses and solar genera
+data center park

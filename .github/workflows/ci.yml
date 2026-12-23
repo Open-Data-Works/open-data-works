@@ -62,6 +62,14 @@ jobs:
           TURBO_SCM_BASE: ${{ steps.base.outputs.ref }}
           TURBO_RUN_SUMMARY: "false"
 
+      # Always, not only when affected: docs/research belongs to no package, so a change to a
+      # topic tracker's data or check would otherwise leave the old public page up with CI green.
+      - name: Topic pages match their checked data
+        run: |
+          pnpm turbo build --filter=@gap-map/core --cache-dir=.turbo
+          node projects/gap-map/scripts/topic-pages.mjs
+          git diff --exit-code -- projects/gap-map/workers/site/src/data/topics.json
+
   # No CI-blocking dependency audit (2026-07-15): `pnpm audit` broke when npm
   # retired its legacy audit endpoint, and the replacement,
   # actions/dependency-review-action, requires GitHub Advanced Security on

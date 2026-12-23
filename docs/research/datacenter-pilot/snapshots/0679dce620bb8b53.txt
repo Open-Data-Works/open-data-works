@@ -3,7 +3,7 @@ sha256: 0679dce620bb8b53c1cd8f6a6f8af24eabd9bfb5ad38564f56c7d8983af6c0cf
 bytes: 1687
 fetched_at: 2026-12-02T18:24:28Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-fcf630ff cd66 4353 98ee 1a6276b071a3 2026 11 18t19 16 47 617 aaaaaaf6 rm 26 932 adopt an interim urgency ordinance of the county of san mateo making findings and establishing a temporary moratorium on the siting construction conversion and or operation of new or expanded data centers within the unincorporated area of san mateo county to the full extent authorized under state and federal law ordinance passed board of supervisors district 4 2026 11 10t00 00 00 2026 11 17t00 00 00 2026 11 17t0
+urgency ordinance of the county of san mateo making findings and establishing a temporary moratorium on the siting construction conversion and or operation of new or expanded data centers within the unincorp

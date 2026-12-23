@@ -3,7 +3,7 @@ sha256: 073d6762532614ea3dd0f437970714348736506186f8515a44ffecee7737e1db
 bytes: 69151
 fetched_at: 2026-12-02T18:25:07Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-wn of brooklyn c new public hearings 1 zrc 26 6zc proposed text amendment to zoning regulations section 3 b 3 1 allowing noncommercial keeping of livestock in r 30 district applicant stephanie mysiuk 2 zrc 26 7zc proposed text amendment to zoning regulations section 9 j creating a moratorium section and establishing a 12 month moratorium on data centers applicant brooklyn planning zoning commission d other unfinished business 1 applications a zrc 26 005 zoning text amendments in accordance with pa 25 1 applicant town of brooklyn b zrc 26 6zc proposed text amendment to zoning regulati
+siuk 2 zrc 26 7zc proposed text amendment to zoning regulations section 9 j creating a moratorium section and establishing a 12 month moratorium on data centers applicant brooklyn planning zoning commiss

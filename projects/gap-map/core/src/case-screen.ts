@@ -472,14 +472,19 @@ const HOUSE_RE = new RegExp(String.raw`\b\d+\s+(?:${WORD}\s+){1,3}?${STREET_SUFF
 /** Words that make what comes before a docket's own words a place or a board, not a party. */
 const DOCKET_HEAD_RE =
   /\b(?:city|county|town|township|village|borough|district|state|board|commission|committee|council|authority|department|division|office|court)\b/i;
+const BOARD_WORD_RE =
+  /\b(?:board|commission|committee|council|authority|department|division|office|appeals|adjustments?|administrator)\b/g;
 const CONNECTOR_RE = /^(?:for|of|re|regarding|with|against|in|on|vs?\.?|c\/o)$/i;
 
 /** One part of a docket's name, cut down to the docket's own words where the rest may be a party. */
 function docketPart(part: string): string {
   const l = part.toLowerCase();
-  const hits = CASE_BODY_PATTERNS.map((k) => [l.indexOf(k), k.length] as const).filter(
-    ([at]) => at >= 0,
-  );
+  const hits: (readonly [number, number])[] = CASE_BODY_PATTERNS.map(
+    (k) => [l.indexOf(k), k.length] as const,
+  ).filter(([at]) => at >= 0);
+  // An applicant board has no docket words: its name ends at its last board word.
+  const board = hits.length === 0 ? [...l.matchAll(BOARD_WORD_RE)].pop() : undefined;
+  if (board) hits.push([0, board.index + board[0].length]);
   if (hits.length === 0) return part;
   let start = Math.min(...hits.map(([at]) => at));
   while (start > 0 && !/\s/.test(part.charAt(start - 1))) start--;

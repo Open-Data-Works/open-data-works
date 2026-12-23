@@ -3,7 +3,7 @@ sha256: 2221e81a2a8851f69811cd7ae125c7ceed556b91b62180162131494cf4c1bfda
 bytes: 160210972
 fetched_at: 2026-12-02T18:23:09Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-li presented a power point presentation discussing navigating municipal contracts and the city s exposure under illinois law mr vasselli presented an overview of the whp contract emphasizing that the developer must still obtain all necessary zoning and site plan approvals and that no data center can proceed under the current zoning he cautioned that while council decisions are generally protected actions deemed in bad faith could expose individual council members to personal liability public input was provided by zoey carter julianne mclaughlin kim bowers douglas arrowsmith adam rogers ethan 
+the developer must still obtain all necessary zoning and site plan approvals and that no data center can proceed under the current zoning he cautioned that while council decisions are generally protected acti

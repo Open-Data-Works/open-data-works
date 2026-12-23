@@ -3,7 +3,7 @@ sha256: 7a085be798246b185e143f82f614c34d0f953d4d2239d7ab0e0308da0ad018f1
 bytes: 76459295
 fetched_at: 2026-12-02T18:26:14Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-11 12 2026 resolution title potential zoning code text amendment initial feedback from p z contact person isaac pezley city planner maggie murray planning community development director brief history analysis the city of bondurant adopted its updated zoning code in march 2026 data centers and their treatment under municipal zoning regulations have become a topic of increased discussion in recent months throughout the state and at a national level under the city s current zoning code data centers are included within the broader land use classification of storage of equipment data and r
+history analysis the city of bondurant adopted its updated zoning code in march 2026 data centers and their treatment under municipal zoning regulations have become a topic of increased discussion in recent

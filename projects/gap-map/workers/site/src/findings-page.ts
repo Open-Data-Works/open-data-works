@@ -6,7 +6,11 @@ import {
   type Finding,
   type FindingSample,
   type FindingTable,
+  type PublishedTopic,
+  publishedTopics,
 } from "@gap-map/core";
+import { esc } from "./html.js";
+import { TOPICS_FILE, TOPICS_PATH, topicList } from "./topics-page.js";
 
 /**
  * The /findings page, rendered from the checked-in registry (core/src/findings.ts). A later round
@@ -15,15 +19,6 @@ import {
  */
 
 export const FINDINGS_PATH = "/findings";
-
-export function esc(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 function table(t: FindingTable): string {
   return `<div class="tw"><table><caption class="sm">${esc(t.caption)}</caption><thead><tr>${t.columns
@@ -70,7 +65,19 @@ ${
 </section>`;
 }
 
-export function renderFindingsPage(findings: readonly Finding[] = FINDINGS): string {
+/** The way in to the topic trackers; nothing while none is published. */
+function topicsBlock(published: readonly PublishedTopic[]): string {
+  if (!published.length) return "";
+  return `<h2 id="topics">Topics</h2>
+        <p>Lists you can search and download, one subject at a time. See <a href="${TOPICS_PATH}">all topics</a>.</p>
+        ${topicList(published)}
+        <h2>Questions</h2>`;
+}
+
+export function renderFindingsPage(
+  findings: readonly Finding[] = FINDINGS,
+  topics: readonly PublishedTopic[] = publishedTopics(TOPICS_FILE),
+): string {
   const title = "Findings · Open Data Works";
   const desc =
     "Questions answered from the Open Data Works data, each with its coverage, caveats, hand check and the exact SQL.";
@@ -115,6 +122,7 @@ export function renderFindingsPage(findings: readonly Finding[] = FINDINGS): str
           files to check them against, and the <a href="/accuracy">Accuracy page</a> for how well
           each field of the directory itself was measured.
         </p>
+        ${topicsBlock(topics)}
         <nav class="toc" aria-label="On this page"><ol class="ol">${toc}</ol></nav>
 ${findings.map(finding).join("\n")}
       </main>

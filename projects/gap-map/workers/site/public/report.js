@@ -226,7 +226,8 @@ function close() {
 
 /**
  * Opens the sheet for one place on the page. `t`: { governmentId (null for the site itself),
- * governmentName, section (a core REPORT_SECTIONS value) }. `from` is the button that opened it.
+ * governmentName, section (a core REPORT_SECTIONS value), url (optional: fills the link field) }.
+ * `from` is the button that opened it.
  */
 export function openReport(t, from) {
   sheet ||= build();
@@ -236,6 +237,7 @@ export function openReport(t, from) {
     .filter(Boolean)
     .join(" · ");
   sheet.form.reset();
+  sheet.url.value = t.url || "";
   sheet.form.hidden = false;
   sheet.thanks.hidden = true;
   sheet.error.hidden = true;

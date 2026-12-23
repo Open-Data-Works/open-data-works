@@ -3,7 +3,7 @@ sha256: 955696473b858cefd79b804ae419371d50c0cea740ec793bf64d2cc4156834b7
 bytes: 158643
 fetched_at: 2026-12-02T18:26:04Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-xecution of a master services agreement with versaterm for fiscal year 2027 fivepoint judicial data exchange 18 request approval execution of an agreement with true natural gas for calendar year 2027 additional action items 19 request approval execution of a resolution to extend the moratorium regarding acceptance of new applications associated with data centers 20 request approval to waive fees at the landfill as requested by the daughters of the american revolution 21 request approval to temporarily close dyer spur during construction of transmission lines across the roadway by georgia power 
+2027 additional action items 19 request approval execution of a resolution to extend the moratorium regarding acceptance of new applications associated with data centers 20 request approval to waive fees at t

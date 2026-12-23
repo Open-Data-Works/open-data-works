@@ -3,7 +3,7 @@ sha256: 39d471eda47b3ee98ca4fadd002ea56fca116a5eeac13099eef22eb67a91f970
 bytes: 1661
 fetched_at: 2026-12-02T18:22:55Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-cxu id 26 0154 authorize mayor to execute task order 4 to utilities general agreement with allen hoshall for design of a proposed 500 lf 14 water main extension to be bored under the existing highway and a new sewer pump station and 6 500 lf of 12 forcemain to service the new aws data center for a lump sum fee in the amount of 214 396 24 action item passed board of mayor and aldermen 2026 02 06t00 00 00 2026 02 10t00 00 00 2026 02 10t00 00 00 1 email
+highway and a new sewer pump station and 6 500 lf of 12 forcemain to service the new aws data center for a lump sum fee in the amount of 214 396 24

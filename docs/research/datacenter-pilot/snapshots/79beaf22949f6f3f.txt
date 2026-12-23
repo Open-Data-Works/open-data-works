@@ -1,9 +1,0 @@
-source_file: https://boonenc.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2905,plainText=false)
-sha256: 79beaf22949f6f3f808c6035bc3ecc08159473ffe28b6e7e414c7e684dc28296
-bytes: 65814784
-fetched_at: 2026-12-02T18:28:23Z
-text_method: ocr
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
-
----
- as negative impacts to the viewshed if the redevelopment were approved john callahan of boone spoke in opposition to the proposed golf course redevelopment and raised concerns about building in a known floodplain and increased traffic melissa barth of boone asked about the status of the data center moratorium council passed earlier in the year and urged council to take action to prevent data centers from being built in boone page 7 of 124 david cheesman of boone spoke in opposition to the proposed golf course redevelopment and noted zoning concerns regarding dense housing in a neighborhood 

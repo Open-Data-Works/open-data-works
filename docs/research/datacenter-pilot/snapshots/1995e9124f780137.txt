@@ -3,7 +3,7 @@ sha256: 1995e9124f7801379514e425ed3df6c0405bdb23e85d5b0af8e15db0d68350f5
 bytes: 63000269
 fetched_at: 2026-12-02T18:22:52Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-h valderas street and south and west of the angleton recreation center the motion passed on a 5 0 vote john wright was absent regular agenda 7 discussion and possible action on a petition for removal from the angleton extraterritorial jurisdiction etj as submitted for dc white oak data center on 27 27 acres located at 898 east county road 341 east henderson road within the angleton extraterritorial jurisdiction etj brazoria county texas brazoria central appraisal district public improvement district no 558324 otis spriggs director of development services presented the agenda it
+moval from the angleton extraterritorial jurisdiction etj as submitted for dc white oak data center on 27 27 acres located at 898 east county road 341 east henderson road within the angleton extraterritorial

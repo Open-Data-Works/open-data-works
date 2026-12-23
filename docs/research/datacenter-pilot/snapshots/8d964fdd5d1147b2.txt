@@ -1,0 +1,10 @@
+source_file: https://casscomi.api.civicclerk.com/v1/Meetings/627
+sha256: 8d964fdd5d1147b24c67f7df4e7734c364a60347956d046c0f828009e60e4a35
+bytes: 201859
+fetched_at: 2026-12-03T12:16:08Z
+text_method: json
+source_snapshots id: 126147
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+resolution urging transparency and regulatory framework for data center development

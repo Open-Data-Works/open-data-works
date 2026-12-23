@@ -153,7 +153,7 @@ SELECT d.platform, CASE WHEN g.population>=250000 THEN '1: 250k+' WHEN g.populat
       "The SQL below counts items on meetings dated 2025-01-01 or later with no upper bound; none of the matching items were dated after 2026 on the read date. The 566 indexed governments are those with any agenda item loaded, not only 2026 agendas.",
       "Counts items, not decisions: the same ordinance appears at committee, first reading and second reading.",
       "An item on a moratorium is not a moratorium in force: an item can be a first reading, an extension, a related resolution or a proposal that failed. Of the 88, 40 had a moratorium item recorded as passed. Outcomes also lag: 5 of 15 Legistar items in the moratorium sample show 'Pass' on the platform but no outcome in our copy yet.",
-      "For governments that adopted or extended a moratorium, use the research pilot instead: 48 governments, read item by item (docs/research/datacenter-pilot). This finding is a keyword count over the live index, so it is broader (more items) and less exact than the pilot.",
+      "For governments that adopted or extended a moratorium, use the research pilot instead: 45 governments, read item by item (docs/research/datacenter-pilot). This finding is a keyword count over the live index, so it is broader (more items) and less exact than the pilot.",
     ],
     keyNumbers: [
       { label: "Governments indexed (2026)", value: "566" },

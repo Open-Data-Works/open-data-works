@@ -3,7 +3,7 @@ sha256: 850fd7eb6f763537c036a4fc22298ccdb605f8efc74ad7317878599503a943b6
 bytes: 33118484
 fetched_at: 2026-12-02T18:31:40Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
- section 551 071 consult with attorney on a matter in which the attorney s duty to the governmental body under the texas disciplinary rules of professional conduct conflicts with this chapter i water supply agreement with fermi america b section 551 072 discuss the purchase exchange lease sale or value of real property and public discussion of such would not be in the best interests of the city s bargaining position i property located in the
+water supply agreement with fermi america b section 551

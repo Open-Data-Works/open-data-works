@@ -3,7 +3,7 @@ sha256: b558b2189efc10c1401da805af6f66ca9a44511d24af202d45d64a37351cb8ef
 bytes: 1712
 fetched_at: 2026-12-02T18:28:09Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-e5ddc1a2 a1ae 48b1 866f ff133654b377 2026 12 01t20 14 44 74 aaaaaad4hzq 6166 moratorium an ordinance implementing a 90 day extension to the 180 day moratorium on the processing of data center land use applications and battery energy storage system land use applications by jackson county for the purpose of developing a long term policy and accompanying county code provisions related to such applications including the direction of regulatory standards an
+an ordinance implementing a 90 day extension to the 180 day moratorium on the processing of data center land use applications and battery energy storage system land use application

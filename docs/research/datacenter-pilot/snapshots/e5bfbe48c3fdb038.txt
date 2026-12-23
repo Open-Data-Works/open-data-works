@@ -3,7 +3,7 @@ sha256: e5bfbe48c3fdb038a93f5090af44fe3472a4bed2d0e269c97a72bc0bc3223f35
 bytes: 154733
 fetched_at: 2026-12-02T18:30:47Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-cational outreach sessions that will be hosted by victoria solomon uw extension green county the committee expressed its thanks to ms solomon and the uw extension for spearheading in a timely fashion the research and public engagement required as follows on the recent adoption of a data center moratorium the committee reviewed and discussed data center definition examples that were researched by county staff no decision was made regarding definitions at this time it also discussed an email they received from a citizen regarding data center tax incentives the issue will be placed on next mont
+shion the research and public engagement required as follows on the recent adoption of a data center moratorium the committee reviewed and discussed data center definition examples that were researched by coun

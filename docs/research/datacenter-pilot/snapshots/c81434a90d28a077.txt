@@ -3,7 +3,7 @@ sha256: c81434a90d28a07745aa68e396e5a45d649d50a156bc774f2168c3b8e6e2e3d5
 bytes: 1895
 fetched_at: 2026-12-02T18:24:20Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-9927cdb1 28b9 4f79 a8b1 6b88d7d755c8 2026 10 30t01 31 52 53 aaaaaalc n8 26 3339 ced adopt ordinance zoning text amendment 11 10 26 land use committee recommends that city council adopt an interim urgency ordinance establishing a 45 day moratorium on the establishment of new or expanded data centers during the pendency of the city s further study adopt a resolution memorializing the city community economic development director s interpretation of the city s zoning ordinance related to data centers waive further readings four fifths affirmativ
+tee recommends that city council adopt an interim urgency ordinance establishing a 45 day moratorium on the establishment of new or expanded data centers during the pendency of the city s further study adopt

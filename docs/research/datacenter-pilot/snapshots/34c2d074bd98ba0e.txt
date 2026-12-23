@@ -3,7 +3,7 @@ sha256: 34c2d074bd98ba0e9fc89c2d93c8e54233b3e9996eb654ede4841b99d481e50b
 bytes: 1548
 fetched_at: 2026-12-02T18:24:03Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-46dcaf87 478e 4e5b 8fec e9c1d5afe063 2026 11 13t22 42 32 573 aaaaaaeuuhs 27 0118 resolution 2027 020 imposing a one hundred eighty 180 day moratorium on all rezoning requests and all new data centers and renewable energy projects within zoned areas under the jurisdiction of baldwin county alabama consent agenda ready baldwin county commission regular 2026 10 06t00 00 00 2026 10 06t00 00 00 2026 10 06t00 00 00 administration 1
+resolution 2027 020 imposing a one hundred eighty 180 day moratorium on all rezoning requests and all new data centers and renewable energy projects within zoned areas under the

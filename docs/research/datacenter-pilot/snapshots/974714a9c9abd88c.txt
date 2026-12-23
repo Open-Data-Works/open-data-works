@@ -3,7 +3,7 @@ sha256: 974714a9c9abd88c0b0a63dad728cb6b3a5e6cfdd5efd29aaa504897a8eb0e3e
 bytes: 167079254
 fetched_at: 2026-12-02T18:27:12Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-e condominium development plan which are approved by the planning commission as provided by this section shall be incorporated in the master deed for the site condominium project yeas galbreath jones radke boehmer muladore nays none absent beatty motion carried h old business 1 data center ordinance director scheel reported that the commission requested his consultation with the city attorney regarding the planning commission s approach to data center regulations he conveyed scott howard city attorney s viewpoint that mr boal s theory which suggests excluding data centers from the city zo
+es radke boehmer muladore nays none absent beatty motion carried h old business 1 data center ordinance director scheel reported that the commission requested his consultation with the city attorney rega

@@ -3,7 +3,7 @@ sha256: e475f22cbf4e9e638fee4424c73891fce759a400ffc890f248e3525e9780d629
 bytes: 36422175
 fetched_at: 2026-12-02T18:28:12Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-y h approval of the consent agenda a motion to approve the consent agenda motion alderman spencer second alderman gross the motion carried unanimously 1 fy27 budget amendment 4 powell bill stormwater 2 minutes 10 15 2025 5 27 2026 6 4 2026 6 8 2026 i agenda 1 public hearing data center moratorium planning director maureen meehan mayor hatem declared the public hearing open director meehan presented the proposed 15 month moratorium on data centers and similar digital information land uses she explained that the moratorium would provide staff and the planning board adequate time to eval
+tormwater 2 minutes 10 15 2025 5 27 2026 6 4 2026 6 8 2026 i agenda 1 public hearing data center moratorium planning director maureen meehan mayor hatem declared the public hearing open director meehan pre

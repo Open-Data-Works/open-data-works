@@ -3,7 +3,7 @@ sha256: 29190751bc0103276a4a39324fb19af72730f733e0403ae3b7ca475b4ff2ddd1
 bytes: 20208673
 fetched_at: 2026-12-02T18:31:12Z
 text_method: ocr
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-e greater downtown at the southwest corner of the hess road parker area public art murals that will adorn the sides of road intersection the structure are planned for installation in late spring 2026 flexential data center 2 the town approved a permit for the flexential data center project to 1 begin construction this is the first data center development in parker and will feature 276 200 facility at the southwest corner of chambers road and compark boulevard stroh road widening project 3 q4 contained a hug
+flexential data center 2 the town approved a permit for the flexential data center project to begin construction

@@ -3,7 +3,7 @@ sha256: 5e8f1e2421570942702e2c5c88c3fc6197d83331e871eb337890c82369a3b677
 bytes: 1856
 fetched_at: 2026-12-02T18:24:24Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-4b701d74 ffd9 4143 be35 d91813821473 2026 10 21t15 07 52 857 aaaaaacifdm 26 0193 urgency ordinance extension consideration of extending ordinance no 2026 10 an interim urgency ordinance adopted as a temporary moratorium on the acceptance processing approval or issuance of permits and entitlements for new data center developments and communications equipment buildings within the city of visalia pursuant to california government code section 65858 for an additional ten 10 months and fifteen 15 days 4 5 s approval 
+n of extending ordinance no 2026 10 an interim urgency ordinance adopted as a temporary moratorium on the acceptance processing approval or issuance of permits and entitlements for new data center developm

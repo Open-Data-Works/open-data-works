@@ -1,9 +1,0 @@
-source_file: https://lumpkincoga.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=4504,plainText=false)
-sha256: 845399e12c5393140ecbfa9558a498b8f558c02962efda5105f78e725bd90080
-bytes: 10487917
-fetched_at: 2026-12-02T18:23:47Z
-text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
-
----
- and decommissioning additionally data centers should be evaluated for how they can impact the local water and power supply she advised against providing data centers with tax abatements and said the data centers should be paying the county instead in effingham county for example an openai data center provided the county with 80 million dollars ms james said there have been instances of data center developers getting officials to sign nondisclosure agreements but these were found to be unlawful because they go

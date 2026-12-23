@@ -3,7 +3,7 @@ sha256: e689afac1c3b05ba2064880b28b6206eb8aaf77843143070f4efde6b5df144df
 bytes: 249256
 fetched_at: 2026-12-02T18:26:44Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-unknown meeting happened after agenda deadline accept the report voted adopt the recommendation voted councillor varela offered the following report for the committee on ordinances licenses and legal affairs co posted with the committee of the whole to whom was referred the matter of data centers has considered said matter and would recommend adoption for second passage as amended an ordinance amending a zoning ordinance relative to data centers be it ordained by the city council of the city of salem as follows section i section 3 1 table of principal and accessory use regulations of the c
+egal affairs co posted with the committee of the whole to whom was referred the matter of data centers has considered said matter and would recommend adoption for second passage as amended an ordinance amending

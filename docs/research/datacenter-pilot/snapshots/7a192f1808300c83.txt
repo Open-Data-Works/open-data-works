@@ -3,7 +3,7 @@ sha256: 7a192f1808300c83dfaac5b7f4de0e8765c0b9f5f89b09b913826a54789c2ef5
 bytes: 5631172
 fetched_at: 2026-12-02T18:27:49Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-equirements fees page 24 of 153 what is the scope of this project page 25 of 153 page 26 of 153 questions page 27 of 153 agenda business items section meeting november 4 2026 date request for council consideration executive summary item description introduction to ordinance 935 data centers action requested discussion form of action direction to staff votes needed n a summary on april 14 2026 the city council approved ordinance 931 placing a statement moratorium on the establishment of data centers in the city of new brighton until the issue could be studied and proper zoning regulat
+ouncil consideration executive summary item description introduction to ordinance 935 data centers action requested discussion form of action direction to staff votes needed n a summary on april 14 2026

@@ -3,7 +3,7 @@ sha256: 3f40e952394289f927609b39c914cfd621cc9fa32ab10149f851a07f3737b919
 bytes: 299261
 fetched_at: 2026-12-02T18:30:40Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-ces and resolutions 26 0706 reconsideration of the ordinance from the plan commission amending municipal code title 23 zoning sections 23 03 05 table of land uses 23 03 14 industrial land uses and 23 06 06 off street parking and traffic circulation to define and create regulations for data centers in the zoning ordinance as amended 26 1014 resolution from the finance committee declaring official intent to reimburse expenditures from the safe drinking water revolving loan program for the bil sfy27 28 lead service line replacement program in years 2027 2028 9 suspend rule 6 b filing 23 1012 resolutio
+23 06 06 off street parking and traffic circulation to define and create regulations for data centers in the zoning ordinance as amended 26 1014 resolution from the finance committee declaring official intent t

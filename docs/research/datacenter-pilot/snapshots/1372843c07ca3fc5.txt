@@ -1,9 +1,0 @@
-source_file: https://southelmonteca.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=2794,plainText=false)
-sha256: 1372843c07ca3fc5cea19fe8499dda19d63a993d3ab5033942bedc88d5598cba
-bytes: 14590366
-fetched_at: 2026-12-02T18:24:23Z
-text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
-
----
-quested that staff be directed to address contract transparency and an independent review policy as a future agenda item 3 ami smith resident expressed thanks for general business items 10 d and 10 e being placed on the agenda wished the mayor happy birthday expressed support for the moratoriums on prohibiting land use applications for data centers and battery energy storage system facilities and requested for council to extend the ban past 45 days 4 jeffrey morris resident expressed support for council to approve general business items 10 d and 10 e due to toxic risks effects on neighborhood

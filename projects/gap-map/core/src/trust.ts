@@ -19,6 +19,7 @@ import {
   type DirectoryAnswer,
 } from "./directory-answers.js";
 import { WEBSITE_RESEARCH_FLOW } from "./website-research.js";
+import { outcomeSentence } from "./agenda-outcome.js";
 import {
   itemTextRule,
   publicTitleSql,
@@ -269,6 +270,8 @@ export interface ReceiptAgendaItem {
   matterType: string | null;
   action: string | null;
   outcome: string | null;
+  /** The outcome in words, read beside the action even where the action itself may not show. */
+  outcomeText: string | null;
   outcomeRaw: string | null;
   supersededAt: string | null;
   firstSeenAt: string;
@@ -319,6 +322,7 @@ function itemOf(r: Row): ReceiptAgendaItem {
     matterType: str(r["i_matter_type"]),
     action: shown(r["i_action"]),
     outcome: str(r["i_outcome"]),
+    outcomeText: outcomeSentence(str(r["i_outcome"]), str(r["i_action"])),
     outcomeRaw: shown(r["i_outcome_raw"]),
     supersededAt: str(r["i_superseded_at"]),
     firstSeenAt: text(r["i_first_seen"]),

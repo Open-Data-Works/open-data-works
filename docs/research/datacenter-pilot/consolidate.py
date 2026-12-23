@@ -216,10 +216,10 @@ def main(dirs):
         nt = norm(redact(text))
         if check == "keyword":
             span = keyword(redact(text)) or span
-            excerpt = nt[span[0]: span[1]]
+            excerpt = norm(r["quote"])
         else:
             span = find(r["quote"], redact(text)) or fields(r["quote"], redact(text)) or fuzzy(r["quote"], redact(text)) or span
-            excerpt = nt[max(0, span[0] - 200): span[1] + 200]
+            excerpt = nt[span[0]: span[1]]  # never the text around it: it can name speakers
         if sid not in snaps:
             snaps[sid] = dict(
                 snapshot_id=sid, source_file=fr["url"], sha256=sha, bytes=len(raw),
@@ -249,7 +249,7 @@ def main(dirs):
             w.writerow(s)
             with open(os.path.join(HERE, "snapshots", s["snapshot_id"] + ".txt"), "w", encoding="utf-8") as tf:
                 tf.write(f"source_file: {s['source_file']}\nsha256: {s['sha256']}\nbytes: {s['bytes']}\nfetched_at: {s['fetched_at']}\n"
-                         f"text_method: {s['text_method']}\n(normalized text: lower case, punctuation removed; emails and phone numbers redacted)\n")
+                         f"text_method: {s['text_method']}\n(normalized text: lower case, punctuation removed; the quoted passage only)\n")
                 for e in dict.fromkeys(s["excerpts"]):
                     tf.write("\n---\n" + e + "\n")
     print(f"rows in: {len(rows)}  verified: {len(out)}  snapshots: {len(snaps)}  misses: {len(misses)}")

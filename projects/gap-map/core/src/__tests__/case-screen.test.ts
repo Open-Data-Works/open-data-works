@@ -164,6 +164,8 @@ describe("a case docket's own meeting name", () => {
     ["Dangerous Building Hearing for Quillon Frayne", "Dangerous Building Hearing"],
     ["Zoning Board of Appeals - Quillon Frayne, 12 Elm Street", "Zoning Board of Appeals"],
     ["Elmville Zoning Board", "Elmville Zoning Board"],
+    ["Zoning Board of Appeals Quillon Frayne Variance", "Zoning Board of Appeals"],
+    ["Board of Adjustment Hearing Quillon Frayne", "Board of Adjustment Hearing"],
     ["Zebulon County Board of Equalization", "Zebulon County Board of Equalization"],
     ["Elmville Code Enforcement Board", "Elmville Code Enforcement Board"],
     ["Code Enforcement Board - May 3, 2026", "Code Enforcement Board - May 3, 2026"],

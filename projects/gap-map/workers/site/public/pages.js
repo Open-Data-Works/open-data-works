@@ -184,3 +184,20 @@ if (page === "data") {
   void bulk();
   void concept();
 }
+
+// "Report a problem" on a topic page: a link to Contact without JavaScript, the Report sheet with
+// it. The page's address goes in the link field, so we know which topic or item is meant.
+async function reportLinks() {
+  const links = [...document.querySelectorAll("a[data-report-url]")];
+  if (!links.length) return;
+  const { reportButton } = await import("./report.js");
+  for (const a of links)
+    a.replaceWith(
+      reportButton(a.textContent, {
+        governmentId: null,
+        section: "site",
+        url: a.dataset.reportUrl,
+      }),
+    );
+}
+void reportLinks();

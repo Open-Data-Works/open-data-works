@@ -1,0 +1,842 @@
+[
+  {
+    "agenda_item_id": 76595,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 576314,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 624338,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 901523,
+    "group": "passed_subsidiary",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 697171,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 554716,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 1064305,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 531490,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 839717,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 87901,
+    "group": "status_only",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 864853,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 832064,
+    "group": "passed_contradicts",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 229723,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 762305,
+    "group": "passed_subsidiary",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 13857,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 862575,
+    "group": "failed_against",
+    "reader_a": "put_off",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 537514,
+    "group": "failed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 791043,
+    "group": "passed_against",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 528036,
+    "group": "failed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 582808,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 92545,
+    "group": "passed_contradicts",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 847469,
+    "group": "passed_subsidiary",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 159778,
+    "group": "failed_against",
+    "reader_a": "unclear",
+    "reader_b": "unclear"
+  },
+  {
+    "agenda_item_id": 520368,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 789163,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 530209,
+    "group": "passed_contradicts",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 623792,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 531383,
+    "group": "passed_contradicts",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 641331,
+    "group": "passed_against",
+    "reader_a": "unclear",
+    "reader_b": "unclear"
+  },
+  {
+    "agenda_item_id": 871077,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 841007,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 71025,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 92796,
+    "group": "failed_other_motion",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 745350,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 581147,
+    "group": "failed_against",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 530274,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 589622,
+    "group": "failed_other_motion",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 648413,
+    "group": "failed_other_motion",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 914475,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 511658,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 570225,
+    "group": "failed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 1058630,
+    "group": "passed_subsidiary",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 846521,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 498992,
+    "group": "status_only",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 647361,
+    "group": "passed_subsidiary",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 732715,
+    "group": "failed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 92775,
+    "group": "passed_contradicts",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 888125,
+    "group": "plain_passed",
+    "reader_a": "unclear",
+    "reader_b": "unclear"
+  },
+  {
+    "agenda_item_id": 153068,
+    "group": "status_only",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 157834,
+    "group": "passed_subsidiary",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 635710,
+    "group": "passed_against",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 835768,
+    "group": "passed_subsidiary",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 154700,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 649054,
+    "group": "failed_other_motion",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 648386,
+    "group": "failed_other_motion",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 1113853,
+    "group": "status_only",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 564067,
+    "group": "status_only",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 520649,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 845151,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 835034,
+    "group": "status_only",
+    "reader_a": "unclear",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 522104,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 499594,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 609840,
+    "group": "passed_contradicts",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 519265,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 588680,
+    "group": "failed_other_motion",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 537621,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 853173,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 793991,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 722326,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 897092,
+    "group": "passed_contradicts",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 524699,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 561094,
+    "group": "failed_against",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 520075,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 776527,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 521604,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 534956,
+    "group": "passed_against",
+    "reader_a": "unclear",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 574717,
+    "group": "failed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 793315,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 144792,
+    "group": "failed_other_motion",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 840459,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 903812,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 1064304,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 561838,
+    "group": "failed_against",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 458490,
+    "group": "passed_subsidiary",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 724526,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 697167,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 841744,
+    "group": "passed_subsidiary",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 457554,
+    "group": "passed_subsidiary",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 537022,
+    "group": "status_only",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 903267,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 457979,
+    "group": "passed_subsidiary",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 589616,
+    "group": "passed_contradicts",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 526843,
+    "group": "failed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 677476,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 76033,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 579010,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 792830,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 656899,
+    "group": "failed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 158408,
+    "group": "status_only",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 522126,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 499681,
+    "group": "failed_other_motion",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 538535,
+    "group": "failed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 538374,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 520384,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 83332,
+    "group": "status_only",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 1061446,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 75668,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 535174,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 620830,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 648347,
+    "group": "failed_other_motion",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 797208,
+    "group": "failed_other_motion",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 75648,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 902463,
+    "group": "failed_other_motion",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 657344,
+    "group": "passed_contradicts",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 153128,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 1116691,
+    "group": "failed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 525295,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 693681,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 521314,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 97032,
+    "group": "status_only",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 521071,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 127394,
+    "group": "status_only",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 846125,
+    "group": "status_only",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 521311,
+    "group": "passed_put_off",
+    "reader_a": "put_off",
+    "reader_b": "put_off"
+  },
+  {
+    "agenda_item_id": 644593,
+    "group": "passed_subsidiary",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 583330,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 520375,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 632896,
+    "group": "failed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 460567,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 649305,
+    "group": "failed_other_motion",
+    "reader_a": "procedure_only",
+    "reader_b": "procedure_only"
+  },
+  {
+    "agenda_item_id": 226417,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 884573,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 460323,
+    "group": "failed_against",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 499089,
+    "group": "passed_contradicts",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 538642,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 520366,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 499826,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 575416,
+    "group": "passed_against",
+    "reader_a": "turned_down",
+    "reader_b": "turned_down"
+  },
+  {
+    "agenda_item_id": 158914,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  },
+  {
+    "agenda_item_id": 883943,
+    "group": "plain_passed",
+    "reader_a": "approved",
+    "reader_b": "approved"
+  }
+]

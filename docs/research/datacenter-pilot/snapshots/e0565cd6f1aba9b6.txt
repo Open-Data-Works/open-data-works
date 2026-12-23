@@ -7,8 +7,4 @@ source_snapshots id: 134112
 (normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-special city council meeting closed session
-...
-litigation strategy related to a pending litigation matter
-...
-archer datacenters environmental assessment worksheet eaw
+special city council meeting closed session ... litigation strategy related to a pending litigation matter ... archer datacenters environmental assessment worksheet eaw

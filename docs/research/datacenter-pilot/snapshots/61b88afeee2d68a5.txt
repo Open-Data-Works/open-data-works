@@ -3,7 +3,7 @@ sha256: 61b88afeee2d68a55176a37d1c68291c422d3bbd6a1b970c0f08cedb80d50e56
 bytes: 1450
 fetched_at: 2026-12-02T18:26:41Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-3d77a612 e8fd 4cdb a420 645ee6c955c8 2026 04 30t13 03 07 46 aaaaaactghc 2026 0867 order for a hearing to discuss a moratorium for artificial intelligence ai data centers in boston council hearing order referred committee on planning development and transportation 2026 04 27t00 00 00 2026 04 29t00 00 00 1 email
+order for a hearing to discuss a moratorium for artificial intelligence ai data centers in boston
