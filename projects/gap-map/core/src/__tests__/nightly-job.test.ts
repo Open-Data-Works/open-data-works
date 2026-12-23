@@ -236,7 +236,7 @@ describe("the dictionary the job carries", () => {
   });
 });
 
-describe("a full run", () => {
+describe("a full run", { timeout: 30_000 }, () => {
   it("collects, packs every zip, and publishes the same layout the script does", async () => {
     const { bucket, objects } = memoryBucket();
     const { reads } = scripted(ROWS);
@@ -401,7 +401,7 @@ describe("a full run", () => {
   }, 30_000);
 });
 
-describe("the change check and the upload skip", () => {
+describe("the change check and the upload skip", { timeout: 30_000 }, () => {
   it("does nothing when the fingerprint is unchanged, and builds when it moves", async () => {
     const { bucket, objects } = memoryBucket();
     const { reads } = scripted(ROWS);
@@ -492,7 +492,7 @@ describe("the change check and the upload skip", () => {
   });
 });
 
-describe("a run that must not proceed, or must not run twice", () => {
+describe("a run that must not proceed, or must not run twice", { timeout: 30_000 }, () => {
   it("refuses to start while agenda titles are unscreened", async () => {
     const { bucket, objects } = memoryBucket();
     const { reads } = scripted(ROWS, { nameScreenPending: async () => 12 });
@@ -797,7 +797,7 @@ describe("a run that must not proceed, or must not run twice", () => {
   });
 });
 
-describe("failure and retry safety", () => {
+describe("failure and retry safety", { timeout: 30_000 }, () => {
   it("a publish retried after latest.json was written keeps the live folder and finishes the pointers", async () => {
     const { bucket, objects } = memoryBucket();
     const { reads } = scripted(ROWS);

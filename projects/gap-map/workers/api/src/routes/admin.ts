@@ -11,6 +11,7 @@ import {
   SnapshotMismatchError,
   verifyWebsiteCandidates,
   MAX_VERIFY_BATCH,
+  repairConfirmedDates,
   requeueCandidates,
   rejectCandidates,
   liftAuditRejections,
@@ -23,6 +24,11 @@ import {
   liftTakedown,
   listTakedowns,
   takedownName,
+  addRecordTakedown,
+  liftRecordTakedown,
+  listRecordTakedowns,
+  parseTakedownRecord,
+  permitInFile,
   EXTERNAL_WEEKLY_SCOPE,
   externalQueue,
   MAX_EXTERNAL_PAGES,
@@ -85,6 +91,7 @@ import {
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
 import type { Env } from "../index.js";
+import { storedPlants } from "../bundled-files.js";
 import { adminAuth } from "../middleware/admin-auth.js";
 import agendaItemsRoute from "./agenda-items.js";
 import { adminReportsRoute } from "./reports.js";
@@ -297,6 +304,17 @@ admin.post("/websites/verify", async (c) => {
   });
   log.info("website verify (admin)", { ...summary, count: summary.checked });
   return c.json(summary);
+});
+
+// POST /admin/websites/repair-dates {apply?} — current websites dated by a check that confirmed
+// nothing get the date of the last check that did, from the log. A dry run unless `apply` is true;
+// both return the rows with their old dates.
+admin.post("/websites/repair-dates", async (c) => {
+  const { apply = false } = await readJson(c.req.raw);
+  if (typeof apply !== "boolean") return c.json({ error: "apply must be true or false" }, 400);
+  const rows = await repairConfirmedDates(c.env.GAPMAP_DB, apply);
+  log.info("website dates repaired (admin)", { apply, count: rows.length });
+  return c.json({ applied: apply, count: rows.length, rows });
 });
 
 // POST /admin/websites/requeue {candidate_ids, reason} — send accepted candidates back to be
@@ -633,14 +651,22 @@ admin.get("/export-v1/count", async (c) => {
 //   POST /admin/takedowns {meeting_id, lift: true}        show the meeting as published again
 //   Own-website rows: extraction_id or government_id in place of item_id or meeting_id; the words
 //   go from all rows of that government's website.
+// A name in a built file (the sewage plants card): list the record, not the name.
+//   POST /admin/takedowns {kind: "permit", key: "WI0000001"}   mask that permit's plant and holder
+//   POST /admin/takedowns {kind, key, lift: true}              show it as published again
 // Answers and logs carry ids and counts, never a word.
-admin.get("/takedowns", async (c) => c.json({ takedowns: await listTakedowns(c.env.GAPMAP_DB) }));
+admin.get("/takedowns", async (c) =>
+  c.json({
+    takedowns: await listTakedowns(c.env.GAPMAP_DB),
+    records: await listRecordTakedowns(c.env.GAPMAP_DB),
+  }),
+);
 
 admin.post("/takedowns", async (c) => {
   const b: unknown = await c.req.json().catch(() => null);
   if (typeof b !== "object" || b === null || Array.isArray(b))
     return c.json({ error: "send a JSON object" }, 400);
-  const { words, lift, ...ids } = b as Record<string, unknown>;
+  const { words, lift, kind, key, ...ids } = b as Record<string, unknown>;
   const target = {
     meetingId: ids["meeting_id"],
     itemId: ids["item_id"],
@@ -650,6 +676,24 @@ admin.post("/takedowns", async (c) => {
   if (lift !== undefined && (lift !== true || words !== undefined))
     return c.json({ error: "send words, or lift: true, not both" }, 400);
   try {
+    if (kind !== undefined || key !== undefined) {
+      if ([...Object.values(target), words].some((x) => x !== undefined))
+        return c.json({ error: "send kind and key alone, or a meeting with words" }, 400);
+      const record = parseTakedownRecord(kind, key);
+      if (lift) {
+        const out = await liftRecordTakedown(c.env.GAPMAP_DB, record.kind, record.key);
+        log.info("takedown list changed", { ...record, lifted: true });
+        return c.json(out);
+      }
+      // With no file to look in the request is still kept: the file may come back later.
+      const file = await storedPlants(c.env);
+      const inFile = file ? permitInFile(file, record.key) : null;
+      if (inFile && !inFile.found)
+        return c.json({ error: `no ${record.kind} ${record.key} in the file` }, 400);
+      const out = await addRecordTakedown(c.env.GAPMAP_DB, record.kind, record.key);
+      log.info("takedown list changed", { ...record, lifted: false });
+      return c.json({ ...out, other_permits: inFile?.other_permits ?? null });
+    }
     const out = lift
       ? await liftTakedown(c.env.GAPMAP_DB, target)
       : await addTakedown(c.env.GAPMAP_DB, { ...target, words });

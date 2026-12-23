@@ -85,6 +85,8 @@ async function draw() {
   const raw = (option(args, "files", "") || "").split(",").filter(Boolean);
   const absent = raw.filter((f) => !existsSync(f));
   if (absent.length) fail(`--files: ${absent.join(", ")} not found`);
+  // Without them the README lists the cards' source links, and a link can name the record we matched.
+  if (args.includes("--local") && !raw.length) fail("--local needs --files RAW1,RAW2");
   const names = raw.map((f) => basename(f));
   const taken = names.filter((n, i) => READER_FILES.includes(n) || names.indexOf(n) !== i);
   if (taken.length) fail(`--files: two files would be called ${taken.join(", ")}`);

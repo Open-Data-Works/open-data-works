@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { sha256Hex } from "../sources.js";
-import { type FileCache, readStoredFile, storedFileReader } from "../stored-files.js";
+import {
+  type FileCache,
+  readStoredFile,
+  storedFileReader,
+  storedFileState,
+} from "../stored-files.js";
 
 const bytes = (s: string) => new TextEncoder().encode(s).buffer as ArrayBuffer;
 const pinOf = async (s: string) => ({
@@ -98,5 +103,21 @@ describe("storedFileReader", () => {
     expect(await first).toBeUndefined();
     expect(failed).toEqual(["timeout"]);
     expect(await read(stuck)).toEqual({ a: 1 });
+  });
+});
+
+describe("storedFileState", () => {
+  it("compares size and the sha256 kept at storing, without reading the file", async () => {
+    const pin = await pinOf(FILE);
+    const state = (head: unknown) =>
+      storedFileState({ head: () => head } as unknown as R2Bucket, pin);
+    const customMetadata = { sha256: pin.sha256 };
+    expect(await state(Promise.resolve({ size: pin.bytes, customMetadata }))).toBe("ok");
+    expect(await state(Promise.resolve(null))).toBe("missing");
+    expect(await state(Promise.resolve({ size: 1, customMetadata }))).toBe("different");
+    expect(await state(Promise.resolve({ size: pin.bytes }))).toBe("different");
+    expect(await state(Promise.reject(new Error("R2 down")))).toBe("unreadable");
+    const stuck = { head: () => new Promise(() => undefined) } as unknown as R2Bucket;
+    expect(await storedFileState(stuck, pin, 20)).toBe("unreadable");
   });
 });

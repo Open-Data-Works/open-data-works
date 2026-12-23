@@ -382,6 +382,8 @@ export interface DailyReport {
   nightly: { status: string; note: string | null; at: string } | null;
   /** Names removed on request that may show again (takedowns.ts): ids and counts, never a name. */
   takedowns: TakedownCheck[];
+  /** Pinned files the api cannot show from R2 (stored-files.ts), by name: "wastewater: missing". */
+  storedFiles: string[];
 }
 
 /** The flow name the nightly file job records its result under in flow_runs. */
@@ -410,6 +412,7 @@ export async function buildDailyReport(
   db: D1Database,
   day: string,
   now: Date = new Date(),
+  storedFiles: readonly string[] = [],
 ): Promise<DailyReport> {
   const top = (type: string, extra: string, label: string) =>
     counted(
@@ -503,13 +506,14 @@ export async function buildDailyReport(
       ? { status: nightlyRow.status, note: nightlyRow.note, at: nightlyRow.ran_at }
       : null,
     takedowns: await takedownsToCheck(db),
+    storedFiles: [...storedFiles],
   };
 }
 
 /** A day with no events sends no email (the nightly result alone is not activity), unless a removed
- * name needs a look. */
-export function isQuietDay(r: Pick<DailyReport, "events" | "takedowns">): boolean {
-  return r.events === 0 && r.takedowns.length === 0;
+ * name or a stored file needs a look. */
+export function isQuietDay(r: Pick<DailyReport, "events" | "takedowns" | "storedFiles">): boolean {
+  return r.events === 0 && r.takedowns.length === 0 && r.storedFiles.length === 0;
 }
 
 const list = (title: string, items: Counted[]): string[] =>
@@ -561,6 +565,13 @@ export function renderReport(r: DailyReport): string {
           "",
         ]
       : []),
+    ...(r.storedFiles.length
+      ? [
+          "Stored files to look at; a missing or different one hides its card (ops-admin skill):",
+          ...r.storedFiles.map((f) => `  ${f}`),
+          "",
+        ]
+      : []),
     "Raw events are kept 90 days. Query them with the ops queries 50-52 (ops-admin skill).",
   ].join("\n");
 }
@@ -600,6 +611,7 @@ export async function runDailyReport(
   db: D1Database,
   send: ((subject: string, text: string) => Promise<void>) | null,
   at: Date,
+  storedFiles: readonly string[] = [],
 ): Promise<ReportOutcome> {
   const day = utcDay(new Date(at.getTime() - 86_400_000));
   const placeholders = SETTLED.map(() => "?").join(", ");
@@ -624,7 +636,7 @@ export async function runDailyReport(
       .run();
   };
 
-  const report = await buildDailyReport(db, day, at);
+  const report = await buildDailyReport(db, day, at, storedFiles);
   const { takedowns } = report;
   if (isQuietDay(report)) {
     await record("quiet", "no events", { events: 0 });

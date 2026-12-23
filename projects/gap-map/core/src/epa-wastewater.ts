@@ -17,6 +17,7 @@
  * holder's name as published.
  * @module
  */
+import { TAKEDOWN_MASK } from "./takedowns.js";
 import {
   type GovernmentIndex,
   type MatchGovernment,
@@ -828,3 +829,40 @@ export const wastewaterFacts = (
   plants: (own(bundle.governments, id) ?? []).map(facts),
   others: (own(bundle.others, id) ?? []).map(facts),
 });
+
+/** The file with the plant's and holder's names of these permits replaced. All else stays. */
+export function maskPermits(
+  bundle: WastewaterBundle,
+  permits: ReadonlySet<string>,
+): WastewaterBundle {
+  if (permits.size === 0) return bundle;
+  // An empty holder reads as "the same as the plant's name".
+  const mask = <R extends PermitRecord | PlantRecord>(r: R): R =>
+    permits.has(r[0]) ? ([r[0], TAKEDOWN_MASK, "", ...r.slice(3)] as unknown as R) : r;
+  const all = <R extends PermitRecord | PlantRecord>(m: Readonly<Record<string, readonly R[]>>) =>
+    Object.fromEntries(
+      Object.entries(m).map(([id, rows]) => [
+        id,
+        rows.some((r) => permits.has(r[0])) ? rows.map(mask) : rows,
+      ]),
+    );
+  return { ...bundle, governments: all(bundle.governments), others: all(bundle.others) };
+}
+
+/**
+ * Whether the file has the permit, and the other permits its holder's name is on: each needs its
+ * own request. A permit without a holder's name is held under the plant's.
+ */
+export function permitInFile(
+  bundle: WastewaterBundle,
+  permit: string,
+): { found: boolean; other_permits: string[] } {
+  const rows = [bundle.governments, bundle.others].flatMap((m) =>
+    Object.values(m as Record<string, readonly PermitRecord[]>).flat(),
+  );
+  const holder = (r: PermitRecord) => (r[2] || r[1]).toUpperCase();
+  const asked = rows.find((r) => r[0] === permit);
+  if (!asked) return { found: false, other_permits: [] };
+  const same = rows.filter((r) => r[0] !== permit && holder(r) === holder(asked));
+  return { found: true, other_permits: same.map((r) => r[0]) };
+}

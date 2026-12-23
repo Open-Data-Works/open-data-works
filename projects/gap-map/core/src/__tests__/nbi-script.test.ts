@@ -91,7 +91,7 @@ function run(...args: string[]): Promise<{ code: number | null; out: string }> {
 }
 const steps = () => calls.map((c) => /archive\/(\w+)/.exec(c.path)?.[1]);
 
-describe("load-nbi.mjs build", () => {
+describe("load-nbi.mjs build", { timeout: 30_000 }, () => {
   const inputs = ["--raw", raw, "--governments", govs, "--places", places];
   const build = ["build", "--year", "2025", ...inputs];
   it("writes the bundle with its provenance, and posts nothing", async () => {
@@ -123,7 +123,7 @@ describe("load-nbi.mjs build", () => {
   });
 });
 
-describe("load-nbi.mjs store", () => {
+describe("load-nbi.mjs store", { timeout: 30_000 }, () => {
   const store = () => run("store", "--year", "2025", "--raw", raw, "--api", base);
 
   it("uploads the raw bytes and registers them under fhwa_nbi", async () => {

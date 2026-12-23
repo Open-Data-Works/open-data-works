@@ -16,6 +16,34 @@ export interface StoredFilePin {
   bytes: number;
 }
 
+/** What the api's health check says about a pinned file. `unreadable`: R2 did not answer in time. */
+export type StoredFileState = "ok" | "missing" | "different" | "unreadable";
+
+/**
+ * Whether R2 holds the pinned file, without reading it: its size, and the sha256 the archive
+ * checked when it stored it (research-archive.ts keeps it on the object).
+ */
+export async function storedFileState(
+  bucket: Pick<R2Bucket, "head">,
+  pin: StoredFilePin,
+  timeoutMs = 3_000,
+): Promise<StoredFileState> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("timeout")), timeoutMs);
+    });
+    const obj = await Promise.race([bucket.head(pin.r2_key), late]);
+    if (!obj) return "missing";
+    const same = obj.size === pin.bytes && obj.customMetadata?.["sha256"] === pin.sha256;
+    return same ? "ok" : "different";
+  } catch {
+    return "unreadable";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** The slice of the Cache API used: a hit saves reading R2 again in the same data centre. */
 export interface FileCache {
   match(url: string): Promise<Response | undefined>;

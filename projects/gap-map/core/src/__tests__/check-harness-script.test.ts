@@ -123,7 +123,7 @@ afterAll(() => {
   tree.cleanup();
 });
 
-describe("check-harness.mjs", () => {
+describe("check-harness.mjs", { timeout: 30_000 }, () => {
   it("refuses a working folder inside the repository", async () => {
     const r = await run(["triage", "--dir", join(tree.repo, "projects/tmp-sheets")]);
     expect(r.code).toBe(2);

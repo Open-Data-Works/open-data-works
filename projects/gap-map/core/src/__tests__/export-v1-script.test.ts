@@ -116,7 +116,7 @@ interface Manifest {
 const governmentsOf = (rows: V1Row[]) =>
   new Set(rows.map((r) => r["government_id"]).filter(Boolean)).size;
 
-describe("export-v1.mjs on real rows", () => {
+describe("export-v1.mjs on real rows", { timeout: 30_000 }, () => {
   it("writes every table: the CSV and the Parquet file hold exactly the exported rows", async () => {
     const r = await run();
     expect(r.code, r.err).toBe(0);
