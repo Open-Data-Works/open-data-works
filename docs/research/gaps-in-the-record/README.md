@@ -13,18 +13,23 @@ Four signals were checked blind against the official sites. The bar is 95% on at
 | ---------------------------------------------------- | ------------- | ------------ | ------ |
 | Agenda title says "sole source" or "single source"   | 44 of 45, 98% | 88% to 100%  | yes    |
 | Contract of $1 million or more on the consent agenda | 57 of 62, 92% | 82% to 97%   | **no** |
-| No budget or ordinances page found on the website    | 23 of 40, 57% | 42% to 71%   | **no** |
+| No budget or ordinances page found on the website    | 30 of 40, 75% | 60% to 86%   | **no** |
 | Meeting with an agenda and no minutes on the portal  | 19 of 37, 51% | 36% to 67%   | **no** |
 
 The main risk named in the brief was our own blind spots, and that is what the checks found: when we
-say "nothing here", we are wrong about half the time.
+say "nothing here", we are wrong a quarter to half of the time.
 
 - **Minutes.** 46 meetings drawn; 9 could not be checked, mostly because the likely packet was larger
   than our 20 MB limit. Of the other 37, the minutes were in a later meeting's packet for 17 and on
   another page for 1. So the judged number is under 40; if all 9 had held it would still be 28 of 46
   (61%). 12 places with no minutes at all: 8 of 11 judged held. All 12 controls were found.
 - **No page found.** 43 drawn, 3 could not be checked. Budget held for 18 of 22, ordinances for 5
-  of 18. The wrong "none" records are in [`checks.json`](checks.json) (`pages`, verdict `found`).
+  of 18. **This check was too lenient, in our disfavour:** the readers counted any one ordinance as a
+  page of ordinances, but the directory's standard leaves out one-topic rules (flood, septic, game
+  rooms). The table uses the stricter judgement. Judged again by that standard, 8 of the 17 "found" pages stand after we opened them
+  ([`wrong-none-records.json`](wrong-none-records.json), in the form `essentials-research.mjs record`
+  takes; not recorded yet), 7 do not count, and 2 were not opened because the host refuses us. So 30
+  to 32 of 40 held (75% to 80%): still under the bar.
 - **Consent.** The misses: one item our copy files under the consent calendar and the live agenda does
   not, two project totals, one place that could not be told, one set of job-order contracts.
 - **Sole source.** The one miss is a report about waivers. For Legistar places the official record is
@@ -37,7 +42,7 @@ say "nothing here", we are wrong about half the time.
 | Sole source in the title             | Title of a published item from 2026 (the item file starts 2026-01-01) says sole or single source; one row per matter                                                                                                        | 559 governments with 50+ items read; 110 have one or more (713 matters)                                | One maker, a patent, a warranty, a grant rule; allowed by law    | More hits can mean clearer titles; none does not mean none                                         | shown                                |
 | Meetings with no minutes             | Regular meeting of the main board, 90 to 365 days ago, agenda names the date, not cancelled, no minutes link that day, a later meeting has minutes, 80%+ of the main board's meetings do (all names of it counted together) | AgendaCenter and CivicClerk: 1,945 governments with 8+ regular meetings; 361 candidate meetings in 253 | In a later packet, another page, joint meeting, not approved yet | Half are published somewhere we did not read                                                       | failed                               |
 | Large contracts on consent           | Consent section, contract words, one amount of $1M+ that is the item's own cost                                                                                                                                             | 364 items in 54 governments                                                                            | Routine renewals; the budget was debated before                  | Section can be wrong in our copy; amounts can be project totals                                    | failed                               |
-| No budget or ordinances page         | Directory status "none confirmed" or "not found"                                                                                                                                                                            | Every government with a found website                                                                  | On a code publisher, the county's site or inside minutes         | Wrong 4 times in 10                                                                                | failed                               |
+| No budget or ordinances page         | Directory status "none confirmed" or "not found"                                                                                                                                                                            | Every government with a found website                                                                  | On a code publisher, the county's site or inside minutes         | Wrong 2 to 4 times in 10                                                                           | failed                               |
 | No minutes on the portal at all      | Main board, 8+ regular meetings, none with minutes                                                                                                                                                                          | 139 governments                                                                                        | Kept on another page                                             | 3 of 11 were published elsewhere                                                                   | too few checked; not promising       |
 | Agenda posted less than a day before | Posting time minus meeting time                                                                                                                                                                                             | We don't store posting times. Portals show the **last** posting                                        | Agenda corrected and posted again                                | Of 262 agendas sampled, 45 looked under a day and 27 of those were stamped after the meeting began | not possible yet                     |
 | Removed after it was held            | Row gone from the portal after its date                                                                                                                                                                                     | 252 removals; AgendaCenter is never swept; 35 had an agenda or minutes                                 | Duplicates, tests, a wrong date fixed                            | Can't tell which were held                                                                         | not possible yet                     |
@@ -68,7 +73,8 @@ governments of one size on one portal. The minutes figures in it are our own lin
 
 ecode360.com, codelibrary.amlegal.com and library.municode.com (403); tx-washingtoncounty and
 mo-johnsoncounty on civicplus.com (robots.txt); delandfl.iqm2.com (crawl delay). Legistar was not
-asked after the 2026-12-23 stop; 209 requests had been made that morning before the stop was read.
+asked after the 2026-12-23 stop; 209 requests had been made that morning before the stop was read. The fetcher also
+asked its robots.txt once per run (10 to 16 times, estimated); its status was not logged.
 Two readers kept asking after a first refusal before the stop-at-first-refusal rule reached them:
 one refetched a page after a 429 and asked one host for four more pages after a 403; the other kept
 asking four hosts after 403s.
