@@ -19,6 +19,12 @@ import {
 } from "./census-employment.js";
 import { CENSUS_FINANCE_CAUTION, fiscalYearEnded, listedFinanceDollars } from "./census-finance.js";
 import { EPA_WATER_AS_OF, LEAD_ACTION_LEVEL_MG_L, windowStart } from "./epa-water.js";
+import {
+  WASTEWATER_LABEL,
+  type PlantFacts,
+  fiscalQuarterEnd,
+  wastewaterFacts,
+} from "./epa-wastewater.js";
 import { GRANTS_LABEL, GRANTS_PAGE_URL, grantFacts } from "./federal-grants.js";
 import { NBI_LABEL, NBI_PAGE_URL, bridgeFacts, type BridgeFacts } from "./nbi.js";
 import { OPIOID_SETTLEMENTS, OPIOID_SOURCES, isOpioidSource } from "./opioid-payments.js";
@@ -104,6 +110,8 @@ export interface NumberDataset {
   /** The results of those queries, in the same order. */
   read(results: readonly unknown[], place: NumberPlace, files: BundledFiles): Read;
   source_caution?: { source: string; statements: readonly string[] };
+  /** The stored file it reads (stored-files.ts). Without the file it leaves no trace on the page. */
+  storedFile?: keyof BundledFiles;
 }
 
 // ── Words ─────────────────────────────────────────────────────────────────────────────────────
@@ -925,6 +933,153 @@ const water: NumberDataset = {
   },
 };
 
+// ── Sewage plants (EPA, a file shipped with the api) ─────────────────────────────────────────────
+
+/** What the section says without a match. It never says "no sewage plant". */
+export const NO_SEWAGE_PLANTS =
+  "Not matched. We found no active sewage plant permit in this government's name. That does not mean it has no sewer service: a district, a private company or a neighboring government may run the plant, or homes may have septic tanks.";
+
+/** How many of the other permits in a county the card names. The section lists them all. */
+const OTHERS_SHOWN = 5;
+
+const sewage: NumberDataset = {
+  id: "sewage",
+  section: "sewage_plants",
+  label: "Sewage plants",
+  storedFile: "wastewater",
+  statements: () => [],
+  read(_results, place, files) {
+    const file = files.wastewater;
+    const empty = (date: string | null, why: string): Read => ({
+      section: section("sewage_plants", "Sewage plants", WASTEWATER_LABEL, date, [], why),
+      card: null,
+    });
+    if (!file) return empty(null, "We could not read our sewage plant file.");
+    const date = day(file.fetched_at);
+    const { plants, others } = wastewaterFacts(file, place.id);
+    const n = file.quarters.length;
+    // The first quarter's third month, less two: 20241 ends in December 2023 and starts in October.
+    const firstEnd = fiscalQuarterEnd(file.quarters[0]!);
+    const first = `${firstEnd.slice(0, 5)}${String(Number(firstEnd.slice(5, 7)) - 2).padStart(2, "0")}`;
+    const last = fiscalQuarterEnd(file.quarters[n - 1]!).slice(0, 7);
+    if (!plants.length && !others.length) return empty(date, NO_SEWAGE_PLANTS);
+
+    const row = (p: PlantFacts) => ({
+      plant: p.name,
+      permit_id: p.id,
+      permit_holder: p.holder,
+      relation: p.how ?? "other",
+      quarters_over_limit: p.over,
+      quarters_late_report: p.late,
+      first_month: first,
+      last_month: last,
+    });
+    const mine = plants.length > 0;
+    const shown = mine ? plants : others;
+    const over = shown.filter((p) => p.over > 0);
+    const worst = over[0]?.over ?? 0;
+    const late = shown.filter((p) => p.late > 0).length;
+    const thing = mine ? "sewage plant" : "sewage permit";
+    const outOf = `${worst} of ${n} quarters`;
+    const headline = !mine
+      ? `${plural(shown.length, "sewage permit")} in the county not matched to a government, ${over.length ? count(over.length) : "none"} over a pollution limit at least once`
+      : shown.length === 1
+        ? over.length
+          ? `Sewage plant over a pollution limit in ${outOf}`
+          : "Sewage plant with no result over a pollution limit on record"
+        : over.length
+          ? `${count(over.length)} of ${plural(shown.length, thing)} over a pollution limit, the worst in ${outOf}`
+          : `${plural(shown.length, thing)}, none with a result over a pollution limit on record`;
+    const inQuarters = (x: number) => `${x} of ${n}`;
+    const detail = (p: PlantFacts): NumberDetail[] => [
+      { label: `${p.name}, ${p.id}`, value: null, url: epaSystemUrl(p.id), heading: true },
+      { label: "Permit holder", value: p.holder },
+      { label: "Quarters over a pollution limit", value: inQuarters(p.over) },
+      { label: "Quarters with a late or missing report", value: inQuarters(p.late) },
+    ];
+    const overOthers = others.filter((p) => p.over > 0).length;
+    const isCounty = place.gov_type === "county";
+    const cautions = [
+      mine
+        ? null
+        : "We matched none of these permits to the county itself. Districts, companies, homeowners and others hold most of them.",
+      '"Over a pollution limit" means at least one test result in that quarter was above what the permit allows. It can be slight or serious. This card does not say which.',
+      "The plant's own operator sends EPA these results. No violation on record can mean a clean plant, or a record that never reached EPA.",
+      late
+        ? "A late or missing report is a paperwork violation. It says nothing about pollution by itself."
+        : null,
+      plants.some((p) => p.how === "utility")
+        ? "A utility, board or authority named for this government holds at least one of these permits. It may be a separate body."
+        : null,
+      plants.some((p) => p.how === "name")
+        ? "For at least one permit, EPA's holder name does not say which government it is. We matched it by the name of the plant or place."
+        : null,
+      plants.some((p) => p.how === "earlier")
+        ? "At least one permit now lists only the plant's name as its holder. We matched it by an earlier permit for the same plant that names this government."
+        : null,
+      mine && isCounty && others.length
+        ? "More sewage permits in the county are not matched to a government. Districts, companies, homeowners and others hold most of them. They are counted at the end of the details."
+        : null,
+      mine ? "A plant run by a district or company may be missing here." : null,
+    ].filter((x): x is string => x !== null);
+    const period = `${periodText(first)} to ${periodText(last)}`;
+    const lead = shown[0]!;
+    return {
+      section: section(
+        "sewage_plants",
+        "Sewage plants",
+        WASTEWATER_LABEL,
+        date,
+        [...plants, ...others].map(row),
+        "",
+        { note: cautions.join(" ") },
+      ),
+      card: {
+        basis: "epa_record",
+        headline,
+        period,
+        source: {
+          label: shown.length > 1 ? `EPA page for ${lead.name}` : "EPA page for this plant",
+          url: epaSystemUrl(lead.id),
+        },
+        citation: `EPA records show ${
+          over.length
+            ? `${shown.length === 1 ? `the sewage plant ${lead.name}` : `${count(over.length)} of ${plural(shown.length, thing)}`} ${mine ? `matched to ${place.name}` : `in ${place.name} not matched to a government`} over a pollution limit in at least one quarter`
+            : `no result over a pollution limit at ${shown.length === 1 ? `the sewage plant ${lead.name}` : plural(shown.length, thing)} ${mine ? `matched to ${place.name}` : `in ${place.name} not matched to a government`}`
+        }${over.length ? `, the worst in ${outOf}` : ""}, ${longMonth(`${first}-01`)} to ${longMonth(`${last}-01`)}. Source: U.S. EPA, ICIS-NPDES, permit ${lead.id}${shown.length > 1 ? " and others" : ""}, ${epaSystemUrl(lead.id)}`,
+        details: [
+          ...(mine
+            ? [
+                { label: "Sewage plants", value: count(plants.length) },
+                { label: "Plants over a pollution limit at least once", value: count(over.length) },
+              ]
+            : []),
+          ...plants.flatMap(detail),
+          ...(others.length
+            ? [
+                {
+                  label: "Other sewage permits in the county",
+                  value: null,
+                  heading: true as const,
+                },
+                { label: "Permits not matched to a government", value: count(others.length) },
+                {
+                  label: "Of those, over a pollution limit at least once",
+                  value: count(overOthers),
+                },
+                ...(others.length > OTHERS_SHOWN
+                  ? [{ label: "Shown here", value: `the ${OTHERS_SHOWN} worst` }]
+                  : []),
+                ...others.slice(0, OTHERS_SHOWN).flatMap(detail),
+              ]
+            : []),
+        ],
+        cautions,
+      },
+    };
+  },
+};
+
 // ── Opioid settlement money (state files) ─────────────────────────────────────────────────────
 
 /** Postal codes of the states whose payment files name each government paid. */
@@ -1068,6 +1223,7 @@ export const NUMBER_DATASETS: readonly NumberDataset[] = [
   bridges,
   grants,
   water,
+  sewage,
   opioid,
 ];
 
@@ -1078,7 +1234,7 @@ export const NUMBER_DATASETS: readonly NumberDataset[] = [
  */
 export const NUMBER_DRAFTS: readonly NumberDataset[] = [];
 
-/** Every dataset's queries, for the profile's batch; readNumbers takes the results in this order. */
+/** Every dataset's queries, for the profile's batch (none for a stored file); readNumbers takes the results in this order. */
 export function numberStatements(
   db: D1Database,
   place: NumberPlace,
@@ -1104,6 +1260,7 @@ export function readNumbers(
   };
   let at = 0;
   for (const d of datasets) {
+    if (d.storedFile && !files[d.storedFile]) continue;
     const n = d.statements(db, place).length;
     const { section: sec, card, why } = d.read(results.slice(at, at + n), place, files);
     at += n;

@@ -28,6 +28,7 @@ import {
   searchGovernments,
   type BundledFiles,
 } from "../public-site.js";
+import type { WastewaterBundle } from "../epa-wastewater.js";
 import type { GrantBundle } from "../federal-grants.js";
 import type { BridgeBundle } from "../nbi.js";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
@@ -375,6 +376,31 @@ const GRANTS: GrantBundle = {
   in_parts: [],
 };
 
+const WASTEWATER: WastewaterBundle = {
+  source: "epa_npdes",
+  source_url: "https://example.gov/epa_npdes",
+  file_date: "2026-12-20",
+  fetched_at: "2026-12-23T08:56:00Z",
+  sha256: "0",
+  build: 1,
+  quarters: [
+    "20241",
+    "20242",
+    "20243",
+    "20244",
+    "20251",
+    "20252",
+    "20253",
+    "20254",
+    "20261",
+    "20262",
+    "20263",
+    "20264",
+  ],
+  governments: { "1": [["XX0000001", "WEST PLANT", "City of X", 3, 1, 0]] },
+  others: {},
+};
+
 describe("federal grants section", () => {
   it("shows a total, and says why there is none", async () => {
     const { db } = await seeded();
@@ -518,7 +544,9 @@ describe("governmentProfile", () => {
   it("returns every section, each with a source, in the documented order", async () => {
     const { db } = await seeded();
     const p = (await governmentProfile(db, "1"))!;
-    expect(p.sections.map((s) => s.id)).toEqual([...SECTION_IDS]);
+    // Sewage plants are read from a stored file: without it, nothing on the page mentions them.
+    expect(p.sections.map((s) => s.id)).toEqual(SECTION_IDS.filter((s) => s !== "sewage_plants"));
+    expect(JSON.stringify(p)).not.toMatch(/sewage/i);
     expect(p).toMatchObject({ name: "City of Daphne", state_name: "Alabama", population: 28777 });
     expect(p.population_source).toBe("Census of Governments");
     for (const s of p.sections) {
@@ -857,7 +885,7 @@ describe("governmentProfile", () => {
 describe("export", () => {
   it("zips one CSV per section plus a JSON file, with all meetings", async () => {
     const { db } = await seeded();
-    const x = (await exportGovernment(db, "1"))!;
+    const x = (await exportGovernment(db, "1", { wastewater: WASTEWATER }))!;
     expect(x.filename).toBe("city-of-daphne-al.zip");
     const text = new TextDecoder().decode(x.zip);
     for (const id of SECTION_IDS) expect(text).toContain(`city-of-daphne-al/${id}.csv`);
@@ -983,6 +1011,7 @@ describe("field dictionary", () => {
     const p = (await governmentProfile(db, "1", new Date(), {
       bridges: BRIDGES,
       grants: GRANTS,
+      wastewater: WASTEWATER,
     }))!;
     expect(SECTION_DOCS.map((d) => d.id)).toEqual([...SECTION_IDS]);
     for (const sec of p.sections) {
