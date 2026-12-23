@@ -47,6 +47,34 @@ export const CENSUS_FINANCE_SOURCE_IDS = Object.keys(
   CENSUS_FINANCE_SOURCES,
 ) as CensusFinanceSource[];
 
+/**
+ * The date a unit's fiscal year ended (YYYY-MM-DD), from Census's survey year and the MMDD in the
+ * PID file. "A survey year includes each individual government's fiscal year that ended between
+ * July 1 of the previous year and June 30 of the survey year" (Census methodology,
+ * tables/2022/2022_methodology.pdf; the survey FAQ says the same for later years). So a December
+ * year in survey year 2024 ended in 2023: never print the survey year as the fiscal year.
+ */
+export function fiscalYearEnded(surveyYear: number | null, mmdd: string | null): string | null {
+  if (surveyYear === null || mmdd === null || !/^\d{4}$/.test(mmdd)) return null;
+  const month = Number(mmdd.slice(0, 2));
+  const year = mmdd > "0630" ? surveyYear - 1 : surveyYear;
+  // The file says 0228 for a year that ends with February; in a leap year that is the 29th.
+  const day = mmdd === "0228" ? new Date(Date.UTC(year, 2, 0)).getUTCDate() : Number(mmdd.slice(2));
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * A stored finance total in dollars, or null when it is 0. Census leaves out an item it has no
+ * amount for (235 of 1.15 million item lines in the 2022 and 2024 files are an explicit 0), and
+ * the loader sums the lines there are, so a stored 0 cannot tell "zero" from "missing": Columbus
+ * OH has $165 million of interest and no debt line in 2024. Never print it as $0.
+ */
+export function listedFinanceDollars(thousands: number | null): number | null {
+  return thousands === null || thousands === 0 ? null : thousands * 1000;
+}
+
 export function isCensusFinanceSource(value: string): value is CensusFinanceSource {
   return Object.prototype.hasOwnProperty.call(CENSUS_FINANCE_SOURCES, value);
 }
