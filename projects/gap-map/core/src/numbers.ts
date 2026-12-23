@@ -25,6 +25,16 @@ import {
   fiscalQuarterEnd,
   wastewaterFacts,
 } from "./epa-wastewater.js";
+import {
+  TOWN_STATES,
+  TURNOUT_CITY_BOARDS,
+  TURNOUT_LABEL,
+  TURNOUT_PAGE_URL,
+  TURNOUT_STATE_NOTES,
+  turnoutFacts,
+  type Answer,
+  type NotGiven,
+} from "./voter-turnout.js";
 import { GRANTS_LABEL, GRANTS_PAGE_URL, grantFacts } from "./federal-grants.js";
 import { NBI_LABEL, NBI_PAGE_URL, bridgeFacts, type BridgeFacts } from "./nbi.js";
 import { OPIOID_SETTLEMENTS, OPIOID_SOURCES, isOpioidSource } from "./opioid-payments.js";
@@ -1213,6 +1223,195 @@ const opioid: NumberDataset = {
   },
 };
 
+// ── Voters and turnout (EAC survey, a file shipped with the api) ──────────────────────────────
+
+/** Why there is no card. A missing row is never "nobody voted". */
+export function noTurnout(place: Pick<NumberPlace, "gov_type" | "state">): string {
+  const state = stateName(place.state);
+  if (place.state === "AK")
+    return "Not reported here. Alaska answers the federal election survey for the whole state, not by borough or city.";
+  if (TOWN_STATES.has(place.state))
+    return place.gov_type === "county"
+      ? `Not reported here. ${state} answers the federal election survey by city and town, so the numbers are on their pages.`
+      : "Not matched. We found no row for this government in the federal election survey. Its voters may be counted with the town around it or a neighbor.";
+  return place.gov_type === "county"
+    ? "Not matched. We found no row for this government in the federal election survey."
+    : `Not reported here. ${state} answers the federal election survey by county, so the numbers are on the county's page.`;
+}
+
+/** What stands in place of a count the file does not give. */
+const ANSWER_WORDS: Readonly<Record<NotGiven, string>> = {
+  na: 'Not reported ("does not apply")',
+  unavailable: 'Not reported ("data not available")',
+  blank: "Not reported",
+};
+const HELD_BACK = "Not shown, it does not fit this place";
+
+const turnout: NumberDataset = {
+  id: "turnout",
+  section: "voter_turnout",
+  label: "Voters and turnout",
+  statements: () => [],
+  read(_results, place, files) {
+    const file = files.turnout;
+    const empty = (source: string, date: string | null, why: string): Read => ({
+      section: section("voter_turnout", "Voters and turnout", source, date, [], why),
+      card: null,
+    });
+    if (!file) return empty(TURNOUT_LABEL, null, "We could not read our election survey file.");
+    const year = file.election.slice(0, 4);
+    const source = `${TURNOUT_LABEL}, ${year}`;
+    const date = day(file.fetched_at);
+    const facts = turnoutFacts(file, place.id);
+    if (!facts) return empty(source, date, noTurnout(place));
+
+    const row = facts.held.includes("row");
+    const heldVoted = row || facts.held.includes("voted");
+    const heldRegistered = row || facts.held.includes("registered");
+    const number = (a: Answer, held: boolean): number | null =>
+      !held && typeof a === "number" ? a : null;
+    const voted = number(facts.voted, heldVoted);
+    const registered = number(facts.registered, heldRegistered);
+    const active = number(facts.active, heldRegistered);
+    const inactive = number(facts.inactive, heldRegistered);
+    const other = number(facts.other, heldRegistered);
+    const counted = facts.combined;
+    if (row)
+      return empty(
+        source,
+        date,
+        `Not shown. In the federal file the rows of 17 ${stateName(place.state)} towns, from Salisbury to St. Johnsbury, are out of line, so each carries another town's numbers.`,
+      );
+    if (voted === null && registered === null)
+      return empty(
+        source,
+        date,
+        heldVoted || heldRegistered
+          ? "Not shown. The numbers in the federal file do not fit this place's size or its earlier surveys."
+          : counted
+            ? `No numbers of its own. The federal file says: "${counted}".`
+            : "The federal file has a row for this place but no numbers in it.",
+      );
+
+    const share = (of: number | null): string | null =>
+      voted !== null && of !== null && of > 0 && voted <= of
+        ? `${((100 * voted) / of).toFixed(1)}%`
+        : null;
+    const ofRegistered = share(registered);
+    const ofActive = active === registered ? null : share(active);
+    const people = (n: number, verb: string): string =>
+      `${n === 1 ? "1 person" : `${count(n)} people`} ${verb}`;
+    const headline =
+      voted === null
+        ? plural(registered!, "registered voter")
+        : registered === null
+          ? people(voted, "voted")
+          : `${people(voted, "voted")}, ${count(registered)} registered`;
+    const election = periodText(file.election);
+    const units = facts.rows;
+    const area =
+      units.length === 1
+        ? units[0]!
+        : `${units.length} rows added up: ${units[0]} to ${units.at(-1)}`;
+    const shown = (a: Answer, held: boolean): string =>
+      held ? HELD_BACK : typeof a === "number" ? count(a) : ANSWER_WORDS[a];
+
+    const why =
+      heldVoted || heldRegistered
+        ? `We do not show the file's count of ${heldVoted ? "people who voted" : "registered voters"}. It does not fit this place's ${heldVoted ? "registered voters or its last survey" : "size or its earlier surveys"}, and may be a mistake in the file.`
+        : null;
+    const more =
+      voted !== null && registered !== null && voted > registered
+        ? "More people voted than the file lists as registered, so we show no share. This can happen when people who signed up on Election Day are left out of the registered count."
+        : "The survey asks for everyone who signed up in time to vote, including on Election Day where that is allowed. Some offices leave those people out of the registered count.";
+    const lists =
+      ofRegistered || ofActive
+        ? "Voter lists can hold people who have moved or died. The survey's authors warn that this makes a share of registered voters less reliable. It is not the share of all citizens who voted."
+        : null;
+    const scope = turnoutScope(place, units.length);
+    const compare = "States keep voter lists differently. Do not compare this with another state.";
+    const cautions = [
+      why,
+      counted ? `The file says: "${counted}".` : null,
+      facts.note ? `The election office wrote in the file: "${facts.note}"` : null,
+      scope,
+      registered !== null && voted !== null ? more : null,
+      lists,
+      place.state === "ND" ? "North Dakota does not register voters." : null,
+      TURNOUT_STATE_NOTES[place.state] ?? null,
+      compare,
+      "Election offices fill in the survey. It can differ from the official results.",
+    ].filter((x): x is string => x !== null);
+    return {
+      section: section(
+        "voter_turnout",
+        "Voters and turnout",
+        source,
+        date,
+        [
+          {
+            election_date: file.election,
+            reported_for: units.join("; "),
+            voted,
+            registered,
+            registered_active: active,
+            registered_inactive: inactive,
+            registered_other: other,
+          },
+        ],
+        "",
+        { note: cautions.join(" ") },
+      ),
+      card: {
+        basis: "reported",
+        headline,
+        period: `General election of ${election}`,
+        source: { label: "Election Assistance Commission (survey files)", url: TURNOUT_PAGE_URL },
+        citation: `In the general election of ${election}, ${[
+          voted === null ? null : people(voted, "voted"),
+          registered === null
+            ? null
+            : `${count(registered)}${voted === null ? " people" : ""} were registered to vote`,
+        ]
+          .filter(Boolean)
+          .join(
+            " and ",
+          )} in ${place.name}, as reported by election offices for ${area}. Source: ${TURNOUT_LABEL}, ${year}, ${TURNOUT_PAGE_URL}`,
+        details: [
+          { label: "People who voted", value: shown(facts.voted, heldVoted) },
+          { label: "Registered voters", value: shown(facts.registered, heldRegistered) },
+          { label: "Of those, active", value: shown(facts.active, heldRegistered) },
+          { label: "Of those, inactive", value: shown(facts.inactive, heldRegistered) },
+          ...(other ? [{ label: "Of those, other", value: count(other) }] : []),
+          ...(ofRegistered
+            ? [{ label: "Voted, as a share of all registered", value: ofRegistered }]
+            : []),
+          ...(ofActive
+            ? [{ label: "Voted, as a share of active registered", value: ofActive }]
+            : []),
+          { label: "Reported for", value: area },
+        ],
+        cautions,
+      },
+    };
+  },
+};
+
+/** Whose voters the row covers, when that is not simply this government's. */
+function turnoutScope(place: NumberPlace, rows: number): string | null {
+  const city = TURNOUT_CITY_BOARDS[place.id];
+  if (city)
+    return city.role === "city"
+      ? `This city has its own election board, and the counts are that board's.${city.partly ? ` Voters in the parts of the city outside ${city.county} are counted with their own counties.` : ""}`
+      : `The county's row leaves out ${city.city}, which has its own election board.`;
+  if (rows > 1 && place.state === "NY") return "The counts are the five boroughs' rows added up.";
+  if (rows > 1) return "The counts are the city's wards added up.";
+  if (TOWN_STATES.has(place.state)) return null;
+  return place.gov_type === "county"
+    ? "The counts cover the whole county, including its cities and towns."
+    : null;
+}
+
 // ── The registry ──────────────────────────────────────────────────────────────────────────────
 
 /** Every dataset of the numbers block, in page order. Add a dataset by adding an entry. */
@@ -1225,6 +1424,7 @@ export const NUMBER_DATASETS: readonly NumberDataset[] = [
   water,
   sewage,
   opioid,
+  turnout,
 ];
 
 /**

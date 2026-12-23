@@ -30,6 +30,7 @@ import {
 } from "../public-site.js";
 import type { WastewaterBundle } from "../epa-wastewater.js";
 import type { GrantBundle } from "../federal-grants.js";
+import type { TurnoutBundle } from "../voter-turnout.js";
 import type { BridgeBundle } from "../nbi.js";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
 import { buildZip, crc32, ZipError } from "../zip.js";
@@ -374,6 +375,18 @@ const GRANTS: GrantBundle = {
   programs: { "20.106": ["AIRPORT IMPROVEMENT PROGRAM", "Department of Transportation"] },
   governments: { "1": [1500, 2, [["20.106", 1500]]], "2": [-9, 1, []] },
   in_parts: [],
+};
+
+const TURNOUT: TurnoutBundle = {
+  source: "eac_eavs",
+  source_url: "https://example.gov/eac_eavs",
+  election: "2024-11-05",
+  fetched_at: "2026-12-23T23:05:00Z",
+  files: [],
+  governments: { "1": [600, 800, 700, 100, 3, ["X COUNTY"]] },
+  combined: {},
+  notes: {},
+  held: {},
 };
 
 const WASTEWATER: WastewaterBundle = {
@@ -1145,6 +1158,7 @@ describe("field dictionary", () => {
     const p = (await governmentProfile(db, "1", new Date(), {
       bridges: BRIDGES,
       grants: GRANTS,
+      turnout: TURNOUT,
       wastewater: WASTEWATER,
     }))!;
     expect(SECTION_DOCS.map((d) => d.id)).toEqual([...SECTION_IDS]);

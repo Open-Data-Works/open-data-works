@@ -904,6 +904,7 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[
   { section: "sewage_plants", word: "sewage plants" },
   { section: "drinking_water", word: "water" },
   { section: "opioid_payments", word: "opioid payments" },
+  { section: "voter_turnout", word: "voting" },
 ];
 
 /**
@@ -1517,6 +1518,37 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       { name: "date", description: "Round date (YYYY-MM-DD), when known." },
       { name: "kind", description: "Kind of amount (projected amounts are left out)." },
       { name: "amount_usd", description: "Amount, dollars." },
+    ],
+  },
+  {
+    id: "voter_turnout",
+    title: "Voters and turnout",
+    columns: [
+      { name: "election_date", description: "The federal general election (YYYY-MM-DD)." },
+      {
+        name: "reported_for",
+        description:
+          "The rows of the survey the counts come from, by the survey's own names. Most states report by county, seven by city and town.",
+      },
+      {
+        name: "voted",
+        description:
+          "People who cast a ballot that was counted. Empty when not reported, or when the file's count does not fit the place; never zero.",
+      },
+      {
+        name: "registered",
+        description:
+          "People registered and eligible to vote in that election, active and inactive. Empty as for voted.",
+      },
+      { name: "registered_active", description: "Of those, active voters." },
+      {
+        name: "registered_inactive",
+        description: "Of those, inactive: eligible, but the address must be confirmed.",
+      },
+      {
+        name: "registered_other",
+        description: "Of those, in another category the state uses, such as pending.",
+      },
     ],
   },
 ];
