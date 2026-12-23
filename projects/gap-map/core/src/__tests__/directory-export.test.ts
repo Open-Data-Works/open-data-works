@@ -1,13 +1,5 @@
 import { spawnSync } from "node:child_process";
-import {
-  cpSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -23,6 +15,7 @@ import {
 } from "../directory-export.js";
 import type { ExportRow, ExportSummary } from "../directory-export.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+import { copyCoreBuild } from "./script-tree.js";
 
 // The export query (ops/queries/30-export-directory.sql) runs against the real migrations.
 const QUERY = resolve(__dirname, "../../../ops/queries/30-export-directory.sql");
@@ -304,14 +297,7 @@ describe("scripts/export-directory.mjs", () => {
       resolve(CORE, "../scripts/export-directory.mjs"),
       join(TREE, "scripts/export-directory.mjs"),
     );
-    cpSync(join(CORE, "package.json"), join(TREE, "core/package.json"));
-    symlinkSync(join(CORE, "node_modules"), join(TREE, "core/node_modules"), "dir");
-    const tsc = spawnSync(
-      join(CORE, "node_modules/.bin/tsc"),
-      ["--project", "tsconfig.json", "--outDir", join(TREE, "core/dist")],
-      { cwd: CORE, encoding: "utf8" },
-    );
-    if (tsc.status !== 0) throw new Error(`core build failed: ${tsc.stdout}${tsc.stderr}`);
+    copyCoreBuild(join(TREE, "core"));
   }, 120_000);
 
   afterAll(() => rmSync(TREE, { recursive: true, force: true }));

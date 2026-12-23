@@ -8,7 +8,8 @@
 //            R/questions.json, R/README.md and a copy of each of --files (the official files): the
 //            reader gets this folder, nothing else. --reader defaults to D/blind.
 //            --local checks a card whose data ships as a file before it is deployed: no api. The
-//            two files are the ones load-grants.mjs build takes.
+//            two files are the ones load-grants.mjs build takes. A card that reads its file from
+//            R2 also needs --stored wastewater=DIR/wastewater.json.
 //   compare  --dir D [--reader R] [--out docs/audits/<folder>/sample.json]
 //            Reads R/answers.json: [{n, answer}], a value, "missing" or "unreadable". First
 //            changes every right answer and requires all of them to fail; then compares. Exit 1
@@ -57,10 +58,11 @@ const blind = outside("reader", option(args, "reader", join(dir, "blind")));
 if (!relative(blind, ours).startsWith(".."))
   fail("--reader must not contain --dir: it holds our values");
 
-function readme(datasets, sources) {
+/** With the official files at hand the links are left out: they can name the record we matched. */
+function readme(datasets, sources, raw) {
   const parts = datasets.map(
     (d) =>
-      `## ${d}\n\n${NUMBER_CHECKS[d].rules.map((r) => `- ${r}`).join("\n")}\n\nOfficial files:\n${sources[d].map((u) => `- ${u}`).join("\n")}\n`,
+      `## ${d}\n\n${NUMBER_CHECKS[d].rules.map((r) => `- ${r}`).join("\n")}\n\nOfficial files:\n${(raw.length ? raw : sources[d]).map((u) => `- ${u}`).join("\n")}\n`,
   );
   return `# Blind reading
 
@@ -93,6 +95,7 @@ async function draw() {
     ? localNumbersCheck({
         governments: option(args, "governments", undefined),
         states: option(args, "states", undefined),
+        stored: option(args, "stored", ""),
       })
     : adminClient(args);
   const sample = [];
@@ -128,7 +131,7 @@ async function draw() {
     join(blind, "questions.json"),
     sample.map((r) => r.question),
   );
-  writeFileSync(join(blind, "README.md"), readme(datasets, sources));
+  writeFileSync(join(blind, "README.md"), readme(datasets, sources, names));
   for (const f of raw) cpSync(f, join(blind, basename(f)));
   out(`${sample.length} questions in ${blind}; our values are in ${ours} (not for the reader)`);
   if (sample.length < NUMBERS_CHECK_MIN)

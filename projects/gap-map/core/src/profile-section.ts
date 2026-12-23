@@ -3,6 +3,7 @@
  * empty one says. Shared by public-site.ts (the profile) and numbers.ts (the dataset registry).
  * @module
  */
+import type { WastewaterBundle } from "./epa-wastewater.js";
 import type { GrantBundle } from "./federal-grants.js";
 import type { BridgeBundle } from "./nbi.js";
 import { STATE_NAMES } from "./website-assess.js";
@@ -14,6 +15,8 @@ export type Row = Record<string, Cell>;
 export interface BundledFiles {
   bridges?: BridgeBundle;
   grants?: GrantBundle;
+  /** Read from R2 (stored-files.ts): absent until its file is stored, and then nothing is shown. */
+  wastewater?: WastewaterBundle;
 }
 
 export interface Section {
@@ -139,6 +142,7 @@ export const SECTION_IDS = [
   "bridges",
   "federal_grants",
   "drinking_water",
+  "sewage_plants",
   "opioid_payments",
 ] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
@@ -185,6 +189,7 @@ export const SECTION_HOLDING: Partial<Record<NumberSectionId, Holding>> = {
   bridges: "read",
   federal_grants: "read",
   drinking_water: "read",
+  sewage_plants: "read",
   opioid_payments: "read",
 };
 
@@ -199,6 +204,7 @@ export const SECTION_NOT_FROM: Partial<Record<NumberSectionId, string>> = {
   bridges: "From the federal bridge inventory, not the government's own inspection reports.",
   federal_grants: "From the federal spending database, not the government's own books.",
   drinking_water: "From the EPA's records, not the water system's own reports.",
+  sewage_plants: "From the EPA's permit records, not the government's own reports.",
   opioid_payments:
     "From the settlement administrators' payment tables, not the government's books.",
 };

@@ -67,7 +67,9 @@ governments). Files, columns and gates: [`release/v1/`](../release/v1/README.md)
 An agenda item's `outcome` is the result of the recorded motion, not of the item: a motion to deny
 that passes is `passed`. Read it with `action` and `outcome_reading`, which marks such items from the
 action's wording. In the file built 2026-12-23 they were 2,635 of the 139,000 `passed` items
-([check](audits/agenda-outcome-2026-12-23/README.md)).
+([check](audits/agenda-outcome-2026-12-23/README.md)). Where the platform gives no clear result we read one ourselves, and
+`outcome_from` says so: from the action's words (`action`: 10,987 items on 2026-12-23, Legistar) or from
+the votes (`vote`: 359, CivicClerk).
 
 `agenda_check` says whether an item was found on the agenda its government published: `matched`,
 `not_matched`, `not_checked` or `not_needed` (Legistar and eScribe). Before this column the file

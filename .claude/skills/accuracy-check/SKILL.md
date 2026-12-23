@@ -85,7 +85,8 @@ $N draw --dir $D --seed 20261223 --datasets money,jobs      # public or draft da
 # download the files named in $D/blind/README.md into $D/blind, then give a reader $D/blind only
 $N compare --dir $D --out docs/audits/numbers-<name>/sample.json
 # a card whose data ships as a file (bridges, grants): no api, before it is deployed; $R is a fresh
-# folder, not under $D, that ends up holding all the reader needs
+# folder, not under $D, that ends up holding all the reader needs. Sewage reads its file from R2: add
+# --stored wastewater=DIR/wastewater.json, the file the pin names
 $N draw --local --governments GUS.csv --states places.txt --dir $D --reader $R --files RAW1,RAW2 \
   --seed 20261223 --datasets grants
 $N compare --dir $D --reader $R --out docs/audits/numbers-<name>/sample.json
@@ -93,7 +94,7 @@ $N compare --dir $D --reader $R --out docs/audits/numbers-<name>/sample.json
 
 - The draw starts from matched governments, so it cannot find one we missed. For a card built by
   matching names, also list what matched nothing and read the largest
-  (`docs/research/federal-grants/unmatched_names.py`), before the first release.
+  (`unmatched_names.py` in `docs/research/federal-grants` and `docs/research/wastewater`), before the first release.
 
 - The reader runs on a different model from the card's author and gets `$D/blind` only. `$D/ours`
   holds our values. The draw stops if a question carries one of them.

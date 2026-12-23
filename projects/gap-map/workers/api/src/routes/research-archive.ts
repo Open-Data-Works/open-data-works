@@ -3,6 +3,7 @@
 // the admin key guards every route. Files run to ~200 MB, so each one is a multipart upload:
 //   POST /admin/research-archive/begin     {topic (or source), source_url, filename, sha256,
 //                                           bytes, fetched_at, content_type}
+//        A file we built from a raw one (epa_npdes_built) also gives built_from, build.
 //        topic is one of core's RESEARCH_TOPICS (datacenter, tax_incentives, ...); each stores
 //        under its own source, sources/<source>/<fetch date>/<filename>.
 //   PUT  /admin/research-archive/part?key=&upload_id=&part=N   (body: the part's bytes)

@@ -410,6 +410,8 @@ directory of websites: MN, IN, KS, ND, SD.
 
 ## Wikipedia as a directory (`<st>_wikipedia`)
 
+No new loads: robots.txt closes Wikipedia's API to us (`docs/CRAWL-POLICY.md`). What is loaded stays.
+
 `node projects/gap-map/scripts/load-directory.mjs mi_wikipedia [--type municipal] [--dry-run]`
 (`scripts/directories/wikipedia.mjs`): every article in the state's "Townships in <County> County,
 <State>" categories (with `--type municipal`: "Cities/Towns/Villages/Boroughs in <County>
@@ -650,13 +652,13 @@ source, from an agent session with network access:
 
 ```bash
 node projects/gap-map/scripts/load-source.mjs cisa_dotgov
-node projects/gap-map/scripts/load-source.mjs wikidata
 ```
 
 It stores the raw file in R2 and registers it (skipped when the sha256 matches the latest
 snapshot), then shapes it slice by slice (`POST /admin/sources/cisa_dotgov/load`) into
 `src_cisa_dotgov` / `src_wikidata` and proposes candidates: CISA by unambiguous city/county
 name, Wikidata by exact FIPS code (P774 place / P882 county = the Census FIPS key).
+`load-source.mjs wikidata` stops: robots.txt closes the query service to us (`docs/CRAWL-POLICY.md`).
 New candidates reach the verification cron automatically. `--force-load` re-shapes an unchanged
 file after a matcher change. Census (`census_gus`) loads with `scripts/load_census_gus.py`.
 

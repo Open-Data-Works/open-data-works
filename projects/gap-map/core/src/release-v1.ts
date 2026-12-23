@@ -65,7 +65,7 @@ import {
 } from "./directory-answers.js";
 import { receiptPath } from "./trust.js";
 import { wilson } from "./trust.js";
-import { publicOutcomeReading } from "./agenda-outcome.js";
+import { outcomeSourceSql, publicOutcomeReading, type OutcomeSource } from "./agenda-outcome.js";
 import {
   officialPublishedSql,
   officialTermState,
@@ -236,7 +236,17 @@ const textOrNull = (v: unknown): string | null => (typeof v === "string" && v !=
 /** What `outcome` means, for every reader of the public file. */
 const OUTCOME_NOTE =
   "the result of the recorded motion, not of the item: a motion to deny that passes is `passed`. " +
-  "CivicClerk: the item's own pass or fail, else its last motion's. Read it with `action` and `outcome_reading`";
+  "CivicClerk: the item's own pass or fail, else its last motion's. Where the platform gives no result, it is " +
+  'our reading of the action\'s words ("Denied" is `failed`): `outcome_from` tells which. Read it with ' +
+  "`action` and `outcome_reading`";
+
+/** Each value of agenda-outcome.ts OUTCOME_SOURCES; a test checks none is missing. */
+const OUTCOME_FROM_NOTE =
+  "where `outcome` comes from. `platform`: the result the platform records. `action`: the platform " +
+  "gives no result, and we read the words of `action`, so it says what was done with the item and is " +
+  "no motion's result (`failed` beside \"Denied\" means denied). `vote`: CivicClerk's own flag is " +
+  "unclear, and we read a motion to approve with more yes than no votes as `passed`. Empty when " +
+  "`outcome` is";
 
 /** Each value of agenda-outcome.ts OUTCOME_READINGS; a test checks none is missing. */
 const OUTCOME_READING_NOTE =
@@ -245,8 +255,11 @@ const OUTCOME_READING_NOTE =
   "check the record: it goes both ways). `put_off`: the motion was to refer, table, continue or " +
   "withdraw it, so it was not decided. `subsidiary`: the motion was about an amendment or the " +
   "procedure. `contradicts`: `outcome` says passed and `action` says it failed. `plain`: none of " +
-  "these, or no action recorded; the item can still need a later vote. Empty unless `outcome` is " +
+  "these, no action recorded, or denied with no motion result (`outcome_from` is `action`); the item can still need a later vote. Empty unless `outcome` is " +
   "`passed` or `failed`";
+
+const outcomeFrom = (raw: Record<string, unknown>): OutcomeSource =>
+  (textOrNull(raw["outcome_from"]) as OutcomeSource | null) ?? "platform";
 
 /** Each AGENDA_CHECKS label with its meaning, for every reader of the public file. */
 const AGENDA_CHECK_NOTE =
@@ -295,11 +308,19 @@ export const V1_AGENDA_ITEMS: V1Table = {
       compute: (raw) =>
         "outcome_reading" in raw
           ? textOrNull(raw["outcome_reading"])
-          : publicOutcomeReading(textOrNull(raw["outcome"]), textOrNull(raw["action"])),
+          : publicOutcomeReading(
+              textOrNull(raw["outcome"]),
+              textOrNull(raw["action"]),
+              outcomeFrom(raw),
+            ),
     },
     {
       ...s("agenda_check", "flow_runs.status", AGENDA_CHECK_NOTE),
       storedAs: "worked out at export from the meeting's latest comparison",
+    },
+    {
+      ...s("outcome_from", "agenda_items.outcome_raw", OUTCOME_FROM_NOTE),
+      storedAs: "computed at export",
     },
   ],
 };
@@ -751,7 +772,8 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
               ${publicTextSql("item", "i", "matter_file")} AS matter_file, i.matter_type, i.matter_status,
               ${publicTextSql("item", "i", "action")} AS action,
               i.outcome, i.item_type, i.topic, i.snapshot_id, i.updated_at,
-              ${agendaCheckSql("i")} AS agenda_check`,
+              ${agendaCheckSql("i")} AS agenda_check,
+              ${outcomeSourceSql("i")} AS outcome_from`,
   },
   agenda_item_votes: {
     from: "agenda_item_votes v JOIN agenda_items i ON i.id = v.agenda_item_id",
@@ -856,6 +878,7 @@ export function screenV1Row(
     out["outcome_reading"] = publicOutcomeReading(
       textOrNull(raw["outcome"]),
       textOrNull(raw["action"]),
+      outcomeFrom(raw),
     );
   return out;
 }

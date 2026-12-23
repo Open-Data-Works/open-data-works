@@ -35,6 +35,7 @@ export const SECTION_LABELS = {
   bridges: "Bridges",
   federal_grants: "Federal grants",
   drinking_water: "Drinking water",
+  sewage_plants: "Sewage plants",
   opioid_payments: "Opioid settlement payments",
   page: "The whole page",
   sources: "What we have, and from where",

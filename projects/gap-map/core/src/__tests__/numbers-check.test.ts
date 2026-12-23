@@ -18,6 +18,7 @@ import {
   type NumbersSampleRow,
   type ShownNumber,
 } from "../numbers-check.js";
+import type { PlantRecord } from "../epa-wastewater.js";
 import type { GrantTotals } from "../federal-grants.js";
 import type { BridgeTotals } from "../nbi.js";
 import { DRAFT_SECTION_IDS, type BundledFiles } from "../profile-section.js";
@@ -107,6 +108,45 @@ const FILES: BundledFiles = {
       ]),
     ),
     in_parts: Array.from({ length: 13 }, (_, i) => String(150_000 + i * 21)),
+  },
+  wastewater: {
+    source: "epa_npdes",
+    source_url: "https://example.gov/epa_npdes",
+    file_date: "2026-12-20",
+    fetched_at: "2026-12-23T08:56:00Z",
+    sha256: "0",
+    build: 1,
+    quarters: [
+      "20241",
+      "20242",
+      "20243",
+      "20244",
+      "20251",
+      "20252",
+      "20253",
+      "20254",
+      "20261",
+      "20262",
+      "20263",
+      "20264",
+    ],
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, PlantRecord[]] => [
+        String(150_000 + i * 7),
+        Array.from(
+          { length: (i % 4) + 1 },
+          (_x, k): PlantRecord => [
+            `XX${String(i * 10 + k).padStart(7, "0")}`,
+            `PLANT ${k}`,
+            "",
+            Math.max(0, 1 + (i % 11) - k),
+            i % 3,
+            i % 5 === 0 ? 2 : 0,
+          ],
+        ),
+      ]),
+    ),
+    others: {},
   },
 };
 

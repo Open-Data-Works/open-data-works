@@ -19,6 +19,7 @@ export async function fetchPages(get) {
       const title = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(html)?.[1] ?? "";
       pages.push({ url, body: `<h1>${title}</h1>${dl}` });
     } catch (err) {
+      if (err.name === "RobotsRefused") throw err; // the directory is closed to us: not an empty one
       pages.push({ url, body: "", error: String(err) });
     }
     if (i % 100 === 99) process.stdout.write(`  profiles ${i + 1}/${ids.length}\n`);
