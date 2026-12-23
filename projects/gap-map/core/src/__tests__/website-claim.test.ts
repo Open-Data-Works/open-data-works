@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { WEBSITE_STATUSES } from "../website-absence.js";
 import { PENDING_SQL, QUICK_PENDING_SQL, verifyWebsiteCandidates } from "../website-verify.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+import { noRobots, noSleep } from "./polite-test.js";
 
 /** The claim's inner query as it was before 2026-12-22. */
 const BEFORE = `SELECT id FROM website_candidates WHERE verdict = 'pending'
@@ -93,7 +94,7 @@ describe("the pending website candidates", () => {
     const bucket = { put: async () => ({}) } as unknown as R2Bucket;
     const fetchImpl = (async () => new Response("", { status: 404 })) as unknown as typeof fetch;
     const run = (quickClaim: boolean) =>
-      verifyWebsiteCandidates(db, bucket, { limit: 5, quickClaim, fetchImpl });
+      verifyWebsiteCandidates(db, bucket, { limit: 5, quickClaim, fetchImpl, sleep: noSleep });
     expect((await run(true)).checked).toBe(0);
     expect((await run(false)).checked).toBe(1);
   });
@@ -126,7 +127,8 @@ describe("the re-check of old rejections", () => {
     const summary = await verifyWebsiteCandidates(db, bucket, {
       limit: 10,
       recheckStale: true,
-      fetchImpl,
+      fetchImpl: noRobots(fetchImpl),
+      sleep: noSleep,
       now: () => new Date("2026-12-22T00:00:00Z"),
     });
     expect(summary.rechecked).toBe(2);

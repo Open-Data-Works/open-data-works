@@ -10,6 +10,7 @@ import {
 } from "../website-verify.js";
 import { directoryStatus } from "../status.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+import { noSleep } from "./polite-test.js";
 
 const TODAY = new Date("2027-01-06T12:00:00.000Z");
 const EXTRA = 5;
@@ -64,6 +65,7 @@ async function setup(count = TOTAL, via = "worker") {
       limit: 40,
       recheckStale: true,
       fetchImpl,
+      sleep: noSleep,
       now: () => now,
       ...(candidateIds ? { candidateIds } : {}),
     });

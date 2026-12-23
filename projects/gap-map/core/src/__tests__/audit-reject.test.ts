@@ -9,6 +9,7 @@ import {
   verifyWebsiteCandidates,
 } from "../website-verify.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+import { noSleep } from "./polite-test.js";
 
 const NOW = new Date("2026-10-14T12:00:00Z");
 const CURRENT = "2026-12-23T03:00:00Z";
@@ -124,6 +125,7 @@ describe("no check overturns an audit rejection (real SQL)", () => {
       limit: 5,
       candidateIds: [10],
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(s.checked).toBe(0);
@@ -140,6 +142,7 @@ describe("no check overturns an audit rejection (real SQL)", () => {
       limit: 5,
       recheckStale: true,
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => new Date("2027-06-01T00:00:00Z"),
     });
     expect(sqlite.prepare("SELECT verdict FROM website_candidates WHERE id = 10").get()).toEqual({
@@ -157,6 +160,7 @@ describe("no check overturns an audit rejection (real SQL)", () => {
     const s = await verifyWebsiteCandidates(db, bucket, {
       limit: 5,
       fetchImpl: fn,
+      sleep: noSleep,
       now: () => NOW,
     });
     expect(s.checked).toBe(1);
