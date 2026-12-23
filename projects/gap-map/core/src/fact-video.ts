@@ -172,6 +172,12 @@ export interface ReviewQueueEntry extends FactVideoEntry {
   series?: ReviewSeries;
   /** What a later check decided about posting it. The video and its fact stay on the page. */
   mark?: ReviewMark;
+  /** When and where a person posted it, as they reported it. Unset = no posting recorded. */
+  posted?: ReviewPosting;
+}
+export interface ReviewPosting {
+  date: string;
+  where: string;
 }
 /** Marks a video can carry, with the label shown on its card. */
 export const REVIEW_MARKS = {
@@ -284,6 +290,32 @@ export function markReviewQueue(
   };
 }
 
+/**
+ * Records when and where videos were posted, by fact id. Only what a person says they posted:
+ * nothing here posts, and no run infers it.
+ */
+export function recordPosted(
+  queue: ReviewQueue,
+  posted: Readonly<Record<string, { date: string; where: string }>>,
+): ReviewQueue {
+  const on = new Set(queue.videos.map((v) => v.fact.id));
+  for (const [id, p] of Object.entries(posted)) {
+    if (!on.has(id)) throw new Error(`fact ${id} is not on the review page`);
+    const day = typeof p.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.date);
+    if (!day || Number.isNaN(Date.parse(p.date)))
+      throw new Error(`posting of ${id} needs a date as YYYY-MM-DD`);
+    if (typeof p.where !== "string" || !p.where.trim())
+      throw new Error(`posting of ${id} needs where it was posted`);
+  }
+  return {
+    ...queue,
+    videos: queue.videos.map((v) => {
+      const p = Object.hasOwn(posted, v.fact.id) ? posted[v.fact.id] : undefined;
+      return p ? { ...v, posted: { date: p.date, where: p.where.trim() } } : v;
+    }),
+  };
+}
+
 /** The queue embedded in a review page, or null when the page has none. */
 export function readReviewQueue(html: string): ReviewQueue | null {
   const m = new RegExp(
@@ -351,7 +383,7 @@ function reviewCard(v: ReviewQueueEntry): string {
   return `<article class="card" id="v${escapeHtml(v.n)}">
   <div class="vid">${url ? `<video controls preload="metadata" playsinline src="${url}"></video>` : `<div class="novid">Video not uploaded</div>`}</div>
   <div class="body">
-    <div class="meta"><span class="n">${escapeHtml(v.n)}</span><span>${escapeHtml(KIND_LABELS[f.kind] ?? f.kind)}</span><span>${v.seconds ?? ""} s</span><span>added ${escapeHtml(v.added)}</span><span class="verdict ${verdict}">Hand check: ${verdict}</span></div>
+    <div class="meta"><span class="n">${escapeHtml(v.n)}</span><span>${escapeHtml(KIND_LABELS[f.kind] ?? f.kind)}</span><span>${v.seconds ?? ""} s</span><span>added ${escapeHtml(v.added)}</span><span>${v.posted ? `posted on ${escapeHtml(v.posted.date)}: ${escapeHtml(v.posted.where)}` : "no posting recorded"}</span><span class="verdict ${verdict}">Hand check: ${verdict}</span></div>
 ${
   v.mark
     ? `    <p class="mark ${escapeHtml(v.mark.status)}"><b>${escapeHtml(REVIEW_MARKS[v.mark.status] ?? v.mark.status)}</b> ${escapeHtml(v.mark.why)} <span>(${escapeHtml(v.mark.date)})</span></p>
@@ -376,6 +408,7 @@ export function reviewPageHtml(queue: ReviewQueue): string {
   const passed = queue.videos.filter((v) => v.hand_check.verdict === "pass").length;
   const postable = queue.videos.filter(isPostable).length;
   const held = queue.videos.length - postable;
+  const posted = queue.videos.filter((v) => v.posted).length;
   const last =
     queue.videos
       .map((v) => v.added)
@@ -439,7 +472,7 @@ a{color:inherit}
 </style>
 <header class="band top"><div class="in">
   <h1>${postable} fact videos ready for review${held > 0 ? `, ${held} held back` : ""}</h1>
-  <p class="lede">Nothing has been posted anywhere. Each clip is 30 to 60 seconds, 1080 by 1920, voiced with the open-source flite synthesizer, and every number was checked by hand against the public source file named under it.</p>
+  <p class="lede">${posted > 0 ? `${posted} recorded as posted.` : "No posting is recorded."} Each clip is 30 to 60 seconds, 1080 by 1920, voiced with the open-source flite synthesizer, and every number was checked by hand against the public source file named under it.</p>
   <div class="figs"><div><b>${passed} of ${queue.videos.length}</b><span>hand checks passed</span></div><div><b>${escapeHtml(last)}</b><span>last added</span></div></div>
 </div></header>
 <main class="band">${[...REVIEW_SERIES]

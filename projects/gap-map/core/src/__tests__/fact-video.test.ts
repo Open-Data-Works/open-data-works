@@ -4,6 +4,7 @@ import {
   appendToReviewQueue,
   emptyReviewQueue,
   markReviewQueue,
+  recordPosted,
   readReviewQueue,
   reviewPageHtml,
   reviewQueueUsedIds,
@@ -121,6 +122,28 @@ describe("manifest", () => {
 });
 
 describe("review page queue", () => {
+  it("records a posting a person reports, and says when none is recorded", () => {
+    const q = appendToReviewQueue(
+      emptyReviewQueue(),
+      [entry("a:1"), entry("b:1")],
+      {},
+      "2026-12-05",
+    );
+    expect(reviewPageHtml(q)).toContain("No posting is recorded.");
+    const p = recordPosted(q, { "a:1": { date: "2026-12-20", where: "Tube <x>" } });
+    const html = reviewPageHtml(p);
+    expect(html).toContain("1 recorded as posted.");
+    expect(html).toContain("posted on 2026-12-20: Tube &lt;x&gt;");
+    expect(html.match(/<span>no posting recorded/g)).toHaveLength(1);
+    expect(readReviewQueue(html)).toEqual(p);
+    const bad = (id: string, date: string, where: string) => () =>
+      recordPosted(q, { [id]: { date, where } });
+    expect(bad("z:1", "2026-12-20", "x")).toThrow(/not on the review page/);
+    expect(bad("a:1", "Dec 20", "x")).toThrow(/YYYY-MM-DD/);
+    expect(bad("a:1", "2026-13-40", "x")).toThrow(/YYYY-MM-DD/);
+    expect(bad("a:1", "2026-12-20", "")).toThrow(/needs where/);
+  });
+
   it("marks a video without removing it, and refuses unknown facts, marks and empty reasons", () => {
     const q = appendToReviewQueue(
       emptyReviewQueue(),

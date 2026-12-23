@@ -15,6 +15,7 @@
 // no stricter api gate than "listed by a source that is the government's own and not withdrawn".
 
 import { quorumNoticeSql } from "./meeting-notices.js";
+import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "./census-finance.js";
 import { agendaItemPublishableSql } from "./agenda-crosscheck.js";
 import { LIVE_VOTE_SQL } from "./agenda-items.js";
 import type { PublishDecision } from "./meetings-links.js";
@@ -233,8 +234,9 @@ export const V1_FINANCE: V1Table = {
     "Only units Census identifies by the same PID6, state and government type as a row of the " +
     "directory (`government_id` is set); an unjoined unit is not exported. When Census reissues a " +
     "year's file, only the newest load of it is exported. Census imputes " +
-    "non-respondents: `imputed` = 1 marks a unit whose every item is imputed. An amount of 0 means " +
-    "Census lists no line for it: it may be zero, or it may be missing.",
+    "non-respondents: `imputed` = 1 marks a unit whose every item is imputed. An empty amount means " +
+    "Census lists no amount for it: it may be zero, or it may be missing. Files built before " +
+    `${FINANCE_BLANK_VERSION} show 0 there.`,
   omitted: "Census's own finance id is kept; item-level records stay in the raw source file.",
   unique: ["snapshot_id", "finance_id"],
   columns: [
@@ -393,6 +395,14 @@ const MEETING_JOINS = `JOIN meeting_sources s ON s.id = m.meeting_source_id
 const ITEM_GATE_SQL = `${agendaItemPublishableSql("i")} AND EXISTS (
          SELECT 1 FROM meetings m ${MEETING_JOINS} WHERE m.id = i.meeting_id AND ${MEETING_GATE_SQL})`;
 
+/**
+ * The finance amounts, empty where the table holds 0: Census leaves out items it has no amount for,
+ * and a total with no lines is stored as 0. Changing this rule needs a new FINANCE_BLANK_VERSION.
+ */
+const FINANCE_AMOUNTS_SQL = FINANCE_MEASURE_KEYS.map((k) => `NULLIF(f.${k}, 0) ${k}`).join(
+  ",\n              ",
+);
+
 interface V1Sql {
   from: string;
   where: string;
@@ -452,23 +462,7 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
               f.imputed_item_count,
               f.reported_item_count,
               f.imputed,
-              f.total_revenue,
-              f.general_revenue,
-              f.taxes,
-              f.property_tax,
-              f.general_sales_tax,
-              f.charges,
-              f.intergovernmental_revenue,
-              f.utility_revenue,
-              f.total_expenditure,
-              f.current_operations,
-              f.capital_outlay,
-              f.interest_on_debt,
-              f.intergovernmental_expenditure,
-              f.debt_outstanding,
-              f.long_term_debt_outstanding,
-              f.long_term_debt_issued,
-              f.long_term_debt_retired`,
+              ${FINANCE_AMOUNTS_SQL}`,
   },
 };
 

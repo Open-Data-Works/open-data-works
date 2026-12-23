@@ -108,7 +108,11 @@ When a later check finds a video wrong or unclear, mark it; never delete it. Rea
 write `$S/marks.json` as `{"<fact id>": {"status": "do_not_post", "why": "one line"}}` (`wait` = hold
 until the reason is settled, `note` = say this when posting), run
 `node projects/gap-map/scripts/fact-video-page.mjs --page "$P" --mark "$S/marks.json" --out "$S/review.html"`,
-then republish (step 8). The page keeps no record of what was posted.
+then republish (step 8).
+
+When a person says they posted a video, record it the same way with `--posted posted.json`
+(`{"<fact id>": {"date": "YYYY-MM-DD", "where": "..."}}`). Each card says "posted on" or "no posting
+recorded"; the second does not prove it was never posted. Never infer a posting.
 
 ## Measuring how diverse the data is (the data-wonder index)
 
@@ -158,6 +162,9 @@ A qualifying fact is a candidate, not a video; the hand check below still decide
 - EPA lead 90th values above 0.1 mg/L are unit errors (Dayton 0.47, Troy 0.11).
 - Agenda titles name people in many shapes; an example is shown only when no pattern in
   `personalInfoReasons` fires, and the count never depends on the example.
+
+After an api deploy, `scripts/fact-finder-smoke.mjs` (deploy.yml) runs every kind once on the live
+database and fails when a kind fails twice. It prints counts and failing kinds, never facts.
 
 Adding a fact kind: add it to `FACT_KINDS`, `FACT_QUERIES` and `KIND_PROFILES` (its shape,
 table and base surprise for the novelty rule), set `place_ids` and `population` on its facts, put
