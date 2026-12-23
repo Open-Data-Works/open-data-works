@@ -1,0 +1,327 @@
+import { describe, expect, it } from "vitest";
+import { CENSUS_EMPLOYMENT_DISCLAIMER } from "../census-employment.js";
+import { CENSUS_FINANCE_CAUTION } from "../census-finance.js";
+import { EPA_WATER_AS_OF } from "../epa-water.js";
+import {
+  NUMBER_BASIS,
+  NUMBER_DATASETS,
+  numberStatements,
+  periodText,
+  permitsBasis,
+  placeWord,
+  readNumbers,
+  shortUsd,
+  type NumberDataset,
+  type NumberPlace,
+} from "../numbers.js";
+import { SECTION_IDS } from "../profile-section.js";
+import { SECTION_DOCS } from "../public-site.js";
+
+const city: NumberPlace = { id: "1", name: "City of Daphne", gov_type: "municipal", state: "AL" };
+const county: NumberPlace = { id: "2", name: "County of Wright", gov_type: "county", state: "MN" };
+const file = (source: string) => ({
+  source,
+  source_url: `https://example.gov/${source}`,
+  bytes: 4_267_040,
+  fetched_at: "2026-12-03T11:23:24.000Z",
+});
+
+const FINANCE = {
+  ...file("census_finance_2024"),
+  data_year: 2024,
+  fiscal_year_end: "1231",
+  item_count: 45,
+  imputed_item_count: 0,
+  reported_item_count: 45,
+  imputed: 0,
+  total_revenue: 1_308_150,
+  taxes: 564_572,
+  property_tax: 400_685,
+  intergovernmental_revenue: 261_914,
+  total_expenditure: 1_182_578,
+  capital_outlay: 80_917,
+  debt_outstanding: 831_445,
+};
+const JOBS = {
+  ...file("census_employment_2022"),
+  ft_employees: 773,
+  ft_payroll: 4_820_675,
+  pt_employees: 28,
+  pt_payroll: 77_436,
+  ft_employees_flag: "R",
+  ft_payroll_flag: "R",
+  pt_employees_flag: "R",
+  pt_payroll_flag: "R",
+};
+const PERMITS = {
+  ...file("census_bps"),
+  period: "2025",
+  units: 412,
+  big: 300,
+  value: 117_899_490,
+  reported: 412,
+  months: 12,
+  most_months: 12,
+};
+const WATER = {
+  ...file("epa_sdwa"),
+  name: "Daphne",
+  pwsid: "AL0000001",
+  population_served: 425_300,
+  violations_5y: 1,
+  health_violations_5y: 0,
+  open_health_violations: 0,
+  lead_90th_mg_l: 0.002,
+  lead_90th_date: "2024-12-31",
+  match_method: "exact_name",
+};
+const OPIOID = {
+  ...file("opioid_mn_ag_payments"),
+  settlement: "distributors",
+  round_label: "Payment 1 (April 2022)",
+  round_date: "2022-04",
+  amount_kind: "computed_from_notice",
+  amount_cents: 100_000_00,
+};
+
+/** One dataset read from rows, as the profile's batch would hand them over. */
+function read(id: string, place: NumberPlace, ...rows: object[][]) {
+  const d = NUMBER_DATASETS.find((x) => x.id === id)!;
+  const out = d.read(
+    rows.map((results) => ({ results })),
+    place,
+  );
+  return { ...out, text: JSON.stringify(out.card) };
+}
+const value = (r: ReturnType<typeof read>, label: RegExp) =>
+  r.card!.details.find((x) => label.test(x.label))?.value;
+
+describe("the dataset registry", () => {
+  it("gives every dataset its own id and a documented section, in section order", () => {
+    expect(new Set(NUMBER_DATASETS.map((d) => d.id)).size).toBe(NUMBER_DATASETS.length);
+    const sections = NUMBER_DATASETS.map((d) => d.section);
+    expect(SECTION_IDS.slice(-sections.length)).toEqual(sections);
+    for (const s of sections) expect(SECTION_DOCS.some((x) => x.id === s)).toBe(true);
+  });
+
+  it("a new entry is enough: its queries run, its section and card appear, the others keep theirs", () => {
+    const extra: NumberDataset = {
+      ...NUMBER_DATASETS[1]!,
+      id: "extra",
+      label: "Another dataset",
+      statements: () => ["a", "b"] as unknown as D1PreparedStatement[],
+      read: (results, place) => {
+        expect(results).toEqual(["ra", "rb"]);
+        return { ...NUMBER_DATASETS[1]!.read([{ results: [JOBS] }], place) };
+      },
+    };
+    const db = {
+      prepare: () => ({ bind: () => "x" }),
+    } as unknown as D1Database;
+    const all = [...NUMBER_DATASETS, extra];
+    const n = numberStatements(db, city, all).length;
+    const empty = Array.from({ length: n - 2 }, () => ({ results: [] }));
+    const { sections, numbers } = readNumbers(db, city, [...empty, "ra", "rb"], all);
+    expect(sections).toHaveLength(all.length);
+    expect(numbers.cards.map((c) => c.id)).toEqual(["extra"]);
+    expect(numbers.missing.map((m) => m.id)).toEqual(NUMBER_DATASETS.map((d) => d.id));
+    for (const m of numbers.missing) expect(m.why.length).toBeGreaterThan(20);
+    expect(numbers.intro).toContain("the city's own books");
+    expect(numbers.source_cautions).toHaveLength(1);
+  });
+
+  it("carries Census's cautions word for word with the cards they belong to", () => {
+    const caution = (id: string) => NUMBER_DATASETS.find((d) => d.id === id)!.source_caution;
+    expect(caution("money")!.statements).toEqual(CENSUS_FINANCE_CAUTION);
+    expect(caution("jobs")!.statements).toEqual(CENSUS_EMPLOYMENT_DISCLAIMER);
+  });
+});
+
+describe("words", () => {
+  it("shortens dollars without a wrong unit at the edges", () => {
+    expect(
+      [84_000, 5_155_000, 99_960_000, 196_673_000, 999_600_000, 1_308_150_000, -2_500_000].map(
+        shortUsd,
+      ),
+    ).toEqual([
+      "$84,000",
+      "$5.2 million",
+      "$100 million",
+      "$197 million",
+      "$1.00 billion",
+      "$1.31 billion",
+      "-$2.5 million",
+    ]);
+  });
+  it("writes periods and names places by their own word", () => {
+    expect(["2023-12-31", "2026-03", "2023"].map(periodText)).toEqual([
+      "Dec 31, 2023",
+      "Mar 2026",
+      "2023",
+    ]);
+    const word = (name: string, gov_type: string) => placeWord({ name, gov_type });
+    expect(word("Town of Monroe", "township")).toBe("the town");
+    expect(word("City and County of Denver", "county")).toBe("the county");
+    expect(word("Dayton", "municipal")).toBe("the government");
+  });
+});
+
+describe("money", () => {
+  it("says what came in and went out, when the year ended and where it is from", () => {
+    const r = read("money", city, [FINANCE]);
+    expect(r.card).toMatchObject({
+      basis: "reported",
+      headline: "Took in $1.31 billion, spent $1.18 billion",
+      period: "Year ended Dec 31, 2023",
+      source: { label: "U.S. Census (zip, 4 MB)" }, // pr-gate: allow
+    });
+    expect(r.card!.citation).toMatch(
+      /^City of Daphne took in \$1,308,150,000 and spent \$1,182,578,000 in the year ended Dec 31, 2023\. Source: /,
+    );
+    expect(r.section.rows[0]).toMatchObject({ taxes_usd: 564_572_000, items: 45 });
+  });
+  it("never shows a missing amount as $0", () => {
+    const r = read("money", city, [{ ...FINANCE, debt_outstanding: 0, total_expenditure: 0 }]);
+    expect(value(r, /^Debt/)).toBe("None listed");
+    expect(r.card!.headline).toBe("Took in $1.31 billion; no spending listed");
+    expect(r.text).toMatch(/may be zero, or it may be missing/);
+    expect(r.text).not.toMatch(/\$0\b/);
+  });
+  it("tags what Census estimated, in part or in full, or took from elsewhere", () => {
+    const basis = (o: object) => read("money", city, [{ ...FINANCE, ...o }]);
+    const all = basis({ imputed_item_count: 45, reported_item_count: 0 });
+    expect(all.card!.basis).toBe("estimated");
+    expect(all.text).toMatch(/all 45 figures/);
+    expect(all.card!.citation).toContain("(Census estimate)");
+    expect(basis({ imputed_item_count: 2 }).text).toMatch(/estimated 2 of the 45/);
+    expect(basis({ reported_item_count: 0 }).card!.basis).toBe("census_record");
+  });
+  it("treats a record with no amounts as missing, with the reason", () => {
+    const r = read("money", city, [{ ...FINANCE, item_count: 0, imputed_item_count: 0 }]);
+    expect(r.card).toBeNull();
+    expect(r.why).toMatch(/gives no amounts/);
+  });
+});
+
+describe("public jobs", () => {
+  it("adds full and part time and their one-month payroll", () => {
+    const r = read("jobs", county, [JOBS]);
+    expect(r.card).toMatchObject({
+      basis: "reported",
+      headline: "801 public jobs, 773 full time",
+      period: "March 2022",
+    });
+    expect(value(r, /^Payroll/)).toBe("$4,898,111");
+  });
+  it("tags estimates, unflagged figures and places with no jobs", () => {
+    const j = (o: object) => read("jobs", city, [{ ...JOBS, ...o }]).card!;
+    expect(j({ pt_payroll_flag: "P" }).basis).toBe("partly_estimated");
+    expect(j({ ft_employees_flag: null }).basis).toBe("census_record");
+    expect(j({ ft_employees: 0, pt_employees: 9 }).headline).toBe("9 public jobs, all part time");
+    expect(j({ ft_employees: 0, pt_employees: 0 }).headline).toBe("No public jobs counted");
+  });
+});
+
+describe("new housing permits", () => {
+  it("counts a whole county, and the part outside its cities, from two files", () => {
+    const r = read(
+      "permits",
+      county,
+      [{ ...PERMITS, units: 1156, reported: 1122, months: null, most_months: null }],
+      [{ ...PERMITS, period: "2026-10", units: 76, reported: 73, months: null }],
+      [{ ...PERMITS, units: 80, source_url: "https://example.gov/place" }],
+    );
+    expect(r.card!.headline).toBe("1,156 new homes approved across the whole county");
+    expect(r.card!.basis).toBe("partly_estimated");
+    expect(r.text).toMatch(/1,122 of these homes were reported\. Census estimated the other 34/);
+    expect(value(r, /^Newest month, October 2026/)).toBe("76 homes");
+    expect(r.card!.details.at(-1)).toMatchObject({ value: "80", url: "https://example.gov/place" });
+  });
+  it("does not call an unreported zero reported", () => {
+    const b = (units: number, reported: number | null, months: number | null, most = months) =>
+      permitsBasis({ units, reported, months, most_months: most });
+    expect(b(0, 0, 0)).toBe("estimated");
+    expect(b(3, 0, 0, 12)).toBe("estimated"); // a place Census splits: one part silent
+    expect(b(15, 8, 7)).toBe("partly_estimated");
+    expect(b(0, 0, 12)).toBe("reported");
+    expect(b(0, 0, null)).toBe("census_record"); // a county file does not say
+    expect(b(9, null, null)).toBe("census_record"); // a month
+    const r = read("permits", city, [
+      { ...PERMITS, units: 0, reported: 0, months: 0, most_months: 0 },
+    ]);
+    expect(r.card!.headline).toBe("No new homes approved");
+    expect(r.text).toMatch(/sent Census no reports for 2025/);
+  });
+  it("falls back to the newest month, and shows no month older than the year", () => {
+    const month = { ...PERMITS, period: "2025-06", reported: null, months: null };
+    expect(read("permits", city, [], [month], []).card!.period).toBe("June 2025");
+    expect(value(read("permits", city, [PERMITS], [month], []), /^Newest/)).toBeUndefined();
+  });
+});
+
+describe("drinking water", () => {
+  it("dates the five years by the quarter the EPA file runs to", () => {
+    expect(EPA_WATER_AS_OF["2026-12-03"]).toBe("2026-09-30");
+    const r = read("water", city, [WATER]);
+    expect(r.card).toMatchObject({
+      headline: "1 violation in five years, none health-based",
+      period: "Oct 2021 to Sep 2026",
+    });
+    const unknown = read("water", city, [{ ...WATER, fetched_at: "2027-04-01" }]);
+    expect(unknown.card!.period).toBe("Five years to the EPA file of Apr 1, 2027");
+  });
+  it("warns about open violations and high or old lead results", () => {
+    const r = read("water", city, [
+      {
+        ...WATER,
+        violations_5y: 0,
+        open_health_violations: 1,
+        lead_90th_mg_l: 0.0172,
+        lead_90th_date: "1998-12-31",
+      },
+    ]);
+    expect(r.card!.headline).toBe("No violations in five years, 1 older one still open");
+    expect(r.text).toMatch(/above the level where EPA requires action/);
+    expect(r.text).toMatch(/period ended Dec 31, 1998/);
+    const none = read("water", city, [{ ...WATER, lead_90th_mg_l: null, lead_90th_date: null }]);
+    expect(value(none, /^Lead/)).toBe("No result on file");
+    expect(none.text).not.toMatch(/0\.015/);
+  });
+  it("adds up several systems and lists each with its EPA page", () => {
+    const r = read("water", county, [
+      WATER,
+      { ...WATER, name: "North", pwsid: "AL0000002", violations_5y: 3, health_violations_5y: 2 },
+    ]);
+    expect(r.card!.headline).toBe("4 violations in five years, 2 health-based");
+    const heads = r.card!.details.filter((d) => d.heading);
+    expect(heads.map((h) => h.url)).toEqual([
+      expect.stringContaining("AL0000001"),
+      expect.stringContaining("AL0000002"),
+    ]);
+  });
+});
+
+describe("opioid settlement money", () => {
+  it("adds the payments per settlement, largest first", () => {
+    const r = read("opioid", county, [
+      { ...OPIOID, settlement: "teva", round_date: "2026-03", amount_cents: 50_000_50 },
+      OPIOID,
+      { ...OPIOID, round_date: "2023-07", amount_cents: 100_000_00 },
+    ]);
+    expect(r.card).toMatchObject({
+      basis: "calculated",
+      headline: "$250,001 in payments so far",
+      period: "Apr 2022 to Mar 2026",
+    });
+    expect(r.card!.details.map((d) => d.label)).toEqual(["Total", "Distributors", "Teva"]);
+  });
+  it("calls a state's single payment the first payment, not a total so far", () => {
+    const ny = read("opioid", city, [{ ...OPIOID, ...file("opioid_ny_ag_initial_payments") }]);
+    expect(ny.card).toMatchObject({ basis: "reported", headline: "$100,000 in the first payment" });
+    expect(ny.text).toMatch(/does not show later payments/);
+  });
+});
+
+it("every basis has a word for its tag", () => {
+  for (const w of Object.values(NUMBER_BASIS)) expect(w.length).toBeGreaterThan(0);
+});

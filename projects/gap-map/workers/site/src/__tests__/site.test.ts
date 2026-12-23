@@ -4,12 +4,14 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
   NIGHTLY_FILE_NAMES,
+  NUMBER_DATASETS,
   REPORT_HONEYPOT_FIELD,
   REPORT_KINDS,
   REPORT_KIND_LABELS,
   REPORT_NOTE_MAX,
   REPORT_SECTIONS,
   REPORT_URL_MAX,
+  SECTION_IDS,
   SITE_FONT_PRELOADS,
   SITE_FOOTER_HTML,
   SITE_HEAD_FONTS_HTML,
@@ -506,6 +508,18 @@ describe("the Report sheet (public/report.js)", () => {
     expect(sheet.HONEYPOT).toBe(REPORT_HONEYPOT_FIELD);
     expect(sheet.NOTE_MAX).toBe(REPORT_NOTE_MAX);
     expect(sheet.URL_MAX).toBe(REPORT_URL_MAX);
+  });
+
+  it("the town page draws every section: in its own case, or as a dataset of The numbers", () => {
+    const dir = join(dirname(fileURLToPath(import.meta.url)), "../../public");
+    const app = readFileSync(join(dir, "app.js"), "utf8");
+    const datasets = new Set<string>(NUMBER_DATASETS.map((d) => d.section));
+    for (const id of SECTION_IDS)
+      expect(datasets.has(id) || app.includes(`case "${id}":`), id).toBe(true);
+    // Old addresses (#s-finance, ...) keep working: cards and missing lines carry them.
+    const numbers = readFileSync(join(dir, "numbers.js"), "utf8");
+    expect(numbers).toContain("`s-${c.section}`");
+    expect(numbers).toContain("`s-${m.section}`");
   });
 
   it("the town page has no mailto report link left, and writes no reporter text into the page", () => {

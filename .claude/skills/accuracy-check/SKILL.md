@@ -1,6 +1,6 @@
 ---
 name: accuracy-check
-description: Accuracy-check runner. ALWAYS invoke this skill when running a seeded hand check of published data (websites, civic essentials, Legistar agenda items, a finding's sample) or writing a docs/benchmarks/*.json for /accuracy. Do not draw samples by pasting D1 output, fetch with curl, hand-judge rows a rule settles, or tally in ad-hoc Python — use this skill first so the draw reproduces, readers see only the rows that need judgement, and the benchmark is generated and validated.
+description: Accuracy-check runner. ALWAYS invoke this skill when running a seeded hand check of published data (websites, civic essentials, Legistar agenda items, a finding's sample, the town page's numbers) or writing a docs/benchmarks/*.json for /accuracy. Do not draw samples by pasting D1 output, fetch with curl, hand-judge rows a rule settles, or tally in ad-hoc Python — use this skill first so the draw reproduces, readers see only the rows that need judgement, and the benchmark is generated and validated.
 ---
 
 # Accuracy check
@@ -65,6 +65,28 @@ node projects/gap-map/scripts/release-v1-docs.mjs     # regenerate TRUST.md and 
   `isAccuracyBenchmark` accepts, with ids and verdicts only. For a finding (`--type rows`) it
   writes `finding-sample.json` (n, agree, Wilson) for `core/src/findings.ts`.
 - Put the run card in the Desk task result: rows, rule-settled rows, reader rows, reader tokens.
+
+## The numbers (town page datasets)
+
+Values, not verdicts: `scripts/numbers-check.mjs` over `core/src/numbers-check.ts`.
+
+```bash
+N="node projects/gap-map/scripts/numbers-check.mjs"
+$N draw --dir $D --seed 20261223 --datasets money,jobs      # public or draft datasets
+# download the files named in $D/blind/README.md into $D/blind, then give a reader $D/blind only
+$N compare --dir $D --out docs/audits/numbers-<name>/sample.json
+```
+
+- The reader runs on a different model from the card's author and gets `$D/blind` only. `$D/ours`
+  holds our values. The draw stops if a question carries one of them.
+- `compare` first changes every right answer by the smallest step the page shows; if one still
+  passes it gives no result. Then: at least 60 values in all, 12 per dataset, 95% right.
+- A new dataset is drawn with others, or with larger counts in `NUMBER_CHECKS`, to reach 60.
+- Look at every "wrong" row in the official file yourself before changing code or a rule. If a rule
+  changes, draw again with a new seed.
+- The reader is told the publisher's definitions, so the check shows that we apply them, not that
+  they are right. Say so in the record's README, with what was not tested.
+- Each draw reads the dataset's table once; the script prints the rows read.
 
 ## What a rule may decide
 
