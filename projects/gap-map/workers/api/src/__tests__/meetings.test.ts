@@ -612,3 +612,16 @@ describe("GET /admin/meetings/extraction-links", () => {
       expect((await get(bad)).status).toBe(400);
   });
 });
+
+describe("GET /admin/meetings/undated-pages", () => {
+  it("takes a state, an id to go on from and a limit", async () => {
+    const e = env();
+    const get = (q: string) =>
+      app.request(`/admin/meetings/undated-pages?${q}`, { headers: AUTH }, e.env);
+    const ok = await get("state=wi&after_id=7&limit=50");
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ items: [] });
+    for (const bad of ["", "state=XYZ", "state=WI&after_id=x", "state=WI&limit=-1"])
+      expect((await get(bad)).status).toBe(400);
+  });
+});

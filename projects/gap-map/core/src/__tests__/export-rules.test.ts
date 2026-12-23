@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { PAGE_EXTRACTOR_VERSION, listPageExtractions } from "../meetings-page.js";
 import { MEETINGS_LINK_CHECK_FLOW, withPublishDecisions } from "../meetings-links.js";
 import { MEETINGS_DOC_TEXT_FLOW } from "../meetings-doc-text.js";
+import { AGENDA_CHECKS } from "../agenda-crosscheck.js";
 import { FINANCE_MEASURE_KEYS } from "../census-finance.js";
 import { NAME_SCREEN_VERSION, screenTitle } from "../name-screen.js";
 import {
@@ -97,6 +98,11 @@ async function seeded() {
     [4, 3, "civicclerk", "Planning Commission", null],
     [5, 4, "legistar", "City Council", null], // location rejected
     [6, 1, "legistar", "Code Enforcement Board", `Hearing of ${ROE}`],
+    // CivicClerk meetings whose agenda comparison ended each way (4 was never compared).
+    [8, 3, "civicclerk", "City Council", "match"],
+    [9, 3, "civicclerk", "City Council", "mismatch"],
+    [10, 3, "civicclerk", "City Council", "template"],
+    [11, 3, "civicclerk", "City Council", "unreadable"],
     [7, 1, "legistar", "Notice of possible quorum", "Notice of possible quorum"],
   ];
   for (const [id, source, platform, body, title] of meetings)
@@ -130,7 +136,7 @@ async function seeded() {
        VALUES (?, ?, '1', ?, ?, ?, 'Hearings', '26-0001', ?, ?, 'rules-v1', 2, 'x', 'y', ?)`,
       id,
       meeting,
-      meeting === 4 ? "civicclerk" : "legistar",
+      meeting === 4 || meeting >= 8 ? "civicclerk" : "legistar",
       `i${id}`,
       title,
       o.action ?? null,
@@ -161,6 +167,27 @@ async function seeded() {
   item(1, "Approve the budget", { superseded: "2026-11-03" });
   item(1, "Approve the budget");
   run("UPDATE agenda_items SET name_screen = NULL WHERE id = ?", id); // not screened yet
+
+  for (const [meeting, verdict] of [
+    [8, "match"],
+    [9, "mismatch"],
+    [10, "template"],
+    [11, "unreadable"],
+  ] as const) {
+    item(meeting, "Approve the budget");
+    run(
+      `INSERT INTO flow_runs (flow, subject_id, status, detail, ran_at)
+       VALUES ('agenda_crosscheck', ?, ?, ?, '2026-11-20')`,
+      `meeting:${meeting}`,
+      verdict,
+      JSON.stringify({
+        treeKey: "1:0:y",
+        url: "https://one.example/a.pdf",
+        missing: verdict === "mismatch" ? [{ number: null, title: "Approve the budget" }] : [],
+        missingCount: verdict === "mismatch" ? 1 : 0,
+      }),
+    );
+  }
 
   const measures = FINANCE_MEASURE_KEYS.join(", ");
   const finance = (snapshot: number, unit: string, gov: string | null, amount: number) =>
@@ -277,7 +304,7 @@ const hash = async (v: unknown) =>
 const HOW = (pack: string, tables: string[], now: unknown) =>
   `The public "${pack}" files would change (${tables.join(", ")}), but its rule versions have not, ` +
   "so the nightly job would keep the old files. Bump the version of the rule you changed " +
-  "(OUTCOME_READING_VERSION, NAME_SCREEN_VERSION, FINANCE_BLANK_VERSION; for anything else " +
+  "(OUTCOME_READING_VERSION, NAME_SCREEN_VERSION, FINANCE_BLANK_VERSION, AGENDA_CHECK_VERSION; for anything else " +
   `NIGHTLY_EXPORT_RULES.${pack}), then put this in export-rules.lock.json. Do not update the lock ` +
   `alone, unless you only added a case to this test.\n${JSON.stringify({ [pack]: now }, null, 2)}`;
 
@@ -286,10 +313,14 @@ describe("a changed export rule changes its pack's rule version", () => {
     const db = await seeded();
     const count = async (t: string) => (await exported(db, t)).rows.length;
     expect(await count("governments")).toBe(4);
-    expect(await count("meetings")).toBe(3);
+    expect(await count("meetings")).toBe(7);
     expect(await count("meeting_pages")).toBe(1);
-    expect(await count("agenda_items")).toBe(OUTCOMES.length * ACTIONS.length + 17);
-    expect(await count("agenda_item_votes")).toBe(2 * (OUTCOMES.length * ACTIONS.length + 17));
+    expect(await count("agenda_items")).toBe(OUTCOMES.length * ACTIONS.length + 21);
+    expect(await count("agenda_item_votes")).toBe(2 * (OUTCOMES.length * ACTIONS.length + 21));
+    const items = (await exported(db, "agenda_items")).rows as Record<string, unknown>[];
+    expect(new Set(items.map((r) => r["agenda_check"]))).toEqual(
+      new Set(Object.keys(AGENDA_CHECKS)),
+    );
     expect(await count("census_finance")).toBe(2);
     expect(await count("officials")).toBe(3);
     expect(await count("official_terms")).toBe(4);

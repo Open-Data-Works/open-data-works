@@ -131,6 +131,8 @@ export interface TopicMeta {
   /** What the search is estimated to miss, in one plain sentence (`missed.note`). */
   missed: string | null;
   limits: string[];
+  /** Words the name screen takes for a person that a reader found to be a place, a firm or a statute. */
+  reviewed_names?: string[];
   check: TopicCheck | null;
 }
 
@@ -254,6 +256,8 @@ export function parseTopicMeta(
   if (missed !== null && !(isObject(missed) && isText(missed["note"])))
     throw bad("missed must be null or hold a plain sentence in note");
   const accuracy = raw["accuracy"] ?? null;
+  const reviewed: unknown = raw["reviewed_names"] ?? [];
+  if (!isTexts(reviewed)) throw bad("reviewed_names must be a list of words");
   return {
     publishable,
     as_of,
@@ -263,6 +267,7 @@ export function parseTopicMeta(
     detail_labels,
     missed: missed === null ? null : (missed["note"] as string),
     limits,
+    ...(reviewed.length ? { reviewed_names: reviewed } : {}),
     check: accuracy === null ? null : parseTopicCheck(accuracy, `${where} accuracy`),
     shown_rows: counts["rows"],
   };
@@ -353,16 +358,28 @@ export const isResidentComment = (quote: string, title = ""): boolean =>
  * flags masked. A second line only: the data file is public too and must already be clean, and the
  * screen misses names, so a topic's hand check looks for them (.claude/skills/topic-pages).
  * The source marks a removed name in two ways; the page explains one, so both read the same.
+ * `reviewed` (the meta file's reviewed_names) are words a reader found not to be a person: the
+ * screen does not see them, so a page never says "City of [name withheld]" for a city.
  */
-export function publicText(text: string): string {
-  // Masking one name can bring a neighbour into view, so screen until nothing more is found.
+export function publicText(text: string, reviewed: readonly string[] = []): string {
   let out = foldMarks(text);
+  const kept = reviewed.filter((w) => out.includes(w)).sort((a, b) => b.length - a.length);
+  // A lower-case token with a digit is never read as a name.
+  const token = (i: number) => `x${i}reviewed`;
+  kept.forEach((w, i) => {
+    const re = new RegExp(
+      `(?<![\\p{L}\\d])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\d])`,
+      "gu",
+    );
+    out = out.replace(re, token(i));
+  });
+  // Masking one name can bring a neighbour into view, so screen until nothing more is found.
   for (let i = 0; i < 5; i++) {
     const s = screenTitle(out);
-    if (!s.flagged || s.masked === out) return out;
+    if (!s.flagged || s.masked === out) break;
     out = s.masked;
   }
-  return out;
+  return kept.reduce((t, w, i) => t.replaceAll(token(i), () => w), out);
 }
 
 // ── Shaping a data file ──────────────────────────────────────────────────────────────────────
@@ -390,7 +407,7 @@ export interface ShapedTopic {
 /** rows.json as public rows, newest first. Throws on anything the page could not show. */
 export function shapeTopicRows(
   topic: TrackerTopic,
-  meta: Pick<TopicMeta, "as_of" | "categories" | "detail_labels">,
+  meta: Pick<TopicMeta, "as_of" | "categories" | "detail_labels" | "reviewed_names">,
   text: string,
 ): ShapedTopic {
   const where = `${topic.folder}/${TOPIC_ROWS_FILE}`;
@@ -404,6 +421,7 @@ export function shapeTopicRows(
   const list = raw["rows"];
   if (!Array.isArray(list)) throw new TopicDataError(`${where}: rows is required`);
 
+  const show = (t: string): string => publicText(t, meta.reviewed_names);
   const seen = new Set<string>();
   const matters = new Set<string>();
   const out: ShapedTopic = {
@@ -467,7 +485,7 @@ export function shapeTopicRows(
     if (foldMarks(quote).length > TOPIC_QUOTE_MAX) out.long.push(id);
     const texts = [title, quote, body ?? "", said ?? "", ...Object.values(detail)];
     // As written and as shown: masking a name can turn a plain address into a person's.
-    for (const what of new Set([...texts, ...texts.map(publicText)].map(contactDetail)))
+    for (const what of new Set([...texts, ...texts.map(show)].map(contactDetail)))
       if (what) out.contacts.push(`${id}: ${what}`);
     if (isResidentComment(quote, title)) {
       out.resident.push(id);
@@ -478,7 +496,7 @@ export function shapeTopicRows(
       out.cases.push(id);
       return;
     }
-    if (texts.some((t) => publicText(t) !== foldMarks(t))) out.masked.push(id);
+    if (texts.some((t) => show(t) !== foldMarks(t))) out.masked.push(id);
     matters.add(matter_key);
     out.rows.push({
       id,
@@ -487,14 +505,14 @@ export function shapeTopicRows(
       government: displayName(government),
       date,
       also: [...new Set(dates)].filter((d) => d !== date).sort(),
-      body: body?.trim() ? publicText(body) : null,
+      body: body?.trim() ? show(body) : null,
       category,
-      title: publicText(title),
-      detail: Object.fromEntries(Object.entries(detail).map(([k, v]) => [k, publicText(v)])),
+      title: show(title),
+      detail: Object.fromEntries(Object.entries(detail).map(([k, v]) => [k, show(v)])),
       outcome: outcome as TopicRow["outcome"],
-      outcome_text: said?.trim() ? publicText(said) : null,
+      outcome_text: said?.trim() ? show(said) : null,
       amounts,
-      quote: publicText(quote),
+      quote: show(quote),
       url: record_url,
       source_url,
       source_sha256: sha256,

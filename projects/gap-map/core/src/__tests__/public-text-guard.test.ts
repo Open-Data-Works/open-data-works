@@ -90,6 +90,11 @@ const COUNTS = "prints counts or a fixed search term, never the text";
 const WHERE = "a filter or join condition, never selected";
 
 const TEXT_SITES: Record<string, Site> = {
+  // Compares a title with the misses a verdict names; it gives only an AGENDA_CHECKS label.
+  "core/src/agenda-crosscheck.ts#agendaCheckSql": {
+    raw: { title: 1 },
+    by: ["exportedFiles", "itemReceipts"],
+  },
   "core/src/agenda-crosscheck.ts#repeatedTenantTitles": { raw: { title: 3 }, internal: LOADER },
   "core/src/agenda-crosscheck.ts#recordAgendaCrosscheck": {
     raw: { section: 1, title: 1 },

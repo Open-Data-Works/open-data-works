@@ -15,6 +15,7 @@ continued.
 | [`housing-zoning-pilot`](housing-zoning-pilot/README.md)                   | pilot    | Housing and land-use decisions (2026-12-03)                                      |
 | [`immigration-enforcement-pilot`](immigration-enforcement-pilot/README.md) | pilot    | Local actions on immigration enforcement (2026-12-03)                            |
 | [`local-ai-pilot`](local-ai-pilot/README.md)                               | pilot    | Decisions on artificial intelligence and automated tools (2026-12-03)            |
+| [`minutes-in-packets`](minutes-in-packets/README.md)                       | pilot    | Minutes found inside the next packets of the same board (2026-12-23)             |
 | [`nbi-bridges`](nbi-bridges/README.md)                                     | pilot    | Federal bridge inventory: bridges and condition per government                   |
 | [`no-bid-contracts-pilot`](no-bid-contracts-pilot/README.md)               | pilot    | No-bid and emergency contracts in agendas (2026-12-03)                           |
 | [`officials-roster`](officials-roster/README.md)                           | live     | Local officials roster: people, offices and terms                                |

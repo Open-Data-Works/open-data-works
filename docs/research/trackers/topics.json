@@ -1,0 +1,2491 @@
+{
+  "not_names": [
+    "Large Scale",
+    "Free Standing",
+    "Brownsville",
+    "specifically",
+    "Sam Houston Parkway",
+    "BPP",
+    "N.C.Gen.Stat.",
+    "Ann Arbor",
+    "Acquisitions",
+    "O'Reilly Senior Living",
+    "Current",
+    "Cesar E. Chavez",
+    "Rialto",
+    "E. Div.",
+    "U.S. Global Resources",
+    "Carol Stream",
+    "LI Light Industrial",
+    "Light Industrial"
+  ],
+  "withheld_names": [
+    "01a15bdc82987a90",
+    "02498239c30110db",
+    "02985b2198e0089b",
+    "05895ad05cb67bd6",
+    "19df239d7f26d8d7",
+    "1ba2703717ab3058",
+    "1def884c4d666fd9",
+    "21a4b8a2779d206b",
+    "22943b04f1daf15f",
+    "22f82b3c2be278db",
+    "234ebf7eab974682",
+    "2633d6a864c6cec3",
+    "27639efcaf5e1360",
+    "28b7ca709bee1933",
+    "33e0f04e0482beac",
+    "3d647bf74ba88f71",
+    "3e866206849995c5",
+    "41e9d7d403563f59",
+    "453be1617e2ae202",
+    "4631cd31ee50c030",
+    "4a37c240466c697b",
+    "4dabc3b39ceeeb8d",
+    "4edb9104d011d6af",
+    "5ee4f621b9ec3371",
+    "646cd599f367bf40",
+    "68cd4e72e770e842",
+    "84c21369b3fbe66c",
+    "8d803d25e686f2ad",
+    "9379fb5735b15383",
+    "99f83fbd4faceb13",
+    "9fe3a166497745f7",
+    "a203028cc02a388b",
+    "aa9c1df33441ec84",
+    "addd91ac8d8ba559",
+    "b31e027eca22618a",
+    "c8daac3bff0f20cb",
+    "cb899fbadb959b38",
+    "fcf034e030521ef2"
+  ],
+  "government_names": {
+    "202328": "CITY OF GROVE CITY"
+  },
+  "minutes_check": {
+    "on": "2026-12-23",
+    "seed": 612026124,
+    "measured": {
+      "platform": "CivicClerk",
+      "drawn": 40,
+      "compared": 38,
+      "differed": 1,
+      "rows": ["st-0181"]
+    },
+    "not_measured": {
+      "platform": "Legistar",
+      "drawn": 70,
+      "compared": 6,
+      "differed": 1,
+      "rows": ["ti-0317"]
+    }
+  },
+  "topics": [
+    {
+      "id": "data-centers",
+      "prefix": "dc",
+      "title": "Data centers",
+      "definition": "Agenda items whose title names data centers as a land use or a development: moratoria, zoning and siting rules, named projects, and closed sessions or confidentiality rules tied to a data center. A government's own server rooms and its cloud or hosting contracts are left out.",
+      "categories": {
+        "moratorium_adopted": "Moratorium adopted or extended",
+        "moratorium_proposed": "Moratorium on the agenda",
+        "moratorium_ended": "Moratorium ended or repealed",
+        "rules": "Zoning, siting or other rules",
+        "project_approved": "Named project approved",
+        "project_rejected": "Named project turned down",
+        "project_withdrawn": "Named project withdrawn",
+        "project_in_progress": "Specific project: review, step or related deal",
+        "closed_or_code_name": "Code name or closed session",
+        "nda_rule": "Rule on confidentiality agreements",
+        "discussed": "Study, statement, committee or discussion"
+      },
+      "search": [
+        {
+          "name": "data_center",
+          "any": [
+            "data[ -]?cent(er|re)",
+            "hyper-?scale",
+            "data (storage|processing) (facilit|cent)",
+            "server farm",
+            "data facilit",
+            "high[- ]density comput"
+          ]
+        },
+        {
+          "name": "large_load",
+          "any": ["large[ -]load"]
+        }
+      ],
+      "facets": {},
+      "limits": [
+        "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates and states cannot be compared.",
+        "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
+        "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
+        "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
+        "A project that the agenda names only by a company or a code name, without the words data center, is not listed.",
+        "Rows before 2026 come from a one-time search of the platforms on 2026-12-02, not from the meeting index."
+      ],
+      "drop_rules": [
+        {
+          "pattern": "^\\W*(approval of |approve )?(the )?minutes (of|from|for)\\b",
+          "reason": "approval of minutes"
+        }
+      ],
+      "probe": "\\b(server|servers|computing|cryptocurrency|crypto ?mining|bitcoin|artificial intelligence|megawatt|substation|high[- ]density|digital infrastructure)\\b|\\bproject [A-Z][a-z]+ .{0,60}(rezon|abatement|agreement)|moratorium",
+      "removed_rows": [
+        "dc-0019",
+        "dc-0021",
+        "dc-0033",
+        "dc-0048",
+        "dc-0059",
+        "dc-0066",
+        "dc-0071",
+        "dc-0072",
+        "dc-0086",
+        "dc-0089",
+        "dc-0095",
+        "dc-0100",
+        "dc-0108",
+        "dc-0110",
+        "dc-0131",
+        "dc-0138",
+        "dc-0143",
+        "dc-0152",
+        "dc-0160",
+        "dc-0167",
+        "dc-0183",
+        "dc-0186",
+        "dc-0187",
+        "dc-0190",
+        "dc-0194",
+        "dc-0208",
+        "dc-0237",
+        "dc-0310",
+        "dc-0179",
+        "dc-0287",
+        "dc-0320"
+      ],
+      "undecided": {
+        "moratorium_adopted": "moratorium_proposed",
+        "moratorium_ended": "moratorium_proposed",
+        "project_approved": "project_in_progress",
+        "project_rejected": "project_in_progress"
+      },
+      "read_outcomes": {
+        "dc-0004": {
+          "on": "2026-10-21",
+          "outcome": "other",
+          "outcome_text": "recommend approval of the draft ordinance as written, but prohibiting data centers in all zones ... Motion passed 4-0",
+          "outcome_basis": "document"
+        },
+        "dc-0415": {
+          "on": "2026-09-22",
+          "outcome": "other",
+          "outcome_text": "This item was approved in the Consent Section (sets a hearing)",
+          "outcome_basis": "document"
+        },
+        "dc-0648": {
+          "on": "2026-10-27",
+          "outcome": "passed",
+          "outcome_text": "Consent Agenda Items A through E be approved. The motion passed by unanimous vote",
+          "outcome_basis": "document"
+        },
+        "dc-0134": {
+          "outcome": "passed",
+          "outcome_text": "Passed",
+          "outcome_basis": "document",
+          "date": "2026-06-10",
+          "dates": ["2026-06-10"]
+        },
+        "dc-0119": {
+          "outcome": "passed",
+          "outcome_text": "Unanimously passes",
+          "outcome_basis": "document",
+          "category": "moratorium_adopted"
+        },
+        "dc-0117": {
+          "category": "moratorium_proposed"
+        },
+        "dc-0081": {
+          "outcome": "other",
+          "outcome_text": "the motion passed unanimously (a planning body's vote)",
+          "outcome_basis": "document",
+          "date": "2026-07-21",
+          "dates": ["2026-07-21"]
+        },
+        "dc-0099": {
+          "outcome": "passed",
+          "outcome_text": "Motion carried",
+          "outcome_basis": "document",
+          "category": "moratorium_adopted",
+          "date": "2026-09-16",
+          "dates": ["2026-09-16"]
+        },
+        "dc-0122": {
+          "outcome": "other",
+          "outcome_text": "All in favor, the motion was approved (to take the moratorium off the agenda)",
+          "outcome_basis": "document",
+          "date": "2026-04-23",
+          "dates": ["2026-04-23"]
+        },
+        "dc-0232": {
+          "outcome": "passed",
+          "outcome_basis": "platform",
+          "outcome_text": "Adopted",
+          "category": "moratorium_adopted"
+        },
+        "dc-0233": {
+          "outcome": "passed",
+          "outcome_basis": "platform",
+          "outcome_text": "Adopted"
+        },
+        "dc-0277": {
+          "outcome": "other",
+          "outcome_text": "Adopt Subject to Suffolk County Planning",
+          "category": "moratorium_proposed",
+          "outcome_basis": "platform"
+        },
+        "dc-0303": {
+          "outcome": "passed",
+          "outcome_basis": "platform",
+          "outcome_text": "Approve"
+        },
+        "dc-0137": {
+          "outcome": "passed",
+          "outcome_text": "Adopted as Amended",
+          "outcome_basis": "document",
+          "category": "moratorium_adopted"
+        },
+        "dc-0042": {
+          "category": "moratorium_proposed",
+          "quote": "ORDINANCE 26-17 - AN ORDINANCE OF THE CITY COMMISSION FOR THE CITY OF ALACHUA, FLORIDA, IMPOSING A TEMPORARY MORATORIUM ON THE ACCEPTANCE, PROCESSING, REVIEW, AND APPROVAL OF APPLICATIONS",
+          "quote_read_in": "document"
+        },
+        "dc-0050": {
+          "outcome": "passed",
+          "outcome_text": "Motion carried unanimously",
+          "outcome_basis": "document",
+          "category": "moratorium_adopted",
+          "date": "2026-08-03",
+          "dates": ["2026-08-03"]
+        },
+        "dc-0406": {
+          "on": "2026-10-26",
+          "outcome": "other",
+          "outcome_text": "adopt (moved forward to second reading)"
+        },
+        "dc-0554": {
+          "on": "2026-10-06",
+          "outcome": "other",
+          "outcome_text": "approve the first reading"
+        },
+        "dc-0411": {
+          "on": "2026-12-07",
+          "outcome": "other",
+          "outcome_text": "approved (a member to speak for the board)"
+        },
+        "dc-0357": {
+          "on": "2026-10-20",
+          "outcome": "other",
+          "outcome_text": "Adopted (note and file)"
+        },
+        "dc-0407": {
+          "on": "2026-07-21",
+          "outcome": "other",
+          "outcome_text": "approved (a direction to staff)"
+        },
+        "dc-0414": {
+          "on": "2026-08-25",
+          "outcome": "other",
+          "outcome_text": "approved (a direction to staff)"
+        },
+        "dc-0252": {
+          "on": "2026-02-04",
+          "outcome": "other",
+          "outcome_text": "APPROVE (asks the Planning Commission to review the ordinance)"
+        },
+        "dc-0304": {
+          "on": "2026-10-15",
+          "outcome": "other",
+          "outcome_text": "approved (a direction to staff to give notice and report back)"
+        },
+        "dc-0221": {
+          "on": "2026-10-20",
+          "outcome": "other",
+          "outcome_text": "adopted, with the words on a potential ban taken out (a direction to staff)"
+        },
+        "dc-0217": {
+          "on": "2026-10-20",
+          "outcome": "other",
+          "outcome_text": "Adopted (adds confidentiality concerns to staff's study)"
+        },
+        "dc-0139": {
+          "hold": "minutes_differ"
+        },
+        "dc-0470": {
+          "on": "2026-07-01",
+          "hold": "minutes_differ"
+        },
+        "dc-0002": {
+          "on": "2026-03-17",
+          "outcome": "passed",
+          "outcome_text": "override the Mayor's veto",
+          "outcome_basis": "platform"
+        },
+        "dc-0022": {
+          "on": "2026-10-06",
+          "outcome": "passed",
+          "outcome_text": "approved the Consent Calendar (the portal's wording; the item had its own vote)",
+          "outcome_basis": "platform"
+        },
+        "dc-0366": {
+          "on": "2026-09-01",
+          "outcome": "passed",
+          "outcome_text": "approved the Consent Calendar (the portal's wording; the item had its own vote)",
+          "outcome_basis": "platform"
+        },
+        "dc-0017": {
+          "outcome": null,
+          "outcome_text": "no result recorded for this item; it was on the consent agenda",
+          "outcome_basis": null
+        },
+        "dc-0024": {
+          "category": "rules"
+        },
+        "dc-0034": {
+          "category": "rules",
+          "quote": "Larimer County Land Use Code Update to Address Data Center Regulations",
+          "quote_read_in": "document"
+        },
+        "dc-0045": {
+          "category": "discussed"
+        },
+        "dc-0005": {
+          "hold": "background_only"
+        },
+        "dc-0116": {
+          "hold": "background_only"
+        },
+        "dc-0159": {
+          "on": "2026-05-07",
+          "outcome": "other",
+          "outcome_text": "Approve (first reading); vote 7 to 0",
+          "outcome_basis": "platform"
+        },
+        "dc-0247": {
+          "outcome": "other",
+          "outcome_text": "approve; vote 8 to 7",
+          "outcome_basis": "platform"
+        },
+        "dc-0263": {
+          "on": "2026-01-29",
+          "outcome": "other",
+          "outcome_text": "Adopted (a direction to staff)",
+          "outcome_basis": "platform"
+        },
+        "dc-0273": {
+          "category": "discussed"
+        },
+        "dc-0283": {
+          "on": "2026-01-20",
+          "outcome": "other",
+          "outcome_text": "Passage (a request for a study)",
+          "outcome_basis": "platform"
+        },
+        "dc-0295": {
+          "on": "2026-06-23",
+          "outcome": "other",
+          "outcome_text": "Approved as Revised (a direction to staff)",
+          "outcome_basis": "platform"
+        },
+        "dc-0657": {
+          "on": "2026-02-17",
+          "outcome": "other",
+          "outcome_text": "Authorized (a direction to staff)",
+          "outcome_basis": "platform"
+        },
+        "dc-0737": {
+          "on": "2026-11-04",
+          "outcome": "other",
+          "outcome_text": "ADOPTED (a direction to staff)",
+          "outcome_basis": "platform"
+        },
+        "dc-0337": {
+          "on": "2026-08-25",
+          "category": "discussed"
+        },
+        "dc-0353": {
+          "on": "2026-08-18",
+          "outcome": "other",
+          "outcome_text": "Adopted (to discuss a policy at a later meeting)",
+          "outcome_basis": "platform"
+        },
+        "dc-0362": {
+          "on": "2026-10-05",
+          "outcome": "other",
+          "outcome_text": "approve (a staff report received)",
+          "category": "discussed",
+          "outcome_basis": "platform"
+        },
+        "dc-0368": {
+          "on": "2026-05-18",
+          "outcome": "passed",
+          "outcome_text": "placed upon final consideration and do pass",
+          "category": "moratorium_adopted",
+          "outcome_basis": "platform"
+        },
+        "dc-0380": {
+          "on": "2026-07-13",
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null
+        },
+        "dc-0388": {
+          "on": "2026-08-25",
+          "outcome": "other",
+          "outcome_text": "approve item \"f. Update on Data Center Land Use\"",
+          "outcome_basis": "platform"
+        },
+        "dc-0389": {
+          "on": "2026-09-22",
+          "outcome": "passed",
+          "outcome_text": "approve item \"c. Ordinance 1391\"; vote 5 to 2",
+          "category": "moratorium_adopted",
+          "outcome_basis": "platform"
+        },
+        "dc-0391": {
+          "on": "2026-10-27",
+          "outcome": "other",
+          "outcome_text": "approve (on the consent agenda; a summary)",
+          "outcome_basis": "platform"
+        },
+        "dc-0404": {
+          "on": "2026-08-24",
+          "outcome": "other",
+          "outcome_text": "approve (a motion for a 12 month moratorium; no ordinance yet)",
+          "category": "moratorium_proposed",
+          "outcome_basis": "platform"
+        },
+        "dc-0412": {
+          "on": "2026-12-08",
+          "outcome": "other",
+          "outcome_text": "approved (to draft a resolution)",
+          "outcome_basis": "platform"
+        },
+        "dc-0423": {
+          "on": "2026-07-21",
+          "outcome": "other",
+          "outcome_text": "approve (schedules a workshop)",
+          "outcome_basis": "platform"
+        },
+        "dc-0431": {
+          "on": "2026-06-16",
+          "outcome": "passed",
+          "outcome_text": "Execute; vote 5 to 0",
+          "category": "moratorium_adopted",
+          "outcome_basis": "platform"
+        },
+        "dc-0438": {
+          "on": "2026-11-10",
+          "outcome": "other",
+          "outcome_text": "Deferred with a stop (to a committee)",
+          "outcome_basis": "platform"
+        },
+        "dc-0445": {
+          "on": "2026-06-22",
+          "outcome": "other",
+          "outcome_text": "Staff to work with Chamber to establish DA (passed 6 to 1; a motion that included a moratorium failed 2 to 5)",
+          "outcome_basis": "platform"
+        },
+        "dc-0479": {
+          "on": "2026-06-01",
+          "hold": "another_government"
+        },
+        "dc-0494": {
+          "on": "2026-05-18",
+          "outcome": "other",
+          "outcome_text": "Move to (the motion passed 3 to 0; the record does not say what it was)",
+          "outcome_basis": "platform"
+        },
+        "dc-0532": {
+          "on": "2026-12-07",
+          "outcome": "other",
+          "outcome_text": "adopted as amended (a request to staff)",
+          "outcome_basis": "platform"
+        },
+        "dc-0590": {
+          "on": "2026-05-11",
+          "outcome": "passed",
+          "outcome_text": "to approve the following ordinance text amendments; vote 5 to 0",
+          "outcome_basis": "platform"
+        },
+        "dc-0593": {
+          "on": "2026-09-09",
+          "quote": "Resolution of Support for a temporary moratorium of twelve (12) months on the development of Data Centers throughout the city.",
+          "category": "discussed"
+        },
+        "dc-0595": {
+          "on": "2026-07-07",
+          "outcome": "other",
+          "outcome_text": "Discussed/staff directed.",
+          "outcome_basis": "platform"
+        },
+        "dc-0597": {
+          "on": "2026-06-08",
+          "outcome": "other",
+          "outcome_text": "the motion passed 7 to 0; the record does not say what it was",
+          "outcome_basis": "platform"
+        },
+        "dc-0627": {
+          "on": "2026-06-03",
+          "outcome": "other",
+          "outcome_text": "tabled; the record of the same meeting also lists the bill as withdrawn",
+          "outcome_basis": "platform"
+        },
+        "dc-0631": {
+          "on": "2026-03-16",
+          "outcome": "other",
+          "outcome_text": "Approve (second reading)",
+          "outcome_basis": "platform"
+        },
+        "dc-0635": {
+          "on": "2026-06-29",
+          "outcome": "other",
+          "outcome_text": "Approve (second reading)",
+          "outcome_basis": "platform"
+        },
+        "dc-0658": {
+          "on": "2026-04-28",
+          "outcome": "other",
+          "outcome_text": "Approve (a direction to staff)",
+          "outcome_basis": "platform"
+        },
+        "dc-0660": {
+          "on": "2026-06-23",
+          "outcome": "other",
+          "outcome_text": "Approve (a direction to staff)",
+          "outcome_basis": "platform"
+        },
+        "dc-0661": {
+          "on": "2026-07-20",
+          "outcome": "other",
+          "outcome_text": "Approve (a closed session item; the record does not say what was approved)",
+          "outcome_basis": "platform"
+        },
+        "dc-0693": {
+          "on": "2026-03-10",
+          "outcome": "other",
+          "outcome_text": "NO ACTION REQUIRED (an earlier item failed)",
+          "outcome_basis": "platform"
+        },
+        "dc-0695": {
+          "on": "2026-03-10",
+          "outcome": "other",
+          "outcome_text": "NO ACTION REQUIRED (an earlier item failed)",
+          "outcome_basis": "platform"
+        },
+        "dc-0724": {
+          "on": "2026-11-11",
+          "outcome": "other",
+          "outcome_text": "held (indefinitely, at the Plan Commission)",
+          "outcome_basis": "platform"
+        },
+        "dc-0003": {
+          "on": "2026-10-20",
+          "outcome": "passed",
+          "outcome_text": "approved with the consent agenda",
+          "outcome_basis": "platform"
+        },
+        "dc-0557": {
+          "on": "2026-07-21",
+          "outcome": "passed",
+          "outcome_text": "approved with the consent agenda; vote 5 to 0",
+          "outcome_basis": "platform"
+        },
+        "dc-0443": {
+          "on": "2026-02-10",
+          "outcome": "passed",
+          "outcome_text": "Approve; vote 5 to 0",
+          "outcome_basis": "platform",
+          "category": "moratorium_adopted"
+        },
+        "dc-0451": {
+          "on": "2026-08-10",
+          "outcome": "other",
+          "outcome_text": "approve (a motion to waive the second and third readings); motion failed; vote 4 to 3",
+          "outcome_basis": "platform"
+        },
+        "dc-0346": {
+          "on": "2026-11-10",
+          "category": "discussed"
+        },
+        "dc-0674": {
+          "on": "2026-08-24",
+          "outcome": "other",
+          "outcome_text": "No action was taken (staff was asked to draft a resolution)",
+          "outcome_basis": "platform"
+        }
+      }
+    },
+    {
+      "id": "tax-incentives",
+      "prefix": "ti",
+      "title": "Tax incentives",
+      "definition": "Agenda items on tax breaks and incentive deals for private development: abatements, payments in lieu of taxes, tax increment and reinvestment districts, Texas Chapter 380 and 381 agreements, enterprise zones, revenue bonds and cash incentives, and rules on them. Relief for a homeowner or another private person is left out.",
+      "categories": {
+        "deal": "Deal for a project or company",
+        "district": "District proposed, created, changed or closed",
+        "policy": "Incentive policy, program or plan",
+        "nda_rule": "Rule on confidentiality agreements",
+        "closed_or_code_name": "Code name or closed session",
+        "terminated": "Ending or revoking a deal"
+      },
+      "search": [
+        {
+          "name": "abatement",
+          "any": [
+            "tax abatement",
+            "abatement agreement",
+            "abatement of real property tax",
+            "abatement of ad valorem",
+            "tax phase-in",
+            "phase-in agreement"
+          ]
+        },
+        {
+          "name": "pilot",
+          "any": ["(=)PILOT", "payment.*in lieu of tax", "fee[ -]in[ -]lieu of.*tax"]
+        },
+        {
+          "name": "tif",
+          "any": [
+            "tax increment",
+            "(=)TIF[ ),]",
+            "(=)TIRZ",
+            "reinvestment zone",
+            "brownfield.*plan"
+          ]
+        },
+        {
+          "name": "ch380_381",
+          "any": ["chapter (380|381|312)", "38[01] agreement", "380 economic"]
+        },
+        {
+          "name": "enterprise_zone",
+          "any": ["enterprise zone"]
+        },
+        {
+          "name": "agreement",
+          "any": [
+            "economic development (agreement|incentive|grant)",
+            "incentive agreement",
+            "performance agreement",
+            "(development|business|economic) incentive",
+            "job creation",
+            "job.*grant",
+            "sales tax (rebate|sharing)",
+            "revenue sharing agreement",
+            "tax credit.*agreement"
+          ]
+        },
+        {
+          "name": "exemption",
+          "any": [
+            "community reinvestment area",
+            "industrial facilities exemption",
+            "LERTA",
+            "tax exemption agreement"
+          ]
+        },
+        {
+          "name": "bonds",
+          "any": ["industrial (development )?revenue"]
+        },
+        {
+          "name": "nda",
+          "any": ["non-?disclosure"]
+        },
+        {
+          "name": "other_relief",
+          "any": [
+            "tax (incentive|rebate)",
+            "tax exemption (request|application|certificate)",
+            "property tax exemption",
+            "ad valorem tax exempt",
+            "exemption (from|of) ad valorem",
+            "real estate tax exemption",
+            "urban revitali[sz]ation",
+            "joint economic development (zone|district)",
+            "industrial facilities tax",
+            "industrial development district",
+            "obsolete property",
+            "commercial redevelopment district",
+            "housing tax exemption"
+          ]
+        },
+        {
+          "name": "closed_session",
+          "any": ["551\\.087", "incentive.{0,60}business prospect"]
+        },
+        {
+          "name": "local_programs",
+          "any": [
+            "local incentives",
+            "chapter 100 (plan|bond|discussion|for)",
+            "declaring (the )?improvements"
+          ]
+        }
+      ],
+      "facets": {
+        "instrument": {
+          "label": "Kind of incentive",
+          "values": [
+            {
+              "value": "Texas Chapter 380 or 381 agreement",
+              "pattern": "chapter (380|381)|38[01] (agreement|economic)"
+            },
+            {
+              "value": "Payment or fee in lieu of taxes",
+              "pattern": "payments?[ -]+in[ -]+lieu of|fee[ -]in[ -]lieu of|\\bPILOT\\b(?! (program|project))|\\bFILOT\\b"
+            },
+            {
+              "value": "Community Reinvestment Area or other exemption",
+              "pattern": "community reinvestment area|\\bCRA\\b|exemption|LERTA"
+            },
+            {
+              "value": "Tax abatement",
+              "pattern": "abatement|phase-in"
+            },
+            {
+              "value": "Tax increment or reinvestment district",
+              "pattern": "tax increment|\\bTIF\\b|\\bTIRZ\\b|\\bTID\\b|reinvestment zone|brownfield"
+            },
+            {
+              "value": "Enterprise zone",
+              "pattern": "enterprise zone"
+            },
+            {
+              "value": "Revenue bonds",
+              "pattern": "revenue bond"
+            },
+            {
+              "value": "Grant or incentive agreement",
+              "pattern": "incentive|grant|performance agreement|economic development agreement|job creation|rebate|sharing|tax credit"
+            }
+          ]
+        }
+      },
+      "limits": [
+        "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates and states cannot be compared.",
+        "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
+        "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
+        "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
+        "Dollar amounts are what the title states: a bond ceiling, a grant, a loan or a contract. They are different kinds of money and are never added up.",
+        "Jobs, terms and recipients are usually in staff reports, which were not read for most rows.",
+        "Many cities announce a closed session on economic development without naming an incentive or a project. Those notices are not listed."
+      ],
+      "drop_rules": [
+        {
+          "pattern": "^\\W*(approval of |approve )?(the )?minutes (of|from|for)\\b",
+          "reason": "approval of minutes"
+        },
+        {
+          "pattern": "\\b(re-?)?appoint(ing|ment|ments|s)?\\b",
+          "unless": "agreement|enterprise zone|abatement (to|for|of|agree)",
+          "reason": "board appointment"
+        },
+        {
+          "pattern": "infrastructure investment and jobs",
+          "reason": "federal infrastructure grant"
+        },
+        {
+          "pattern": "tax abatement for the general obligation|abat\\w+ .{0,80}(tax levy|taxes levied|general obligation|debt service)|property tax abatement ordinance",
+          "reason": "yearly bond levy abatement"
+        },
+        {
+          "pattern": "traffic impact|transportation impact fee|mitigation fee",
+          "reason": "traffic impact fee"
+        },
+        {
+          "pattern": "(meeting|board) calendar|(annual|quarterly|financial) reports?\\b",
+          "unless": "agreement|amend|disclosure|policy",
+          "reason": "report or calendar"
+        },
+        {
+          "pattern": "pilot (program|project)",
+          "unless": "in lieu|abatement",
+          "reason": "trial program"
+        },
+        {
+          "pattern": "\\bUEZ\\b",
+          "reason": "state enterprise zone grant"
+        },
+        {
+          "pattern": "jobs for veterans|summer youth|workforce innovation",
+          "reason": "jobs program grant"
+        },
+        {
+          "pattern": "551\\.087",
+          "unless": "incentive|abatement|\\b38[01]\\b|tax|TIRZ|reinvestment zone|performance agreement",
+          "reason": "closed session notice that names no incentive"
+        },
+        {
+          "pattern": "incentive agreement.{0,120}parking requirement",
+          "reason": "zoning parking waiver, not a tax or money incentive"
+        }
+      ],
+      "probe": "incentive|abate|redevelopment (agreement|plan|project)|development agreement|economic development|tax (credit|exempt|rebate|increment)|reinvestment",
+      "removed_rows": ["ti-1115"],
+      "read_outcomes": {
+        "ti-0007": {
+          "on": "2026-10-20",
+          "outcome": "other",
+          "outcome_text": "Adopted (adds confidentiality concerns to staff's study)",
+          "category": "nda_rule",
+          "outcome_basis": "platform"
+        },
+        "ti-0317": {
+          "on": "2026-09-08",
+          "outcome": "other",
+          "outcome_text": "approved (a direction to staff to draft an ordinance)"
+        },
+        "ti-0634": {
+          "on": "2026-06-17",
+          "detail": {
+            "term": "35 years"
+          }
+        },
+        "ti-0671": {
+          "on": "2026-04-29",
+          "detail": {
+            "term": null
+          },
+          "outcome": "other",
+          "outcome_text": "Adopted (directs staff to prepare a report)",
+          "outcome_basis": "platform"
+        },
+        "ti-0139": {
+          "on": "2026-12-02",
+          "detail": {
+            "term": null
+          }
+        },
+        "ti-0176": {
+          "on": "2026-11-10",
+          "detail": {
+            "term": null
+          }
+        },
+        "ti-0578": {
+          "on": "2026-07-02",
+          "detail": {
+            "term": null
+          }
+        },
+        "ti-1066": {
+          "on": "2026-01-13",
+          "outcome": "other",
+          "outcome_text": "informational only"
+        },
+        "ti-0002": {
+          "on": "2026-03-17",
+          "outcome": "other",
+          "outcome_text": "Approved as part of the Consent Agenda (acknowledges receipt of an abatement granted by another board)",
+          "outcome_basis": "platform"
+        },
+        "ti-0003": {
+          "on": "2026-06-02",
+          "outcome": "other",
+          "outcome_text": "Approved as part of the Consent Agenda (acknowledges receipt of an abatement granted by another board)",
+          "outcome_basis": "platform"
+        },
+        "ti-0004": {
+          "on": "2026-07-21",
+          "outcome": "other",
+          "outcome_text": "Approved as part of the Consent Agenda (acknowledges receipt of an abatement granted by another board)",
+          "outcome_basis": "platform"
+        },
+        "ti-0006": {
+          "on": "2026-10-06",
+          "category": "nda_rule"
+        },
+        "ti-0008": {
+          "on": "2026-06-01",
+          "outcome": "passed",
+          "outcome_text": "placed upon final consideration and do pass",
+          "outcome_basis": "platform"
+        },
+        "ti-0009": {
+          "on": "2026-06-01",
+          "outcome": "passed",
+          "outcome_text": "placed upon final consideration and do pass",
+          "outcome_basis": "platform"
+        },
+        "ti-0011": {
+          "on": "2026-11-17",
+          "outcome": "other",
+          "outcome_text": "Motion (passed, vote 4 to 0; the record does not say what the motion was)",
+          "outcome_basis": "platform"
+        },
+        "ti-0023": {
+          "on": "2026-04-21",
+          "outcome": "other",
+          "outcome_text": "approved (the redevelopment plan); denied (the trust fund, with staff told to work on an interlocal agreement)",
+          "outcome_basis": "platform"
+        },
+        "ti-0052": {
+          "on": "2026-12-07",
+          "outcome": "other",
+          "outcome_text": "ordered (asks the Mayor to have the City Solicitor review the agreement)",
+          "outcome_basis": "platform"
+        },
+        "ti-0095": {
+          "on": "2026-10-29",
+          "category": "district"
+        },
+        "ti-0096": {
+          "on": "2026-10-29",
+          "category": "district"
+        },
+        "ti-0101": {
+          "on": "2026-12-03",
+          "detail": {
+            "instrument": null
+          }
+        },
+        "ti-0122": {
+          "on": "2026-10-21",
+          "outcome": "other",
+          "outcome_text": "Adopt (a request for an analysis, not a decision on abatements)",
+          "outcome_basis": "platform"
+        },
+        "ti-0125": {
+          "on": "2026-08-19",
+          "hold": "wrong_topic"
+        },
+        "ti-0147": {
+          "on": "2026-11-02",
+          "outcome": "other",
+          "outcome_text": "Approve (second reading)",
+          "outcome_basis": "platform"
+        },
+        "ti-0148": {
+          "on": "2026-11-02",
+          "outcome": "other",
+          "outcome_text": "Approve (second reading)",
+          "outcome_basis": "platform"
+        },
+        "ti-0152": {
+          "on": "2026-11-16",
+          "outcome": "other",
+          "outcome_text": "Approve (second reading)",
+          "outcome_basis": "platform"
+        },
+        "ti-0156": {
+          "on": "2026-11-03",
+          "category": "district"
+        },
+        "ti-0161": {
+          "on": "2026-01-28",
+          "outcome_text": null
+        },
+        "ti-0162": {
+          "on": "2026-03-25",
+          "detail": {
+            "instrument": "Grant or incentive agreement"
+          }
+        },
+        "ti-0165": {
+          "on": "2026-05-27",
+          "outcome_text": null
+        },
+        "ti-0168": {
+          "on": "2026-06-24",
+          "quote": "Authorize a New Markets Tax Credit (NMTC) transaction between the Dallas Development Fund (DDF) ... including up to $8 million of DDF’s $55 million NMTC allocation, in support of the Forest Theater Redevelopment Project",
+          "amounts": [8000000],
+          "amount_usd": 8000000,
+          "detail": {
+            "instrument": null
+          }
+        },
+        "ti-0169": {
+          "on": "2026-06-24",
+          "quote": "Authorize a New Markets Tax Credit (NMTC) transaction between the Dallas Development Fund (DDF) ... including up to $15 million of DDF’s existing NMTC allocation, in support of the Pecan Deluxe Manufacturing Expansion Project",
+          "detail": {
+            "instrument": null
+          }
+        },
+        "ti-0170": {
+          "on": "2026-06-24",
+          "quote": "Authorize a New Markets Tax Credit (NMTC) transaction between the Dallas Development Fund (DDF) ... including up to $8 million of DDF’s $55 million NMTC allocation, in support of the Salvation Army Campus Project",
+          "amounts": [8000000],
+          "amount_usd": 8000000,
+          "detail": {
+            "instrument": null
+          }
+        },
+        "ti-0172": {
+          "on": "2026-08-12",
+          "detail": {
+            "recipient": "Fair Park First"
+          }
+        },
+        "ti-0183": {
+          "on": "2026-02-17",
+          "hold": "wrong_topic"
+        },
+        "ti-0188": {
+          "on": "2026-05-04",
+          "hold": "date_in_doubt"
+        },
+        "ti-0189": {
+          "on": "2026-05-04",
+          "hold": "date_in_doubt"
+        },
+        "ti-0211": {
+          "on": "2026-11-12",
+          "quote": "Discuss the Texas Enterprise Zone participation and Gulf Copper/Davie Defense nomination - draft ordinance"
+        },
+        "ti-0222": {
+          "on": "2026-10-05",
+          "detail": {
+            "recipient": "VENU Holding Corporation"
+          }
+        },
+        "ti-0226": {
+          "on": "2026-11-03",
+          "quote": "Consider/Discuss/Act on a Resolution Nominating Encore Wire Corporation ... for Designation as a Qualified Business and Enterprise Project Under the Texas Enterprise Zone Program",
+          "detail": {
+            "recipient": "Encore Wire Corporation"
+          }
+        },
+        "ti-0228": {
+          "on": "2026-11-17",
+          "outcome": "other",
+          "outcome_text": "No action was taken",
+          "outcome_basis": "platform"
+        },
+        "ti-0229": {
+          "on": "2026-11-23",
+          "detail": {
+            "recipient": "Braunfels Foundation Trust"
+          }
+        },
+        "ti-0230": {
+          "on": "2026-11-09",
+          "category": "district"
+        },
+        "ti-0257": {
+          "on": "2026-10-27",
+          "detail": {
+            "recipient": "EvoLogics North America LP"
+          }
+        },
+        "ti-0258": {
+          "on": "2026-10-27",
+          "detail": {
+            "recipient": "Collision Correction, LLC"
+          }
+        },
+        "ti-0264": {
+          "on": "2026-03-24",
+          "detail": {
+            "term": "1-year extension"
+          }
+        },
+        "ti-0295": {
+          "on": "2026-09-21",
+          "detail": {
+            "recipient": "Midwest Steel Supply, Inc. and JGAR Holdings, LLC (Project Twin)"
+          }
+        },
+        "ti-0316": {
+          "on": "2026-06-22",
+          "hold": "wrong_topic"
+        },
+        "ti-0320": {
+          "on": "2026-02-17",
+          "detail": {
+            "instrument": "Tax increment or reinvestment district"
+          }
+        },
+        "ti-0347": {
+          "on": "2026-02-09",
+          "outcome": "passed",
+          "outcome_text": "approved with the consent agenda",
+          "outcome_basis": "platform"
+        },
+        "ti-0368": {
+          "on": "2026-06-23",
+          "detail": {
+            "recipient": "AutoSmart, Inc"
+          }
+        },
+        "ti-0378": {
+          "on": "2026-07-20",
+          "detail": {
+            "recipient": "Auto Holdings of Chicago, LLC"
+          }
+        },
+        "ti-0436": {
+          "on": "2026-03-25",
+          "hold": "government_in_doubt"
+        },
+        "ti-0459": {
+          "on": "2026-09-30",
+          "hold": "wrong_topic"
+        },
+        "ti-0508": {
+          "on": "2026-03-17",
+          "outcome": "other",
+          "outcome_text": "Approve (a recommendation)",
+          "outcome_basis": "platform"
+        },
+        "ti-0512": {
+          "on": "2026-07-21",
+          "outcome": "other",
+          "outcome_text": "Approve (the Economic Development Authority's vote; the City Council decides)",
+          "outcome_basis": "platform"
+        },
+        "ti-0516": {
+          "on": "2026-04-21",
+          "outcome": "other",
+          "outcome_text": "approve (an advisory vote; the City Council decides on the district)",
+          "outcome_basis": "platform"
+        },
+        "ti-0520": {
+          "on": "2026-08-03",
+          "outcome": "other",
+          "outcome_text": "approve (a direction to staff)",
+          "outcome_basis": "platform"
+        },
+        "ti-0548": {
+          "on": "2026-01-29",
+          "hold": "wrong_topic"
+        },
+        "ti-0549": {
+          "on": "2026-01-29",
+          "outcome": "other",
+          "outcome_text": "Adopted (a direction to staff)",
+          "outcome_basis": "platform"
+        },
+        "ti-0553": {
+          "on": "2026-04-09",
+          "category": "deal"
+        },
+        "ti-0584": {
+          "on": "2026-07-30",
+          "outcome": "other",
+          "outcome_text": "Adopted (a direction to staff)",
+          "detail": {
+            "recipient": null
+          },
+          "outcome_basis": "platform"
+        },
+        "ti-0605": {
+          "on": "2026-03-26",
+          "outcome": "passed",
+          "outcome_text": "Final Vote; vote 7 to 0",
+          "outcome_basis": "platform"
+        },
+        "ti-0606": {
+          "on": "2026-06-25",
+          "outcome": "passed",
+          "outcome_text": "Final Vote; vote 7 to 0",
+          "outcome_basis": "platform"
+        },
+        "ti-0607": {
+          "on": "2026-08-27",
+          "outcome": "passed",
+          "outcome_text": "Final Vote; vote 8 to 0",
+          "outcome_basis": "platform"
+        },
+        "ti-0654": {
+          "on": "2026-05-04",
+          "outcome": "other",
+          "outcome_text": "RETAINED IN CMTE",
+          "outcome_basis": "platform"
+        },
+        "ti-0659": {
+          "on": "2026-02-04",
+          "outcome": "other",
+          "outcome_text": "Adopted (directs staff to prepare a report)",
+          "outcome_basis": "platform"
+        },
+        "ti-0662": {
+          "on": "2026-02-19",
+          "outcome": "other",
+          "outcome_text": "Adopted (directs staff to prepare a report)",
+          "outcome_basis": "platform"
+        },
+        "ti-0669": {
+          "on": "2026-03-18",
+          "detail": {
+            "term": "10-year extension"
+          }
+        },
+        "ti-0677": {
+          "on": "2026-06-17",
+          "outcome": "other",
+          "outcome_text": "Adopted (directs staff to adopt the policy and prepare an ordinance)",
+          "outcome_basis": "platform"
+        },
+        "ti-0698": {
+          "on": "2026-02-09",
+          "quote": "Ordinance No. 7-2026 - To Authorize the City of Upper Arlington, Ohio, to Accept Title to Certain Real Property Located within the City ... for the Purpose of Implementing Tax Increment Financing Pursuant to Ohio Revised Code Section 5709.41"
+        },
+        "ti-0700": {
+          "on": "2026-06-15",
+          "quote": "Ordinance No. 20-2026 - To Authorize the City Manager to Enter Into an Economic Development Incentive Agreement with Frazier Financial Advisors ... This item was scheduled for Public Hearing/Council Action on June 1, 2026, but was postponed to the June 15, 2026, City Council meeting."
+        },
+        "ti-0717": {
+          "on": "2026-06-29",
+          "outcome": "other",
+          "outcome_text": "Approve (second reading)",
+          "outcome_basis": "platform"
+        },
+        "ti-0761": {
+          "on": "2026-01-13",
+          "outcome": null,
+          "outcome_text": "no result recorded for this item; it was on the consent agenda",
+          "outcome_basis": null
+        },
+        "ti-0770": {
+          "on": "2026-05-12",
+          "outcome": "passed",
+          "outcome_text": "so moved (approved, vote 4 to 0)",
+          "outcome_basis": "platform"
+        },
+        "ti-0776": {
+          "on": "2026-06-23",
+          "outcome": null,
+          "outcome_text": "no result recorded for this item; it was on the consent agenda",
+          "outcome_basis": null
+        },
+        "ti-0795": {
+          "on": "2026-01-08",
+          "detail": {
+            "recipient": "Brenham Main Street Holdings, LLC"
+          }
+        },
+        "ti-0810": {
+          "on": "2026-07-21",
+          "outcome": "passed",
+          "outcome_text": "approved with the consent agenda (vote 7 to 0)",
+          "outcome_basis": "platform"
+        },
+        "ti-0836": {
+          "on": "2026-08-17",
+          "outcome": "other",
+          "outcome_text": "recommend approval as presented (a recommendation; motion passed unanimously)",
+          "outcome_basis": "platform"
+        },
+        "ti-0837": {
+          "on": "2026-08-17",
+          "outcome": "other",
+          "outcome_text": "table the item to the September 14, 2026, board meeting (motion passed unanimously)",
+          "outcome_basis": "platform"
+        },
+        "ti-0851": {
+          "on": "2026-05-18",
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null
+        },
+        "ti-0861": {
+          "on": "2026-01-06",
+          "detail": {
+            "recipient": "VENU Holding Corporation"
+          }
+        },
+        "ti-0862": {
+          "on": "2026-01-22",
+          "detail": {
+            "recipient": "VENU Holding Corporation"
+          }
+        },
+        "ti-0865": {
+          "on": "2026-06-02",
+          "outcome": "other",
+          "outcome_text": "Approved (by the reinvestment zone board, not the City Council)",
+          "outcome_basis": "platform"
+        },
+        "ti-0871": {
+          "on": "2026-07-21",
+          "outcome": "other",
+          "outcome_text": "Approved (by the reinvestment zone board, not the City Council)",
+          "outcome_basis": "platform"
+        },
+        "ti-0872": {
+          "on": "2026-07-21",
+          "outcome": "other",
+          "outcome_text": "Approved (by the reinvestment zone board, not the City Council)",
+          "outcome_basis": "platform"
+        },
+        "ti-0882": {
+          "on": "2026-06-11",
+          "outcome": "other",
+          "outcome_text": "No action was taken at this time (the board asked for revisions to the draft plan)",
+          "outcome_basis": "platform"
+        },
+        "ti-0883": {
+          "on": "2026-07-23",
+          "outcome": "other",
+          "outcome_text": "No action was taken (the board asked for additional revisions to the draft plan)",
+          "outcome_basis": "platform"
+        },
+        "ti-0884": {
+          "on": "2026-08-25",
+          "outcome": "other",
+          "outcome_text": "the motion was approved unanimously (zone board approval with additional revisions; City Council makes the final adoption)",
+          "outcome_basis": "platform"
+        },
+        "ti-0941": {
+          "on": "2026-04-14",
+          "hold": "wrong_topic"
+        },
+        "ti-0953": {
+          "on": "2026-07-08",
+          "outcome": "other",
+          "outcome_text": "presented (the Committee did not go into closed session)",
+          "outcome_basis": "platform"
+        },
+        "ti-0964": {
+          "on": "2026-08-24",
+          "outcome": "other",
+          "outcome_text": "Approve (a planning body's vote, recommending adoption)",
+          "outcome_basis": "platform"
+        },
+        "ti-0966": {
+          "on": "2026-08-24",
+          "outcome": "other",
+          "outcome_text": "Approve (a planning body's vote, recommending adoption)",
+          "outcome_basis": "platform"
+        },
+        "ti-0967": {
+          "on": "2026-09-15",
+          "outcome": "passed",
+          "outcome_text": "Approve (one vote on the whole Resolutions section)",
+          "outcome_basis": "platform"
+        },
+        "ti-0968": {
+          "on": "2026-09-15",
+          "outcome": "passed",
+          "outcome_text": "Approve (one vote on the whole Resolutions section)",
+          "outcome_basis": "platform"
+        },
+        "ti-0969": {
+          "on": "2026-09-15",
+          "outcome": "passed",
+          "outcome_text": "Approve (one vote on the whole Resolutions section)",
+          "outcome_basis": "platform"
+        },
+        "ti-0995": {
+          "on": "2026-06-01",
+          "outcome": "other",
+          "outcome_text": "APPROVED (motions to open and close the public hearing)",
+          "outcome_basis": "platform"
+        },
+        "ti-1010": {
+          "on": "2026-08-26",
+          "outcome": "other",
+          "outcome_text": "APPROVED (a commission's vote on a term sheet)",
+          "outcome_basis": "platform"
+        },
+        "ti-1055": {
+          "on": "2026-07-28",
+          "category": "closed_or_code_name"
+        },
+        "ti-1056": {
+          "on": "2026-07-28",
+          "category": "district"
+        },
+        "ti-1067": {
+          "on": "2026-01-13",
+          "outcome": "other",
+          "outcome_text": "approved (a planning step; the Common Council decides on creating the district)",
+          "outcome_basis": "platform"
+        },
+        "ti-1077": {
+          "on": "2026-04-16",
+          "outcome": "other",
+          "outcome_text": "approved (the Community Development Authority's vote, not the Common Council's)",
+          "outcome_basis": "platform"
+        },
+        "ti-1083": {
+          "on": "2026-01-13",
+          "outcome": "other",
+          "outcome_text": "Approved (only authorizes preparing a project plan)",
+          "outcome_basis": "platform"
+        },
+        "ti-1084": {
+          "on": "2026-02-10",
+          "outcome": "other",
+          "outcome_text": "Approved (the Community Development Authority's vote, not the Common Council's)",
+          "outcome_basis": "platform"
+        },
+        "ti-1085": {
+          "on": "2026-02-10",
+          "outcome": "other",
+          "outcome_text": "Approved (the Community Development Authority's vote, not the Common Council's)",
+          "outcome_basis": "platform"
+        },
+        "ti-1086": {
+          "on": "2026-02-10",
+          "outcome": "other",
+          "outcome_text": "Approved (the Community Development Authority's vote, not the Common Council's)",
+          "outcome_basis": "platform"
+        },
+        "ti-1087": {
+          "on": "2026-02-10",
+          "outcome": "other",
+          "outcome_text": "Approved (the Community Development Authority's vote, not the Common Council's)",
+          "outcome_basis": "platform"
+        },
+        "ti-1088": {
+          "on": "2026-02-10",
+          "outcome": "other",
+          "outcome_text": "Approved (the Community Development Authority's vote, not the Common Council's)",
+          "outcome_basis": "platform"
+        },
+        "ti-1095": {
+          "on": "2026-03-10",
+          "outcome": "other",
+          "outcome_text": "Approved (the Community Development Authority's vote, not the Common Council's)",
+          "outcome_basis": "platform"
+        },
+        "ti-1109": {
+          "on": "2026-01-22",
+          "detail": {
+            "instrument": null
+          }
+        },
+        "ti-1116": {
+          "on": "2026-03-27",
+          "detail": {
+            "instrument": null
+          }
+        },
+        "ti-1120": {
+          "on": "2026-04-14",
+          "detail": {
+            "instrument": null
+          }
+        },
+        "ti-1137": {
+          "on": "2026-05-18",
+          "detail": {
+            "instrument": null
+          }
+        },
+        "ti-1138": {
+          "on": "2026-09-08",
+          "outcome": "other",
+          "outcome_text": "Approve (sets a hearing)",
+          "outcome_basis": "platform"
+        },
+        "ti-1139": {
+          "on": "2026-09-21",
+          "outcome": "other",
+          "outcome_text": "Approve (a vote on the public hearing item; the plan was adopted by a separate resolution)",
+          "outcome_basis": "platform"
+        },
+        "ti-1143": {
+          "on": "2026-11-09",
+          "category": "policy"
+        },
+        "ti-1144": {
+          "on": "2026-11-09",
+          "outcome": "other",
+          "outcome_text": "Approve (files a feasibility study and sends it to the taxing districts)",
+          "outcome_basis": "platform"
+        },
+        "ti-1149": {
+          "on": "2026-08-24",
+          "detail": {
+            "instrument": null
+          }
+        },
+        "ti-1154": {
+          "on": "2026-06-15",
+          "detail": {
+            "instrument": null
+          }
+        },
+        "ti-1155": {
+          "on": "2026-10-19",
+          "detail": {
+            "instrument": null
+          }
+        },
+        "ti-1209": {
+          "on": "2026-01-12",
+          "outcome": "other",
+          "outcome_text": "approve (under a public hearing; the record does not say what was approved)",
+          "outcome_basis": "platform"
+        },
+        "ti-1259": {
+          "on": "2026-09-16",
+          "detail": {
+            "instrument": null
+          }
+        },
+        "ti-1271": {
+          "on": "2026-11-10",
+          "outcome": "other",
+          "outcome_text": "discussed in executive session (one of five such items; after another, the board passed a motion amending the incentive agreement with Thirsty Corpus, LLC)",
+          "outcome_basis": "platform"
+        },
+        "ti-1289": {
+          "on": "2026-09-22",
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null
+        },
+        "ti-1305": {
+          "on": "2026-07-06",
+          "outcome": "other",
+          "outcome_text": "the motion was approved unanimously (draft plan with changes; recommended to City Council for final adoption)",
+          "outcome_basis": "platform"
+        },
+        "ti-1334": {
+          "on": "2026-09-22",
+          "outcome": "other",
+          "outcome_text": "No action was taken.",
+          "outcome_basis": "platform"
+        },
+        "ti-1340": {
+          "on": "2026-12-08",
+          "outcome": "other",
+          "outcome_text": "There was no discussion on the item.",
+          "outcome_basis": "platform"
+        },
+        "ti-1375": {
+          "on": "2026-01-05",
+          "outcome": null,
+          "outcome_text": "no result recorded for this item; it was on the consent agenda",
+          "outcome_basis": null
+        },
+        "ti-1763": {
+          "on": "2026-12-08",
+          "outcome": "other",
+          "outcome_text": "No action was taken (after an executive session)",
+          "outcome_basis": "platform"
+        },
+        "ti-1780": {
+          "on": "2026-06-01",
+          "outcome_text": "APPROVED (only opened and closed a hearing)"
+        },
+        "ti-1781": {
+          "on": "2026-06-01",
+          "outcome_text": "APPROVED (only opened and closed a hearing)"
+        },
+        "ti-0288": {
+          "on": "2026-11-10",
+          "outcome": "other",
+          "outcome_text": "approved with the consent agenda (only authorizes preparing a plan)",
+          "outcome_basis": "platform"
+        },
+        "ti-1280": {
+          "on": "2026-11-10",
+          "outcome": "other",
+          "outcome_text": "approved (by the reinvestment zone board, not the City Council)",
+          "outcome_basis": "platform"
+        },
+        "ti-0875": {
+          "on": "2026-01-12",
+          "outcome": "other",
+          "outcome_text": "No action was taken",
+          "outcome_basis": "platform"
+        },
+        "ti-0880": {
+          "on": "2026-04-23",
+          "outcome": "other",
+          "outcome_text": "No action was taken",
+          "outcome_basis": "platform"
+        },
+        "ti-0881": {
+          "on": "2026-05-07",
+          "outcome": "other",
+          "outcome_text": "No action was taken",
+          "outcome_basis": "platform"
+        },
+        "ti-1376": {
+          "on": "2026-08-24",
+          "outcome": "other",
+          "outcome_text": "Approve (a planning body's vote, recommending adoption)",
+          "outcome_basis": "platform"
+        },
+        "ti-1383": {
+          "on": "2026-08-24",
+          "outcome": "other",
+          "outcome_text": "Approve (a planning body's vote, recommending adoption)",
+          "outcome_basis": "platform"
+        },
+        "ti-1778": {
+          "on": "2026-08-24",
+          "outcome": "other",
+          "outcome_text": "Approve (a planning body's vote, recommending adoption)",
+          "outcome_basis": "platform"
+        },
+        "ti-1779": {
+          "on": "2026-08-24",
+          "outcome": "other",
+          "outcome_text": "Approve (a planning body's vote, recommending adoption)",
+          "outcome_basis": "platform"
+        }
+      }
+    },
+    {
+      "id": "opioid-settlements",
+      "prefix": "os",
+      "title": "Opioid settlement money",
+      "definition": "Agenda items on money from the national opioid settlements: joining a settlement, receiving the money, planning for it and spending it. Opioid items that do not say the money is settlement money are left out.",
+      "categories": {
+        "allocation": "Money allocated or spent",
+        "participation": "Joining a settlement",
+        "plan": "Plan or rules for the money",
+        "committee": "Advisory committee",
+        "report": "Report or update",
+        "funds_in": "Money applied for or received",
+        "litigation": "Lawsuit or closed session on it",
+        "fund_transfer": "Transfer between funds"
+      },
+      "search": [
+        {
+          "name": "opioid",
+          "any": [
+            "opioid",
+            "opiod",
+            "oneohio",
+            "abatement fund",
+            "sackler",
+            "mckesson",
+            "amerisource",
+            "mallinckrodt",
+            "opiate",
+            "remnant defendant",
+            "resilient nevada",
+            "authorized settlement"
+          ]
+        }
+      ],
+      "facets": {
+        "settlement": {
+          "label": "Settlement named",
+          "many": true,
+          "values": [
+            {
+              "value": "Purdue and Sackler",
+              "pattern": "purdue|sackler"
+            },
+            {
+              "value": "Distributors",
+              "pattern": "mckesson|amerisource|cardinal health"
+            },
+            {
+              "value": "Johnson & Johnson",
+              "pattern": "janssen|johnson & johnson"
+            },
+            {
+              "value": "Teva",
+              "pattern": "\\bteva\\b"
+            },
+            {
+              "value": "Allergan",
+              "pattern": "allergan"
+            },
+            {
+              "value": "CVS",
+              "pattern": "\\bcvs\\b"
+            },
+            {
+              "value": "Walgreens",
+              "pattern": "walgreen"
+            },
+            {
+              "value": "Walmart",
+              "pattern": "walmart"
+            },
+            {
+              "value": "Kroger",
+              "pattern": "kroger"
+            },
+            {
+              "value": "Albertsons",
+              "pattern": "albertson"
+            },
+            {
+              "value": "Mallinckrodt",
+              "pattern": "mallinckrodt"
+            },
+            {
+              "value": "Remnant defendants",
+              "pattern": "remnant"
+            }
+          ]
+        },
+        "settlement_share": {
+          "label": "Share paid from settlement money",
+          "capture": "(\\d{1,3}%)\\s*(?:National )?Opioid Settlement"
+        }
+      },
+      "limits": [
+        "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates and states cannot be compared.",
+        "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
+        "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
+        "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
+        "Amounts are what an item states, such as a contract total. They are not money paid, are not audited and are not added up."
+      ],
+      "drop_rules": [
+        {
+          "pattern": "^\\W*(approval of |approve )?(the )?minutes (of|from|for)\\b",
+          "reason": "approval of minutes"
+        },
+        {
+          "pattern": "^\\W*opioid warrant",
+          "reason": "payment warrant"
+        },
+        {
+          "pattern": "^(?!.*(settle|abatement|oneohio|remnant|litigation|purdue|mckesson|sackler|janssen|national opioid)).*$",
+          "unless": "opioid.{0,40}(grant|fund|allocation|award|board|council|committee|use disorder|remediation|investment)|opioid$|mallinckrodt",
+          "reason": "title does not say the money is settlement money"
+        }
+      ],
+      "probe": "opioid|opiate|naloxone|narcan|overdose|substance (use|abuse)|settlement fund|recovery (housing|services)",
+      "own_fund": "opioid",
+      "read_outcomes": {
+        "os-0014": {
+          "on": "2026-04-07",
+          "outcome": "passed",
+          "outcome_text": "Consent item approved",
+          "outcome_basis": "document"
+        },
+        "os-0015": {
+          "on": "2026-12-01",
+          "outcome": "passed",
+          "outcome_text": "Consent item approved",
+          "outcome_basis": "document"
+        },
+        "os-0164": {
+          "on": "2026-03-18",
+          "hold": "other_money"
+        },
+        "os-0207": {
+          "on": "2026-01-12",
+          "detail": {
+            "recipient": null
+          }
+        },
+        "os-0423": {
+          "on": "2026-06-04",
+          "category": "plan"
+        },
+        "os-0033": {
+          "on": "2026-05-12",
+          "quote": "execute a contract amendment with Oxford House, Inc., to increase the payment limit by $10,000 to a new payment limit of $331,837 for additional alcohol and drug abuse prevention and treatment services ... (100% Opioid Settlement Funds)",
+          "amounts": [10000, 331837]
+        },
+        "os-0036": {
+          "on": "2026-07-07",
+          "detail": {
+            "settlement": null
+          }
+        },
+        "os-0050": {
+          "on": "2026-09-15",
+          "category": "fund_transfer"
+        },
+        "os-0054": {
+          "on": "2026-04-21",
+          "outcome": "passed",
+          "outcome_text": "acted on as follows: a) Approved, ratified and authorized",
+          "outcome_basis": "platform"
+        },
+        "os-0055": {
+          "on": "2026-07-14",
+          "outcome": "passed",
+          "outcome_text": "acted on as follows: a) Approved, ratified and authorized",
+          "outcome_basis": "platform"
+        },
+        "os-0056": {
+          "on": "2026-11-10",
+          "outcome": "passed",
+          "outcome_text": "acted on as follows: a) Approved and authorized",
+          "outcome_basis": "platform"
+        },
+        "os-0539": {
+          "on": "2026-04-21",
+          "outcome": "passed",
+          "outcome_text": "acted on as follows: a) i) Adopted; and RESOLUTION NO. 26-98 b) Approved",
+          "outcome_basis": "platform"
+        },
+        "os-0060": {
+          "on": "2026-10-20",
+          "category": "report"
+        },
+        "os-0062": {
+          "on": "2026-11-04",
+          "outcome": "other",
+          "outcome_text": "Continue (to the Finance Committee)",
+          "outcome_basis": "platform",
+          "category": "plan"
+        },
+        "os-0105": {
+          "on": "2026-12-02",
+          "outcome": "other",
+          "outcome_text": "referred (to the Board of County Commissioners)",
+          "outcome_basis": "platform"
+        },
+        "os-0131": {
+          "on": "2026-03-18",
+          "category": "funds_in"
+        },
+        "os-0147": {
+          "on": "2026-10-27",
+          "quote": "Recommendation and possible action to approve the settlement between Albertsons Companies, Inc. and the State of Nevada in the opioid litigation ... Pursuant to the One Nevada Agreement, Washoe County will receive an estimated net allocation of $730,213.54."
+        },
+        "os-0157": {
+          "on": "2026-10-08",
+          "outcome": "other",
+          "outcome_text": "Approve (a request for an ordinance at a later meeting)",
+          "category": "allocation",
+          "outcome_basis": "platform"
+        },
+        "os-0159": {
+          "on": "2026-02-10",
+          "outcome": "other",
+          "outcome_text": "approve (a committee's vote)",
+          "outcome_basis": "platform"
+        },
+        "os-0165": {
+          "on": "2026-03-18",
+          "outcome": "other",
+          "outcome_text": "No Action",
+          "outcome_basis": "platform"
+        },
+        "os-0188": {
+          "on": "2026-12-01",
+          "outcome": "other",
+          "outcome_text": "approve (to proceed as discussed in closed session)",
+          "outcome_basis": "platform"
+        },
+        "os-0608": {
+          "on": "2026-06-24",
+          "outcome": "other",
+          "outcome_text": "approve (to proceed as discussed in closed session)",
+          "outcome_basis": "platform"
+        },
+        "os-0609": {
+          "on": "2026-12-01",
+          "outcome": "other",
+          "outcome_text": "approve (to proceed as discussed in closed session)",
+          "outcome_basis": "platform"
+        },
+        "os-0283": {
+          "on": "2026-06-23",
+          "hold": "other_money"
+        },
+        "os-0320": {
+          "on": "2026-03-03",
+          "category": "allocation"
+        },
+        "os-0362": {
+          "on": "2026-05-27",
+          "category": "plan",
+          "detail": {
+            "recipient": null
+          }
+        },
+        "os-0400": {
+          "on": "2026-09-08",
+          "category": "report"
+        },
+        "os-0416": {
+          "on": "2026-08-03",
+          "category": "funds_in"
+        },
+        "os-0422": {
+          "on": "2026-06-01",
+          "category": "plan"
+        },
+        "os-0448": {
+          "on": "2026-04-13",
+          "outcome": "other",
+          "outcome_text": "adopted (the record lists the ordinance at second reading)",
+          "outcome_basis": "platform"
+        },
+        "os-0483": {
+          "on": "2026-03-17",
+          "outcome": "other",
+          "outcome_text": "referred (to the City Council)",
+          "outcome_basis": "platform"
+        },
+        "os-0501": {
+          "on": "2026-05-21",
+          "outcome": "other",
+          "outcome_text": "Approved (a recommendation to the County Board)",
+          "outcome_basis": "platform"
+        },
+        "os-0502": {
+          "on": "2026-05-21",
+          "outcome": "other",
+          "outcome_text": "Approved (a recommendation to the County Board)",
+          "outcome_basis": "platform"
+        },
+        "os-0529": {
+          "on": "2026-11-16",
+          "outcome": "other",
+          "outcome_text": "Cancelled, Lack or quorum",
+          "outcome_basis": "platform"
+        },
+        "os-0549": {
+          "on": "2026-12-02",
+          "outcome": "passed",
+          "outcome_text": "approved with the consent agenda",
+          "outcome_basis": "platform"
+        },
+        "os-0613": {
+          "on": "2026-12-15",
+          "hold": "unclear_record"
+        },
+        "os-0615": {
+          "on": "2026-06-01",
+          "outcome": "other",
+          "outcome_text": "reported on the 2026 Opioid Settlement Funds",
+          "category": "report",
+          "outcome_basis": "platform"
+        },
+        "os-0281": {
+          "on": "2026-05-12",
+          "outcome": "other",
+          "outcome_text": "Item \"j\" is pulled from the agenda.",
+          "outcome_basis": "platform"
+        },
+        "os-0001": {
+          "on": "2026-10-20",
+          "outcome": "passed",
+          "outcome_text": "approved with the consent agenda",
+          "outcome_basis": "platform"
+        },
+        "os-0266": {
+          "on": "2026-06-23",
+          "outcome": "passed",
+          "outcome_text": "approved with the consent agenda; vote 4 to 0",
+          "outcome_basis": "platform"
+        },
+        "os-0048": {
+          "on": "2026-06-23",
+          "quote": "Adopt El Dorado County’s Behavioral Health Services Act (BHSA) Fiscal Year (FY) 2026/27 through 2028/29 Integrated Plan (IP) ... FUNDING: 32% Medi-Cal Federal Financial Participation, 25% BHSA funding, 16% Realignment, 14% Opioid Settlement Funds"
+        },
+        "os-0183": {
+          "on": "2026-09-23",
+          "quote": "Discussion and possible action regarding approval of the FY26 Opioid Abatement Grant Award Agreement between the State of Oklahoma, by and through the Office of Attorney General and the Oklahoma ... on December 31, 2029. Amount not to exceed $900,000.00."
+        }
+      },
+      "facets_ignore": "\\bvs?\\. [A-Z][^;,(]*|\\(exclud[^()]*(\\([^()]*\\)[^()]*)*\\)",
+      "withheld_names": ["e8c551968926e9c0"],
+      "removed_rows": ["os-0553"]
+    },
+    {
+      "id": "surveillance-technology",
+      "prefix": "st",
+      "title": "Police surveillance technology",
+      "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers, cell-site simulators and the data platforms that join them, and local rules on surveillance technology. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
+      "categories": {
+        "contract_new": "New contract or purchase",
+        "contract_renewal": "Renewal or amendment",
+        "funding_grant": "Grant, budget or payment",
+        "data_sharing": "Agreement with another agency or access to its data",
+        "policy_rules": "Policy or rules",
+        "ban_or_end": "Ban, pause or end of use",
+        "oversight_review": "Audit, report or oversight",
+        "discussion": "Discussion, update or other agenda item",
+        "other_resolution": "Other resolution"
+      },
+      "search": [
+        {
+          "name": "plate_readers",
+          "any": [
+            "license[- ]?plate",
+            "automat(ed|ic) license",
+            "(^|[^a-z])lpr",
+            "alpr",
+            "flock(?!ing)",
+            "vigilant solutions",
+            "rekor",
+            "genetec"
+          ]
+        },
+        {
+          "name": "face_recognition",
+          "any": [
+            "fac(ial|e) (recognition|analysis|surveillance)",
+            "clearview",
+            "biometric (data|facial|surveillance)"
+          ]
+        },
+        {
+          "name": "gunshot",
+          "any": ["shotspotter", "soundthinking", "gunshot"]
+        },
+        {
+          "name": "crime_center",
+          "any": ["crime center", "rtcc", "fusus", "peregrine", "command ?central aware"]
+        },
+        {
+          "name": "cell_site",
+          "any": ["cell[ -]site", "stingray"]
+        },
+        {
+          "name": "drone",
+          "any": [
+            "drone",
+            "unmanned a",
+            "(^|[^a-z])uas([^a-z]|$)",
+            "(^|[^a-z])dfr([^a-z]|$)",
+            "skydio",
+            "brinc"
+          ]
+        },
+        {
+          "name": "surveillance",
+          "any": ["surveillance"],
+          "none": [
+            "mosquito|disease|west nile|wastewater|vector|epidemiolog|public health surveillance"
+          ]
+        }
+      ],
+      "facets": {
+        "technology": {
+          "label": "Technology",
+          "many": true,
+          "values": [
+            {
+              "value": "License plate readers",
+              "pattern": "license plate|\\bA?LPRs?\\b|flock( safety)?('s|’s)? (cameras?|falcon)|vigilant solutions|rekor"
+            },
+            {
+              "value": "Facial recognition",
+              "pattern": "fac(ial|e) (recognition|surveillance)|clearview"
+            },
+            {
+              "value": "Drones",
+              "pattern": "drone|unmanned a|\\bs?UAS\\b|\\bDFR\\b|skydio|\\bbrinc\\b"
+            },
+            {
+              "value": "Gunshot detection",
+              "pattern": "shotspotter|gunshot|gun shot"
+            },
+            {
+              "value": "Real-time crime center or police analytics",
+              "pattern": "crime center|real[ -]time (information|intelligence)|\\bRTCC\\b|fusus|peregrine"
+            },
+            {
+              "value": "Cell-site simulator",
+              "pattern": "cell[ -]site|stingray"
+            },
+            {
+              "value": "Surveillance technology in general",
+              "pattern": "surveillance tech|surveillance ordinance|surveillance use|surveillance advisory|surveillance equipment"
+            }
+          ]
+        },
+        "vendor": {
+          "label": "Company named",
+          "many": true,
+          "values": [
+            {
+              "value": "Flock Safety",
+              "pattern": "flock (safety|group)|\\bflock\\b"
+            },
+            {
+              "value": "Motorola Solutions",
+              "pattern": "motorola|vigilant solutions|\\baware\\b"
+            },
+            {
+              "value": "Axon Enterprise",
+              "pattern": "\\baxon\\b|fusus"
+            },
+            {
+              "value": "SoundThinking",
+              "pattern": "soundthinking|shotspotter|forensic logic|crime ?trac"
+            },
+            {
+              "value": "Peregrine Technologies",
+              "pattern": "peregrine"
+            },
+            {
+              "value": "Clearview AI",
+              "pattern": "clearview ai"
+            },
+            {
+              "value": "Rekor Recognition Systems",
+              "pattern": "rekor"
+            },
+            {
+              "value": "LexisNexis Risk Solutions",
+              "pattern": "lexisnexis|accurint"
+            },
+            {
+              "value": "Verkada",
+              "pattern": "verkada"
+            },
+            {
+              "value": "DroneSense",
+              "pattern": "dronesense"
+            },
+            {
+              "value": "BRINC",
+              "pattern": "\\bbrinc\\b"
+            },
+            {
+              "value": "Insight LPR",
+              "pattern": "insight lpr"
+            },
+            {
+              "value": "Radio IP Software",
+              "pattern": "radio ip"
+            },
+            {
+              "value": "Minuteman Security Technologies",
+              "pattern": "minuteman"
+            },
+            {
+              "value": "Vetted Security Solutions",
+              "pattern": "vetted security"
+            },
+            {
+              "value": "Carasoft Technology",
+              "pattern": "carasoft"
+            },
+            {
+              "value": "DSLR Pros",
+              "pattern": "dslr pros"
+            },
+            {
+              "value": "Mark43",
+              "pattern": "mark ?43"
+            },
+            {
+              "value": "Skydio",
+              "pattern": "skydio"
+            },
+            {
+              "value": "Gtechna",
+              "pattern": "gtechna"
+            },
+            {
+              "value": "Noxaero",
+              "pattern": "noxaero"
+            }
+          ]
+        }
+      },
+      "limits": [
+        "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates and states cannot be compared.",
+        "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
+        "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
+        "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
+        "Rows show what governments put on their agendas, not which agencies use a technology."
+      ],
+      "drop_rules": [
+        {
+          "pattern": "^\\W*(approval of |approve )?(the )?minutes (of|from|for)\\b",
+          "reason": "approval of minutes"
+        },
+        {
+          "pattern": "^\\W*hear from (a|an|the) (citizen|resident|group representative)|public presentation from|^\\W*public comment( on\\b|\\W*$)",
+          "reason": "only records public comment"
+        },
+        {
+          "pattern": "(disease|epidemiolog\\w*|syndromic|influenza|\\bstd\\b|hiv|laborator\\w*|mosquito|antimicrobial|overdose) .{0,60}surveillance|surveillance .{0,60}(disease|epidemiolog|influenza|laborator|mosquito|infection)",
+          "reason": "public health surveillance"
+        },
+        {
+          "pattern": "drone (light )?show|fireworks",
+          "reason": "drone show"
+        },
+        {
+          "pattern": "drone (delivery|hub)|commercial drone",
+          "reason": "commercial drones"
+        },
+        {
+          "pattern": "counter[- ]?(unmanned|uas)|c-uas|drone detection",
+          "unless": "plate|flock|first responder|\\bdfr\\b|body|taser",
+          "reason": "counter-drone equipment"
+        },
+        {
+          "pattern": "use permit|tentative map|zone change|plat\\b",
+          "reason": "land use application"
+        },
+        {
+          "pattern": "commandcentral aware",
+          "unless": "plate|camera|video|drone",
+          "reason": "911 radio and dispatch tool; the record shows no surveillance use"
+        },
+        {
+          "pattern": "(exterior|temporary) (video )?(surveillance )?camera",
+          "unless": "plate|reader|drone",
+          "reason": "plain security cameras"
+        },
+        {
+          "pattern": "media[- ](articles|related)",
+          "reason": "general talk about media articles"
+        }
+      ],
+      "probe": "camera|surveillance|\\baxon\\b|motorola|\\bplate|\\bALPR|unmanned|police .{0,60}(software|technology|system)|sheriff.{0,80}(software|technology|system)|facial|biometric|cellebrite|forensic",
+      "removed_rows": [
+        "st-0175",
+        "st-0492",
+        "st-0589",
+        "st-0590",
+        "st-0591",
+        "st-0613",
+        "st-0614",
+        "st-0704",
+        "st-0709",
+        "st-0712",
+        "st-0713",
+        "st-0714",
+        "st-0715",
+        "st-0716",
+        "st-0717",
+        "st-0718",
+        "st-0719",
+        "st-0720",
+        "st-0721",
+        "st-0722",
+        "st-0724",
+        "st-0725",
+        "st-0726",
+        "st-0727",
+        "st-0729",
+        "st-0730",
+        "st-0821",
+        "st-0822"
+      ],
+      "withheld_names": [
+        "9fdd214866bef947",
+        "827961b48d1f730d",
+        "61ea0803f8853523",
+        "7f0b629cbb9d794b",
+        "e8c551968926e9c0",
+        "2547234fa2754422",
+        "b6fc571639c10716"
+      ],
+      "read_outcomes": {
+        "st-0008": {
+          "on": "2026-03-19",
+          "outcome": "other",
+          "outcome_text": "Action to Withdrawal the Resolution was APPROVED"
+        },
+        "st-0056": {
+          "on": "2026-04-07",
+          "outcome": "passed",
+          "outcome_text": "approved",
+          "outcome_basis": "platform"
+        },
+        "st-0800": {
+          "on": "2026-12-01",
+          "outcome": "other",
+          "outcome_text": "move ORDINANCE 26-017 to first reading"
+        },
+        "st-0257": {
+          "on": "2026-03-03",
+          "outcome": "failed",
+          "outcome_text": "Approved as Revised; motion failed"
+        },
+        "st-0786": {
+          "on": "2026-12-08",
+          "hold": "minutes_differ"
+        },
+        "st-0177": {
+          "on": "2026-11-09",
+          "outcome": "other",
+          "outcome_text": "Approved a Motion (the record does not say which)"
+        },
+        "st-0203": {
+          "on": "2026-11-23",
+          "category": "other_resolution"
+        },
+        "st-0044": {
+          "on": "2026-06-01",
+          "category": "discussion"
+        },
+        "st-0067": {
+          "on": "2026-11-16",
+          "outcome": "passed",
+          "outcome_text": "Approve the staff recommendation, as a part of the regular agenda",
+          "outcome_basis": "platform"
+        },
+        "st-0088": {
+          "on": "2026-11-17",
+          "outcome": "passed",
+          "outcome_text": "Execute; vote 5 to 0",
+          "outcome_basis": "platform"
+        },
+        "st-0123": {
+          "on": "2026-10-27",
+          "outcome": "passed",
+          "outcome_text": "remove Flock cameras from North Liberty; vote 3 to 1",
+          "category": "ban_or_end",
+          "outcome_basis": "platform"
+        },
+        "st-0127": {
+          "on": "2026-02-03",
+          "outcome": "other",
+          "outcome_text": "postponed to the February 17, 2026 meeting",
+          "outcome_basis": "platform"
+        },
+        "st-0156": {
+          "on": "2026-10-20",
+          "category": "policy_rules"
+        },
+        "st-0247": {
+          "on": "2026-11-09",
+          "outcome": "other",
+          "outcome_text": "to be postponed to a future Council meeting",
+          "outcome_basis": "platform"
+        },
+        "st-0248": {
+          "on": "2026-06-10",
+          "quote": "Resolution No. 2026-2492, transferring equipment from Oklahoma County Emergency Management Dept. to the Oklahoma County Sheriff. ... One (1) DJI Inspire 2 Drone",
+          "amounts": [],
+          "amount_usd": null
+        },
+        "st-0286": {
+          "on": "2026-10-15",
+          "outcome": "other",
+          "outcome_text": "approved (to set up a workgroup on the agreement and a model policy; a separate motion failed)",
+          "outcome_basis": "platform"
+        },
+        "st-0360": {
+          "on": "2026-03-10",
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null
+        },
+        "st-0367": {
+          "on": "2026-02-24",
+          "hold": "unclear_record"
+        },
+        "st-0390": {
+          "on": "2026-04-07",
+          "outcome": "other",
+          "outcome_text": "Adopted (authorizes the agreement; the related budget amendment failed)",
+          "outcome_basis": "platform"
+        },
+        "st-0396": {
+          "on": "2026-03-18",
+          "hold": "mock_meeting"
+        },
+        "st-0437": {
+          "on": "2026-09-30",
+          "outcome": "other",
+          "outcome_text": "no recommendation; forwarded to the full Board",
+          "outcome_basis": "platform"
+        },
+        "st-0508": {
+          "on": "2026-03-10",
+          "category": "funding_grant"
+        },
+        "st-0515": {
+          "on": "2026-07-01",
+          "outcome": null,
+          "outcome_text": "no result recorded for this item; it was listed for introduction by consent",
+          "outcome_basis": null
+        },
+        "st-0526": {
+          "on": "2026-07-13",
+          "outcome": "other",
+          "outcome_text": "ordered (a request to staff for a report)",
+          "outcome_basis": "platform"
+        },
+        "st-0601": {
+          "on": "2026-08-25",
+          "outcome": "other",
+          "outcome_text": "a discussion was held",
+          "outcome_basis": "platform"
+        },
+        "st-0621": {
+          "on": "2026-05-20",
+          "hold": "wrong_topic"
+        },
+        "st-0633": {
+          "on": "2026-02-25",
+          "outcome": "other",
+          "outcome_text": "Adopted (a direction to staff)",
+          "quote": "WE MOVE that the Administration take the necessary steps to prohibit sharing any real-time data, information or footage obtained through City-owned surveillance technology ... with any third-party for the purpose of assisting or supporting civil immigration enforcement",
+          "outcome_basis": "platform"
+        },
+        "st-0636": {
+          "on": "2026-09-10",
+          "outcome": "other",
+          "outcome_text": "Adopted (a direction to staff)",
+          "outcome_basis": "platform"
+        },
+        "st-0643": {
+          "on": "2026-09-16",
+          "detail": {
+            "vendor": "IPVM"
+          }
+        },
+        "st-0653": {
+          "on": "2026-06-23",
+          "outcome": "passed",
+          "outcome_text": "so moved; vote 4 to 0",
+          "outcome_basis": "platform"
+        },
+        "st-0788": {
+          "on": "2026-12-08",
+          "outcome": "passed",
+          "outcome_text": "approve Consent Calendar Item Numbers 38 through 70 excluding Item No. 65; vote 5 to 0",
+          "outcome_basis": "platform"
+        },
+        "st-0494": {
+          "on": "2026-03-23",
+          "outcome": "passed",
+          "outcome_text": "approved with the consent agenda",
+          "outcome_basis": "platform"
+        },
+        "st-0369": {
+          "on": "2026-09-22",
+          "outcome": "passed",
+          "outcome_text": "approved with the consent agenda",
+          "outcome_basis": "platform"
+        },
+        "st-0046": {
+          "on": "2026-08-11",
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null
+        },
+        "st-0025": {
+          "on": "2026-10-28",
+          "outcome": null,
+          "outcome_text": null,
+          "outcome_basis": null
+        },
+        "st-0278": {
+          "on": "2026-06-11",
+          "detail": {
+            "vendor": "Vigilant Solutions"
+          }
+        },
+        "st-0735": {
+          "on": "2026-09-28",
+          "outcome": "failed",
+          "outcome_text": "move to not support the renewal of the flock contract; vote 3 to 2 (the renewal was not approved)",
+          "outcome_basis": "platform"
+        },
+        "st-0677": {
+          "on": "2026-09-30",
+          "outcome": "other",
+          "outcome_text": "No action was taken",
+          "outcome_basis": "platform"
+        }
+      }
+    }
+  ]
+}

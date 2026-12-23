@@ -1,0 +1,80 @@
+{
+  "about": "Names in the generated topic file that a person read and found to be a place, an agency, a company, a statute or ordinary words: hash of topic|name. Never a person. docs/pr-gate.md.",
+  "entries": [
+    {
+      "key": "087a8a9970fb37fd",
+      "topic": "data-centers",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "318d94ec5c6784d7",
+      "topic": "data-centers",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "6c6ecfca6d621934",
+      "topic": "data-centers",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "1ea85d30bc5ba85f",
+      "topic": "opioid-settlements",
+      "kind": "company"
+    },
+    {
+      "key": "9fec96fc488bff34",
+      "topic": "opioid-settlements",
+      "kind": "agency"
+    },
+    {
+      "key": "b69997dd494720b5",
+      "topic": "opioid-settlements",
+      "kind": "place"
+    },
+    {
+      "key": "f5a06b33c469aac1",
+      "topic": "opioid-settlements",
+      "kind": "place"
+    },
+    {
+      "key": "70dffd020cd48015",
+      "topic": "surveillance-technology",
+      "kind": "place"
+    },
+    {
+      "key": "0ab2e24667ea8665",
+      "topic": "tax-incentives",
+      "kind": "place"
+    },
+    {
+      "key": "553e522047860b1b",
+      "topic": "tax-incentives",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "740d4fd33b1b63b9",
+      "topic": "tax-incentives",
+      "kind": "company"
+    },
+    {
+      "key": "799ec2e38d87c0e9",
+      "topic": "tax-incentives",
+      "kind": "company"
+    },
+    {
+      "key": "90e3549699cfb901",
+      "topic": "tax-incentives",
+      "kind": "statute"
+    },
+    {
+      "key": "dc1739571a0397fa",
+      "topic": "tax-incentives",
+      "kind": "ordinary words"
+    },
+    {
+      "key": "f1bf83578a74e48c",
+      "topic": "tax-incentives",
+      "kind": "place"
+    }
+  ]
+}

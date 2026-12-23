@@ -29,6 +29,7 @@ import {
   MAX_EXTRACTION_LINK_IDS,
   extractionLinks,
   listPageExtractions,
+  listUndatedPages,
   parseLinkChecks,
   parseMeetingChecks,
   parsePageExtract,
@@ -302,6 +303,24 @@ meetings.get("/extractions", async (c) => {
   if (withLinks === "1") {
     return c.json({ items: await withPublishDecisions(c.env.GAPMAP_DB, items) });
   }
+  return c.json({ items });
+});
+
+// GET /admin/meetings/undated-pages?state=CO&after_id=0&limit=500 — read-only: own-site meetings
+// pages the current extractor found no dated meeting on (scripts/meetings-subpages.mjs reads one
+// step below them). Page on with after_id = the last location_id until fewer than limit come back.
+meetings.get("/undated-pages", async (c) => {
+  const state = c.req.query("state")?.toUpperCase() ?? null;
+  if (!isStateCode(state)) return c.json({ error: "state must be a two-letter USPS code" }, 400);
+  const afterId = c.req.query("after_id") ?? "0";
+  const limit = c.req.query("limit") ?? "100";
+  if (!/^\d{1,10}$/.test(afterId) || !/^\d{1,4}$/.test(limit))
+    return c.json({ error: "after_id and limit must be non-negative integers" }, 400);
+  const items = await listUndatedPages(c.env.GAPMAP_DB, {
+    state,
+    afterId: Number(afterId),
+    limit: Number(limit),
+  });
   return c.json({ items });
 });
 

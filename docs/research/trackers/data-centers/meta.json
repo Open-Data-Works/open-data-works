@@ -1,0 +1,175 @@
+{
+  "format": "odw-tracker-meta/1",
+  "topic": "data-centers",
+  "title": "Data centers",
+  "definition": "Agenda items whose title names data centers as a land use or a development: moratoria, zoning and siting rules, named projects, and closed sessions or confidentiality rules tied to a data center. A government's own server rooms and its cloud or hosting contracts are left out.",
+  "as_of": "2026-12-23",
+  "publishable": true,
+  "searched": {
+    "build_date": "2026-12-23",
+    "files": {
+      "odw-directory-csv.zip": "d6592e9526c5f0d7089aac617a9098a18d1b5a1e5812c0b20ae65296e1650be1",
+      "odw-meetings-csv.zip": "eb7cbd52350b69618e1b984b0df686751f8de599f3f7243765a1d61061d5338f"
+    },
+    "items": 467857,
+    "governments": 601,
+    "states": 49,
+    "population": 78588528,
+    "platforms": [
+      "Legistar",
+      "CivicClerk",
+      "eScribe"
+    ],
+    "first_row": "2024-12-17"
+  },
+  "categories": {
+    "moratorium_adopted": "Moratorium adopted or extended",
+    "moratorium_proposed": "Moratorium on the agenda",
+    "moratorium_ended": "Moratorium ended or repealed",
+    "rules": "Zoning, siting or other rules",
+    "project_approved": "Named project approved",
+    "project_rejected": "Named project turned down",
+    "project_withdrawn": "Named project withdrawn",
+    "project_in_progress": "Specific project: review, step or related deal",
+    "closed_or_code_name": "Code name or closed session",
+    "nda_rule": "Rule on confidentiality agreements",
+    "discussed": "Study, statement, committee or discussion"
+  },
+  "detail_labels": {
+    "recipient": "Recipient",
+    "term": "Term",
+    "jobs": "Jobs"
+  },
+  "evidence_levels": {
+    "document": "The quote is word for word in the government's own document (agenda, packet, minutes or matter record), stored with its sha256.",
+    "record": "The quote is word for word in the meeting platform's official answer for the meeting, stored with its sha256.",
+    "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
+  },
+  "counts": {
+    "rows": 625,
+    "matters": 625,
+    "governments": 200,
+    "states": 36,
+    "population": 40901870,
+    "held_rows": 105,
+    "first_date": "2024-12-17",
+    "last_date": "2026-12-16",
+    "by_category": {
+      "rules": 224,
+      "discussed": 159,
+      "moratorium_proposed": 129,
+      "project_in_progress": 53,
+      "moratorium_adopted": 47,
+      "closed_or_code_name": 8,
+      "nda_rule": 3,
+      "project_approved": 2
+    },
+    "by_state": {
+      "TX": 81,
+      "CA": 59,
+      "WI": 48,
+      "FL": 43,
+      "MN": 39,
+      "CO": 35,
+      "IA": 32,
+      "MI": 26,
+      "OH": 25,
+      "GA": 24,
+      "IL": 24,
+      "NC": 21,
+      "VA": 21,
+      "MO": 17,
+      "WA": 15,
+      "PA": 11,
+      "KY": 10,
+      "SC": 10,
+      "CT": 9,
+      "MS": 9,
+      "NY": 9,
+      "MA": 7,
+      "TN": 7,
+      "AK": 6,
+      "AZ": 6,
+      "KS": 6,
+      "NJ": 4,
+      "AR": 3,
+      "ID": 3,
+      "ND": 3,
+      "NV": 3,
+      "OR": 3,
+      "AL": 2,
+      "DE": 2,
+      "LA": 1,
+      "OK": 1
+    },
+    "by_outcome": {
+      "none_recorded": 387,
+      "other": 139,
+      "passed": 97,
+      "failed": 2
+    },
+    "by_evidence": {
+      "record": 592,
+      "document": 33
+    },
+    "with_amount": 5
+  },
+  "accuracy": {
+    "data_sha256": "11f31d1c2232078bcb75d46180c649b02c162a2077ae48d0878d4541d3ad4408",
+    "checked_at": "2026-12-23",
+    "seed": 831026125,
+    "n": 120,
+    "right": 116,
+    "ci_low": 91.7,
+    "ci_high": 98.7,
+    "private_names_found": 0,
+    "checks": [
+      "the topic and the kind of item",
+      "the government",
+      "the outcome and the amounts",
+      "the quote, word for word",
+      "the link to the record",
+      "no private person is named"
+    ],
+    "method": "Every row was read against the meeting record, by AI readers, then 120 were checked again by others, 116 right. The first reading of 628 rows found 59 wrong; each was corrected against the record or left out before the check, which drew its rows at random. That record is the meeting system's own; the final minutes can differ. Earlier files of this topic did not hold up, so none of these figures count here: 58 of 60, 53 of 60, 56 of 60, 56 of 60, 56 of 60, 57 of 60, 56 of 60, 109 of 120, 81 of 90 right. The rows the check found wrong were then corrected or left out, except one that the final minutes showed to be right; they still count as wrong here.",
+    "passed": true
+  },
+  "missed": {
+    "note": "We read 100 of 1,357 items that use nearby words and that our search did not pick: none belonged here. So we may miss up to about 50 items.",
+    "checked_on": "2026-12-23",
+    "seed": 317654321,
+    "near_items_not_picked": 1357,
+    "checked": 100,
+    "on_topic": 0,
+    "interval_95": {
+      "low": 0,
+      "high": 3.7
+    },
+    "estimated_missed_items": 0,
+    "estimated_missed_range": [
+      0,
+      50
+    ],
+    "items_shown": 941
+  },
+  "limits": [
+    "Only governments whose meetings are on Legistar, CivicClerk or eScribe are searched, which leans to larger places. Counts are not rates and states cannot be compared.",
+    "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
+    "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
+    "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
+    "A project that the agenda names only by a company or a code name, without the words data center, is not listed.",
+    "Rows before 2026 come from a one-time search of the platforms on 2026-12-02, not from the meeting index.",
+    "Known rows on this topic that are not shown: 105 (1: no longer in our public files; 104: did not hold up against the record, or could not be read clearly).",
+    "Outcomes are as the meeting system recorded them; the final minutes can differ. On CivicClerk we compared 38 items marked as passed, over the four topics, with the published minutes: one differed in what was decided. For governments on Legistar we could not measure this: we could check only 6 of 70 items.",
+    "About 1 in 20 items may still be wrong in some detail, most often the kind of decision shown. Open the official record before relying on one."
+  ],
+  "reviewed_names": [
+    "Large Scale",
+    "Free Standing",
+    "Brownsville",
+    "specifically",
+    "Current",
+    "LI Light Industrial",
+    "Light Industrial"
+  ]
+}

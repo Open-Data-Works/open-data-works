@@ -7,7 +7,12 @@
 import { possiblePerson } from "./case-screen.js";
 import { agendaCrosscheckStatus, type AgendaCrosscheckStatus } from "./agenda-crosscheck.js";
 import { AGENDA_CROSSCHECK_FLOW, AGENDA_CROSSCHECK_VERDICTS } from "./agenda-crosscheck.js";
-import { agendaItemPublishableSql, treeKeySql } from "./agenda-crosscheck.js";
+import {
+  type AgendaCheck,
+  agendaCheckSql,
+  agendaItemPublishableSql,
+  treeKeySql,
+} from "./agenda-crosscheck.js";
 import { RESOLVED_STATUSES, WEBSITE_JOIN, WEBSITE_STATUS_SQL } from "./website-absence.js";
 import {
   ANSWER_COUNT_COLUMNS,
@@ -294,6 +299,8 @@ export interface AgendaItemReceipt {
   snapshot: StoredSnapshot | null;
   /** Whether the publishing gate (agendaItemPublishableSql) lets the item through today. */
   publishable: boolean;
+  /** The `agenda_check` label the public file gives it (AGENDA_CHECKS). */
+  agendaCheck: AgendaCheck;
   /**
    * CivicClerk only: the meeting's latest cross-check of the items against the agenda PDF; verdict
    * `stale` when it judged an older item tree or another agenda URL.
@@ -355,6 +362,7 @@ export async function agendaItemReceipt(
       .prepare(
         `SELECT ${ITEM_COLUMNS}, ${MEETING_COLUMNS}, ${SNAP_PREFIXED("ss")},
                 ${agendaItemPublishableSql("i")} publishable,
+                ${agendaCheckSql("i")} agenda_check,
                 -- A verdict for an older item tree or another agenda URL is stale, exactly as
                 -- agendaCrosscheckStatus and the publishing gate read it.
                 (SELECT CASE WHEN json_extract(f.detail, '$.treeKey') IS NOT ${treeKeySql("i.meeting_id")}
@@ -387,6 +395,7 @@ export async function agendaItemReceipt(
     government: governmentOf(r),
     snapshot: snapshotFromPrefixed(r),
     publishable: num(r["publishable"]) === 1,
+    agendaCheck: text(r["agenda_check"]) as AgendaCheck,
     crosscheck: verdict ? { verdict, ranAt: ranAt ?? "" } : null,
     votes: rows(votes).map((v) => ({
       id: num(v["id"]),

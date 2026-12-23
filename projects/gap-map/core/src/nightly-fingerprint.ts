@@ -8,6 +8,7 @@
 // (sameNightlyContent), so a false "changed" costs a few minutes of CI and a false "unchanged"
 // cannot happen for a gated row that was inserted, edited or withdrawn.
 
+import { AGENDA_CHECK_VERSION } from "./agenda-crosscheck.js";
 import { officialPublishedSql } from "./officials-public.js";
 import { isD1Overloaded } from "./d1-overload.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
@@ -23,7 +24,7 @@ export const NIGHTLY_SCHEMA_VERSION = "1";
  */
 export const NIGHTLY_EXPORT_RULES = {
   directory: "1",
-  meetings: "2",
+  meetings: "3",
   finance: "1",
   officials: "1",
 } as const;
@@ -168,6 +169,8 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
     // The rule behind the computed `outcome_reading` column: no row changes when the rule does.
     rule("outcome_reading_rule", OUTCOME_READING_VERSION),
+    // The rule behind `agenda_check`: a new comparison shows above, a new rule only here.
+    rule("agenda_check_rule", AGENDA_CHECK_VERSION),
     rule("export_rules", NIGHTLY_EXPORT_RULES.meetings),
   ],
   finance: [

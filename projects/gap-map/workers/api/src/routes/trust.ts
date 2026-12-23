@@ -24,6 +24,7 @@ import { Hono, type MiddlewareHandler } from "hono";
 import { html, raw } from "hono/html";
 import type { HtmlEscapedString } from "hono/utils/html";
 import {
+  AGENDA_CHECKS,
   RECEIPT_ID_RE,
   RECEIPT_LIST_LIMIT,
   RESEARCH_TOPICS,
@@ -485,6 +486,13 @@ trust.get("/receipts/agenda-item/:id", async (c) => {
                         >
                         on ${day(r.crosscheck.ranAt)}`
                     : html`<span class="muted">not yet compared</span>`}.
+              </li> `
+            : ""}
+          ${r.publishable
+            ? html`<li>
+                Its <code>agenda_check</code> label in the public files is
+                <code>${r.agendaCheck}</code>: ${AGENDA_CHECKS[r.agendaCheck]}. The files leave out
+                some meetings, such as those the platform no longer lists.
               </li>`
             : ""}
           <li>

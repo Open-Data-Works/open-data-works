@@ -16,7 +16,7 @@
 
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "./census-finance.js";
-import { agendaItemPublishableSql } from "./agenda-crosscheck.js";
+import { AGENDA_CHECKS, agendaCheckSql, agendaItemPublishableSql } from "./agenda-crosscheck.js";
 import { LIVE_VOTE_SQL } from "./agenda-items.js";
 import type { PublishDecision } from "./meetings-links.js";
 import { RELEASE_COLUMNS } from "./release-export.js";
@@ -176,14 +176,22 @@ const OUTCOME_READING_NOTE =
   "these, or no action recorded; the item can still need a later vote. Empty unless `outcome` is " +
   "`passed` or `failed`";
 
+/** Each AGENDA_CHECKS label with its meaning, for every reader of the public file. */
+const AGENDA_CHECK_NOTE =
+  "whether the item was found on the agenda its government published. " +
+  Object.entries(AGENDA_CHECKS)
+    .map(([label, meaning]) => `\`${label}\`: ${meaning}`)
+    .join(". ");
+
 export const V1_AGENDA_ITEMS: V1Table = {
   name: "agenda_items",
   file: "odw-agenda-items",
   what: "One row per agenda item a vendor platform numbers or links to a legislative file.",
   gate:
     "agendaItemPublishableSql (core/src/agenda-crosscheck.ts): not superseded, never AgendaCenter " +
-    "(items read from agenda PDFs are held back until checked), and for CivicClerk " +
-    "the latest agenda-PDF crosscheck of the meeting's current item tree is a `match`. The item's " +
+    "(items read from agenda PDFs are held back until checked), and never a CivicClerk meeting that our " +
+    "comparison with its agenda found to be the clerk's unedited template. `agenda_check` says how each item compares with the " +
+    "published agenda; for only the items we could match, keep `matched` and `not_needed`. The item's " +
     "meeting must also pass the meetings gate, so every item's meeting_id is in odw-meetings.",
   omitted:
     "`topic_tag_source` (a rule tagger's label, replaced when a better one lands), superseded rows, " +
@@ -217,6 +225,10 @@ export const V1_AGENDA_ITEMS: V1Table = {
           ? textOrNull(raw["outcome_reading"])
           : publicOutcomeReading(textOrNull(raw["outcome"]), textOrNull(raw["action"])),
     },
+    {
+      ...s("agenda_check", "flow_runs.status", AGENDA_CHECK_NOTE),
+      storedAs: "worked out at export from the meeting's latest comparison",
+    },
   ],
 };
 
@@ -227,7 +239,7 @@ export const V1_VOTES: V1Table = {
     "One row per member's vote on an agenda item, where the platform records a roll call " +
     "(Legistar roll calls, CivicClerk minutes motions).",
   gate:
-    "The item passes the agenda-items gate, and the vote is not `misattributed` (LIVE_VOTE_SQL: " +
+    "The item passes the agenda-items gate (its `agenda_check` is in odw-agenda-items), and the vote is not `misattributed` (LIVE_VOTE_SQL: " +
     "a roll call taken on an item that is not in that meeting's items is kept as evidence only).",
   omitted: "The raw platform vote value and the attribution bookkeeping.",
   columns: [
@@ -570,7 +582,8 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
     key: "i.id",
     select: `i.id item_id, i.meeting_id, i.government_id, i.platform, i.item_number, i.sequence,
               i.section, ${publicTitleSql("i")} title, i.matter_file, i.matter_type, i.matter_status, i.action,
-              i.outcome, i.item_type, i.topic, i.snapshot_id, i.updated_at, ${meetingNamesSql("i")} meeting_names`,
+              i.outcome, i.item_type, i.topic, i.snapshot_id, i.updated_at,
+              ${agendaCheckSql("i")} agenda_check, ${meetingNamesSql("i")} meeting_names`,
   },
   agenda_item_votes: {
     from: "agenda_item_votes v JOIN agenda_items i ON i.id = v.agenda_item_id",
@@ -1340,6 +1353,10 @@ export function renderTrustPage(
     );
   }
   out.push(
+    "- **CivicClerk agenda items whose meeting does not match its agenda as a whole**: the CivicClerk",
+    "  item and vote checks above were drawn from meetings that match. The files now hold the others",
+    "  too, each with an `agenda_check` label; a first check of 160 of them asked only whether they",
+    "  are on the printed agenda (156 are).",
     "- **Fields no check has covered**: agenda item section headings on the vendor-platform check,",
     "  CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403",
     "  to our crawler), meeting `title` and `meeting_type`, `matter_*`, `item_type` and `topic`.",
