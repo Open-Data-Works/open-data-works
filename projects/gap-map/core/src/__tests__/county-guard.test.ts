@@ -14,6 +14,7 @@ import {
   type GovernmentRow,
 } from "../website-verify.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+import { getterFor, noRobots } from "./polite-test.js";
 
 const page = (body: string) =>
   `<html><head><title>Jackson Township</title></head><body>${body}</body></html>`;
@@ -273,7 +274,10 @@ describe("the soft-404 check", () => {
 
   it("marks a deep address that answers a nonsense sibling with the same page", async () => {
     const { fn, seen } = fetching(() => html(SHELL));
-    const p = await fetchCandidate(fn, "https://carroll.example/townships/harrisontownship.html");
+    const p = await fetchCandidate(
+      getterFor(noRobots(fn)),
+      "https://carroll.example/townships/harrisontownship.html",
+    );
     expect(p.soft404).toBe(true);
     expect(seen).toHaveLength(2);
     expect(seen[1]).toMatch(/^\/townships\/zz-no-such-page-[a-z0-9]+\.html$/);
@@ -290,7 +294,10 @@ describe("the soft-404 check", () => {
         ? html("not found", 404)
         : html(real("Harrison Township")),
     );
-    const p = await fetchCandidate(fn, "https://carroll.example/townships/harrison/");
+    const p = await fetchCandidate(
+      getterFor(noRobots(fn)),
+      "https://carroll.example/townships/harrison/",
+    );
     expect(p.soft404).toBeUndefined();
   });
   it("leaves a page alone when the sibling's page is a different one", async () => {
@@ -298,20 +305,22 @@ describe("the soft-404 check", () => {
       u.pathname.includes("zz-no-such-page") ? html(SHELL) : html(real("Harrison Township")),
     );
     expect(
-      (await fetchCandidate(fn, "https://carroll.example/a/harrison")).soft404,
+      (await fetchCandidate(getterFor(noRobots(fn)), "https://carroll.example/a/harrison")).soft404,
     ).toBeUndefined();
   });
   it("changes the id, not the slug, for an id-routed address (CivicPlus /1921/German)", async () => {
     const { fn, seen } = fetching((u) =>
       u.pathname.startsWith("/1921/") ? html(real("German")) : html(real("Page not found"), 404),
     );
-    const p = await fetchCandidate(fn, "https://fulton.example/1921/German/");
+    const p = await fetchCandidate(getterFor(noRobots(fn)), "https://fulton.example/1921/German/");
     expect(p.soft404).toBeUndefined();
     expect(seen[1]).toBe("/99999999/German/");
   });
   it("still marks an id-routed site that serves one shell for every id", async () => {
     const { fn } = fetching(() => html(SHELL));
-    expect((await fetchCandidate(fn, "https://x.example/12/slug")).soft404).toBe(true);
+    expect(
+      (await fetchCandidate(getterFor(noRobots(fn)), "https://x.example/12/slug")).soft404,
+    ).toBe(true);
   });
   it("never marks the root page under its file name (monroevilleal.gov/Default.asp)", async () => {
     const { fn, seen } = fetching(() => html(SHELL));
@@ -319,7 +328,7 @@ describe("the soft-404 check", () => {
       "https://monroeville.example/Default.asp",
       "https://logan.example/index.php?lang=en",
     ]) {
-      expect((await fetchCandidate(fn, url)).soft404).toBeUndefined();
+      expect((await fetchCandidate(getterFor(noRobots(fn)), url)).soft404).toBeUndefined();
     }
     expect(seen.some((p) => p.includes("zz-no-such-page"))).toBe(false);
   });
@@ -338,7 +347,7 @@ describe("the soft-404 check", () => {
   });
   it("makes no extra request for a site's root", async () => {
     const { fn, seen } = fetching(() => html(SHELL));
-    const p = await fetchCandidate(fn, "https://carroll.example/");
+    const p = await fetchCandidate(getterFor(noRobots(fn)), "https://carroll.example/");
     expect(p.soft404).toBeUndefined();
     expect(seen).toEqual(["/"]);
   });

@@ -615,9 +615,14 @@ describe("a run that must not proceed, or must not run twice", () => {
       const { bucket, objects } = memoryBucket();
       let broken = false;
       const reads = boom(() => broken);
+      // No name is removed on request in these nights.
+      const takedowns = { rows: 0, latest: null };
       const on = (n: number): NightlyReads => ({
         ...reads,
-        fingerprint: async () => fingerprintOf(n),
+        fingerprint: async () => {
+          const f = fingerprintOf(n);
+          return { ...f, meetings: { ...f.meetings, takedowns } };
+        },
       });
       await night(bucket, on(1), 0);
       const first = objects.get("2026-12-16/odw-links-csv.zip")!.body;
@@ -643,6 +648,62 @@ describe("a run that must not proceed, or must not run twice", () => {
       // Nothing changed since, but the pack is still owed.
       broken = false;
       expect(await night(bucket, grown(2, on(3)), 3)).not.toHaveProperty("failed");
+    });
+
+    it("has no files while a removed name could be in its old ones", async () => {
+      const { bucket, objects } = memoryBucket();
+      let broken = false;
+      const reads = boom(() => broken);
+      const on = (n: number, removed: number): NightlyReads => ({
+        ...reads,
+        fingerprint: async () => {
+          const f = fingerprintOf(n);
+          const takedowns = { rows: removed, latest: removed ? `2026-12-1${removed}` : null };
+          return { ...f, meetings: { ...f.meetings, takedowns } };
+        },
+      });
+      const links = async (day: number) => {
+        const date = `2026-12-${16 + day}`;
+        const m = await manifestOf(bucket, date);
+        const files = m.files.filter((f) => f.pack === "links").length;
+        expect(objects.has(`${date}/odw-links-csv.zip`)).toBe(files > 0);
+        return { files, not_rebuilt: m.not_rebuilt };
+      };
+      await night(bucket, on(1, 0), 0);
+      broken = true;
+      await night(bucket, on(2, 1), 1); // a name is removed, and the pack fails
+      expect(await links(1)).toEqual({
+        files: 0,
+        not_rebuilt: [{ pack: "links", files_from: null }],
+      });
+      broken = false;
+      await night(bucket, on(3, 1), 2);
+      expect(await links(2)).toEqual({ files: 2, not_rebuilt: undefined });
+    });
+
+    it("drops them too when the removal comes on the second bad night", async () => {
+      const { bucket, objects } = memoryBucket();
+      let broken = false;
+      const reads = boom(() => broken);
+      const on = (n: number, removed: number): NightlyReads => ({
+        ...reads,
+        fingerprint: async () => {
+          const f = fingerprintOf(n);
+          return { ...f, meetings: { ...f.meetings, takedowns: { rows: removed, latest: null } } };
+        },
+        page: async (d, t, c) => {
+          const p = await reads.page(d, t, c);
+          return t.name === "census_finance"
+            ? { ...p, rows: p.rows.map((x) => ({ ...x, name: `night ${n}` })) }
+            : p;
+        },
+      });
+      await night(bucket, on(1, 0), 0);
+      broken = true;
+      await night(bucket, on(2, 0), 1);
+      expect(objects.has("2026-12-17/odw-links-csv.zip")).toBe(true);
+      await night(bucket, on(3, 1), 2);
+      expect(objects.has("2026-12-18/odw-links-csv.zip")).toBe(false);
     });
 
     it("is given up when its steps die without an error, and a core pack never is", async () => {
