@@ -1864,3 +1864,36 @@ export async function listPageExtractions(
     .all<PageExtractionRow>();
   return results;
 }
+
+/**
+ * One government's current rows, newest meeting first, up to `until` (YYYY-MM-DD): the rows
+ * listPageExtractions gives for it, by the index on (government_id, meeting_date).
+ */
+export async function governmentPageExtractions(
+  db: D1Database,
+  governmentId: string,
+  until: string,
+  limit: number,
+): Promise<(PageExtractionRow & { read_at: string })[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id, p.government_id, p.essential_location_id, p.page_url, p.snapshot_id,
+              p.extractor_version, p.meeting_date, p.body, p.title, p.agenda_url, p.minutes_url,
+              p.video_url, p.date_source, p.confidence, ss.fetched_at read_at
+       FROM page_meeting_extractions p INDEXED BY idx_page_meeting_extractions_gov
+       JOIN essential_locations el ON el.id = p.essential_location_id
+       JOIN government_websites gw
+         ON gw.government_id = el.government_id AND gw.status = 'found'
+        AND gw.candidate_id = el.website_candidate_id
+       JOIN source_snapshots ss ON ss.id = p.snapshot_id
+       WHERE p.government_id = ?1 AND p.meeting_date <= ?2 AND p.extractor_version = ?3
+         AND p.snapshot_id = (SELECT MAX(q.snapshot_id) FROM page_meeting_extractions q
+                              WHERE q.essential_location_id = p.essential_location_id
+                                AND q.extractor_version = p.extractor_version)
+       ORDER BY p.meeting_date DESC, p.id
+       LIMIT ?4`,
+    )
+    .bind(governmentId, until, PAGE_EXTRACTOR_VERSION, limit)
+    .all<PageExtractionRow & { read_at: string }>();
+  return results;
+}
