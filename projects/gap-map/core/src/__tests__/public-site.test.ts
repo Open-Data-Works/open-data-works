@@ -31,6 +31,8 @@ import {
 import type { BridgeBundle } from "../nbi.js";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
 import { buildZip, crc32, ZipError } from "../zip.js";
+import { officialSourceUrl } from "../officials-public.js";
+import { v1ExportPage } from "../release-v1.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 type Sqlite = Awaited<ReturnType<typeof migratedD1>>["sqlite"];
@@ -591,6 +593,53 @@ describe("governmentProfile", () => {
     expect(o.source).toBe("The government's own roster page");
     expect(o.source_date).toBe("2026-12-03");
     expect(o.not_from).toContain("may have left office");
+  });
+
+  it("links a Legistar term to the one record with only the fields we read, never its email", () => {
+    const base = "https://webapi.legistar.com/v1/sampletown/officerecords";
+    const url = officialSourceUrl(`${base}/12`)!;
+    expect(url.startsWith(`${base}?$filter=OfficeRecordId%20eq%2012&$select=OfficeRecordId,`)).toBe(
+      true,
+    );
+    expect(url).not.toMatch(/email|phone|address/i);
+    expect(officialSourceUrl("https://one.example/council")).toBe("https://one.example/council");
+    expect(officialSourceUrl(null)).toBeNull();
+  });
+
+  it("counts people who sit only on a youth or student council instead of naming them", async () => {
+    const { db, sqlite } = await seeded();
+    run(
+      sqlite,
+      `INSERT INTO officials (id, government_id, display_name, name_key, status, created_at, updated_at)
+       VALUES (2, '1', 'Sample Student', 'sample student', 'observed', 'x', 'x'),
+              (3, '1', 'Sample Liaison', 'sample liaison', 'observed', 'x', 'x'),
+              (4, '4', 'Sample Other', 'sample other', 'observed', 'x', 'x')`,
+    );
+    run(
+      sqlite,
+      `INSERT INTO official_terms (official_id, government_id, body, office_title, source, updated_at)
+       VALUES (2, '1', 'Youth Council', 'Member', 'legistar_officerecords', 'x'),
+              (2, '1', 'STUDENT Advisory Board', 'Chair', 'legistar_officerecords', 'x'),
+              (3, '1', 'Youth Council', 'Member', 'legistar_officerecords', 'x'),
+              (3, '1', 'City Council', 'Member', 'legistar_officerecords', 'x'),
+              (4, '4', 'Youth Commission', 'Member', 'legistar_officerecords', 'x')`,
+    );
+    const officials = async (id: string) =>
+      (await governmentProfile(db, id))!.sections.find((s) => s.id === "officials")!;
+    const o = await officials("1");
+    expect(o.note).toBe("1 youth or student council member not named: they may be under 18.");
+    expect(o.rows.map((r) => [r["name"], r["body"]])).toEqual([
+      ["Jane Q Person", null],
+      ["Sample Liaison", "City Council"],
+      ["Sample Liaison", "Youth Council"],
+    ]);
+    const only = await officials("4");
+    expect([only.status, only.checked, only.note]).toEqual(["none", o.note, null]);
+    expect((await v1ExportPage(db, "officials", 0, 10)).rows.map((r) => r["official_id"])).toEqual([
+      1, 3,
+    ]);
+    const terms = (await v1ExportPage(db, "official_terms", 0, 10)).rows;
+    expect(new Set(terms.map((r) => r["official_id"]))).toEqual(new Set([1, 3]));
   });
 
   it("labels past, upcoming and vote-only people instead of leaving them out", async () => {

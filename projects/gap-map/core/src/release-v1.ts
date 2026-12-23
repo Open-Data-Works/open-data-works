@@ -40,7 +40,12 @@ import {
 import { receiptPath } from "./trust.js";
 import { wilson } from "./trust.js";
 import { publicOutcomeReading } from "./agenda-outcome.js";
-import { officialPublishedSql, officialTermState, voteOfficialSql } from "./officials-public.js";
+import {
+  officialPublishedSql,
+  officialTermState,
+  officialSourceUrl,
+  voteOfficialSql,
+} from "./officials-public.js";
 
 /** Largest page GET /admin/export-v1/page returns. */
 export const V1_PAGE_MAX = 1000;
@@ -256,9 +261,10 @@ export const V1_OFFICIALS: V1Table = {
     "One row per person we hold in an office of a government, or named in its recorded votes. " +
     "A person is never shared between governments: the same name in two is two rows.",
   gate:
-    "Every person except one taken down on request (`status` `retired`). `observed` rows are " +
+    "Every person except one taken down on request and, for now, people who sit only on a youth or " +
+    "student council (they may be under 18; the government's page counts them). `observed` rows are " +
     "published too: they are not a claim that the person is an elected official.",
-  omitted: "Home addresses, phone numbers and email addresses: we do not store them.",
+  omitted: "Home addresses, phone numbers and email addresses: we do not copy them from a source.",
   columns: [
     i("official_id", "officials.id"),
     s("government_id", "officials.government_id"),
@@ -330,7 +336,19 @@ export const V1_OFFICIAL_TERMS: V1Table = {
         ),
     },
     s("source", "official_terms.source"),
-    s("source_url", "official_terms.source_url"),
+    {
+      ...s(
+        "source_url",
+        "official_terms.source_url",
+        "for a Legistar record, a query for that one record with only the fields we read",
+      ),
+      storedAs: "official_terms.source_url, with a field list added",
+      compute: (raw) => {
+        const url = officialSourceUrl(textOrNull(raw["source_url"]));
+        checkUrl(url, "official_terms source_url");
+        return url;
+      },
+    },
     i("snapshot_id", "official_terms.snapshot_id"),
     s("source_fetched_at", "source_snapshots.fetched_at", "fetched_at of the row's snapshot"),
     s("updated_at", "official_terms.updated_at"),

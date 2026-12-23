@@ -168,6 +168,15 @@ describe("fingerprint reads the real schema", () => {
     expect(f.meetings["meetings"]).toEqual({ rows: 0, latest: null });
     expect(f.finance["src_census_finance"]?.rows).toBe(0);
   });
+  it("taking an official's name down rebuilds the officials and meetings files", async () => {
+    const { db, sqlite } = await migratedD1();
+    seedGovernments(sqlite, [{ id: "1", name: "City of One", state: "TX", status: "found" }]);
+    sqlite.exec(`INSERT INTO officials (government_id, display_name, name_key, status, created_at,
+      updated_at) VALUES ('1', 'Sample Member', 'sample member', 'observed', 'x', 'x')`);
+    const before = await nightlyFingerprint(db);
+    sqlite.exec("UPDATE officials SET status = 'retired'");
+    expect(changedPacks(before, await nightlyFingerprint(db))).toEqual(["meetings", "officials"]);
+  });
 });
 
 describe("fingerprint keeps within D1's 10-second allowance", () => {

@@ -8,6 +8,7 @@
 // (sameNightlyContent), so a false "changed" costs a few minutes of CI and a false "unchanged"
 // cannot happen for a gated row that was inserted, edited or withdrawn.
 
+import { officialPublishedSql } from "./officials-public.js";
 import { isD1Overloaded } from "./d1-overload.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
 import { FINANCE_BLANK_VERSION } from "./census-finance.js";
@@ -163,7 +164,7 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("agenda_item_votes", "agenda_item_votes", "updated_at"),
     // Which person a vote's name links to (`official_id`), and people taken down on request.
     src("official_vote_names", "official_vote_names", "updated_at"),
-    src("officials_published", "officials WHERE status <> 'retired'", "updated_at"),
+    src("officials_published", `officials o WHERE ${officialPublishedSql("o")}`, "updated_at"),
     src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
     // The rule behind the computed `outcome_reading` column: no row changes when the rule does.
     rule("outcome_reading_rule", OUTCOME_READING_VERSION),
@@ -178,7 +179,7 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
   ],
   officials: [
     src("officials", "officials", "updated_at"),
-    src("officials_published", "officials WHERE status <> 'retired'", "updated_at"),
+    src("officials_published", `officials o WHERE ${officialPublishedSql("o")}`, "updated_at"),
     src("official_terms", "official_terms", "updated_at"),
     rule("export_rules", NIGHTLY_EXPORT_RULES.officials),
     weekly(),

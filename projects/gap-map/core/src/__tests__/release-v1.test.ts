@@ -222,7 +222,7 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
       INSERT INTO official_terms (id, official_id, government_id, body, body_kind, office_title,
                                   start_date, end_date, source, source_url, snapshot_id, updated_at)
         VALUES (70, 7, '1', 'City Council', 'governing', 'Mayor', '2020-01-01', '2026-12-02',
-                'legistar_officerecords', 'https://o.example/1', 90, 'y'),
+                'legistar_officerecords', 'https://webapi.legistar.com/v1/one/officerecords/1', 90, 'y'),
                (71, 7, '1', 'City Council', 'governing', NULL, NULL, NULL, 'roster_page', NULL, 90, 'y'),
                (72, 9, '1', 'City Council', 'governing', 'Clerk', NULL, NULL, 'roster_page', NULL, 90, 'y')`);
     const people = (await v1ExportPage(db, "officials", 0, 10)).rows;
@@ -237,6 +237,9 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
       [70, "Mayor", "past"],
       [71, null, "current"],
     ]);
+    expect(terms[0]!["source_url"]).toContain(
+      "officerecords?$filter=OfficeRecordId%20eq%201&$select=",
+    );
     for (const t of ["officials", "official_terms"] as const)
       expect(await db.prepare(v1CountSql(t)).first()).toEqual({ n: 2, governments: 1 });
 
@@ -281,6 +284,8 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
       delete row["item_section"];
       delete row["meeting_names"];
       delete row["outcome_reading"];
+      // Exported with a field list added, so it is a computed column.
+      if (t.name === "official_terms") delete row["source_url"];
       const declared = t.columns
         .filter((c) => c.name !== "receipt" && !c.compute)
         .map((c) => c.name);

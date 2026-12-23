@@ -8,12 +8,17 @@
  *   upcoming  the stated start date has not come yet
  *   not_stated  the person is named in recorded votes and no source we read states an office
  *
+ * One group is counted instead of named: NAME_YOUTH_COUNCIL_MEMBERS.
+ *
  * The tables hold no address, phone or email (official-terms.ts refuses them), so none can appear.
- * To take a name down on request, set officials.status to `retired`: no loader changes it back,
- * and the person leaves the page, the officials files and the links from votes. The votes
- * themselves still carry the name.
+ * To take a name down on request, set officials.status to `retired` on every spelling of it in that
+ * government: no loader changes it back, and the person leaves the page, the next officials files
+ * and the links from votes. The votes themselves still carry the name. A platform that starts
+ * printing the name another way adds a new row, so look again after a load. Dated builds already
+ * published stay until NIGHTLY_KEEP newer ones replace them.
  * @module
  */
+import { LEGISTAR_ROSTER_FIELDS } from "./official-terms.js";
 import { day, type Row } from "./profile-section.js";
 
 export const OFFICIAL_TERM_STATES = ["current", "past", "upcoming", "not_stated"] as const;
@@ -27,8 +32,35 @@ export const OFFICIAL_SOURCE_LABELS: Readonly<Record<string, string>> = {
   votes: "recorded votes",
 };
 
-/** The SQL behind "this person is published", for the alias of `officials`. */
-export const officialPublishedSql = (o: string): string => `${o}.status <> 'retired'`;
+/**
+ * One switch: are people who sit only on a youth or student council named? They may be under 18.
+ * While it is false they are counted on the page and left out of the officials files. Changing it
+ * changes which rows are exported, so bump NIGHTLY_EXPORT_RULES.officials and .meetings with it.
+ */
+export const NAME_YOUTH_COUNCIL_MEMBERS: boolean = false;
+
+const notYouthBoard = (t: string) =>
+  `NOT (COALESCE(${t}.body, '') LIKE '%youth%' OR COALESCE(${t}.body, '') LIKE '%student%')`;
+
+/** A seat on some other board, or no stated seat at all (known only from recorded votes). */
+const notYouthOnlySql = (o: string) =>
+  `(EXISTS (SELECT 1 FROM official_terms yt WHERE yt.official_id = ${o}.id AND ${notYouthBoard("yt")})
+    OR NOT EXISTS (SELECT 1 FROM official_terms yn WHERE yn.official_id = ${o}.id))`;
+
+/** The SQL behind "this person is named", for the alias of `officials`. */
+export const officialPublishedSql = (o: string): string =>
+  `${o}.status <> 'retired'${NAME_YOUTH_COUNCIL_MEMBERS ? "" : ` AND ${notYouthOnlySql(o)}`}`;
+
+/** ?1 = government id. People left out for sitting only on a youth or student council. */
+export const YOUTH_NOT_NAMED_SQL = `SELECT COUNT(*) n FROM officials o
+  WHERE o.government_id = ?1 AND o.status <> 'retired'
+    AND ${NAME_YOUTH_COUNCIL_MEMBERS ? "0" : `NOT ${notYouthOnlySql("o")}`}`;
+
+/** What the page says about them, or null when there are none. */
+export const youthNotNamedNote = (n: number): string | null =>
+  n > 0
+    ? `${n.toLocaleString("en-US")} youth or student council ${n === 1 ? "member" : "members"} not named: they may be under 18.`
+    : null;
 
 /**
  * The published person a roll-call name links to, for the aliases of agenda_item_votes and
@@ -40,6 +72,19 @@ export const voteOfficialSql = (v: string, i: string): string => `(SELECT vo.id
        AND vn.platform = vs.platform AND vn.tenant = vs.tenant AND vn.person_name = ${v}.person_name
      JOIN officials vo ON vo.id = vn.official_id AND ${officialPublishedSql("vo")}
      WHERE vm.id = ${i}.meeting_id)`;
+
+const LEGISTAR_RECORD_RE = /^(https:\/\/webapi\.legistar\.com\/v1\/[^/?#]+\/officerecords)\/(\d+)$/;
+
+/**
+ * The link we publish for a term. A Legistar record on its own address can carry the person's
+ * email, so the published link asks for that one record with only the fields we read.
+ */
+export function officialSourceUrl(url: string | null): string | null {
+  const m = url === null ? null : LEGISTAR_RECORD_RE.exec(url);
+  return m
+    ? `${m[1]}?$filter=OfficeRecordId%20eq%20${m[2]}&$select=${LEGISTAR_ROSTER_FIELDS.officerecords.join(",")}`
+    : url;
+}
 
 /** What a term was on `on` (YYYY-MM-DD). `hasTerm` false: no source states an office. */
 export function officialTermState(
@@ -59,7 +104,7 @@ export const OFFICIAL_ROWS_MAX = 5000;
 export const GOVERNMENT_OFFICIALS_SQL = `SELECT o.id official_id, o.display_name name, t.id term_id,
          t.office_title, t.body, t.body_kind, t.start_date, t.end_date,
          COALESCE(t.source, 'votes') source, t.source_url,
-         COALESCE(ss.fetched_at, t.updated_at, o.updated_at) read_at
+         COALESCE(ss.fetched_at, t.updated_at) read_at
   FROM officials o LEFT JOIN official_terms t ON t.official_id = o.id
   LEFT JOIN source_snapshots ss ON ss.id = t.snapshot_id
   WHERE o.government_id = ?1 AND ${officialPublishedSql("o")}
@@ -113,7 +158,7 @@ export function officialRows(stored: readonly StoredOfficial[], today: string): 
       start_date: o.start_date,
       end_date: o.end_date,
       source: OFFICIAL_SOURCE_LABELS[o.source] ?? o.source,
-      source_url: o.source_url,
+      source_url: officialSourceUrl(o.source_url),
       read: day(o.read_at),
       official_id: o.official_id,
     }));

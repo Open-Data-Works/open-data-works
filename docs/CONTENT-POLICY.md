@@ -30,8 +30,9 @@ candidates ([`CONTRIBUTING.md`](../CONTRIBUTING.md)).
 - **Illegal content found through a link:** email the contact address with the link and nothing
   else. Do not copy the content into an issue or an email. We will remove the link as soon as the
   maintainer reads it, and report it to the authority that handles that kind of material.
-- **Your name as an official:** email the contact address. We can take a person off the site and out
-  of the officials files. Recorded votes stay as the government published them.
+- **Your name as an official:** email the contact address. We take a person off the government's page
+  and out of new officials files (the last 30 builds keep it until newer ones replace them). Recorded votes stay as the government published them: a vote is
+  an act in office.
 - **A private person's name in our data:** say which row, without repeating the name in a public
   issue.
 - **A site owner who wants us to stop fetching:** see [`CRAWL-POLICY.md`](CRAWL-POLICY.md).

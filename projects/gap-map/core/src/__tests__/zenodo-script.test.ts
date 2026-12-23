@@ -18,7 +18,7 @@ import {
   nightlyZipName,
   type NightlyFileInfo,
 } from "../nightly-fingerprint.js";
-import { zenodoBuildHash } from "../zenodo.js";
+import { ZENODO_FILES, zenodoBuildHash } from "../zenodo.js";
 
 let SCRIPT = "";
 let cleanup = () => {};
@@ -191,7 +191,7 @@ describe("zenodo-deposit.mjs", () => {
     expect(r.err).toBe("");
     expect(r.code).toBe(0);
     expect(Object.keys(uploaded).filter((k) => k.startsWith("/files/b10/"))).toHaveLength(
-      NIGHTLY_FILE_NAMES.length,
+      ZENODO_FILES.length,
     );
     const state: unknown = JSON.parse(readFileSync(join(store, "zenodo.json"), "utf8"));
     expect(state).toMatchObject({
@@ -219,7 +219,7 @@ describe("zenodo-deposit.mjs", () => {
     expect(calls).toContain("POST /api/deposit/depositions/10/actions/newversion");
     expect(calls).toContain("DELETE /api/deposit/depositions/11/files/f1");
     expect(Object.keys(uploaded).filter((k) => k.startsWith("/files/b11/"))).toHaveLength(
-      NIGHTLY_FILE_NAMES.length,
+      ZENODO_FILES.length,
     );
     expect(JSON.parse(readFileSync(join(store, "zenodo.json"), "utf8"))).toMatchObject({
       concept_doi: "10.5281/zenodo.9",

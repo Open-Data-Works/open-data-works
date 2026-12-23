@@ -11,7 +11,7 @@
       "meetings": "80cba4a0ab9e2203",
       "meeting_pages": "d1d81c18f7499a1f",
       "agenda_items": "f856b4ef12d3b055",
-      "agenda_item_votes": "24411224adea7ed8"
+      "agenda_item_votes": "1cb7554df337203f"
     }
   },
   "finance": {
@@ -23,8 +23,8 @@
   "officials": {
     "rules": "export_rules=1",
     "tables": {
-      "officials": "79b27806a261122f",
-      "official_terms": "46b288005dcba70e"
+      "officials": "3f5e044154fe6028",
+      "official_terms": "62b5315a4a7dce15"
     }
   }
 }

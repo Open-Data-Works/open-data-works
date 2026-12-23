@@ -20,9 +20,10 @@ export interface ZenodoState {
   content_hash: string;
 }
 
-/** One hash over every file's data hash: equal exactly when the published data is equal. */
+/** One hash over every deposited file's data hash: equal exactly when the published data is equal. */
 export async function zenodoContentHash(manifest: NightlyManifest): Promise<string> {
-  const text = [...manifest.files]
+  const text = manifest.files
+    .filter((f) => ZENODO_FILES.includes(f.name))
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((f) => `${f.name} ${f.content_sha256}`)
     .join("\n");
@@ -112,8 +113,13 @@ export async function zenodoPrivacyGate(
   return { ok: true, report: own[0]?.report ?? "" };
 }
 
-/** The files a deposit carries: every published file, manifest included. */
-export const ZENODO_FILES: readonly string[] = NIGHTLY_FILE_NAMES;
+/**
+ * The files a deposit carries: every published file, manifest included, except the officials files.
+ * A deposit is permanent, and a person's name must stay removable on request.
+ */
+export const ZENODO_FILES: readonly string[] = NIGHTLY_FILE_NAMES.filter(
+  (n) => !n.startsWith("odw-officials-"),
+);
 
 /** The Zenodo metadata block for a deposit of `manifest`. */
 export function zenodoMetadata(manifest: NightlyManifest, today: string): Record<string, unknown> {
@@ -126,7 +132,8 @@ export function zenodoMetadata(manifest: NightlyManifest, today: string): Record
       "<p>Open Data Works publishes the official website of U.S. counties, municipalities and " +
       "townships in the Census of Governments, with where each civic essential lives on it, a " +
       "meetings index (meetings, agenda items, votes) and Census finance totals. Every value " +
-      "traces to its source.</p>" +
+      "traces to its source. The officials files are not deposited: they are in the daily build " +
+      "only, so that a name can be taken down on request.</p>" +
       `<p>This version was built on ${manifest.build_date} (schema version ` +
       `${manifest.schema_version}). It has ${rows("directory")} directory rows, ` +
       `${rows("meetings")} meeting-pack rows and ${rows("finance")} finance rows. Each pack is a ` +

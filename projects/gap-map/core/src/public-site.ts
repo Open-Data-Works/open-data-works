@@ -31,6 +31,8 @@ import {
   GOVERNMENT_OFFICIALS_SQL,
   officialRows,
   officialSources,
+  YOUTH_NOT_NAMED_SQL,
+  youthNotNamedNote,
   type StoredOfficial,
 } from "./officials-public.js";
 import {
@@ -547,6 +549,7 @@ export async function governmentProfile(
     mRows,
     mAll,
     officials,
+    youthNotNamed,
     mGroups,
     mNext,
     ...numberResults
@@ -598,6 +601,7 @@ export async function governmentProfile(
       )
       .bind(id),
     db.prepare(GOVERNMENT_OFFICIALS_SQL).bind(id),
+    db.prepare(YOUTH_NOT_NAMED_SQL).bind(id),
     db.prepare(MEETING_GROUPS_SQL).bind(id, today, upcomingUntil(today)),
     db
       .prepare(
@@ -734,6 +738,7 @@ export async function governmentProfile(
 
   // Officials: by name, in their office
   const o = officialRows(rowsOf<StoredOfficial>(officials), today);
+  const youthNote = youthNotNamedNote(rowsOf<{ n: number }>(youthNotNamed)[0]?.n ?? 0);
   sections.push(
     section(
       "officials",
@@ -744,7 +749,8 @@ export async function governmentProfile(
         .sort()
         .at(-1) || null,
       o,
-      "No office records read yet (Legistar office records, rosters).",
+      youthNote ?? "No office records read yet (Legistar office records, rosters).",
+      { note: o.length ? youthNote : null },
     ),
   );
 
@@ -1174,7 +1180,8 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       { name: "source_url", description: "The source record or page, when there is one." },
       {
         name: "read",
-        description: "Date we read the source (YYYY-MM-DD). Someone may have left office since.",
+        description:
+          "Date we read the source (YYYY-MM-DD). Someone may have left office since. Empty when the person is known only from recorded votes.",
       },
       {
         name: "official_id",

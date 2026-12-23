@@ -33,6 +33,9 @@ none is an error:
   surname-first order).
 - 2: the page prints a middle initial that our name lacks. Same person, same seat.
 
+After this check, people who sit only on a youth or student council (80 of 5,940) were changed to be
+counted, not named. One of the 60 is such a person, so 59 of the checked rows are shown today.
+
 ## Seen in the sources, published as they are
 
 - Some platforms keep old, duplicate or test boards ("OLD -", "DeleteSocial Service ..."), and list

@@ -370,11 +370,13 @@ function termText(r) {
 }
 
 /** One person in one office. `ids` holds the people already on the page: a link goes to the first. */
-function officialRow(r, ids, withBody) {
+function officialRow(r, ids, withBody, newest) {
   const first = !ids.has(r.official_id);
   ids.add(r.official_id);
   const office = [r.office_title, withBody ? r.body : null].filter(Boolean).join(", ");
-  const small = [office, termText(r)].filter(Boolean).join(" · ");
+  // The section names its newest read; a row read earlier says so itself.
+  const read = isDay(r.read) && r.read < newest ? `as of ${dayText(r.read)}` : null;
+  const small = [office, termText(r), read].filter(Boolean).join(" · ");
   return el(
     "div",
     first ? { class: "mrow", id: `official-${r.official_id}` } : { class: "mrow" },
@@ -387,6 +389,7 @@ const OFFICIAL_BOARDS_SHOWN = 6;
 
 function officialsBody(rows) {
   const ids = new Set();
+  const newest = rows.reduce((d, r) => (r.read > d ? r.read : d), "");
   const boards = new Map();
   for (const r of rows.filter((x) => x.term === "current")) {
     const b = boards.get(r.body) || { name: r.body || "Office", main: false, rows: [] };
@@ -405,7 +408,7 @@ function officialsBody(rows) {
           "details",
           open ? { class: "more-boards", open: true } : { class: "more-boards" },
           el("summary", {}, `${title} (${group.length.toLocaleString("en-US")})`),
-          group.map((r) => officialRow(r, ids, withBody)),
+          group.map((r) => officialRow(r, ids, withBody, newest)),
         )
       : null;
   const of = (term) => rows.filter((r) => r.term === term);
