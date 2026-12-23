@@ -1637,6 +1637,63 @@ export type {
   GrantTotals,
   GrantUnmatchedReason,
 } from "./federal-grants.js";
+// Drafts: property tax and local pension funds from states' own files (scripts/load-state-files.mjs).
+export {
+  STATE_FILE_UNMATCHED,
+  StateFileMatcher,
+  joinStateFile,
+  looksLikeStateFile,
+  stateFilePlaceKey,
+} from "./state-file-match.js";
+export type {
+  SheetValues,
+  StateFileGovernment,
+  StateFileKind,
+  StateFileMatch,
+  StateFilePlace,
+  StateFileProvenance,
+  StateFileUnmatched,
+} from "./state-file-match.js";
+export {
+  PROPERTY_TAX_SOURCE,
+  TAX_STATES,
+  isTaxState,
+  parseCtTax,
+  parseIaTax,
+  parseMnTax,
+  parseNyTax,
+  parseTxCityTax,
+  parseTxCountyTax,
+  taxEntries,
+  taxFacts,
+  txCountyNumbers,
+} from "./property-tax.js";
+export type {
+  PropertyTaxBundle,
+  StateFileReport,
+  TaxFacts,
+  TaxPoint,
+  TaxRow,
+  TaxStateCode,
+} from "./property-tax.js";
+export {
+  PENSIONS_SOURCE,
+  PENSION_STATES,
+  isPensionState,
+  parseCaPensions,
+  parseCtPensions,
+  parsePaPensions,
+  pensionEntries,
+  pensionFacts,
+} from "./pensions.js";
+export type {
+  PensionBundle,
+  PensionFacts,
+  PensionPlan,
+  PensionRow,
+  PensionStateCode,
+  PensionYear,
+} from "./pensions.js";
 export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
 export type {
   GuardGovernment,

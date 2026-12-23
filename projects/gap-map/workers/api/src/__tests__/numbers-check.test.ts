@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { NUMBER_DRAFTS } from "@gap-map/core";
 import { describe, expect, it } from "vitest";
 import { MAX_SHOWN_IDS } from "../routes/numbers-check.js";
+import { bundledFiles, bundledFilesWithDrafts } from "../bundled-files.js";
 import { app, type Env } from "../index.js";
 import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
 
@@ -46,6 +49,33 @@ describe("GET /admin/numbers-check", () => {
       "zero or missing debt",
       "fiscal year end",
     ]);
+  });
+
+  it("reads a draft's file, which the public profile is never given", async () => {
+    for (const [dataset, words] of [
+      ["property_tax", "We hold no property tax file for Minnesota."],
+      ["pensions", "We hold no pension file for Minnesota."],
+    ]) {
+      const { status, body } = await get(`shown?dataset=${dataset}&ids=150000`);
+      expect(status).toBe(200);
+      expect(body["shown"]).toMatchObject({ "150000": { card: null, rows: [] } });
+      const files = await bundledFilesWithDrafts();
+      const place = { id: "150000", name: "X", gov_type: "county", state: "MN" };
+      const { section } = NUMBER_DRAFTS.find((d) => d.id === dataset)!.read([], place, files);
+      expect(section.checked).toBe(words);
+    }
+    expect(Object.keys(await bundledFiles())).toEqual(["bridges", "grants"]);
+  });
+
+  it("names each file as the local check will look it up", async () => {
+    const path = "../../../../scripts/lib/local-numbers.mjs"; // plain JS, no types
+    const { bundledFileNames } = (await import(/* @vite-ignore */ path)) as {
+      bundledFileNames: (source: string) => Record<string, string>;
+    };
+    const source = readFileSync(new URL("../bundled-files.ts", import.meta.url).pathname, "utf8");
+    expect(Object.keys(bundledFileNames(source)).sort()).toEqual(
+      Object.keys(await bundledFilesWithDrafts()).sort(),
+    );
   });
 
   it("answers what the page shows, and leaves out a government we do not have", async () => {

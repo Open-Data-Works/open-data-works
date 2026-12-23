@@ -5,6 +5,8 @@
  */
 import type { GrantBundle } from "./federal-grants.js";
 import type { BridgeBundle } from "./nbi.js";
+import type { PensionBundle } from "./pensions.js";
+import type { PropertyTaxBundle } from "./property-tax.js";
 import { STATE_NAMES } from "./website-assess.js";
 
 export type Cell = string | number | null;
@@ -14,6 +16,9 @@ export type Row = Record<string, Cell>;
 export interface BundledFiles {
   bridges?: BridgeBundle;
   grants?: GrantBundle;
+  /** Drafts: empty in git until their cards may be public. */
+  property_tax?: PropertyTaxBundle;
+  pensions?: PensionBundle;
 }
 
 export interface Section {
@@ -119,7 +124,7 @@ export const SECTION_IDS = [
 export type SectionId = (typeof SECTION_IDS)[number];
 
 /** Sections of number datasets that are not public yet (NUMBER_DRAFTS in numbers.ts). */
-export const DRAFT_SECTION_IDS = [] as const;
+export const DRAFT_SECTION_IDS = ["property_tax", "pensions"] as const;
 /** A public section, or a draft number dataset's. */
 export type NumberSectionId = [...typeof SECTION_IDS, ...typeof DRAFT_SECTION_IDS][number];
 
@@ -161,6 +166,8 @@ export const SECTION_HOLDING: Partial<Record<NumberSectionId, Holding>> = {
   federal_grants: "read",
   drinking_water: "read",
   opioid_payments: "read",
+  property_tax: "read",
+  pensions: "read",
 };
 
 /** What a section is not, where a reader could take it for something else (Section.not_from). */
@@ -176,6 +183,8 @@ export const SECTION_NOT_FROM: Partial<Record<NumberSectionId, string>> = {
   drinking_water: "From the EPA's records, not the water system's own reports.",
   opioid_payments:
     "From the settlement administrators' payment tables, not the government's books.",
+  property_tax: "From the state's file of local property taxes, not the government's own budget.",
+  pensions: "From the state's file of local pension plans, not the plans' own reports.",
 };
 
 interface Rows<T> {

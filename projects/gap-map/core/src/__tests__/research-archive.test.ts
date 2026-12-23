@@ -24,6 +24,8 @@ import {
 import { EPA_SDWA_MAX_BYTES, EPA_SDWA_SOURCE } from "../epa-water.js";
 import { GRANTS_SOURCE } from "../federal-grants.js";
 import { NBI_SOURCE } from "../nbi.js";
+import { PENSIONS_SOURCE } from "../pensions.js";
+import { PROPERTY_TAX_SOURCE } from "../property-tax.js";
 import { sha256Hex } from "../sources.js";
 import { migratedD1 } from "./sqlite-d1.js";
 
@@ -479,6 +481,8 @@ describe("bulk dataset sources (epa_sdwa)", () => {
       EPA_SDWA_SOURCE,
       NBI_SOURCE,
       GRANTS_SOURCE,
+      PROPERTY_TAX_SOURCE,
+      PENSIONS_SOURCE,
     ]);
     expect(isArchiveSource(EPA_SDWA_SOURCE)).toBe(true);
     expect(isResearchArchiveSource(EPA_SDWA_SOURCE)).toBe(false);

@@ -13,6 +13,8 @@
 import { EPA_SDWA_MAX_BYTES, EPA_SDWA_SOURCE } from "./epa-water.js";
 import { GRANTS_MAX_BYTES, GRANTS_SOURCE } from "./federal-grants.js";
 import { NBI_MAX_BYTES, NBI_SOURCE } from "./nbi.js";
+import { PENSIONS_MAX_BYTES, PENSIONS_SOURCE } from "./pensions.js";
+import { PROPERTY_TAX_MAX_BYTES, PROPERTY_TAX_SOURCE } from "./property-tax.js";
 import { sha256Hex } from "./sources.js";
 
 /**
@@ -83,6 +85,8 @@ export const DATASET_ARCHIVE_SOURCES = {
   [EPA_SDWA_SOURCE]: { maxBytes: EPA_SDWA_MAX_BYTES },
   [NBI_SOURCE]: { maxBytes: NBI_MAX_BYTES },
   [GRANTS_SOURCE]: { maxBytes: GRANTS_MAX_BYTES },
+  [PROPERTY_TAX_SOURCE]: { maxBytes: PROPERTY_TAX_MAX_BYTES },
+  [PENSIONS_SOURCE]: { maxBytes: PENSIONS_MAX_BYTES },
 } as const;
 export type DatasetArchiveSource = keyof typeof DATASET_ARCHIVE_SOURCES;
 export type ArchiveSource = ResearchArchiveSource | DatasetArchiveSource;
