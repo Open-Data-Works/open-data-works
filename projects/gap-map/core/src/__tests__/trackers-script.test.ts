@@ -212,6 +212,8 @@ describe("buildRows", () => {
     };
     expect(read("moved to direct the City Attorney to draft rules")).toMatchObject({ outcome: "other", outcome_text: "approved (a direction to staff)" }); // prettier-ignore
     expect(read("moved to direct staff to return", "moved to adopt").outcome).toBe("passed");
+    expect(read("moved to approve the plan and direct staff to sign it").outcome).toBe("passed");
+    expect(read("moved to approve the County Attorney to draft an ordinance").outcome).toBe("other"); // prettier-ignore
   });
   it("shows the count of a vote the portal left without a result", () => {
     const votes = t.votesOf(JSON.stringify({ items: [{ agendaObjectItemName: item().title, minutesItemVotes: [{ motionName: "Approve", passFail: -1, yesVotes: ["a", "b"], noVotes: ["c"] }] }] })); // prettier-ignore
@@ -219,12 +221,14 @@ describe("buildRows", () => {
     const stored = () => ({ source_url: "https://example.gov/api", sha256: "x", text, votes });
     const row = build([item({ platform: "civicclerk", action: "Approve", outcome: "other" })], { stored }).rows[0]; // prettier-ignore
     expect(row).toMatchObject({ outcome: "other", outcome_text: "Approve; vote 2 to 1" });
+    expect(t.unmarkedVote(votes, item().title, "Table")).toBeNull();
   });
   it("masks a withheld name in every text, also of rows and details carried over", () => {
     const withheld = [t.nameHash("Avery Sample")];
     const old = { ...build([item()]).rows[0], detail: { recipient: "Avery Sample" } };
     const item1 = build([item()], { previous: [old], withheld }).rows[0];
     expect(item1.detail.recipient).toBe("[name withheld]");
+    expect(t.withholdNames("AVERY SAMPLE'S REZONING", withheld)).toBe("[name withheld]'S REZONING");
     const paper = { ...old, item_ids: [], matter_key: "x", quote: "Avery Sample's rezoning" };
     expect(build([], { previous: [paper], withheld }).rows[0].quote).toBe("[name withheld]'s rezoning"); // prettier-ignore
   });
@@ -283,6 +287,12 @@ describe("planJudgements", () => {
     expect(decided(t.planJudgements(rules, [i], call(i, {})))).toBe("drop");
     expect(decided(t.planJudgements(rules, [i], call(i, { by: "hand" })))).toBe("keep");
   });
+  it("keeps a reader's call on the title over a rule, also under a new item id", () => {
+    const again = item({ item_id: "2" });
+    expect(t.planJudgements(rules, [again], call(item(), { by: "hand" })).settled.get(2).decision).toBe("keep"); // prettier-ignore
+    const now = item({ action: "Adopted", outcome: "passed" });
+    expect(decided(t.planJudgements(rules, [now], call(item(), { by: "hand" })))).toBe("read");
+  });
   it("reads an item again that only a removed rule had dropped", () => {
     const i = item();
     expect(decided(t.planJudgements(topic, [i], call(i, { decision: "drop", by: "rule" })))).toBe("read"); // prettier-ignore
@@ -298,8 +308,10 @@ describe("small readers", () => {
   it("does not take a street or a zone for thousands and millions", () => {
     expect(t.dollarAmounts("$500,000 K Street, $250,000 M-1 zoning")).toEqual([500_000, 250_000]);
     expect(t.dollarAmounts("$1.5M, $2 M and $3 million")).toEqual([1_500_000, 2_000_000, 3_000_000]); // prettier-ignore
+    expect(t.dollarAmounts("$2M-$4M, $1,500K")).toEqual([2_000_000, 4_000_000, 1_500_000]);
   });
   it("does not let a private name pass under another wording", () => {
     expect(() => t.readVerdicts("dm-0001 wrong shows a private name", ["dm-0001"])).toThrow(/private_name/); // prettier-ignore
+    expect(t.readVerdicts("dm-0001 wrong wrong government name", ["dm-0001"]).get("dm-0001").ok).toBe(false); // prettier-ignore
   });
 });

@@ -223,11 +223,11 @@ export function decidingVote(votes, title) {
   return said.find((m) => m.result === "passed") ?? said[0] ?? putOff ?? null;
 }
 
-/** The votes cast on an item's own motion that the portal left without a result: "7 to 0". */
-export function unmarkedVote(votes, title) {
+/** The votes cast on the item's motion of that name, where the portal left without a result: "7 to 0". */
+export function unmarkedVote(votes, title, action) {
   const parts = oneLine(title).split("[name withheld]").map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
   const mine = (votes ?? []).filter((v) => parts.length && parts.every((x) => v.name.includes(x)));
-  const cast = mine.flatMap((v) => v.motions).filter((m) => !m.result && m.yes + m.no > 0);
+  const cast = mine.flatMap((v) => v.motions).filter((m) => !m.result && m.yes + m.no > 0 && wordsOf(m.name) === wordsOf(action ?? "")); // prettier-ignore
   const same = cast.length > 0 && cast.every((m) => m.yes === cast[0].yes && m.no === cast[0].no);
   return same ? `${cast[0].yes} to ${cast[0].no}` : null;
 }
@@ -250,12 +250,22 @@ export function motionsOf(body) {
 }
 
 const TO_STAFF = /\bdirect(s|ing|ed)? (the )?((city|county|town|village|legal) )*(staff|manager|attorney|administrat)|\b(staff|attorney) to (draft|prepare|return|bring)\b/i; // prettier-ignore
-/** True when every passed motion behind "approved" tells staff what to do: a step, not a decision. */
+const OF_SUBSTANCE = /\b(approv|adopt|authoriz|accept|award|enact|continu|extend|grant|pass)\w*/i;
+/**
+ * True when every passed motion on the item only tells staff what to do: a step, not a decision.
+ * "Approve the plan and direct staff to sign it" is a decision.
+ */
 export function onlyDirectsStaff(motions, title, action) {
-  const parts = oneLine(title).split("[name withheld]").map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
   if (!/^(approv|adopt)/i.test(oneLine(action))) return false; // "Passed" is of the matter itself
-  const mine = (motions ?? []).filter((m) => m.passed && m.action === oneLine(action) && parts.every((x) => m.name.includes(x))); // prettier-ignore
-  return mine.length > 0 && mine.every((m) => TO_STAFF.test(m.text));
+  const parts = oneLine(title).split("[name withheld]").map(wordsOf).filter((x) => x.length > 3); // prettier-ignore
+  const mine = (motions ?? []).filter((m) => m.passed && parts.every((x) => m.name.includes(x)));
+  const directs = ({ text }) => {
+    const at = TO_STAFF.exec(text);
+    // "to approve the County Attorney to draft ...": there the approval is the direction.
+    const before = text.slice(0, at?.index).replace(/\bapprov\w* (the )?((city|county|town|village) )*$/i, ""); // prettier-ignore
+    return at !== null && !OF_SUBSTANCE.test(before);
+  };
+  return mine.length > 0 && mine.every(directs);
 }
 
 const MASK_WORDS = 8;
@@ -370,7 +380,7 @@ export function withholdNames(text, hashes) {
   for (let i = 0; i < words.length; i++)
     for (let n = Math.min(5, words.length - i); n >= 1; n--) {
       const last = words[i + n - 1];
-      const stop = last.index + last[0].replace(/(['’]s?)?\.?$/, "").length;
+      const stop = last.index + last[0].replace(/(['’][sS]?)?\.?$/, "").length;
       const run = text.slice(words[i].index, stop);
       if (/[^\p{L}\s'’.-]/u.test(run) || !set.has(nameHash(run))) continue;
       out += text.slice(end, words[i].index) + NAME_MASK;
@@ -483,10 +493,10 @@ export function dollarAmounts(text) {
   const out = [];
   // "$500,000 K Street" and "$250,000 M-1 zoning" are not thousands and millions.
   const re =
-    /\$\s?(\d[\d,]*(?:\.\d+)?)(?:\s*-?\s*(thousand|million|billion)\b|(?<!,\d{3})\s?(M|B|K)\b(?!-))?/gi;
+    /\$\s?(\d[\d,]*(?:\.\d+)?)(?:\s*-?\s*(thousand|million|billion)\b|((?:M|B|K)|(?<!,\d{3})\s(?:M|B|K)(?!-\d))\b)?/gi;
   for (const m of String(text ?? "").matchAll(re)) {
     const n = Number(m[1].replace(/,/g, ""));
-    const u = (m[2] ?? m[3] ?? "").toLowerCase();
+    const u = (m[2] ?? m[3] ?? "").trim().toLowerCase();
     const x = { thousand: 1e3, k: 1e3, million: 1e6, m: 1e6, billion: 1e9, b: 1e9 }[u] ?? 1;
     const v = Math.round(n * x * 100) / 100;
     if (v > 0 && !out.includes(v)) out.push(v);
@@ -725,7 +735,7 @@ export function planJudgements(topic, items, judgements) {
     const own = judgements.get(base.item_id);
     const changed = own?.decision === "keep" && own.title_key === key(i) && own.hash !== base.hash;
     const same = changed ? null : byTitle.get(key(i));
-    if (rule) {
+    if (rule && byTitle.get(key(i))?.by !== "hand") {
       settled.set(base.item_id, { ...base, decision: "drop", category: "", by: "rule", reason: rule.reason }); // prettier-ignore
       counts.rule++;
     } else if (same) {
@@ -758,7 +768,10 @@ export function readVerdicts(text, drawn) {
     if (out.has(id)) throw new Error(`${id} is judged twice`);
     if (verdict !== "ok" && (verdict !== "wrong" || !why.length))
       throw new Error(`${id}: write "ok", or "wrong" and what is wrong`);
-    if (/private|\bnames?\b/i.test(why.join(" ")) && !/^private_name\b/.test(why[0]))
+    if (
+      /private|\bnames? (of )?an? |(person|resident|applicant)\S* name/i.test(why.join(" ")) &&
+      !/^private_name\b/.test(why[0])
+    )
       throw new Error(`${id}: start the reason with private_name if a private person is named`);
     out.set(id, { ok: verdict === "ok", why: why.join(" ") });
   }
@@ -927,7 +940,7 @@ export function buildRows(topic, options) {
     // The stored record's own votes come first: the table keeps one motion per item, not always the
     // one that decided it, and no result for a motion that failed.
     const vote = item.platform === "civicclerk" ? decidingVote(stored(item)?.votes, item.title) : null; // prettier-ignore
-    const tally = item.platform === "civicclerk" && !vote ? unmarkedVote(stored(item)?.votes, item.title) : null; // prettier-ignore
+    const tally = item.platform === "civicclerk" && !vote ? unmarkedVote(stored(item)?.votes, item.title, item.action) : null; // prettier-ignore
     const i = vote ? { ...item, action: vote.name, outcome: vote.result } : { ...item, tally };
     const k = matterKey(i);
     matters.set(k, [...(matters.get(k) ?? []), i]);
@@ -1066,7 +1079,9 @@ export function buildRows(topic, options) {
   // It holds for the meeting it was read from (`on`): a later one has a result of its own.
   for (const r of rows) {
     const { on, ...read } = topic.read_outcomes?.[r.id] ?? {};
-    if (r.status === "shown" && on === r.date) Object.assign(r, read);
+    if (r.status !== "shown" || on !== r.date) continue;
+    Object.assign(r, read);
+    if (r.outcome !== "passed" && !read.category) r.category = topic.undecided?.[r.category] ?? r.category; // prettier-ignore
   }
   // "Other" says something happened: with nothing to say of it, no outcome is recorded.
   for (const r of rows)
