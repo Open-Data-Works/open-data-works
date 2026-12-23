@@ -19,6 +19,7 @@ import {
   type BundledFiles,
   type Row,
   type Cell,
+  type OwnSiteMeetings,
   type Section,
   type SectionId,
 } from "./profile-section.js";
@@ -27,6 +28,9 @@ import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import { isGoverningBodyName } from "./governing-body-names.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { screenMeetingName } from "./name-screen.js";
+import { withPublishDecisions } from "./meetings-links.js";
+import { governmentPageExtractions } from "./meetings-page.js";
+import { shapeMeetingPageRows } from "./release-v1.js";
 import {
   PLATFORM_NAMES,
   meetingBodyKey,
@@ -457,6 +461,42 @@ function screenMeetingRow<R extends Row>(r: R): R {
   return out as R;
 }
 
+/** Rows of a government's own meetings page read to find MEETINGS_SHOWN public ones. */
+const OWN_SITE_ROWS = 40;
+
+/**
+ * The latest meetings a government lists on its own website, under the public file's own gate and
+ * labels (shapeMeetingPageRows). Null when none is public.
+ */
+export async function ownSiteMeetings(
+  db: D1Database,
+  id: string,
+  now: Date,
+): Promise<OwnSiteMeetings | null> {
+  const until = upcomingUntil(now.toISOString().slice(0, 10));
+  const rows = await governmentPageExtractions(db, id, until, OWN_SITE_ROWS);
+  if (rows.length === 0) return null;
+  const shown = shapeMeetingPageRows(await withPublishDecisions(db, rows, now), id).slice(
+    0,
+    MEETINGS_SHOWN,
+  );
+  const first = shown[0];
+  if (!first) return null;
+  const text = (v: unknown) => (typeof v === "string" ? v : null);
+  return {
+    page_url: String(first["page_url"]),
+    read_at: day(rows.find((r) => r.id === first["extraction_id"])?.read_at),
+    meetings: shown.map((r) => ({
+      date: String(r["meeting_date"]),
+      agenda_url: text(r["agenda_url"]),
+      minutes_url: text(r["minutes_url"]),
+      video_url: text(r["video_url"]),
+      reading: String(r["reading"]),
+      links_checked_on: String(r["links_checked_on"]),
+    })),
+  };
+}
+
 /**
  * The meetings the government page lists: the most recent past ones first (newest first), then
  * at most MEETINGS_UPCOMING_SHOWN upcoming ones (soonest first), MEETINGS_SHOWN in all. `rows`
@@ -731,6 +771,7 @@ export async function governmentProfile(
       all_url: platform?.portal_url ?? null,
       ...summary,
       upcoming: { ...summary.upcoming, window_days: UPCOMING_WINDOW_DAYS },
+      own_site: meetingRows.length ? null : await ownSiteMeetings(db, id, now),
     },
   );
   sections.push(meetingsSection);
@@ -1107,6 +1148,11 @@ export const SECTION_FIELDS: readonly FieldDoc[] = [
   {
     name: "upcoming",
     description: `Meetings only: how many are scheduled in the next ${UPCOMING_WINDOW_DAYS} days, and the next date and board.`,
+  },
+  {
+    name: "own_site",
+    description:
+      "Meetings only, when we hold none from a platform: the latest ones listed on the government's own website (page_url, read_at, and per meeting its date, links, reading and links_checked_on). reading is document_read (we opened the agenda or minutes and it fits the date) or document_not_opened (the links work; the date was read from the website's own text). Otherwise null.",
   },
 ];
 

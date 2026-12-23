@@ -892,6 +892,15 @@ projects/gap-map/scripts/meetings-extract.mjs --state CO [--dry-run] [--out FILE
      shows a wall is asked no more in the run (`refused`). A row already withheld is no longer in the public file: `meetings-link-sweep.mjs
 --state XX` brings it back. `--plan FILE` writes the links and fetches nothing. A sweep made
      earlier with `--dry-run --out FILE` is recorded with `meetings-link-sweep.mjs --post FILE`.
+   - **Daily slice of the labelled rows' links:** rows with `reading` = `document_not_opened` keep
+     their links for `LABELLED_LINK_MAX_AGE_DAYS` (90) days. Run `ADMIN_SECRET=proxy-injected node
+projects/gap-map/scripts/meetings-link-recheck.mjs --labelled` once a day, after the nightly
+     export has published: it checks one slice in `LABELLED_RECHECK_CYCLE_DAYS` (60), by row id, so
+     a site's links are spread over the cycle. A missed day: `--labelled --day YYYY-MM-DD`; a
+     slice missed for a whole cycle leaves the public file when its links turn 90 days old.
+   - **Own-website meetings on the place page:** shown only when no platform meeting is held
+     (`ownSiteMeetings`, `core/src/public-site.ts`): the latest five, under the public file's gate
+     and labels, without board or title (unchecked).
    - **Dead-link sweep (before any row is published):** the stored copy may be older than the
      site, so links get re-fetched. `ADMIN_SECRET=proxy-injected node
 projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-run] [--out FILE]`

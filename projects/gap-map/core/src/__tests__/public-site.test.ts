@@ -32,6 +32,7 @@ import type { GrantBundle } from "../federal-grants.js";
 import type { BridgeBundle } from "../nbi.js";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
 import { buildZip, crc32, ZipError } from "../zip.js";
+import { PAGE_EXTRACTOR_VERSION } from "../meetings-page.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 type Sqlite = Awaited<ReturnType<typeof migratedD1>>["sqlite"];
@@ -906,6 +907,67 @@ describe("field dictionary", () => {
       ...SECTION_DOCS.flatMap((d) => d.columns),
     ])
       expect(f.description.length).toBeGreaterThan(0);
+  });
+});
+
+describe("meetings from the government's own website", () => {
+  const NOW = new Date("2026-12-23T12:00:00Z");
+  async function own() {
+    const { db, sqlite } = await seeded();
+    const doc = (n: string) => `https://daphne.example/${n}.pdf`;
+    const add = (date: string, name: string) =>
+      run(
+        sqlite,
+        `INSERT INTO page_meeting_extractions (government_id, essential_location_id, page_url,
+           snapshot_id, extractor_version, meeting_date, body, title, agenda_url, date_source, created_at)
+         VALUES ('1', 1, 'https://daphne.example/meetings', 1, ?, ?, 'Unchecked Board', 'Unchecked title', ?, 'link_text', 'x')`,
+        PAGE_EXTRACTOR_VERSION,
+        date,
+        doc(name),
+      );
+    for (let i = 1; i <= 7; i++) add(`2026-0${i}-10`, `a${i}`);
+    add("2026-08-10", "dead");
+    add("2027-08-10", "far-ahead");
+    const link = (name: string, status: string) =>
+      run(
+        sqlite,
+        `INSERT INTO flow_runs (flow, subject_id, status, ran_at) VALUES ('meetings_link_check', ?, ?, '2026-12-02T00:00:00Z')`,
+        doc(name),
+        status,
+      );
+    for (const n of ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "far-ahead"]) link(n, "live");
+    link("dead", "dead");
+    const meetings = async () =>
+      (await governmentProfile(db, "1", NOW))!.sections.find((x) => x.id === "meetings")!;
+    return { sqlite, meetings, doc };
+  }
+
+  it("shows the latest ones, labelled, when no platform meeting is held", async () => {
+    const { sqlite, meetings, doc } = await own();
+    expect((await meetings()).own_site).toBeNull(); // platform meetings are held: not both
+    run(sqlite, `UPDATE meeting_sources SET status = 'shared' WHERE id = 1`);
+    const s = await meetings();
+    expect(s.status).toBe("none"); // still nothing from a platform
+    expect(s.own_site).toMatchObject({ page_url: "https://daphne.example/meetings" });
+    expect(s.own_site!.meetings.map((m) => m.date)).toEqual(
+      [7, 6, 5, 4, 3].map((n) => `2026-0${n}-10`),
+    );
+    expect(s.own_site!.meetings[0]).toEqual({
+      date: "2026-07-10",
+      agenda_url: doc("a7"),
+      minutes_url: null,
+      video_url: null,
+      reading: "document_not_opened",
+      links_checked_on: "2026-12-02",
+    });
+    expect(JSON.stringify(s)).not.toContain("Unchecked");
+  });
+
+  it("shows nothing read from a website the government no longer has", async () => {
+    const { sqlite, meetings } = await own();
+    run(sqlite, `UPDATE meeting_sources SET status = 'shared' WHERE id = 1`);
+    run(sqlite, `UPDATE government_websites SET status = 'unresolved' WHERE government_id = '1'`);
+    expect((await meetings()).own_site).toBeNull();
   });
 });
 
