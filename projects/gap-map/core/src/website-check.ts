@@ -50,7 +50,10 @@ export function websiteCheck(c: CheckedCandidate): WebsiteCheck {
 export interface WebsiteCheckText {
   /** One or two sentences: what the check did, and why the website stands. */
   sentence: string;
-  /** Before the date, after the address: "verified 2026-10-08". */
+  /**
+   * Before the date, after the address: "verified 2026-10-08". The date is the check that last
+   * accepted the website, never the last try (RETRY_AFTER, website-verify.ts).
+   */
   short: string;
 }
 
@@ -68,16 +71,16 @@ export function websiteCheckText(c: CheckedCandidate): WebsiteCheckText {
       return reasons.includes("blocked:location")
         ? {
             sentence: `The site answered but turns away visitors from where our reader runs, ${official}`,
-            short: "turned our visit away, last tried",
+            short: "turned our visit away, accepted",
           }
         : {
             sentence: `The site answered but blocks automated visits, ${official}`,
-            short: "blocks automated visits, last tried",
+            short: "blocks automated visits, accepted",
           };
     case "not_opened":
       return {
         sentence: `The site did not open for our automated visit, ${official}`,
-        short: "did not open for us, last tried",
+        short: "did not open for us, accepted",
       };
     case "kept_unread":
       return {

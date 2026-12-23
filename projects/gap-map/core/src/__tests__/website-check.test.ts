@@ -60,8 +60,17 @@ describe("what a website's check did", () => {
     expect(websiteCheckText(row(["research_unreachable_confirmed", "http_526"], 526))).toEqual({
       sentence:
         "The site did not open for our automated visit, so this check did not read the page. Our research names it as the government's official website.",
-      short: "did not open for us, last tried",
+      short: "did not open for us, accepted",
     });
+  });
+
+  it("calls the date the day of acceptance, also after a later try that got nowhere", () => {
+    const kept = row([
+      "registry_owner",
+      "blocked:http_403",
+      "retry_after:2027-01-01T00:00:00.000Z",
+    ]);
+    expect(websiteCheckText(kept).short).toBe("blocks automated visits, accepted");
   });
 
   it("says plainly when the page was read", () => {

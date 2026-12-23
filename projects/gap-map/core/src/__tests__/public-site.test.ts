@@ -588,7 +588,7 @@ describe("governmentProfile", () => {
     const web = (await governmentProfile(db, "1"))!.sections.find((s) => s.id === "website")!;
     expect(web.rows[0]).toMatchObject({
       check: expect.stringContaining("blocks automated visits") as string,
-      check_short: "blocks automated visits, last tried",
+      check_short: "blocks automated visits, accepted",
     });
     expect(web.source).not.toContain("verified");
   });

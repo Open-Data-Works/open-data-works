@@ -1265,7 +1265,7 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       {
         name: "verified",
         description:
-          "Date of the check behind the website (YYYY-MM-DD); `check` says what it did, and it did not always read the page.",
+          "Date of the check that last accepted the website (YYYY-MM-DD); `check` says what it did, and it did not always read the page.",
       },
       {
         name: "check",

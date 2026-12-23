@@ -600,7 +600,7 @@ export const V1_DIRECTORY_COLUMNS: readonly V1Column[] = RELEASE_COLUMNS.map((na
     return s(
       name,
       "website_candidates.verified_at",
-      "when the check behind the website ran; set when found. It does " +
+      "when a check last accepted the website; set when found. It does " +
         "not always mean that we read the page that day: some sites block automated visits or do not open for us, and " +
         "those stand because the .gov registry, a directory of governments or our research names the " +
         "address",
