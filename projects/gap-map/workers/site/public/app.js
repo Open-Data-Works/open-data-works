@@ -40,6 +40,8 @@ const LABELS = {
   permitted_units: "Permitted housing units",
   permit_value_usd: "Permit value",
   population_served: "Population served",
+  first_inspection_year: "Oldest last inspection",
+  last_inspection_year: "Newest inspection",
 };
 
 function humanKey(k) {
@@ -388,6 +390,7 @@ const REPORT_PROMPTS = {
   finance: "Report a wrong figure",
   employment: "Report a wrong figure",
   building_permits: "Report a wrong figure",
+  bridges: "Report a wrong figure",
   drinking_water: "Report a wrong water system",
   opioid_payments: "Report a wrong payment",
 };

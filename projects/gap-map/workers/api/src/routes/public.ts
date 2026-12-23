@@ -25,6 +25,7 @@ import {
   type Coverage,
   searchGovernments,
 } from "@gap-map/core";
+import type { BridgeBundle, BundledFiles } from "@gap-map/core";
 import type { Env } from "../index.js";
 import { REPORTS_PER_MINUTE, REPORTS_READ_PER_MINUTE } from "./reports.js";
 import { PUBLIC_WINDOW_MS, publicLimit } from "../middleware/public-limit.js";
@@ -54,6 +55,13 @@ export const DICTIONARY_PER_MINUTE = 30;
 export const COVERAGE_CACHE_MS = 60 * 60 * 1000;
 /** A government id is a short alphanumeric Census id; anything else is not looked up. */
 export const GOVERNMENT_ID_RE = /^[A-Za-z0-9]{1,20}$/;
+
+// The bridge totals (~400 KB, built by scripts/load-nbi.mjs) load on first use, not at isolate start.
+let bridges: Promise<BridgeBundle> | null = null;
+async function bundledFiles(): Promise<BundledFiles> {
+  bridges ??= import("../data/bridges.json").then((m) => m.default as unknown as BridgeBundle);
+  return { bridges: await bridges };
+}
 
 /** The public routes as the Data page documents them (GET /v1/dictionary); limits come from the constants above. */
 export function publicRouteDocs() {
@@ -251,7 +259,7 @@ publicRoute.get(
   async (c) => {
     const id = c.req.param("id");
     if (!GOVERNMENT_ID_RE.test(id)) return c.json({ error: "Government not found." }, 404);
-    const profile = await governmentProfile(c.env.GAPMAP_DB, id);
+    const profile = await governmentProfile(c.env.GAPMAP_DB, id, new Date(), await bundledFiles());
     if (!profile) return c.json({ error: "Government not found." }, 404);
     c.header("Cache-Control", "public, max-age=300");
     return c.json(profile);
@@ -277,7 +285,7 @@ publicRoute.get(
   async (c) => {
     const id = c.req.param("id");
     if (!GOVERNMENT_ID_RE.test(id)) return c.json({ error: "Government not found." }, 404);
-    const file = await exportGovernment(c.env.GAPMAP_DB, id);
+    const file = await exportGovernment(c.env.GAPMAP_DB, id, await bundledFiles());
     if (!file) return c.json({ error: "Government not found." }, 404);
     return new Response(file.zip, {
       headers: {

@@ -11,6 +11,7 @@
  * hash and size match. A mismatched object is deleted before anything points at it.
  */
 import { EPA_SDWA_MAX_BYTES, EPA_SDWA_SOURCE } from "./epa-water.js";
+import { NBI_MAX_BYTES, NBI_SOURCE } from "./nbi.js";
 import { sha256Hex } from "./sources.js";
 
 /**
@@ -79,6 +80,7 @@ export function isResearchArchiveSource(value: string): value is ResearchArchive
  */
 export const DATASET_ARCHIVE_SOURCES = {
   [EPA_SDWA_SOURCE]: { maxBytes: EPA_SDWA_MAX_BYTES },
+  [NBI_SOURCE]: { maxBytes: NBI_MAX_BYTES },
 } as const;
 export type DatasetArchiveSource = keyof typeof DATASET_ARCHIVE_SOURCES;
 export type ArchiveSource = ResearchArchiveSource | DatasetArchiveSource;

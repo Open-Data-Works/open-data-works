@@ -1532,6 +1532,45 @@ export type {
 } from "./epa-water.js";
 
 export {
+  BridgeAggregator,
+  NBI_COLUMNS,
+  NBI_DATASET_URL,
+  NBI_LABEL,
+  NBI_MAX_BYTES,
+  NBI_MAX_UNMATCHED_SHARE,
+  NBI_MERGED_GOVERNMENTS,
+  NBI_OWNERS,
+  NBI_SOURCE,
+  NBI_STATE_CODE_STATES,
+  NBI_TOWN_CODES,
+  NBI_UNMATCHED_REASONS,
+  NbiInputError,
+  bridgeFacts,
+  createNbiMatcher,
+  isNbiOwner,
+  nbiInspectionYear,
+  parseNbiRecord,
+} from "./nbi.js";
+export type {
+  BridgeBundle,
+  BridgeFacts,
+  BridgeTotals,
+  NbiBridge,
+  NbiGovernment,
+  NbiMatch,
+  NbiOwner,
+  NbiReport,
+  NbiUnmatchedReason,
+} from "./nbi.js";
+export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
+export type {
+  GuardGovernment,
+  NamedGovernment,
+  SameNameIndex,
+  SameNameResult,
+} from "./same-name-guard.js";
+
+export {
   BPS_BASE_URL,
   BPS_FREQUENCIES,
   BPS_GEO_LEVELS,
@@ -1908,6 +1947,7 @@ export {
   foldName,
   governmentMeetings,
   governmentProfile,
+  noBridges,
   isGoverningMeetingBody,
   matchScore,
   profileTopics,
@@ -1922,6 +1962,7 @@ export type {
   Coverage,
   CoverageItem,
   FieldDoc,
+  BundledFiles,
   GovernmentProfile,
   Holding,
   MeetingBody,

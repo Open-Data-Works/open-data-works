@@ -21,6 +21,7 @@ import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import { isGoverningBodyName } from "./governing-body-names.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { fiscalYearEnded, listedFinanceDollars } from "./census-finance.js";
+import { NBI_LABEL, bridgeFacts, type BridgeBundle, type BridgeFacts } from "./nbi.js";
 import { OPIOID_SOURCES } from "./opioid-payments.js";
 import {
   PLATFORM_NAMES,
@@ -468,6 +469,7 @@ export const SECTION_IDS = [
   "finance",
   "employment",
   "building_permits",
+  "bridges",
   "drinking_water",
   "opioid_payments",
 ] as const;
@@ -518,6 +520,7 @@ export const SECTION_HOLDING: Partial<Record<SectionId, Holding>> = {
   finance: "read",
   employment: "read",
   building_permits: "read",
+  bridges: "read",
   drinking_water: "read",
   opioid_payments: "read",
 };
@@ -552,6 +555,59 @@ export function noOpioidPayments(state: string): string {
   return `We hold no payment file for ${stateName(state)}, only for ${held.slice(0, -1).join(", ")} and ${held.at(-1)}. This government may have been paid.`;
 }
 
+/** National files small enough to ship with the api instead of living in D1. */
+export interface BundledFiles {
+  bridges?: BridgeBundle;
+}
+
+/** Why the bridges section has no count. A missing match is never "no bridges". */
+export function noBridges(status: Exclude<BridgeFacts["status"], "total">, state: string): string {
+  if (status === "state_place_codes")
+    return `Not matched yet. The federal bridge inventory lists ${stateName(state)}'s town and city bridges under the state's own numbers, which we have not matched to governments. This government may own bridges.`;
+  if (status === "held")
+    return "Not matched yet. We could not tell which government owns some of the bridges here, so we show no count rather than one that may be too low. This government may own bridges.";
+  return "We matched no bridge in the federal inventory to this government. That does not mean it has none: a bridge may be listed under another code. The state, the county or another government may also own the bridges here.";
+}
+
+function bridgesSection(
+  gov: { id: string; state: string; gov_type: string },
+  bundle: BridgeBundle | undefined,
+): Section {
+  if (!bundle)
+    return section("bridges", "Bridges", NBI_LABEL, null, [], "We could not read our bridge file.");
+  const facts = bridgeFacts(bundle, gov);
+  const source = `${NBI_LABEL}, ${bundle.data_year}`;
+  const date = day(bundle.fetched_at);
+  if (facts.status !== "total")
+    return section("bridges", "Bridges", source, date, [], noBridges(facts.status, gov.state));
+  const [bridges, good, fair, poor, closed, first, last] = facts.totals;
+  const owner =
+    gov.gov_type === "county"
+      ? "the county highway agency, which in some states is a separate road board"
+      : "this government";
+  return section(
+    "bridges",
+    "Bridges",
+    source,
+    date,
+    [
+      {
+        bridges,
+        rated_good: good,
+        rated_fair: fair,
+        rated_poor: poor,
+        closed_to_traffic: closed,
+        first_inspection_year: first,
+        last_inspection_year: last,
+      },
+    ],
+    "",
+    {
+      note: `Bridges and large culverts on public roads, longer than about 20 feet, listed as owned by ${owner}. A few may be missing. "Poor" is the federal rating word: at the last inspection a main part of the bridge scored 4 or lower out of 9. It does not by itself mean the bridge is unsafe.`,
+    },
+  );
+}
+
 /** What a section is not, where a reader could take it for something else (Section.not_from). */
 export const SECTION_NOT_FROM: Partial<Record<SectionId, string>> = {
   site_map: "We found these pages and link to them; we have not read them.",
@@ -559,6 +615,7 @@ export const SECTION_NOT_FROM: Partial<Record<SectionId, string>> = {
   finance: "From the Census survey of government finances, not the government's own budget.",
   employment: "From the Census survey of public employment, not the government's payroll records.",
   building_permits: "From the Census permits survey, not the government's own permit office.",
+  bridges: "From the federal bridge inventory, not the government's own inspection reports.",
   drinking_water: "From the EPA's records, not the water system's own reports.",
   opioid_payments:
     "From the settlement administrators' payment tables, not the government's books.",
@@ -656,6 +713,7 @@ export async function governmentProfile(
   db: D1Database,
   id: string,
   now: Date = new Date(),
+  files: BundledFiles = {},
 ): Promise<GovernmentProfile | null> {
   const today = now.toISOString().slice(0, 10);
   const gov = await db
@@ -1064,6 +1122,8 @@ export async function governmentProfile(
     ),
   );
 
+  sections.push(bridgesSection(gov, files.bridges));
+
   // Drinking water
   const w = rowsOf<{
     name: string;
@@ -1140,6 +1200,7 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[
   { section: "finance", word: "finance" },
   { section: "employment", word: "jobs" },
   { section: "building_permits", word: "housing permits" },
+  { section: "bridges", word: "bridges" },
   { section: "drinking_water", word: "water" },
   { section: "opioid_payments", word: "opioid payments" },
 ];
@@ -1568,6 +1629,33 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
     ],
   },
   {
+    id: "bridges",
+    title: "Bridges",
+    columns: [
+      {
+        name: "bridges",
+        description:
+          "Bridges and large culverts on public roads, longer than about 20 feet, that the federal inventory lists as this government's.",
+      },
+      { name: "rated_good", description: "Of those, in good condition (federal rating)." },
+      { name: "rated_fair", description: "Of those, in fair condition (federal rating)." },
+      {
+        name: "rated_poor",
+        description:
+          "Of those, in poor condition: a main part scored 4 or lower out of 9. Not a safety verdict.",
+      },
+      { name: "closed_to_traffic", description: "Of all of them, closed to all traffic." },
+      {
+        name: "first_inspection_year",
+        description: "Year of the oldest last inspection among them; empty when not known.",
+      },
+      {
+        name: "last_inspection_year",
+        description: "Year of the newest inspection among them; empty when not known.",
+      },
+    ],
+  },
+  {
     id: "drinking_water",
     title: "Drinking water",
     columns: [
@@ -1646,8 +1734,9 @@ export interface GovernmentExport {
 export async function exportGovernment(
   db: D1Database,
   id: string,
+  files: BundledFiles = {},
 ): Promise<GovernmentExport | null> {
-  const p = await governmentProfile(db, id);
+  const p = await governmentProfile(db, id, new Date(), files);
   if (!p) return null;
   const meetings = p.sections.find((s) => s.id === "meetings");
   const full = meetings && meetings.status === "data" ? await allMeetings(db, id) : [];

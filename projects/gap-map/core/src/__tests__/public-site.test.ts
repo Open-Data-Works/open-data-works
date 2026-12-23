@@ -17,6 +17,7 @@ import {
   UPCOMING_WINDOW_DAYS,
   FINANCE_NOT_LISTED_NOTE,
   exportGovernment,
+  noBridges,
   noOpioidPayments,
   governmentMeetings,
   employmentEstimated,
@@ -25,7 +26,9 @@ import {
   queryTrigrams,
   rowsToCsv,
   searchGovernments,
+  type BundledFiles,
 } from "../public-site.js";
+import type { BridgeBundle } from "../nbi.js";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
 import { buildZip, crc32, ZipError } from "../zip.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
@@ -337,6 +340,70 @@ describe("name index (migration 0032)", () => {
     for (const t of ["ai", "ad", "au"]) run(sqlite, `DROP TRIGGER government_name_tokens_${t}`);
     run(sqlite, `DROP TABLE government_name_tokens`);
     expect((await searchGovernments(db, "daphne")).map((x) => x.id)).toEqual(["1"]);
+  });
+});
+
+/** Government 1 has a total; 2 is held; 3 and 4 were not matched. */
+const BRIDGES: BridgeBundle = {
+  source: "fhwa_nbi",
+  source_url: "https://data.transportation.gov/x",
+  data_year: 2025,
+  fetched_at: "2026-12-23T09:23:36Z",
+  sha256: "0",
+  bridges: 5,
+  matched: 4,
+  governments: { "1": [4, 2, 1, 1, 0, 2022, 2025] },
+  held: ["2"],
+};
+
+describe("bridges section", () => {
+  const bridges = async (id: string, files: BundledFiles = { bridges: BRIDGES }) => {
+    const { db } = await seeded();
+    const p = (await governmentProfile(db, id, new Date(), files))!;
+    return { p, s: p.sections.find((x) => x.id === "bridges")! };
+  };
+
+  it("shows the counts, the inspection years, and what Poor means", async () => {
+    const { p, s } = await bridges("1");
+    expect(s).toMatchObject({
+      status: "data",
+      holding: "read",
+      source: "Federal Highway Administration, National Bridge Inventory, 2025",
+      source_date: "2026-12-23",
+      rows: [
+        {
+          bridges: 4,
+          rated_good: 2,
+          rated_fair: 1,
+          rated_poor: 1,
+          closed_to_traffic: 0,
+          first_inspection_year: 2022,
+          last_inspection_year: 2025,
+        },
+      ],
+    });
+    expect(s.note).toMatch(/"Poor" is the federal rating word: .* 4 or lower out of 9/);
+    expect(s.note).toMatch(/does not by itself mean the bridge is unsafe/);
+    expect(p.topics.at(-1)!.detail).toBe("federal data");
+  });
+
+  it("never says a government we could not match has no bridges", async () => {
+    expect((await bridges("2")).s).toMatchObject({
+      status: "none",
+      rows: [],
+      checked: expect.stringMatching(/^Not matched yet\. .* may own bridges\.$/) as string,
+    });
+    expect((await bridges("4")).s.checked).toMatch(/does not mean it has none/);
+    expect(noBridges("state_place_codes", "IL")).toMatch(/^Not matched yet\. .* Illinois's town/);
+    expect((await bridges("1", {})).s).toMatchObject({ status: "none", source_date: null });
+  });
+
+  it("goes into the export", async () => {
+    const { db } = await seeded();
+    const x = (await exportGovernment(db, "1", { bridges: BRIDGES }))!;
+    const text = new TextDecoder().decode(x.zip);
+    expect(text).toContain("bridges,rated_good,rated_fair,rated_poor,closed_to_traffic");
+    expect(text).toContain("4,2,1,1,0,2022,2025");
   });
 });
 
@@ -766,7 +833,7 @@ describe("field dictionary", () => {
       amount_kind: "paid",
       recipient_kind: "municipal",
     });
-    const p = (await governmentProfile(db, "1"))!;
+    const p = (await governmentProfile(db, "1", new Date(), { bridges: BRIDGES }))!;
     expect(SECTION_DOCS.map((d) => d.id)).toEqual([...SECTION_IDS]);
     for (const sec of p.sections) {
       expect(sec.status, `${sec.id} filled`).toBe("data");
