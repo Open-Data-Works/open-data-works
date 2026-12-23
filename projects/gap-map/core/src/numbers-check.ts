@@ -97,6 +97,11 @@ const BRIDGE_ASKS = [
   num("Newest inspection", "Year of the newest inspection among its bridges"),
 ];
 
+const GRANT_ASKS = [
+  num("Awarded, net of cuts", "Direct federal grants awarded in the year, net of cuts (dollars)"),
+  num("Grants with a change in the year", "How many different grants had an action in the year"),
+];
+
 export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
   money: {
     frame: `SELECT government_id, fiscal_year_end, debt_outstanding, capital_outlay, imputed_item_count, item_count
@@ -266,6 +271,34 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       "Leave a bridge out when its owner type and code disagree and the owner is not certain: owner 3 (town) under the code of a city or village, or owner 4 (city) under the code of a town or township. It still counts in Connecticut, Massachusetts, Rhode Island, New Hampshire and Maine, in a state with no township governments, and for owner 3 under a Pennsylvania borough's or city's code. Leave it out too when a town and a city or village in one county have the same name and the owner type does not fit the code.",
       "Condition: G good, F fair, P poor. Closed to traffic: open_closed_posted_041 is K. The inspection date is month and year (0624 is June 2024); answer with the year. Ignore dates that cannot be right.",
       "Every row is one bridge, also when a structure number repeats.",
+    ],
+  },
+  grants: {
+    frame: `SELECT j.key government_id, g.gov_type, json_extract(j.value, '$[0]') dollars,
+        json_extract(j.value, '$[1]') awards, json_extract(j.value, '$[2]') departments
+      FROM json_each(?1) j JOIN governments g ON g.id = j.key AND g.is_active = 1
+      WHERE json_extract(j.value, '$[0]') > 0`,
+    frameInput: ({ grants }) => {
+      const parts = new Set(grants?.in_parts);
+      const rows = Object.entries(grants?.governments ?? {});
+      return JSON.stringify(
+        Object.fromEntries(rows.map(([id, t]) => [id, [t[0], t[1], parts.has(id) ? 1 : 0]])),
+      );
+    },
+    context: [],
+    strata: [
+      { id: "county", when: "gov_type = 'county'", n: 16, asks: GRANT_ASKS },
+      { id: "city", when: "gov_type = 'municipal'", n: 20, asks: GRANT_ASKS },
+      { id: "township", when: "gov_type = 'township'", n: 14, asks: GRANT_ASKS },
+      { id: "large", when: "dollars >= 20000000", n: 10, asks: [GRANT_ASKS[0]!] },
+      { id: "with departments", when: "departments = 1", n: 12, asks: GRANT_ASKS },
+    ],
+    rules: [
+      "Use the USAspending file of the year's grant actions (award types 02 to 05). Add up federal_action_obligation over the rows whose recipient is this government or a department of it; count different assistance_award_unique_key values.",
+      "Names are free text: CITY OF X, X CITY OF, X, CITY OF and X COUNTY BOARD OF COMMISSIONERS are the government itself. All rows of one recipient_uei are one recipient.",
+      "Leave out separate bodies, even when their recorded parent is this government: housing authorities and commissions, other authorities, districts, schools, colleges, hospitals, libraries, companies, charities, water and other utility boards, airport boards, planning commissions, volunteer fire companies, joint city-county bodies, Louisiana sheriffs, tribes and regional councils.",
+      "A department counts when its name holds this government's name, or when its recorded parent is this government: police, aviation, transit, health, a county attorney, a county human services or health care agency.",
+      "A town and a village or city can share a name in one county. Use the kind of government the name states.",
     ],
   },
   water: {

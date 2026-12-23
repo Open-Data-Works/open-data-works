@@ -28,6 +28,7 @@ import {
   searchGovernments,
   type BundledFiles,
 } from "../public-site.js";
+import type { GrantBundle } from "../federal-grants.js";
 import type { BridgeBundle } from "../nbi.js";
 import { ESSENTIAL_CATEGORIES } from "../essentials-detect.js";
 import { buildZip, crc32, ZipError } from "../zip.js";
@@ -355,6 +356,43 @@ const BRIDGES: BridgeBundle = {
   governments: { "1": [4, 2, 1, 1, 0, 2022, 2025] },
   held: ["2"],
 };
+
+const GRANTS: GrantBundle = {
+  source: "usaspending_grants",
+  source_url: "https://api.usaspending.gov/x",
+  fiscal_year: 2025,
+  fetched_at: "2026-12-23T10:41:26Z",
+  files: [],
+  matched: 2,
+  programs: { "20.106": ["AIRPORT IMPROVEMENT PROGRAM", "Department of Transportation"] },
+  governments: { "1": [1500, 2, [["20.106", 1500]]], "2": [-9, 1, []] },
+  in_parts: [],
+};
+
+describe("federal grants section", () => {
+  it("shows a total, and says why there is none", async () => {
+    const { db } = await seeded();
+    const s = async (id: string) =>
+      (await governmentProfile(db, id, new Date(), { grants: GRANTS }))!.sections.find(
+        (x) => x.id === "federal_grants",
+      )!;
+    expect(await s("1")).toMatchObject({
+      status: "data",
+      source: "USAspending.gov, fiscal year 2025",
+      source_date: "2026-12-23",
+      rows: [
+        {
+          awarded_usd: 1500,
+          grants: 2,
+          largest_program: "AIRPORT IMPROVEMENT PROGRAM",
+          largest_program_usd: 1500,
+        },
+      ],
+    });
+    expect((await s("2")).checked).toMatch(/^Not shown\./);
+    expect((await s("4")).checked).toMatch(/^Not matched\./);
+  });
+});
 
 describe("bridges section", () => {
   const bridges = async (id: string, files: BundledFiles = { bridges: BRIDGES }) => {
@@ -834,7 +872,10 @@ describe("field dictionary", () => {
       amount_kind: "paid",
       recipient_kind: "municipal",
     });
-    const p = (await governmentProfile(db, "1", new Date(), { bridges: BRIDGES }))!;
+    const p = (await governmentProfile(db, "1", new Date(), {
+      bridges: BRIDGES,
+      grants: GRANTS,
+    }))!;
     expect(SECTION_DOCS.map((d) => d.id)).toEqual([...SECTION_IDS]);
     for (const sec of p.sections) {
       expect(sec.status, `${sec.id} filled`).toBe("data");

@@ -1589,6 +1589,32 @@ export type {
   NbiReport,
   NbiUnmatchedReason,
 } from "./nbi.js";
+export {
+  GRANTS_API,
+  GRANTS_LABEL,
+  GRANTS_MAX_BYTES,
+  GRANTS_PAGE_URL,
+  GRANTS_SOURCE,
+  GRANT_AWARD_TYPES,
+  GRANT_COLUMNS,
+  GRANT_NAME_ALIASES,
+  GRANT_UNMATCHED_REASONS,
+  GrantAggregator,
+  createGrantMatcher,
+  grantFacts,
+  parseGrantRecord,
+} from "./federal-grants.js";
+export type {
+  GrantBundle,
+  GrantColumn,
+  GrantFacts,
+  GrantGovernment,
+  GrantMatch,
+  GrantRecipient,
+  GrantRow,
+  GrantTotals,
+  GrantUnmatchedReason,
+} from "./federal-grants.js";
 export { buildSameNameIndex, pickSameName, sameNameOtherType } from "./same-name-guard.js";
 export type {
   GuardGovernment,

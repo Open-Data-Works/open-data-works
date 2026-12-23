@@ -18,6 +18,7 @@ import {
   type NumbersSampleRow,
   type ShownNumber,
 } from "../numbers-check.js";
+import type { GrantTotals } from "../federal-grants.js";
 import type { BridgeTotals } from "../nbi.js";
 import { DRAFT_SECTION_IDS, type BundledFiles } from "../profile-section.js";
 import { migratedD1 } from "./sqlite-d1.js";
@@ -90,6 +91,22 @@ const FILES: BundledFiles = {
       ]),
     ),
     held: Array.from({ length: 13 }, (_, i) => String(150_000 + i * 21)),
+  },
+  grants: {
+    source: "usaspending_grants",
+    source_url: "https://example.gov/usaspending_grants",
+    fiscal_year: 2025,
+    fetched_at: "2026-12-23T00:00:00Z",
+    files: [],
+    matched: 1,
+    programs: { "20.106": ["AIRPORT IMPROVEMENT PROGRAM", "Department of Transportation"] },
+    governments: Object.fromEntries(
+      Array.from({ length: 40 }, (_, i): [string, GrantTotals] => [
+        String(150_000 + i * 7),
+        [i === 39 ? -5 : 20_000_000 + i, 1 + i, [["20.106", 20_000_000 + i]]],
+      ]),
+    ),
+    in_parts: Array.from({ length: 13 }, (_, i) => String(150_000 + i * 21)),
   },
 };
 
