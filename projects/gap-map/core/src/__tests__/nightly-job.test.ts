@@ -154,6 +154,7 @@ function scripted(rowsOf: Record<string, number>, over: Partial<NightlyReads> = 
   const reads: NightlyReads = {
     fingerprint: async () => fingerprintOf(1),
     nameScreenPending: async () => 0,
+    takedowns: async () => ({ rows: 0, latest: null }),
     page: async (_db, table, cursor) => {
       calls.pages++;
       const total = rowsOf[table.name] ?? 0;
@@ -656,9 +657,10 @@ describe("a run that must not proceed, or must not run twice", () => {
       const reads = boom(() => broken);
       const on = (n: number, removed: number): NightlyReads => ({
         ...reads,
+        takedowns: async () => ({ rows: removed, latest: removed ? "2026-12-17" : null }),
         fingerprint: async () => {
           const f = fingerprintOf(n);
-          const takedowns = { rows: removed, latest: removed ? `2026-12-1${removed}` : null };
+          const takedowns = { rows: removed, latest: removed ? "2026-12-17" : null };
           return { ...f, meetings: { ...f.meetings, takedowns } };
         },
       });
@@ -687,6 +689,7 @@ describe("a run that must not proceed, or must not run twice", () => {
       const reads = boom(() => broken);
       const on = (n: number, removed: number): NightlyReads => ({
         ...reads,
+        takedowns: async () => ({ rows: removed, latest: null }),
         fingerprint: async () => {
           const f = fingerprintOf(n);
           return { ...f, meetings: { ...f.meetings, takedowns: { rows: removed, latest: null } } };
@@ -704,6 +707,31 @@ describe("a run that must not proceed, or must not run twice", () => {
       expect(objects.has("2026-12-17/odw-links-csv.zip")).toBe(true);
       await night(bucket, on(3, 1), 2);
       expect(objects.has("2026-12-18/odw-links-csv.zip")).toBe(false);
+    });
+
+    it("drops them when the removal comes while the build runs, or cannot be checked", async () => {
+      const takedowns = { rows: 0, latest: null };
+      for (const now of [
+        async () => ({ rows: 1, latest: "2026-12-17T05:00:00Z" }),
+        () => Promise.reject(new Error("D1 went away")),
+      ]) {
+        const { bucket, objects } = memoryBucket();
+        let broken = false;
+        const reads = boom(() => broken);
+        const on = (n: number): NightlyReads => ({
+          ...reads,
+          // The check at the start sees no removal on either night.
+          fingerprint: async () => {
+            const f = fingerprintOf(n);
+            return { ...f, meetings: { ...f.meetings, takedowns } };
+          },
+        });
+        await night(bucket, on(1), 0);
+        broken = true;
+        await night(bucket, { ...on(2), takedowns: now }, 1);
+        expect(objects.has("2026-12-17/odw-links-csv.zip")).toBe(false);
+        expect(objects.has("2026-12-17/odw-meetings-csv.zip")).toBe(true);
+      }
     });
 
     it("is given up when its steps die without an error, and a core pack never is", async () => {
