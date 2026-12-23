@@ -21,9 +21,11 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  MAX_SUBPAGE_READ_CHARS,
   MAX_UNDATED_PAGES,
   extractPageMeetings,
   meetingSubpages,
+  refusedUrl,
   siteOfUrl,
 } from "../core/dist/index.js";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
@@ -89,7 +91,12 @@ const refused = (outcome) => /^(wall|robots)/.test(outcome) || outcome === "http
 
 async function read(url) {
   const a = await politeFetch(url).catch(() => ({ outcome: "no_answer" }));
-  const html = a.outcome === "fetched" && a.body ? a.body.toString("utf8") : null;
+  // A file served at a page's address is no page to read.
+  const page =
+    a.outcome === "fetched" &&
+    a.body &&
+    !/pdf|msword|officedocument|octet-stream|image|video|audio/i.test(a.contentType ?? "");
+  const html = page ? a.body.toString("utf8") : null;
   return { outcome: a.outcome, url: a.finalUrl ?? url, html };
 }
 function extracted(page) {
@@ -107,6 +114,8 @@ const totals = {
   posted: 0,
   stored: 0,
   notWhole: 0,
+  otherSite: 0,
+  unusable: 0,
 };
 const outcomes = {};
 async function one(p) {
@@ -135,13 +144,20 @@ async function one(p) {
     const whole = visit.every((v) => v.html || /^http_4(?:04|10)$/.test(v.outcome));
     if (!api || rows + result.meetings.length === 0) result.stored = null;
     else if (!whole) totals.notWhole++;
+    // The page now answers from another site: its meetings may be another government's.
+    else if (siteOfUrl(page.url) !== siteOfUrl(p.url)) totals.otherSite++;
+    else if (
+      refusedUrl(page.url) ||
+      visit.reduce((n, v) => n + (v.html?.length ?? 0), 0) > MAX_SUBPAGE_READ_CHARS
+    )
+      totals.unusable++;
     else {
       const body = {
         location_id: p.location_id,
         fetched_at: new Date().toISOString(),
         // A subpage that sent us to another site is not this government's page.
         pages: visit
-          .filter((v) => v.html && siteOfUrl(v.url) === siteOfUrl(page.url))
+          .filter((v) => v.html && !refusedUrl(v.url) && siteOfUrl(v.url) === siteOfUrl(page.url))
           .map(({ url, html }) => ({ url, html })),
       };
       try {

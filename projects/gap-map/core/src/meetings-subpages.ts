@@ -13,11 +13,13 @@ import {
   MAX_PAGE_HTML,
   MEETINGS_PAGE_EXTRACT_FLOW,
   PAGE_EXTRACTOR_VERSION,
+  SUBPAGE_READ_FLOW,
   extractPageMeetings,
   insertRows,
   pageBaseUrl,
   sha256Hex,
 } from "./meetings-page.js";
+import type { PageMeeting } from "./meetings-page.js";
 import { recordFlowRun } from "./flow-runs.js";
 import { refusedUrl } from "./refused-urls.js";
 
@@ -283,9 +285,15 @@ export async function listUndatedPages(
 
 // ── Storing a read ──────────────────────────────────────────────────────────────────────────
 
-export const SUBPAGE_READ_FLOW = "meetings_subpage_read";
+export { SUBPAGE_READ_FLOW };
 export const SUBPAGE_SNAPSHOT_SOURCE = "meetings_subpages";
-export const SUBPAGE_READ_STATUSES = ["extracted", "no_meetings", "stale_location"] as const;
+/** `other_site`: the page now answers from another site, so its meetings may be another government's. */
+export const SUBPAGE_READ_STATUSES = [
+  "extracted",
+  "no_meetings",
+  "stale_location",
+  "other_site",
+] as const;
 /** All pages of one read together, in characters. */
 export const MAX_SUBPAGE_READ_CHARS = 12_000_000;
 
@@ -346,6 +354,30 @@ export function parseSubpageRead(
   };
 }
 
+type VisitRow = PageMeeting & { pageUrl: string };
+
+/** One row for a meeting two pages of a visit list: same date and a file in common. */
+function mergeVisitRows(rows: readonly VisitRow[]): VisitRow[] {
+  const byFile = new Map<string, VisitRow>();
+  const out: VisitRow[] = [];
+  for (const r of rows) {
+    const keys = [r.agendaUrl, r.minutesUrl, r.videoUrl].flatMap((u) =>
+      u === null ? [] : [`${r.meetingDate} ${u}`],
+    );
+    // Rows of one page stay as that page gives them.
+    const same = keys.map((k) => byFile.get(k)).find((m) => m && m.pageUrl !== r.pageUrl);
+    if (same) {
+      same.body ??= r.body;
+      same.title ??= r.title;
+      same.agendaUrl ??= r.agendaUrl;
+      same.minutesUrl ??= r.minutesUrl;
+      same.videoUrl ??= r.videoUrl;
+    } else out.push({ ...r });
+    for (const k of keys) byFile.set(k, same ?? out.at(-1)!);
+  }
+  return out;
+}
+
 /**
  * Store one location's read raw (one file, one snapshot, however many pages) and extract each page
  * into page_meeting_extractions. Readers take a location's newest snapshot only, so the pages of one
@@ -371,6 +403,8 @@ export async function recordSubpageRead(
     .first<{ id: number; government_id: string; url: string }>();
   // Rejected, or on a website the government no longer has: nothing says whose meetings these are.
   if (!loc) return { status: "stale_location", snapshot_id: null, rows: 0, inserted: 0 };
+  if (siteOfUrl(input.pages[0]!.url) !== siteOfUrl(loc.url))
+    return { status: "other_site", snapshot_id: null, rows: 0, inserted: 0 };
   const data = new TextEncoder().encode(JSON.stringify({ url: loc.url, ...input }));
   const sha256 = await sha256Hex(data.slice().buffer);
   const key = `sources/${SUBPAGE_SNAPSHOT_SOURCE}/${input.fetched_at.slice(0, 10)}/${loc.id}-${sha256.slice(0, 16)}.json`;
@@ -401,18 +435,17 @@ export async function recordSubpageRead(
     rows: 0,
     inserted: 0,
   };
-  for (const page of input.pages) {
-    const html = page.html.slice(0, MAX_PAGE_HTML);
-    const { meetings } = extractPageMeetings(html, pageBaseUrl(html, page.url, page.url), now);
-    out.rows += meetings.length;
-    out.inserted += await insertRows(
-      db,
-      { ...loc, url: page.url },
-      snapshot.id,
-      meetings,
-      now.toISOString(),
-    );
-  }
+  const rows = mergeVisitRows(
+    input.pages.flatMap((page) => {
+      const html = page.html.slice(0, MAX_PAGE_HTML);
+      return extractPageMeetings(html, pageBaseUrl(html, page.url, page.url), now).meetings.map(
+        (m) => ({ ...m, pageUrl: page.url }),
+      );
+    }),
+  );
+  out.rows = rows.length;
+  // All of them or none: this snapshot is the current one from its first row on.
+  out.inserted = await insertRows(db, loc, snapshot.id, rows, now.toISOString(), Infinity);
   if (out.rows > 0) out.status = "extracted";
   await recordFlowRun(db, {
     flow: SUBPAGE_READ_FLOW,

@@ -1,0 +1,513 @@
+{
+  "kind": "accuracy",
+  "dataset": "meetings",
+  "scope": "Meetings read one step below governments' own meetings pages (a page per year or board), extractor page-v18, 23 states",
+  "measure": "Government, meeting date and kind of document right",
+  "sample": "own-website-subpages-2026-12-seed20261226",
+  "checked_on": "2026-12-23",
+  "drawn": 80,
+  "judged": 76,
+  "correct": 75,
+  "bar": 0.95,
+  "point": 0.9868,
+  "wilson95": [92.9, 99.8],
+  "verdicts": {
+    "correct": 75,
+    "unclear": 4,
+    "wrong": 1
+  },
+  "errors_by_cause": {
+    "document_type": 1
+  },
+  "design": {
+    "seed": "20261226",
+    "allocation": "one meeting a government, drawn at random from the 1,014 governments whose subpages gave a dated meeting",
+    "excluded": "nothing; links were not swept before the draw"
+  },
+  "method": "Each row's page and its agenda and minutes were fetched for the check (honest User-Agent, robots.txt). Two readers judged every row alone, without seeing each other or the extractor's reasons. They disagreed on one row, which is counted unclear.",
+  "source": "The two readers' sheets, tallied by the builder; the verdict of every row is under `rows`. The rows were not stored in D1 when they were checked, so they are named by government and date.",
+  "notes": "Passes the 95% bar. If all 4 unclear rows were wrong: 75/80 = 93.8%. The wrong row lists an agenda as minutes.",
+  "rows": [
+    {
+      "government_id": "131257",
+      "state": "NY",
+      "meeting_date": "2024-10-08",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "174419",
+      "state": "PA",
+      "meeting_date": "2026-05-18",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "166630",
+      "state": "MI",
+      "meeting_date": "2026-09-10",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "161277",
+      "state": "CA",
+      "meeting_date": "2013-10-08",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "102643",
+      "state": "IL",
+      "meeting_date": "2026-04-16",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "247491",
+      "state": "WI",
+      "meeting_date": "2026-07-21",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "176150",
+      "state": "TX",
+      "meeting_date": "2026-07-06",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "194741",
+      "state": "NC",
+      "meeting_date": "2026-04-14",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "177269",
+      "state": "WI",
+      "meeting_date": "2026-06-11",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "174197",
+      "state": "PA",
+      "meeting_date": "2026-06-22",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "166781",
+      "state": "MI",
+      "meeting_date": "2026-07-07",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "208500",
+      "state": "MN",
+      "meeting_date": "2026-06-08",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "204270",
+      "state": "IL",
+      "meeting_date": "2026-04-29",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "186980",
+      "state": "OH",
+      "meeting_date": "2026-06-09",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "167514",
+      "state": "MN",
+      "meeting_date": "2026-06-03",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "194222",
+      "state": "WI",
+      "meeting_date": "2026-03-16",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "176775",
+      "state": "VA",
+      "meeting_date": "2026-09-01",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "134900",
+      "state": "TN",
+      "meeting_date": "2025-09-03",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "194259",
+      "state": "WI",
+      "meeting_date": "2025-11-04",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "176195",
+      "state": "TX",
+      "meeting_date": "2025-06-17",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "113478",
+      "state": "TX",
+      "meeting_date": "2024-11-18",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "170954",
+      "state": "NY",
+      "meeting_date": "2026-09-15",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "190892",
+      "state": "NJ",
+      "meeting_date": "2021-02-18",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "170964",
+      "state": "NY",
+      "meeting_date": "2026-01-08",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "167273",
+      "state": "MI",
+      "meeting_date": "2015-06-01",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "167576",
+      "state": "MN",
+      "meeting_date": "2026-01-08",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "207861",
+      "state": "IL",
+      "meeting_date": "2024-03-25",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "177183",
+      "state": "WI",
+      "meeting_date": "2026-12-08",
+      "verdict": "unclear"
+    },
+    {
+      "government_id": "186019",
+      "state": "MN",
+      "meeting_date": "2026-06-09",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "188026",
+      "state": "WI",
+      "meeting_date": "2024-04-09",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "109513",
+      "state": "NY",
+      "meeting_date": "2024-07-09",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "123763",
+      "state": "CO",
+      "meeting_date": "2026-12-14",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "106182",
+      "state": "MA",
+      "meeting_date": "2026-06-17",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "225521",
+      "state": "FL",
+      "meeting_date": "2024-02-20",
+      "verdict": "unclear"
+    },
+    {
+      "government_id": "136739",
+      "state": "WI",
+      "meeting_date": "2018-01-22",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "115082",
+      "state": "WI",
+      "meeting_date": "2018-12-10",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "193784",
+      "state": "NY",
+      "meeting_date": "2022-01-11",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "184765",
+      "state": "FL",
+      "meeting_date": "2025-02-12",
+      "verdict": "unclear"
+    },
+    {
+      "government_id": "167946",
+      "state": "MN",
+      "meeting_date": "2024-08-20",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "183765",
+      "state": "NJ",
+      "meeting_date": "2025-03-18",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "170754",
+      "state": "NY",
+      "meeting_date": "2026-12-09",
+      "verdict": "unclear"
+    },
+    {
+      "government_id": "167394",
+      "state": "MN",
+      "meeting_date": "2026-03-30",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "250370",
+      "state": "WI",
+      "meeting_date": "2018-05-14",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "131408",
+      "state": "NY",
+      "meeting_date": "2026-01-14",
+      "verdict": "wrong",
+      "cause": "document_type"
+    },
+    {
+      "government_id": "161198",
+      "state": "CA",
+      "meeting_date": "2019-05-15",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "132531",
+      "state": "OH",
+      "meeting_date": "2021-02-25",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "124891",
+      "state": "IL",
+      "meeting_date": "2021-09-28",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "194667",
+      "state": "MN",
+      "meeting_date": "2026-06-09",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "177650",
+      "state": "WI",
+      "meeting_date": "2026-09-29",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "166815",
+      "state": "MI",
+      "meeting_date": "2022-04-04",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "173745",
+      "state": "PA",
+      "meeting_date": "2026-08-12",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "112156",
+      "state": "PA",
+      "meeting_date": "2025-09-10",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "166452",
+      "state": "MA",
+      "meeting_date": "2026-01-27",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "167627",
+      "state": "MN",
+      "meeting_date": "2026-06-08",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "173706",
+      "state": "OR",
+      "meeting_date": "2024-03-07",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "124954",
+      "state": "IL",
+      "meeting_date": "2026-04-27",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "167040",
+      "state": "MI",
+      "meeting_date": "2016-02-09",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "221245",
+      "state": "IN",
+      "meeting_date": "2011-04-05",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "132512",
+      "state": "OH",
+      "meeting_date": "2026-02-12",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "194862",
+      "state": "OH",
+      "meeting_date": "2025-01-06",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "113641",
+      "state": "TX",
+      "meeting_date": "2025-01-09",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "133650",
+      "state": "PA",
+      "meeting_date": "2026-10-20",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "161399",
+      "state": "CO",
+      "meeting_date": "2025-04-01",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "161327",
+      "state": "CO",
+      "meeting_date": "2025-12-16",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "176318",
+      "state": "TX",
+      "meeting_date": "2026-03-12",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "209611",
+      "state": "TX",
+      "meeting_date": "2013-02-28",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "123114",
+      "state": "CA",
+      "meeting_date": "2025-11-13",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "194482",
+      "state": "NY",
+      "meeting_date": "2026-11-04",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "193483",
+      "state": "MI",
+      "meeting_date": "2026-11-10",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "183857",
+      "state": "CA",
+      "meeting_date": "2015-08-11",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "208458",
+      "state": "MN",
+      "meeting_date": "2026-11-10",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "193787",
+      "state": "NY",
+      "meeting_date": "2024-11-20",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "184247",
+      "state": "WA",
+      "meeting_date": "2026-08-19",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "176786",
+      "state": "VA",
+      "meeting_date": "2026-12-09",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "207831",
+      "state": "IL",
+      "meeting_date": "2019-11-19",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "193060",
+      "state": "AL",
+      "meeting_date": "2024-10-09",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "167400",
+      "state": "MN",
+      "meeting_date": "2025-05-19",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "171295",
+      "state": "NC",
+      "meeting_date": "2026-02-16",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "176408",
+      "state": "TX",
+      "meeting_date": "2026-08-11",
+      "verdict": "correct"
+    },
+    {
+      "government_id": "139395",
+      "state": "NY",
+      "meeting_date": "2026-08-19",
+      "verdict": "correct"
+    }
+  ]
+}

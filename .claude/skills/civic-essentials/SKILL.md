@@ -924,7 +924,7 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      **Labelled rows (2026-12-23, Desk ruling odw-show-and-label):** `publish.reading` says under which
      label a row is public (`MEETING_READINGS`): `document_read` is `publishable`;
      `document_not_opened` is a row whose links work (checked within `LABELLED_LINK_MAX_AGE_DAYS`, 90)
-     and whose document nobody opened (`MEETING_READING_CHECK`, 126 of 132 right). The nightly file
+     and whose document nobody opened (`MEETING_READING_CHECK`, 126 of 132 right; read one step below the page, `MEETING_SUBPAGE_CHECK`). The nightly file
      carries it with `links_checked_on`. Every other withheld kind (link not confirmed, only a video, a
      scan) needs its own blind check at 95% before it gets a value. The weekly recheck covers
      `document_read` rows only: sweep a state again before its labelled links are 90 days old.
@@ -939,7 +939,9 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      (source `meetings_subpages`), the rows under it, each with the page it was read on. One
      snapshot a visit, because a location's rows are current only under its newest snapshot
      (`listPageExtractions`); a visit with a page that did not come is not posted (`notWhole`), and a
-     read of nothing leaves the earlier rows current. The rows then pass the link sweep and the
+     read of nothing leaves the earlier rows current. The state re-extract
+     leaves such a location alone (`bySubpages`), else one dated link on the page itself would hide
+     them all; a page that now answers from another site is not stored (`otherSite`). The rows then pass the link sweep and the
      public gate like any other. A `PAGE_EXTRACTOR_VERSION` bump needs this run again: the state
      re-extract reads only the meetings page itself.
    - **Document-text check (after the sweep):** a site can link another meeting's or another
