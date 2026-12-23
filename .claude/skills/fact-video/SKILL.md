@@ -108,7 +108,11 @@ When a later check finds a video wrong or unclear, mark it; never delete it. Rea
 write `$S/marks.json` as `{"<fact id>": {"status": "do_not_post", "why": "one line"}}` (`wait` = hold
 until the reason is settled, `note` = say this when posting), run
 `node projects/gap-map/scripts/fact-video-page.mjs --page "$P" --mark "$S/marks.json" --out "$S/review.html"`,
-then republish (step 8). The page keeps no record of what was posted.
+then republish (step 8).
+
+When a person says they posted a video, record it the same way with `--posted posted.json`
+(`{"<fact id>": {"date": "YYYY-MM-DD", "where": "..."}}`). Each card says "posted on" or "no posting
+recorded"; the second does not prove it was never posted. Never infer a posting.
 
 ## Measuring how diverse the data is (the data-wonder index)
 
