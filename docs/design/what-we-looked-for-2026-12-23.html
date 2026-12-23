@@ -1574,7 +1574,7 @@
               web: "https://www.deland.org/",
               portalUrl: "https://delandfl.portal.civicclerk.com/",
               items: 549,
-              looked: "2026-12-22",
+              looked: "2026-11-26",
               sole: [
                 {
                   d: "2026-09-21",
@@ -1646,13 +1646,13 @@
                 {
                   d: "2026-09-29",
                   b: "City Council",
-                  t: "… for Solicitation 2027-0028 Toll System Maintenance to The Revenue Markets, Inc. for a term of one (1) year … This is a Non-Competitive Award - Sole Source Contract …",
+                  t: "… for Solicitation 2027-0028 Toll System Maintenance to The Revenue Markets, Inc. for a term of one (1) year … This is a Non-Competitive Award - Sole Source …",
                   u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2602&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
                 },
                 {
                   d: "2026-09-29",
                   b: "City Council",
-                  t: "… & Strategic Sourcing be authorized to issue Purchase Order(s) for Solicitation 2026-0130 Bibliotheca to Bibliotheca, LLC the sole authorized distributor of self-checks, Tattle-Tape Gates and Book …",
+                  t: "… for Solicitation 2026-0130 Bibliotheca to Bibliotheca, LLC the sole authorized distributor of self-checks, … be required to provide an updated sole source letter …",
                   u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2602&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
                 },
                 {
@@ -1670,7 +1670,7 @@
                 {
                   d: "2026-06-23",
                   b: "City Council",
-                  t: "… be authorized to issue Purchase Order(s) for Solicitation 2026-0169 Pro Patch Proprietary Parts to HD Industries, Inc., the sole and authorized distributor of the Pro Patch Asphalt Pothole Patcher and …",
+                  t: "… for Solicitation 2026-0169 Pro Patch Proprietary Parts to HD Industries, Inc., the sole and authorized … be required to provide an updated sole source letter …",
                   u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2504&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
                 },
                 {
@@ -1688,7 +1688,7 @@
                 {
                   d: "2026-03-03",
                   b: "City Council",
-                  t: "… to issue Purchase Order(s) for Solicitation 2025-0107 Sign Panels and Airfield Lighting to ADB Safegate Americas, LLC., the sole and authorized provider of ADB parts, for a term of three (3) years for …",
+                  t: "… for Solicitation 2025-0107 Sign Panels and Airfield Lighting to ADB Safegate Americas, LLC., the sole and … be required to provide an updated sole source letter …",
                   u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2364&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
                 },
                 {
@@ -1706,7 +1706,7 @@
                 {
                   d: "2026-02-03",
                   b: "Mass Transit Department Board",
-                  t: "… authorized to issue Purchase Order(s) for Solicitation 2026-0159 New Alternators and Parts to Romaine Electric Corporation the sole authorized distributor for an initial term of (3) years for an …",
+                  t: "… for Solicitation 2026-0159 New Alternators and Parts to Romaine Electric Corporation the sole authorized … be required to provide an updated sole source letter …",
                   u: "https://elpasotexas.legistar.com/MeetingDetail.aspx?LEGID=2346&GID=776&G=2431E662-8524-4328-8249-389E26A066A2",
                 },
                 {
@@ -1843,7 +1843,7 @@
               : s.replace(" to ", " to ") + " people";
         const point = (kind, t) =>
           `<button class="btn sec" type="button" data-rep="${kind}">${t}</button>`;
-        const heldBack = `<div class="card"><div class="sec-h"><h3>Meetings and their minutes</h3><span class="tag t-none">Not shown yet</span></div><p>We tried to say which meetings have no minutes. When we checked our own answers, about half were wrong: the minutes were there, most often inside the packet of a later meeting. We won't show this until we read those too.</p><p>If you know where this government keeps its minutes, tell us.</p><div class="acts">${point("minutes", "Point us to the minutes")}</div></div>`;
+        const heldBack = `<div class="card"><div class="sec-h"><h3>Meetings and their minutes</h3><span class="tag t-none">Not shown yet</span></div><p>We tried to say which meetings have no minutes. When we checked our own answers, too many were wrong: the minutes were there, most often inside the packet of a later meeting. We won't show this until we read those too.</p><p>If you know where this government keeps its minutes, tell us.</p><div class="acts">${point("minutes", "Point us to the minutes")}</div></div>`;
         function soleCard(p) {
           const n = p.sole.length,
             s = p.peerS,
@@ -1852,11 +1852,11 @@
           const seen = `<p class="sm">Last looked: ${day(p.looked)}, on <a href="${esc(p.portalUrl)}">the meeting portal</a>.</p>`,
             how = `<h4>How common this is</h4><p>We found at least one such title in <b>${s.with_one} of ${s.places}</b> governments with ${sizeWords(s.size)} on ${PN[s.portal]}. Others may buy this way and word it differently.</p>`;
           if (!n)
-            return `<div class="card"><h3>No agenda titles say “sole source”</h3><p>None of the ${nf(p.items)} agenda titles we read from the past year use the words. That does not mean there were no such purchases: they may be worded differently, or not come to a public meeting.</p>${seen}${how}</div>`;
-          return `<div class="card"><h3>${n} agenda items say “sole source”</h3><p>These titles, in the government's own words, say a purchase or contract has one supplier. We read ${nf(p.items)} agenda items from the past year. Others may use different words, so this is not a full count.</p>
+            return `<div class="card"><h3>No agenda titles say “sole source”</h3><p>None of the ${nf(p.items)} agenda titles we read since January 2026 use the words. That does not mean there were no such purchases: they may be worded differently, or not come to a public meeting.</p>${seen}${how}</div>`;
+          return `<div class="card"><h3>${n} agenda items say “sole source”</h3><p>These titles, in the government's own words, say a purchase or contract has one supplier. We read ${nf(p.items)} agenda items since January 2026. Others may use different words, so this is not a full count.</p>
  <ul class="rows">${p.sole.slice(0, 3).map(row).join("")}</ul>${n > 3 ? `<details><summary>Show ${n - 3} more</summary><ul class="rows" style="padding:0">${p.sole.slice(3).map(row).join("")}</ul></details>` : ""}
- <details><summary>What “sole source” means</summary><p>The government bought from one supplier without asking others to bid. The law allows it in set cases: only one company makes the part, holds the patent or can service the equipment. A place that writes the reason in its titles will show more items than one that does not.</p></details>
- <div class="ask"><p><b>You could ask</b><br>Why was this supplier the only one, and who checked the price?</p></div>
+ <details><summary>What “sole source” means</summary><p>A purchase from one supplier without asking others to bid. Purchasing rules often allow it, for example when only one company makes the part, holds the patent or can service the equipment. An agenda title shows what was proposed, not what was bought. A place that writes the reason in its titles will show more items than one that does not.</p></details>
+ <div class="ask"><p><b>You could ask</b><br><span id="q">Why was this supplier the only one, and how was the price reviewed?</span></p><div class="acts"><button class="btn sec" type="button" data-copy>Copy the question</button></div><p class="sm" id="copied" role="status"></p></div>
  ${seen}${how}
  <button class="lk" type="button" data-rep="sole">Report a wrong item</button></div>`;
         }
@@ -1875,7 +1875,7 @@
             cap = (s) => s[0].toUpperCase() + s.slice(1);
           return `<div class="nat"><h1 class="page">What we looked for</h1><p class="lead">What we checked in the public meeting records of local governments, how common it is, and how to correct us.</p>
  <div class="find"><select id="pick" aria-label="Choose a place"><option value="">Go to a place…</option>${D.places.map((p, i) => `<option value="${i}">${esc(p.name)}</option>`).join("")}</select></div><p class="sm">On the site this is the usual place search. We list no places here and make no rankings.</p>
- <section class="gsec"><h2>Agenda items that say “sole source”</h2><p>Governments with at least one such title in the past year, among those with 50 or more agenda items we have read. A higher share can mean clearer titles, not more of these purchases.</p>
+ <section class="gsec"><h2>Agenda items that say “sole source”</h2><p>Governments with at least one such title since January 2026, among those with 50 or more agenda items we have read. A higher share can mean clearer titles, not more of these purchases.</p>
  ${["legistar", "civicclerk"]
    .map(
      (o) =>

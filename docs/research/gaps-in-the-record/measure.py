@@ -62,7 +62,7 @@ rows = c.execute(f"""select m.government_id, g.name, g.state, g.population, {BAN
  group by all""").fetchall()
 cols = "government_id name state population band platform meeting_date title board meeting_id own has looked".split()
 every = [dict(zip(cols, r)) for r in rows]
-# The checked rule: the board's own rows show minutes for at least 80% of 8 or more meeting days,
+# The checked rule: the main board's own rows (all its names in one portal together) show minutes for at least 80% of 8 or more meeting days,
 # and for a later meeting. A place under that is told "point us to the right page" instead.
 usual = {}
 for d in every:
