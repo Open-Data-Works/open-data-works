@@ -23,6 +23,13 @@ export const KINDS = {
 export default {
   id: "no-competitive-bidding",
   prefix: "nb",
+  // For the TOPICS entry in core/src/topics.ts, once the principal approves the page.
+  page: {
+    slug: "contracts-without-bidding",
+    title: "Contracts described as sole source or bids waived",
+    summary:
+      "This is a list of local government agenda items whose titles describe a purchase as sole source, or waive competitive bidding for it.",
+  },
   title: "Contracts without competitive bidding",
   definition:
     "Agenda items whose title says a contract, purchase or sale is sole source or single source, waives or is exempt from competitive bidding, or is non-competitive. State and local law allow this in many cases, such as when only one company makes a part.",
@@ -31,6 +38,7 @@ export default {
   limits: [
     "Only items whose title says so are listed. Many governments put it in the staff report or not on the agenda at all, so a government with many items here may simply write fuller titles.",
     "An amount is what the quote states. None is given when the quote leaves out one of several. It can be an increase, a yearly figure or a limit, not the price paid.",
+    "Places label these purchases in different ways, so counts cannot be compared between places, and the amounts are not added up.",
   ],
   near: /\b(emergency (purchase|procurement)|only (vendor|source|provider)|proprietary|cooperative (purchas|contract)|piggyback|professional services)\b/i,
   // What is bought, and from whom: a cut quote must still say it.

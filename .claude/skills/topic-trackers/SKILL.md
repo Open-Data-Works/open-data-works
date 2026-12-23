@@ -1,6 +1,6 @@
 ---
 name: topic-trackers
-description: Topic tracker refresher. ALWAYS invoke this skill when refreshing, correcting or hand checking a topic tracker's data (docs/research/trackers — data centers, tax incentives, opioid settlements, surveillance technology) or adding a topic to it. Do not edit rows.json or meta.json, search D1 for items or type a check's numbers by hand — use this skill first so every row traces to a stored record, only new items are read, and a topic is publishable only on the exact file that was checked.
+description: Topic tracker refresher. ALWAYS invoke this skill when refreshing, correcting or hand checking a topic tracker's data (docs/research/trackers — data centers, tax incentives, opioid settlements, surveillance technology, and the topics with a rules module: government AI, housing and zoning, no-bid contracts, energy siting, immigration enforcement, settlements) or adding a topic to it. Do not edit rows.json or meta.json, search D1 for items or type a check's numbers by hand — use this skill first so every row traces to a stored record, only new items are read, and a topic is publishable only on the exact file that was checked.
 ---
 
 # Topic trackers
@@ -21,6 +21,21 @@ node scripts/research-privacy.mjs            # read every hit before --review
 ```
 
 Topics do not share state: run them side by side.
+
+## Topics with a rules module
+
+An entry in `topics.json` with `rules` takes its title, kinds, limits and page texts from
+`scripts/lib/topic-candidates/<rules>.mjs`, and that module's `classify(title)` decides every title:
+`candidates` leaves nothing to read. A line `by` `hand` in `judgements.csv` still wins, under any item id.
+
+- Change what is on the topic in the module, and what counts as a step in `steps.mjs` there, with a
+  test on invented names in `core/src/__tests__/topic-rules.test.ts`. One odd title is a hand line.
+- An amount is given only when the quote shows every amount in the title.
+- `"titles": "published_only"` (settlements): the titles name private people and the name screen misses
+  about a third of them, so `rows.json` holds `title_item_id` and `title_sha256`, never the words. The
+  page fills in the published title when its hash matches. The readers use `$D/<topic>/rows.full.json`.
+  Give the other topics' quotes a read for private names before each commit.
+- `"awaiting_data": true`: no rows are committed yet; remove it with the first `rows.json`.
 
 ## Reading candidates
 

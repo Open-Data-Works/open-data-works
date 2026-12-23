@@ -1,0 +1,10 @@
+item_id,title_key,hash,decision,category,by,reason
+10667,3790653030e54c8e,875b7d9bbb1e,keep,discussion,hand,
+44735,0cbe107caffc118d,524b059856ad,keep,discussion,hand,
+74571,663e9193115e9e24,07e65f311ff4,keep,board,hand,
+495683,58b5f943552d1cf2,dd0866536caa,keep,purchase,hand,
+495876,58b5f943552d1cf2,88ded9593647,keep,purchase,hand,
+509669,ea4e30ce2858c626,8c82b703337b,keep,policy,hand,
+717862,a657b53441315f4c,c17c591f5155,drop,,hand,mostly_not_ai
+744135,5b2035c1ea030524,f22422ba9c88,keep,purchase,hand,
+776884,895bf4a0b7b2a385,0fd346ba6595,drop,,hand,quote_joins_two_parts

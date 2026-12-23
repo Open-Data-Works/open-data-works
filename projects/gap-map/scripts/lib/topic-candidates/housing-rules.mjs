@@ -30,6 +30,13 @@ export const KINDS = {
 export default {
   id: "housing-zoning",
   prefix: "hz",
+  // For the TOPICS entry in core/src/topics.ts, once the principal approves the page.
+  page: {
+    slug: "housing-and-zoning-rules",
+    title: "Housing and zoning rules in local meetings",
+    summary:
+      "This is a list of local government agenda items about rules on what homes may be built or rented, such as accessory dwelling units, short-term rentals and parking requirements.",
+  },
   title: "Housing and zoning rules",
   definition:
     "Agenda items whose title names a rule on what homes may be built or rented: accessory dwelling units, duplexes and other small multi-unit homes, parking requirements, affordable housing requirements, short-term rentals, housing elements, and zoning code rewrites. Applications for one property (rezonings, permits, variances) are left out.",

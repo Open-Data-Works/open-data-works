@@ -2486,6 +2486,37 @@
           "outcome_basis": "platform"
         }
       }
+    },
+    {
+      "id": "government-ai",
+      "rules": "government-ai",
+      "awaiting_data": true
+    },
+    {
+      "id": "housing-zoning",
+      "rules": "housing-rules",
+      "awaiting_data": true
+    },
+    {
+      "id": "no-competitive-bidding",
+      "rules": "no-bid",
+      "awaiting_data": true
+    },
+    {
+      "id": "energy-siting",
+      "rules": "energy-siting",
+      "awaiting_data": true
+    },
+    {
+      "id": "immigration-enforcement",
+      "rules": "immigration-enforcement",
+      "awaiting_data": true
+    },
+    {
+      "id": "settlements",
+      "rules": "settlements",
+      "titles": "published_only",
+      "awaiting_data": true
     }
   ]
 }

@@ -27,6 +27,13 @@ export const KINDS = {
 export default {
   id: "immigration-enforcement",
   prefix: "im",
+  // For the TOPICS entry in core/src/topics.ts, once the principal approves the page.
+  page: {
+    slug: "immigration-enforcement",
+    title: "Immigration enforcement in local government records",
+    summary:
+      "This is a list of local government agenda items about immigration enforcement: agreements with federal agencies, local policies, and resolutions.",
+  },
   title: "Immigration enforcement: agreements and policies",
   definition:
     "Agenda items whose title names an agreement with a federal immigration agency (such as a 287(g) agreement), money for immigration enforcement, or a local policy, resolution or report on it. Items about a person, appointments, legal aid and cultural events are left out.",
@@ -35,6 +42,7 @@ export default {
   limits: [
     "A sheriff can sign an agreement without a vote, so an agreement can exist that no agenda shows.",
     "A policy can be adopted by a police chief, a manager or a state law, which this list does not show.",
+    "Titles are shown as the government wrote them; the words are not ours.",
   ],
   near: /immigra|homeland security|undocumented|detention|detainer|welcoming|refugee/i,
   classify(title) {

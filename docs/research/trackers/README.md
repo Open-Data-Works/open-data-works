@@ -47,6 +47,13 @@ screen takes for people. **Publish a page only when `publishable` is true.**
   (seeded; ids of the rows that differed). The build writes it into every topic's `limits`.
 - Quotes are at most 300 characters, exact, with "..." where cut.
 
+Six more topics have an entry with `rules` and wait for their data (`awaiting_data`): government AI,
+housing and zoning, contracts without bidding, energy siting, immigration enforcement, and claims and
+lawsuits. A module in `scripts/lib/topic-candidates/` decides what is on the topic; the skill has the
+details. Settlements goes to the principal as a private preview first, and its rows have no quote but
+`title_item_id` (the item whose published title the page shows) and `title_sha256` (that title's hash
+at the check).
+
 ## Reading it
 
 - `outcome` follows the record's own action word. `other` means the matter was not settled (put off,

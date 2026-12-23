@@ -483,7 +483,14 @@ describe("the confirming round", () => {
 });
 describe("the committed files", () => {
   const { topics } = JSON.parse(readFileSync(join(HOME, "topics.json"), "utf8"));
-  it.each<string>(topics.map((x: any) => String(x.id)))(
+  const waiting = topics.filter((x: any) => x.awaiting_data === true);
+  it("holds no rows of a topic that still waits for its data", () => {
+    for (const x of waiting) {
+      expect(x.rules).toBeTruthy();
+      expect(existsSync(join(HOME, x.id, "rows.json"))).toBe(false);
+    }
+  });
+  it.each<string>(topics.filter((x: any) => !waiting.includes(x)).map((x: any) => String(x.id)))(
     "%s is complete and consistent",
     (id: string) => {
       const x = topics.find((y: any) => y.id === id);

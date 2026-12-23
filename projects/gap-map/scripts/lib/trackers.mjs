@@ -736,6 +736,18 @@ export function dollarAmounts(text) {
 }
 
 /**
+ * The amounts of a quote, or none when the text it was cut from names others: one of several is not
+ * the matter's amount. A figure with two points ("$78.952.80") is a typing error, not an amount.
+ */
+export function wholeAmounts(quote, text) {
+  const read = (s) => dollarAmounts(s.replace(/\$\s?\d[\d,]*\.\d+\.[\d.]*/g, ""));
+  const shown = read(quote);
+  return read(text).length > shown.length || shown.length < dollarAmounts(quote).length
+    ? []
+    : shown;
+}
+
+/**
  * The text without the amounts it takes from or gives to another named fund ("$2M from the Highway
  * Cash Fund") when `own` names the topic's fund and the text has an amount of that fund.
  */
@@ -813,12 +825,28 @@ const ROW_KEYS = [
   "matter_key", "evidence", "status", "hold_reason", "added_on",
 ]; // prettier-ignore
 
+/**
+ * topics.json "titles" of a topic whose titles mostly name private people: rows.json, which is
+ * public, holds the title's item id and hash instead of its words. The page asks the api for the
+ * published title and shows it only when its hash is the one the readers checked.
+ */
+export const TITLES_PUBLISHED_ONLY = "published_only";
+export const titleHash = (title) => sha(oneLine(title));
+const TITLE_KEYS = ["title_item_id", "title_sha256"];
+const rowKeys = (topic) =>
+  topic.titles === TITLES_PUBLISHED_ONLY ? [...ROW_KEYS, ...TITLE_KEYS] : ROW_KEYS;
+
+/** A published_only topic's row without the record's words, as rows.json holds it. */
+export const withoutTitle = (topic, row) =>
+  topic.titles === TITLES_PUBLISHED_ONLY ? { ...row, quote: null } : row;
+
 /** Problems that make a row unfit to write: the format's contract, checked on every build. */
 export function rowProblems(row, topic) {
   const p = [];
   const need = (ok, what) => ok || p.push(what);
-  for (const k of ROW_KEYS) need(k in row, `no ${k}`);
-  for (const k of Object.keys(row)) need(ROW_KEYS.includes(k), `unknown field ${k}`);
+  const keys = rowKeys(topic);
+  for (const k of keys) need(k in row, `no ${k}`);
+  for (const k of Object.keys(row)) need(keys.includes(k), `unknown field ${k}`);
   need(row.topic === topic.id, "topic");
   need(/^\d{4}-\d{2}-\d{2}$/.test(row.date), "date");
   need(row.category in topic.categories, `category ${row.category}`);
@@ -833,7 +861,11 @@ export function rowProblems(row, topic) {
   need((row.status === "held") === (row.hold_reason !== null), "hold_reason");
   if (row.status === "shown") {
     need(row.evidence !== "partial", "a partial row is shown");
-    need(oneLine(row.quote).length >= 8, "quote");
+    if (topic.titles === TITLES_PUBLISHED_ONLY) {
+      need(row.quote === null, "a quote in a topic whose titles stay out of git");
+      need(Number.isInteger(row.title_item_id), "title_item_id");
+      need(/^[0-9a-f]{64}$/.test(row.title_sha256 ?? ""), "title_sha256");
+    } else need(oneLine(row.quote).length >= 8, "quote");
     need(/^https:\/\//.test(row.record_url ?? ""), "record_url");
     need(/^[0-9a-f]{64}$/.test(row.sha256 ?? ""), "sha256");
   } else {
@@ -865,7 +897,7 @@ export function rowsFile(topic, asOf, rows, lastId) {
     seen.add(r.id);
     if (p.length) throw new Error(`${r.id}: ${p.join(", ")}`);
   }
-  const line = (r) => JSON.stringify(Object.fromEntries(ROW_KEYS.map((k) => [k, r[k]])));
+  const line = (r) => JSON.stringify(Object.fromEntries(rowKeys(topic).map((k) => [k, r[k]])));
   const head = { format: ROWS_FORMAT, topic: topic.id, as_of: asOf, last_id: lastId };
   return `${JSON.stringify(head).slice(0, -1)},"rows":[\n${rows.map(line).join(",\n")}\n]}\n`;
 }
@@ -894,6 +926,8 @@ export function metaFile(
   { asOf, rows, rowsText, searched, checks, reviewed = [], minutes },
 ) {
   const check = checkBlock(checks, rowsText);
+  // Those titles show as published, names included: the check does not vouch for the opposite.
+  if (check && topic.titles === TITLES_PUBLISHED_ONLY) check.checks = check.checks.filter((c) => c !== NO_NAMES); // prettier-ignore
   const facets = Object.fromEntries(
     Object.entries(topic.facets ?? {}).map(([k, f]) => [k, f.label]),
   );
@@ -912,6 +946,7 @@ export function metaFile(
         recipient: "Recipient",
         term: "Term",
         jobs: "Jobs",
+        ...topic.detail_labels,
         ...facets,
       },
       evidence_levels: EVIDENCE_LEVELS,
@@ -949,11 +984,41 @@ export function judgementProblems(j, topic) {
 }
 
 /**
+ * What a topic's rules module (topics.json "rules", scripts/lib/topic-candidates) says of an item:
+ * {kind, focus, detail}, or null when it is not on the topic.
+ */
+export const ruleCall = (topic, item) =>
+  topic.skip_body?.test(item.meeting?.body ?? "") ? null : topic.classify(oneLine(item.title));
+
+/** planJudgements for a topic with a rules module: a reader's call by hand wins, else the rules decide. */
+function planByRules(topic, items, judgements) {
+  const hand = new Map();
+  for (const j of judgements.values()) if (j.by === "hand" && j.title_key) hand.set(j.title_key, j);
+  const settled = new Map();
+  const counts = { stands: 0, rule: 0, same_title: 0, to_read: 0 };
+  for (const i of items) {
+    const base = { item_id: Number(i.item_id), title_key: titleKey(i), hash: contentHash(i) };
+    const own = judgements.get(base.item_id);
+    const read = own?.by === "hand" && own.title_key === base.title_key ? own : hand.get(base.title_key); // prettier-ignore
+    if (read) {
+      settled.set(base.item_id, { ...read, ...base, by: read === own ? "hand" : "same_title" });
+      counts[read === own ? "stands" : "same_title"]++;
+      continue;
+    }
+    const call = ruleCall(topic, i);
+    settled.set(base.item_id, call ? { ...base, decision: "keep", category: call.kind, by: "rule", reason: "" } : { ...base, decision: "drop", category: "", by: "rule", reason: "not on the topic" }); // prettier-ignore
+    counts.rule++;
+  }
+  return { settled, toRead: [], counts };
+}
+
+/**
  * What to do with each candidate item, cheapest first: a judgement made on the same content
  * stands; else a drop rule settles it; else an item with the same title at the same government
  * takes that judgement; else a person reads it. Returns {settled: Map, toRead: groups}.
  */
 export function planJudgements(topic, items, judgements) {
+  if (topic.classify) return planByRules(topic, items, judgements);
   const rules = (topic.drop_rules ?? []).map((r) => ({
     ...r,
     re: new RegExp(r.pattern, r.case ? "" : "i"),
@@ -1267,13 +1332,14 @@ export function checkBlock(checks, rowsText) {
 export const isPublishable = (check) =>
   check !== null && check.passed && check.private_names_found === 0;
 
+const NO_NAMES = "no private person is named";
 export const CHECKS = [
   "the topic and the kind of item",
   "the government",
   "the outcome and the amounts",
   "the quote, word for word",
   "the link to the record",
-  "no private person is named",
+  NO_NAMES,
 ];
 export const CHECK_METHOD =
   "We drew the rows at random and read each one against the official record we stored.";
@@ -1303,7 +1369,7 @@ export const QUOTE_MAX = 300;
  * the first word the search looked for, cut at words and marked "...". When the text names exactly
  * one dollar amount and the window misses it, the amount's words follow as a second part.
  */
-export function focusQuote(s, patterns = [], max = QUOTE_MAX) {
+export function focusQuote(s, patterns = [], max = QUOTE_MAX, { wholeNot = false } = {}) {
   const t = oneLine(s);
   if (t.length <= max) return t;
   const hits = patterns.map((re) => t.search(re)).filter((n) => n >= 0);
@@ -1316,6 +1382,11 @@ export function focusQuote(s, patterns = [], max = QUOTE_MAX) {
     let b = Math.min(to, t.length);
     if (a > 0) a = t.indexOf(" ", a) + 1;
     if (b < t.length) b = t.lastIndexOf(" ", b);
+    if (wholeNot) {
+      // "not to exceed" is never parted from its "not", at either end.
+      a -= /(\b(not|no|without) )+$/i.exec(t.slice(0, a))?.[0].length ?? 0;
+      if (b < t.length) b -= /( (not|no|without))+$/i.exec(t.slice(a, b))?.[0].length ?? 0;
+    }
     for (const m of t.matchAll(/\[name withheld\]/g)) {
       const end = m.index + m[0].length;
       if (m.index < a && a < end) a = end;
@@ -1441,8 +1512,12 @@ export function buildRows(topic, options) {
     const s = stored(m);
     const shown = unmask(oneLine(m.title), s?.text ?? "", notNames);
     for (const h of shown.hidden) hidden.push({ item_id: Number(m.item_id), hidden: h });
-    const said = maskPeople(withholdNames(shown.text, withheld));
-    const quote = focusQuote(said, patterns);
+    // An email address is cut from the quote like any other words, marked "...".
+    const said = maskPeople(withholdNames(shown.text, withheld)).replace(/\S+@\S+\.\w+/g, CUT);
+    const call = topic.classify ? ruleCall(topic, m) : null;
+    const quote = topic.classify
+      ? focusQuote(said, [call?.focus].filter(Boolean), QUOTE_MAX, { wholeNot: true })
+      : focusQuote(said, patterns);
     const mixed = mixedVotes(m, group);
     const own = cleanAction(mixed ?? m.action, withheld) || RESULT_IN_TITLE.exec(said)?.[1] || "";
     const consent = !own && !m.outcome ? consentOf(s?.consent, m.title) : undefined; // prettier-ignore
@@ -1458,7 +1533,16 @@ export function buildRows(topic, options) {
     const under = (s?.sections ?? []).find((x) => x.name === wordsOf(m.title))?.section;
     const step =
       marked === "passed" && !mixed
-        ? (stepOfItem({ title: said, body: m.meeting.body, section: under }) ?? onlyAStep(s?.motions, m.title, m.action)) // prettier-ignore
+        ? (stepOfItem({ title: said, body: m.meeting.body, section: under }) ??
+          onlyAStep(s?.motions, m.title, m.action) ??
+          topic.step_of?.({
+            title: m.title,
+            body: m.meeting.body,
+            action,
+            status: m.matter_status,
+            government: m.government,
+          }) ?? // prettier-ignore
+          null)
         : null;
     const bare = marked === null && /^(approv(e|al)|adopt(ion)?)$/i.test(action);
     // "Denied" with a failed vote: the motion to deny failed, unless the record says that the motion
@@ -1494,10 +1578,13 @@ export function buildRows(topic, options) {
     // A kind that says the matter was decided needs a recorded result; else the open kind is shown.
     const category = outcome === "passed" ? judged : (topic.undecided?.[judged] ?? judged);
     const label = topic.categories[category];
-    const facts = facetsOf(topic.facets, topic.facets_ignore ? said.replace(new RegExp(topic.facets_ignore, "gi"), " ") : said); // prettier-ignore
-    const amounts = dollarAmounts(ownFundText(quote, topic.own_fund));
+    const facts = { ...call?.detail, ...facetsOf(topic.facets, topic.facets_ignore ? said.replace(new RegExp(topic.facets_ignore, "gi"), " ") : said) }; // prettier-ignore
+    const amounts = topic.classify ? wholeAmounts(quote, said) : dollarAmounts(ownFundText(quote, topic.own_fund)); // prettier-ignore
     const found = s !== null && quoteInText(quote, s.text);
     const row = {
+      ...(topic.titles === TITLES_PUBLISHED_ONLY
+        ? { title_item_id: Number(m.item_id), title_sha256: titleHash(m.title) }
+        : {}),
       id: olds[0]?.id ?? null,
       topic: topic.id,
       gov_id: m.government_id,

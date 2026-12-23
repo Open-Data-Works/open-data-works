@@ -65,7 +65,14 @@ export const KINDS = {
 
 export default {
   id: "settlements",
-  prefix: "st",
+  prefix: "se",
+  // For the TOPICS entry in core/src/topics.ts, once the principal approves the page.
+  page: {
+    slug: "claims-and-lawsuits",
+    title: "What local governments paid to settle claims and lawsuits",
+    summary:
+      "This is a list of local government agenda items to settle claims and lawsuits, with the title as the government published it.",
+  },
   title: "What local governments paid to settle claims and lawsuits",
   definition:
     "Agenda items to settle a claim or a lawsuit against a local government. Workers' compensation, cases about a child or a person's health, tax appeals, land purchases, payments to suppliers, opioid and other national settlements, and money the government received are left out.",
@@ -75,6 +82,7 @@ export default {
     "Many titles do not say what a case was about, so police and jail cases are undercounted here.",
     'Many titles give no amount. An amount can be a limit ("not to exceed") rather than the sum paid, and insurance may have paid part of it.',
     "Settling a case is not admitting fault. A title holds the claim's name, not what a court found.",
+    "Places write these titles in different ways, so counts cannot be compared between places, and the amounts are not added up.",
   ],
   near: /\b(judg(e)?ment|compromise|release of (all )?claims|payment of claim|consent decree)\b/i,
   classify(title) {

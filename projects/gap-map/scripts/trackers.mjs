@@ -38,7 +38,8 @@ import {
   publicText,
   wilson,
 } from "../core/dist/index.js";
-import { accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, oneLine, withoutTitle, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { COMMON_LIMITS, stepBeyond } from "./lib/topic-candidates/steps.mjs";
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
@@ -57,11 +58,25 @@ mkdirSync(dir, { recursive: true });
 if (!relative(REPO, realpathSync(dir)).startsWith(".."))
   fail("--dir must be outside the repository: it holds item titles");
 
-function topicOf() {
-  const { topics } = readJson(join(HOME, "topics.json"));
-  const topic = topics.find((t) => t.id === option(args, "topic", undefined));
-  return topic ?? fail(`--topic must be one of ${topics.map((t) => t.id).join(", ")}`);
+const { topics: TOPICS } = readJson(join(HOME, "topics.json"));
+const chosen =
+  command === "fetch"
+    ? null
+    : (TOPICS.find((t) => t.id === option(args, "topic", undefined)) ??
+      fail(`--topic must be one of ${TOPICS.map((t) => t.id).join(", ")}`));
+// A topic with "rules" takes its title, kinds, limits and classify() from that module.
+const RULES = chosen?.rules
+  ? (await import(new URL(`./lib/topic-candidates/${chosen.rules}.mjs`, import.meta.url).href))
+      .default
+  : {};
+// An item that only gives a resident's comment is on no topic.
+if (RULES.classify) {
+  const classify = RULES.classify.bind(RULES);
+  RULES.classify = (title) => (isResidentComment(title) ? null : classify(title));
+  RULES.step_of = stepBeyond;
+  RULES.limits = [...RULES.limits, ...COMMON_LIMITS];
 }
+const topicOf = () => ({ ...RULES, ...chosen });
 function readJudgements(topic) {
   const f = join(HOME, topic.id, "judgements.csv");
   if (!existsSync(f)) return new Map();
@@ -80,6 +95,9 @@ function writeJudgements(topic, judgements) {
   writeFileSync(join(HOME, topic.id, "judgements.csv"), judgementsFile(judgements));
 }
 const candidatesOf = async (topic) => {
+  // An item judged before stays a candidate, so a changed rule drops its row and does not hold it.
+  const judged = topic.classify ? readJudgements(topic) : null;
+  if (judged) return readExport(dir, (i) => judged.has(Number(i.item_id)) || topic.classify(oneLine(i.title)) !== null); // prettier-ignore
   const search = compileSearch(topic.search);
   return readExport(dir, (i) => matchSearch(search, i) !== null);
 };
@@ -211,7 +229,7 @@ async function build() {
   old.rows = old.rows.filter((r) => !removed.has(r.id));
   // Also the calls on items no longer in the files: they keep an earlier row held, not lost.
   const all = new Map([...judgements, ...plan.settled]);
-  const patterns = compileSearch(topic.search).flatMap((g) => [...g.any, ...g.all]);
+  const patterns = compileSearch(topic.search ?? []).flatMap((g) => [...g.any, ...g.all]);
   const asOf = searched.build_date;
   const {
     not_names: notNames = [],
@@ -240,9 +258,12 @@ async function build() {
     });
   if (problems.length)
     fail(`fix first (a drop rule, removed_rows or withheld_names):\n${problems.join("\n")}`);
-  const rowsText = rowsFile(topic, asOf, rows, lastId);
+  // With their quotes, for the readers of the check; never in git.
+  writeFileSync(join(dir, topic.id, "rows.full.json"), JSON.stringify({ rows }, null, 1));
+  const committed = rows.map((r) => withoutTitle(topic, r));
+  const rowsText = rowsFile(topic, asOf, committed, lastId);
   writeFileSync(join(HOME, topic.id, "rows.json"), rowsText);
-  writeFileSync(join(HOME, topic.id, "meta.json"), metaFile(topic, { asOf, rows, rowsText, searched, checks, reviewed: notNames, minutes })); // prettier-ignore
+  writeFileSync(join(HOME, topic.id, "meta.json"), metaFile(topic, { asOf, rows: committed, rowsText, searched, checks, reviewed: notNames, minutes: topic.classify ? undefined : minutes })); // prettier-ignore
   writeFileSync(join(dir, topic.id, "hidden.json"), JSON.stringify(hidden, null, 1));
   if (checks?.accuracy && checkBlock(checks, rowsText) === null)
     say(`${topic.id}: the rows differ from the checked ones: not publishable until a new check`);
@@ -392,9 +413,10 @@ function confirm(topic, second, ids) {
 async function probe() {
   const topic = topicOf();
   const seed = seedOf();
-  const search = compileSearch(topic.search);
-  const near = new RegExp(topic.probe, "i");
-  const { items } = await readExport(dir, (i) => near.test(i.title) && matchSearch(search, i) === null); // prettier-ignore
+  const search = compileSearch(topic.search ?? []);
+  const near = topic.near ?? new RegExp(topic.probe, "i");
+  const picked = (i) => (topic.classify ? topic.classify(oneLine(i.title)) : matchSearch(search, i)) !== null; // prettier-ignore
+  const { items } = await readExport(dir, (i) => near.test(i.title) && !picked(i));
   const n = Number(option(args, "n", "100"));
   const drawn = drawSeeded(items, { kind: "lcg1", seed, n, idOf: (i) => Number(i.item_id) });
   mkdirSync(join(dir, topic.id), { recursive: true });

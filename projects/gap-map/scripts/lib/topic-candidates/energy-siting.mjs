@@ -41,6 +41,13 @@ export const KINDS = {
 export default {
   id: "energy-siting",
   prefix: "es",
+  // For the TOPICS entry in core/src/topics.ts, once the principal approves the page.
+  page: {
+    slug: "energy-siting",
+    title: "Where solar, wind, batteries and power lines go",
+    summary:
+      "This is a list of local government agenda items about where solar, wind, battery storage and transmission projects may go: moratoriums, zoning rules and named projects.",
+  },
   title: "Where energy projects go",
   definition:
     "Agenda items whose title names solar, wind, battery storage or electric transmission lines as something to be sited: moratoria, zoning rules, and named projects. A government's own panels, power purchases and equipment contracts are left out.",

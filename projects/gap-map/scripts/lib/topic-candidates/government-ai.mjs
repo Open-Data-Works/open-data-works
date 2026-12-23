@@ -21,6 +21,13 @@ export const KINDS = {
 export default {
   id: "government-ai",
   prefix: "ai",
+  // For the TOPICS entry in core/src/topics.ts, once the principal approves the page.
+  page: {
+    slug: "government-ai",
+    title: "How local governments use AI",
+    summary:
+      "This is a list of local government agenda items about the government's own use of artificial intelligence: policies, purchases and staff reports.",
+  },
   title: "Local governments' use of AI",
   definition:
     "Agenda items whose title names artificial intelligence as something the government itself uses, buys, limits or studies: AI policies, contracts for AI tools, facial recognition, and staff presentations. Data centers, school and youth programs and items where AI is only part of a company's name are left out.",
@@ -29,6 +36,7 @@ export default {
   limits: [
     "Only items that say AI or artificial intelligence in the title are listed. Many software contracts include AI features that the title does not mention.",
     "The words on an agenda do not show how a tool is used.",
+    "An item about facial recognition can also be on the page about police surveillance technology.",
   ],
   near: /\b(software|automation|automated|analytics|smart (city|camera)|license plate|algorithm|digital (platform|assistant)|transcription)\b/i,
   // Youth programs are out, and so is what a youth council talks about.
