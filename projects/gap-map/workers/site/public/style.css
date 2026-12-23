@@ -1227,3 +1227,140 @@ ul.bystatus li span {
   min-height: 44px;
   margin-right: 16px;
 }
+
+/* "The numbers" on a government's page (numbers.js): one card per dataset */
+.numbers {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  margin-top: 12px;
+  scroll-margin-top: 8px;
+}
+.numbers > h2 {
+  font-size: 22px;
+  margin: 0 0 2px;
+}
+.ngrid {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+.nrow {
+  border-top: 1px solid var(--line);
+  padding: 14px 0 8px;
+  scroll-margin-top: 8px;
+}
+.ntop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.ntop h3 {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--mute);
+  margin: 0;
+}
+.nbig {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 21px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  margin: 4px 0;
+  text-wrap: balance;
+}
+.nmeta {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mute);
+}
+.nmeta a,
+.nmore a {
+  color: var(--blue);
+}
+.nmeta b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.nact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.nmore {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 8px 12px 4px;
+  margin: 0 0 8px;
+}
+.nmore .kv {
+  border-bottom: 1px solid var(--line);
+}
+.nmore .kv span:last-child {
+  text-align: right;
+}
+.nmore h4 {
+  font-family: var(--head);
+  font-size: 15px;
+  margin: 14px 0 4px;
+}
+.nmore ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 15px;
+}
+.nmore li {
+  margin: 4px 0;
+}
+.copied {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.copied:not(:empty) {
+  background: var(--ok-bg);
+  border-radius: var(--r);
+  padding: 8px 10px;
+  margin: 0 0 8px;
+}
+.gaps {
+  background: var(--none-bg);
+  border-radius: var(--r);
+  padding: 2px 12px 12px;
+  margin-top: 8px;
+}
+.gaps h3,
+.caut h3 {
+  font-family: var(--head);
+  font-size: 15px;
+  margin: 14px 0 4px;
+}
+.gaps dl {
+  margin: 0;
+  font-size: 15px;
+}
+.gaps dt {
+  font-weight: 600;
+  margin-top: 8px;
+  scroll-margin-top: 8px;
+}
+.gaps dd {
+  margin: 0;
+}
+.caut {
+  margin-top: 12px;
+  font-size: 14px;
+}
+.caut summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
