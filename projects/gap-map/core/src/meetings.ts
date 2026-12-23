@@ -23,14 +23,16 @@ import { isHomePage, tenantOfOther, tenantSpells } from "./meeting-ownership.js"
 import type { MeetingHoldReason } from "./meeting-ownership.js";
 import {
   LOOKUP_CONTROLS,
-  LOOKUP_PLATFORMS,
   LOOKUP_SOURCE,
   MAX_LOOKUPS,
   MEETINGS_LOOKUP_FLOW,
+  isLookupPlatform,
   judgeLookup,
+  meetingLookupBase,
   parseLookupAnswers,
 } from "./meetings-lookup.js";
 import type { LookupAnswer } from "./meetings-lookup.js";
+import { clearMeetingScreens, rescreenMeetings } from "./name-screen-run.js";
 import type { GovName } from "./other-government.js";
 
 /** Platforms with a reader. Each maps to its `VENDOR_FINGERPRINTS.meetings` label. */
@@ -135,6 +137,11 @@ const LEGISTAR_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.legistar1?\.com$/;
 const CIVICCLERK_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.(?:portal|api)\.civicclerk\.com$/;
 const ESCRIBE_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.escribemeetings\.com$/;
 const NOT_A_TENANT = new Set(["www", "webapi", "api", "portal"]);
+/**
+ * eScribe's Board Manager (`bm-public-missoula`): a list of boards, members and vacancies, with no
+ * meetings. The same government's calendar, when it has one, is on `pub-<name>`.
+ */
+const ESCRIBE_BOARD_MANAGER_RE = /^bm-public(?:-|$)/;
 /** eScribe's calendar endpoint (a JSON page method, POSTed: meetingFetchRequest). */
 const ESCRIBE_CALENDAR_PATH = "/MeetingsCalendarView.aspx/GetCalendarMeetings";
 /** Years after `since` an eScribe listing asks for (its calendar needs an end date). */
@@ -146,7 +153,8 @@ export const ESCRIBE_WINDOW_YEARS = 2;
  * `carpinteriaca.portal.civicclerk.com` → civicclerk / `carpinteriaca`;
  * `https://www.ankenyiowa.gov/AgendaCenter` → agendacenter / `https://www.ankenyiowa.gov`;
  * `pub-hollister.escribemeetings.com/?Year=2026` → escribe / `pub-hollister`.
- * Legacy CivicClerk (`<tenant>.civicclerk.com/web/...`) has another API and is not read.
+ * Legacy CivicClerk (`<tenant>.civicclerk.com/web/...`) has another API and is not read; eScribe's
+ * Board Manager (`bm-public-...`) lists no meetings.
  */
 export function meetingTenant(url: string): { platform: MeetingPlatform; tenant: string } | null {
   const direct = platformTenant(url);
@@ -221,7 +229,9 @@ function platformTenant(url: string): { platform: MeetingPlatform; tenant: strin
   }
   const escribe = ESCRIBE_HOST_RE.exec(host);
   if (escribe) {
-    return NOT_A_TENANT.has(escribe[1]!) ? null : { platform: "escribe", tenant: escribe[1]! };
+    return NOT_A_TENANT.has(escribe[1]!) || ESCRIBE_BOARD_MANAGER_RE.test(escribe[1]!)
+      ? null
+      : { platform: "escribe", tenant: escribe[1]! };
   }
   if (/^\/agendacenter(?:\/|$)/i.test(u.pathname)) {
     return { platform: "agendacenter", tenant: `https://${host}` };
@@ -2010,18 +2020,28 @@ export async function recordMeetingSnapshot(
   const meetings = dates.meetings;
   const ids = meetings.map((m) => m.vendorEventId);
   const existing = new Set<string>();
+  /** Stored meetings whose body or title this read changes: their items' titles are screened again. */
+  const renamed: number[] = [];
+  const byEvent = new Map(meetings.map((m) => [m.vendorEventId, m]));
   for (let i = 0; i < ids.length; i += 90) {
     const chunk = ids.slice(i, i + 90);
     const { results } = await db
       .prepare(
-        `SELECT vendor_event_id FROM meetings
+        `SELECT id, vendor_event_id, body, title FROM meetings
          WHERE meeting_source_id = ? AND vendor_event_id IN (${chunk.map(() => "?").join(",")})`,
       )
       .bind(src.id, ...chunk)
-      .all<{ vendor_event_id: string }>();
-    for (const r of results) existing.add(r.vendor_event_id);
+      .all<{ id: number; vendor_event_id: string; body: string | null; title: string | null }>();
+    for (const r of results) {
+      existing.add(r.vendor_event_id);
+      const now = byEvent.get(r.vendor_event_id);
+      if (now && (now.body !== r.body || now.title !== r.title)) renamed.push(r.id);
+    }
   }
 
+  // The case rule reads the meeting's body and title. Cleared before the write, screened after it:
+  // if this load dies in between, the items stay under review for the next name-screen pass.
+  await clearMeetingScreens(db, renamed);
   const upserts = meetings.map((m) =>
     db
       .prepare(
@@ -2079,6 +2099,9 @@ export async function recordMeetingSnapshot(
     });
   }
 
+  await rescreenMeetings(db, renamed.slice(0, MAX_RESCREEN_PER_LOAD));
+  // The rest wait; cleared again, as a screen pass running meanwhile may have read the old names.
+  await clearMeetingScreens(db, renamed.slice(MAX_RESCREEN_PER_LOAD));
   const documents = await writeMeetingDepth(db, src.id, meetings, snap.snapshotId, at);
   const placeholdersRemoved = await removeStoredPlaceholders(db, src.id, dates.placeholderIds);
 
@@ -2476,7 +2499,8 @@ async function sweepMeetings(
   const unlisted = `(m.vendor_event_id NOT IN (SELECT value FROM json_each(?5))
       AND COALESCE(d.last_seen_at, ss.fetched_at) < ?4)`;
   // Left unmarked by an earlier lookup and still not listed: outside the rule and the marking below.
-  const canLookUp = LOOKUP_PLATFORMS.includes(src.platform);
+  const asks = isLookupPlatform(src.platform) ? src.platform : null;
+  const canLookUp = asks !== null;
   if (input.lookup && !canLookUp) {
     throw new MeetingInputError(`${src.platform} meetings are not looked up`);
   }
@@ -2549,8 +2573,9 @@ async function sweepMeetings(
   }
 
   let proven: { gone: string[]; open: string[]; refused: number } | null = null;
-  if (input.lookup && input.dryRun !== true) {
+  if (input.lookup && asks && input.dryRun !== true) {
     const judged = judgeLookup(input.lookup, {
+      platform: asks,
       tenant: src.tenant,
       listedIds,
       after: through - WITHDRAWAL_CLOCK_MARGIN_MS,
@@ -2599,7 +2624,7 @@ async function sweepMeetings(
   const statements: { old: boolean; run: D1PreparedStatement }[] = [];
   if (!holdAll) statements.push({ old: false, run: mark(true, inRule, input.snapshotId) });
   if (!holdOld) statements.push({ old: true, run: mark(false, inRule, input.snapshotId) });
-  if (proven && ask.length > 0) {
+  if (proven && asks && ask.length > 0) {
     // Stored, and what stays unmarked written down, before anything is marked on its word.
     if (!bucket || !input.lookup) throw new Error("a lookup needs a bucket for its answers");
     const file = JSON.stringify({
@@ -2613,7 +2638,7 @@ async function sweepMeetings(
       bucket,
       {
         source: LOOKUP_SOURCE,
-        sourceUrl: `https://${src.tenant}.api.civicclerk.com/v1/Events`,
+        sourceUrl: meetingLookupBase(asks, src.tenant),
         filename: `${safeName(src.tenant)}-${at.slice(11, 19).replace(/:/g, "")}.json`,
         contentType: "application/json",
       },
@@ -3043,6 +3068,8 @@ export function parseMeetingPost(
 export const MAX_MEETING_RESHAPE_PAGE = 200;
 /** Changed meetings a reshape page returns for reading by hand (all of them are counted). */
 export const MAX_MEETING_RESHAPE_SAMPLES = 40;
+/** Renamed meetings whose items one listing load screens itself; more wait for the next pass. */
+const MAX_RESCREEN_PER_LOAD = 100;
 /** flow_runs.flow of an applied reshape page (apart from the loader's meetings_load). */
 export const MEETINGS_RESHAPE_FLOW = "meetings_reshape";
 
@@ -3167,6 +3194,7 @@ export async function reshapeMeetings(
   };
   const at = now.toISOString();
   const writes: D1PreparedStatement[] = [];
+  const renamed: number[] = [];
   for (const r of rows) {
     const parsed = r.r2_key ? (await listing(r.r2_key, r.tenant))?.get(r.vendor_event_id) : null;
     if (!parsed) {
@@ -3203,6 +3231,7 @@ export async function reshapeMeetings(
     out.changed++;
     if (bodyDiffers) out.bodyChanged++;
     if (titleDiffers) out.titleChanged++;
+    renamed.push(r.id);
     if (out.samples.length < MAX_MEETING_RESHAPE_SAMPLES) {
       out.samples.push({
         meetingId: r.id,
@@ -3220,7 +3249,10 @@ export async function reshapeMeetings(
     );
   }
   if (opts.dryRun || writes.length === 0) return out;
+  // Their items show as under review until the name screen has run (agenda-name-screen.mjs --apply).
+  await clearMeetingScreens(db, renamed);
   out.written = await runBatched(db, writes);
+  await clearMeetingScreens(db, renamed); // a screen pass meanwhile may have read the old names
   await recordFlowRun(db, {
     flow: MEETINGS_RESHAPE_FLOW,
     subjectId: `meetings:${opts.platform}`,

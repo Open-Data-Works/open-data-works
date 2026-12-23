@@ -139,10 +139,16 @@ A qualifying fact is a candidate, not a video; the hand check below still decide
   (`FACT_QUERIES`) with their guards, never caller SQL. Each fact carries its SQL, parameters
   and `source_snapshots` rows; `rejected` lists what the guards dropped (`FACT_REJECT_REASONS`);
   `errors` lists kinds whose queries failed. It never answers 500 for one kind's failure.
+- **Pace:** the public site shares this database. `findFacts` runs one statement at a time, rests
+  three times as long as each took (`FACT_REST_FACTOR`), and reads `agenda_items` in steps of
+  `AGENDA_SCAN_IDS` ids (`scanAgenda`). Once D1 says it is overloaded or out of time nothing more is asked: the
+  facts found so far are returned and the other kinds say `not run`. Wait some minutes, then ask for
+  those with `--kinds`. A run of all kinds takes well over half a minute; a second one
+  meanwhile is refused with a 409 (`run_marker`, subject `facts`; loads are not affected). (On 2026-12-23 one run took the site down for some seconds.)
 - A failed kind is logged at warn (`error_kind: "fact_kind_failed"`) and listed in the
   manifest's `errors`; the run goes on with the other kinds.
-- The agenda kind reads `agenda_items` in one pass (a LIKE prefilter over every search term,
-  then the keywords on the few thousand hits): about 1 s. Per-keyword scans overloaded D1.
+- The agenda kind reads each of `agenda_items` once (a LIKE prefilter over every search term, then
+  the keywords on the few thousand hits). Per-keyword scans overloaded D1.
 
 ## What hand checks have caught (keep the guards that came from them)
 
@@ -167,4 +173,5 @@ Adding a fact kind: add it to `FACT_KINDS`, `FACT_QUERIES` and `KIND_PROFILES` (
 table and base surprise for the novelty rule), set `place_ids` and `population` on its facts, put
 the hook (the place) in the first sentence, use `latest()` for the snapshot, seed it in
 `core/src/__tests__/fact-finder.test.ts`, and hand-check its first live facts. Odd agenda terms
-live in `ODD_AGENDA_TERMS` (one shared LIKE pass, about 3 s live: keep the list short).
+live in `ODD_AGENDA_TERMS` (one shared LIKE pass, about 3 s of database time: keep the list short).
+A query that reads all of a large table goes through `scanAgenda` or steps of its own.

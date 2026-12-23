@@ -2,6 +2,7 @@
 // the first deposit creates the record, an unchanged month is skipped, a changed month adds a
 // version to the same concept record, and a failed upload surfaces.
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, existsSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -17,6 +18,7 @@ import {
   nightlyZipName,
   type NightlyFileInfo,
 } from "../nightly-fingerprint.js";
+import { zenodoBuildHash } from "../zenodo.js";
 
 let SCRIPT = "";
 let cleanup = () => {};
@@ -89,7 +91,9 @@ afterAll(() => {
 });
 
 const hex = (c: string) => c.repeat(64);
-function publish(store: string, date: string, content: string) {
+const checksFile = (store: string) => join(store, "privacy-checks.json");
+/** Publishes a build and, unless told not to, records a passing privacy check of it. */
+async function publish(store: string, date: string, content: string, check: object | null = {}) {
   const files: NightlyFileInfo[] = NIGHTLY_PACKS.flatMap((p) =>
     NIGHTLY_FORMATS.map((format) => ({
       name: nightlyZipName(p.id, format),
@@ -98,7 +102,9 @@ function publish(store: string, date: string, content: string) {
       rows: 3,
       tables: [],
       bytes: 5,
-      sha256: hex("e"),
+      sha256: createHash("sha256")
+        .update(`data-${content}-${nightlyZipName(p.id, format)}`)
+        .digest("hex"),
       content_sha256: hex(content),
     })),
   );
@@ -114,13 +120,35 @@ function publish(store: string, date: string, content: string) {
       n === "manifest.json" ? JSON.stringify(manifest) : `data-${content}-${n}`,
     );
   writeFileSync(join(store, "latest.json"), JSON.stringify({ date }));
+  const checks = check && [
+    {
+      build_date: date,
+      build_hash: await zenodoBuildHash(manifest),
+      passed: true,
+      checked_on: date,
+      sampled: 300,
+      leaks: 0,
+      report: "docs/benchmarks/x.md",
+      ...check,
+    },
+  ];
+  writeFileSync(checksFile(store), JSON.stringify(checks ?? []));
 }
 
 function run(store: string, env: Record<string, string>, extra: string[] = []) {
   return new Promise<{ code: number | null; out: string; err: string }>((done) => {
     const p = spawn(
       process.execPath,
-      [SCRIPT, "--store-dir", store, "--zenodo-api", `${base}/api`, ...extra],
+      [
+        SCRIPT,
+        ...extra, // first: the script takes the first of a repeated option
+        "--store-dir",
+        store,
+        "--zenodo-api",
+        `${base}/api`,
+        "--privacy-checks",
+        checksFile(store),
+      ],
       {
         env: {
           ...process.env,
@@ -143,7 +171,7 @@ function run(store: string, env: Record<string, string>, extra: string[] = []) {
 describe("zenodo-deposit.mjs", () => {
   it("skips cleanly, with a clear line and no call, when ZENODO_TOKEN is absent", async () => {
     const store = mkdtempSync(join(tmpdir(), "odw-zs-"));
-    publish(store, "2026-12-14", "a");
+    await publish(store, "2026-12-14", "a");
     const before = calls.length;
     const r = await run(store, {});
     expect(r.code).toBe(0);
@@ -154,7 +182,7 @@ describe("zenodo-deposit.mjs", () => {
 
   it("creates the record, skips an unchanged month, then adds a version to the same record", async () => {
     const store = mkdtempSync(join(tmpdir(), "odw-zs-"));
-    publish(store, "2026-12-14", "a");
+    await publish(store, "2026-12-14", "a");
     const dry = await run(store, { ZENODO_TOKEN: "tok" }, ["--dry-run"]);
     expect(dry.out).toContain("dry run");
     expect(existsSync(join(store, "zenodo.json"))).toBe(false);
@@ -174,7 +202,7 @@ describe("zenodo-deposit.mjs", () => {
     });
 
     // A month later, the same data: skipped.
-    publish(store, "2027-01-01", "a");
+    await publish(store, "2027-01-01", "a");
     const before = calls.length;
     r = await run(store, { ZENODO_TOKEN: "tok" });
     expect(r.code).toBe(0);
@@ -184,7 +212,7 @@ describe("zenodo-deposit.mjs", () => {
     expect(calls.length).toBe(before);
 
     // Changed data: a new version of the same concept record (10 → draft 11, old file removed).
-    publish(store, "2027-01-02", "b");
+    await publish(store, "2027-01-02", "b");
     r = await run(store, { ZENODO_TOKEN: "tok" });
     expect(r.err).toBe("");
     expect(r.code).toBe(0);
@@ -201,9 +229,55 @@ describe("zenodo-deposit.mjs", () => {
     });
   });
 
+  it("refuses, before any Zenodo call and even with --force, without a passing check", async () => {
+    const store = mkdtempSync(join(tmpdir(), "odw-zs-"));
+    const refused = async (why: RegExp, extra: string[] = []) => {
+      const before = calls.length;
+      const r = await run(store, { ZENODO_TOKEN: "tok" }, extra);
+      expect(r.code).toBe(1);
+      expect(r.err).toMatch(why);
+      expect(calls.length).toBe(before);
+      expect(existsSync(join(store, "zenodo.json"))).toBe(false);
+    };
+    await publish(store, "2027-01-01", "a", null);
+    await refused(/REFUSED: no recorded privacy check covers the 2027-01-01 build/);
+    await refused(/REFUSED/, ["--force"]);
+    await refused(/REFUSED/, ["--dry-run"]);
+    await publish(store, "2027-01-01", "a", { passed: false });
+    await refused(/did not pass/);
+    await publish(store, "2027-01-01", "a", { leaks: 1 });
+    await refused(/did not pass/);
+    await publish(store, "2027-01-01", "a", { sampled: 299 });
+    await refused(/did not pass/);
+    await publish(store, "2027-01-01", "a", { build_date: "2026-12-31" });
+    await refused(/no recorded privacy check/);
+    await publish(store, "2027-01-01", "a", { build_hash: hex("0") });
+    await refused(/no recorded privacy check/);
+    writeFileSync(checksFile(store), "{");
+    await refused(/unreadable/);
+  });
+
+  it("refuses files that are not the ones the check covered, and can deposit a dated build", async () => {
+    const store = mkdtempSync(join(tmpdir(), "odw-zs-"));
+    await publish(store, "2027-01-01", "a");
+    const checked = readFileSync(checksFile(store), "utf8");
+    await publish(store, "2027-01-02", "b", null);
+    writeFileSync(checksFile(store), checked);
+    expect((await run(store, { ZENODO_TOKEN: "tok" })).err).toMatch(/covers the 2027-01-02 build/);
+    const zip = join(store, "2027-01-01", "odw-finance-csv.zip");
+    const good = readFileSync(zip);
+    writeFileSync(zip, "swapped");
+    const bad = await run(store, { ZENODO_TOKEN: "tok" }, ["--build-date", "2027-01-01"]);
+    expect(bad.err).toContain("is not the file its manifest lists");
+    writeFileSync(zip, good);
+    const ok = await run(store, { ZENODO_TOKEN: "tok" }, ["--build-date", "2027-01-01"]);
+    expect(ok.err).toBe("");
+    expect(ok.out).toContain("depositing the 2027-01-01 build");
+  });
+
   it("surfaces a failed upload, names the draft, and records no deposit", async () => {
     const store = mkdtempSync(join(tmpdir(), "odw-zs-"));
-    publish(store, "2026-12-14", "a");
+    await publish(store, "2026-12-14", "a");
     failUploads = true;
     const r = await run(store, { ZENODO_TOKEN: "tok" });
     failUploads = false;
@@ -216,7 +290,7 @@ describe("zenodo-deposit.mjs", () => {
   it("stops before any Zenodo call when a published file is missing from the store", async () => {
     const store = mkdtempSync(join(tmpdir(), "odw-zs-"));
     mkdirSync(join(store, "2026-12-14"), { recursive: true });
-    publish(store, "2026-12-14", "a");
+    await publish(store, "2026-12-14", "a");
     const { unlinkSync } = await import("node:fs");
     unlinkSync(join(store, "2026-12-14", "odw-finance-csv.zip"));
     const before = calls.length;
@@ -224,5 +298,13 @@ describe("zenodo-deposit.mjs", () => {
     expect(r.code).toBe(1);
     expect(r.err).toContain("odw-finance-csv.zip is missing");
     expect(calls.length).toBe(before);
+  });
+
+  it("takes no other record than the committed one for the real host", async () => {
+    const store = mkdtempSync(join(tmpdir(), "odw-zs-"));
+    await publish(store, "2027-01-01", "a");
+    const r = await run(store, { ZENODO_TOKEN: "tok" }, ["--zenodo-api", "https://zenodo.org/api"]);
+    expect(r.code).toBe(2);
+    expect(r.err).toContain("for rehearsals");
   });
 });

@@ -20,7 +20,17 @@ import { agendaItemPublishableSql } from "./agenda-crosscheck.js";
 import { LIVE_VOTE_SQL } from "./agenda-items.js";
 import type { PublishDecision } from "./meetings-links.js";
 import { RELEASE_COLUMNS } from "./release-export.js";
-import { NAME_MASK, NAME_SCREEN_VERSION, publicTitleSql } from "./name-screen.js";
+import { CASE_TITLE_WITHHELD, PRIVATE_TITLE_WITHHELD } from "./case-screen.js";
+import {
+  CONTACT_MASK,
+  NAME_MASK,
+  NAME_SCREEN_VERSION,
+  itemTextRule,
+  meetingNamesSql,
+  publicTitleSql,
+  screenMeetingName,
+  screenItemText,
+} from "./name-screen.js";
 import {
   DIRECTORY_ANSWERS,
   NOT_FOUND_REPEAT_DAYS,
@@ -194,7 +204,11 @@ export const V1_AGENDA_ITEMS: V1Table = {
     {
       ...s("outcome_reading", "agenda_items.outcome", OUTCOME_READING_NOTE),
       storedAs: "computed at export",
-      compute: (raw) => publicOutcomeReading(textOrNull(raw["outcome"]), textOrNull(raw["action"])),
+      // screenV1Row reads it from the action as stored, before a withheld item's action is emptied.
+      compute: (raw) =>
+        "outcome_reading" in raw
+          ? textOrNull(raw["outcome_reading"])
+          : publicOutcomeReading(textOrNull(raw["outcome"]), textOrNull(raw["action"])),
     },
   ],
 };
@@ -429,14 +443,16 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
     key: "i.id",
     select: `i.id item_id, i.meeting_id, i.government_id, i.platform, i.item_number, i.sequence,
               i.section, ${publicTitleSql("i")} title, i.matter_file, i.matter_type, i.matter_status, i.action,
-              i.outcome, i.item_type, i.topic, i.snapshot_id, i.updated_at`,
+              i.outcome, i.item_type, i.topic, i.snapshot_id, i.updated_at, ${meetingNamesSql("i")} meeting_names`,
   },
   agenda_item_votes: {
     from: "agenda_item_votes v JOIN agenda_items i ON i.id = v.agenda_item_id",
     where: `${LIVE_VOTE_SQL} AND ${ITEM_GATE_SQL}`,
     key: "v.id",
     select: `v.id vote_id, v.agenda_item_id item_id, i.meeting_id, i.government_id, v.motion_seq,
-              v.motion, v.person_name, v.vote, v.snapshot_id, v.updated_at`,
+              v.motion, v.person_name, v.vote, v.snapshot_id, v.updated_at,
+              ${publicTitleSql("i")} shown_title, i.section item_section,
+              ${meetingNamesSql("i")} meeting_names`,
   },
   // The table's primary key is (snapshot_id, finance_id), so the page cursor is the rowid. It is
   // a paging aid only and is not exported (it can change on VACUUM).
@@ -465,6 +481,44 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
               ${FINANCE_AMOUNTS_SQL}`,
   },
 };
+
+/**
+ * The private-name rules for the text a v1 row copies from a platform besides the item's title
+ * (which publicTitleSql screens). An item whose title is withheld loses its other text too: a case
+ * docket repeats the name in the section, file number, action and motion.
+ */
+export function screenV1Row(
+  table: V1SqlTableName,
+  raw: Record<string, unknown>,
+): Record<string, unknown> {
+  const text = (v: unknown) => (typeof v === "string" ? v : null);
+  if (table === "meetings")
+    return {
+      ...raw,
+      body: screenMeetingName(text(raw["body"]), text(raw["title"])),
+      title: screenMeetingName(text(raw["title"]), text(raw["body"])),
+    };
+  const fields =
+    table === "agenda_items"
+      ? ["section", "matter_file", "action"]
+      : table === "agenda_item_votes"
+        ? ["motion"]
+        : [];
+  if (fields.length === 0) return raw;
+  const items = table === "agenda_items";
+  const rule = itemTextRule(String(raw[items ? "title" : "shown_title"]), {
+    body: text(raw["meeting_names"]),
+    section: text(raw[items ? "section" : "item_section"]),
+  });
+  const out = { ...raw };
+  for (const f of fields) out[f] = screenItemText(text(raw[f]), rule);
+  if (items)
+    out["outcome_reading"] = publicOutcomeReading(
+      textOrNull(raw["outcome"]),
+      textOrNull(raw["action"]),
+    );
+  return out;
+}
 
 /** One keyset page: ?1 = after id, ?2 = limit. */
 function sqlOf(table: V1SqlTableName): V1Sql {
@@ -1176,7 +1230,13 @@ export function renderTrustPage(
     `  masked as ${NAME_MASK} (rules ${NAME_SCREEN_VERSION}). The screen is imperfect: on a held-out`,
     "  sample it masked about three in four private names and also masked some names and words that",
     "  were not private, so some private names may still appear and some public wording is hidden",
-    "  (counts: docs/benchmarks). Motions and other text are copied from the platforms as published.",
+    "  (counts: docs/benchmarks). Sections, actions, motions and meeting titles pass the same rules.",
+    "- A case about a private person (code enforcement, magistrate and tax appeal dockets, and items",
+    "  written as a case on any board), and an item about one applicant, licensee, claimant or",
+    `  employee that may name them, shows ${CASE_TITLE_WITHHELD}. A resident's own comment, and a seat on`,
+    "  an opioid, addiction, mental health or disability body, shows",
+    `  ${PRIVATE_TITLE_WITHHELD}. Both leave their section, file number,`,
+    `  action and motion empty. Phone numbers and email addresses show as ${CONTACT_MASK}.`,
     "- Data goes stale: a meeting's outcome, links and a government's website change after the",
     "  export date. Every row names the stored copy it was read from (`snapshot_id`).",
     "- The bus factor is 1: one maintainer, with AI assistance.",
@@ -1210,7 +1270,9 @@ export async function v1ExportPage(
     .bind(after, n)
     .all<Record<string, unknown>>();
   const key = spec.columns[0]!.name;
-  const rows = results.map((r) => shapeV1Row(spec, r, `${table} ${String(r[key])}`));
+  const rows = results.map((r) =>
+    shapeV1Row(spec, screenV1Row(table, r), `${table} ${String(r[key])}`),
+  );
   // A table whose key is not an exported column pages on the selected `cursor`.
   const last = sqlOf(table).cursor ? Number(results.at(-1)?.["cursor"]) : rows.at(-1)?.[key];
   return {

@@ -164,10 +164,8 @@ test("topic file: a reviewed name passes, for its own topic and that file only",
 });
 
 test("topic file: an unreviewed name fails, also beside a reviewed one", () => {
-  const screenAny = (s) => ({
-    flagged: true,
-    masked: s.replace(/Gerald Voss|Mary Poole/g, "[name withheld]"),
-  }); // prettier-ignore // pr-gate: allow synthetic
+  const people = /Gerald Voss|Mary Poole/g; // pr-gate: allow synthetic
+  const screenAny = (s) => ({ flagged: true, masked: s.replace(people, "[name withheld]") });
   const reviewed = new Set([topicNameKey("tax-incentives", NAME)]);
   const waives = topicWaiver({ content: `${HEAD}\nrow`, identical: true, reviewed, contact });
   const ask = (string) => waives({ file: TOPICS_FILE, line: 2, string, masked: screenAny(string).masked }); // prettier-ignore

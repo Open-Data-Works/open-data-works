@@ -3970,6 +3970,9 @@ async function upsertItems(
          matter_status = excluded.matter_status, action = excluded.action,
          outcome = excluded.outcome, outcome_raw = excluded.outcome_raw,
          snapshot_id = excluded.snapshot_id, updated_at = excluded.updated_at,
+         -- The case rule reads the section, so a changed one needs a new screen (a changed title
+         -- clears it by trigger, migration 0035). Until then the title shows as under review.
+         name_screen = CASE WHEN section IS NOT excluded.section THEN NULL ELSE name_screen END,
          -- Listed again: no longer superseded.
          superseded_at = NULL, superseded_reason = NULL, superseded_snapshot_id = NULL,
          -- A tag set by another tagger (a later, better one) is never overwritten by the rules;
