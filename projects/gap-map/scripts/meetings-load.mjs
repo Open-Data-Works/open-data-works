@@ -31,8 +31,15 @@
 //   --sweep-dry-run FILE   load as usual, but mark nothing: the lines say what a sweep would mark,
 //                          and every sweep is saved to FILE. With --due an existing FILE is kept
 //                          and its sources are skipped, so the same command resumes
-//   --apply-sweeps FILE    post the sweeps saved there, and nothing else: no site is asked. One
-//                          whose source was asked again since is not applied
+//   --apply-sweeps FILE    post the sweeps saved there, and nothing else: no listing is read. One
+//                          whose source was asked again since is not applied. With --max-minutes
+//                          the same command resumes: what is settled is noted in FILE.done (a
+//                          source held after its lookup stopped too), and not posted again. No
+//                          reload while it runs: each would keep the pace on its own
+// A held CivicClerk source is settled by asking for each held meeting at its own address, at the
+// same pace, LOOKUP_CONTROLS listed ones among them: those that answer 404 are marked. A wall, a
+// robots rule, an error, a listed one that does not open, or more than MAX_LOOKUPS of them: held.
+// Out of time: nothing is posted, so the source stays due (or in FILE).
 //
 // --due reads what the daily reload lists today (GET /admin/meetings/due): each source from its own
 // day, the one not read whole for longest first. scripts/meetings-reload.mjs runs it.
@@ -47,7 +54,14 @@
 // page) is recorded as a fetch failure and never worked around; at most MAX_PAGES pages a source.
 // An AgendaCenter site whose https gives no answer is read once over http (agendaCenterHttpUrl);
 // TLS checks are never relaxed, and no cookie or credential is ever sent.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
@@ -76,6 +90,11 @@ import {
   isMeetingPlatform,
   parseSourcesTsv,
   WITHDRAWAL_MAX_SHARE,
+  MAX_LOOKUP_CHARS,
+  RELOAD_MAX_MINUTES,
+  lookupControls,
+  lookupProblem,
+  meetingLookupUrl,
   meetingListingUrl,
   meetingLoadQueue,
   nextListingUrl,
@@ -226,8 +245,11 @@ async function robotsFor(origin) {
   return robotsByHost.get(origin);
 }
 
-/** {page} or {failure: reason}. Waits out the host's delay first. robots.txt rules the fetched URL. */
-async function politeGet(url, accept, platform) {
+/**
+ * {page}, whatever its status, or {failure: reason}. Waits out the host's delay first. robots.txt
+ * rules the fetched URL.
+ */
+async function politeAsk(url, accept, platform) {
   const req = meetingFetchRequest(platform, url);
   url = req.url;
   const post = req.method === "POST" ? req : undefined;
@@ -244,9 +266,14 @@ async function politeGet(url, accept, platform) {
   lastHitByHost.set(origin, Date.now());
   if (!page) return { failure: "no_answer" };
   if (isWall(page)) return { failure: `wall_${page.status}` };
-  if (page.status !== 200) return { failure: `http_${page.status}` };
   if (page.body.length > MAX_MEETING_RESPONSE_BYTES) return { failure: "too_large" };
   return { page };
+}
+
+/** politeAsk, for a page that has to be there. */
+async function politeGet(url, accept, platform) {
+  const r = await politeAsk(url, accept, platform);
+  return r.page && r.page.status !== 200 ? { failure: `http_${r.page.status}` } : r;
 }
 
 // ── One source ─────────────────────────────────────────────────────────────────────────────
@@ -272,6 +299,11 @@ const totals = {
   suspicious: 0,
   // --sweep-dry-run: the meetings the sweeps would mark.
   wouldWithdraw: 0,
+  // Held CivicClerk meetings asked for one by one: marked, still open, past ones left alone.
+  lookedUp: 0,
+  gone: 0,
+  open: 0,
+  kept: 0,
   // Sources read whole: every page loaded.
   complete: 0,
   errors: 0,
@@ -425,18 +457,76 @@ async function loadSource(source) {
       sweepsFile,
       `${JSON.stringify({ platform: source.platform, tenant: source.tenant, body })}\n`,
     );
-  await postSweep(source, body);
-  totals.complete++;
+  if (await postSweep(source, body)) totals.complete++;
+  else left.push(source);
 }
 
-/** Posts one source's sweep (or its dry run) and says what it marked, would mark, or held. */
+/**
+ * Asks the platform for each held meeting, a listed one (a control) first, last and in between.
+ * {answers}, {failure: reason} at the first answer that settles nothing, or {outOfTime}.
+ */
+async function lookUp(source, heldIds, listedIds) {
+  const controls = lookupControls(listedIds);
+  const half = Math.ceil(heldIds.length / 2);
+  const order = [
+    ...controls.slice(0, 1),
+    ...heldIds.slice(0, half),
+    ...controls.slice(1, -1),
+    ...heldIds.slice(half),
+    ...controls.slice(1).slice(-1),
+  ];
+  // A robots delay so long that no run could finish would leave the source due for ever.
+  const robots = await robotsFor(new URL(meetingLookupUrl(source.tenant, "1")).origin);
+  if (robots && order.length * robots.delayMs > RELOAD_MAX_MINUTES * 60_000)
+    return { failure: "robots_crawl_delay" };
+  const answers = [];
+  let chars = 0;
+  for (const id of order) {
+    if (outOfTime()) return { outOfTime: true };
+    if (refusals.stopped(source.platform)) return { failure: `${source.platform} refuses us` };
+    const url = meetingLookupUrl(source.tenant, id);
+    if (!url) return { failure: `${id} is not a meeting number` };
+    const at = new Date().toISOString();
+    const { page, failure } = await politeAsk(url, "application/json", source.platform);
+    refusals.note(source.platform, source.tenant, failure ?? null);
+    if (failure) return { failure };
+    if (page.finalUrl !== url) return { failure: "redirected" };
+    const answer = { id, url, status: page.status, at, body: page.body };
+    const problem = lookupProblem(answer, controls.includes(id));
+    if (problem) return { failure: problem };
+    chars += page.body.length;
+    if (chars > MAX_LOOKUP_CHARS) return { failure: "too_large" };
+    answers.push(answer);
+  }
+  return { answers };
+}
+
+/**
+ * Posts one source's sweep (or its dry run) and says what it marked, would mark, or held. False
+ * when there was no time to look its held meetings up: nothing was written.
+ */
 async function postSweep(source, body) {
   const dry = sweepsFile !== undefined;
-  const done = await api(
-    "POST",
-    "/admin/meetings/complete",
-    dry ? { ...body, dry_run: true } : body,
-  );
+  const post = (more) => api("POST", "/admin/meetings/complete", { ...body, ...more });
+  const say = (text) =>
+    process.stdout.write(`sweep ${source.id} ${source.platform} ${source.tenant}: ${text}\n`);
+  let done = await post(dry ? { dry_run: true } : { can_look_up: true });
+  if (done.outcome === "needs_lookup") {
+    const ids = done.lookupIds;
+    const asked = await lookUp(source, ids, body.listed_ids);
+    if (asked.outOfTime) {
+      say(`out of time to look up ${ids.length} meetings: nothing marked, run it again`);
+      return false;
+    }
+    if (asked.failure) say(`lookup of ${ids.length} meetings stopped: ${asked.failure}`);
+    try {
+      done = await post(asked.failure ? {} : { lookup: asked.answers });
+    } catch (err) {
+      if (asked.failure || !/→ 400 /.test(err.message)) throw err;
+      say(`the api did not take the lookup: ${err.message}`);
+      done = await post({});
+    }
+  }
   if (dry && done.outcome === "swept") {
     process.stderr.write(
       `source ${source.id}: the api does not know dry runs and marked ${done.withdrawn} meetings; stopped\n`,
@@ -445,8 +535,6 @@ async function postSweep(source, body) {
   }
   if (done.outcome === "swept") totals.swept++;
   totals.withdrawn += done.withdrawn ?? 0;
-  const say = (text) =>
-    process.stdout.write(`sweep ${source.id} ${source.platform} ${source.tenant}: ${text}\n`);
   const share = Math.round(WITHDRAWAL_MAX_SHARE * 100);
   if (done.reason === "suspicious") {
     totals.suspicious++;
@@ -457,25 +545,55 @@ async function postSweep(source, body) {
     totals.suspicious++;
     say(`held by the ${share}% rule, ${done.heldUndetailed} with no details row`);
   }
+  if (done.overLookupCap) say(`${done.overLookupCap} are too many to look up`);
+  if (done.tooFewListed) say("too few listed meetings to check a lookup by");
+  totals.open += done.open ?? 0;
+  totals.kept += done.kept ?? 0;
+  if (done.lookedUp === undefined && done.kept)
+    say(`${done.kept} past ones with an agenda or minutes are never looked up`);
+  if (done.lookedUp !== undefined) {
+    totals.lookedUp += done.lookedUp;
+    totals.gone += done.gone;
+    say(
+      `looked up ${done.lookedUp}: ${done.gone} gone, ${done.open} still open; ` +
+        `${done.kept} past ones with an agenda or minutes kept` +
+        (done.refused > 0 ? `; ${done.refused} refused by the api` : ""),
+    );
+  }
   const marked = dry ? (done.outcome === "would_sweep" ? done.unseen : 0) : (done.withdrawn ?? 0);
   if (dry) totals.wouldWithdraw += marked;
   if (marked > 0)
     say(`${dry ? "would mark" : "marked"} ${marked} (${done.undetailed ?? 0} with no details row)`);
+  return true;
 }
 
 // ── Main ───────────────────────────────────────────────────────────────────────────────────
 
 if (applyFile !== undefined) {
+  const doneFile = `${applyFile}.done`;
+  // With the time: an unchanged listing keeps its snapshot from one week to the next.
+  const keyOf = (body) => `${body.meeting_source_id} ${body.snapshot_id} ${body.loaded_through}`;
+  let before = 0;
+  const applied = new Set(existsSync(doneFile) ? readFileSync(doneFile, "utf8").split("\n") : []);
   for (const line of readFileSync(applyFile, "utf8").split("\n").filter(Boolean)) {
     const { platform: p, tenant, body } = JSON.parse(line);
+    if (applied.has(keyOf(body))) {
+      before++;
+      continue;
+    }
+    const source = { id: body.meeting_source_id, platform: p, tenant };
     try {
-      await postSweep({ id: body.meeting_source_id, platform: p, tenant }, body);
+      if (outOfTime() || !(await postSweep(source, body))) left.push(source);
+      else appendFileSync(doneFile, `${keyOf(body)}\n`);
     } catch (err) {
       totals.failures++;
       process.stderr.write(`source ${body.meeting_source_id} (${p} ${tenant}): ${err.message}\n`);
     }
   }
-  process.stdout.write(`done ${JSON.stringify(totals)}\n`);
+  if (before > 0) process.stdout.write(`skipped ${before} sweeps ${doneFile} says are settled\n`);
+  if (left.length > 0)
+    process.stdout.write(`${left.length} sweeps not applied, out of time: run it again\n`);
+  process.stdout.write(`done ${JSON.stringify({ ...totals, left: left.length })}\n`);
   process.exit(totals.failures > 0 ? 1 : 0);
 }
 
@@ -489,7 +607,10 @@ if (sweepsFile !== undefined) {
   if (due && existsSync(sweepsFile))
     for (const line of readFileSync(sweepsFile, "utf8").split("\n").filter(Boolean))
       saved.add(JSON.parse(line).body.meeting_source_id);
-  else writeFileSync(sweepsFile, "");
+  else {
+    writeFileSync(sweepsFile, "");
+    rmSync(`${sweepsFile}.done`, { force: true });
+  }
 }
 if (dryRun) mkdirSync(outDir, { recursive: true });
 if (sourcesFile !== undefined) {

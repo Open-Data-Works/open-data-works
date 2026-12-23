@@ -664,6 +664,234 @@ describe("meetings-load.mjs: what a sweep marks, source by source", () => {
   }, 60_000);
 });
 
+describe("meetings-load.mjs: held CivicClerk meetings are looked up one by one", () => {
+  const dir = mkdtempSync(join(tmpdir(), "meetings-lookup-"));
+  const preload = join(TREE, "fake-lookups.mjs");
+  let api: Server;
+  let port = 0;
+  const asked: Record<string, unknown>[] = [];
+  /** Per source: what the api holds. */
+  const held: Record<number, object> = {};
+  /** The api does not take the answers. */
+  let refuse = false;
+  const needs = { outcome: "needs_lookup", withdrawn: 0, lookupIds: ["50", "51", "52", "53"] };
+
+  beforeAll(async () => {
+    // Every portal request is written to asked.txt. A tenant's name says how it answers.
+    writeFileSync(
+      preload,
+      `import { appendFileSync } from "node:fs";
+       const real = globalThis.fetch;
+       const timer = globalThis.setTimeout;
+       globalThis.setTimeout = (fn, ms, ...a) => timer(fn, ms <= 2000 ? 0 : ms, ...a);
+       globalThis.fetch = async (url, init) => {
+         const u = new URL(String(url));
+         if (u.hostname === "127.0.0.1") return real(url, init);
+         const tenant = u.hostname.split(".")[0];
+         const id = u.pathname.split("/").pop();
+         appendFileSync(${JSON.stringify(join(dir, "asked.txt"))}, tenant + " " + id + "\\n");
+         if (id === "robots.txt")
+           return tenant === "norobots"
+             ? new Response("User-agent: *\\nDisallow: /v1/Events/", { status: 200 })
+             : new Response("", { status: 404 });
+         if (id === "Events") return Response.json({ value: [] });
+         if (tenant === "slow") await new Promise((r) => timer(r, 700));
+         if (tenant === "wall" && id === "51") return new Response("no", { status: 403 });
+         if (tenant === "error" && id === "51") return new Response("no", { status: 500 });
+         const listed = Number(id) < 10;
+         if (listed ? tenant === "badcontrol" : !(tenant === "oneopen" && id === "52"))
+           return new Response("", { status: 404 });
+         return Response.json({ id: Number(id) });
+       };`,
+    );
+    api = createServer((req, res) => {
+      let text = "";
+      req.on("data", (d: Buffer) => (text += d.toString()));
+      req.on("end", () => {
+        const body = JSON.parse(text) as Record<string, unknown>;
+        res.setHeader("content-type", "application/json");
+        if ((req.url ?? "").endsWith("/responses")) {
+          const loadedAt = "2026-12-22T10:00:00.000Z";
+          const listedIds = ["1", "2", "3"];
+          res.end(JSON.stringify({ outcome: "loaded", loadedAt, snapshotId: 9, listedIds }));
+          return;
+        }
+        asked.push(body);
+        const lookup = body.lookup as { status: number }[] | undefined;
+        const gone = lookup?.filter((a) => a.status === 404).length ?? 0;
+        if (lookup && refuse) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: "the lookup does not cover every held meeting" }));
+          return;
+        }
+        const answer = lookup
+          ? {
+              ...{ outcome: "swept", withdrawn: gone, undetailed: 0, lookedUp: 4, gone },
+              ...{ open: 4 - gone, kept: 2, refused: 0 },
+            }
+          : body.can_look_up === true
+            ? (held[body.meeting_source_id as number] ?? needs)
+            : { outcome: "skipped", reason: "suspicious", withdrawn: 0, unseen: 4, listed: 3 };
+        res.end(JSON.stringify(answer));
+      });
+    });
+    await new Promise<void>((r) => api.listen(0, "127.0.0.1", r));
+    port = (api.address() as AddressInfo).port;
+  });
+  beforeEach(() => {
+    asked.length = 0;
+    writeFileSync(join(dir, "asked.txt"), "");
+  });
+  afterAll(() => {
+    api.closeAllConnections();
+    api.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const load = (args: string[]) =>
+    runNode([join(SCRIPTS, "meetings-load.mjs"), ...args], dir, {
+      ADMIN_SECRET: "test",
+      GAPMAP_API_URL: `http://127.0.0.1:${port}`,
+      NODE_OPTIONS: `--import ${pathToFileURL(preload).href}`,
+    });
+  const apply = (tenants: string[], ...more: string[]) => {
+    const file = join(dir, "sweeps.jsonl");
+    const line = (tenant: string, i: number) =>
+      JSON.stringify({
+        ...{ platform: "civicclerk", tenant },
+        body: {
+          meeting_source_id: i + 1,
+          listed_ids: ["1", "2", "3"],
+          snapshot_id: 9,
+          loaded_through: day,
+        },
+      });
+    if (!more.includes("--resume")) rmSync(`${file}.done`, { force: true });
+    writeFileSync(file, tenants.map(line).join("\n"));
+    return load(["--apply-sweeps", file, ...more]);
+  };
+  let day = "2026-12-22";
+  const portal = () => readFileSync(join(dir, "asked.txt"), "utf8").split("\n").filter(Boolean);
+  const totalsOf = (stdout: string) =>
+    JSON.parse(/^done (.*)$/m.exec(stdout)![1]!) as Record<string, unknown>;
+
+  it("applies a saved sweep: asks for each, controls among them, and posts the answers", async () => {
+    const r = await apply(["allgone", "oneopen"]);
+    expect(r.code, r.stderr).toBe(0);
+    expect(portal().slice(0, 8)).toEqual(
+      ["robots.txt", "1", "50", "51", "2", "52", "53", "3"].map((x) => `allgone ${x}`),
+    );
+    expect(asked).toHaveLength(4);
+    const lookup = asked[1]!.lookup as Record<string, unknown>[];
+    expect(lookup).toHaveLength(7);
+    expect(lookup[1]).toMatchObject({
+      id: "50",
+      url: "https://allgone.api.civicclerk.com/v1/Events/50",
+      status: 404,
+      body: "",
+    });
+    expect(lookup[0]).toMatchObject({ id: "1", status: 200, body: '{"id":1}' });
+    expect(r.stdout).toContain(
+      "sweep 1 civicclerk allgone: looked up 4: 4 gone, 0 still open; " +
+        "2 past ones with an agenda or minutes kept\n",
+    );
+    expect(r.stdout).toContain("sweep 2 civicclerk oneopen: looked up 4: 3 gone, 1 still open");
+    expect(totalsOf(r.stdout)).toMatchObject({
+      ...{ lookedUp: 8, gone: 7, open: 1, kept: 4, withdrawn: 7, suspicious: 0, left: 0 },
+    });
+  }, 60_000);
+
+  it("stops at a wall, an error, a robots rule or a control that does not open, and goes on", async () => {
+    const r = await apply(["wall", "error", "norobots", "badcontrol", "allgone"]);
+    expect(r.code, r.stderr).toBe(0);
+    const why = ["wall_403", "http_500", "robots", "a listed meeting did not open (http_404)"];
+    for (const [i, w] of why.entries())
+      expect(r.stdout).toMatch(
+        new RegExp(
+          `sweep ${i + 1} .*: lookup of 4 meetings stopped: ${w.replace(/[()]/g, "\\$&")}`,
+        ),
+      );
+    // Never asked again, and nothing after it on that portal.
+    expect(portal().filter((l) => l.startsWith("wall"))).toEqual(
+      ["robots.txt", "1", "50", "51"].map((x) => `wall ${x}`),
+    );
+    expect(portal().filter((l) => l.startsWith("norobots"))).toEqual(["norobots robots.txt"]);
+    expect(portal().filter((l) => l.startsWith("badcontrol"))).toHaveLength(2);
+    // Each is then posted plain, so the api holds it as before.
+    expect(
+      asked.filter((b) => !b.can_look_up && !b.lookup).map((b) => b.meeting_source_id),
+    ).toEqual([1, 2, 3, 4]);
+    expect(totalsOf(r.stdout)).toMatchObject({ suspicious: 4, gone: 4, failures: 0 });
+  }, 60_000);
+
+  it("asks for nothing when the api holds too many or the source was asked again since", async () => {
+    held[1] = {
+      ...{ outcome: "skipped", reason: "suspicious", withdrawn: 0, unseen: 301, listed: 9 },
+      overLookupCap: 301,
+    };
+    held[2] = { outcome: "skipped", reason: "newer_load", withdrawn: 0 };
+    const r = await apply(["allgone", "allgone"]);
+    delete held[1];
+    delete held[2];
+    expect(r.stdout).toContain("held by the 25% rule, 301 of 310 not listed\n");
+    expect(r.stdout).toContain("301 are too many to look up\n");
+    expect(r.stdout).toContain("not applied: the source was asked again since\n");
+    expect(portal()).toEqual([]);
+    expect(asked).toHaveLength(2);
+  }, 60_000);
+
+  it("posts the sweep plain when the api does not take the answers", async () => {
+    refuse = true;
+    const r = await apply(["allgone"]);
+    refuse = false;
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stdout).toMatch(/the api did not take the lookup: .*cover every held/);
+    expect(asked).toHaveLength(3);
+    expect(totalsOf(r.stdout)).toMatchObject({ suspicious: 1, gone: 0, failures: 0 });
+  }, 60_000);
+
+  it("resumes: neither a settled source nor one behind a wall is asked again", async () => {
+    await apply(["allgone", "wall"]);
+    writeFileSync(join(dir, "asked.txt"), "");
+    asked.length = 0;
+    const r = await apply(["allgone", "wall", "oneopen"], "--resume");
+    expect(r.code, r.stderr).toBe(0);
+    expect(new Set(portal().map((l) => l.split(" ")[0]))).toEqual(new Set(["oneopen"]));
+    expect(asked.every((b) => b.meeting_source_id === 3)).toBe(true);
+    expect(r.stdout).toContain("skipped 2 sweeps");
+    // The next week's sweep of an unchanged listing has the same snapshot, and is not skipped.
+    day = "2026-12-29";
+    asked.length = 0;
+    await apply(["allgone"], "--resume");
+    day = "2026-12-22";
+    expect(asked).toHaveLength(2);
+  }, 60_000);
+
+  it("posts nothing when time runs out, and says to run it again", async () => {
+    const r = await apply(["slow", "allgone"], "--max-minutes", "0.02");
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stdout).toContain("out of time to look up 4 meetings: nothing marked, run it again");
+    expect(r.stdout).toContain("2 sweeps not applied, out of time: run it again\n");
+    expect(asked).toEqual([expect.objectContaining({ meeting_source_id: 1, can_look_up: true })]);
+    expect(totalsOf(r.stdout)).toMatchObject({ left: 2, gone: 0, withdrawn: 0 });
+  }, 60_000);
+
+  it("does the same in a live load; a source out of time is left, not read whole", async () => {
+    writeFileSync(join(dir, "s.tsv"), "1\tcivicclerk\tallgone\n2\tcivicclerk\tslow");
+    const r = await load(["--sources", "s.tsv"]);
+    expect(r.code, r.stderr).toBe(0);
+    expect(totalsOf(r.stdout)).toMatchObject({ complete: 2, gone: 8, left: 0 });
+    asked.length = 0;
+    writeFileSync(join(dir, "s.tsv"), "2\tcivicclerk\tslow");
+    const cut = await load(["--sources", "s.tsv", "--max-minutes", "0.02"]);
+    expect(totalsOf(cut.stdout)).toMatchObject({ complete: 0, gone: 0, left: 1 });
+    expect(asked).toHaveLength(1);
+    // A dry run says it is held, and looks nothing up.
+    writeFileSync(join(dir, "asked.txt"), "");
+    await load(["--sources", "s.tsv", "--sweep-dry-run", join(dir, "dry.jsonl")]);
+    expect(portal()).toEqual(["slow robots.txt", "slow Events"]);
+  }, 60_000);
+});
+
 describe("essentials-crawl.mjs dry run: challenge pages behind a 5xx or 3xx", () => {
   let site: Server;
   let port = 0;

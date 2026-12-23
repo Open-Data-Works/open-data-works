@@ -721,13 +721,14 @@ document text; local-government copyright varies by state.
    CivicClerk and eScribe only — AgendaCenter shows each board's latest year, so a missing row
    proves nothing). An empty listing never withdraws; a load that would withdraw more than
    `WITHDRAWAL_MAX_SHARE` (25%) of the window's meetings (past `WITHDRAWAL_FREE_COUNT`) withdraws
-   nothing and answers `suspicious` (look at that tenant by hand); a refused next page (another
+   nothing and answers `suspicious` (how a held CivicClerk source is settled: next paragraph; look
+   at any other by hand); a refused next page (another
    host, http) means the listing is not whole, so no sweep; the evidence snapshot must be the
    source's own listing. A meeting listed again is restored; rows are never deleted. A details row is written only when
    the meeting is new, changed or restored, so `last_seen_at` is **not** when it was last listed.
    **When was a meeting last confirmed?** Not withdrawn: its source's latest `flow_runs` row with flow
    `meetings_complete`, status `swept` and a window (`detail.since`, `detail.until`) that covers its
-   date, and no `detail.heldUndetailed`, at `ran_at`. A `skipped` one (`suspicious`, `empty_listing`, `evidence_not_own`; AgendaCenter
+   date, and no `detail.heldUndetailed` or `detail.kept` (nor `detail.open` without `detail.lookedUp`), at `ran_at`. A `skipped` one (`suspicious`, `empty_listing`, `evidence_not_own`; AgendaCenter
    always, `platform`) read the listing whole but left what it did not list unmarked: whether a
    meeting was on it is in the stored page (`detail.snapshotId`, the last page of the load). Before
    2026-12-22 there are no such rows. A load cut short sends nothing, and a saved sweep whose source
@@ -736,10 +737,24 @@ document text; local-government copyright varies by state.
    may be withdrawn for one load and restored by the next. A row with no details row (stored before migration 0021, listed by no load since) counts as
    last seen on its own snapshot's date and is withdrawn the same way. `--sweep-dry-run FILE` loads but
    marks nothing, prints per source what a sweep would mark or the 25% rule holds, and saves the
-   sweeps; `--apply-sweeps FILE` posts them later without asking a site. Limit: a meeting whose date was corrected from its title (`title_date`) may sit in a window
+   sweeps; `--apply-sweeps FILE` posts them later without reading a listing (with `--max-minutes`,
+   above the 12 minutes one source's lookup can take, repeat it with the same FILE until none is
+   left; `FILE.done` lists the settled ones, delete it to post them all again; start no reload while it runs). Limit: a meeting whose date was corrected from its title (`title_date`) may sit in a window
    its platform date is outside of. `page_meeting_extractions` (self-hosted pages) and
    `meeting_checks` (hand checks) are written by the trial's extractor and checkers; neither is
    published.
+   - **Held CivicClerk meetings** (`core/src/meetings-lookup.ts`), in the daily reload and in
+     `--apply-sweeps`: the api names the held ids (`needs_lookup`), the loader asks for each at
+     `/v1/Events/{id}` at the usual pace, with `LOOKUP_CONTROLS` listed ones among them, and posts the
+     answers. The api checks them, stores them raw (`source_snapshots.source` = `meetings_lookup`,
+     the marked rows' `withdrawn_snapshot_id`) and marks only ids it found unlisted itself that
+     answered 404. A wall, a robots rule, any other answer, a control that does not open, fewer
+     than `LOOKUP_CONTROLS` listed, or more than `MAX_LOOKUPS`: held as before, and the `sweep` line says why. Out of time: nothing is
+     posted, so the source stays due. Once a lookup has settled the source, not marked by
+     this load or a later one (`flow_runs` flow
+     `meetings_lookup`, `detail.openIds` / `keptIds`, which every sweep reads): one that opened, which is looked up
+     again each time, and a past one with a stored agenda, packet or minutes (`kept`; whether those
+     stay visible is the principal's question). The report line counts looked up, marked, open, kept.
    - **Self-hosted pages (Trial B):** `ADMIN_SECRET=proxy-injected node
 projects/gap-map/scripts/meetings-extract.mjs --state CO [--dry-run] [--out FILE]` (`POST
 /admin/meetings/extract`) reads each confirmed own-site meetings page layer-2 verification

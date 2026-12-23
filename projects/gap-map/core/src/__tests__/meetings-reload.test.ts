@@ -208,6 +208,10 @@ describe("reloadReport", () => {
     updated: 300,
     withdrawn: 7,
     suspicious: 1,
+    lookedUp: 0,
+    gone: 0,
+    open: 0,
+    kept: 0,
     truncated: 0,
     noAnswer: 2,
     failures: 3,
@@ -232,6 +236,13 @@ describe("reloadReport", () => {
       problem: false,
     });
     expect(report({ ...ok, left: 40, oldestLeft: "2027-06-15" }).problem).toBe(false);
+  });
+
+  it("says what the lookups of held meetings came to, when there were any", () => {
+    expect(report({ ...ok, lookedUp: 1100, gone: 1098, open: 2, kept: 9 }).line).toContain(
+      "held by the 25% rule: 1 | looked up 1,100: 1,098 gone and marked, 2 still open; " +
+        "9 past ones with an agenda or minutes kept | failed 3",
+    );
   });
 
   it("says PROBLEM and why", () => {

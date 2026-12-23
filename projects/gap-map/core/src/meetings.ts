@@ -21,6 +21,16 @@ import { recordFlowRun } from "./flow-runs.js";
 import { recordSaysCancelled, titleSaysCancelled } from "./meeting-flags.js";
 import { isHomePage, tenantOfOther, tenantSpells } from "./meeting-ownership.js";
 import type { MeetingHoldReason } from "./meeting-ownership.js";
+import {
+  LOOKUP_CONTROLS,
+  LOOKUP_PLATFORMS,
+  LOOKUP_SOURCE,
+  MAX_LOOKUPS,
+  MEETINGS_LOOKUP_FLOW,
+  judgeLookup,
+  parseLookupAnswers,
+} from "./meetings-lookup.js";
+import type { LookupAnswer } from "./meetings-lookup.js";
 import type { GovName } from "./other-government.js";
 
 /** Platforms with a reader. Each maps to its `VENDOR_FINGERPRINTS.meetings` label. */
@@ -94,7 +104,8 @@ export const MEETINGS_LOAD_FLOW = "meetings_load";
  * One run per complete load of a source: every page of its listing read. Status = the sweep's
  * outcome, method `full` (FULL_DAYS_BACK or more back) or `recent`. A meeting that is not withdrawn
  * was last confirmed by its source's latest `swept` run whose window covers it and whose detail has
- * no `heldUndetailed` (that, or a `skipped` run, left meetings it did not list unmarked;
+ * no `heldUndetailed` or `kept`, nor `open` without `lookedUp` (these, or a `skipped` run, left
+ * meetings it did not list unmarked;
  * AgendaCenter is never swept).
  */
 export const MEETINGS_COMPLETE_FLOW = "meetings_complete";
@@ -2241,7 +2252,13 @@ export const WITHDRAWAL_PLATFORMS: readonly MeetingPlatform[] = [
   "escribe",
 ];
 
-export const MEETING_COMPLETE_OUTCOMES = ["swept", "skipped", "would_sweep"] as const;
+/** `needs_lookup`: nothing was written; ask for each of `lookupIds` first (meetings-lookup.ts). */
+export const MEETING_COMPLETE_OUTCOMES = [
+  "swept",
+  "skipped",
+  "would_sweep",
+  "needs_lookup",
+] as const;
 
 /**
  * A load's pages can be taken by different Worker machines whose clocks differ slightly: a meeting
@@ -2274,6 +2291,10 @@ export interface MeetingListingCompleteInput {
   listedIds: readonly string[];
   /** Only say what a sweep would do (outcome `would_sweep`); nothing is written. */
   dryRun?: boolean;
+  /** The loader can look meetings up: answer `needs_lookup` when that could settle held ones. */
+  canLookUp?: boolean;
+  /** The platform's answers for the ids `needs_lookup` named, and for the controls. */
+  lookup?: readonly LookupAnswer[];
 }
 
 export interface MeetingListingCompleteResult {
@@ -2292,6 +2313,24 @@ export interface MeetingListingCompleteResult {
   undetailed?: number;
   /** Unlisted meetings with no details row, not marked because they are too many (the 25% rule). */
   heldUndetailed?: number;
+  /** `needs_lookup`: the ids to ask for. */
+  lookupIds?: string[];
+  /** Held, with more meetings to look up than MAX_LOOKUPS: this many. */
+  overLookupCap?: number;
+  /** Held, with fewer listed meetings than LOOKUP_CONTROLS to check the platform's answers by. */
+  tooFewListed?: boolean;
+  /** After a lookup: the held meetings asked for, and of those marked because they answered 404. */
+  lookedUp?: number;
+  gone?: number;
+  /** Unlisted meetings left unmarked: a lookup opened them (they are looked up again each time). */
+  open?: number;
+  /**
+   * Unlisted past meetings with a stored agenda or minutes that a lookup leaves unmarked. Later
+   * sweeps leave them too, once a lookup has settled the source; until then the 25% rule decides.
+   */
+  kept?: number;
+  /** Ids of a lookup this api had not found unlisted itself: never marked. */
+  refused?: number;
 }
 
 /**
@@ -2307,14 +2346,20 @@ export interface MeetingListingCompleteResult {
  * since: it gets a details row that is already withdrawn, last seen when the snapshot its row came
  * from was fetched. (620 public CivicClerk meetings were in this state on 2026-12-22; 40 of 40
  * checked were gone from the platform.)
+ *
+ * Meetings the 25% rule holds are settled by asking the platform for each (meetings-lookup.ts;
+ * `bucket` stores the answers): those that answer 404 are marked, with the stored answers as
+ * evidence. One that opens, or a past one with a stored agenda or minutes, is not, by this load or
+ * a later one: MEETINGS_LOOKUP_FLOW names them, and every sweep reads that.
  */
 export async function recordMeetingListingComplete(
   db: D1Database,
   input: MeetingListingCompleteInput,
   now: Date = new Date(),
+  bucket?: R2Bucket,
 ): Promise<MeetingListingCompleteResult> {
-  const out = await sweepMeetings(db, input, now);
-  if (input.dryRun !== true && out.reason !== "newer_load") {
+  const out = await sweepMeetings(db, input, now, bucket);
+  if (input.dryRun !== true && out.reason !== "newer_load" && out.outcome !== "needs_lookup") {
     const full =
       Date.parse(input.loadedFrom) - Date.parse(input.since) >= FULL_DAYS_BACK * 86_400_000;
     await recordFlowRun(db, {
@@ -2334,16 +2379,39 @@ export async function recordMeetingListingComplete(
         withdrawn: out.withdrawn,
         ...(out.unseen === undefined ? {} : { unseen: out.unseen }),
         ...(out.heldUndetailed === undefined ? {} : { heldUndetailed: out.heldUndetailed }),
+        ...(out.open === undefined ? {} : { open: out.open }),
+        ...(out.kept === undefined ? {} : { kept: out.kept }),
+        ...(out.lookedUp === undefined ? {} : { lookedUp: out.lookedUp, gone: out.gone }),
       },
     });
   }
   return out;
 }
 
+/** The meetings earlier lookups of a source left unmarked, by why. */
+async function sparedByLookups(
+  db: D1Database,
+  meetingSourceId: number,
+): Promise<{ open: Set<string>; kept: Set<string> }> {
+  const { results } = await db
+    .prepare(
+      `SELECT 'open' kind, i.value id FROM flow_runs r, json_each(r.detail, '$.openIds') i
+       WHERE r.flow = ?1 AND r.subject_id = ?2
+       UNION
+       SELECT 'kept', i.value FROM flow_runs r, json_each(r.detail, '$.keptIds') i
+       WHERE r.flow = ?1 AND r.subject_id = ?2`,
+    )
+    .bind(MEETINGS_LOOKUP_FLOW, `meeting_source:${meetingSourceId}`)
+    .all<{ kind: string; id: string }>();
+  const of = (kind: string) => new Set(results.filter((r) => r.kind === kind).map((r) => r.id));
+  return { open: of("open"), kept: of("kept") };
+}
+
 async function sweepMeetings(
   db: D1Database,
   input: MeetingListingCompleteInput,
-  now: Date = new Date(),
+  now: Date,
+  bucket: R2Bucket | undefined,
 ): Promise<MeetingListingCompleteResult> {
   const src = await loadSource(db, input.meetingSourceId);
   if (!isoDate(input.since) || input.since.length !== 10) {
@@ -2407,13 +2475,24 @@ async function sweepMeetings(
       AND (?3 IS NULL OR m.meeting_date <= ?3) AND d.withdrawn_at IS NULL`;
   const unlisted = `(m.vendor_event_id NOT IN (SELECT value FROM json_each(?5))
       AND COALESCE(d.last_seen_at, ss.fetched_at) < ?4)`;
-  const window = [src.id, input.since, input.until, seenFrom, ids] as const;
+  // Left unmarked by an earlier lookup and still not listed: outside the rule and the marking below.
+  const canLookUp = LOOKUP_PLATFORMS.includes(src.platform);
+  if (input.lookup && !canLookUp) {
+    throw new MeetingInputError(`${src.platform} meetings are not looked up`);
+  }
+  const listedIds = new Set(input.listedIds);
+  const earlier = canLookUp
+    ? await sparedByLookups(db, src.id)
+    : { open: new Set<string>(), kept: new Set<string>() };
+  const spared = [...earlier.open, ...earlier.kept].filter((id) => !listedIds.has(id));
+  const window = [src.id, input.since, input.until, seenFrom, ids, JSON.stringify(spared)] as const;
+  const inRule = `${inWindow} AND m.vendor_event_id NOT IN (SELECT value FROM json_each(?6))`;
   const counts = await db
     .prepare(
       `SELECT SUM(${unlisted} AND d.meeting_id IS NOT NULL) detailed,
               SUM(${unlisted} AND d.meeting_id IS NULL) undetailed,
               SUM(NOT ${unlisted}) listed
-       ${inWindow}`,
+       ${inRule}`,
     )
     .bind(...window)
     .first<Record<"detailed" | "undetailed" | "listed", number | null>>();
@@ -2425,37 +2504,164 @@ async function sweepMeetings(
     n > WITHDRAWAL_FREE_COUNT && n > (n + listed) * WITHDRAWAL_MAX_SHARE;
   // Meetings with no details row pile up from before 0021: too many of them hold only themselves.
   const holdOld = tooMany(detailed + old);
-  if (tooMany(detailed) || (holdOld && detailed === 0)) {
-    const unseen = detailed + old;
-    return { outcome: "skipped", reason: "suspicious", seen, withdrawn: 0, unseen, listed };
+  const holdAll = tooMany(detailed) || (holdOld && detailed === 0);
+
+  // What a lookup could settle: the held meetings, and those an earlier lookup opened.
+  let ask: string[] = [];
+  let keep: string[] = [];
+  let openBefore = 0;
+  if (canLookUp && (holdOld || spared.length > 0)) {
+    const { results } = await db
+      .prepare(
+        `SELECT m.vendor_event_id id, d.meeting_id IS NULL old,
+                m.meeting_date < ?6 AND (m.agenda_url IS NOT NULL OR m.minutes_url IS NOT NULL
+                  OR EXISTS (SELECT 1 FROM meeting_documents x WHERE x.meeting_id = m.id
+                             AND x.kind IN ('agenda', 'packet', 'minutes'))) past
+         ${inWindow} AND ${unlisted}`,
+      )
+      .bind(src.id, input.since, input.until, seenFrom, ids, input.loadedFrom.slice(0, 10))
+      .all<{ id: string; old: number; past: number }>();
+    const mine = results.filter(
+      (r) =>
+        earlier.open.has(r.id) || earlier.kept.has(r.id) || holdAll || (holdOld && r.old === 1),
+    );
+    // One kept as past can have been listed again on a new date since: then it is asked for.
+    ask = mine.filter((r) => r.past !== 1).map((r) => r.id);
+    keep = mine.filter((r) => r.past === 1).map((r) => r.id);
+    openBefore = ask.filter((id) => earlier.open.has(id) || earlier.kept.has(id)).length;
   }
-  const held = holdOld ? { heldUndetailed: old, listed } : {};
+  const before = {
+    ...(openBefore > 0 ? { open: openBefore } : {}),
+    ...(keep.length > 0 ? { kept: keep.length } : {}),
+  };
+  const tooManyToAsk = ask.length > MAX_LOOKUPS;
+  const tooFewListed = ask.length > 0 && listedIds.size < LOOKUP_CONTROLS;
+  if (
+    input.canLookUp === true &&
+    input.dryRun !== true &&
+    !input.lookup &&
+    ask.length > 0 &&
+    !tooManyToAsk &&
+    !tooFewListed
+  ) {
+    const unseen = ask.length + keep.length;
+    return { outcome: "needs_lookup", seen, withdrawn: 0, unseen, listed, lookupIds: ask };
+  }
+
+  let proven: { gone: string[]; open: string[]; refused: number } | null = null;
+  if (input.lookup && input.dryRun !== true) {
+    const judged = judgeLookup(input.lookup, {
+      tenant: src.tenant,
+      listedIds,
+      after: through - WITHDRAWAL_CLOCK_MARGIN_MS,
+      before: now.getTime() + WITHDRAWAL_CLOCK_MARGIN_MS,
+    });
+    if ("error" in judged) throw new MeetingInputError(judged.error);
+    const gone = ask.filter((id) => judged.gone.has(id));
+    const open = ask.filter((id) => judged.open.has(id));
+    if (gone.length + open.length < ask.length) {
+      throw new MeetingInputError("the lookup does not cover every held meeting");
+    }
+    const refused = judged.gone.size + judged.open.size - ask.length;
+    proven = { gone, open, refused };
+  }
+
+  const why = {
+    ...(tooManyToAsk ? { overLookupCap: ask.length } : {}),
+    ...(tooFewListed ? { tooFewListed } : {}),
+  };
+  if (holdAll && !proven) {
+    const unseen = detailed + old;
+    const skipped = { outcome: "skipped", reason: "suspicious" } as const;
+    return { ...skipped, seen, withdrawn: 0, unseen, listed, ...before, ...why };
+  }
+  const held = holdOld && !proven ? { heldUndetailed: old, listed, ...before, ...why } : before;
   if (input.dryRun === true) {
     const undetailed = holdOld ? 0 : old;
     const unseen = detailed + undetailed;
     return { outcome: "would_sweep", seen, withdrawn: 0, unseen, undetailed, ...held };
   }
   const at = now.toISOString();
-  const [marked, added] = await db.batch([
+  // Marks the unlisted meetings among `rows`: those with a details row, or those without.
+  const mark = (detailedRows: boolean, rows: string, ...more: (string | number)[]) =>
     db
       .prepare(
-        `UPDATE meeting_details
-         SET withdrawn_at = ?6, withdrawn_snapshot_id = ?7, updated_at = ?6
-         WHERE meeting_id IN (SELECT m.id ${inWindow} AND d.meeting_id IS NOT NULL AND ${unlisted})`,
+        detailedRows
+          ? `UPDATE meeting_details
+             SET withdrawn_at = ?7, withdrawn_snapshot_id = ?8, updated_at = ?7
+             WHERE meeting_id IN (SELECT m.id ${rows} AND d.meeting_id IS NOT NULL AND ${unlisted})`
+          : `INSERT INTO meeting_details (meeting_id, last_seen_at, last_seen_snapshot_id,
+                                          withdrawn_at, withdrawn_snapshot_id, updated_at)
+             SELECT m.id, ss.fetched_at, m.snapshot_id, ?7, ?8, ?7
+             ${rows} AND d.meeting_id IS NULL AND ${unlisted}`,
       )
-      .bind(...window, at, input.snapshotId),
-    db
-      .prepare(
-        `INSERT INTO meeting_details (meeting_id, last_seen_at, last_seen_snapshot_id,
-                                      withdrawn_at, withdrawn_snapshot_id, updated_at)
-         SELECT m.id, ss.fetched_at, m.snapshot_id, ?6, ?7, ?6
-         ${inWindow} AND d.meeting_id IS NULL AND ${unlisted} AND ?8 = 0`,
-      )
-      .bind(...window, at, input.snapshotId, holdOld ? 1 : 0),
-  ]);
-  const undetailed = added?.meta?.changes ?? 0;
-  const withdrawn = (marked?.meta?.changes ?? 0) + undetailed;
-  return { outcome: "swept", seen, withdrawn, undetailed, ...held };
+      .bind(...window, at, ...more);
+  const statements: { old: boolean; run: D1PreparedStatement }[] = [];
+  if (!holdAll) statements.push({ old: false, run: mark(true, inRule, input.snapshotId) });
+  if (!holdOld) statements.push({ old: true, run: mark(false, inRule, input.snapshotId) });
+  if (proven && ask.length > 0) {
+    // Stored, and what stays unmarked written down, before anything is marked on its word.
+    if (!bucket || !input.lookup) throw new Error("a lookup needs a bucket for its answers");
+    const file = JSON.stringify({
+      source: src.id,
+      tenant: src.tenant,
+      listingSnapshotId: input.snapshotId,
+      answers: input.lookup,
+    });
+    const snap = await storeUploadedSnapshot(
+      db,
+      bucket,
+      {
+        source: LOOKUP_SOURCE,
+        sourceUrl: `https://${src.tenant}.api.civicclerk.com/v1/Events`,
+        filename: `${safeName(src.tenant)}-${at.slice(11, 19).replace(/:/g, "")}.json`,
+        contentType: "application/json",
+      },
+      new TextEncoder().encode(file).buffer as ArrayBuffer,
+      now,
+    );
+    await recordFlowRun(db, {
+      flow: MEETINGS_LOOKUP_FLOW,
+      subjectId: `meeting_source:${src.id}`,
+      status: "settled",
+      ranAt: at,
+      detail: {
+        snapshotId: snap.snapshotId,
+        listingSnapshotId: input.snapshotId,
+        lookedUp: ask.length,
+        gone: proven.gone.length,
+        openIds: proven.open,
+        keptIds: keep,
+      },
+    });
+    const goneRows = `${inWindow} AND m.vendor_event_id IN (SELECT value FROM json_each(?9))`;
+    const gone = JSON.stringify(proven.gone);
+    statements.push(
+      { old: false, run: mark(true, goneRows, snap.snapshotId, gone) },
+      { old: true, run: mark(false, goneRows, snap.snapshotId, gone) },
+    );
+  }
+  const done = statements.length > 0 ? await db.batch(statements.map((x) => x.run)) : [];
+  const changed = (oldRows: boolean) =>
+    done.reduce((n, x, i) => n + (statements[i]!.old === oldRows ? (x.meta?.changes ?? 0) : 0), 0);
+  const undetailed = changed(true);
+  const withdrawn = changed(false) + undetailed;
+  return {
+    outcome: "swept",
+    seen,
+    withdrawn,
+    undetailed,
+    ...held,
+    ...(proven
+      ? {
+          lookedUp: ask.length,
+          gone: proven.gone.length,
+          open: proven.open.length,
+          kept: keep.length,
+          refused: proven.refused,
+        }
+      : {}),
+  };
 }
 
 /** One page the loader read, as the api answered it (MeetingLoadResult). */
@@ -2560,6 +2766,13 @@ export function parseMeetingComplete(
   if (b.dry_run !== undefined && typeof b.dry_run !== "boolean") {
     return { ok: false, error: "dry_run must be true or false" };
   }
+  if (b.can_look_up !== undefined && typeof b.can_look_up !== "boolean") {
+    return { ok: false, error: "can_look_up must be true or false" };
+  }
+  const lookup = b.lookup === undefined ? undefined : parseLookupAnswers(b.lookup);
+  if (lookup === null) {
+    return { ok: false, error: `lookup must be at most ${MAX_LOOKUPS} answers and the controls` };
+  }
   return {
     ok: true,
     input: {
@@ -2571,6 +2784,8 @@ export function parseMeetingComplete(
       listedIds: listed,
       snapshotId,
       ...(b.dry_run === true ? { dryRun: true } : {}),
+      ...(b.can_look_up === true ? { canLookUp: true } : {}),
+      ...(lookup === undefined ? {} : { lookup }),
     },
   };
 }

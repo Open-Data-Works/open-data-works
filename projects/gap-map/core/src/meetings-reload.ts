@@ -207,6 +207,11 @@ export interface ReloadTotals {
   updated: number;
   withdrawn: number;
   suspicious: number;
+  /** Held CivicClerk meetings asked for one by one, and of those marked; the rest was left alone. */
+  lookedUp: number;
+  gone: number;
+  open: number;
+  kept: number;
   truncated: number;
   noAnswer: number;
   failures: number;
@@ -255,6 +260,12 @@ export function reloadReport(run: ReloadRun): { line: string; problem: boolean }
       ? [
           `${n(l.inserted)} new, ${n(l.updated)} changed, ${n(l.withdrawn)} withdrawn`,
           `held by the 25% rule: ${n(l.suspicious)}`,
+          ...(l.lookedUp > 0 || l.open > 0 || l.kept > 0
+            ? [
+                `looked up ${n(l.lookedUp)}: ${n(l.gone)} gone and marked, ${n(l.open)} still open` +
+                  `; ${n(l.kept)} past ones with an agenda or minutes kept`,
+              ]
+            : []),
           `failed ${n(l.failures)}, no answer ${n(l.noAnswer)}`,
         ]
       : []),
