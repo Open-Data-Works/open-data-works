@@ -245,6 +245,8 @@ async function seeded() {
     ["live", "2025-01-01T00:00:00Z", "CITY OF ONE CITY COUNCIL AGENDA NOVEMBER 10, 2026"],
     ["dead", "2026-11-30T00:00:00Z", null],
     [null, "", null],
+    // Not opened, last checked more than 90 days ago.
+    ["live", "2026-08-01T00:00:00Z", null],
   ];
   for (const [n, [status, checked, text]] of pages.entries()) {
     const url = `https://one.example/doc${n}.pdf`;
@@ -314,7 +316,7 @@ describe("a changed export rule changes its pack's rule version", () => {
     const count = async (t: string) => (await exported(db, t)).rows.length;
     expect(await count("governments")).toBe(4);
     expect(await count("meetings")).toBe(7);
-    expect(await count("meeting_pages")).toBe(1);
+    expect(await count("meeting_pages")).toBe(2); // one read, one not opened
     expect(await count("agenda_items")).toBe(OUTCOMES.length * ACTIONS.length + 21);
     expect(await count("agenda_item_votes")).toBe(2 * (OUTCOMES.length * ACTIONS.length + 21));
     const items = (await exported(db, "agenda_items")).rows as Record<string, unknown>[];

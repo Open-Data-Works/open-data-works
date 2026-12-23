@@ -6,10 +6,10 @@
     }
   },
   "meetings": {
-    "rules": "agenda_check_rule=1 export_rules=3 name_screen_rules=names-v3 outcome_reading_rule=1",
+    "rules": "agenda_check_rule=1 export_rules=4 name_screen_rules=names-v3 outcome_reading_rule=1",
     "tables": {
       "meetings": "c7182eb2fc0772a4",
-      "meeting_pages": "d1d81c18f7499a1f",
+      "meeting_pages": "f0ecc7d467a2e280",
       "agenda_items": "bf9dc7360672f915",
       "agenda_item_votes": "1ee01b086c51e5fb"
     }

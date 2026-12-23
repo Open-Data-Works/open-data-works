@@ -226,6 +226,16 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
             we could match, keep <code>matched</code> and <code>not_needed</code>.
           </li>
           <li>
+            <b>December 24, 2026, Meetings on governments' own websites.</b> <code>odw-meeting-pages</code> now also holds
+            meetings from governments' own websites whose agenda or minutes we did not open. A new
+            column, <code>reading</code>, tells them apart: <code>document_read</code> means we
+            opened the document and its first page fits the date.
+            <code>document_not_opened</code> means the links work and the date was read from the
+            website's own text. We checked 138 of those rows by hand on December 23, 2026: 126 of
+            the 132 we could settle were right (95% interval 90% to 98%). Keep only
+            <code>document_read</code> for the stricter set the file held before.
+          </li>
+          <li>
             <b>December 24, 2026, Finance.</b> An amount Census does not list is now an empty cell.
             Files built before this date show 0 there, which could be read as zero dollars. If you
             use an older file, treat a 0 as not known.
