@@ -18,17 +18,17 @@ The page shows nothing about sewage plants unless the stored file is exactly tha
 
 |                                                             |  Count |
 | ----------------------------------------------------------- | -----: |
-| Governments with at least one matched plant                 |  9,857 |
-| Their plants                                                | 11,225 |
-| Plants over a pollution limit in at least one quarter       |  8,395 |
-| Counties that also list permits not matched to a government |  1,524 |
-| Those permits                                               |  6,076 |
+| Governments with at least one matched plant                 |  9,868 |
+| Their plants                                                | 11,253 |
+| Plants over a pollution limit in at least one quarter       |  8,414 |
+| Counties that also list permits not matched to a government |  1,518 |
+| Those permits                                               |  6,048 |
 
 All other governments read "Not matched", never "no sewage plant".
 
-How each plant was matched: 8,696 by the holder's name, 1,245 by the name of the plant or place because
-the holder's name does not settle it, 1,051 to a utility, board or authority named for the government,
-and 233 by an earlier permit. The card says so for the last three.
+How each plant was matched: 8,704 by the holder's name, 1,245 by the name of the plant or place because
+the holder's name does not settle it, 1,072 to a utility, board or authority named for the government,
+and 232 by an earlier permit. The card says so for the last three.
 
 ## Rules that keep a wrong number off the page
 
@@ -48,9 +48,19 @@ and 233 by an earlier permit. The card says so for the last three.
 6. **Separate bodies are left out:** districts, joint and regional bodies, companies, schools, tribes.
    One that carries only the government's name is counted, with a caution that it may be separate, and keeps
    its plants outside the county too when the holder's name is exactly the same.
+   **Ohio is an exception:** we count "Holmes County Sewer District" as the county's. The law says the county
+   commissioners set these districts up and may acquire, build and run their plants
+   ([Ohio Revised Code 6117.01](https://codes.ohio.gov/ohio-revised-code/section-6117.01)), that the fees go to
+   the county treasurer, and that unpaid ones are pursued in the county's name
+   ([6117.02](https://codes.ohio.gov/ohio-revised-code/section-6117.02)). It does not say whether a district
+   is a legal body of its own, so the card keeps the caution that the holder may be separate. Census
+   lists none of the ones we found as a government. Regional, "water and sewer" and numbered districts stay out, and
+   so do other states' county sewer districts.
 7. **When the holder is only a plant's name**, the newest earlier permit that names a holder decides. Ohio now
    lists most plants this way.
-8. **EPA's sewage flag has mistakes.** Water plants, landfills, pools, storm water permits and a
+8. **A city's other name counts** when Census mails to it and the names share words, or when only a last CITY
+   is missing: Lincoln, Kansas is Census's Lincoln Center. A place that shares only the post office does not.
+9. **EPA's sewage flag has mistakes.** Water plants, landfills, pools, storm water permits and a
    few other sites (a zoo, a power station) are left out, by industry code, by name or by hand.
 
 The page lists permits as EPA publishes them, holders' names included.
@@ -67,6 +77,12 @@ read as a district or company. In a random 60 (seed 20261225), about 7 belong to
 under an odd name, such as "DES (MONROE COUNTY)" and "Rushylvania,Village Of". The rest are state
 agencies, tribes, regional bodies and plants whose record names no owner. The list skips every holder with a word such as AUTH, COMMISSION or
 REGIONAL, so it does not show a missed city utility. A second code review found about a dozen of those by reading.
+
+**Build 2** (2026-12-23) added 28 plants of three kinds the second blind check had found missed, and changed how
+one more was matched; none moved or left. A blind reader on another model read all 29 from EPA's files, mixed
+with 15 unmatched permits of the same kinds: 29 of 29 right. It also placed two of the 15. "RENO CITY OF LAMAR CO"
+is the City of Reno, Texas, and is still missed. "Hamilton Co Brd of Comm Metropolitan SD", Ohio, is left out as a
+metropolitan district.
 
 ## What the page cannot say
 
@@ -89,6 +105,6 @@ node projects/gap-map/scripts/load-wastewater.mjs build --dir DIR \
 python3 -I docs/research/wastewater/unmatched_names.py joins.jsonl
 python3 -I docs/research/wastewater/recount.py \
   DIR/wastewater.json RAW_DIR
-# after the new pin is merged and deployed: store the raw zip and the built file
+# on the reviewed branch with the new pin, before it is merged: store the raw zip and the built file
 ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/load-wastewater.mjs store --dir DIR
 ```

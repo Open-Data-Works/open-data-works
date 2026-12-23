@@ -36,8 +36,10 @@ file, ask first: **does any row name a person?** If not, ship it with the api li
 4. Names must be removable on request without a rebuild. Add the record's kind and id pattern to
    `TAKEDOWN_RECORD_KINDS` (`core/src/takedowns.ts`) and mask the listed records where the api reads the
    file (`publicPlants` in `bundled-files.ts`). If the list cannot be read, show nothing.
-5. Order: merge and deploy the pin, then run `store`. On a refresh the card is gone from the deploy
-   until `store` finishes, so run it straight after.
+5. Order: review the pin's PR, run `store` from its branch, check the sha256 in R2 against the new pin,
+   then merge. The new file lands beside the old one, which stays, so the card never disappears. The
+   other way round it is hidden from the deploy until `store` finishes. Only a card's first file has to
+   wait: the api must already be deployed with its source. Afterwards `/health` says `ok` for the file.
 
 Never add the names to the gate's exceptions or move the file to a folder the gate does not read. If a
 file with names was committed on a branch, start a fresh branch: history is public too. First use:
