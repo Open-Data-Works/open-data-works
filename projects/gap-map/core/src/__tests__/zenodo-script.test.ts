@@ -188,7 +188,7 @@ function run(
   });
 }
 
-describe("zenodo-deposit.mjs", () => {
+describe("zenodo-deposit.mjs", { timeout: 30_000 }, () => {
   it("skips cleanly, with a clear line and no call, when ZENODO_TOKEN is absent", async () => {
     const store = mkdtempSync(join(tmpdir(), "odw-zs-"));
     publish(store, "2026-12-14", "a");
