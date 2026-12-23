@@ -137,6 +137,7 @@ meetings.get("/due", async (c) => {
 
 // GET /admin/meetings/late[?platform=legistar] — how many sources are read at all, and how many
 // were last read whole RELOAD_LATE_DAYS or more ago, failing ones included.
+// `held`: sources that never let us in, in neither number.
 meetings.get("/late", async (c) => {
   const platform = c.req.query("platform") ?? null;
   if (platform !== null && !isMeetingPlatform(platform))

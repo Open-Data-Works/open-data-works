@@ -663,7 +663,8 @@ document text; local-government copyright varies by state.
    link to). A link a page wrapped (CivicPlus `?splash=` leaving-site page, Proofpoint
    `urldefense` rewrite) is read through the wrapper (core `unwrapLinkWrapper`), only when the inner
    URL is a platform. Not read: legacy CivicClerk (`<t>.civicclerk.com/web/...`), `boardportal` and
-   `v8` CivicClerk hosts (other APIs). A tenant several governments' locations name (a county CivicClerk its towns link to)
+   `v8` CivicClerk hosts (other APIs), and eScribe's Board Manager (`bm-public-<name>`: boards and
+   vacancies, no meetings; look for the same government's `pub-<name>`). A tenant several governments' locations name (a county CivicClerk its towns link to)
    is kept with status `shared` and never loaded: nothing tells whose meetings its listing holds.
    When layer 1 changes a website, the next refresh moves the source to it; a location layer 2
    later rejects moves it to another confirmed location of the tenant, else stops it. A **sole**
@@ -699,7 +700,9 @@ document text; local-government copyright varies by state.
    for `RELOAD_AFTER_DAYS` (6) days, the oldest first, from 30 days back to as far ahead as the
    platform lists, and a year back once in 28 days (each source on its own days); a source that
    fails, or is never read whole, is asked after 1, 2, 4, 8, then 16 days, for the month only until it is
-   read whole (one that gives no answer at all is asked daily). The last line is the report; `PROBLEM` (exit 1) says why
+   read whole (one that gives no answer at all is asked daily). One that never loaded,
+   failed on two days and was refused the last time (401, 403, 400, 404, 410) is held: asked every 90 days (`REFUSED_RETRY_DAYS`)
+   and counted apart in the report; it comes back by itself once it loads. The last line is the report; `PROBLEM` (exit 1) says why
    someone has to look. Exit 3: another long run is on (**Run marker** below), or one wrote in the last 5 minutes. A stopped run is resumed by
    running it again. `--count` says what is due and asks no platform; `--sweep-dry-run FILE` marks
    nothing: repeat it with the same FILE until nothing is left, then `meetings-load.mjs --apply-sweeps

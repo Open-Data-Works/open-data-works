@@ -135,6 +135,11 @@ const LEGISTAR_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.legistar1?\.com$/;
 const CIVICCLERK_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.(?:portal|api)\.civicclerk\.com$/;
 const ESCRIBE_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.escribemeetings\.com$/;
 const NOT_A_TENANT = new Set(["www", "webapi", "api", "portal"]);
+/**
+ * eScribe's Board Manager (`bm-public-missoula`): a list of boards, members and vacancies, with no
+ * meetings. The same government's calendar, when it has one, is on `pub-<name>`.
+ */
+const ESCRIBE_BOARD_MANAGER_RE = /^bm-public(?:-|$)/;
 /** eScribe's calendar endpoint (a JSON page method, POSTed: meetingFetchRequest). */
 const ESCRIBE_CALENDAR_PATH = "/MeetingsCalendarView.aspx/GetCalendarMeetings";
 /** Years after `since` an eScribe listing asks for (its calendar needs an end date). */
@@ -146,7 +151,8 @@ export const ESCRIBE_WINDOW_YEARS = 2;
  * `carpinteriaca.portal.civicclerk.com` → civicclerk / `carpinteriaca`;
  * `https://www.ankenyiowa.gov/AgendaCenter` → agendacenter / `https://www.ankenyiowa.gov`;
  * `pub-hollister.escribemeetings.com/?Year=2026` → escribe / `pub-hollister`.
- * Legacy CivicClerk (`<tenant>.civicclerk.com/web/...`) has another API and is not read.
+ * Legacy CivicClerk (`<tenant>.civicclerk.com/web/...`) has another API and is not read; eScribe's
+ * Board Manager (`bm-public-...`) lists no meetings.
  */
 export function meetingTenant(url: string): { platform: MeetingPlatform; tenant: string } | null {
   const direct = platformTenant(url);
@@ -221,7 +227,9 @@ function platformTenant(url: string): { platform: MeetingPlatform; tenant: strin
   }
   const escribe = ESCRIBE_HOST_RE.exec(host);
   if (escribe) {
-    return NOT_A_TENANT.has(escribe[1]!) ? null : { platform: "escribe", tenant: escribe[1]! };
+    return NOT_A_TENANT.has(escribe[1]!) || ESCRIBE_BOARD_MANAGER_RE.test(escribe[1]!)
+      ? null
+      : { platform: "escribe", tenant: escribe[1]! };
   }
   if (/^\/agendacenter(?:\/|$)/i.test(u.pathname)) {
     return { platform: "agendacenter", tenant: `https://${host}` };

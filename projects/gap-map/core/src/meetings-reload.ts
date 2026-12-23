@@ -23,6 +23,24 @@ export const FULL_EVERY_DAYS = 28;
 export const RELOAD_LATE_DAYS = 8;
 /** Days until a source that is not read whole is asked again, by the days tried since it last was. */
 export const RELOAD_RETRY_DAYS = [1, 2, 4, 8, 16] as const;
+/**
+ * A source that never loaded, failed on REFUSED_DAYS_TO_HOLD days or more and was refused the last
+ * time (REFUSED_REASONS) is held: off the due list and out of the late count, and asked once more
+ * every REFUSED_RETRY_DAYS days, so it comes back by itself if the platform opens it. On 2026-12-23:
+ * 14 Legistar clients (403 or 400), 7 eScribe Board Manager addresses (401) and 7 AgendaCenters
+ * (403 or 404). One that ever loaded is not held: its meetings are shown, so someone should see
+ * that they grow old.
+ */
+export const REFUSED_DAYS_TO_HOLD = 2;
+export const REFUSED_RETRY_DAYS = 90;
+/** Failures that are the platform's own answer about this address, not a passing fault. */
+export const REFUSED_REASONS = [
+  "wall_401",
+  "wall_403",
+  "http_400",
+  "http_404",
+  "http_410",
+] as const;
 /** Minutes after which no new source is started, and after which the loader is killed. */
 export const RELOAD_MAX_MINUTES = 100;
 export const RELOAD_KILL_MINUTES = 115;
@@ -64,6 +82,18 @@ const lastComplete = (and = "") =>
   `(SELECT MAX(c.ran_at) FROM flow_runs c
     WHERE c.flow = ?1 AND c.subject_id = 'meeting_source:' || ms.id ${and})`;
 
+/** SQL: is source `ms` held (REFUSED_DAYS_TO_HOLD)? The first test spares healthy sources the rest. */
+const HELD = `COALESCE(COALESCE(ms.last_outcome, '') = 'fetch_failed'
+  AND NOT EXISTS (SELECT 1 FROM meetings m WHERE m.meeting_source_id = ms.id)
+  AND NOT EXISTS (SELECT 1 FROM flow_runs h WHERE h.flow = '${MEETINGS_LOAD_FLOW}'
+    AND h.subject_id = 'meeting_source:' || ms.id AND h.status = 'loaded')
+  AND (SELECT h.failure_reason FROM flow_runs h WHERE h.flow = '${MEETINGS_LOAD_FLOW}'
+    AND h.subject_id = 'meeting_source:' || ms.id ORDER BY h.id DESC LIMIT 1)
+    IN (${REFUSED_REASONS.map((r) => `'${r}'`).join(", ")})
+  AND (SELECT COUNT(DISTINCT substr(h.ran_at, 1, 10)) FROM flow_runs h
+    WHERE h.flow = '${MEETINGS_LOAD_FLOW}' AND h.subject_id = 'meeting_source:' || ms.id)
+    >= ${REFUSED_DAYS_TO_HOLD}, 0)`;
+
 /** Complete loads are on record after this day; what was loaded until then counts as whole. */
 export const COMPLETE_RECORDED_AFTER = "2026-12-22";
 /** SQL: the days source `listed` was loaded, or failed to, since its last complete load. */
@@ -86,7 +116,8 @@ export function fullIsDue(id: number, lastFull: string | null, today: string): b
  * The sources to list today, a page in id order after `afterId` (sort the whole list with
  * byLastComplete). A load cut short, or a sweep's dry run, is no complete load: its source is still
  * due. One that failed, or was tried on more than one day since its last complete load, waits
- * RELOAD_RETRY_DAYS by those days. (No answer at all is not recorded, so it is asked daily.) Read
+ * RELOAD_RETRY_DAYS by those days; one that never let us in waits longer (REFUSED_DAYS_TO_HOLD). (No
+ * answer at all is not recorded, so it is asked daily.) Read
  * every page before loading any: a load takes its source off the list.
  */
 export async function listDueMeetingSources(
@@ -100,6 +131,7 @@ export async function listDueMeetingSources(
       `WITH listed AS (
          SELECT ms.id, ms.platform, ms.tenant, ms.last_fetched_at,
                 COALESCE(ms.last_outcome IN ('fetch_failed', 'parse_failed'), 0) failing,
+                ${HELD} held,
                 ${lastComplete()} complete_at,
                 ${lastComplete("AND c.method = 'full'")} full_at,
                 (SELECT c.method = 'recent' AND c.failure_reason = 'empty_listing' FROM flow_runs c
@@ -115,6 +147,7 @@ export async function listDueMeetingSources(
               substr(full_at, 1, 10) last_full
        FROM src
        WHERE CASE
+         WHEN held THEN date(last_fetched_at, '+${REFUSED_RETRY_DAYS} days') <= ?5
          WHEN failing OR tried > 1 THEN
            date(last_fetched_at, '+' || ${retryDays("tried")} || ' days') <= ?5
          WHEN complete_at IS NULL THEN 1
@@ -166,17 +199,17 @@ export function reloadSince(full: boolean, now: Date): string {
 
 /**
  * How many sources are read at all, and how many of them were last read whole RELOAD_LATE_DAYS or
- * more ago, or never: failing sources too, which the due list leaves out
- * between tries.
+ * more ago, or never: failing sources too, which the due list leaves out between tries. `held` ones
+ * (REFUSED_DAYS_TO_HOLD) are counted apart, in neither number.
  */
 export async function countLateMeetingSources(
   db: D1Database,
   opts: { now: Date; platform?: MeetingPlatform | null },
-): Promise<{ sources: number; late: number }> {
+): Promise<{ sources: number; late: number; held: number }> {
   const row = await db
     .prepare(
-      `SELECT COUNT(*) sources, SUM(at <= ?3) late FROM (
-         SELECT substr(COALESCE(${lastComplete()},
+      `SELECT SUM(NOT held) sources, SUM(at <= ?3 AND NOT held) late, SUM(held) held FROM (
+         SELECT ${HELD} held, substr(COALESCE(${lastComplete()},
            CASE WHEN ms.last_outcome = 'loaded'
              AND substr(ms.last_fetched_at, 1, 10) <= '${COMPLETE_RECORDED_AFTER}' THEN ms.last_fetched_at END, ''), 1, 10) at
          ${LOADABLE})`,
@@ -186,8 +219,8 @@ export async function countLateMeetingSources(
       opts.platform ?? null,
       dayOf(opts.now.getTime() - RELOAD_LATE_DAYS * DAY),
     )
-    .first<{ sources: number; late: number | null }>();
-  return { sources: row?.sources ?? 0, late: row?.late ?? 0 };
+    .first<{ sources: number | null; late: number | null; held: number | null }>();
+  return { sources: row?.sources ?? 0, late: row?.late ?? 0, held: row?.held ?? 0 };
 }
 
 /** Oldest complete load first, never-loaded sources before all; equal days by id. */
@@ -226,7 +259,7 @@ export interface ReloadRun {
   loader: ReloadTotals | null;
   loaderExit: number | null;
   /** countLateMeetingSources after the run; null when the api did not say. */
-  late: { sources: number; late: number } | null;
+  late: { sources: number; late: number; held?: number } | null;
 }
 
 /** Sources failing above this share are a problem (from MIN_SOURCES_FOR_SHARE sources on). */
@@ -272,6 +305,9 @@ export function reloadReport(run: ReloadRun): { line: string; problem: boolean }
     run.late
       ? `not read whole for ${RELOAD_LATE_DAYS} days: ${n(run.late.late)} of ${n(run.late.sources)} sources`
       : "late sources: not counted",
+    ...(run.late?.held
+      ? [`never let us in, asked every ${REFUSED_RETRY_DAYS} days: ${n(run.late.held)}`]
+      : []),
     `${Math.round(run.minutes)} min`,
   ];
   const problem = why.length > 0;
