@@ -11,6 +11,7 @@ import {
   SnapshotMismatchError,
   verifyWebsiteCandidates,
   MAX_VERIFY_BATCH,
+  repairConfirmedDates,
   requeueCandidates,
   rejectCandidates,
   liftAuditRejections,
@@ -296,6 +297,17 @@ admin.post("/websites/verify", async (c) => {
   });
   log.info("website verify (admin)", { ...summary, count: summary.checked });
   return c.json(summary);
+});
+
+// POST /admin/websites/repair-dates {apply?} — current websites dated by a check that confirmed
+// nothing get the date of the last check that did, from the log. A dry run unless `apply` is true;
+// both return the rows with their old dates.
+admin.post("/websites/repair-dates", async (c) => {
+  const { apply = false } = await readJson(c.req.raw);
+  if (typeof apply !== "boolean") return c.json({ error: "apply must be true or false" }, 400);
+  const rows = await repairConfirmedDates(c.env.GAPMAP_DB, apply);
+  log.info("website dates repaired (admin)", { apply, count: rows.length });
+  return c.json({ applied: apply, count: rows.length, rows });
 });
 
 // POST /admin/websites/requeue {candidate_ids, reason} — send accepted candidates back to be

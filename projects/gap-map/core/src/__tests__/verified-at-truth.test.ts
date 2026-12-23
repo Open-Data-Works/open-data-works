@@ -4,6 +4,7 @@ import {
   KEPT_RETRY_DAYS,
   RECHECK_AFTER_DAYS,
   recordExternalPages,
+  repairConfirmedDates,
   RETRY_AFTER,
   RETRY_GAP_MS,
   verifyWebsiteCandidates,
@@ -80,7 +81,7 @@ async function setup(via: "worker" | "container", verdict = "accepted", verified
       now: () => at,
       ...(candidateIds ? { candidateIds } : {}),
     });
-  return { db, row, retryAt, run };
+  return { db, sqlite, row, retryAt, run };
 }
 
 describe("a check that confirmed nothing never dates the website (real SQL)", () => {
@@ -98,7 +99,11 @@ describe("a check that confirmed nothing never dates the website (real SQL)", ()
     expect(await externalQueue(t.db, 0, 10, after(DAY))).toEqual([]);
     const due = after(KEPT_RETRY_DAYS * DAY + 1);
     expect(await externalQueue(t.db, 0, 10, due)).toHaveLength(1);
-    expect(await t.run(answer(200, GOOD), due)).toMatchObject({ checked: 1, websitesFound: 1 });
+    // Only the outside checker, which verified it, comes back: a Worker that cannot reach the site
+    // would claim it first each time and push the retry on for ever.
+    expect(await t.run(silent, due)).toMatchObject({ checked: 0 });
+    const page = { status: 200, finalUrl: SITE, contentType: "text/html", body: GOOD };
+    await recordExternalPages(t.db, bucket, [{ candidateId: 1, page }], "container", () => due);
     expect(t.row().verified_at).toBe(due.toISOString());
     expect(t.retryAt()).toBeUndefined();
   });
@@ -140,6 +145,12 @@ describe("a check that confirmed nothing never dates the website (real SQL)", ()
     // Its old date makes it due, so the next re-check reads it.
     expect(await t.run(answer(200, GOOD))).toMatchObject({ checked: 1, websitesFound: 1 });
 
+    // A copy of a checked site has no log row: the day it became the website dates it.
+    const copy = await setup("worker", "checking", claimed);
+    copy.sqlite.prepare("DELETE FROM flow_runs").all();
+    await copy.run(silent, NOW, [1]);
+    expect(copy.row()).toMatchObject({ verified_at: CONFIRMED, status: "found" });
+
     // Asked for by id while still claimed: the log dates it too.
     for (const fetchImpl of [silent, answer(200, GOOD, "User-agent: *\nDisallow: /")]) {
       const o = await setup("worker", "checking", claimed);
@@ -150,5 +161,40 @@ describe("a check that confirmed nothing never dates the website (real SQL)", ()
         status: "found",
       });
     }
+  });
+});
+
+describe("repairConfirmedDates (real SQL)", () => {
+  const KEPT_AT = "2026-10-13T04:40:00.000Z";
+  const kept = async (loggedAt = KEPT_AT, datedAt = KEPT_AT) => {
+    const t = await setup("container", "accepted", datedAt);
+    t.sqlite
+      .prepare(
+        `INSERT INTO flow_runs (flow, subject_id, status, method, failure_reason, note, detail, ran_at)
+         VALUES ('website_verify', '1', 'unreachable', 'worker', 'kept:verified_via_container', ?, ?, ?)`,
+      )
+      .all(SITE, JSON.stringify({ candidate_id: 1 }), loggedAt);
+    return t;
+  };
+
+  it("lists without writing, then gives each website the log's date and nothing else", async () => {
+    const t = await kept();
+    const before = t.row();
+    const expected = [
+      { candidate_id: 1, government_id: "1", verified_at: KEPT_AT, confirmed_at: CONFIRMED },
+    ];
+    expect(await repairConfirmedDates(t.db, false)).toEqual(expected);
+    expect(t.row()).toEqual(before);
+    expect(await repairConfirmedDates(t.db, true)).toEqual(expected);
+    expect(t.row()).toEqual({ ...before, verified_at: CONFIRMED });
+    expect(await repairConfirmedDates(t.db, true)).toEqual([]);
+  });
+
+  it("leaves a date some check did confirm", async () => {
+    // Confirmed after the failed check; and never dated by one at all.
+    expect(await repairConfirmedDates((await kept("2026-10-07T00:00:00.000Z")).db, true)).toEqual(
+      [],
+    );
+    expect(await repairConfirmedDates((await kept(KEPT_AT, CONFIRMED)).db, true)).toEqual([]);
   });
 });

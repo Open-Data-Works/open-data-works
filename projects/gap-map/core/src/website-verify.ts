@@ -155,7 +155,7 @@ export const RETRY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
  * that decides writes its own reasons over it.
  */
 export const RETRY_AFTER = "retry_after:";
-/** A website kept because another path verified it is tried again after this long. */
+/** A website kept because another path verified it is tried again, by that path, after this long. */
 export const KEPT_RETRY_DAYS = 3;
 /** SQL: the row waits for no retry, or its time has come. Takes the current ISO time as `now`. */
 const retryIsDue = (reasons: string, now: string): string =>
@@ -973,12 +973,21 @@ const LOGGED_CONFIRMATION_SQL = `(SELECT MAX(f.ran_at) FROM flow_runs f
        AND f.status = 'accepted' AND f.note = website_candidates.url)`;
 
 /**
+ * SQL: the same, or when the website was set: a copy of a site already checked (`same_site_as:`)
+ * has no log row of its own.
+ */
+const EARLIER_CONFIRMATION_SQL = `COALESCE(${LOGGED_CONFIRMATION_SQL},
+    (SELECT w.updated_at FROM government_websites w
+     WHERE w.government_id = website_candidates.government_id
+       AND w.candidate_id = website_candidates.id))`;
+
+/**
  * SQL: the date of the last check that confirmed the website. The claim put its own time in
  * `verified_at`, so a claimed row gets the old date back: from before the claim (the parameter), or
  * from the log. A row an outside check reports on was never claimed and keeps its date.
  */
 const LAST_CONFIRMED_SQL = `CASE verdict WHEN 'checking'
-    THEN COALESCE(?, ${LOGGED_CONFIRMATION_SQL}, verified_at) ELSE verified_at END`;
+    THEN COALESCE(?, ${EARLIER_CONFIRMATION_SQL}, verified_at) ELSE verified_at END`;
 
 async function claim(
   db: D1Database,
@@ -1013,7 +1022,7 @@ async function claim(
       `UPDATE website_candidates SET
          verdict = CASE WHEN ${isCurrent} THEN 'accepted' ELSE 'pending' END,
          verified_at = CASE WHEN ${isCurrent}
-           THEN COALESCE(${LOGGED_CONFIRMATION_SQL}, verified_at) ELSE verified_at END
+           THEN COALESCE(${EARLIER_CONFIRMATION_SQL}, verified_at) ELSE verified_at END
        WHERE verdict = 'checking' AND verified_at < ?`,
     )
     .bind(staleBefore)
@@ -1049,8 +1058,10 @@ async function claim(
                     OR (reasons NOT LIKE '%"${AUDIT_PREFIX}%'
                         AND reasons NOT LIKE '%"${DEPARTMENT_DOMAIN}"%')))
            OR (verdict IN ('unreachable', 'inconclusive') AND verified_at < ?)
-           -- Kept through a check that confirmed nothing: tried again long before its age.
-           OR (verdict = 'accepted' AND reasons LIKE '%"${RETRY_AFTER}%'))
+           -- Kept through a check that confirmed nothing: tried again long before its age. Only
+           -- what the Worker verified: the rest waits for the outside checker (externalQueue).
+           OR (verdict = 'accepted' AND reasons LIKE '%"${RETRY_AFTER}%'
+               AND (reasons NOT LIKE '%"via:%' OR reasons LIKE '%"via:worker"%')))
          AND ${retryIsDue("reasons", "?")}
          -- A row robots.txt closed to us keeps its old date: ask only now and then.
          AND NOT (COALESCE(reasons, '') LIKE '%"${ROBOTS_NO}%'
@@ -2650,6 +2661,55 @@ export async function externalQueue(
     www_twin: Boolean(r.www_twin),
     fetch_url: cleanLandingUrl(r.fetch_url),
   }));
+}
+
+export interface DateRepair {
+  candidate_id: number;
+  government_id: string;
+  /** The date shown now: of a check that kept the website without confirming it. */
+  verified_at: string;
+  /** The last check that confirmed it, from the log. */
+  confirmed_at: string;
+}
+
+/**
+ * Current websites dated by a check that kept them without confirming anything (before RETRY_AFTER,
+ * such a check moved `verified_at`): the log has a `kept:` row for the candidate after the last
+ * check that accepted it, and the date is later than that check. With `apply`, each gets the
+ * log's date, and nothing else changes. Returns the rows as they were, so the old dates can be kept.
+ */
+export async function repairConfirmedDates(db: D1Database, apply: boolean): Promise<DateRepair[]> {
+  const { results } = await db
+    .prepare(
+      `WITH kept AS (
+         SELECT CAST(json_extract(detail, '$.candidate_id') AS INTEGER) AS candidate_id,
+                MAX(ran_at) AS kept_at
+         FROM flow_runs WHERE flow = '${WEBSITE_VERIFY_FLOW}' AND failure_reason LIKE 'kept:%'
+         GROUP BY 1),
+       dated AS (
+         SELECT website_candidates.id AS candidate_id, website_candidates.government_id,
+                website_candidates.verified_at, kept.kept_at,
+                ${LOGGED_CONFIRMATION_SQL} AS confirmed_at
+         FROM kept CROSS JOIN website_candidates ON website_candidates.id = kept.candidate_id
+         JOIN government_websites w ON w.government_id = website_candidates.government_id
+           AND w.candidate_id = website_candidates.id AND w.status = 'found'
+         WHERE website_candidates.verdict = 'accepted')
+       SELECT candidate_id, government_id, verified_at, confirmed_at FROM dated
+       WHERE verified_at > confirmed_at AND kept_at > confirmed_at ORDER BY candidate_id`,
+    )
+    .all<DateRepair>();
+  if (!apply) return results;
+  // Only while the row still says what was read: a check that finished since has its own date.
+  const updates = results.map((r) =>
+    db
+      .prepare(
+        `UPDATE website_candidates SET verified_at = ?
+         WHERE id = ? AND verified_at = ? AND verdict = 'accepted'`,
+      )
+      .bind(r.confirmed_at, r.candidate_id, r.verified_at),
+  );
+  for (let i = 0; i < updates.length; i += 50) await db.batch(updates.slice(i, i + 50));
+  return results;
 }
 
 /** Most candidates one requeue request may send back. */
