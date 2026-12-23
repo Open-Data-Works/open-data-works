@@ -206,6 +206,7 @@ describe("novelty rule (principal 2026-12-05: 'NYC permits, then Houston' is not
     const hist = [h(last, "2026-12-01")];
     for (const c of [
       last,
+      f("agenda_only_one", { state: "MO", hold: "explain it first" }),
       f("small_town_debt_per_resident", { state: "TX" }),
       f("town_vs_town_debt", { state: "TX" }),
       f("agenda_close_vote", { state: "KY" }),
