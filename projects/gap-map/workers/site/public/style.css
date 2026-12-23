@@ -1009,6 +1009,9 @@ ul.ag p {
 .ag-t {
   font-size: 16px;
 }
+.ag-t .ag-more {
+  display: block;
+}
 .ag-out {
   font-size: 14px;
 }

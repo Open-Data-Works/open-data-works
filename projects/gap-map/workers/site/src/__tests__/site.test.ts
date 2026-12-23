@@ -558,4 +558,48 @@ describe("the Report sheet (public/report.js)", () => {
     expect(item).toContain("r.public_note");
     expect(item).not.toMatch(/r\.note\b|r\.url\b/);
   });
+
+  it("agenda.js: a result read from the action's words is never shown as a motion's", async () => {
+    const path = "../../public/agenda.js";
+    const { resultWords, meetingCounts } = (await import(/* @vite-ignore */ path)) as {
+      resultWords: (r: object) => { tag: string[] | null; text: string };
+      meetingCounts: (m: object) => string;
+    };
+    expect(resultWords({ outcome: "failed", basis: "action", action: "Denied" })).toEqual({
+      tag: null,
+      text: 'Recorded action: "Denied"',
+    });
+    expect(
+      resultWords({ outcome: "passed", basis: "motion", action: "Motion to deny" }),
+    ).toMatchObject({
+      tag: ["Motion passed", "t-read"],
+      text: 'Recorded action: "Motion to deny"',
+    });
+    expect(resultWords({ outcome: "passed", basis: "motion", action: null }).text).toBe(
+      "No action text in the record",
+    );
+    expect(resultWords({ outcome: "other", basis: "motion", action: null }).tag![0]).toBe(
+      "Result unclear in the record",
+    );
+    expect(meetingCounts({ items_total: 1, items_with_result: 0, upcoming: false })).toBe(
+      "1 item, no results in the records we read",
+    );
+    expect(meetingCounts({ items_total: 7, items_with_result: 0, upcoming: true })).toBe(
+      "7 items, not held yet",
+    );
+  });
+
+  it("the agenda section is drawn, linked and asked for only when the api says it is open", () => {
+    const app = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "../../public/app.js"),
+      "utf8",
+    );
+    // Every use of the section sits behind g.agenda, which the api sends only while it is open.
+    const uses = [...app.matchAll(/agendaBlock\(g\)|#s-agenda/g)].map((m) =>
+      app.slice(Math.max(0, m.index - 160), m.index),
+    );
+    expect(uses).toHaveLength(2);
+    for (const before of uses) expect(before).toContain('s.id === "meetings" && g.agenda');
+    expect(app).not.toContain("/agenda`");
+  });
 });

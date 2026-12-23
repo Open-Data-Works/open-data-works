@@ -109,7 +109,7 @@ export function publicRouteDocs(withAgenda = false) {
               "What was on the latest agendas, in the government's own words, with the recorded action.",
             params: [{ name: "id", description: "Census government id." }],
             per_minute: PROFILE_PER_MINUTE,
-            response: `{ decisions, meetings, checks }: up to ${TOWN_AGENDA_DECISIONS} decisions and the latest ${TOWN_AGENDA_MEETINGS} meetings with up to ${TOWN_AGENDA_ITEMS} items each. An outcome is the recorded motion's; null when the record lists none.`,
+            response: `{ decisions, meetings, checks }: up to ${TOWN_AGENDA_DECISIONS} decisions and the latest ${TOWN_AGENDA_MEETINGS} meetings with up to ${TOWN_AGENDA_ITEMS} items each. A result is the recorded motion's (basis "motion") or read from the action's words (basis "action").`,
           },
         ]
       : []),
@@ -303,7 +303,7 @@ publicRoute.get(
 
 publicRoute.get(
   "/governments/:id/agenda",
-  publicLimit("agenda", PROFILE_PER_MINUTE, "PROFILE_LIMITER"),
+  publicLimit("agenda", PROFILE_PER_MINUTE, "AGENDA_LIMITER"),
   async (c) => {
     if (!agendaOpen(c.env)) return c.json({ error: "Not found" }, 404);
     const id = c.req.param("id");

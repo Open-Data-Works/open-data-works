@@ -73,6 +73,7 @@ export interface Env {
   /** Rate Limiting bindings for the public routes (wrangler.toml [[ratelimits]]); optional so tests and a first deploy work without them. */
   SEARCH_LIMITER?: RateLimit;
   PROFILE_LIMITER?: RateLimit;
+  AGENDA_LIMITER?: RateLimit;
   EXPORT_LIMITER?: RateLimit;
   COVERAGE_LIMITER?: RateLimit;
   /** Rate limit for POST /v1/events (the site's analytics beacon). */

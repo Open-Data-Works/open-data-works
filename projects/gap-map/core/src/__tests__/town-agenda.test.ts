@@ -7,7 +7,7 @@ import {
   addTakedown,
   governmentAgenda,
 } from "../index.js";
-import { pickDecisions } from "../town-agenda.js";
+import { foldMinutesRows, isRoutineTitle, pickDecisions } from "../town-agenda.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 type D1 = Awaited<ReturnType<typeof migratedD1>>;
@@ -93,8 +93,8 @@ describe("governmentAgenda", () => {
     expect(a.meetings[0]).toMatchObject({
       upcoming: false,
       items_total: 2,
-      items_with_outcome: 1,
-      read_on: "2026-11-20",
+      items_with_result: 1,
+      items_as_of: "2026-11-20",
       agenda_url: "https://m.example/a",
     });
     // By the agenda's own order; an item the platform gives no place in it comes last.
@@ -128,8 +128,8 @@ describe("governmentAgenda", () => {
     item(3, 1, { sequence: 3 });
     item(4, 1, { sequence: 4, outcome: "passed", action: "Motion to deny" });
     const a = await read();
-    expect(a.decisions.map((d) => [d.id, d.outcome, d.action])).toEqual([
-      [4, "passed", "Motion to deny"],
+    expect(a.decisions.map((d) => [d.id, d.results])).toEqual([
+      [4, [{ outcome: "passed", basis: "motion", action: "Motion to deny" }]],
     ]);
     // All four still show under the meeting.
     expect(a.meetings[0]!.items.map((x) => x.id)).toEqual([1, 2, 3, 4]);
@@ -146,7 +146,7 @@ describe("governmentAgenda", () => {
     const a = await read();
     expect(a.decisions).toHaveLength(1);
     expect(a.decisions[0]).toMatchObject({ id: 2, date: "2026-11-01", body: "City Council" });
-    expect(a.decisions[0]!.same_matter.map((x) => [x.id, x.body, x.action])).toEqual([
+    expect(a.decisions[0]!.same_matter.map((x) => [x.id, x.body, x.results[0]!.action])).toEqual([
       [1, "Finance Committee", "recommended"],
     ]);
   });
@@ -173,26 +173,187 @@ describe("governmentAgenda", () => {
   });
 });
 
+describe("governmentAgenda, results as the record gives them", () => {
+  it("marks a result read from the action's words, so the page never calls it a motion's", async () => {
+    meeting(1, "2026-11-01");
+    item(1, 1, { outcome: "failed", outcome_raw: "action: Denied", action: "Denied" });
+    item(2, 1, { action: "Received and filed" });
+    const [m] = (await read()).meetings;
+    expect(m!.items.map((x) => x.results)).toEqual([
+      [{ outcome: "failed", basis: "action", action: "Denied" }],
+      [{ outcome: null, basis: null, action: "Received and filed" }],
+    ]);
+  });
+
+  it("joins a matter's minutes rows to its agenda row: one item, every distinct result", async () => {
+    meeting(1, "2026-11-01");
+    item(1, 1, { sequence: 1, matter_id: "7", item_number: "H.1" });
+    item(2, 1, { sequence: 2, matter_id: "8" });
+    item(3, 1, { matter_id: "7", outcome: "passed", action: "amended" });
+    item(4, 1, { matter_id: "7", outcome: "passed", action: "adopted" });
+    item(5, 1, { matter_id: "7", outcome: "passed", action: "adopted" });
+    const a = await read();
+    expect(a.meetings[0]).toMatchObject({ items_total: 2, items_with_result: 1 });
+    expect(a.meetings[0]!.items.map((x) => [x.id, x.results.map((y) => y.action)])).toEqual([
+      [1, ["amended", "adopted"]],
+      [2, []],
+    ]);
+    // The decision is the same item, and is not "another meeting" of itself.
+    expect(a.decisions).toHaveLength(1);
+    expect(a.decisions[0]).toMatchObject({ id: 1, number: "H.1", same_matter_total: 0 });
+  });
+
+  it("says a matter's later meeting is still ahead, and counts the ones not listed", async () => {
+    meeting(1, "2026-11-01");
+    item(1, 1, { matter_id: "7", outcome: "passed", action: "first reading" });
+    meeting(2, "2026-12-08");
+    item(2, 2, { matter_id: "7" });
+    for (let i = 3; i <= 14; i++) {
+      meeting(i, `2025-01-${10 + i}`);
+      item(i, i, { matter_id: "7" });
+    }
+    const [d] = (await read()).decisions;
+    expect(d!.same_matter[0]).toMatchObject({ id: 2, upcoming: true, results: [] });
+    expect(d!.same_matter).toHaveLength(10);
+    expect(d!.same_matter_total).toBe(13);
+  });
+
+  it("never folds the same matter id of another of the town's own sites", async () => {
+    run(`INSERT INTO meeting_sources (id, government_id, website_candidate_id, essential_location_id,
+           platform, tenant, portal_url, status, created_at)
+         VALUES (2, '1', 11, 101, 'legistar', 'port', 'https://p.example/', 'active', 'x')`);
+    meeting(1, "2026-11-01");
+    meeting(2, "2026-11-02", "Port Board");
+    run("UPDATE meetings SET meeting_source_id = 2 WHERE id = 2");
+    item(1, 1, { matter_id: "7", outcome: "passed" });
+    item(2, 2, { matter_id: "7", outcome: "passed" });
+    const a = await read();
+    expect(a.decisions.map((d) => [d.id, d.same_matter_total])).toEqual([
+      [2, 0],
+      [1, 0],
+    ]);
+  });
+});
+
+describe("governmentAgenda, which meetings", () => {
+  it("lists two sessions of one day, and an empty twin hides neither", async () => {
+    meeting(1, "2026-11-01");
+    meeting(2, "2026-11-01");
+    meeting(3, "2026-11-01");
+    item(2, 2);
+    item(3, 3);
+    expect((await read()).meetings.map((m) => m.items[0]!.id)).toEqual([3, 2]);
+  });
+
+  it("lists at most the two soonest meetings ahead, then held ones", async () => {
+    for (let i = 1; i <= 6; i++) {
+      meeting(i, `2026-12-0${i + 1}`);
+      item(i, i);
+    }
+    meeting(7, "2026-11-01");
+    item(7, 7);
+    expect((await read()).meetings.map((m) => m.date)).toEqual([
+      "2026-12-03",
+      "2026-12-02",
+      "2026-11-01",
+    ]);
+  });
+
+  it("a long consent agenda does not crowd out the other bodies' decisions", async () => {
+    meeting(1, "2026-11-09");
+    for (let i = 1; i <= 320; i++) item(i, 1, { sequence: i, outcome: "passed" });
+    for (let i = 2; i <= 4; i++) {
+      meeting(i, `2026-11-0${i}`, `Board ${i}`);
+      item(1000 + i, i, { outcome: "passed" });
+    }
+    expect((await read()).decisions.map((d) => d.id)).toEqual([1, 2, 1004, 1003, 1002]);
+  });
+
+  it("drops a link that holds an email or a token, and keeps the platform's page apart", async () => {
+    meeting(1, "2026-11-01");
+    item(1, 1);
+    run(`UPDATE meetings SET agenda_url = 'https://m.example/a?token=aaaaaaaaaaaaaaaaaaaaaa',
+           detail_url = 'https://m.example/meeting/1' WHERE id = 1`);
+    expect((await read()).meetings[0]).toMatchObject({
+      agenda_url: null,
+      page_url: "https://m.example/meeting/1",
+    });
+  });
+});
+
 describe("pickDecisions", () => {
   const row = (id: number, body: string, matter_id: string | null = null) => ({
     id,
     body,
     matter_id,
-    platform: "legistar",
+    source_id: 1,
   });
+  const ids = (rows: ReturnType<typeof row>[]) => pickDecisions(rows).map((r) => r.id);
+
   it("takes at most two per body, one per matter and five in all", () => {
-    const rows = [
-      row(1, "A"),
-      row(2, "A"),
-      row(3, "A"),
-      row(4, "B", "m"),
-      row(5, "C", "m"),
-      row(6, "C"),
-      row(7, "D"),
-      row(8, "E"),
-    ];
-    expect(pickDecisions(rows).map((r) => r.id)).toEqual([1, 2, 4, 6, 7]);
+    expect(
+      ids([
+        row(1, "A"),
+        row(2, "a"), // the same body, spelled otherwise
+        row(3, "A"),
+        row(4, "B", "m"),
+        row(5, "C", "m"),
+        row(6, "C"),
+        row(7, "D"),
+        row(8, "E"),
+      ]),
+    ).toEqual([1, 2, 4, 6, 7]);
   });
+
+  it("never lets an older vote stand for a newer one the body's share left out", () => {
+    expect(
+      ids([row(1, "Council"), row(2, "Council"), row(3, "Council", "m"), row(4, "Finance", "m")]),
+    ).toEqual([1, 2]);
+  });
+
+  it("has no share when only one body decides", () => {
+    expect(ids([1, 2, 3, 4, 5, 6].map((i) => row(i, "Commissioners Court")))).toEqual([
+      1, 2, 3, 4, 5,
+    ]);
+  });
+});
+
+it("foldMinutesRows keeps a minutes row that has no agenda row, and every placed row", () => {
+  const row = (id: number, matter_id: string | null, sequence: number | null) => ({
+    id,
+    matter_id,
+    sequence,
+  });
+  const rows = [row(1, "a", 1), row(2, "a", 2), row(3, null, 3), row(4, "a", null)];
+  rows.push(row(5, "b", null), row(6, null, null));
+  expect(foldMinutesRows(rows).map((g) => g.map((r) => r.id))).toEqual([
+    [1, 4],
+    [2],
+    [3],
+    [5],
+    [6],
+  ]);
+});
+
+it("isRoutineTitle knows the acts every meeting has, and nothing with substance", () => {
+  for (const t of [
+    "ADJOURNMENT",
+    "Adjournment (5:35 p.m.)",
+    "Motion to adjourn",
+    "Approval of the November 2, 2026 P&Z meeting",
+    "Approval of the October 5th, 2026 meeting",
+    "Approve the November 3, 2026 minutes",
+    "Discussion and approval of today’s Agenda",
+  ])
+    expect(isRoutineTitle(t), t).toBe(true);
+  for (const t of [
+    "Adjourned hearing from October 5: rezoning of 1 Elm Street",
+    "Approval of the 2027 Budget",
+    "Approve a grant for the annual community meeting",
+    "Approve a contract to record meeting minutes for 2027",
+    "Resolution consenting to the assignment of the agreement",
+  ])
+    expect(isRoutineTitle(t), t).toBe(false);
 });
 
 it("every check label has its words", () => {

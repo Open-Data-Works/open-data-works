@@ -96,6 +96,14 @@ namespace_id = "7102"
   limit = 60
   period = 60
 
+# GET /v1/governments/:id/agenda: its own count, since a town page asks for it beside the profile.
+[[ratelimits]]
+name = "AGENDA_LIMITER"
+namespace_id = "7109"
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
 [[ratelimits]]
 name = "EXPORT_LIMITER"
 namespace_id = "7103"

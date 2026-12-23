@@ -30,6 +30,10 @@ const WHERE = "a filter or join condition, never selected";
 const MATCH = "search terms are matched on it; what is shown comes from publicTextSql";
 
 const TEXT_SITES: Record<string, Site> = {
+  "core/src/town-agenda.ts#TEXT_COLS": {
+    raw: { outcome_raw: 1 },
+    internal: "answers only 'motion' or 'action', never the text",
+  },
   "core/src/agenda-crosscheck.ts#agendaCheckSql": {
     raw: { title: 1 },
     internal: "compares a title with the misses a check names; answers only an AGENDA_CHECKS label",

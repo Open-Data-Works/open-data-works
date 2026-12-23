@@ -8,6 +8,7 @@ const log = createLogger({ service: "gap-map-api" });
 export type LimiterBinding =
   | "SEARCH_LIMITER"
   | "PROFILE_LIMITER"
+  | "AGENDA_LIMITER"
   | "EXPORT_LIMITER"
   | "COVERAGE_LIMITER"
   | "EVENTS_LIMITER"

@@ -21,25 +21,40 @@ const dateText = (d) =>
     timeZone: "UTC",
   });
 
-// An outcome belongs to the motion: a motion to deny can pass. So these never say "approved".
-const OUTCOME = {
+// A result belongs to the motion: a motion to deny can pass. So these never say "approved".
+const MOTION = {
   passed: ["Motion passed", "t-read"],
   failed: ["Motion did not pass", "t-warn"],
+  other: ["Result unclear in the record", "t-none"],
 };
 
-/** `ahead`: the meeting is not held yet, so no outcome is nothing to say. */
-function outcomeLine(x, ahead = false) {
-  if (ahead && !x.outcome) return null;
-  const [word, cls] = OUTCOME[x.outcome] || [
-    x.outcome ? `Outcome listed as "${x.outcome}"` : "No decision in the record",
-    "t-none",
-  ];
-  return el(
-    "p",
-    { class: "ag-out" },
-    el("span", { class: `tag ${cls}`, text: word }),
-    x.action ? ` Recorded action: "${x.action}"` : null,
-  );
+/**
+ * What one recorded result says: `tag` only for a result the record gives the motion. Where we only
+ * read one from the action's words ("Denied"), the words stand alone: "did not pass" beside
+ * "Denied" would read as the opposite.
+ */
+export function resultWords(r) {
+  const motion = r.basis === "motion" ? MOTION[r.outcome] : undefined;
+  return {
+    tag: motion ?? null,
+    text: r.action ? `Recorded action: "${r.action}"` : "No action text in the record",
+  };
+}
+
+/** `silent`: say nothing when no result is listed (not held yet, or no item of the meeting has one). */
+function resultLines(x, silent) {
+  if (!x.results.length)
+    return silent ? [] : [el("p", { class: "ag-out", text: "No result in the records we read" })];
+  return x.results.map((r) => {
+    const w = resultWords(r);
+    return el(
+      "p",
+      { class: "ag-out" },
+      w.tag ? el("span", { class: `tag ${w.tag[1]}`, text: w.tag[0] }) : null,
+      w.tag ? " " : null,
+      w.text,
+    );
+  });
 }
 
 function titleBlock(title) {
@@ -47,7 +62,11 @@ function titleBlock(title) {
   const cut = title.slice(0, TITLE_CHARS).replace(/\s+\S*$/, "");
   const p = el("p", { class: "ag-t", text: `${cut}… ` });
   const more = el("button", { type: "button", class: "ag-more", text: "Show the full title" });
-  more.addEventListener("click", () => p.replaceChildren(title));
+  more.addEventListener("click", () => {
+    p.replaceChildren(title);
+    p.tabIndex = -1;
+    p.focus();
+  });
   p.append(more);
   return p;
 }
@@ -57,6 +76,7 @@ const checkLabel = (x, checks) => (checks.find((c) => c.key === x.check) || {}).
 function docLinks(x) {
   const links = [
     ["Official agenda", x.agenda_url],
+    ["Meeting page", x.agenda_url ? null : x.page_url],
     ["Minutes", x.minutes_url],
   ].filter(([, u]) => isWebUrl(u));
   return links.flatMap(([text, href], i) => [
@@ -81,7 +101,7 @@ function decision(d, checks) {
     {},
     el("p", { class: "sm", text: `${dateText(d.date)} · ${d.body}` }),
     titleBlock(d.title),
-    outcomeLine(d),
+    resultLines(d, false),
     factLine(d, checks),
     el("p", { class: "sm" }, docLinks(d)),
     same.length
@@ -91,7 +111,9 @@ function decision(d, checks) {
           el(
             "summary",
             {},
-            `Same matter, ${same.length} more ${same.length === 1 ? "entry" : "entries"}`,
+            `Same matter at ${plural(d.same_matter_total, "other meeting")}${
+              d.same_matter_total > same.length ? `, the newest ${same.length} listed` : ""
+            }`,
           ),
           el(
             "ul",
@@ -101,7 +123,7 @@ function decision(d, checks) {
                 "li",
                 {},
                 el("p", { class: "sm", text: `${dateText(x.date)} · ${x.body}` }),
-                outcomeLine(x),
+                resultLines(x, x.upcoming),
                 el("p", { class: "sm" }, docLinks(x)),
               ),
             ),
@@ -111,18 +133,19 @@ function decision(d, checks) {
   );
 }
 
-function meetingCounts(m) {
-  const decided = m.items_with_outcome
-    ? `${m.items_with_outcome.toLocaleString("en-US")} with an outcome listed`
+export function meetingCounts(m) {
+  const results = m.items_with_result
+    ? `${m.items_with_result.toLocaleString("en-US")} with a result listed`
     : m.upcoming
       ? "not held yet"
-      : "no decisions in the record yet";
-  return `${plural(m.items_total, "item")}, ${decided}`;
+      : "no results in the records we read";
+  return `${plural(m.items_total, "item")}, ${results}`;
 }
 
 function meeting(m, open, checks) {
+  const silent = m.upcoming || !m.items_with_result;
   const item = (x) =>
-    el("li", {}, titleBlock(x.title), outcomeLine(x, m.upcoming), factLine(x, checks));
+    el("li", {}, titleBlock(x.title), resultLines(x, silent), factLine(x, checks));
   const list = el("ul", { class: "ag" }, m.items.slice(0, ITEMS_SHOWN).map(item));
   const rest = m.items.slice(ITEMS_SHOWN);
   const more = rest.length
@@ -152,16 +175,20 @@ function meeting(m, open, checks) {
     el(
       "p",
       { class: "sm" },
-      docLinks(m),
-      isWebUrl(m.minutes_url) || m.upcoming ? null : " · No minutes linked yet",
-      m.read_on ? ` · Last read ${dateText(m.read_on)}` : null,
+      [
+        docLinks(m),
+        isWebUrl(m.minutes_url) || m.upcoming ? null : "No minutes linked yet",
+        m.items_as_of ? `Items as read ${dateText(m.items_as_of)}` : null,
+      ]
+        .filter((part) => part && part.length)
+        .flatMap((part, i) => [i ? " · " : null, part].flat()),
     ),
     list,
     more,
     unlisted > 0
       ? el("p", {
           class: "sm",
-          text: `${plural(unlisted, "more item")} on the official agenda.`,
+          text: `${plural(unlisted, "more item")} not listed here; see the official agenda.`,
         })
       : null,
   );
@@ -176,6 +203,8 @@ function agendaBody(a) {
       }),
     ];
   }
+  // The newest meeting already held opens first; one still ahead only when there is no other.
+  const open = a.meetings.find((m) => !m.upcoming) ?? a.meetings[0];
   const used = new Set([...a.decisions, ...a.meetings.flatMap((m) => m.items)].map((x) => x.check));
   return [
     el("p", {
@@ -189,7 +218,10 @@ function agendaBody(a) {
           {},
           el("p", {
             class: "sm",
-            text: "At most two from each body. A committee's vote is often a recommendation; the council's own vote is a separate entry.",
+            text:
+              new Set(a.decisions.map((d) => d.body)).size > 1
+                ? "At most two from each body, routine business left out. A committee's vote is often a recommendation; the council's own vote is a separate entry."
+                : "Routine business, such as approving past minutes, is left out.",
           }),
           el(
             "ul",
@@ -199,10 +231,10 @@ function agendaBody(a) {
         )
       : el("p", {
           class: "none",
-          text: "The records we read list no decisions for its latest meetings.",
+          text: "The records we read list no results for its latest meetings.",
         }),
     el("h3", { text: "Latest meetings" }),
-    a.meetings.map((m, i) => meeting(m, i === 0, a.checks)),
+    a.meetings.map((m) => meeting(m, m === open, a.checks)),
     el(
       "details",
       { class: "ag-key" },

@@ -2093,6 +2093,7 @@ export type {
   TownAgendaEntry,
   TownAgendaItem,
   TownAgendaMeeting,
+  TownAgendaResult,
 } from "./town-agenda.js";
 export { NUMBER_BASIS, NUMBER_DATASETS, NUMBER_DRAFTS } from "./numbers.js";
 // The blind check of The numbers (scripts/numbers-check.mjs, GET /admin/numbers-check).
