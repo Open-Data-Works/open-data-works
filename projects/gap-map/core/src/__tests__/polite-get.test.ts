@@ -187,7 +187,7 @@ describe("PoliteGetter", () => {
     let now = 0;
     const getter = new PoliteGetter(fetchFn, {
       userAgent: "test",
-      budgetMs: 40_000,
+      budgetMs: 70_000,
       clock: () => now,
       sleep: (ms) => Promise.resolve(void (now += ms)),
     });
@@ -219,8 +219,8 @@ describe("PoliteGetter", () => {
     expect(starts.map(([, t]) => t)).toEqual([0, 2000, 4000, 6000]);
     await getter.get("https://slow.gov/", ask);
     await getter.get("https://slow.gov/b", ask);
-    // The first page waits after robots.txt, which has no delay yet; from then on, five seconds.
-    expect(starts.slice(4).map(([, t]) => t - 6000)).toEqual([0, 2000, 7000]);
+    // Five seconds from robots.txt itself on.
+    expect(starts.slice(4).map(([, t]) => t - 6000)).toEqual([0, 5000, 10000]);
   });
 });
 
