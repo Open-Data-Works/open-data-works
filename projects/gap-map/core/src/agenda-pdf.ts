@@ -34,9 +34,11 @@ export const MAX_AGENDA_PDF_PAGES = 8;
 export { MAX_AGENDA_PDF_BYTES };
 /**
  * The parser's version, recorded in every AgendaPdfPost: bump it when a change alters what is read
- * from the same PDF, so stored readings can be told apart.
+ * from the same PDF, so stored readings can be told apart. When the change only refuses more, name
+ * the version before it in AGENDA_PDF_REFUSALS_STAND (agenda-items.ts), or every refused PDF is
+ * downloaded again. (2026-12-24.2 and .3 were tried and never used: #179.)
  */
-export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-24.1";
+export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-24.4";
 
 const MAX_TITLE = 2000;
 /** A page's right margin is never taken to be left of this (points; a letter page is 612 wide). */
@@ -421,6 +423,8 @@ const NOT_MINUTES_TITLE_RE = /\b(?:approv\w*|review\w*|previous|reading|adopt\w*
 const DOCUMENT_ITEM_RE = /\b(?:agenda|packet|meeting materials)\b/i;
 const NOT_DOCUMENT_ITEM_RE =
   /\b(?:consent|items?|future|additions?|changes?|approv\w*|adopt\w*|modif\w*|review\w*)\b/i;
+/** A file that is the meeting's own agenda: "11.09.2026 City Council Agenda", not "... on the agenda". */
+const OWN_AGENDA_RE = /(?<!\b(?:on|not|non|the|this|to|from|formal|regular|for)[ -])\bagenda\b/i;
 
 /** A subject line under an item's title. */
 const SUBJECT_RE = /^(?:re|regarding|subject)\s*:/i;
@@ -1294,13 +1298,18 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
   }
   // CivicPlus's outline of a meeting's files ("1. December 1, 2026 Council Meeting Agenda Packet",
   // "Documents: ...PDF"; Summit NJ, Brighton UT): the agenda is in a file it lists, not here.
-  const documentItems = kept.filter(
+  const documents = kept.filter(
     (k) =>
       DOCUMENT_ITEM_RE.test(k.title) &&
       !ACT_START_RE.test(k.title) &&
       !NOT_DOCUMENT_ITEM_RE.test(k.title),
-  ).length;
-  if (sawDocuments && kept.length > 0 && documentItems * 2 >= kept.length) {
+  );
+  // One item that is the agenda itself is enough: the others are its attachments (Coalville UT).
+  if (
+    sawDocuments &&
+    kept.length > 0 &&
+    (documents.length * 2 >= kept.length || documents.some((k) => OWN_AGENDA_RE.test(k.title)))
+  ) {
     throw new AgendaParseError("a list of documents, not an agenda");
   }
   const doubts = agendaPdfDoubts({

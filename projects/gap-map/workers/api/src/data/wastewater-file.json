@@ -1,14 +1,14 @@
 {
-  "r2_key": "sources/epa_npdes_built/2026-12-23/wastewater-dde4bbc6355b.json",
-  "sha256": "dde4bbc6355b15519876288b3dffa89ab8201710b4346cd574f3fff8727d6886",
-  "bytes": 1358438,
-  "build": 1,
+  "r2_key": "sources/epa_npdes_built/2026-12-23/wastewater-f531c85a52a9.json",
+  "sha256": "f531c85a52a9480ba09172beb768aa8b6096a3f03f7a4fada2b77c46d722e2d9",
+  "bytes": 1358554,
+  "build": 2,
   "source_sha256": "94df194dfbae07e18a5e448b984b1a3cd7fcc7bdcbd1cebffb9955e1fd4b0c5e",
   "counts": {
-    "governments": 9857,
-    "plants": 11225,
-    "plants_over_limit": 8395,
-    "counties_with_unmatched_permits": 1524,
-    "unmatched_permits": 6076
+    "governments": 9868,
+    "plants": 11253,
+    "plants_over_limit": 8414,
+    "counties_with_unmatched_permits": 1518,
+    "unmatched_permits": 6048
   }
 }

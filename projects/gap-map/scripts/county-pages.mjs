@@ -51,8 +51,7 @@ const onlyCounties = new Set(
     .filter(Boolean),
 );
 const out = option(args, "out", join(tmpdir(), `${state.toLowerCase()}-county-pages.json`));
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
-const { politeFetch } = politeFetcher(USER_AGENT);
+const { politeFetch } = politeFetcher();
 
 async function governments(extra) {
   const all = [];

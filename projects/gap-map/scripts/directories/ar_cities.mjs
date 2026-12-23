@@ -5,8 +5,7 @@ import { politeFetcher } from "../lib/polite-request.mjs";
 
 export const sourceUrl = "https://www.armunileague.org/member-directory/";
 const AJAX = "https://www.armunileague.org/wp-admin/admin-ajax.php?action=get_wdtable&table_id=10";
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
-const { politeFetch } = politeFetcher(USER_AGENT);
+const { politeFetch } = politeFetcher();
 const WINDOW = 300;
 
 export async function fetchPages() {

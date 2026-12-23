@@ -38,7 +38,7 @@ async function dnsExists(host) {
   return Boolean(body.Answer?.length);
 }
 
-const { politeFetch } = politeFetcher("Mozilla/5.0 (compatible; OpenDataWorks research)");
+const { politeFetch } = politeFetcher();
 async function pageTitle(url) {
   try {
     const res = await politeFetch(url, { timeoutMs: 20_000 });

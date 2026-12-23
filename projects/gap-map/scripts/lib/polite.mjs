@@ -1,5 +1,5 @@
 // Polite fetching shared by the lane-B scripts (essentials-crawl, essentials-verify): our real
-// User-Agent, robots.txt (our token's group, else `*`; wildcards; Crawl-delay, at least 2 s per
+// User-Agent, robots.txt (the groups naming us, else `*`; wildcards; Crawl-delay, at least 2 s per
 // host), bot-wall detection. Never relaxed, never a spoofed User-Agent.
 
 // First: runs the script again with NODE_USE_ENV_PROXY=1 when a proxy is configured, without
@@ -9,11 +9,10 @@ import "./proxy-relaunch.mjs";
 import { withDeadline } from "./retry.mjs";
 import { MAX_ROBOTS_REDIRECTS, redirectOf, siteOf } from "./redirects.mjs";
 import { politeFetcher } from "./polite-request.mjs";
-import { compactHtml, robotsAllowsPath } from "../../core/dist/index.js";
+import { USER_AGENT, compactHtml, readRobots, robotsAllows } from "../../core/dist/index.js";
 
-export const USER_AGENT = "CivicLedger/1.0 opendataworks.org";
-const UA_TOKEN = "civicledger";
-const { getter } = politeFetcher(USER_AGENT);
+export { USER_AGENT };
+const { getter } = politeFetcher();
 /** Crawl-delay by site, from the robots.txt files read here: kept across a redirect too. */
 const delayBySite = new Map();
 const TIMEOUT_MS = 20_000;
@@ -161,52 +160,13 @@ export async function get(url, { timeoutMs = TIMEOUT_MS, signal, refusals = fals
   }
 }
 
-/** robots.txt → {rules (our group, else *), delayMs, sitemaps}. */
-export function parseRobots(text) {
-  const groups = [];
-  const sitemaps = [];
-  let cur = null;
-  let lastWasAgent = false;
-  for (const raw of text.split(/\r?\n/)) {
-    const line = raw.replace(/#.*/, "").trim();
-    const m = /^([^:]+):\s*(.*)$/.exec(line);
-    if (!m) continue;
-    const key = m[1].trim().toLowerCase();
-    const value = m[2].trim();
-    if (key === "sitemap") {
-      sitemaps.push(value);
-      continue;
-    }
-    if (key === "user-agent") {
-      if (!lastWasAgent) groups.push((cur = { agents: [], rules: [], delay: null }));
-      cur.agents.push(value.toLowerCase());
-      lastWasAgent = true;
-      continue;
-    }
-    lastWasAgent = false;
-    if (!cur) continue;
-    if ((key === "allow" || key === "disallow") && value)
-      cur.rules.push({ allow: key === "allow", path: value });
-    if (key === "crawl-delay" && Number.isFinite(Number(value))) cur.delay = Number(value);
-  }
-  const mine =
-    groups.find((g) => g.agents.some((a) => a !== "*" && UA_TOKEN.includes(a))) ??
-    groups.find((g) => g.agents.includes("*"));
-  return {
-    rules: mine?.rules ?? [],
-    delayMs: Math.max(MIN_DELAY_MS, (mine?.delay ?? 0) * 1000),
-    sitemaps,
-  };
-}
+/** What a robots.txt says to us, under every name we use or have used (core readRobots). */
+export const parseRobots = readRobots;
+/** No robots.txt: nothing is closed, and the usual delay. */
+export const NO_ROBOTS = readRobots("");
 
-/**
- * Longest matching rule wins; Allow wins a tie (RFC 9309). Matched without regexes (core
- * robots-match.ts): a rule of many `*` compiled to a RegExp froze the process for hours.
- */
-export function allowed(robots, url) {
-  const u = new URL(url);
-  return robotsAllowsPath(robots.rules, u.pathname + u.search);
-}
+/** Whether it lets us read `url`: a Disallow under any of our names wins (core robotsAllows). */
+export const allowed = robotsAllows;
 
 export function resolve(url, base) {
   try {

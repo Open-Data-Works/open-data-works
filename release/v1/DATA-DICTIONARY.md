@@ -73,7 +73,7 @@ One row per general-purpose government in the Census of Governments, with its of
 | `website_status` | string | `government_websites.status` | TEXT NOT NULL | `stale` is not a status here; see release-export.ts. unresolved \| found \| none_found \| confirmed_none |
 | `website_url` | string | `government_websites.website_url` | TEXT |  |
 | `website_source` | string | `website_candidates.source` | TEXT NOT NULL | the accepted candidate's source; set when found. census \| cisa_dotgov \| wikidata \| guess \| ai \| manual |
-| `website_last_verified` | string | `website_candidates.verified_at` | TEXT | the accepted candidate's; set when found |
+| `website_last_verified` | string | `website_candidates.verified_at` | TEXT | when a check last accepted the website; set when found. It does not always mean that we read the page that day: some sites block automated visits or do not open for us, and those stand because the .gov registry, a directory of governments or our research names the address |
 | `meetings_status` | string | `government_essentials.status` | TEXT NOT NULL | `stale` exported as `unresolved`. found \| none_found \| confirmed_none \| unresolved |
 | `meetings_url` | string | `essential_locations.url` | TEXT NOT NULL | the confirmed location; set only when found. the page that serves the category |
 | `meetings_last_verified` | string | `essential_locations.verified_at` | TEXT | the confirmed location's; set when found |

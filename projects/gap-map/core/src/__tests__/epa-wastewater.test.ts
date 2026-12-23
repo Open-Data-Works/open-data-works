@@ -58,6 +58,13 @@ const GOVS = [
   gov("30", "COUNTY OF BLACK HAWK", "county", "IA", "19013"),
   gov("31", "COUNTY OF LAKE", "county", "OH", "39085"),
   gov("132369", "COUNTY OF FAIRFIELD", "county", "OH", "39045"),
+  gov("32", "COUNTY OF HOLMES", "county", "OH", "39075"),
+  gov("33", "COUNTY OF CALLAWAY", "county", "MO", "29027"),
+  gov("34", "CITY OF STROUD", "municipal", "OK", "40081"),
+  { ...gov("35", "CITY OF LINCOLN CENTER", "municipal", "KS", "20105"), mail_city: "LINCOLN" },
+  gov("36", "CITY OF MONTGOMERY CITY", "municipal", "MO", "29139"),
+  { ...gov("37", "VILLAGE OF MATAMORAS", "municipal", "OH", "39167"), mail_city: "NEW MATAMORAS" },
+  { ...gov("38", "CITY OF HORACE", "municipal", "KS", "20071"), mail_city: "TRIBUNE" },
 ];
 const match = createWastewaterMatcher(
   GOVS,
@@ -93,6 +100,45 @@ describe("names a second review found missed or mislabeled", () => {
 
   it("still leaves a county's port authority out", () => {
     expect(permit("Lake County Port Authority", "OH", "39085").government_id).toBeNull();
+  });
+});
+
+describe("kinds the second blind check found missed", () => {
+  it.each([
+    // Ohio's county commissioners run these: Ohio Revised Code 6117.01.
+    ["Holmes County Sewer District", "OH", "39075", "32"],
+    ["HOLMES CO SD", "OH", "39075", "32"],
+    ["Stroud Utilities Authority-North", "OK", "40081", "34"],
+  ])("reads %s as its government's utility", (holder, state, county, id) => {
+    expect(permit(holder, state, county)).toEqual({ government_id: id, how: "utility" });
+  });
+
+  it("reads an Ohio county's sewer district on an earlier permit", () => {
+    expect(
+      permit("Mt Hope WWTP", "OH", "39075", { past: ["Holmes County Sewer District"] }),
+    ).toEqual({ government_id: "32", how: "utility" });
+  });
+
+  it.each([
+    ["Holmes County Regional Sewer District", "OH", "39075"], // chapter 6119: its own body
+    ["Holmes Co Water & Sewer Dist #2", "OH", "39075"],
+    ["Callaway County Sewer District", "MO", "29027"], // another state's law
+    ["Holmes County Sewer District No. 9", "OH", "39075"],
+    ["Holmes County School District", "OH", "39075"],
+  ])("leaves %s out", (holder, state, county) => {
+    expect(permit(holder, state, county).government_id).toBeNull();
+  });
+
+  it.each([
+    ["LINCOLN, CITY OF (WWTP)", "KS", "20105", "35"],
+    ["City of Montgomery", "MO", "29139", "36"],
+    ["New Matamoras, Village of", "OH", "39167", "37"],
+  ])("knows %s by its mailing address or without the last CITY", (holder, state, county, id) => {
+    expect(permit(holder, state, county)).toEqual({ government_id: id, how: "holder" });
+  });
+
+  it("does not take a neighbour that only shares the post office", () => {
+    expect(permit("TRIBUNE, CITY OF", "KS", "20071").government_id).toBeNull();
   });
 });
 

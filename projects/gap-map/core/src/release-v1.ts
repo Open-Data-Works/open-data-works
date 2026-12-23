@@ -692,7 +692,14 @@ export const V1_DIRECTORY_COLUMNS: readonly V1Column[] = RELEASE_COLUMNS.map((na
   if (name === "website_source")
     return s(name, "website_candidates.source", "the accepted candidate's source; set when found");
   if (name === "website_last_verified")
-    return s(name, "website_candidates.verified_at", "the accepted candidate's; set when found");
+    return s(
+      name,
+      "website_candidates.verified_at",
+      "when a check last accepted the website; set when found. It does " +
+        "not always mean that we read the page that day: some sites block automated visits or do not open for us, and " +
+        "those stand because the .gov registry, a directory of governments or our research names the " +
+        "address",
+    );
   if (name.endsWith("_status"))
     return s(name, "government_essentials.status", "`stale` exported as `unresolved`");
   if (name.endsWith("_url"))
