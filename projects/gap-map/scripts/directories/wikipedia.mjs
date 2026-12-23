@@ -20,9 +20,7 @@ import { option } from "../lib/admin.mjs";
 import { politeFetcher } from "../lib/polite-request.mjs";
 
 const API = "https://en.wikipedia.org/w/api.php";
-const USER_AGENT =
-  "CivicDirectory/1.0 (https://github.com/Open-Data-Works/open-data-works; directory of official local government websites)";
-const { politeFetch } = politeFetcher(USER_AGENT);
+const { politeFetch } = politeFetcher();
 
 /** Category words per government type: "Townships in …", "Cities in …". */
 const KINDS = {
@@ -66,7 +64,6 @@ async function api(params) {
   for (let attempt = 0; attempt < 6; attempt++) {
     await pause(1100);
     const res = await politeFetch(url, {
-      headers: { "Api-User-Agent": USER_AGENT },
       timeoutMs: 30_000,
     });
     const body = await res.text();

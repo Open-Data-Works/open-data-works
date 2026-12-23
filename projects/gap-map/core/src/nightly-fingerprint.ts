@@ -121,12 +121,17 @@ const src = (key: string, table: string, column: string | null): FingerprintSour
 const takedownSource = () =>
   src(TAKEDOWNS_KEY, `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at");
 
-/** The removed names as they are now: a build's own check was read when it started. */
-export async function readTakedowns(db: D1Database): Promise<FingerprintEntry> {
-  const r = await db
-    .prepare(takedownSource().sql)
-    .first<{ n: number; latest: string | number | null }>();
-  return { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
+/** The checks of names removed on request, read again before a build is published. */
+const REMOVAL_SOURCES: readonly FingerprintSource[] = [takedownSource()];
+
+/** The removed names as they are now, by check: a build's own checks were read when it started. */
+export async function readRemovals(db: D1Database): Promise<Record<string, FingerprintEntry>> {
+  const out: Record<string, FingerprintEntry> = {};
+  for (const { key, sql } of REMOVAL_SOURCES) {
+    const r = await db.prepare(sql).first<{ n: number; latest: string | number | null }>();
+    out[key] = { rows: Number(r?.n ?? 0), latest: r?.latest ?? null };
+  }
+  return out;
 }
 
 /**

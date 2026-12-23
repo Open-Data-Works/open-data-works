@@ -1160,6 +1160,27 @@ describe("parseAgendaPdfLines: rules", () => {
     });
   });
 
+  it("a packet's outline that lists the agenda itself is a list of files; one on the agenda is not", () => {
+    const outline = (first: string) =>
+      [first, "Harbor bond notice", "Trustee appointments", "Sewer bond release"].flatMap(
+        (t, i) => [
+          L(700 - i * 42, 72, `${i + 1}. ${t}`),
+          L(686 - i * 42, 90, "Documents:"),
+          L(672 - i * 42, 108, `${t.toUpperCase()}.PDF`),
+        ],
+      );
+    for (const own of ["11.09.2026 City Council Agenda", "Agenda"]) {
+      expect(() => parseAgendaPdfLines(outline(own))).toThrow("a list of documents");
+    }
+    for (const act of [
+      "Approval of the agenda",
+      "Persons not on the agenda",
+      "Future agenda items",
+    ]) {
+      expect(parseAgendaPdfLines(outline(act)).items).toHaveLength(4);
+    }
+  });
+
   it("the agenda's own name or an opening line right above the list is no section", () => {
     const list = [L(700, 72, "1. Approval of minutes"), L(686, 72, "2. Budget hearing")];
     const sections = (head: string) =>
@@ -1228,15 +1249,10 @@ describe("groupLines", () => {
 describe("pdfTextLines / parseAgendaPdf on real PDFs", () => {
   const pdf = (name: string) => new Uint8Array(readFileSync(join(FIXTURES, name)));
 
-  it("CivicPlus's generated agenda (UT): items and the 3.I sub-item", async () => {
-    const r = await parseAgendaPdf(pdf("city-council-ut-civicplus.pdf"));
-    expect(r.items.map((i) => [i.vendorItemId, i.title])).toEqual([
-      ["1", "11.09.2026 City Council Agenda"],
-      ["2", "Wohali PID Nos. 1-2 - Form Of Public Notice Of Trustee Vacancies Notice"],
-      ["3", "RESOLUTION 2026-04 Appointing Board Of Trustees 2026-10-22"],
-      ["3.I", "APPROVED RESOLUTION 2026-04 Appointing Board Of Trustees 2026-10-22"],
-      ["4", "110926 Red Hill Offsite Sewer_Bond Release_ SR_PACKET"],
-    ]);
+  it("CivicPlus's outline of a packet's files, the agenda among them, is refused (UT)", async () => {
+    await expect(parseAgendaPdf(pdf("city-council-ut-civicplus.pdf"))).rejects.toThrow(
+      "a list of documents, not an agenda",
+    );
   });
 
   it("does not consume the caller's bytes", async () => {

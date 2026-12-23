@@ -6,6 +6,7 @@
  * have, and what does each one say", not full DOM fidelity.
  * @module
  */
+import { USER_AGENT } from "./polite-get.js";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -245,7 +246,7 @@ export async function fetchHtml(
     : AbortSignal.timeout(DEFAULT_TIMEOUT_MS);
   const res = await fetchFn(url, {
     redirect: "follow",
-    headers: { "User-Agent": "CivicLedger/1.0 opendataworks.org" },
+    headers: { "User-Agent": USER_AGENT },
     signal: bounded,
   });
   return res.text();

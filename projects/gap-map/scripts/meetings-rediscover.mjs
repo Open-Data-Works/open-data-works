@@ -50,6 +50,7 @@ import {
   sleep,
   MAX_CRAWL_DELAY_MS,
   MIN_DELAY_MS,
+  NO_ROBOTS,
 } from "./lib/polite.mjs";
 import {
   MAX_ESSENTIALS_RESEARCH,
@@ -161,7 +162,7 @@ function robotsFor(origin) {
         if (page === null) return { unreachable: true };
         const kind = robotsAnswer(page);
         if (kind === "wall") return { wall: true };
-        if (kind !== "file") return { rules: [], delayMs: MIN_DELAY_MS, sitemaps: [] };
+        if (kind !== "file") return NO_ROBOTS;
         const robots = parseRobots(page.body);
         // The host's first page waits the Crawl-delay too (onHost waits MIN_DELAY_MS after this).
         const extra = Math.min(robots.delayMs, MAX_CRAWL_DELAY_MS) - MIN_DELAY_MS;

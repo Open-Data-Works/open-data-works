@@ -15,8 +15,9 @@
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/load-wastewater.mjs store --dir DIR
 //       stores the zip byte for byte in R2 and registers it in source_snapshots (source epa_npdes).
 //       Then stores DIR/wastewater.json (source epa_npdes_built) with that snapshot's id. It must be
-//       the file pinned in the repository. The api must already be deployed with both sources. The
-//       card appears within minutes, once the api that has the pin is live.
+//       the file pinned in this checkout. The api must already be deployed with both sources. On a
+//       refresh run it from the pin's branch before the merge, so the card never disappears
+//       (.claude/rules/sources.md, "Built files with names").
 //
 // Needs the `unzip` command and the built core (pnpm turbo build --filter=@gap-map/core).
 import { spawn, spawnSync } from "node:child_process";
@@ -30,6 +31,7 @@ import { archiveFile } from "./lib/archive-upload.mjs";
 import {
   cityReaches,
   eachRecord,
+  mailCities,
   readGovernments,
   sha256File,
   stateFips,
@@ -45,7 +47,6 @@ import {
   wastewaterQuarters,
 } from "../core/dist/index.js";
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/open-data-works/open-data-works)";
 const PIN = fileURLToPath(new URL("../workers/api/src/data/wastewater-file.json", import.meta.url));
 
 const args = process.argv.slice(2);
@@ -66,7 +67,7 @@ const fetchedAt = () => JSON.parse(readFileSync(join(dir, "fetched.json"), "utf8
 if (mode === "download") {
   mkdirSync(dir, { recursive: true });
   const fetched_at = new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  const { politeFetch } = politeFetcher(USER_AGENT);
+  const { politeFetch } = politeFetcher();
   const res = await politeFetch(WASTEWATER_URL, { timeoutMs: 1_800_000 });
   if (!res.ok || !res.body) fail(`echo.epa.gov answered ${res.status}`);
   await pipeline(Readable.fromWeb(res.body), createWriteStream(zip));
@@ -77,7 +78,9 @@ if (mode === "download") {
 if (mode === "store") {
   const pin = JSON.parse(readFileSync(pinPath, "utf8"));
   if ((await sha256File(built)) !== pin.sha256)
-    fail(`${built} is not the file pinned in ${pinPath}: run build and merge the pin first`);
+    fail(
+      `${built} is not the file pinned in ${pinPath}: run build, or check out the branch that has its pin`,
+    );
   const stored = await archiveFile(args, zip, {
     source: WASTEWATER_SOURCE,
     source_url: WASTEWATER_URL,
@@ -139,8 +142,13 @@ if (mode === "build") {
   await eachOf(WASTEWATER_FILES.permits, (get) => records.permit(get));
   await eachOf(WASTEWATER_FILES.facilities, (get) => records.facility(get, fips));
   await eachOf(WASTEWATER_FILES.history, (get) => records.history(get));
+  const mail = await mailCities(govCsv);
+  const governmentList = (await readGovernments(govCsv, statesPath)).map((g) => ({
+    ...g,
+    mail_city: mail.get(g.id),
+  }));
   const { governments, others, joins, unusedHolders } = records.build(
-    await readGovernments(govCsv, statesPath),
+    governmentList,
     await cityReaches(govCsv, statesPath),
   );
   const meta = {

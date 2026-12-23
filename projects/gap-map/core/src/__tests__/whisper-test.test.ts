@@ -10,6 +10,8 @@ import {
   runWhisperTestBytes,
   whisperCostUsd,
 } from "../whisper-test.js";
+import { PoliteGetter, USER_AGENT } from "../polite-get.js";
+import { noSleep } from "./polite-test.js";
 
 const good = {
   audio_url: "https://huggingface.co/datasets/x/resolve/main/a.mp3",
@@ -54,7 +56,11 @@ describe("whisperCostUsd", () => {
 
 describe("runWhisperTest", () => {
   const audio = new Uint8Array([1, 2, 3, 4]);
-  const fetchOk = (async (_u: string, init?: RequestInit) => {
+  const polite = (fetchFn: unknown) =>
+    new PoliteGetter(fetchFn as typeof fetch, { sleep: noSleep });
+  const fetchOk = (async (u: string, init?: RequestInit) => {
+    expect((init?.headers as Record<string, string>)["User-Agent"]).toBe(USER_AGENT);
+    if (u.endsWith("/robots.txt")) return new Response("", { status: 404 });
     expect((init?.headers as Record<string, string>).Range).toBe("bytes=0-999");
     return new Response(audio, { status: 206 });
   }) as unknown as typeof fetch;
@@ -68,23 +74,40 @@ describe("runWhisperTest", () => {
         return { text: "hello", transcription_info: { duration: 90 } };
       },
     };
-    const r = await runWhisperTest(ai, parseWhisperTestRequest(good), fetchOk);
+    const r = await runWhisperTest(ai, parseWhisperTestRequest(good), polite(fetchOk));
     expect(sent).toBe(btoa(String.fromCharCode(1, 2, 3, 4)));
     expect(r).toMatchObject({ text: "hello", duration_seconds: 90, bytes: 4 });
     expect(r.est_cost_usd).toBeCloseTo(whisperCostUsd(90), 10);
   });
   it("uses the caller's duration when the model reports none", async () => {
     const ai = { run: async () => ({ text: "x" }) };
-    const r = await runWhisperTest(ai, parseWhisperTestRequest(good), fetchOk);
+    const r = await runWhisperTest(ai, parseWhisperTestRequest(good), polite(fetchOk));
     expect(r.duration_seconds).toBe(60);
+  });
+  it("does not fetch what robots.txt closes to us", async () => {
+    const closed = async (u: string) => {
+      expect(u).toMatch(/\/robots\.txt$/);
+      return new Response("User-agent: *\nDisallow: /", {
+        headers: { "content-type": "text/plain" },
+      });
+    };
+    await expect(
+      runWhisperTest({ run: async () => ({}) }, parseWhisperTestRequest(good), polite(closed)),
+    ).rejects.toMatchObject({ status: 403 });
+  });
+  it("502s when the host's robots.txt fails", async () => {
+    const down = async () => new Response("", { status: 500 });
+    await expect(
+      runWhisperTest({ run: async () => ({}) }, parseWhisperTestRequest(good), polite(down)),
+    ).rejects.toMatchObject({ status: 502 });
   });
   it("502s on a failing host or an answer without text", async () => {
     const bad = (async () => new Response("no", { status: 403 })) as unknown as typeof fetch;
     await expect(
-      runWhisperTest({ run: async () => ({}) }, parseWhisperTestRequest(good), bad),
+      runWhisperTest({ run: async () => ({}) }, parseWhisperTestRequest(good), polite(bad)),
     ).rejects.toMatchObject({ status: 502 });
     await expect(
-      runWhisperTest({ run: async () => ({}) }, parseWhisperTestRequest(good), fetchOk),
+      runWhisperTest({ run: async () => ({}) }, parseWhisperTestRequest(good), polite(fetchOk)),
     ).rejects.toMatchObject({ status: 502 });
   });
 });

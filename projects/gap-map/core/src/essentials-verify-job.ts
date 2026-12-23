@@ -33,7 +33,6 @@ import type { VendorCategory } from "./vendors.js";
 export const ESSENTIALS_VERIFY_VIA = "cron";
 /** The flow_runs status of a budget page left for the container script's browser. */
 export const RENDER_HELD_STATUS = "render_held";
-export const ESSENTIALS_USER_AGENT = "CivicLedger/1.0 opendataworks.org";
 /** Longest wait inside a tick before a second request to one host (the homepage comparison). */
 const MAX_IN_TICK_WAIT_MS = 6_000;
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -127,7 +126,6 @@ export async function verifyEssentialsBatch(
   opts: VerifyJobOptions,
 ): Promise<VerifyJobSummary> {
   const getter = new PoliteGetter(opts.fetchImpl ?? fetch, {
-    userAgent: ESSENTIALS_USER_AGENT,
     ...(opts.sleep ? { sleep: opts.sleep } : { slots: siteSlots }),
     ...(opts.clock ? { clock: opts.clock } : {}),
   });
