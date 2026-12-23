@@ -700,7 +700,8 @@ document text; local-government copyright varies by state.
    for `RELOAD_AFTER_DAYS` (6) days, the oldest first, from 30 days back to as far ahead as the
    platform lists, and a year back once in 28 days (each source on its own days); a source that
    fails, or is never read whole, is asked after 1, 2, 4, 8, then 16 days, for the month only until it is
-   read whole (one that gives no answer at all is asked daily). One that never loaded,
+   read whole (one that gives no answer at all is asked daily). One on Legistar,
+   CivicClerk or eScribe that never loaded,
    failed on two days and was refused the last time (401, 403, 400, 404, 410) is held: asked every 90 days (`REFUSED_RETRY_DAYS`)
    and counted apart in the report; it comes back by itself once it loads. The last line is the report; `PROBLEM` (exit 1) says why
    someone has to look. Exit 3: another long run is on (**Run marker** below), or one wrote in the last 5 minutes. A stopped run is resumed by

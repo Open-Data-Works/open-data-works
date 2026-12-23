@@ -24,13 +24,15 @@ export const RELOAD_LATE_DAYS = 8;
 /** Days until a source that is not read whole is asked again, by the days tried since it last was. */
 export const RELOAD_RETRY_DAYS = [1, 2, 4, 8, 16] as const;
 /**
- * A source that never loaded, failed on REFUSED_DAYS_TO_HOLD days or more and was refused the last
- * time (REFUSED_REASONS) is held: off the due list and out of the late count, and asked once more
- * every REFUSED_RETRY_DAYS days, so it comes back by itself if the platform opens it. On 2026-12-23:
- * 14 Legistar clients (403 or 400), 7 eScribe Board Manager addresses (401) and 7 AgendaCenters
- * (403 or 404). One that ever loaded is not held: its meetings are shown, so someone should see
- * that they grow old.
+ * A source on a vendor's shared service (HOLD_PLATFORMS) that never loaded, failed on
+ * REFUSED_DAYS_TO_HOLD days or more and was refused the last time (REFUSED_REASONS) is held: off the
+ * due list and out of the late count, and asked once more every REFUSED_RETRY_DAYS days, so it comes
+ * back by itself if the platform opens it. On 2026-12-23: 14 Legistar clients (403 or 400) and 7
+ * eScribe Board Manager addresses (401). One that ever loaded is not held: its meetings are shown, so
+ * someone should see that they grow old. Nor is an AgendaCenter: it is on the government's own site,
+ * where a wall is often gone the next week.
  */
+export const HOLD_PLATFORMS: readonly MeetingPlatform[] = ["legistar", "civicclerk", "escribe"];
 export const REFUSED_DAYS_TO_HOLD = 2;
 export const REFUSED_RETRY_DAYS = 90;
 /** Failures that are the platform's own answer about this address, not a passing fault. */
@@ -84,6 +86,7 @@ const lastComplete = (and = "") =>
 
 /** SQL: is source `ms` held (REFUSED_DAYS_TO_HOLD)? The first test spares healthy sources the rest. */
 const HELD = `COALESCE(COALESCE(ms.last_outcome, '') = 'fetch_failed'
+  AND ms.platform IN (${HOLD_PLATFORMS.map((p) => `'${p}'`).join(", ")})
   AND NOT EXISTS (SELECT 1 FROM meetings m WHERE m.meeting_source_id = ms.id)
   AND NOT EXISTS (SELECT 1 FROM flow_runs h WHERE h.flow = '${MEETINGS_LOAD_FLOW}'
     AND h.subject_id = 'meeting_source:' || ms.id AND h.status = 'loaded')

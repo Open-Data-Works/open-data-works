@@ -222,7 +222,7 @@ describe("listDueMeetingSources", () => {
     }
   });
 
-  it("does not hold a source that ever loaded, failed once, or failed for a passing reason", async () => {
+  it("does not hold a source that ever loaded, failed once or for a passing reason, or is on its own site", async () => {
     const { db, source, due } = await world();
     const refused = { outcome: "fetch_failed", reason: "wall_403", tried: [40, 41], fetched: 40 };
     source(1, { ...refused, loaded: 90 });
@@ -230,7 +230,8 @@ describe("listDueMeetingSources", () => {
     source(3, { ...refused, tried: [40] });
     source(4, { ...refused, reason: "http_500" });
     source(5, { ...refused, reason: "http_429" });
-    expect((await due()).map((s) => s.id)).toEqual([1, 2, 3, 4, 5]);
+    source(6, { ...refused, platform: "agendacenter" });
+    expect((await due()).map((s) => s.id)).toEqual([1, 2, 3, 4, 5, 6]);
     expect((await countLateMeetingSources(db, { now: NOW })).held).toBe(0);
   });
 
