@@ -690,6 +690,18 @@ export type {
   ReleaseWarnings,
 } from "./release-export.js";
 export {
+  LOOKUP_CONTROLS,
+  LOOKUP_PLATFORMS,
+  LOOKUP_SOURCE,
+  MAX_LOOKUPS,
+  MEETINGS_LOOKUP_FLOW,
+  MAX_LOOKUP_CHARS,
+  lookupControls,
+  lookupProblem,
+  meetingLookupUrl,
+} from "./meetings-lookup.js";
+export type { LookupAnswer } from "./meetings-lookup.js";
+export {
   LEGISTAR_PAGE_SIZE,
   MAX_LISTING_PAGES,
   agendaCenterHttpUrl,

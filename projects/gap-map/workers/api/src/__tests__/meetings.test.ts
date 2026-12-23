@@ -260,6 +260,7 @@ describe("POST /admin/meetings/complete", () => {
     };
     expect((await post(ok, { "Content-Type": "application/json" })).status).toBe(401);
     expect((await post({ ...ok, snapshot_id: "9" })).status).toBe(400);
+    expect((await post({ ...ok, lookup: [{ id: "1", status: 404 }] })).status).toBe(400);
     const unknown = await post(ok);
     expect(unknown.status).toBe(400);
     expect(await unknown.json()).toEqual({ error: "unknown meeting_source_id 5" });
