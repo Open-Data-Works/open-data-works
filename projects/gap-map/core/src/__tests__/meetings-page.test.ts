@@ -10,6 +10,7 @@ import {
   datesIn,
   extractPageMeetings,
   extractStateMeetingPages,
+  governmentPageExtractions,
   pageBaseUrl,
   parsePageExtract,
 } from "../meetings-page.js";
@@ -986,6 +987,16 @@ describe("vocabularies", () => {
 });
 
 describe("parsePageExtract", () => {
+  it("takes a few locations instead of a state", () => {
+    expect(parsePageExtract({ location_ids: [3, 4] })).toMatchObject({
+      ok: true,
+      input: { state: "", locationIds: [3, 4], afterId: 0 },
+    });
+    for (const location_ids of [[], [0], ["1"], "3", Array.from({ length: 26 }, (_, i) => i + 1)])
+      expect(parsePageExtract({ location_ids }).ok).toBe(false);
+    expect(parsePageExtract({ state: "CO", location_ids: [3] }).ok).toBe(false);
+  });
+
   it("validates the body", () => {
     expect(parsePageExtract({ state: "co" })).toEqual({
       ok: true,
@@ -1062,8 +1073,53 @@ describe("extractStateMeetingPages", () => {
             : null,
         ),
     } as unknown as R2Bucket;
-    return { db, sqlite, bucket };
+    return { db, sqlite, bucket, store };
   }
+
+  it("reads a page's new copy: still listed moves and keeps its id, new is added, gone is hidden", async () => {
+    const { db, sqlite, bucket, store } = await seeded();
+    const input = { state: "CO", afterId: 0, limit: 10, dryRun: false };
+    await extractStateMeetingPages(db, bucket, input, NOW);
+    const rows = () =>
+      sqlite
+        .prepare(
+          `SELECT p.id, s.r2_key AS copy, meeting_date AS date FROM page_meeting_extractions p
+           JOIN source_snapshots s ON s.id = p.snapshot_id ORDER BY p.id`,
+        )
+        .all() as { id: number; copy: string; date: string }[];
+    const [nov, oct] = rows();
+    // Read again: the October meeting is gone, November is the same, one is new.
+    const key = "essentials/1/10/verify/a2.html";
+    store.set(
+      key,
+      `<ul><li><a href="/n.pdf">Agenda November 17, 2026</a></li>
+       <li><a href="/a1.pdf">Agenda November 3, 2026</a></li>
+       <li><a href="/m1.pdf">Minutes November 3, 2026</a></li></ul>`,
+    );
+    sqlite
+      .prepare(`UPDATE essential_locations SET evidence_r2_key = ?, verified_at = ? WHERE id = 101`)
+      .all(key, "2026-11-20T07:00:00Z");
+    const later = new Date("2026-11-21T00:00:00Z");
+    const byId = { state: "", locationIds: [101], afterId: 0, limit: 10, dryRun: false };
+    const again = await extractStateMeetingPages(db, bucket, byId, later);
+    expect(again).toMatchObject({ scanned: 1, rows: 2, inserted: 1, nextAfterId: null });
+    expect(again.locations[0]!.new_links).toEqual(["https://town1.gov/n.pdf"]);
+    expect(rows()).toEqual([
+      { ...nov, copy: key },
+      oct,
+      { id: expect.any(Number) as number, copy: key, date: "2026-11-17" },
+    ]);
+    const current = await governmentPageExtractions(db, "1", "2027-01-01", 10);
+    expect(current.map((r) => r.meeting_date)).toEqual(["2026-11-17", "2026-11-03"]);
+    // The same copy again changes nothing; a copy with no meeting hides nothing.
+    expect(await extractStateMeetingPages(db, bucket, byId, later)).toMatchObject({ inserted: 0 });
+    store.set("essentials/1/10/verify/a3.html", "<p>Under repair</p>");
+    sqlite
+      .prepare(`UPDATE essential_locations SET evidence_r2_key = ? WHERE id = 101`)
+      .all("essentials/1/10/verify/a3.html");
+    await extractStateMeetingPages(db, bucket, byId, later);
+    expect(await governmentPageExtractions(db, "1", "2027-01-01", 10)).toEqual(current);
+  });
 
   it("extracts one state's own-site pages from their stored copies, once", async () => {
     const { db, sqlite, bucket } = await seeded();
