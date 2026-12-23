@@ -31,6 +31,17 @@ export const PAGE_MAX = 80;
 /** Frustration signals the page computes; the server accepts only these. */
 export const FRUSTRATION_SIGNALS = ["repeat_search", "refined_search", "rapid_back_forth"] as const;
 
+/** What kind of download an export is; never which file, list or government (the Privacy page). */
+export const EXPORT_KINDS = {
+  government: "one government",
+  list: "list from Explore",
+  topic: "topic",
+  whole_file: "whole file from the Data page",
+} as const;
+
+const exportKindLabel = (k: string): string =>
+  (EXPORT_KINDS as Readonly<Record<string, string>>)[k] ?? k;
+
 interface EventTypeDoc {
   /** What a row of this type means, for the ops skill and the report. */
   meaning: string;
@@ -53,7 +64,7 @@ export const EVENT_TYPES = {
     privacy: "which filters you use",
   },
   export: {
-    meaning: "An Export download was started.",
+    meaning: "A download was started (name: its kind, EXPORT_KINDS).",
     privacy: "when you start an export",
   },
   outbound: {
@@ -185,6 +196,9 @@ export function parseEvent(raw: unknown): SiteEvent | null {
       break;
     }
     case "export":
+      ev.name = cleanName(r.name);
+      if (ev.name === null || !Object.hasOwn(EXPORT_KINDS, ev.name)) return null;
+      break;
     case "report":
       ev.name = cleanName(r.name);
       if (ev.name === null) return null;
@@ -357,6 +371,8 @@ export interface DailyReport {
   topStates: Counted[];
   topFilters: Counted[];
   exports: number;
+  /** The same exports by kind (EXPORT_KINDS). */
+  exportKinds: Counted[];
   outbound: number;
   reports: number;
   errors: Counted[];
@@ -411,6 +427,7 @@ export async function buildDailyReport(
     states,
     filters,
     ex,
+    exportKinds,
     out,
     rep,
     errors,
@@ -434,6 +451,7 @@ export async function buildDailyReport(
     top("view", "AND value IS NOT NULL", "value"),
     top("filter", "", "name || ': ' || value"),
     total("export"),
+    top("export", "", "name"),
     total("outbound"),
     total("report"),
     top("error", "", "name"),
@@ -473,6 +491,7 @@ export async function buildDailyReport(
     topStates,
     topFilters: filters,
     exports: ex,
+    exportKinds,
     outbound: out,
     reports: rep,
     errors,
@@ -514,7 +533,7 @@ export function renderReport(r: DailyReport): string {
     "",
     ...list("Filters used", r.topFilters),
     "",
-    `Exports started: ${r.exports}`,
+    `Exports started: ${r.exports}${r.exportKinds.length ? ` (${r.exportKinds.map((k) => `${exportKindLabel(k.label)} ${k.count}`).join(", ")})` : ""}`,
     `Outbound link clicks: ${r.outbound}`,
     `Report-a-wrong-website clicks: ${r.reports}`,
     "",
