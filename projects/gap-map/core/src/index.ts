@@ -2251,6 +2251,8 @@ export {
   officialNameKeys,
   publicTitleSql,
   screenItemTitle,
+  repoMeetingName,
+  repoText,
   screenMeetingName,
   screenPublicText,
   screenTitle,

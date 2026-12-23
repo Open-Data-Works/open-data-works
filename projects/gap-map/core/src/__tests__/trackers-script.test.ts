@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
+import { repoMeetingName, repoText } from "../name-screen.js";
 
 const LIB = resolve(__dirname, "../../../scripts/lib/trackers.mjs");
 const HOME = resolve(__dirname, "../../../../../docs/research/trackers");
@@ -50,9 +51,115 @@ function build(kept: any[], { topic: t2 = topic, ...over }: Record<string, any> 
       votes: [],
     }),
     asOf: "2026-12-23",
+    mask: repoText,
+    maskBody: repoMeetingName,
     ...over,
   });
 }
+
+// The public files print names as published (screen-mode.ts), and rows.json is in a public repo.
+describe("private names never reach the repository", () => {
+  const NAME = "Zelmira Zquorvath"; // pr-gate: allow (invented name)
+  const TITLE = `Appeal by ${NAME}, 12 Elm Street, of the ordinance on data centers that the Planning Commission adopted in May`;
+  it("masks whatever the site itself shows", () => {
+    expect(repoText(TITLE)).toBe("Appeal by [name withheld], [address withheld], of the ordinance on data centers that the Planning Commission adopted in May"); // prettier-ignore
+    expect(repoText(null)).toBeNull();
+    expect(repoMeetingName(`Appeal by ${NAME}`)).not.toContain("Zquorvath");
+    expect(repoMeetingName("Jane Roe Public Library Board")).toBe("Jane Roe Public Library Board");
+  });
+  it("masks a title and a motion, also one read from the stored answer", () => {
+    const motion = `Approve the appeal by ${NAME}`;
+    const votes = [{ name: t.answerText(JSON.stringify([{ EventItemTitle: TITLE }])), motions: [{ name: motion, result: "passed", yes: 5, no: 0 }] }]; // prettier-ignore
+    const stored = () => ({ source_url: "https://example.gov/api", sha256: "x", text: t.answerText(JSON.stringify([{ EventItemTitle: TITLE }])), votes }); // prettier-ignore
+    for (const i of [
+      item({ title: TITLE, action: motion, outcome: "passed" }),
+      item({ title: TITLE, platform: "civicclerk" }),
+    ]) {
+      const out = build([i], { stored });
+      expect(out.rows).toHaveLength(1);
+      expect(out.rows[0].quote).toContain("Appeal by [name withheld]");
+      expect(JSON.stringify(out.rows)).not.toContain("Zquorvath");
+      expect(JSON.stringify(out.rows)).not.toContain("Elm");
+    }
+  });
+  it("still finds a quote in the record when an address beside the name is masked too", () => {
+    const text = t.answerText(JSON.stringify([{ EventItemTitle: TITLE }]));
+    expect(t.quoteInText(repoText(TITLE), text)).toBe(true);
+    expect(t.quoteInText(repoText(TITLE).replace("adopted", "rejected"), text)).toBe(false);
+  });
+  const said = "of the ordinance on data centers that the Planning Commission adopted in May";
+  const agenda = (rows: object[]) => {
+    const body = JSON.stringify(rows);
+    return () => ({ source_url: "https://example.gov/api", sha256: "x", text: t.answerText(body), votes: t.votesOf(body), motions: t.motionsOf(body), sections: t.sectionsOf(body) }); // prettier-ignore
+  };
+  it("keeps two people's appeals on one agenda apart, each with its own vote", () => {
+    const two = [`Appeal by ${NAME} ${said}`, `Appeal by Quillon Vexley ${said}`]; // pr-gate: allow (invented name)
+    expect(repoText(two[0]!)).toBe(repoText(two[1]!));
+    const vote = (passFail: number, yes: number, no: number) => [{ motionName: "Approve", passFail, yesVotes: yes, noVotes: no }]; // prettier-ignore
+    const stored = agenda([
+      { agendaObjectItemName: two[0], minutesItemVotes: vote(0, 1, 4) },
+      { agendaObjectItemName: two[1], minutesItemVotes: vote(1, 5, 0) },
+    ]);
+    const kept = two.map((title, n) => item({ item_id: String(n + 1), platform: "civicclerk", title, matter_file: "" })); // prettier-ignore
+    const { rows } = build(kept, { stored });
+    expect(rows.map((r: any) => r.outcome).sort()).toEqual(["failed", "passed"]);
+    expect(new Set(rows.map((r: any) => r.matter_key)).size).toBe(2);
+    expect(JSON.stringify(rows)).not.toMatch(/Zquorvath|Vexley/);
+    // Built again, both keep their ids.
+    const again = build(kept, { stored, previous: rows });
+    expect(again.rows.map((r: any) => [r.id, r.outcome])).toEqual(rows.map((r: any) => [r.id, r.outcome])); // prettier-ignore
+  });
+  it("finds the agenda section of a masked title: a first reading is not a decision", () => {
+    const title = `Appeal by ${NAME} ${said}`;
+    const stored = agenda([{ agendaObjectItemName: "First Reading", children: [{ agendaObjectItemName: title }] }]); // prettier-ignore
+    const { rows } = build([item({ title, action: "Approve", outcome: "passed" })], { stored });
+    expect(rows[0]).toMatchObject({ outcome: "other" });
+  });
+  it("masks rows carried over from an earlier file, and keeps approved phrases", () => {
+    const old = build([item({ title: `An ordinance on data centers near Free Standing Park ${said}` })]).rows[0]; // prettier-ignore
+    const carried = { ...old, id: "dm-9", item_ids: [], quote: `Appeal by ${NAME} ${said}`, outcome_text: `Approve the appeal by ${NAME}`, detail: { site: `Appeal by ${NAME}` }, body: `Appeal by ${NAME}` }; // prettier-ignore
+    const { rows } = build([], { previous: [carried] });
+    expect(rows).toHaveLength(1);
+    expect(JSON.stringify(rows)).not.toContain("Zquorvath");
+    const known = build([], { previous: [carried], notNames: [NAME] }).rows[0];
+    expect(known.quote).toContain(NAME);
+  });
+  it("puts an approved phrase back at the end of a sentence", () => {
+    const text = t.answerText(JSON.stringify([{ a: "Settlement with Six Remnant Defendants." }, { a: "Next item" }])); // prettier-ignore
+    expect(t.unmask("Settlement with [name withheld].", text, ["Six Remnant Defendants"]).text).toBe("Settlement with Six Remnant Defendants."); // prettier-ignore
+  });
+  it("never cuts a quote inside a mask", () => {
+    for (let n = 0; n < 60; n++) {
+      const long = `${"data centers ".repeat(18)}${"x".repeat(n)} by [name withheld], [address withheld], ${said}`; // prettier-ignore
+      expect(t.focusQuote(long, [/data centers/i])).not.toMatch(/\[(?!(name|address) withheld\])/);
+    }
+  });
+  it("keeps the old words out of the corrections when a name was the reason", () => {
+    const row = { status: "shown", outcome_text: `Approve the appeal by ${NAME}` };
+    expect(JSON.stringify(t.changedFields(["outcome_text"], row, { ...row, outcome_text: "x" }, "private_name"))).not.toContain("Zquorvath"); // prettier-ignore
+  });
+  it("cannot build without the mask", () => {
+    expect(() => build([item()], { mask: undefined })).toThrow(/needs `mask`/);
+  });
+  it("masks every item text read from the public files, before a reader or a ledger sees it", async () => {
+    const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const dir = mkdtempSync(join(tmpdir(), "trackers-"));
+    try {
+      writeFileSync(join(dir, "manifest.json"), JSON.stringify({ build_date: "2026-12-24", files: [] })); // prettier-ignore
+      writeFileSync(join(dir, "odw-agenda-items.csv"), `item_id,meeting_id,government_id,section,title,matter_file,action\n1,2,3,"Appeal by ${NAME}","${TITLE}","Appeal by ${NAME}","Approve the appeal by ${NAME}"\n`); // prettier-ignore
+      writeFileSync(join(dir, "odw-meetings.csv"), `meeting_id,body,title\n2,"Appeal by ${NAME}","Appeal by ${NAME}"\n`); // prettier-ignore
+      writeFileSync(join(dir, "odw-governments.csv"), "government_id,name,state,population\n3,TOWN,OH,10\n"); // prettier-ignore
+      const x = await import(pathToFileURL(resolve(LIB, "../trackers-export.mjs")).href);
+      const { items } = await x.readExport(dir, () => true);
+      expect(items).toHaveLength(1);
+      expect(items[0].title).toContain("Appeal by [name withheld]");
+      expect(JSON.stringify(items)).not.toContain("Zquorvath");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
 
 describe("matterOutcome", () => {
   it.each([
