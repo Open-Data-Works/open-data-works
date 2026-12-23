@@ -18,6 +18,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { reviewedKeys, topicWaiver, TOPICS_FILE } from "./pr-gate-topics.mjs";
+import { reviewedPlaces, turnoutWaiver } from "./pr-gate-turnout.mjs";
 
 export const ALLOW_MARKER = "pr-gate: allow";
 
@@ -125,9 +126,10 @@ export function addedLines(diff) {
  * Scans added lines. `screen(text)` is core's screenTitle (injected so tests need no build);
  * it returns {flagged, masked}. `topics` (pr-gate-topics.mjs) adds the generated topic file's two
  * rules: `waives` excuses a reviewed name there, `contact` finds a contact detail, never excused.
+ * `isPlace` (pr-gate-turnout.mjs) excuses a reviewed place name in the generated turnout file.
  * Returns findings [{rule, file, line}], never the matched text.
  */
-export function scanAdded(added, screen, topics = null) {
+export function scanAdded(added, screen, topics = null, isPlace = () => false) {
   const findings = [];
   for (const { file, line, text } of added) {
     if (SKIP_FILE.test(file)) continue;
@@ -142,7 +144,7 @@ export function scanAdded(added, screen, topics = null) {
     if (!allowed && NAME_FILE.test(file)) {
       const unexcused = nameCandidates(text).some((string) => {
         const { flagged, masked } = screen(string);
-        return flagged && !topics?.waives({ file, line, string, masked });
+        return flagged && !topics?.waives({ file, line, string, masked }) && !isPlace({ file, string }); // prettier-ignore
       });
       if (unexcused) hit("name");
     }
@@ -191,8 +193,16 @@ function main() {
       },
     );
     const added = addedLines(diff);
+    const places = reviewedPlaces(
+      JSON.parse(readFileSync(new URL("turnout-places-reviewed.json", import.meta.url), "utf8")),
+    );
     const contact = (s) => (/^https?:\S+$/.test(s) ? null : contactDetail(s));
-    const findings = scanAdded(added, (s) => screenTitle(s), topicRules(added, contact));
+    const findings = scanAdded(
+      added,
+      (s) => screenTitle(s),
+      topicRules(added, contact),
+      turnoutWaiver(places),
+    );
     for (const f of findings) process.stdout.write(`${f.rule}\t${f.file}:${f.line}\n`);
     process.stdout.write(
       `pr-gate: ${findings.length} finding(s). Meaning and fixes: docs/pr-gate.md\n`,
