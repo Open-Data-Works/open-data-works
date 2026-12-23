@@ -28,6 +28,7 @@ import {
 } from "../release-v1.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import { wilson } from "../trust.js";
+import { OUTCOME_READINGS } from "../agenda-outcome.js";
 
 interface Fs {
   readFileSync: (path: URL, enc: "utf8") => string;
@@ -222,9 +223,39 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
       delete row["shown_title"];
       delete row["item_section"];
       delete row["meeting_names"];
-      const declared = t.columns.map((c) => c.name).filter((c) => c !== "receipt");
+      delete row["outcome_reading"];
+      const declared = t.columns
+        .filter((c) => c.name !== "receipt" && !c.compute)
+        .map((c) => c.name);
       expect(Object.keys(row).sort(), t.name).toEqual([...declared].sort());
     }
+  });
+});
+
+describe("outcome_reading", () => {
+  const shape = (outcome: string | null, action: string | null) =>
+    shapeV1Row(V1_AGENDA_ITEMS, { item_id: 1, outcome, action }, "test");
+  const read = (outcome: string | null, action: string | null) =>
+    shape(outcome, action)["outcome_reading"];
+
+  it("says what the outcome tells about the item, and leaves the outcome alone", () => {
+    expect(read("passed", "Denied")).toBe("against");
+    expect(read("passed", "refer")).toBe("put_off");
+    expect(read("passed", "Amended")).toBe("subsidiary");
+    expect(read("passed", "FAILED")).toBe("contradicts");
+    expect(read("passed", "Approved")).toBe("plain");
+    expect(read("passed", null)).toBe("plain");
+    expect(shape("passed", "Denied")["outcome"]).toBe("passed");
+  });
+
+  it("is empty unless the outcome is passed or failed", () => {
+    for (const o of [null, "", "other"]) expect(read(o, "Denied")).toBeNull();
+  });
+
+  it("is the last column, and its note explains every value", () => {
+    const c = V1_AGENDA_ITEMS.columns.at(-1)!;
+    expect(c.name).toBe("outcome_reading");
+    for (const r of OUTCOME_READINGS) expect(c.derived).toContain(`\`${r}\`:`);
   });
 });
 
@@ -592,6 +623,22 @@ describe("spot checks", () => {
 });
 
 describe("private names in the exported text (invented names only)", () => {
+  it("reads a withheld item's outcome from the action it does not show", () => {
+    const raw = {
+      item_id: 1,
+      title: "[case title withheld]",
+      section: null,
+      matter_file: null,
+      action: "Motion to deny",
+      outcome: "passed",
+      meeting_names: "City Council ; ",
+    };
+    const row = screenV1Row("agenda_items", raw);
+    expect(row).toMatchObject({ action: null, outcome_reading: "against" });
+    const column = V1_AGENDA_ITEMS.columns.find((c) => c.name === "outcome_reading")!;
+    expect(column.compute!(row)).toBe("against");
+  });
+
   it("leaves a withheld item's other text empty and screens the rest", async () => {
     const { db, sqlite } = await seeded();
     sqlite

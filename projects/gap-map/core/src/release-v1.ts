@@ -38,6 +38,7 @@ import {
 } from "./directory-answers.js";
 import { receiptPath } from "./trust.js";
 import { wilson } from "./trust.js";
+import { publicOutcomeReading } from "./agenda-outcome.js";
 
 /** Largest page GET /admin/export-v1/page returns. */
 export const V1_PAGE_MAX = 1000;
@@ -57,6 +58,8 @@ export interface V1Column {
    * of the source column's own type and comment (which would describe another value).
    */
   storedAs?: string;
+  /** Works the value out from the row's other selected columns; the SQL does not select it. */
+  compute?: (raw: Record<string, unknown>) => V1Value;
 }
 
 export interface V1Table {
@@ -148,6 +151,23 @@ export const V1_MEETING_PAGES: V1Table = {
   ],
 };
 
+const textOrNull = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
+
+/** What `outcome` means, for every reader of the public file. */
+const OUTCOME_NOTE =
+  "the result of the recorded motion, not of the item: a motion to deny that passes is `passed`. " +
+  "CivicClerk: the item's own pass or fail, else its last motion's. Read it with `action` and `outcome_reading`";
+
+/** Each value of agenda-outcome.ts OUTCOME_READINGS; a test checks none is missing. */
+const OUTCOME_READING_NOTE =
+  "worked out from the wording of `action`, to say what `outcome` tells about the item. " +
+  "`against`: the motion was to deny, disallow or reject it, or to recommend that (with `failed`, " +
+  "check the record: it goes both ways). `put_off`: the motion was to refer, table, continue or " +
+  "withdraw it, so it was not decided. `subsidiary`: the motion was about an amendment or the " +
+  "procedure. `contradicts`: `outcome` says passed and `action` says it failed. `plain`: none of " +
+  "these, or no action recorded; the item can still need a later vote. Empty unless `outcome` is " +
+  "`passed` or `failed`";
+
 export const V1_AGENDA_ITEMS: V1Table = {
   name: "agenda_items",
   file: "odw-agenda-items",
@@ -173,12 +193,22 @@ export const V1_AGENDA_ITEMS: V1Table = {
     s("matter_type", "agenda_items.matter_type"),
     s("matter_status", "agenda_items.matter_status"),
     s("action", "agenda_items.action"),
-    s("outcome", "agenda_items.outcome"),
+    s("outcome", "agenda_items.outcome", OUTCOME_NOTE),
     s("item_type", "agenda_items.item_type"),
     s("topic", "agenda_items.topic"),
     i("snapshot_id", "agenda_items.snapshot_id"),
     s("updated_at", "agenda_items.updated_at"),
     s("receipt", "agenda_items.id", RECEIPT),
+    // Last, so a reader that counts columns still finds the older ones (adding at the end is no break).
+    {
+      ...s("outcome_reading", "agenda_items.outcome", OUTCOME_READING_NOTE),
+      storedAs: "computed at export",
+      // screenV1Row reads it from the action as stored, before a withheld item's action is emptied.
+      compute: (raw) =>
+        "outcome_reading" in raw
+          ? textOrNull(raw["outcome_reading"])
+          : publicOutcomeReading(textOrNull(raw["outcome"]), textOrNull(raw["action"])),
+    },
   ],
 };
 
@@ -488,6 +518,11 @@ export function screenV1Row(
   });
   const out = { ...raw };
   for (const f of fields) out[f] = screenItemText(text(raw[f]), rule);
+  if (items)
+    out["outcome_reading"] = publicOutcomeReading(
+      textOrNull(raw["outcome"]),
+      textOrNull(raw["action"]),
+    );
   return out;
 }
 
@@ -549,6 +584,10 @@ function checkUrl(v: V1Value, where: string): void {
 export function shapeV1Row(table: V1Table, raw: Record<string, unknown>, where: string): V1Row {
   const row: V1Row = {};
   for (const c of table.columns) {
+    if (c.compute) {
+      row[c.name] = c.compute(raw);
+      continue;
+    }
     if (c.name === "receipt") {
       const kind = table.name === "meetings" ? "meeting" : "agenda-item";
       const id = raw[table.columns[0]!.name];

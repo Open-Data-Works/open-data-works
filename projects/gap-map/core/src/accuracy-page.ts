@@ -265,6 +265,7 @@ export function renderAccuracyPage(benchmarks: readonly { file: string; json: un
       (u) =>
         `<li><b>${esc(u.field)}.</b> ${esc(u.why)} <a href="${ACCURACY_REPO_BLOB}/${u.where}" rel="noopener noreferrer">${esc(u.where)}</a></li>`,
     ),
+    `<li><b>What an agenda item's outcome means.</b> The outcome is the result of the recorded motion, not of the item: a motion to deny that passes is “passed”. Our checks compare it with the platform's own flag. The bulk file's <code>outcome_reading</code> column marks such items from the action's wording. <a href="${ACCURACY_REPO_BLOB}/docs/audits/agenda-outcome-2026-12-23/README.md" rel="noopener noreferrer">What we found on 2026-12-23</a></li>`,
     "<li><b>Other fields.</b> A check covers only the fields named in its row. Agenda item section headings on the vendor-platform check, CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403 to our crawler), meeting titles and types, matter fields, item types and topics have no hand check yet.</li>",
     "</ul>",
   ].join("\n");

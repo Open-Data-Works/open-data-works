@@ -1036,14 +1036,26 @@ export const ODD_LIKE_PATTERNS = ODD_NEEDLES.map(
 );
 
 /**
+ * Keeps only the votes that belong with an item's recorded action and outcome. Legistar has one roll
+ * call per item (motion 0). CivicClerk lists every motion, and the stored action is the last one's:
+ * so its last voted motion counts, and only when it has the recorded action's name. (Motions without
+ * named votes are not stored: when two share a name and the later has none, the earlier is told.) In
+ * the public file of 2026-12-23, 326 items had a first motion with another name and another count.
+ * `v` is the vote (or its grouped motion), `item` the agenda item.
+ */
+const ownVoteSql = (v: string, item: string) => `${v}.motion_seq = (
+       SELECT MAX(x.motion_seq) FROM agenda_item_votes x WHERE x.agenda_item_id = ${item}.id)
+     AND (${item}.platform <> 'civicclerk' OR ${v}.motion IS ${item}.action)`;
+
+/**
  * One pass over agenda_items for every odd term (a LIKE prefilter, as AGENDA_HITS_SQL: about 3 s
  * on the 2026-12 table), with each hit's meeting, government and roll-call tally (the item's own
- * vote, motion 0; misattributed Legistar votes skipped, as every reader does). Terms are matched
+ * vote, ownVoteSql; misattributed Legistar votes skipped, as every reader does). Terms are matched
  * to rows in code. Shared by the five agenda_* place kinds through BuildContext.cache.
  */
 const ODD_AGENDA_SQL = `WITH hits AS MATERIALIZED (
   SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.action,
-    ${publicTitleSql("a")} AS title, lower(substr(a.title, 1, 2000)) AS t
+    a.platform,     ${publicTitleSql("a")} AS title, lower(substr(a.title, 1, 2000)) AS t
   FROM agenda_items a
   WHERE a.superseded_at IS NULL AND a.platform <> 'agendacenter'
     AND (${ODD_LIKE_PATTERNS.map(() => "a.title LIKE ? ESCAPE '\\'").join("\n      OR ")}))
@@ -1052,9 +1064,9 @@ SELECT h.id, h.government_id, h.meeting_id, h.snapshot_id, h.outcome, h.action, 
   CASE WHEN length(h.title) <= ${AGENDA_EXAMPLE_FETCH_MAX_CHARS} THEN h.title END AS title,
   h.t,
   (SELECT SUM(v.vote = 'yes') FROM agenda_item_votes v WHERE v.agenda_item_id = h.id
-     AND v.motion_seq = 0 AND (v.attribution IS NULL OR v.attribution = 'direct')) AS yes,
+     AND ${ownVoteSql("v", "h")} AND (v.attribution IS NULL OR v.attribution = 'direct')) AS yes,
   (SELECT SUM(v.vote = 'no') FROM agenda_item_votes v WHERE v.agenda_item_id = h.id
-     AND v.motion_seq = 0 AND (v.attribution IS NULL OR v.attribution = 'direct')) AS no
+     AND ${ownVoteSql("v", "h")} AND (v.attribution IS NULL OR v.attribution = 'direct')) AS no
 FROM hits h JOIN meetings m ON m.id = h.meeting_id
   JOIN governments g ON g.id = h.government_id
 WHERE m.cancelled = 0`;
@@ -1201,14 +1213,15 @@ function oddAgendaPass(db: D1Database, ctx: BuildContext): Promise<OddPass> {
 
 /**
  * Items decided by one vote or tied, on any subject (a roll call on an odd term is too rare to
- * fill a kind: one in the 2026-12 data, and its title was hidden). The item's own vote (motion
- * 0), misattributed Legistar votes skipped. About 0.7 s on live D1.
+ * fill a kind: one in the 2026-12 data, and its title was hidden). The item's own vote
+ * (ownVoteSql), misattributed Legistar votes skipped. About 0.7 s on live D1.
  */
 const CLOSE_VOTE_SQL = `WITH v AS (
-  SELECT agenda_item_id, SUM(vote = 'yes') AS yes, SUM(vote = 'no') AS no
+  SELECT agenda_item_id, motion_seq, MAX(motion) AS motion, SUM(vote = 'yes') AS yes,
+    SUM(vote = 'no') AS no
   FROM agenda_item_votes
-  WHERE motion_seq = 0 AND (attribution IS NULL OR attribution = 'direct')
-  GROUP BY agenda_item_id
+  WHERE attribution IS NULL OR attribution = 'direct'
+  GROUP BY agenda_item_id, motion_seq
   HAVING no > 0 AND yes + no >= ?1 AND abs(yes - no) <= 1)
 SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.action, m.meeting_date,
   g.name, g.state, g.population, ${publicTitleSql("a")} AS title, lower(a.title) AS t, v.yes, v.no
@@ -1216,6 +1229,7 @@ FROM v JOIN agenda_items a ON a.id = v.agenda_item_id
   JOIN meetings m ON m.id = a.meeting_id
   JOIN governments g ON g.id = a.government_id
 WHERE a.superseded_at IS NULL AND a.platform <> 'agendacenter' AND m.cancelled = 0
+  AND ${ownVoteSql("v", "a")}
   AND length(a.title) <= ${AGENDA_EXAMPLE_FETCH_MAX_CHARS}`;
 
 /**
@@ -1243,7 +1257,7 @@ const govsWith = (hits: OddHit[], term: string) =>
 
 /**
  * "It passed 3 to 2." / "It passed." / "" when nothing is recorded. "It" is the item, so a motion
- * to deny, table or amend it says nothing here: its tally can also be another motion's.
+ * to deny, table or amend it says nothing here.
  */
 function outcomeWords(h: OddHit): string {
   if (h.reading !== "plain") return "";
