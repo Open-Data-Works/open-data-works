@@ -69,17 +69,17 @@ export default {
   // For the TOPICS entry in core/src/topics.ts, once the principal approves the page.
   page: {
     slug: "claims-and-lawsuits",
-    title: "What local governments paid to settle claims and lawsuits",
+    title: "Settlements of claims and lawsuits in local meetings",
     summary:
-      "This is a list of local government agenda items to settle claims and lawsuits, with the title as the government published it.",
+      "This is a list of what local governments put on their meeting agendas to settle claims and lawsuits. An item is not proof of payment.",
   },
-  title: "What local governments paid to settle claims and lawsuits",
+  title: "Settlements of claims and lawsuits in local meetings",
   definition:
     "Agenda items to settle a claim or a lawsuit against a local government. Workers' compensation, cases about a child or a person's health, tax appeals, land purchases, payments to suppliers, opioid and other national settlements, and money the government received are left out.",
   categories: KINDS,
   detail_labels: { limit: "Amount is" },
   limits: [
-    "An item here is not proof that money was paid: for many, the record gives no result.",
+    "For many items the record gives no result, so the list does not show what was paid.",
     "Many titles do not say what a case was about, so police and jail cases are undercounted here.",
     'Many titles give no amount. An amount can be a limit ("not to exceed") rather than the sum paid, and insurance may have paid part of it.',
     "Settling a case is not admitting fault. A title holds the claim's name, not what a court found.",
