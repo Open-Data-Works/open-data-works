@@ -1,8 +1,8 @@
 # Local elected officials roster: plan and pilot
 
-Status: **plan only.** No code, no table, nothing published
-(2026-12-03). The migration below is a proposal and is **not applied**: it needs the
-maintainer's approval with this exact SQL.
+Status: **built and published.** Migration 0027 is applied, the roster is loaded, and since
+2026-12-23 the government pages and the `odw-officials` files show it by name (see "Published"
+below). The rest of this file is the plan and the record of each step.
 
 ## Goal
 
@@ -343,6 +343,11 @@ page in R2 carries what the government printed. This code never shapes or serves
 **Apply (after merge and deploy).** `ADMIN_SECRET=proxy-injected node
 projects/gap-map/scripts/officials-roster-pages.mjs --all` (dry run: stores pages, counts terms),
 then again with `--write --shape-only`, then `scripts/officials-verify.mjs` dry run and write.
+
+**Published (2026-12-23, Desk ruling odw-show-and-label-2026-12-23).** The government pages and the
+`odw-officials` files show every person here by name with the office a source states, checked or
+not, labelled (`core/src/officials-public.ts`). The gate that was planned below is replaced by the
+blind check in `docs/audits/officials-names-2026-12-23/README.md`.
 
 Unverified rows are not published as "elected official". Each check stores its evidence
 (`snapshot_id`), as every other ODW fact does. A hand-check of 100 random verified rows against the

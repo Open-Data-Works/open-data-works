@@ -11,12 +11,13 @@ pre-commit:
   parallel: true
   commands:
     prettier:
-      glob: "*.{ts,tsx,js,json,md,yaml}"
+      glob: "*.{ts,tsx,js,mjs,json,md,yaml}"
       run: pnpm prettier --check {staged_files}
 
     # The CI check job, verbatim (lint + type-check + test). The core guarantee.
+    # Scripts and data files count too: tests run the .mjs scripts and read the .json data.
     ci-check:
-      glob: "*.{ts,tsx}"
+      glob: "*.{ts,tsx,js,mjs,json,html,css}"
       run: pnpm turbo lint type-check test
 
     # The research folders are published whole: emails, phones, private names, residents' comments

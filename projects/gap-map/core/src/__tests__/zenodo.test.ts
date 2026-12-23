@@ -6,7 +6,13 @@ import {
   nightlyZipName,
   type NightlyFileInfo,
 } from "../nightly-fingerprint.js";
-import { zenodoContentHash, zenodoDecision, zenodoMetadata, type ZenodoState } from "../zenodo.js";
+import {
+  ZENODO_FILES,
+  zenodoContentHash,
+  zenodoDecision,
+  zenodoMetadata,
+  type ZenodoState,
+} from "../zenodo.js";
 
 const hex = (c: string) => c.repeat(64);
 function manifest(content = "a", builtAt = "2026-12-14T04:50:00Z") {
@@ -25,9 +31,17 @@ function manifest(content = "a", builtAt = "2026-12-14T04:50:00Z") {
   return buildNightlyManifest({
     builtAt,
     files,
-    fingerprint: { directory: {}, meetings: {}, finance: {} },
+    fingerprint: { directory: {}, meetings: {}, finance: {}, officials: {} },
   });
 }
+
+describe("ZENODO_FILES", () => {
+  it("leaves out the officials files: a deposit cannot be taken back", () => {
+    expect(ZENODO_FILES.filter((n) => /officials/.test(n))).toEqual([]);
+    expect(ZENODO_FILES).toContain("odw-meetings-csv.zip");
+    expect(ZENODO_FILES).toContain("manifest.json");
+  });
+});
 
 describe("zenodo", () => {
   it("hashes the data, not the zip or the build date", async () => {

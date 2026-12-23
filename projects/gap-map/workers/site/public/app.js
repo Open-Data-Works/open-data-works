@@ -328,11 +328,7 @@ function sectionBody(s, gov) {
     case "meetings":
       return meetingsBody(s, gov);
     case "officials":
-      return el(
-        "ul",
-        { class: "ol" },
-        rows.map((r) => el("li", { text: r.office_title })),
-      );
+      return officialsBody(rows);
     default:
       return null;
   }
@@ -348,7 +344,7 @@ const REPORT_PROMPTS = {
   website: "Report a wrong website",
   site_map: "Report a wrong link, or a page that is somewhere else",
   meetings: "Report a missing or wrong meeting",
-  officials: "Report a missing or wrong office",
+  officials: "Report a missing or wrong person or office",
 };
 
 const HOLDING_TAG = { read: ["Read", ""], linked: ["Linked only", "t-none"] };
@@ -416,6 +412,83 @@ function topicsBlock(g) {
       el("b", { text: "Linked only" }),
       ": we found the page and send you there; we have not read it.",
     ),
+  );
+}
+
+// ── Officials ───────────────────────────────────────────────────────────────────────────────
+/** Some sources write "no end" as a far date (2100-01-01, 9999-09-09). */
+const NO_END_YEAR = 2050;
+const statedEnd = (d) => (isDay(d) && Number(d.slice(0, 4)) < NO_END_YEAR ? d : null);
+
+/** "Mar 2022 to Mar 2026", "since Mar 2022", or nothing when the source states no dates. */
+function termText(r) {
+  const from = isDay(r.start_date) ? monthText(r.start_date) : "";
+  const end = statedEnd(r.end_date);
+  if (r.term === "past") return from ? `${from} to ${dayText(end)}` : `until ${dayText(end)}`;
+  if (r.term === "upcoming") return `starts ${dayText(r.start_date)}`;
+  return [from && `since ${from}`, end && `term ends ${dayText(end)}`].filter(Boolean).join(", ");
+}
+
+/** One person in one office. `ids` holds the people already on the page: a link goes to the first. */
+function officialRow(r, ids, withBody, newest) {
+  const first = !ids.has(r.official_id);
+  ids.add(r.official_id);
+  const office = [r.office_title, withBody ? r.body : null].filter(Boolean).join(", ");
+  // The section names its newest read; a row read earlier says so itself.
+  const read = isDay(r.read) && r.read < newest ? `as of ${dayText(r.read)}` : null;
+  const small = [office, termText(r), read].filter(Boolean).join(" · ");
+  return el(
+    "div",
+    first ? { class: "mrow", id: `official-${r.official_id}` } : { class: "mrow" },
+    el("span", {}, r.name, small ? el("small", { text: small }) : null),
+    r.source_url ? link(r.source_url, "Source", { "aria-label": `Source for ${r.name}` }) : null,
+  );
+}
+
+const OFFICIAL_BOARDS_SHOWN = 6;
+
+function officialsBody(rows) {
+  const ids = new Set();
+  const newest = rows.reduce((d, r) => (r.read > d ? r.read : d), "");
+  const boards = new Map();
+  for (const r of rows.filter((x) => x.term === "current")) {
+    const b = boards.get(r.body) || { name: r.body || "Office", main: false, rows: [] };
+    b.main = b.main || r.governing_body === "yes";
+    b.rows.push(r);
+    boards.set(r.body, b);
+  }
+  // One board opens: the council. A source lists it once per kind of meeting too ("City Council -
+  // Special Session"), so of the bodies marked governing the shortest name goes first.
+  const list = [...boards.values()].sort(
+    (a, b) => b.main - a.main || (a.main ? a.name.length - b.name.length : 0),
+  );
+  const fold = (title, group, withBody, open = false) =>
+    group.length
+      ? el(
+          "details",
+          open ? { class: "more-boards", open: true } : { class: "more-boards" },
+          el("summary", {}, `${title} (${group.length.toLocaleString("en-US")})`),
+          group.map((r) => officialRow(r, ids, withBody, newest)),
+        )
+      : null;
+  const of = (term) => rows.filter((r) => r.term === term);
+  const folded = list.map((b, i) => fold(b.name, b.rows, false, i === 0));
+  const more = folded.slice(OFFICIAL_BOARDS_SHOWN);
+  return el(
+    "div",
+    {},
+    folded.slice(0, OFFICIAL_BOARDS_SHOWN),
+    more.length
+      ? el(
+          "details",
+          { class: "more-boards" },
+          el("summary", {}, `${plural(more.length, "more board")}`),
+          more,
+        )
+      : null,
+    fold("Terms that have not started", of("upcoming"), true),
+    fold("Past terms", of("past"), true),
+    fold("Named in recorded votes, office not stated", of("not_stated"), false),
   );
 }
 

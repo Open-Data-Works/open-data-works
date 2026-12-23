@@ -8,7 +8,7 @@
 //   collect  page every table with the same core reads the admin routes use (release-v1.ts,
 //            release-export.ts, meetings-page.ts) into parts under `work/parts/<table>/`, at most
 //            COLLECT_BUDGET_UNITS of D1 / R2 calls per step, the cursor saved after every part.
-//   pack     one zip per step (3 packs × csv/parquet): parts are streamed, CSV is deflated, Parquet
+//   pack     one zip per step (4 packs × csv/parquet): parts are streamed, CSV is deflated, Parquet
 //            is written row group by row group, and the zip goes into an R2 multipart upload
 //            while its sha256 and every member's sha256 are computed on the way.
 //   publish  manifest last, then latest.json / state.json / index.json, retention, clean-up.

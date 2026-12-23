@@ -17,10 +17,12 @@ local to the government, timestamps ISO 8601 UTC.
 | `odw-agenda-items.csv` | One row per agenda item a vendor platform numbers or links to a legislative file. | agendaItemPublishableSql (core/src/agenda-crosscheck.ts): not superseded, never AgendaCenter (items read from agenda PDFs are held back until checked), and never a CivicClerk meeting that our comparison with its agenda found to be the clerk's unedited template. `agenda_check` says how each item compares with the published agenda; for only the items we could match, keep `matched` and `not_needed`. The item's meeting must also pass the meetings gate, so every item's meeting_id is in odw-meetings. |
 | `odw-votes.csv` | One row per member's vote on an agenda item, where the platform records a roll call (Legistar roll calls, CivicClerk minutes motions). | The item passes the agenda-items gate (its `agenda_check` is in odw-agenda-items), and the vote is not `misattributed` (LIVE_VOTE_SQL: a roll call taken on an item that is not in that meeting's items is kept as evidence only). |
 | `odw-finance.csv` | One row per county, city or township finance unit and Census survey year: revenue, expenditure and debt totals from the Census Bureau's State and Local Government Finances individual unit files. Amounts are thousands of dollars, as Census publishes them. | Only units Census identifies by the same PID6, state and government type as a row of the directory (`government_id` is set); an unjoined unit is not exported. When Census reissues a year's file, only the newest load of it is exported. Census imputes non-respondents: `imputed` = 1 marks a unit whose every item is imputed. An empty amount means Census lists no amount for it: it may be zero, or it may be missing. Files built before 2026-12-24 show 0 there. |
+| `odw-officials.csv` | One row per person we hold in an office of a government, or named in its recorded votes. A person is never shared between governments: the same name in two is two rows. | Every person except one taken down on request and, for now, people who sit only on a youth or student council (they may be under 18; the government's page counts them). `observed` rows are published too: they are not a claim that the person is an elected official. |
+| `odw-official-terms.csv` | One row per office a source states for a person in `odw-officials`, past ones included. | The person is in `odw-officials`. |
 
 Keys: `government_id` is the Census of Governments id in every file. `meeting_id` in
 `odw-agenda-items` and `odw-votes` points at `odw-meetings`; `item_id` in `odw-votes` points at
-`odw-agenda-items`.
+`odw-agenda-items`; `official_id` in `odw-official-terms` and `odw-votes` points at `odw-officials`.
 
 ## Provenance
 
@@ -102,8 +104,8 @@ One row per meeting listed by a meeting platform the government's website links 
 | `meeting_id` | integer | `meetings.id` | INTEGER NOT NULL |  |
 | `government_id` | string | `meetings.government_id` | TEXT NOT NULL → governments.id |  |
 | `platform` | string | `meetings.platform` | TEXT NOT NULL |  |
-| `body` | string | `meetings.body` | TEXT | board, council or committee |
-| `title` | string | `meetings.title` | TEXT |  |
+| `body` | string | `meetings.body` | TEXT | as the government published it. board, council or committee |
+| `title` | string | `meetings.title` | TEXT | as the government published it |
 | `meeting_date` | string | `meetings.meeting_date` | TEXT NOT NULL | YYYY-MM-DD, local |
 | `meeting_time` | string | `meetings.meeting_time` | TEXT | HH:MM, local, when the platform gives one |
 | `cancelled` | integer | `meetings.cancelled` | INTEGER NOT NULL |  |
@@ -155,12 +157,12 @@ One row per agenda item a vendor platform numbers or links to a legislative file
 | `platform` | string | `agenda_items.platform` | TEXT NOT NULL | legistar \| civicclerk \| escribe |
 | `item_number` | string | `agenda_items.item_number` | TEXT | as the agenda prints it ("2.13", "F.1", "2026-2825") |
 | `sequence` | integer | `agenda_items.sequence` | INTEGER | order on the agenda, when the platform gives one |
-| `section` | string | `agenda_items.section` | TEXT | the heading the item sits under ("CONSENT CALENDAR") |
-| `title` | string | `agenda_items.title` | TEXT NOT NULL |  |
-| `matter_file` | string | `agenda_items.matter_file` | TEXT | its file number ("26-937", "Ord. 1.679") |
+| `section` | string | `agenda_items.section` | TEXT | as the government published it. the heading the item sits under ("CONSENT CALENDAR") |
+| `title` | string | `agenda_items.title` | TEXT NOT NULL | as the government published it |
+| `matter_file` | string | `agenda_items.matter_file` | TEXT | as the government published it. its file number ("26-937", "Ord. 1.679") |
 | `matter_type` | string | `agenda_items.matter_type` | TEXT | as the platform names it ("Resolution", "Consent Agenda") |
 | `matter_status` | string | `agenda_items.matter_status` | TEXT |  |
-| `action` | string | `agenda_items.action` | TEXT | the recorded action ("approve the first reading") |
+| `action` | string | `agenda_items.action` | TEXT | as the government published it. the recorded action ("approve the first reading") |
 | `outcome` | string | `agenda_items.outcome` | TEXT | the result of the recorded motion, not of the item: a motion to deny that passes is `passed`. CivicClerk: the item's own pass or fail, else its last motion's. Read it with `action` and `outcome_reading`. passed \| failed \| other; NULL = nothing recorded yet |
 | `item_type` | string | `agenda_items.item_type` | TEXT | what the item does (AGENDA_ITEM_TYPES) |
 | `topic` | string | `agenda_items.topic` | TEXT | subject bucket (AGENDA_ITEM_TOPICS) |
@@ -185,11 +187,12 @@ One row per member's vote on an agenda item, where the platform records a roll c
 | `meeting_id` | integer | `agenda_items.meeting_id` | INTEGER NOT NULL → meetings.id |  |
 | `government_id` | string | `agenda_items.government_id` | TEXT NOT NULL → governments.id |  |
 | `motion_seq` | integer | `agenda_item_votes.motion_seq` | INTEGER NOT NULL | which motion on the item (0 = the item's vote) |
-| `motion` | string | `agenda_item_votes.motion` | TEXT | the motion's wording when the platform gives it |
+| `motion` | string | `agenda_item_votes.motion` | TEXT | as the government published it. the motion's wording when the platform gives it |
 | `person_name` | string | `agenda_item_votes.person_name` | TEXT NOT NULL |  |
 | `vote` | string | `agenda_item_votes.vote` | TEXT NOT NULL | yes \| no \| abstain \| absent \| recused \| other |
 | `snapshot_id` | integer | `agenda_item_votes.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
 | `updated_at` | string | `agenda_item_votes.updated_at` | TEXT NOT NULL |  |
+| `official_id` | integer | `official_vote_names.official_id` | id of the person in `odw-officials` | the person in `odw-officials` this name was linked to, by the platform's own person id or the same full name in the same government; empty when it was not linked |
 
 ## `odw-finance`
 
@@ -230,3 +233,46 @@ One row per county, city or township finance unit and Census survey year: revenu
 | `long_term_debt_outstanding` | integer | `src_census_finance.long_term_debt_outstanding` | INTEGER |  |
 | `long_term_debt_issued` | integer | `src_census_finance.long_term_debt_issued` | INTEGER |  |
 | `long_term_debt_retired` | integer | `src_census_finance.long_term_debt_retired` | INTEGER |  |
+
+## `odw-officials`
+
+One row per person we hold in an office of a government, or named in its recorded votes. A person is never shared between governments: the same name in two is two rows.
+
+**Which rows:** Every person except one taken down on request and, for now, people who sit only on a youth or student council (they may be under 18; the government's page counts them). `observed` rows are published too: they are not a claim that the person is an elected official.
+
+**Left out:** Home addresses, phone numbers and email addresses: we do not copy them from a source.
+
+| Column | Type | Source | Stored as | Note |
+| ------ | ---- | ------ | --------- | ---- |
+| `official_id` | integer | `officials.id` | INTEGER NOT NULL |  |
+| `government_id` | string | `officials.government_id` | TEXT NOT NULL → governments.id |  |
+| `name` | string | `officials.display_name` | TEXT NOT NULL | the best-sourced spelling |
+| `status` | string | `officials.status` | TEXT NOT NULL | `verified`: a stated term on the governing body covers every date we have the person voting. `observed`: that check does not hold or could not be made. observed \| verified \| retired (code-owned vocabulary) |
+| `stated_terms` | integer | `official_terms.id` | counted at export | rows in `odw-official-terms`; 0 when the person is only named in recorded votes and no source we read states an office |
+| `updated_at` | string | `officials.updated_at` | TEXT NOT NULL |  |
+
+## `odw-official-terms`
+
+One row per office a source states for a person in `odw-officials`, past ones included.
+
+**Which rows:** The person is in `odw-officials`.
+
+**Left out:** `district` and `party` (no source we read fills them), and the bookkeeping of our own check.
+
+| Column | Type | Source | Stored as | Note |
+| ------ | ---- | ------ | --------- | ---- |
+| `term_id` | integer | `official_terms.id` | INTEGER NOT NULL |  |
+| `official_id` | integer | `official_terms.official_id` | INTEGER NOT NULL → officials.id |  |
+| `government_id` | string | `official_terms.government_id` | TEXT NOT NULL → governments.id |  |
+| `name` | string | `officials.display_name` | TEXT NOT NULL | the best-sourced spelling |
+| `office_title` | string | `official_terms.office_title` | TEXT | as the source states it; empty when it states none. "Council Member", "Mayor", "Supervisor, District 3" |
+| `body` | string | `official_terms.body` | TEXT | as the source names it |
+| `body_kind` | string | `official_terms.body_kind` | TEXT | how the platform types the body, not a checked fact: some councils are typed otherwise. governing \| committee \| appointed (README "Bodies") |
+| `start_date` | string | `official_terms.start_date` | TEXT | YYYY-MM-DD as stated; NULL = not stated |
+| `end_date` | string | `official_terms.end_date` | TEXT | as stated; some sources use a far date, such as 2100, for no end. as stated; NULL = not stated (never inferred) |
+| `term_when_read` | string | `official_terms.end_date` | computed at export | `current`, `past` or `upcoming` on the day of `source_fetched_at`. A `current` term may have ended since: compare `end_date` with today |
+| `source` | string | `official_terms.source` | TEXT NOT NULL | legistar_officerecords \| roster_page \| election_results \| votes |
+| `source_url` | string | `official_terms.source_url` | official_terms.source_url, with a field list added | for a Legistar record, a query for that one record with only the fields we read |
+| `snapshot_id` | integer | `official_terms.snapshot_id` | INTEGER → source_snapshots.id | NULL only for source = votes, whose evidence is each vote row's own snapshot_id, reached through official_vote_names |
+| `source_fetched_at` | string | `source_snapshots.fetched_at` | TEXT NOT NULL | fetched_at of the row's snapshot |
+| `updated_at` | string | `official_terms.updated_at` | TEXT NOT NULL |  |

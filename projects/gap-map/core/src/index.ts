@@ -628,6 +628,8 @@ export {
   V1_MEETING_PAGES,
   V1_AGENDA_ITEMS,
   V1_VOTES,
+  V1_OFFICIALS,
+  V1_OFFICIAL_TERMS,
   V1_SQL_TABLES,
   V1_TABLES,
   V1_DIRECTORY,
@@ -982,6 +984,21 @@ export {
   recordDocTexts,
   storeMeetingDocument,
 } from "./meetings-doc-text.js";
+export {
+  MAX_PACKET_MINUTES_PAGE,
+  PACKET_MINUTES_FLOW,
+  PACKET_MINUTES_RETRY_DAYS,
+  PACKET_MINUTES_STATUSES,
+  PacketMinutesError,
+  listPacketMinutesRead,
+  parsePacketMinutes,
+  recordPacketMinutes,
+} from "./packet-minutes.js";
+export {
+  PACKET_MINUTES_CHECK,
+  PACKET_MINUTES_KIND,
+  packetMinutesLabel,
+} from "./packet-minutes-kind.js";
 export { docSaysCancelled } from "./doc-cancelled.js";
 export type {
   DocTextGovernment,
@@ -2194,9 +2211,24 @@ export {
   purgeExports,
 } from "./explore-requests.js";
 export type { Mailer } from "./explore-requests.js";
-export { CASE_TITLE_WITHHELD, PRIVATE_TITLE_WITHHELD } from "./case-screen.js";
+export { SCREEN_MODE } from "./screen-mode.js";
+export type { ScreenMode } from "./screen-mode.js";
+export { publicTextSql } from "./public-title.js";
+export {
+  MAX_TAKEDOWN_WORDS,
+  TAKEDOWN_FLOW,
+  TAKEDOWN_MASK,
+  TakedownInputError,
+  addTakedown,
+  liftTakedown,
+  listTakedowns,
+  removeWords,
+  withTakedownsSql,
+} from "./takedowns.js";
+export type { TakedownTarget } from "./takedowns.js";
 export {
   ACCEPTED_NAME_SCREENS,
+  ADDRESS_MASK,
   CONTACT_MASK,
   NAME_MASK,
   NAME_SCREEN_REASONS,
@@ -2207,9 +2239,6 @@ export {
   publicTitleSql,
   screenItemTitle,
   screenMeetingName,
-  isTitleHidden,
-  itemTextRule,
-  screenItemText,
   screenPublicText,
   screenTitle,
 } from "./name-screen.js";
@@ -2301,6 +2330,13 @@ export {
   asParsedRow,
   benchmarkOf,
   checkSampleProblems,
+  DEFAULT_CONTROLS,
+  checkedIdFieldOf,
+  packetMinutesPacket,
+  packetPagesOf,
+  tallyControls,
+  triagePacketMinutes,
+  withControls,
   checkedIdOf,
   checkedIds,
   checkSampleSql,
@@ -2421,3 +2457,10 @@ export type {
   TopicsBuild,
   TopicsFile,
 } from "./topics.js";
+export {
+  OFFICIAL_SOURCE_LABELS,
+  OFFICIAL_TERM_STATES,
+  officialRows,
+  officialTermState,
+} from "./officials-public.js";
+export type { OfficialTermState, StoredOfficial } from "./officials-public.js";

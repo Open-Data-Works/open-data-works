@@ -24,11 +24,10 @@ import {
   v1PageSql,
   v1ExportCount,
   v1ExportPage,
-  screenV1Row,
   type MeetingPageItem,
 } from "../release-v1.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
-import { wilson } from "../trust.js";
+import { voteReceipt, wilson } from "../trust.js";
 import { MEETING_READINGS, type MeetingReading } from "../meetings-links.js";
 import { OUTCOME_READINGS } from "../agenda-outcome.js";
 
@@ -210,6 +209,62 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
     expect(count).toEqual({ n: 3, governments: 1 });
   });
 
+  it("officials: people by name, their terms, and the votes that link to them", async () => {
+    const { db, sqlite } = await seeded();
+    const none = await page(db, "agenda_item_votes");
+    expect(none.length).toBeGreaterThan(0);
+    expect(none.every((r) => r["official_id"] === null)).toBe(true);
+    const [voter] = sqlite
+      .prepare("SELECT person_name p FROM agenda_item_votes WHERE id = 20")
+      .all() as { p: string }[];
+    sqlite.exec(`
+      INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
+        VALUES (90, 'legistar_officerecords', 'https://o.example/', 'k90', 'h90', 1, '2026-12-03T12:00:00Z');
+      INSERT INTO officials (id, government_id, display_name, name_key, status, created_at, updated_at)
+        VALUES (7, '1', 'Sample Member', 'sample member', 'verified', 'x', 'y'),
+               (8, '1', 'Sample Voter', 'sample voter', 'observed', 'x', 'y'),
+               (9, '1', 'Sample Removed', 'sample removed', 'retired', 'x', 'y');
+      INSERT INTO official_terms (id, official_id, government_id, body, body_kind, office_title,
+                                  start_date, end_date, source, source_url, snapshot_id, updated_at)
+        VALUES (70, 7, '1', 'City Council', 'governing', 'Mayor', '2020-01-01', '2026-12-02',
+                'legistar_officerecords', 'https://webapi.legistar.com/v1/one/officerecords/1', 90, 'y'),
+               (71, 7, '1', 'City Council', 'governing', NULL, NULL, NULL, 'roster_page', NULL, 90, 'y'),
+               (72, 9, '1', 'City Council', 'governing', 'Clerk', NULL, NULL, 'roster_page', NULL, 90, 'y')`);
+    const people = (await v1ExportPage(db, "officials", 0, 10)).rows;
+    expect(
+      people.map((r) => [r["official_id"], r["name"], r["status"], r["stated_terms"]]),
+    ).toEqual([
+      [7, "Sample Member", "verified", 2],
+      [8, "Sample Voter", "observed", 0],
+    ]);
+    const terms = (await v1ExportPage(db, "official_terms", 0, 10)).rows;
+    expect(terms.map((r) => [r["term_id"], r["office_title"], r["term_when_read"]])).toEqual([
+      [70, "Mayor", "past"],
+      [71, null, "current"],
+    ]);
+    expect(terms[0]!["source_url"]).toContain(
+      "officerecords?$filter=OfficeRecordId%20eq%201&$select=",
+    );
+    for (const t of ["officials", "official_terms"] as const)
+      expect(await db.prepare(v1CountSql(t)).first()).toEqual({ n: 2, governments: 1 });
+
+    const link = (official: number, tenant: string) =>
+      sqlite
+        .prepare(
+          `INSERT OR REPLACE INTO official_vote_names (government_id, platform, tenant, person_name,
+             official_id, match_rule, updated_at) VALUES ('1', 'legistar', ?, ?, ?, 'vendor_id', 'y')`,
+        )
+        .all(tenant, voter!.p, official);
+    const linked = async () => (await page(db, "agenda_item_votes"))[0]!["official_id"];
+    link(7, "another-site");
+    expect(await linked()).toBeNull(); // the same name on another site is not this voter
+    link(7, "one");
+    expect(await linked()).toBe(7);
+    expect((await voteReceipt(db, 20))!.vote.officialId).toBe(7);
+    link(9, "one");
+    expect(await linked()).toBeNull(); // taken down on request
+  });
+
   it("pages by id: after and limit are honoured", async () => {
     const { db } = await seeded();
     const rows = (
@@ -219,7 +274,12 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
   });
 
   it("every SQL column is a declared column and the other way round", async () => {
-    const { db } = await seeded();
+    const { db, sqlite } = await seeded();
+    sqlite.exec(`
+      INSERT INTO officials (id, government_id, display_name, name_key, status, created_at, updated_at)
+        VALUES (7, '1', 'Sample Member', 'sample member', 'observed', 'x', 'y');
+      INSERT INTO official_terms (id, official_id, government_id, source, updated_at)
+        VALUES (70, 7, '1', 'roster_page', 'y')`);
     for (const t of V1_SQL_TABLES) {
       const row = { ...(await page(db, t.name))[0]! };
       // The page cursor of a table with no id column is a paging aid, not an exported column.
@@ -229,6 +289,8 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
       delete row["item_section"];
       delete row["meeting_names"];
       delete row["outcome_reading"];
+      // Exported with a field list added, so it is a computed column.
+      if (t.name === "official_terms") delete row["source_url"];
       const declared = t.columns
         .filter((c) => c.name !== "receipt" && !c.compute)
         .map((c) => c.name);
@@ -547,6 +609,8 @@ describe("renderTrustPage", () => {
       "odw-agenda-items",
       "odw-votes",
       "odw-finance",
+      "odw-officials",
+      "odw-official-terms",
     ]);
     expect(V1_AGENDA_ITEMS.columns.map((c) => c.name)).not.toContain("topic_tag_source");
   });
@@ -679,91 +743,5 @@ describe("spot checks", () => {
       "### Website directory: No website (website_status confirmed_none), both checks combined (superseded)",
     );
     expect(page).not.toContain("a larger sample is needed before it is gated");
-  });
-});
-
-describe("private names in the exported text (invented names only)", () => {
-  it("reads a withheld item's outcome from the action it does not show", () => {
-    const raw = {
-      item_id: 1,
-      title: "[case title withheld]",
-      section: null,
-      matter_file: null,
-      action: "Motion to deny",
-      outcome: "passed",
-      meeting_names: "City Council ; ",
-    };
-    const row = screenV1Row("agenda_items", raw);
-    expect(row).toMatchObject({ action: null, outcome_reading: "against" });
-    const column = V1_AGENDA_ITEMS.columns.find((c) => c.name === "outcome_reading")!;
-    expect(column.compute!(row)).toBe("against");
-  });
-
-  it("leaves a withheld item's other text empty and screens the rest", async () => {
-    const { db, sqlite } = await seeded();
-    sqlite
-      .prepare(
-        `UPDATE agenda_items SET title = 'Voss, 12 Elm St', name_screen = 'names-v3',
-           section = 'Appeal of Gerald Voss', matter_file = 'Voss-1', action = 'Fined Voss'`, // pr-gate: allow (invented name)
-      )
-      .all();
-    // The trigger cleared the screen with the title: under review, so nothing else shows either.
-    const read = async () => (await v1ExportPage(db, "agenda_items", 0, 10)).rows[0]!;
-    expect(await read()).toMatchObject({ section: null, matter_file: null, action: null });
-    sqlite.prepare("UPDATE agenda_items SET name_screen = 'names-v3'").all();
-    expect(await read()).toMatchObject({
-      title: "Voss, 12 Elm St",
-      section: null, // the section names an appellant itself
-      matter_file: null,
-    });
-    sqlite.prepare("UPDATE meetings SET body = 'Special Magistrate'").all();
-    expect(await read()).toMatchObject({
-      title: "[case title withheld]",
-      section: null,
-      matter_file: null,
-      action: null,
-    });
-    // A procedural title shows, but the docket's section and action still name the case.
-    sqlite.prepare("UPDATE agenda_items SET title = 'Continued matters'").all();
-    sqlite.prepare("UPDATE agenda_items SET name_screen = 'names-v3'").all();
-    expect(await read()).toMatchObject({
-      title: "Continued matters",
-      section: null,
-      matter_file: null,
-      action: null,
-    });
-  });
-
-  it("a vote's motion follows its item's title; a meeting's title and body are screened", () => {
-    const motion = "Move to thank Gerald Voss"; // pr-gate: allow (invented name)
-    const vote = (shown_title: string) =>
-      screenV1Row("agenda_item_votes", { motion, shown_title })["motion"];
-    expect(vote("[case title withheld]")).toBeNull();
-    expect(vote("[title under review]")).toBeNull();
-    expect(
-      screenV1Row("agenda_item_votes", {
-        motion,
-        shown_title: "Public hearing",
-        meeting_names: "Special Magistrate ; ",
-      })["motion"],
-    ).toBeNull();
-    // A clean title at an applicant board, or a procedural one in a case section, hides nothing itself.
-    const grant = { motion: "Grant Frayne, 12 Elm Street, as submitted" };
-    for (const at of [
-      { shown_title: "Side yard setback at 12 Elm Street", meeting_names: "Zoning Board ; " },
-      {
-        shown_title: "Public hearing",
-        meeting_names: "City Council ; ",
-        item_section: "Citations",
-      },
-    ])
-      expect(screenV1Row("agenda_item_votes", { ...grant, ...at })["motion"]).toBeNull();
-    expect(
-      screenV1Row("meetings", { body: "Special Magistrate", title: "Frayne - 12 Elm Street" }),
-    ).toMatchObject({ body: "Special Magistrate", title: null });
-    expect(vote("Approve the calendar")).toBe("Move to thank [name withheld]");
-    expect(
-      screenV1Row("meetings", { body: "City Council", title: "Join: 555-010-0199" }),
-    ).toMatchObject({ body: "City Council", title: "Join: [contact withheld]" });
   });
 });

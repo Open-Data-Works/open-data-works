@@ -41,6 +41,8 @@ const GOVS = [
   gov("20", "CHARTER TOWNSHIP OF SUPERIOR", "township", "MI", "26", "161"),
   gov("21", "CITY OF ST ANTHONY", "municipal", "MN", "27", "145"),
   gov("22", "CITY OF ST ANTHONY VILLAGE", "municipal", "MN", "27", "053"),
+  gov("23", "CITY OF SOUTHBRIDGE TOWN", "municipal", "MA", "25", "027"),
+  gov("24", "TOWN OF TOWN CREEK", "municipal", "AL", "01", "079"),
   gov("124214", "CITY OF WASHINGTON DC", "municipal", "DC", "11", "001"),
   gov("13", "CITY OF OAKLAND", "municipal", "CA", "06", "001"),
 ];
@@ -66,6 +68,14 @@ describe("createGrantMatcher", () => {
     ["ACADIA PARISH POLICE JURY", "LA", "22001", "12"],
     ["CITY OF COLLEGE STATION", "TX", "48041", "15"],
     ["INDIAN RIVER COUNTY", "FL", "12061", "16"],
+    ["TOWN OF SOUTHBRIDGE", "MA", "25027", "23"],
+    ["SOUTHBRIDGE TOWN OFFICES", "MA", "25027", "23"],
+    ["COUNTY KING", "WA", "53033", "1"],
+    ["SUPERIOR CHARTER TWP", "MI", "26161", "20"],
+    ["CHARTER TWP SUPERIOR", "MI", "26161", "20"],
+    ["BOARD OF COUNTY COMMISSIONERS, FLOYD COUNTY, KENTUCKY", "KY", "21071", "4"],
+    ["FLOYD COUNTY BOARD OF COMMISIONERS", "KY", "21071", "4"],
+    ["FLOYD CNTY BOARD OF COMMISS", "KY", "21071", "4"],
     ["OGDEN CITY CORPORATION", "UT", "49057", "17"],
     ["CEDAR CITY CORP", "UT", "49021", "18"],
     ["CITY OF OGDEN A MUNICIPAL CORPORATION", "UT", "49057", "17"],
@@ -114,6 +124,36 @@ describe("createGrantMatcher", () => {
     expect(id("OGDEN INTERNATIONAL AIRPORT", "UT", "49057", "C")).toBeNull();
     expect(id("OGDEN REGIONAL AIRPORT", "UT", "49057", "C")).toBeNull();
     expect(id("AIRPORT", "UT", "49057", "C")).toBeNull();
+  });
+
+  it("uses the parent to settle a department that could be a charity", () => {
+    expect(id("KING COUNTY SOCIAL SERVICES", "WA", "53033", "X")).toBeNull();
+    expect(id("KING COUNTY SOCIAL SERVICES", "WA", "53033", "X", "KING, COUNTY OF")).toBe("1");
+    // One that keeps its own books is not the county, whoever its parent is.
+    for (const own of ["KING COUNTY HEALTH SYSTEM", "KING COUNTY FAMILY HEALTH SERVICES"])
+      expect(id(own, "WA", "53033", "X", "KING, COUNTY OF"), own).toBeNull();
+    const housing = "KING COUNTY HOUSING & COMMUNITY DEVELOPMENT";
+    expect(id(housing, "WA", "53033", "X", "KING, COUNTY OF")).toBe("1");
+    // A clinic that lists itself as its own parent proves nothing.
+    const clinic = "KING COUNTY HEALTH AND DENTISTRY";
+    expect(id(clinic, "WA", "53033", "X", clinic)).toBeNull();
+    // Recorded parents are often wrong, so a government's own full name wins: Pueblo's transit,
+    // airport and block grants list its housing authority as the parent.
+    const authority = "HOUSING AUTHORITY OF THE CITY OF AUSTIN";
+    expect(id("CITY OF AUSTIN", "TX", "48453", "C", authority)).toBe("3");
+  });
+
+  it("reads COUNTY KING only from a local government, and never a company", () => {
+    expect(id("COUNTY KING", "WA", "53033", "X")).toBeNull();
+    expect(id("CITY AUSTIN INC", "TX", "48453", "M")).toBeNull();
+    expect(id("CITY AUSTIN", "TX", "48453", "M")).toBeNull();
+    // The place's own name starts with the word.
+    expect(id("TOWN CREEK TOWN", "AL", "01079", "C")).toBe("24");
+  });
+
+  it("does not read a county airport's board as the county", () => {
+    const board = "BOARD OF COMMISSIONERS OF FLOYD COUNTY AIRPORT";
+    expect(id(board, "KY", "21071", "B")).toBeNull();
   });
 
   it("takes a county office recorded under a state type", () => {

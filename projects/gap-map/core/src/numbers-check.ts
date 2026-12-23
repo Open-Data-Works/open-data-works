@@ -294,6 +294,8 @@ export const NUMBER_CHECKS: Readonly<Record<string, NumberCheck>> = {
       { id: "below zero", when: "dollars < 0", n: 12, asks: [GRANT_ASKS[0]!] },
       { id: "net zero", when: "dollars = 0", n: 6, asks: GRANT_ASKS },
     ],
+    // The page shows whole dollars; the files hold cents.
+    tolerance: 0.5,
     rules: [
       "Use the USAspending file of the year's grant actions (award types 02 to 05). Add up federal_action_obligation over the rows whose recipient is this government or a department of it; count different assistance_award_unique_key values. The sum can be zero or negative: write it with its minus sign.",
       "Names are free text: CITY OF X, X CITY OF, X, CITY OF and X COUNTY BOARD OF COMMISSIONERS are the government itself. All rows of one recipient_uei are one recipient.",
