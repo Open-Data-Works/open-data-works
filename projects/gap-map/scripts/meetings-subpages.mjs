@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 // Read one step below own-site meetings pages that give no dated meeting (core
 // src/meetings-subpages.ts): each page as it is today, then at most MAX_MEETING_SUBPAGES subpages of
-// the same site, and what the page extractor reads on each. Nothing is posted or stored outside
-// --out: this measures and feeds a hand check.
+// the same site, and what the page extractor reads on each. Without --post nothing is posted or
+// stored outside --out: that measures and feeds a hand check.
 //
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/meetings-subpages.mjs --out DIR
-//       [--states PA,WI] [--max-population 10000] [--limit N] [--hosts 12] [--pages FILE]
+//       [--states PA,WI] [--max-population 10000] [--limit N] [--hosts 12] [--pages FILE] [--post]
+//
+// --post records each visit that gave a dated meeting (POST /admin/meetings/subpages):
+// the pages raw, and their rows. A visit with a page that did not come is not posted: its rows
+// would replace a fuller earlier read.
 //
 // Which pages: GET /admin/meetings/undated-pages, one per government, the one with most document
 // links. --pages FILE reads a saved list (DIR/pages.json of an earlier run) instead. The same
@@ -16,8 +20,13 @@
 // refusal ends that site and is recorded, never worked around.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { MAX_UNDATED_PAGES, extractPageMeetings, meetingSubpages } from "../core/dist/index.js";
-import { adminClient, option } from "./lib/admin.mjs";
+import {
+  MAX_UNDATED_PAGES,
+  extractPageMeetings,
+  meetingSubpages,
+  siteOfUrl,
+} from "../core/dist/index.js";
+import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
 import { createPoliteFetcher } from "./lib/polite-fetch.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
 
@@ -74,6 +83,8 @@ process.stdout.write(`${pages.length} pages, ${done.size} read before, ${todo.le
 
 const { politeFetch } = createPoliteFetcher({ minDelayMs: 2_000, maxBytes: MAX_PAGE_BYTES });
 const now = new Date();
+const post = args.includes("--post");
+const api = post ? adminClient(args, { timeoutMs: API_TIMEOUT_MS }) : null;
 const refused = (outcome) => /^(wall|robots)/.test(outcome) || outcome === "http_429";
 
 async function read(url) {
@@ -86,13 +97,24 @@ function extracted(page) {
   return { document_links: x.documentLinks, undated: x.undated, meetings: x.meetings };
 }
 
-const totals = { read: 0, pageDated: 0, withSubpages: 0, onlyBySubpage: 0, rows: 0, requests: 0 };
+const totals = {
+  read: 0,
+  pageDated: 0,
+  withSubpages: 0,
+  onlyBySubpage: 0,
+  rows: 0,
+  requests: 0,
+  posted: 0,
+  stored: 0,
+  notWhole: 0,
+};
 const outcomes = {};
 async function one(p) {
   const page = await read(p.url);
   totals.requests++;
   outcomes[page.outcome] = (outcomes[page.outcome] ?? 0) + 1;
   const result = { ...p, outcome: page.outcome, meetings: [], subpages: [] };
+  const visit = [page];
   if (page.html) {
     totals.read++;
     Object.assign(result, extracted(page));
@@ -102,12 +124,39 @@ async function one(p) {
     for (const s of subs) {
       const sub = await read(s.url);
       totals.requests++;
+      visit.push(sub);
       result.subpages.push({ ...s, outcome: sub.outcome, ...(sub.html ? extracted(sub) : {}) });
       if (refused(sub.outcome)) break;
     }
     const rows = result.subpages.reduce((n, s) => n + (s.meetings?.length ?? 0), 0);
     totals.rows += rows;
     if (rows > 0 && result.meetings.length === 0) totals.onlyBySubpage++;
+    // A page gone (404) is the site's answer; anything else unread makes the visit a part of one.
+    const whole = visit.every((v) => v.html || /^http_4(?:04|10)$/.test(v.outcome));
+    if (!api || rows + result.meetings.length === 0) result.stored = null;
+    else if (!whole) totals.notWhole++;
+    else {
+      const body = {
+        location_id: p.location_id,
+        fetched_at: new Date().toISOString(),
+        // A subpage that sent us to another site is not this government's page.
+        pages: visit
+          .filter((v) => v.html && siteOfUrl(v.url) === siteOfUrl(page.url))
+          .map(({ url, html }) => ({ url, html })),
+      };
+      try {
+        result.stored = await withRetry("POST /admin/meetings/subpages", () =>
+          api("POST", "/admin/meetings/subpages", body),
+        );
+        totals.posted++;
+        totals.stored += result.stored.inserted;
+      } catch (err) {
+        // Not written to results.jsonl: the same command tries this government again.
+        process.stderr.write(`${p.government_id}: not recorded: ${err.message}\n`);
+        process.exitCode = 1;
+        return;
+      }
+    }
   }
   appendFileSync(resultsFile, `${JSON.stringify(result)}\n`);
 }

@@ -5,6 +5,8 @@
 // (core/src/meetings.ts) plus the shared snapshot and run logs. GET /status is read-only.
 import { Hono } from "hono";
 import {
+  parseSubpageRead,
+  recordSubpageRead,
   parsePlatformRefusal,
   recordPlatformRefusal,
   AGENDA_BUSY_MINUTES,
@@ -325,6 +327,22 @@ meetings.get("/undated-pages", async (c) => {
     limit: Number(limit),
   });
   return c.json({ items });
+});
+
+// POST /admin/meetings/subpages {location_id, fetched_at, pages: [{url, html}]} — one location's
+// meetings page and the pages one step below it, from one visit (scripts/meetings-subpages.mjs
+// --post): stored raw as one snapshot and read into page_meeting_extractions.
+meetings.post("/subpages", async (c) => {
+  const parsed = parseSubpageRead(await readBody(c.req));
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+  const out = await recordSubpageRead(c.env.GAPMAP_DB, c.env.SOURCES, parsed.input);
+  log.info("meeting subpages recorded", {
+    location_id: parsed.input.location_id,
+    status: out.status,
+    rows: out.rows,
+    count: out.inserted,
+  });
+  return c.json(out);
 });
 
 // GET /admin/meetings/extraction-links?ids=1,2,3 — read-only: every link of these extraction rows

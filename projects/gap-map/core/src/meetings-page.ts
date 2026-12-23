@@ -1571,6 +1571,13 @@ export interface PageExtractResult {
   nextAfterId: number | null;
 }
 
+/** The page rows come from: its government, its location, its address. */
+export interface ExtractedPage {
+  id: number;
+  government_id: string;
+  url: string;
+}
+
 interface LocationRow {
   id: number;
   government_id: string;
@@ -1614,7 +1621,7 @@ export function parsePageExtract(
   };
 }
 
-async function sha256Hex(data: ArrayBuffer): Promise<string> {
+export async function sha256Hex(data: ArrayBuffer): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", data);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -1655,9 +1662,9 @@ async function evidenceSnapshot(
 const ROW_PARAMS = 15;
 const ROWS_PER_STATEMENT = Math.floor(96 / ROW_PARAMS);
 
-async function insertRows(
+export async function insertRows(
   db: D1Database,
-  loc: LocationRow,
+  loc: ExtractedPage,
   snapshotId: number,
   rows: PageMeeting[],
   at: string,

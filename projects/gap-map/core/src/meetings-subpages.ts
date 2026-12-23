@@ -3,7 +3,7 @@
  * hubs: a link per year ("2026 Agendas"), per board, or per meeting, with no dated document on the
  * page itself, so extractPageMeetings (meetings-page.ts) finds nothing. `meetingSubpages` picks the
  * few links most likely to list dated agendas and minutes; `listUndatedPages` says which stored
- * pages to try. Pure choice and a read-only list: fetching is scripts/meetings-subpages.mjs.
+ * pages to try; `recordSubpageRead` stores what scripts/meetings-subpages.mjs read and extracts it.
  *
  * Linear parsing: indexOf scans and bounded regexes over a bounded slice of site-supplied HTML, as
  * in meetings-page.ts.
@@ -13,7 +13,13 @@ import {
   MAX_PAGE_HTML,
   MEETINGS_PAGE_EXTRACT_FLOW,
   PAGE_EXTRACTOR_VERSION,
+  extractPageMeetings,
+  insertRows,
+  pageBaseUrl,
+  sha256Hex,
 } from "./meetings-page.js";
+import { recordFlowRun } from "./flow-runs.js";
+import { refusedUrl } from "./refused-urls.js";
 
 /** Subpages read per meetings page, at most. */
 export const MAX_MEETING_SUBPAGES = 2;
@@ -273,4 +279,147 @@ export async function listUndatedPages(
     .bind(opts.state, opts.afterId ?? 0, limit, MEETINGS_PAGE_EXTRACT_FLOW, PAGE_EXTRACTOR_VERSION)
     .all<UndatedPage>();
   return results;
+}
+
+// ── Storing a read ──────────────────────────────────────────────────────────────────────────
+
+export const SUBPAGE_READ_FLOW = "meetings_subpage_read";
+export const SUBPAGE_SNAPSHOT_SOURCE = "meetings_subpages";
+export const SUBPAGE_READ_STATUSES = ["extracted", "no_meetings", "stale_location"] as const;
+/** All pages of one read together, in characters. */
+export const MAX_SUBPAGE_READ_CHARS = 12_000_000;
+
+/** One location's page and its subpages, as fetched in one visit. */
+export interface SubpageRead {
+  location_id: number;
+  fetched_at: string;
+  /** The meetings page first. `url` is where the page was served from. */
+  pages: { url: string; html: string }[];
+}
+
+export interface SubpageReadResult {
+  status: (typeof SUBPAGE_READ_STATUSES)[number];
+  snapshot_id: number | null;
+  rows: number;
+  inserted: number;
+}
+
+/** The site a page is on, `www.` aside; null when the address is not http(s). */
+export const siteOfUrl = (url: string): string | null => {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.protocol === "http:"
+      ? u.hostname.replace(/^www\./, "")
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+export function parseSubpageRead(
+  body: unknown,
+): { ok: true; input: SubpageRead } | { ok: false; error: string } {
+  const bad = (error: string) => ({ ok: false, error }) as const;
+  if (typeof body !== "object" || body === null) return bad("body must be a JSON object");
+  const b = body as Record<string, unknown>;
+  if (!Number.isInteger(b.location_id) || (b.location_id as number) < 1)
+    return bad("location_id must be a positive integer");
+  if (typeof b.fetched_at !== "string" || !/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(b.fetched_at))
+    return bad("fetched_at must be an ISO time in UTC");
+  if (!Array.isArray(b.pages) || b.pages.length < 1 || b.pages.length > MAX_MEETING_SUBPAGES + 1)
+    return bad(`pages must hold the meetings page and at most ${MAX_MEETING_SUBPAGES} subpages`);
+  const pages: SubpageRead["pages"] = [];
+  for (const p of b.pages as unknown[]) {
+    const { url, html } = (p ?? {}) as Record<string, unknown>;
+    if (typeof url !== "string" || typeof html !== "string") return bad("a page is {url, html}");
+    if (siteOfUrl(url) === null || refusedUrl(url) !== null) return bad("a page's url is refused");
+    pages.push({ url, html });
+  }
+  // The subpages must be the meetings page's own site: another site's pages are not this location.
+  if (new Set(pages.map((p) => siteOfUrl(p.url))).size > 1)
+    return bad("every page must be on one site");
+  if (pages.reduce((n, p) => n + p.html.length, 0) > MAX_SUBPAGE_READ_CHARS)
+    return bad(`pages hold more than ${MAX_SUBPAGE_READ_CHARS} characters`);
+  return {
+    ok: true,
+    input: { location_id: b.location_id as number, fetched_at: b.fetched_at, pages },
+  };
+}
+
+/**
+ * Store one location's read raw (one file, one snapshot, however many pages) and extract each page
+ * into page_meeting_extractions. Readers take a location's newest snapshot only, so the pages of one
+ * visit stay together and the next visit replaces them. A read without a dated meeting adds no rows,
+ * so the rows of the read before it stay current. The same pages posted again add nothing.
+ */
+export async function recordSubpageRead(
+  db: D1Database,
+  bucket: R2Bucket,
+  input: SubpageRead,
+  now: Date = new Date(),
+): Promise<SubpageReadResult> {
+  const loc = await db
+    .prepare(
+      `SELECT el.id, el.government_id, el.url FROM essential_locations el
+       JOIN government_websites gw
+         ON gw.government_id = el.government_id AND gw.status = 'found'
+        AND gw.candidate_id = el.website_candidate_id
+       WHERE el.id = ? AND el.category = 'meetings' AND el.verdict = 'confirmed'
+         AND el.host_kind = 'own_site'`,
+    )
+    .bind(input.location_id)
+    .first<{ id: number; government_id: string; url: string }>();
+  // Rejected, or on a website the government no longer has: nothing says whose meetings these are.
+  if (!loc) return { status: "stale_location", snapshot_id: null, rows: 0, inserted: 0 };
+  const data = new TextEncoder().encode(JSON.stringify({ url: loc.url, ...input }));
+  const sha256 = await sha256Hex(data.slice().buffer);
+  const key = `sources/${SUBPAGE_SNAPSHOT_SOURCE}/${input.fetched_at.slice(0, 10)}/${loc.id}-${sha256.slice(0, 16)}.json`;
+  await bucket.put(key, data, { httpMetadata: { contentType: "application/json" } });
+  await db
+    .prepare(
+      `INSERT INTO source_snapshots (source, source_url, r2_key, sha256, bytes, fetched_at, note)
+       VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (r2_key) DO NOTHING`,
+    )
+    .bind(
+      SUBPAGE_SNAPSHOT_SOURCE,
+      loc.url,
+      key,
+      sha256,
+      data.byteLength,
+      input.fetched_at,
+      `essential_locations ${loc.id}: ${input.pages.length} pages`,
+    )
+    .run();
+  const snapshot = await db
+    .prepare(`SELECT id FROM source_snapshots WHERE r2_key = ?`)
+    .bind(key)
+    .first<{ id: number }>();
+  if (!snapshot) throw new Error(`snapshot for ${key} was not registered`);
+  const out: SubpageReadResult = {
+    status: "no_meetings",
+    snapshot_id: snapshot.id,
+    rows: 0,
+    inserted: 0,
+  };
+  for (const page of input.pages) {
+    const html = page.html.slice(0, MAX_PAGE_HTML);
+    const { meetings } = extractPageMeetings(html, pageBaseUrl(html, page.url, page.url), now);
+    out.rows += meetings.length;
+    out.inserted += await insertRows(
+      db,
+      { ...loc, url: page.url },
+      snapshot.id,
+      meetings,
+      now.toISOString(),
+    );
+  }
+  if (out.rows > 0) out.status = "extracted";
+  await recordFlowRun(db, {
+    flow: SUBPAGE_READ_FLOW,
+    subjectId: loc.government_id,
+    status: out.status,
+    method: PAGE_EXTRACTOR_VERSION,
+    detail: { location_id: loc.id, pages: input.pages.length, ...out },
+  });
+  return out;
 }

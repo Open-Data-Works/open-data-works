@@ -928,15 +928,20 @@ projects/gap-map/scripts/meetings-link-sweep.mjs --state WI [--ids FILE] [--dry-
      carries it with `links_checked_on`. Every other withheld kind (link not confirmed, only a video, a
      scan) needs its own blind check at 95% before it gets a value. The weekly recheck covers
      `document_read` rows only: sweep a state again before its labelled links are 90 days old.
-   - **One step below a hub (measurement only, 2026-12-23):** 5,781 governments' own meetings pages in
+   - **One step below a hub (2026-12-23):** 5,781 governments' own meetings pages in
      the 23 states read give no dated meeting; many only link to a page per year or per board.
      `node projects/gap-map/scripts/meetings-subpages.mjs --out DIR [--states PA,WI]
 [--max-population 10000]` lists them (`GET /admin/meetings/undated-pages`), reads each page as it
      is today and at most two subpages of the same site (core `meetingSubpages`: newest year, governing
-     body, general list), and writes what the extractor reads to `DIR/results.jsonl`. It stores and
-     posts nothing. Do not feed its rows to D1 by hand: a location's rows are current only under its
-     newest snapshot (`listPageExtractions`), so a stored subpage would hide the page's own rows until
-     that rule is changed, and the rows need their own blind check first.
+     body, general list), and writes what the extractor reads to `DIR/results.jsonl`. It posts
+     nothing without `--post`. With it, each visit whose subpages gave a dated meeting goes to `POST
+/admin/meetings/subpages` (`recordSubpageRead`): the pages raw as one R2 file and one snapshot
+     (source `meetings_subpages`), the rows under it, each with the page it was read on. One
+     snapshot a visit, because a location's rows are current only under its newest snapshot
+     (`listPageExtractions`); a visit with a page that did not come is not posted (`notWhole`), and a
+     read of nothing leaves the earlier rows current. The rows then pass the link sweep and the
+     public gate like any other. A `PAGE_EXTRACTOR_VERSION` bump needs this run again: the state
+     re-extract reads only the meetings page itself.
    - **Document-text check (after the sweep):** a site can link another meeting's or another
      government's document under a name that fits (Port Vue PA's "Agenda – October 1st, 2023" is
      its November 1 agenda; its "February 3rd, 2025" is Gordon Borough's). `ADMIN_SECRET=proxy-injected

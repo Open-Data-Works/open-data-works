@@ -628,6 +628,28 @@ describe("GET /admin/meetings/extraction-links", () => {
   });
 });
 
+describe("POST /admin/meetings/subpages", () => {
+  it("needs the admin key and a whole visit", async () => {
+    const e = env();
+    const post = (body: unknown, headers: Record<string, string> = AUTH) =>
+      app.request(
+        "/admin/meetings/subpages",
+        { method: "POST", headers, body: JSON.stringify(body) },
+        e.env,
+      );
+    expect((await post({}, {})).status).toBe(401);
+    expect((await post({ location_id: 1 })).status).toBe(400);
+    const page = (url: string) => ({ url, html: "<p>x</p>" });
+    const ok = await post({
+      location_id: 999,
+      fetched_at: "2026-12-23T10:00:00Z",
+      pages: [page("https://t.gov/m"), page("https://t.gov/m/2026")],
+    });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({ status: "stale_location", inserted: 0 });
+  });
+});
+
 describe("GET /admin/meetings/undated-pages", () => {
   it("takes a state, an id to go on from and a limit", async () => {
     const e = env();
