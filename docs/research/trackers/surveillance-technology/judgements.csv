@@ -1,0 +1,1212 @@
+item_id,title_key,hash,decision,category,by,reason
+221,343b3ecaf6a144b9,ff91f6a3e8d1,drop,,pilot,read and left out by the pilot
+327,cf66de9962c9c115,9143ed83b6b1,keep,discussion,pilot,
+565,510d7d11b83eeac0,14f9c26015d1,keep,discussion,pilot,
+1924,d5265a8135b87093,60db42a99425,keep,ban_or_end,pilot,
+1959,d5265a8135b87093,8b054e968653,keep,ban_or_end,pilot,
+2132,d5265a8135b87093,60db42a99425,keep,ban_or_end,pilot,
+2136,a8b19532eff9612f,98fa551158a9,keep,policy_rules,pilot,
+2156,a8b19532eff9612f,476917d57a8d,keep,policy_rules,pilot,
+2166,d5265a8135b87093,65ec1ced629a,keep,ban_or_end,pilot,
+2171,d5265a8135b87093,f281072331ef,keep,ban_or_end,pilot,
+2172,d5265a8135b87093,65ec1ced629a,keep,ban_or_end,pilot,
+2187,d5265a8135b87093,65ec1ced629a,keep,ban_or_end,pilot,
+2195,d5265a8135b87093,22052f192d77,keep,ban_or_end,pilot,
+2196,d5265a8135b87093,65ec1ced629a,keep,ban_or_end,pilot,
+3656,,,keep,discussion,pilot,
+7618,,,keep,ban_or_end,pilot,
+8142,,,keep,discussion,pilot,
+8213,d7e4122ea84f8cd7,e5b4e8ef65a5,keep,data_sharing,pilot,
+8739,4a586f5fa868b7ac,f95bd5eadd81,keep,policy_rules,pilot,
+8740,723be1dc6119f3f9,6455494637cc,keep,policy_rules,pilot,
+9194,c1d5017c6f5aea9c,50a851fbec7f,keep,oversight_review,pilot,
+9195,b14a99668b1394a4,1581528d1fb8,keep,oversight_review,pilot,
+9942,,,keep,ban_or_end,pilot,
+10325,5f445b0ac7e35fb7,8f7107f21678,keep,policy_rules,pilot,
+10796,20f38ca9ba5f8686,6a0ef8e27fc7,drop,,rule,land use application
+10797,3d3818c63c47b445,92c641904c41,drop,,rule,land use application
+10798,0bfa81af2bef865e,5b21c0db0a96,drop,,rule,land use application
+10944,,,keep,oversight_review,pilot,
+10947,,,keep,ban_or_end,pilot,
+10948,,,keep,oversight_review,pilot,
+10949,,,keep,oversight_review,pilot,
+11143,2f4d57ff036d1db8,194f82d82d97,keep,ban_or_end,pilot,
+11381,a08a6ee95b2ace12,93f70b40155b,keep,ban_or_end,pilot,
+11968,,,keep,funding_grant,pilot,
+12358,,,keep,funding_grant,pilot,
+12496,19ae04f3477d48e3,60530fdef133,drop,,pilot,read and left out by the pilot
+12626,,,keep,funding_grant,pilot,
+12673,ae98aa246acc3b7f,ed45be27e9af,keep,discussion,pilot,
+13043,7b98976a835ae15d,ce466d72f997,drop,,hand,"another meaning of the word (a place, a person, a business)"
+13044,c231f2d917841578,ece1eb3b5e76,drop,,hand,"another meaning of the word (a place, a person, a business)"
+13045,be76545af11961da,0b672b78240a,drop,,hand,"another meaning of the word (a place, a person, a business)"
+13298,f641381ae4897f00,4619fd569f4a,drop,,pilot,read and left out by the pilot
+13321,93f177d9bb774997,a3295b8f9737,drop,,pilot,read and left out by the pilot
+13322,30a6fdde4ef38002,295e8da7dde3,drop,,rule,counter-drone equipment
+13441,beedd71e6ed4e405,d1dc38b1a0fd,keep,policy_rules,pilot,
+13621,beedd71e6ed4e405,eebf3db23e8c,keep,policy_rules,pilot,
+13622,beedd71e6ed4e405,eebf3db23e8c,keep,policy_rules,pilot,
+13626,beedd71e6ed4e405,eebf3db23e8c,keep,policy_rules,pilot,
+13627,beedd71e6ed4e405,d1dc38b1a0fd,keep,policy_rules,pilot,
+14525,aecbf4e604f74aa7,07630fbb14fa,keep,discussion,pilot,
+14911,89c73807e3cdfe1b,e65a81983389,keep,other_resolution,pilot,
+15206,63719bb676d5442f,9fb9a083403b,drop,,pilot,read and left out by the pilot
+15918,,,keep,discussion,pilot,
+15984,41082ef8e0a8fa2d,28de033a855e,drop,,pilot,read and left out by the pilot
+16059,1862fa31b580136d,5a2f2beeca4e,keep,discussion,pilot,
+16890,5e6b62ddfa258975,8369fc8a8431,keep,discussion,pilot,
+16895,9d231f398a86467e,0d8e7147f560,drop,,pilot,read and left out by the pilot
+17622,7c0fe95dc2b0f95f,d765c67e7ac9,drop,,pilot,read and left out by the pilot
+20594,b319f07f8110d0d8,19b5177501e6,keep,policy_rules,pilot,
+21134,318a04e43bdaae4a,a1bbe7f19f86,keep,contract_renewal,pilot,
+21610,,,keep,contract_new,pilot,
+22028,aa9f499720138761,5af40e9ab990,keep,funding_grant,pilot,
+22151,52720735a5e0993a,6f2fc102c744,drop,,pilot,read and left out by the pilot
+22344,3d54fde283a7b939,be69fee9036e,drop,,pilot,read and left out by the pilot
+23666,a83355d12492b918,5244398c436c,drop,,hand,record shows no surveillance technology in scope
+24357,cbd4d1d05655f5c3,3516031bdb8a,keep,contract_new,pilot,
+24501,b2fdd7afa5b12ead,6852ba181809,keep,oversight_review,pilot,
+24763,0261bf8480c93c07,60c31bf62147,keep,policy_rules,hand,
+25796,8ca8074065047f36,098072833df0,keep,policy_rules,pilot,
+26543,92601af7d3d4addf,9277bda7a1a0,keep,discussion,pilot,
+26675,,,keep,discussion,pilot,
+26676,,,keep,discussion,pilot,
+27354,c42ad659d82bd533,6b9a539a7fa2,keep,ban_or_end,pilot,
+27493,dd9f7defdec28700,b3f7f64ff0be,keep,discussion,pilot,
+27494,40e7c44154fe6e67,87de7279ba44,keep,discussion,pilot,
+28207,3e5bd8034d622a70,736f1832a5c7,keep,policy_rules,pilot,
+28423,3e5bd8034d622a70,736f1832a5c7,keep,policy_rules,pilot,
+28760,b771baec6d51e3d5,a2263b877325,keep,discussion,pilot,
+29076,4a4917258e372e65,8f45b5d10b92,keep,policy_rules,pilot,
+29395,,,keep,discussion,pilot,
+29487,,,keep,discussion,pilot,
+30246,,,keep,discussion,pilot,
+30359,11cb9cd5a619e0bb,f9a4800cf01d,keep,ban_or_end,pilot,
+38229,b739e01ceafa09f0,0d04e6a02721,keep,discussion,pilot,
+40378,,,keep,funding_grant,pilot,
+44466,ff519424912fc8a5,af386ab4fbfa,drop,,rule,commercial drones
+45360,e12581e4f08d68d6,0b7cec6ba5d9,drop,,hand,health or environmental surveillance
+45862,,,keep,discussion,pilot,
+46067,b75b9c2d6cc32775,86c3fb89ab36,keep,policy_rules,pilot,
+46687,,,keep,policy_rules,pilot,
+46689,,,keep,policy_rules,pilot,
+47081,b10e9f7c21bd0c93,1f629c2113c7,keep,contract_new,pilot,
+50196,,,keep,ban_or_end,pilot,
+52644,ced0b785d4149604,4a8c712a0606,keep,contract_new,pilot,
+53026,021163ea0c7f95d7,b753f5c90340,keep,discussion,pilot,
+54210,,,keep,contract_new,pilot,
+54273,61a96606d42df497,86904b2243c7,keep,contract_new,pilot,
+54993,666b6354582bc167,60f15a6d061a,drop,,pilot,read and left out by the pilot
+55762,e5c54439d687ba7a,5cc24e693bbd,keep,oversight_review,pilot,
+56153,01e3b8af7519ecda,414dacc65259,keep,policy_rules,pilot,
+56491,,,keep,contract_new,pilot,
+59625,fa045a458ccf6ac8,90e68445cad4,keep,policy_rules,pilot,
+59857,ebafbe84bb144563,da6bfa8be962,keep,discussion,pilot,
+60206,,,keep,policy_rules,pilot,
+60332,,,keep,discussion,pilot,
+62223,60f40b8c13549dc2,81e947b19210,drop,,rule,commercial drones
+63402,8300aab0c114da69,d5818da3453a,keep,contract_renewal,pilot,
+64933,547a186dfea82efa,909c2ac66432,keep,contract_new,pilot,
+64969,1188e736abc1da2d,c73754f58e9e,drop,,pilot,read and left out by the pilot
+65210,bc80747f6645fbfc,920d53bce88a,keep,discussion,pilot,
+65256,7c9e9c3924591206,902644dc11e2,keep,other_resolution,pilot,
+65280,53b741342dc88b5a,af32e7d1c01e,drop,,pilot,read and left out by the pilot
+65617,7460d6576b61975d,f8c2bc5ca6b0,keep,oversight_review,pilot,
+65666,7460d6576b61975d,56681fd69c9e,keep,oversight_review,pilot,
+65736,7460d6576b61975d,ca233a4caac9,keep,oversight_review,pilot,
+65820,7460d6576b61975d,56681fd69c9e,keep,oversight_review,pilot,
+65897,7460d6576b61975d,cc6b6928c486,keep,oversight_review,pilot,
+65978,7460d6576b61975d,ca233a4caac9,keep,oversight_review,pilot,
+66089,7460d6576b61975d,56681fd69c9e,keep,oversight_review,pilot,
+66120,7460d6576b61975d,dedf93d5c3da,keep,oversight_review,pilot,
+66199,7460d6576b61975d,d6cc197e8126,keep,oversight_review,pilot,
+66215,7460d6576b61975d,16f6f4625740,keep,oversight_review,pilot,
+66293,9f1df4ce2b0150b4,40c155c8c3b4,keep,contract_renewal,pilot,
+66415,9f1df4ce2b0150b4,2013066fa1de,keep,contract_renewal,pilot,
+66484,be66c88548511721,24b6081ab057,drop,,pilot,read and left out by the pilot
+66485,cc47dd9c1cad3185,a6c8ff7b4dac,drop,,pilot,read and left out by the pilot
+68112,d6bceeac38cfdcd0,4565c5378c62,keep,policy_rules,pilot,
+68191,20241790410ef783,58d2299d81eb,keep,ban_or_end,pilot,
+68870,ed7fb738e4e6c7fd,0c65c61eb0be,keep,oversight_review,pilot,
+68871,7997533c31957f6c,dd010fb4554c,keep,policy_rules,pilot,
+70240,1cebe7e79ccdfc0f,6a893fb1af88,keep,contract_new,pilot,
+70627,1cebe7e79ccdfc0f,0746bfe4f95d,keep,contract_new,same_title,
+70637,1cebe7e79ccdfc0f,e9a1453ee2ee,keep,contract_new,same_title,
+70841,1cebe7e79ccdfc0f,f40aafc7e1c9,keep,contract_new,same_title,
+71095,1dfe42329a1c9c2c,7c33e314f6fc,keep,funding_grant,pilot,
+71384,1dfe42329a1c9c2c,7c33e314f6fc,keep,funding_grant,pilot,
+71467,1dfe42329a1c9c2c,7c33e314f6fc,keep,funding_grant,same_title,
+71622,1dfe42329a1c9c2c,31ddc1778c96,keep,funding_grant,pilot,
+72998,37cec1d2f0286617,a5f0e6f28948,drop,,pilot,read and left out by the pilot
+73435,25d41786fa2a91ff,e34e40d958a4,keep,policy_rules,hand,
+73594,e3e74aaa297d4525,aecbe0db59b7,keep,contract_new,hand,
+74410,55eaeb5ea6e74606,b3d859c26871,keep,funding_grant,pilot,
+74847,ee24d074414d4986,fdd67b2ca4b1,keep,discussion,pilot,
+74851,ee24d074414d4986,fdd67b2ca4b1,keep,discussion,pilot,
+75660,4d21b354a3bc2a5d,f6170e44f06e,keep,funding_grant,pilot,
+75789,4d21b354a3bc2a5d,4a7d3ab57755,keep,funding_grant,pilot,
+75995,4d21b354a3bc2a5d,4ecf06b9877a,keep,funding_grant,pilot,
+76902,52ed5cbbd0b8bc21,626b11e35a89,keep,discussion,hand,
+78144,40bd6cdadc7eb6d7,f7aa4cf60e60,drop,,pilot,read and left out by the pilot
+78146,7ea6065d9861478c,deca4f7a78e5,drop,,pilot,read and left out by the pilot
+78158,310e771c358328ac,83dbecfa1a2a,drop,,pilot,read and left out by the pilot
+78171,6ef56c4c93af9d81,303741289495,drop,,pilot,read and left out by the pilot
+78594,4e37fc85bb150176,e5d6029daf28,keep,discussion,pilot,
+78985,5e321725abb50833,0f4095c44907,keep,other_resolution,pilot,
+79221,5e8975e018f7b059,c282158ae304,drop,,pilot,read and left out by the pilot
+79245,b7444eccca27d835,29f6132e3ab9,keep,contract_renewal,pilot,
+79623,6ad456803897c5c5,d76e595cf793,drop,,pilot,read and left out by the pilot
+79671,6ad456803897c5c5,6f4bf5452947,drop,,pilot,read and left out by the pilot
+79690,6ad456803897c5c5,6f4bf5452947,drop,,pilot,read and left out by the pilot
+79780,7f5fd85ac88ff121,3d6940e01761,keep,contract_new,pilot,
+80741,23fe16555bb2af17,86552cc6838a,keep,oversight_review,pilot,
+80923,648c581ef762e45b,cf6b395e9076,keep,discussion,hand,
+81034,64893d7ba2a99e53,e031c6592ab9,drop,,pilot,read and left out by the pilot
+81040,e221dbce3197e10a,62f06226fc92,drop,,pilot,read and left out by the pilot
+82470,720f10947c959bbd,88728ee98f4e,keep,discussion,pilot,
+82778,7b6b4e2d45db5310,291d3f20e315,keep,discussion,pilot,
+82779,7b6b4e2d45db5310,6435ebc676d7,keep,discussion,pilot,
+82804,fea277f0210b2c1c,d80667d26686,drop,,pilot,read and left out by the pilot
+82825,4a871221a20fbe1a,0bb402a5d31f,keep,discussion,pilot,
+83707,f41ee573daaf4f6a,93e7e3e3b3c9,keep,contract_new,pilot,
+83828,f41ee573daaf4f6a,053e6758e1c9,keep,contract_new,pilot,
+83848,f41ee573daaf4f6a,b2f1eaa408ad,keep,contract_new,pilot,
+86045,964413d70963e4f9,4668ec0a6119,drop,,pilot,read and left out by the pilot
+86052,1302a6a85072835e,c2832a9f231b,drop,,pilot,read and left out by the pilot
+86075,4ef325db399991cf,d7ee82405f1a,drop,,pilot,read and left out by the pilot
+86414,26cc13aaace43fdb,ffe9accf504d,drop,,hand,not police surveillance technology
+86444,964413d70963e4f9,4668ec0a6119,drop,,same_title,read and left out by the pilot
+87624,1c6102568db2a0d3,4811e633cf90,keep,policy_rules,pilot,
+87632,1c6102568db2a0d3,4cc7827d18fc,keep,policy_rules,pilot,
+87669,ba5900ac463796ad,1212a8d3ca0d,drop,,pilot,read and left out by the pilot
+87733,1c6102568db2a0d3,2601bb5ce7e7,keep,policy_rules,pilot,
+88416,23371ab9c6dd2cf2,5d09390b218d,keep,contract_new,pilot,
+88452,91abe2f2685640de,1c8eb6c2529f,keep,contract_new,same_title,
+88459,23371ab9c6dd2cf2,5d09390b218d,keep,contract_new,pilot,
+88466,91abe2f2685640de,1c8eb6c2529f,keep,contract_new,pilot,
+88511,23371ab9c6dd2cf2,5d09390b218d,keep,contract_new,same_title,
+89564,fd804f910094742c,8d3f2eca0d20,keep,other_resolution,pilot,
+89565,b0567ba955b5533c,8b2269b89549,keep,other_resolution,pilot,
+89570,46efcb11f4a1f5e7,e12516b6cab3,keep,oversight_review,pilot,
+89605,b55d57e9d81aef99,5697a136996e,keep,contract_renewal,pilot,
+89623,54ad0372cd49385d,e071c368b74d,keep,contract_renewal,pilot,
+89723,a0b91e741630f9f8,566ba61782ea,drop,,pilot,read and left out by the pilot
+89727,1026ddd97b9c9fd8,aaed5449df54,drop,,pilot,read and left out by the pilot
+90208,a0b91e741630f9f8,566ba61782ea,drop,,pilot,read and left out by the pilot
+90209,1026ddd97b9c9fd8,aaed5449df54,drop,,pilot,read and left out by the pilot
+92885,71c6092ba6b532d7,5f33d45b94fe,keep,ban_or_end,hand,
+93065,d178d42cca9be123,95005d426870,keep,ban_or_end,pilot,
+95722,034732d1dec22889,a95f80db02c0,keep,policy_rules,pilot,
+96352,f922f40d1e8bacb1,fc2a22a347be,keep,contract_new,pilot,
+96493,17bf1e878f6814ab,b9817197885c,keep,contract_new,pilot,
+96727,5f4005193f97c0a9,bb768795eba4,keep,discussion,pilot,
+96728,12b64d3e1f75f867,27f9696639ea,keep,contract_new,pilot,
+97748,300175ba8b0be40e,914ac9c3b7b3,keep,contract_renewal,pilot,
+98403,6ffba0314879b0db,8297d3f62943,drop,,pilot,read and left out by the pilot
+107426,007b9b677308a292,46078f66ba5e,keep,discussion,pilot,
+108776,9ea56cf4d166f3bd,f8937f60709a,drop,,pilot,read and left out by the pilot
+112480,1e65a23dbbe41482,e2c14bcce106,keep,ban_or_end,pilot,
+113998,a53929ac23b98ef5,b26e6874b2f0,keep,contract_new,pilot,
+116172,ad8740eaf5570bea,be908853ac65,drop,,hand,"hobby, commercial, fire or counter-drone item"
+116376,84be777f6baa5083,2a1668d0ede2,drop,,hand,"hobby, commercial, fire or counter-drone item"
+118821,c45c7ea865680401,9d2b8a7bf213,keep,discussion,pilot,
+121461,61e4d37b7ddf0439,988621d04a47,keep,discussion,pilot,
+123511,76890963ec6324c7,f356eb0b9e8a,drop,,hand,record shows no surveillance technology in scope
+125253,dc630b84ec5aaa06,1991cc973d95,drop,,hand,record shows no surveillance technology in scope
+125389,555fa01e0a05964b,292cc17bdc8d,drop,,pilot,read and left out by the pilot
+125466,555fa01e0a05964b,292cc17bdc8d,drop,,pilot,read and left out by the pilot
+125845,02f81495ec88cac9,8010b7fe728a,keep,discussion,pilot,
+129762,c23ff796251e3122,179d7a9b47c3,keep,contract_new,pilot,
+132921,625669b1ebac5669,1b10e1329cf4,drop,,pilot,read and left out by the pilot
+139563,9eebd4b4e24527f7,bd4ba7a29efc,drop,,pilot,read and left out by the pilot
+142212,cbf36a6532901731,db689fab4d00,keep,discussion,pilot,
+142292,cbf36a6532901731,652f4e214981,keep,discussion,pilot,
+146050,ec56f0ee9539c993,edd17923f321,drop,,hand,"cameras, building access or body cameras only"
+153692,1807213020f47a51,d441832be05a,keep,oversight_review,pilot,
+154176,de63a6c0f7358530,6ef6ac8c7799,keep,policy_rules,pilot,
+154191,de63a6c0f7358530,f846125eb8cc,keep,policy_rules,pilot,
+154321,de63a6c0f7358530,0e888d51fe70,keep,policy_rules,pilot,
+154664,04d6b0a0e7b77c52,ce511a9beae8,keep,funding_grant,pilot,
+154814,fb4e6581c9f60240,3a35bfd54231,keep,ban_or_end,pilot,
+154884,04d6b0a0e7b77c52,99d62bf751ef,keep,funding_grant,pilot,
+156922,8473310ae49a19dc,2cfb05a0cde0,drop,,pilot,read and left out by the pilot
+157458,ef4296b20fb3c606,584d8de45e62,keep,oversight_review,pilot,
+158664,c45ac5be263ec821,64c25ba7992e,keep,discussion,pilot,
+159046,4934306f05e6a586,92d1d9bb5e72,keep,contract_renewal,hand,
+159825,9f1df4ce2b0150b4,a999dfb36c22,keep,contract_renewal,same_title,
+178404,908fd20293772564,c1bf9a333cc3,drop,,pilot,read and left out by the pilot
+223647,01a2481f4048c30c,59989a828a25,keep,discussion,pilot,
+223793,149a8e37035dd8e4,2ada6d1207ac,keep,ban_or_end,pilot,
+224408,149a8e37035dd8e4,2ada6d1207ac,keep,ban_or_end,pilot,
+224607,,,keep,other_resolution,pilot,
+225163,7d7a2d283f2f84b5,be2498a179d5,keep,policy_rules,pilot,
+225235,,,keep,discussion,pilot,
+226082,,,keep,policy_rules,pilot,
+226776,,,keep,discussion,pilot,
+227672,bac57d0566da9048,c209efde6df5,drop,,pilot,read and left out by the pilot
+228756,28a7e6b5db327f7b,01d7c36229a7,drop,,pilot,read and left out by the pilot
+229697,22a128d68efbe9b5,d4da3dda0863,drop,,pilot,read and left out by the pilot
+232778,cbfb664a99e8eda4,9276a9032074,keep,policy_rules,pilot,
+232952,,,keep,contract_renewal,pilot,
+233537,0b0c3231262bcc41,b6f16c38a85c,drop,,rule,land use application
+235761,9c98d928a2b29529,410292438386,keep,discussion,pilot,
+235775,af7c89e30f5933f7,e813ff0c5f1c,keep,oversight_review,pilot,
+235777,226b9cc986b487d1,0e417a82aa8b,keep,oversight_review,pilot,
+236001,0908a3399d27021a,c0a1a33c8600,drop,,rule,approval of minutes
+236011,63c9a01cb6ce9bb4,924f7b58dc70,keep,contract_new,pilot,
+236122,facc98baf05f880a,f2c54f02f01e,keep,policy_rules,pilot,
+236738,37167abb2a549db3,a0fdebb1e832,keep,funding_grant,pilot,
+236935,,,keep,funding_grant,pilot,
+457050,2ab2de40450889d0,2ae82e460021,keep,funding_grant,pilot,
+457114,2ab2de40450889d0,e13865b532be,keep,funding_grant,pilot,
+457153,2ab2de40450889d0,5d37ec1ce9c3,keep,funding_grant,pilot,
+457154,2ab2de40450889d0,14a2635628a6,keep,funding_grant,pilot,
+457178,cab3d5a6782f0edd,d994b43afcdb,drop,,hand,title does not say it is police use
+457208,cab3d5a6782f0edd,7e36a8607931,drop,,hand,title does not say it is police use
+457274,cab3d5a6782f0edd,d994b43afcdb,drop,,hand,title does not say it is police use
+457315,cab3d5a6782f0edd,50d582f9ec41,drop,,hand,title does not say it is police use
+457409,cab3d5a6782f0edd,d994b43afcdb,drop,,hand,title does not say it is police use
+457443,cab3d5a6782f0edd,18aa9c004041,drop,,hand,title does not say it is police use
+457725,144954982e8c1c9a,de216684b6fb,keep,contract_renewal,pilot,
+457736,ecc5e3ccf51579b5,5c2556e35110,keep,contract_renewal,pilot,
+457767,144954982e8c1c9a,cb9a487d5170,keep,contract_renewal,pilot,
+457768,ecc5e3ccf51579b5,757c77d094ec,keep,contract_renewal,pilot,
+457803,ecc5e3ccf51579b5,4d47fbc2d768,keep,contract_renewal,pilot,
+457804,ecc5e3ccf51579b5,be6634dfef37,keep,contract_renewal,pilot,
+457805,144954982e8c1c9a,4665f9032d39,keep,contract_renewal,pilot,
+457806,144954982e8c1c9a,7282d90d695d,keep,contract_renewal,pilot,
+457870,f99421857e20e4cc,daed8b346ad1,keep,contract_renewal,pilot,
+457879,9443843391f28eb0,5919b6b00535,keep,contract_renewal,pilot,
+457893,f99421857e20e4cc,2f55de0ae910,keep,contract_renewal,pilot,
+457981,f99421857e20e4cc,313c01d63ffa,keep,contract_renewal,pilot,
+457982,f99421857e20e4cc,2f4acf2646e4,keep,contract_renewal,pilot,
+458033,0b39fbac54009b5b,301758c84fe9,drop,,hand,record shows no surveillance technology in scope
+458064,0b39fbac54009b5b,6d4a49b318be,drop,,hand,record shows no surveillance technology in scope
+458163,0b39fbac54009b5b,301758c84fe9,drop,,hand,record shows no surveillance technology in scope
+458228,0b39fbac54009b5b,e19e43830bdc,drop,,hand,record shows no surveillance technology in scope
+458452,ff1d277a542c3787,bb355bcdd538,keep,oversight_review,pilot,
+458461,ec6347053aefc040,f4778fe1b24b,keep,discussion,pilot,
+458465,ff1d277a542c3787,bb355bcdd538,keep,oversight_review,pilot,
+458987,0887b5b3dc030a7c,0dd25db6b611,keep,funding_grant,pilot,
+459944,25b175b49b6d3f1d,6942a8ed3c6d,drop,,pilot,read and left out by the pilot
+460088,754aa03065b4354b,0ecec46cd8b8,drop,,pilot,read and left out by the pilot
+461593,24a76528e0de91a6,1a18051f0142,keep,contract_new,hand,
+461720,3555281f3fecced0,0a46a4b56a5d,keep,contract_renewal,pilot,
+461981,f4d91307c8f63f84,4ea4adb681f9,drop,,pilot,read and left out by the pilot
+462127,d2e2e5860e399790,54b520515db2,keep,contract_new,pilot,
+462262,404c7df95f87c933,041903c1e659,keep,data_sharing,pilot,
+462796,618120abc9066484,b84dc9e19e1f,keep,contract_renewal,pilot,
+464275,150c733f2d4bd30b,692e2f51b02f,keep,contract_renewal,pilot,
+464328,150c733f2d4bd30b,692e2f51b02f,keep,contract_renewal,pilot,
+464554,cc50edcd3fe3e3f5,8388c73b0a7b,keep,contract_renewal,pilot,
+464617,3e8c799a092ce4b1,37815b5922aa,keep,contract_renewal,pilot,
+464795,695a352e1007d31f,8ae22690dbbb,drop,,rule,counter-drone equipment
+464919,f2f177978ea53b4b,d84b2723e5cb,keep,contract_renewal,pilot,
+465184,21c3146fe655e287,18b6eb08a9ac,keep,contract_renewal,pilot,
+465275,79dda7e929264327,e38bc0ac9d5b,keep,contract_renewal,pilot,
+465985,ff3b55470dd25122,659b91df1e54,keep,contract_renewal,pilot,
+466307,c9717f87058ae6b0,fb59a0e5950c,keep,contract_renewal,pilot,
+466764,b71404e3ba0e5268,cf9553337b8f,drop,,pilot,read and left out by the pilot
+467022,54ee0b90d6f04633,7b48ed260f18,keep,funding_grant,pilot,
+467166,eac76f3cc98d25d4,b71dced1765f,drop,,pilot,read and left out by the pilot
+467735,5717e194c871b482,e1227d25592d,drop,,pilot,read and left out by the pilot
+467908,9ec0c2d9f74711e6,acecfee857e5,drop,,pilot,read and left out by the pilot
+467941,dd4a1ef4039dcd98,7bd4073d90d5,drop,,pilot,read and left out by the pilot
+468074,951f8f49832682c8,fdcec7a1fffe,drop,,rule,counter-drone equipment
+468769,3bf79798b999b0d5,27aa2a612dfe,keep,contract_new,pilot,
+468899,16671c0d5da58d37,a38fbc24d411,keep,contract_new,pilot,
+469182,2174a403d9cd3d9f,1f89ab396c46,keep,contract_new,pilot,
+469225,330636c8d5f4d118,fde220dd3ec5,keep,discussion,pilot,
+469531,2e5b00503ba9f516,3f1aede5556b,drop,,rule,counter-drone equipment
+469925,f7e25e36e5a60f12,d8ca5e0ded79,drop,,rule,counter-drone equipment
+469939,1cf994f3901b0b81,97e4b0516181,drop,,rule,counter-drone equipment
+470754,c867376631cc9648,6fd4f7e43e7d,drop,,pilot,read and left out by the pilot
+470772,c867376631cc9648,7844c2a0ea20,drop,,pilot,read and left out by the pilot
+470900,935db95525d949f7,a721d90889c1,drop,,pilot,read and left out by the pilot
+471137,98e87f11a8756f7a,f9376a5b89a9,keep,discussion,pilot,
+472168,33f9dc6e8476fdd5,8132c49c9d10,keep,discussion,pilot,
+472806,6810341c14bea316,f9781cbb85c3,drop,,pilot,read and left out by the pilot
+473194,44f04a58c0d1c0ab,9a9a1aea1f96,drop,,hand,health or environmental surveillance
+473605,a19ccde5fa6621ed,c3ed1b3bd64d,drop,,hand,health or environmental surveillance
+473707,cd9bfddc09318779,ced37ac546ae,drop,,pilot,read and left out by the pilot
+474498,a7067287d465d9b1,39bfba18bf44,drop,,pilot,read and left out by the pilot
+474963,b865a1ced1aa2407,8a353fb325ff,keep,discussion,pilot,
+475778,cbe95f3fd867fd9e,247e76641cc2,keep,contract_new,pilot,
+476090,95da3f04a2fefccc,020c08540ff2,keep,contract_new,hand,
+476600,ba4beba0eb4211f2,28bcae9007ac,drop,,hand,health or environmental surveillance
+477346,6040a36e4f86b831,bacd6bc388ac,keep,discussion,pilot,
+477395,b11f0cc2eb773199,e383218c2254,keep,contract_renewal,hand,
+477540,3f9528e11825e9cd,7f710a270f66,keep,contract_renewal,hand,
+478279,e6a198edd1aad1bd,dd0c9a40fc5b,keep,discussion,pilot,
+479076,9070d47ceb26f930,b3b7e76a85ab,drop,,pilot,read and left out by the pilot
+479155,de810bd1c3e553ae,a13798d929cc,keep,contract_new,pilot,
+479376,2bb0eaa8f273c983,700f674e9355,keep,contract_new,pilot,
+479425,79c064ea5e174369,9f2f10822173,keep,contract_new,pilot,
+479905,94873a42ad92f082,da04570bb9ba,drop,,pilot,read and left out by the pilot
+481225,26b88c0833803f6d,e63a231efa3a,drop,,hand,health or environmental surveillance
+482504,c5db7102f08075f6,42d4e7240156,drop,,pilot,read and left out by the pilot
+482567,c5db7102f08075f6,5c47b6836c90,drop,,pilot,read and left out by the pilot
+482651,c5db7102f08075f6,e0a0e7986cad,drop,,pilot,read and left out by the pilot
+482719,c5db7102f08075f6,72c14c6393d9,drop,,pilot,read and left out by the pilot
+482766,c5db7102f08075f6,d53b43288999,drop,,pilot,read and left out by the pilot
+482820,c5db7102f08075f6,e0a0e7986cad,drop,,pilot,read and left out by the pilot
+483272,fbbc691668c1b7fc,084decf27541,drop,,pilot,read and left out by the pilot
+483389,fbbc691668c1b7fc,8f75c6d6a593,drop,,pilot,read and left out by the pilot
+483417,fbbc691668c1b7fc,720724bc1816,drop,,pilot,read and left out by the pilot
+483452,f2e7008930f8cb3e,d8dc081eae05,drop,,pilot,read and left out by the pilot
+483483,7460d6576b61975d,eb1839fe709a,keep,oversight_review,pilot,
+483488,fbbc691668c1b7fc,8f75c6d6a593,drop,,pilot,read and left out by the pilot
+483529,f2e7008930f8cb3e,7378c16434ec,drop,,pilot,read and left out by the pilot
+483537,7460d6576b61975d,f8c2bc5ca6b0,keep,oversight_review,pilot,
+483572,fbbc691668c1b7fc,589c8937a8cd,drop,,pilot,read and left out by the pilot
+483588,7460d6576b61975d,ca233a4caac9,keep,oversight_review,pilot,
+483590,f2e7008930f8cb3e,f116392c7e6a,drop,,pilot,read and left out by the pilot
+483691,7460d6576b61975d,56681fd69c9e,keep,oversight_review,pilot,
+483733,7460d6576b61975d,f8c2bc5ca6b0,keep,oversight_review,pilot,
+483819,7460d6576b61975d,ca233a4caac9,keep,oversight_review,pilot,
+483938,7460d6576b61975d,56681fd69c9e,keep,oversight_review,pilot,
+483975,7460d6576b61975d,f8c2bc5ca6b0,keep,oversight_review,pilot,
+484009,7460d6576b61975d,ca233a4caac9,keep,oversight_review,pilot,
+484187,7460d6576b61975d,56681fd69c9e,keep,oversight_review,pilot,
+484217,7460d6576b61975d,f8c2bc5ca6b0,keep,oversight_review,pilot,
+484335,7460d6576b61975d,c02b46fc750d,keep,oversight_review,pilot,
+484403,7460d6576b61975d,ca233a4caac9,keep,oversight_review,pilot,
+484451,7460d6576b61975d,f8c2bc5ca6b0,keep,oversight_review,pilot,
+484547,7460d6576b61975d,ca233a4caac9,keep,oversight_review,pilot,
+484656,7460d6576b61975d,56681fd69c9e,keep,oversight_review,pilot,
+484729,7460d6576b61975d,cc6b6928c486,keep,oversight_review,pilot,
+484777,7460d6576b61975d,ca233a4caac9,keep,oversight_review,pilot,
+485076,7460d6576b61975d,cc6b6928c486,keep,oversight_review,pilot,
+485131,7460d6576b61975d,c371ff5c7e7e,keep,oversight_review,pilot,
+487343,24d0261ed8a85c83,a9d6da280587,keep,other_resolution,pilot,
+489128,dc4290d67e02485f,061126c76328,keep,oversight_review,pilot,
+489585,5e50c06b7b787f1a,691ffa524b80,keep,contract_new,pilot,
+489642,5e50c06b7b787f1a,e2800cff739c,keep,contract_new,pilot,
+489713,5e50c06b7b787f1a,fc9213afdf98,keep,contract_new,pilot,
+489794,5e50c06b7b787f1a,5b689f1f9398,keep,contract_new,pilot,
+492100,45f5e834ec6251eb,2f2147f8677e,keep,contract_renewal,pilot,
+492124,45f5e834ec6251eb,12e231277ad1,keep,contract_renewal,pilot,
+492794,2e6f20d888751199,0f0739aedad2,keep,ban_or_end,pilot,
+492807,2e6f20d888751199,2dd3eb264eac,keep,ban_or_end,pilot,
+492961,0da7e9f490df18fc,d42fcc8289b4,keep,funding_grant,pilot,
+493186,9f65e89bcf0eb7d1,f820e4458972,keep,discussion,pilot,
+494119,a432e94f2b635511,edbb4b33d8bd,keep,ban_or_end,pilot,
+494120,87e6e7637486317a,67fceb209830,keep,ban_or_end,pilot,
+494121,87e6e7637486317a,39d559d65320,keep,ban_or_end,pilot,
+494122,a432e94f2b635511,17bfa00ef3af,keep,ban_or_end,pilot,
+494387,1b3ce6e1c61cf98e,7563bf94d6d8,keep,oversight_review,pilot,
+494814,126792bf5155442b,9375507cdca9,drop,,rule,counter-drone equipment
+494858,126792bf5155442b,54e27df315ba,drop,,rule,counter-drone equipment
+494896,126792bf5155442b,fdac6b0ecb9e,drop,,rule,counter-drone equipment
+495597,1b3ce6e1c61cf98e,e95e9b87d6df,keep,oversight_review,pilot,
+496049,00c3d4d6c692da47,1c9378f22bc1,keep,other_resolution,pilot,
+496162,ed7fb738e4e6c7fd,a313a73e39ad,keep,oversight_review,pilot,
+496164,7997533c31957f6c,fe7f30e089ef,keep,policy_rules,pilot,
+498095,75f1f981e5f05b5a,1976778cedd3,keep,ban_or_end,pilot,
+498098,75f1f981e5f05b5a,4ca96c8ef71f,keep,ban_or_end,pilot,
+498099,75f1f981e5f05b5a,2a5b292cb6cc,keep,ban_or_end,pilot,
+498312,75f1f981e5f05b5a,2c307522a6b3,keep,ban_or_end,pilot,
+498550,75f1f981e5f05b5a,1013cc23712a,keep,ban_or_end,pilot,
+498560,75f1f981e5f05b5a,1953f9a28af6,keep,ban_or_end,pilot,
+498561,75f1f981e5f05b5a,0ec3c9b26e4a,keep,ban_or_end,pilot,
+499339,a59ad8f0fee4f444,823e70809a65,keep,funding_grant,pilot,
+499349,a59ad8f0fee4f444,9b8a8af37edc,keep,funding_grant,pilot,
+499350,a59ad8f0fee4f444,2583e8830030,keep,funding_grant,pilot,
+499709,a59ad8f0fee4f444,5aa98843b4f6,keep,funding_grant,pilot,
+499875,a59ad8f0fee4f444,44dd80095457,keep,funding_grant,pilot,
+500764,8db0afbf59fa3352,8208adfbbbf0,keep,discussion,pilot,
+502296,a3d57c6f4522fd68,18b7acd411f2,keep,contract_renewal,pilot,
+502574,a3d57c6f4522fd68,18b7acd411f2,keep,contract_renewal,same_title,
+505189,62097123a8c057b7,844f86d04edc,keep,data_sharing,same_title,
+505275,62097123a8c057b7,a45c1522f4ed,keep,data_sharing,pilot,
+506009,8c127cad7137067f,f82062bd9d1e,drop,,rule,land use application
+506291,198d7e71796530b6,a747d5a29170,drop,,pilot,read and left out by the pilot
+507463,b10afb04c3052570,4a4c596ebfd6,drop,,pilot,read and left out by the pilot
+508070,a4d9072c66814129,620449c23d92,drop,,pilot,read and left out by the pilot
+508524,abaa8f0f84e28729,b43a10ded9b6,keep,contract_new,pilot,
+508715,54a8e3c1e2614c07,a5ed74f112de,keep,funding_grant,pilot,
+509658,6222cdcac3d58419,1305eb846e13,drop,,hand,"cameras, building access or body cameras only"
+509669,ea4e30ce2858c626,8c82b703337b,keep,other_resolution,hand,
+512534,074026bff9d67e13,5d0bf4aa101b,drop,,pilot,read and left out by the pilot
+512818,fa3126dff6508da0,e4b679c3a8ee,drop,,pilot,read and left out by the pilot
+512970,90a841be21b80169,a29121bc5885,drop,,rule,land use application
+514272,5d3b5e8124c51206,930ab3a87632,keep,contract_new,pilot,
+514304,5d3b5e8124c51206,930ab3a87632,keep,contract_new,pilot,
+518288,441dfff2ad35abe4,fb6e11f1579f,keep,discussion,pilot,
+518736,46dd35cf59f82763,6e70791c6870,keep,ban_or_end,pilot,
+518768,4b286a79a076a7ec,392413be7d3e,drop,,hand,only records public comment
+521526,abdc601288a2a24f,3f323606067f,drop,,pilot,read and left out by the pilot
+522206,82bb7c0b95acfa64,021de195c6b6,keep,policy_rules,pilot,
+523287,7d520dacaac39f85,224c90516330,keep,oversight_review,pilot,
+524082,7d520dacaac39f85,0478df723139,keep,oversight_review,pilot,
+524172,7d520dacaac39f85,05e9ed6d02c4,keep,oversight_review,pilot,
+528186,657388a15c8174ce,770b60c7edb7,keep,contract_new,pilot,
+528961,8fb430f1092d57e6,6d10e43ca757,keep,policy_rules,pilot,
+529140,a242170900f21aa3,c3b4e639cdab,drop,,pilot,read and left out by the pilot
+529198,5299d37ae12eb2db,055d182f1e72,keep,data_sharing,pilot,
+529288,4832259f99075623,a971c5c3017c,keep,discussion,pilot,
+529291,545da32007345565,398076b0d36d,keep,discussion,pilot,
+529292,ac82d4b977b5ef21,81d0db2679e6,keep,discussion,pilot,
+529467,313a29f509b90110,3caab30e6792,drop,,pilot,read and left out by the pilot
+530005,5d0d796b72568f39,a2f0a83a4c76,keep,funding_grant,hand,
+530249,80055efa29238bd3,50d5217532e8,drop,,pilot,read and left out by the pilot
+530489,4dad94006b014340,9c9452056e07,keep,contract_new,pilot,
+530532,b024fc19130d9819,c28568396021,drop,,pilot,read and left out by the pilot
+531148,21cf1246d590bddd,3cb93cd6af7b,drop,,pilot,read and left out by the pilot
+531152,d724b1af6467e07c,ead70f1bc0e1,drop,,pilot,read and left out by the pilot
+531198,85908d0eb77e9c67,18a4994d404d,drop,,pilot,read and left out by the pilot
+531541,86cac304a23f498f,f35caa189bcc,drop,,rule,drone show
+531930,d9aa750ee5445969,aacdcd8ff9d2,drop,,pilot,read and left out by the pilot
+531986,9f1b5fb64b13e686,c2ed765bdf23,drop,,pilot,read and left out by the pilot
+532262,4fac73b2f90fdde3,6dc9a1312d04,keep,contract_new,pilot,
+532532,1f40df0c24bdddf3,3d0cdd1f36c0,drop,,pilot,read and left out by the pilot
+532735,e738d5f9311217e9,c10211016e6c,keep,contract_renewal,pilot,
+533045,ed1f5f0aeb485c8c,f2c15865d7f8,keep,policy_rules,pilot,
+533352,e07701be7e04591d,292dae795f4e,keep,contract_renewal,pilot,
+533368,e07701be7e04591d,8811b5dbee46,keep,contract_renewal,pilot,
+533957,8046de98ebcb6382,653bcdd9189e,keep,contract_new,pilot,
+533962,8046de98ebcb6382,005d0556eabb,keep,contract_new,pilot,
+534263,0a13664d89184244,3a0b2acd162f,keep,discussion,pilot,
+534277,742d81312aef1494,63aecda22ff6,keep,contract_new,pilot,
+534311,742d81312aef1494,63aecda22ff6,keep,contract_new,pilot,
+534383,742d81312aef1494,f1380029c619,keep,contract_new,pilot,
+534799,7e673cf871d4c0fe,159637d22787,keep,data_sharing,pilot,
+534831,a0f0d9b4610532eb,d81e4640dcc7,drop,,pilot,read and left out by the pilot
+534877,537f64a8025434c7,468999d8a69e,drop,,pilot,read and left out by the pilot
+534896,7e673cf871d4c0fe,62e6339a83d3,keep,data_sharing,pilot,
+534915,537f64a8025434c7,468999d8a69e,drop,,pilot,read and left out by the pilot
+534934,7e673cf871d4c0fe,6f7c7c225cc9,keep,data_sharing,pilot,
+535342,ff45684dffeb3a60,e26112ce1b3d,drop,,pilot,read and left out by the pilot
+535402,ff45684dffeb3a60,ef542fff03b2,drop,,pilot,read and left out by the pilot
+535432,ff45684dffeb3a60,ef542fff03b2,drop,,pilot,read and left out by the pilot
+536088,0a69b0bcce58ac57,a5cc96d73386,keep,contract_new,pilot,
+536357,2d93dd65924edc03,3cc45a48fcc9,keep,contract_new,pilot,
+536656,7f1a5e9a96def046,6e7e14a1865e,drop,,pilot,read and left out by the pilot
+536949,05fa3a9f0412100e,4f10897de6c5,keep,policy_rules,pilot,
+537642,344a3ddd32776284,60d9486f3fc6,keep,contract_new,pilot,
+538242,66f12a6c9f39886c,af01645ed300,keep,data_sharing,pilot,
+539042,0d5f498bf484b22c,87c5553c06b9,keep,discussion,pilot,
+539112,0d5f498bf484b22c,87c5553c06b9,keep,discussion,pilot,
+539198,0d5f498bf484b22c,87c5553c06b9,keep,discussion,pilot,
+539322,17003a6bd56a428c,64e4a4c9b42e,keep,discussion,pilot,
+539615,6f61fe0e83973fee,72bd103a24c0,keep,discussion,hand,
+540008,7669a3ef23dcd3f5,ad9a5311b0bf,keep,contract_new,pilot,
+540009,6fb90dd72ceff9ce,bf28c82e4439,keep,contract_new,pilot,
+540036,6fb90dd72ceff9ce,6df792f74c12,keep,contract_new,pilot,
+540277,72dd74509e902aa0,a6d4ca3bcf7f,drop,,pilot,read and left out by the pilot
+540557,89a4c5b47162d6e1,a731db256e03,drop,,rule,counter-drone equipment
+540558,1de5d41df7bc9c52,cc3777500aa6,keep,contract_new,pilot,
+540641,01d757f82dc95dd1,2f100e7471b1,keep,oversight_review,pilot,
+540644,01d757f82dc95dd1,2f100e7471b1,keep,oversight_review,pilot,
+540683,8a8257183b7b7d2f,d2e95ff6a136,keep,contract_new,pilot,
+540685,8a8257183b7b7d2f,d2e95ff6a136,keep,contract_new,pilot,
+540686,8a8257183b7b7d2f,d2e95ff6a136,keep,contract_new,pilot,
+541708,6051728050daeb6b,b3b52e4e98f6,drop,,pilot,read and left out by the pilot
+541822,e65b0d6b5c6286c6,1a5e9be70192,keep,contract_new,pilot,
+542223,408978ac216e05ad,cab3c45907c5,drop,,pilot,read and left out by the pilot
+543222,18c2047861f4e3b9,83e4a50dd52b,keep,contract_new,pilot,
+543384,18c2047861f4e3b9,e721c20d4995,keep,contract_new,pilot,
+543489,523121191c70148d,11292cbeda0c,drop,,pilot,read and left out by the pilot
+545847,0a4309a50fda5279,5f3c8f39f190,drop,,rule,public health surveillance
+546003,0a4309a50fda5279,b928912422ea,drop,,rule,public health surveillance
+546792,c57bd61bdf6ebc41,482a7fd5b20e,keep,oversight_review,pilot,
+547055,e77430cf68be04fc,8fffcf8e11a1,drop,,hand,only records public comment
+547612,f6c5384513076870,a3a5dff56be5,drop,,hand,only records public comment
+550533,a8cbc92f3d58a593,f3c858dcecd6,drop,,hand,only records public comment
+551189,eb4efc4368202aa3,c0c0e2ab20c9,drop,,pilot,read and left out by the pilot
+551243,0c0e86aeb1b5b4e1,0f0e27eb517e,drop,,pilot,read and left out by the pilot
+552108,5088f05a52abeda3,046242ce2bbc,keep,ban_or_end,same_title,
+552164,5088f05a52abeda3,046242ce2bbc,keep,ban_or_end,pilot,
+552414,37fd4997fcaef60c,7c04f0bcb1b5,drop,,pilot,read and left out by the pilot
+553138,6fc0da3498b0158a,f67b261617f6,keep,contract_new,pilot,
+553218,6fc0da3498b0158a,0c05785dda60,keep,contract_new,pilot,
+555444,b9a01ebefa20e564,2362a96b977e,drop,,pilot,read and left out by the pilot
+555493,b814310690c127d4,500dfe9c264e,keep,discussion,pilot,
+555837,b7c1b6123904f0df,e8e04a5b7a5f,drop,,pilot,read and left out by the pilot
+557960,92c8d1f0179132db,dbb687badf15,keep,contract_new,pilot,
+558192,2ec1248066505d4c,1de6e220865c,keep,contract_new,pilot,
+558834,90a8e463a63a2b48,d5d945d93002,drop,,pilot,read and left out by the pilot
+558889,1a9d8d5b583975c8,67921ec8bce9,keep,contract_renewal,pilot,
+559915,d13822e9baf969cf,31a41bbeb934,keep,contract_new,pilot,
+559916,d13822e9baf969cf,31a41bbeb934,keep,contract_new,pilot,
+561599,12a44c1c1d46027e,f0b8193a5b49,drop,,pilot,read and left out by the pilot
+561731,48fb1adcd8a22ddf,fd27058e1b72,drop,,pilot,read and left out by the pilot
+561733,c50f9bc5140978eb,d131473dc228,drop,,pilot,read and left out by the pilot
+561956,5c2772c595812403,5ee783212bf8,keep,contract_renewal,pilot,
+561957,d629a9f1c38be636,38126b3b20d2,keep,data_sharing,hand,
+562037,58bf72f43e7f488d,028a0f0f9332,drop,,pilot,read and left out by the pilot
+565127,b5da0f6e2e8e2ebf,c65370d852fa,keep,oversight_review,hand,
+565758,5997271256829c97,1e6e57b4ae88,keep,discussion,hand,
+565986,a6c1d398cdf01984,6c23d24ddb73,keep,discussion,pilot,
+566013,a5c5bacdf15bd97e,65abbcfcfc8e,drop,,rule,commercial drones
+566105,9110308a71fd8aa6,6af9f8dd8728,drop,,rule,commercial drones
+566110,42bd4297aeba0383,a48bd5f95e25,keep,ban_or_end,pilot,
+566183,5444df448cf7ea1c,bc4db6974dd0,drop,,pilot,read and left out by the pilot
+566198,5444df448cf7ea1c,2f594006814b,drop,,pilot,read and left out by the pilot
+566304,ba5900ac463796ad,1212a8d3ca0d,drop,,pilot,read and left out by the pilot
+566475,c8ced0eb56eb13e3,48932a864b4d,keep,discussion,pilot,
+566586,ba5900ac463796ad,ece0d6e0ebf8,drop,,pilot,read and left out by the pilot
+566865,ba5900ac463796ad,1212a8d3ca0d,drop,,pilot,read and left out by the pilot
+566872,561ba5ca77abee1a,e44ccb09a2bc,drop,,pilot,read and left out by the pilot
+567429,ba5900ac463796ad,1212a8d3ca0d,drop,,pilot,read and left out by the pilot
+567861,47cc0433ce69de38,c1429e7f0a1c,keep,ban_or_end,pilot,
+567865,4311bb27be6b24fe,ac0008acda91,keep,policy_rules,pilot,
+567876,9a616b4fd7dfe160,a437cb7eecac,keep,ban_or_end,pilot,
+568029,4311bb27be6b24fe,d9202a67c792,keep,policy_rules,pilot,
+568033,9a616b4fd7dfe160,bbf7b26bcc23,keep,ban_or_end,pilot,
+568125,4311bb27be6b24fe,0bd2a977d81d,keep,policy_rules,pilot,
+568459,4311bb27be6b24fe,d9202a67c792,keep,policy_rules,pilot,
+568679,43855596a538d143,c6a1dc986e24,drop,,same_title,read and left out by the pilot
+568680,4b16eba54f8e5cd1,33ad50139467,drop,,same_title,read and left out by the pilot
+568710,43855596a538d143,38e75f23475f,drop,,pilot,read and left out by the pilot
+568711,4b16eba54f8e5cd1,f2d9ae10d825,drop,,pilot,read and left out by the pilot
+568739,43855596a538d143,1c5f86f5baa0,drop,,pilot,read and left out by the pilot
+568740,4b16eba54f8e5cd1,a08f80f1ca6d,drop,,pilot,read and left out by the pilot
+569200,99d4a67de595f649,373a1f84f4ee,keep,contract_renewal,hand,
+569224,99d4a67de595f649,b6322d429058,keep,contract_renewal,hand,
+569254,99d4a67de595f649,f50ec2af9d52,keep,contract_renewal,hand,
+573632,d44bb44cf617a05e,2c4f585ba5af,keep,funding_grant,pilot,
+573633,fa616b0ed0e591e2,3896443312e6,keep,funding_grant,pilot,
+573752,32b2f1de57cf613e,be5da373933e,keep,discussion,pilot,
+573767,5a4b0262204a4025,09a1184c1d9d,drop,,pilot,read and left out by the pilot
+574575,1a12b2a511f2ee0e,b1efebd3762a,keep,funding_grant,hand,
+574757,3c6610d05f134c8f,91f96383abd0,drop,,pilot,read and left out by the pilot
+574874,ab1532f0c4894452,c426a80ac6a9,keep,contract_new,hand,
+575225,1cf1af149daed26e,2cad621f2d0b,drop,,pilot,read and left out by the pilot
+575256,99d5bcfbcf9753fd,2cc38fed761e,keep,contract_new,hand,
+575888,9f0a73e0c6a3f999,5ce3c6ee77a4,keep,funding_grant,hand,
+575889,c719079267a6fe3f,4f75050ea7f8,keep,contract_new,hand,
+576272,1cf1af149daed26e,2cad621f2d0b,drop,,pilot,read and left out by the pilot
+576510,cd9ae8a16464d2dd,61bce9a26e27,keep,funding_grant,hand,
+576640,cdee2dc605c494b3,2521814ac52d,drop,,pilot,read and left out by the pilot
+576943,cd7653dd9fdbaebe,30904cf4722d,drop,,pilot,read and left out by the pilot
+578471,5e15c2b35f2f0fee,2e70d9df5944,keep,contract_new,hand,
+578571,5e15c2b35f2f0fee,369fb50d3dd3,keep,contract_new,hand,
+578754,c049cc6bae468fb8,8bd3e82900f7,drop,,hand,"hobby, commercial, fire or counter-drone item"
+579417,5402223692848d8c,faa0f854a0f2,keep,contract_renewal,pilot,
+579437,5402223692848d8c,faa0f854a0f2,keep,contract_renewal,pilot,
+581619,cbcf3ec3409a058e,c3986e1addef,drop,,hand,"another meaning of the word (a place, a person, a business)"
+582986,46804cb85c6aec51,b8c8243b35bc,keep,contract_new,pilot,
+583078,e2f30859498d5662,3355ea04952e,drop,,pilot,read and left out by the pilot
+591014,ca2185e2eba4cbfd,bd3d66ea015f,keep,discussion,pilot,
+591100,a2997699413c4dd1,a79b1bcdf46c,drop,,pilot,read and left out by the pilot
+591792,ccca3eb3b4566235,73db5fbcd627,drop,,rule,land use application
+592306,aa9f499720138761,fd16f17e76b8,keep,funding_grant,pilot,
+593068,,,keep,funding_grant,pilot,
+593562,,,keep,data_sharing,pilot,
+593828,c4c5dc582b16bda6,db2c2156946b,drop,,pilot,read and left out by the pilot
+593879,,,keep,data_sharing,pilot,
+594200,,,keep,data_sharing,pilot,
+596848,,,keep,funding_grant,pilot,
+596862,,,keep,contract_new,pilot,
+597666,7b2dc2d7b19a22d7,fd36515bd346,keep,contract_renewal,pilot,
+597667,8f8e52e0af392898,0ed635648ae0,keep,contract_new,pilot,
+598147,966abc78c2b88628,3739dfaebb1d,drop,,pilot,read and left out by the pilot
+599549,,,keep,contract_new,pilot,
+599726,cf3c3ce82dcc1c48,e2ca97518269,keep,contract_new,pilot,
+601314,,,keep,funding_grant,pilot,
+601315,,,keep,funding_grant,pilot,
+601538,51446148661956fd,bfd03cfb7990,keep,oversight_review,pilot,
+602022,,,keep,funding_grant,pilot,
+602417,,,keep,funding_grant,pilot,
+602747,,,keep,contract_new,pilot,
+603453,515f3e81c7aaf1a5,51672e530bbb,drop,,pilot,read and left out by the pilot
+603594,,,keep,funding_grant,pilot,
+604185,f421affc9cc9912a,db3c0737c1d2,keep,contract_new,pilot,
+606243,0ca8aa3b4fd049c9,f5fdf8ada32f,keep,contract_renewal,pilot,
+606818,,,keep,discussion,pilot,
+607145,4d81c0f36babbae0,266dc469b89c,keep,discussion,pilot,
+607333,6ccc5fefd70cf22f,d4fe30d8c751,keep,discussion,pilot,
+607364,8f4ba0828e04c23d,aaa05439f867,keep,ban_or_end,pilot,
+607457,494c3ef2755b80c0,f824442c07e8,drop,,pilot,read and left out by the pilot
+608468,56d1fc606547d394,6412e5972603,drop,,pilot,read and left out by the pilot
+609259,069dad038e38b1f6,c643296cd52f,keep,policy_rules,pilot,
+609711,7bf859ba4e55f27d,2df9b6c27474,drop,,pilot,read and left out by the pilot
+609728,,,keep,policy_rules,pilot,
+609835,7278488c10255b05,54882e0e3e79,keep,policy_rules,pilot,
+610185,d178d42cca9be123,a70ba93fcc55,keep,ban_or_end,pilot,
+611674,0b5291f04ee8355b,4041295e2976,drop,,pilot,read and left out by the pilot
+611677,49f8736961b7590b,97394c71126e,drop,,pilot,read and left out by the pilot
+611679,7a41c2a68e083c13,9e30c130ea65,drop,,pilot,read and left out by the pilot
+614176,,,keep,contract_new,pilot,
+614612,,,keep,contract_new,pilot,
+615813,432ff26afcf494eb,8f49dea58393,keep,funding_grant,pilot,
+615946,bfa8af150bd64a27,ad5dafeb6ae0,keep,funding_grant,pilot,
+616577,678e5fb1e95288c5,0f24fc27e451,keep,discussion,pilot,
+617109,b3b41187182dbbf4,ff7065f34d04,drop,,pilot,read and left out by the pilot
+617111,54587b26936c5101,a1e380018009,drop,,pilot,read and left out by the pilot
+618126,6623f6281442107f,c178f1f6d5ee,drop,,pilot,read and left out by the pilot
+618127,218368e5919dc507,50bb7e65437d,drop,,pilot,read and left out by the pilot
+621401,38ae8742e56b57f2,dc4e2b7298d6,drop,,rule,drone show
+622025,c274c4740bd24000,5f19d8e02417,keep,contract_new,pilot,
+622396,3b5dcf489a0c7a5f,ed962dc345ec,keep,contract_new,pilot,
+622464,5932cd6096e8d51b,2fcdf3bd5499,drop,,pilot,read and left out by the pilot
+622533,5932cd6096e8d51b,2fcdf3bd5499,drop,,pilot,read and left out by the pilot
+622912,09c8167c73f2f5ca,30a0e777fe8e,drop,,rule,drone show
+623009,a781218ca7cf08b1,7970065062d0,drop,,rule,drone show
+623700,3ff31f2ca061fe8d,ac8ee8c88459,drop,,rule,drone show
+625621,bb7c74298674440b,a7c17c6dbdf3,drop,,rule,drone show
+625982,7eaee9533447c0e5,8e0397012d72,keep,discussion,pilot,
+626856,cc39b731f622eebc,3328bc3a0807,drop,,rule,drone show
+628952,,,keep,discussion,pilot,
+629662,9c93d0197a2e52dc,29dbcd847387,drop,,pilot,read and left out by the pilot
+629865,f7c33e2ff4b9eada,68a3bfee0221,keep,oversight_review,pilot,
+631232,b7a9247ebc45a906,5362bc79b7be,keep,discussion,pilot,
+631233,034732d1dec22889,62aa9e20a7e3,keep,policy_rules,same_title,
+631235,034732d1dec22889,01cb3235b8a3,keep,policy_rules,pilot,
+634318,23fcac43b29537cd,45aa08cefed4,keep,policy_rules,pilot,
+634614,23fcac43b29537cd,4d7cb3a6e4b9,keep,policy_rules,pilot,
+634966,,,keep,oversight_review,pilot,
+635535,fa7af56d2640ec62,2cacec4026a3,drop,,rule,commercial drones
+636409,e9d58bfa97922fb3,f33c56a6ba4c,keep,contract_new,pilot,
+641140,7fd376109aa82a84,3df6e3811fdd,drop,,pilot,read and left out by the pilot
+643694,dfb8e7cd324e24b0,6ac3ac7c9a01,keep,discussion,pilot,
+646444,,,keep,ban_or_end,pilot,
+646551,8c7652f7f9a001b7,17b3fe3627db,keep,ban_or_end,pilot,
+646648,8c7652f7f9a001b7,17b3fe3627db,keep,ban_or_end,pilot,
+646707,8c7652f7f9a001b7,17b3fe3627db,keep,ban_or_end,pilot,
+646769,8c7652f7f9a001b7,17b3fe3627db,keep,ban_or_end,pilot,
+646872,8c7652f7f9a001b7,17b3fe3627db,keep,ban_or_end,pilot,
+647462,4acb8332f7b39d12,b04180cc15d7,keep,oversight_review,pilot,
+647860,4acb8332f7b39d12,b04180cc15d7,keep,oversight_review,pilot,
+649380,db8a6abb9e7a12e4,050a2dc9999c,keep,contract_new,pilot,
+649625,7cb303792dd2e44b,2a20d7c7d6b9,drop,,pilot,read and left out by the pilot
+649711,3075b019ac69a46f,8a1ef7fd7c5c,drop,,pilot,read and left out by the pilot
+654064,9b7159d7834e3fa3,8fa2e58d9282,keep,discussion,pilot,
+654496,149a8e37035dd8e4,2ada6d1207ac,keep,ban_or_end,pilot,
+654497,7d7a2d283f2f84b5,be2498a179d5,keep,policy_rules,pilot,
+654887,7d7a2d283f2f84b5,be2498a179d5,keep,policy_rules,pilot,
+655136,,,keep,ban_or_end,pilot,
+655137,,,keep,policy_rules,pilot,
+655519,3ae4ba49b8f598ac,42b42c75c513,keep,discussion,pilot,
+656812,9f957c1de5cf4e52,babef4ffd9d6,keep,policy_rules,pilot,
+656813,46e317b442067164,b15a421398dc,keep,policy_rules,pilot,
+657319,46e317b442067164,b15a421398dc,keep,policy_rules,pilot,
+657828,1a2b838287f600e1,fb0fd995e7c2,keep,policy_rules,pilot,
+657829,881129c02212ddd5,1b3658a79f60,keep,policy_rules,pilot,
+659242,ea3c592b8e1d3cce,26d90f8133e7,keep,discussion,pilot,
+659733,9870c0c298c4dc7c,bb8ca10fe429,keep,contract_new,pilot,
+660070,af934f1988dfb71a,8c27a8f6f1e7,drop,,pilot,read and left out by the pilot
+660099,3f78c6690b4024ff,10ee8bdd68d6,keep,contract_new,pilot,
+660831,e7ce78ea7e684175,d3d99745a656,drop,,pilot,read and left out by the pilot
+660960,2b8319919ffbc84c,f92f1e2f89ba,keep,discussion,pilot,
+662013,7f55fab4f6b8f782,d4f9e0754bb1,drop,,pilot,read and left out by the pilot
+663832,0b6c21e0f0a5327e,1bbad62d7707,drop,,rule,drone show
+664111,033f01b657da166c,4a20826b8778,drop,,pilot,read and left out by the pilot
+664446,f6f90ddc55741190,2f7cd957aae5,keep,policy_rules,pilot,
+665346,795c79b7922fc43a,ef40ea59566f,keep,discussion,pilot,
+665407,b6240bb01b6b7b2b,62f9c0240bf6,keep,discussion,pilot,
+667039,024264fa777faef2,f8d3f0817dd7,keep,discussion,pilot,
+668820,45e095b262a06d29,2026940c4dea,drop,,rule,commercial drones
+669259,1e65a23dbbe41482,e2c14bcce106,keep,ban_or_end,pilot,
+669648,468c8943d9ba6930,25bf8fed2f3d,drop,,pilot,read and left out by the pilot
+669983,13c2db8b154571b6,54df8b73faac,drop,,pilot,read and left out by the pilot
+670179,50a581d7374c2421,63912a7b9e9e,drop,,pilot,read and left out by the pilot
+670300,1ce03ddc38b68bd1,af469ec0748a,keep,discussion,pilot,
+671240,0258d83537fcda52,e3b32fe45f44,keep,funding_grant,pilot,
+675147,,,keep,ban_or_end,pilot,
+675376,8d17fc700186f243,dd0c18a71dd1,keep,discussion,pilot,
+675543,1e65a23dbbe41482,9f111425e42e,keep,ban_or_end,same_title,
+675618,dcd37c631a664c13,a7f47ca1acac,keep,discussion,pilot,
+675648,d80ea5d30066261f,32dfbb872407,drop,,pilot,read and left out by the pilot
+676076,1e65a23dbbe41482,e2c14bcce106,keep,ban_or_end,pilot,
+676096,1e65a23dbbe41482,24c262b69d95,keep,ban_or_end,pilot,
+676144,1e65a23dbbe41482,e2c14bcce106,keep,ban_or_end,pilot,
+676145,5c6379c04f1ad6a9,021017eb054b,keep,discussion,pilot,
+676206,8d51ba3d9bc8ad11,1d1341a33e2a,keep,contract_renewal,pilot,
+676437,0f09f8e2fb21cabe,5c9466d78850,keep,discussion,pilot,
+676576,d8220f5d18d7af7d,b38c7bdec0d2,drop,,pilot,read and left out by the pilot
+676582,e8bad0c2c97dd898,5e841b8068ce,drop,,pilot,read and left out by the pilot
+677285,cf60a1e6a144bd9b,fe8e8b8da92a,keep,discussion,pilot,
+677903,de001922b5b44c27,d601b33c24a3,keep,contract_renewal,pilot,
+678493,0576e0fc5febd43e,427c326df3a0,drop,,pilot,read and left out by the pilot
+680330,eb18f4d33a7794b5,e0f06dea2e7a,keep,oversight_review,pilot,
+680990,c0a86415f8c41950,d9b753c66176,drop,,pilot,read and left out by the pilot
+682618,a3719a2c589b98d4,6682880ea3fe,keep,oversight_review,pilot,
+682619,4177340653623c50,86b0753cb5d7,drop,,hand,general talk about media items
+682621,eb18f4d33a7794b5,e0f06dea2e7a,keep,oversight_review,pilot,
+682844,f04317ad80450384,efac9b462543,keep,discussion,hand,
+683134,da396cbd5ee9e960,37ab6788bb53,drop,,hand,"hobby, commercial, fire or counter-drone item"
+683256,4e4d91bbc883b529,4f06763f3862,keep,oversight_review,pilot,
+683651,d785f1cd7e30dde0,68d33d8f9db7,drop,,hand,"another meaning of the word (a place, a person, a business)"
+684221,fee2064b7661ee36,ec3401fe90db,drop,,hand,general talk about media items
+684222,d41bca50228212e9,3f7143198b76,keep,policy_rules,pilot,
+684223,eb18f4d33a7794b5,e0f06dea2e7a,keep,oversight_review,pilot,
+685574,37e42412e4220601,43985d51b834,keep,oversight_review,pilot,
+685575,69bbe8939d85d548,a026f5ded35c,keep,oversight_review,pilot,
+685576,bcbf835d229150bf,ef35e717da83,keep,policy_rules,pilot,
+685577,7b94fbe1779456fa,35b007e0d2a1,drop,,hand,general talk about media articles
+685578,eb18f4d33a7794b5,e0f06dea2e7a,keep,oversight_review,pilot,
+686675,,,keep,funding_grant,pilot,
+686681,ca29342244cb215a,f975aac3a1a8,drop,,pilot,read and left out by the pilot
+687004,3686488c8161b619,1fbe84748500,drop,,pilot,read and left out by the pilot
+687083,,,keep,discussion,pilot,
+687308,,,keep,oversight_review,pilot,
+687309,,,keep,policy_rules,pilot,
+687311,,,keep,discussion,pilot,
+687312,,,keep,oversight_review,pilot,
+687818,,,keep,discussion,pilot,
+687896,1b0a7fd24298c364,cfa48166d291,drop,,pilot,read and left out by the pilot
+688668,16fed0c5a2c09b70,69535aca3eee,drop,,pilot,read and left out by the pilot
+689150,eb18f4d33a7794b5,e0f06dea2e7a,keep,oversight_review,pilot,
+689152,7b94fbe1779456fa,35b007e0d2a1,drop,,hand,general talk about media articles
+689153,6d20a7a917725cb1,eba447df07d1,keep,oversight_review,pilot,
+689154,8c856429ebd7d0b8,355b7630d6cb,drop,,pilot,read and left out by the pilot
+689155,d085caa1727c0db2,ba4e95b52492,drop,,pilot,read and left out by the pilot
+689156,f69c768c5e099c52,313d8a9011e7,keep,policy_rules,pilot,
+689471,e836fd27a05e53eb,8bc07696fb31,keep,oversight_review,pilot,
+690147,514864ea3970dcf9,c714ab8c2f2b,drop,,pilot,read and left out by the pilot
+690476,eb18f4d33a7794b5,e0f06dea2e7a,keep,oversight_review,pilot,
+690478,1857fa95276e7033,885c763286f4,drop,,hand,general talk about media articles
+690479,11d953b91786211a,5c1b334096b8,keep,policy_rules,pilot,
+690480,5069527bc1a90bee,9a580f68ed62,drop,,pilot,read and left out by the pilot
+690481,a6cf8eccc03e98b6,3e789f462f38,keep,oversight_review,pilot,
+691801,3ba9d6e3c5bb4639,045ed26fb655,keep,oversight_review,pilot,
+692196,eb18f4d33a7794b5,e0f06dea2e7a,keep,oversight_review,pilot,
+692198,1857fa95276e7033,885c763286f4,drop,,hand,general talk about media articles
+692199,11d953b91786211a,5c1b334096b8,keep,policy_rules,pilot,
+692200,574829f637451287,67a4bf10f1dd,keep,ban_or_end,pilot,
+692201,08d3daacd79e329a,4c1eca1e09cb,drop,,pilot,read and left out by the pilot
+692202,da8168d387558b29,925207ff95f7,keep,oversight_review,pilot,
+692326,212c3d545bb37e3a,1fd6a8553ff5,keep,oversight_review,pilot,
+693011,5fbf7b5f97d0d02f,2a222ebe1022,keep,funding_grant,pilot,
+694311,c63ac2098221e294,99ed33eb4b17,keep,contract_new,pilot,
+695858,14f89a399079f63e,65e1a29af23b,drop,,hand,"hobby, commercial, fire or counter-drone item"
+697023,9f4944ed4674911a,f63d07ec5104,keep,funding_grant,pilot,
+697449,9cbce84464a4fa71,22e0df508f23,keep,data_sharing,pilot,
+697939,b91e67aa01e2e87e,b71b992f9bd7,drop,,pilot,read and left out by the pilot
+698320,230082cdb218443e,84fdc8bb264f,keep,discussion,pilot,
+700318,,,keep,ban_or_end,pilot,
+700467,1b1078266488ce46,f609e33d162b,keep,discussion,pilot,
+700631,1b1078266488ce46,398ebc7294c8,keep,discussion,pilot,
+700794,6e1e70d0e7059189,00bd5330b07d,drop,,pilot,read and left out by the pilot
+701231,94589f5d2e42a21d,db900980cdd3,keep,funding_grant,pilot,
+701401,cfce7bcdadbfa28a,2ff3b74d1116,keep,funding_grant,pilot,
+701456,1b1078266488ce46,eacc319c8286,keep,discussion,pilot,
+701617,03d83f34dc6bc31e,3c984fb445bc,drop,,pilot,read and left out by the pilot
+701660,,,keep,discussion,pilot,
+702380,1768df65d20077b1,4ff2fd4abd04,keep,discussion,pilot,
+702720,4ab970e132f0a8d1,5431e46be55b,keep,discussion,pilot,
+702989,,,keep,discussion,pilot,
+703156,49b021b206c7f18a,5a183d71f534,keep,discussion,pilot,
+703358,2d9ddeeac71e4a00,c2d5ed8c8ab1,keep,discussion,pilot,
+703487,2b4f27bc34df030e,f5d91a6fc25d,keep,contract_renewal,pilot,
+703619,2d9ddeeac71e4a00,56b977c1f0db,keep,discussion,pilot,
+703693,3c9fa96c9c2aaa2e,c8cc6969af54,drop,,pilot,read and left out by the pilot
+705957,3e9de0c371029a33,9e8379def7f6,keep,policy_rules,pilot,
+706269,,,keep,discussion,pilot,
+707549,,,keep,discussion,pilot,
+708588,e8f2bc3f86168294,c6983c18b888,keep,discussion,pilot,
+708677,,,keep,contract_renewal,pilot,
+709779,8473082177a6b8fe,d684f53a95cf,keep,data_sharing,hand,
+710748,7505423142e1138f,b74dbb01125e,keep,discussion,pilot,
+710794,55585a6a441dea63,20755829984b,drop,,pilot,read and left out by the pilot
+711183,55585a6a441dea63,20755829984b,drop,,pilot,read and left out by the pilot
+711318,db3f163ea3a97150,e6f824bb99b7,drop,,pilot,read and left out by the pilot
+711436,1f45e8c7828461a4,237c44c45604,keep,discussion,pilot,
+714622,f6bd03fc4c35b170,1b1c78f3c553,drop,,pilot,read and left out by the pilot
+716697,e8637e1bcbde8fd6,98b5375c0421,drop,,pilot,read and left out by the pilot
+717249,,,keep,data_sharing,pilot,
+717862,a657b53441315f4c,c17c591f5155,keep,contract_new,pilot,
+718993,e5a2892b22feb5c0,237af5e52966,drop,,pilot,read and left out by the pilot
+720038,94b7df9d3fd2a486,32dc4825f0a1,keep,discussion,pilot,
+720096,,,keep,discussion,pilot,
+720644,ef1834ea733e2b1b,4a9d256922f0,keep,discussion,pilot,
+721521,3344d61fc30fa855,f4b7fb1bd93e,keep,policy_rules,pilot,
+721525,363368453aa6a758,aba1293dcb1e,keep,policy_rules,pilot,
+723134,fba1daf169ff7884,2762c5ad00c8,drop,,pilot,read and left out by the pilot
+726132,be998cf89d3fbce0,5f5dbbcfbb67,keep,funding_grant,pilot,
+727739,a57c8c662ae271c5,37f8ed547391,drop,,hand,record shows no surveillance technology in scope
+728718,,,keep,discussion,pilot,
+729016,a42cd65036120d0a,f6d89237e893,drop,,pilot,read and left out by the pilot
+729160,5df7c924d95f916a,d71d4898010f,keep,discussion,pilot,
+729643,fa513a06fa92a533,1806cfa0eee9,drop,,hand,record shows no surveillance technology in scope
+729725,165075ff3eddb7a0,31fc0e3b8d6b,keep,oversight_review,pilot,
+730467,,,keep,policy_rules,pilot,
+730659,4a54c5dfc70787ba,eb1dbb595977,keep,data_sharing,pilot,
+730669,fa513a06fa92a533,88f0b8e9c2fd,drop,,hand,record shows no surveillance technology in scope
+730866,2e6d183c85b474c2,0574cd81d82d,drop,,pilot,read and left out by the pilot
+731388,2e6d183c85b474c2,bf08b6bd4a51,drop,,pilot,read and left out by the pilot
+731508,2e6d183c85b474c2,bf08b6bd4a51,drop,,pilot,read and left out by the pilot
+731568,2d0a55d90a4395fd,6b51447a7d3d,drop,,hand,fire department use
+733513,8f7c50f6ebba58ac,4f87e36dff9d,drop,,hand,fire department use
+733565,c386821ab00ef1d2,d149bac10f04,drop,,pilot,read and left out by the pilot
+734173,c386821ab00ef1d2,15e38402ee70,drop,,pilot,read and left out by the pilot
+734316,c386821ab00ef1d2,15e38402ee70,drop,,pilot,read and left out by the pilot
+734993,c6b0cd3d68a4718a,63c397a08a38,drop,,hand,record shows no surveillance technology in scope
+736450,cc38bc66b1f33d32,8ade6ecb4802,keep,discussion,pilot,
+737849,b910cf39cd02c259,2fc569934e1b,keep,funding_grant,pilot,
+738215,,,keep,contract_new,pilot,
+738852,50977edbe7f3bf6d,f3032b831e2e,drop,,hand,record shows no surveillance technology in scope
+739363,7acfa806336fc722,e8884ff8f3d4,keep,contract_renewal,pilot,
+740827,96fea9c1fa089481,785f90940d21,keep,contract_renewal,pilot,
+741395,96fea9c1fa089481,1339c7852159,keep,contract_renewal,pilot,
+741709,f63b6fb3ed27d5e6,522a62cc9987,drop,,rule,drone show
+741890,391e180824b83db0,e7e2b42f8b0a,keep,discussion,pilot,
+742132,d45a271a21fa4462,143b0129d529,keep,contract_renewal,pilot,
+742300,b0d84b0658adaad2,71b99581cff1,keep,discussion,pilot,
+743846,cc43e2d6b93a8545,79918c09aa2d,keep,contract_new,pilot,
+743852,388f0d7700770ca2,c37c77a74180,drop,,rule,drone show
+743991,aa8aa873997892f2,520334be35b8,drop,,rule,drone show
+744291,c4aa64c14ea5dfcf,d0d2934e55a9,keep,discussion,pilot,
+744750,5830b05a82515ecb,5c8e10ee92d2,keep,ban_or_end,pilot,
+745529,f5398fde4986f378,cd5f14fc62a4,keep,discussion,pilot,
+745568,3313572aa7253f7d,ff414e14ab8d,keep,funding_grant,pilot,
+749629,,,keep,discussion,pilot,
+750750,7fb00f5e910a7a4e,a716a708beaf,drop,,pilot,read and left out by the pilot
+750752,50487df462cead68,d20caa020af5,keep,contract_new,pilot,
+754667,620f898b78532943,2a1009beab78,keep,oversight_review,pilot,
+755155,ee9f9c867cbc2415,8da32ec23702,keep,contract_renewal,pilot,
+755215,ee9f9c867cbc2415,ec1503e851db,keep,contract_renewal,pilot,
+755230,a531f44f715548dc,7ec9d1d75431,drop,,rule,land use application
+755303,ee9f9c867cbc2415,7dae4ee160e9,keep,contract_renewal,pilot,
+755626,23daab3757650cd9,0e6823350ffc,drop,,rule,land use application
+757177,1364fc849c41ba17,b6ee4975a1e2,drop,,pilot,read and left out by the pilot
+758992,,,keep,discussion,pilot,
+759065,bfe8c81adc7df64c,03959f80f97b,keep,discussion,pilot,
+761631,,,keep,discussion,pilot,
+762924,330c114c9fceff90,498093830e55,keep,data_sharing,pilot,
+763367,,,keep,contract_renewal,pilot,
+763435,25d746a6cc82995e,4a9d256922f0,keep,discussion,pilot,
+764901,535a8d69b35da6a4,756a71b72824,drop,,pilot,read and left out by the pilot
+764959,25d746a6cc82995e,e87cac106423,keep,discussion,pilot,
+765294,6301df05a19bad27,f7d7017fd5e4,drop,,pilot,read and left out by the pilot
+767746,4542fb9c64f80eb5,6752e599a9a0,keep,discussion,pilot,
+768775,572313e4d8152534,5d7ab0f9c01e,keep,policy_rules,pilot,
+768776,b5e034713dfc3c4f,9e4f437e19be,keep,policy_rules,pilot,
+768777,ba34e5ec3fa95e0e,51f2d13ad497,keep,contract_new,pilot,
+769036,,,keep,policy_rules,pilot,
+769037,,,keep,contract_new,pilot,
+769875,,,keep,policy_rules,pilot,
+769876,,,keep,contract_new,pilot,
+771522,e894b555fa14a7b1,642bfec63914,keep,discussion,pilot,
+771575,f55261f0ce219526,8b8ddce448bb,drop,,rule,drone show
+772470,77da691fce8d3347,b3378239099e,keep,ban_or_end,pilot,
+772752,08fd3cf0bf6af95b,6105669af49d,keep,discussion,pilot,
+774227,5faf0f317b1dc498,132e1dd3c08c,keep,discussion,pilot,
+778469,682e27b9e2afcf95,c460f724aa41,keep,contract_new,pilot,
+778861,15ed9fc3d9ae2b40,fbff6d79b2a9,keep,contract_renewal,pilot,
+780296,277f6ccf077c60cf,46ccc8777dbf,drop,,pilot,read and left out by the pilot
+780442,5f6c10b300b93b3c,bfc6e00c7496,keep,contract_new,pilot,
+780493,f0b857a5c98848bc,4ecf6b9b45f9,keep,discussion,pilot,
+780701,187f58395b7be326,0d9a6e6b5706,drop,,pilot,read and left out by the pilot
+780954,861c846c9497868e,9724249b2fc1,keep,contract_new,pilot,
+781101,0d1ec22ae39f8a41,abe256401fea,drop,,hand,"another meaning of the word (a place, a person, a business)"
+781976,0dd23e51938c0906,a97cf29e435e,drop,,pilot,read and left out by the pilot
+782148,0dd23e51938c0906,a97cf29e435e,drop,,pilot,read and left out by the pilot
+782280,1d0166503a5f61af,2f804d4b6a96,keep,data_sharing,hand,
+782281,b2e5830b8c47e748,fa51794d7eab,keep,data_sharing,hand,
+786009,6a9a69607d0f6c3a,23f638f7fe65,drop,,pilot,read and left out by the pilot
+786475,98082e723fba9094,24cb339dd629,drop,,pilot,read and left out by the pilot
+789358,57c0b678a40ad513,b8d1faf5503e,drop,,hand,not police surveillance technology
+789469,732a47d314192a48,3c9d26694b79,drop,,hand,"cameras, building access or body cameras only"
+792770,,,keep,contract_new,pilot,
+792888,,,keep,contract_new,pilot,
+794880,bb0a0b796f1e9267,e54f5d7c5799,keep,contract_new,pilot,
+796269,3ad3bc24f4176b82,043a3f545c8c,keep,data_sharing,pilot,
+796270,ec2559c1a27d4f41,ad8d8cabe430,keep,data_sharing,pilot,
+796483,,,keep,policy_rules,pilot,
+797453,ae624d8a4b27d573,b077d4d6f8d0,drop,,pilot,read and left out by the pilot
+797566,d403b10f4db12745,f32a40e1d70f,keep,data_sharing,pilot,
+799179,6332b3e46f55bfe0,6122d24a5f25,keep,discussion,pilot,
+802244,5f6df2daa907bf1f,6a61ca738629,drop,,pilot,read and left out by the pilot
+805043,,,keep,contract_new,pilot,
+805391,1abdec444a68ee5d,c8a100c8ea4f,keep,contract_renewal,hand,
+805925,cbf36a6532901731,db689fab4d00,keep,discussion,pilot,
+806491,,,keep,contract_new,pilot,
+806815,db91f72fb9c76186,bd721f156678,drop,,pilot,read and left out by the pilot
+808002,,,keep,contract_renewal,pilot,
+816158,ebafbe84bb144563,da6bfa8be962,keep,discussion,pilot,
+816761,,,keep,discussion,pilot,
+817054,1c0ecb7e492256b3,26a1d9ac2942,keep,policy_rules,pilot,
+818423,066d2cfe8463cfcd,78760783c3c0,keep,funding_grant,pilot,
+819455,cac61a6e0ee3a5c3,decf7631ce4a,keep,discussion,pilot,
+820363,e829b631bc451857,1b829afba1e7,keep,contract_new,pilot,
+820533,46de43361ff9a3cc,c64f5fe97067,keep,contract_new,pilot,
+820695,4032dc23e378b008,a37195be918c,keep,contract_new,pilot,
+820806,f43980bc97725f06,4a9d92e83140,keep,contract_new,pilot,
+822659,364f6d9676c4bf91,8240ada99760,keep,discussion,pilot,
+823186,d8eed8e6d6aabed8,b429a099df51,keep,ban_or_end,pilot,
+823188,f36c97d09added8b,0d64c82c22ec,keep,oversight_review,pilot,
+823189,d8eed8e6d6aabed8,a5314c047c68,keep,ban_or_end,pilot,
+823190,d8eed8e6d6aabed8,28c759a6ec3f,keep,ban_or_end,pilot,
+823629,d8eed8e6d6aabed8,eb4624634f5b,keep,ban_or_end,pilot,
+825074,de0953a94a5d6a37,569afefba322,drop,,pilot,read and left out by the pilot
+825879,0f6eb693f773b1cd,9c5ed31ac197,keep,policy_rules,pilot,
+828636,5f3e5b84b174b5e6,9cf040812d2e,keep,funding_grant,pilot,
+829212,98ae9585dc480fbb,1fcc31090143,drop,,pilot,read and left out by the pilot
+831641,a944b9dc04074196,a0b2e5705f45,keep,funding_grant,pilot,
+831688,a944b9dc04074196,3b8da6dda116,keep,funding_grant,pilot,
+831918,ac16cc0816f81c77,de952c96b67b,drop,,pilot,read and left out by the pilot
+832667,,,keep,funding_grant,pilot,
+834950,99303e6106393259,ffc80de3b00b,keep,funding_grant,pilot,
+835561,3cc33cb183b1b9f3,01f567aa2ab1,keep,discussion,pilot,
+835913,99303e6106393259,c8a27679699d,keep,funding_grant,pilot,
+837790,65c565877d195093,8c8ca61e5c98,keep,discussion,pilot,
+837791,b13cfd8c2da4a3cb,f73be580bfbe,keep,discussion,pilot,
+838236,a38082b509fd7b99,517bd308ab0c,keep,discussion,pilot,
+840918,b8972d544b7feee8,5869722ccd2c,keep,oversight_review,pilot,
+842636,eaa93324c14c7aa4,fa5810f655a4,keep,discussion,pilot,
+843373,c3977d0d9b852623,dd2160bfa340,keep,oversight_review,pilot,
+844480,,,keep,discussion,pilot,
+845260,3fa62506596bd7c3,d78bd8a36908,drop,,hand,only records public comment
+846136,f13478971a8d206c,9d18da1a2b8b,keep,funding_grant,pilot,
+846268,6cf3f608a83441cf,9388c3691f3c,keep,funding_grant,pilot,
+846476,2aef7846f16b519c,bb0f01d07585,keep,funding_grant,pilot,
+847274,e184a58c57af5ce6,9ee90964429e,keep,discussion,pilot,
+848487,27cabc0ba04db1c6,38a6f0bfd1a3,drop,,hand,only records public comment
+848693,79f9945d5500b830,597bee87e491,keep,discussion,pilot,
+848781,22fadb783adc4d8b,fb84f5783e64,keep,discussion,pilot,
+848788,42a503ad82dae84f,147af738849d,drop,,hand,only records public comment
+848789,2d6a0bfb682a8c08,b198a8eeef79,drop,,hand,only records public comment
+848790,2d6a0bfb682a8c08,b198a8eeef79,drop,,hand,only records public comment
+848791,2d6a0bfb682a8c08,b198a8eeef79,drop,,hand,only records public comment
+848792,b277c16e5504a765,917daac13473,drop,,hand,only records public comment
+848793,6565a10cd6bc4990,bcd5de24a35d,drop,,hand,only records public comment
+848794,2d6a0bfb682a8c08,b198a8eeef79,drop,,hand,only records public comment
+848796,c92fb7378e9c9be5,620c5a31f8d2,drop,,hand,only records public comment
+848797,1185ba05ccc501da,7bc574aaaa15,drop,,hand,only records public comment
+848799,2d6a0bfb682a8c08,b198a8eeef79,drop,,hand,only records public comment
+848801,943c6af0cfe348d5,f36014cd6d5b,drop,,hand,only records public comment
+848885,,,keep,ban_or_end,pilot,
+849079,72ea8b1fa6d8677e,3d8886002635,drop,,hand,only records public comment
+849086,ee59c2793fe7666d,0c2d1f88e1c7,drop,,hand,only records public comment
+849088,e286e62fbc4f0fbf,ac165512d44e,drop,,hand,only records public comment
+849090,4e55cad786c5e00a,86d7d5abbb43,drop,,hand,only records public comment
+849097,2f369353212bea8a,a949d244f11c,keep,discussion,pilot,
+849327,,,keep,contract_new,pilot,
+849375,e751255830d3b84e,856ae02d5827,drop,,hand,only records public comment
+849381,31a7abc74d2080d2,0638116973c8,drop,,hand,only records public comment
+849541,2b349361139790af,cc1aec9a020d,keep,discussion,pilot,
+849942,83352e818b833e9b,1a01dae21633,keep,discussion,pilot,
+850145,,,keep,ban_or_end,pilot,
+851281,2857dcb4263142c4,195b7a1a950b,keep,oversight_review,pilot,
+851583,08d72b9940edf394,d7a8281c8d1e,keep,oversight_review,pilot,
+852395,432564cd13950d1d,72a6e31562c0,drop,,pilot,read and left out by the pilot
+852412,432564cd13950d1d,0f8cc7f9f6b6,drop,,pilot,read and left out by the pilot
+854620,edb58b4ec397e38c,c2119b4b9259,drop,,pilot,read and left out by the pilot
+856526,ca298b8eebfd3940,8e40c9ebba58,drop,,pilot,read and left out by the pilot
+856616,ca298b8eebfd3940,8e40c9ebba58,drop,,pilot,read and left out by the pilot
+857010,af3cd9d542520fa3,aaa28daa1871,drop,,pilot,read and left out by the pilot
+857011,793c14ae4882a992,7997521ce94e,drop,,pilot,read and left out by the pilot
+857836,9f26192e5af9fbd1,4d7c2ee58989,drop,,pilot,read and left out by the pilot
+858218,e75562c27c37ae15,b57782ad0e91,drop,,pilot,read and left out by the pilot
+858257,99bd551d4bca1154,292a316bd10d,drop,,pilot,read and left out by the pilot
+858436,80a3e2113f9dc272,888e6c841dbe,drop,,pilot,read and left out by the pilot
+858437,f53df73cd1c29112,a4fa66bb4a7e,drop,,pilot,read and left out by the pilot
+859249,51fe6dd4832af009,2a7e42188c7a,drop,,pilot,read and left out by the pilot
+859342,b52f34630668ac9f,235503764f32,drop,,pilot,read and left out by the pilot
+860205,e10f1a4dc911570b,014484985eaf,keep,policy_rules,pilot,
+860206,4b6edecfc63eeea2,70c3858665cf,keep,policy_rules,pilot,
+860216,e10f1a4dc911570b,014484985eaf,keep,policy_rules,pilot,
+860217,4b6edecfc63eeea2,70c3858665cf,keep,policy_rules,pilot,
+861179,2f4d57ff036d1db8,194f82d82d97,keep,ban_or_end,pilot,
+861240,032c4cc62b3c9b33,d193613c2d65,keep,contract_renewal,pilot,
+861329,7f9bba5fa930892f,0ba380a60cd6,keep,contract_renewal,pilot,
+861592,2c0d525b35d7a359,c8a83ede8ec5,keep,contract_renewal,pilot,
+861593,d4e7d347e17de013,99be76729af6,keep,contract_renewal,pilot,
+861943,30307281648452c8,af4b37952d33,drop,,rule,counter-drone equipment
+862277,57216320fa1f2bdb,797358fd814f,keep,discussion,pilot,
+863702,63ba7513abe1bcce,113e39e6fcb6,keep,discussion,pilot,
+863792,d50a81debd133126,3af718f1fdc7,keep,funding_grant,pilot,
+863872,bddd8f74a850c1ea,6a8837a6fc0f,keep,contract_renewal,pilot,
+864182,67209c63273c2df6,ddd64b98737e,keep,discussion,hand,
+864490,686d3f280afac83f,648e8c4fe8cd,keep,contract_new,hand,
+867466,1c86b79a0322311e,dc4a0b794401,drop,,rule,drone show
+870770,344d7a306a7e1ed4,9d367c09ac1c,keep,contract_new,pilot,
+872726,,,keep,contract_new,pilot,
+873165,,,keep,contract_new,pilot,
+873474,,,keep,contract_new,pilot,
+873563,,,keep,contract_new,pilot,
+873721,,,keep,contract_new,pilot,
+873752,,,keep,contract_new,pilot,
+873753,,,keep,contract_new,pilot,
+873992,,,keep,discussion,pilot,
+874001,,,keep,contract_new,pilot,
+874002,,,keep,contract_new,pilot,
+874304,,,keep,contract_new,pilot,
+874311,,,keep,contract_new,pilot,
+874546,,,drop,,hand,only records public comment
+874547,,,drop,,hand,only records public comment
+874576,,,keep,data_sharing,pilot,
+875881,,,keep,funding_grant,pilot,
+876349,,,keep,funding_grant,pilot,
+877654,a624fe2440dbf294,705a3fa2b3ef,drop,,rule,counter-drone equipment
+877694,a624fe2440dbf294,5039ec1d978a,drop,,rule,counter-drone equipment
+877949,a624fe2440dbf294,b68b1c1197a3,drop,,rule,counter-drone equipment
+879041,ed8cf7620e5db09a,485a4cd8adbe,keep,funding_grant,pilot,
+879042,03252dcadbf228d3,d8ad3fd36bcd,keep,funding_grant,pilot,
+884135,3dbfeb7bc4432ed1,2fb5e2662940,keep,policy_rules,pilot,
+884165,819e09046e32f6ef,ba0225cf9b84,drop,,rule,public health surveillance
+884336,819e09046e32f6ef,80eaaeb2692e,drop,,rule,public health surveillance
+884430,fadd0e93c6fa2882,94876e8a3452,drop,,rule,public health surveillance
+884548,fadd0e93c6fa2882,0e528dc84edc,drop,,rule,public health surveillance
+884568,819e09046e32f6ef,f5c68ef64945,drop,,rule,public health surveillance
+884707,fadd0e93c6fa2882,c2a636725afb,drop,,rule,public health surveillance
+884726,819e09046e32f6ef,2683b903adc6,drop,,rule,public health surveillance
+885258,2e9d2b43dd41276e,1d3662adee46,drop,,pilot,read and left out by the pilot
+885562,00e7c505a89c23b5,03965714340c,drop,,rule,drone show
+886180,2e9d2b43dd41276e,1f4bdd62e572,drop,,pilot,read and left out by the pilot
+886335,2e9d2b43dd41276e,c4ff0298457b,drop,,pilot,read and left out by the pilot
+891108,de2ff2e6ad173e6e,650ddd34efe3,keep,contract_new,pilot,
+892252,477db5b1eda90171,54e3d92db147,drop,,pilot,read and left out by the pilot
+892494,b49cd6ff0b8573e8,6d4e2dbca532,drop,,rule,drone show
+892805,69f82890f1fe2aed,eae8473e99ec,drop,,rule,drone show
+893125,7ed601edba9cf10d,a8a0a1c421f7,drop,,rule,commercial drones
+894102,c8f5bb4629f37e78,6ba4d37bb485,keep,funding_grant,pilot,
+894103,2079f28426f851d9,54c3ede1c111,keep,contract_renewal,pilot,
+894177,c8f5bb4629f37e78,6ba4d37bb485,keep,funding_grant,pilot,
+894178,2079f28426f851d9,54c3ede1c111,keep,contract_renewal,pilot,
+894250,c8f5bb4629f37e78,6ba4d37bb485,keep,funding_grant,pilot,
+894251,2079f28426f851d9,54c3ede1c111,keep,contract_renewal,pilot,
+894485,c8f5bb4629f37e78,6ba4d37bb485,keep,funding_grant,pilot,
+894486,2079f28426f851d9,54c3ede1c111,keep,contract_renewal,pilot,
+894524,c8f5bb4629f37e78,5458827dfec4,keep,funding_grant,pilot,
+894525,2079f28426f851d9,7325cccfcd59,keep,contract_renewal,pilot,
+895427,cc8ceed4452be6f0,65d3146a5520,keep,contract_new,pilot,
+895499,bf7fba5318365c33,3da5e682f6f8,drop,,rule,counter-drone equipment
+895514,87066ae998afcf12,d545e8d859d0,keep,contract_new,pilot,
+895765,,,keep,discussion,pilot,
+895820,3ae57cfa9b838fc2,50f384d99de9,drop,,pilot,read and left out by the pilot
+895910,ad75e286ee5af56d,3b692e825c41,drop,,pilot,read and left out by the pilot
+896712,995341254b0420bf,0dca3e2ad5a8,keep,contract_new,hand,
+897169,dcc722e7fba97d2a,560dad322279,keep,discussion,pilot,
+897224,c09a927db0224c66,3063a91c186b,keep,discussion,pilot,
+897231,d04caa44e5445f69,e75ecc16fa37,drop,,pilot,read and left out by the pilot
+897235,80a6503bc3ad994d,029f76629d2f,drop,,pilot,read and left out by the pilot
+897255,91a748ec9ff98c68,a3e4c8ded06f,drop,,pilot,read and left out by the pilot
+897258,eac085feeb1e30ca,f34833e4776c,drop,,pilot,read and left out by the pilot
+897321,af5fb8dd39d34d52,a23517419a8d,drop,,pilot,read and left out by the pilot
+897411,167d0a6c2d39feea,395a595435a8,drop,,pilot,read and left out by the pilot
+897431,572025410ca63769,09c46d3820ec,keep,contract_new,pilot,
+897456,138ae64f7bffe408,f4617919f649,keep,contract_new,pilot,
+897646,7f7b091a3272cae5,ea4b6d07bb68,drop,,pilot,read and left out by the pilot
+897647,9509772f4fca6285,dfbd29e93dd8,drop,,pilot,read and left out by the pilot
+898223,ff95914e3b64e10f,1b26a466c02b,keep,contract_new,pilot,
+898289,cdf499c5fb3cd2f6,64060effc3a7,drop,,rule,drone show
+898351,8eb8b0cc14bf4425,9c2e8b061a40,keep,policy_rules,pilot,
+898548,99c9f3a13db1d0da,690132be0baf,drop,,pilot,read and left out by the pilot
+898572,8eb8b0cc14bf4425,69168ced8178,keep,policy_rules,pilot,
+898603,8eb8b0cc14bf4425,58b2d1e759f9,keep,policy_rules,pilot,
+899114,c14db0aaa1d1156d,b2d12b4a8aa4,keep,discussion,pilot,
+899476,,,keep,funding_grant,pilot,
+900702,43e0b894954517ad,bc178fca7992,drop,,pilot,read and left out by the pilot
+900760,43e0b894954517ad,c1696ffe86a2,drop,,pilot,read and left out by the pilot
+900872,2798552c36e5e45e,6a4c08ed0c99,drop,,pilot,read and left out by the pilot
+900888,43e0b894954517ad,c94b735c9323,drop,,pilot,read and left out by the pilot
+900912,43e0b894954517ad,ef2db8a28a4a,drop,,pilot,read and left out by the pilot
+900913,43e0b894954517ad,0a1b4b9dcaa7,drop,,pilot,read and left out by the pilot
+900948,2798552c36e5e45e,6fb586e3cc52,drop,,pilot,read and left out by the pilot
+901050,2798552c36e5e45e,a61dac276218,drop,,pilot,read and left out by the pilot
+901075,2798552c36e5e45e,842ed13ba0a3,drop,,pilot,read and left out by the pilot
+901076,2798552c36e5e45e,e6972d34979d,drop,,pilot,read and left out by the pilot
+902582,dfd963e03b2e327e,415783a8c9a8,keep,discussion,pilot,
+902598,f041318e55f3bf25,0f80dbf673ac,keep,oversight_review,pilot,
+902613,2cbc70e8ba4d89b7,8581e3936150,drop,,pilot,read and left out by the pilot
+902745,f041318e55f3bf25,e38bdf94074b,keep,oversight_review,pilot,
+902757,2cbc70e8ba4d89b7,00d5467b774c,drop,,pilot,read and left out by the pilot
+902776,2cbc70e8ba4d89b7,6ccf0cef1d82,drop,,pilot,read and left out by the pilot
+902777,2cbc70e8ba4d89b7,ef8d7879d65a,drop,,pilot,read and left out by the pilot
+903091,8740cc45e1820178,83a774f4701e,drop,,pilot,read and left out by the pilot
+903365,e1fe8fc1a296755c,1b85a404f095,drop,,pilot,read and left out by the pilot
+903378,f4eefa8ebcf95399,f6f11b5d11c9,drop,,pilot,read and left out by the pilot
+903666,91ff4a4adf733e27,25b617ea7514,drop,,pilot,read and left out by the pilot
+903863,37f1b4952d1719f2,b6e9e33e644d,keep,contract_new,pilot,
+903911,4d7fad80400ca27d,ea933f6ff5fb,drop,,pilot,read and left out by the pilot
+904176,bd58fd1d86cd2f2b,7c8bc8313fff,keep,contract_new,pilot,
+904177,4014e8f22e15f2fd,24b27c18f0f5,drop,,pilot,read and left out by the pilot
+904178,825bed31f9b054b6,54489a868447,drop,,pilot,read and left out by the pilot
+904520,d43d964cbcf6ebe3,2a0fc52b18b0,drop,,pilot,read and left out by the pilot
+905068,d3f56b502c9e38b9,9d6798200e2f,keep,discussion,pilot,
+906414,094f3c0297ead2de,9a7ec507eec7,keep,contract_new,pilot,
+906427,b174eb7062403e2e,9501c7338c8b,keep,contract_new,pilot,
+907173,43e05214a0c56ae1,0fc3d2ebe60f,drop,,rule,drone show
+907207,b0c712eb1568c6d4,eef9d49cbbe8,drop,,rule,drone show
+907782,,,keep,discussion,pilot,
+911747,b58e34803550f1e6,758e4b20c220,keep,discussion,pilot,
+913865,61bb8b1dfb9cd25d,0f8510445caa,keep,discussion,pilot,
+914632,00ee98d80e6a6c6f,fd157577e33c,drop,,pilot,read and left out by the pilot
+914957,cba28da1417f696f,fee0612dc488,keep,funding_grant,pilot,
+915209,56fba039bf3c0252,879fc4bdb329,keep,contract_renewal,pilot,
+915854,cb41a0edd7cabb5b,30406b9f2bfd,keep,policy_rules,pilot,
+915855,471a5119c13125e9,84f4a044d5da,keep,discussion,pilot,
+915856,bd1a1c395be0fa22,bb6f2fca240f,drop,,hand,only records public comment
+915857,7502fbfdf818cbb6,24a05ca30221,keep,policy_rules,pilot,
+915959,d391342c3b9b775e,d94126cf688d,keep,contract_new,hand,
+916051,4221a3ef27c63371,301a1dc61536,keep,contract_new,hand,
+917737,d51f11bd6ecd1cd5,be20da2a40ca,drop,,pilot,read and left out by the pilot
+917759,b50aa5719b1bf608,74cce8223eb0,drop,,rule,commercial drones
+917765,b50aa5719b1bf608,6e98f15f0c95,drop,,rule,commercial drones
+918572,45c46e2f30b1b628,30bd11f477c9,keep,oversight_review,pilot,
+918582,6130a6d44b7454a5,c8c729664d61,keep,discussion,pilot,
+918661,45c46e2f30b1b628,8958700400c8,keep,oversight_review,pilot,
+919006,743b3004a7312503,84806698e81b,drop,,pilot,read and left out by the pilot
+919045,743b3004a7312503,cca5bac579c4,drop,,pilot,read and left out by the pilot
+919672,98a15f70f638249c,baff949f80b0,keep,funding_grant,pilot,
+919750,,,keep,funding_grant,pilot,
+921572,,,keep,data_sharing,pilot,
+922271,,,keep,funding_grant,pilot,
+922284,876508f0b059791f,28f27f9126c3,keep,discussion,pilot,
+922329,,,keep,contract_new,pilot,
+1009611,04d0f7b80e373409,337177c2aaf8,keep,discussion,hand,
+1048644,c2ca57f1b8b79f8f,ac0c9343adb2,drop,,hand,"cameras, building access or body cameras only"
+1057749,9bc7b0f05d7286b6,5098c5448bb8,drop,,hand,health or environmental surveillance
+1057837,c279fe83aa230bdc,18512d48d688,keep,contract_new,hand,
+1058114,740546e512acdf18,574a33b92b2c,keep,contract_new,hand,
+1058195,a4f9a2224cc7438d,dc0f5efacb1e,keep,funding_grant,hand,
+1058408,ec56f0ee9539c993,bb51a688a059,drop,,hand,"cameras, building access or body cameras only"
+1059956,9f1df4ce2b0150b4,2013066fa1de,keep,contract_renewal,same_title,
+1060562,923bd0960ee0d720,7de2468b1d1f,keep,contract_renewal,hand,
+1060565,7cb9c2e18f03d832,93be203ed4fe,drop,,hand,"hobby, commercial, fire or counter-drone item"
+1060657,b5f263ff3e92c910,937f696349fb,keep,contract_new,hand,
+1060936,90c099f791fa17c3,0b32938fe883,drop,,hand,"hobby, commercial, fire or counter-drone item"
+1061391,13a986b5d3abdeee,92b8f3284c4d,keep,funding_grant,hand,
+1061491,2457bb22cfaa4579,de2f2adb6c78,keep,oversight_review,hand,
+1061901,8b77a46ae4932fc1,a896db3b29c4,keep,contract_renewal,hand,
+1061926,8b77a46ae4932fc1,093ddd39d437,keep,contract_renewal,hand,
+1061937,8b77a46ae4932fc1,ccf0b41eb0af,keep,contract_renewal,hand,
+1062667,da8bfe84cc9e4888,bbe8072e5e1a,drop,,hand,"hobby, commercial, fire or counter-drone item"
+1062980,71c6092ba6b532d7,1386de0b2474,keep,ban_or_end,hand,
+1063083,1a2421d50ca25cdb,9b78ea4f11f6,keep,policy_rules,hand,
+1063820,fb9ec76ebad47f5b,67d8bb535f4e,keep,ban_or_end,hand,
+1063907,a53929ac23b98ef5,b26e6874b2f0,keep,contract_new,same_title,
+1095999,927131084c4a49d7,a15dd378573a,drop,,hand,"another meaning of the word (a place, a person, a business)"
+1100661,c2c52780a75675fc,b23f71b2c5d0,drop,,hand,"hobby, commercial, fire or counter-drone item"
+1108186,d41a5a8f7367ed1d,6891ec26fc7c,keep,oversight_review,hand,
+1109805,d41a5a8f7367ed1d,1d4304bd0c01,keep,oversight_review,hand,
+1109966,d41a5a8f7367ed1d,6891ec26fc7c,keep,oversight_review,hand,
+1109978,d6d841c91e4b48c0,60b81692c16a,keep,contract_new,hand,
+1109999,2f8c60d75c4c2b59,2bececca5873,keep,oversight_review,hand,
+1110341,d41a5a8f7367ed1d,62cb9310e308,keep,oversight_review,hand,
+1110658,d6d841c91e4b48c0,60b81692c16a,keep,contract_new,hand,
+1110668,2f8c60d75c4c2b59,2bececca5873,keep,oversight_review,hand,
+1110708,d6d841c91e4b48c0,0f45c8110220,keep,contract_new,hand,
+1110732,d6d841c91e4b48c0,60b81692c16a,keep,contract_new,hand,
+1110788,d6d841c91e4b48c0,a5fc8eb5ccca,keep,contract_new,hand,
+1110811,2f8c60d75c4c2b59,2bececca5873,keep,oversight_review,hand,
+1114841,36647a0c232a77f0,a78557d5643e,drop,,hand,"hobby, commercial, fire or counter-drone item"
+1116886,d6af6b3d30f95782,3ac4175b1099,drop,,hand,not police surveillance technology
+1116888,f46aa6b30a727c80,152c99bb0d66,drop,,hand,"cameras, building access or body cameras only"
+1116889,20b0fb62cf4ab16e,a4e4f72f1527,keep,oversight_review,hand,
+1116890,54c3af1ce92aeffc,f739410c7e3b,keep,oversight_review,hand,
+1116891,f46aa6b30a727c80,152c99bb0d66,drop,,hand,"cameras, building access or body cameras only"
+1116892,bce458a1ac5ed7c8,d291e7cfd7c0,drop,,hand,"cameras, building access or body cameras only"
+1116897,bce458a1ac5ed7c8,d291e7cfd7c0,drop,,hand,"cameras, building access or body cameras only"
+1116898,f46aa6b30a727c80,152c99bb0d66,drop,,hand,"cameras, building access or body cameras only"
+1116899,bce458a1ac5ed7c8,d291e7cfd7c0,drop,,hand,"cameras, building access or body cameras only"
+1116900,f46aa6b30a727c80,152c99bb0d66,drop,,hand,"cameras, building access or body cameras only"
+1116917,ae9f805d6cdfe496,63b3ac2dee53,drop,,hand,"cameras, building access or body cameras only"
+1116918,f46aa6b30a727c80,7016457d2e6a,drop,,hand,"cameras, building access or body cameras only"
+1117530,2ac8be7fbcf9f112,ea52889f264e,drop,,hand,"hobby, commercial, fire or counter-drone item"
+1117623,6a999907c0ff7bc8,5f334641ac7d,keep,contract_new,hand,
+1117773,ea2a7dda5c716adf,69474f33f211,keep,funding_grant,hand,
+1117775,ea2a7dda5c716adf,69474f33f211,keep,funding_grant,hand,
+1117803,ea3ab50f31b0fc92,af6aec1e7a4d,keep,discussion,hand,
+1123083,522d81068dc031a5,86020ca9987e,drop,,hand,"another meaning of the word (a place, a person, a business)"
+1123674,c4634effa014afbc,df01a9e9f57b,keep,data_sharing,hand,
+1125821,55b3258b77b4564f,f8229bc45e5c,keep,discussion,hand,
+1126090,f092b176c39370d1,a20476061ae8,keep,policy_rules,hand,
+1126091,7286570560eff55c,01cafab16af8,keep,policy_rules,hand,
+1126094,99ce3903f3ae27f9,10de42408bea,keep,data_sharing,hand,
+1126106,747fda30cc998763,d646ee642f2a,keep,contract_new,hand,
+1258258,b54a5cd884751ed6,6d320bea8729,keep,contract_new,hand,

@@ -2,6 +2,7 @@
 // Every sample is built at runtime so this file itself never trips the gate or a secret scanner.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   addedLines,
   hasCloudflareId,
@@ -9,6 +10,7 @@ import {
   nameCandidates,
   scanAdded,
 } from "./pr-gate.mjs";
+import { reviewedKeys, topicNameKey, topicWaiver, TOPICS_FILE } from "./pr-gate-topics.mjs";
 
 // A stand-in for core's screenTitle: flags a title naming "Gerald Voss". // pr-gate: allow synthetic
 const screen = (s) => ({ flagged: /Gerald Voss/.test(s) });
@@ -140,4 +142,52 @@ test("review fixes: the marker never excuses a secret or id; csv; lookalikes", (
     [],
   );
   assert.deepEqual(rules("a.md", "![logo](logo@2x.png) and git@github.com:org/repo"), []);
+});
+
+// ── the generated topic file (pr-gate-topics.mjs) ───────────────────────────────────────────
+const TITLE = "Plan for Gerald Voss Center"; // pr-gate: allow synthetic
+const NAME = "Gerald Voss"; // pr-gate: allow synthetic
+const maskScreen = (s) => ({ flagged: s.includes(NAME), masked: s.replaceAll(NAME, "[name withheld]") }); // prettier-ignore
+const HEAD = '{"id":"tax-incentives","data_sha256":"x","rows":[';
+const contact = (s) => (/@|\d{3}-\d{3}-\d{4}|\d+ \w+ Lane/.test(s) ? "a contact detail" : null);
+function topicScan(title, { identical = true, topic = "tax-incentives", file = TOPICS_FILE } = {}) {
+  const row = `{"id":"ti-1","title":"${title}"}`;
+  const reviewed = reviewedKeys({ entries: [{ key: topicNameKey(topic, NAME), topic, kind: "place" }] }); // prettier-ignore
+  const waives = topicWaiver({ content: `${HEAD}\n${row}\n]}`, identical, reviewed, contact });
+  return scanAdded([{ file, line: 2, text: row }], maskScreen, { contact, waives }).map((f) => f.rule); // prettier-ignore
+}
+
+test("topic file: a reviewed name passes, for its own topic and that file only", () => {
+  assert.deepEqual(topicScan(TITLE), []);
+  assert.deepEqual(topicScan(TITLE, { topic: "opioid-settlements" }), ["name"]);
+  assert.deepEqual(topicScan(TITLE, { file: "projects/x/src/data/other.json" }), ["name"]);
+});
+
+test("topic file: an unreviewed name fails, also beside a reviewed one", () => {
+  const people = /Gerald Voss|Mary Poole/g; // pr-gate: allow synthetic
+  const screenAny = (s) => ({ flagged: true, masked: s.replace(people, "[name withheld]") });
+  const reviewed = new Set([topicNameKey("tax-incentives", NAME)]);
+  const waives = topicWaiver({ content: `${HEAD}\nrow`, identical: true, reviewed, contact });
+  const ask = (string) => waives({ file: TOPICS_FILE, line: 2, string, masked: screenAny(string).masked }); // prettier-ignore
+  assert.equal(ask(`${NAME} Hall`), true);
+  assert.equal(ask(`${NAME} and Mary Poole`), false); // pr-gate: allow synthetic
+  assert.equal(ask("Appeal of Mary Poole"), false); // pr-gate: allow synthetic
+});
+
+test("topic file: a contact detail fails, reviewed name or not", () => {
+  for (const c of ["a@city.gov", "202-555-0100", "12 Oak Lane"]) // pr-gate: allow synthetic
+    assert.ok(topicScan(`${TITLE}, ${c}`).includes("contact"), c);
+  assert.deepEqual(topicScan("Call 202-555-0100 for the plan"), ["contact"]);
+});
+
+test("topic file: a file the generator did not write gets no waiver", () => {
+  assert.deepEqual(topicScan(TITLE, { identical: false }), ["name"]);
+});
+
+test("topic file: an entry says what it is, and never a person", () => {
+  const entry = (kind) => ({ entries: [{ key: "0".repeat(16), topic: "x", kind }] });
+  assert.throws(() => reviewedKeys(entry("person")), /kind must be/);
+  assert.throws(() => reviewedKeys(entry(undefined)), /kind must be/);
+  const list = JSON.parse(readFileSync(new URL("./topic-names-reviewed.json", import.meta.url), "utf8")); // prettier-ignore
+  assert.equal(reviewedKeys(list).size, list.entries.length);
 });
