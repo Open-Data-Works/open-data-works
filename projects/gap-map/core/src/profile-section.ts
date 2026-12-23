@@ -108,10 +108,15 @@ export const SECTION_IDS = [
 ] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 
+/** Sections of number datasets that are not public yet (NUMBER_DRAFTS in numbers.ts). */
+export const DRAFT_SECTION_IDS = [] as const;
+/** A public section, or a draft number dataset's. */
+export type NumberSectionId = [...typeof SECTION_IDS, ...typeof DRAFT_SECTION_IDS][number];
+
 export const day = (s: string | null | undefined): string | null => (s ? s.slice(0, 10) : null);
 
 export function section(
-  id: SectionId,
+  id: NumberSectionId,
   title: string,
   source: string,
   sourceDate: string | null,
@@ -135,7 +140,7 @@ export function section(
 }
 
 /** How each section holds its facts when it has rows (Section.holding). */
-export const SECTION_HOLDING: Partial<Record<SectionId, Holding>> = {
+export const SECTION_HOLDING: Partial<Record<NumberSectionId, Holding>> = {
   site_map: "linked",
   meetings: "read",
   officials: "read",
@@ -147,7 +152,7 @@ export const SECTION_HOLDING: Partial<Record<SectionId, Holding>> = {
 };
 
 /** What a section is not, where a reader could take it for something else (Section.not_from). */
-export const SECTION_NOT_FROM: Partial<Record<SectionId, string>> = {
+export const SECTION_NOT_FROM: Partial<Record<NumberSectionId, string>> = {
   site_map: "We found these pages and link to them; we have not read them.",
   officials: "Office titles only, never names.",
   finance: "From the Census survey of government finances, not the government's own budget.",

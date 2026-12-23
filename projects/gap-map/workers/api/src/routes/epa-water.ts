@@ -34,8 +34,9 @@ epaWater.get("/governments", async (c) => {
   }
 });
 
-// POST /admin/epa-water/upsert {snapshot_id, rows[]} — rows shaped from an epa_sdwa snapshot.
-// Every row is validated before anything is written.
+// POST /admin/epa-water/upsert {snapshot_id, as_of, rows[]} — rows shaped from an epa_sdwa snapshot
+// that runs to the quarter ending `as_of`; refused until EPA_WATER_AS_OF has the file (no rows: only
+// that check). Every row is validated before anything is written.
 epaWater.post("/upsert", async (c) => {
   let body: unknown;
   try {
@@ -45,16 +46,20 @@ epaWater.post("/upsert", async (c) => {
   }
   const b = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
   const snapshotId = b["snapshot_id"];
+  const asOf = b["as_of"];
   const rawRows = b["rows"];
-  if (!Number.isInteger(snapshotId) || !Array.isArray(rawRows)) {
-    return c.json({ error: "snapshot_id (integer) and rows (array) are required" }, 400);
+  if (!Number.isInteger(snapshotId) || typeof asOf !== "string" || !Array.isArray(rawRows)) {
+    return c.json(
+      { error: "snapshot_id (integer), as_of (YYYY-MM-DD) and rows (array) are required" },
+      400,
+    );
   }
   if (rawRows.length > MAX_WATER_UPSERT_ROWS) {
     return c.json({ error: `at most ${MAX_WATER_UPSERT_ROWS} rows per request` }, 400);
   }
   try {
     const rows: WaterSystemRow[] = (rawRows as unknown[]).map(validateWaterRow);
-    const result = await upsertWaterSystems(c.env.GAPMAP_DB, snapshotId as number, rows);
+    const result = await upsertWaterSystems(c.env.GAPMAP_DB, snapshotId as number, asOf, rows);
     log.info("epa water upsert", { snapshot_id: snapshotId, ...result, count: result.upserted });
     return c.json({ ok: true, ...result });
   } catch (err) {

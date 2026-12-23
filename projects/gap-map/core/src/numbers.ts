@@ -18,16 +18,16 @@ import {
   isEmploymentFlag,
 } from "./census-employment.js";
 import { CENSUS_FINANCE_CAUTION, fiscalYearEnded, listedFinanceDollars } from "./census-finance.js";
-import { LEAD_ACTION_LEVEL_MG_L, windowStart } from "./epa-water.js";
+import { EPA_WATER_AS_OF, LEAD_ACTION_LEVEL_MG_L, windowStart } from "./epa-water.js";
 import { OPIOID_SETTLEMENTS, OPIOID_SOURCES, isOpioidSource } from "./opioid-payments.js";
 import {
   day,
   rowsOf,
   section,
   stateName,
+  type NumberSectionId,
   type Row,
   type Section,
-  type SectionId,
 } from "./profile-section.js";
 
 // ── Shapes ────────────────────────────────────────────────────────────────────────────────────
@@ -62,7 +62,7 @@ export interface NumberDetail {
 export interface NumberCard {
   id: string;
   /** The section (api, download, reports, page anchor) with the same rows. */
-  section: SectionId;
+  section: NumberSectionId;
   label: string;
   basis: NumberBasis;
   basis_label: string;
@@ -78,7 +78,7 @@ export interface NumberCard {
 export interface NumbersBlock {
   intro: string;
   cards: NumberCard[];
-  missing: { id: string; section: SectionId; label: string; why: string }[];
+  missing: { id: string; section: NumberSectionId; label: string; why: string }[];
   /** Statements a publisher asks to travel with its data, word for word, for the cards shown. */
   source_cautions: { source: string; statements: string[] }[];
 }
@@ -93,7 +93,7 @@ interface Read {
 
 export interface NumberDataset {
   id: string;
-  section: SectionId;
+  section: NumberSectionId;
   label: string;
   /** The queries it needs, run in the profile's one batch. */
   statements(db: D1Database, place: NumberPlace): D1PreparedStatement[];
@@ -589,13 +589,6 @@ const permits: NumberDataset = {
 
 // ── Drinking water (EPA) ──────────────────────────────────────────────────────────────────────
 
-/**
- * The quarter each stored EPA file runs to, by the day we downloaded it: the file says so in every
- * record, but the table keeps only the snapshot. Add the new file's quarter with each load
- * (load-epa-water.mjs prints "as of"); a file not listed here is dated by its download only.
- */
-export const EPA_WATER_AS_OF: Readonly<Record<string, string>> = { "2026-12-03": "2026-09-30" };
-
 interface WaterRow extends FileRow {
   name: string;
   pwsid: string;
@@ -881,6 +874,13 @@ const opioid: NumberDataset = {
 
 /** Every dataset of the numbers block, in page order. Add a dataset by adding an entry. */
 export const NUMBER_DATASETS: readonly NumberDataset[] = [money, jobs, permits, water, opioid];
+
+/**
+ * Datasets with a finished card that is not public yet: only GET /admin/numbers-check reads them.
+ * Moved to NUMBER_DATASETS once their blind check is committed (numbers-check.test.ts holds the
+ * gate); the section id moves from DRAFT_SECTION_IDS to SECTION_IDS with it.
+ */
+export const NUMBER_DRAFTS: readonly NumberDataset[] = [];
 
 /** Every dataset's queries, for the profile's batch; readNumbers takes the results in this order. */
 export function numberStatements(
