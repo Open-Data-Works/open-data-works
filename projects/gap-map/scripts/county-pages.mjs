@@ -35,6 +35,7 @@ import {
   normalizeText,
   prioritizeSitemaps,
 } from "../core/dist/index.js";
+import { RobotsRefused, politeFetcher } from "./lib/polite-request.mjs";
 
 const args = process.argv.slice(2);
 const call = adminClient(args);
@@ -51,6 +52,7 @@ const onlyCounties = new Set(
 );
 const out = option(args, "out", join(tmpdir(), `${state.toLowerCase()}-county-pages.json`));
 const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
+const { politeFetch } = politeFetcher(USER_AGENT);
 
 async function governments(extra) {
   const all = [];
@@ -67,20 +69,22 @@ async function governments(extra) {
   }
 }
 
-const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Pages robots.txt kept us out of, in the whole run. */
+let closed = 0;
 async function fetchPage(url) {
   try {
-    const res = await fetch(url, {
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html,*/*" },
-      redirect: "follow",
-      signal: AbortSignal.timeout(20_000),
+    const res = await politeFetch(url, {
+      headers: { Accept: "text/html,*/*" },
+      timeoutMs: 20_000,
     });
     if (!res.ok) return null;
     return { url: res.url, body: (await res.text()).slice(0, 2_000_000) };
-  } catch {
+  } catch (err) {
+    if (err instanceof RobotsRefused) {
+      closed++;
+      process.stderr.write(`${err.message}\n`);
+    }
     return null;
-  } finally {
-    await pause(400);
   }
 }
 
@@ -180,14 +184,15 @@ for (const county of counties) {
   // a city or village of the county also bears is no township's, except under a section that is
   // only townships (core/src/county-pages.ts: Otter Tail County's Bluffton, Deer Creek, Henning).
   const bareTownship = bareTownshipLookup(govs, (g) => nameForms(g).names, keyOf);
+  const closedBefore = closed;
   const home = await fetchPage(county.website_url);
   if (!home) {
     result.counties.push({
       county: county.county_name,
       listing_url: null,
-      note: "homepage unreachable",
+      note: closed > closedBefore ? "homepage closed by robots.txt" : "homepage unreachable",
     });
-    process.stdout.write(`  ${county.county_name}: homepage unreachable\n`);
+    process.stdout.write(`  ${county.county_name}: ${result.counties.at(-1).note}\n`);
     continue;
   }
   const countyHost = host(home.url);
@@ -337,7 +342,9 @@ for (const county of counties) {
   // Read only if the site let us past its homepage — an index page or the sitemap loaded, or
   // it links none: Elkhart County, IN serves its homepage but blocks every inner page (403),
   // where it has a page for each township (2026-10-11). Unread, only the pages found count.
-  const read = indexes.size === 0 || indexesRead > 0 || sitemapPages.length > 0;
+  // A page robots.txt closes may list what the open ones do not: no evidence of absence either.
+  const read =
+    closed === closedBefore && (indexes.size === 0 || indexesRead > 0 || sitemapPages.length > 0);
   result.pages.push(...pages.map((p) => ({ url: p.url, body: p.body })));
   result.checks.push({
     county: county.county_name,
@@ -351,7 +358,8 @@ for (const county of counties) {
       }))
       .filter((g) => read || g.website),
   });
-  if (!read) process.stdout.write(`  ${county.county_name}: inner pages unreachable, no check\n`);
+  if (!read)
+    process.stdout.write(`  ${county.county_name}: inner pages unreachable or closed, no check\n`);
   const perListing = new Map();
   for (const r of rows) {
     if (!perListing.has(r.listing)) perListing.set(r.listing, []);
