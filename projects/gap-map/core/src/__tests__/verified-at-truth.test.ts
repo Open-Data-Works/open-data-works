@@ -191,6 +191,9 @@ describe("repairConfirmedDates (real SQL)", () => {
   });
 
   it("leaves a date some check did confirm", async () => {
+    // Confirmed later through a copy of the site, which has no log row of its own.
+    const later = await kept(KEPT_AT, "2026-10-20T00:00:00.000Z");
+    expect(await repairConfirmedDates(later.db, true)).toEqual([]);
     // Confirmed after the failed check; and never dated by one at all.
     expect(await repairConfirmedDates((await kept("2026-10-07T00:00:00.000Z")).db, true)).toEqual(
       [],

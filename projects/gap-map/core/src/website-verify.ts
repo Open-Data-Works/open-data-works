@@ -2675,7 +2675,7 @@ export interface DateRepair {
 /**
  * Current websites dated by a check that kept them without confirming anything (before RETRY_AFTER,
  * such a check moved `verified_at`): the log has a `kept:` row for the candidate after the last
- * check that accepted it, and the date is later than that check. With `apply`, each gets the
+ * check that accepted it, and the date lies between the two (a later one is some other check's). With `apply`, each gets the
  * log's date, and nothing else changes. Returns the rows as they were, so the old dates can be kept.
  */
 export async function repairConfirmedDates(db: D1Database, apply: boolean): Promise<DateRepair[]> {
@@ -2695,7 +2695,7 @@ export async function repairConfirmedDates(db: D1Database, apply: boolean): Prom
            AND w.candidate_id = website_candidates.id AND w.status = 'found'
          WHERE website_candidates.verdict = 'accepted')
        SELECT candidate_id, government_id, verified_at, confirmed_at FROM dated
-       WHERE verified_at > confirmed_at AND kept_at > confirmed_at ORDER BY candidate_id`,
+       WHERE verified_at > confirmed_at AND verified_at <= kept_at ORDER BY candidate_id`,
     )
     .all<DateRepair>();
   if (!apply) return results;
