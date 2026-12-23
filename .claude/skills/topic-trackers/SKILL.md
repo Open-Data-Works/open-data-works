@@ -62,7 +62,8 @@ changed is asked again.
 9. **Rows added to a file that passed** (new items, or `--extra`): read every one, `build`, then
    `$T addition --before CHECKED_ROWS --read N --wrong M --on DAY`, `$T sample --added --n 120` (or
    all) and, with other readers, `$T tally --added`. The file's own check stands for its old rows; the page tells both.
-   The script refuses it when an already checked row changed or went away. Under 95%: put
+   The script refuses it when an already checked row changed on its own or went away. A failed group
+   gets one second check, only when the chief allows it and every row was read again: `--again WHY`. Under 95%: put
    `rows.json` and `judgements.csv` back; the page says how many rows failed and stay out.
 10. `$T probe` and `$T missed` estimate what the search did not find.
 

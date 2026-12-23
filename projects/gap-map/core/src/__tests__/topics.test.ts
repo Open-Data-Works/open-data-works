@@ -601,6 +601,17 @@ describe("fillNames", () => {
       expect(fillNames(q, t)).toBe(q);
     expect(fillNames("No mask (a+b)", "x")).toBe("No mask (a+b)");
   });
+  it("fills nothing but a name, however long the title grew", () => {
+    for (const more of ["; call 2 people", " and nine more words that no one name would ever have"])
+      expect(fillNames(`Talks - ${M}`, `Talks - Acme${more}`)).toBe(`Talks - ${M}`);
+    expect(fillNames(`${M} v. Acme`, "Item 7: Avery v. Acme")).toBe(`${M} v. Acme`);
+  });
+  it("answers at once for many masks and a title that does not match", () => {
+    const quote = `${Array(9).fill(M).join(", ")}, end`;
+    const at = Date.now();
+    expect(fillNames(quote, `${"Ab, ".repeat(400)}stop`)).toBe(quote);
+    expect(Date.now() - at).toBeLessThan(500);
+  });
   it("shapes a label and, only for a masked quote, the items to read the name from", () => {
     const [r] = shape(row({ label: "agenda_not_matched", item_ids: [5], quote: `Cameras for ${M}` })).rows; // prettier-ignore
     expect(r).toMatchObject({ label: "agenda_not_matched", items: [5] });

@@ -5,7 +5,7 @@ import { agendaItemPublishableSql } from "./agenda-crosscheck.js";
 import { publicTitleSql } from "./public-title.js";
 
 /** Ids one request may ask for. */
-export const AGENDA_TITLES_MAX = 500;
+export const AGENDA_TITLES_MAX = 100;
 
 /** The ids of "?ids=1,2,3", or null when the list is empty, too long or not whole numbers. */
 export function parseTitleIds(raw: string | undefined): number[] | null {

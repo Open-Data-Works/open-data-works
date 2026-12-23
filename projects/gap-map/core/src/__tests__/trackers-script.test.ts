@@ -484,9 +484,16 @@ describe("the confirming round", () => {
     expect(() => start([row("dm-1", [1], { quote: "x" }), row("dm-2", [2])])).toThrow(/changed: dm-1/); // prettier-ignore
     expect(() => start([row("dm-1", [1]), row("dm-3", [3])])).toThrow(/gone: dm-2/);
     expect(start([row("dm-1", [1, 2])]).additions[0].ids).toEqual(["dm-1"]);
-    expect(() => start(before)).toThrow(/no row was added/);
+    expect(() => start(before, checks, { to: "a" })).toThrow(/no row was added/);
     expect(() => start(after, checks, { from: "z" })).toThrow(/--before/);
     expect(() => start(after, open)).toThrow(/still waiting/);
+    // Every added row must have been read.
+    expect(() => start(after, checks, { read: 1 })).toThrow(/every one must be read/);
+    expect(() => start(after, checks, { read: 2, wrong: 3 })).toThrow(/every one must be read/);
+    // A label that goes away is no change; another stored record is, and is read and checked again.
+    const noted = before.map((r) => (r.id === "dm-1" ? { ...r, label: "agenda_not_matched" } : r));
+    expect(start(before, checks, { before: noted })).toEqual({ accuracy: { ...main, data_sha256: "b" } }); // prettier-ignore
+    expect(start([row("dm-1", [1], { sha256: "new" }), row("dm-2", [2])]).additions[0]).toMatchObject({ ids: ["dm-1"], joined: ["dm-1"] }); // prettier-ignore
     const check = (o: object) => t.checkedAddition(open, { seed: 2, n: 2, rows_to_draw_from: 2, right: 2, wrong: {}, private_names_found: 0, passed: true, data_sha256: "b", ...o }); // prettier-ignore
     expect(check({}).accuracy).toMatchObject({ data_sha256: "b", right: 118 });
     for (const bad of [{ passed: false }, { rows_to_draw_from: 200 }, { private_names_found: 1 }]) {
@@ -495,6 +502,15 @@ describe("the confirming round", () => {
     }
     expect(() => check({ data_sha256: "c" })).toThrow(/not the file/);
     expect(() => t.checkedAddition(checks, main)).toThrow(/no addition/);
+    // Rows that failed get one second check, and only when the chief allows it.
+    const failed = { ...open, ...check({ passed: false, right: 1 }) };
+    expect(() => start(after, failed)).toThrow(/--again WHY/);
+    const second = { ...failed, ...start(after, failed, { again: "chief, 2026-12-23" }) };
+    const twice = { ...second, ...t.checkedAddition(second, { seed: 3, n: 2, rows_to_draw_from: 2, right: 1, wrong: {}, private_names_found: 0, passed: false, data_sha256: "b" }) }; // prettier-ignore
+    expect(() => start(after, twice, { again: "once more" })).toThrow(/second check: they stay out/); // prettier-ignore
+    // Nor does a correction bring them in: a held row that is shown now is an added one.
+    expect(t.correctionsOf(before, after.slice(1), new Map([["dm-1", "x"], ["dm-3", "y"]]))).toContainEqual({ row: "dm-3", why: "y", change: "added" }); // prettier-ignore
+    expect(() => t.correctedAfter(open, { on: "d", from: "a", to: "c", rows: [], idsOf: () => [] }, wilsonOf)).toThrow(/still waiting/); // prettier-ignore
     // The page tells both results, and a wrong row of the addition must be dealt with.
     const text = "rows";
     const sha = createHash("sha256").update(text).digest("hex");
@@ -502,10 +518,12 @@ describe("the confirming round", () => {
     expect(t.checkBlock(done, text)).toMatchObject({ passed: false, right: 118 });
     const dealt = { ...done, settled: { "dm-3": "x" } };
     expect(t.checkBlock(dealt, text).passed).toBe(true);
-    expect(t.checkBlock(dealt, text).method).toContain("2 rows were added after that");
+    expect(t.checkBlock(dealt, text).method).toContain(
+      "1 rows, and 1 already shown that they add to, were added after that",
+    );
     const off = { ...open, ...check({ passed: false, right: 1 }), accuracy: { ...main, data_sha256: sha } }; // prettier-ignore
     expect(t.checkBlock(off, text)).toMatchObject({ passed: true });
-    expect(t.checkBlock(off, text).method).toContain("1 of 2 right: under our bar of 95%, so they are not shown"); // prettier-ignore
+    expect(t.checkBlock(off, text).method).toContain("1 of 2 were right, under our bar of 95%, so what they add is not shown"); // prettier-ignore
     const fixed = { on: "d", from: "b", to: "c", rows: [{ row: "dm-3", why: "kind" }], idsOf: (s: number) => (s === 2 ? ["dm-1", "dm-3"] : ["dm-1"]) }; // prettier-ignore
     expect(() => t.correctedAfter({ ...open, ...check({}) }, fixed, wilsonOf)).toThrow(/no longer pass/); // prettier-ignore
   });

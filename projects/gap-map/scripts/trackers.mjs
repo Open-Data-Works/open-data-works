@@ -14,7 +14,7 @@
 //                 every row was read: ends the old rounds; the next sample draws from all rows
 //   $T addition   --dir D --topic T --before F --read N --wrong M --on YYYY-MM-DD
 //                 rows were added to the checked file F, each read; then sample --added --n 120
-//                 and tally --added: one check of their own
+//                 and tally --added: one check of their own; --again WHY for the chief's one second check
 //   build --extra F   also takes items the nightly files leave out for an unmatched agenda
 //   $T probe      --dir D --topic T --seed S     a sample of near items the search did not pick
 //   $T missed     --dir D --topic T --seed S --found K --on YYYY-MM-DD   scores that sample
@@ -344,8 +344,9 @@ function addition() {
   const [read, wrong] = ["read", "wrong"].map((n) => Number(option(args, n, undefined)));
   if (![read, wrong].every((n) => Number.isInteger(n) && n >= 0)) fail("--read and --wrong must be whole numbers"); // prettier-ignore
   writeChecks(topic, (old) => {
-    const next = startAddition(old, { on: dayOf(), before: readJson(before).rows, after: readJson(now).rows, from: shaOfRows(before), to: shaOfRows(now), read, wrong }); // prettier-ignore
-    say(`${topic.id}: ${next.additions.at(-1).ids.length} rows added; draw their one check: sample --added`); // prettier-ignore
+    const next = startAddition(old, { on: dayOf(), before: readJson(before).rows, after: readJson(now).rows, from: shaOfRows(before), to: shaOfRows(now), read, wrong, again: option(args, "again", null) }); // prettier-ignore
+    if (!next.additions) say(`${topic.id}: no shown row changed but for a label; the check stands for the new file`);
+    else say(`${topic.id}: ${next.additions.at(-1).ids.length} rows added; draw their one check: sample --added`); // prettier-ignore
     return next;
   });
 }

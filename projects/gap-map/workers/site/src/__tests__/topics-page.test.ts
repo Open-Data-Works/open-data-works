@@ -30,6 +30,7 @@ import {
   forgetTitles,
   renderTopicsIndex,
   serveTopics,
+  withNames,
 } from "../topics-page.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -360,7 +361,6 @@ describe("the download and the methods", () => {
 });
 
 describe("names, notes and the way in", () => {
-  const url = new URL(`https://site.test${PATH}`);
   const masked = { ...FILE, topics: [topic("surveillance-technology", [
     one(1, { quote: "Hearing on cameras for [name withheld], owner", items: [11, 12] }),
     one(2, { label: "agenda_not_matched", source_url: "https://example.legistar.com/item/2" }),
@@ -380,14 +380,27 @@ describe("names, notes and the way in", () => {
     expect(h).toContain("Hearing on cameras for Acme Sample, owner</blockquote>");
     expect(await (await ask(titles, `${PATH}.csv`))!.text()).toContain("for Acme Sample, owner");
     expect(titles.mock.calls).toEqual([[[11, 12]]]);
-    // A filter finds the filled words too, and the page's own address stays the same.
-    expect(url.pathname).toBe(PATH);
+    // A filter finds the filled words too.
+    expect(await (await ask(titles, `${PATH}?q=acme+sample`))!.text()).toContain("1</b> item");
   });
-  it("keeps the mask when titles cannot be read, and asks again next time", async () => {
+  it("keeps the mask when the matter's items name different people", async () => {
+    forgetTitles();
+    const h = await (await ask(() =>
+      Promise.resolve({
+        "11": "Hearing on cameras for Acme Sample, owner",
+        "12": "Hearing on cameras for Avery Example, owner",
+      }),
+    ))!.text();
+    expect(h).toContain("for [name withheld], owner");
+  });
+  it("keeps the mask when titles cannot be read, and waits before it asks again", async () => {
     forgetTitles();
     const down = vi.fn(() => Promise.reject(new Error("down")));
     for (let i = 0; i < 2; i++)
       expect(await (await ask(down))!.text()).toContain("for [name withheld], owner");
+    expect(down).toHaveBeenCalledTimes(1);
+    const data = masked.topics[0]!;
+    await withNames(data, down, Date.now() + 31_000);
     expect(down).toHaveBeenCalledTimes(2);
   });
   it("shows the note of a labelled row, and a data source only where it is another address", async () => {

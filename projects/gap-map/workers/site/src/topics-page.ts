@@ -330,7 +330,9 @@ const HEADERS = {
 /** Published titles by item id (GET /v1/agenda-items/titles); rejects when they cannot be read. */
 export type TitlesOf = (ids: readonly number[]) => Promise<Record<string, string>>;
 const TITLES_KEPT_MS = 5 * 60_000;
-const kept = new Map<string, { at: number; data: TopicData }>();
+/** After an error, pages go out with the masks for this long before the api is asked again. */
+const TITLES_RETRY_MS = 30_000;
+const kept = new Map<string, { until: number; data: TopicData }>();
 export const forgetTitles = (): void => kept.clear();
 
 /**
@@ -343,8 +345,7 @@ export async function withNames(
   now: number = Date.now(),
 ): Promise<TopicData> {
   const have = kept.get(data.id);
-  if (have && have.data.data_sha256 === data.data_sha256 && now - have.at < TITLES_KEPT_MS)
-    return have.data;
+  if (have && have.data.data_sha256 === data.data_sha256 && now < have.until) return have.data;
   const ids = [...new Set(data.rows.flatMap((r) => r.items ?? []))];
   if (!ids.length) return data;
   try {
@@ -352,17 +353,20 @@ export async function withNames(
     for (let i = 0; i < ids.length; i += AGENDA_TITLES_MAX)
       Object.assign(titles, await titlesOf(ids.slice(i, i + AGENDA_TITLES_MAX)));
     const rows = data.rows.map((r) => {
-      for (const id of r.items ?? []) {
-        const quote = fillNames(r.quote, titles[String(id)] ?? "");
-        if (quote !== r.quote) return { ...r, quote };
-      }
-      return r;
+      // One matter's items can name different people: then nothing says which one the quote means.
+      const read = new Set(
+        (r.items ?? [])
+          .map((id) => fillNames(r.quote, titles[String(id)] ?? ""))
+          .filter((q) => q !== r.quote),
+      );
+      return read.size === 1 ? { ...r, quote: [...read][0]! } : r;
     });
     const filled = { ...data, rows };
-    kept.set(data.id, { at: now, data: filled });
+    kept.set(data.id, { until: now + TITLES_KEPT_MS, data: filled });
     return filled;
   } catch {
     // Logged where the call is made (index.ts).
+    kept.set(data.id, { until: now + TITLES_RETRY_MS, data });
     return data;
   }
 }
@@ -391,7 +395,10 @@ export async function serveTopics(
       { error: "Method not allowed" },
       { status: 405, headers: { Allow: "GET, HEAD" } },
     );
-  const p = found && titles ? { ...found, data: await withNames(found.data, titles) } : found;
+  const p =
+    found && titles && request.method === "GET"
+      ? { ...found, data: await withNames(found.data, titles) }
+      : found;
   const send = (body: string, headers: Record<string, string>) =>
     new Response(request.method === "HEAD" ? null : body, { headers: { ...HEADERS, ...headers } });
   if (!p) return send(renderTopicsIndex(published), { "Content-Type": "text/html; charset=utf-8" });

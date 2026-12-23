@@ -285,7 +285,7 @@ publicRoute.get(
 
 publicRoute.get(
   "/agenda-items/titles",
-  publicLimit("agenda-titles", PROFILE_PER_MINUTE),
+  publicLimit("agenda-titles", PROFILE_PER_MINUTE, "PROFILE_LIMITER"),
   async (c) => {
     const ids = parseTitleIds(c.req.query("ids"));
     if (!ids)

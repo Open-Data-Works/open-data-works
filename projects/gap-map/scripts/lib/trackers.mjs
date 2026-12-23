@@ -1087,7 +1087,9 @@ export function correctionsOf(before, after, reasons) {
   if (odd.length) throw new Error(`the changed rows and the reasons differ: ${odd.join(", ")}`);
   return changed.map((id) => {
     const [a, b] = [old.get(id), now.get(id)];
-    if (!a || !b) return { row: id, why: reasons.get(id), change: b ? "added" : "taken out" };
+    // A held row that is shown now was never in a check: it is added, whatever its id.
+    if (!a || (b?.status === "shown" && a.status === "held")) return { row: id, why: reasons.get(id), change: "added" }; // prettier-ignore
+    if (!b) return { row: id, why: reasons.get(id), change: "taken out" };
     const fields = Object.keys({ ...a, ...b }).filter((k) => !same(a[k], b[k]));
     return { row: id, why: reasons.get(id), ...changedFields(fields, a, b, reasons.get(id)) };
   });
@@ -1146,10 +1148,15 @@ function methodOfFullRead(checks) {
   ];
   if (f.earlier.length)
     said.push(`Earlier files of this topic did not hold up, so none of these figures count here: ${f.earlier.map((e) => `${e.right} of ${e.n}`).join(", ")} right.`); // prettier-ignore
-  for (const { accuracy: b, ...x } of (checks.additions ?? []).filter((y) => y.accuracy?.passed))
-    said.push(`${x.ids.length} rows were added after that: all ${x.read} candidates were read the same way, ${x.wrong} were wrong and were corrected or left out, and of ${b.n} checked again by others ${b.right} were right.`); // prettier-ignore
-  for (const { accuracy: b } of (checks.additions ?? []).filter((y) => y.accuracy?.passed === false))
-    said.push(`${b.rows_to_draw_from} more rows were read and checked the same way, ${b.right} of ${b.n} right: under our bar of ${PASS_BAR}%, so they are not shown.`); // prettier-ignore
+  const done = (checks.additions ?? []).filter((x) => x.accuracy);
+  for (const [n, { accuracy: b, ...x }] of done.entries()) {
+    const rows = x.ids.length - (x.joined?.length ?? 0);
+    const more = `${rows} rows${x.joined?.length ? `, and ${x.joined.length} already shown that they add to,` : ""}`; // prettier-ignore
+    if (b.passed)
+      said.push(`${more} were added after that: all ${x.read} candidates were read the same way, ${x.wrong} were wrong and were corrected or left out, and of ${b.n} checked again by others ${b.right} were right.${x.again ? " That was their second check: they failed the first and were all read again." : ""}`); // prettier-ignore
+    else
+      said.push(`Another ${more} were read and checked the same way: ${b.right} of ${b.n} were right, under our bar of ${PASS_BAR}%${done.slice(n + 1).some((y) => y.again && y.accuracy.passed) ? "." : ", so what they add is not shown."}`); // prettier-ignore
+  }
   const settled = Object.keys(checks.settled ?? {});
   if (after)
     said.push(`The rows the check found wrong were then corrected or left out${settled.length ? `, except ${count(settled.length)} that the final minutes showed to be right` : ""}; they still count as wrong here.`); // prettier-ignore
@@ -1229,6 +1236,8 @@ export function correctedAfter(
   wilsonOf,
 ) {
   const { accuracy: a, corrected_after: before } = checks;
+  if (checks.additions?.some((x) => !x.accuracy))
+    throw new Error("an addition is still waiting for its check");
   const added = rows.filter((r) => r.change === "added").map((r) => r.row);
   if (added.length) throw new Error(`rows no check has seen: ${added.join(", ")}`);
   if (!a?.rounds && !checks.full_read)
@@ -1267,27 +1276,43 @@ export function correctedAfter(
 /**
  * Rows added to a checked file: each was read against its record, and they get one check of their
  * own; the file's check stands for the rows it was made on. `before` must be the checked file. A
- * shown row that gained an added item is read and checked with them; any other change to a shown
- * row is a correction (`correct --after`), not an addition.
+ * shown row that gained an added item, or whose stored record is another one now, is read and
+ * checked with them; any other change to a shown row is a correction (`correct --after`). A label
+ * that went away (the agenda was matched since) changes nothing a check looked at.
+ * Rows that failed a check may be added once more, when the chief allows it (`again` says so) and
+ * after every one was read again.
  */
-export function startAddition(checks, { on, before, after, from, to, read, wrong }) {
+export function startAddition(checks, { on, before, after, from, to, read, wrong, again = null }) {
   if (from !== checks.accuracy?.data_sha256)
     throw new Error("--before is not the file the check holds for");
-  if (checks.additions?.some((a) => !a.accuracy))
+  const earlier = checks.additions ?? [];
+  if (earlier.some((a) => !a.accuracy))
     throw new Error("an addition is still waiting for its check");
-  const old = new Map(before.filter((r) => r.status === "shown").map((r) => [r.id, r]));
-  const same = (r) => JSON.stringify(old.get(r.id)) === JSON.stringify(r);
-  const ids = after.filter((r) => r.status === "shown" && !same(r)).map((r) => r.id);
-  // A shown row changes only because an added item belongs to its matter.
-  const odd = after.filter((r) => ids.includes(r.id) && old.has(r.id) && r.item_ids.length <= old.get(r.id).item_ids.length); // prettier-ignore
+  const shown = (rows) => rows.filter((r) => r.status === "shown");
+  const old = new Map(shown(before).map((r) => [r.id, r]));
+  const bare = (r) => JSON.stringify({ ...r, label: undefined });
+  const ids = shown(after).filter((r) => !old.has(r.id) || bare(old.get(r.id)) !== bare(r) || (r.label && !old.get(r.id).label)).map((r) => r.id); // prettier-ignore
+  const fresh = (r, was) => r.item_ids.length > was.item_ids.length || r.sha256 !== was.sha256;
+  const odd = after.filter((r) => ids.includes(r.id) && old.has(r.id) && !fresh(r, old.get(r.id)));
   if (odd.length) throw new Error(`rows already checked changed: ${odd.map((r) => r.id).join(", ")}`); // prettier-ignore
   // A shown row goes away only by joining another shown one.
-  const now = new Set(after.filter((r) => r.status === "shown").flatMap((r) => r.item_ids));
-  const stays = new Set(after.filter((r) => r.status === "shown").map((r) => r.id));
+  const now = new Set(shown(after).flatMap((r) => r.item_ids));
+  const stays = new Set(shown(after).map((r) => r.id));
   const lost = [...old.values()].filter((r) => !stays.has(r.id) && !(r.item_ids.length && r.item_ids.every((i) => now.has(i)))); // prettier-ignore
   if (lost.length) throw new Error(`rows already checked are gone: ${lost.map((r) => r.id).join(", ")}`); // prettier-ignore
-  if (!ids.length) throw new Error("no row was added");
-  return { additions: [...(checks.additions ?? []), { on, from_sha256: from, to_sha256: to, read, wrong, ids }] }; // prettier-ignore
+  if (!ids.length) {
+    if (from === to) throw new Error("no row was added");
+    return { accuracy: { ...checks.accuracy, data_sha256: to } }; // labels or held rows only
+  }
+  if (read < ids.length || wrong > read)
+    throw new Error(`${ids.length} rows to add: every one must be read (--read, --wrong)`);
+  const failed = earlier.filter((a) => a.accuracy.passed === false && a.ids.some((id) => ids.includes(id))); // prettier-ignore
+  if (failed.length > 1 || failed.some((a) => a.again))
+    throw new Error("these rows failed their second check: they stay out");
+  if (failed.length && !again)
+    throw new Error("these rows failed their check; a second one needs the chief: --again WHY");
+  const joined = ids.filter((id) => old.has(id));
+  return { additions: [...earlier, { on, from_sha256: from, to_sha256: to, read, wrong, ids, ...(joined.length ? { joined } : {}), ...(failed.length ? { again } : {}) }] }; // prettier-ignore
 }
 
 /** The addition's one check. When it passes, the file's check stands for the file with its rows. */

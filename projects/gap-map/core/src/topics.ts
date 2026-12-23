@@ -175,6 +175,10 @@ export const TOPIC_ROW_NOTES: Readonly<Record<string, string>> = {
 };
 
 const NAME_MASK = "[name withheld]";
+/** What a mask may stand for: up to 8 words, with nothing a name does not have. */
+const isName = (t: string): boolean =>
+  /^[^\d;:@]{1,80}$/.test(t) && t.trim() !== "" && t.trim().split(" ").length <= 8;
+
 /**
  * The quote with its masked names filled in from the published title. Only when every other word
  * of the quote stands in the title in the same order: a changed title fills nothing. A mask next
@@ -182,25 +186,42 @@ const NAME_MASK = "[name withheld]";
  */
 export function fillNames(quote: string, title: string): string {
   if (!quote.includes(NAME_MASK)) return quote;
-  const parts = quote.split(/(\[name withheld\]|\.\.\.)/).filter((p) => p !== "");
-  const cut = (p: string | undefined) => p === "...";
-  const near = (i: number, step: 1 | -1) =>
-    parts[i + step]?.trim() === "" ? parts[i + 2 * step] : parts[i + step];
-  const masks = parts.flatMap((p, i) => (p === NAME_MASK ? [i] : []));
-  if (masks.some((i) => cut(near(i, 1)) || cut(near(i, -1)))) return quote;
-  const literal = (p: string) =>
-    p
-      .split(/\s+/)
-      .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-      .join("\\s+");
-  const body = parts.map((p) => (cut(p) ? ".*?" : p === NAME_MASK ? "(.{1,120}?)" : literal(p)));
-  const re = new RegExp(
-    `${parts[0] === NAME_MASK ? "^" : ""}${body.join("")}${parts.at(-1) === NAME_MASK ? "$" : ""}`,
-  );
-  const found = re.exec(foldMarks(title));
-  if (!found) return quote;
-  let n = 0;
-  return parts.map((p) => (p === NAME_MASK ? (found[++n] ?? p) : p)).join("");
+  const text = foldMarks(title);
+  // Words, masks and cuts in turn; the spaces around a cut belong to it.
+  const parts = quote.split(/(\[name withheld\]|\s*\.\.\.\s*)/).filter((p) => p !== "");
+  const isCut = (p: string | undefined) => p?.trim() === "...";
+  if (parts.some((p, i) => p === NAME_MASK && (isCut(parts[i - 1]) || isCut(parts[i + 1]))))
+    return quote;
+  const words = parts.findIndex((p) => p !== NAME_MASK && !isCut(p));
+  if (words < 0) return quote;
+  /** The names in order when `parts` from `n` match the title from `at`, else null. */
+  const from = (n: number, at: number): string[] | null => {
+    const names: string[] = [];
+    let open: "mask" | "cut" | null = n > 0 && parts[n - 1] === NAME_MASK ? "mask" : null;
+    let end = 0;
+    for (let i = n; i < parts.length; i++) {
+      const p = parts[i]!;
+      if (p === NAME_MASK) open = "mask";
+      else if (isCut(p)) open = "cut";
+      else {
+        const found = i === n ? at : text.indexOf(p, end + (open ? 1 : 0));
+        if (found < 0) return null;
+        if (open === "mask") names.push(text.slice(end, found));
+        open = null;
+        end = found + p.length;
+      }
+    }
+    if (open === "mask") names.push(text.slice(end));
+    return names.every(isName) ? names : null;
+  };
+  for (let at = text.indexOf(parts[words]!); at >= 0; at = text.indexOf(parts[words]!, at + 1)) {
+    const names = from(words, at);
+    if (!names) continue;
+    let n = 0;
+    const filled = parts.map((p) => (p === NAME_MASK ? names[n++]! : p)).join("");
+    return contactDetail(filled) ? quote : filled;
+  }
+  return quote;
 }
 
 export interface TopicData {
