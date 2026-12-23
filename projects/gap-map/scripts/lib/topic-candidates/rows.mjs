@@ -112,7 +112,7 @@ function joinSameAgenda(groups, joined) {
 
 /**
  * The matters of a topic: [{key, item, kind, detail, quote, outcome, outcome_text, dates, item_ids}].
- * `guard(text, item)` returns why a text may not be shown, or null (names, contact details).
+ * `guard(text, item)` returns why a text may not be shown, or null (contact details).
  * `rulings` maps a title key to a reader's {drop} or {kind}.
  */
 export function findMatters(topic, items, { isGoverning, guard, rulings = new Map(), siblings }) {

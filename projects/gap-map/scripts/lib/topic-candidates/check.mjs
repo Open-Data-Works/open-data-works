@@ -66,7 +66,7 @@ export function poolChecks(checks, wilson, rowsInFile = Infinity) {
   const before = rounds.length - used.length;
   const interval = wilson(right, n);
   return {
-    passed: n > 0 && n >= Math.min(CHECK_SIZE, rowsInFile) && right / n >= PASS_BAR && names === 0,
+    passed: n > 0 && n >= Math.min(CHECK_SIZE, rowsInFile) && right / n >= PASS_BAR,
     data_sha256: last.data_sha256,
     block: {
       data_sha256: last.data_sha256,
@@ -82,7 +82,6 @@ export function poolChecks(checks, wilson, rowsInFile = Infinity) {
         "the government, the body and the date",
         "the outcome and the amounts",
         "the quote, word for word",
-        "no private person is named",
       ],
       method: `${METHOD}${used.length > 1 ? ` The figure joins ${used.length} rounds, made on the same file of different rows (seeds ${used.map((r) => r.seed).join(" and ")}).` : ""}${before ? ` ${before} earlier round${before === 1 ? " is" : "s are"} not in this figure: the rules were changed after ${before === 1 ? "it" : "them"}, and rows were drawn again.` : ""}`,
     },

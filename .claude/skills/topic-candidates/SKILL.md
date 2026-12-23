@@ -1,6 +1,6 @@
 ---
 name: topic-candidates
-description: Topic candidate builder. ALWAYS invoke this skill when refreshing, checking or changing the topic candidates of docs/research/topic-candidates (housing and zoning, no-bid contracts, government AI, energy siting, immigration enforcement) or when adding a candidate topic. Do not edit rows.json by hand, scan agenda_items in D1 or publish a candidate — use this skill first so every row comes from the nightly public files, is screened for names and passes a blind check.
+description: Topic candidate builder. ALWAYS invoke this skill when refreshing, checking or changing the topic candidates of docs/research/topic-candidates (housing and zoning, no-bid contracts, government AI, energy siting, immigration enforcement, settlements) or when adding a candidate topic. Do not edit rows.json by hand, scan agenda_items in D1 or publish a candidate — use this skill first so every row comes from the nightly public files, keeps its published title and passes a blind check.
 ---
 
 # Topic candidates
@@ -26,14 +26,13 @@ $T build  --dir $D                            # writes the result into meta.json
    (`"<key from found.jsonl>": {"drop": "<reason>"}` or `{"kind": "<kind>"}`), not a rule.
 2. **Check blind.** Two readers, at least one on a different model from the rules' author, get the
    packets, the topic's definition and kinds, and nothing else. Each answers `<id> ok` or
-   `<id> wrong <reason>` per row. A row is wrong if either says so: give `tally` the union. A
-   private name is written `wrong private_name`.
+   `<id> wrong <reason>` per row. A row is wrong if either says so: give `tally` the union.
 3. **Pass:** read every row once and fix first; samples keep finding new causes. Then 114 of 120 (95%
-   of every row, in a smaller file) and no private name, all on one unchanged `rows.json`; rounds on
+   of every row, in a smaller file), all on one unchanged `rows.json`; rounds on
    the same file add up, and any change starts again.
 4. Keep `$D/data` between runs: row ids and "already read" depend on it.
-5. **Names:** the screen misses some. Before freezing, list every "First Last" in the quotes and read
-   them: presenters after a dash ("sole source item - Pat Sample") and people on vendor lists got through.
+5. **Names:** titles stay as published, and a name never drops or fails a row (Desk ruling
+   odw-show-and-label-2026-12-23). They stay outside git: no title, quote or name in a commit.
 6. `node scripts/research-privacy.mjs` before the commit; read each hit before `--review`.
 
 New topic: a module with the shape of the others, a line in `topics.mjs`, and first a count: under

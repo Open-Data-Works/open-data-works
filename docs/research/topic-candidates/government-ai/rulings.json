@@ -2,9 +2,6 @@
   "0cbe107caffc118d": {
     "kind": "discussion"
   },
-  "349567804241e06a": {
-    "drop": "names_a_person"
-  },
   "3790653030e54c8e": {
     "kind": "discussion"
   },
@@ -23,13 +20,7 @@
   "a657b53441315f4c": {
     "drop": "mostly_not_ai"
   },
-  "af9b35900965f1a6": {
-    "drop": "names_a_person"
-  },
   "ea4e30ce2858c626": {
     "kind": "policy"
-  },
-  "ed9906d59e320988": {
-    "drop": "names_a_person"
   }
 }

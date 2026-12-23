@@ -87,7 +87,10 @@ async function fetchFiles() {
 const csv = (name) =>
   readCsv(createReadStream(join(dir, name), { encoding: "utf8", highWaterMark: 1 << 20 }));
 
-/** Every item with its meeting and government, titles screened again by today's name rules. */
+/**
+ * Every item with its meeting and government. Titles stay as published (Desk ruling
+ * odw-show-and-label-2026-12-23); `may_name` only marks those the name screen would stop.
+ */
 async function readItems(topics) {
   const manifest = readJson(join(dir, "manifest.json"), null) ?? fail("run fetch first");
   const meetings = new Map();
@@ -125,8 +128,8 @@ async function readItems(topics) {
       section: i.section,
       government: `${i.government.name} ${i.government.county_name}`,
     });
-    if (s.withheld) continue;
-    items.push({ ...i, title: s.titlePublic ?? i.title });
+    const may_name = s.withheld || (s.titlePublic ?? i.title) !== i.title || publicText(i.title) !== oneLine(i.title); // prettier-ignore
+    items.push({ ...i, may_name });
   }
   return {
     items,
@@ -147,10 +150,8 @@ const decides = (body) =>
   (isGoverningBodyName(body) || /\bconcurrent meeting\b.*\bcity council\b/i.test(body ?? "")) &&
   !/work ?(session|shop)|study session|special work|closed session/i.test(body ?? "");
 
-/** Why a text may not be shown, or null. The pages' own guards, plus: no masked text at all. */
+/** Why a text may not be shown, or null. A name is never a reason. */
 function guard(text) {
-  if (/\b(withheld|under review)[^[\]]*\]/i.test(text)) return "masked_words";
-  if (publicText(text) !== oneLine(text)) return "may_name_a_person";
   if (contactDetail(text)) return "contact_detail";
   if (isResidentComment(text)) return "resident_comment";
   return null;
@@ -167,7 +168,7 @@ async function find() {
     const { matters, left } = findMatters(topic, items, { isGoverning: decides, guard, siblings, rulings: rulingsOf(topic) }); // prettier-ignore
     found.set(topic.id, matters);
     const line = (m, n) =>
-      JSON.stringify({ n: n + 1, key: titleKey(m.item), state: m.item.government.state, government: m.item.government.name, body: m.item.meeting.body, date: m.item.meeting.meeting_date, kind: m.kind, detail: m.detail, outcome: m.outcome, outcome_text: m.outcome_text, listings: m.item_ids.length, quote: m.quote }); // prettier-ignore
+      JSON.stringify({ n: n + 1, key: titleKey(m.item), state: m.item.government.state, government: m.item.government.name, body: m.item.meeting.body, date: m.item.meeting.meeting_date, kind: m.kind, detail: m.detail, outcome: m.outcome, outcome_text: m.outcome_text, listings: m.item_ids.length, may_name: m.item.may_name, quote: m.quote }); // prettier-ignore
     writeFileSync(join(dir, `${topic.id}.found.jsonl`), `${matters.map(line).join("\n")}\n`);
     const govs = new Set(matters.map((m) => m.item.government_id)).size;
     say(`${topic.id}: ${matters.length} matters, ${govs} governments; left out ${JSON.stringify(left)}`); // prettier-ignore

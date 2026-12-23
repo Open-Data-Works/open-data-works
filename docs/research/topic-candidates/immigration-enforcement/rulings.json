@@ -1,41 +1,11 @@
 {
-  "1cccf9acf522f511": {
-    "drop": "names_a_person"
-  },
   "2ae6c8c63d2282e7": {
     "kind": "limits"
-  },
-  "59d9ae867aba3103": {
-    "drop": "names_a_person"
-  },
-  "5dc7f7583293abcb": {
-    "drop": "names_a_person"
-  },
-  "7375222e140b60f5": {
-    "drop": "names_a_person"
-  },
-  "875871487aef8b27": {
-    "drop": "names_a_person"
   },
   "9d66a82c15c6e03d": {
     "kind": "limits"
   },
-  "c7eaf7f2991b4a44": {
-    "drop": "names_a_person"
-  },
-  "d3bb303366aa153f": {
-    "drop": "names_a_person"
-  },
   "e9be7568622f549d": {
     "drop": "unclear"
-  },
-  "eefe00f5eb4e2124": {
-    "drop": "names_a_person"
-  },
-  "f0ecee38691cc68e": {
-    "drop": "names_a_person"
-  },
-  "f1326c875b66fce5": {
-    "drop": "names_a_person"
   }
 }

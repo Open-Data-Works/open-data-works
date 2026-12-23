@@ -1,6 +1,6 @@
 # Topic candidates
 
-Rules for five more topic pages, made from the agenda items ODW already publishes. **Nothing here is
+Rules for six more topic pages, made from the agenda items ODW already publishes. **Nothing here is
 public on `/topics`**: the principal approves each topic, and publishing follows the `topic-pages`
 skill.
 
@@ -17,10 +17,13 @@ person, and a review found outcomes its samples had missed.
 | `government-ai`           | Local governments' own use of artificial intelligence                   |
 | `energy-siting`           | Where solar, wind, batteries and transmission lines may go              |
 | `immigration-enforcement` | Agreements and local policies on immigration enforcement                |
+| `settlements`             | What local governments paid to settle claims and lawsuits               |
 
 Counts, dates and check results are in each folder's `meta.json` (`counts`, `accuracy`), never here.
 
-Settlements of claims and lawsuits will be a sixth topic; its rules are not written yet.
+Settlements goes to the principal as a private preview before any page is public. It leaves out
+workers' compensation, cases about a child or a person's health, taxes, land, supplier payments,
+national (opioid, PFAS) settlements, money received, offers, and cases the government itself brought.
 
 ## Files
 
@@ -47,8 +50,9 @@ The rules are `scripts/lib/topic-candidates/`, one file per topic.
 - An item on a consent agenda with nothing recorded beside it says so. It is `passed` only when we hold
   the vote on that agenda and nothing was pulled from it.
 - An amount is given only when the quote shows every amount in the title.
-- Names, as the code works today (to change under the ruling above): titles come from the public file (already screened), are screened again, and a
-  row with a masked or doubtful name is left out, not shown masked.
+- Titles are used as the government published them, names included. No row is dropped, and no check
+  fails, because a title names someone. `may_name` in the working folder's `found.jsonl` marks titles
+  the name screen would stop; it never goes into git.
 
 ## The check
 

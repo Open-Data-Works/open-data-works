@@ -26,12 +26,6 @@
   "96bd6ee2b39a7ae6": {
     "drop": "not_a_rule_on_homes"
   },
-  "b261396888572082": {
-    "drop": "names_a_person"
-  },
-  "bf332e024b64993a": {
-    "drop": "names_a_person"
-  },
   "bf4b1e01b107daba": {
     "drop": "not_a_rule_on_homes"
   },
@@ -55,8 +49,5 @@
   },
   "fb94b5445e5576c1": {
     "drop": "not_a_rule_on_homes"
-  },
-  "ff028bcc9932b553": {
-    "drop": "names_a_person"
   }
 }

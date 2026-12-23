@@ -1,32 +1,11 @@
 {
-  "21c8824b75d4283a": {
-    "drop": "names_a_person"
-  },
-  "45aeeb88d5dd7f02": {
-    "drop": "names_a_person"
-  },
-  "592ce9201db0ab5c": {
-    "drop": "names_a_person"
-  },
   "6f5962e170077088": {
     "drop": "two_contracts"
-  },
-  "72db111046a5fbce": {
-    "drop": "names_a_person"
   },
   "9bc8a9e8e5a547b0": {
     "drop": "transmittal_accepted"
   },
-  "a8b723ac052bd40d": {
-    "drop": "names_a_person"
-  },
   "aedfdfdf224ffccd": {
     "drop": "federal_grant_name"
-  },
-  "d1bd69ca24e65d43": {
-    "drop": "names_a_person"
-  },
-  "fe3fcac7dccb9fec": {
-    "drop": "names_a_person"
   }
 }
