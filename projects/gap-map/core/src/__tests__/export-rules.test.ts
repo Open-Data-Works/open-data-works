@@ -252,8 +252,10 @@ async function seeded() {
     const url = `https://one.example/doc${n}.pdf`;
     run(
       `INSERT INTO page_meeting_extractions (government_id, essential_location_id, page_url,
-         snapshot_id, extractor_version, meeting_date, agenda_url, date_source, created_at)
-       VALUES ('1', 101, 'https://one.example/m', 2, ?, '2026-11-10', ?, 'link_text', 'x')`,
+         snapshot_id, extractor_version, meeting_date, agenda_url, body, title,
+         date_source, created_at)
+       VALUES ('1', 101, 'https://one.example/m', 2, ?, '2026-11-10', ?,
+         'Archived Town Board', 'Agenda', 'link_text', 'x')`,
       PAGE_EXTRACTOR_VERSION,
       url,
     );

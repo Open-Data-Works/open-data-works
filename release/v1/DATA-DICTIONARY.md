@@ -125,7 +125,7 @@ One row per meeting read from a government's own meetings page (the page extract
 
 **Which rows:** withPublishDecisions (core/src/meetings-links.ts), as GET /admin/meetings/extractions?with_links=1 returns it. Two kinds of row, told apart by `reading`. `document_read`: every link was checked in the last 30 days and none is unknown, at least one is live, and an agenda or minutes document's first-page text was read and names the row's date. `document_not_opened`: the agenda or minutes link works (checked in the last 90 days, see `links_checked_on`), and the document was not opened: the date was read from the website's own text. A row is withheld (kept unpublished, not deleted) when a document was opened and names no date that fits, or contradicts the row (another government, date or meeting type, or a cancelled / moved / no-meeting notice), when its agenda and minutes are the same file, when it has only a video, or, under `document_not_opened`, when its page lists one of its files under several dates (looked for among neighbouring rows, so a rare pair can remain). Dead links and links that are pages rather than documents are dropped from a published row, not exported.
 
-**Left out:** `body` and `title` (the extractor reads them from link text; they are not checked and stay unpublished), the meeting time (the gate does not check it), the extractor's confidence and date_source.
+**Left out:** The meeting time (the gate does not check it), the extractor's confidence and date_source.
 
 | Column | Type | Source | Stored as | Note |
 | ------ | ---- | ------ | --------- | ---- |
@@ -140,6 +140,8 @@ One row per meeting read from a government's own meetings page (the page extract
 | `snapshot_id` | integer | `page_meeting_extractions.snapshot_id` | INTEGER NOT NULL → source_snapshots.id |  |
 | `reading` | string | `page_meeting_extractions.meeting_date` | one of document_read, document_not_opened | how the meeting was checked. `document_read`: we opened the agenda or minutes and its first page fits the date. `document_not_opened`: the links work, we did not open the document, and the date was read from the website's own text. In a blind hand check of such rows (2026-12-23), 126 of 132 were right (95% interval 90% to 98%); 6 more could not be settled. Keep only `document_read` for the stricter set this file held before 2026-12-24 |
 | `links_checked_on` | string | `flow_runs.ran_at` | YYYY-MM-DD | the day (UTC) of the oldest check among the row's links: each worked on or after it |
+| `body` | string | `page_meeting_extractions.body` | TEXT | the board the page's heading names, without page words such as "Archived". It can differ from the document: in a blind check (2026-12-23), 55 of 58 were right (95% interval 86% to 98%); 5 more could not be settled and 17 could not be opened. Often only "Board" or "Council". Empty when the heading names none, or when `page_title` names another board |
+| `page_title` | string | `page_meeting_extractions.title` | TEXT | the text of the link on the government's page, as published there (the agenda's link when there is one; at most 300 characters). Often only a date, "Agenda" or "Download". the link text the date came from |
 
 ## `odw-agenda-items`
 

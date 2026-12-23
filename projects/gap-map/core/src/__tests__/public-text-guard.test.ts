@@ -214,10 +214,10 @@ describe("every read of platform text is known", () => {
   });
 });
 
-it("the page-extraction file has no meeting name (listPageExtractions reads one)", () => {
+it("the page-extraction file shows its board and link text under their own names", () => {
+  // Both go through page-meeting-names.ts (principal's ruling odw-show-and-label-2026-12-23).
   const names = V1_MEETING_PAGES.columns.map((c) => c.name);
-  expect(names).toContain("meeting_date");
-  expect(names.filter((n) => /title|body|label/.test(n))).toEqual([]);
+  expect(names.filter((n) => /title|body|label/.test(n))).toEqual(["body", "page_title"]);
 });
 
 describe("the scanner", () => {

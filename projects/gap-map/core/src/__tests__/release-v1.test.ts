@@ -381,6 +381,8 @@ describe("shapeMeetingPageRows", () => {
     extractor_version: "page-v14",
     meeting_date: over.date ?? "2026-10-13",
     agenda_url: over.agenda ?? "https://one.example/a.pdf",
+    body: "Archived City Council",
+    title: "October 13,  2026",
     publish: {
       ...(reading ? { reading, linksCheckedOn: "2026-12-01" } : {}),
       agendaUrl: over.agenda ?? "https://one.example/a.pdf",
@@ -391,7 +393,7 @@ describe("shapeMeetingPageRows", () => {
   const ids = (...items: MeetingPageItem[]) =>
     shapeMeetingPageRows(items, "TX").map((r) => r["extraction_id"]);
 
-  it("keeps labelled rows with the gate's kept links, never body or title", () => {
+  it("keeps labelled rows with the gate's kept links, its board and its link text", () => {
     const rows = shapeMeetingPageRows([item(1, "document_read"), item(2, null)], "TX");
     expect(rows).toEqual([
       {
@@ -406,9 +408,10 @@ describe("shapeMeetingPageRows", () => {
         snapshot_id: 2,
         reading: "document_read",
         links_checked_on: "2026-12-01",
+        body: "City Council",
+        page_title: "October 13, 2026",
       },
     ]);
-    expect(V1_MEETING_PAGES.columns.map((c) => c.name)).not.toContain("body");
   });
   it("leaves out an unopened row that repeats another, or shares its file with another date", () => {
     const n = "document_not_opened";
@@ -426,6 +429,8 @@ describe("shapeMeetingPageRows", () => {
     const note = V1_MEETING_PAGES.columns.find((c) => c.name === "reading")!.derived!;
     for (const r of MEETING_READINGS) expect(note).toContain(`\`${r}\``);
     expect(note).toContain("126 of 132 were right (95% interval 90% to 98%); 6 more");
+    const body = V1_MEETING_PAGES.columns.find((c) => c.name === "body")!.derived!;
+    expect(body).toContain("55 of 58 were right (95% interval 86% to 98%); 5 more");
   });
   it("an empty page is no rows", () => {
     expect(shapeMeetingPageRows([], "TX")).toEqual([]);

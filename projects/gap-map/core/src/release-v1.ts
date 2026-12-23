@@ -18,6 +18,7 @@ import { quorumNoticeSql } from "./meeting-notices.js";
 import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "./census-finance.js";
 import { AGENDA_CHECKS, agendaCheckSql, agendaItemPublishableSql } from "./agenda-crosscheck.js";
 import { LIVE_VOTE_SQL } from "./agenda-items.js";
+import { PAGE_BODY_CHECK, publicPageBody, publicPageTitle } from "./page-meeting-names.js";
 import {
   LABELLED_LINK_MAX_AGE_DAYS,
   LINK_CHECK_MAX_AGE_DAYS,
@@ -144,6 +145,19 @@ const MEETING_READING_NOTE = (() => {
   );
 })();
 
+/** What `body` of a page meeting is, with the check's result. */
+const PAGE_BODY_NOTE = (() => {
+  const { correct, judged, unsettled, notOpened, checkedOn } = PAGE_BODY_CHECK;
+  const w = wilson(correct, judged)!;
+  return (
+    'the board the page\'s heading names, without page words such as "Archived". It can differ from ' +
+    `the document: in a blind check (${checkedOn}), ${correct} of ${judged} were right (95% interval ` +
+    `${w.low.toFixed(0)}% to ${w.high.toFixed(0)}%); ${unsettled} more could not be settled and ` +
+    `${notOpened} could not be opened. Often only "Board" or "Council". Empty when the heading names ` +
+    "none, or when `page_title` names another board"
+  );
+})();
+
 export const V1_MEETING_PAGES: V1Table = {
   name: "meeting_pages",
   file: "odw-meeting-pages",
@@ -165,8 +179,7 @@ export const V1_MEETING_PAGES: V1Table = {
     "among neighbouring rows, so a rare pair can remain). Dead links " +
     "and links that are pages rather than documents are dropped from a published row, not exported.",
   omitted:
-    "`body` and `title` (the extractor reads them from link text; they are not checked and stay " +
-    "unpublished), the meeting time (the gate does not check it), the extractor's confidence and " +
+    "The meeting time (the gate does not check it), the extractor's confidence and " +
     "date_source.",
   columns: [
     i("extraction_id", "page_meeting_extractions.id"),
@@ -194,6 +207,13 @@ export const V1_MEETING_PAGES: V1Table = {
       ),
       storedAs: "YYYY-MM-DD",
     },
+    s("body", "page_meeting_extractions.body", PAGE_BODY_NOTE),
+    s(
+      "page_title",
+      "page_meeting_extractions.title",
+      "the text of the link on the government's page, as published there (the agenda's link when " +
+        'there is one; at most 300 characters). Often only a date, "Agenda" or "Download"',
+    ),
   ],
 };
 
@@ -816,6 +836,8 @@ export interface MeetingPageItem {
   /** The links as the page lists them, kept by the gate or not. */
   agenda_url?: string | null;
   minutes_url?: string | null;
+  body: string | null;
+  title: string | null;
   publish: Pick<
     PublishDecision,
     "agendaUrl" | "minutesUrl" | "videoUrl" | "reading" | "linksCheckedOn"
@@ -868,6 +890,8 @@ export function shapeMeetingPageRows(items: readonly MeetingPageItem[], where: s
           snapshot_id: r.snapshot_id,
           reading: r.publish.reading,
           links_checked_on: r.publish.linksCheckedOn,
+          body: publicPageBody(r.body, r.title),
+          page_title: publicPageTitle(r.title),
         },
         `${where} extraction ${r.id}`,
       ),
