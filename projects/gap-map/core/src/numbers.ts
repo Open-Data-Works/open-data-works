@@ -1253,6 +1253,10 @@ const ANSWER_WORDS: Readonly<Record<NotGiven, string>> = {
   unavailable: 'Not reported ("data not available")',
   blank: "Not reported",
 };
+const SURVEY_LINK = {
+  label: "Election Assistance Commission (survey files)",
+  url: TURNOUT_PAGE_URL,
+};
 const HELD_BACK = "Not shown, it does not fit this place";
 
 const turnout: NumberDataset = {
@@ -1289,22 +1293,32 @@ const turnout: NumberDataset = {
     const inactive = number(facts.inactive, heldParts);
     const other = number(facts.other, heldParts);
     const counted = facts.combined;
-    if (row)
-      return empty(
-        source,
-        date,
-        `Not shown. In the federal file the rows of 17 ${stateName(place.state)} towns, from Salisbury to St. Johnsbury, are out of line, so each carries another town's numbers.`,
-      );
-    if (voted === null && registered === null)
-      return empty(
-        source,
-        date,
-        heldVoted || heldRegistered
-          ? "Not shown. The numbers in the federal file do not fit this place's size or its earlier surveys."
-          : counted
+    if (voted === null && registered === null) {
+      if (!heldVoted && !heldRegistered)
+        return empty(
+          source,
+          date,
+          counted
             ? `No numbers of its own. The federal file says: "${counted}".`
             : "The federal file has a row for this place but no numbers in it.",
-      );
+        );
+      const why = row
+        ? `The federal file's rows for 17 ${stateName(place.state)} towns, from Salisbury to St. Johnsbury, do not fit those towns' sizes or earlier surveys, so we do not show them.`
+        : "The file's counts do not fit this place's size or earlier surveys, so we do not show them.";
+      const none = empty(source, date, `Not shown. ${why}`);
+      return {
+        ...none,
+        card: {
+          basis: "reported",
+          headline: "Not shown",
+          period: `General election of ${periodText(file.election)}`,
+          source: SURVEY_LINK,
+          citation: `The federal election survey's counts for ${place.name} in ${year} do not fit its size or earlier surveys, so CivicDirectory does not show them. Source: ${TURNOUT_LABEL}, ${year}, ${TURNOUT_PAGE_URL}`,
+          details: [{ label: "Row in the file", value: facts.rows.join("; ") }],
+          cautions: [why, "The survey's own files are at the link."],
+        },
+      };
+    }
 
     const share = (of: number | null): string | null =>
       voted !== null && of !== null && of > 0 && voted <= of
@@ -1333,7 +1347,7 @@ const turnout: NumberDataset = {
 
     const why =
       heldVoted || heldRegistered
-        ? `We do not show the file's count of ${heldVoted ? "people who voted" : "registered voters"}. It does not fit this place's ${heldVoted ? "registered voters or the last presidential election" : "size or its earlier surveys"}, and may be a mistake in the file.`
+        ? `The file's count of ${heldVoted ? "people who voted" : "registered voters"} does not fit this place's ${heldVoted ? "registered voters or earlier surveys" : "size or earlier surveys"}, so we do not show it. The survey's own files are at the link.`
         : null;
     const more =
       voted !== null && registered !== null && voted > registered
@@ -1387,7 +1401,7 @@ const turnout: NumberDataset = {
         basis: "reported",
         headline,
         period: `General election of ${election}`,
-        source: { label: "Election Assistance Commission (survey files)", url: TURNOUT_PAGE_URL },
+        source: SURVEY_LINK,
         citation: `In the general election of ${election}, ${[
           voted === null ? null : people(voted, "voted"),
           registered === null
@@ -1400,6 +1414,9 @@ const turnout: NumberDataset = {
           )} in ${place.name}, as reported by election offices for ${area}. Source: ${TURNOUT_LABEL}, ${year}, ${TURNOUT_PAGE_URL}`,
         details: [
           { label: "People who voted", value: shown(facts.voted, heldVoted) },
+          ...(facts.voted2020 !== null
+            ? [{ label: "People who voted on Nov 3, 2020", value: count(facts.voted2020) }]
+            : []),
           { label: "Registered voters", value: shown(facts.registered, heldRegistered) },
           { label: "Of those, active", value: shownPart(facts.active) },
           { label: "Of those, inactive", value: shownPart(facts.inactive) },

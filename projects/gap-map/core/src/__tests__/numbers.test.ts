@@ -587,7 +587,9 @@ describe("bridges", () => {
 describe("voters and turnout", () => {
   const file = (
     t: TurnoutTuple,
-    more: Partial<Pick<TurnoutBundle, "held" | "combined" | "notes" | "inside" | "merged">> = {},
+    more: Partial<
+      Pick<TurnoutBundle, "held" | "combined" | "notes" | "inside" | "merged" | "voted_2020">
+    > = {},
   ): BundledFiles => ({
     turnout: {
       source: "eac_eavs",
@@ -600,6 +602,7 @@ describe("voters and turnout", () => {
       notes: {},
       inside: {},
       merged: {},
+      voted_2020: {},
       held: {},
       ...more,
     },
@@ -648,12 +651,24 @@ describe("voters and turnout", () => {
     const v = read(file(FULL, { held: { "1": ["voted"] } }));
     expect(v.card!.headline).toBe("46,292 registered voters");
     expect(JSON.stringify(v)).not.toMatch(/28,?388/);
-    const both = read(file(FULL, { held: { "1": ["voted", "registered"] } }));
-    expect(both.card).toBeNull();
-    const moved = read(file(FULL, { held: { "1": ["row"] } }), { ...place, state: "VT" });
-    expect(moved.card).toBeNull();
-    expect(moved.section.checked).toContain("another town's numbers");
-    expect(JSON.stringify(moved)).not.toMatch(/28,?388|46,?292/);
+    // Nothing to show: a card that says so, with the survey's link and none of the numbers.
+    for (const [held, state, words] of [
+      [["voted", "registered"], "AL", "do not fit this place's size"],
+      [["row"], "VT", "17 Vermont towns"],
+    ] as const) {
+      const r = read(file(FULL, { held: { "1": [...held] } }), { ...place, state });
+      expect(r.card).toMatchObject({ headline: "Not shown" });
+      expect(r.card!.source.url).toContain("eac.gov");
+      expect(r.card!.cautions[0]).toContain(words);
+      expect(r.section.rows).toEqual([]);
+      expect(JSON.stringify(r)).not.toMatch(/28,?388|46,?292|mistake|wrong/i);
+    }
+  });
+
+  it("puts the 2020 count beside one that differs much from it", () => {
+    const { card } = read(file(FULL, { voted_2020: { "1": 17993 } }));
+    expect(of(card!, "People who voted on Nov 3, 2020")).toBe("17,993");
+    expect(of(read(file(FULL)).card!, "People who voted on Nov 3, 2020")).toBeUndefined();
   });
 
   it("says where a row covers more or less than the government", () => {

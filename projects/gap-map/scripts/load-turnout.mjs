@@ -39,7 +39,6 @@ import { archiveFile } from "./lib/archive-upload.mjs";
 import { eachRecord, placesAndPeople, readGovernments, sha256File } from "./lib/census-files.mjs";
 import { politeFetcher } from "./lib/polite-request.mjs";
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/open-data-works/open-data-works)";
 const BUNDLE = fileURLToPath(
   new URL("../workers/api/src/data/voter-turnout.json", import.meta.url),
 );
@@ -66,7 +65,7 @@ const fetchedAt = () => JSON.parse(readFileSync(join(dir, "fetched.json"), "utf8
 if (mode === "download") {
   mkdirSync(dir, { recursive: true });
   const fetched_at = new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  const { politeFetch } = politeFetcher(USER_AGENT);
+  const { politeFetch } = politeFetcher();
   await files.reduce(
     (done, f) =>
       done.then(async () => {
@@ -141,7 +140,7 @@ if (mode === "build") {
   const lines = Object.entries(built.governments).map(([id, t]) => `"${id}":${JSON.stringify(t)}`);
   writeFileSync(
     option(args, "out", BUNDLE),
-    `${JSON.stringify(meta).slice(0, -1)},\n"combined":${JSON.stringify(built.combined)},\n"notes":${JSON.stringify(built.notes)},\n"merged":${JSON.stringify(built.merged)},\n"inside":${JSON.stringify(built.inside)},\n"held":${JSON.stringify(built.held)},\n"governments":{\n${lines.join(",\n")}\n}}\n`,
+    `${JSON.stringify(meta).slice(0, -1)},\n"combined":${JSON.stringify(built.combined)},\n"notes":${JSON.stringify(built.notes)},\n"voted_2020":${JSON.stringify(built.voted_2020)},\n"merged":${JSON.stringify(built.merged)},\n"inside":${JSON.stringify(built.inside)},\n"held":${JSON.stringify(built.held)},\n"governments":{\n${lines.join(",\n")}\n}}\n`,
   );
   const joinsPath = option(args, "joins", undefined);
   if (joinsPath)

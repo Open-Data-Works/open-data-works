@@ -74,7 +74,8 @@ are on the county's page.
 | VT    | the 17 rows above; voters in 16 more towns, such as Lunenburg (2 voters of 1,238 registered)                                           |
 | WI    | voters: Fence, Long Lake, Prescott (0 of 3,020) and the Town of Trempealeau; both counts: towns of Bloomfield, Lisbon and Rib Mountain |
 
-These are likely mistakes in the file, not proof of one. Some small towns may be right.
+That a count does not fit is what we see, not proof that it is wrong. Some small towns may be right. The
+card says it does not fit and links to the survey.
 
 ## What the page cannot say
 
@@ -82,8 +83,8 @@ These are likely mistakes in the file, not proof of one. Some small towns may be
   warn against shares of registered voters. The card says this beside the number.
 - **How one state compares with another.** States differ on who counts as inactive or registered. Thirteen
   states' notes are shown on their cards (`TURNOUT_STATE_NOTES`).
-- **A mistake that looks plausible.** Lawrence County, Missouri shows 23,178 voters of 26,053 registered,
-  against 17,993 voters in 2020. Our rules hold only larger changes, so it is shown as reported.
+- **Why a count changed.** Where the voters shown differ from the 2020 file by a quarter or more, the 2020
+  count stands beside them. Lawrence County, Missouri: 23,178, against 17,993 in 2020.
 - **The official result.** Election offices fill in the survey months later.
 
 ## Run it again

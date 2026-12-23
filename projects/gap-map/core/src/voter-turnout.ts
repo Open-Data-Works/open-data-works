@@ -426,7 +426,7 @@ export function misfit(
       // The registered count repeated, or nearly: it says nothing about who voted.
       (badRegistered && registered !== null && voted <= registered && voted >= 0.95 * registered));
   // Almost everyone on the list voted, far from what is usual in the state: then a count that moved
-  // by a quarter is the likely mistake.
+  // by a quarter is the one held back.
   const crowded =
     !badRegistered &&
     !badVoted &&
@@ -470,6 +470,8 @@ export interface TurnoutBundle {
   inside: Record<string, string>;
   /** Those merged governments: name, and how many are inside. */
   merged: Record<string, [name: string, inside: number]>;
+  /** Voters in the 2020 file, where the shown 2024 count differs by a quarter or more. */
+  voted_2020: Record<string, number>;
   /** Counts that do not fit the place; `row` when the whole row carries another place's. */
   held: Record<string, TurnoutHeld[]>;
 }
@@ -499,6 +501,7 @@ export function buildTurnout(
   notes: TurnoutBundle["notes"];
   inside: TurnoutBundle["inside"];
   merged: TurnoutBundle["merged"];
+  voted_2020: TurnoutBundle["voted_2020"];
   joins: TurnoutJoin[];
 } {
   const match = turnoutMatcher(governments);
@@ -534,6 +537,7 @@ export function buildTurnout(
   const held: TurnoutBundle["held"] = {};
   const combined: TurnoutBundle["combined"] = {};
   const notes: TurnoutBundle["notes"] = {};
+  const voted_2020: TurnoutBundle["voted_2020"] = {};
   for (const [id, list] of [...groups].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const g = byId.get(id)!;
     const s = shares.get(g.state)!;
@@ -566,6 +570,9 @@ export function buildTurnout(
             ...(bad.registered ? ["registered" as const] : []),
           ];
     if (why.length) held[id] = why;
+    const [now, then] = [num(row.voted), before(y20, "voted")];
+    const hidden = why.includes("row") || why.includes("voted");
+    if (!hidden && now && then && times(now, then) > CROWDED_TIMES) voted_2020[id] = then;
     out[id] = [
       row.voted,
       row.registered,
@@ -595,7 +602,7 @@ export function buildTurnout(
     merged[id] = [whole.name, others.length];
     for (const g of others) inside[g.id] = id;
   }
-  return { governments: out, held, combined, notes, inside, merged, joins };
+  return { governments: out, held, combined, notes, inside, merged, voted_2020, joins };
 }
 
 /** What a state's own notes to the survey say about these counts (the report's Table 1 notes). */
@@ -628,6 +635,7 @@ export interface TurnoutFacts {
   held: TurnoutHeld[];
   combined: string | null;
   note: string | null;
+  voted2020: number | null;
 }
 
 export function turnoutFacts(file: TurnoutBundle, governmentId: string): TurnoutFacts | null {
@@ -646,5 +654,6 @@ export function turnoutFacts(file: TurnoutBundle, governmentId: string): Turnout
     held: file.held[governmentId] ?? [],
     combined: file.combined[governmentId] ?? null,
     note: file.notes[governmentId] ?? null,
+    voted2020: file.voted_2020[governmentId] ?? null,
   };
 }

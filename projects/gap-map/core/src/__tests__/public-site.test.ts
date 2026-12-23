@@ -388,6 +388,7 @@ const TURNOUT: TurnoutBundle = {
   notes: {},
   inside: {},
   merged: {},
+  voted_2020: {},
   held: {},
 };
 

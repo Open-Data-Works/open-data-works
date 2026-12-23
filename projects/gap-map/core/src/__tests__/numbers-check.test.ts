@@ -126,6 +126,7 @@ const FILES: BundledFiles = {
     notes: {},
     inside: {},
     merged: {},
+    voted_2020: {},
     held: { "150007": ["voted"] },
   },
   wastewater: {
