@@ -72,6 +72,7 @@ const AC_FRAGMENT = fixture("agendacenter-ankeny-update-category-list.html");
 const ESCRIBE = fixture("escribe-hollister-calendar.json");
 // An invented government in the markup of a Municode Meetings front page (2026-12-23).
 const MUNICODE = fixture("municode-meetings-synthetic.html");
+const IQM2 = fixture("iqm2-synthetic.html");
 
 describe("platform registry", () => {
   it("maps every platform to a meetings vendor fingerprint label, one still unchecked to none", () => {
@@ -90,6 +91,7 @@ describe("platform registry", () => {
       agendacenter: "https://www.watsonville.gov",
       escribe: "pub-hollister",
       municode_meetings: "sampletown-ca",
+      iqm2: "sampletownny",
     };
     const bodies = {
       legistar: LEGISTAR,
@@ -97,6 +99,7 @@ describe("platform registry", () => {
       agendacenter: AC_PAGE,
       escribe: ESCRIBE,
       municode_meetings: MUNICODE,
+      iqm2: IQM2,
     };
     for (const p of MEETING_PLATFORMS) {
       const url = meetingListingUrl(p, tenants[p], "2025-11-25");
