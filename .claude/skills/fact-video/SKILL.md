@@ -137,7 +137,7 @@ A qualifying fact is a candidate, not a video; the hand check below still decide
   `errors` lists kinds whose queries failed. It never answers 500 for one kind's failure.
 - **Pace:** the public site shares this database. `findFacts` runs one statement at a time, rests
   three times as long as each took (`FACT_REST_FACTOR`), and reads `agenda_items` in steps of
-  `AGENDA_SCAN_IDS` ids (`scanAgenda`). Once D1 says it is overloaded nothing more is asked: the
+  `AGENDA_SCAN_IDS` ids (`scanAgenda`). Once D1 says it is overloaded or out of time nothing more is asked: the
   facts found so far are returned and the other kinds say `not run`. Wait some minutes, then ask for
   those with `--kinds`. A run of all kinds takes well over half a minute; do not start a second one
   meanwhile. (On 2026-12-23 one run took the site down for some seconds.)

@@ -5,6 +5,7 @@
 // (source_snapshots rows: upstream URL + raw file in R2) it came from. A fact with no registered
 // source is rejected. Nothing here writes, posts or publishes; scripts/fact-video.mjs renders the
 // facts into review videos and a human hand-checks each one against its source.
+import { isD1Overloaded } from "./d1-overload.js";
 import { outcomeReading } from "./agenda-outcome.js";
 import type { OutcomeReading } from "./agenda-outcome.js";
 import { DIRECTORY_POPULATION_YEAR, directoryPopulationYear } from "./directory-population.js";
@@ -659,30 +660,28 @@ const str = (v: unknown): string =>
 
 /** Each statement is followed by a rest this many times as long as it took: at most a quarter busy. */
 export const FACT_REST_FACTOR = 3;
-/** Longest rest: D1 counts the resources used in 10-second windows. */
-export const FACT_MAX_REST_MS = 10_000;
 
-/** What D1 answers when its resource window is spent. More statements then only hurt the site. */
-export const isOverload = (message: string): boolean =>
-  /overloaded|too many (?:resources|requests)/i.test(message);
+/** D1 is overloaded, or cut a statement short for its cost: more statements only hurt the site. */
+const isStrained = (err: unknown, message: string): boolean =>
+  isD1Overloaded(err) || /time limit|time-?out|timed out|was reset/i.test(message);
 
 /**
  * The only way the fact queries reach D1, which the public site shares: one statement at a time,
- * each after a rest measured by the one before it, and none at all once D1 said it is overloaded.
+ * each after a rest measured by the one before it, and none at all once D1 is strained.
  */
 export interface FactDb {
   all(sql: string, params: (string | number)[]): Promise<Row[]>;
-  /** D1's message once it was overloaded, else null. */
-  overloaded(): string | null;
+  /** Whether D1 said it is strained: nothing more is asked then. */
+  stopped(): boolean;
 }
 
 function pacedDb(d1: D1Database, sleep: (ms: number) => Promise<void>): FactDb {
   let rest = 0;
-  let overload: string | null = null;
+  let stopped = false;
   return {
-    overloaded: () => overload,
+    stopped: () => stopped,
     async all(sql, params) {
-      if (overload !== null) throw new Error(NOT_RUN);
+      if (stopped) throw new Error(NOT_RUN);
       if (rest > 0) await sleep(rest);
       const started = Date.now();
       try {
@@ -693,16 +692,16 @@ function pacedDb(d1: D1Database, sleep: (ms: number) => Promise<void>): FactDb {
         return res.results;
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
-        if (isOverload(message)) overload = message;
+        if (isStrained(err, message)) stopped = true;
         throw err;
       } finally {
-        rest = Math.min((Date.now() - started) * FACT_REST_FACTOR, FACT_MAX_REST_MS);
+        rest = (Date.now() - started) * FACT_REST_FACTOR;
       }
     },
   };
 }
-/** The error of a kind left alone because D1 was overloaded before its turn. */
-export const NOT_RUN = "not run: the database was overloaded";
+/** The error of a kind left alone because D1 was strained before its turn. */
+export const NOT_RUN = "not run: the database was overloaded or out of time";
 
 /** Ids of agenda_items one statement reads: about 0.2 s of work for the longest term list. */
 export const AGENDA_SCAN_IDS = 50_000;
@@ -713,6 +712,8 @@ function lastAgendaItem(db: FactDb, ctx: BuildContext): Promise<number> {
   if (cached) return cached;
   const p = db.all("SELECT MAX(id) AS id FROM agenda_items", []).then((r) => num(r[0]?.["id"]));
   ctx.cache.set("last_agenda_item", p);
+  // One failed read is not every agenda kind's failure: the next kind asks again.
+  p.catch(() => ctx.cache.delete("last_agenda_item"));
   return p;
 }
 
@@ -1182,9 +1183,11 @@ WHERE g.id IN (SELECT government_id FROM meeting_sources WHERE platform <> 'agen
     WHERE a.government_id = g.id AND a.platform <> 'agendacenter')
 GROUP BY g.state`;
 
-const ODD_SQL_CITED = `${ODD_AGENDA_SQL};\n${tallySql("/* the ids of the items kept */")};\n${AGENDA_GOVERNMENTS_SQL}`;
+const ODD_SQL_CITED = `${ODD_AGENDA_SQL};\n${tallySql("?")};\n${AGENDA_GOVERNMENTS_SQL}`;
 
 interface OddHit {
+  /** What ODD_SQL_CITED takes to give this item and its roll call. */
+  params?: (string | number)[];
   id: number;
   government_id: string;
   meeting_id: number;
@@ -1312,6 +1315,7 @@ function oddAgendaPass(db: FactDb, ctx: BuildContext): Promise<OddPass> {
     const hits: OddHit[] = [];
     for (const r of rows) {
       const h = oddHitOf(r, "agenda_odd_item", rejected);
+      h.params = [...params, h.id];
       if (h.terms.length > 0) hits.push(h);
     }
     for (let i = 0; i < hits.length; i += TALLY_ITEMS) {
@@ -1480,6 +1484,7 @@ function agendaDraft(
       "Agenda titles as the government published them; counts cover only the governments whose agendas Open Data Works reads.",
     source_label: AGENDAS,
     snapshot_ids: [h.snapshot_id],
+    ...(h.params ? { params: h.params } : {}),
   };
 }
 
@@ -2524,7 +2529,7 @@ export interface FindFactsResult {
   facts: Fact[];
   rejected: FactRejection[];
   /**
-   * Kinds whose queries failed: the other kinds still answer, except after D1 was overloaded. Then
+   * Kinds whose queries failed: the other kinds still answer, except after D1 was strained. Then
    * nothing more is asked, and each kind left says NOT_RUN.
    */
   errors: { kind: FactKind | "sources"; error: string }[];
@@ -2579,7 +2584,7 @@ export async function findFacts(
   const errors: FindFactsResult["errors"] = [];
   const sources = new Map<number, FactSource>();
   for (const kind of kinds) {
-    if (db.overloaded() !== null) {
+    if (db.stopped()) {
       errors.push({ kind, error: NOT_RUN });
       continue;
     }

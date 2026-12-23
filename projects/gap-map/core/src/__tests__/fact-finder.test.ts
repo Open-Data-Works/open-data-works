@@ -5,7 +5,6 @@ import {
   AGENDA_SCAN_IDS,
   FACT_KINDS,
   FACT_QUERIES,
-  FACT_MAX_REST_MS,
   FACT_REJECT_REASONS,
   FACT_REST_FACTOR,
   KIND_PROFILES,
@@ -597,21 +596,48 @@ describe("findFacts in production conditions (live 500, 2026-12-05)", () => {
   // and the public site, on the same database, failed with them.
   it("asks nothing more once D1 is overloaded, and keeps the facts found before", async () => {
     const { db } = await seeded();
-    const overloaded =
-      "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window";
-    const { db: flaky, asked } = failingAgenda(db, overloaded);
-    const res = await findFacts(flaky, {
+    for (const strained of [
+      "D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window",
+      "D1_ERROR: D1 DB exceeded its CPU time limit and was reset.",
+    ]) {
+      const { db: flaky, asked } = failingAgenda(db, strained);
+      const res = await findFacts(flaky, {
+        asOf: "2026-12-05",
+        kinds: [
+          "opioid_paid_national",
+          "agenda_odd_item",
+          "agenda_close_vote",
+          "opioid_paid_state",
+        ],
+      });
+      expect(byKind(res.facts, "opioid_paid_national")).toHaveLength(1);
+      expect(res.errors).toEqual([
+        { kind: "agenda_odd_item", error: strained },
+        { kind: "agenda_close_vote", error: NOT_RUN },
+        { kind: "opioid_paid_state", error: NOT_RUN },
+      ]);
+      expect(asked.filter((sql) => sql.includes("agenda_items"))).toHaveLength(1);
+      expect(asked.at(-1)).toContain("agenda_items");
+    }
+  });
+
+  it("one failed look for the newest item does not fail the agenda kinds after it", async () => {
+    const { db } = await seeded();
+    let failed = false;
+    const once = {
+      ...db,
+      prepare: (sql: string) => {
+        if (failed || !sql.includes("MAX(id)")) return db.prepare(sql);
+        failed = true;
+        return { bind: () => ({ all: () => Promise.reject(new Error("D1_ERROR: network")) }) };
+      },
+    } as unknown as D1Database;
+    const res = await findFacts(once, {
       asOf: "2026-12-05",
-      kinds: ["opioid_paid_national", "agenda_odd_item", "agenda_close_vote", "opioid_paid_state"],
+      kinds: ["agenda_close_vote", "agenda_keyword"],
     });
-    expect(byKind(res.facts, "opioid_paid_national")).toHaveLength(1);
-    expect(res.errors).toEqual([
-      { kind: "agenda_odd_item", error: overloaded },
-      { kind: "agenda_close_vote", error: NOT_RUN },
-      { kind: "opioid_paid_state", error: NOT_RUN },
-    ]);
-    expect(asked.filter((sql) => sql.includes("agenda_items"))).toHaveLength(1);
-    expect(asked.at(-1)).toContain("agenda_items");
+    expect(res.errors).toEqual([{ kind: "agenda_close_vote", error: "D1_ERROR: network" }]);
+    expect(byKind(res.facts, "agenda_keyword").length).toBeGreaterThan(0);
   });
 
   it("rests after each statement, by how long it took, and never runs two at once", async () => {
@@ -647,7 +673,7 @@ describe("findFacts in production conditions (live 500, 2026-12-05)", () => {
       },
     });
     now.mockRestore();
-    expect(waits[0]).toBe(FACT_MAX_REST_MS);
+    expect(waits[0]).toBe(60_000 * FACT_REST_FACTOR);
     expect(waits.length).toBeGreaterThan(1);
     for (const w of waits.slice(1)) expect(w).toBe(200 * FACT_REST_FACTOR);
   });
@@ -1136,6 +1162,59 @@ describe("place-specific kinds: a surprise about one real place", () => {
     // The newest id, the odd-term pass, its roll calls, the governments read, and the close votes'
     // look at each item (one step: the ids are few).
     expect(scans).toBe(4);
+  });
+
+  it("steps give each item once, roll calls are asked for every item kept, as cited", async () => {
+    const { db, run, item, votes } = await seededPlaces();
+    // More odd items than one roll-call lookup takes; the last ones carry the votes.
+    for (let i = 0; i < 100; i++)
+      item("206", "2026-09-01", `Cornhole league number ${i} permit renewal`);
+    votes(item("208", "2026-09-02", "Permit for a cornhole league at the pier", "passed"), 7, 0);
+    // Ids far apart, so the same items fall in several steps.
+    run("PRAGMA foreign_keys = OFF");
+    run("UPDATE agenda_item_votes SET agenda_item_id = agenda_item_id * 1000");
+    run("UPDATE agenda_items SET id = id * 1000");
+    const seen = new Map<string, number[]>();
+    let looked = 0;
+    const watching = {
+      ...db,
+      prepare: (sql: string) => ({
+        bind: (...p: unknown[]) => ({
+          all: async () => {
+            const res = await db
+              .prepare(sql)
+              .bind(...p)
+              .all<{ id: number }>();
+            const scan = /MATERIALIZED/.test(sql) ? "odd" : /^WITH v AS/.test(sql) ? "close" : null;
+            if (scan) seen.set(scan, [...(seen.get(scan) ?? []), ...res.results.map((r) => r.id)]);
+            if (sql.includes("a.id IN (")) looked += p.length;
+            return res;
+          },
+        }),
+      }),
+    } as unknown as D1Database;
+    const { facts } = await findFacts(watching, {
+      asOf: "2026-12-05",
+      kinds: FACT_KINDS.filter((k) => k.startsWith("agenda_") && k !== "agenda_keyword"),
+    });
+    for (const scan of ["odd", "close"]) {
+      const ids = seen.get(scan)!;
+      expect(ids.length, scan).toBeGreaterThan(1);
+      expect(new Set(ids).size, scan).toBe(ids.length);
+    }
+    expect(looked).toBeGreaterThan(100);
+    const all = byKind(facts, "agenda_unanimous_vote");
+    const league = all.find((f) => f.headline.includes("cornhole"))!;
+    expect(league.narration[0]).toContain("voted 7 to 0");
+    // What the fact cites gives its roll call.
+    const cited = league.sql.split(";\n");
+    const tally = await db.prepare(cited[1]!).bind(league.params.at(-1)).first();
+    expect(tally).toMatchObject({ yes: 7, no: 0 });
+    const hits = await db
+      .prepare(cited[0]!)
+      .bind(...league.params.slice(0, -1))
+      .all<{ id: number }>();
+    expect(hits.results.map((r) => r.id)).toContain(league.params.at(-1));
   });
 
   it("guards hold on every place kind (review: names, superseded, cancelled, consent, headers)", async () => {
