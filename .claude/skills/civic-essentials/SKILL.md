@@ -973,8 +973,10 @@ cancelled meeting is renamed "CANCELLED MEETING". A meeting the platform deletes
 **Municode Meetings** (`<place>-<st>.municodemeetings.com`, tenant e.g. `clearlake-ca`; allowed by the
 chief 2026-12-23): the portal's listing table (`parseMunicodeMeetings`), 25 meetings a page, newest
 first; the loader follows the page's own pager link until a page is entirely older than `--since`.
-The meeting's id is its detail page's path; its body is the listing's group, else the title. The path
-follows the title, so a retitled meeting comes back as a new one and the sweep withdraws the old. A
+The meeting's id is board, date and time (`bc-citycouncil/2026-12-22T17:00`; no time shown: the date
+alone), so a retitled or cancelled meeting stays one row and a rescheduled one is a new row. True
+doubles are numbered in page order (`~2`; 18 pairs in 1,699 meetings); a pair split over two pages
+gets one id and the later page's meeting is kept. Its body is the listing's group, else the title. A
 meeting taken off the site while a load is reading pages can push another past a page break: that one
 is marked withdrawn until the next load lists it again.
 `robots.txt` asks for `Crawl-delay: 15`, which the loader waits, one queue for the platform. The
