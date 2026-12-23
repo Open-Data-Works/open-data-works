@@ -95,6 +95,12 @@ describe("runWhisperTest", () => {
       runWhisperTest({ run: async () => ({}) }, parseWhisperTestRequest(good), polite(closed)),
     ).rejects.toMatchObject({ status: 403 });
   });
+  it("502s when the host's robots.txt fails", async () => {
+    const down = async () => new Response("", { status: 500 });
+    await expect(
+      runWhisperTest({ run: async () => ({}) }, parseWhisperTestRequest(good), polite(down)),
+    ).rejects.toMatchObject({ status: 502 });
+  });
   it("502s on a failing host or an answer without text", async () => {
     const bad = (async () => new Response("no", { status: 403 })) as unknown as typeof fetch;
     await expect(

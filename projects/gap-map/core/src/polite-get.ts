@@ -77,7 +77,9 @@ export function readRobots(text: string): RobotsPolicy {
       // Every word of it: a site may name us by the whole User-Agent line it saw in its logs,
       // where our name stands between others.
       const agent = value.toLowerCase();
-      current.agents.push(...(agent === "*" ? ["*"] : agent.split(/[^a-z0-9-]+/)));
+      current.agents.push(
+        ...(agent.split("/")[0]?.trim() === "*" ? ["*"] : agent.split(/[^a-z0-9-]+/)),
+      );
       lastWasAgent = true;
       continue;
     }

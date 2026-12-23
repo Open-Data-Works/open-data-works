@@ -116,7 +116,9 @@ export async function runWhisperTest(
     headers: { Range: `bytes=${req.byteStart}-${req.byteEnd}` },
   });
   if ("refused" in got)
-    throw new WhisperTestError(`robots.txt does not allow this address (${got.refused})`, 403);
+    throw got.refused === "robots_unreachable"
+      ? new WhisperTestError("the host's robots.txt answered with a server error", 502)
+      : new WhisperTestError(`robots.txt does not allow this address (${got.refused})`, 403);
   const { res } = got;
   if (res.status !== 206 && res.status !== 200) {
     throw new WhisperTestError(`audio host answered ${res.status}`, 502);

@@ -48,6 +48,8 @@ describe("our User-Agent", () => {
       const policy = readRobots(`User-agent: ${name}\nDisallow: /\n\nUser-agent: *\nAllow: /\n`);
       expect(robotsAllows(policy, "https://town.example/"), name).toBe(false);
     }
+    const everyone = readRobots("User-agent: */*\nDisallow: /\n");
+    expect(robotsAllows(everyone, "https://town.example/")).toBe(false);
     // Another reader's group, whose name only contains one of ours, is not ours.
     const other = readRobots("User-agent: NotCivicLedger\nDisallow: /\n");
     expect(robotsAllows(other, "https://town.example/")).toBe(true);
