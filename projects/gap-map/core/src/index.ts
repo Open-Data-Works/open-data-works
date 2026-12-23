@@ -2453,6 +2453,8 @@ export {
   passGate,
   reshapeGateOf,
   reshapeGateProblem,
+  reshapeIds,
+  MAX_RESHAPE_IDS,
   sectionMovesOf,
   storeReshapeGate,
 } from "./reshape-gate.js";

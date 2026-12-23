@@ -5196,6 +5196,8 @@ export interface ReshapeChange {
 
 export interface ReshapeResult {
   dryRun: boolean;
+  /** How many meetings the run is limited to; null: the whole platform. */
+  limitedTo: number | null;
   /** Meetings looked at on this page. */
   scanned: number;
   /** Meetings whose latest answer is not final yet (read < AGENDA_SETTLE_DAYS after the
@@ -5260,6 +5262,8 @@ export async function reshapeAgendaItems(
     limit: number;
     platform?: ReshapePlatform;
     statementBudget?: number;
+    /** Only these meetings (reshapeIds); no other is read or written. */
+    meetingIds?: readonly number[] | null | undefined;
     /**
      * No-drop mode: rows today's parse no longer lists are left live as they are (their section
      * and number untouched) and reported in `keptIds`; only the rows it lists are written. They
@@ -5275,6 +5279,9 @@ export async function reshapeAgendaItems(
   const gate = opts.dryRun ? null : opts.gate;
   if (gate && (gate.platform !== platform || gate.keepDropped !== (opts.keepDropped === true)))
     throw new Error("the reshape's gate is for another platform or mode");
+  const only = opts.meetingIds ?? null;
+  if (gate && JSON.stringify(gate.meetingIds) !== JSON.stringify(only))
+    throw new Error("the reshape's gate is limited to other meetings");
   const limit = Math.min(Math.max(opts.limit, 1), MAX_RESHAPE_PAGE);
   const budget = Math.min(
     opts.statementBudget ?? RESHAPE_STATEMENT_BUDGET,
@@ -5286,12 +5293,14 @@ export async function reshapeAgendaItems(
               s.status
        FROM meetings m JOIN meeting_sources s ON s.id = m.meeting_source_id
        WHERE m.platform = ?3 AND s.status != 'shared' AND m.id > ?1
+         ${only ? "AND m.id IN (SELECT value FROM json_each(?4))" : ""}
        ORDER BY m.id LIMIT ?2`,
     )
-    .bind(opts.afterId, limit, platform)
+    .bind(opts.afterId, limit, platform, ...(only ? [JSON.stringify(only)] : []))
     .all<MeetingRef & { meeting_date: string }>();
   const out: ReshapeResult = {
     dryRun: opts.dryRun,
+    limitedTo: only ? only.length : null,
     scanned: 0,
     notFinal: 0,
     unreadable: 0,

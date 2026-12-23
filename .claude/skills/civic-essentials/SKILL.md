@@ -1320,7 +1320,7 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    re-read the platform for it. Measure first: replay stored answers old vs new parser (`GET
    /admin/agenda-items/snapshot/:id` returns one stored answer) and hand-read a random sample of
    the changes, counting per tenant the rows whose section is lost or moved. Then `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-items-reshape.mjs
-   [--platform legistar|civicclerk] [--samples FILE] [--keep-dropped] [--kept-ids FILE]` (dry run: meetings and rows that would change, sample rows) and with
+   [--platform legistar|civicclerk] [--samples FILE] [--keep-dropped] [--kept-ids FILE] [--ids FILE]` (dry run: meetings and rows that would change, sample rows) and with
    `--apply --gate FILE`. **The gate (every reshape):** the dry run returns every row whose section
    is lost, moved or gained and every row dropped or listed, prints them per tenant, and with `--gate FILE` writes them with a seeded
    sample of each kind (`RESHAPE_GATE` in `core/src/reshape-gate.ts`: 30 a kind, or all when fewer,
@@ -1331,6 +1331,8 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    at least 95% right, and stores it in R2 (`gates/agenda-reshape/<sha256>.json`). The write itself is
    gated: `dry_run: false` needs that `gate_id`, and a meeting with any section change, dropped or
    listed row the gate does not hold, row by row, is not written (409: dry-run and judge again).
+   `--ids FILE` (one meeting id a line) limits a run to those meetings: the gate keeps the list, and an apply
+   without the same list is refused.
    `flow_runs.detail.gate` names the gate of every reshaped meeting. Not gated: a row that changes
    only its number, title, tags or files. One wrong pattern in one tenant is a parser
    bug even when the gate passes: fix it and dry-run again. The reason: on 2026-12-21 a reshape took

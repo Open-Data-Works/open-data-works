@@ -47,7 +47,8 @@ const answer = JSON.stringify([
 /** Answers the reshape's reads: one final Legistar meeting whose three items are stored. */
 function rowsFor(text: string, binds: unknown[]): unknown[] {
   if (text.includes("FROM meetings m JOIN meeting_sources"))
-    return binds[0] === 0
+    return binds[0] === 0 &&
+      (binds.length < 4 || (JSON.parse(binds[3] as string) as number[]).includes(1))
       ? [
           {
             id: 1,
@@ -237,6 +238,53 @@ describe("scripts/agenda-items-reshape.mjs gate", () => {
   );
 });
 
+describe("scripts/agenda-items-reshape.mjs --ids", () => {
+  const list = (text: string) => {
+    const path = join(dir, "ids.txt");
+    writeFileSync(path, text);
+    return path;
+  };
+
+  it(
+    "limits the dry run and the write to the list, and needs the same list for both",
+    async () => {
+      const ids = list("1\n");
+      const dry = await run("--gate", file, "--ids", ids);
+      expect(dry.status, dry.err).toBe(0);
+      expect(JSON.parse(dry.out)).toMatchObject({ limitedTo: 1, scanned: 1, meetingsChanged: 1 });
+      expect(readGate()).toMatchObject({ meetingIds: [1], complete: true });
+      judge("right");
+      const wide = await run("--apply", "--gate", file);
+      expect(wide.status).toBe(2);
+      expect(wide.err).toContain("not limited to the same meetings; nothing was written");
+      expect(writes).toEqual([]);
+      const done = await run("--apply", "--gate", file, "--ids", ids);
+      expect(done.status, done.err).toBe(0);
+      expect(writes.length).toBeGreaterThan(0);
+    },
+    SPAWNS_MS,
+  );
+
+  it(
+    "refuses a list it cannot read whole, and one with a meeting the reshape does not read",
+    async () => {
+      for (const text of ["", "1\nx\n", "1,2"]) {
+        const r = await run("--gate", file, "--ids", list(text));
+        expect(r.status).toBe(2);
+        expect(r.err).toContain("--ids needs a file of");
+      }
+      expect((await run("--gate", file, "--ids", join(dir, "none"))).status).toBe(2);
+      expect((await run("--gate", file, "--ids")).status).toBe(2);
+      expect((await run("--gate", file, `--ids=${join(dir, "ids.txt")}`)).status).toBe(2);
+      expect(pages).toEqual([]);
+      const r = await run("--gate", file, "--ids", list("1\n2\n"));
+      expect(r.err).toContain("1 of the 2 meetings");
+      expect(readGate().complete).toBe(false);
+    },
+    SPAWNS_MS,
+  );
+});
+
 describe("a direct POST", () => {
   const reshape = (over: object) =>
     post("/admin/agenda-items/reshape", { dry_run: false, keep_dropped: true, ...over });
@@ -257,6 +305,19 @@ describe("a direct POST", () => {
     expect((await reshape({ gate_id, platform: "civicclerk" })).status).toBe(400);
     expect((await reshape({ gate_id: gate_id.slice(1) })).status).toBe(400);
     expect(writes).toEqual([]);
+  });
+
+  it("cannot write past the meetings its gate is limited to", async () => {
+    const path = join(dir, "ids.txt");
+    writeFileSync(path, "1");
+    await run("--gate", file, "--ids", path);
+    const gate = judge("right");
+    expect((await store(gate)).status).toBe(422);
+    const { gate_id } = await (await store(gate, { meeting_ids: [1] })).json<{ gate_id: string }>();
+    for (const over of [{}, { meeting_ids: [2] }, { meeting_ids: [1, 2] }, { meeting_ids: [] }])
+      expect((await reshape({ gate_id, ...over })).status).toBe(400);
+    expect(writes).toEqual([]);
+    expect((await reshape({ gate_id, meeting_ids: [1] })).status).toBe(200);
   });
 
   it("answers 409 and writes nothing when a row is not as the gate has it", async () => {

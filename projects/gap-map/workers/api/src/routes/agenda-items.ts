@@ -42,6 +42,8 @@ import {
   isReshapePlatform,
   RESHAPE_PLATFORMS,
   loadReshapeGate,
+  MAX_RESHAPE_IDS,
+  reshapeIds,
   storeReshapeGate,
   readAgendaSnapshot,
   MAX_AGENDA_SNAPSHOT_BYTES,
@@ -352,19 +354,25 @@ agendaItems.get("/snapshot/:id", async (c) => {
   });
 });
 
-/** The platform and mode a reshape and its gate must share, or the 400 to answer with. */
+/** The platform, mode and meetings a reshape and its gate must share, or the 400 to answer with. */
 function reshapeRun(
   b: Record<string, unknown>,
-): { platform: ReshapePlatform; keepDropped: boolean } | { error: string } {
+):
+  | { platform: ReshapePlatform; keepDropped: boolean; meetingIds: number[] | null }
+  | { error: string } {
   const keepDropped = b["keep_dropped"] ?? false;
   if (typeof keepDropped !== "boolean") return { error: "keep_dropped must be a boolean" };
   const platform = b["platform"] ?? "legistar";
   if (!isReshapePlatform(platform))
     return { error: `platform must be one of ${RESHAPE_PLATFORMS.join(", ")}` };
-  return { platform, keepDropped };
+  const given = b["meeting_ids"] ?? null;
+  const meetingIds = given === null ? null : reshapeIds(given);
+  if (given !== null && meetingIds === null)
+    return { error: `meeting_ids must be 1 to ${MAX_RESHAPE_IDS} meeting ids` };
+  return { platform, keepDropped, meetingIds };
 }
 
-// POST /admin/agenda-items/reshape/gate {gate, platform?, keep_dropped?} — a full dry run's
+// POST /admin/agenda-items/reshape/gate {gate, platform?, keep_dropped?, meeting_ids?} — a full dry run's
 // changes with its seeded sample judged (core/src/reshape-gate.ts). Refused (422) unless the
 // sample is the one the seed draws, every row of it has a verdict and each kind (lost, moved,
 // gained) is right often enough. Stored in R2 under its sha256, which is the gate_id an apply
@@ -383,21 +391,26 @@ agendaItems.post("/reshape/gate", async (c) => {
   if ("error" in run) return c.json(run, 400);
   const out = await storeReshapeGate(c.env.SOURCES, b["gate"], run);
   if ("problem" in out) return c.json({ error: out.problem }, 422);
-  log.info("agenda items reshape gate stored", { ...run, gate_id: out.id });
+  log.info("agenda items reshape gate stored", {
+    platform: run.platform,
+    keepDropped: run.keepDropped,
+    limited_to: run.meetingIds?.length,
+    gate_id: out.id,
+  });
   return c.json({ gate_id: out.id });
 });
 
 // POST /admin/agenda-items/reshape {platform?, after_id?, limit?, dry_run?, keep_dropped?,
-// gate_id?} — re-shapes one platform's meetings' items (RESHAPE_PLATFORMS; legistar by default)
+// meeting_ids?, gate_id?} — re-shapes one platform's meetings' items (RESHAPE_PLATFORMS; legistar by default)
 // from their latest stored items answer with today's parser (core reshapeAgendaItems): no request
 // to the platform, same snapshot. Only meetings whose answer is final (read 14+ days after the
 // meeting); the rest are the loader's. dry_run defaults to true: counts, sample rows and
 // sectionChanges (every row whose section is lost, moved or gained, or that is dropped or
 // listed), writes nothing. dry_run false needs gate_id, a gate stored by POST /reshape/gate for
-// the same platform and keep_dropped (400 without one), and answers 409 at the first meeting
+// the same platform, keep_dropped and meeting_ids (400 without one), and answers 409 at the first meeting
 // whose changes are not the gate's: that meeting and those after it are not written.
 // keep_dropped (default false): rows the new parse no longer lists stay live and are named in
-// keptIds. ≤ MAX_RESHAPE_PAGE meetings a call, in id order: repeat with after_id = nextAfterId.
+// keptIds. meeting_ids: only those meetings are read or written (limitedTo says how many). ≤ MAX_RESHAPE_PAGE meetings a call, in id order: repeat with after_id = nextAfterId.
 agendaItems.post("/reshape", async (c) => {
   let raw: unknown;
   try {
@@ -422,8 +435,14 @@ agendaItems.post("/reshape", async (c) => {
   if (typeof dryRun !== "boolean") return c.json({ error: "dry_run must be a boolean" }, 400);
   const run = reshapeRun(b);
   if ("error" in run) return c.json(run, 400);
-  const { platform, keepDropped } = run;
-  const page = { afterId: afterId as number, limit: limit as number, platform, keepDropped };
+  const { platform, keepDropped, meetingIds } = run;
+  const page = {
+    afterId: afterId as number,
+    limit: limit as number,
+    platform,
+    keepDropped,
+    meetingIds,
+  };
   let out: ReshapeResult;
   if (dryRun) {
     out = await reshapeAgendaItems(c.env.GAPMAP_DB, c.env.SOURCES, { ...page, dryRun });
@@ -442,6 +461,7 @@ agendaItems.post("/reshape", async (c) => {
     platform,
     dry_run: dryRun,
     keep_dropped: keepDropped,
+    limited_to: out.limitedTo,
     scanned: out.scanned,
     not_final: out.notFinal,
     unreadable: out.unreadable,
