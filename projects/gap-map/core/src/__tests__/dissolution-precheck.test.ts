@@ -19,6 +19,7 @@ import {
 } from "../dissolution-precheck.js";
 import { parseDissolutions } from "../dissolutions.js";
 import { migratedD1 } from "./sqlite-d1.js";
+import { noSleep } from "./polite-test.js";
 
 const row = (o: Record<string, string>) => BAS_HEADER.map((h) => o[h] ?? "").join("\t");
 const file = (rows: string[]) => [BAS_HEADER.join("\t"), ...rows].join("\n") + "\n";
@@ -120,8 +121,8 @@ describe("BAS file registry", () => {
     } as unknown as R2Bucket;
     const fetchImpl = (() =>
       Promise.resolve(new Response("raw bytes", { status: 200 }))) as typeof fetch;
-    const a = await storeBasSnapshot(db, bucket, 2024, { fetchImpl });
-    const b = await storeBasSnapshot(db, bucket, 2024, { fetchImpl });
+    const a = await storeBasSnapshot(db, bucket, 2024, { fetchImpl, sleep: noSleep });
+    const b = await storeBasSnapshot(db, bucket, 2024, { fetchImpl, sleep: noSleep });
     expect(a.duplicate).toBe(false);
     expect(b.duplicate).toBe(true);
     expect(puts).toHaveLength(1);

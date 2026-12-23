@@ -1,0 +1,832 @@
+[
+  {
+    "n": 1,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "176747",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 2,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "129583",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 3,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "198292",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 4,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "202626",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 5,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "131257",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 6,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "130213",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 7,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "122755",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 8,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "191635",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 9,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "162461",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 10,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "136546",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 11,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "163604",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 12,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "177263",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 13,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "162312",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 14,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "162698",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 15,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "102230",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 16,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "194057",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 17,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "132428",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 18,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "186173",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 19,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "176813",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 20,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "136130",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 21,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "177184",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 22,
+    "dataset": "sewage",
+    "stratum": "city",
+    "government_id": "165963",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 23,
+    "dataset": "sewage",
+    "stratum": "county",
+    "government_id": "176692",
+    "value": "Sewage plants",
+    "shown": "2",
+    "read": "2",
+    "verdict": "correct"
+  },
+  {
+    "n": 24,
+    "dataset": "sewage",
+    "stratum": "county",
+    "government_id": "204203",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 25,
+    "dataset": "sewage",
+    "stratum": "county",
+    "government_id": "194507",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 26,
+    "dataset": "sewage",
+    "stratum": "county",
+    "government_id": "132369",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "4",
+    "read": "5",
+    "verdict": "wrong"
+  },
+  {
+    "n": 27,
+    "dataset": "sewage",
+    "stratum": "county",
+    "government_id": "166364",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 28,
+    "dataset": "sewage",
+    "stratum": "county",
+    "government_id": "161768",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 29,
+    "dataset": "sewage",
+    "stratum": "county",
+    "government_id": "132373",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 30,
+    "dataset": "sewage",
+    "stratum": "county",
+    "government_id": "165753",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 31,
+    "dataset": "sewage",
+    "stratum": "county",
+    "government_id": "132378",
+    "value": "Sewage plants",
+    "shown": "2",
+    "read": "2",
+    "verdict": "correct"
+  },
+  {
+    "n": 32,
+    "dataset": "sewage",
+    "stratum": "county",
+    "government_id": "212191",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 33,
+    "dataset": "sewage",
+    "stratum": "county",
+    "government_id": "194938",
+    "value": "Sewage plants",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 34,
+    "dataset": "sewage",
+    "stratum": "county",
+    "government_id": "164646",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 35,
+    "dataset": "sewage",
+    "stratum": "county",
+    "government_id": "219910",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 36,
+    "dataset": "sewage",
+    "stratum": "county",
+    "government_id": "172262",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "4",
+    "read": "4",
+    "verdict": "correct"
+  },
+  {
+    "n": 37,
+    "dataset": "sewage",
+    "stratum": "township",
+    "government_id": "161464",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 38,
+    "dataset": "sewage",
+    "stratum": "township",
+    "government_id": "131370",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 39,
+    "dataset": "sewage",
+    "stratum": "township",
+    "government_id": "192221",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 40,
+    "dataset": "sewage",
+    "stratum": "township",
+    "government_id": "205765",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 41,
+    "dataset": "sewage",
+    "stratum": "township",
+    "government_id": "170805",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 42,
+    "dataset": "sewage",
+    "stratum": "township",
+    "government_id": "171067",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "2",
+    "read": "2",
+    "verdict": "correct"
+  },
+  {
+    "n": 43,
+    "dataset": "sewage",
+    "stratum": "township",
+    "government_id": "191374",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 44,
+    "dataset": "sewage",
+    "stratum": "township",
+    "government_id": "174637",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 45,
+    "dataset": "sewage",
+    "stratum": "township",
+    "government_id": "161456",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 46,
+    "dataset": "sewage",
+    "stratum": "township",
+    "government_id": "171007",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 47,
+    "dataset": "sewage",
+    "stratum": "utility",
+    "government_id": "133551",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 48,
+    "dataset": "sewage",
+    "stratum": "utility",
+    "government_id": "174454",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 49,
+    "dataset": "sewage",
+    "stratum": "utility",
+    "government_id": "133052",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 50,
+    "dataset": "sewage",
+    "stratum": "utility",
+    "government_id": "194487",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "3",
+    "read": "5",
+    "verdict": "wrong"
+  },
+  {
+    "n": 51,
+    "dataset": "sewage",
+    "stratum": "utility",
+    "government_id": "174781",
+    "value": "Sewage plants",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 52,
+    "dataset": "sewage",
+    "stratum": "utility",
+    "government_id": "184055",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 53,
+    "dataset": "sewage",
+    "stratum": "utility",
+    "government_id": "193060",
+    "value": "Sewage plants",
+    "shown": "2",
+    "read": "2",
+    "verdict": "correct"
+  },
+  {
+    "n": 54,
+    "dataset": "sewage",
+    "stratum": "utility",
+    "government_id": "114509",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "0",
+    "read": "0",
+    "verdict": "correct"
+  },
+  {
+    "n": 55,
+    "dataset": "sewage",
+    "stratum": "several",
+    "government_id": "127647",
+    "value": "Sewage plants",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 56,
+    "dataset": "sewage",
+    "stratum": "several",
+    "government_id": "208882",
+    "value": "Sewage plants",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 57,
+    "dataset": "sewage",
+    "stratum": "several",
+    "government_id": "194938",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "1",
+    "read": "1",
+    "verdict": "correct"
+  },
+  {
+    "n": 58,
+    "dataset": "sewage",
+    "stratum": "several",
+    "government_id": "172262",
+    "value": "Sewage plants",
+    "shown": "4",
+    "read": "4",
+    "verdict": "correct"
+  },
+  {
+    "n": 59,
+    "dataset": "sewage",
+    "stratum": "several",
+    "government_id": "194837",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 60,
+    "dataset": "sewage",
+    "stratum": "several",
+    "government_id": "135097",
+    "value": "Sewage plants",
+    "shown": "3",
+    "read": "3",
+    "verdict": "correct"
+  },
+  {
+    "n": 61,
+    "dataset": "sewage",
+    "stratum": "several",
+    "government_id": "172252",
+    "value": "Plants over a pollution limit at least once",
+    "shown": "4",
+    "read": "4",
+    "verdict": "correct"
+  },
+  {
+    "n": 62,
+    "dataset": "sewage",
+    "stratum": "over",
+    "government_id": "176747",
+    "value": "Quarters over a pollution limit",
+    "shown": "1 of 12",
+    "read": "1 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 63,
+    "dataset": "sewage",
+    "stratum": "over",
+    "government_id": "198292",
+    "value": "Quarters over a pollution limit",
+    "shown": "5 of 12",
+    "read": "5 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 64,
+    "dataset": "sewage",
+    "stratum": "over",
+    "government_id": "133551",
+    "value": "Quarters over a pollution limit",
+    "shown": "7 of 12",
+    "read": "7 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 65,
+    "dataset": "sewage",
+    "stratum": "over",
+    "government_id": "202626",
+    "value": "Quarters over a pollution limit",
+    "shown": "11 of 12",
+    "read": "11 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 66,
+    "dataset": "sewage",
+    "stratum": "over",
+    "government_id": "176692",
+    "value": "Quarters over a pollution limit",
+    "shown": "11 of 12",
+    "read": "11 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 67,
+    "dataset": "sewage",
+    "stratum": "over",
+    "government_id": "131257",
+    "value": "Quarters over a pollution limit",
+    "shown": "6 of 12",
+    "read": "6 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 68,
+    "dataset": "sewage",
+    "stratum": "over",
+    "government_id": "130213",
+    "value": "Quarters over a pollution limit",
+    "shown": "1 of 12",
+    "read": "1 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 69,
+    "dataset": "sewage",
+    "stratum": "over",
+    "government_id": "122755",
+    "value": "Quarters over a pollution limit",
+    "shown": "9 of 12",
+    "read": "9 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 70,
+    "dataset": "sewage",
+    "stratum": "over",
+    "government_id": "191635",
+    "value": "Quarters over a pollution limit",
+    "shown": "1 of 12",
+    "read": "1 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 71,
+    "dataset": "sewage",
+    "stratum": "over",
+    "government_id": "161464",
+    "value": "Quarters over a pollution limit",
+    "shown": "1 of 12",
+    "read": "1 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 72,
+    "dataset": "sewage",
+    "stratum": "over",
+    "government_id": "174454",
+    "value": "Quarters over a pollution limit",
+    "shown": "5 of 12",
+    "read": "5 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 73,
+    "dataset": "sewage",
+    "stratum": "over",
+    "government_id": "133052",
+    "value": "Quarters over a pollution limit",
+    "shown": "12 of 12",
+    "read": "12 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 74,
+    "dataset": "sewage",
+    "stratum": "over",
+    "government_id": "163604",
+    "value": "Quarters over a pollution limit",
+    "shown": "3 of 12",
+    "read": "3 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 75,
+    "dataset": "sewage",
+    "stratum": "over",
+    "government_id": "162312",
+    "value": "Quarters over a pollution limit",
+    "shown": "5 of 12",
+    "read": "5 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 76,
+    "dataset": "sewage",
+    "stratum": "late",
+    "government_id": "202626",
+    "value": "Quarters with a late or missing report",
+    "shown": "8 of 12",
+    "read": "8 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 77,
+    "dataset": "sewage",
+    "stratum": "late",
+    "government_id": "131257",
+    "value": "Quarters with a late or missing report",
+    "shown": "7 of 12",
+    "read": "7 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 78,
+    "dataset": "sewage",
+    "stratum": "late",
+    "government_id": "122755",
+    "value": "Quarters with a late or missing report",
+    "shown": "2 of 12",
+    "read": "2 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 79,
+    "dataset": "sewage",
+    "stratum": "late",
+    "government_id": "161464",
+    "value": "Quarters with a late or missing report",
+    "shown": "1 of 12",
+    "read": "1 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 80,
+    "dataset": "sewage",
+    "stratum": "late",
+    "government_id": "162461",
+    "value": "Quarters with a late or missing report",
+    "shown": "2 of 12",
+    "read": "2 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 81,
+    "dataset": "sewage",
+    "stratum": "late",
+    "government_id": "136546",
+    "value": "Quarters with a late or missing report",
+    "shown": "1 of 12",
+    "read": "1 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 82,
+    "dataset": "sewage",
+    "stratum": "late",
+    "government_id": "163604",
+    "value": "Quarters with a late or missing report",
+    "shown": "6 of 12",
+    "read": "6 of 12",
+    "verdict": "correct"
+  },
+  {
+    "n": 83,
+    "dataset": "sewage",
+    "stratum": "late",
+    "government_id": "162312",
+    "value": "Quarters with a late or missing report",
+    "shown": "2 of 12",
+    "read": "2 of 12",
+    "verdict": "correct"
+  }
+]

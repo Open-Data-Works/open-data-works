@@ -15,11 +15,11 @@
     }
   },
   "meetings_full": {
-    "rules": "agenda_check_rule=1 export_rules=5 name_screen_rules=full-v1 outcome_reading_rule=1",
+    "rules": "agenda_check_rule=1 export_rules=5 name_screen_rules=full-v1 outcome_reading_rule=2",
     "tables": {
       "meetings": "b47531d640da0640",
       "meeting_pages": "f0ecc7d467a2e280",
-      "agenda_items": "faa890b92ec109f2",
+      "agenda_items": "c10c8c6a732dd90b",
       "agenda_item_votes": "03381db9f72ff2bc"
     }
   },

@@ -1,21 +1,24 @@
 import { describe, it, expect } from "vitest";
 import { SOURCES, isSourceId, snapshotKey, sha256Hex, storeSourceSnapshot } from "../sources.js";
+import { noRobots, noSleep } from "./polite-test.js";
 
 function fakeDb(latest: Record<string, unknown> | null) {
   const sqls: string[] = [];
+  const bound: unknown[] = [];
   let nextId = 7;
   const db = {
     prepare: (sql: string) => ({
-      bind: () => ({
+      bind: (...values: unknown[]) => ({
         first: () => {
           sqls.push(sql);
+          bound.push(...values);
           if (sql.includes("FROM source_snapshots")) return Promise.resolve(latest);
           return Promise.resolve({ id: nextId++ });
         },
       }),
     }),
   } as unknown as D1Database;
-  return { db, sqls };
+  return { db, sqls, bound };
 }
 
 function fakeBucket() {
@@ -55,11 +58,28 @@ describe("SOURCES registry", () => {
 });
 
 describe("storeSourceSnapshot", () => {
+  it("stores nothing the publisher's robots.txt closes, and names the rule", async () => {
+    const { db, bound } = fakeDb(null);
+    const { bucket, puts } = fakeBucket();
+    const asked: string[] = [];
+    const fetchImpl = ((url: string) => {
+      asked.push(url);
+      return Promise.resolve(new Response("User-agent: *\nDisallow: /sparql\n"));
+    }) as unknown as typeof fetch;
+    await expect(
+      storeSourceSnapshot(db, bucket, "wikidata", { fetchImpl, sleep: noSleep }),
+    ).rejects.toThrow("Disallow: /sparql");
+    expect(asked).toEqual(["https://query.wikidata.org/robots.txt"]);
+    expect(puts).toEqual([]);
+    expect(bound).toEqual(expect.arrayContaining(["fetch_failed", "robots_disallowed"]));
+  });
+
   it("stores a new download in R2 and registers it", async () => {
     const { db, sqls } = fakeDb(null);
     const { bucket, puts } = fakeBucket();
     const snap = await storeSourceSnapshot(db, bucket, "cisa_dotgov", {
       fetchImpl: okFetch,
+      sleep: noSleep,
       now: fixedNow,
     });
     expect(snap.duplicate).toBe(false);
@@ -82,6 +102,7 @@ describe("storeSourceSnapshot", () => {
     const { bucket, puts } = fakeBucket();
     const snap = await storeSourceSnapshot(db, bucket, "cisa_dotgov", {
       fetchImpl: okFetch,
+      sleep: noSleep,
       now: fixedNow,
     });
     expect(snap).toMatchObject({ duplicate: true, snapshotId: 3 });
@@ -93,8 +114,22 @@ describe("storeSourceSnapshot", () => {
     const { bucket, puts } = fakeBucket();
     const failing: typeof fetch = () => Promise.resolve(new Response("no", { status: 503 }));
     await expect(
-      storeSourceSnapshot(db, bucket, "census_gus", { fetchImpl: failing }),
-    ).rejects.toThrow(/503/);
+      storeSourceSnapshot(db, bucket, "census_gus", {
+        fetchImpl: noRobots(failing),
+        sleep: noSleep,
+      }),
+    ).rejects.toThrow(/failed: HTTP 503/);
+    // robots.txt answers so itself: the file is not asked for, and the reason says which it was.
+    for (const [status, why] of [
+      [503, /robots.txt keeps us out of .*: it answered 503/],
+      [429, /failed: its robots.txt answered HTTP 429/],
+    ] as const)
+      await expect(
+        storeSourceSnapshot(db, bucket, "census_gus", {
+          fetchImpl: () => Promise.resolve(new Response("no", { status })),
+          sleep: noSleep,
+        }),
+      ).rejects.toThrow(why);
     expect(puts).toHaveLength(0);
   });
 });

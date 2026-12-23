@@ -17,6 +17,7 @@ import {
   renderDataDictionary,
   renderTrustPage,
   shapeMeetingPageRows,
+  screenV1Row,
   shapeV1Row,
   v1CountSql,
   v1CsvHeader,
@@ -29,7 +30,7 @@ import {
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import { voteReceipt, wilson } from "../trust.js";
 import { MEETING_READINGS, type MeetingReading } from "../meetings-links.js";
-import { OUTCOME_READINGS } from "../agenda-outcome.js";
+import { OUTCOME_READINGS, OUTCOME_SOURCES } from "../agenda-outcome.js";
 
 interface Fs {
   readFileSync: (path: URL, enc: "utf8") => string;
@@ -380,10 +381,27 @@ describe("outcome_reading", () => {
   });
 });
 
+describe("outcome_from", () => {
+  it("its note explains every value", () => {
+    const c = V1_AGENDA_ITEMS.columns.find((x) => x.name === "outcome_from")!;
+    for (const v of OUTCOME_SOURCES) expect(c.derived).toContain(`\`${v}\`:`);
+  });
+
+  it("a denial with no motion result is not read as a motion to deny that failed", () => {
+    const raw = { item_id: 1, outcome: "failed", action: "Denied", outcome_from: "action" };
+    const row = shapeV1Row(V1_AGENDA_ITEMS, screenV1Row("agenda_items", raw), "test");
+    expect(V1_AGENDA_ITEMS.columns.at(-1)!.name).toBe("outcome_from");
+    expect(row).toMatchObject({
+      outcome: "failed",
+      outcome_reading: "plain",
+      outcome_from: "action",
+    });
+  });
+});
+
 describe("agenda_check", () => {
-  it("is the last column, and its note explains every label", () => {
-    const c = V1_AGENDA_ITEMS.columns.at(-1)!;
-    expect(c.name).toBe("agenda_check");
+  it("its note explains every label", () => {
+    const c = V1_AGENDA_ITEMS.columns.find((x) => x.name === "agenda_check")!;
     for (const [label, meaning] of Object.entries(AGENDA_CHECKS))
       expect(c.derived).toContain(`\`${label}\`: ${meaning}`);
   });

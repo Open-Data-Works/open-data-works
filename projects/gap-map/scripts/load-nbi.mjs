@@ -42,8 +42,10 @@ import {
   columnIndex,
   parseNbiRecord,
 } from "../core/dist/index.js";
+import { politeFetcher } from "./lib/polite-request.mjs";
 
 const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/open-data-works/open-data-works)";
+const { politeFetch } = politeFetcher(USER_AGENT);
 /** Far above the ~307,000 local bridges, so a full answer can be told from a cut one. */
 const ROW_LIMIT = 700_000;
 const BUNDLE = fileURLToPath(new URL("../workers/api/src/data/bridges.json", import.meta.url));
@@ -139,10 +141,7 @@ function readPlaceCounties(path) {
 const fetchedAt = () => JSON.parse(readFileSync(`${raw}.json`, "utf8")).fetched_at;
 
 if (mode === "download") {
-  const res = await fetch(sourceUrl, {
-    headers: { "User-Agent": USER_AGENT },
-    signal: AbortSignal.timeout(1_800_000),
-  });
+  const res = await politeFetch(sourceUrl, { timeoutMs: 1_800_000 });
   if (!res.ok || !res.body) fail(`data.transportation.gov answered ${res.status}`);
   const fetched_at = new Date().toISOString().replace(/\.\d+Z$/, "Z");
   await pipeline(Readable.fromWeb(res.body), createWriteStream(raw));

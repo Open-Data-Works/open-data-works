@@ -6,6 +6,7 @@ import {
   PoliteGetter,
   readRobots,
   robotsAllows,
+  robotsRulesAgainst,
 } from "../polite-get.js";
 import { externalQueue, fetchCandidate, verifyWebsiteCandidates } from "../website-verify.js";
 import { scanSitemap } from "../sitemap-scan.js";
@@ -187,13 +188,49 @@ describe("PoliteGetter", () => {
     let now = 0;
     const getter = new PoliteGetter(fetchFn, {
       userAgent: "test",
-      budgetMs: 40_000,
+      budgetMs: 70_000,
       clock: () => now,
       sleep: (ms) => Promise.resolve(void (now += ms)),
     });
     for (const path of ["a", "b"]) await getter.get(`https://x.gov/${path}`, ask);
     await expect(getter.get("https://x.gov/c", ask)).rejects.toThrow(OutOfTimeError);
     expect(seen).toHaveLength(3);
+  });
+
+  it("repeats a POST only on a 307 or 308, and keeps headers to the site they were for", async () => {
+    const sent: [string, string, string | null, string | null][] = [];
+    const to: Record<string, [number, string]> = {
+      "https://a.gov/keep": [307, "/next"],
+      "https://a.gov/next": [302, "https://b.gov/page"],
+    };
+    const fetchFn = ((url: string, init: RequestInit) => {
+      if (!url.endsWith("/robots.txt"))
+        sent.push([
+          url,
+          init.method ?? "GET",
+          init.body as string,
+          new Headers(init.headers).get("cookie"),
+        ]);
+      const [status, location] = to[url] ?? [url.endsWith("/robots.txt") ? 404 : 200, ""];
+      return Promise.resolve(new Response(null, { status, headers: location ? { location } : {} }));
+    }) as unknown as typeof fetch;
+    const headers = { Cookie: "s=1", "User-Agent": "someone else" };
+    await getterFor(fetchFn).get("https://a.gov/keep", {
+      ...ask,
+      method: "POST",
+      body: "x=1",
+      headers,
+    });
+    expect(sent.map((r) => r.map((v) => v ?? null))).toEqual([
+      ["https://a.gov/keep", "POST", "x=1", "s=1"],
+      ["https://a.gov/next", "POST", "x=1", "s=1"],
+      ["https://b.gov/page", "GET", null, null],
+    ]);
+  });
+
+  it("names the rules that close a page", () => {
+    const policy = readRobots("User-agent: *\nDisallow: /b\nDisallow: /a\nAllow: /a/open\n");
+    expect(robotsRulesAgainst(policy, "https://x.gov/a/1").map((r) => r.path)).toEqual(["/a"]);
   });
 
   it("spaces requests to one site, www. included, and not those to different sites", async () => {
@@ -219,8 +256,8 @@ describe("PoliteGetter", () => {
     expect(starts.map(([, t]) => t)).toEqual([0, 2000, 4000, 6000]);
     await getter.get("https://slow.gov/", ask);
     await getter.get("https://slow.gov/b", ask);
-    // The first page waits after robots.txt, which has no delay yet; from then on, five seconds.
-    expect(starts.slice(4).map(([, t]) => t - 6000)).toEqual([0, 2000, 7000]);
+    // Five seconds from robots.txt itself on.
+    expect(starts.slice(4).map(([, t]) => t - 6000)).toEqual([0, 5000, 10000]);
   });
 });
 
