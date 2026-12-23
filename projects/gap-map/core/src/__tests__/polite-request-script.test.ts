@@ -91,7 +91,7 @@ describe("politeFetch (lib/polite-request.mjs)", () => {
   it("tells a caller the wait, and stops where politeFetch would", async () => {
     const got = await run<unknown[]>(
       "polite-request.mjs",
-      `const { delayFor } = lib.politeFetcher("Test/1.0");
+      `const { delayFor } = lib.politeFetcher();
        const say = (u) => delayFor(u).catch((e) => e.name + " " + e.message);
        return [await say(from + "/page"), await say(from + "/own"),
          await say(from.replace("127.0.0.1", "127.0.0.3") + "/page")];`,
@@ -127,7 +127,7 @@ describe("politeFetch (lib/polite-request.mjs)", () => {
   it("answers as fetch does, and names the rule when robots.txt closes an address", async () => {
     const out = await run<{ name?: string; message?: string; url?: string; text?: string }[]>(
       "polite-request.mjs",
-      `const { politeFetch } = lib.politeFetcher("CivicDirectory/1.0");
+      `const { politeFetch } = lib.politeFetcher();
        const out = [];
        for (const path of ["/to-open", "/to-closed", "/own", "/dead"])
          out.push(await politeFetch(from + path).then(async (r) => ({ url: r.url, text: await r.text() }),

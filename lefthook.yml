@@ -38,4 +38,4 @@ pre-commit:
 pre-push:
   commands:
     pr-gate:
-      run: pnpm turbo build --filter=@gap-map/core --output-logs=errors-only && node scripts/pr-gate.mjs --base origin/main
+      run: pnpm turbo build --filter=@gap-map/core --output-logs=errors-only && node scripts/pr-gate.mjs --base origin/main && node scripts/export-rule-numbers.mjs --base origin/main

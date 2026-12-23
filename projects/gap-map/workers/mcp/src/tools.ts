@@ -73,7 +73,9 @@ async function safeFetch(args: Record<string, unknown>): Promise<ToolResult> {
   if (isBlockedFetchHost(parsed.hostname))
     return err(`host not allowed (private/internal): ${parsed.hostname}`);
 
-  const headers: Record<string, string> = { "User-Agent": "GapMap/1.0 opendataworks.org" };
+  const headers: Record<string, string> = {
+    "User-Agent": "OpenDataWorks/1.0 (+https://opendataworks.org/contact)",
+  };
   if (typeof args["headers"] === "string" && args["headers"].trim()) {
     try {
       const extra = JSON.parse(args["headers"]) as Record<string, unknown>;

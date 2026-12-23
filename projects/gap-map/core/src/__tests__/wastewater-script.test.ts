@@ -44,7 +44,7 @@ describe("load-wastewater.mjs build", () => {
   writeFileSync(join(dir, "fetched.json"), '{"fetched_at":"2026-12-23T08:56:00Z"}');
   writeFileSync(
     join(dir, "govs.csv"),
-    "CENSUS_ID_PID6,UNIT_NAME,UNIT_TYPE,FIPS_STATE,FIPS_COUNTY,FIPS_PLACE,IS_ACTIVE\n180000,CITY OF LA CROSSE,2 - MUNICIPAL,55,063,40775,Y\n",
+    "CENSUS_ID_PID6,UNIT_NAME,UNIT_TYPE,FIPS_STATE,FIPS_COUNTY,FIPS_PLACE,CITY,IS_ACTIVE\n180000,CITY OF LA CROSSE,2 - MUNICIPAL,55,063,40775,LA CROSSE,Y\n",
   );
   writeFileSync(
     join(dir, "states.txt"),

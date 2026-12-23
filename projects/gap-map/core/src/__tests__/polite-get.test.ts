@@ -160,7 +160,6 @@ describe("PoliteGetter", () => {
     });
     let now = 0;
     const getter = new PoliteGetter(fetchFn, {
-      userAgent: "test",
       clock: () => now,
       sleep: (ms) => Promise.resolve(void (now += ms)),
     });
@@ -187,7 +186,6 @@ describe("PoliteGetter", () => {
     });
     let now = 0;
     const getter = new PoliteGetter(fetchFn, {
-      userAgent: "test",
       budgetMs: 70_000,
       clock: () => now,
       sleep: (ms) => Promise.resolve(void (now += ms)),
@@ -244,7 +242,6 @@ describe("PoliteGetter", () => {
       return fetchFn(url, init);
     }) as unknown as typeof fetch;
     const getter = new PoliteGetter(timed, {
-      userAgent: "test",
       clock: () => now,
       sleep: (ms) => {
         now += ms;

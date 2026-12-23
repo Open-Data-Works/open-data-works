@@ -480,7 +480,7 @@ describe(
               "--input-type=module",
               "-e",
               `import { renderer } from ${JSON.stringify(lib)};
-           const open = { rules: [], delayMs: 2000 };
+           const open = { ruleSets: [[]], delayMs: 2000 };
            const { render, shutdown } = renderer({ robotsFor: async (origin) =>
              origin === ${JSON.stringify(elsewhere)} ? { ...open, ...${JSON.stringify(robots)} } : open });
            const out = await render("http://127.0.0.1:${portOf(first)}${path}",
@@ -493,7 +493,7 @@ describe(
           expect(r.code, r.stderr).toBe(0);
           return JSON.parse(r.stdout) as string | null;
         };
-        const closed = { rules: [{ allow: false, path: "/" }] };
+        const closed = { ruleSets: [[{ allow: false, path: "/" }]] };
         try {
           expect(await view("/page", {})).toContain("[far script]");
           expect([...asked].sort()).toEqual(["/data", "/frame", "/script"]);

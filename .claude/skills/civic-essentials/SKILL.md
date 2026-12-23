@@ -577,7 +577,7 @@ absences).
 
 ## Crawl etiquette (never relaxed)
 
-- Our real User-Agent (`CivicLedger/1.0 opendataworks.org`). Never another one.
+- Our real User-Agent (`USER_AGENT` in `core/src/polite-get.ts`, one for all readers). Never another one.
 - robots.txt: our token's group, else `*`; wildcards; Crawl-delay honoured, ≥ 2 s per host.
   A Revize site's robots.txt allows search engines only — record `blocked_robots`.
 - A robots.txt Crawl-delay above 30 s (`MAX_CRAWL_DELAY_MS`) asks crawlers to go slower than any run
@@ -1049,7 +1049,8 @@ cancelled meeting is renamed "CANCELLED MEETING". A meeting the platform deletes
 `meetings`; `meeting_details.withdrawn_at` marks it (step 4).
 
 **iQM2** (`<place>.iqm2.com`, tenant e.g. `bullochga`; allowed by the chief 2026-12-23; not loaded
-until its hand check passes, `UNCHECKED_MEETING_PLATFORMS`). One page holds a whole window
+until its hand check passes, `UNCHECKED_MEETING_PLATFORMS`; the first one did not,
+`docs/audits/iqm2-meetings-check-2026-12-23`). One page holds a whole window
 (`/Citizens/Calendar.aspx?From=&To=`), each meeting with the platform's own id; its status says when
 it is cancelled. robots.txt asks for 60 s between requests: the loader waits that long here
 (`maxPlatformDelayMs`; 30 s elsewhere is the most) and stops at the first refusal. A video has no

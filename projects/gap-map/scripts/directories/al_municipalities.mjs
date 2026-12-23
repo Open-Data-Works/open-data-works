@@ -4,8 +4,7 @@
 import { politeFetcher } from "../lib/polite-request.mjs";
 
 export const sourceUrl = "https://alm.imiscloud.com/ALALM/ALALM/About/ALM-Municipal-Directory.aspx";
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
-const { politeFetch } = politeFetcher(USER_AGENT);
+const { politeFetch } = politeFetcher();
 
 const unescape = (s) =>
   s

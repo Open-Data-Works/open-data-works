@@ -45,8 +45,7 @@ import {
 } from "../core/dist/index.js";
 import { politeFetcher } from "./lib/polite-request.mjs";
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/Open-Data-Works/open-data-works)";
-const { politeFetch } = politeFetcher(USER_AGENT);
+const { politeFetch } = politeFetcher();
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");

@@ -70,6 +70,15 @@ export async function readGovernments(path, statesPath) {
   return govs;
 }
 
+/** Per government id: the city in its mailing address, upper case. */
+export async function mailCities(path) {
+  const cities = new Map();
+  await eachRecord(path, ["CENSUS_ID_PID6", "CITY"], (get) =>
+    cities.set(get("CENSUS_ID_PID6").padStart(6, "0"), get("CITY").toUpperCase()),
+  );
+  return cities;
+}
+
 /** Per government id: the other counties (state + county FIPS) its city extends into. */
 export async function cityReaches(path, statesPath) {
   const counties = new Map();
