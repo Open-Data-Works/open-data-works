@@ -758,12 +758,18 @@ describe("meetings-load.mjs: held CivicClerk meetings are looked up one by one",
     const line = (tenant: string, i: number) =>
       JSON.stringify({
         ...{ platform: "civicclerk", tenant },
-        body: { meeting_source_id: i + 1, listed_ids: ["1", "2", "3"], snapshot_id: 9 },
+        body: {
+          meeting_source_id: i + 1,
+          listed_ids: ["1", "2", "3"],
+          snapshot_id: 9,
+          loaded_through: day,
+        },
       });
     if (!more.includes("--resume")) rmSync(`${file}.done`, { force: true });
     writeFileSync(file, tenants.map(line).join("\n"));
     return load(["--apply-sweeps", file, ...more]);
   };
+  let day = "2026-12-22";
   const portal = () => readFileSync(join(dir, "asked.txt"), "utf8").split("\n").filter(Boolean);
   const totalsOf = (stdout: string) =>
     JSON.parse(/^done (.*)$/m.exec(stdout)![1]!) as Record<string, unknown>;
@@ -851,6 +857,13 @@ describe("meetings-load.mjs: held CivicClerk meetings are looked up one by one",
     expect(r.code, r.stderr).toBe(0);
     expect(new Set(portal().map((l) => l.split(" ")[0]))).toEqual(new Set(["oneopen"]));
     expect(asked.every((b) => b.meeting_source_id === 3)).toBe(true);
+    expect(r.stdout).toContain("skipped 2 sweeps");
+    // The next week's sweep of an unchanged listing has the same snapshot, and is not skipped.
+    day = "2026-12-29";
+    asked.length = 0;
+    await apply(["allgone"], "--resume");
+    day = "2026-12-22";
+    expect(asked).toHaveLength(2);
   }, 60_000);
 
   it("posts nothing when time runs out, and says to run it again", async () => {

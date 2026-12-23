@@ -2324,7 +2324,10 @@ export interface MeetingListingCompleteResult {
   gone?: number;
   /** Unlisted meetings left unmarked: a lookup opened them (they are looked up again each time). */
   open?: number;
-  /** Unlisted past meetings with a stored agenda or minutes that a lookup leaves unmarked. */
+  /**
+   * Unlisted past meetings with a stored agenda or minutes that a lookup leaves unmarked. Later
+   * sweeps leave them too, once a lookup has settled the source; until then the 25% rule decides.
+   */
   kept?: number;
   /** Ids of a lookup this api had not found unlisted itself: never marked. */
   refused?: number;

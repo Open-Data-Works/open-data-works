@@ -34,7 +34,8 @@
 //   --apply-sweeps FILE    post the sweeps saved there, and nothing else: no listing is read. One
 //                          whose source was asked again since is not applied. With --max-minutes
 //                          the same command resumes: what is settled is noted in FILE.done (a
-//                          source held after its lookup stopped too), and not posted again
+//                          source held after its lookup stopped too), and not posted again. No
+//                          reload while it runs: each would keep the pace on its own
 // A held CivicClerk source is settled by asking for each held meeting at its own address, at the
 // same pace, LOOKUP_CONTROLS listed ones among them: those that answer 404 are marked. A wall, a
 // robots rule, an error, a listed one that does not open, or more than MAX_LOOKUPS of them: held.
@@ -53,7 +54,14 @@
 // page) is recorded as a fetch failure and never worked around; at most MAX_PAGES pages a source.
 // An AgendaCenter site whose https gives no answer is read once over http (agendaCenterHttpUrl);
 // TLS checks are never relaxed, and no cookie or credential is ever sent.
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
@@ -542,7 +550,7 @@ async function postSweep(source, body) {
   totals.open += done.open ?? 0;
   totals.kept += done.kept ?? 0;
   if (done.lookedUp === undefined && done.kept)
-    say(`${done.kept} past ones with an agenda or minutes kept`);
+    say(`${done.kept} past ones with an agenda or minutes are never looked up`);
   if (done.lookedUp !== undefined) {
     totals.lookedUp += done.lookedUp;
     totals.gone += done.gone;
@@ -563,11 +571,16 @@ async function postSweep(source, body) {
 
 if (applyFile !== undefined) {
   const doneFile = `${applyFile}.done`;
-  const keyOf = (body) => `${body.meeting_source_id} ${body.snapshot_id}`;
+  // With the time: an unchanged listing keeps its snapshot from one week to the next.
+  const keyOf = (body) => `${body.meeting_source_id} ${body.snapshot_id} ${body.loaded_through}`;
+  let before = 0;
   const applied = new Set(existsSync(doneFile) ? readFileSync(doneFile, "utf8").split("\n") : []);
   for (const line of readFileSync(applyFile, "utf8").split("\n").filter(Boolean)) {
     const { platform: p, tenant, body } = JSON.parse(line);
-    if (applied.has(keyOf(body))) continue;
+    if (applied.has(keyOf(body))) {
+      before++;
+      continue;
+    }
     const source = { id: body.meeting_source_id, platform: p, tenant };
     try {
       if (outOfTime() || !(await postSweep(source, body))) left.push(source);
@@ -577,6 +590,7 @@ if (applyFile !== undefined) {
       process.stderr.write(`source ${body.meeting_source_id} (${p} ${tenant}): ${err.message}\n`);
     }
   }
+  if (before > 0) process.stdout.write(`skipped ${before} sweeps ${doneFile} says are settled\n`);
   if (left.length > 0)
     process.stdout.write(`${left.length} sweeps not applied, out of time: run it again\n`);
   process.stdout.write(`done ${JSON.stringify({ ...totals, left: left.length })}\n`);
@@ -593,7 +607,10 @@ if (sweepsFile !== undefined) {
   if (due && existsSync(sweepsFile))
     for (const line of readFileSync(sweepsFile, "utf8").split("\n").filter(Boolean))
       saved.add(JSON.parse(line).body.meeting_source_id);
-  else writeFileSync(sweepsFile, "");
+  else {
+    writeFileSync(sweepsFile, "");
+    rmSync(`${sweepsFile}.done`, { force: true });
+  }
 }
 if (dryRun) mkdirSync(outDir, { recursive: true });
 if (sourcesFile !== undefined) {

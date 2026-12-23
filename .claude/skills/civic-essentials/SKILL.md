@@ -739,7 +739,7 @@ document text; local-government copyright varies by state.
    marks nothing, prints per source what a sweep would mark or the 25% rule holds, and saves the
    sweeps; `--apply-sweeps FILE` posts them later without reading a listing (with `--max-minutes`,
    above the 12 minutes one source's lookup can take, repeat it with the same FILE until none is
-   left; `FILE.done` lists the settled ones, delete it to post them all again). Limit: a meeting whose date was corrected from its title (`title_date`) may sit in a window
+   left; `FILE.done` lists the settled ones, delete it to post them all again; start no reload while it runs). Limit: a meeting whose date was corrected from its title (`title_date`) may sit in a window
    its platform date is outside of. `page_meeting_extractions` (self-hosted pages) and
    `meeting_checks` (hand checks) are written by the trial's extractor and checkers; neither is
    published.
@@ -750,7 +750,8 @@ document text; local-government copyright varies by state.
      the marked rows' `withdrawn_snapshot_id`) and marks only ids it found unlisted itself that
      answered 404. A wall, a robots rule, any other answer, a control that does not open, fewer
      than `LOOKUP_CONTROLS` listed, or more than `MAX_LOOKUPS`: held as before, and the `sweep` line says why. Out of time: nothing is
-     posted, so the source stays due. Not marked, by this load or a later one (`flow_runs` flow
+     posted, so the source stays due. Once a lookup has settled the source, not marked by
+     this load or a later one (`flow_runs` flow
      `meetings_lookup`, `detail.openIds` / `keptIds`, which every sweep reads): one that opened, which is looked up
      again each time, and a past one with a stored agenda, packet or minutes (`kept`; whether those
      stay visible is the principal's question). The report line counts looked up, marked, open, kept.
