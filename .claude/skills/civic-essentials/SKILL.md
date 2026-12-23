@@ -714,7 +714,7 @@ document text; local-government copyright varies by state.
    `meetings-discover.mjs`, not from this. Rules: `core/src/meetings-reload.ts`.
    - **Run marker** (`core/src/run-marker.ts`): one long run at a time. `meetings-load.mjs` (every
      mode), `meetings-reload.mjs`, `meetings-discover.mjs`, `meetings-reshape.mjs`,
-     `agenda-items-load.mjs`, `agenda-reread.mjs`, `agenda-rollcalls.mjs` and
+     `agenda-items-load.mjs`, `agenda-reread.mjs`, `agenda-crosscheck.mjs`, `agenda-rollcalls.mjs` and
      `agenda-items-reshape.mjs`, dry runs too, take it before their first request; exit 3 names the
      run that has it and since when: wait for that one. A run that ends or fails gives it back; a killed one frees it
      `RUN_MARKER_EXPIRY_MINUTES` after its last sign of life; never free it by hand. Without it (the
@@ -722,7 +722,7 @@ document text; local-government copyright varies by state.
      never stops a run. A script started by one that has it shares it. Not covered, so still yours
      to keep apart: a dry run with no admin key (it says so), an older checkout, and the
      scripts that read documents or check pages (`meetings-doc-text`, `meetings-link-sweep`,
-     `agenda-crosscheck`, `agenda-pdf-cancelled`, `officials-terms`, `check-harness`, `check-fetch`)
+     `agenda-pdf-cancelled`, `officials-terms`, `check-harness`, `check-fetch`)
      or are run on their own (`meetings-rediscover`, `essentials-verify`, `agenda-name-screen`,
      `agenda-votes-attribution`).
 3. **Dry run first** (no admin key, nothing written but the run marker when there is a key): `--sources sources.tsv --out DIR` with lines
@@ -1284,6 +1284,9 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    that CivicClerk keeps listing with no agenda (`no_agenda`) or not at all (`not_listed`; both logged with status `no_agenda`, not as failures), is
    asked for again after 1, 2, 4, 8, then 16 days (`--backoff`). `--count` lists what is due and
    asks no platform. The rules are in `core/src/agenda-reread.ts`.
+   The same scheduled session then runs `agenda-crosscheck.mjs` (item 10 below): a re-read makes a
+   meeting's verdict stale, and nothing else compares new meetings with their agendas. None ran from
+   2026-12-06 to 2026-12-23 and 5,334 meetings were waiting. Its last line is a report too.
 
    **Roll-call pass** (Legistar), for the roll calls the loader's cap leaves out:
    `ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-rollcalls.mjs` with
@@ -1338,15 +1341,17 @@ limit, dry_run}` pages through stored rows (≤ 1,000 a call, repeat with `after
     clerk built in the platform, and it can differ from the agenda the clerk published (Palm
     Beach's tree numbered an item 24 that the PDF printed as 10; San Juan Co WA's and Brooklyn CT's
     trees were unedited templates). `ADMIN_SECRET=proxy-injected node
-projects/gap-map/scripts/agenda-crosscheck.mjs [--limit N] [--tenant T] [--all] [--hosts 6]`
+projects/gap-map/scripts/agenda-crosscheck.mjs [--limit N] [--tenant T] [--all] [--max-minutes 100] [--count]`
     lists CivicClerk meetings with live items and a published agenda (`GET
 /admin/agenda-items/crosscheck`, pending by default), fetches each `meetings.agenda_url`
-    through `check-fetch.mjs` (robots first, ≥ 2 s per host, ≤ 10 MB), takes the text out with
+    politely (robots first, one request at a time over all tenants, 2 s apart, ≤ 10 MB; the first
+    refusal ends the run; never 03:45 to 06:45 UTC), takes the text out with
     `pdftotext -layout`, and posts PDF + text to `POST /admin/agenda-items/crosscheck`: the PDF is
     stored raw (`sources/agenda_pdf_civicclerk/` + `source_snapshots`), then judged. Verdicts are
     `flow_runs` rows (flow `agenda_crosscheck`, subject `meeting:<id>`): `match` (every live item's
     first 10 title words appear right after its number, and every numbered line of the PDF is a
-    number the raw tree prints, read from R2), `mismatch` (misses listed in `detail`),
+    number the raw tree prints, read from R2), `mismatch` (misses listed in `detail`, up to
+    `MAX_MISSING_LISTED`; verdicts before 2026-12-24 list 10),
     Number styles read alike (matcher v2): "(1)", "4.a" with no dot, "4a" = 4.a, "a Title"
     with a wide gap; a number at a column start counts whole only (Burlington's packet table); a
     file number may stand before the title ("4.a. 2027-107 Approval of Minutes"); a presenter

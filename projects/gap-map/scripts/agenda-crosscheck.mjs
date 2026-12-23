@@ -1,42 +1,52 @@
 #!/usr/bin/env node
 // CivicClerk agenda cross-check (core/src/agenda-crosscheck.ts; civic-essentials skill, "Agenda
 // items"): for each CivicClerk meeting with live items and a published agenda, fetch the agenda
-// PDF (meetings.agenda_url) through scripts/check-fetch.mjs (robots.txt read first, ≥ 2 s per
-// host, walls recorded and never worked around), take its text out with pdftotext, and post both
-// to the api, which stores the PDF raw (R2 + source_snapshots) and records whether the item tree
-// matches it. Only a tree whose latest verdict is `match` for its current items can be published.
+// PDF (meetings.agenda_url), take its text out with pdftotext, and post both to the api, which
+// stores the PDF raw (R2 + source_snapshots) and records whether the item tree matches it.
 //
 //   ADMIN_SECRET=proxy-injected node projects/gap-map/scripts/agenda-crosscheck.mjs
-//       [--limit 5000] [--tenant amarillotx] [--all | --verdict mismatch] [--hosts 6] [--work DIR]
+//       [--limit 5000] [--tenant amarillotx] [--all | --verdict mismatch] [--max-minutes 100]
+//       [--count]
 //
 // By default only pending meetings are read (no verdict for the current tree, no failure this
-// week); --all re-reads every one. Different tenants are different hosts: --hosts check-fetch
-// runs go side by side, each with its own tenants, one request at a time per host. PDFs and
-// texts are kept under --work (default: a temporary directory) until posted.
+// week); --all re-reads every one. --count lists how many and stops: nothing is asked or written.
+//
+// Politely (lib/polite-fetch.mjs): robots.txt before anything else, walls never worked around. All
+// tenants are one vendor's machines, so one request at a time over all of them, MIN_DELAY_MS apart.
+// The first refusal (isCrosscheckRefusal) ends the run. It holds the run marker (exit 3 when another
+// long run has it) and never works in CROSSCHECK_QUIET_UTC, the hours of the backup and the nightly
+// files. The last line is the report; it starts with PROBLEM (exit 1) when someone has to look.
+// Resume: run it again. A meeting leaves the list once it has a verdict.
 import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { promisify } from "node:util";
 import { adminClient, option } from "./lib/admin.mjs";
+import { createPoliteFetcher, extensionOf } from "./lib/polite-fetch.mjs";
+import { MIN_DELAY_MS, sleep } from "./lib/polite.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
+import { holdRunMarker } from "./lib/run-marker.mjs";
 import {
   AGENDA_CROSSCHECK_VERDICTS,
   MAX_CROSSCHECK_PAGE,
   MAX_CROSSCHECK_PDF_BYTES,
+  crosscheckReport,
+  inCrosscheckQuietHours,
+  isCrosscheckRefusal,
 } from "../core/dist/index.js";
 
 const run = promisify(execFile);
-const HERE = dirname(fileURLToPath(import.meta.url));
-/** Meetings fetched per round (split over the host slots), then posted before the next round. */
-const ROUND = 120;
+/** This many meetings in a row that got no answer or a server error: the vendor is down, stop. */
+const DOWN_TO_STOP = 5;
+/** A progress line every this many meetings. */
+const PROGRESS = 100;
 
 logUncaught();
 const args = process.argv.slice(2);
 const limit = Number(option(args, "limit", "100000"));
 const tenant = option(args, "tenant", undefined);
-const hostSlots = Number(option(args, "hosts", "6"));
+const maxMinutes = Number(option(args, "max-minutes", "100"));
 const all = args.includes("--all");
 // --verdict mismatch: re-read only meetings whose latest verdict is that one (after a matcher
 // change), whatever their tree; implies --all for them.
@@ -47,7 +57,7 @@ const fail = (msg) => {
 };
 for (const [name, v] of [
   ["limit", limit],
-  ["hosts", hostSlots],
+  ["max-minutes", maxMinutes],
 ]) {
   if (!Number.isInteger(v) || v < 1) fail(`--${name} must be a positive integer`);
 }
@@ -55,9 +65,9 @@ if (tenant !== undefined && !/^[a-z0-9-]{1,63}$/i.test(tenant))
   fail("--tenant must be a tenant name");
 if (verdict !== undefined && !AGENDA_CROSSCHECK_VERDICTS.includes(verdict))
   fail(`--verdict must be one of ${AGENDA_CROSSCHECK_VERDICTS.join(", ")}`);
-const workArg = option(args, "work", undefined);
-const work = workArg ?? mkdtempSync(join(tmpdir(), "agenda-crosscheck-"));
-mkdirSync(work, { recursive: true });
+const started = Date.now();
+if (inCrosscheckQuietHours(new Date()))
+  fail("not started: the backup and the nightly files have the database at this hour");
 
 const admin = adminClient(args);
 const api = (method, path, body) => withRetry(`${method} ${path}`, () => admin(method, path, body));
@@ -81,36 +91,6 @@ async function meetingsToCheck() {
   return rows;
 }
 
-/** Runs check-fetch.mjs over one group's URLs; returns its fetch.json entries by URL. */
-async function fetchGroup(dir, urls) {
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "urls.txt"), urls.join("\n"));
-  try {
-    await run(
-      process.execPath,
-      [
-        join(HERE, "check-fetch.mjs"),
-        "--out",
-        dir,
-        "--urls",
-        join(dir, "urls.txt"),
-        "--max-bytes",
-        String(MAX_CROSSCHECK_PDF_BYTES),
-      ],
-      { maxBuffer: 16 * 1024 * 1024, timeout: urls.length * 120_000 + 60_000 },
-    );
-  } catch (err) {
-    process.stderr.write(`check-fetch failed in ${dir}: ${err.message}\n`);
-  }
-  let entries = [];
-  try {
-    entries = JSON.parse(readFileSync(join(dir, "fetch.json"), "utf8"));
-  } catch {
-    // no fetch.json: every URL of the group counts as unanswered
-  }
-  return new Map(entries.map((e) => [e.url, e]));
-}
-
 async function pdfText(file) {
   try {
     // -layout keeps each printed line whole ("1.    2025 Audit Communication"); the default
@@ -128,6 +108,7 @@ async function pdfText(file) {
 const totals = { meetings: 0, match: 0, mismatch: 0, unreadable: 0, failures: {}, noAnswer: 0 };
 const countFailure = (reason) => (totals.failures[reason] = (totals.failures[reason] ?? 0) + 1);
 
+/** Records what one fetch of a meeting's agenda came to. */
 async function post(m, entry, dir) {
   totals.meetings++;
   const failure = async (reason) => {
@@ -139,63 +120,75 @@ async function post(m, entry, dir) {
     });
   };
   // No answer at all says nothing about the site: not posted, offered again next run.
-  if (!entry || entry.outcome === "no_answer") {
+  if (entry.outcome === "no_answer") {
     totals.noAnswer++;
     return;
   }
   if (entry.outcome !== "fetched") return failure(entry.outcome);
-  // Decided by the bytes: CivicClerk file links have no extension, and a PDF served as
-  // application/octet-stream is saved as .bin.
-  const file = join(dir, entry.file);
-  const pdf = readFileSync(file);
-  if (pdf.subarray(0, 5).toString("latin1") !== "%PDF-")
-    return failure(`not_pdf_${entry.file.split(".").pop()}`);
+  // Decided by the bytes: CivicClerk file links have no extension, and a PDF may be served as
+  // application/octet-stream.
+  if (entry.body.subarray(0, 5).toString("latin1") !== "%PDF-")
+    return failure(`not_pdf_${extensionOf(entry.contentType, entry.finalUrl)}`);
+  const file = join(dir, "agenda.pdf");
+  writeFileSync(file, entry.body);
   const text = await pdfText(file);
   if (text === null) return failure("pdftotext_failed");
   const out = await api("POST", "/admin/agenda-items/crosscheck", {
     meeting_id: m.meetingId,
     url: m.agendaUrl,
     content_type: "application/pdf",
-    pdf_base64: pdf.toString("base64"),
+    pdf_base64: entry.body.toString("base64"),
     text,
   });
   totals[out.verdict] = (totals[out.verdict] ?? 0) + 1;
 }
 
+const count = args.includes("--count");
+if (!count) await holdRunMarker(args);
 const meetings = await meetingsToCheck();
 process.stdout.write(
   `meetings ${meetings.length}${verdict ? ` (latest ${verdict})` : all ? " (all)" : " (pending)"}\n`,
 );
-for (let start = 0, round = 0; start < meetings.length; start += ROUND, round++) {
-  const batch = meetings.slice(start, start + ROUND);
-  // Tenants (hosts) dealt to the slots, so no two check-fetch runs share a host.
-  const byTenant = new Map();
-  for (const m of batch) byTenant.set(m.tenant, [...(byTenant.get(m.tenant) ?? []), m]);
-  const groups = Array.from({ length: hostSlots }, () => []);
-  [...byTenant.values()]
-    .sort((a, b) => b.length - a.length)
-    .forEach((ms) => groups.sort((a, b) => a.length - b.length)[0].push(...ms));
-  await Promise.all(
-    groups
-      .filter((g) => g.length > 0)
-      .map(async (g, k) => {
-        const dir = join(work, `r${round}-g${k}`);
-        const fetched = await fetchGroup(
-          dir,
-          g.map((m) => m.agendaUrl),
-        );
-        for (const m of g) {
-          try {
-            await post(m, fetched.get(m.agendaUrl), dir);
-          } catch (err) {
-            countFailure("script_error");
-            process.stderr.write(`meeting ${m.meetingId}: ${err.message}\n`);
-          }
-        }
-        if (!workArg) rmSync(dir, { recursive: true, force: true });
-      }),
-  );
-  process.stdout.write(`round ${round}: ${JSON.stringify(totals)}\n`);
+if (count) process.exit(0);
+
+const { politeFetch } = createPoliteFetcher({ maxBytes: MAX_CROSSCHECK_PDF_BYTES });
+const dir = mkdtempSync(join(tmpdir(), "agenda-crosscheck-"));
+let stopped = null;
+let down = 0;
+let last = 0;
+for (const m of meetings) {
+  if (inCrosscheckQuietHours(new Date())) stopped = "quiet_hours";
+  else if (Date.now() - started > maxMinutes * 60_000) stopped = "max_minutes";
+  if (stopped) break;
+  await sleep(Math.max(0, last + MIN_DELAY_MS - Date.now()));
+  const entry = await politeFetch(m.agendaUrl);
+  last = Date.now();
+  try {
+    await post(m, entry, dir);
+  } catch (err) {
+    countFailure("script_error");
+    process.stderr.write(`meeting ${m.meetingId}: ${err.message}\n`);
+  }
+  if (isCrosscheckRefusal(entry.outcome)) {
+    stopped = `refused:${entry.outcome}`;
+    process.stderr.write(`refused at meeting ${m.meetingId}, ${entry.finalUrl ?? m.agendaUrl}\n`);
+    break;
+  }
+  down = /^(no_answer|robots_unreachable|http_5\d\d)$/.test(entry.outcome) ? down + 1 : 0;
+  if (down >= DOWN_TO_STOP) {
+    stopped = "vendor_down";
+    break;
+  }
+  if (totals.meetings % PROGRESS === 0)
+    process.stdout.write(`progress ${JSON.stringify(totals)}\n`);
 }
-if (!workArg) rmSync(work, { recursive: true, force: true });
-process.stdout.write(`done ${JSON.stringify(totals)}\n`);
+rmSync(dir, { recursive: true, force: true });
+const { line, problem } = crosscheckReport({
+  now: new Date(started),
+  minutes: (Date.now() - started) / 60_000,
+  due: meetings.length,
+  totals,
+  stopped,
+});
+process.stdout.write(`${line}\n`);
+if (problem) process.exitCode = 1;
