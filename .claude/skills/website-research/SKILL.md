@@ -179,7 +179,8 @@ node projects/gap-map/scripts/directory-dossier.mjs --out DIR --ids <list|file> 
 ```
 
 - Per government it fetches, once each through check-fetch's etiquette (`scripts/lib/polite-fetch.mjs`:
-  robots.txt first, our User-Agent, 2 s per host, walls recorded): every earlier candidate (census,
+  robots.txt first, our User-Agent, 2 s per host, walls recorded; a host that refuses once is not
+  asked again for a day, `host_stopped`): every earlier candidate (census,
   CISA, Wikidata, directories, guesses, research), the Wikipedia article and its infobox website,
   the first 6 likely addresses, the county's verified site, its sitemap, up to 3 clerk/election
   hosts it links, and up to 5 county pages whose link or address names the government. It lists the

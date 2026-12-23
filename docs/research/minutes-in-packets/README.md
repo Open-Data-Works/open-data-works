@@ -26,10 +26,22 @@ no minutes link that day for the government.
 - **The other 37 finds,** read by the author, so not blind: 3 were wrong. All 97 together: 93 right, 96%
   (range 90% to 98%). **The 60 were a little lucky; 96% is the fairer figure.**
 - **The four errors:** two pages of a later meeting that approves the minutes we wanted, a library
-  board's minutes, and a ruling on a land case. The finder now refuses all four and still keeps the other 93; a page of the same kind worded another way could still pass. Those rules were written after seeing these pages, so **they need a new check of 60 on fresh
-  meetings before anything is published.**
+  board's minutes, and a ruling on a land case. The finder now refuses all four and still keeps the other 93; a page of the same kind worded another way could still pass. Those rules were written after seeing
+  these pages, so they were checked again on fresh meetings (below).
 - A few finds are another sitting of the same board on the same day (a work session, a special meeting).
   A public line should say "minutes of this board for this date", not "of this meeting".
+
+## The fresh check
+
+The rules were frozen and the finder read the next packet only, for 480 meetings it had never seen.
+
+- **Blind check of 60: 59 right (98%, range 91% to 99.7%).** Two readers judged all 72 pages apart and
+  agreed on every one; all 12 controls were caught. 57 finds start on the recorded page, two on the page before.
+- The other 16 finds, read by the author: 1 wrong. All 76: 74 right, 97% (range 91% to 99%).
+- Both errors are one city's: a committee's minutes that list the council's date as a coming event. A
+  new rule, which can only drop finds, refuses both and keeps the other 74.
+- Yield: 74 of 480, 15% (range 12% to 19%), so about 950 of the 6,161 from the next packet alone. 639
+  fetches and 5.7 GB: 12 MB a meeting. No host refused.
 
 ## What it misses
 
@@ -41,7 +53,7 @@ no minutes link that day for the government.
 
 ## Method
 
-`draw.py` draws the meetings from the public files. `find.mjs` reads the packets and `minutes-text.mjs`
+`results-fresh.json` holds the fresh check. `draw.py` draws the meetings from the public files. `find.mjs` reads the packets and `projects/gap-map/scripts/lib/minutes-text.mjs`
 decides whether a page opens the minutes: the meeting's date near the top, and the words of a meeting
 that has happened ("called to order", who was present, who moved). No model is used. `results.json` has
 one row per meeting: ids, status, page, and for finds the verdict, who checked it and whether the
@@ -53,10 +65,13 @@ robots.txt included, ends that host, and for CivicClerk every tenant. Legistar a
 asked. For about a minute two copies ran at once, so some hosts may have been asked at twice the usual
 pace; a lock now prevents it. An independent review then found that a packet answered with a web page was counted as read; the 19 meetings concerned were run again with the fixed finder, which added one find.
 
-## Next, if approved
+## Next
 
-1. **A place to store it (a migration, so it needs an OK first):** meeting, packet URL, page, the rule's
-   version, the check's date. Not in `minutes_url`, which holds what the platform itself labels.
-2. **Run the next packet only** (about 67 GB, less with a lower size limit), each packet once, over several nights; it holds two finds
-   in three. A fresh blind check of 60 comes first.
-3. The wording for a place's page: "Minutes for March 12 are in the March 26 packet, page 4."
+1. **Stored without a migration** (`core/src/packet-minutes.ts`): a `meeting_documents` row of kind
+   `minutes_in_packet`, the packet's address with `#page=N`, and the stored results file as its
+   snapshot, which holds the rules' version. The proof page is stored, the packet is not.
+2. **Read daily** by `projects/gap-map/scripts/packet-minutes.mjs`: the next packet only, each once, at
+   most 10 GB a day; about 73 GB for all at this sample's 12 MB a meeting.
+3. **Label:** "Minutes found inside the packet of a later meeting (page N). Found by our software; the
+   platform does not label them." The receipt adds
+   the result of this check: 74 of 76 right, 97%.

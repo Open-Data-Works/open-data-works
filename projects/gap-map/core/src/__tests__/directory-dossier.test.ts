@@ -392,6 +392,21 @@ describe("autoHandle — only walls are decided without a model", () => {
     expect(autoHandle(d).action).toBe("model");
   });
 
+  it("skips, and never sends on to a not found, when a listed site's host had refused us", () => {
+    const a = autoHandle(
+      dossier([
+        fetched({
+          url: "https://www.clydeparkmt.net/",
+          role: "candidate",
+          outcome: "host_stopped",
+          stoppedBy: 429,
+        }),
+      ]),
+    );
+    expect(a.action).toBe("skip");
+    expect(a.action === "skip" && a.note).toContain("was not asked");
+  });
+
   it("never skips on a probe host's wall, a rejected candidate's wall, a 429 or a challenge page", () => {
     for (const f of [
       fetched({ url: "https://clydepark.com/", role: "probe", outcome: "wall_403" }),

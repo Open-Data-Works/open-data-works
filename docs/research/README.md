@@ -10,6 +10,7 @@ continued.
 | [`energy-siting-pilot`](energy-siting-pilot/README.md)                     | pilot    | Energy facility siting decisions (2026-12-03)                                    |
 | [`epa-water`](epa-water/README.md)                                         | pilot    | EPA drinking water systems joined to governments                                 |
 | [`federal-data-feasibility`](federal-data-feasibility/README.md)           | archived | Federal data per government: eleven sources and how each joins (2026-12-23)      |
+| [`federal-grants`](federal-grants/README.md)                               | pilot    | Direct federal grants per government, from USAspending                           |
 | [`finances-feasibility`](finances-feasibility/README.md)                   | archived | City and county finances from annual reports: feasibility                        |
 | [`gaps-in-the-record`](gaps-in-the-record/README.md)                       | pilot    | What a government's record shows, and doesn't (2026-12-23)                       |
 | [`housing-zoning-pilot`](housing-zoning-pilot/README.md)                   | pilot    | Housing and land-use decisions (2026-12-03)                                      |
@@ -18,7 +19,7 @@ continued.
 | [`minutes-in-packets`](minutes-in-packets/README.md)                       | pilot    | Minutes found inside the next packets of the same board (2026-12-23)             |
 | [`nbi-bridges`](nbi-bridges/README.md)                                     | pilot    | Federal bridge inventory: bridges and condition per government                   |
 | [`no-bid-contracts-pilot`](no-bid-contracts-pilot/README.md)               | pilot    | No-bid and emergency contracts in agendas (2026-12-03)                           |
-| [`officials-roster`](officials-roster/README.md)                           | pilot    | Local elected officials roster: plan and pilot                                   |
+| [`officials-roster`](officials-roster/README.md)                           | live     | Local officials roster: people, offices and terms                                |
 | [`opioid-settlements-pilot`](opioid-settlements-pilot/README.md)           | pilot    | Spending and receipt of opioid settlement money (2026-12-03)                     |
 | [`payroll-feasibility`](payroll-feasibility/README.md)                     | archived | Local government payroll and salaries: feasibility                               |
 | [`police-settlements-pilot`](police-settlements-pilot/README.md)           | pilot    | Police, sheriff and jail settlements in agendas (2026-12-03)                     |

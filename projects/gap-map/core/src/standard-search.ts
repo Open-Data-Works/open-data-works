@@ -489,7 +489,8 @@ export interface StepResult {
   absent?: string[];
 }
 
-const WALL_RE = /^(?:wall_|http_40[36]$|robots$)/;
+/** `host_stopped`: the host had refused us before, so this address was not asked. */
+const WALL_RE = /^(?:wall_|http_40[36]$|robots$|host_stopped$)/;
 /** The host failed or did not answer: nothing was learned about the address. */
 const FAILED_RE =
   /^(?:http_5\d\d|no_answer|robots_unreachable|robots_crawl_delay|too_many_redirects)$/;
@@ -508,7 +509,7 @@ export function scriptedSteps(
     const step = ROLE_STEP[f.role];
     if (step === "web_search") continue;
     const s = steps[step];
-    s.checked++;
+    if (f.outcome !== "host_stopped") s.checked++;
     const guessed = guessedPlatformAnswer(f);
     if (guessed === "absent") {
       (s.absent ??= []).push(f.url);
@@ -521,7 +522,7 @@ export function scriptedSteps(
     // A platform page that answered but was not read (only --v3 reads them) may be its site.
     if (f.role === "platform" && f.outcome === "fetched" && !f.read)
       s.gaps.push(`hosting platform: ${f.url} answered but was not read`);
-    if (f.role === "platform" && FAILED_RE.test(f.outcome))
+    if (f.role === "platform" && (FAILED_RE.test(f.outcome) || f.outcome === "host_stopped"))
       s.gaps.push(`hosting platform: ${f.url} could not be read (${f.outcome})`);
     if (f.outcome === "fetched") s.answered++;
     if (WALL_RE.test(f.outcome)) s.walls.push(f.url);

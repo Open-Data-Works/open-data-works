@@ -4,7 +4,7 @@
 // appellant, a claimant, a variance applicant, someone honored). This module finds a likely
 // personal name by rules and masks it, so a published title reads "Appeal of [name withheld]".
 // The original title stays in agenda_items.title (never published) and in the stored raw source
-// (.claude/rules/sources.md); every public surface reads the title through publicTitleSql.
+// (.claude/rules/sources.md); every public surface reads the title through publicTextSql.
 //
 // Rules, not a model: a name span is a run of capitalized words none of which is a known civic,
 // place or business word. A span is masked only with evidence that it is a person: a context
@@ -14,25 +14,15 @@
 // It errs toward masking where the evidence is thin; the benchmark in docs/benchmarks reports
 // how often that is wrong in each direction.
 //
-// Cases about private people (code enforcement, tax appeals, variance applicants, ...) are not
-// left to these rules alone: case-screen.ts withholds the whole title by class (screenItemTitle).
-import {
-  CASE_TITLE_WITHHELD,
-  PRIVATE_TITLE_WITHHELD,
-  isPartyMeeting,
-  partyMeetingName,
-  possiblePerson,
-  titleClass,
-  withheldAs,
-  type TitleClass,
-  type TitleContext,
-} from "./case-screen.js";
-import { isTitleHidden } from "./public-title.js";
+// Only the name is masked, with contacts and a home address beside it: no title is withheld whole.
+// All of it runs only when SCREEN_MODE is "names" (screen-mode.ts); "full" shows text as published.
+import { SCREEN_MODE } from "./screen-mode.js";
 import { isKnownWord } from "./fact-finder.js";
 
 export const NAME_MASK = "[name withheld]";
 export const CONTACT_MASK = "[contact withheld]";
 export const PLATE_MASK = "[plate withheld]";
+export const ADDRESS_MASK = "[address withheld]";
 
 export const NAME_SCREEN_REASONS = [
   "context", // a phrase right before the name ("Appeal of", "Applicant:")
@@ -79,7 +69,50 @@ const FIRST_NAMES = new Set(
   matt tony dan nick ben sam alex kate katie liz beth jen jenny sue susie tim tammy tina todd
   travis trevor vicki wendy yvonne zoe carlos miguel jorge luis jesus ricardo roberto manuel
   fernando eduardo javier raul sergio pedro rosa carmen lucia elena marta ana sofia dolores
-  melanie regan gina michele colleen tracy tara tanya sheila shelly renee robin ronda rhonda rita ramona penny pauline paula patty nora nina naomi monica molly misty maureen marcia lynn leslie leah laurie kristin krista kim kerry karla joanne jodi jill jenna jamie ingrid holly heidi gwen gail erin erica ellen eileen dawn darlene crystal connie claire candice brandy bonnie barb ava arlene angie alicia adrian andre antonio bradley caleb cameron cody colin connor craig curtis dustin dwight earl edgar elmer felix floyd gene glenn gordon greg harvey herbert howard ian ivan jared jeff jesse jim joel jon kirk lance lonnie lyle marvin melvin neil norman oscar owen perry phil randall reed rex rick rodney ross rusty seth shane shawn stanley stuart terrence tod tyrone vernon victor warren wesley mohammed ahmed ali omar wei li ming yuki hiroshi kenji priya raj amit sanjay rahul deepak`
+  melanie regan gina michele colleen tracy tara tanya sheila shelly renee robin ronda rhonda rita ramona penny pauline paula patty nora nina naomi monica molly misty maureen marcia lynn leslie leah laurie kristin krista kim kerry karla joanne jodi jill jenna jamie ingrid holly heidi gwen gail erin erica ellen eileen dawn darlene crystal connie claire candice brandy bonnie barb ava arlene angie alicia adrian andre antonio bradley caleb cameron cody colin connor craig curtis dustin dwight earl edgar elmer felix floyd gene glenn gordon greg harvey herbert howard ian ivan jared jeff jesse jim joel jon kirk lance lonnie lyle marvin melvin neil norman oscar owen perry phil randall reed rex rick rodney ross rusty seth shane shawn stanley stuart terrence tod tyrone vernon victor warren wesley mohammed ahmed ali omar wei li ming yuki hiroshi kenji priya raj amit sanjay rahul deepak
+  aaliyah abdul abdullah adolph agnieszka ahmad aida aisha alberto alejandra alejandro aleksandr
+  alfonso alfredo aliyah allie alma alonso alvin amalia amir amira andrei andres angelica angelina
+  anil anita anjali ankit antoinette anton araceli archie arjun armando arnulfo arturo arun asha
+  ashlee ashleigh ashok aubrey ayesha barney beatriz belinda benito bernadette bernardo bernice
+  bertha bessie bethany beulah bilal blanca blanche boris brandi brenna brianna brianne britney
+  brittney caitlin camille candace cara carissa cassandra cassie catalina cecil cecilia cesar chad
+  christa christi christie clarence claudia clifford clint clyde colby consuelo cory courtney
+  cristian cristina cristobal cristy damian danelle daniela darius darnell darrell darren darryl
+  darryn daryl deandre dedrick deepa deidre delbert delfina delores demetrius derrick deshawn
+  desiree diego dinesh dmitri dominic dominique doreen dwayne ebony edgardo edith edna edwin
+  efrain elbert eleanor elise eliseo eloise elsie elvira emilio enrique ericka erik erika erma
+  ernest ernestine ernesto ervin esmeralda esperanza esteban estela estelle esther ethel eugenio
+  eunice eva evan fabian farhan fatima fatimah federico felicia felipe fidel francine francisca
+  francisco francois freda frederick fredrick gabriela garry gaurav genevieve geraldine gerardo
+  gertrude gilbert gilberto giovanni giuseppe gladys glenda graciela gretchen guadalupe guillermo
+  gustavo gwendolyn habib hamid hamza harish harriet hassan hattie hector henrietta heriberto
+  hernan hilda hiren horace hortencia hugo humberto hussein ibrahim ignacio igor imran irene irina
+  irma irvin isabel ishaan ismael jacques jaime jamal jamar jamila janelle janine jaroslaw jarrod
+  jasmine jayden jeanette jeanne jeannette jerald jerome jignesh joanna joaquin jocelyn jodie
+  joelle josefina josephine josh juana juanita julieta julio kaitlyn kamal kamran kara kari karim
+  kasey katarzyna katina katrina keisha kelli kellie kendra kermit kerri khalid khalil kiersten
+  kira kiran kirsten kishore krishna kristal kristen kristi kristie kristina kristine kristy
+  krzysztof kurtis lakeisha lakshmi lashonda latasha latisha latonya latoya lavada lavern laverne
+  lazaro leann leanne leila lena leona leonardo leroy leticia lillie lindsay lindsey lois lorena
+  lorenzo loretta lorraine louella louise lourdes lucas lucille ludmila luella luigi lupe lynette
+  mabel mable mackenzie magdalena mahmoud majid malgorzata mallory manish manoj manuela marcela
+  marcella marcelo marcos margarita maribel maricela mario marisa marisol marissa marjorie marlene
+  marlon marsha maryam mateo mauricio maximo maxine meagan meghan mehmet melinda mia mikhail
+  mildred mindy minnie miriam mitesh mohamed mohammad moises mollie monique muhammad mukesh muriel
+  mustafa myra myron myrtle nabil nadia nadine natalia natasha naveen neha nellie nestor nichole
+  nikhil nikki nikolai nilesh nisha noemi nolan norbert norma octavio oksana olena olga osvaldo
+  pablo patrice patricio phyllis pierre piotr pooja prakash prasad priscilla pritesh quentin
+  rachael rachelle rafael rajesh rakesh ramesh ramiro ramon rania raquel rashid ravi rebeca
+  rebekah regina reina reynaldo reza rigoberto rochelle rocio roderick rodolfo rodrigo rogelio
+  rohit roland rolando rosalinda rosemarie rosemary rosetta rosie roxanne ruben ruthie sabrina
+  sachin sadie salim salvatore sameer samir sandeep santosh saroj satish sergei shabnam shana
+  shankar shanna shannon shari sharonda shawna sheena shelby shelia sheri sherri sherry shyam
+  silvia sonia sonya stacey staci stacie stacy stefanie stephan sunil sunita suresh susana
+  svetlana syed sylvester sylvia tabitha tamara tameka tamer tamika taneshia tanisha tariq tasha
+  tatiana teodoro terrance thelma tia tiffany tomas tomasz tonya tracey traci tracie tricia trisha
+  ursula usman valentina valerie vanessa velma vera verna vicente vickie vijay vikram vincenzo
+  vinod violeta virgilio vishal vivian vladimir wanda wendi wilbert wilbur wilfred wilma winifred
+  xavier ximena yasmin yesenia yolanda yuri yusuf yvette zainab zankar zbigniew zelma zoila`
     .split(/\s+/)
     .filter(Boolean),
 );
@@ -140,6 +173,8 @@ const AGENDA_WORDS = new Set(
   holiday holidays pay hours schedule intent support credit agreement understanding exhibit
   appendix attachment section article building zone ward district precinct phase area
   decedent deceased deny add remove delete hire hiring terminate terminating promote promoting transfer
+  address location estimated capacity event site number purpose plaintiff plaintiffs defendant
+  jurisdiction surveyor planner consultant class any required united states applicable adjusted parcel parcels lot lots employee organization
   mr mrs ms miss dr`
     .split(/\s+/)
     .filter(Boolean),
@@ -157,7 +192,7 @@ const OFFICIAL_TITLE_WORDS = new Set(
 
 /** An official's title: a name right behind one is a public figure, not a private person. */
 const OFFICIAL_TITLE_RE =
-  /\b(?:mayor|mayor pro tem|vice mayor|deputy mayor|councilmember|councilman|councilwoman|council member|councilor|alderman|alderwoman|alderperson|commissioner|supervisor|selectman|selectwoman|trustee|chair|chairman|chairwoman|chairperson|vice chair|president|vice president|sheriff|chief|manager|administrator|clerk|treasurer|attorney|judge|director|superintendent|senator|representative|governor|assessor|recorder|auditor|coroner|marshal|constable)\.?\s*$/i;
+  /\b(?:mayor|mayor pro tem|vice mayor|deputy mayor|councilmember|councilman|councilwoman|council member|councilor|alderman|alderwoman|alderperson|commissioner|supervisor|selectman|selectwoman|trustee|chair|chairman|chairwoman|chairperson|vice chair|president|vice president|sheriff|chief|manager|administrator|clerk|treasurer|attorney|judge|director|superintendent|senator|representative|governor|assessor|recorder|auditor|coroner|marshal|constable|officer|inspector|planner|engineer|coordinator|staff|staff contact|sponsor|presenter|council district:?\s*\d+\s*-?|district:?\s*\d+\s*-?)\.?[:,]?\s*(?:[A-Z]\.?\s+)?$/i;
 
 /**
  * A phrase right before a name that says the name is a party to the item. STRONG phrases name a
@@ -175,6 +210,10 @@ const STRONG_BEFORE = [
   String.raw`\b(?:decedent|deceased)`,
   String.raw`\b(?:letters?|e-?mails?|correspondence|written comments?|testimony)\s+(?:from|by|of)`,
   String.raw`\bon behalf of`,
+  String.raw`\bsettlement(?:\s+agreement)?\s+with`,
+  String.raw`\b(?:variance|permit|waiver|exception|extension)s?\b[^.;]{0,20}\bgranted\s+to`,
+  String.raw`\b(?:registered\s+)?agent\s*:?`,
+  String.raw`\bapplicants?\s*,`,
   String.raw`\b(?:honou?ring|honou?rs|recogni[sz]ing|remembering|celebrating|congratulating|welcoming|thanking)`,
   String.raw`\b(?:applicants?|owners?|property owners?|appellants?|petitioners?|respondents?|residents?|citizens?|claimants?|complainants?|speakers?|submitted by|requested by|filed by)\s*[:\-–—]`,
   String.raw`\bin (?:memory|honou?r|remembrance) of`,
@@ -192,7 +231,11 @@ const REQUESTING_AFTER_RE =
 
 /** A job title right after a name: the person is staff or an official presenting. */
 const STAFF_AFTER_RE =
-  /^\s*(?:,|-|–|—|\()\s*(?:the\s+)?(?:executive\s+|deputy\s+|assistant\s+|interim\s+|acting\s+|senior\s+|special\s+|county\s+|city\s+|town\s+|police\s+|fire\s+)*(?:director|coordinator|manager|chief|superintendent|administrator|clerk|attorney|counsel|specialist|officer|supervisor|president|ceo|chair|librarian|engineer|planner|analyst|inspector|lieutenant|captain|sergeant|commissioner|treasurer|secretary|mayor|council|legislator|senator|representative|collector|assistant|aide|staff|consultant)\b/i;
+  /^(?:,?\s*(?:jr|sr|ii|iii)\b\.?)?\s*(?:,|-|–|—|\()\s*(?:the\s+)?(?:(?:[a-z]+\s+){0,2}(?:county|city|town|village|borough|court)\s+)?(?:executive\s+|vice\s+|deputy\s+|assistant\s+|interim\s+|acting\s+|senior\s+|special\s+|county\s+|city\s+|town\s+|police\s+|fire\s+)*(?:director|coordinator|manager|chief|superintendent|administrator|clerk|attorney|counsel|specialist|officer|supervisor|president|ceo|chair|librarian|engineer|planner|analyst|inspector|lieutenant|captain|sergeant|commissioner|treasurer|secretary|mayor|council|legislator|senator|representative|collector|assistant|aide|staff|consultant|assessor|auditor|recorder|sheriff|judge|deputy|chairman|chairwoman|chairperson)\b/i;
+
+/** The same behind a unit's own words: "Jane Roe, Behavioral Health Bureau Chief". */
+const STAFF_UNIT_AFTER_RE =
+  /^,\s*(?:\p{Lu}[\p{L}&]*\s+){1,4}(?:Chief|Director|Manager|Officer|Supervisor|Planner|Coordinator|Administrator|Secretary|Engineer|Specialist|Counsel|Assessor|Attorney|Clerk)\b/u;
 
 const LEGAL_FORMS = new Set(
   "llc inc corp co ltd lp llp pllc company corporation holdings partners properties enterprises".split(
@@ -338,6 +381,7 @@ export function screenTitle(title: string, officials?: ReadonlySet<string>): Nam
   }
 
   addLabelSpans(title, toks, spans, officials);
+  addDocketSpans(title, spans, officials);
 
   let i = 0;
   let prevName: { end: number; reason: NameScreenReason } | null = null;
@@ -532,6 +576,112 @@ function addLabelSpans(
   }
 }
 
+/** A docket's own field for a party: "Owner(s): ...", "~ OWNER: ...", "Agent: ...". */
+const PARTY_FIELD_RE =
+  /(?<!\b(?:designated|agency|city|county|town|district|labor|union|staff|board|council)\s+)\b(?:owner|applicant|respondent|appellant|petitioner|claimant|complainant|licensee|registrant|taxpayer|violator|tenant|agent|representative|named part(?:y|ies))(?:\(s\)|s)?(?:['’]s)?(?:\s+name)?\s*:\s*/gi;
+/** Where a field's value ends: a digit, a mark, or the next field's own word. */
+const FIELD_END_RE =
+  /[~;|(\d]|\s[-–—•]\s|\.\s|\b(?:site|address|location|violation|class|acct|account|request\w*|project|planner|council|agent|staff|applicant|application|zoning|description|phone|property|parcel|case|representative|owner|appeal|chapter|section|license|permit|department|district|d\/?b\/?a|dba|p\.?\s?o\.?\s+box)\b/i;
+/** Docket lines that open with their party, where its place on the line says it is a name. */
+const DOCKET_LINES = [
+  // "(AB), Jane Roe, 12 Elm St"
+  {
+    sure: true,
+    re: /^\s*\(\p{Lu}{2,3}\)\s*,\s*([^\d(]{3,80}?)(?:\s*\([^()]{0,20}\))?,\s*(?=\d)/du,
+  },
+  // "10:30am - Jane Roe - 12 Elm"
+  {
+    sure: true,
+    re: /^\s*\d{1,2}:\d{2}\s*[ap]\.?m\.?\s*[-–—]\s*([^\d(]{3,80}?)\s*[-–—,]\s*(?=\d)/diu,
+  },
+  // "Case No: 26-0123 Jane Roe", "PPZ26-0411 Jane & John Roe, 12 Elm St" (a bare year is no case)
+  {
+    sure: false,
+    re: /^\s*(?:case\s*(?:no\.?|number|#)?\s*:?\s*)?(?=[\w-]*\d)(?=\w*[-_A-Z])[\w-]{5,}\s*[-–—:,]?\s+(\p{Lu}[\p{L}'’&., -]{4,60}?)\s*(?:$|,\s*(?=\d))/du,
+  },
+  // "Jane Roe & John Roe", and nothing else
+  {
+    sure: false,
+    re: /^\s*(\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}[\p{L}'’.-]*){1,2}\s*(?:&|and)\s*\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}[\p{L}'’.-]*){1,2})\s*$/du,
+  },
+  // "UC-26-0059-ROE, JANE & JOHN: USE PERMIT"
+  { sure: false, re: /^\s*\p{Lu}{2,4}-\d{2}-\d{3,}[^:]{0,40}?-\s?([^\d:]{4,80}):/du },
+];
+/** "Historic District COA-26-000123 Jane Roe Request 1. ...": the party between number and request. */
+const PARTY_REQUEST_RE =
+  /\b\p{Lu}{2,4}-\d[\w-]*\s+(\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}[\p{L}'’.-]*){1,3})\s+Request\b/du;
+/** One entry of a numbered list ("1. JANE ROE 2. JOHN DOE"). */
+const LIST_ENTRY_RE = /(?<=^\s*|\s)\d{1,2}[.)]\s+(\p{L}[^\d]{3,60}?)(?=\s+\d{1,2}[.)]\s|\s*$)/dgu;
+/** "Roe v. City of X", "Jane Roe, et al. v. Y County": who sued a government. */
+const PLAINTIFF_RE =
+  /(?<![\p{L}'’.-])((?:\p{Lu}[\p{L}'’-]+\.?\s+){0,3}\p{Lu}[\p{L}'’-]+),?(?:\s*\([^()]{0,60}\))?(?:,?\s*et\.?\s+al\.?,?)?\s+vs?\.?\s+(?:the\s+)?(?:(?:[Cc]ity|[Cc]ounty|Town|Township|Village|Borough|State|Board|CITY|COUNTY)\b|(?:\p{Lu}[\p{L}'’-]+\s+){1,3}(?:County|City|Township|Borough|District|COUNTY|CITY)\b)/dgu;
+
+/** Whether a field's value reads as people: capitalized words, one of them unknown, no business. */
+function readsAsPeople(value: string, fewest = 2): boolean {
+  const words = tokenize(value).filter(isWordTok);
+  const names = words.filter(
+    (t) => !/^(?:and|et|al|etal|or|trustee|trustees|tr|trs)$/i.test(t.word),
+  );
+  return (
+    names.length >= fewest &&
+    names.length <= 8 &&
+    names.every((t) => isCapital(t) || PARTICLES.has(t.word)) &&
+    names.some((t) => t.word.length > 1 && (isNameWord(t) || isFirstName(t))) &&
+    !names.some(
+      (t) =>
+        OFFICIAL_TITLE_WORDS.has(lower(t)) ||
+        LEGAL_FORMS.has(lower(t)) ||
+        (ORG_OR_PLACE_WORDS.has(lower(t)) && !SPANISH_PARTICLES.has(lower(t))),
+    )
+  );
+}
+const SPANISH_PARTICLES = new Set(["de", "la", "del", "las", "los", "van", "von", "san", "santa"]);
+
+/** Parties in a docket's fields and opening lines, where the place alone says it is a name. */
+function addDocketSpans(
+  title: string,
+  spans: Span[],
+  officials: ReadonlySet<string> | undefined,
+): void {
+  const add = (start: number, raw: string, fewest = 2): void => {
+    const value = raw.trimEnd().replace(/[,.\s-]+$/, "");
+    if (!readsAsPeople(value, fewest) || isOfficialText(value, officials)) return;
+    spans.push({ start, end: start + value.length, reason: "label" });
+  };
+  for (const m of title.matchAll(PARTY_FIELD_RE)) {
+    const from = m.index + m[0].length;
+    const rest = title.slice(from, from + 90);
+    const end = rest.search(FIELD_END_RE);
+    add(from, end >= 0 ? rest.slice(0, end) : rest);
+  }
+  const request = PARTY_REQUEST_RE.exec(title)?.indices?.[1];
+  if (request) add(request[0], title.slice(request[0], request[1]));
+  // A numbered list of people (a speakers' list): every entry reads as a name, a third surely so.
+  if (/^\s*1[.)]\s/.test(title)) {
+    const entries = [...title.matchAll(LIST_ENTRY_RE)].flatMap((m) => {
+      const at = m.indices?.[1];
+      return at ? [{ start: at[0], text: title.slice(at[0], at[1]) }] : [];
+    });
+    const sure = entries.filter((e) =>
+      tokenize(e.text).some((t) => isWordTok(t) && isFirstName(t)),
+    );
+    const people = entries.length >= 3 && entries.every((e) => readsAsPeople(e.text));
+    if (people && sure.length * 3 >= entries.length) for (const e of entries) add(e.start, e.text);
+  }
+  for (const m of title.matchAll(PLAINTIFF_RE)) {
+    const at = m.indices?.[1];
+    if (at && !/\bof\s+$/i.test(title.slice(0, at[0]))) add(at[0], title.slice(at[0], at[1]), 1);
+  }
+  for (const { re, sure } of DOCKET_LINES) {
+    const at = re.exec(title)?.indices?.[1];
+    if (!at) continue;
+    const line = title.slice(at[0], at[1]);
+    // "RT-12 Streetscape Plan" and "26-0123 Jane Roe" look alike: only a given name tells them apart.
+    const given = tokenize(line).some((t) => isWordTok(t) && isFirstName(t));
+    if (sure || given || /^\p{Lu}{2,}(?: \p{Lu}{2,})?, \p{Lu}/u.test(line)) add(at[0], line);
+  }
+}
+
 /** Where a name ends: a final period ends the sentence, unless it belongs to an initial or suffix. */
 function spanEnd(t: Tok): number {
   return t.text.endsWith(".") && !isInitial(t) && !SUFFIX_RE.test(t.word) ? t.end - 1 : t.end;
@@ -591,7 +741,7 @@ function judgeSpan(
   if (isOfficial(core, officials)) return null;
 
   // A public official's title right before the name: a public figure.
-  if (OFFICIAL_TITLE_RE.test(title.slice(Math.max(0, start - 24), start))) return null;
+  if (OFFICIAL_TITLE_RE.test(title.slice(Math.max(0, start - 32), start))) return null;
 
   // A business or place word next to the span ("Acme Hollis Partners", "Hollis Creek"): the span is
   // not a person.
@@ -618,9 +768,10 @@ function judgeSpan(
   // An appointment to a public job ("Jane Roe as Fire Chief"): not private.
   if (AS_PUBLIC_ROLE_RE.test(title.slice(lastTok.end, lastTok.end + 60))) return null;
   // A professional role right after ("Jane Roe, Executive Director"): staff, not a private person.
-  if (STAFF_AFTER_RE.test(title.slice(lastTok.end, lastTok.end + 60))) return null;
+  const tail = title.slice(lastTok.end, lastTok.end + 60);
+  if (STAFF_AFTER_RE.test(tail) || STAFF_UNIT_AFTER_RE.test(tail)) return null;
   // An address ("1109 Oak Avenue") or a clock time ("11:30 A.M."): not a name.
-  if (/\d\s*$/.test(title.slice(0, firstTok.start))) return null;
+  if (/\d\s*(?:[NSEW]\.?\s+)?$/.test(title.slice(0, firstTok.start))) return null;
   if (after && STREET_WORDS.has(after.word.toLowerCase().replace(/\.$/, ""))) return null;
   if (core.some((t) => /^[AP]\.?M$/i.test(t.word))) return null;
   // A legal-form word within three tokens ("Acme Sales, LLC") makes the span a business.
@@ -696,16 +847,63 @@ const PLATE_RE =
   /\b((?:licen[sc]e\s+(?:plate|tag)|plate|tag)\s*(?:(?:no\.?|number|#)\s*)?:?\s*)(?=[A-Z0-9 -]{0,8}\d)[A-Z0-9]{2,4}[- ]?[A-Z0-9]{2,4}\b/gi;
 const PLATE_LEAD_RE = /licen[sc]e|#|no\b|number/i;
 
-/** Masks phone numbers, email addresses and vehicle plates. */
+/** What stands between a person and their own phone or email: nothing of an office or its staff. */
+const CONTACT_GAP_MAX = 60;
+const GOVERNMENT_EMAIL_RE = /@.*\.(?:gov|us)$/i;
+const OFFICE_WORD_RE =
+  /\b(?:planner|staff|manager|coordinator|office|clerk|department|city|county|town|officer|call|meeting|zoom)\b/i;
+
+/**
+ * Masks a phone or email beside a masked name, and a vehicle plate. A clerk's address or a public
+ * dial-in number is the government's own and stays.
+ */
 export function maskContacts(text: string): string {
+  const plates = text.replace(PLATE_RE, (all, lead: string) =>
+    PLATE_LEAD_RE.test(lead) && !/[a-z]/.test(all.slice(lead.length))
+      ? `${lead}${PLATE_MASK}`
+      : all,
+  );
+  if (!plates.includes(NAME_MASK)) return plates;
+  const found = [...plates.matchAll(EMAIL_RE), ...plates.matchAll(PHONE_RE)].sort(
+    (a, b) => a.index - b.index,
+  );
+  let out = "";
+  let from = 0;
+  let last = -Infinity; // the end of the last masked contact
+  for (const m of found) {
+    const name = plates.lastIndexOf(NAME_MASK, m.index);
+    const anchor = Math.max(name >= 0 ? name + NAME_MASK.length : -Infinity, last);
+    const gap = plates.slice(Math.max(0, anchor), m.index);
+    const after = plates.slice(m.index + m[0].length, m.index + m[0].length + 20);
+    const beside =
+      (m.index - anchor <= CONTACT_GAP_MAX && !OFFICE_WORD_RE.test(gap)) ||
+      /^[\s,;:(–—-]*\[name withheld\]/.test(after);
+    if (!beside || GOVERNMENT_EMAIL_RE.test(m[0])) continue;
+    out += plates.slice(from, m.index) + CONTACT_MASK;
+    from = last = m.index + m[0].length;
+  }
+  return out + plates.slice(from);
+}
+
+const HOME_ADDRESS =
+  String.raw`\d{1,6}[A-Z]?\s+(?:[NSEW]\.?\s+|(?:North|South|East|West)\s+)?(?:[\p{L}\d][\p{L}\d'’.-]*\s+){0,3}?(?:STREETS)\b\.?(?:\s*(?:,\s*)?(?:apt|unit|suite|lot|#)\.?\s*[\w-]+)?`.replace(
+    "STREETS",
+    [...STREET_WORDS].join("|"),
+  );
+/** What may stand between a person and their address: "Roe, 12 Elm St", "Roe (owner) of 12 Elm St". */
+const BESIDE = String.raw`(?:\s*\([^()]{0,30}\))?[\s,;:–—-]*(?:(?:of|at|residing at|who lives at|address:?)\s+)?`;
+const ADDRESS_AFTER_NAME_RE = new RegExp(`(\\[name withheld\\]${BESIDE})${HOME_ADDRESS}`, "giu");
+const ADDRESS_BEFORE_NAME_RE = new RegExp(
+  String.raw`(?<![\p{L}\d.-])${HOME_ADDRESS}(?=[\s,;:(–—-]*(?:owner|respondent|resident)[\s:]*\[name withheld\])`,
+  "giu",
+);
+
+/** Masks a street address right beside a masked name. Any other address is a place and stays. */
+export function maskHomeAddress(text: string): string {
+  if (!text.includes(NAME_MASK)) return text;
   return text
-    .replace(EMAIL_RE, CONTACT_MASK)
-    .replace(PHONE_RE, CONTACT_MASK)
-    .replace(PLATE_RE, (all, lead: string) =>
-      PLATE_LEAD_RE.test(lead) && !/[a-z]/.test(all.slice(lead.length))
-        ? `${lead}${PLATE_MASK}`
-        : all,
-    );
+    .replace(ADDRESS_AFTER_NAME_RE, (_all, lead: string) => lead + ADDRESS_MASK)
+    .replace(ADDRESS_BEFORE_NAME_RE, ADDRESS_MASK);
 }
 
 // ---------------------------------------------------------------- the whole screen of one item
@@ -713,62 +911,38 @@ export function maskContacts(text: string): string {
 export interface ItemTitleScreen {
   /** What title_public stores: null when the title may show as it is. */
   titlePublic: string | null;
-  /** The class that withheld the whole title, when one did. */
-  withheld: Exclude<TitleClass, "other"> | null;
-  /** Whether a phone, email or plate was masked. */
+  /** Whether a phone, email, plate or home address was masked. */
   contacts: boolean;
   names: NameScreenResult;
 }
 
-/** The class rule, then the name rules and the contact masks: what may show for one item. */
-export function screenItemTitle(
-  title: string,
-  ctx: TitleContext,
-  officials?: ReadonlySet<string>,
-): ItemTitleScreen {
-  const names = screenTitle(title, officials);
-  const withheld = withheldAs(title, ctx, names.flagged);
-  if (withheld) {
-    const titlePublic = withheld === "private" ? PRIVATE_TITLE_WITHHELD : CASE_TITLE_WITHHELD;
-    return { titlePublic, withheld, contacts: false, names };
-  }
-  const masked = maskContacts(names.masked);
+/** Masks detected names, contacts, and a home address beside a masked name. Nothing else. */
+function maskPrivate(text: string, officials?: ReadonlySet<string>): ItemTitleScreen {
+  const names = screenTitle(text, officials);
+  const masked = maskHomeAddress(maskContacts(names.masked));
   return {
-    titlePublic: masked === title ? null : masked,
-    withheld: null,
+    titlePublic: masked === text ? null : masked,
     contacts: masked !== names.masked,
     names,
   };
 }
 
+const UNSCREENED: NameScreenResult = { flagged: false, masked: "", reasons: [], spans: 0 };
+
+/** What may show for one item's title. */
+export function screenItemTitle(title: string, officials?: ReadonlySet<string>): ItemTitleScreen {
+  if (SCREEN_MODE === "full")
+    return { titlePublic: null, contacts: false, names: { ...UNSCREENED, masked: title } };
+  return maskPrivate(title, officials);
+}
+
 /**
- * Other text copied from a platform that a public surface prints as it is (a meeting's title, an
- * item's section, action or motion): the same name rules and contact masks, applied on read.
+ * Other text copied from a platform that a public surface prints (an item's section, file number,
+ * action or motion, a document's label): the same rules, applied on read.
  */
 export function screenPublicText<T extends string | null>(text: T): T {
-  return (text === null ? null : maskContacts(screenTitle(text).masked)) as T;
-}
-
-/** What says how an item's other text (section, file number, action, motion) may show. */
-export interface ItemTextRule {
-  /** The item shows no title, or sits on a case docket: nothing else of it shows either. */
-  docket: boolean;
-  /** The item is about one applicant: other text shows only when it can name nobody. */
-  applicant: boolean;
-}
-
-/** The rule for an item's other text, from its shown title and its meeting and section. */
-export function itemTextRule(shownTitle: string, ctx: TitleContext): ItemTextRule {
-  const cls = isTitleHidden(shownTitle) ? "case" : titleClass(shownTitle, ctx);
-  return { docket: cls === "case" || cls === "private", applicant: cls === "applicant" };
-}
-
-/** An item's other text as a public surface may show it: null, or with names and contacts masked. */
-export function screenItemText(text: string | null, rule: ItemTextRule): string | null {
-  if (text === null || rule.docket) return null;
-  const r = screenTitle(text);
-  if (rule.applicant && (r.flagged || possiblePerson(text))) return null;
-  return withheldAs(text, {}, r.flagged) ? null : maskContacts(r.masked);
+  if (text === null || SCREEN_MODE === "full") return text;
+  return (maskPrivate(text).titlePublic ?? text) as T;
 }
 
 /** Words of a board's own name: "Jane Roe Public Library Board" is a board, not a person. */
@@ -776,17 +950,9 @@ const BODY_WORD_RE =
   /\b(?:board|committee|commission|council|trustees|authority|association|coalition|library|group|fund|district|school)\b/i;
 const BODY_NAME_MAX_CHARS = 80;
 
-/**
- * A meeting's title or body. Pass the other of the two as `other`: when either says the meeting
- * hears cases or applicants, a part that may name one is dropped (null when nothing is left).
- * Otherwise as screenPublicText, but a board named after someone keeps its name.
- */
-export function screenMeetingName(text: string | null, other: string | null = null): string | null {
-  if (text === null) return null;
-  if (isPartyMeeting(text, other)) {
-    const name = partyMeetingName(text);
-    return name === null ? null : maskContacts(screenTitle(name).masked);
-  }
+/** A meeting's title or body: as screenPublicText, but a board named after someone keeps its name. */
+export function screenMeetingName<T extends string | null>(text: T): T {
+  if (text === null || SCREEN_MODE === "full") return text;
   const r = screenTitle(text);
   // Only a bare name: "Hearing, Jane Roe, 12 Elm Street" has a tail the board's name has not.
   const board =
@@ -794,14 +960,12 @@ export function screenMeetingName(text: string | null, other: string | null = nu
     !/[,;:|\d]|\s[-–—]\s/.test(text) &&
     BODY_WORD_RE.test(text) &&
     r.reasons.every((k) => k === "first_name" || k === "initial");
-  return maskContacts(board ? text : r.masked);
+  return (board ? maskContacts(text) : maskHomeAddress(maskContacts(r.masked))) as T;
 }
 
 export {
   ACCEPTED_NAME_SCREENS,
   NAME_SCREEN_VERSION,
   TITLE_UNDER_REVIEW,
-  isTitleHidden,
-  meetingNamesSql,
   publicTitleSql,
 } from "./public-title.js";

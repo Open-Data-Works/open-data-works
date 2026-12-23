@@ -21,6 +21,7 @@
 //                             wall); the rest get a step-4 brief (the four fixed web searches)
 //       [--concurrency N]     governments worked at once (default 8 with --standard, else 1); the fetcher still makes one
 //                             request at a time per host, 2 s apart
+//       [--stops DIR]        the shared list of hosts that refused us (lib/stop-list.mjs)
 //       [--resolve-file FILE] [--stub-origin URL]  tests only: a JSON {host: true|false} in
 //                             place of DNS, and a stub serving the probe and platform addresses
 //   node projects/gap-map/scripts/directory-dossier.mjs --out DIR --ids 123,456 | --ids FILE
@@ -49,6 +50,7 @@ import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { defaultConcurrency } from "./lib/dossier-pace.mjs";
 import { createPoliteFetcher, extensionOf } from "./lib/polite-fetch.mjs";
+import { serviceOf, stopList } from "./lib/stop-list.mjs";
 import {
   DOSSIER_VERSION,
   MAX_GOVERNMENT_LIST,
@@ -122,7 +124,15 @@ const wikipediaOrigin = option(args, "wikipedia-origin", "https://en.wikipedia.o
   "",
 );
 const call = adminClient(args);
-const { politeFetch } = createPoliteFetcher({ maxBytes: 5_000_000 });
+// A host that refuses once is not asked again, by this run or another command within a day.
+const stopsDir = option(args, "stops", undefined);
+const refusals = stopList(stopsDir);
+const { politeFetch } = createPoliteFetcher({
+  maxBytes: 5_000_000,
+  stopOnRefusal: true,
+  serviceOf,
+  stopList: refusals,
+});
 mkdirSync(join(outDir, "pages"), { recursive: true });
 
 // --- the governments ------------------------------------------------------------------------
@@ -222,6 +232,7 @@ async function once(url) {
 async function fetchOnce(url) {
   const r = await politeFetch(url);
   const entry = { outcome: r.outcome };
+  if (r.stoppedBy) entry.stoppedBy = r.stoppedBy;
   if (r.finalUrl) entry.finalUrl = r.finalUrl;
   if (r.body) {
     const n = fetchLog.length;
@@ -246,6 +257,7 @@ if (v3) READ_ROLES.add("platform");
 async function fetchLead(subject, lead) {
   const e = await once(lead.url);
   const f = { ...lead, outcome: e.outcome };
+  if (e.stoppedBy) f.stoppedBy = e.stoppedBy;
   if (e.finalUrl) f.finalUrl = e.finalUrl;
   if (e.file) f.file = e.file;
   if (e.text && READ_ROLES.has(lead.role) && /html|text/i.test(e.contentType ?? "html"))
@@ -590,3 +602,4 @@ for (const f of fetchLog) outcomes[f.outcome] = (outcomes[f.outcome] ?? 0) + 1;
 process.stdout.write(
   `${JSON.stringify({ governments: dossiers.length, auto_skip: skipped.length, to_model: dossiers.length - skipped.length, fetches: fetchLog.length, wall_ms: wallMs, outcomes, ...(standard ? { settled } : {}) })}\n`,
 );
+process.stderr.write(refusals.summary());

@@ -9,8 +9,10 @@ import {
   meetingListingUrl,
   meetingLoadQueue,
   meetingTenant,
+  isEventTitle,
   nextListingUrl,
   parseMunicodeMeetings,
+  recordMeetingSnapshot,
   refreshMeetingSources,
   urlMatchesTenant,
 } from "../meetings.js";
@@ -300,5 +302,77 @@ describe("Municode Meetings, read and strict", () => {
     expect(platformDelayMs("municode_meetings", 2_000)).toBe(15_000);
     expect(platformDelayMs("municode_meetings", 20_000)).toBe(20_000);
     expect(platformDelayMs("escribe", 2_000)).toBe(2_000);
+  });
+});
+
+describe("public events listed among the meetings", () => {
+  it("knows an event by its title, never one that names a body or a session", () => {
+    for (const t of [
+      "Whitewater City Market",
+      "4th of July Festival and Parade",
+      "Food Truck Fest",
+      "Fire Department Open House & Pancake Breakfast",
+      "Stonehaven Development Ground Breaking",
+      "Summerset Marine Groundbreaking",
+      "Library Grand Reopening",
+      "Public Test of Voting Machines",
+      "Election Equipment Public Test",
+      "Hurricane Preparedness Expo 2026",
+    ])
+      expect([t, isEventTitle(t)]).toEqual([t, true]);
+    for (const t of [
+      "City Council Workshop and Notice of Possible Quorum",
+      "Library Board Open House Planning Meeting",
+      "Parade Committee",
+      "Festival Grounds Public Hearing",
+      "Redevelopment Authority",
+      "Parks & Recreation",
+      "Goal Setting",
+      "Police & Fire Retirement System - Canceled",
+      "Comprehensive Plan Work Group",
+      "Market Street Corridor Plan",
+      null,
+    ])
+      expect([t, isEventTitle(t)]).toEqual([t, false]);
+  });
+
+  it("stores none, and withdraws a copy stored with its documents; a meeting again, it is back", async () => {
+    const { db, sqlite } = await migratedD1();
+    seedGovernments(sqlite, [{ id: "1", name: "TOWN OF SAMPLETOWN", status: "found" }]);
+    sqlite.exec(`
+      UPDATE governments SET state = 'CA';
+      INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
+        VALUES (1, '1', 'x', 'manual', '2026-10-01', 'accepted');
+      UPDATE government_websites SET candidate_id = 1 WHERE government_id = '1';
+      INSERT INTO essential_locations (government_id, website_candidate_id, category, url,
+          host_kind, method, verdict, found_at)
+        VALUES ('1', 1, 'meetings', 'https://${T}.municodemeetings.com/', 'vendor', 'vendor_link',
+          'confirmed', '2026-10-01');`);
+    await refreshMeetingSources(db);
+    const { id } = sqlite.prepare("SELECT id FROM meeting_sources").get() as { id: number };
+    const row = (n: number, title: string) =>
+      `<tr><td data-th="Date"><span content="2026-10-0${n}T19:00:00-04:00">10/0${n}/2026 - 7:00pm</span></td><td data-th="Meeting">${title}</td><td data-th="Agenda"><a href="https://files.example.com/${n}.pdf"><img class="meetings-icon pdf"></a></td><td data-th="View"><a href="/bc-cc/page/m-${n}">View Details</a></td></tr>`;
+    const load = (second: string) =>
+      recordMeetingSnapshot(db, { put: () => Promise.resolve(null) } as unknown as R2Bucket, {
+        meetingSourceId: id,
+        url: `https://${T}.municodemeetings.com/`,
+        contentType: "text/html",
+        body: `<table><caption>Meetings Directory</caption><tbody>${row(1, "City Council")}${row(2, second)}</tbody></table>`,
+      });
+    const shown = () =>
+      sqlite
+        .prepare(
+          `SELECT m.meeting_date d FROM meetings m JOIN meeting_details x ON x.meeting_id = m.id
+           WHERE x.withdrawn_at IS NULL ORDER BY 1`,
+        )
+        .all()
+        .map((r) => (r as { d: string }).d);
+    await load("Work Group"); // stored as a meeting, with its agenda
+    expect(shown()).toEqual(["2026-10-01", "2026-10-02"]);
+    expect(await load("City Market")).toMatchObject({ placeholders: 1, inserted: 0 });
+    expect(shown()).toEqual(["2026-10-01"]);
+    expect(sqlite.prepare("SELECT COUNT(*) n FROM meetings").get()).toEqual({ n: 2 });
+    await load("Work Group");
+    expect(shown()).toEqual(["2026-10-01", "2026-10-02"]);
   });
 });

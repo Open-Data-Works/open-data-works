@@ -10,8 +10,8 @@ import { outcomeReading } from "./agenda-outcome.js";
 import type { OutcomeReading } from "./agenda-outcome.js";
 import { DIRECTORY_POPULATION_YEAR, directoryPopulationYear } from "./directory-population.js";
 import { LEAD_ACTION_LEVEL_MG_L } from "./epa-water.js";
-import { isPartyMeeting, partyMeetingName } from "./case-screen.js";
-import { publicTitleSql } from "./public-title.js";
+import { publicTextSql } from "./public-title.js";
+import { screenMeetingName } from "./name-screen.js";
 
 export const FACT_KINDS = [
   "finance_debt_per_resident",
@@ -179,7 +179,10 @@ const STREET_SUFFIX =
   "St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Ct|Court|Ln|Lane|Blvd|Boulevard|Way|Hwy|Highway|Pl|Place|Cir|Circle|Ter|Terrace|Pkwy|Parkway";
 const PERSONAL_INFO_PATTERNS: [string, RegExp][] = [
   // The name screen masked or withheld something (public-title.ts).
-  ["name_screen", /\[(?:[a-z ]+ withheld(?:: [a-z ]+)?|title under review)\]/],
+  [
+    "name_screen",
+    /\[(?:[a-z ]+ withheld(?:: [a-z ]+)?|title under review|name removed on request)\]/,
+  ],
   ["email", /[\w.+-]+@[\w-]+\.[\w.]+/],
   ["phone", /\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4}\b/],
   [
@@ -960,7 +963,7 @@ function agendaSummary(rows: Row[]): AgendaSummary {
 
 const AGENDA_HITS_SQL = `WITH k(key, n1, n2, n3) AS (VALUES ${AGENDA_KEYWORDS.map(() => "(?, ?, ?, ?)").join(", ")}),
 hits AS MATERIALIZED (
-  SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, ${publicTitleSql("a")} AS title,
+  SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, ${publicTextSql("item", "a", "title")} AS title,
     lower(a.title) AS t
   FROM agenda_items a
   WHERE a.superseded_at IS NULL AND a.platform <> 'agendacenter'
@@ -1155,12 +1158,13 @@ const ownVoteSql = (v: string, item: string) => `${v}.motion_seq = (
  */
 const ODD_AGENDA_SQL = `WITH hits AS MATERIALIZED (
   SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.action,
-    ${publicTitleSql("a")} AS title, lower(substr(a.title, 1, 2000)) AS t
+    ${publicTextSql("item", "a", "title")} AS title, lower(substr(a.title, 1, 2000)) AS t
   FROM agenda_items a
   WHERE a.superseded_at IS NULL AND a.platform <> 'agendacenter'
     AND (${ODD_LIKE_PATTERNS.map(() => "a.title LIKE ? ESCAPE '\\'").join("\n      OR ")})
     AND a.id > ? AND a.id <= ?)
-SELECT h.id, h.government_id, h.meeting_id, h.snapshot_id, h.outcome, h.action, m.meeting_date, m.body,
+SELECT h.id, h.government_id, h.meeting_id, h.snapshot_id, h.outcome, h.action, m.meeting_date,
+  ${publicTextSql("meeting", "m", "body")} AS body,
   g.name, g.state, g.population,
   CASE WHEN length(h.title) <= ${AGENDA_EXAMPLE_FETCH_MAX_CHARS} THEN h.title END AS title,
   h.t
@@ -1300,7 +1304,7 @@ function oddHitOf(r: Row, kind: FactKind, rejected: FactRejection[]): OddHit {
     outcome: nullable(r["outcome"]),
     reading: outcomeReading(nullable(r["outcome"]), nullable(r["action"])),
     meeting_date: str(r["meeting_date"]),
-    body: showableTitle(boardName(nullable(r["body"]))).title,
+    body: showableTitle(screenMeetingName(nullable(r["body"]))).title,
     name: str(r["name"]),
     state: str(r["state"]),
     population: num(r["population"]),
@@ -1310,10 +1314,6 @@ function oddHitOf(r: Row, kind: FactKind, rejected: FactRejection[]): OddHit {
     terms,
   };
 }
-
-/** A board's name without the party some meetings add to it ("Zoning Board - Roe, 12 Elm St"). */
-export const boardName = (body: string | null): string | null =>
-  body !== null && isPartyMeeting(body) ? partyMeetingName(body) : body;
 
 function oddAgendaPass(db: FactDb, ctx: BuildContext): Promise<OddPass> {
   const cached = ctx.cache.get("odd_agenda") as Promise<OddPass> | undefined;
@@ -1361,8 +1361,9 @@ const CLOSE_VOTE_SQL = `WITH v AS (
     AND (attribution IS NULL OR attribution = 'direct')
   GROUP BY agenda_item_id, motion_seq
   HAVING no > 0 AND yes + no >= ?1 AND abs(yes - no) <= 1)
-SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.action, m.meeting_date, m.body,
-  g.name, g.state, g.population, ${publicTitleSql("a")} AS title, lower(a.title) AS t, v.yes, v.no
+SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.action, m.meeting_date,
+  ${publicTextSql("meeting", "m", "body")} AS body,
+  g.name, g.state, g.population, ${publicTextSql("item", "a", "title")} AS title, lower(a.title) AS t, v.yes, v.no
 FROM v JOIN agenda_items a ON a.id = v.agenda_item_id
   JOIN meetings m ON m.id = a.meeting_id
   JOIN governments g ON g.id = a.government_id

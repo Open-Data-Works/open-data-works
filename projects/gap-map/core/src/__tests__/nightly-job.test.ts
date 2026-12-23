@@ -190,6 +190,8 @@ const ROWS = {
   meeting_documents: 21,
   agenda_item_attachments: 17,
   census_finance: 5,
+  officials: 4,
+  official_terms: 9,
 };
 
 /** Steps until the run ends (published, unchanged, refused, idle), at most `max` steps. */
@@ -452,6 +454,8 @@ describe("the change check and the upload skip", () => {
       meeting_documents: 1,
       agenda_item_attachments: 1,
       census_finance: 1,
+      officials: 1,
+      official_terms: 1,
     });
     const dates: string[] = [];
     for (let d = 0; d < NIGHTLY_KEEP + 2; d++) {
@@ -589,7 +593,7 @@ describe("a run that must not proceed, or must not run twice", () => {
       );
       expect(out).toMatchObject({
         skipped: false,
-        files: 6,
+        files: 2 * (NIGHTLY_PACKS.length - 1),
         failed: [{ pack: "links", reason: "Error: bad attachment" }],
       });
       const m = await manifestOf(bucket, "2026-12-16");

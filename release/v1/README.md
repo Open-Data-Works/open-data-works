@@ -95,7 +95,7 @@ source file it was read from (`snapshot_id`), which is stored unmodified.
   bookkeeping (candidate ids, crawl ids, evidence keys, AI session links).
 - **Other loaded sources** (Census finance, employment and building permits, EPA water systems,
   opioid settlement payments, officials). They are documented in `docs/data-card.md` and may
-  join a later release.
+  join a later release. Finance and officials are in the nightly files (opendataworks.org/data).
 - **Special-purpose governments** (school districts, special districts) are outside the
   directory's scope.
 

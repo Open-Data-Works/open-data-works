@@ -50,6 +50,7 @@ const fp = (n = 1): NightlyFingerprint => ({
   meetings: { meetings: { rows: n, latest: null } },
   links: { meeting_documents: { rows: n, latest: null } },
   finance: { src_census_finance: { rows: n, latest: 2 } },
+  officials: { officials: { rows: n, latest: "2026-12-03" } },
 });
 
 describe("nightly packs and file names", () => {
@@ -113,7 +114,13 @@ describe("manifest", () => {
 describe("change check and upload skip", () => {
   it("lists changed packs, all when there was no last build", () => {
     expect(changedPacks(fp(1), fp(1))).toEqual([]);
-    expect(changedPacks(null, fp(1))).toEqual(["directory", "meetings", "finance", "links"]);
+    expect(changedPacks(null, fp(1))).toEqual([
+      "directory",
+      "meetings",
+      "finance",
+      "officials",
+      "links",
+    ]);
     const next = fp(1);
     next.finance = { src_census_finance: { rows: 2, latest: 2 } };
     expect(changedPacks(fp(1), next)).toEqual(["finance"]);
@@ -167,6 +174,15 @@ describe("fingerprint reads the real schema", () => {
     expect(f.directory["governments"]?.rows).toBe(1);
     expect(f.meetings["meetings"]).toEqual({ rows: 0, latest: null });
     expect(f.finance["src_census_finance"]?.rows).toBe(0);
+  });
+  it("taking an official's name down rebuilds the officials and meetings files", async () => {
+    const { db, sqlite } = await migratedD1();
+    seedGovernments(sqlite, [{ id: "1", name: "City of One", state: "TX", status: "found" }]);
+    sqlite.exec(`INSERT INTO officials (government_id, display_name, name_key, status, created_at,
+      updated_at) VALUES ('1', 'Sample Member', 'sample member', 'observed', 'x', 'x')`);
+    const before = await nightlyFingerprint(db);
+    sqlite.exec("UPDATE officials SET status = 'retired'");
+    expect(changedPacks(before, await nightlyFingerprint(db))).toEqual(["meetings", "officials"]);
   });
 });
 
