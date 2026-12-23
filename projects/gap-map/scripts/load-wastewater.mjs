@@ -47,7 +47,6 @@ import {
   wastewaterQuarters,
 } from "../core/dist/index.js";
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/open-data-works/open-data-works)";
 const PIN = fileURLToPath(new URL("../workers/api/src/data/wastewater-file.json", import.meta.url));
 
 const args = process.argv.slice(2);
@@ -68,7 +67,7 @@ const fetchedAt = () => JSON.parse(readFileSync(join(dir, "fetched.json"), "utf8
 if (mode === "download") {
   mkdirSync(dir, { recursive: true });
   const fetched_at = new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  const { politeFetch } = politeFetcher(USER_AGENT);
+  const { politeFetch } = politeFetcher();
   const res = await politeFetch(WASTEWATER_URL, { timeoutMs: 1_800_000 });
   if (!res.ok || !res.body) fail(`echo.epa.gov answered ${res.status}`);
   await pipeline(Readable.fromWeb(res.body), createWriteStream(zip));

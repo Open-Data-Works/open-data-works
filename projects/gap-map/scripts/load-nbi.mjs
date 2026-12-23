@@ -44,8 +44,7 @@ import {
 } from "../core/dist/index.js";
 import { politeFetcher } from "./lib/polite-request.mjs";
 
-const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/open-data-works/open-data-works)";
-const { politeFetch } = politeFetcher(USER_AGENT);
+const { politeFetch } = politeFetcher();
 /** Far above the ~307,000 local bridges, so a full answer can be told from a cut one. */
 const ROW_LIMIT = 700_000;
 const BUNDLE = fileURLToPath(new URL("../workers/api/src/data/bridges.json", import.meta.url));

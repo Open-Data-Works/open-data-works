@@ -577,7 +577,7 @@ absences).
 
 ## Crawl etiquette (never relaxed)
 
-- Our real User-Agent (`CivicLedger/1.0 opendataworks.org`). Never another one.
+- Our real User-Agent (`USER_AGENT` in `core/src/polite-get.ts`, one for all readers). Never another one.
 - robots.txt: our token's group, else `*`; wildcards; Crawl-delay honoured, ≥ 2 s per host.
   A Revize site's robots.txt allows search engines only — record `blocked_robots`.
 - A robots.txt Crawl-delay above 30 s (`MAX_CRAWL_DELAY_MS`) asks crawlers to go slower than any run
