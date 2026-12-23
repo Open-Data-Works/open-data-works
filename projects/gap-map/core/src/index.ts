@@ -2498,3 +2498,4 @@ export {
 export type { OfficialTermState, StoredOfficial } from "./officials-public.js";
 export { REREAD_REASON, rereadWork } from "./meetings-reread.js";
 export type { RereadWork } from "./meetings-reread.js";
+export { PLACEHOLDER_TIMES } from "./meeting-time.js";

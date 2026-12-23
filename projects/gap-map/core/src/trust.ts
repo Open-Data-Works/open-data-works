@@ -4,6 +4,7 @@
  * files (trust-evidence.ts), never from hand-typed numbers. Read-only.
  * @module
  */
+import { startTimeSql } from "./meeting-time.js";
 import { PACKET_MINUTES_KIND } from "./packet-minutes-kind.js";
 import { agendaCrosscheckStatus, type AgendaCrosscheckStatus } from "./agenda-crosscheck.js";
 import { AGENDA_CROSSCHECK_FLOW, AGENDA_CROSSCHECK_VERDICTS } from "./agenda-crosscheck.js";
@@ -160,7 +161,7 @@ export interface MeetingReceipt {
 }
 
 const MEETING_COLUMNS = `m.id m_id, m.platform m_platform, ${publicTextSql("meeting", "m", "body")} m_body, ${publicTextSql("meeting", "m", "title")} m_title,
-  m.meeting_date m_date, m.meeting_time m_time, m.cancelled m_cancelled, m.agenda_url m_agenda,
+  m.meeting_date m_date, ${startTimeSql("m")} m_time, m.cancelled m_cancelled, m.agenda_url m_agenda,
   m.minutes_url m_minutes, m.video_url m_video, m.detail_url m_detail, s.portal_url m_portal,
   m.first_seen_at m_first_seen, m.updated_at m_updated,
   g.id g_id, g.name g_name, g.state g_state, g.population g_population`;

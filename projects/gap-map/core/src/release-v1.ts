@@ -14,6 +14,7 @@
 // votes, publishableMeeting (link checks + document text) for page meetings. Vendor meetings have
 // no stricter api gate than "listed by a source that is the government's own and not withdrawn".
 
+import { START_TIME_NOTE, startTimeSql } from "./meeting-time.js";
 import { isPrivateUrl } from "./refused-urls.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "./census-finance.js";
@@ -129,7 +130,7 @@ export const V1_MEETINGS: V1Table = {
     s("body", "meetings.body", OWN_WORDS),
     s("title", "meetings.title", OWN_WORDS),
     s("meeting_date", "meetings.meeting_date"),
-    s("meeting_time", "meetings.meeting_time"),
+    s("meeting_time", "meetings.meeting_time", START_TIME_NOTE),
     i("cancelled", "meetings.cancelled"),
     s("meeting_type", "meeting_details.meeting_type"),
     s("agenda_url", "meetings.agenda_url"),
@@ -664,7 +665,7 @@ const V1_SQL: Record<V1SqlTableName, V1Sql> = {
     where: MEETING_GATE_SQL,
     key: "m.id",
     select: `m.id meeting_id, m.government_id, m.platform, ${publicTextSql("meeting", "m", "body")} AS body, ${publicTextSql("meeting", "m", "title")} AS title, m.meeting_date,
-              m.meeting_time, m.cancelled, d.meeting_type, m.agenda_url, m.minutes_url,
+              ${startTimeSql("m")} AS meeting_time, m.cancelled, d.meeting_type, m.agenda_url, m.minutes_url,
               m.video_url, m.detail_url, m.snapshot_id, ss.fetched_at source_fetched_at,
               m.updated_at`,
   },
