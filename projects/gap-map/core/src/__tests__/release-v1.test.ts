@@ -29,6 +29,7 @@ import {
 } from "../release-v1.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import { wilson } from "../trust.js";
+import { MEETING_READINGS, type MeetingReading } from "../meetings-links.js";
 import { OUTCOME_READINGS } from "../agenda-outcome.js";
 
 interface Fs {
@@ -305,35 +306,63 @@ describe("shapeV1Row", () => {
 });
 
 describe("shapeMeetingPageRows", () => {
-  const item = (id: number, publishable: boolean): MeetingPageItem => ({
+  const item = (
+    id: number,
+    reading: MeetingReading | null,
+    over: { date?: string; agenda?: string; government?: string } = {},
+  ): MeetingPageItem => ({
     id,
-    government_id: "1",
+    government_id: over.government ?? "1",
     page_url: "https://one.example/meetings",
     snapshot_id: 2,
     extractor_version: "page-v14",
-    meeting_date: "2026-10-13",
+    meeting_date: over.date ?? "2026-10-13",
+    agenda_url: over.agenda ?? "https://one.example/a.pdf",
     publish: {
-      publishable,
-      agendaUrl: "https://one.example/a.pdf",
+      ...(reading ? { reading, linksCheckedOn: "2026-12-01" } : {}),
+      agendaUrl: over.agenda ?? "https://one.example/a.pdf",
       minutesUrl: null, // dropped by the gate
       videoUrl: null,
     },
   });
-  it("keeps publishable rows with the gate's kept links, never body or title", () => {
-    const rows = shapeMeetingPageRows([item(1, true), item(2, false)], "TX");
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toEqual({
-      extraction_id: 1,
-      government_id: "1",
-      page_url: "https://one.example/meetings",
-      meeting_date: "2026-10-13",
-      agenda_url: "https://one.example/a.pdf",
-      minutes_url: null,
-      video_url: null,
-      extractor_version: "page-v14",
-      snapshot_id: 2,
-    });
+  const ids = (...items: MeetingPageItem[]) =>
+    shapeMeetingPageRows(items, "TX").map((r) => r["extraction_id"]);
+
+  it("keeps labelled rows with the gate's kept links, never body or title", () => {
+    const rows = shapeMeetingPageRows([item(1, "document_read"), item(2, null)], "TX");
+    expect(rows).toEqual([
+      {
+        extraction_id: 1,
+        government_id: "1",
+        page_url: "https://one.example/meetings",
+        meeting_date: "2026-10-13",
+        agenda_url: "https://one.example/a.pdf",
+        minutes_url: null,
+        video_url: null,
+        extractor_version: "page-v14",
+        snapshot_id: 2,
+        reading: "document_read",
+        links_checked_on: "2026-12-01",
+      },
+    ]);
     expect(V1_MEETING_PAGES.columns.map((c) => c.name)).not.toContain("body");
+  });
+  it("leaves out an unopened row that repeats another, or shares its file with another date", () => {
+    const n = "document_not_opened";
+    expect(ids(item(1, n), item(2, n))).toEqual([1]);
+    expect(ids(item(1, n), item(2, n, { date: "2026-10-27" }))).toEqual([]);
+    // The document was read: it vouches for its own row, not for the other date.
+    expect(ids(item(1, "document_read"), item(2, n, { date: "2026-10-27" }))).toEqual([1]);
+    // A withheld row's date counts too: the page still lists the file under it.
+    expect(ids(item(1, n), item(2, null, { date: "2026-10-27" }))).toEqual([]);
+    // Two files on one date, and two governments with one file, are not repeats.
+    expect(ids(item(1, n), item(2, n, { agenda: "https://one.example/b.pdf" }))).toEqual([1, 2]);
+    expect(ids(item(1, n), item(2, n, { government: "2", date: "2026-10-27" }))).toEqual([1, 2]);
+  });
+  it("says in the dictionary what each label means and how the check came out", () => {
+    const note = V1_MEETING_PAGES.columns.find((c) => c.name === "reading")!.derived!;
+    for (const r of MEETING_READINGS) expect(note).toContain(`\`${r}\``);
+    expect(note).toContain("126 of 132 were right (95% interval 90% to 98%); 6 more");
   });
   it("an empty page is no rows", () => {
     expect(shapeMeetingPageRows([], "TX")).toEqual([]);

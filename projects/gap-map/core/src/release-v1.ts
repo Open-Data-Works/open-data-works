@@ -18,7 +18,13 @@ import { quorumNoticeSql } from "./meeting-notices.js";
 import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "./census-finance.js";
 import { AGENDA_CHECKS, agendaCheckSql, agendaItemPublishableSql } from "./agenda-crosscheck.js";
 import { LIVE_VOTE_SQL } from "./agenda-items.js";
-import type { PublishDecision } from "./meetings-links.js";
+import {
+  LABELLED_LINK_MAX_AGE_DAYS,
+  LINK_CHECK_MAX_AGE_DAYS,
+  MEETING_READINGS,
+  MEETING_READING_CHECK,
+  type PublishDecision,
+} from "./meetings-links.js";
 import { RELEASE_COLUMNS } from "./release-export.js";
 import { CASE_TITLE_WITHHELD, PRIVATE_TITLE_WITHHELD } from "./case-screen.js";
 import {
@@ -117,6 +123,21 @@ export const V1_MEETINGS: V1Table = {
   ],
 };
 
+/** What `reading` means, with the hand check's result. */
+const MEETING_READING_NOTE = (() => {
+  const { correct, judged, unsettled, checkedOn } = MEETING_READING_CHECK;
+  const w = wilson(correct, judged)!;
+  const pct = (x: number) => x.toFixed(0);
+  return (
+    "how the meeting was checked. `document_read`: we opened the agenda or minutes and its first " +
+    "page fits the date. `document_not_opened`: the links work, we did not open the document, and " +
+    "the date was read from the website's own text. In a blind hand check of such rows " +
+    `(${checkedOn}), ${correct} of ${judged} were right (95% interval ${pct(w.low)}% to ` +
+    `${pct(w.high)}%); ${unsettled} more could not be settled. Keep only \`document_read\` for ` +
+    "the stricter set this file held before 2026-12-24"
+  );
+})();
+
 export const V1_MEETING_PAGES: V1Table = {
   name: "meeting_pages",
   file: "odw-meeting-pages",
@@ -124,14 +145,19 @@ export const V1_MEETING_PAGES: V1Table = {
     "One row per meeting read from a government's own meetings page (the page extractor, latest " +
     "stored copy of each page, current extractor version only).",
   gate:
-    "publishableMeeting (core/src/meetings-links.ts), as GET /admin/meetings/extractions?with_links=1 " +
-    "returns it: every link was checked recently and none is unknown, at least one is live, and " +
-    "an agenda or minutes document's first-page text was read and names the row's date. A row " +
-    "is withheld (kept unpublished, not deleted) when no document was read or fits (scans, " +
-    "non-PDF files, video-only rows), when any document's text contradicts it (another " +
-    "government, date or meeting type, or a cancelled / moved / no-meeting notice), or when its " +
-    "agenda and minutes are the same file. Dead links and links that are pages rather than " +
-    "documents are dropped from a published row, not exported.",
+    "withPublishDecisions (core/src/meetings-links.ts), as GET /admin/meetings/extractions?with_links=1 " +
+    "returns it. Two kinds of row, told apart by `reading`. `document_read`: every link was checked " +
+    `in the last ${LINK_CHECK_MAX_AGE_DAYS} days and none is unknown, at least one is live, and ` +
+    "an agenda or minutes document's first-page text was read and names the row's date. " +
+    "`document_not_opened`: the agenda or minutes link works (checked in the last " +
+    `${LABELLED_LINK_MAX_AGE_DAYS} days, see \`links_checked_on\`), and the document was not opened: ` +
+    "the date was read from the website's own text. A row is withheld (kept unpublished, not " +
+    "deleted) when a document was opened and names no date that fits, or contradicts the row (another " +
+    "government, date or meeting type, or a cancelled / moved / no-meeting notice), when its " +
+    "agenda and minutes are the same file, when it has only a video, or, under " +
+    "`document_not_opened`, when its page lists one of its files under several dates (looked for " +
+    "among neighbouring rows, so a rare pair can remain). Dead links " +
+    "and links that are pages rather than documents are dropped from a published row, not exported.",
   omitted:
     "`body` and `title` (the extractor reads them from link text; they are not checked and stay " +
     "unpublished), the meeting time (the gate does not check it), the extractor's confidence and " +
@@ -150,6 +176,18 @@ export const V1_MEETING_PAGES: V1Table = {
     s("video_url", "page_meeting_extractions.video_url", "empty when the gate dropped the link"),
     s("extractor_version", "page_meeting_extractions.extractor_version"),
     i("snapshot_id", "page_meeting_extractions.snapshot_id"),
+    {
+      ...s("reading", "page_meeting_extractions.meeting_date", MEETING_READING_NOTE),
+      storedAs: `one of ${MEETING_READINGS.join(", ")}`,
+    },
+    {
+      ...s(
+        "links_checked_on",
+        "flow_runs.ran_at",
+        "the day (UTC) of the oldest check among the row's links: each worked on or after it",
+      ),
+      storedAs: "YYYY-MM-DD",
+    },
   ],
 };
 
@@ -629,13 +667,46 @@ export interface MeetingPageItem {
   snapshot_id: number;
   extractor_version: string;
   meeting_date: string;
-  publish: Pick<PublishDecision, "publishable" | "agendaUrl" | "minutesUrl" | "videoUrl">;
+  /** The links as the page lists them, kept by the gate or not. */
+  agenda_url?: string | null;
+  minutes_url?: string | null;
+  publish: Pick<
+    PublishDecision,
+    "agendaUrl" | "minutesUrl" | "videoUrl" | "reading" | "linksCheckedOn"
+  >;
 }
 
-/** The publishable page-meeting rows of one page, with the gate's kept links. */
+/**
+ * The public page-meeting rows of one page of extractions, with the gate's kept links and label.
+ * Under `document_not_opened` nothing but the page's own text vouches for a date, so a file the page
+ * lists under several dates vouches for none of them, and a repeat of a row adds nothing. Both are
+ * judged within the page handed in (500 rows, a government's rows side by side): a pair split
+ * between two pages is missed.
+ */
 export function shapeMeetingPageRows(items: readonly MeetingPageItem[], where: string): V1Row[] {
+  const key = (r: MeetingPageItem, url: string) => `${r.government_id} ${url}`;
+  const dates = new Map<string, Set<string>>();
+  for (const r of items)
+    for (const u of [r.agenda_url, r.minutes_url])
+      if (u) dates.set(key(r, u), (dates.get(key(r, u)) ?? new Set()).add(r.meeting_date));
+  const oneDate = (r: MeetingPageItem) =>
+    [r.publish.agendaUrl, r.publish.minutesUrl].every(
+      (u) => !u || (dates.get(key(r, u))?.size ?? 0) <= 1,
+    );
+  const seen = new Set<string>();
   return items
-    .filter((r) => r.publish.publishable)
+    .filter((r) => {
+      if (!r.publish.reading) return false;
+      const same = JSON.stringify([
+        r.government_id,
+        r.meeting_date,
+        r.publish.agendaUrl,
+        r.publish.minutesUrl,
+      ]);
+      const repeat = seen.has(same);
+      seen.add(same);
+      return r.publish.reading !== "document_not_opened" || (!repeat && oneDate(r));
+    })
     .map((r) =>
       shapeV1Row(
         V1_MEETING_PAGES,
@@ -649,6 +720,8 @@ export function shapeMeetingPageRows(items: readonly MeetingPageItem[], where: s
           video_url: r.publish.videoUrl,
           extractor_version: r.extractor_version,
           snapshot_id: r.snapshot_id,
+          reading: r.publish.reading,
+          links_checked_on: r.publish.linksCheckedOn,
         },
         `${where} extraction ${r.id}`,
       ),
