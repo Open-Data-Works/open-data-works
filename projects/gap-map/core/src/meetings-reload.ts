@@ -30,7 +30,7 @@ export const RELOAD_RETRY_DAYS = [1, 2, 4, 8, 16] as const;
  * back by itself if the platform opens it. On 2026-12-23: 14 Legistar clients (403 or 400) and 7
  * eScribe Board Manager addresses (401). One that ever loaded is not held: its meetings are shown, so
  * someone should see that they grow old. Nor is an AgendaCenter: it is on the government's own site,
- * where a wall is often gone the next week.
+ * where a wall can pass.
  */
 export const HOLD_PLATFORMS: readonly MeetingPlatform[] = ["legistar", "civicclerk", "escribe"];
 export const REFUSED_DAYS_TO_HOLD = 2;
