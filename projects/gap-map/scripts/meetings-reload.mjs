@@ -24,7 +24,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
-import { holdRunMarker } from "./lib/run-marker.mjs";
+import { holdRunMarker, underRunMarker } from "./lib/run-marker.mjs";
 import {
   MEETING_PLATFORMS,
   RELOAD_KILL_MINUTES,
@@ -92,14 +92,16 @@ const passed = ["api", "secret-file", "platform", "progress-minutes", "sweep-dry
   },
 );
 const load = await new Promise((done) => {
-  const child = spawn(
-    process.execPath,
-    [
-      join(here, "meetings-load.mjs"),
-      ...["--due", "--hosts", String(RELOAD_HOSTS), "--max-minutes", String(maxMinutes)],
-      ...passed,
-    ],
-    { stdio: ["ignore", "pipe", "inherit"] },
+  const child = underRunMarker(
+    spawn(
+      process.execPath,
+      [
+        join(here, "meetings-load.mjs"),
+        ...["--due", "--hosts", String(RELOAD_HOSTS), "--max-minutes", String(maxMinutes)],
+        ...passed,
+      ],
+      { stdio: ["ignore", "pipe", "inherit"] },
+    ),
   );
   let stdout = "";
   child.stdout.setEncoding("utf8");

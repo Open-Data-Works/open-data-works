@@ -40,7 +40,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
-import { holdRunMarker } from "./lib/run-marker.mjs";
+import { holdRunMarker, underRunMarker } from "./lib/run-marker.mjs";
 import {
   MAX_AGENDA_MEETINGS_PAGE,
   MAX_MEETING_SOURCES_PAGE,
@@ -112,9 +112,11 @@ const save = () => writeFileSync(stateFile, JSON.stringify(state, null, 2));
  */
 async function run(script, scriptArgs, accept = () => false) {
   process.stderr.write(`→ ${script} ${scriptArgs.join(" ")}\n`);
-  const child = spawn(process.execPath, [join(here, script), ...scriptArgs, ...passThrough], {
-    stdio: ["ignore", "pipe", "inherit"],
-  });
+  const child = underRunMarker(
+    spawn(process.execPath, [join(here, script), ...scriptArgs, ...passThrough], {
+      stdio: ["ignore", "pipe", "inherit"],
+    }),
+  );
   let stdout = "";
   child.stdout.setEncoding("utf8");
   child.stdout.on("data", (text) => (stdout += text));

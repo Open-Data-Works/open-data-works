@@ -3585,6 +3585,24 @@ describe("the run marker: one long run at a time (lib/run-marker.mjs)", () => {
     expect(await other()).toMatchObject({ held: true });
   });
 
+  it("keeps the marker when a script fails while one it started still works", async () => {
+    // Its child outlives it by a second, as a load does when its reload fails.
+    writeFileSync(
+      join(SCRIPTS, "parent.mjs"),
+      `import { spawn } from "node:child_process";
+       import { holdRunMarker, underRunMarker } from "./lib/run-marker.mjs";
+       await holdRunMarker(process.argv.slice(2));
+       const child = spawn(process.execPath, ["-e", "setTimeout(() => {}, 1000)"], { stdio: "ignore" });
+       underRunMarker(child);
+       process.exit(1);`,
+    );
+    expect((await start("parent.mjs", [])).code).toBe(1);
+    expect(await other()).toMatchObject({ held: false, holder: { script: "parent.mjs" } });
+    // Every script that starts one that loads names it.
+    for (const script of ["meetings-reload.mjs", "agenda-reread.mjs", "meetings-discover.mjs"])
+      expect(readFileSync(join(SCRIPTS, script), "utf8")).toContain("underRunMarker(");
+  });
+
   it("does not start when the marker cannot be taken", async () => {
     downFrom = 1;
     const r = await reshape();

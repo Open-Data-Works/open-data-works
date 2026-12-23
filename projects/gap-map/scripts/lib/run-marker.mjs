@@ -22,6 +22,15 @@ const ENV = "GAPMAP_RUN_MARKER";
 const CALL_TIMEOUT_MS = 30_000;
 const END_SCRIPT = fileURLToPath(new URL("./run-marker-end.mjs", import.meta.url));
 
+/** Scripts started by this one that are still running: they work under its marker. */
+const children = new Set();
+/** Names a child to the marker, which is not given back while the child runs. Returns the child. */
+export function underRunMarker(child) {
+  children.add(child);
+  child.once("exit", () => children.delete(child));
+  return child;
+}
+
 /** Takes the marker or exits; it is given back when the script ends. `refreshMs` is for the tests. */
 export async function holdRunMarker(
   args,
@@ -41,10 +50,10 @@ export async function holdRunMarker(
   };
   // Given back however the script ends: at its end, by process.exit or by an error nobody caught. An
   // exit waits for nothing asynchronous, hence a process of its own. A killed script gives nothing
-  // back, for one it started may still be working: the marker frees itself.
+  // back, nor does one whose child still works: that child keeps it, and then it frees itself.
   let mine = !joined;
   process.on("exit", () => {
-    if (!mine) return;
+    if (!mine || children.size > 0) return;
     const end = spawnSync(process.execPath, [END_SCRIPT, body.script, ...args], {
       env: { ...process.env, [ENV]: runId },
       timeout: CALL_TIMEOUT_MS,

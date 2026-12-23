@@ -22,7 +22,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
-import { holdRunMarker } from "./lib/run-marker.mjs";
+import { holdRunMarker, underRunMarker } from "./lib/run-marker.mjs";
 import {
   MAX_AGENDA_MEETINGS_PAGE,
   REREAD_ID_SPAN,
@@ -87,9 +87,11 @@ const connection = ["api", "secret-file"].flatMap((k) => {
 /** Runs a script: its stdout, shown as it is printed, and its exit code (null when killed). */
 function run(script, scriptArgs, timeoutMinutes) {
   return new Promise((done) => {
-    const child = spawn(process.execPath, [join(here, script), ...scriptArgs, ...connection], {
-      stdio: ["ignore", "pipe", "inherit"],
-    });
+    const child = underRunMarker(
+      spawn(process.execPath, [join(here, script), ...scriptArgs, ...connection], {
+        stdio: ["ignore", "pipe", "inherit"],
+      }),
+    );
     let stdout = "";
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (text) => {
