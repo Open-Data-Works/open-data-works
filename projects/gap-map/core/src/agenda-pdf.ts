@@ -36,7 +36,7 @@ export { MAX_AGENDA_PDF_BYTES };
  * The parser's version, recorded in every AgendaPdfPost: bump it when a change alters what is read
  * from the same PDF, so stored readings can be told apart.
  */
-export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-23.2";
+export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-24.2";
 
 const MAX_TITLE = 2000;
 /** A page's right margin is never taken to be left of this (points; a letter page is 612 wide). */
@@ -404,7 +404,7 @@ const DOCUMENT_WORD_RE =
 /** The section a heading line names; "" for one that names the document (no section). */
 function sectionName(text: string): string {
   const t = stripStrayDot(text.replace(/[\s:\-\u2013\u2014]+$/, "")).slice(0, MAX_SECTION);
-  return DOCUMENT_WORD_RE.test(t) ? "" : t;
+  return DOCUMENT_WORD_RE.test(t) || /\bmeeting agenda$/i.test(t) ? "" : t;
 }
 /** Words a heading run over two lines breaks after ("... PUBLIC HEARING IF / APPLICATION IS ..."). */
 const HEADING_OPEN_END_RE =
@@ -422,7 +422,7 @@ const NOT_DOCUMENT_ITEM_RE =
 /** A subject line under an item's title. */
 const SUBJECT_RE = /^(?:re|regarding|subject)\s*:/i;
 /** A line that is a file's name. */
-const FILE_LINE_RE = /\S\.(?:pdf|docx?|xlsx?|pptx?|jpe?g|png)$/i;
+const FILE_LINE_RE = /\S\s?\.(?:pdf|docx?|xlsx?|pptx?|jpe?g|png)$/i;
 /** CivicPlus's generated agendas list each item's files under "Documents:". */
 const DOCUMENTS_RE = /^documents:?$/i;
 /** A clock time and nothing else: "7:30 PM", "6:00-6:15 p.m.". */
@@ -1164,6 +1164,33 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
 
   // Marker-only lines took no title; a parent whose title names a section is a heading.
   const kept: ParsedAgendaItem[] = [];
+  /** The line each kept item starts on. */
+  const printedAt: number[] = [];
+  const keep = (
+    at: number,
+    id: string,
+    itemNumber: string | null,
+    section: string | null,
+    itemTitle: string,
+  ) => {
+    printedAt.push(at);
+    kept.push({
+      vendorItemId: id,
+      itemNumber,
+      sequence: kept.length + 1,
+      section: section ? section.slice(0, MAX_SECTION) : null,
+      title: itemTitle,
+      matterId: null,
+      matterFile: null,
+      matterType: null,
+      matterStatus: null,
+      action: null,
+      outcome: null,
+      outcomeRaw: null,
+      votes: [],
+      attachments: [],
+    });
+  };
   const seen = new Map<string, number>();
   const title = (it: OpenItem) =>
     stripStrayDot(stripLeader(it.lines.join(" ").replace(/\s+/g, " ")).trim())
@@ -1236,6 +1263,16 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
       (size.get(seg) ?? 0) - (size.get(best) ?? 0);
     if (better > 0) best = seg;
   }
+  const read = unnumberedEntries({
+    lines,
+    reads,
+    items: items.filter((it) => it.segment === best),
+    titleOf: title,
+    heading,
+    right: (page) => pageRight.get(page) ?? 0,
+  });
+  /** Numbered group names with nothing printed under them ("5. ACTION ITEMS"): listed entries. */
+  const bareSlots = read.bareSlots;
   for (const it of items) {
     const t = title(it);
     if (it.segment !== best) {
@@ -1246,7 +1283,7 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
       !/[A-Za-z]{2}|[A-Za-z]\s?&\s?[A-Za-z]/.test(t) ||
       PLACEHOLDER_RE.test(t) ||
       (it.children === 0 && NONE_RE.test(t)) ||
-      heading(it)
+      (heading(it) && !bareSlots.has(it))
     ) {
       dropped++;
       continue;
@@ -1263,6 +1300,8 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
     if (section === null && it.parent) section = title(it.parent);
     if (section === null) {
       for (let p: OpenItem | null = it; p; p = p.parent) if (!p.parent) section = p.sectionLine;
+      // "ROLL CALL" printed right above "1. ..." is an entry before the list, never its heading.
+      if (section && HOUSEKEEPING_RE.test(section)) section = null;
     }
     let root: OpenItem = it;
     while (root.parent) root = root.parent;
@@ -1271,23 +1310,12 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
     const n = (seen.get(id) ?? 0) + 1;
     seen.set(id, n);
     if (n > 1) id = `${id}#${n}`;
-    kept.push({
-      vendorItemId: id,
-      itemNumber: it.stem,
-      sequence: kept.length + 1,
-      section: section ? section.slice(0, MAX_SECTION) : null,
-      title: t.replace(/[\s\-\u2013\u2014]+$/, ""),
-      matterId: null,
-      matterFile: null,
-      matterType: null,
-      matterStatus: null,
-      action: null,
-      outcome: null,
-      outcomeRaw: null,
-      votes: [],
-      attachments: [],
-    });
+    keep(it.at[0]!, id, it.stem, section, t.replace(/[\s\-\u2013\u2014]+$/, ""));
   }
+  read.entries.forEach((e, n) => keep(e.at, `u${n + 1}`, null, e.section, e.title));
+  // In the order printed.
+  const order = kept.map((_, i) => i).sort((a, b) => printedAt[a]! - printedAt[b]!);
+  kept.splice(0, kept.length, ...order.map((i, n) => ({ ...kept[i]!, sequence: n + 1 })));
   // CivicPlus's outline of a meeting's files ("1. December 1, 2026 Council Meeting Agenda Packet",
   // "Documents: ...PDF"; Summit NJ, Brighton UT): the agenda is in a file it lists, not here.
   const documentItems = kept.filter(
@@ -1307,9 +1335,17 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
     kept: kept.map((k) => ({ title: k.title, section: k.section })),
     // A heading with nothing numbered under it stands over entries that were not read.
     column,
-    emptyHeading: items.some(
-      (it) => it.segment === best && it.children === 0 && heading(it) && !NONE_RE.test(title(it)),
-    ),
+    emptyHeading:
+      items.some(
+        (it) =>
+          it.segment === best &&
+          it.children === 0 &&
+          heading(it) &&
+          !NONE_RE.test(title(it)) &&
+          !bareSlots.has(it) &&
+          !read.filled.has(it),
+      ) || read.unplaced,
+    readLines: read.lines,
     right: (page) => pageRight.get(page) ?? 0,
   });
   if (unreadList && !doubts.includes("numbering_gap")) doubts.push("numbering_gap");
@@ -1364,6 +1400,8 @@ const CASE_NOTE_RE =
   /^\((?:applications?|app|case|file|permit|petition|docket|resolution|ordinance|bill|no)\b\.?[^)]*\d/i;
 /** Words run together, or letters a scan misread: "PublichearingontheFY28", "\\/V". */
 const GARBLED_RE = /[A-Za-z]{22}|[a-z]{14}[A-Z]|[\\|~^{}]|\bltems?\b/;
+/** An entry numbered in a way the outline does not read: "1(a). ...", "(b). ...", "D-1: ...". */
+const SUB_ENTRY_RE = /^(?:\d{0,2}\s?\([a-z0-9]{1,2}\)\.?|[A-Z]{1,2}-?\d{1,2}\s?[:.)])\s*[A-Z\d]/;
 /** A second entry inside a title: "Non-Public session ...: Adjournment: Next meeting". */
 const SECOND_ENTRY_RE = /[:;.]\s+adjourn(?:ment)?\b(?!\s+(?:to|into|until))/i;
 const FILE_NAME_RE = /\.(?:pdf|docx?|xlsx?|pptx?|jpe?g|png)\b/i;
@@ -1385,6 +1423,8 @@ function agendaPdfDoubts(p: {
   column: ReadonlySet<PdfTextPart>;
   /** The right margin of a page's text. */
   right: (page: number) => number;
+  /** Lines read as unnumbered entries, or known to be none (unnumberedEntries). */
+  readLines: ReadonlySet<number>;
 }): AgendaPdfDoubt[] {
   const out = new Set<AgendaPdfDoubt>();
   const { lines, reads, items } = p;
@@ -1460,6 +1500,10 @@ function agendaPdfDoubts(p: {
       continue;
     }
     if (i > lastLine && end && ADJOURN_RE.test(p.titleOf(end))) break;
+    if (p.readLines.has(i)) {
+      open = null;
+      continue;
+    }
     const read = reads[i]!;
     if (read === "marker" && i < lastLine) out.add("stray_marker");
     // A running head is known by its text with the digits aside: "Subdivision Phase 3, a 33-lot ..."
@@ -1488,11 +1532,18 @@ function agendaPdfDoubts(p: {
         lineRight(above) < p.right(above.page) * 0.65 &&
         (AGENDA_WORD_RE.test(name) || headingTitle(name) || GROUP_NAME_RE.test(name));
       const inColumn = Math.abs(x - open.titleX) <= 8;
+      // In lower case right under the title: its next line, wherever it is set (a time column
+      // between the number and the title, Lexington MA).
+      if (gap > 0 && gap <= l.h * 1.7 && x > open.markerX && /^[a-z]{2,}\s/.test(text)) {
+        out.add("title_may_go_on");
+      }
       if (gap > 0 && gap <= l.h * (inColumn ? 2.6 : 1.7) && sameFont && under && !starts && !slot) {
         out.add("title_may_go_on");
       }
     }
     if (read === "running") continue;
+    // Entries of a list the outline does not hold: "1(a). Engineer Comments", "D-1: 721 Powell Dr".
+    if (i < lastLine && SUB_ENTRY_RE.test(text)) out.add("stray_marker");
     if (i < lastLine && x <= topX + 3 && /[A-Za-z]{2}/.test(text)) out.add("unnumbered_entries");
     if (i < lastLine && read === "loose-heading") out.add("unnumbered_entries");
   }
@@ -1511,7 +1562,8 @@ function agendaPdfDoubts(p: {
 
   if (
     p.emptyHeading ||
-    unreadAround(lines, first, lastLine, topX, ADJOURN_RE.test(p.titleOf(end)))
+    lines.slice(first, lastLine + 1).some((l) => WORDLESS_ENTRY_RE.test(lineText(l))) ||
+    unreadAround(lines, first, lastLine, topX, ADJOURN_RE.test(p.titleOf(end)), p.readLines)
   ) {
     out.add("unread_entries");
   }
@@ -1555,6 +1607,378 @@ function agendaPdfDoubts(p: {
   return AGENDA_PDF_DOUBTS.filter((d) => out.has(d));
 }
 
+/** An agenda's opening and closing lines, often left without a number. */
+const HOUSEKEEPING_RE =
+  /^(?:(?:the )?(?:meeting )?call(?:ing)?(?: the)?(?: meeting)? to order|roll call|(?:the )?pledge(?: of allegiance)?|invocation|moment of silence|salute to the flag|prayer|(?:establish|determin\w+)[\w ]{0,20}quorum|introductions?)\b[^.]{0,60}$/i;
+/** A sentence about an entry, not one: "Public Comment may be submitted in the following ways:". */
+const SENTENCE_RE = /\b(?:may|must|shall|will|is|are|can|should|please|welcome[ds]?|following)\b/i;
+/** A numbered entry whose bullets are what the body takes up. */
+const LISTS_RE = /\b(?:business|hearings?|applications?|items|matters)\b[^.]{0,40}$/i;
+/** "CITY MANAGER'S REPORT", "Planning Commissioner Reports". */
+const SLOT_LINE_RE = /^[A-Za-z&/,'\u2019 -]{3,50}\b(?:reports?|comments|announcements|updates)$/i;
+/** Nothing was listed: "None", "Nothing at this time", "N/A". */
+const NOTHING_RE =
+  /^(?:[-\u2013\u2014(]\s*)?(?:none\b.{0,20}|nothing\b.{0,30}|n\/?a\.?|no items?\.?)\)?$/i;
+
+/** An entry printed without a number: "PUBLIC COMMENT", or a bullet under "4. New Business". */
+interface UnnumberedEntry {
+  at: number;
+  title: string;
+  section: string | null;
+}
+
+/**
+ * Entries printed without a number, among or around the numbered ones. Read only when every line
+ * about them is accounted for: each is a kind of entry agendas are known to list
+ * (UNREAD_ENTRY_RE, HOUSEKEEPING_RE), whole on one line, with no unread text under it. One line that
+ * is not makes `clean` false and none is read: the doubts then refuse the agenda as before.
+ */
+function unnumberedEntries(p: {
+  lines: readonly PdfLine[];
+  reads: readonly LineRead[];
+  items: readonly OpenItem[];
+  titleOf: (it: OpenItem) => string;
+  heading: (it: OpenItem) => boolean;
+  right: (page: number) => number;
+}): {
+  entries: UnnumberedEntry[];
+  lines: ReadonlySet<number>;
+  bareSlots: ReadonlySet<OpenItem>;
+  filled: ReadonlySet<OpenItem>;
+  /** Unnumbered entries or headings stand among the items and were not all read. */
+  unplaced: boolean;
+} {
+  const { lines, reads, items } = p;
+  const entries: UnnumberedEntry[] = [];
+  const known = new Set<number>();
+  const bareSlots = new Set<OpenItem>();
+  const filled = new Set<OpenItem>();
+  const none = { entries: [], lines: known, bareSlots, filled, unplaced: false };
+  if (items.length === 0) return none;
+  const ownerOf = new Map<number, OpenItem>();
+  for (const it of items) for (const i of it.at) ownerOf.set(i, it);
+  const first = items[0]!.at[0]!;
+  const end = items[items.length - 1]!;
+  const last = end.at[end.at.length - 1]!;
+  const page1 = lines.filter((l) => l.page === lines[first]!.page).map(lineText);
+  const skipped = (i: number) =>
+    reads[i] === "running" ||
+    reads[i] === "file" ||
+    PAGE_LINE_RE.test(lineText(lines[i]!)) ||
+    lineText(lines[i]!).trim() === "";
+
+  // Lines that are no entries wherever they stand.
+  let inFiles = false;
+  for (let i = first; i < lines.length && lines[i]!.page <= lines[last]!.page + 1; i++) {
+    if (ownerOf.has(i)) {
+      inFiles = false;
+      continue;
+    }
+    const l = lines[i]!;
+    const text = lineText(l);
+    const above = i > 0 && lines[i - 1]!.page === l.page ? lines[i - 1]! : null;
+    if (DOCUMENTS_RE.test(text)) inFiles = true;
+    // A file's name run over two lines under "Documents:".
+    const nextFile = lines
+      .slice(i + 1, i + 3)
+      .some((n, k) => !ownerOf.has(i + 1 + k) && FILE_LINE_RE.test(lineText(n)));
+    if (inFiles && (DOCUMENTS_RE.test(text) || FILE_LINE_RE.test(text) || nextFile)) known.add(i);
+    // A link, and the rest of one.
+    else if (/^https?:\/\/\S+$|^www\.\S+$/i.test(text)) known.add(i);
+    else if (/^\S+[/-]\S+$/.test(text) && above && /https?:\/\/\S+$/.test(lineText(above)))
+      known.add(i);
+    else if (/^yes\s+no$/i.test(text)) known.add(i);
+    // The head of a later page: the body, the date or "Page Two", as page 1 has them.
+    else if (l.page > lines[first]!.page && laterHead(i)) known.add(i);
+    // A paragraph's later line can look like a heading ("Residential (R-2) zoning district ...").
+    else if (
+      reads[i] === "loose-heading" &&
+      above &&
+      reads[i - 1] === "text" &&
+      Math.abs(above.parts[0]!.x - l.parts[0]!.x) <= 3 &&
+      above.y - l.y <= l.h * 1.6 &&
+      lineRight(above) >= p.right(l.page) - 90
+    ) {
+      known.add(i);
+    }
+  }
+  function laterHead(i: number): boolean {
+    const l = lines[i]!;
+    let n = 0;
+    for (let j = i - 1; j >= 0 && lines[j]!.page === l.page; j--) {
+      if (ownerOf.has(j) || ++n > 3) return false;
+    }
+    const text = lineText(l).trim();
+    const fold = (t: string) =>
+      t
+        .replace(/[^A-Za-z0-9]+/g, " ")
+        .trim()
+        .toLowerCase();
+    const has = (t: string) => t.length > 5 && page1.some((o) => fold(o).includes(t));
+    return (
+      has(fold(text)) ||
+      /^page\s+(?:\d+|two|three|four|five)$/i.test(text) ||
+      (/\bagenda\b/i.test(text) &&
+        /\b(?:20\d\d|page \d+|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})\b/i.test(text) &&
+        !/\bapprov/i.test(text))
+    );
+  }
+
+  const bare = (i: number) =>
+    stripLeader(lineText(lines[i]!)).replace(BULLET_OR_TIME_RE, "").trim();
+  const isEntry = (i: number) => {
+    const t = bare(i).replace(/[\s:]+$/, "");
+    return (
+      !SENTENCE_RE.test(t) &&
+      (UNREAD_ENTRY_RE.test(t) ||
+        SLOT_LINE_RE.test(t) ||
+        HOUSEKEEPING_RE.test(t) ||
+        ADJOURN_RE.test(t))
+    );
+  };
+  /** Whole on its line: it had room to go on and does not end mid-phrase, and stands alone. */
+  const whole = (i: number) => {
+    const l = lines[i]!;
+    const t = bare(i);
+    const wide = Math.max(30, 2.5 * l.h);
+    return (
+      lineRight(l) < p.right(l.page) - 60 &&
+      !OPEN_END_RE.test(t.replace(/\s*:$/, "")) &&
+      !unclosed(t) &&
+      l.parts.every((b, j) => j === 0 || b.x - (l.parts[j - 1]!.x + l.parts[j - 1]!.w) <= wide)
+    );
+  };
+
+  /** The next line with text that is no running line, or -1. */
+  const next = (i: number) => {
+    let j = i + 1;
+    while (j < lines.length && (skipped(j) || known.has(j))) j++;
+    return j < lines.length ? j : -1;
+  };
+
+  // Numbered group names with nothing numbered under them: nothing printed, or bullets.
+  const bulletLines = new Set<number>();
+  for (const it of items) {
+    const strict = p.heading(it);
+    if (it.children > 0 || NONE_RE.test(p.titleOf(it))) continue;
+    // "VI. New Business or Unanticipated Other Business" is an entry itself; its bullets are too.
+    if (!strict && !LISTS_RE.test(p.titleOf(it))) continue;
+    const from = it.at[it.at.length - 1]!;
+    const under: number[] = [];
+    for (let j = next(from); j >= 0 && !ownerOf.has(j) && !isEntryLine(j); j = next(j))
+      under.push(j);
+    if (it === end) {
+      // After the last item the page's notices follow: only a list set right under it is its own.
+      if (under.length > 0) continue;
+    }
+    if (!strict && !under.some((j) => BULLET_RE.test(lineText(lines[j]!)))) continue;
+    if (under.length === 0 || (under.length === 1 && NOTHING_RE.test(bare(under[0]!)))) {
+      if (under.length === 0) bareSlots.add(it);
+      else filled.add(it);
+      for (const j of under) bulletLines.add(j);
+      continue;
+    }
+    const got: { at: number; parts: string[]; x: number; textX: number; last: number }[] = [];
+    let ok = true;
+    for (const j of under) {
+      const l = lines[j]!;
+      const text = lineText(l);
+      const open = got[got.length - 1];
+      if (BULLET_RE.test(text)) {
+        const t = text.replace(BULLET_RE, "").trim();
+        // One level of bullets: a list under a bullet is not placed.
+        if (open && Math.abs(open.x - l.parts[0]!.x) > 3) ok = false;
+        const second = l.parts.length > 1 && BULLET_RE.test(`${l.parts[0]!.s.trim()} `);
+        got.push({
+          at: j,
+          parts: [t],
+          x: l.parts[0]!.x,
+          textX: second ? l.parts[1]!.x : l.parts[0]!.x + l.h,
+          last: j,
+        });
+        continue;
+      }
+      const above = open ? lines[open.last]! : null;
+      const wraps =
+        open !== undefined &&
+        above !== null &&
+        above.page === l.page &&
+        above.y - l.y <= l.h * 1.7 &&
+        l.parts[0]!.x > open.x + 3 &&
+        l.parts[0]!.x <= open.textX + 10 &&
+        noRoomFor(lineRight(above), l, text, p.right(l.page));
+      if (!wraps) ok = false;
+      else {
+        open.parts.push(text);
+        open.last = j;
+      }
+    }
+    if (!ok || got.length === 0) continue;
+    filled.add(it);
+    for (const j of under) bulletLines.add(j);
+    for (const g of got) {
+      const t = g.parts.join(" ").replace(/\s+/g, " ").trim();
+      if (NOTHING_RE.test(t)) continue;
+      entries.push({ at: g.at, title: t, section: sectionName(p.titleOf(it)) || null });
+    }
+  }
+  function isEntryLine(j: number): boolean {
+    return !BULLET_RE.test(lineText(lines[j]!)) && isEntry(j);
+  }
+
+  // From the first entry before the list to the one that ends the agenda.
+  let from = first;
+  for (let i = first - 1; i >= 0 && lines[i]!.page === lines[first]!.page; i--) {
+    if (isEntry(i)) from = i;
+  }
+  let to = last;
+  if (!ADJOURN_RE.test(p.titleOf(end))) {
+    for (let i = last + 1; i < lines.length && lines[i]!.page <= lines[last]!.page + 1; i++) {
+      if (!isEntryLine(i)) continue;
+      const adjourns = ADJOURN_RE.test(bare(i));
+      // "STAFF REPORT" at the top of a later page is as likely a document bound behind the agenda;
+      // it counts only when the agenda is seen to go on, to its adjournment.
+      const report = lines[i]!.page > lines[last]!.page && SLOT_LINE_RE.test(bare(i));
+      if (adjourns || !report) to = i;
+      if (adjourns) break;
+    }
+  }
+  // What stands under an entry and is no entry: the names under a roll call, the paragraph that
+  // says how to comment under a comment period.
+  const aside = new Set<number>();
+  for (let i = from; i <= to; i++) {
+    if (ownerOf.has(i) || !isEntryLine(i)) continue;
+    const t = bare(i);
+    const roll = /\b(?:roll|order|quorum|introductions?)\b/i.test(t);
+    const says = COMMENT_SLOT_RE.test(t) || /\bcomments?|forum|open public meeting/i.test(t);
+    let full = false;
+    for (let j = next(i); j >= 0 && j <= to; j = next(j)) {
+      const l = lines[j]!;
+      const text = bare(j);
+      if (ownerOf.has(j) || isEntryLine(j) || lines[i]!.page !== l.page) break;
+      const names =
+        roll && !looksLikeHeading(text) && /^(?:[A-Z][A-Za-z.'\u2019-]*[,;]?\s*){1,14}$/.test(text);
+      // A paragraph: it fills the line or goes on from one that did, and is a sentence.
+      const above = lines[j - 1]!;
+      const goesOn: boolean = full && above.y - l.y <= l.h * 1.8;
+      const prose: boolean =
+        says &&
+        !BULLET_RE.test(lineText(l)) &&
+        (goesOn || (SENTENCE_RE.test(text) && text.length > 50));
+      if (!names && !prose) break;
+      full = prose && lineRight(l) >= p.right(l.page) - 90;
+      aside.add(j);
+    }
+  }
+  // Lines set exactly as two known entries or more are entries too ("PUBLIC PORTION" among
+  // "ROLL CALL", "MINUTES" and "ADJOURNMENT").
+  const styled = new Map<string, number>();
+  const style = (i: number) => {
+    const l = lines[i]!;
+    const t = lineText(l);
+    return `${l.page}|${Math.round(l.parts[0]!.x)}|${l.parts[0]!.f}|${Math.round(l.h)}|${/[a-z]/.test(t)}`;
+  };
+  for (let i = from; i <= to; i++) {
+    if (!ownerOf.has(i) && isEntryLine(i)) styled.set(style(i), (styled.get(style(i)) ?? 0) + 1);
+  }
+  const alike = (i: number) => {
+    const t = bare(i).replace(/[\s:]+$/, "");
+    return (
+      (styled.get(style(i)) ?? 0) >= 2 &&
+      !BULLET_RE.test(lineText(lines[i]!)) &&
+      /^[A-Z][A-Za-z&/,'\u2019() -]{3,60}$/.test(t) &&
+      !SENTENCE_RE.test(t) &&
+      !memberLine(t) &&
+      !aside.has(i)
+    );
+  };
+  // "G. Reports to the Select Board" over an indented "Town Manager's Report": its parent entry.
+  const over = (i: number): string | null => {
+    const x = lines[i]!.parts[0]!.x;
+    let j = i - 1;
+    while (j > first && !ownerOf.has(j) && Math.abs(lines[j]!.parts[0]!.x - x) <= 3) j--;
+    const above = ownerOf.get(j);
+    if (!above || lines[j]!.page !== lines[i]!.page) return null;
+    for (let it: OpenItem | null = above; it; it = it.parent) {
+      if (x >= it.markerX + 8 && x <= it.markerX + 60) return sectionName(p.titleOf(it)) || null;
+    }
+    return null;
+  };
+  let clean = true;
+  let unplaced = false;
+  const plain: UnnumberedEntry[] = [];
+  const plainLines: number[] = [];
+  for (let i = from; i <= to; i++) {
+    if (ownerOf.has(i) || skipped(i) || known.has(i) || bulletLines.has(i) || aside.has(i))
+      continue;
+    const inside = i > first && i < last;
+    if (!isEntryLine(i) && !alike(i)) {
+      // A heading over numbered items is their section; text between the items is judged by the
+      // doubts; before and after them, anything else may be an entry we do not know.
+      const heads = ownerOf.get(next(i));
+      if (reads[i] === "heading" && heads && heads.at[0] === next(i)) continue;
+      // A heading at the outline's edge over no item: what it names or lists was not read.
+      if (inside && reads[i] === "heading") unplaced = true;
+      if (!inside && !memberLine(bare(i)) && !NOTHING_RE.test(bare(i))) clean = false;
+      continue;
+    }
+    const n = next(i);
+    const below = n < 0 ? undefined : ownerOf.get(n);
+    const t = bare(i).replace(/[\s:\-\u2013\u2014]+$/, "");
+    const slot = HOUSEKEEPING_RE.test(t) || COMMENT_SLOT_RE.test(t) || ADJOURN_RE.test(t);
+    const group = !slot && (GROUP_NAME_RE.test(t) || headingTitle(t) || looksLikeItemGroup(t));
+    // A heading over numbered items.
+    if (reads[i] === "heading" && below && below.at[0] === n && !below.parent) {
+      if (below.sectionLine === sectionName(bare(i)) && !HOUSEKEEPING_RE.test(t)) continue;
+    }
+    // A group's name over text that is not its list: what it lists was not read.
+    const nothing = n >= 0 && NOTHING_RE.test(bare(n));
+    const endsHere = n < 0 || i === to || n > to;
+    if (
+      !whole(i) ||
+      (group && !endsHere && !nothing && below === undefined && !isEntryLine(n) && !alike(n))
+    ) {
+      clean = false;
+      continue;
+    }
+    if (group && below && reads[i] !== "heading") clean = false;
+    // Text right under an entry may be the rest of it; the members under a roll call are not.
+    if (
+      n >= 0 &&
+      n <= to &&
+      !below &&
+      !nothing &&
+      !isEntryLine(n) &&
+      !alike(n) &&
+      reads[n] !== "heading" &&
+      lines[n]!.page === lines[i]!.page &&
+      lines[i]!.y - lines[n]!.y <= lines[n]!.h * 1.8 &&
+      !aside.has(n)
+    ) {
+      clean = false;
+    }
+    plainLines.push(i);
+    if (nothing) {
+      plainLines.push(n);
+      continue;
+    }
+    if (NONE_RE.test(t) || NOTHING_RE.test(t) || /^agenda(?: items?)?$/i.test(t)) continue;
+    plain.push({
+      at: i,
+      title: t,
+      section: ADJOURN_RE.test(t) || GROUP_NAME_RE.test(t) ? null : over(i),
+    });
+  }
+  if (clean) {
+    entries.push(...plain);
+    for (const i of plainLines) known.add(i);
+    for (const i of aside) known.add(i);
+  }
+  for (const i of bulletLines) known.add(i);
+  entries.sort((a, b) => a.at - b.at);
+  return { entries, lines: known, bareSlots, filled, unplaced: unplaced || !clean };
+}
+
 /**
  * Whether entries stand before the first item or after the last one that were not read. An
  * unnumbered call to order, roll call or pledge before the list, or an "Adjourn" right after it, is
@@ -1566,27 +1990,35 @@ function unreadAround(
   last: number,
   left: number,
   adjourned: boolean,
+  /** Lines read already, as unnumbered entries. */
+  known: ReadonlySet<number>,
 ): boolean {
   const bare = (l: PdfLine) =>
     lineText(l)
       .replace(BULLET_OR_TIME_RE, "")
       .replace(/[\s:]+$/, "");
+  // Entries with a time each; one read and one not is a list only partly read.
   let timed = 0;
+  let timedUnread = 0;
   for (let i = 0; i < first; i++) {
     const l = lines[i]!;
     const t = bare(l);
-    if (UNREAD_ENTRY_RE.test(t) || ADJOURN_RE.test(t)) return true;
     if (/^\d{1,2}:\d{2}\s*(?:[ap]\.?\s?m\.?)?\s+[A-Z]/i.test(lineText(l)) && /[a-z]{3}/i.test(t)) {
       timed++;
+      if (!known.has(i)) timedUnread++;
     }
+    if (known.has(i)) continue;
+    if (UNREAD_ENTRY_RE.test(t) || ADJOURN_RE.test(t)) return true;
   }
-  if (timed > 1) return true;
-  if (lines.slice(first, last + 1).some((l) => WORDLESS_ENTRY_RE.test(lineText(l)))) return true;
-  if (adjourned) return false;
+  if (timed > 1 && timedUnread > 0) return true;
+  if (adjourned || [...known].some((i) => i > last && ADJOURN_RE.test(bare(lines[i]!)))) {
+    return false;
+  }
   const page = lines[last]!.page;
   // Right under the last item and at the outline's edge: an entry without its number.
   const next = lines[last + 1];
   if (
+    !known.has(last + 1) &&
     next?.page === page &&
     Math.abs(next.parts[0]!.x - left) <= 3 &&
     lines[last]!.y - next.y <= next.h * 2.6 &&
@@ -1598,6 +2030,7 @@ function unreadAround(
   if (last + 1 < lines.length && lines.slice(last + 1).every((l) => l.page > page + 1)) return true;
   let after = 0;
   for (let i = last + 1; i < lines.length && lines[i]!.page <= page + 1; i++) {
+    if (known.has(i)) continue;
     const text = lineText(lines[i]!);
     const t = bare(lines[i]!);
     if (t === "" || PAGE_LINE_RE.test(t)) continue;

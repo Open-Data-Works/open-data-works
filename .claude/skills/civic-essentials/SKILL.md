@@ -1173,13 +1173,15 @@ an HTML answer is `not_pdf`), reads the PDF **in the container** (`readAgendaPdf
 sha256/size/pages, the parser version) to `POST /admin/agenda-items/responses` like any other answer.
 The reading is the stored snapshot; the PDF is not stored (Desk ruling `odw-agendacenter-gate`:
 raw PDFs only for a local dev set). A parser fix reaches stored rows by re-running the loader
-(AgendaCenter is not a reshape platform). Scans (`no text layer`) and unnumbered agendas or notices
+(AgendaCenter is not a reshape platform). Entries printed without a number inside a numbered agenda
+are read (ids `u1`, `u2`, no item number) only when every line around them is accounted for, else the
+agenda is refused (`docs/audits/agendacenter-unnumbered-2026-12-23/`). Scans (`no text layer`) and unnumbered agendas or notices
 (`no numbered items`) are recorded `parse_failed`. `--ids <file>` limits a run to listed meeting ids
 (a pilot); `--tenants/--out` dry runs keep the PDFs locally as the dev set. These items are never
 publishable (`agendaItemPublishableSql`) until a check of them exists. Do not run a full load
 without the chief's go-ahead: the 95% item-accuracy gate (Desk task `odw-agendacenter-offworker`).
 **It refuses rather than guesses** (`AGENDA_PDF_DOUBTS`): any sign that a title was cut, a list was
-missed or an entry has no number refuses the whole agenda (`parse_failed`, "layout not read: ..."), about
+missed or an unnumbered entry was not read refuses the whole agenda (`parse_failed`, "layout not read: ..."), about
 one agenda in six is accepted. Blind check of 2026-12-23 (docs/audits/agendacenter-rules-2026-12-23): 99
 of 100 items right, 36 of 37 agendas with no business entry missed. **Always judge both**: the items
 returned, and what each accepted agenda is missing. The first round passed on items (97 of 100) while

@@ -1,0 +1,1623 @@
+{
+  "seed": 20261223,
+  "seed_kind": "lcg2",
+  "item_id": "meeting id * 1000 + the item's place in the reading",
+  "parser_checked": "agenda-pdf/2026-12-24.1",
+  "items": [
+    {
+      "item": 33249002,
+      "meeting": 33249,
+      "source": 115,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 33249005,
+      "meeting": 33249,
+      "source": 115,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 37028003,
+      "meeting": 37028,
+      "source": 149,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 37028023,
+      "meeting": 37028,
+      "source": 149,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 37028032,
+      "meeting": 37028,
+      "source": 149,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 37028035,
+      "meeting": 37028,
+      "source": 149,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 37028040,
+      "meeting": 37028,
+      "source": 149,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 37028045,
+      "meeting": 37028,
+      "source": 149,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 37028046,
+      "meeting": 37028,
+      "source": 149,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 56208011,
+      "meeting": 56208,
+      "source": 329,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 56208012,
+      "meeting": 56208,
+      "source": 329,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 62034004,
+      "meeting": 62034,
+      "source": 374,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 62034005,
+      "meeting": 62034,
+      "source": 374,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 64602002,
+      "meeting": 64602,
+      "source": 391,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 64602006,
+      "meeting": 64602,
+      "source": 391,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 64602009,
+      "meeting": 64602,
+      "source": 391,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 64602011,
+      "meeting": 64602,
+      "source": 391,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 72130005,
+      "meeting": 72130,
+      "source": 453,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 72130008,
+      "meeting": 72130,
+      "source": 453,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 78477013,
+      "meeting": 78477,
+      "source": 493,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 78477016,
+      "meeting": 78477,
+      "source": 493,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 78477018,
+      "meeting": 78477,
+      "source": 493,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 78477019,
+      "meeting": 78477,
+      "source": 493,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 88412001,
+      "meeting": 88412,
+      "source": 548,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 88412005,
+      "meeting": 88412,
+      "source": 548,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 88412009,
+      "meeting": 88412,
+      "source": 548,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 88412018,
+      "meeting": 88412,
+      "source": 548,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 126603006,
+      "meeting": 126603,
+      "source": 768,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 126603008,
+      "meeting": 126603,
+      "source": 768,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 126603010,
+      "meeting": 126603,
+      "source": 768,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 130382001,
+      "meeting": 130382,
+      "source": 788,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 130382006,
+      "meeting": 130382,
+      "source": 788,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 130382009,
+      "meeting": 130382,
+      "source": 788,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 130382012,
+      "meeting": 130382,
+      "source": 788,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 133625003,
+      "meeting": 133625,
+      "source": 806,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 158301001,
+      "meeting": 158301,
+      "source": 984,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 158301003,
+      "meeting": 158301,
+      "source": 984,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 158301004,
+      "meeting": 158301,
+      "source": 984,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 158301008,
+      "meeting": 158301,
+      "source": 984,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 158301011,
+      "meeting": 158301,
+      "source": 984,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 158807007,
+      "meeting": 158807,
+      "source": 990,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 158807010,
+      "meeting": 158807,
+      "source": 990,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 169248004,
+      "meeting": 169248,
+      "source": 1053,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 172176002,
+      "meeting": 172176,
+      "source": 1073,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 172176015,
+      "meeting": 172176,
+      "source": 1073,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 174744001,
+      "meeting": 174744,
+      "source": 1089,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 191877016,
+      "meeting": 191877,
+      "source": 1191,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 193924006,
+      "meeting": 193924,
+      "source": 1204,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 199750006,
+      "meeting": 199750,
+      "source": 1267,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 206097007,
+      "meeting": 206097,
+      "source": 1326,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 208650014,
+      "meeting": 208650,
+      "source": 1354,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 208650017,
+      "meeting": 208650,
+      "source": 1354,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 208650033,
+      "meeting": 208650,
+      "source": 1354,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 208650036,
+      "meeting": 208650,
+      "source": 1354,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 208650045,
+      "meeting": 208650,
+      "source": 1354,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 209861002,
+      "meeting": 209861,
+      "source": 1372,
+      "draw": "random",
+      "a": "wrong",
+      "b": "wrong",
+      "counted": "wrong"
+    },
+    {
+      "item": 222195003,
+      "meeting": 222195,
+      "source": 1512,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 222195005,
+      "meeting": 222195,
+      "source": 1512,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 222195010,
+      "meeting": 222195,
+      "source": 1512,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 228696003,
+      "meeting": 228696,
+      "source": 1584,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 229041002,
+      "meeting": 229041,
+      "source": 1589,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 237941007,
+      "meeting": 237941,
+      "source": 1697,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 237941008,
+      "meeting": 237941,
+      "source": 1697,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 238286005,
+      "meeting": 238286,
+      "source": 1703,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 244112003,
+      "meeting": 244112,
+      "source": 1753,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 244112005,
+      "meeting": 244112,
+      "source": 1753,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 244112008,
+      "meeting": 244112,
+      "source": 1753,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 255419009,
+      "meeting": 255419,
+      "source": 1889,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 255771006,
+      "meeting": 255771,
+      "source": 1891,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 255771007,
+      "meeting": 255771,
+      "source": 1891,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 255771012,
+      "meeting": 255771,
+      "source": 1891,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 255771018,
+      "meeting": 255771,
+      "source": 1891,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 255771019,
+      "meeting": 255771,
+      "source": 1891,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 257987001,
+      "meeting": 257987,
+      "source": 1927,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 257987006,
+      "meeting": 257987,
+      "source": 1927,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 257987012,
+      "meeting": 257987,
+      "source": 1927,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 257987013,
+      "meeting": 257987,
+      "source": 1927,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 263314003,
+      "meeting": 263314,
+      "source": 2032,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 263314007,
+      "meeting": 263314,
+      "source": 2032,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 271356006,
+      "meeting": 271356,
+      "source": 2200,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 282318008,
+      "meeting": 282318,
+      "source": 1882,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 578662003,
+      "meeting": 578662,
+      "source": 1075,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 587577001,
+      "meeting": 587577,
+      "source": 1156,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 587577003,
+      "meeting": 587577,
+      "source": 1156,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 587577005,
+      "meeting": 587577,
+      "source": 1156,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 587577017,
+      "meeting": 587577,
+      "source": 1156,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 587577020,
+      "meeting": 587577,
+      "source": 1156,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 642050008,
+      "meeting": 642050,
+      "source": 1733,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 642050009,
+      "meeting": 642050,
+      "source": 1733,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 766566001,
+      "meeting": 766566,
+      "source": 22101,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 766566004,
+      "meeting": 766566,
+      "source": 22101,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 766566006,
+      "meeting": 766566,
+      "source": 22101,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 766566008,
+      "meeting": 766566,
+      "source": 22101,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 766911001,
+      "meeting": 766911,
+      "source": 22103,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 766911006,
+      "meeting": 766911,
+      "source": 22103,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 766911011,
+      "meeting": 766911,
+      "source": 22103,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 766911014,
+      "meeting": 766911,
+      "source": 22103,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 769479003,
+      "meeting": 769479,
+      "source": 22124,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 808030002,
+      "meeting": 808030,
+      "source": 22619,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 808030004,
+      "meeting": 808030,
+      "source": 22619,
+      "draw": "random",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 117703003,
+      "meeting": 117703,
+      "source": 716,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 208650001,
+      "meeting": 208650,
+      "source": 1354,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 222195004,
+      "meeting": 222195,
+      "source": 1512,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 222195006,
+      "meeting": 222195,
+      "source": 1512,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 222195007,
+      "meeting": 222195,
+      "source": 1512,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 222195008,
+      "meeting": 222195,
+      "source": 1512,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 222195009,
+      "meeting": 222195,
+      "source": 1512,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 244112001,
+      "meeting": 244112,
+      "source": 1753,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 244112002,
+      "meeting": 244112,
+      "source": 1753,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 244112004,
+      "meeting": 244112,
+      "source": 1753,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 642050015,
+      "meeting": 642050,
+      "source": 1733,
+      "draw": "unnumbered",
+      "a": "wrong",
+      "b": "wrong",
+      "counted": "wrong"
+    },
+    {
+      "item": 642050016,
+      "meeting": 642050,
+      "source": 1733,
+      "draw": "unnumbered",
+      "a": "wrong",
+      "b": "wrong",
+      "counted": "wrong"
+    },
+    {
+      "item": 769479007,
+      "meeting": 769479,
+      "source": 22124,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 769479008,
+      "meeting": 769479,
+      "source": 22124,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 78477001,
+      "meeting": 78477,
+      "source": 493,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 78477022,
+      "meeting": 78477,
+      "source": 493,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    },
+    {
+      "item": 786612001,
+      "meeting": 786612,
+      "source": 22242,
+      "draw": "unnumbered",
+      "a": "correct",
+      "b": "correct",
+      "counted": "correct"
+    }
+  ],
+  "agendas": [
+    {
+      "meeting": 106396,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 110666,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 117703,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 1,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 1,
+      "author_missed": 0
+    },
+    {
+      "meeting": 126603,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 130382,
+      "a_missed": 0,
+      "a_missed_procedural": 1,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 133625,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 134146,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 158301,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 158807,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 169248,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 172176,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 174744,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 5,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 5,
+      "author_missed": 0
+    },
+    {
+      "meeting": 191877,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 193924,
+      "a_missed": 0,
+      "a_missed_procedural": 1,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 199750,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 206097,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 208650,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 209861,
+      "a_missed": 0,
+      "a_missed_procedural": 1,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 219451,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 222195,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 20,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 20,
+      "author_missed": 1
+    },
+    {
+      "meeting": 228696,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 229041,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 237941,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 3,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 3,
+      "author_missed": 0
+    },
+    {
+      "meeting": 238286,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 244112,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 25,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 255419,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 255771,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 257987,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 263314,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 271356,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 282318,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 33249,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 37028,
+      "a_missed": 0,
+      "a_missed_procedural": 1,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 41988,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 51233,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 56208,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 578662,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 587577,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 62034,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 642050,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 3,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 3,
+      "author_missed": 0
+    },
+    {
+      "meeting": 64602,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 65453,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 1,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 1,
+      "author_missed": 0
+    },
+    {
+      "meeting": 72130,
+      "a_missed": 0,
+      "a_missed_procedural": 1,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 766566,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 766911,
+      "a_missed": 0,
+      "a_missed_procedural": 1,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 769479,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 769824,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 775305,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 78477,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 786612,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 803400,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 808030,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 812645,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 82241,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    },
+    {
+      "meeting": 88412,
+      "a_missed": 0,
+      "a_missed_procedural": 0,
+      "a_missed_sub": 0,
+      "b_missed": 0,
+      "b_missed_procedural": 0,
+      "b_missed_sub": 0,
+      "author_missed": 0
+    }
+  ]
+}

@@ -459,12 +459,13 @@ describe("parseAgendaPdfLines: rules", () => {
       L(574, 72, "6. Reports"),
       L(560, 72, "7. Adjourn"),
     ]);
-    // "Ongoing Business" heads bulleted text: a heading. "Reports" with nothing under it is
+    // "Ongoing Business" heads a bullet, which is its item. "Reports" with nothing under it is
     // taken up as an item.
     expect(r.items.map((i) => [i.vendorItemId, i.section])).toEqual([
       ["2.A", "Opposition Hearings"],
       ["3.a", "Consent Agenda (Roll Call)"],
       ["4.a", "Director’s Reports"],
+      ["u1", "Ongoing Business"],
       ["6", null],
       ["7", null],
     ]);
@@ -776,14 +777,15 @@ describe("parseAgendaPdfLines: rules", () => {
         L(412, 108, "a. Extend Disaster Declaration"),
         L(398, 72, "13. Adjourn"),
       ]);
-      expect(r.items.map((i) => [i.vendorItemId, i.section])).toEqual([
-        ["1", null],
+      // "Accounts Payable" under "2. General Business" is an entry no rule can place: refused.
+      expect(r.doubts).toContain("unread_entries");
+      const numbered = r.items.filter((i) => i.vendorItemId.includes("."));
+      expect(numbered.map((i) => [i.vendorItemId, i.section])).toEqual([
         ["8.a", "Adult/Youth Sports – Staff Reports"],
         ["9.a", "Action to be Taken – Consent Agenda"],
         ["10.a", "Items for Discussion"],
         ["11.a", "Discussion"],
         ["12.a", "OTHER ACTION ITEMS / ORDINANCES / RESOLUTIONS / PUBLIC HEARINGS"],
-        ["13", null],
       ]);
     });
 
@@ -1157,6 +1159,123 @@ describe("parseAgendaPdfLines: rules", () => {
         L(712, 72, "2. Minutes of November 4", { page: 2 }),
       ]);
       expect(a.items).toHaveLength(2);
+    });
+  });
+
+  describe("unnumbered entries around a numbered list", () => {
+    const list = [
+      L(700, 72, "1. Approval of minutes of May 5"),
+      L(686, 72, "2. Budget hearing"),
+      L(672, 72, "3. Paving contract award"),
+      L(658, 72, "4. Library roof repair"),
+    ];
+    const read = (lines: PdfLine[]) => {
+      const r = parseAgendaPdfLines(lines);
+      return {
+        doubts: r.doubts,
+        items: r.items.map((i) => [i.vendorItemId, i.itemNumber, i.section, i.title]),
+      };
+    };
+    const numbered = [
+      ["1", "1", null, "Approval of minutes of May 5"],
+      ["2", "2", null, "Budget hearing"],
+      ["3", "3", null, "Paving contract award"],
+      ["4", "4", null, "Library roof repair"],
+    ];
+
+    it("are read in printed order, with no number, when every line is accounted for", () => {
+      const r = read([
+        L(740, 72, "CALL TO ORDER"),
+        L(726, 72, "ROLL CALL"),
+        ...list,
+        L(630, 72, "PUBLIC COMMENT"),
+        L(616, 72, "ADJOURNMENT"),
+      ]);
+      expect(r).toEqual({
+        doubts: [],
+        items: [
+          ["u1", null, null, "CALL TO ORDER"],
+          ["u2", null, null, "ROLL CALL"],
+          ...numbered,
+          ["u3", null, null, "PUBLIC COMMENT"],
+          ["u4", null, null, "ADJOURNMENT"],
+        ],
+      });
+    });
+
+    it("an entry indented under a numbered one has it as its section", () => {
+      const r = read([
+        ...list,
+        L(644, 72, "5. Reports to the Select Board"),
+        L(630, 90, "Selectmen’s Reports"),
+        L(616, 90, "Town Manager’s Report"),
+        L(602, 72, "6. Adjourn"),
+      ]);
+      expect(r.doubts).toEqual([]);
+      expect(r.items.slice(5, 7)).toEqual([
+        ["u1", null, "Reports to the Select Board", "Selectmen’s Reports"],
+        ["u2", null, "Reports to the Select Board", "Town Manager’s Report"],
+      ]);
+    });
+
+    it("the agenda's own name over the list is no section", () => {
+      const r = read([L(740, 72, "PRESERVATION COMMISSION MEETING AGENDA"), ...list]);
+      expect(r).toEqual({ doubts: [], items: numbered });
+    });
+
+    it("one line among them that is not understood refuses the agenda", () => {
+      const r = read([
+        ...list,
+        L(630, 72, "PUBLIC COMMENT"),
+        L(616, 72, "Truck purchase for the highway department"),
+        L(602, 72, "ADJOURNMENT"),
+      ]);
+      expect(r.doubts).toContain("unread_entries");
+      expect(r.items).toEqual(numbered);
+    });
+
+    it("bullets under a numbered group name are its items; unbulleted text there refuses", () => {
+      const under = (mark: string) =>
+        read([
+          ...list,
+          L(644, 72, "5. Old Business"),
+          L(630, 90, `${mark}Pest control update`),
+          L(616, 90, `${mark}Fence repair`),
+          L(602, 72, "6. Adjourn"),
+        ]);
+      expect(under("• ")).toEqual({
+        doubts: [],
+        items: [
+          ...numbered,
+          ["u1", null, "Old Business", "Pest control update"],
+          ["u2", null, "Old Business", "Fence repair"],
+          ["6", "6", null, "Adjourn"],
+        ],
+      });
+      expect(under("").doubts).toContain("unread_entries");
+    });
+
+    it("a numbered group name with nothing under it is an entry", () => {
+      const r = read([...list, L(644, 72, "5. New Business"), L(630, 72, "6. Adjourn")]);
+      expect(r.doubts).toEqual([]);
+      expect(r.items.slice(4)).toEqual([
+        ["5", "5", null, "New Business"],
+        ["6", "6", null, "Adjourn"],
+      ]);
+    });
+
+    it("the title of a report bound behind the agenda is no entry", () => {
+      const r = read([...list, L(700, 72, "ENGINEER'S REPORT", { page: 2 })]);
+      expect(r).toEqual({ doubts: [], items: numbered });
+    });
+
+    it("entries numbered in a way the outline does not read refuse the agenda", () => {
+      const r = read([
+        ...list.slice(0, 3),
+        L(664, 90, "1(a). Engineer comments"),
+        L(650, 72, "4. Library roof repair"),
+      ]);
+      expect(r.doubts).toContain("stray_marker");
     });
   });
 
