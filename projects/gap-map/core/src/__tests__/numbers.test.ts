@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CENSUS_EMPLOYMENT_DISCLAIMER } from "../census-employment.js";
 import { CENSUS_FINANCE_CAUTION } from "../census-finance.js";
 import { EPA_WATER_AS_OF } from "../epa-water.js";
+import type { PermitRecord, PlantRecord } from "../epa-wastewater.js";
 import type { GrantTotals } from "../federal-grants.js";
 import type { BridgeTotals } from "../nbi.js";
 import {
@@ -125,9 +126,12 @@ describe("the dataset registry", () => {
     const n = numberStatements(db, city, all).length;
     const empty = Array.from({ length: n - 2 }, () => ({ results: [] }));
     const { sections, numbers } = readNumbers(db, city, [...empty, "ra", "rb"], {}, all);
-    expect(sections).toHaveLength(all.length);
+    // A dataset whose stored file is absent leaves no trace.
+    const present = NUMBER_DATASETS.filter((d) => !d.storedFile);
+    expect(present.length).toBeLessThan(NUMBER_DATASETS.length);
+    expect(sections).toHaveLength(present.length + 1);
     expect(numbers.cards.map((c) => c.id)).toEqual(["extra"]);
-    expect(numbers.missing.map((m) => m.id)).toEqual(NUMBER_DATASETS.map((d) => d.id));
+    expect(numbers.missing.map((m) => m.id)).toEqual(present.map((d) => d.id));
     for (const m of numbers.missing) expect(m.why.length).toBeGreaterThan(20);
     expect(numbers.intro).toContain("the city's own books");
     expect(numbers.source_cautions).toHaveLength(1);
@@ -327,6 +331,122 @@ describe("opioid settlement money", () => {
 
 it("every basis has a word for its tag", () => {
   for (const w of Object.values(NUMBER_BASIS)) expect(w.length).toBeGreaterThan(0);
+});
+
+describe("sewage plants", () => {
+  const files = (plants: PlantRecord[], others: PermitRecord[] = []): BundledFiles => ({
+    wastewater: {
+      source: "epa_npdes",
+      source_url: "https://example.gov/epa_npdes",
+      file_date: "2026-12-20",
+      fetched_at: "2026-12-23T08:56:00Z",
+      sha256: "0",
+      build: 1,
+      quarters: [
+        "20241",
+        "20242",
+        "20243",
+        "20244",
+        "20251",
+        "20252",
+        "20253",
+        "20254",
+        "20261",
+        "20262",
+        "20263",
+        "20264",
+      ],
+      governments: plants.length ? { [city.id]: plants } : {},
+      others: others.length ? { [city.id]: others } : {},
+    },
+  });
+  const read = (f: BundledFiles, place = city) =>
+    NUMBER_DATASETS.find((d) => d.id === "sewage")!.read([], place, f);
+
+  it("counts quarters over a limit, with late reports on their own line", () => {
+    const { card, section } = read(files([["XX0000001", "WEST PLANT", "City of X", 5, 2, 0]]));
+    expect(card).toMatchObject({
+      headline: "Sewage plant over a pollution limit in 5 of 12 quarters",
+      period: "Oct 2023 to Sep 2026",
+      basis: "epa_record",
+    });
+    expect(card!.details.slice(-3)).toEqual([
+      { label: "Permit holder", value: "City of X" },
+      { label: "Quarters over a pollution limit", value: "5 of 12" },
+      { label: "Quarters with a late or missing report", value: "2 of 12" },
+    ]);
+    expect(card!.cautions.join(" ")).toMatch(/paperwork violation/);
+    expect(section.rows).toEqual([
+      {
+        plant: "WEST PLANT",
+        permit_id: "XX0000001",
+        permit_holder: "City of X",
+        relation: "holder",
+        quarters_over_limit: 5,
+        quarters_late_report: 2,
+        first_month: "2023-10",
+        last_month: "2026-09",
+      },
+    ]);
+  });
+
+  it("puts the worst of several plants in the headline", () => {
+    const { card } = read(
+      files([
+        ["XX0000001", "WEST PLANT", "City of X", 5, 0, 0],
+        ["XX0000002", "EAST PLANT", "", 0, 0, 1],
+        ["XX0000003", "X UTILITIES PLANT", "X Utilities Board", 0, 0, 2],
+      ]),
+    );
+    expect(card!.headline).toBe(
+      "1 of 3 sewage plants over a pollution limit, the worst in 5 of 12 quarters",
+    );
+    const said = card!.cautions.join(" ");
+    expect(said).toMatch(/may be a separate body/);
+    expect(said).toMatch(/matched it by the name of the plant or place/);
+    expect(said).not.toMatch(/paperwork/);
+  });
+
+  it("never calls a plant with nothing on record clean", () => {
+    const { card } = read(files([["XX0000001", "WEST PLANT", "", 0, 0, 1]]));
+    expect(card!.headline).toBe("Sewage plant with no result over a pollution limit on record");
+    expect(card!.cautions.join(" ")).toMatch(/clean plant, or a record that never reached EPA/);
+  });
+
+  it("lists a county's other permits apart from its own, holders as published", () => {
+    const others: PermitRecord[] = Array.from({ length: 7 }, (_, i) => [
+      `XX000001${i}`,
+      `PARK ${i}`,
+      "J DOE",
+      7 - i,
+      0,
+    ]);
+    const county = { ...city, gov_type: "county" };
+    const { card, section } = read(
+      files([["XX0000001", "WEST PLANT", "X County", 1, 0, 0]], others),
+      county,
+    );
+    expect(card!.headline).toBe("Sewage plant over a pollution limit in 1 of 12 quarters");
+    expect(card!.details).toContainEqual({
+      label: "Permits not matched to a government",
+      value: "7",
+    });
+    expect(card!.details.filter((d) => d.value === "J DOE")).toHaveLength(5);
+    expect(section.rows).toHaveLength(8);
+    expect(section.rows[1]).toMatchObject({ relation: "other", permit_holder: "J DOE" });
+    const only = read(files([], others), county).card!;
+    expect(only.headline).toBe(
+      "7 sewage permits in the county not matched to a government, 7 over a pollution limit at least once",
+    );
+    expect(only.cautions[0]).toMatch(/^We matched none of these permits to the county itself/);
+  });
+
+  it("never says a government without a match has no sewage plant", () => {
+    const { card, section } = read(files([]));
+    expect(card).toBeNull();
+    expect(section.checked).toMatch(/^Not matched\. .*does not mean it has no sewer service/);
+    expect(read({}).section.checked).toMatch(/could not read/);
+  });
 });
 
 describe("federal grants", () => {

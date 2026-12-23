@@ -57,7 +57,8 @@ townships 7,310/16,137 (45.3%); all 25,088 found (64.9%), resolved 69.8% by coun
 population; 10,884 none_found, 765 unresolved. To resume layer 1 later, start from: Lane A's
 card and the 2026-10-28 block in `docs/lanes.md` (its queue); the unloadable items (Grand Lake
 CO, Page Twp MN) awaiting `verify-external` + `POST verify`; the county-site audit findings below;
-the lapsed-domain audit list in "Next, in order"; `ne_wikipedia`/`mo_wikipedia` loads (rate-limited).
+the lapsed-domain audit list in "Next, in order"; no more `*_wikipedia` loads (Wikipedia's robots.txt
+closes its API to us, `docs/CRAWL-POLICY.md`).
 
 County-site audit (2026-11-06, lead export; act on it only after an auditor reads the rows back):
 likely wrong township/city sites — IN Harrison 163890, Howard 163914, Noble 164045, Shelby 164135
@@ -87,7 +88,8 @@ session on the environment.
   ~25 batches (PA, KS, IN, OH, MN, ND townships; .gov leads; ~44 sites from the inconclusive
   pool); `verify-external` found 36 sites once the proxy fix was in; `nd_wikipedia` loaded
   (291 blanks, 1% stale); `sd_wikipedia` loaded (28 rows). `ne_wikipedia` and `mo_wikipedia`
-  were rate-limited by Wikipedia three times (shared egress IP): retry on another day.
+  were rate-limited by Wikipedia three times (shared egress IP); since 2026-12-23 not to
+  be retried: robots.txt closes the API.
 - Dissolved: Town of Campbell WI → Village of French Island (2026-05-21); Empire Township MN →
   City of Empire. Neither successor has a registry row (layer-0 item).
 - The Cloudflare D1 MCP connector needs the user to re-authorize it (claude.ai Settings →

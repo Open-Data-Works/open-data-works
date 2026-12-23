@@ -19,9 +19,7 @@
 //
 // Needs the `unzip` command and the built core (pnpm turbo build --filter=@gap-map/core).
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import {
-  createReadStream,
   createWriteStream,
   mkdirSync,
   readFileSync,
@@ -35,18 +33,19 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { option } from "./lib/admin.mjs";
 import { archiveFile } from "./lib/archive-upload.mjs";
+import { eachRecord, readGovernments, sha256File } from "./lib/census-files.mjs";
 import {
-  CsvRecordReader,
   GRANTS_API,
   GRANTS_SOURCE,
   GRANT_AWARD_TYPES,
   GRANT_COLUMNS,
   GrantAggregator,
-  columnIndex,
   parseGrantRecord,
 } from "../core/dist/index.js";
+import { politeFetcher } from "./lib/polite-request.mjs";
 
 const USER_AGENT = "CivicDirectory/1.0 (+https://github.com/open-data-works/open-data-works)";
+const { politeFetch } = politeFetcher(USER_AGENT);
 /** USAspending cuts a download here. */
 const ROW_LIMIT = 500_000;
 const BUNDLE = fileURLToPath(
@@ -80,63 +79,11 @@ const HALVES = [
 }));
 const pathOf = (half) => join(dir, half.filename);
 
-async function sha256File(path) {
-  const h = createHash("sha256");
-  await pipeline(createReadStream(path), h);
-  return h.digest("hex");
-}
-
-/** Calls fn(get) for every data record of a CSV; `get(column)` reads the current record. */
-async function eachRecord(path, columns, fn) {
-  const reader = new CsvRecordReader();
-  let read;
-  const take = (records) => {
-    for (const r of records) {
-      if (!read) read = columnIndex(r, columns);
-      else fn((column) => read(r, column));
-    }
-  };
-  let first = true;
-  for await (const chunk of createReadStream(path, "utf8")) {
-    take(reader.push(first ? chunk.replace(/^\uFEFF/, "") : chunk));
-    first = false;
-  }
-  take(reader.end());
-}
-
-async function readGovernments(path, statesPath) {
-  const [head, ...lines] = readFileSync(statesPath, "latin1").split(/\r?\n/);
-  if (!head.startsWith("STATE|STATEFP|"))
-    fail(`${statesPath} is not Census's place-by-county list`);
-  const states = new Map(lines.filter(Boolean).map((l) => [l.split("|")[1], l.split("|")[0]]));
-  const types = { 1: "county", 2: "municipal", 3: "township" };
-  const govs = [];
-  await eachRecord(
-    path,
-    ["CENSUS_ID_PID6", "UNIT_NAME", "UNIT_TYPE", "FIPS_STATE", "FIPS_COUNTY", "IS_ACTIVE"],
-    (get) => {
-      if (get("IS_ACTIVE") !== "Y") return;
-      const state = states.get(get("FIPS_STATE"));
-      if (!state) fail(`no state code for FIPS ${get("FIPS_STATE")}`);
-      govs.push({
-        id: get("CENSUS_ID_PID6").padStart(6, "0"),
-        name: get("UNIT_NAME"),
-        gov_type: types[get("UNIT_TYPE")[0]],
-        state,
-        fips_state: get("FIPS_STATE"),
-        fips_county: get("FIPS_COUNTY"),
-      });
-    },
-  );
-  return govs;
-}
-
 async function json(url, body) {
-  const res = await fetch(url, {
-    method: body ? "POST" : "GET",
-    headers: { "User-Agent": USER_AGENT, "Content-Type": "application/json" },
-    body: body && JSON.stringify(body),
-    signal: AbortSignal.timeout(120_000),
+  const res = await politeFetch(url, {
+    ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
+    headers: { "Content-Type": "application/json" },
+    timeoutMs: 120_000,
   });
   if (!res.ok) fail(`${new URL(url).hostname} answered ${res.status}`);
   return res.json();
@@ -160,10 +107,7 @@ async function download(half) {
   }
   if (!s.total_rows || s.total_rows >= ROW_LIMIT)
     fail(`${s.total_rows} rows: the download is empty or was cut at the row limit`);
-  const res = await fetch(s.file_url, {
-    headers: { "User-Agent": USER_AGENT },
-    signal: AbortSignal.timeout(1_800_000),
-  });
+  const res = await politeFetch(s.file_url, { timeoutMs: 1_800_000 });
   if (!res.ok || !res.body) fail(`files.usaspending.gov answered ${res.status}`);
   const zip = `${pathOf(half)}.zip`;
   await pipeline(Readable.fromWeb(res.body), createWriteStream(zip));

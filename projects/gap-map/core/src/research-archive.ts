@@ -11,6 +11,12 @@
  * hash and size match. A mismatched object is deleted before anything points at it.
  */
 import { EPA_SDWA_MAX_BYTES, EPA_SDWA_SOURCE } from "./epa-water.js";
+import {
+  WASTEWATER_BUILT_MAX_BYTES,
+  WASTEWATER_BUILT_SOURCE,
+  WASTEWATER_MAX_BYTES,
+  WASTEWATER_SOURCE,
+} from "./epa-wastewater.js";
 import { GRANTS_MAX_BYTES, GRANTS_SOURCE } from "./federal-grants.js";
 import { NBI_MAX_BYTES, NBI_SOURCE } from "./nbi.js";
 import { sha256Hex } from "./sources.js";
@@ -83,9 +89,19 @@ export const DATASET_ARCHIVE_SOURCES = {
   [EPA_SDWA_SOURCE]: { maxBytes: EPA_SDWA_MAX_BYTES },
   [NBI_SOURCE]: { maxBytes: NBI_MAX_BYTES },
   [GRANTS_SOURCE]: { maxBytes: GRANTS_MAX_BYTES },
+  [WASTEWATER_SOURCE]: { maxBytes: WASTEWATER_MAX_BYTES },
+  [WASTEWATER_BUILT_SOURCE]: { maxBytes: WASTEWATER_BUILT_MAX_BYTES },
 } as const;
 export type DatasetArchiveSource = keyof typeof DATASET_ARCHIVE_SOURCES;
 export type ArchiveSource = ResearchArchiveSource | DatasetArchiveSource;
+
+/**
+ * Files we built from a raw one, which a page reads (stored-files.ts): each with the source it is
+ * built from. An upload must name the raw snapshot and the build, and both are kept in its note.
+ */
+const BUILT_FROM: Partial<Record<ArchiveSource, DatasetArchiveSource>> = {
+  [WASTEWATER_BUILT_SOURCE]: WASTEWATER_SOURCE,
+};
 
 /** Every source the archive stores: research topics' and bulk datasets'. */
 export function isArchiveSource(value: string): value is ArchiveSource {
@@ -131,6 +147,8 @@ export interface ArchiveBeginInput {
   bytes: number;
   fetchedAt: string;
   contentType: string;
+  /** For a built file only: the raw file's snapshot, and the version of the code that built it. */
+  built?: { snapshotId: number; build: number };
 }
 
 /** Validates a begin body; throws ArchiveUploadError naming the first bad field. */
@@ -186,8 +204,18 @@ export function parseArchiveBegin(
     typeof content_type === "string" && /^[\w.+-]+\/[\w.+-]+/.test(content_type)
       ? content_type.slice(0, 200)
       : "application/octet-stream";
+  const { built_from, build } = body;
+  const isCount = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0;
+  const raw = BUILT_FROM[source];
+  if (raw && !(isCount(built_from) && isCount(build)))
+    throw new ArchiveUploadError(
+      `built_from (the ${raw} snapshot id) and build (a version number) are required for ${source}`,
+    );
+  if (!raw && (built_from !== undefined || build !== undefined))
+    throw new ArchiveUploadError(`${source} is not a built file: no built_from or build`);
   return {
     source,
+    ...(isCount(built_from) && isCount(build) ? { built: { snapshotId: built_from, build } } : {}),
     sourceUrl: source_url,
     filename,
     sha256,
@@ -220,6 +248,15 @@ export async function beginArchiveUpload(
     .bind(input.source, input.sha256)
     .first<{ id: number; r2_key: string }>();
   if (seen) return { duplicate: true, snapshotId: seen.id, r2Key: seen.r2_key };
+  const raw = BUILT_FROM[input.source];
+  if (raw && input.built) {
+    const from = await db
+      .prepare(`SELECT id FROM source_snapshots WHERE id = ? AND source = ?`)
+      .bind(input.built.snapshotId, raw)
+      .first<{ id: number }>();
+    if (!from)
+      throw new ArchiveUploadError(`no ${raw} snapshot ${input.built.snapshotId}: store it first`);
+  }
   const r2Key = archiveKey(input);
   await refuseRegisteredKey(db, r2Key);
   if (await bucket.head(r2Key)) {
@@ -242,6 +279,9 @@ export async function beginArchiveUpload(
       sha256: input.sha256,
       bytes: String(input.bytes),
       fetchedAt: input.fetchedAt,
+      ...(input.built
+        ? { note: `built from snapshot ${input.built.snapshotId}, build ${input.built.build}` }
+        : {}),
     },
   });
   return { duplicate: false, r2Key, uploadId: upload.uploadId };
@@ -402,10 +442,18 @@ async function registerStoredObject(
   }
   const row = await db
     .prepare(
-      `INSERT INTO source_snapshots (source, source_url, r2_key, sha256, bytes, fetched_at)
-       VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
+      `INSERT INTO source_snapshots (source, source_url, r2_key, sha256, bytes, fetched_at, note)
+       VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
-    .bind(meta["source"], meta["sourceUrl"], key, sha256, obj.size, meta["fetchedAt"])
+    .bind(
+      meta["source"],
+      meta["sourceUrl"],
+      key,
+      sha256,
+      obj.size,
+      meta["fetchedAt"],
+      meta["note"] ?? null,
+    )
     .first<{ id: number }>();
   return {
     ok: true,
