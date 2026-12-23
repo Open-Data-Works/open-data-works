@@ -935,7 +935,9 @@ node projects/gap-map/scripts/meetings-doc-text.mjs --states PA,WI [--max-docs 2
      "09-28-25" minutes read September 29), or, linked as the agenda, reads as minutes (two kinds
      of minutes language, none a form's blank, no "agenda" in the head: `other_kind`, Cressona PA), or never names the row's meeting type and whose head names an
      incompatible one, or whose title is a cancellation / date-change notice or whose head says
-     the row's meeting was not held (`not_held`), stands `contradicts` and withholds the row. A
+     the row's meeting was not held (`not_held`), or whose title is a school district's own meeting
+     (`other_government`) or that only says a quorum may be at an event (`not_a_meeting`, both from the
+     2026-12-23 27-state check), stands `contradicts` and withholds the row. A
      scan (no text layer) is `unreadable`, never a contradiction, and publishes nothing; the set
      grows only as documents are read, within the 6 GB cap (raised from 3 GB by the principal, 2026-12-06). `--dry-run` reads in
      memory and judges locally: the projection before the routes are deployed.
