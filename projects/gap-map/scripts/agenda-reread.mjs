@@ -11,7 +11,7 @@
 //    roll-call passes, reshapes, their dry runs), or when one wrote in the last few minutes.
 // 2. agenda-items-load.mjs --pending --backoff on the window (core rereadWindow), politely as ever,
 //    the oldest meetings first, with a line on how far it is every few minutes,
-//    stopping a platform that refuses REFUSALS_TO_STOP clients in a row. AgendaCenter is not read.
+//    stopping a platform that refuses us (core platform-refusal.ts). AgendaCenter is not read.
 // 3. agenda-name-screen.mjs --apply, whatever the load did: a new title is hidden until it is
 //    screened, and the nightly export refuses to publish while one waits.
 //

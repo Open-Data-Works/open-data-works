@@ -1255,9 +1255,15 @@ projects/gap-map/scripts/agenda-votes-attribution.mjs [--examples FILE]` (dry ru
    20 minutes, and a backlog of 900 Legistar meetings three daily runs. `PROBLEM` (exit 1) means
    someone has to look. Exit 3 means it did not start because another long run is on
    (**Run marker** above) or wrote in the last few minutes. To resume, run it again, the same day or the next. A platform
-   that refuses 5 clients in a row (403, 429, a challenge) is asked no more that day (core
-   `RefusalStop`, in every loader run; `meetings-discover.mjs` then ends after its name screen):
-   never retry it another way. A meeting that keeps failing, or
+   that refuses us (403, 429, a challenge: 3 clients in a row that let us in before, 5 when that is
+   not known) is asked no more in that run (core
+   `platform-refusal.ts`, in every loader and the roll-call pass; `meetings-discover.mjs` then ends
+   after its name screen): never retry it another way. It is one `flow_runs` row, flow
+   `platform_refusal`, subject the platform; no source gets a failure, a hold or a mark for it, and
+   their pages keep their honest last-read date. A client's own refusal is recorded only once the
+   platform has answered another client after it. A 401 or 403 on a vendor host's robots.txt is a
+   refusal too; for Legistar and AgendaCenter it is still read as "no rules", and each run prints how
+   robots.txt answered per platform and names the hosts that refused it but served the page. A meeting that keeps failing, or
    that CivicClerk keeps listing with no agenda (`no_agenda`) or not at all (`not_listed`; both logged with status `no_agenda`, not as failures), is
    asked for again after 1, 2, 4, 8, then 16 days (`--backoff`). `--count` lists what is due and
    asks no platform. The rules are in `core/src/agenda-reread.ts`.

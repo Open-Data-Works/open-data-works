@@ -30,6 +30,7 @@ import {
   MAX_CRAWL_DELAY_MS,
   USER_AGENT,
 } from "./lib/polite.mjs";
+import { robotsRefusal } from "./lib/platform-refusal.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
 import {
   LEGISTAR_ROSTER_KINDS,
@@ -104,7 +105,8 @@ async function rawGet(url, accept) {
 
 async function loadRobots() {
   const r = await rawGet(`${ORIGIN}/robots.txt`, "text/plain,*/*;q=0.5");
-  if (r.status === 429 || r.status >= 500) throw new Stop(`robots.txt answered ${r.status}`);
+  if (robotsRefusal("legistar", r, ORIGIN) || r.status >= 500)
+    throw new Stop(`robots.txt answered ${r.status}`);
   const text = r.status === 200 && !/<html/i.test(r.body.slice(0, 500)) ? r.body : "";
   robots = parseRobots(text);
   if (robots.delayMs > MAX_CRAWL_DELAY_MS)

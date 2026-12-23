@@ -734,7 +734,7 @@ describe("meetings-load.mjs: held meetings are looked up one by one", () => {
              : new Response("", { status: 404 });
          if (id === "Events") return Response.json({ value: [] });
          if (tenant === "slow") await new Promise((r) => timer(r, 700));
-         if (tenant === "wall" && id === "51") return new Response("no", { status: 403 });
+         if (tenant.startsWith("shut") || (tenant === "wall" && id === "51")) return new Response("no", { status: 403 });
          if (tenant === "error" && id === "51") return new Response("no", { status: 500 });
          const listed = Number(id) < 10;
          if (listed ? tenant === "badcontrol" : !(tenant === "oneopen" && id === "52"))
@@ -882,6 +882,21 @@ describe("meetings-load.mjs: held meetings are looked up one by one", () => {
     expect(totalsOf(r.stdout)).toMatchObject({ suspicious: 4, gone: 4, failures: 0 });
   }, 60_000);
 
+  it("settles no lookup when the platform refuses us: every source stays due", async () => {
+    const r = await apply(["shuta", "shutb", "shutc", "allgone"]);
+    expect(r.code, r.stderr).toBe(1);
+    expect(new Set(portal().map((l) => l.split(" ")[0]))).toEqual(
+      new Set(["shuta", "shutb", "shutc"]),
+    );
+    // Only the questions were posted, then one record for the platform: nothing held, nothing marked.
+    expect(asked.filter((b) => b.meeting_source_id).every((b) => b.can_look_up === true)).toBe(
+      true,
+    );
+    expect(asked.at(-1)).toMatchObject({ platform: "civicclerk", script: "meetings-load.mjs" });
+    expect(r.stdout).toContain("4 sweeps not applied, out of time or refused: run it again");
+    expect(totalsOf(r.stdout)).toMatchObject({ left: 4, suspicious: 0, refusedBy: ["civicclerk"] });
+  }, 60_000);
+
   it("asks for nothing when the api holds too many or the source was asked again since", async () => {
     held[1] = {
       ...{ outcome: "skipped", reason: "suspicious", withdrawn: 0, unseen: 301, listed: 9 },
@@ -909,10 +924,10 @@ describe("meetings-load.mjs: held meetings are looked up one by one", () => {
   }, 60_000);
 
   it("resumes: neither a settled source nor one behind a wall is asked again", async () => {
-    await apply(["allgone", "wall"]);
+    await apply(["wall", "allgone"]);
     writeFileSync(join(dir, "asked.txt"), "");
     asked.length = 0;
-    const r = await apply(["allgone", "wall", "oneopen"], "--resume");
+    const r = await apply(["wall", "allgone", "oneopen"], "--resume");
     expect(r.code, r.stderr).toBe(0);
     expect(new Set(portal().map((l) => l.split(" ")[0]))).toEqual(new Set(["oneopen"]));
     expect(asked.every((b) => b.meeting_source_id === 3)).toBe(true);
@@ -1841,8 +1856,13 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", () => {
          const u = new URL(String(url));
          if (u.hostname === "127.0.0.1") return real(url, init);
          appendFileSync(process.env.FAKE_LOG, u.href + "\\n");
+         const denied = () => new Response("<HTML><HEAD><TITLE>Access Denied</TITLE></HEAD></HTML>", { status: 403 });
+         const oneHost = u.hostname === "webapi.legistar.com";
+         if (oneHost && process.env.FAKE_REFUSING === "robots") return denied();
+         if (u.hostname.startsWith("private") && u.pathname === "/robots.txt") return new Response("no", { status: 403 });
          if (u.pathname === "/robots.txt") return new Response("", { status: 404 });
-         const city = u.hostname.split(".")[0];
+         const city = oneHost ? u.pathname.split("/")[2] : u.hostname.split(".")[0];
+         if (oneHost && !process.env.FAKE_REFUSING.split(",").includes(city)) return Response.json([]);
          if (process.env.FAKE_REFUSING.split(",").includes(city)) return new Response("Access Denied", { status: 403 });
          if (city === "endless" && u.href.includes("2025-12-22")) {
            const more = new URL(u);
@@ -1967,17 +1987,78 @@ describe("meetings-reload.mjs, with meetings-load.mjs --due under it", () => {
     );
   });
 
-  it("stops at five clients refusing in a row, not counting those that refused before", async () => {
+  it("stops at three clients refusing in a row, not counting those that refused before", async () => {
     const cities = ["a", "b", "c", "d", "e", "f"];
     due = cities.map((c, i) => source(i + 1, c, { failing: true }));
     const known = await reload([], cities.join(","));
     expect(last(known.stdout)).not.toContain("refused");
+    // Nothing answered after them, so nothing is recorded against them either.
+    expect(posted).toEqual([]);
     due = [...cities.map((c, i) => source(i + 1, c)), source(9, "waiting")];
+    writeFileSync(log, "");
     const r = await reload([], cities.join(","));
     expect(r.code).toBe(1);
-    expect(last(r.stdout)).toMatch(/^PROBLEM \(civicclerk refused 5 clients in a row/);
-    expect(last(r.stdout)).toContain("7 due, 0 read whole, 2 left");
-    expect(readFileSync(log, "utf8")).not.toContain("waiting.");
+    expect(last(r.stdout)).toMatch(/^PROBLEM \(civicclerk refused us; stopped asking/);
+    expect(last(r.stdout)).toContain("7 due, 0 read whole, 7 left");
+    expect(readFileSync(log, "utf8")).not.toContain("//d.");
+    expect(posted).toEqual([
+      {
+        path: "/admin/meetings/platform-refusal",
+        body: {
+          platform: "civicclerk",
+          script: "meetings-load.mjs",
+          // The two oldest, then the one read most recently after the last ("waiting").
+          refusals: ["a", "b", "f"].map((tenant) => ({ tenant, reason: "wall_403" })),
+        },
+      },
+    ]);
+  });
+
+  it("a refused robots.txt and three refusing clients stop Legistar, and the others go on", async () => {
+    due = [
+      ...["a", "b", "c", "d"].map((c, i) => source(i + 1, c, { platform: "legistar" })),
+      source(9, "fine"),
+    ];
+    const r = await reload([], "robots");
+    expect(r.code).toBe(1);
+    const asked = readFileSync(log, "utf8").trim().split("\n");
+    expect(asked.filter((l) => l.includes("legistar"))).toHaveLength(4);
+    expect(r.stdout).toMatch(
+      /^PROBLEM legistar refused us \(a wall_403, b wall_403, c wall_403\)/m,
+    );
+    expect(r.stdout).toMatch(/^robots.txt answers .*"legistar 403":1/m);
+    expect(last(r.stdout)).toContain("5 due, 1 read whole, 4 left");
+    // No legistar source is posted about: no failure, no sweep.
+    expect(posted.filter((p) => Number(p.body.meeting_source_id) < 9)).toEqual([]);
+    expect(posted.filter((p) => p.path.endsWith("/platform-refusal"))).toHaveLength(1);
+  });
+
+  it("asks nothing of a vendor's host whose robots.txt is a 403; an AgendaCenter is read and named", async () => {
+    due = [
+      source(1, "private"),
+      source(2, "fine", { lastComplete: "2026-12-11" }),
+      source(3, "https://private.example.gov", { platform: "agendacenter" }),
+    ];
+    const r = await reload();
+    const asked = readFileSync(log, "utf8").trim().split("\n");
+    expect(asked.filter((l) => l.includes("//private.api"))).toHaveLength(1);
+    expect(posted.filter((p) => p.body.failure)).toMatchObject([
+      { body: { meeting_source_id: 1, failure: "wall_403" } },
+    ]);
+    expect(asked.filter((l) => l.includes("//private.example.gov")).length).toBeGreaterThan(1);
+    expect(r.stdout).toContain(
+      "robots.txt refused, page served (1): https://private.example.gov 403",
+    );
+  });
+
+  it("records one city's own refusal once another city answers", async () => {
+    due = [source(1, "shut", { lastComplete: "2026-12-01" }), source(2, "fine")];
+    const r = await reload([], "shut");
+    expect(last(r.stdout)).toContain("2 due, 1 read whole, 0 left");
+    expect(posted.filter((p) => p.body.failure)).toMatchObject([
+      { body: { meeting_source_id: 1, failure: "wall_403" } },
+    ]);
+    expect(posted.some((p) => p.path.endsWith("/platform-refusal"))).toBe(false);
   });
 
   it("starts no source after its minutes, and leaves the rest due", async () => {
@@ -2076,6 +2157,15 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
               })),
               next_after_id: null,
             };
+          if (url.pathname.endsWith("/rollcalls"))
+            return {
+              items: clients.map((tenant, i) => ({
+                meetingId: i + 1,
+                tenant,
+                vendorItemId: String(i + 1),
+              })),
+              next_after_id: null,
+            };
           if (url.pathname.endsWith("/responses")) {
             posted.push(JSON.parse(body) as (typeof posted)[number]);
             return { outcome: "loaded", items: 2, inserted: 1 };
@@ -2135,16 +2225,20 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
     expect(legistarAsked()).toHaveLength(3);
   }, 60_000);
 
-  it("stops asking Legistar after five clients in a row refuse, and still screens", async () => {
+  it("stops asking Legistar after three clients in a row refuse, and still screens", async () => {
     clients = ["a", "b", "b", "c", "d", "e", "f", "g", "h"];
     refusing = clients;
     const r = await reread();
     expect(r.code).toBe(1);
-    expect(legistarAsked()).toHaveLength(6);
-    expect(posted.map((p) => p.failure)).toEqual(Array(6).fill("wall_403"));
-    expect(r.stdout).toMatch(/^PROBLEM legistar refused 5 clients in a row/m);
+    expect(legistarAsked()).toHaveLength(3);
+    // No meeting is blamed: one record, for the platform.
+    expect(posted).toEqual([]);
+    expect(asked.filter((a) => a === "POST /admin/meetings/platform-refusal")).toHaveLength(1);
+    expect(r.stdout).toMatch(
+      /^PROBLEM legistar refused us \(a wall_403, b wall_403, c wall_403\)/m,
+    );
     expect(lastLine(r.stdout)).toMatch(
-      /^PROBLEM \(legistar refused 5 clients in a row; stopped asking\) .*: 9 due, 0 read, 3 left/,
+      /^PROBLEM \(legistar refused us; stopped asking\) .*: 9 due, 0 read, 9 left/,
     );
     expect(asked).toContain("POST /admin/agenda-items/name-screen");
   }, 60_000);
@@ -2155,7 +2249,27 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
     const r = await reread();
     expect(legistarAsked()).toHaveLength(10);
     expect(lastLine(r.stdout)).toMatch(/10 due, 2 read, 0 left/);
-    expect(r.stdout).not.toMatch(/refused 5 clients/);
+    expect(r.stdout).not.toMatch(/refused us/);
+    // Its first refusal waits for another city's answer; then all of them are its own.
+    expect(posted.filter((p) => p.failure)).toHaveLength(8);
+  }, 60_000);
+
+  it("agenda-rollcalls.mjs: a refusing platform stops it with every item still pending", async () => {
+    const pass = () => runNode([join(SCRIPTS, "agenda-rollcalls.mjs")], TREE, childEnv());
+    clients = ["a", "a", "b", "c", "d"];
+    refusing = clients;
+    const r = await pass();
+    expect(r.code).toBe(1);
+    expect(legistarAsked()).toHaveLength(3);
+    expect(posted).toEqual([]);
+    expect(r.stdout).toMatch(/^PROBLEM legistar refused us/m);
+    expect(asked.filter((a) => a === "POST /admin/meetings/platform-refusal")).toHaveLength(1);
+    // One client's own refusal is recorded once another answers, and the pass goes on.
+    clients = ["a", "b", "a"];
+    refusing = ["a"];
+    const one = await pass();
+    expect(one.code).toBe(0);
+    expect(posted.filter((p) => p.failure).map((p) => p.meeting_id)).toEqual([1]);
   }, 60_000);
 
   it("counts a refused robots.txt: no meeting is asked for and nothing is recorded", async () => {
@@ -2165,7 +2279,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
     expect(r.code).toBe(1);
     expect(legistarAsked()).toHaveLength(0);
     expect(posted).toHaveLength(0);
-    expect(lastLine(r.stdout)).toMatch(/refused 5 clients.*2 left/);
+    expect(lastLine(r.stdout)).toMatch(/legistar refused us.*7 due, 0 read, \d left/);
   }, 60_000);
 
   it("asks one city's refused robots.txt once, and leaves its other meetings", async () => {
@@ -2177,14 +2291,14 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
   }, 60_000);
 
   it("records a refused CivicClerk listing as its meetings' failure, never as no agenda", async () => {
-    clients = ["civicclerk:shut", "civicclerk:shut", "a"];
+    clients = ["civicclerk:shut", "civicclerk:shut", "civicclerk:fine", "a"];
     refusing = ["shut"];
     const r = await reread();
     expect(posted.filter((p) => p.failure).map((p) => [p.meeting_id, p.failure])).toEqual([
       [1, "wall_403"],
       [2, "wall_403"],
     ]);
-    expect(lastLine(r.stdout)).toMatch(/3 due, 1 read, 0 left .* failed: wall_403 1 \|/);
+    expect(lastLine(r.stdout)).toMatch(/4 due, 1 read, 0 left .* failed: wall_403 2/);
   }, 60_000);
 
   const fetched = () => readFileSync(log, "utf8").trimEnd().split("\n");
@@ -2330,13 +2444,13 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
     refusing = cities;
     const r = await reread();
     expect(r.code).toBe(1);
-    expect(r.stdout).toMatch(/^PROBLEM escribe refused 5 clients in a row/m);
+    expect(r.stdout).toMatch(/^PROBLEM escribe refused us/m);
     const pages = readFileSync(log, "utf8")
       .split("\n")
       .filter((l) => l.includes("escribemeetings") && !l.endsWith("/robots.txt"));
-    // Three queues run side by side: at most two requests were already out when the fifth came back.
-    expect(pages.length).toBeGreaterThanOrEqual(5);
-    expect(pages.length).toBeLessThanOrEqual(7);
+    // Three queues run side by side: at most two requests were already out when the third came back.
+    expect(pages.length).toBeGreaterThanOrEqual(3);
+    expect(pages.length).toBeLessThanOrEqual(5);
     expect(legistarAsked()).toHaveLength(2);
   }, 60_000);
 
@@ -2371,7 +2485,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
       childEnv(),
     );
     expect(r.code).toBe(1);
-    expect(r.stderr).toContain("civicclerk refused 5 clients in a row; ended the run");
+    expect(r.stderr).toContain("civicclerk refused us; ended the run");
     expect((JSON.parse(readFileSync(state, "utf8")) as { chunks: unknown[] }).chunks).toHaveLength(
       1,
     );
@@ -2409,7 +2523,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
       TREE,
       childEnv(),
     );
-    expect(r.stderr).toMatch(/legistar refused 5 clients in a row; ended the run/);
+    expect(r.stderr).toMatch(/legistar refused us; ended the run/);
     expect(r.code).toBe(1);
     expect(asked).toContain("POST /admin/agenda-items/name-screen");
     const saved = JSON.parse(readFileSync(state, "utf8")) as {
@@ -2417,7 +2531,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
     };
     expect(saved.chunks).toHaveLength(1);
     expect(saved.chunks[0]!.stage).toBe("done");
-    expect(saved.chunks[0]!.counts.agenda.left).toBe(1);
+    expect(saved.chunks[0]!.counts.agenda.left).toBe(6);
   }, 60_000);
 
   it("does not start while another load or reshape is writing", async () => {

@@ -5,6 +5,8 @@
 // (core/src/meetings.ts) plus the shared snapshot and run logs. GET /status is read-only.
 import { Hono } from "hono";
 import {
+  parsePlatformRefusal,
+  recordPlatformRefusal,
   AGENDA_BUSY_MINUTES,
   AGENDA_ITEMS_FLOW,
   MAX_DUE_SOURCES_PAGE,
@@ -184,6 +186,20 @@ meetings.post("/responses", async (c) => {
     if (err instanceof MeetingInputError) return c.json({ error: err.message }, 400);
     throw err;
   }
+});
+
+// POST /admin/meetings/platform-refusal {platform, script, refusals: [{tenant, reason}]} — a run
+// stopped asking a platform that refused us: one flow_runs row (platform_refusal), no source touched.
+meetings.post("/platform-refusal", async (c) => {
+  const input = parsePlatformRefusal(await readBody(c.req));
+  if ("error" in input) return c.json(input, 400);
+  await recordPlatformRefusal(c.env.GAPMAP_DB, input, new Date());
+  log.warn("a platform refused us", {
+    error_kind: "platform_refused",
+    platform: input.platform,
+    count: input.refusals.length,
+  });
+  return c.json({ recorded: true });
 });
 
 // POST /admin/meetings/complete {meeting_source_id, since, until, loaded_from, loaded_through,

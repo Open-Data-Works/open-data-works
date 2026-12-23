@@ -54,7 +54,6 @@ import {
   emptyDiscoverState,
   nextDiscoverStage,
   nextDiscoverWork,
-  refusedNote,
   sourcesTsv,
   unreadSources,
 } from "../core/dist/index.js";
@@ -138,6 +137,12 @@ function summary(stdout, prefix = "") {
 }
 
 // ── Stages ────────────────────────────────────────────────────────────────────────────────────
+/**
+ * Exit 1 with a platform that refused is an answer: its work stays for the daily runs, the titles
+ * already loaded are screened, and the run ends before the next chunk asks it again.
+ */
+const refused = (out) => (summary(out, "done ")?.refusedBy ?? []).length > 0;
+
 const stages = {
   async scan(chunk, n) {
     const out = join(workDir, `chunk-${n}-scan.json`);
@@ -238,14 +243,8 @@ const stages = {
     if (found.length === 0) return;
     const file = join(workDir, `chunk-${n}-sources.tsv`);
     writeFileSync(file, sourcesTsv(found));
-    const stdout = await run("meetings-load.mjs", [
-      "--sources",
-      file,
-      "--since",
-      since,
-      "--hosts",
-      String(WRITE_HOSTS),
-    ]);
+    const loadArgs = ["--sources", file, "--since", since, "--hosts", String(WRITE_HOSTS)];
+    const stdout = await run("meetings-load.mjs", loadArgs, refused);
     // The loader's own count follows the list's, so a source left out shows as listed > sources.
     chunk.counts.load = { listed: found.length, ...summary(stdout, "done ") };
   },
@@ -267,9 +266,6 @@ const stages = {
     if (ids.length === 0) return;
     const file = join(workDir, `chunk-${n}-meetings.txt`);
     writeFileSync(file, `${ids.join("\n")}\n`);
-    // Exit 1 with a platform that refused is an answer: its meetings stay for the daily re-read, the
-    // titles already loaded are screened, and the run ends before the next chunk asks it again.
-    const refused = (out) => (summary(out, "done ")?.refusedBy ?? []).length > 0;
     const loadArgs = [
       "--ids",
       file,
@@ -344,7 +340,7 @@ try {
       ]),
     ];
     if (chunk.stage === "done" && refusedBy.length > 0)
-      throw new Error(`${refusedNote(refusedBy)}; ended the run`);
+      throw new Error(`${refusedBy.join(", ")} refused us; ended the run`);
   }
 } catch (err) {
   if (!(err instanceof OutOfTime)) {

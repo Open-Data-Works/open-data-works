@@ -12,8 +12,8 @@
 //    meetings or agenda load wrote in the last few minutes.
 // 2. meetings-load.mjs --due: the sources not read whole for RELOAD_AFTER_DAYS days, the oldest
 //    first, from 30 days back to as far ahead as the platform lists, and a year back once in
-//    28 days (core meetings-reload.ts). Politely as ever, stopping a platform that refuses REFUSALS_TO_STOP
-//    clients in a row. Meetings a whole listing no longer has are marked withdrawn; with
+//    28 days (core meetings-reload.ts). Politely as ever, stopping a platform that refuses
+//    us (core platform-refusal.ts), whose sources stay due as they were. Meetings a whole listing no longer has are marked withdrawn; with
 //    --sweep-dry-run they are only said and saved: repeat it with the same FILE until nothing is left (the
 //    sources in FILE are skipped), then apply FILE (meetings-load.mjs --apply-sweeps).
 //

@@ -14,7 +14,7 @@ import {
   refreshMeetingSources,
   urlMatchesTenant,
 } from "../meetings.js";
-import { platformDelayMs, strictRobotsFailure } from "../agenda-reread.js";
+import { platformDelayMs, strictRobotsFailure } from "../platform-refusal.js";
 import { checkPage } from "../essentials-verify.js";
 import { tenantOfOtherState } from "../meeting-ownership.js";
 import { platformLinksOn, unreadPlatformsOn } from "../meetings-rediscover.js";
