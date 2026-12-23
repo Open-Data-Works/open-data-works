@@ -28,6 +28,7 @@ import {
   spokenMoney,
   displayMoney,
   type Fact,
+  boardName,
 } from "../fact-finder.js";
 import { directoryPopulationYear } from "../directory-population.js";
 import { LEAD_ACTION_LEVEL_MG_L } from "../epa-water.js";
@@ -133,6 +134,18 @@ describe("agenda titles: no private individuals", () => {
     ]) {
       expect(personalInfoReasons(t)).toEqual([]);
     }
+  });
+
+  it("a board is named without the party some meetings add to it", () => {
+    const hearing = "Zoning Board of Appeals - Quillon Frayne, 12 Elm St"; // pr-gate: allow (invented name)
+    expect(boardName(hearing)).toBe("Zoning Board of Appeals");
+    expect(boardName("America 250 Commission")).toBe("America 250 Commission");
+    expect(boardName(null)).toBeNull();
+  });
+
+  it("a withheld title is never the item a fact shows", () => {
+    for (const t of ["[case title withheld]", "[title withheld: may name a private person]"])
+      expect(personalInfoReasons(t)).toContain("name_screen");
   });
 
   it("scrubbing removes applicant labels, contacts and leading names; what is left still passes the check", () => {
@@ -333,8 +346,8 @@ async function seeded() {
   const item = (id: number, mid: number, gid: string, title: string) =>
     run(
       `INSERT INTO agenda_items (id, meeting_id, government_id, platform, vendor_item_id, title,
-         snapshot_id, first_seen_at, updated_at)
-       VALUES (?, ?, ?, 'legistar', ?, ?, 60, '2026-10-01', '2026-10-01')`,
+         name_screen, snapshot_id, first_seen_at, updated_at)
+       VALUES (?, ?, ?, 'legistar', ?, ?, 'names-v3', 60, '2026-10-01', '2026-10-01')`,
       id,
       mid,
       gid,
@@ -838,8 +851,8 @@ async function seededPlaces() {
     );
     run(
       `INSERT INTO agenda_items (id, meeting_id, government_id, platform, vendor_item_id, title,
-         outcome, snapshot_id, first_seen_at, updated_at)
-       VALUES (?, ?, ?, 'legistar', ?, ?, ?, 60, '2026-10-01', '2026-10-01')`,
+         outcome, name_screen, snapshot_id, first_seen_at, updated_at)
+       VALUES (?, ?, ?, 'legistar', ?, ?, ?, 'names-v3', 60, '2026-10-01', '2026-10-01')`,
       itemId,
       meetingId,
       gid,

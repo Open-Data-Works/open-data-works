@@ -9,6 +9,7 @@ continued.
 | [`datacenter-pilot`](datacenter-pilot/README.md)                           | pilot    | Data-center approvals, deals and secrecy signals (2026-12-02, re-run 2026-12-03) |
 | [`energy-siting-pilot`](energy-siting-pilot/README.md)                     | pilot    | Energy facility siting decisions (2026-12-03)                                    |
 | [`epa-water`](epa-water/README.md)                                         | pilot    | EPA drinking water systems joined to governments                                 |
+| [`federal-data-feasibility`](federal-data-feasibility/README.md)           | archived | Federal data per government: eleven sources and how each joins (2026-12-23)      |
 | [`finances-feasibility`](finances-feasibility/README.md)                   | archived | City and county finances from annual reports: feasibility                        |
 | [`housing-zoning-pilot`](housing-zoning-pilot/README.md)                   | pilot    | Housing and land-use decisions (2026-12-03)                                      |
 | [`immigration-enforcement-pilot`](immigration-enforcement-pilot/README.md) | pilot    | Local actions on immigration enforcement (2026-12-03)                            |

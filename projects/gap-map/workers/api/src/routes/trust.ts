@@ -46,8 +46,8 @@ import {
   getSnapshots,
   humanize,
   meetingReceipt,
-  outcomeSentence,
   receiptPath,
+  isTitleHidden,
   snapshotPath,
   trustStatus,
   voteReceipt,
@@ -339,7 +339,7 @@ trust.get("/receipts/meeting/:id", async (c) => {
           ? html`<p>Documents the platform lists:</p>
               <ul>
                 ${r.documents.map(
-                  (d) => html`<li>${d.kind}: ${link(d.url, d.label ?? d.url)}</li>`,
+                  (d) => html`<li>${d.kind}: ${link(d.url, d.label ?? "document")}</li>`,
                 )}
               </ul>`
           : ""}
@@ -374,7 +374,7 @@ trust.get("/receipts/meeting/:id", async (c) => {
  * platform's title, which can name the private individuals they removed.
  */
 function itemText(i: ReceiptAgendaItem, quotes: PilotQuote[]): Html {
-  if (!quotes.length) return html`<blockquote>${i.title}</blockquote>`;
+  if (!quotes.length || isTitleHidden(i.title)) return html`<blockquote>${i.title}</blockquote>`;
   return html`${quotes.map(
       (q) =>
         html`<blockquote>${q.quote}</blockquote>
@@ -439,8 +439,8 @@ trust.get("/receipts/agenda-item/:id", async (c) => {
                 <dd>${i.action ?? html`<span class="muted">none recorded</span>`}</dd>`}
           <dt>Result of the motion</dt>
           <dd>
-            ${outcomeSentence(i.outcome, i.action) ??
-            html`<span class="muted">none recorded</span>`}${i.outcomeRaw && !quotes.length
+            ${i.outcomeText ?? html`<span class="muted">none recorded</span>`}${i.outcomeRaw &&
+            !quotes.length
               ? html` <small>(platform: ${i.outcomeRaw})</small>`
               : ""}
           </dd>

@@ -5,7 +5,13 @@
 //
 //   ZENODO_TOKEN=... node projects/gap-map/scripts/zenodo-deposit.mjs \
 //     [--bucket civic-exports | --store-dir DIR] [--zenodo-api https://sandbox.zenodo.org/api]
-//     [--force] [--dry-run] [--today YYYY-MM-DD]
+//     [--force] [--dry-run] [--today YYYY-MM-DD] [--build-date YYYY-MM-DD]
+//     [--privacy-checks FILE]
+//
+// A deposit is permanent, so it is refused (exit 1, nothing sent, --force or not) unless a passing
+// privacy check of the exact build is recorded in projects/gap-map/privacy-checks.json (PrivacyCheck
+// in core/src/zenodo.ts). The refusal prints the build_hash to record. --build-date deposits a
+// checked dated build instead of the newest one.
 //
 // Without ZENODO_TOKEN it logs one clear line and exits 0, sending nothing: the workflow is safe
 // to merge before the principal has an account. Use the sandbox (--zenodo-api) to rehearse.
@@ -15,7 +21,15 @@
 // next run compares with (the Data page shows the concept DOI from it). Every failure exits
 // non-zero with the step that failed; a draft left behind by a failed run must be deleted on
 // Zenodo before the next run (the error names it).
-import { createReadStream, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  createReadStream,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
@@ -27,6 +41,7 @@ import {
   zenodoContentHash,
   zenodoDecision,
   zenodoMetadata,
+  zenodoPrivacyGate,
 } from "../core/dist/index.js";
 import { option } from "./lib/admin.mjs";
 import { localStore, r2Store } from "./lib/nightly-store.mjs";
@@ -53,6 +68,19 @@ const zenodo = option(
 const storeDir = option(args, "store-dir", undefined);
 const store = storeDir ? localStore(storeDir) : r2Store(option(args, "bucket", "civic-exports"));
 const today = option(args, "today", new Date().toISOString().slice(0, 10));
+
+const buildDate = option(args, "build-date", undefined);
+const checksFile = option(
+  args,
+  "privacy-checks",
+  new URL("../privacy-checks.json", import.meta.url).pathname,
+);
+
+// A rehearsal may bring its own record; the real host takes only the committed one.
+if (args.includes("--privacy-checks") && /^https:\/\/zenodo\.org(?:\/|$)/.test(zenodo)) {
+  process.stderr.write("--privacy-checks is for rehearsals: it cannot be used with zenodo.org\n");
+  process.exit(2);
+}
 
 class ZenodoFailure extends Error {}
 
@@ -94,11 +122,13 @@ async function zen(label, method, url, { json, file, retry = true } = {}) {
 }
 
 try {
-  const pointer = JSON.parse((await store.get("latest.json"))?.toString("utf8") ?? "null");
+  const pointer = buildDate
+    ? { date: buildDate }
+    : JSON.parse((await store.get("latest.json"))?.toString("utf8") ?? "null");
+  if (pointer && !isNightlyDate(pointer.date))
+    throw new ZenodoFailure(`${buildDate ? "--build-date" : "latest.json"} has a bad date`);
   const manifestBuf = pointer ? await store.get(`${pointer.date}/${NIGHTLY_MANIFEST}`) : null;
   const manifest = manifestBuf ? JSON.parse(manifestBuf.toString("utf8")) : null;
-  if (pointer && !isNightlyDate(pointer.date))
-    throw new ZenodoFailure(`latest.json has a bad date ${pointer.date}`);
   const state = JSON.parse((await store.get("zenodo.json"))?.toString("utf8") ?? "null");
 
   const decision = await zenodoDecision(state, manifest);
@@ -108,6 +138,17 @@ try {
   }
   if (!manifest)
     throw new ZenodoFailure("nothing to deposit: no nightly build has been published yet");
+  let checks;
+  try {
+    checks = JSON.parse(readFileSync(checksFile, "utf8"));
+  } catch (err) {
+    throw new ZenodoFailure(
+      `REFUSED: the privacy check record is unreadable (${err instanceof Error ? err.message : String(err)}); nothing was sent`,
+    );
+  }
+  const gate = await zenodoPrivacyGate(checks, manifest);
+  if (!gate.ok) throw new ZenodoFailure(`REFUSED: ${gate.reason}; nothing was sent`);
+  log(`privacy check: ${gate.report}`);
   log(`depositing the ${manifest.build_date} build: ${decision.reason}`);
   if (dryRun) {
     log(
@@ -123,6 +164,12 @@ try {
     for (const name of ZENODO_FILES) {
       const buf = await store.get(`${pointer.date}/${name}`);
       if (!buf) throw new ZenodoFailure(`${pointer.date}/${name} is missing from the store`);
+      // The check covers the files the manifest names, so the bytes sent must be those files.
+      const listed = manifest.files.find((f) => f.name === name)?.sha256;
+      if (name !== NIGHTLY_MANIFEST && createHash("sha256").update(buf).digest("hex") !== listed)
+        throw new ZenodoFailure(`${pointer.date}/${name} is not the file its manifest lists`);
+      if (name === NIGHTLY_MANIFEST && !buf.equals(manifestBuf))
+        throw new ZenodoFailure(`${pointer.date}/${name} changed since the privacy check was read`);
       const path = join(dir, name);
       writeFileSync(path, buf);
       paths.push([name, path]);

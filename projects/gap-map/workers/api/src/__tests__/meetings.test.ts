@@ -91,6 +91,7 @@ describe("POST /admin/meetings/sources/refresh", () => {
       scanned: 0,
       changed: 0,
       noTenant: 0,
+      unchecked: 0,
       offSite: 0,
       shared: 0,
       held: 0,

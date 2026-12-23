@@ -6,6 +6,7 @@
 section of `.claude/skills/civic-essentials/SKILL.md`), `.claude/rules/sources.md`, Desk ruling
 `odw-robots-vendor-portals`, Desk ruling `odw-meetings-tables-approved` (2026-12-01: the principal
 approved additive new D1 tables for the meetings index; no changes to existing tables).
+**Corrected 2026-12-23:** the Municode Meetings and iQM2 rows below; see "Correction, 2026-12-23".
 **Design only.** No migration file, code or data writes in this ADR. The migration it describes is
 approved in scope; the trial runs after it merges.
 
@@ -83,6 +84,18 @@ URLs are heterogeneous: 683 are CivicPlus numbered pages (`/129/Agendas-Minutes`
 | Granicus ViewPublisher   | —                                                                                                | `User-agent: * Disallow: /` (San José, San Diego)                                             | —                                                                                                           | Skip (robots); its clients often also run Legistar                                                                                                                     |
 | iQM2                     | —                                                                                                | disallowed (Desk timeline 2026-11-29)                                                         | —                                                                                                           | Skip                                                                                                                                                                   |
 | BoardDocs                | —                                                                                                | 403 (CloudFront block)                                                                        | —                                                                                                           | Skip (ruling)                                                                                                                                                          |
+
+### Correction, 2026-12-23
+
+robots.txt was read again with our User-Agent. Two rows above no longer hold:
+
+- **iQM2** does not disallow us: `Crawl-delay: 60` and no `Disallow` on 6 of 6 tenants. The chief
+  allowed it at that delay, listings only; no reader is built yet.
+- **Municode Meetings** answered 200 on every page asked, `Crawl-delay: 15` and the listing allowed
+  on 7 of 7 tenants. The chief allowed it at that delay, stopping at the first wall. Its terms could
+  not be read (403 from civicplus.com).
+
+Granicus and CivicWeb (iCompass) still answer `Disallow: /`, and stay out.
 
 Rule for every row: a wall, robots refusal or 403 is recorded as a failure and never worked
 around: no other egress, no other User-Agent, no cookies.
@@ -264,8 +277,8 @@ a fourth platform (code only), the status endpoint, the `--refresh` run and the 
 
 - v1 becomes measurable and fresh before it grows; the trial's numbers decide whether to invest in
   the self-hosted extractor, which is the only path past ~30% of population.
-- Vendors that disallow us (Granicus ViewPublisher, PrimeGov, iQM2, BoardDocs, Municode Meetings
-  under the ruling) stay out; their governments are reported as "vendor skipped", not as gaps we
+- Vendors that disallow us (Granicus ViewPublisher, PrimeGov, BoardDocs; iQM2 and Municode Meetings
+  until the correction of 2026-12-23) stay out; their governments are reported as "vendor skipped", not as gaps we
   failed to fill.
 - The census here undercounts vendors behind iframes. A re-scan of crawl pages already in R2 for
   vendor links (v1 research, `notes/odw-meetings-research`) would give true counts; proposed as a

@@ -1,0 +1,23 @@
+{
+  "directory": {
+    "rules": "export_rules=1",
+    "tables": {
+      "governments": "b531a6d24a19f11e"
+    }
+  },
+  "meetings": {
+    "rules": "export_rules=1 name_screen_rules=names-v3 outcome_reading_rule=1",
+    "tables": {
+      "meetings": "80cba4a0ab9e2203",
+      "meeting_pages": "d1d81c18f7499a1f",
+      "agenda_items": "f856b4ef12d3b055",
+      "agenda_item_votes": "e047a4af12a609dd"
+    }
+  },
+  "finance": {
+    "rules": "export_rules=1 finance_blank_rule=2026-12-24",
+    "tables": {
+      "census_finance": "923982621657596f"
+    }
+  }
+}

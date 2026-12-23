@@ -649,7 +649,7 @@ a website lane A has since changed count as unresolved. A test runs all three on
 and checks the category list against `ESSENTIAL_CATEGORIES`. Milestones (25 → 50 → … → 100%) read
 `found_pct` and `found_pop_pct`.
 
-## Meetings index (Legistar, CivicClerk, AgendaCenter, eScribe)
+## Meetings index (Legistar, CivicClerk, AgendaCenter, eScribe; Municode Meetings held)
 
 Built on this layer's meetings locations (migration 0020, `core/src/meetings.ts`). Metadata and
 links only (body, local date and time, agenda / minutes / video / detail URLs): never store or serve
@@ -969,6 +969,29 @@ window rides in the stored URL's query, `ESCRIBE_WINDOW_YEARS` after `--since`);
 wall time; document links are relative to the tenant (links to other hosts are dropped); a
 cancelled meeting is renamed "CANCELLED MEETING". A meeting the platform deletes later stays in
 `meetings`; `meeting_details.withdrawn_at` marks it (step 4).
+
+**Municode Meetings** (`<place>-<st>.municodemeetings.com`, tenant e.g. `clearlake-ca`; allowed by the
+chief 2026-12-23): the portal's listing table (`parseMunicodeMeetings`), 25 meetings a page, newest
+first; the loader follows the page's own pager link until a page is entirely older than `--since`.
+The meeting's id is its detail page's path; its body is the listing's group, else the title. The path
+follows the title, so a retitled meeting comes back as a new one and the sweep withdraws the old. A
+meeting taken off the site while a load is reading pages can push another past a page break: that one
+is marked withdrawn until the next load lists it again.
+`robots.txt` asks for `Crawl-delay: 15`, which the loader waits, one queue for the platform. The
+first wall, challenge or robots.txt that keeps us out, or no longer states a Crawl-delay, ends the
+platform's run (core `RefusalStop`, `strictRobotsFailure`):
+tell the chief, do not run it again. This is not Municode's code library (`library.municode.com`,
+paused above). Its terms could not be read: civicplus.com answered 403 on 2026-12-23, and was not
+asked again. Look for a terms link on each new tenant's page; if one forbids this, stop and tell the
+chief. A tenant whose ending names another state is held (`tenant_state`).
+**Held:** `UNCHECKED_MEETING_PLATFORMS` keeps every refresh from making a source of this platform (the
+answer counts them as `unchecked`), re-discovery from proposing one, and layer 2 judges its pages by
+content (no fingerprint in `vendors.ts`), until its hand check passes at 95% and the chief says to load.
+Remove it from that list, and add the fingerprint, in a PR that names the benchmark.
+
+Not read, checked 2026-12-23 with our User-Agent: Granicus, CivicWeb and AgendaQuick (robots.txt
+`Disallow: /`), Swagit (allowed; on hold, same company as Granicus). iQM2 allows us at
+`Crawl-delay: 60`, longer than the 30 s cap; no reader yet.
 
 Date check at load (`checkMeetingDate`, `MEETING_DATE_FLAGS`): a date before 2000 or more than 3
 years after the load is out of range. If the title names exactly one date and it is in range, that
