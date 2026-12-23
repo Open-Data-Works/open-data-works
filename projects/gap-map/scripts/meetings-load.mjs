@@ -38,7 +38,7 @@
 //
 // Takes the run marker (lib/run-marker.mjs): exit 3 when another long run has it.
 //
-// A held CivicClerk source is settled by asking for each held meeting at its own address, at the
+// A held CivicClerk or Legistar source is settled by asking for each held meeting at its own address, at the
 // same pace, LOOKUP_CONTROLS listed ones among them: those that answer 404 are marked. A wall, a
 // robots rule, an error, a listed one that does not open, or more than MAX_LOOKUPS of them: held.
 // Out of time: nothing is posted, so the source stays due (or in FILE).
@@ -303,7 +303,7 @@ const totals = {
   suspicious: 0,
   // --sweep-dry-run: the meetings the sweeps would mark.
   wouldWithdraw: 0,
-  // Held CivicClerk meetings asked for one by one: marked, still open, past ones left alone.
+  // Held meetings asked for one by one: marked, still open, past ones left alone.
   lookedUp: 0,
   gone: 0,
   open: 0,
