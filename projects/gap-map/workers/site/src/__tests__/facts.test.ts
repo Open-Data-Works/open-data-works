@@ -57,7 +57,7 @@ describe("home page facts (/facts.json)", () => {
   it("states live counts against the active total, not the 38,736 Census list", () => {
     const facts = coverageFacts(COVERAGE);
     expect(facts.map((f) => f.text)).toEqual([
-      "25,241 of 38,603 active local governments have a verified official website, each with its source.",
+      "25,241 of 38,603 active local governments have an official website on record, each with its source.",
       "5,557 of 38,603 active local governments are confirmed to have no official website.",
     ]);
     expect(facts.every((f) => f.href === "/accuracy")).toBe(true);

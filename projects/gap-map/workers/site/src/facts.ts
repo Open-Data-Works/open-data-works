@@ -51,7 +51,7 @@ export const NATIONAL_COVERAGE_FACTS: Readonly<
   Record<string, (n: string, total: string) => HomeFact>
 > = {
   website: (n, total) => ({
-    text: `${n} of ${total} active local governments have a verified official website, each with its source.`,
+    text: `${n} of ${total} active local governments have an official website on record, each with its source.`,
     href: "/accuracy",
     link: "How we check",
   }),
