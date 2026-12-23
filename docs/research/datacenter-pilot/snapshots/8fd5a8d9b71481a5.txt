@@ -3,7 +3,7 @@ sha256: 8fd5a8d9b71481a5343bf64b262e1a11ec1548fcfd38b2001696c1c2a6057432
 bytes: 82626145
 fetched_at: 2026-12-02T18:25:39Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-that 24 the committee met several times 25 mr gary cooney clerk of the circuit court and comptroller opined that mr rankin had 26 been a great member of that board and that they were sorry to see him go 27 comment on tab 20 28 commr campione asked that for tab 20 with regard to the data center discussion she 29 was under the impression that the board would be considering the moratorium extension as well 30 for advertising she asked if they did not have to advertise this 31 ms melanie marsh county attorney said that this was correct and that the board s 32 direction to move it forward would suff
+him go 27 comment on tab 20 28 commr campione asked that for tab 20 with regard to the data center discussion she 29 was under the impression that the board would be considering the moratorium extension as w

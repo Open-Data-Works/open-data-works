@@ -3,7 +3,7 @@ sha256: 464ee5eadbb90d26581d3ad880ba40a0defca8df957990bb9df1cf7fa72628f4
 bytes: 1429
 fetched_at: 2026-12-02T18:22:43Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-1fe92cf7 fe2c 4145 bb42 b878d3ecdcc5 2026 10 22t15 46 43 67 aaaaaaefpo0 26 1082 er25 243 administrative hearing on the appeal of the in fill exemption for a data center use at 300 holger way land use consent agenda agenda ready city council 2026 10 06t00 00 00 2026 10 20t00 00 00 1 email
+er25 243 administrative hearing on the appeal of the in fill exemption for a data center use at 300 holger way

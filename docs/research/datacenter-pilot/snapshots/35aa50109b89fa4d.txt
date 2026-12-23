@@ -3,7 +3,7 @@ sha256: 35aa50109b89fa4d1a9a40face1c83e8a4f7800e7a69f5b93f150d650460ddd3
 bytes: 3984
 fetched_at: 2026-12-02T21:33:48Z
 text_method: civicclerk_text
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-c discussion of such would not be in the best interests of the city s bargaining position i pro
+inancial information received from a business prospect ... i water supply agreement with fermi america

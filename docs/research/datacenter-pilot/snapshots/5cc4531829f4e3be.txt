@@ -3,7 +3,7 @@ sha256: 5cc4531829f4e3be7421f85a2e282172f33ab4289c5550bfa034623f3bbd4956
 bytes: 21490547
 fetched_at: 2026-12-02T18:24:58Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
- permits in 2026 in august staff readdressed 6 different lots and homes in addition 14 sign permits have been approved in august staff received approval of ordinance 1035 rezoning properties in block 40 to mixed use residential planning manager o dell successfully brought a six month data center moratorium to town council for approval staff continue to meet with developers and business owners to discuss proposed commercial developments throughout town and numerous major design review applications are anticipated in the coming months current development proposal updates 140 hot springs blvd t
+ock 40 to mixed use residential planning manager o dell successfully brought a six month data center moratorium to town council for approval staff continue to meet with developers and business owners to discus

@@ -3,7 +3,7 @@ sha256: b1913ff1fbaf30da0d082737716eb21b688e24a48e9daef9c43a3535f411629c
 bytes: 92231081
 fetched_at: 2026-12-02T18:28:41Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-13 city hall meeting date september 29 2026 buffalo ny 14202 2 00 pm final meeting department common council category resolution common council prepared by willis doerr agenda item 26 000627 sponsors joseph golombek jr doc id 2026 2142 golombek resolution to adopt a two year moratorium on cryptocurrency mining and data processing centers 9 22 26 cd amended version of resolution attached amended text is underlined history cc 9 15 26 to cd 9 22 26 w o rec attachments 1 data center moratorium resolution 2 amended data center moratorium resolution 9 29 26 motion adopted as amended resul
+sponsors joseph golombek jr doc id 2026 2142 golombek resolution to adopt a two year moratorium on cryptocurrency mining and data processing centers 9 22 26 cd amended version of resolution attached amend

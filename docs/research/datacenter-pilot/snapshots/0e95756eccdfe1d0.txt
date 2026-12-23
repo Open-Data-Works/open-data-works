@@ -3,7 +3,7 @@ sha256: 0e95756eccdfe1d04f3ed4d8e845db8a1608852a2968590ab9305f4b09581178
 bytes: 1642
 fetched_at: 2026-12-02T18:26:05Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-14e9f201 b194 4b56 ac40 f3bf04151887 2026 11 13t22 48 35 62 aaaaaagsbog 2026 0244 commission district s all commission districts a resolution requiring an independent third party health and environmental study of data centers and their possible impact on dekalb county and board of commissioners review of the study before dekalb county s data center moratorium can be lifted resolution action board of commissioners 2026 01 21t00 00 00 2026 11 10t00 00 00 board of commissioners district 6 1 email
+icts a resolution requiring an independent third party health and environmental study of data centers and their possible impact on dekalb county and board of commissioners review of the study before dekalb count

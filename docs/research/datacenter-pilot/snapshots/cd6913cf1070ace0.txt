@@ -3,7 +3,7 @@ sha256: cd6913cf1070ace07c2d194d852be6a32c096925da1e3a4a25206ab440bc9916
 bytes: 45334493
 fetched_at: 2026-12-02T18:31:04Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
- operations rebecca andrus legal counsel present deputy city attorney jerrae swanson environmental and water resources attorney dan biwer the executive session ended at 11 00 am 4 approval of interim water service agreement for global ai sean chambers presented to the board background that the global ai llc property formerly owned by carestream health which has requested interim water service while they take steps to annex the property to the city the proposed interim water service agreement for interim water is tied to the mutually executed pre annexation agreement that obligates the property owner to annex to greeley
+interim water service agreement for global ai ... background that the global ai llc property formerly owned by carestream health which has requested interim water service while they take steps to annex the

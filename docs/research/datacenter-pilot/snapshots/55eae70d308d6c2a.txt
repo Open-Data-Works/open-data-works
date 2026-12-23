@@ -1,9 +1,0 @@
-source_file: https://huerfanoco.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=8887,plainText=false)
-sha256: 55eae70d308d6c2a6074ab1aa7d1fa10c7f771b9bd128796a1203b96f4826c97
-bytes: 8847034
-fetched_at: 2026-12-02T18:24:42Z
-text_method: keyword
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
-
----
-data centers can have on water use and suggested a moratorium

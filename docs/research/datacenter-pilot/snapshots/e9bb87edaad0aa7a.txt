@@ -3,7 +3,7 @@ sha256: e9bb87edaad0aa7a78a3db2bd2ac91570028cc6e449644cbb6d2b5db21d426f7
 bytes: 1546
 fetched_at: 2026-12-02T18:29:09Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-d9d50748 0eb0 49d3 bb99 82377d40111a 2026 08 18t17 26 51 26 aaaaaacbkcm 15 8619 1 a 2025 00670 2401 w emaus ave appeal of camelot for children inc et al from the zoning officer s 10 16 2025 determination of use that a data center could be treated as a permitted by right use in the general industrial i 3 zoning district zoning commission case agenda ready zoning hearing board 2026 08 18t00 00 00 2026 08 31t00 00 00 1
+or children inc et al from the zoning officer s 10 16 2025 determination of use that a data center could be treated as a permitted by right use in the general industrial i 3 zoning district

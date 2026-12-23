@@ -1,9 +1,0 @@
-source_file: https://burlingtonvt.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=21411,plainText=false)
-sha256: f1a39410dfd11732633b0a2c01030853840011a93eba384662a4351206892a35
-bytes: 143323
-fetched_at: 2026-12-02T18:30:08Z
-text_method: keyword
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
-
----
-data centers wants further regulation peterson proposes a moratorium

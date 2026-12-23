@@ -3,7 +3,7 @@ sha256: 40256a799410f8b2dcd41719fadc4016f1f62231f90643c5edcd0881ee09fa58
 bytes: 116343
 fetched_at: 2026-12-02T18:31:23Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
- renewal of a contract with carlisle wortman submitted by e frederick gall against saline township a supervisor james marion b clerk kelly marion and c trustee tom hammond 5 review hearing for recall petition language pertaining to proposed consent agreement with related digital which would allow a data center submitted by e frederick gall against saline township a clerk kelly marion and b trustee tom hammond 6 review hearing for recall petition language pertaining to appointment of zoning administrator submitted by e 
+recall petition language pertaining to proposed consent agreement with related digital which would allow a data center submitted by

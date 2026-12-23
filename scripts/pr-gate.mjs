@@ -58,7 +58,7 @@ export function hasCloudflareId(line) {
 }
 
 // ── email addresses ─────────────────────────────────────────────────────────────────────────
-const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+export const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 /** Reserved test domains: example.*, .test, .invalid, .localhost, the GitHub noreply domain. */
 const TEST_DOMAIN =
   /(^|\.)(example\.[a-z]+|example|test|invalid|localhost|users\.noreply\.github\.com)$/i;

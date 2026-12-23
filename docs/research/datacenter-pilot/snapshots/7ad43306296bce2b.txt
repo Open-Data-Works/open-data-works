@@ -1,9 +1,0 @@
-source_file: https://warrencountyva.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=6066,plainText=false)
-sha256: 7ad43306296bce2bb413811b397a2b26ac91eacdd0e3d4360aef286bf3377a9a
-bytes: 102801
-fetched_at: 2026-12-02T18:24:42Z
-text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
-
----
-uce power grid strain and can replace diesel generators with natural gas units etc he then stated that there is a need for responsible standards that are enforceable 3 karen fall stated that rushmark withdrawing their application does not resolve the issue but only pauses it she emphasized that nothing stops rushmark or any other applicant from returning with a revised proposal she then suggested a moratorium on data center applications and for the board to direct sta

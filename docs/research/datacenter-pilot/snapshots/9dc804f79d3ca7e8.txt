@@ -3,7 +3,7 @@ sha256: 9dc804f79d3ca7e807964f92d95e477797f638159f9532145544f2bb8c54799b
 bytes: 160711
 fetched_at: 2026-12-02T18:25:58Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
- the villas at camden woods consisting of 16 single family lots on approximately 4 10 acres the city council approved the preliminary plat for all of the villas at camden woods phase 2 on july 8 2024 zoning is pd mu planned development mixed use ix new business 1 approval of data center ordinance rescission and moratorium ordinance consideration of rescission of data center ordinance no 2026 03 and adoption of a temporary moratorium for public review and recommendations staff recommends approval 2 bid award purchase and installation of playground equipment the city requested proposals fo
+2024 zoning is pd mu planned development mixed use ix new business 1 approval of data center ordinance rescission and moratorium ordinance consideration of rescission of data center ordinance no 2026 0

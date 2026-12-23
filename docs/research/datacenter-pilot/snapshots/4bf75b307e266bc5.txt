@@ -3,7 +3,7 @@ sha256: 4bf75b307e266bc527759933ed506ac4a80e16bcc45070b16947e90d2842ffac
 bytes: 97383
 fetched_at: 2026-12-02T18:23:01Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-ussion and consideration of pp 26 01 a request for approval of a phased preliminary plat for sterling ridge at southwest corner of the intersection of mockingbird road and ms hwy 182 in a tn n zoning district b public hearing and consideration of se 26 08 a request for the use of a data center crypto currency generation facility located on the east side of the industrial park road approximately 350 feet south of the miley road intersection in an industrial zoning district c public hearing and consideration of se 26 09 a request under udc section 13 3 2 to remove the additional standard proh
+ing district b public hearing and consideration of se 26 08 a request for the use of a data center crypto currency generation facility located on the east side of the industrial park road approximately 350

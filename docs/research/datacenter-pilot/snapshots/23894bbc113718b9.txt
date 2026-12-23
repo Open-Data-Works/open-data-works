@@ -3,7 +3,7 @@ sha256: 23894bbc113718b945a2625f5dd19f087a8ee63549810048e73507438164a021
 bytes: 855207
 fetched_at: 2026-12-02T18:28:01Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-ng impacts from construction and during permanent operations temperature impacts to surrounding areas and other environmental mitigation measures including the watershed and community staff recommend the town board approve the zoning ordinance text amendment establishing a one year moratorium on accepting or considering any applications related to data centers and related facilities if the town board wishes to accept the staff recommendation and approve the interim ordinance then the interim ordinance establishing a moratorium would take effect immediately while staff prepares future amendm
+ommend the town board approve the zoning ordinance text amendment establishing a one year moratorium on accepting or considering any applications related to data centers and related facilities if the town boar

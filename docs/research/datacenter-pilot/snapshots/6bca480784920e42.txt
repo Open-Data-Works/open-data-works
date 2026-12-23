@@ -3,7 +3,7 @@ sha256: 6bca480784920e4285a764cab76caa1524aacc412c3fd267e64dc4bd98473b19
 bytes: 159176
 fetched_at: 2026-12-02T18:23:19Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-cognition 10u 12u 14u 8 public hearings a water main extension rates and changes for water service and for other lawful purposes b planning commission z 26 07 c planning commission z 26 08 9 previous business action 10 resolutions and ordinances a planning commission special use data center b planning commission r 2 zoning c planning commission subdivision minimum time d kratom ordinance 11 contracts and agreements a senior center legacy link fy2027 contract b public utilities government windows web payment agreement c fire ems fire station 33 bid award and contract approval 12 misce
+vious business action 10 resolutions and ordinances a planning commission special use data center b planning commission r 2 zoning c planning commission subdivision minimum time d kratom ordinance 11

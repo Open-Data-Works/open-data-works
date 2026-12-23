@@ -1,9 +1,0 @@
-source_file: https://warrencountyva.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=6058,plainText=false)
-sha256: 42e1c79151e979a15824d90c9af6f813f9d8a00897ca96ce9d9dd5cce2249d76
-bytes: 50553694
-fetched_at: 2026-12-02T18:30:02Z
-text_method: keyword
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
-
----
-moratorium on data center

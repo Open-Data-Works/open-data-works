@@ -1,0 +1,10 @@
+source_file: https://wbtownshipmi.api.civicclerk.com/v1/Meetings/13712
+sha256: 7877b7cfcd12980dcd49bf0a92d67244d8faddcd6e67dadc32dcc7de4c8693e8
+bytes: 184757
+fetched_at: 2026-12-03T12:26:48Z
+text_method: json
+source_snapshots id: 128475
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+data center legislation issues presented by senator rosemary bayer followed by a question and answer session

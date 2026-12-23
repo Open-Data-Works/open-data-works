@@ -3,7 +3,7 @@ sha256: f30df841d5fbdcc94be843a8c6ccb15172a9f90ad54aee4eeb5e4c80db4d0d17
 bytes: 2426
 fetched_at: 2026-12-02T18:24:14Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-aaaaagul8c id 26 1515 consideration of text amendment application no ta 26 001 and related environmental finding for environmental assessment no ta 26 001 amending section 15 6706 section 15 1302 and article 27 of chapter 15 of the fresno municipal code related to the prohibition of data centers in the city of fresno 1 recommend adoption to the city council of a finding set forth in environmental assessment no ta 26 001 that text amendment application no ta 26 001 is exempt from the california environmental quality act ceqa pursuant to section 15061 b 3 2 recommend adoption to the city counci
+and article 27 of chapter 15 of the fresno municipal code related to the prohibition of data centers in the city of fresno 1 recommend adoption to the city council of a finding set forth in environmental as

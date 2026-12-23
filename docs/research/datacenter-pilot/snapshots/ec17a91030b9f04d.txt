@@ -3,7 +3,7 @@ sha256: ec17a91030b9f04dbacb7ac346456464b2fb6e3f3a848b244e3e083eac7c5407
 bytes: 207823
 fetched_at: 2026-12-02T18:30:24Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
- item so removed after the consent agenda 1 check register regular f introduction of special guests and presentation 1 swift center hub renata maybruck g city administrator report h councilmember and mayor s report i proclamation s j public hearing s 1 ordinance 2113 26 temporary moratorium on data centers action requested 2 ordinance 2114 26 temporary moratorium on energy storage generation facilities action requested k public comments please keep comments to three minutes or less because state law prohibits the use of city facilities for the purpose of supporting or opposing a campaign
+d mayor s report i proclamation s j public hearing s 1 ordinance 2113 26 temporary moratorium on data centers action requested 2 ordinance 2114 26 temporary moratorium on energy storage generation f

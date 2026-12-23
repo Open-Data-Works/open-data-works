@@ -3,7 +3,7 @@ sha256: 047024606124111f6a320f551d62d803713bf64df902958e389fb66b33c94c9b
 bytes: 154924
 fetched_at: 2026-12-02T18:23:53Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-irbanks north star borough regional comprehensive plan and amending fnsbc title 18 regarding the regional comprehensive plan sponsor planning commission staff contacts kayde whiteside kellen spillman melissa kellner g 4 ordinance no 2026 42 an ordinance establishing a temporary moratorium on land use permits for large scale data centers sponsor mayor hopkins staff contact kellen spillman h reports from committees h 1 report from commissioner campbell and kellen spillman community planning director on the fairbanks area surface transportation fast planning technical committee i excuse
+illman melissa kellner g 4 ordinance no 2026 42 an ordinance establishing a temporary moratorium on land use permits for large scale data centers sponsor mayor hopkins staff contact kellen spillman h

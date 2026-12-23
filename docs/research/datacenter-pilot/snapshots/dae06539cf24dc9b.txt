@@ -3,7 +3,7 @@ sha256: dae06539cf24dc9bd86dec204bc3079df01debd5aa47a84e431ba67f0d2a5b09
 bytes: 80232712
 fetched_at: 2026-12-02T18:24:54Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-from the consent agenda for individual consideration trustee wing moved to combine and approve the items on the consent agenda minus items f g and i trustee anderson seconded the motion in a 5 0 roll call vote the motion passed the board had further discussion on item f update on data center land use the board requested that an agenda item be scheduled to discuss a potential moratorium on data center applications to allow staff time to gather additional information on data centers for a more in depth study session administrator kirk stated that he would discuss scheduling future study sess
+roll call vote the motion passed the board had further discussion on item f update on data center land use the board requested that an agenda item be scheduled to discuss a potential moratorium on data cen
