@@ -269,7 +269,12 @@ export const V1_AGENDA_ITEMS: V1Table = {
     s("government_id", "agenda_items.government_id"),
     s("platform", "agenda_items.platform"),
     s("item_number", "agenda_items.item_number"),
-    i("sequence", "agenda_items.sequence"),
+    i(
+      "sequence",
+      "agenda_items.sequence",
+      "Compare it only within one meeting. On Legistar a row that only the minutes list has none " +
+        "(null): sort those last",
+    ),
     s("section", "agenda_items.section", OWN_WORDS),
     s("title", "agenda_items.title", OWN_WORDS),
     s("matter_file", "agenda_items.matter_file", OWN_WORDS),

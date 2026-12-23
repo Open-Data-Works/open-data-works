@@ -157,7 +157,7 @@ One row per agenda item a vendor platform numbers or links to a legislative file
 | `government_id` | string | `agenda_items.government_id` | TEXT NOT NULL → governments.id |  |
 | `platform` | string | `agenda_items.platform` | TEXT NOT NULL | legistar \| civicclerk \| escribe |
 | `item_number` | string | `agenda_items.item_number` | TEXT | as the agenda prints it ("2.13", "F.1", "2026-2825") |
-| `sequence` | integer | `agenda_items.sequence` | INTEGER | order on the agenda, when the platform gives one |
+| `sequence` | integer | `agenda_items.sequence` | INTEGER | Compare it only within one meeting. On Legistar a row that only the minutes list has none (null): sort those last. order on the agenda, when the platform gives one |
 | `section` | string | `agenda_items.section` | TEXT | as the government published it. the heading the item sits under ("CONSENT CALENDAR") |
 | `title` | string | `agenda_items.title` | TEXT NOT NULL | as the government published it |
 | `matter_file` | string | `agenda_items.matter_file` | TEXT | as the government published it. its file number ("26-937", "Ord. 1.679") |
