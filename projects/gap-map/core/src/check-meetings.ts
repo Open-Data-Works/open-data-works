@@ -114,8 +114,8 @@ export function meetingEvidence(row: Record<string, unknown>): EvidenceUrl[] {
 /** The platform's own record of a drawn meeting as today's parser reads it, or null. */
 export function liveMeeting(row: Record<string, unknown>, body: string): ParsedMeeting | null {
   const s = sourceOf(row);
-  // eScribe's and Municode's record is the meeting's own page, not a listing to parse.
-  if (!s || s.platform === "escribe" || s.platform === "municode_meetings") return null;
+  // eScribe's, Municode's and iQM2's record is the meeting's own page, not a listing to parse.
+  if (!s || ["escribe", "municode_meetings", "iqm2"].includes(s.platform)) return null;
   const id = String(row["vendor_event_id"]);
   try {
     // A single event is parsed as a listing of one.

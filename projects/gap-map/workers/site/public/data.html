@@ -42,7 +42,8 @@
         <h1 class="page">Data</h1>
         <p class="lead">Open, free to use, no key. Every value carries its source.</p>
         <nav class="toc" aria-label="On this page">
-          <a href="#api">API</a> · <a href="#fields">Fields</a> · <a href="#cadence">Updates</a> ·
+          <a href="#api">API</a> · <a href="#fields">Fields</a> ·
+          <a href="#meeting-platforms">Meeting platforms</a> · <a href="#cadence">Updates</a> ·
           <a href="#license">License</a> · <a href="#cite">Cite</a> ·
           <a href="#bulk">Bulk download</a>
         </nav>
@@ -85,6 +86,21 @@ curl -s "https://opendataworks.org/v1/coverage"</code></pre>
           <p class="none">
             The dictionary needs JavaScript. It is also available as JSON at
             <a href="/v1/dictionary">/v1/dictionary</a>.
+          </p>
+        </div>
+
+        <h2 id="meeting-platforms">Meeting platforms</h2>
+        <p>
+          Many governments post agendas and minutes on a meeting platform. This table says which
+          platforms we read, which we do not, and why. A site's <code>robots.txt</code> file says
+          which pages automated readers may open and how long to wait between them; we follow it.
+          For many governments on a platform we do not read,
+          our page for that government links to its page there.
+        </p>
+        <div id="meeting-platforms-table" aria-live="polite">
+          <p class="none">
+            The table needs JavaScript. It is also available as JSON, under
+            <code>meeting_platforms</code>, at <a href="/v1/dictionary">/v1/dictionary</a>.
           </p>
         </div>
 
@@ -236,6 +252,12 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
             link. Some attachments have a name and no link, because the platform gives none.
           </li>
           <li>
+            <b>December 24, 2026, Directory.</b> A new last column, <code>meetings_platform</code>,
+            names the platform a government's meetings are posted on, when it is one in the
+            <a href="#meeting-platforms">table above</a>. It is not filled in for BoardDocs or HeyGov, so
+            an empty value does not mean a government is on no platform.
+          </li>
+          <li>
             <b>December 24, 2026, Meetings.</b> The agenda items file has a new last column,
             <code>agenda_check</code>, and about 141,000 more items, with their votes. Files built
             before this date left out every CivicClerk meeting with even one item that did not match
@@ -251,6 +273,15 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
             website's own text. We checked 138 of those rows by hand on December 23, 2026: 126 of
             the 132 we could settle were right (95% interval 90% to 98%). Keep only
             <code>document_read</code> for the stricter set the file held before.
+          </li>
+          <li>
+            <b>December 24, 2026, Meetings we left out.</b> From governments' own websites, about 84,000 more
+            meetings are on record but not in the file (an estimate from a sample of 1,990 on
+            December 23, 2026, in 23 states). For about 70,000, a link would not open for us; in a
+            hand check of 80 of these, too few could be confirmed. About 4,600 have a link we have
+            not checked yet, 4,400 a dead link, 2,500 only a video, and 1,600 a document we could
+            not read, mostly scans. We checked 80 scans by hand, and only 68 of the 77 we could
+            settle were right. About 800 were on a website the government no longer uses.
           </li>
           <li>
             <b>December 24, 2026, Meetings.</b> Agenda item titles, sections, actions, motions, file

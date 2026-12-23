@@ -211,6 +211,7 @@ function renderResults(box, items) {
 
 // ── Government ────────────────────────────────────────────────────────────────────────────────
 function srcLine(s) {
+  if (s.own_site) return null; // the block names its page and the day it was read
   const when = s.source_date ? ` · ${s.source_date}` : "";
   return el("div", {
     class: "src",
@@ -218,7 +219,65 @@ function srcLine(s) {
   });
 }
 
+/** Meetings listed on the government's own website, each with how it was checked. */
+function ownSiteBody(o) {
+  const opened = o.meetings.some((m) => m.reading === "document_read");
+  const ahead = (m) => (m.upcoming ? "Upcoming · " : "");
+  const unopened = o.meetings.some((m) => m.reading !== "document_read");
+  // One column per kind any row has, so the links line up from row to row.
+  const kinds = [
+    ["agenda_url", "Agenda"],
+    ["minutes_url", "Minutes"],
+    ["video_url", "Video"],
+  ].filter(([k]) => o.meetings.some((m) => m[k]));
+  return el(
+    "div",
+    {},
+    el(
+      "p",
+      { class: "how" },
+      "The latest meetings we could check on ",
+      o.pages.length > 1 ? "its own website: " : "",
+      o.pages.flatMap((p, i) => [
+        i ? ", " : "",
+        link(p.url, o.pages.length > 1 ? `page ${i + 1}` : "its own website"),
+        p.read_at ? ` (read ${dayText(p.read_at)})` : "",
+      ]),
+      ".",
+    ),
+    o.meetings.map((m) =>
+      el(
+        "div",
+        { class: "mrow own" },
+        el(
+          "span",
+          {},
+          dayText(m.date),
+          el("small", {
+            text:
+              m.reading === "document_read"
+                ? `${ahead(m)}Document opened: it fits this date`
+                : `${ahead(m)}Document not opened · links worked ${dayText(m.links_checked_on)}`,
+          }),
+        ),
+        el(
+          "span",
+          { class: "docs" },
+          kinds.map(([k, t]) => el("span", {}, m[k] ? link(m[k], t) : null)),
+        ),
+      ),
+    ),
+    unopened
+      ? el("p", {
+          class: "hint",
+          text: `${opened ? "Where we did not open the document, the" : "The"} date was read from the website's own text. Check the document before you rely on it.`,
+        })
+      : null,
+  );
+}
+
 function sectionBody(s, gov) {
+  if (s.own_site) return ownSiteBody(s.own_site);
   if (s.status === "none")
     return el("div", { class: "none", text: s.checked || "Nothing recorded." });
   const rows = s.rows;
@@ -259,7 +318,9 @@ function sectionBody(s, gov) {
                         link(r.url, "Open"),
                         r.date ? el("small", { class: "sm", text: ` Confirmed ${r.date}` }) : null,
                       ]
-                    : el("span", { class: "tag t-warn", text: "Not found yet" }),
+                    : r.category === "Meetings" && gov.meetings_platform
+                      ? link(gov.meetings_platform.url, `On ${gov.meetings_platform.name}`)
+                      : el("span", { class: "tag t-warn", text: "Not found yet" }),
                 ),
               ),
             ),
@@ -291,6 +352,7 @@ const REPORT_PROMPTS = {
 const HOLDING_TAG = { read: ["Read", ""], linked: ["Linked only", "t-none"] };
 
 function holdingTag(s) {
+  if (s.own_site) return el("span", { class: "tag", text: "From its website" });
   if (s.status === "none") return el("span", { class: "tag t-none", text: "No data" });
   const t = HOLDING_TAG[s.holding];
   return t ? el("span", { class: `tag ${t[1]}`.trim(), text: t[0] }) : null;
@@ -304,10 +366,13 @@ function sectionBlock(s, gov) {
       "div",
       { class: "sec-h" },
       el("h2", { id: `${sectionAnchor(s)}-h`, text: sectionTitle(s) }),
-      holdingTag(s),
+      s.id === "meetings" && gov.meetings_platform
+        ? el("span", { class: "tag t-none", text: "Linked only" })
+        : holdingTag(s),
     ),
     s.not_from ? el("p", { class: "how", text: s.not_from }) : null,
     sectionBody(s, gov),
+    s.id === "meetings" ? platformLine(gov.meetings_platform) : null,
     s.note ? el("p", { class: "hint", text: s.note }) : null,
     srcLine(s),
     reportButton(REPORT_PROMPTS[s.id] || "Report something in this section", {
@@ -515,6 +580,17 @@ function quietBox(quiet, sources) {
           ". They may have stopped meeting or post elsewhere.",
         )
       : null,
+  );
+}
+
+/** Meetings on a platform we do not read: where, why (core meeting-platforms.ts), and the way there. */
+function platformLine(p) {
+  if (!p) return null;
+  return el(
+    "p",
+    { class: "platform" },
+    `${p.line} `,
+    link(p.url, `Open its ${p.name} page`, { class: "nowrap" }),
   );
 }
 

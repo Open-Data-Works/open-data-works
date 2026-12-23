@@ -14,6 +14,7 @@
 // votes, publishableMeeting (link checks + document text) for page meetings. Vendor meetings have
 // no stricter api gate than "listed by a source that is the government's own and not withdrawn".
 
+import { isPrivateUrl } from "./refused-urls.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "./census-finance.js";
 import { AGENDA_CHECKS, agendaCheckSql, agendaItemPublishableSql } from "./agenda-crosscheck.js";
@@ -23,9 +24,15 @@ import {
   LINK_CHECK_MAX_AGE_DAYS,
   MEETING_READINGS,
   MEETING_READING_CHECK,
+  MEETING_SUBPAGE_CHECK,
   type PublishDecision,
 } from "./meetings-links.js";
-import { RELEASE_COLUMNS } from "./release-export.js";
+import { MEETINGS_PLATFORM_COLUMN, RELEASE_COLUMNS } from "./release-export.js";
+import {
+  DIRECTORY_PLATFORM_IDS,
+  READ_PLATFORM_IDS,
+  TABLE_ONLY_PLATFORM_NAMES,
+} from "./meeting-platforms.js";
 import {
   ADDRESS_MASK,
   CONTACT_MASK,
@@ -139,6 +146,7 @@ export const V1_MEETINGS: V1Table = {
 /** What `reading` means, with the hand check's result. */
 const MEETING_READING_NOTE = (() => {
   const { correct, judged, unsettled, checkedOn } = MEETING_READING_CHECK;
+  const sub = MEETING_SUBPAGE_CHECK;
   const w = wilson(correct, judged)!;
   const pct = (x: number) => x.toFixed(0);
   return (
@@ -146,7 +154,8 @@ const MEETING_READING_NOTE = (() => {
     "page fits the date. `document_not_opened`: the links work, we did not open the document, and " +
     "the date was read from the website's own text. In a blind hand check of such rows " +
     `(${checkedOn}), ${correct} of ${judged} were right (95% interval ${pct(w.low)}% to ` +
-    `${pct(w.high)}%); ${unsettled} more could not be settled. Keep only \`document_read\` for ` +
+    `${pct(w.high)}%); ${unsettled} more could not be settled. For meetings listed on a page one step below ` +
+    `the meetings page, ${sub.correct} of ${sub.judged} were right and ${sub.unsettled} could not be settled. Keep only \`document_read\` for ` +
     "the stricter set this file held before 2026-12-24"
   );
 })();
@@ -621,6 +630,23 @@ export const V1_DIRECTORY_COLUMNS: readonly V1Column[] = RELEASE_COLUMNS.map((na
       ),
       storedAs: "text path built from the run id",
     };
+  if (name === MEETINGS_PLATFORM_COLUMN)
+    return {
+      ...s(
+        name,
+        "meeting_sources.platform",
+        "where the government's meetings are posted, when that is a platform we list: " +
+          `${DIRECTORY_PLATFORM_IDS.join(" | ")}. The platform of a source we read ` +
+          "(`odw-meetings` has its meetings), else of the confirmed meetings page (`meetings_url`), " +
+          "else of an address we found but could not open (then `meetings_status` is not `found`). " +
+          `Never filled in for ${TABLE_ONLY_PLATFORM_NAMES.join(" or ")}, so do not count those from this column. ` +
+          "Empty: on one of those, on the government's own site, on another site, not known, or an address that we " +
+          "found only by a web search or on an unrelated page, that holds earlier years only or may be another body's. We read " +
+          `${READ_PLATFORM_IDS.join(", ")}; why not the others, and the date we looked: ` +
+          "https://opendataworks.org/data#meeting-platforms",
+      ),
+      storedAs: "computed (meeting-platforms.ts)",
+    };
   if (name === "website_source")
     return s(name, "website_candidates.source", "the accepted candidate's source; set when found");
   if (name === "website_last_verified")
@@ -864,6 +890,17 @@ function checkUrl(v: V1Value, where: string): void {
   if (u.username || u.password) throw new V1ExportError(`${where}: URL carries user info`);
 }
 
+/** Whether a link may be exported: plain http(s), and no email address or token in it. */
+const exportable = (v: string | null): boolean => {
+  if (isPrivateUrl(v)) return false;
+  try {
+    checkUrl(v, "");
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Shapes one stored row into the table's columns, typed and checked: integers are integers, text
  * is text, every *_url is plain http(s), the receipt path is filled in. Throws V1ExportError.
@@ -922,12 +959,17 @@ export interface MeetingPageItem {
  * Under `document_not_opened` nothing but the page's own text vouches for a date, so a file the page
  * lists under several dates vouches for none of them, and a repeat of a row adds nothing. Both are
  * judged within the page handed in (500 rows, a government's rows side by side): a pair split
- * between two pages is missed.
+ * between two pages is missed. A caller that hands in only some of a government's rows gives the
+ * rest as `listed`. A row with a link that may not be exported (a sign-in, email address or token in it) is left out.
  */
-export function shapeMeetingPageRows(items: readonly MeetingPageItem[], where: string): V1Row[] {
-  const key = (r: MeetingPageItem, url: string) => `${r.government_id} ${url}`;
+export function shapeMeetingPageRows(
+  items: readonly MeetingPageItem[],
+  where: string,
+  listed: readonly Omit<MeetingPageItem, "publish">[] = items,
+): V1Row[] {
+  const key = (r: Omit<MeetingPageItem, "publish">, url: string) => `${r.government_id} ${url}`;
   const dates = new Map<string, Set<string>>();
-  for (const r of items)
+  for (const r of listed)
     for (const u of [r.agenda_url, r.minutes_url])
       if (u) dates.set(key(r, u), (dates.get(key(r, u)) ?? new Set()).add(r.meeting_date));
   const oneDate = (r: MeetingPageItem) =>
@@ -938,6 +980,8 @@ export function shapeMeetingPageRows(items: readonly MeetingPageItem[], where: s
   return items
     .filter((r) => {
       if (!r.publish.reading) return false;
+      const links = [r.page_url, r.publish.agendaUrl, r.publish.minutesUrl, r.publish.videoUrl];
+      if (!links.every(exportable)) return false;
       const same = JSON.stringify([
         r.government_id,
         r.meeting_date,
