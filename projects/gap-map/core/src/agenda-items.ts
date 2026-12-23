@@ -13,6 +13,7 @@
 // it later, and it is not published.
 import type { PassedGate, SectionChange } from "./reshape-gate.js";
 import { AI_CONFIDENCE, isAiEvidence, isAiReaderVersion, type AiEvidence } from "./ai-reader.js";
+import { consentMotionsFor } from "./consent-motions.js";
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
 import { MAX_MEETING_RESPONSE_BYTES } from "./meeting-limits.js";
@@ -98,7 +99,7 @@ export type AgendaSupersededReason = (typeof AGENDA_SUPERSEDED_REASONS)[number];
  * /eventitems/{id}/votes can answer with another item's roll call (VoteEventItemId):
  * - direct: taken on the requested item (or the answer names no item);
  * - inherited: taken on another item of the same meeting, a shared consent vote. Live, as
- *   CivicClerk items inherit their consent section's motion;
+ *   CivicClerk items inherit the motion of their consent section that covers them;
  * - misattributed: taken on an item not in that meeting's items. Kept as evidence, never deleted,
  *   and skipped by every reader (LIVE_VOTE_SQL).
  * NULL (CivicClerk votes, Legistar votes not yet re-shaped) reads as live.
@@ -2586,7 +2587,8 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
     });
   const sectioned = hasSections(data.items);
   // A consent motion recorded on a section ("Approve Consent Agenda Items 4A through 4J") decides
-  // every item under it that has no motion of its own: they inherit its result and named votes.
+  // every item under it that has no motion of its own: they inherit its result and named votes. Of
+  // several, or of one that leaves items out, each item takes only those on it (consent-motions.ts).
   // Other section motions ("Close the public hearing") decide nothing about the items under them.
   const motionsOf = (x: Record<string, unknown>): unknown[] =>
     Array.isArray(x.minutesItemVotes) ? x.minutesItemVotes : [];
@@ -2594,11 +2596,34 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
     const ms = motionsOf(x);
     return ms.some((m) => /\bconsent\b/i.test(str(obj(m).motionName) ?? "")) ? ms : [];
   };
+  type Inherited = (number: string | null) => unknown[];
+  /** The outline numbers of the rows under a row, as the walk below gives them. */
+  const numbersUnder = (rows: unknown[], outline: string | null): string[] =>
+    rows.flatMap((raw) => {
+      const x = obj(raw);
+      const own = str(x.agendaObjectItemOutlineNumber, 24);
+      const stem = own ? numberStem(own) : null;
+      const number = stem ? civicClerkNumber(outline, stem) : null;
+      const kids = Array.isArray(x.childItems) ? x.childItems : [];
+      return [...(number ? [number] : []), ...numbersUnder(kids, number)];
+    });
+  const decidedUnder = (rows: unknown[]): boolean =>
+    rows.some((raw) => {
+      const x = obj(raw);
+      return motionsOf(x).length > 0 || (Array.isArray(x.childItems) && decidedUnder(x.childItems));
+    });
+  const inheritFrom = (
+    ms: unknown[],
+    section: string | null,
+    numbers: string[],
+    decidedBelow = false,
+  ): Inherited =>
+    consentMotionsFor(ms, (m) => str(obj(m).motionName), section, numbers, decidedBelow);
   const walk = (
     list: unknown[],
     section: string | null,
     outline: string | null,
-    inherited: unknown[],
+    inherited: Inherited,
     underItem: boolean,
   ): void => {
     // The letters this list's rows already print ("b" of "b."): a row's run-on lines never take one.
@@ -2673,7 +2698,7 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
             fileNo,
             number,
             section,
-            itsMotions.length > 0 ? itsMotions : inherited,
+            itsMotions.length > 0 ? itsMotions : inherited(number),
           ),
         );
         // The lines the row's name folds in (tasks/odw-agenda-lettered-lines): each its own item,
@@ -2683,7 +2708,16 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
         // its siblings ("8.c" then "8.d") and take what the row would inherit.
         if (split) {
           const mine = split.under ? consentMotions(x) : [];
-          const lineMotions = mine.length > 0 ? mine : inherited;
+          const lineNumber = (letter: string) =>
+            civicClerkNumber(split.under ? number : outline, letter);
+          const lineMotions =
+            mine.length > 0
+              ? inheritFrom(
+                  mine,
+                  number,
+                  split.lines.map((l) => lineNumber(l.letter)),
+                )
+              : inherited;
           const lineRow = { sortOrder: x.sortOrder };
           for (const line of split.lines) {
             if (items.length >= MAX_AGENDA_ITEMS) break;
@@ -2693,11 +2727,9 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
                 `${id}:${line.letter}`,
                 line.title,
                 null,
-                split.under
-                  ? civicClerkNumber(number, line.letter)
-                  : civicClerkNumber(outline, line.letter),
+                lineNumber(line.letter),
                 split.under ? stripPlatformTokens(title) || title : section,
-                lineMotions,
+                lineMotions(lineNumber(line.letter)),
               ),
             );
           }
@@ -2707,11 +2739,15 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
         const mine = consentMotions(x);
         // Rows nested under an item sit under that item as the agenda prints them (Amarillo's
         // "4.1" under "4. Discussion Items", not the outer "Call to Order").
-        walk(kids, name ?? section, number, mine.length > 0 ? mine : inherited, !isSection);
+        const from =
+          mine.length > 0
+            ? inheritFrom(mine, number, numbersUnder(kids, number), decidedUnder(kids))
+            : inherited;
+        walk(kids, name ?? section, number, from, !isSection);
       }
     }
   };
-  walk(data.items, null, null, [], false);
+  walk(data.items, null, null, () => [], false);
   return { items, dropped, recognized: true, notItems };
 }
 
