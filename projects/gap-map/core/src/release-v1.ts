@@ -24,6 +24,7 @@ import {
   LINK_CHECK_MAX_AGE_DAYS,
   MEETING_READINGS,
   MEETING_READING_CHECK,
+  MEETING_SUBPAGE_CHECK,
   type PublishDecision,
 } from "./meetings-links.js";
 import { RELEASE_COLUMNS } from "./release-export.js";
@@ -140,6 +141,7 @@ export const V1_MEETINGS: V1Table = {
 /** What `reading` means, with the hand check's result. */
 const MEETING_READING_NOTE = (() => {
   const { correct, judged, unsettled, checkedOn } = MEETING_READING_CHECK;
+  const sub = MEETING_SUBPAGE_CHECK;
   const w = wilson(correct, judged)!;
   const pct = (x: number) => x.toFixed(0);
   return (
@@ -147,7 +149,8 @@ const MEETING_READING_NOTE = (() => {
     "page fits the date. `document_not_opened`: the links work, we did not open the document, and " +
     "the date was read from the website's own text. In a blind hand check of such rows " +
     `(${checkedOn}), ${correct} of ${judged} were right (95% interval ${pct(w.low)}% to ` +
-    `${pct(w.high)}%); ${unsettled} more could not be settled. Keep only \`document_read\` for ` +
+    `${pct(w.high)}%); ${unsettled} more could not be settled. For meetings listed on a page one step below ` +
+    `the meetings page, ${sub.correct} of ${sub.judged} were right and ${sub.unsettled} could not be settled. Keep only \`document_read\` for ` +
     "the stricter set this file held before 2026-12-24"
   );
 })();

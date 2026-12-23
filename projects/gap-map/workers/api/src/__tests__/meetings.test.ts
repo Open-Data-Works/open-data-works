@@ -387,7 +387,7 @@ describe("POST /admin/meetings/extract", () => {
       nextAfterId: null,
     });
     expect(e.sql[0]!.text).toContain("el.host_kind = 'own_site'");
-    expect(e.sql[0]!.binds).toEqual(["CO", 7, 5]);
+    expect(e.sql[0]!.binds.slice(0, 3)).toEqual(["CO", 7, 5]);
   });
 });
 
@@ -625,6 +625,28 @@ describe("GET /admin/meetings/extraction-links", () => {
     expect(await ok.json()).toEqual({ items: [] });
     for (const bad of ["", "0", "3,x", "3,", Array(91).fill("1").join(",")])
       expect((await get(bad)).status).toBe(400);
+  });
+});
+
+describe("POST /admin/meetings/subpages", () => {
+  it("needs the admin key and a whole visit", async () => {
+    const e = env();
+    const post = (body: unknown, headers: Record<string, string> = AUTH) =>
+      app.request(
+        "/admin/meetings/subpages",
+        { method: "POST", headers, body: JSON.stringify(body) },
+        e.env,
+      );
+    expect((await post({}, {})).status).toBe(401);
+    expect((await post({ location_id: 1 })).status).toBe(400);
+    const page = (url: string) => ({ url, html: "<p>x</p>" });
+    const ok = await post({
+      location_id: 999,
+      fetched_at: "2026-12-23T10:00:00Z",
+      pages: [page("https://t.gov/m"), page("https://t.gov/m/2026")],
+    });
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({ status: "stale_location", inserted: 0 });
   });
 });
 

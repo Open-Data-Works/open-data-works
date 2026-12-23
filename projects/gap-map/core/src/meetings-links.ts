@@ -79,6 +79,8 @@ export const MEETING_READING_CHECK = {
   judged: 132,
   unsettled: 6,
 } as const;
+/** The same for rows read one step below the meetings page (meetings-subpages.ts), 80 governments. */
+export const MEETING_SUBPAGE_CHECK = { correct: 75, judged: 76, unsettled: 4 } as const;
 /**
  * A labelled row's link checks may be this old. It carries the date of its oldest check, and there
  * are some 250,000 such links: too many to ask every site for again within LINK_CHECK_MAX_AGE_DAYS.
