@@ -1467,6 +1467,23 @@ const latestVerdictSql = (meetingId: string) =>
       AND f2.status IN (${AGENDA_CROSSCHECK_VERDICTS.map((v) => `'${v}'`).join(", ")}))`;
 
 /**
+ * The rule readers of AgendaCenter agenda PDFs whose readings may be published: each passed a blind
+ * check on agendas nobody had opened, of the items AND of what the agendas are missing
+ * (docs/audits/agendacenter-rules-2026-12-23). Add a version only after its own check; until then
+ * what it reads stays out of every public file. An AI reader's version never goes here.
+ */
+export const AGENDA_PDF_CHECKED_PARSERS = ["agenda-pdf/2026-12-23.2"] as const;
+/** That check: items judged and right; agendas judged and with no business entry missed. */
+export const AGENDA_PDF_CHECK = {
+  checkedOn: "2026-12-23",
+  items: 100,
+  itemsRight: 99,
+  agendas: 37,
+  agendasComplete: 36,
+  source: "docs/audits/agendacenter-rules-2026-12-23/README.md",
+} as const;
+
+/**
  * How an item was compared with the agenda its government published: the public `agenda_check`
  * column. The words are for a reader of the files; the data dictionary and receipts print them.
  */
@@ -1483,6 +1500,13 @@ export const AGENDA_CHECKS = {
   not_needed:
     "the platform (Legistar, eScribe) publishes the agenda from the same records we read, so we do " +
     "not make this comparison",
+  read_from_pdf:
+    "read from the government's agenda PDF (AgendaCenter) by our own rules. These are the items we " +
+    "could read, and the agenda may list more, so open the meeting's `agenda_url` for the whole of " +
+    `it. In our check of ${AGENDA_PDF_CHECK.checkedOn}, ${AGENDA_PDF_CHECK.itemsRight} of ` +
+    `${AGENDA_PDF_CHECK.items} items were right and ${AGENDA_PDF_CHECK.agendasComplete} of ` +
+    `${AGENDA_PDF_CHECK.agendas} agendas missed no item of business. A meeting with no items here ` +
+    "can still have an agenda: we leave out the ones we may misread",
 } as const;
 export type AgendaCheck = keyof typeof AGENDA_CHECKS;
 
@@ -1493,7 +1517,7 @@ export type AgendaCheck = keyof typeof AGENDA_CHECKS;
 const MISS_TITLE_CHARS = 60;
 
 /** Bump with any change to how an item gets its label: no stored row changes when the rule does. */
-export const AGENDA_CHECK_VERSION = "1";
+export const AGENDA_CHECK_VERSION = "2";
 
 function checkedAlias(alias: string): string {
   if (!/^[a-z_][a-z0-9_]*$/i.test(alias)) throw new Error(`bad alias ${alias}`);
@@ -1503,14 +1527,16 @@ function checkedAlias(alias: string): string {
 /**
  * An item's AGENDA_CHECKS label, as SQL over an agenda_items alias. It needs a verdict for the item
  * tree as it is now and the agenda the meeting now links to (a re-read or a revised PDF needs a new
- * check); anything else on CivicClerk or AgendaCenter is `not_checked`. In a meeting that does not
+ * check); anything else on CivicClerk is `not_checked`. AgendaCenter items are read from the agenda
+ * PDF itself, so there is nothing to compare them with: `read_from_pdf`. In a meeting that does not
  * match as a whole, an item is `not_matched` when the verdict names it among the misses, by number
  * and the first MISS_TITLE_CHARS of its title. A verdict that names fewer misses than it counted
  * cannot tell its items apart, so all of them are `not_matched`.
  */
 export function agendaCheckSql(alias: string): string {
   const mid = `${checkedAlias(alias)}.meeting_id`;
-  return `(CASE WHEN ${alias}.platform NOT IN ('civicclerk', 'agendacenter') THEN 'not_needed'
+  return `(CASE WHEN ${alias}.platform = 'agendacenter' THEN 'read_from_pdf'
+    WHEN ${alias}.platform <> 'civicclerk' THEN 'not_needed'
     ELSE COALESCE((
       SELECT CASE f.status WHEN 'match' THEN 'matched' WHEN 'mismatch' THEN
         CASE WHEN json_array_length(f.detail, '$.missing') = json_extract(f.detail, '$.missingCount')
@@ -1526,17 +1552,28 @@ export function agendaCheckSql(alias: string): string {
 }
 
 /**
- * The publishing gate, as SQL over an agenda_items alias: a live item, unless it was read from a PDF
- * by our own rules (AgendaCenter, core/src/agenda-pdf.ts: never publishable until a check of them
- * exists and the chief rules on it), or its meeting's latest cross-check found the clerk's unedited
+ * The publishing gate, as SQL over an agenda_items alias: a live item, unless it was read from an
+ * AgendaCenter PDF and that reading does not stand, or its meeting's latest cross-check found the clerk's unedited
  * template. A template stays out even when that verdict is stale or a later PDF was a scan: only a
  * comparison that read the agenda can clear it.
+ * An AgendaCenter reading stands while it is its meeting's newest, a reader in
+ * AGENDA_PDF_CHECKED_PARSERS made it, and the meeting still links the PDF it read. A PDF is asked for
+ * again only when it may have changed, so a later refusal is of a changed agenda: the items we read
+ * before it may be gone, and are held back.
  * Every export of agenda items must filter with it and show agendaCheckSql beside each item: an item
  * here is one the platform lists, not one known to match the agenda.
  */
 export function agendaItemPublishableSql(alias: string): string {
   const mid = `${checkedAlias(alias)}.meeting_id`;
-  return `(${alias}.superseded_at IS NULL AND ${alias}.platform <> 'agendacenter'
+  return `(${alias}.superseded_at IS NULL
+    AND (${alias}.platform <> 'agendacenter' OR EXISTS (
+      SELECT 1 FROM flow_runs f JOIN meetings gm ON gm.id = ${mid}
+      WHERE f.id = (SELECT MAX(f2.id) FROM flow_runs f2 WHERE f2.flow = '${AGENDA_ITEMS_FLOW}'
+          AND f2.subject_id = 'meeting:' || CAST(${mid} AS INTEGER)
+          AND f2.status IN ('loaded', 'parse_failed') AND f2.method = 'items')
+        AND f.status = 'loaded'
+        AND json_extract(f.detail, '$.parser') IN (${AGENDA_PDF_CHECKED_PARSERS.map((v) => `'${v}'`).join(", ")})
+        AND json_extract(f.detail, '$.url') = substr(gm.agenda_url, 1, 500)))
     AND (${alias}.platform <> 'civicclerk' OR NOT EXISTS (
       SELECT 1 FROM flow_runs f WHERE f.status = 'template' AND f.id = (
         SELECT MAX(f2.id) FROM flow_runs f2 WHERE f2.flow = '${AGENDA_CROSSCHECK_FLOW}'

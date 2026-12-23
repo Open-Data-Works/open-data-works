@@ -17,7 +17,12 @@
 import { isPrivateUrl } from "./refused-urls.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "./census-finance.js";
-import { AGENDA_CHECKS, agendaCheckSql, agendaItemPublishableSql } from "./agenda-crosscheck.js";
+import {
+  AGENDA_CHECKS,
+  AGENDA_PDF_CHECK,
+  agendaCheckSql,
+  agendaItemPublishableSql,
+} from "./agenda-crosscheck.js";
 import { LIVE_VOTE_SQL } from "./agenda-items.js";
 import {
   LABELLED_LINK_MAX_AGE_DAYS,
@@ -235,12 +240,15 @@ const AGENDA_CHECK_NOTE =
 export const V1_AGENDA_ITEMS: V1Table = {
   name: "agenda_items",
   file: "odw-agenda-items",
-  what: "One row per agenda item a vendor platform numbers or links to a legislative file.",
+  what:
+    "One row per agenda item a vendor platform numbers or links to a legislative file, or that we " +
+    "could read from an AgendaCenter agenda PDF.",
   gate:
-    "agendaItemPublishableSql (core/src/agenda-crosscheck.ts): not superseded, never AgendaCenter " +
-    "(items read from agenda PDFs are held back until checked), and never a CivicClerk meeting that our " +
+    "agendaItemPublishableSql (core/src/agenda-crosscheck.ts): not superseded, on AgendaCenter " +
+    "only what a reader that passed its check read from the agenda PDF, and never a CivicClerk meeting that our " +
     "comparison with its agenda found to be the clerk's unedited template. `agenda_check` says how each item compares with the " +
-    "published agenda; for only the items we could match, keep `matched` and `not_needed`. The item's " +
+    "published agenda; for only the items we could match, keep `matched` and `not_needed`. `read_from_pdf` items are the ones we " +
+    "could read, and the agenda may list more. The item's " +
     "meeting must also pass the meetings gate, so every item's meeting_id is in odw-meetings.",
   omitted:
     "`topic_tag_source` (a rule tagger's label, replaced when a better one lands), superseded rows, " +
@@ -1470,6 +1478,10 @@ export function renderTrustPage(
     "  item and vote checks above were drawn from meetings that match. The files now hold the others",
     "  too, each with an `agenda_check` label; a first check of 160 of them asked only whether they",
     "  are on the printed agenda (156 are).",
+    `- **AgendaCenter agenda items** (\`agenda_check\` is \`read_from_pdf\`): read from agenda PDFs by our`,
+    `  own rules, and not in the table above. In a blind check of ${AGENDA_PDF_CHECK.checkedOn},`,
+    `  ${AGENDA_PDF_CHECK.itemsRight} of ${AGENDA_PDF_CHECK.items} items were right and ${AGENDA_PDF_CHECK.agendasComplete} of ${AGENDA_PDF_CHECK.agendas} agendas missed no item of business`,
+    `  ([check](../../${AGENDA_PDF_CHECK.source})). The agenda may list more than we could read.`,
     "- **Fields no check has covered**: agenda item section headings on the vendor-platform check,",
     "  CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403",
     "  to our crawler), meeting `title` and `meeting_type`, `matter_*`, `item_type` and `topic`.",

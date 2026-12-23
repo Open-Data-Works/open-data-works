@@ -71,8 +71,8 @@ Names: titles are shown as published (ruling `odw-show-and-label-2026-12-23`, #1
 the names screen back on: names-v3 left 4 of the 816 accepted items of both rounds showing a clearly
 private person's name, and 9 borderline ones.
 
-AgendaCenter items are still held back by `agendaItemPublishableSql` and get no label from
-`agendaCheckSql` (it would say `not_checked`).
+The public files carry these items with the `agenda_check` label `read_from_pdf` and these rates. Only a
+parser version listed in `AGENDA_PDF_CHECKED_PARSERS` is published.
 
 ## Before a load
 

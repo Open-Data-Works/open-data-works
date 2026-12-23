@@ -170,6 +170,13 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("official_vote_names", "official_vote_names", "updated_at"),
     src("officials_published", `officials o WHERE ${officialPublishedSql("o")}`, "updated_at"),
     src("agenda_crosscheck", "flow_runs WHERE flow = 'agenda_crosscheck'", "ran_at"),
+    // A later reading of an AgendaCenter PDF can take its items out without touching their rows.
+    src(
+      "agenda_pdf_readings",
+      "flow_runs WHERE flow = 'agenda_items_load' AND method = 'items' " +
+        "AND status IN ('loaded', 'parse_failed')",
+      "ran_at",
+    ),
     // The rule behind the computed `outcome_reading` column: no row changes when the rule does.
     rule("outcome_reading_rule", OUTCOME_READING_VERSION),
     // The rule behind `agenda_check`: a new comparison shows above, a new rule only here.

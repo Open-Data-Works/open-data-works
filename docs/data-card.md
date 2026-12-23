@@ -75,6 +75,11 @@ held only items of meetings that matched as a whole. In a seeded check of items 
 68 `matched`, 29 of 32 `not_matched` and 59 of 60 `not_checked` were on the printed agenda
 ([check](audits/agenda-check-label-2026-12-23.md)).
 
+`read_from_pdf` items come from AgendaCenter agenda PDFs, read by our own rules. They are the items we
+could read; the agenda may list more, and a meeting with none can still have an agenda. In a blind
+check, 99 of 100 items were right and 36 of 37 agendas missed no item of business
+([check](audits/agendacenter-rules-2026-12-23/README.md)).
+
 ## Government finances (Census of Governments 2022, Annual Survey 2024)
 
 Revenue, spending and debt for each county, city and township, from the U.S. Census Bureau's
