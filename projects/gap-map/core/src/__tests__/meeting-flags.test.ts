@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { labelSaysCancelled, recordSaysCancelled, titleSaysCancelled } from "../meeting-flags.js";
+import {
+  labelSaysCancelled,
+  recordSaysCancelled,
+  titleSaysCancelled,
+  titleSaysNoMeeting,
+} from "../meeting-flags.js";
 
 const D = "2026-11-18";
 
@@ -145,5 +150,63 @@ describe("recordSaysCancelled", () => {
     expect(recordSaysCancelled(record("Notice of Cancellation"))).toBe(true);
     expect(recordSaysCancelled(record("Cancellation Notice 11-16-26"))).toBe(false);
     expect(recordSaysCancelled(record(null))).toBe(false);
+  });
+});
+
+describe("titleSaysNoMeeting", () => {
+  it.each([
+    "Sample Board - NO MEETING",
+    "Sample Council--No Meeting",
+    "Sample Board Meeting-NO MEETING",
+    "No Meeting",
+    "Sample Board (No Meeting)",
+    "Sample Board No Meeting Agenda",
+    "NO SAMPLE BOARD MEETING",
+    "No November Meeting",
+    "NO NOVEMBER 2026 SAMPLE BOARD MEETING",
+    "No November 18, 2026 Sample Commission Meeting",
+    "There will be no Sample Board Regular Legislative Session Meeting",
+    "There is no Sample Board meeting for November 18, 2026.",
+    "Sample Council Work Study Session, NO MEETING Fall Break",
+    "NO NEW APPLICATIONS/NO MEETING",
+    "NOT HELD_Sample Committee Regular Meeting",
+    "Sample Board Agenda Packet *NOT HELD-INCLEMENT WEATHER*",
+    "Sample Board Work Session (not held due to lack of quorum)",
+    "This meeting did not occur due to a lack of quorum",
+    "The Sample Board will not meet on Nov. 18, 2026. The next regular meeting is December 2, 2026.",
+    "The Sample Board will not meet on November 11 or November 18, 2026.",
+  ])("says so: %s", (title) => {
+    expect(titleSaysNoMeeting(title, D)).toBe(true);
+    expect(titleSaysCancelled(title, D)).toBe(true);
+  });
+
+  it.each([
+    // Another gathering is held.
+    "Sample Commission Work Session - No Regular Meeting",
+    "Executive Session & Work Session (NO Sample Council Meeting)",
+    "Regular Session Sample Council meeting, starting with a Public Hearing. No Budget meeting",
+    // The meeting lacks something else.
+    "There is no agenda for this meeting, please view the minutes.",
+    "No Meeting Agenda 11.18.26",
+    "Sample Board / Public Hearing THERE IS NO VIDEO FOR THIS MEETING",
+    "Sample Council Regular meeting. There is no workshop prior to the council meeting.",
+    "SAMPLE BOARD MEETING - NO MINUTES NO DECISIONS AT THIS MEETING",
+    "Sample Board Meeting. *Due to a lack of quorum, no meeting minutes were produced.*",
+    "Sample Board Special Meeting (No Public Comments)",
+    "Sample Board - no in-person meeting, join by phone",
+    "Sample Board - No quorum",
+    // Numbers.
+    "Tax Incremental District No 6 Meeting",
+    "Sample TIRZ No. 4 Board Meeting",
+    "Sample District No IV Meeting",
+    // Another date.
+    "Sample Board Agenda for November 18, 2026 - No Sample Board meeting held in October 2026.",
+    "The Sample Board will not meet on November 11. The next meeting is November 18, 2026.",
+    "11/18/2026 Sample Board Special Meeting for 11/12/2026 Meeting Not Held Due to the Weather",
+    "Sample Board NO MEETING SCHEDULED 12-02-2026",
+    "The Sample Board will not meet at its usual time. The meeting starts at 10:00 a.m.",
+    null,
+  ])("does not: %s", (title) => {
+    expect(titleSaysNoMeeting(title, D)).toBe(false);
   });
 });
