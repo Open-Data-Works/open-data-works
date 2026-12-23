@@ -5701,6 +5701,58 @@ describe("agenda-items audit 2026-12 (review fixes)", () => {
 // to the fields the parser reads: Bristol CT meeting 66611 (snapshot 139005), Clovis CA meeting
 // 380673 (snapshot 125811), Coral Gables FL Legistar events 5061 (snapshot 115585) and the Board of
 // Adjustment's (snapshot 115499).
+describe("the order of a CivicClerk agenda", () => {
+  const row = (id: number, sortOrder: number | null, number: string, kids?: unknown[]) => ({
+    id,
+    sortOrder,
+    agendaObjectItemOutlineNumber: number,
+    agendaObjectItemName: `Row ${id}`,
+    ...(kids ? { isSection: true, childItems: kids } : { agendaObjectItemNumber: `F-${id}` }),
+  });
+  const order = (items: unknown[]) =>
+    parseCivicClerkAgenda(JSON.stringify({ items })).items.map((i) => [i.vendorItemId, i.sequence]);
+
+  it("numbers the items by their place when sortOrder starts again under each heading", () => {
+    const items = [
+      row(1, 1, "1.", [row(11, 7, "A."), row(12, 9, "B.")]),
+      row(2, 2, "2.", [row(21, 1, "A."), row(22, 2, "B.")]),
+    ];
+    expect(order(items)).toEqual([
+      ["11", 1],
+      ["12", 2],
+      ["21", 3],
+      ["22", 4],
+    ]);
+  });
+
+  it("does so when two rows share a sortOrder or one has none", () => {
+    const of = (...s: (number | null)[]) =>
+      order([
+        row(
+          1,
+          1,
+          "1.",
+          s.map((v, i) => row(11 + i, v, `${i + 1}.`)),
+        ),
+      ]).map((x) => x[1]);
+    expect(of(4, 4, 6)).toEqual([1, 2, 3]);
+    expect(of(4, null, 6)).toEqual([1, 2, 3]);
+    expect(of(null, 5, 6)).toEqual([1, 2, 3]);
+  });
+
+  it("keeps a sortOrder that already follows the agenda", () => {
+    const items = [
+      row(1, 1, "1.", [row(11, 2, "A."), row(12, 5, "B.")]),
+      row(2, 6, "2.", [row(21, 7, "A.")]),
+    ];
+    expect(order(items)).toEqual([
+      ["11", 2],
+      ["12", 5],
+      ["21", 7],
+    ]);
+  });
+});
+
 describe("lettered lines folded into one CivicClerk row (tasks/odw-agenda-lettered-lines)", () => {
   const BRISTOL = fixture("civicclerk-bristol-meeting.json");
   const CLOVIS = fixture("civicclerk-clovis-meeting.json");
@@ -5725,9 +5777,10 @@ describe("lettered lines folded into one CivicClerk row (tasks/odw-agenda-letter
     expect(byNumber(p, "8.hh")!.title).toBe(
       "Resolution Authorizing the Issuance of Bonds or Notes in the Aggregate Amount of $1,600,000 to Finance the Appropriation for the Replacement of the Field Street Culvert",
     );
+    // The lines follow their row, before the next one.
+    expect(split.map((i) => i.sequence)).toEqual(LETTERS.map((_, k) => c.sequence! + 1 + k));
     for (const s of split) {
       expect(s.section).toBe(c.section);
-      expect(s.sequence).toBe(c.sequence);
       expect([s.matterFile, s.attachments, s.votes, s.outcome]).toEqual([null, [], [], null]);
     }
     // Every other row parses as before.

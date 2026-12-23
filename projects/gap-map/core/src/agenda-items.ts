@@ -2748,7 +2748,24 @@ export function parseCivicClerkAgenda(text: string): ParsedAgenda {
     }
   };
   walk(data.items, null, null, () => [], false);
-  return { items, dropped, recognized: true, notItems };
+  return { items: inAgendaOrder(items), dropped, recognized: true, notItems };
+}
+
+/**
+ * CivicClerk's sortOrder counts within one heading: the rows under "6. Consent Agenda" can carry
+ * lower numbers than those under "2. Presentations", or start again at 1 (700 of 1,698 stored
+ * answers, 2026-12). The answer's tree is the order the agenda prints. Items come here in tree
+ * order: where their sortOrder rises all the way it is kept, else every item of the meeting gets
+ * its place in the agenda (1, 2, 3 ...), so sorting by sequence gives the answer's own order. Where
+ * the platform gives two rows of one heading the same sortOrder, that is the order it lists them in,
+ * which their printed numbers can contradict (11 of those answers).
+ */
+function inAgendaOrder(items: ParsedAgendaItem[]): ParsedAgendaItem[] {
+  const rises = items.every((it, i) => {
+    const before = i === 0 ? -Infinity : (items[i - 1]?.sequence ?? null);
+    return it.sequence !== null && before !== null && it.sequence > before;
+  });
+  return rises ? items : items.map((it, i) => ({ ...it, sequence: i + 1 }));
 }
 
 /**
