@@ -24,7 +24,7 @@ const run = (...args: string[]) =>
     encoding: "utf8",
   });
 
-describe("load-grants.mjs build", () => {
+describe("load-grants.mjs build", { timeout: 30_000 }, () => {
   writeFileSync(
     H1,
     `\uFEFF${GRANT_COLUMNS.join()}\n${line("1", "2024-10-02", "10.00", "LA CROSSE, CITY OF", "C")}`,

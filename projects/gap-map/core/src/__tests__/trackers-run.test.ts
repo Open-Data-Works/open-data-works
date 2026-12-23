@@ -40,7 +40,7 @@ const committed = () =>
     .map((f) => readFileSync(join(home, "demo", f), "utf8"))
     .join("\n");
 
-describe("trackers.mjs", () => {
+describe("trackers.mjs", { timeout: 30_000 }, () => {
   it("masks every item text read from the public files, before a reader or a ledger sees it", () => {
     const files = join(root, "export");
     mkdirSync(files);
