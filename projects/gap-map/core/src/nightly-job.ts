@@ -26,6 +26,8 @@ import { nameScreenStatus } from "./name-screen-run.js";
 import { NAME_SCREEN_VERSION } from "./public-title.js";
 import {
   NIGHTLY_ALONE_PACKS,
+  NIGHTLY_FINGERPRINT_SOURCES,
+  TAKEDOWNS_KEY,
   NIGHTLY_FILE_NAMES,
   NIGHTLY_FORMATS,
   NIGHTLY_MANIFEST,
@@ -901,6 +903,21 @@ async function packStep(
 // Publish.
 
 /**
+ * Whether a name was removed on request (or one put back) since the last build. A pack that shows
+ * platform text then has no files until it is built again: a removal must not wait for that. Read
+ * from a core pack, whose check is in every manifest, also after a night this pack failed.
+ */
+function removalSince(
+  last: NightlyManifest | null,
+  now: NightlyFingerprint,
+  pack: NightlyPackId,
+): boolean {
+  if (!NIGHTLY_FINGERPRINT_SOURCES[pack].some((s) => s.key === TAKEDOWNS_KEY)) return false;
+  const at = (f?: NightlyFingerprint) => JSON.stringify(f?.meetings?.[TAKEDOWNS_KEY] ?? null);
+  return at(last?.fingerprint) !== at(now);
+}
+
+/**
  * Copies the last build's files of a pack this run could not make into its folder. Any trouble
  * means the pack has no files in this build: it must not stop the others.
  */
@@ -943,8 +960,10 @@ async function publishRun(deps: NightlyDeps, state: NightlyRunState): Promise<Ni
   const fingerprint = { ...state.fingerprint };
   const notRebuilt: NightlyNotRebuilt[] = [];
   for (const { pack } of failed) {
-    // Its old files, and no fingerprint: the next night sees a change and builds it again.
-    const kept = await keepLastFiles(bucket, state.date, lastManifest, pack);
+    // Its old files, unless they may show a removed name, and no fingerprint: the next night sees a
+    // change and builds it again.
+    const old = removalSince(lastManifest, state.fingerprint, pack) ? null : lastManifest;
+    const kept = await keepLastFiles(bucket, state.date, old, pack);
     files.push(...kept.files);
     notRebuilt.push({ pack, files_from: kept.from });
     fingerprint[pack] = {};

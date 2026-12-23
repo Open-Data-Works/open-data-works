@@ -9,6 +9,7 @@ import {
   verifyWebsiteCandidates,
 } from "../website-verify.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
+import { noSleep } from "./polite-test.js";
 
 const NOW = new Date("2026-12-24T12:00:00Z");
 const bucket = { put: () => Promise.resolve(null) } as unknown as R2Bucket;
@@ -37,7 +38,13 @@ async function setup(rows: string, website?: { url: string; id: number }) {
     return { verdict: r.verdict, reasons: JSON.parse(String(r.reasons)) as string[] };
   };
   const check = (id: number, fetchImpl: typeof fetch, at = NOW) =>
-    verifyWebsiteCandidates(db, bucket, { limit: 5, candidateIds: [id], fetchImpl, now: () => at });
+    verifyWebsiteCandidates(db, bucket, {
+      limit: 5,
+      candidateIds: [id],
+      fetchImpl,
+      sleep: noSleep,
+      now: () => at,
+    });
   return { db, sqlite, row, check };
 }
 const PARKED = `(10, '1', 'https://coeymans.gov/', 'cisa_dotgov', '2026-10-01', 'rejected', '2026-10-08', '["parked_domain","via:worker"]')`;

@@ -69,7 +69,8 @@ export const NIGHTLY_PACKS = [
 export type NightlyPackId = (typeof NIGHTLY_PACKS)[number]["id"];
 /**
  * Packs that fail alone: when one cannot be built, the others are published without waiting for it,
- * its files stay the last ones built, and the next night tries again. They come last in
+ * its files stay the last ones built (none, if a name was removed on request since), and the next
+ * night tries again. They come last in
  * NIGHTLY_PACKS and V1_TABLES, so nothing else is still to do when one fails (tested).
  */
 export const NIGHTLY_ALONE_PACKS: readonly NightlyPackId[] = ["links"];
@@ -100,6 +101,9 @@ export function isNightlyDate(s: string): boolean {
   const d = new Date(`${s}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(s);
 }
+
+/** The change check of names removed on request (takedowns.ts), in every pack with platform text. */
+export const TAKEDOWNS_KEY = "takedowns";
 
 /** One source the change check reads: its row count and (where it has one) latest timestamp. */
 export interface FingerprintSource {
@@ -175,7 +179,7 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("meeting_checks", "meeting_checks", "checked_at"),
     src("agenda_items", "agenda_items", "updated_at"),
     // A takedown, or one lifted, changes no row of its own table.
-    src("takedowns", `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at"),
+    src(TAKEDOWNS_KEY, `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at"),
     // The screen writes titles without touching updated_at, so new rules must show here.
     rule("name_screen_rules", NAME_SCREEN_VERSION),
     // Superseding a row (empty headings, items no longer listed) does not touch updated_at.
@@ -199,7 +203,7 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
   // Their own tables, and what the meetings and agenda-items gates read (the same queries as above:
   // nightlyFingerprint runs each once).
   links: [
-    src("takedowns", `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at"),
+    src(TAKEDOWNS_KEY, `flow_runs WHERE flow = '${TAKEDOWN_FLOW}'`, "ran_at"),
     // The "names" setting masks document and attachment names by these rules.
     rule("name_screen_rules", NAME_SCREEN_VERSION),
     src("meeting_documents", "meeting_documents", "updated_at"),

@@ -487,7 +487,12 @@ export async function scheduled(
     quickClaim: !recheckStale,
   })
     .then((summary) => {
-      if (summary.checked > 0 || summary.reclaimed > 0) {
+      if (
+        summary.checked > 0 ||
+        summary.reclaimed > 0 ||
+        summary.blockedByRobots > 0 ||
+        summary.outOfTime > 0
+      ) {
         log.info("website verify tick", { ...summary, count: summary.checked });
       }
       if (summary.held > 0) {
