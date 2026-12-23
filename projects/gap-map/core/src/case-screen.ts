@@ -79,6 +79,13 @@ export const CASE_BODY_PATTERNS = [
   "hearing official",
   "board of revision",
   "tax review",
+  "vacant property",
+  "truancy",
+  "civil infraction",
+  "building hearing",
+  "housing standards",
+  "board of assessment",
+  "parole board",
   "property maintenance",
   "housing appeal",
   "housing board of",
@@ -406,7 +413,7 @@ const STREET_RE = new RegExp(
 );
 /** A run of capitalized words that ends in a business or institution word. */
 const ORG_WORD =
-  "(?:L\\.?L\\.?C|Inc|Incorporated|Corp|Corporation|Company|Co|Ltd|L\\.?P|LLP|PLLC|P\\.?C|Church|Ministries|Foundation|Association|University|College|Hospital|Bank|Properties|Holdings|Partners|Associates|Group|Enterprises|Investments|Builders|Homes|Developers|Construction|Contractors|Contracting|Engineering|Consulting|Consultants|Services|Solutions|Systems|Industries|Restaurant|Grill|Pub|Tavern|Cafe|Pizza|Hotel|Inn|Club|Legion|Museum|Society|League|Trucking|Electric|Plumbing|Roofing|Landscaping|Realty|Apartments|Condominiums?|Airlines|Energy|Technologies|Software)";
+  "(?:L\\.?L\\.?C|Inc|Incorporated|Corp|Corporation|Company|Co|Ltd|L\\.?P|LLP|PLLC|P\\.?C|Church|Ministries|Foundation|Association|University|College|Hospital|Bank|Properties|Holdings|Partners|Associates|Group|Enterprises|Investments|Builders|Homes|Developers|Construction|Contractors|Contracting|Engineering|Consulting|Consultants|Solutions|Systems|Industries|Restaurant|Grill|Pub|Tavern|Cafe|Pizza|Hotel|Inn|Club|Legion|Museum|Society|League|Trucking|Electric|Plumbing|Roofing|Landscaping|Realty|Apartments|Condominiums?|Airlines|Energy|Technologies|Software)";
 const ORG_RE = new RegExp(
   String.raw`(?:(?:\p{Lu}|\d)[\p{L}\d'’.&-]*(?:\s+|\s*&\s*|,\s+(?=(?:L\.?L\.?C|Inc|Ltd|Corp)\b))(?:(?:and|of|the|for)\s+)?){1,4}${ORG_WORD}\b\.?`,
   "gu",
@@ -462,25 +469,61 @@ export function withheldAs(
 /** A house number and street. */
 const HOUSE_RE = new RegExp(String.raw`\b\d+\s+(?:${WORD}\s+){1,3}?${STREET_SUFFIX}\b`, "iu");
 
+/** Words that make what comes before a docket's own words a place or a board, not a party. */
+const DOCKET_HEAD_RE =
+  /\b(?:city|county|town|township|village|borough|district|state|board|commission|committee|council|authority|department|division|office|court)\b/i;
+const CONNECTOR_RE = /^(?:for|of|re|regarding|with|against|in|on|vs?\.?|c\/o)$/i;
+
+/** One part of a docket's name, cut down to the docket's own words where the rest may be a party. */
+function docketPart(part: string): string {
+  const l = part.toLowerCase();
+  const hits = CASE_BODY_PATTERNS.map((k) => [l.indexOf(k), k.length] as const).filter(
+    ([at]) => at >= 0,
+  );
+  if (hits.length === 0) return part;
+  let start = Math.min(...hits.map(([at]) => at));
+  while (start > 0 && !/\s/.test(part.charAt(start - 1))) start--;
+  let end = Math.max(...hits.map(([at, n]) => at + n));
+  while (end < part.length && !/\s/.test(part.charAt(end))) end++;
+  const head = part.slice(0, start);
+  if (HOUSE_RE.test(head) || (possiblePerson(head) && !DOCKET_HEAD_RE.test(part))) {
+    // Keep nothing before the docket's words.
+  } else start = 0;
+  const tail = part.slice(end);
+  if (HOUSE_RE.test(tail) || possiblePerson(tail)) {
+    // Keep the ordinary words that follow ("Hearing"), up to a connector or a possible name.
+    for (const m of tail.matchAll(/\s+(\S+)/g)) {
+      const word = m[1] ?? "";
+      if (CONNECTOR_RE.test(word) || /\d/.test(word) || possiblePerson(word)) break;
+      end += m[0].length;
+    }
+  } else end = part.length;
+  return part.slice(start, end).trim();
+}
+
+/** Whether a meeting is about one party at a time: a case docket, or a board that hears applicants. */
+export function isPartyMeeting(...names: (string | null | undefined)[]): boolean {
+  return isCaseBody(...names) || names.some((n) => APPLICANT_BODY_RE.test(n ?? ""));
+}
+
 /**
- * The name a case docket's meeting may show. Its title can carry the case ("Magistrate Hearing -
- * Roe, 12 Elm St"), so a part (split at a dash, comma, colon) that may name a person is dropped,
- * and so is anything after the docket's own words that may.
+ * What such a meeting's body or title may show. It can carry the case ("Magistrate Hearing - Roe,
+ * 12 Elm St"), so a part (split at a dash, comma, colon) that may name a party is dropped, and so
+ * is anything around the docket's own words that may. Null when nothing is left.
  */
-export function caseDocketName(text: string): string {
-  const parts = text.split(/\s+[-–—]\s+|[,;:|(]/).map((p) => p.trim());
+export function partyMeetingName(text: string): string | null {
+  const parts = text
+    .split(/\s+[-–—]\s+|[,;:|(]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
   const kept = parts
-    .filter((p) => p && (isCaseBody(p) || !(possiblePerson(p) || HOUSE_RE.test(p))))
-    .map((p) => {
-      const l = p.toLowerCase();
-      const ends = CASE_BODY_PATTERNS.map((k) => (l.includes(k) ? l.indexOf(k) + k.length : -1));
-      const end = Math.max(...ends);
-      if (end < 0) return p;
-      const rest = /^\S*/.exec(p.slice(end))?.[0].length ?? 0;
-      return possiblePerson(p.slice(end + rest)) ? p.slice(0, end + rest) : p;
-    });
-  return kept.length === parts.filter(Boolean).length &&
-    kept.join() === parts.filter(Boolean).join()
-    ? text
-    : kept.join(" - ");
+    .filter(
+      (p) =>
+        isCaseBody(p) ||
+        (!HOUSE_RE.test(p) &&
+          (!possiblePerson(p) || (isPartyMeeting(p) && DOCKET_HEAD_RE.test(p)))),
+    )
+    .map(docketPart);
+  if (kept.join("|") === parts.join("|")) return text;
+  return kept.join(" - ") || null;
 }

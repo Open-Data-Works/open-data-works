@@ -57,7 +57,7 @@ the counts above are from before that change.
 
 ## What it costs
 
-44,736 titles (9.6%) are withheld under the final rule. In the first sample most withheld titles outside case
+44,834 titles (9.6%) are withheld under the final rule. In the first sample most withheld titles outside case
 dockets were not leaks (for example 37 of 60 variance titles, 32 of 60 tax titles). That is the choice made: in doubt,
 withhold.
 

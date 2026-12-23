@@ -33,13 +33,10 @@ export function publicTitleSql(alias: string): string {
        ELSE COALESCE(${alias}.title_public, ${alias}.title) END`;
 }
 
-/**
- * 1 for an item whose title shows because it is procedural although it sits on a case docket: its
- * section, file number, action and motion are still about the cases. (Any other item of a case
- * docket has its title withheld, which isTitleHidden sees.)
- */
-export function caseDocketSql(alias: string): string {
-  return `CASE WHEN ${proceduralSql(alias)} AND ${caseBodySql(alias)} THEN 1 ELSE 0 END`;
+/** The item's meeting (body and title) in one text, for itemTextRule: one primary-key read. */
+export function meetingNamesSql(alias: string): string {
+  return `(SELECT COALESCE(cb.body, '') || ' ; ' || COALESCE(cb.title, '') FROM meetings cb
+              WHERE cb.id = ${alias}.meeting_id)`;
 }
 
 /** Whether the shown title says nothing, so the item's other text must not show either. */

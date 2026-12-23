@@ -2091,6 +2091,8 @@ export async function recordMeetingSnapshot(
   }
 
   await rescreenMeetings(db, renamed.slice(0, MAX_RESCREEN_PER_LOAD));
+  // The rest wait; cleared again, as a screen pass running meanwhile may have read the old names.
+  await clearMeetingScreens(db, renamed.slice(MAX_RESCREEN_PER_LOAD));
   const documents = await writeMeetingDepth(db, src.id, meetings, snap.snapshotId, at);
   const placeholdersRemoved = await removeStoredPlaceholders(db, src.id, dates.placeholderIds);
 
@@ -3239,6 +3241,7 @@ export async function reshapeMeetings(
   // Their items show as under review until the name screen has run (agenda-name-screen.mjs --apply).
   await clearMeetingScreens(db, renamed);
   out.written = await runBatched(db, writes);
+  await clearMeetingScreens(db, renamed); // a screen pass meanwhile may have read the old names
   await recordFlowRun(db, {
     flow: MEETINGS_RESHAPE_FLOW,
     subjectId: `meetings:${opts.platform}`,

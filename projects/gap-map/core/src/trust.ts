@@ -19,8 +19,13 @@ import {
   type DirectoryAnswer,
 } from "./directory-answers.js";
 import { WEBSITE_RESEARCH_FLOW } from "./website-research.js";
-import { isCaseBody } from "./case-screen.js";
-import { isTitleHidden, publicTitleSql, screenMeetingName, screenItemText } from "./name-screen.js";
+import {
+  itemTextRule,
+  publicTitleSql,
+  screenItemText,
+  screenMeetingName,
+  type ItemTextRule,
+} from "./name-screen.js";
 
 /** Receipt kinds served from D1; pilot rows (`evidence`) come from the bundled evidence files. */
 export const RECEIPT_KINDS = ["meeting", "agenda-item", "vote", "evidence", "search"] as const;
@@ -161,8 +166,8 @@ function meetingOf(r: Row): ReceiptMeeting {
   return {
     id: num(r["m_id"]),
     platform: text(r["m_platform"]),
-    body: screenMeetingName(str(r["m_body"])),
-    title: screenMeetingName(str(r["m_title"])),
+    body: screenMeetingName(str(r["m_body"]), str(r["m_title"])),
+    title: screenMeetingName(str(r["m_title"]), str(r["m_body"])),
     date: text(r["m_date"]),
     time: str(r["m_time"]),
     cancelled: num(r["m_cancelled"]) === 1,
@@ -234,7 +239,10 @@ export async function meetingReceipt(db: D1Database, id: number): Promise<Meetin
     snapshot: snapshotFromPrefixed(r),
     documents: rows(docs).map((d) => ({
       kind: text(d["kind"]),
-      label: screenItemText(str(d["label"]), isCaseBody(str(r["m_body"]), str(r["m_title"]))),
+      label: screenItemText(
+        str(d["label"]),
+        itemTextRule("", { body: str(r["m_body"]), meetingTitle: str(r["m_title"]) }),
+      ),
       url: text(d["url"]),
     })),
     handChecks: rows(checks).map((c) => ({
@@ -288,15 +296,19 @@ export interface AgendaItemReceipt {
   }[];
 }
 
-/** Whether only the shown title of this item may be public (rows read with MEETING_COLUMNS). */
-function isOnCaseDocket(r: Row): boolean {
-  return isTitleHidden(r["i_title"]) || isCaseBody(str(r["m_body"]), str(r["m_title"]));
+/** How this item's other text may show (rows read with ITEM_COLUMNS and MEETING_COLUMNS). */
+function textRuleOf(r: Row): ItemTextRule {
+  return itemTextRule(text(r["i_title"]), {
+    body: str(r["m_body"]),
+    meetingTitle: str(r["m_title"]),
+    section: str(r["i_section"]),
+  });
 }
 
 function itemOf(r: Row): ReceiptAgendaItem {
   // A withheld title takes the item's other platform text with it (it repeats the name).
-  const hidden = isOnCaseDocket(r);
-  const shown = (v: unknown) => screenItemText(str(v), hidden);
+  const rule = textRuleOf(r);
+  const shown = (v: unknown) => screenItemText(str(v), rule);
   return {
     id: num(r["i_id"]),
     platform: text(r["i_platform"]),
@@ -413,7 +425,7 @@ export async function voteReceipt(db: D1Database, id: number): Promise<VoteRecei
       vote: text(r["v_vote"]),
       voteRaw: str(r["v_raw"]),
       motionSeq: num(r["v_seq"]),
-      motion: screenItemText(str(r["v_motion"]), isOnCaseDocket(r)),
+      motion: screenItemText(str(r["v_motion"]), textRuleOf(r)),
       attribution: str(r["v_attr"]),
       sourceVendorItemId: str(r["v_source_item"]),
       updatedAt: text(r["v_updated"]),

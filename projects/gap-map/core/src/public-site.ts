@@ -570,13 +570,16 @@ const MEETINGS_FROM = `FROM meetings m
 const MEETING_COLUMNS = `m.meeting_date date, COALESCE(m.body, m.title) body, m.title,
   m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform`;
 
+/** A meeting's body on the page, which always prints one: a name with nothing left is "Meeting". */
+const shownBody = (body: string | null, title: string | null = null): string =>
+  screenMeetingName(body, title) ?? "Meeting";
+
 /** A meeting's body and title as shown: private names, phones and emails masked. */
 function screenMeetingRow<R extends Row>(r: R): R {
+  const text = (v: unknown) => (typeof v === "string" ? v : null);
   const out: Row = { ...r };
-  for (const k of ["body", "title"]) {
-    const v = out[k];
-    if (typeof v === "string") out[k] = screenMeetingName(v);
-  }
+  if ("body" in r) out["body"] = shownBody(text(r["body"]), text(r["title"]));
+  if ("title" in r) out["title"] = screenMeetingName(text(r["title"]), text(r["body"]));
   return out as R;
 }
 
@@ -877,7 +880,7 @@ export async function governmentProfile(
   const next = rowsOf<{ date: string; body: string }>(mNext)[0];
   const nextMeeting = next ? screenMeetingRow(next) : null;
   const summary = summarizeMeetings(
-    rowsOf<MeetingGroupRow>(mGroups).map((g) => ({ ...g, body: screenMeetingName(g.body) })),
+    rowsOf<MeetingGroupRow>(mGroups).map((g) => ({ ...g, body: shownBody(g.body) })),
     meetingSources,
     today,
     isGoverningMeetingBody,

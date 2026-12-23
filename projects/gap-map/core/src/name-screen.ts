@@ -18,11 +18,14 @@
 // left to these rules alone: case-screen.ts withholds the whole title by class (screenItemTitle).
 import {
   CASE_TITLE_WITHHELD,
-  caseDocketName,
-  isCaseBody,
+  isPartyMeeting,
+  partyMeetingName,
+  possiblePerson,
+  titleClass,
   withheldAs,
   type TitleContext,
 } from "./case-screen.js";
+import { isTitleHidden } from "./public-title.js";
 import { isKnownWord } from "./fact-finder.js";
 
 export const NAME_MASK = "[name withheld]";
@@ -741,13 +744,25 @@ export function screenPublicText<T extends string | null>(text: T): T {
   return (text === null ? null : maskContacts(screenTitle(text).masked)) as T;
 }
 
-/**
- * An agenda item's other text (section, file number, action, motion). Null when the item sits on a
- * case docket or shows no title, or when the text is itself a case or may name an applicant.
- */
-export function screenItemText(text: string | null, docket: boolean): string | null {
-  if (text === null || docket) return null;
+/** What says how an item's other text (section, file number, action, motion) may show. */
+export interface ItemTextRule {
+  /** The item shows no title, or sits on a case docket: nothing else of it shows either. */
+  docket: boolean;
+  /** The item is about one applicant: other text shows only when it can name nobody. */
+  applicant: boolean;
+}
+
+/** The rule for an item's other text, from its shown title and its meeting and section. */
+export function itemTextRule(shownTitle: string, ctx: TitleContext): ItemTextRule {
+  const cls = isTitleHidden(shownTitle) ? "case" : titleClass(shownTitle, ctx);
+  return { docket: cls === "case", applicant: cls === "applicant" };
+}
+
+/** An item's other text as a public surface may show it: null, or with names and contacts masked. */
+export function screenItemText(text: string | null, rule: ItemTextRule): string | null {
+  if (text === null || rule.docket) return null;
   const r = screenTitle(text);
+  if (rule.applicant && (r.flagged || possiblePerson(text))) return null;
   return withheldAs(text, {}, r.flagged) ? null : maskContacts(r.masked);
 }
 
@@ -756,10 +771,17 @@ const BODY_WORD_RE =
   /\b(?:board|committee|commission|council|trustees|authority|association|coalition|library|group|fund|district|school)\b/i;
 const BODY_NAME_MAX_CHARS = 80;
 
-/** A meeting's title or body: as screenPublicText, but a board named after someone keeps its name. */
-export function screenMeetingName<T extends string | null>(text: T): T {
-  if (text === null) return text;
-  if (isCaseBody(text)) return maskContacts(screenTitle(caseDocketName(text)).masked) as T;
+/**
+ * A meeting's title or body. Pass the other of the two as `other`: when either says the meeting
+ * hears cases or applicants, a part that may name one is dropped (null when nothing is left).
+ * Otherwise as screenPublicText, but a board named after someone keeps its name.
+ */
+export function screenMeetingName(text: string | null, other: string | null = null): string | null {
+  if (text === null) return null;
+  if (isPartyMeeting(text, other)) {
+    const name = partyMeetingName(text);
+    return name === null ? null : maskContacts(screenTitle(name).masked);
+  }
   const r = screenTitle(text);
   // Only a bare name: "Hearing, Jane Roe, 12 Elm Street" has a tail the board's name has not.
   const board =
@@ -767,14 +789,14 @@ export function screenMeetingName<T extends string | null>(text: T): T {
     !/[,;:|\d]|\s[-–—]\s/.test(text) &&
     BODY_WORD_RE.test(text) &&
     r.reasons.every((k) => k === "first_name" || k === "initial");
-  return maskContacts(board ? text : r.masked) as T;
+  return maskContacts(board ? text : r.masked);
 }
 
 export {
   ACCEPTED_NAME_SCREENS,
   NAME_SCREEN_VERSION,
   TITLE_UNDER_REVIEW,
-  caseDocketSql,
   isTitleHidden,
+  meetingNamesSql,
   publicTitleSql,
 } from "./public-title.js";

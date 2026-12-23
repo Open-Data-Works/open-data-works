@@ -861,11 +861,11 @@ describe("private names in meeting titles (invented)", () => {
     const { db, sqlite } = await seeded();
     run(
       sqlite,
-      `UPDATE meetings SET body = NULL, title = 'Hearing on the appeal of Gerald Voss, dial 555-010-0199'
+      `UPDATE meetings SET body = NULL, title = 'Town hall with Gerald Voss, dial 555-010-0199'
        WHERE id = 7`,
     );
     const text = JSON.stringify(await governmentProfile(db, "1"));
-    expect(text).toContain("appeal of [name withheld], dial [contact withheld]");
+    expect(text).toContain("Town hall with [name withheld], dial [contact withheld]");
     expect(text).not.toMatch(/Voss|010-0199/);
     expect(JSON.stringify(await governmentMeetings(db, "1"))).not.toMatch(/Voss|010-0199/);
   });

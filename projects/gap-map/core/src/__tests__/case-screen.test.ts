@@ -15,6 +15,7 @@ import {
   CONTACT_MASK,
   NAME_MASK,
   PLATE_MASK,
+  itemTextRule,
   maskContacts,
   publicTitleSql,
   screenItemText,
@@ -158,10 +159,21 @@ describe("a case docket's own meeting name", () => {
     ["Dangerous Dog Hearing: Quillon Frayne", "Dangerous Dog Hearing"],
     ["Quillon Frayne - Nuisance Hearing", "Nuisance Hearing"],
     ["Magistrate Quillon Frayne", "Magistrate"],
+    ["Quillon Frayne Nuisance Hearing", "Nuisance Hearing"],
+    ["12 Elm Street Demolition Hearing", "Demolition Hearing"],
+    ["Dangerous Building Hearing for Quillon Frayne", "Dangerous Building Hearing"],
+    ["Zoning Board of Appeals - Quillon Frayne, 12 Elm Street", "Zoning Board of Appeals"],
+    ["Elmville Zoning Board", "Elmville Zoning Board"],
+    ["Zebulon County Board of Equalization", "Zebulon County Board of Equalization"],
     ["Elmville Code Enforcement Board", "Elmville Code Enforcement Board"],
     ["Code Enforcement Board - May 3, 2026", "Code Enforcement Board - May 3, 2026"],
   ])("%s shows %s", (name, shown) => {
     expect(screenMeetingName(name)).toBe(shown);
+  });
+
+  it("reads the body beside the title", () => {
+    expect(screenMeetingName("Frayne - 12 Elm Street", "Special Magistrate")).toBeNull();
+    expect(screenMeetingName("Regular Meeting", "Special Magistrate")).toBe("Regular Meeting");
   });
 
   it("a hearing on a person is not a board named after one", () => {
@@ -172,14 +184,24 @@ describe("a case docket's own meeting name", () => {
 });
 
 describe("an item's other text", () => {
+  const at = (title: string, body: string, section: string | null = null) =>
+    itemTextRule(title, { body, section });
+
   it("is empty on a docket, and when it is a case or may name an applicant itself", () => {
-    expect(screenItemText("New Business", true)).toBeNull();
-    expect(screenItemText("New Business", false)).toBe("New Business");
-    expect(screenItemText("CE26-19 Frayne, 12 Elm St", false)).toBeNull();
-    expect(
-      screenItemText("Find the owner, Frayne, in violation: variance denied", false),
-    ).toBeNull();
-    expect(screenItemText(null, false)).toBeNull();
+    const plain = at("Approve the budget", "City Council");
+    expect(screenItemText("New Business", at("Adjournment", "Special Magistrate"))).toBeNull();
+    expect(screenItemText("New Business", at(CASE_TITLE_WITHHELD, "City Council"))).toBeNull();
+    expect(screenItemText("Granted", at("Adjournment", "City Council", "Citations"))).toBeNull();
+    expect(screenItemText("New Business", plain)).toBe("New Business");
+    expect(screenItemText("CE26-19 Frayne, 12 Elm St", plain)).toBeNull();
+    expect(screenItemText("Owner Frayne in violation: variance denied", plain)).toBeNull();
+    expect(screenItemText(null, plain)).toBeNull();
+  });
+
+  it("at an applicant board shows only what can name nobody", () => {
+    const zoning = at("Side yard setback at 12 Elm Street", "Zoning Board of Appeals");
+    expect(screenItemText("Granted as submitted", zoning)).toBe("Granted as submitted");
+    expect(screenItemText("Grant Frayne as submitted", zoning)).toBeNull();
   });
 });
 

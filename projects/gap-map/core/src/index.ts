@@ -2080,6 +2080,7 @@ export {
   screenItemTitle,
   screenMeetingName,
   isTitleHidden,
+  itemTextRule,
   screenItemText,
   screenPublicText,
   screenTitle,

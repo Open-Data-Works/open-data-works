@@ -220,7 +220,8 @@ describe("v1 gates (real SQL on the migrated schema)", () => {
       delete row["cursor"];
       // Read to decide whether the motion may show; not exported.
       delete row["shown_title"];
-      delete row["case_docket"];
+      delete row["item_section"];
+      delete row["meeting_names"];
       const declared = t.columns.map((c) => c.name).filter((c) => c !== "receipt");
       expect(Object.keys(row).sort(), t.name).toEqual([...declared].sort());
     }
@@ -606,7 +607,7 @@ describe("private names in the exported text (invented names only)", () => {
     expect(await read()).toMatchObject({
       title: "Voss, 12 Elm St",
       section: null, // the section names an appellant itself
-      matter_file: "Voss-1",
+      matter_file: null,
     });
     sqlite.prepare("UPDATE meetings SET body = 'Special Magistrate'").all();
     expect(await read()).toMatchObject({
@@ -633,11 +634,27 @@ describe("private names in the exported text (invented names only)", () => {
     expect(vote("[case title withheld]")).toBeNull();
     expect(vote("[title under review]")).toBeNull();
     expect(
-      screenV1Row("agenda_item_votes", { motion, shown_title: "Public hearing", case_docket: 1 })[
-        "motion"
-      ],
+      screenV1Row("agenda_item_votes", {
+        motion,
+        shown_title: "Public hearing",
+        meeting_names: "Special Magistrate ; ",
+      })["motion"],
     ).toBeNull();
-    expect(vote("Approve claims")).toBe("Move to thank [name withheld]");
+    // A clean title at an applicant board, or a procedural one in a case section, hides nothing itself.
+    const grant = { motion: "Grant Frayne, 12 Elm Street, as submitted" };
+    for (const at of [
+      { shown_title: "Side yard setback at 12 Elm Street", meeting_names: "Zoning Board ; " },
+      {
+        shown_title: "Public hearing",
+        meeting_names: "City Council ; ",
+        item_section: "Citations",
+      },
+    ])
+      expect(screenV1Row("agenda_item_votes", { ...grant, ...at })["motion"]).toBeNull();
+    expect(
+      screenV1Row("meetings", { body: "Special Magistrate", title: "Frayne - 12 Elm Street" }),
+    ).toMatchObject({ body: "Special Magistrate", title: null });
+    expect(vote("Approve the calendar")).toBe("Move to thank [name withheld]");
     expect(
       screenV1Row("meetings", { body: "City Council", title: "Join: 555-010-0199" }),
     ).toMatchObject({ body: "City Council", title: "Join: [contact withheld]" });
