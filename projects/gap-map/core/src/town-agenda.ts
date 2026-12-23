@@ -10,6 +10,7 @@
 // given as unclear.
 import { agendaCheckSql, agendaItemPublishableSql, type AgendaCheck } from "./agenda-crosscheck.js";
 import { outcomeReading, outcomeSourceSql, type OutcomeSource } from "./agenda-outcome.js";
+import { isGoverningBody } from "./governing-name.js";
 import { meetingBodyKey } from "./meetings-summary.js";
 import { screenMeetingName, screenPublicText } from "./name-screen.js";
 import { PUBLISHED_MEETINGS_FROM } from "./public-site.js";
@@ -21,11 +22,20 @@ export const TOWN_AGENDA_MEETINGS = 5;
 export const TOWN_AGENDA_UPCOMING = 2;
 /** Items listed per meeting; the rest are counted and the official agenda is linked. */
 export const TOWN_AGENDA_ITEMS = 100;
-/** Decisions shown, and how many one body may take when there are several bodies. */
+/**
+ * Decisions shown; how many of them are the council's or governing board's own newest, when it has
+ * that many (chief's rule 2026-12-23); and how many any other body may take.
+ */
 export const TOWN_AGENDA_DECISIONS = 5;
+export const TOWN_AGENDA_GOVERNING = 3;
 export const TOWN_AGENDA_PER_BODY = 2;
-/** The newest held meetings searched for decisions, and the decided items read from each. */
+/**
+ * The held meetings searched for decisions: the newest, and the governing body's newest among the
+ * last HELD_LOOKBACK, since a city's committees can fill weeks. Then the decided items read from each.
+ */
 const DECISION_MEETINGS = 30;
+const GOVERNING_MEETINGS = 6;
+const HELD_LOOKBACK = 150;
 const DECISIONS_PER_MEETING = 20;
 /** A meeting this far ahead may be listed when its agenda is out. */
 const AHEAD_DAYS = 30;
@@ -97,8 +107,13 @@ export interface TownAgendaMeeting extends MeetingLinks {
 export interface TownAgenda {
   id: string;
   decisions: TownAgendaDecision[];
-  /** The most decisions listed from one body; null when only one body decided anything (no limit). */
+  /**
+   * The most decisions listed from one body (any but the governing one); null when no such limit
+   * applied, because only one body decided anything.
+   */
   decisions_per_body: number | null;
+  /** At least this many are the governing body's newest; null when we could not tell which it is. */
+  decisions_governing: number | null;
   meetings: TownAgendaMeeting[];
   checks: { key: AgendaCheck; label: string; means: string }[];
 }
@@ -307,11 +322,38 @@ function hasOwnSubject(title: string): boolean {
 }
 
 /**
+ * A heading with nothing of its own to say ("Bills & Claims", "Other – Consent", "New Business",
+ * "May 21, 2026"): platforms record a motion on it, but it names no decision.
+ */
+const HEADING_WORDS = new Set(
+  (
+    "a an and of for the from to on by in or approval approve approved " +
+    "consent agenda calendar item items list other old new unfinished continued general regular special routine " +
+    "business matters miscellaneous bill bills claim claims payable accounts warrants warrant vouchers voucher payroll register docket " +
+    "monthly weekly quarterly annual report reports treasurers treasurer clerks financial finance personnel " +
+    "resolution resolutions ordinance ordinances motion motions reading readings first second third public hearing hearings action " +
+    "discussion consideration presentation presentations communications correspondence petitions " +
+    "proclamations appointments contracts department departments committee committees council board commission staff " +
+    "city town village county township"
+  ).split(" "),
+);
+export function isBareHeading(title: string): boolean {
+  const rest = title
+    .toLowerCase()
+    .replace(new RegExp(DATE, "g"), " ")
+    .replace(/['’]/g, "")
+    .replace(/^\W*(?:\d{1,2}|[a-z]|[ivx]{1,4})[.)]\s/, " ");
+  // An amount or a number ("Resolution 26-104", "Claims $214,147.13") says which: not bare.
+  return !/\d/.test(rest) && (rest.match(/\p{L}+/gu) ?? []).every((w) => HEADING_WORDS.has(w));
+}
+
+/**
  * Titles of the acts every meeting has (adjourning, approving past minutes or the agenda). They are
  * listed under their meeting like any item, but never picked as one of the latest decisions.
  * `tagged`: our tagger called the item procedural, which it does for any title with such a word in it.
  */
 export const isRoutineTitle = (title: string, tagged = false): boolean =>
+  isBareHeading(title) ||
   MEETING_ACT_RE.test(title) ||
   (!hasOwnSubject(title) && (tagged || ROUTINE_RES.some((re) => re.test(title))));
 
@@ -345,28 +387,42 @@ function isUnclear(r: {
 
 /**
  * The latest decisions, newest first: one per matter (its newest, even when the body's share is
- * used up, so an older committee vote never stands for a later one) and at most
- * TOWN_AGENDA_PER_BODY per body, unless only one body decided anything (`perBody` null).
+ * used up, so an older committee vote never stands for a later one). When the governing body decided
+ * any, its newest TOWN_AGENDA_GOVERNING have a place first and any other body takes at most
+ * TOWN_AGENDA_PER_BODY; with no governing body known, every body does. No limit when only one body
+ * decided anything (`perBody` null).
  */
 export function pickDecisions<
-  T extends { id: number; source_id: number; matter_id: string | null; body: string },
->(rows: readonly T[]): { picked: T[]; perBody: number | null } {
+  T extends {
+    id: number;
+    source_id: number;
+    matter_id: string | null;
+    body: string;
+    governing: boolean;
+  },
+>(rows: readonly T[]): { picked: T[]; perBody: number | null; governing: number | null } {
   const matters = new Set<string>();
   const newest = rows.filter((r) => {
     const matter = r.matter_id ? `${r.source_id}:${r.matter_id}` : `item:${r.id}`;
     return !matters.has(matter) && matters.add(matter);
   });
-  const oneBody = new Set(newest.map((r) => meetingBodyKey(r.body))).size <= 1;
+  const own = newest.filter((r) => r.governing);
+  const bodyKey = (r: T) => (r.governing ? "" : meetingBodyKey(r.body));
+  const oneBody = new Set(newest.map(bodyKey)).size <= 1;
+  const picked = new Set<T>(own.slice(0, TOWN_AGENDA_GOVERNING));
   const taken = new Map<string, number>();
-  const picked = newest.filter((r) => {
-    const body = meetingBodyKey(r.body);
-    const n = taken.get(body) ?? 0;
-    taken.set(body, n + 1);
-    return oneBody || n < TOWN_AGENDA_PER_BODY;
-  });
+  for (const r of newest) {
+    if (picked.size >= TOWN_AGENDA_DECISIONS) break;
+    if (picked.has(r)) continue;
+    const n = taken.get(bodyKey(r)) ?? 0;
+    if (!r.governing && !oneBody && n >= TOWN_AGENDA_PER_BODY) continue;
+    taken.set(bodyKey(r), n + 1);
+    picked.add(r);
+  }
   return {
-    picked: picked.slice(0, TOWN_AGENDA_DECISIONS),
+    picked: newest.filter((r) => picked.has(r)),
     perBody: oneBody ? null : TOWN_AGENDA_PER_BODY,
+    governing: own.length > 0 && !oneBody ? TOWN_AGENDA_GOVERNING : null,
   };
 }
 
@@ -382,14 +438,14 @@ export async function governmentAgenda(
   // site comes first, so a place with only AgendaCenter items never has them all looked through.
   const gov = await db
     .prepare(
-      `SELECT g.id, EXISTS (SELECT 1 FROM meeting_sources s WHERE s.government_id = g.id
+      `SELECT g.id, g.name, g.gov_type, EXISTS (SELECT 1 FROM meeting_sources s WHERE s.government_id = g.id
                  AND s.platform <> 'agendacenter')
                AND EXISTS (SELECT 1 FROM agenda_items ai WHERE ai.government_id = g.id
                  AND ai.superseded_at IS NULL AND ai.platform <> 'agendacenter') has_items
        FROM governments g WHERE g.id = ?1 AND g.is_active = 1`,
     )
     .bind(id)
-    .first<{ id: string; has_items: number }>();
+    .first<{ id: string; name: string; gov_type: string; has_items: number }>();
   if (!gov) return null;
   const checks = (Object.keys(AGENDA_CHECK_WORDS) as AgendaCheck[]).map((key) => ({
     key,
@@ -399,6 +455,7 @@ export async function governmentAgenda(
     id: gov.id,
     decisions: [],
     decisions_per_body: null,
+    decisions_governing: null,
     meetings: [],
     checks,
   };
@@ -415,12 +472,17 @@ export async function governmentAgenda(
     db
       .prepare(
         `SELECT ${MEETING_COLS} ${PUBLISHED_MEETINGS_FROM} AND m.meeting_date <= ?2 AND ${HAS_ITEMS}
-         ORDER BY ${NEWEST_FIRST} LIMIT ${DECISION_MEETINGS}`,
+         ORDER BY ${NEWEST_FIRST} LIMIT ${HELD_LOOKBACK}`,
       )
       .bind(id, today),
   ]);
   const ahead = rowsOf<MeetingRow>(aheadRows).reverse();
-  const held = rowsOf<MeetingRow>(heldRows);
+  const lookback = rowsOf<MeetingRow>(heldRows);
+  const governingIds = new Set(
+    lookback.filter((m) => isGoverningBody(bodyName(m), gov.gov_type, gov.name)).map((m) => m.id),
+  );
+  const governingNewest = new Set([...governingIds].slice(0, GOVERNING_MEETINGS));
+  const held = lookback.filter((m, i) => i < DECISION_MEETINGS || governingNewest.has(m.id));
   const listed = [...ahead, ...held.slice(0, TOWN_AGENDA_MEETINGS - ahead.length)];
   if (listed.length === 0) return none;
   const byId = new Map(held.map((m) => [m.id, m]));
@@ -475,12 +537,17 @@ export async function governmentAgenda(
       items: items.slice(0, TOWN_AGENDA_ITEMS),
     };
   });
-  const { picked, perBody } = pickDecisions(
+  const { picked, perBody, governing } = pickDecisions(
     rowsOf<DecidedRow>(decidedRows)
       .filter((r) => decidesItem(r) && !isRoutineTitle(r.title, r.tagged === 1))
       .map((r) => {
         const m = byId.get(r.meeting_id)!;
-        return { ...r, source_id: m.source_id, body: bodyName(m) };
+        return {
+          ...r,
+          source_id: m.source_id,
+          body: bodyName(m),
+          governing: governingIds.has(m.id),
+        };
       }),
   );
 
@@ -497,6 +564,7 @@ export async function governmentAgenda(
     ...none,
     decisions: picked.flatMap((p) => decisionOf(p, matters, today)),
     decisions_per_body: perBody,
+    decisions_governing: governing,
     meetings: folded.map((f) => ({
       ...meetingLinks(f.m, today),
       items_as_of: f.asOf,

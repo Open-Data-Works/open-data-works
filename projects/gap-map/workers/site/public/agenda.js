@@ -217,9 +217,11 @@ function agendaBody(a) {
           {},
           el("p", {
             class: "sm",
-            text: a.decisions_per_body
-              ? `At most ${a.decisions_per_body} from each body, routine business left out. A committee's vote is often a recommendation; the council's own vote is a separate entry.`
-              : "Routine business, such as approving past minutes, is left out.",
+            text: a.decisions_governing
+              ? `The council or governing board, told by its name, always has a place for its newest decisions, up to ${a.decisions_governing}. At most ${a.decisions_per_body} come from any other body, and a committee's vote is often a recommendation. Routine business and bare headings are left out.`
+              : a.decisions_per_body
+                ? `At most ${a.decisions_per_body} from each body, routine business and bare headings left out. A committee's vote is often a recommendation; the council's own vote is a separate entry.`
+                : "Routine business, such as approving past minutes, and bare headings are left out.",
           }),
           el(
             "ul",

@@ -8,7 +8,8 @@ import {
   governmentAgenda,
   tagAgendaItem,
 } from "../index.js";
-import { foldMinutesRows, isRoutineTitle, pickDecisions } from "../town-agenda.js";
+import { isGoverningBody } from "../governing-name.js";
+import { foldMinutesRows, isBareHeading, isRoutineTitle, pickDecisions } from "../town-agenda.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 
 type D1 = Awaited<ReturnType<typeof migratedD1>>;
@@ -56,6 +57,7 @@ beforeEach(async () => {
     { id: "2", name: "City of Two", state: "TX", population: 10 },
   ]);
   run("PRAGMA foreign_keys = OFF");
+  run("UPDATE governments SET gov_type = 'municipal'");
   run(`INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at, row_count)
        VALUES (2, 'agenda_legistar', 'https://m.example/', 'k2', 'h2', 1, '2026-11-20T01:00:00Z', 1)`);
   run(`INSERT INTO website_candidates (id, government_id, url, source, found_at, verdict)
@@ -447,7 +449,34 @@ describe("governmentAgenda, which meetings", () => {
       meeting(i, `2026-11-0${i}`, `Board ${i}`);
       item(1000 + i, i, { outcome: "passed" });
     }
-    expect((await read()).decisions.map((d) => d.id)).toEqual([1, 2, 1004, 1003, 1002]);
+    expect((await read()).decisions.map((d) => d.id)).toEqual([1, 2, 3, 4, 5]);
+    // With no governing body we can name, every body has the same share.
+    run("UPDATE meetings SET body = 'Port Authority' WHERE id = 1");
+    const a = await read();
+    expect(a.decisions.map((d) => d.id)).toEqual([1, 2, 1004, 1003, 1002]);
+    expect(a.decisions_governing).toBeNull();
+  });
+
+  it("keeps places for the council's newest, even behind a month of committee meetings", async () => {
+    meeting(1, "2026-10-01", "City Council Special Meeting");
+    for (let i = 1; i <= 4; i++) item(i, 1, { sequence: i, outcome: "passed" });
+    for (let i = 2; i <= 45; i++) {
+      meeting(i, `2026-11-${String(1 + (i % 28)).padStart(2, "0")}`, `Committee ${i % 5}`);
+      item(1000 + i, i, { outcome: "passed" });
+    }
+    const a = await read();
+    expect(a.decisions.slice(2).map((d) => d.id)).toEqual([1, 2, 3]);
+    expect(a.decisions.slice(0, 2).every((d) => d.body.startsWith("Committee"))).toBe(true);
+    expect([a.decisions_governing, a.decisions_per_body]).toEqual([3, 2]);
+  });
+
+  it("leaves a bare heading out of the decisions, and in its meeting", async () => {
+    meeting(1, "2026-11-01");
+    item(1, 1, { title: "Bills & Claims", outcome: "passed" });
+    item(2, 1, { title: "Sign Ordinance 12", outcome: "passed" });
+    const a = await read();
+    expect(a.decisions.map((d) => d.id)).toEqual([2]);
+    expect(a.meetings[0]!.items).toHaveLength(2);
   });
 
   it("drops a link that holds an email or a token, and keeps the platform's page apart", async () => {
@@ -463,11 +492,12 @@ describe("governmentAgenda, which meetings", () => {
 });
 
 describe("pickDecisions", () => {
-  const row = (id: number, body: string, matter_id: string | null = null) => ({
+  const row = (id: number, body: string, matter_id: string | null = null, governing = false) => ({
     id,
     body,
     matter_id,
     source_id: 1,
+    governing,
   });
   const ids = (rows: ReturnType<typeof row>[]) => pickDecisions(rows).picked.map((r) => r.id);
 
@@ -503,7 +533,21 @@ describe("pickDecisions", () => {
     expect(pickDecisions([...rows, row(4, "Finance", "m1")])).toEqual({
       picked: rows,
       perBody: null,
+      governing: null,
     });
+  });
+
+  it("gives the governing body its three newest, the rest by date, two at most from another", () => {
+    const council = (id: number) => row(id, `City Council ${id}`, null, true);
+    const rows = [row(1, "A"), row(2, "A"), row(3, "A"), row(4, "B"), row(5, "C")];
+    expect(ids([...rows, council(6), council(7), council(8), council(9)])).toEqual([1, 2, 6, 7, 8]);
+    expect(ids([...rows, council(6)])).toEqual([1, 2, 4, 5, 6]);
+    expect(ids([...rows.slice(0, 3), council(6), council(7), council(8), council(9)])).toEqual([
+      1, 2, 6, 7, 8,
+    ]);
+    expect(ids([council(1), council(2), council(3), council(4), row(5, "A"), council(6)])).toEqual([
+      1, 2, 3, 4, 5,
+    ]);
   });
 
   it("has no share when only one body decides", () => {
@@ -572,4 +616,58 @@ it("isRoutineTitle knows the acts every meeting has, and nothing with substance"
 
 it("every check label has its words", () => {
   expect(Object.keys(AGENDA_CHECK_WORDS)).toEqual(Object.keys(AGENDA_CHECKS));
+});
+
+describe("isBareHeading", () => {
+  it.each([
+    "Bills & Claims",
+    "Other – Consent",
+    "Monthly Bills",
+    "CONSENT AGENDA:",
+    "Treasurer's Report",
+    "May 21, 2026",
+    "B. New Business",
+  ])("bare: %s", (t) => expect(isBareHeading(t)).toBe(true));
+  it.each([
+    "Resolution 26-104",
+    "Claims in the amount of $214,147.13",
+    "Election of Chair",
+    "Approve Budget",
+    "Rezoning",
+    "Arbor Day Proclamation",
+  ])("says something: %s", (t) => expect(isBareHeading(t)).toBe(false));
+});
+
+describe("isGoverningBody", () => {
+  it.each([
+    ["CITY COUNCIL OF THE CITY OF NAPA", "municipal", "CITY OF NAPA"],
+    ["City Council Meeting - Second Tuesday - Work Session", "municipal", "CITY OF ONE"],
+    ["City Council - Successor Agency - Housing Authority", "municipal", "CITY OF ONE"],
+    ["President and Board of Trustees", "municipal", "VILLAGE OF ONE"],
+    [
+      "Special Limestone County Commissioners' Court Meeting 6-1-26",
+      "county",
+      "COUNTY OF LIMESTONE",
+    ],
+    ["Commissioner Court Meeting Special Session", "county", "COUNTY OF ONE"],
+    ["Board of Sumter County Commissioners", "county", "COUNTY OF SUMTER"],
+    ["Regular Meeting of the Board of Supervisors", "county", "COUNTY OF ONE"],
+    ["Town Board", "township", "TOWN OF ONE"],
+    ["Select Board", "township", "TOWN OF ONE"],
+    ["Township Committee", "township", "TOWNSHIP OF ONE"],
+  ])("yes: %s", (body, type, place) => expect(isGoverningBody(body, type, place)).toBe(true));
+  it.each([
+    ["City Council - Finance Committee", "municipal"],
+    ["City Council Rules Committee", "municipal"],
+    ["Youth Council", "municipal"],
+    ["Board of Fire and Police Commissioners", "municipal"],
+    ["Library Board of Trustees", "municipal"],
+    ["Planning Commission", "county"],
+    ["Board of Supervisors of the Water Resources Agency", "county"],
+    ["Executive Board", "township"],
+    ["Budget Board Meeting", "township"],
+    ["Zoning Board", "township"],
+    ["Meeting", "township"],
+    ["City Council", "special district"],
+  ])("no: %s", (body, type) => expect(isGoverningBody(body, type, "CITY OF ONE")).toBe(false));
 });
