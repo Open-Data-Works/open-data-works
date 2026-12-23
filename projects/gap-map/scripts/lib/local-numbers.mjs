@@ -33,7 +33,7 @@ function readBundles() {
 }
 
 /** NAME=PATH,...: files the api reads from R2, each checked against its pin in the repository. */
-function readStored(stored) {
+export function readStored(stored) {
   const files = {};
   for (const [name, path] of (stored || "")
     .split(",")
