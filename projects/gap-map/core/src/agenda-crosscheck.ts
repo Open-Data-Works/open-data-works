@@ -3,7 +3,8 @@
 // match the agenda the clerk published: Palm Beach's tree numbered an item 24 where the PDF printed
 // 10, San Juan Co WA's tree was an unedited template ("APPROVAL OF MINUTES: MONTH DD, YYYY"). So
 // each CivicClerk meeting's live items are read against the text of its published agenda PDF
-// (meetings.agenda_url), and only a tree that matches may be published (agendaItemPublishableSql).
+// (meetings.agenda_url), and every published item says what came of it (agendaCheckSql). A template
+// tree is not published (agendaItemPublishableSql).
 //
 // The PDF is fetched politely by scripts/agenda-crosscheck.mjs (through scripts/check-fetch.mjs,
 // robots first), its text taken out with pdftotext there (a Worker cannot), and both are posted to
@@ -23,7 +24,7 @@ import {
 
 export const AGENDA_CROSSCHECK_FLOW = "agenda_crosscheck";
 /**
- * What a read of the PDF concludes. A tree is publishable only on `match` for its current treeKey.
+ * What a read of the PDF concludes. Items are labelled from it (AGENDA_CHECKS).
  * `template`: the tree is the tenant's unedited agenda template (isTemplateTree), never publishable
  * and counted apart from the mismatches a parser or matcher could fix.
  */
@@ -1466,21 +1467,81 @@ const latestVerdictSql = (meetingId: string) =>
       AND f2.status IN (${AGENDA_CROSSCHECK_VERDICTS.map((v) => `'${v}'`).join(", ")}))`;
 
 /**
- * The publishing gate, as SQL over an agenda_items alias: a live item may be published only if it
- * is not on CivicClerk, or its meeting's latest cross-check matched the tree as it is now, against
- * the agenda the meeting now links to (a revised PDF needs a new check). Every
- * export of agenda items must filter with it (the publish decision itself is the principal's).
+ * How an item was compared with the agenda its government published: the public `agenda_check`
+ * column. The words are for a reader of the files; the data dictionary and receipts print them.
+ */
+export const AGENDA_CHECKS = {
+  matched: "found on its meeting's published agenda (PDF), under the same number",
+  not_matched:
+    "compared with the published agenda and not found there with this number and wording, or in a " +
+    "meeting with many differences where the comparison does not say which items it found. Most of " +
+    "these are on the agenda; open the meeting's `agenda_url` before you rely on one",
+  not_checked:
+    "not compared with the agenda as it is now: new, changed since the last comparison, or with no " +
+    "agenda PDF we could read (none linked, a scan, too large, not reachable). A few may come from " +
+    "a template the clerk never filled in",
+  not_needed:
+    "the platform (Legistar, eScribe) publishes the agenda from the same records we read, so we do " +
+    "not make this comparison",
+} as const;
+export type AgendaCheck = keyof typeof AGENDA_CHECKS;
+
+/**
+ * Characters of a title that tie a miss to its item: half of the 120 UTF-16 units a verdict keeps,
+ * so a title with characters of two units is never cut shorter than this on one side only.
+ */
+const MISS_TITLE_CHARS = 60;
+
+/** Bump with any change to how an item gets its label: no stored row changes when the rule does. */
+export const AGENDA_CHECK_VERSION = "1";
+
+function checkedAlias(alias: string): string {
+  if (!/^[a-z_][a-z0-9_]*$/i.test(alias)) throw new Error(`bad alias ${alias}`);
+  return alias;
+}
+
+/**
+ * An item's AGENDA_CHECKS label, as SQL over an agenda_items alias. It needs a verdict for the item
+ * tree as it is now and the agenda the meeting now links to (a re-read or a revised PDF needs a new
+ * check); anything else on CivicClerk or AgendaCenter is `not_checked`. In a meeting that does not
+ * match as a whole, an item is `not_matched` when the verdict names it among the misses, by number
+ * and the first MISS_TITLE_CHARS of its title. A verdict that names fewer misses than it counted
+ * cannot tell its items apart, so all of them are `not_matched`.
+ */
+export function agendaCheckSql(alias: string): string {
+  const mid = `${checkedAlias(alias)}.meeting_id`;
+  return `(CASE WHEN ${alias}.platform NOT IN ('civicclerk', 'agendacenter') THEN 'not_needed'
+    ELSE COALESCE((
+      SELECT CASE f.status WHEN 'match' THEN 'matched' WHEN 'mismatch' THEN
+        CASE WHEN json_array_length(f.detail, '$.missing') = json_extract(f.detail, '$.missingCount')
+              AND NOT EXISTS (SELECT 1 FROM json_each(f.detail, '$.missing') x
+                WHERE json_extract(x.value, '$.number') IS ${alias}.item_number
+                  AND substr(json_extract(x.value, '$.title'), 1, ${MISS_TITLE_CHARS})
+                    = substr(${alias}.title, 1, ${MISS_TITLE_CHARS}))
+          THEN 'matched' ELSE 'not_matched' END END
+      FROM flow_runs f JOIN meetings gm ON gm.id = ${mid}
+      WHERE f.id = ${latestVerdictSql(mid)}
+        AND json_extract(f.detail, '$.treeKey') = ${treeKeySql(mid)}
+        AND json_extract(f.detail, '$.url') = gm.agenda_url), 'not_checked') END)`;
+}
+
+/**
+ * The publishing gate, as SQL over an agenda_items alias: a live item, unless it was read from a PDF
+ * by our own rules (AgendaCenter, core/src/agenda-pdf.ts: never publishable until a check of them
+ * exists and the chief rules on it), or its meeting's latest cross-check found the clerk's unedited
+ * template. A template stays out even when that verdict is stale or a later PDF was a scan: only a
+ * comparison that read the agenda can clear it.
+ * Every export of agenda items must filter with it and show agendaCheckSql beside each item: an item
+ * here is one the platform lists, not one known to match the agenda.
  */
 export function agendaItemPublishableSql(alias: string): string {
-  if (!/^[a-z_][a-z0-9_]*$/i.test(alias)) throw new Error(`bad alias ${alias}`);
-  const mid = `${alias}.meeting_id`;
-  // AgendaCenter items are read from the agenda PDF's text by heuristics (core/src/agenda-pdf.ts):
-  // never publishable until a check of them exists and the chief rules on it.
-  return `(${alias}.superseded_at IS NULL AND ${alias}.platform <> 'agendacenter' AND (${alias}.platform <> 'civicclerk' OR EXISTS (
-    SELECT 1 FROM flow_runs f JOIN meetings gm ON gm.id = ${mid}
-    WHERE f.id = ${latestVerdictSql(mid)} AND f.status = 'match'
-      AND json_extract(f.detail, '$.treeKey') = ${treeKeySql(mid)}
-      AND json_extract(f.detail, '$.url') = gm.agenda_url)))`;
+  const mid = `${checkedAlias(alias)}.meeting_id`;
+  return `(${alias}.superseded_at IS NULL AND ${alias}.platform <> 'agendacenter'
+    AND (${alias}.platform <> 'civicclerk' OR NOT EXISTS (
+      SELECT 1 FROM flow_runs f WHERE f.status = 'template' AND f.id = (
+        SELECT MAX(f2.id) FROM flow_runs f2 WHERE f2.flow = '${AGENDA_CROSSCHECK_FLOW}'
+          AND f2.subject_id = 'meeting:' || CAST(${mid} AS INTEGER)
+          AND f2.status IN ('match', 'mismatch', 'template')))))`;
 }
 
 export interface CrosscheckMeetingRow {

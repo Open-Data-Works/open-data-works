@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -65,6 +66,11 @@ describe("agenda-crosscheck.mjs", () => {
 
   beforeAll(async () => {
     tree = buildScriptTree();
+    // Stands in for poppler, which a CI machine may not have; it reads no PDF.
+    mkdirSync(join(tree.repo, "bin"));
+    writeFileSync(join(tree.repo, "bin/pdftotext"), '#!/bin/sh\n[ "$1" = "-v" ]\n', {
+      mode: 0o755,
+    });
     server = createServer((req, res) => {
       const url = req.url!;
       let body = "";
@@ -106,7 +112,7 @@ describe("agenda-crosscheck.mjs", () => {
     tree?.cleanup();
   });
 
-  const run = () =>
+  const run = (path = `${join(tree.repo, "bin")}:${process.env["PATH"]}`) =>
     new Promise<{ code: number | null; out: string }>((done) => {
       const env: NodeJS.ProcessEnv = {
         ...process.env,
@@ -114,6 +120,7 @@ describe("agenda-crosscheck.mjs", () => {
         GAPMAP_API_URL: base,
       };
       for (const k of Object.keys(env)) if (/proxy|^GAPMAP_RUN/i.test(k)) delete env[k];
+      env["PATH"] = path;
       const child = spawn(process.execPath, [join(tree.scripts, "agenda-crosscheck.mjs")], { env });
       let out = "";
       child.stdout.on("data", (d: Buffer) => (out += d.toString()));
@@ -135,6 +142,12 @@ describe("agenda-crosscheck.mjs", () => {
     },
     60_000,
   );
+
+  it.skipIf(inCrosscheckQuietHours(new Date()))("does not start without pdftotext", async () => {
+    asked.length = posted.length = 0;
+    expect((await run("/nonexistent")).code).toBe(2);
+    expect([...asked, ...posted]).toEqual([]);
+  });
 
   it.skipIf(inCrosscheckQuietHours(new Date()))(
     "asks for nothing while another run has the marker",

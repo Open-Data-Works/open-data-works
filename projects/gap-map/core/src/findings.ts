@@ -130,7 +130,7 @@ d AS (SELECT platform, government_id, MAX(n) n FROM m GROUP BY platform, meeting
 SELECT d.platform, CASE WHEN g.population>=250000 THEN '1: 250k+' WHEN g.population>=50000 THEN '2: 50k-250k' WHEN g.population>=10000 THEN '3: 10k-50k' ELSE '4: <10k' END band, g.gov_type, COUNT(DISTINCT d.government_id) govs, COUNT(*) rollcalls, SUM(n=0) unanimous FROM d JOIN governments g ON g.id=d.government_id GROUP BY 1,2,3 ORDER BY 1,2,3`,
     reproduce: {
       summary:
-        "The votes are in the public Meetings files. The public files hold only rows that pass their publication gates, and the main one is a check of each CivicClerk meeting's items against its agenda PDF: a meeting whose check is not a match is withheld, which is a sizeable share of CivicClerk votes. A count from the public files will therefore be smaller and can differ from this one. They also leave out the platform's internal item ids that this count uses to count a consent vote shared by many items once.",
+        "The votes are in the public Meetings files. The public files hold only rows that pass their publication gates, such as leaving out meetings the platform has withdrawn and CivicClerk meetings found to be an unedited template. A count from the public files can therefore differ from this one. They also leave out the platform's internal item ids that this count uses to count a consent vote shared by many items once.",
       steps: [
         "Download odw-meetings-csv.zip (or the Parquet twin) from /data/latest/ and open odw-votes.csv, odw-agenda-items.csv and odw-meetings.csv.",
         "Keep votes with vote = yes or no, on meetings dated in 2026.",
@@ -184,7 +184,7 @@ SELECT d.platform, CASE WHEN g.population>=250000 THEN '1: 250k+' WHEN g.populat
 SELECT COUNT(*) items, COUNT(DISTINCT government_id) govs, SUM(lower(title) LIKE '%moratori%') mor_items, COUNT(DISTINCT CASE WHEN lower(title) LIKE '%moratori%' THEN government_id END) mor_govs, COUNT(DISTINCT CASE WHEN lower(title) LIKE '%moratori%' AND outcome='passed' THEN government_id END) mor_passed_govs, (SELECT COUNT(DISTINCT government_id) FROM agenda_items WHERE superseded_at IS NULL) indexed_govs FROM dc`,
     reproduce: {
       summary:
-        "Agenda item titles are in the public Meetings files. The public file holds only rows that pass its publication gates: CivicClerk items in meetings whose agenda-PDF check is not a match are withheld, so a count from it will be smaller (up to about 15% of these data-center items are in such meetings) and can differ from this one.",
+        "Agenda item titles are in the public Meetings files. The public file holds only rows that pass its publication gates: items of meetings the platform has withdrawn and of CivicClerk meetings found to be an unedited template are left out, so a count from it can differ from this one. Its agenda_check column says whether an item was found on the published agenda.",
       steps: [
         "Download odw-meetings-csv.zip from /data/latest/ and open odw-agenda-items.csv and odw-meetings.csv.",
         "Join items to meetings on meeting_id and keep meetings dated in 2026.",

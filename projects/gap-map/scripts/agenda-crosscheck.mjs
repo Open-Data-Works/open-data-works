@@ -144,6 +144,11 @@ async function post(m, entry, dir) {
 }
 
 const count = args.includes("--count");
+// Without it every agenda would be recorded as unreadable, and not tried again for a week.
+if (!count)
+  await run("pdftotext", ["-v"]).catch((err) => {
+    if (err.code === "ENOENT") fail("not started: pdftotext (poppler-utils) is not installed");
+  });
 if (!count) await holdRunMarker(args);
 const meetings = await meetingsToCheck();
 process.stdout.write(

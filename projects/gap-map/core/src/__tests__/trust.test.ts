@@ -149,6 +149,7 @@ describe("receipts", () => {
             i_first_seen: "x",
             i_updated: "y",
             publishable: 1,
+            agenda_check: "matched",
             crosscheck: "match|2026-12-03T08:15:20Z",
             s_id: null,
           },
@@ -165,6 +166,7 @@ describe("receipts", () => {
       /THEN 'stale' ELSE f\.status END/,
     );
     expect(r!.publishable).toBe(true);
+    expect(r!.agendaCheck).toBe("matched");
     expect(r!.crosscheck).toEqual({ verdict: "match", ranAt: "2026-12-03T08:15:20Z" });
     expect(r!.snapshot).toBeNull();
     expect(r!.votes).toEqual([
