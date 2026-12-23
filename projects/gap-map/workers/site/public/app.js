@@ -2,7 +2,7 @@
 // Everything from the API is written with textContent (never innerHTML), and links are only made
 // for http(s) addresses.
 import { trackSearch, trackView } from "./analytics.js";
-import { api, el, renderChrome } from "./layout.js";
+import { api, el, renderChrome, clockText } from "./layout.js";
 import { numbersBlock, showHash } from "./numbers.js";
 import { REPORT_KINDS, SECTION_LABELS, openReport, reportButton } from "./report.js";
 
@@ -505,11 +505,6 @@ export function dayText(d) {
   if (!isDay(d)) return "";
   return `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8, 10))}, ${d.slice(0, 4)}`;
 }
-/** "17:30" as "5:30 PM"; "" when there is no time. */
-export function clockText(t) {
-  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(t || "");
-  return m ? `${Number(m[1]) % 12 || 12}:${m[2]} ${Number(m[1]) < 12 ? "AM" : "PM"}` : "";
-}
 /** "Oct 2024" */
 export function monthText(d) {
   if (!isDay(d)) return "";
@@ -866,15 +861,16 @@ function meetingTable(rows, withBody) {
               { class: "num", style: "white-space:nowrap" },
               dayText(m.date),
               // Two meetings of one board on one day differ by their time.
-              m.time ? el("div", { class: "sm", text: clockText(m.time) }) : null,
+              clockText(m.time) ? el("div", { class: "sm", text: clockText(m.time) }) : null,
             ),
             el(
               "td",
               {},
               withBody ? el("div", { text: m.body || m.title || "Meeting" }) : null,
-              withBody || m.title === m.body || !m.title
-                ? null
-                : el("div", { class: "sm", text: m.title }),
+              // Also under a board's name: its committees can meet at the same time.
+              m.body && m.title && m.title !== m.body
+                ? el("div", { class: "sm", text: m.title })
+                : null,
               docLinks(m),
             ),
           ),
