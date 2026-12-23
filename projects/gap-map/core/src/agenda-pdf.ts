@@ -36,9 +36,11 @@ export { MAX_AGENDA_PDF_BYTES };
  * The parser's version, recorded in every AgendaPdfPost: bump it when a change alters what is read
  * from the same PDF, so stored readings can be told apart.
  */
-export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-23.1";
+export const AGENDA_PDF_PARSER_VERSION = "agenda-pdf/2026-12-23.2";
 
 const MAX_TITLE = 2000;
+/** A page's right margin is never taken to be left of this (points; a letter page is 612 wide). */
+const MIN_RIGHT_MARGIN = 400;
 const MAX_SECTION = 500;
 
 /** One run of text as the PDF places it. */
@@ -273,6 +275,17 @@ export function parseMarker(text: string): Marker | null {
       values: { dotted1: letterValue(sub[2]!)! },
       rest,
       length: text.length - rest.length,
+    };
+  }
+  // "10.New Business": no space after the number (St. Charles MO); "3.III" is a sub-item.
+  const close = /^(\d{1,2})[.)](?=[A-Z][a-z]{2}|(?![IVXL]+\b)[A-Z]{3})/.exec(text);
+  if (close) {
+    return {
+      stem: close[1]!,
+      kinds: ["arabic"],
+      values: { arabic: Number(close[1]) },
+      rest: text.slice(close[0].length).trim(),
+      length: close[0].length,
     };
   }
   const m = MARKER_RE.exec(text);
@@ -548,7 +561,8 @@ export function withoutTimeColumn(l: PdfLine): PdfLine {
   if (!mk || !/^\d/.test(mk.rest)) return l;
   for (let k = 0; k < l.parts.length - 1; k++) {
     const head = parseMarker(lineText({ ...l, parts: l.parts.slice(0, k + 1) }));
-    if (!head || !CLOCK_RE.test(head.rest)) continue;
+    // "3.  12  Elm Street variance": a bare number is the title's own.
+    if (!head || !CLOCK_RE.test(head.rest) || !/:\d\d|[ap]\.?\s?m\b/i.test(head.rest)) continue;
     if (CLOCK_RE.test(l.parts[k + 1]!.s.trim())) continue;
     const text = lineText({ ...l, parts: l.parts.slice(0, k + 1) });
     const first = l.parts[0]!;
@@ -712,8 +726,8 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
     pageCount > 1 &&
     (l.y >= (top.get(l.page) ?? 0) - 60 || l.y <= (bottom.get(l.page) ?? 0) + 60) &&
     (pagesByText.get(lineText(l).replace(/\d+/g, "#"))?.size ?? 0) > 1;
-  // The text block's right margin: the 90th percentile of line ends (a running head or a page
-  // number set further right, or a presenters' column, does not count).
+  // The text block's right margin: the rightmost place two lines or more end at (a running
+  // head or a page number set further right alone, or a presenters' column, does not count).
   const column = columnRuns(lines);
   /** The middle of each page's text block: a column that starts left of it is the title's. */
   const pageMid = new Map<number, number>();
@@ -741,7 +755,8 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
         break;
       }
     }
-    pageRight.set(page, margin);
+    // A page of short lines shows no margin: its widest title did not run out of room.
+    pageRight.set(page, Math.max(margin, MIN_RIGHT_MARGIN));
   }
 
   const items: OpenItem[] = [];
@@ -900,7 +915,7 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
         SUBJECT_RE.test(text);
       joins =
         ((under && near && wraps) || (flush && tight && ranOut && !sentence)) &&
-        // A dash can start a wrapped line ("... submitted by [Name] / – Ansay Development."), when
+        // A dash can start a wrapped line ("... submitted by [Name] / – Acme LLC"), when
         // the line before had no room for it.
         (!BULLET_RE.test(text) ||
           (ranOut && tight && Math.abs(x - last.titleX) <= 3 && /^[\u2013\u2014]\s/.test(text))) &&
@@ -1290,6 +1305,11 @@ export function parseAgendaPdfLines(lines: readonly PdfLine[]): ParsedAgendaPdf 
     items: items.filter((it) => it.segment === best),
     titleOf: title,
     kept: kept.map((k) => ({ title: k.title, section: k.section })),
+    // A heading with nothing numbered under it stands over entries that were not read.
+    column,
+    emptyHeading: items.some(
+      (it) => it.segment === best && it.children === 0 && heading(it) && !NONE_RE.test(title(it)),
+    ),
     right: (page) => pageRight.get(page) ?? 0,
   });
   if (unreadList && !doubts.includes("numbering_gap")) doubts.push("numbering_gap");
@@ -1316,12 +1336,22 @@ export const AGENDA_PDF_DOUBTS = [
   "second_column",
   /** Unnumbered lines at the outline's own edge: entries or headings we cannot place. */
   "unnumbered_entries",
+  /** Entries before the first item, after the last one or under a heading were not read. */
+  "unread_entries",
   /** The numbered lines are rules, notices or instructions. */
   "not_agenda_text",
   /** Too few items to tell an agenda's outline from another numbered list. */
   "too_few_items",
 ] as const;
 export type AgendaPdfDoubt = (typeof AGENDA_PDF_DOUBTS)[number];
+
+/** A line that is an entry of an agenda's own, set without a number: "PUBLIC COMMENT:". */
+const UNREAD_ENTRY_RE =
+  /^(?:(?:public|citizens?.{0,2}|audience|visitors?|open) (?:comments?|participation|forum|input|hearings?)|(?:approval|review|acceptance|adoption|reading) of\b.*|(?:approve|accept|adopt|review)\b.*\bminutes\b.*|minutes|(?:(?:old|new|unfinished|other|continued|general)(?: (?:and|&|\/) (?:old|new|other))? business)|consent (?:agenda|calendar|items?)|presentations?|proclamations?|(?:committee|staff|council|board|department|officers?.?|manager.{0,2}|mayor.{0,2}|treasurer.{0,2}|chair\w*.{0,2}) (?:reports?|comments?|updates?)|reports?|correspondence|communications|announcements|resolutions?|ordinances?|applications?(?: to be reviewed)?|executive session|additions\/deletions)\b[^.]{0,40}$/i;
+/** Entries the outline cannot hold: "A. #109-2026" (a number, no title), "Agenda Item # 1". */
+const WORDLESS_ENTRY_RE = /^(?:[A-Za-z0-9]{1,2}[.)]\s*#\s?\d[\d-]*$|agenda item\s*(?:#|no\b))/i;
+const BULLET_OR_TIME_RE =
+  /^(?:[\u2022\u25aa\u25cf\u25e6\u2023\u25a0\u25a1\u27a2\uf0b7\uf0a7*]\s*|\d{1,2}:\d{2}\s*(?:[ap]\.?\s?m\.?)?\s*[-\u2013]?\s*)+/i;
 
 /** What may stand in a column beside a title: its page in the packet, a link's label. */
 const PAGE_REFERENCE_RE =
@@ -1350,6 +1380,9 @@ function agendaPdfDoubts(p: {
   items: readonly OpenItem[];
   titleOf: (it: OpenItem) => string;
   kept: readonly { title: string; section: string | null }[];
+  emptyHeading: boolean;
+  /** Runs read as a right-hand column, cut off the titles. */
+  column: ReadonlySet<PdfTextPart>;
   /** The right margin of a page's text. */
   right: (page: number) => number;
 }): AgendaPdfDoubt[] {
@@ -1415,8 +1448,15 @@ function agendaPdfDoubts(p: {
         if (mk && (mk.rest === "" || CLOCK_RE.test(mk.rest))) continue;
         if (CLOCK_RE.test(before)) continue;
         const after = lineText({ ...l, parts: l.parts.slice(j) });
-        if (!PAGE_REFERENCE_RE.test(after)) out.add("second_column");
+        if (!PAGE_REFERENCE_RE.test(after)) {
+          out.add("second_column");
+          break;
+        }
       }
+      // A run cut off the title as a column that stands only a few spaces off it: a justified
+      // line's last word can look the same.
+      const cut = l.parts[l.parts.length - 1]!;
+      if (p.column.has(cut) && !PAGE_REFERENCE_RE.test(cut.s.trim())) out.add("second_column");
       continue;
     }
     if (i > lastLine && end && ADJOURN_RE.test(p.titleOf(end))) break;
@@ -1469,6 +1509,13 @@ function agendaPdfDoubts(p: {
     if (lineRight(l) >= p.right(l.page) - 72 && !/[.!?)]$/.test(t)) out.add("title_may_go_on");
   }
 
+  if (
+    p.emptyHeading ||
+    unreadAround(lines, first, lastLine, topX, ADJOURN_RE.test(p.titleOf(end)))
+  ) {
+    out.add("unread_entries");
+  }
+
   let notices = 0;
   for (const k of p.kept) {
     const t = k.title;
@@ -1506,6 +1553,61 @@ function agendaPdfDoubts(p: {
   }
   if (notices > 0) out.add("not_agenda_text");
   return AGENDA_PDF_DOUBTS.filter((d) => out.has(d));
+}
+
+/**
+ * Whether entries stand before the first item or after the last one that were not read. An
+ * unnumbered call to order, roll call or pledge before the list, or an "Adjourn" right after it, is
+ * no loss; "PUBLIC COMMENT:", a timed line or a second numbered list is.
+ */
+function unreadAround(
+  lines: readonly PdfLine[],
+  first: number,
+  last: number,
+  left: number,
+  adjourned: boolean,
+): boolean {
+  const bare = (l: PdfLine) =>
+    lineText(l)
+      .replace(BULLET_OR_TIME_RE, "")
+      .replace(/[\s:]+$/, "");
+  let timed = 0;
+  for (let i = 0; i < first; i++) {
+    const l = lines[i]!;
+    const t = bare(l);
+    if (UNREAD_ENTRY_RE.test(t) || ADJOURN_RE.test(t)) return true;
+    if (/^\d{1,2}:\d{2}\s*(?:[ap]\.?\s?m\.?)?\s+[A-Z]/i.test(lineText(l)) && /[a-z]{3}/i.test(t)) {
+      timed++;
+    }
+  }
+  if (timed > 1) return true;
+  if (lines.slice(first, last + 1).some((l) => WORDLESS_ENTRY_RE.test(lineText(l)))) return true;
+  if (adjourned) return false;
+  const page = lines[last]!.page;
+  // Right under the last item and at the outline's edge: an entry without its number.
+  const next = lines[last + 1];
+  if (
+    next?.page === page &&
+    Math.abs(next.parts[0]!.x - left) <= 3 &&
+    lines[last]!.y - next.y <= next.h * 2.6 &&
+    !ADJOURN_RE.test(bare(next))
+  ) {
+    return true;
+  }
+  // The agenda has no end yet and its next page has no text (a scan).
+  if (last + 1 < lines.length && lines.slice(last + 1).every((l) => l.page > page + 1)) return true;
+  let after = 0;
+  for (let i = last + 1; i < lines.length && lines[i]!.page <= page + 1; i++) {
+    const text = lineText(lines[i]!);
+    const t = bare(lines[i]!);
+    if (t === "" || PAGE_LINE_RE.test(t)) continue;
+    after++;
+    if (ADJOURN_RE.test(t)) return after > 3;
+    if (UNREAD_ENTRY_RE.test(t)) return true;
+    const mk = parseMarker(text);
+    if (mk && /[A-Za-z]{3}/.test(mk.rest)) return true;
+  }
+  return false;
 }
 
 /** Whether a title opens a bracket it never closes: its next line was not read. */

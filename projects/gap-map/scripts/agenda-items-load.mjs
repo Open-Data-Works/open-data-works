@@ -75,6 +75,7 @@ import {
   AGENDA_SETTLE_DAYS,
   MAX_AGENDA_MEETINGS_PAGE,
   MAX_AGENDA_PDF_BYTES,
+  MAX_AGENDA_PDF_POST_ITEMS,
   MAX_LISTING_PAGES,
   MAX_MEETING_RESPONSE_BYTES,
   RefusalStop,
@@ -93,7 +94,12 @@ import {
   tagAgendaItem,
   urlMatchesTenant,
 } from "../core/dist/index.js";
-import { lineText, pdfTextLines, readAgendaPdf } from "../core/dist/agenda-pdf.js";
+import {
+  lineText,
+  parseAgendaPdfLines,
+  pdfTextLines,
+  readAgendaPdf,
+} from "../core/dist/agenda-pdf.js";
 import {
   AGENDA_AI_MAX_CALL_USD,
   AiSpendLedger,
@@ -488,8 +494,13 @@ async function findAgendaRef(m) {
 async function readWithAi(bytes, rule) {
   if (rule.error !== null && /not a readable PDF|unreadable PDF page/.test(rule.error)) return null;
   let lines;
+  let found = [];
   try {
-    const raw = (await pdfTextLines(bytes)).lines.map((l) => ({ page: l.page, text: lineText(l) }));
+    const pdfLines = (await pdfTextLines(bytes)).lines;
+    const raw = pdfLines.map((l) => ({ page: l.page, text: lineText(l) }));
+    // Not rule.items: a refused reading ("layout not read") has none, but what the rules saw still
+    // tells an empty model answer apart from an empty agenda (ai_empty) and an agreed value.
+    found = raw.some((l) => /[A-Za-z]{2}/.test(l.text)) ? parseAgendaPdfLines(pdfLines).items : [];
     // Fitted here exactly as the api fits them (whole pages, under the size caps), so the line ids
     // saved for the hand check are the ones the model cited.
     lines = fitSourceLines(raw).lines;
@@ -497,8 +508,8 @@ async function readWithAi(bytes, rule) {
     return null;
   }
   if (lines.length === 0) return null;
-  const ruleItems = rule.items.map((i) => ({
-    number: i.number,
+  const ruleItems = found.slice(0, MAX_AGENDA_PDF_POST_ITEMS).map((i) => ({
+    number: i.itemNumber,
     section: i.section,
     title: i.title,
   }));
