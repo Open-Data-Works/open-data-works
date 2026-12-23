@@ -597,7 +597,7 @@ describe("private names in the exported text (invented names only)", () => {
     sqlite
       .prepare(
         `UPDATE agenda_items SET title = 'Voss, 12 Elm St', name_screen = 'names-v3',
-           section = 'Appeal of Gerald Voss', matter_file = 'Voss-1', action = 'Fined Voss'`,
+           section = 'Appeal of Gerald Voss', matter_file = 'Voss-1', action = 'Fined Voss'`, // pr-gate: allow (invented name)
       )
       .all();
     // The trigger cleared the screen with the title: under review, so nothing else shows either.
@@ -628,7 +628,7 @@ describe("private names in the exported text (invented names only)", () => {
   });
 
   it("a vote's motion follows its item's title; a meeting's title and body are screened", () => {
-    const motion = "Move to thank Gerald Voss";
+    const motion = "Move to thank Gerald Voss"; // pr-gate: allow (invented name)
     const vote = (shown_title: string) =>
       screenV1Row("agenda_item_votes", { motion, shown_title })["motion"];
     expect(vote("[case title withheld]")).toBeNull();

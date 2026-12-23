@@ -60,7 +60,7 @@ describe("cases at ordinary boards", () => {
     ["Quillon Frayne", "Legislative Hearings"],
     ["CE26-00192: Frayne, 12 Elm St", null],
     ["Case No. 26-114, 12 Elm St, Quillon Frayne, fence violation", null],
-    ["Respondent: Quillon Frayne", null],
+    ["Respondent: Quillon Frayne", null], // pr-gate: allow (invented name)
     ["Appeal hearing on the dog named Biscuit", null],
     ["OBJ: 1176 ~ PARCEL: 07 ~ OWNER: FRAYNE", null],
   ])("%s (section %s) is a case", (title, section) => {
@@ -161,7 +161,7 @@ describe("a case docket's own meeting name", () => {
     ["Magistrate Quillon Frayne", "Magistrate"],
     ["Quillon Frayne Nuisance Hearing", "Nuisance Hearing"],
     ["12 Elm Street Demolition Hearing", "Demolition Hearing"],
-    ["Dangerous Building Hearing for Quillon Frayne", "Dangerous Building Hearing"],
+    ["Dangerous Building Hearing for Quillon Frayne", "Dangerous Building Hearing"], // pr-gate: allow (invented name)
     ["Zoning Board of Appeals - Quillon Frayne, 12 Elm Street", "Zoning Board of Appeals"],
     ["Elmville Zoning Board", "Elmville Zoning Board"],
     ["Zoning Board of Appeals Quillon Frayne Variance", "Zoning Board of Appeals"],
@@ -179,9 +179,8 @@ describe("a case docket's own meeting name", () => {
   });
 
   it("a hearing on a person is not a board named after one", () => {
-    expect(screenMeetingName("Commission hearing, John Zebulon, 12 Elm Street")).not.toContain(
-      "Zebulon",
-    );
+    const hearing = "Commission hearing, John Zebulon, 12 Elm Street"; // pr-gate: allow (invented name)
+    expect(screenMeetingName(hearing)).not.toContain("Zebulon");
   });
 });
 
@@ -289,12 +288,11 @@ describe("contacts, plates and other public text", () => {
   });
 
   it("screens sections, motions and meeting titles, and keeps a board's own name", () => {
-    expect(screenPublicText("Claim of Gerald Voss")).toBe(`Claim of ${NAME_MASK}`);
+    expect(screenPublicText("Claim of Gerald Voss")).toBe(`Claim of ${NAME_MASK}`); // pr-gate: allow (invented name)
     expect(screenPublicText(null)).toBeNull();
-    expect(screenMeetingName("Gerald Voss Public Library Board")).toBe(
-      "Gerald Voss Public Library Board",
-    );
-    expect(screenMeetingName("Special board meeting honoring Gerald Voss")).not.toContain("Voss");
+    const library = "Gerald Voss Public Library Board"; // pr-gate: allow (invented name)
+    expect(screenMeetingName(library)).toBe(library);
+    expect(screenMeetingName("Special board meeting honoring Gerald Voss")).not.toContain("Voss"); // pr-gate: allow (invented name)
     expect(screenMeetingName(null)).toBeNull();
   });
 });

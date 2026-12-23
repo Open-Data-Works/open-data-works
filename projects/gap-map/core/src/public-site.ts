@@ -15,6 +15,8 @@ import { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
 import { isGoverningBodyName } from "./governing-body-names.js";
 import { quorumNoticeSql } from "./meeting-notices.js";
 import { screenMeetingName } from "./name-screen.js";
+import { fiscalYearEnded, listedFinanceDollars } from "./census-finance.js";
+import { OPIOID_SOURCES } from "./opioid-payments.js";
 import {
   PLATFORM_NAMES,
   meetingBodyKey,
@@ -515,6 +517,36 @@ export const SECTION_HOLDING: Partial<Record<SectionId, Holding>> = {
   opioid_payments: "read",
 };
 
+/** Shown when an amount is null: a missing Census line, which the page must not call $0. */
+export const FINANCE_NOT_LISTED_NOTE =
+  "Not listed: Census's file has no amount for this item. It may be zero, or it may be missing.";
+
+/**
+ * The newest period of one length (4 = a year, 7 = a month) from one kind of permits file (?2): a
+ * county's own row is the county file's, which counts the whole county; its place-file row is the
+ * unincorporated area only. Summed, because Census splits some places by county (New York City is
+ * five borough rows).
+ */
+const permitsPeriodSql = (length: 4 | 7) => `SELECT b.period,
+    SUM(b.units_1 + b.units_2 + b.units_3_4 + b.units_5p) units,
+    SUM(b.value_1 + b.value_2 + b.value_3_4 + b.value_5p) value, s.source, s.fetched_at
+  FROM src_census_bps b JOIN source_snapshots s ON s.id = b.snapshot_id
+  WHERE b.government_id = ?1 AND b.geo_level = ?2 AND length(b.period) = ${length}
+  GROUP BY b.period, b.snapshot_id ORDER BY b.period DESC, b.snapshot_id DESC LIMIT 1`;
+
+/** Postal codes of the states whose payment files name each government paid. */
+export const OPIOID_RECIPIENT_STATES: readonly string[] = Object.values(OPIOID_SOURCES).flatMap(
+  (x) => (x.state ? [x.state] : []),
+);
+
+/** Why the opioid section is empty: no file for the state, or a file we found no payment in. */
+export function noOpioidPayments(state: string): string {
+  if (OPIOID_RECIPIENT_STATES.includes(state))
+    return `We found no direct payment to this government in the ${stateName(state)} payment file we hold. That file may not cover every payment.`;
+  const held = OPIOID_RECIPIENT_STATES.map(stateName).sort();
+  return `We hold no payment file for ${stateName(state)}, only for ${held.slice(0, -1).join(", ")} and ${held.at(-1)}. This government may have been paid.`;
+}
+
 /** What a section is not, where a reader could take it for something else (Section.not_from). */
 export const SECTION_NOT_FROM: Partial<Record<SectionId, string>> = {
   site_map: "We found these pages and link to them; we have not read them.",
@@ -726,7 +758,7 @@ export async function governmentProfile(
       .bind(id),
     db
       .prepare(
-        `SELECT f.data_year, f.total_revenue, f.total_expenditure, f.debt_outstanding, f.imputed,
+        `SELECT f.data_year, f.fiscal_year_end, f.total_revenue, f.total_expenditure, f.debt_outstanding, f.imputed,
                   f.snapshot_id, s.source, s.fetched_at
            FROM src_census_finance f JOIN source_snapshots s ON s.id = f.snapshot_id
            WHERE f.government_id = ?1 ORDER BY f.data_year DESC, f.snapshot_id DESC LIMIT 1`,
@@ -742,13 +774,9 @@ export async function governmentProfile(
       .bind(id),
     db
       .prepare(
-        `SELECT b.period, (b.units_1 + b.units_2 + b.units_3_4 + b.units_5p) units,
-                  (b.value_1 + b.value_2 + b.value_3_4 + b.value_5p) value, s.source, s.fetched_at
-           FROM src_census_bps b JOIN source_snapshots s ON s.id = b.snapshot_id
-           WHERE b.government_id = ?1
-           ORDER BY b.period DESC, b.snapshot_id DESC LIMIT 24`,
+        `SELECT * FROM (${permitsPeriodSql(4)}) UNION ALL SELECT * FROM (${permitsPeriodSql(7)})`,
       )
-      .bind(id),
+      .bind(id, gov.gov_type === "county" ? "county" : "place"),
     db
       .prepare(
         `SELECT w.name, w.pwsid, w.population_served, w.violations_5y, w.health_violations_5y,
@@ -927,6 +955,7 @@ export async function governmentProfile(
   // Finance (Census stores thousands of dollars)
   const f = rowsOf<{
     data_year: number | null;
+    fiscal_year_end: string | null;
     total_revenue: number | null;
     total_expenditure: number | null;
     debt_outstanding: number | null;
@@ -934,31 +963,31 @@ export async function governmentProfile(
     source: string;
     fetched_at: string;
   }>(fin)[0];
-  const usd = (k: number | null): number | null => (k === null ? null : k * 1000);
+  const amounts = f && {
+    total_revenue_usd: listedFinanceDollars(f.total_revenue),
+    total_expenditure_usd: listedFinanceDollars(f.total_expenditure),
+    debt_outstanding_usd: listedFinanceDollars(f.debt_outstanding),
+  };
   const finSection = section(
     "finance",
     "Finance",
     f
-      ? `Census Annual Survey of Government Finances ${f.data_year ?? ""}`.trim()
+      ? `Census survey of government finances${f.data_year ? `, survey year ${f.data_year}` : ""}`
       : "Census finance files",
     day(f?.fetched_at),
     f
       ? [
           {
+            fiscal_year_ended: fiscalYearEnded(f.data_year, f.fiscal_year_end),
             data_year: f.data_year,
-            total_revenue_usd: usd(f.total_revenue),
-            total_expenditure_usd: usd(f.total_expenditure),
-            debt_outstanding_usd: usd(f.debt_outstanding),
+            ...amounts,
             imputed_by_census: f.imputed ? "yes" : "no",
           },
         ]
       : [],
     "No row for this government in the Census finance files we loaded.",
   );
-  if (f && (f.total_expenditure ?? 0) === 0 && (f.total_revenue ?? 0) > 0) {
-    finSection.note =
-      "Census lists total expenditure as $0 for this government; shown as published.";
-  }
+  if (amounts && Object.values(amounts).includes(null)) finSection.note = FINANCE_NOT_LISTED_NOTE;
   if (f?.imputed)
     finSection.note = [finSection.note, "Census imputed every item in this record."]
       .filter(Boolean)
@@ -1012,7 +1041,12 @@ export async function governmentProfile(
           .at(-1),
       ),
       bRows,
-      "No record in the Census Building Permits Survey.",
+      "We found no permit office for this government in the Census Building Permits Survey. Another government, such as the county, may issue permits here.",
+      bRows.length && gov.gov_type === "county"
+        ? {
+            note: "Counts permits in every city and town in the county, not only those the county itself issued.",
+          }
+        : {},
     ),
   );
 
@@ -1038,7 +1072,7 @@ export async function governmentProfile(
       violations_5y: x.violations_5y,
       health_based_violations_5y: x.health_violations_5y,
     })),
-    "EPA lists no water system run by this government.",
+    "We have not linked an EPA water system to this government. That does not mean it has no water service: a nearby city, a district or a private company may run it, or homes may have wells.",
   );
   if (w.some((x) => x.match_method && x.match_method !== "exact_name")) {
     waterSection.note =
@@ -1068,7 +1102,7 @@ export async function governmentProfile(
         kind: x.amount_kind,
         amount_usd: x.amount_cents / 100,
       })),
-      "None recorded.",
+      noOpioidPayments(gov.state),
     ),
   );
 
@@ -1467,10 +1501,27 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
     id: "finance",
     title: "Finance",
     columns: [
-      { name: "data_year", description: "Census survey year." },
-      { name: "total_revenue_usd", description: "Total revenue, dollars." },
-      { name: "total_expenditure_usd", description: "Total expenditure, dollars." },
-      { name: "debt_outstanding_usd", description: "Debt outstanding, dollars." },
+      {
+        name: "fiscal_year_ended",
+        description: "Date the government's fiscal year ended (YYYY-MM-DD); empty when not known.",
+      },
+      {
+        name: "data_year",
+        description:
+          "Census survey year: it covers fiscal years ended from July 1 of the year before to June 30.",
+      },
+      {
+        name: "total_revenue_usd",
+        description: "Total revenue, dollars. Empty when Census lists no amount.",
+      },
+      {
+        name: "total_expenditure_usd",
+        description: "Total expenditure, dollars. Empty when Census lists no amount.",
+      },
+      {
+        name: "debt_outstanding_usd",
+        description: "Debt outstanding, dollars. Empty when Census lists no amount.",
+      },
       { name: "imputed_by_census", description: "yes when Census estimated every item." },
     ],
   },
@@ -1489,7 +1540,10 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
     title: "Building permits",
     columns: [
       { name: "period", description: "A year (2024) or a month (2024-06)." },
-      { name: "permitted_units", description: "Housing units permitted." },
+      {
+        name: "permitted_units",
+        description: "Housing units permitted (for a county, in the whole county).",
+      },
       { name: "permit_value_usd", description: "Value of those permits, dollars." },
     ],
   },
