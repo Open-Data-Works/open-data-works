@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Document-text check for self-hosted meeting rows (core/src/meetings-doc-text.ts, tasks/odw-
-// meetings-doc-text-check): fetch each sampled row's agenda and minutes PDF, store it raw (PUT
-// /admin/meetings/documents: R2 + source_snapshots), read page 1's text (core/pdf-text, unpdf) and
+// meetings-doc-text-check): fetch each sampled row's agenda and minutes file (PDF or Word), store it raw (PUT
+// /admin/meetings/documents: R2 + source_snapshots), read page 1's text (core/pdf-text, core/word-text) and
 // post it (POST /admin/meetings/doc-texts). The publish gate then judges the text against each
 // row (GET /admin/meetings/extractions?with_links=1: a contradicted link is dropped).
 //
@@ -44,10 +44,13 @@ import {
   DOC_TEXT_MAX_CHARS,
   MAX_DOC_TEXTS_POST,
   MAX_MEETING_DOCUMENT_BYTES,
+  MEETING_DOCUMENT_TYPES,
   classifyDocText,
   documentsByGovernment,
+  meetingDocumentKind,
 } from "../core/dist/index.js";
 import { pdfPageOneText } from "../core/dist/pdf-text.js";
+import { wordPageOneText } from "../core/dist/word-text.js";
 
 /** The chief's cap on documents one run reads (2026-12-05). */
 const MAX_DOCS = 2000;
@@ -97,6 +100,13 @@ const rows = [];
 const govIds = new Set();
 /** Governments with a document opened before, on any row: a row's own links may fail the gate now. */
 const openedGovs = new Set();
+/** Word files were answered "unreadable" before word-text (2026-12-23): not opened, so read them. */
+const wordUnread = (url, verdict) =>
+  verdict?.verdict === "unreadable" && /\.docx?(?:$|[?#])/i.test(url ?? "");
+const opened = (r, kind) => {
+  const v = r.publish?.docText?.[kind];
+  return Boolean(v) && !wordUnread(kind === "agenda" ? r.agenda_url : r.minutes_url, v);
+};
 for (const state of states) {
   let afterId = 0;
   for (;;) {
@@ -111,7 +121,7 @@ for (const state of states) {
       call("GET", `/admin/meetings/extractions?${q}`),
     );
     for (const r of items) {
-      if (Object.keys(r.publish?.docText ?? {}).length > 0) openedGovs.add(r.government_id);
+      if (opened(r, "agenda") || opened(r, "minutes")) openedGovs.add(r.government_id);
       if (onlyIds && !onlyIds.has(r.id)) continue;
       // Rows whose links pass (linksOk): the ones a read document can make publishable (ruling B,
       // 2026-12-05). An api from before linksOk answers publishable, which was the link gate.
@@ -184,7 +194,7 @@ for (const r of onlyIds ? rows : shuffled(rows, seed)) {
   for (const kind of ["agenda", "minutes"]) {
     const url = kind === "agenda" ? r.publish.agendaUrl : r.publish.minutesUrl;
     if (!url || r.publish.links[kind] !== "live") continue;
-    if (!recheck && r.publish.docText?.[kind]) continue; // already read
+    if (!recheck && opened(r, kind)) continue; // already read
     if (chosen && !chosen.has(url)) continue;
     links.push({ kind, url });
   }
@@ -301,10 +311,11 @@ async function fetchOnce(url) {
   }
 }
 
-const isPdf = (bytes) =>
-  new TextDecoder().decode(bytes.subarray(0, Math.min(1024, bytes.byteLength))).includes("%PDF-");
+/** Page 1's {pages, text}. A Word file does not say how many pages it has. */
+const pageOne = async (kind, bytes) =>
+  kind === "pdf" ? pdfPageOneText(bytes) : { pages: null, text: wordPageOneText(bytes) };
 
-/** Fetches one document: {status, reason, bytes?}. Sets stop.reason on a 429. */
+/** Fetches one document: {status, reason, bytes?, kind?}. Sets stop.reason on a 429. */
 async function fetchDocument(url) {
   let at = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -343,20 +354,21 @@ async function fetchDocument(url) {
     if (isWall({ status: r.status, body: start }))
       return { status: "not_read", reason: "blocked_waf" };
     if (r.status < 200 || r.status >= 300) return { status: "not_read", reason: "http_error" };
-    if (!isPdf(body)) return { status: "unreadable", reason: "not_pdf" };
-    return { status: "read", reason: "ok", bytes: body };
+    const kind = meetingDocumentKind(body);
+    if (!kind) return { status: "unreadable", reason: "not_pdf" };
+    return { status: "read", reason: "ok", bytes: body, kind };
   }
   return { status: "not_read", reason: "no_answer" }; // too many redirects
 }
 
-/** PUT the raw PDF; the snapshot id, or null when the api refused (507 stops the run). */
-async function storeDocument(url, bytes) {
+/** PUT the raw file; the snapshot id, or null when the api refused (507 stops the run). */
+async function storeDocument(url, bytes, kind) {
   const api = apiBase(args);
   const secret = adminSecret(args);
   return withRetry("PUT /admin/meetings/documents", async () => {
     const res = await fetch(`${api}/admin/meetings/documents?url=${encodeURIComponent(url)}`, {
       method: "PUT",
-      headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/pdf" },
+      headers: { Authorization: `Bearer ${secret}`, "Content-Type": MEETING_DOCUMENT_TYPES[kind] },
       body: bytes,
       signal: AbortSignal.timeout(API_TIMEOUT_MS),
     });
@@ -423,12 +435,12 @@ await Promise.all(
         if (got.bytes) {
           let page = null;
           try {
-            page = await pdfPageOneText(got.bytes);
+            page = await pageOne(got.kind, got.bytes);
           } catch {
             page = null;
           }
           if (!dryRun) {
-            const snapshotId = await storeDocument(url, got.bytes).catch(() => undefined);
+            const snapshotId = await storeDocument(url, got.bytes, got.kind).catch(() => undefined);
             if (snapshotId === null) {
               totals.notReached += group.length - i;
               break; // budget spent: nothing stored, nothing recorded

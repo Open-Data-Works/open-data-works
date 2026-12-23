@@ -502,7 +502,7 @@ describe("PUT /admin/meetings/documents", () => {
     expect((await put(env().env, "%PDF-1.4", undefined, false)).status).toBe(401);
     const html = await put(env().env, "<html></html>");
     expect(html.status).toBe(400);
-    expect(await html.json()).toEqual({ error: "body must be a PDF" });
+    expect(await html.json()).toEqual({ error: "body must be a PDF or a Word file" });
     expect((await put(env().env, "%PDF-1.4", "ftp://t.gov/a.pdf")).status).toBe(400);
     const big = await app.request(
       "/admin/meetings/documents?url=https%3A%2F%2Ft.gov%2Fa.pdf",

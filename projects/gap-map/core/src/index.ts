@@ -967,6 +967,8 @@ export {
   MEETINGS_DOC_TEXT_FLOW,
   MEETING_DOCUMENTS_BUDGET_BYTES,
   MEETING_DOCUMENT_SOURCE,
+  MEETING_DOCUMENT_TYPES,
+  meetingDocumentKind,
   MeetingDocumentError,
   classifyDocText,
   documentsByGovernment,
