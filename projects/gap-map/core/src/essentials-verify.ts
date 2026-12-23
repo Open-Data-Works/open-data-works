@@ -304,6 +304,13 @@ function documentLabelConfirms(page: VerifyPage): boolean {
 function vendorWallConfirms(page: VerifyPage): boolean {
   if (page.ownSiteLink !== true || vendorStanding(page.category, page.url) !== "portal")
     return false;
+  // Sent on to an address robots.txt closes: still that vendor's portal, or no evidence at all.
+  if (
+    page.access === "blocked_robots" &&
+    page.finalUrl !== undefined &&
+    vendorStanding(page.category, page.finalUrl) !== "portal"
+  )
+    return false;
   return (
     page.access === "blocked_waf" ||
     page.access === "blocked_robots" ||
@@ -1486,6 +1493,10 @@ export async function recordVerifications(
         ...(typeof r.tenantFound === "boolean" ? { tenant_found: r.tenantFound } : {}),
         ...(typeof r.homeEcho === "boolean" ? { home_echo: r.homeEcho } : {}),
         ...(rendered !== null ? { rendered_documents: rendered } : {}),
+        // Where a redirect led that robots.txt closes, unless its address is one we do not keep.
+        ...(r.access === "blocked_robots" && r.finalUrl !== loc.url
+          ? { closed_url: isPrivateUrl(r.finalUrl) ? "private" : r.finalUrl }
+          : {}),
         ...(held !== null ? { other_government: held } : {}),
       },
     });
@@ -1964,7 +1975,9 @@ export async function rejudgeWalledVendorLocations(
          AND EXISTS (SELECT 1 FROM flow_runs f
                      WHERE f.flow = ? AND f.subject_id = l.government_id AND f.status = 'unreadable'
                        AND json_extract(f.detail, '$.location_id') = l.id
-                       AND json_extract(f.detail, '$.reason') IN ('blocked', 'blocked_robots'))
+                       AND json_extract(f.detail, '$.reason') IN ('blocked', 'blocked_robots')
+                       -- Closed where a redirect led, not at the vendor's own address (checkPage).
+                       AND json_extract(f.detail, '$.closed_url') IS NULL)
        ORDER BY l.id LIMIT ?`,
     )
     .bind(opts.afterId ?? 0, ESSENTIALS_VERIFY_FLOW, limit)

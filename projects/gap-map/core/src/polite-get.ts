@@ -5,7 +5,7 @@
  * says so). Functions that fetch pages take a `PoliteGetter`, not a `fetch`, so a page cannot be
  * fetched without the check.
  */
-import { robotsAnswer } from "./essentials-verify-job.js";
+import { robotsAnswer } from "./bot-wall.js";
 import { robotsAllowsPath, type RobotsRule } from "./robots-match.js";
 
 /** Least time between the starts of two requests to one site. */
@@ -144,6 +144,12 @@ export interface PoliteOptions {
   slots?: Map<string, number>;
 }
 
+/**
+ * When each site may next be asked, shared by the jobs of one Worker instance (the cron starts one
+ * each minute, and two may overlap). Best effort: other instances keep their own.
+ */
+export const siteSlots = new Map<string, number>();
+
 export class PoliteGetter {
   private readonly robots = new Map<string, Promise<RobotsAnswer>>();
   private readonly nextSlot: Map<string, number>;
@@ -163,14 +169,15 @@ export class PoliteGetter {
     for (const [site, at] of this.nextSlot) if (at < this.clock()) this.nextSlot.delete(site);
   }
 
-  /** Waits for this site's turn. */
-  private async turn(url: string, delayMs: number): Promise<void> {
+  /** Waits for this site's turn; returns when that was. */
+  private async turn(url: string, delayMs: number): Promise<number> {
     const site = siteOf(url);
     const now = this.clock();
     const at = Math.max(now, this.nextSlot.get(site) ?? 0);
     if (at > this.endsAt) throw new OutOfTimeError(`no turn for ${site} within this run`);
     this.nextSlot.set(site, at + delayMs);
     if (at > now) await this.sleep(at - now);
+    return at;
   }
 
   private request(url: string, redirect: "manual", accept: string, signal: AbortSignal) {
@@ -184,8 +191,9 @@ export class PoliteGetter {
     let url = `${origin}/robots.txt`;
     const passed: string[] = [];
     let res: Response;
+    let askedAt: number;
     for (let hop = 0; ; hop++) {
-      await this.turn(url, MIN_DELAY_MS);
+      askedAt = await this.turn(url, MIN_DELAY_MS);
       const signal = AbortSignal.timeout(ROBOTS_TIMEOUT_MS);
       res = await this.request(url, "manual", "text/plain,*/*;q=0.5", signal);
       const next = await redirectTarget(res, url);
@@ -199,6 +207,12 @@ export class PoliteGetter {
       url = next;
     }
     const answer = await readAnswer(res, res.url || url);
+    // The Crawl-delay it asks for counts from this request, not only from the next one.
+    if (answer.kind === "policy") {
+      const delayMs = Math.min(answer.policy.delayMs, MAX_CRAWL_DELAY_MS);
+      const next = Math.max(this.nextSlot.get(siteOf(url)) ?? 0, askedAt + delayMs);
+      this.nextSlot.set(siteOf(url), next);
+    }
     // http:// to https:// to www.: the same file, not asked for again under each address.
     for (const at of [...passed.slice(1), url]) {
       const u = new URL(at);
