@@ -9,10 +9,11 @@
  * hides a government's real ones.
  * @module
  */
+import { STATE_CODES } from "./essentials-detect.js";
 import { norm, selfNames } from "./other-government.js";
 import type { GovName } from "./other-government.js";
 
-export const MEETING_HOLD_REASONS = ["subpage_of_other", "tenant_other"] as const;
+export const MEETING_HOLD_REASONS = ["subpage_of_other", "tenant_other", "tenant_state"] as const;
 export type MeetingHoldReason = (typeof MEETING_HOLD_REASONS)[number];
 
 /** Paths that are a site's homepage, not a page on it ("/", "/index.php", "/Home", "/1/Home"). */
@@ -82,6 +83,18 @@ function tenantReadings(tenant: string, state: string): TenantReading[] {
 
 const spells = (r: TenantReading, g: GovName): boolean =>
   (r.county === null || r.county === (g.govType === "county")) && selfNames(g).includes(r.name);
+
+const TENANT_STATE_RE = new RegExp(`-(${STATE_CODES})$`, "i");
+
+/**
+ * Whether a tenant that ends in its state (Municode Meetings: `bristol-ri`) names another state than
+ * the claimant's: Bristol, Indiana does not own `bristol-ri`. The platform names tenants
+ * `<place>-<st>` (`waltoncounty-ga`), so `-co` is Colorado, never county.
+ */
+export function tenantOfOtherState(tenant: string, state: string): boolean {
+  const named = TENANT_STATE_RE.exec(tenant)?.[1]?.toUpperCase();
+  return named !== undefined && named !== state.toUpperCase();
+}
 
 /** Whether a vendor tenant spells this government's own name exactly (`seattle`, `polkcountyia`). */
 export function tenantSpells(tenant: string, state: string, g: GovName): boolean {

@@ -2371,7 +2371,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
       childEnv(),
     );
     expect(r.code).toBe(1);
-    expect(r.stderr).toContain("civicclerk refused several clients in a row; ended the run");
+    expect(r.stderr).toContain("civicclerk refused 5 clients in a row; ended the run");
     expect((JSON.parse(readFileSync(state, "utf8")) as { chunks: unknown[] }).chunks).toHaveLength(
       1,
     );
@@ -2409,7 +2409,7 @@ describe("agenda-reread.mjs, with agenda-items-load.mjs and agenda-name-screen.m
       TREE,
       childEnv(),
     );
-    expect(r.stderr).toMatch(/legistar refused several clients in a row; ended the run/);
+    expect(r.stderr).toMatch(/legistar refused 5 clients in a row; ended the run/);
     expect(r.code).toBe(1);
     expect(asked).toContain("POST /admin/agenda-items/name-screen");
     const saved = JSON.parse(readFileSync(state, "utf8")) as {

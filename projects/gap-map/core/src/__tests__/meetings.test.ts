@@ -6,6 +6,7 @@ import {
   MEETING_LOAD_OUTCOMES,
   MEETING_PLATFORMS,
   MEETING_PLATFORM_VENDOR,
+  UNCHECKED_MEETING_PLATFORMS,
   MEETING_SOURCE_STATUSES,
   MeetingInputError,
   MeetingParseError,
@@ -69,11 +70,16 @@ const AC_FRAGMENT = fixture("agendacenter-ankeny-update-category-list.html");
 // Hollister CA's eScribe calendar (GetCalendarMeetings), fetched 2026-12-01 with our User-Agent,
 // trimmed to five meetings.
 const ESCRIBE = fixture("escribe-hollister-calendar.json");
+// An invented government in the markup of a Municode Meetings front page (2026-12-23).
+const MUNICODE = fixture("municode-meetings-synthetic.html");
 
 describe("platform registry", () => {
-  it("maps every platform to a meetings vendor fingerprint label", () => {
+  it("maps every platform to a meetings vendor fingerprint label, one held for its check to none", () => {
     const labels = VENDOR_FINGERPRINTS.meetings.map((v) => v.label as string);
-    for (const p of MEETING_PLATFORMS) expect(labels).toContain(MEETING_PLATFORM_VENDOR[p]);
+    for (const p of MEETING_PLATFORMS)
+      expect(labels.includes(MEETING_PLATFORM_VENDOR[p]), p).toBe(
+        !UNCHECKED_MEETING_PLATFORMS.includes(p),
+      );
     expect(Object.keys(MEETING_PLATFORM_VENDOR).sort()).toEqual([...MEETING_PLATFORMS].sort());
   });
 
@@ -83,12 +89,14 @@ describe("platform registry", () => {
       civicclerk: "carpinteriaca",
       agendacenter: "https://www.watsonville.gov",
       escribe: "pub-hollister",
+      municode_meetings: "sampletown-ca",
     };
     const bodies = {
       legistar: LEGISTAR,
       civicclerk: CIVICCLERK,
       agendacenter: AC_PAGE,
       escribe: ESCRIBE,
+      municode_meetings: MUNICODE,
     };
     for (const p of MEETING_PLATFORMS) {
       const url = meetingListingUrl(p, tenants[p], "2025-11-25");
@@ -841,6 +849,7 @@ describe("refreshMeetingSources / listMeetingSources", () => {
       scanned: 9,
       changed: 6,
       noTenant: 1,
+      unchecked: 0,
       offSite: 1,
       shared: 2,
       held: 0,
