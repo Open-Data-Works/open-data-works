@@ -107,6 +107,14 @@ describe("parseIqm2Calendar", () => {
     expect(skipped).toBe(2);
   });
 
+  it("takes midnight for no time given, and noon for noon", () => {
+    const { meetings } = parse(
+      row({ id: 1, when: "MONDAY, DECEMBER 28, 2026 12:00 AM" }),
+      row({ id: 2, when: "MONDAY, DECEMBER 28, 2026 12:00 PM" }),
+    );
+    expect(meetings.map((m) => m.meetingTime)).toEqual([null, "12:00"]);
+  });
+
   it("reads a calendar without meetings as empty, and another page as an error", () => {
     expect(parse().meetings).toEqual([]);
     expect(() => parseMeetingListing("iqm2", T, "<html>Sign in</html>")).toThrow(MeetingParseError);
