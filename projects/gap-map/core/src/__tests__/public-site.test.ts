@@ -564,6 +564,8 @@ describe("governmentProfile", () => {
       url: "http://www.daphneal.com/",
       http_status: 200,
       verified: "2026-10-08",
+      check: "Accepted after a live check (HTTP 200).",
+      check_short: "verified",
     });
     const map = p.sections.find((s) => s.id === "site_map")!;
     expect(map.rows.map((r) => r["category"])).toEqual(
@@ -575,6 +577,20 @@ describe("governmentProfile", () => {
       date: "2026-10-28",
     });
     expect(map.rows.filter((r) => r["status"] === "not_found")).toHaveLength(6);
+  });
+
+  it("says a site blocks us instead of calling the page verified", async () => {
+    const { db, sqlite } = await seeded();
+    run(
+      sqlite,
+      `UPDATE website_candidates SET http_status = 403, reasons = '["registry_owner","blocked:http_403"]' WHERE id = 1`,
+    );
+    const web = (await governmentProfile(db, "1"))!.sections.find((s) => s.id === "website")!;
+    expect(web.rows[0]).toMatchObject({
+      check: expect.stringContaining("blocks automated visits") as string,
+      check_short: "blocks automated visits, last tried",
+    });
+    expect(web.source).not.toContain("verified");
   });
 
   it("shows the last 5 meetings and the true total, without far-future or duplicate rows", async () => {
