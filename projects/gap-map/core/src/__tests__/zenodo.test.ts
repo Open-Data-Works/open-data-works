@@ -79,6 +79,9 @@ describe("zenodo", () => {
       version: "2026-12-14",
       publication_date: "2026-12-14",
     });
+    expect(String(md["description"])).toContain(
+      "Every value traces to its source. The officials files",
+    );
     expect(String(md["description"])).toContain("CC0");
     expect(String(md["description"])).toContain("5 directory rows");
   });

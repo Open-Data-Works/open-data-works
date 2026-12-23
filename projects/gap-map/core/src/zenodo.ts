@@ -151,6 +151,7 @@ export function zenodoMetadata(manifest: NightlyManifest, today: string): Record
       "townships in the Census of Governments, with where each civic essential lives on it, a " +
       "meetings index (meetings, agenda items, votes), links to meeting documents and attachments, " +
       "and Census finance totals. Every value " +
+      "traces to its source. The officials files are not deposited: they are in the daily build " +
       "only, so that a name can be taken down on request.</p>" +
       `<p>This version was built on ${manifest.build_date} (schema version ` +
       `${manifest.schema_version}). It has ${rows("directory")} directory rows, ` +
