@@ -207,7 +207,7 @@ export interface ReloadTotals {
   updated: number;
   withdrawn: number;
   suspicious: number;
-  /** Held CivicClerk meetings asked for one by one, and of those marked; the rest was left alone. */
+  /** Held meetings asked for one by one, and of those marked; the rest was left alone. */
   lookedUp: number;
   gone: number;
   open: number;

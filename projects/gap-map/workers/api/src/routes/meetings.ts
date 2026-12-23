@@ -189,7 +189,7 @@ meetings.post("/responses", async (c) => {
 // listed_ids, snapshot_id} — the loader read a source's whole listing: recorded as a complete load
 // (flow_runs meetings_complete), and meetings in the window that are not in listed_ids are marked
 // withdrawn (meeting_details.withdrawn_at; rows are kept). Legistar, CivicClerk, eScribe only.
-// Too many of them are held (the 25% rule). With can_look_up a held CivicClerk source answers
+// Too many of them are held (the 25% rule). With can_look_up a held CivicClerk or Legistar source answers
 // `needs_lookup` and the ids to ask the platform for; posted again with `lookup`, the answers, those
 // that answered 404 are marked (core meetings-lookup.ts checks and stores the answers).
 meetings.post("/complete", async (c) => {
