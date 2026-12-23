@@ -1937,6 +1937,14 @@ export type {
   Topic,
   UpcomingSummary,
 } from "./public-site.js";
+export { NUMBER_BASIS, NUMBER_DATASETS } from "./numbers.js";
+export type {
+  NumberBasis,
+  NumberCard,
+  NumberDataset,
+  NumberDetail,
+  NumbersBlock,
+} from "./numbers.js";
 export {
   PLATFORM_NAMES,
   QUIET_DAYS,

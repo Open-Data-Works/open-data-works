@@ -10,7 +10,7 @@ import type {
   MeetingSourceSummary,
   QuietBody,
   UpcomingSummary,
-} from "./public-site.js";
+} from "./profile-section.js";
 
 /** A board with nothing held in this many days, while something else is current, is "quiet". */
 export const QUIET_DAYS = 183;

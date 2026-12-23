@@ -12,6 +12,7 @@ Public site author. ALWAYS invoke this skill when changing the public site (`wor
 - Every section carries `source` and `source_date`; an empty section says what was checked (`checked`), never a bare blank. Say what we do not know ("we have not linked a water system"), never a claim about the government ("it has none"). A missing amount is null and shows as "Not listed", never $0; a Census survey year is never called the fiscal year.
 - Meetings: by board (`bodies`, names merged by `meetingBodyKey` in `core/src/meetings-summary.ts`), per source (`sources`: we hold N, read date, boards it went quiet on), a quiet-board warning (`quiet`: nothing in `QUIET_DAYS` while another board or source is current) and what is scheduled (`upcoming`); the full list is our own page `/g/<id>/meetings` (`GET /v1/governments/:id/meetings`: held meetings by board, newest first, only the next `UPCOMING_SHOWN` upcoming). The meetings shown first are held ones, never year-ahead placeholders. Far-future dates and same date+body duplicates are dropped at read time. "Lists N" (a platform's own count) is not shown: no loader stores one yet.
 - "What we have, and from where" (`topics` on the profile, `profileTopics`) is derived from the sections, never typed: Read (we copied records), Linked only (a located page we have not read), Not found yet. Each section carries `holding` and, where a reader could mistake it, `not_from` (`SECTION_NOT_FROM`: Finance is the Census survey, not the budget).
+- "The numbers" (`numbers` on the profile, `core/src/numbers.ts`, drawn by `public/numbers.js`): one card per dataset with one plain sentence, its period, its source file, a basis tag (`NUMBER_BASIS`) and cautions, then "Not here, and why". `NUMBER_DATASETS` is the registry: one entry holds the queries, the api section and the card. Cards keep the old section addresses (`#s-finance`, ...). Never show a missing amount as 0 or an unreported 0 as reported, and give the period the figures cover, not the survey or download date. After each EPA water load, add the file's quarter to `EPA_WATER_AS_OF`.
 - Reports: every section, the top of the page and the meetings list have a Report button (`public/report.js`, kinds and sections from `core/src/reports.ts`, a site test checks they match). Reporter notes and links are never shown; the town page's Reports block and `/reports` show kind, section, status, response times and our `public_note`. Triage is in the ops-admin skill, "Reports".
 - Officials: office titles only, never names, until a privacy ruling. No email addresses anywhere.
 - Single export downloads at once: one CSV per section plus `government.json`, zipped. Bulk export and email are not built.
@@ -20,10 +21,17 @@ Public site author. ALWAYS invoke this skill when changing the public site (`wor
 - Content pages (About, Data, Contact, Terms, Privacy, Accessibility) are static HTML in `workers/site/public`, with the header, footer and contact link added by `layout.js`/`pages.js`. The contact address is joined in JavaScript and must never appear literally in the source (a site test scans for it). Edit "Last updated" on Terms and Privacy when their text changes, and add a new page to `sitemap.xml` and the site test's page list.
 - The Data page's routes, limits and field dictionary come from `GET /v1/dictionary` (`publicRouteDocs()` and `SECTION_DOCS` in core). Add a route or a section column there; a core test fails when `SECTION_DOCS` drifts from what the profile emits. "Bulk download" stays "Coming soon" until the principal specifies it.
 
+## Adding a number dataset
+
+1. Add its section id to `SECTION_IDS`, its columns to `SECTION_DOCS`, its holding and `not_from` words (`profile-section.ts`), and its label to `REPORT_SECTIONS` and `report.js`.
+2. Add one entry to `NUMBER_DATASETS` with its queries, section and card. The page needs no change.
+3. Test the card with real edge rows (zero, missing, estimated) in `numbers.test.ts`, and add it to the dictionary test.
+4. Before it goes live: a seeded blind sample against the official file (`docs/audits/numbers-block-check-2026-12-23/README.md`).
+
 ## Adding a section
 
 1. Add its id to `SECTION_IDS` and its query to the batch in `governmentProfile` (latest snapshot only; join `source_snapshots` for the date).
 2. Give it an empty-state `checked` sentence.
 3. Cover it in `core/src/__tests__/public-site.test.ts` (data case and empty case; the export test enumerates `SECTION_IDS`).
-4. Add its labels to `LABELS` in `workers/site/public/app.js` if a column name is not self-explanatory.
+4. Give it a `case` in `sectionBody` in `workers/site/public/app.js` (a site test checks).
 5. Run it: serve the API on a seeded SQLite D1 (`migratedD1` + `seedGovernments`) with the static files in front, and screenshot the page. Tests never exercise `app.js`; the first run of this site showed `[object HTMLDivElement]` that no test caught.
