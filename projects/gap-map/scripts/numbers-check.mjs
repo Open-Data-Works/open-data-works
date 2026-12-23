@@ -2,20 +2,24 @@
 // The blind accuracy check of "The numbers" on the town page (core/src/numbers-check.ts;
 // .claude/skills/accuracy-check/SKILL.md). Read-only: it asks the api and writes files.
 //
-//   draw     --dir D --seed YYYYMMDD --datasets money,jobs [--api URL] [--secret-file P]
-//            D/ours/sample.json: what our page shows. Never give D/ours to the reader.
-//            D/blind/questions.json and D/blind/README.md: the reader gets this folder, nothing else,
-//            plus the official files, downloaded into it.
-//   compare  --dir D [--out docs/audits/<folder>/sample.json]
-//            Reads D/blind/answers.json: [{n, answer}], a value, "missing" or "unreadable". First
+//   draw     --dir D --reader R --seed YYYYMMDD --datasets money,jobs
+//            [--files RAW1,RAW2] [--local --governments CSV --states TXT | --api URL --secret-file P]
+//            D/ours/sample.json: what our page shows. Never give D to the reader.
+//            R/questions.json, R/README.md and a copy of each of --files (the official files): the
+//            reader gets this folder, nothing else. --reader defaults to D/blind.
+//            --local checks a card whose data ships as a file before it is deployed: no api. The
+//            two files are the ones load-grants.mjs build takes.
+//   compare  --dir D [--reader R] [--out docs/audits/<folder>/sample.json]
+//            Reads R/answers.json: [{n, answer}], a value, "missing" or "unreadable". First
 //            changes every right answer and requires all of them to fail; then compares. Exit 1
 //            when the check does not pass.
 //
-// D is a folder outside the repository.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve, isAbsolute } from "node:path";
+// D and R are folders outside the repository.
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
+import { localNumbersCheck } from "./lib/local-numbers.mjs";
 import {
   NUMBERS_CHECK_BAR,
   NUMBERS_CHECK_MIN,
@@ -41,11 +45,16 @@ const writeJson = (p, v) => writeFileSync(p, `${JSON.stringify(v, null, 2)}\n`);
 
 const dirArg = option(args, "dir", undefined);
 if (!dirArg) fail("--dir DIR is required (a folder outside the repository)");
-const dir = resolve(dirArg);
-const rel = relative(REPO, dir);
-if (!rel.startsWith("..") && !isAbsolute(rel)) fail(`--dir ${dirArg} is inside the repository`);
+const outside = (name, path) => {
+  const rel = relative(REPO, resolve(path));
+  if (!rel.startsWith("..") && !isAbsolute(rel)) fail(`--${name} ${path} is inside the repository`);
+  return resolve(path);
+};
+const dir = outside("dir", dirArg);
 const ours = join(dir, "ours", "sample.json");
-const blind = join(dir, "blind");
+const blind = outside("reader", option(args, "reader", join(dir, "blind")));
+if (!relative(blind, ours).startsWith(".."))
+  fail("--reader must not contain --dir: it holds our values");
 
 function readme(datasets, sources) {
   const parts = datasets.map(
@@ -70,7 +79,18 @@ async function draw() {
   const unknown = datasets.filter((d) => !NUMBER_CHECKS[d]);
   if (!datasets.length || unknown.length)
     fail(`--datasets: ${unknown.join(", ") || "none"}; known: ${Object.keys(NUMBER_CHECKS)}`);
-  const admin = adminClient(args);
+  const raw = (option(args, "files", "") || "").split(",").filter(Boolean);
+  const absent = raw.filter((f) => !existsSync(f));
+  if (absent.length) fail(`--files: ${absent.join(", ")} not found`);
+  // An earlier reader's answers must never be compared with a new draw.
+  if (existsSync(join(blind, "answers.json")))
+    fail(`${blind} already holds answers: use a new folder`);
+  const admin = args.includes("--local")
+    ? localNumbersCheck({
+        governments: option(args, "governments", undefined),
+        states: option(args, "states", undefined),
+      })
+    : adminClient(args);
   const sample = [];
   const sources = {};
   for (const d of datasets) {
@@ -105,6 +125,7 @@ async function draw() {
     sample.map((r) => r.question),
   );
   writeFileSync(join(blind, "README.md"), readme(datasets, sources));
+  for (const f of raw) cpSync(f, join(blind, basename(f)));
   out(`${sample.length} questions in ${blind}; our values are in ${ours} (not for the reader)`);
   if (sample.length < NUMBERS_CHECK_MIN)
     out(`a record needs ${NUMBERS_CHECK_MIN} values: draw more datasets together`);

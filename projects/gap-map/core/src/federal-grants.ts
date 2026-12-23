@@ -84,9 +84,9 @@ const SEPARATE = new Set(
 /** Words that mark a department of the government named beside them. */
 const DEPARTMENT = new Set(
   (
-    "DEPARTMENT DEPARTMENTS DEPT DIVISION DIV OFFICE BUREAU POLICE PD FIRE AVIATION AIRPORT " +
+    "DEPARTMENT DEPARTMENTS DEPT DIVISION DIV OFFICE OFC BUREAU POLICE PD FIRE AVIATION AIRPORT " +
     "AIRPORTS TRANSIT HEALTH SERVICES SVC SERVICE FINANCE MAYOR MAYORS WORKS PLANNING DEVELOPMENT " +
-    "TREASURER CLERK AUDITOR MANAGER SHERIFF SHERIFFS"
+    "TREASURER CLERK AUDITOR MANAGER MANAGERS SHERIFF SHERIFFS"
   ).split(" "),
 );
 /** Department words a charity also uses: they count only after the government's name. */
@@ -107,7 +107,7 @@ const OWN_BOOKS =
 /** Words that add nothing to the government's name. */
 const FILLER = new Set(
   (
-    "THE OF AND GOVERNMENT INC INCORPORATED HALL TOWN CITY COUNTY PARISH TOWNSHIP VILLAGE BOARD " +
+    "THE OF AND GOVERNMENT INC INCORPORATED HALL OFFICES TOWN CITY COUNTY PARISH TOWNSHIP VILLAGE BOARD " +
     "COMMISSIONERS COMMISSIONER SUPERVISORS TRUSTEES COMMISSION COUNCIL FISCAL SELECTMEN MUNICIPAL " +
     "COMMONWEALTH STATE COURT COURTHOUSE BLDG BUILDING ADMINISTRATION"
   ).split(" "),
@@ -135,9 +135,66 @@ export const GRANT_NAME_ALIASES: Readonly<Record<string, string>> = {
   "LA|EAST BATON ROUGE PARISH": "166054",
   "LA|LAFAYETTE CONSOLIDATED GOVERNMENT": "166076",
   "LA|TERREBONNE PARISH CONSOLIDATED GOVERNMENT": "127857",
+  "KS|UNIFIED GOVERNMENT OF WYANDOTTE COUNTY K": "164911",
+  "LA|LAFAYETTE CITY PARISH CONSOLIDATED GOVERNMENT": "166076",
+  "CO|CITY OF PUEBLO COLORADO MUNICIPAL BUILDING CORPORATION": "194654",
+  "CA|CITY AND COUNTY SAN FRAN": "161258",
+  "MD|BOARD OF COUNTY COMM WASH COUNTY": "208244",
+  "MD|PRINCE GEORGE COUNTY OF": "166367",
+  "TN|JOHNSON COUNTY OF COUNTY EXECUTIVE": "175682",
+  "AZ|YAVAPAI COUNTY GOVERNMENT PRESCOTT": "193072",
+  "MA|TOWN OF NORTH ATTLEBORO": "166480",
+  "AK|MUNICIPALITY OF SKAGWAY": "219910",
+  "WI|VILLAGE OF RIB MOUNTAIN": "209897",
+  // Cut short, misspelled or carrying a building name; each checked against its county.
+  "MA|TOWN OF MANCHESTER": "183914",
+  "IL|WINNEBAGO COUNTY HEALTH": "162169",
+  "LA|DESOTO PARISH POLICE JURY": "127794",
+  "LA|CITY OF WALKER NEW CITY HALL": "166084",
+  "OH|WAYNE COUNTY COMMISIONER": "110691",
+  "NJ|BOROUGH OF CLF PK": "170112",
+  "OR|DALLES CITY OF THE": "173704",
+  "RI|TOWN OF CHARLESTON": "194034",
+  "CA|CITY OF DUNSMUIR CITY MGR": "207605",
+  "PA|MUNICIPALITY OF PENN HILLS": "174200",
+  "IA|CITY OF MONTICELLO ROUTINE BUSINESS": "164458",
+  "GA|MILLEN CITY OFCITY HALL": "184821",
+  "NM|EDDY COUNTY ADMINISTRATION COMPLEX": "170366",
+  "ME|VALLEY CARRABASSET OF TOWN": "166212",
+  "ND|LAMOURE COUNTY COURTHOUSE": "110188",
+  "NY|ESSEX COUNTY GOVERNMENT CENTER": "109463",
+  "OR|CLATSOP COUNTY GOVERNMENT MAIN INFO": "209185",
+  "OH|MARYANN TOWNSHIP TRUSTEES": "110933",
+  "UT|CITY OF SPANISH FORK": "135843",
+  "IL|TOWN OF NORMAL MCLEAN COUNTY ILLINOIS": "162491",
+  "IN|LAKE COUNTY GOVERNMENT CENTER": "163440",
+  "TN|HARDIN COUNTY FIRE DEPARTMENT": "175677",
+  "VA|TOWN OF CHRISTIANBURG": "176743",
+  "FL|HENDRY COUNTY BOCC": "211986",
+  "KS|COUNTY OF GREELEY": "164742",
+  "OH|PUTNAM COUNTY BD COMM": "172271",
+  "LA|SAINT BERNARD PARISH GOVERMENT": "166012",
+  "TN|CITY TOWN OF OLIVER SPRINGS TENN": "202593",
+  "LA|HAUGHTON TOWNSHIP OF": "193419",
+  "MN|CITY OF CLOQUET MINN": "167413",
+  "SC|TOWN OF HILTON HEAD": "174887",
+  "TN|DEKALB COUNTY": "175669",
+  "TN|COUNTY OF MOORE METROPOLITAN": "175805",
+  "OH|WILLSHIRE VILLAGE TREASURER": "172653",
+  "VA|PRINCE WM COUNTY GOVERNMENT": "176693",
+  "MN|CITY OF PARKERS PRAIRE": "167582",
+  "ND|CITY OF WATFORD": "191079",
+  "MT|MC CONE COUNTY TREASURER": "129994",
   // Departments whose name says neither "department" nor the parent government.
+  "MO|KCMO HEALTH DEPT": "186236",
+  "CA|KERN COUNTY DIST ATTORNEY OFFICE": "189634",
+  "CA|DISTRICT ATTORNEY BUTTE CO": "161096",
   "FL|DADE COUNTY AVIATION": "207649",
   "WA|KING COUNTY DCHS": "209716",
+  "WA|KING COUNTY OIRM": "209716",
+  "CA|COUNTY RIVERSIDE TLMA": "161108",
+  "NY|ONONDAGA COUNTY SOCIAL SERVICES": "202191",
+  "NJ|MIDDLESEX COUNTY COMPTROLLER": "170104",
   "MI|KALAMAZOO COUNTY BOARD COMMS": "128253",
   "MO|KANSAS CITY DOWNTOWN AIRPORT WHEELER FIELD": "186236",
   "AK|NORTH WEST ARCTIC BOROUGH": "137157",
@@ -206,8 +263,16 @@ const plainTokens = (name: string): string[] =>
     .replace(/\bCITY CORP(?:ORATION)?$/, "CITY")
     .replace(/ (?:A )?MUNICIPAL CORP(?:ORATION)?$/, "")
     .replace(/(?:,? INC(?:ORPORATED)?)$/, "")
-    // BOARD OF COUNTY COMMISSIONERS, BUTLER COUNTY
-    .replace(/^BOARD OF (?:COUNTY )?(?:COMMISSIONERS|SUPERVISORS) (?:OF )?(?=.* COUNTY$)/, "")
+    // BATH CHARTER TOWNSHIP
+    .replace(/^(\w.*) CHARTER TOWNSHIP$/, "CHARTER TOWNSHIP OF $1")
+    // BOARD OF COUNTY COMMISSIONERS, BUTLER COUNTY; HARDEE COUNTY BOARD OF COMMISS (cut short)
+    .replace(/^BOARD OF (?:COUNTY )?(?:COMM?IS\w*|SUPERVISORS) (?:OF )?(?=.* COUNTY\b)/, "")
+    .replace(/(?<= COUNTY) BOARD OF (?:COUNTY )?COMM?IS\w*$/, "")
+    // COUNTY HOUSTON; CHARTER TOWNSHIP OXFORD
+    .replace(
+      /^((?:CHARTER )?(?:CITY|COUNTY|TOWN|TOWNSHIP|VILLAGE|BOROUGH)) (?!.*\bOF\b)(?=\w)/,
+      "$1 OF ",
+    )
     .split(" ");
 
 /** SUPERIOR for CHARTER TOWNSHIP OF SUPERIOR. */
@@ -240,6 +305,13 @@ export function createGrantMatcher(
     c.add(g.fips_county);
     const key = `${g.state}|${nameTokens(g.name).join(" ")}`;
     fullNames.set(key, [...(fullNames.get(key) ?? []), g.id]);
+    // Census's City of Southbridge Town calls itself the Town of Southbridge.
+    const town = g.state === "MA" && /^CITY OF (.+) TOWN$/.exec(nameTokens(g.name).join(" "))?.[1];
+    if (town)
+      for (const name of [`TOWN OF ${town}`, `CITY OF ${town}`, `${town} TOWN`]) {
+        const own = `MA|${name}`;
+        fullNames.set(own, [...(fullNames.get(own) ?? []), g.id]);
+      }
   }
   const byId = new Map(govs.map((g) => [g.id, g]));
   const inCounty = new Map<string, GrantGovernment[]>();
@@ -316,7 +388,10 @@ export function createGrantMatcher(
     let tokens = plainTokens(name);
     if (tokens[0] === "THE") tokens = tokens.slice(1);
     if (tokens.at(-1) === "THE") tokens = tokens.slice(0, -1);
-    const alias = GRANT_NAME_ALIASES[`${stateCode}|${tokens.join(" ")}`];
+    const raw = nameTokens(name).join(" ");
+    const alias =
+      GRANT_NAME_ALIASES[`${stateCode}|${tokens.join(" ")}`] ??
+      GRANT_NAME_ALIASES[`${stateCode}|${raw}`];
     if (alias && byId.has(alias)) return { id: alias, how: "name" as const };
     if (stateCode === "DC") {
       const place = tokens.filter((w) => w !== "GOVERNMENT" && w !== "OF" && w !== "THE").join(" ");
@@ -392,6 +467,10 @@ export function createGrantMatcher(
     if (other) return { government_id: null, reason: "not_a_local_government" };
     if (own) {
       if (local || /\b(?:DEPARTMENT|DEPT|DIVISION|AGENCY|OFFICE|SHERIFFS?|POLICE)\b/.test(text))
+        return { government_id: own.id, how: "department" };
+      // COUNTY OF MENDOCINO SOCIAL SERVICES, whose recorded parent is the county
+      const above = parent ? read(parent, state, county) : null;
+      if (above?.how === "name" && above.id === own.id)
         return { government_id: own.id, how: "department" };
       return { government_id: null, reason: "no_such_government" };
     }
