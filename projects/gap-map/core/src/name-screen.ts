@@ -18,11 +18,13 @@
 // left to these rules alone: case-screen.ts withholds the whole title by class (screenItemTitle).
 import {
   CASE_TITLE_WITHHELD,
+  PRIVATE_TITLE_WITHHELD,
   isPartyMeeting,
   partyMeetingName,
   possiblePerson,
   titleClass,
   withheldAs,
+  type TitleClass,
   type TitleContext,
 } from "./case-screen.js";
 import { isTitleHidden } from "./public-title.js";
@@ -712,7 +714,7 @@ export interface ItemTitleScreen {
   /** What title_public stores: null when the title may show as it is. */
   titlePublic: string | null;
   /** The class that withheld the whole title, when one did. */
-  withheld: "case" | "applicant" | null;
+  withheld: Exclude<TitleClass, "other"> | null;
   /** Whether a phone, email or plate was masked. */
   contacts: boolean;
   names: NameScreenResult;
@@ -726,7 +728,10 @@ export function screenItemTitle(
 ): ItemTitleScreen {
   const names = screenTitle(title, officials);
   const withheld = withheldAs(title, ctx, names.flagged);
-  if (withheld) return { titlePublic: CASE_TITLE_WITHHELD, withheld, contacts: false, names };
+  if (withheld) {
+    const titlePublic = withheld === "private" ? PRIVATE_TITLE_WITHHELD : CASE_TITLE_WITHHELD;
+    return { titlePublic, withheld, contacts: false, names };
+  }
   const masked = maskContacts(names.masked);
   return {
     titlePublic: masked === title ? null : masked,
@@ -755,7 +760,7 @@ export interface ItemTextRule {
 /** The rule for an item's other text, from its shown title and its meeting and section. */
 export function itemTextRule(shownTitle: string, ctx: TitleContext): ItemTextRule {
   const cls = isTitleHidden(shownTitle) ? "case" : titleClass(shownTitle, ctx);
-  return { docket: cls === "case", applicant: cls === "applicant" };
+  return { docket: cls === "case" || cls === "private", applicant: cls === "applicant" };
 }
 
 /** An item's other text as a public surface may show it: null, or with names and contacts masked. */

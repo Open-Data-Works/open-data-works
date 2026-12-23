@@ -24,7 +24,7 @@ export interface NameScreenRun {
   /** Rows with a title_public: a name or contact masked, or the whole title withheld. */
   flagged: number;
   /** Rows whose whole title is withheld, by the class that withheld it (case-screen.ts). */
-  withheld: { case: number; applicant: number };
+  withheld: { case: number; private: number; applicant: number };
   /** Rows with a phone number, email or plate masked. */
   contacts: number;
   /** Rows whose title changed under us and were left for the next run. */
@@ -162,7 +162,7 @@ async function screenRows(
     number
   >;
   const writes: D1PreparedStatement[] = [];
-  const withheld = { case: 0, applicant: 0 };
+  const withheld = { case: 0, private: 0, applicant: 0 };
   let flagged = 0;
   let contacts = 0;
   for (const r of rows) {

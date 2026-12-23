@@ -15,6 +15,11 @@ unit is now the class of item, not the name:
 - **Applicant** (variances and permits, licences, claims, personnel, tax, animals, liens,
   foreclosures): withheld whole when the name rules masked anything, or when a capitalized word is
   left that is not an ordinary word, place, street or business. Otherwise shown.
+- **Private**: a resident's own comment ("Hear from a citizen ..."), or a seat (appointment,
+  resignation, vacancy, interview) on an opioid, addiction, mental health or disability body, where
+  the seat itself tells something about the person's health. The whole title shows
+  `[title withheld: may name a private person]`. Items in a public comment section, and seats on
+  other health boards, follow the applicant rule.
 - **Other**: names masked as before. Phones, emails and vehicle plates are masked everywhere.
 
 ## Method
@@ -55,9 +60,24 @@ surnames, titles typed without capitals, a name before a civic word, more docket
 were tightened for them, which only withholds more: every item withheld in either draw still is, and
 the counts above are from before that change.
 
+## Residents' comments and health seats
+
+Added the same day; they were live under a hand-made stopgap that this rule replaces. Read by one
+reader among titles that still show:
+
+- Appointment titles or sections beside a health or disability word: all 118 left were read, not
+  sampled. The seats found (committees on drug abuse, accessibility and special needs, numbered
+  consumer seats, an alliance) were added to the rule. One that names no one's health is left: a
+  provider's seat on another board.
+- Public comment sections and titles with an unrecognised capital: 1,192 still show; a first draw
+  of 60 and a second of 60 (some items may be in both) held 0 leaks each (0–6.0).
+
+`matter_type`, `matter_status` and `item_number` hold the platform's own lists and numbers (the most
+and least common values were read), so they are published as they are.
+
 ## What it costs
 
-44,834 titles (9.6%) are withheld under the final rule. In the first sample most withheld titles outside case
+47,403 titles (10.1%) are withheld under the final rule. In the first sample most withheld titles outside case
 dockets were not leaks (for example 37 of 60 variance titles, 32 of 60 tax titles). That is the choice made: in doubt,
 withhold.
 

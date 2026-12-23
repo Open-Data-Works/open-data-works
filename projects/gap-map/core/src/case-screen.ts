@@ -6,6 +6,9 @@
 //   case      a case-hearing body, a section that is a case docket, or a title written as a case:
 //             the title is withheld whole, whatever the name rules say. Only an exact procedural
 //             title ("Approval of minutes", PROCEDURAL_TITLES) shows.
+//   private   a resident's own comment ("Hear from a citizen ..."), or a seat on an opioid, addiction,
+//             mental health or disability body: the seat itself tells something about the person's
+//             health, so masking one name is not enough. Withheld whole.
 //   applicant a body, section or title about one applicant, licensee, claimant, employee or animal
 //             owner: withheld whole when the name rules mask anything in it, or when any
 //             capitalized word is left that is not an ordinary word, place, street or business.
@@ -17,6 +20,8 @@ import { ORDINARY_WORDS } from "./case-screen-words.js";
 
 /** What a public surface shows in place of the title of a case about a private person. */
 export const CASE_TITLE_WITHHELD = "[case title withheld]";
+/** The same for a resident's comment and for a seat on a treatment or disability body. */
+export const PRIVATE_TITLE_WITHHELD = "[title withheld: may name a private person]";
 
 /** Meeting bodies (lower case, matched anywhere in the name) whose docket is cases. */
 export const CASE_BODY_PATTERNS = [
@@ -342,7 +347,58 @@ const APPLICANT_TITLE_RES: readonly RegExp[] = [
   /\b(?:dogs?|cats?|animals?|chickens?|hens|horses?|livestock|kennels?|beekeep\w*)\b[^]{0,120}\b(?:permits?|licen[sc]es?|requests?|owners?|hearing|variance|residence|exemption)\b/i,
 ];
 
-export type TitleClass = "case" | "applicant" | "other";
+// ---------------------------------------------------------------- residents and health seats
+
+/** What a body or seat is about when holding a seat on it can tell something about one's health. */
+const HEALTH_TOPIC = String.raw`(?:opioid|alcoholism|drug (?:use|abuse|misuse)|substance (?:use|abuse|misuse)|addiction|overdose|harm reduction|(?:mental|behaviou?ral|brain) (?:health|illness|wellness|healthcare|organization)|mental hygiene|disabilit(?:y|ies)|disabled|accessibility|accessible community|special needs|hiv|aids\b|suicide|drug (?:and|&) alcohol|alcohol (?:and|&|or) (?:other )?drug|(?:drug|alcohol|treatment|recovery) (?:advisory|court|board|committee|council|task))`;
+const SEAT_BODY = String.raw`(?:board|committee|commission|council|task force|coalition|alliance|consortium|authority|panel|group|collaborative|advisory|seats?)`;
+const SEAT_ACT = String.raw`(?:(?:re-?)?appoint(?!ing authority)\w*|(?:re-?)?nominat\w*|applicants?|candidates?|interview\w*|resign\w*|remov(?:e|al|ing)|vacanc\w+|vacant|seats?|members?|(?:re-?)?elect(?:ion)?)`;
+const LIVED_RE =
+  /\blived[- ]experience\b|\bin recovery\b|\b(?:consumer|peer|patient|family member) (?:seat|member|representative|position)\b|\bconsumer(?: #| \d|-(?:primary|secondary))/i;
+const HEALTH_BODY_RE = new RegExp(
+  `${HEALTH_TOPIC}[^.;]{0,60}\\b${SEAT_BODY}\\b|\\b${SEAT_BODY}\\b[^.;]{0,30}\\b(?:on|for|of|with)\\b[^.;]{0,30}${HEALTH_TOPIC}`,
+  "i",
+);
+const SEAT_ACT_RE = new RegExp(`\\b${SEAT_ACT}\\b`, "i");
+/** Acts on a seat that name its holder; "members" alone is any mention of a board. */
+const APPOINT_RE =
+  /\b(?:(?:re-?)?appoint(?:s|ed|ing|ments?|ees?)?|(?:re-?)?nominat\w*|applicants?|candidates?|interviews?|resign\w*|remov(?:e|al|ing)\b[^.;]{0,60}\b(?:from|as|member)|vacanc\w+|vacant|(?:un)?expired term|terms? (?:expiring|ending|to expire)|members? of the|seats?)\b(?! authority)/i;
+/** A health board of any kind: its members are officials, so only a possible name withholds. */
+const ANY_HEALTH_BOARD_RE =
+  /\bhealth\b[^.;]{0,40}\b(?:board|committee|commission|council)\b|\b(?:board|commission|council) (?:of|on)\b[^.;]{0,20}\bhealth\b/i;
+
+const RESIDENT = String.raw`(?:citizens?|residents?|members? of the public|(?:group )?representatives?|constituents?|taxpayers?)`;
+/** An item that is one resident speaking or writing. */
+const RESIDENT_TITLE_RE = new RegExp(
+  [
+    String.raw`\bhear from (?:an? |the )?(?:\w+ ){0,2}${RESIDENT}\b`,
+    String.raw`^\W*(?:\w{1,4}[.)]\s*)?(?:letters?|e-?mails?|comments?|correspondence|requests? to (?:speak|address)[^.;]{0,30}|remarks|presentation) (?:received )?(?:from|by) (?:an? |the )?(?:area |local )?${RESIDENT}\b(?!\W*$)`,
+  ].join("|"),
+  "i",
+);
+const COMMENT_HEAD = String.raw`(?:public|citizens?|audience|visitors?|residents?|community|open)['’]?s?['’]? (?:comments?|forum|input|participation|presentations?|speakers?|speaking|communications?|concerns?|remarks|requests?|appearances?|to be heard)`;
+/** A section whose items are residents speaking, and not "New business (public comment taken)". */
+const COMMENT_SECTION_RE = new RegExp(
+  String.raw`^\W*(?:\w{1,5}[.)]\s+)*(?:\d{1,2}[:.]\d\d\s*(?:[ap]\.?m\.?)?\W*)?(?:(?:scheduled|unscheduled|registered|general|comments? (?:from|by)(?: the)?)\s+)*(?:${COMMENT_HEAD}|(?:public|citizens|audience|visitors)\W*$|(?:petitions|communications)\b[^.;]{0,60}\bpublic (?:comment|input))|\bhear(?:ing)? (?:of|from) (?:the )?(?:citizens|visitors|audience)|\b(?:citizens|visitors|persons) to be heard`,
+  "i",
+);
+/** "Public comment - Roe, 12 Elm St": a name may follow the heading, or a letter's "from". */
+const COMMENT_TITLE_RE = new RegExp(
+  String.raw`^\W*(?:\w{1,4}[.)]\s*)?(?:${COMMENT_HEAD}\b|(?:letters?|e-?mails?|comments?|correspondence|requests? to (?:speak|address)[^.;]{0,30}|remarks) (?:received )?(?:from|by)\b)`,
+  "i",
+);
+
+/** A resident's own comment, or a seat whose holder's health it may tell. */
+function isPrivateItem(title: string, ctx: TitleContext): boolean {
+  if (RESIDENT_TITLE_RE.test(title)) return true;
+  if (LIVED_RE.test(title) && SEAT_ACT_RE.test(title)) return true;
+  if (!APPOINT_RE.test(`${title} ; ${ctx.section ?? ""}`)) return false;
+  return HEALTH_BODY_RE.test(
+    `${title} ; ${ctx.section ?? ""} ; ${ctx.body ?? ""} ; ${ctx.meetingTitle ?? ""}`,
+  );
+}
+
+export type TitleClass = "case" | "private" | "applicant" | "other";
 
 export interface TitleContext {
   /** meetings.body and meetings.title of the item's meeting. */
@@ -357,7 +413,12 @@ export function titleClass(title: string, ctx: TitleContext): TitleClass {
   if (isCaseBody(ctx.body, ctx.meetingTitle)) return "case";
   const section = ctx.section ?? "";
   if (CASE_SECTION_RE.test(section) || CASE_TITLE_RES.some((re) => re.test(title))) return "case";
+  if (isPrivateItem(title, ctx)) return "private";
   if (
+    COMMENT_SECTION_RE.test(section) ||
+    COMMENT_TITLE_RE.test(title) ||
+    (ANY_HEALTH_BOARD_RE.test(title) && APPOINT_RE.test(`${title} ; ${section}`)) ||
+    HEALTH_BODY_RE.test(`${ctx.body ?? ""} ; ${ctx.meetingTitle ?? ""}`) ||
     APPLICANT_BODY_RE.test(`${ctx.body ?? ""} ; ${ctx.meetingTitle ?? ""}`) ||
     APPLICANT_SECTION_RE.test(section) ||
     APPLICANT_TITLE_RES.some((re) => re.test(title))
@@ -386,7 +447,7 @@ const CIVIC_WORDS = new Set(
   block unit apt suite ste parcel apn pin folio section sec chapter article exhibit item no nos page
   agenda minutes quorum adjourn adjournment invocation pledge allegiance flag oath consent calendar
   fema dhhs arpa njdep ncdot txdot ada swppp usda fdot mdot odot noaa epcra lihtc sfha ldc
-  exempt nonexempt sergeant lieutenant captain corporal firefighter firefighters paramedic paramedics
+  non exempt nonexempt sergeant lieutenant captain corporal firefighter firefighters paramedic paramedics
   patrol deputy detective inspector technician coordinator specialist supervisor engineer planner
   clerk clerical accountant analyst custodian mechanic operator foreman superintendent librarian
   homestead cemetery christmas thanksgiving easter memorial veterans juneteenth independence halloween`
@@ -461,7 +522,7 @@ export function withheldAs(
 ): Exclude<TitleClass, "other"> | null {
   if (procedural(title)) return null;
   const cls = titleClass(title, ctx);
-  if (cls === "case") return "case";
+  if (cls === "case" || cls === "private") return cls;
   if (cls === "applicant" && (nameFound || possiblePerson(title, ctx))) return "applicant";
   return null;
 }

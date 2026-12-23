@@ -19,7 +19,7 @@ import { agendaItemPublishableSql } from "./agenda-crosscheck.js";
 import { LIVE_VOTE_SQL } from "./agenda-items.js";
 import type { PublishDecision } from "./meetings-links.js";
 import { RELEASE_COLUMNS } from "./release-export.js";
-import { CASE_TITLE_WITHHELD } from "./case-screen.js";
+import { CASE_TITLE_WITHHELD, PRIVATE_TITLE_WITHHELD } from "./case-screen.js";
 import {
   CONTACT_MASK,
   NAME_MASK,
@@ -1200,7 +1200,9 @@ export function renderTrustPage(
     "  (counts: docs/benchmarks). Sections, actions, motions and meeting titles pass the same rules.",
     "- A case about a private person (code enforcement, magistrate and tax appeal dockets, and items",
     "  written as a case on any board), and an item about one applicant, licensee, claimant or",
-    `  employee that may name them, shows ${CASE_TITLE_WITHHELD} and leaves its section, file number,`,
+    `  employee that may name them, shows ${CASE_TITLE_WITHHELD}. A resident's own comment, and a seat on`,
+    "  an opioid, addiction, mental health or disability body, shows",
+    `  ${PRIVATE_TITLE_WITHHELD}. Both leave their section, file number,`,
     `  action and motion empty. Phone numbers and email addresses show as ${CONTACT_MASK}.`,
     "- Data goes stale: a meeting's outcome, links and a government's website change after the",
     "  export date. Every row names the stored copy it was read from (`snapshot_id`).",

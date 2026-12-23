@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NAME_SCREEN_VERSION, TITLE_UNDER_REVIEW, publicTitleSql } from "../name-screen.js";
 import { CASE_TITLE_WITHHELD } from "../case-screen.js";
+import { isTitleHidden } from "../public-title.js";
 import {
   NameScreenInputError,
   clearMeetingScreens,
@@ -134,7 +135,7 @@ describe("the case rule on stored rows (invented names only)", () => {
     add(12, 1, "Quillon Frayne, 12 Elm St", "Code Violations");
     add(13, 1, "Approve the paving contract", "New Business");
     const run = await screenAgendaTitles(db);
-    expect(run.withheld).toEqual({ case: 2, applicant: 1 });
+    expect(run.withheld).toEqual({ case: 2, private: 0, applicant: 1 });
     expect([10, 11, 12, 13].map(title)).toEqual([
       CASE_TITLE_WITHHELD,
       "Approval of Minutes.",
@@ -196,4 +197,10 @@ describe("the case rule on stored rows (invented names only)", () => {
     expect((await screenAgendaTitles(db)).skipped).toBe(1);
     expect(title(10)).toBe(TITLE_UNDER_REVIEW);
   });
+});
+
+it("a title withheld by hand as possibly private hides the item's other text too", () => {
+  expect(isTitleHidden("[title withheld: may name a private person]")).toBe(true);
+  expect(isTitleHidden(CASE_TITLE_WITHHELD)).toBe(true);
+  expect(isTitleHidden("Approve the minutes")).toBe(false);
 });

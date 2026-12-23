@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CASE_BODY_PATTERNS,
   CASE_TITLE_WITHHELD,
+  PRIVATE_TITLE_WITHHELD,
   PROCEDURAL_TITLES,
   caseBodySql,
   isCaseBody,
@@ -294,5 +295,55 @@ describe("contacts, plates and other public text", () => {
     expect(screenMeetingName(library)).toBe(library);
     expect(screenMeetingName("Special board meeting honoring Gerald Voss")).not.toContain("Voss"); // pr-gate: allow (invented name)
     expect(screenMeetingName(null)).toBeNull();
+  });
+});
+
+describe("residents' comments and seats that tell of someone's health (invented names)", () => {
+  const council = { body: "City Council" };
+  it.each([
+    ['Hear from a citizen regarding "flooding". (Quillon Frayne)', "Public Comment"], // pr-gate: allow (invented name)
+    ['Hear from a group representative regarding "parks"', null],
+    ["Letter from a resident about noise", "Correspondence"],
+    ["Appointment to the Opioid Settlement Committee: 1. Quillon Frayne", "Appointments"], // pr-gate: allow (invented name)
+    ["Lived Experience Member: 1. Quillon Frayne", "Appointments"], // pr-gate: allow (invented name)
+    ["Quillon Frayne to the Consumer #1 - West County seat", "Consent"], // pr-gate: allow (invented name)
+    ["Reappoint Quillon Frayne to the Behavioral Health Board", null], // pr-gate: allow (invented name)
+    ["Mayor's appointment to the Commission for People with Disabilities", null],
+    ["Quillon Frayne", "Mental Health Board appointments"], // pr-gate: allow (invented name)
+    ["Quillon Frayne to the Drug Abuse Advisory Committee", "Appointments"], // pr-gate: allow (invented name)
+  ])("%s (section %s) is withheld whole, name found or not", (title, section) => {
+    const ctx = { ...council, section };
+    expect(withheldAs(title, ctx, false)).toBe("private");
+    expect(screenItemTitle(title, ctx).titlePublic).toBe(PRIVATE_TITLE_WITHHELD);
+    expect(itemTextRule(PRIVATE_TITLE_WITHHELD, ctx).docket).toBe(true);
+  });
+
+  it("a vacancy at an opioid committee's own meeting is withheld by the meeting", () => {
+    const ctx = { body: "Opioid Advisory Committee", section: null };
+    expect(withheldAs("Interview: Quillon Frayne", ctx, false)).toBe("private"); // pr-gate: allow (invented name)
+    expect(withheldAs("Budget update - Frayne", ctx, false)).toBe("applicant"); // pr-gate: allow (invented name)
+    expect(withheldAs("Budget update", ctx, false)).toBeNull();
+  });
+
+  it.each([
+    ["Quillon Frayne, 12 Elm St", "PUBLIC COMMENT"], // pr-gate: allow (invented name)
+    ["Quillon Frayne - bike lanes", "9:05 AM PUBLIC COMMENTS"], // pr-gate: allow (invented name)
+    ["Quillon Frayne", "Citizens' Comments - limited to three (3) minutes"], // pr-gate: allow (invented name)
+    ["Public comment - Quillon Frayne", null], // pr-gate: allow (invented name)
+    ["Letters from Quillon Frayne", null], // pr-gate: allow (invented name)
+    ["Appoint Quillon Frayne to the Board of Health", null], // pr-gate: allow (invented name)
+  ])("%s (section %s) is withheld when it may name someone", (title, section) => {
+    expect(withheldAs(title, { ...council, section }, false)).toBe("applicant");
+  });
+
+  it.each([
+    ["Public Comment on Items not on the Agenda", "Public Comment"],
+    ["Public Comment [Non-action item]", null],
+    ["Contract with Elmvale Partners for opioid treatment services", "Consent"],
+    ["Purchase of snow removal machine with accessories", "Adoption of Consent Agenda"],
+    ["Contract with Zebulon Paving", "New business - (public comment taken)"], // pr-gate: allow (invented name)
+    ["Appoint Quillon Frayne to the Planning Commission", "Appointments"], // pr-gate: allow (invented name)
+  ])("%s (section %s) still shows", (title, section) => {
+    expect(withheldAs(title, { ...council, section }, false)).toBeNull();
   });
 });

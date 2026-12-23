@@ -1,6 +1,11 @@
 // What a public surface may show for an agenda item's title, as SQL. Kept apart from the rules
 // (name-screen.ts, case-screen.ts) so any module can use it without an import cycle.
-import { CASE_TITLE_WITHHELD, caseBodySql, proceduralSql } from "./case-screen.js";
+import {
+  CASE_TITLE_WITHHELD,
+  PRIVATE_TITLE_WITHHELD,
+  caseBodySql,
+  proceduralSql,
+} from "./case-screen.js";
 
 /** Bump with any change to the rules, so stored screens are told apart and re-run. */
 export const NAME_SCREEN_VERSION = "names-v3";
@@ -28,7 +33,8 @@ export function publicTitleSql(alias: string): string {
   const accepted = ACCEPTED_NAME_SCREENS.map((v) => `'${v}'`).join(", ");
   return `CASE WHEN ${alias}.name_screen IS NULL OR ${alias}.name_screen NOT IN (${accepted})
          THEN '${TITLE_UNDER_REVIEW}'
-       WHEN ${alias}.title_public = '${CASE_TITLE_WITHHELD}' THEN ${alias}.title_public
+       WHEN ${alias}.title_public IN ('${CASE_TITLE_WITHHELD}', '${PRIVATE_TITLE_WITHHELD}')
+         THEN ${alias}.title_public
        WHEN NOT ${proceduralSql(alias)} AND ${caseBodySql(alias)} THEN '${CASE_TITLE_WITHHELD}'
        ELSE COALESCE(${alias}.title_public, ${alias}.title) END`;
 }
@@ -41,5 +47,9 @@ export function meetingNamesSql(alias: string): string {
 
 /** Whether the shown title says nothing, so the item's other text must not show either. */
 export function isTitleHidden(shown: unknown): boolean {
-  return shown === CASE_TITLE_WITHHELD || shown === TITLE_UNDER_REVIEW;
+  return (
+    shown === CASE_TITLE_WITHHELD ||
+    shown === PRIVATE_TITLE_WITHHELD ||
+    shown === TITLE_UNDER_REVIEW
+  );
 }

@@ -29,6 +29,7 @@ const totals = {
   screened: 0,
   flagged: 0,
   withheld_case: 0,
+  withheld_private: 0,
   withheld_applicant: 0,
   contacts: 0,
   skipped: 0,
@@ -45,6 +46,7 @@ for (let page = 0; page < maxPages; page++) {
   totals.screened += out.screened;
   totals.flagged += out.flagged;
   totals.withheld_case += out.withheld?.case ?? 0;
+  totals.withheld_private += out.withheld?.private ?? 0;
   totals.withheld_applicant += out.withheld?.applicant ?? 0;
   totals.contacts += out.contacts ?? 0;
   totals.skipped += out.skipped;

@@ -538,7 +538,9 @@ Every v1 dataset has at least one hand check above.
   (counts: docs/benchmarks). Sections, actions, motions and meeting titles pass the same rules.
 - A case about a private person (code enforcement, magistrate and tax appeal dockets, and items
   written as a case on any board), and an item about one applicant, licensee, claimant or
-  employee that may name them, shows [case title withheld] and leaves its section, file number,
+  employee that may name them, shows [case title withheld]. A resident's own comment, and a seat on
+  an opioid, addiction, mental health or disability body, shows
+  [title withheld: may name a private person]. Both leave their section, file number,
   action and motion empty. Phone numbers and email addresses show as [contact withheld].
 - Data goes stale: a meeting's outcome, links and a government's website change after the
   export date. Every row names the stored copy it was read from (`snapshot_id`).

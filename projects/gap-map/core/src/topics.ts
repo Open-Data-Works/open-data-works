@@ -377,7 +377,7 @@ export interface ShapedTopic {
   matters: number;
   /** Ids this module's guard left out: they only report a resident's words. */
   resident: string[];
-  /** Ids left out: a case about a private person (case-screen.ts), whose title is never shown. */
+  /** Ids left out: a private person's case, comment or health seat (case-screen.ts): never shown. */
   cases: string[];
   /** Contact details in the file, as "id: what": the topic must not be built. */
   contacts: string[];
@@ -473,7 +473,8 @@ export function shapeTopicRows(
       out.resident.push(id);
       return;
     }
-    if (withheldAs(title, { body }, false) === "case") {
+    const cls = withheldAs(title, { body }, false);
+    if (cls === "case" || cls === "private") {
       out.cases.push(id);
       return;
     }
@@ -548,7 +549,7 @@ export async function buildTopicsFile(
     if (found.cases.length)
       out.notes.push({
         id,
-        note: `a case about a private person, left out: ${found.cases.join(", ")}`,
+        note: `about a private person (a case, comment or health seat), left out: ${found.cases.join(", ")}`,
       });
     if (found.resident.length)
       out.notes.push({
