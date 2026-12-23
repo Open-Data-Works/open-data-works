@@ -158,6 +158,25 @@ const SOURCE = `(${outcomeSourceSql("ai")})`;
 const PROCEDURAL = "(COALESCE(ai.item_type, '') = 'procedural')";
 /** The platform's pass or fail, or one we read from the action; not our count of the votes. */
 const CLEAR_RESULT = `(ai.outcome IN ('passed', 'failed') AND ${SOURCE} <> 'vote')`;
+/**
+ * An action with a word for putting off, amending or failing. Only a sieve, so that these are counted
+ * apart in SQL; decidesItem reads the action properly.
+ */
+const HEDGED = `(${[
+  "refer",
+  "tabl",
+  "continu",
+  "withdr",
+  "postpon",
+  "defer",
+  "hold",
+  "held",
+  "laid",
+  "amend",
+  "fail",
+]
+  .map((w) => `COALESCE(ai.action, '') LIKE '%${w}%'`)
+  .join(" OR ")})`;
 const TEXT_COLS = `ai.id, ai.meeting_id, ai.item_number number,
   ai.outcome, ${SOURCE} source,
   ${publicTextSql("item", "ai", "title")} AS title,
@@ -257,24 +276,33 @@ const ROUTINE_RES = [
     "i",
   ),
 ];
+/**
+ * Approving, setting or going into a meeting's own business, whatever the form: "Resolution approving
+ * the June 4 Policy Committee minutes", "Motion to go into closed session". One word at a time, so
+ * a long list of dates cannot make it slow. Not "approve a contract to record the minutes".
+ */
+const MEETING_ACT_RE = new RegExp(
+  "\\b(?:(?:approv|adopt|accept|relat|certif|authoriz|conven|reconven|sett?|establish|enter|go|amend)(?:e|ing|al|y|ying|ance)?" +
+    `(?:[ ,]+(?:${MEETING_WORD}|an?|its|to|in|into|general|consent|meeting|annual|public|hearing|ordinance|policy|plan|amended|revised|` +
+    "(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)(?:[a-z]*\\.)?|january|february|march|april|august|september|october|november|december|" +
+    "\\d[\\d/.-]*(?:st|nd|rd|th)?))*" +
+    "[ ,]+(?:minutes|(?:closed|executive|open) session|meeting (?:dates|calendar|schedule)|" +
+    "agenda(?=\\W*$| \\(| as | (?:to|by) (?:add|includ|remov|amend|delet|mov)))|(?:resolution|motion) to (?:recess|adjourn))\\b",
+  "i",
+);
 /** The words that name a meeting's own business (what agenda-items.ts tags `procedural`). */
 const OWN_BUSINESS_RE =
   /\b(?:call to order|roll call|pledge|invocation|adjourn\w*|minutes|agenda|calendar|schedule|meetings?|request to speak|public comment|citizen comment|announcements?|closed session|executive session|open session|recess|moment of silence)\b/i;
 const SUBSTANCE_RE =
-  /\b(?:ordinance|resolution|contract|agreement|grant|lease|purchase|policy|rules(?! committee)|authoriz\w*|amend(?:ing|ment)|limiting|public hearing)\b/i;
-/** "Resolution approving the June 4 meeting minutes": a meeting's own business, done by resolution. */
-const BY_RESOLUTION_RE = new RegExp(
-  `\\b(?:approving|adopting|accepting|relating to|certifying|authorizing|convening|setting|establishing)(?: (?:${MEETING_WORD}|an?|its|plan|meeting|\\d{4}|${DATE}),?)* (?:minutes|agenda|(?:closed|executive) session|meeting (?:dates|calendar|schedule))\\b`,
-  "i",
-);
-/** Mississippi boards record any business this way ("spread on the Minutes the lease with..."). */
-const SPREAD_RE = /\bspread\w* (?:up)?on (?:the |its )?minutes\b/i;
+  /\b(?:(?:ordinance|resolution|contract|agreement|grant|lease|purchase|policy|rules)(?! (?:\w+ )?(?:sub)?(?:committee|commission|board))|authoriz\w*|amend(?:ing|ment)|limiting|public hearing(?! (?:meeting )?minutes))\b/i;
+/** Where the business is only recorded or voted on: Mississippi boards "spread on the Minutes" a lease. */
+const RECORDED_RE =
+  /\bspread\w* (?:up)?on (?:the |its )?minutes\b|[-–—(:;,] ?roll call(?: vote)?\W*$/i;
 /** "Ordinance setting rules for public comment": what is decided comes before the meeting word. */
 function hasOwnSubject(title: string): boolean {
-  if (BY_RESOLUTION_RE.test(title)) return false;
-  const rest = title.replace(SPREAD_RE, "");
+  const rest = title.replace(RECORDED_RE, "");
   const at = OWN_BUSINESS_RE.exec(rest)?.index;
-  if (at === undefined) return rest !== title;
+  if (at === undefined) return rest !== title && rest.trim().split(/\s+/).length > 2;
   return SUBSTANCE_RE.test(rest.slice(0, at));
 }
 
@@ -284,7 +312,8 @@ function hasOwnSubject(title: string): boolean {
  * `tagged`: our tagger called the item procedural, which it does for any title with such a word in it.
  */
 export const isRoutineTitle = (title: string, tagged = false): boolean =>
-  !hasOwnSubject(title) && (tagged || ROUTINE_RES.some((re) => re.test(title)));
+  MEETING_ACT_RE.test(title) ||
+  (!hasOwnSubject(title) && (tagged || ROUTINE_RES.some((re) => re.test(title))));
 
 /**
  * Whether a result says the item itself was decided: not when it was put off, when the motion was
@@ -408,8 +437,8 @@ export async function governmentAgenda(
       )
       .bind(JSON.stringify(listed.map((m) => m.id))),
     // The first few of each meeting, so one long consent agenda cannot crowd out the rest, with the
-    // procedural and the unclear counted apart. Of a matter, only its newest meeting with a result
-    // (matter_n), whatever that result is: an older vote never stands for a later one.
+    // procedural, the unclear and the put-off counted apart. Of a matter, only its newest meeting with
+    // a result or a put-off (matter_n): an older vote never stands for what happened later.
     db
       .prepare(
         `SELECT ai.id, ai.meeting_id, ai.platform, ai.matter_id, ai.outcome, ${SOURCE} source,
@@ -418,13 +447,13 @@ export async function governmentAgenda(
          FROM agenda_items ai JOIN meetings m ON m.id = ai.meeting_id
          WHERE ai.id IN (SELECT id FROM (
              SELECT ai.id, ai.matter_id, ${CLEAR_RESULT} clear,
-                    ROW_NUMBER() OVER (PARTITION BY ai.meeting_id, ${PROCEDURAL}, ${CLEAR_RESULT}
+                    ROW_NUMBER() OVER (PARTITION BY ai.meeting_id, ${PROCEDURAL}, ${CLEAR_RESULT}, ${HEDGED}
                       ORDER BY ${AGENDA_ORDER}) n,
                     DENSE_RANK() OVER (PARTITION BY m.meeting_source_id, ai.matter_id
                       ORDER BY ${NEWEST_FIRST}) matter_n
              FROM agenda_items ai JOIN meetings m ON m.id = ai.meeting_id
              WHERE ai.meeting_id IN ${IN_LIST} AND ${agendaItemPublishableSql("ai")}
-               AND ai.outcome IS NOT NULL)
+               AND (ai.outcome IS NOT NULL OR ${HEDGED}))
            WHERE clear AND n <= ${DECISIONS_PER_MEETING} AND (matter_id IS NULL OR matter_n = 1))
          ORDER BY ${NEWEST_FIRST}, ${AGENDA_ORDER}`,
       )
@@ -511,7 +540,7 @@ function matterStatement(
                   UNION SELECT k.id, x.id, k.source FROM k JOIN agenda_items x
                     ON x.platform = k.platform AND x.matter_id = k.matter
                   WHERE +x.government_id = ?1)
-       SELECT f.pick, ${TEXT_COLS}, mt.source_id, mt.date, mt.meeting_name, mt.agenda_url,
+       SELECT f.pick, ${TEXT_COLS}, mt.source_id, mt.date, mt.time, mt.meeting_name, mt.agenda_url,
               mt.page_url, mt.minutes_url
        FROM f JOIN agenda_items ai ON ai.id = f.id
        JOIN (SELECT ${MEETING_COLS} ${PUBLISHED_MEETINGS_FROM} AND m.meeting_date <= ?3

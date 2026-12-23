@@ -30,6 +30,10 @@ const WHERE = "a filter or join condition, never selected";
 const MATCH = "search terms are matched on it; what is shown comes from publicTextSql";
 
 const TEXT_SITES: Record<string, Site> = {
+  "core/src/town-agenda.ts#HEDGED": {
+    raw: { action: 1 },
+    internal: "whether an action has a word for putting off or amending; yes or no, never the text",
+  },
   "core/src/town-agenda.ts#governmentAgenda": {
     raw: { action: 1 },
     internal: "whether an item has an action at all; answers yes or no, never the text",

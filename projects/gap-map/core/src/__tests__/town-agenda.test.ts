@@ -315,6 +315,31 @@ describe("governmentAgenda, what counts as a decision", () => {
     expect((await read()).decisions).toEqual([]);
   });
 
+  it("does not let an older vote stand for a later withdrawal with no result of its own", async () => {
+    meeting(1, "2026-10-01");
+    meeting(2, "2026-11-01");
+    item(1, 1, { matter_id: "5", outcome: "passed", action: "Adopted" });
+    item(2, 2, { matter_id: "5", action: "Withdrawn" });
+    expect((await read()).decisions).toEqual([]);
+  });
+
+  it("finds a decision after more referrals than it reads per meeting", async () => {
+    meeting(1, "2026-11-01");
+    for (let i = 1; i <= 25; i++)
+      item(i, 1, { sequence: i, outcome: "passed", action: "Referred to Finance Committee" });
+    item(26, 1, { sequence: 26, title: "Ordinance 9", outcome: "passed", action: "Adopted" });
+    expect((await read()).decisions.map((d) => d.title)).toEqual(["Ordinance 9"]);
+  });
+
+  it("gives the start time of a decision and of the same matter's other meetings", async () => {
+    meeting(1, "2026-10-01");
+    meeting(2, "2026-11-01");
+    run("UPDATE meetings SET meeting_time = '19:00'");
+    for (const m of [1, 2]) item(m, m, { matter_id: "5", outcome: "passed", action: "Adopted" });
+    const [d] = (await read()).decisions;
+    expect([d!.time, d!.same_matter[0]!.time]).toEqual(["19:00", "19:00"]);
+  });
+
   it("keeps an item decided after a vote on its amendment at the same meeting", async () => {
     meeting(1, "2026-11-01");
     item(1, 1, { sequence: 1, matter_id: "7", outcome: "passed", action: "Amended" });
@@ -347,6 +372,47 @@ describe("governmentAgenda, what counts as a decision", () => {
       item(i + 1, 1, { sequence: i, title, item_type: itemType, outcome: "passed" });
     });
     expect((await read()).decisions.map((d) => d.title)).toEqual(titles.slice(0, 5));
+  });
+});
+
+describe("isRoutineTitle, for an item tagged procedural", () => {
+  it.each([
+    "Action to approve the agenda.",
+    "Approval of General Agenda (Corrections or Additions)",
+    "Approval to amend the agenda to include a donation and travel for the Police Department",
+    "Approval of Public Hearing Minutes",
+    "Approve the Public Hearing minutes of June 3, 2026",
+    "Approve Ordinance Committee meeting minutes",
+    "Policy Committee Minutes",
+    "Resolution to approve the minutes of the June 3, 2026 meeting",
+    "Resolution - Approval of Minutes",
+    "Resolution to go into Executive Session",
+    "Resolution to enter into Closed Session",
+    "Resolution to Convene in Closed Session",
+    "Motion to authorize closed session",
+    "Resolution to Adjourn",
+    "Resolution establishing the 2027 annual meeting schedule",
+    "Council to approve the 2027 Council meeting calendar.",
+    "Call to Order - Roll Call",
+    "Roll Call",
+  ])("routine: %s", (title) => {
+    expect(isRoutineTitle(title, true)).toBe(true);
+  });
+
+  it.each([
+    "Rezoning of 12 Main Street - Roll Call Vote",
+    "Adopt the 2027 budget (Roll Call Vote)",
+    "Approve an agreement for agenda management software",
+    "Ordinance amending the policy on public comment",
+  ])("real business: %s", (title) => {
+    expect(isRoutineTitle(title, true)).toBe(false);
+  });
+
+  it("reads a long list of dates quickly", () => {
+    const dates = Array.from({ length: 60 }, (_, i) => `January ${(i % 28) + 1}, 2027`).join(", ");
+    const start = performance.now();
+    isRoutineTitle(`Resolution establishing ${dates} as holidays`, true);
+    expect(performance.now() - start).toBeLessThan(200);
   });
 });
 
