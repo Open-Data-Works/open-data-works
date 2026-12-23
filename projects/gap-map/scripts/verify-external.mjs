@@ -29,6 +29,7 @@
 import { adminClient, option } from "./lib/admin.mjs";
 import { withRetry } from "./lib/retry.mjs";
 import {
+  MIN_DELAY_MS,
   allowed,
   parseRobots,
   robotsAnswer,
@@ -36,6 +37,7 @@ import {
   MAX_CRAWL_DELAY_MS,
   USER_AGENT,
 } from "./lib/polite.mjs";
+import { askRobots, redirectOf, siteOf } from "./lib/redirects.mjs";
 
 const args = process.argv.slice(2);
 const via = option(args, "via", "container");
@@ -90,20 +92,20 @@ const LOG_BATCH = 200; // no_answer and blocked_by_robots entries per request
 const PROXY_ERROR_RE = /^upstream connect error or disconnect\/reset before headers/;
 
 /**
- * One GET; null when no HTTP answer came back from the site. Pages are fetched hop by hop
- * (`manual`) so each hop's robots.txt is read first; robots.txt itself follows its redirects
- * (RFC 9309 §2.3.1.2: an apex robots.txt often redirects to the www. host's file).
+ * One GET; null when no HTTP answer came back from the site. Pages are fetched hop by hop so each
+ * hop's robots.txt is read first; robots.txt itself is followed to another robots.txt only
+ * (askRobots: an apex robots.txt often redirects to the www. host's file).
  */
-async function fetchOnce(url, accept, redirect = "manual") {
+async function fetchOnce(url, accept) {
   try {
     const res = await fetch(url, {
-      redirect,
+      redirect: "manual",
       headers: { "User-Agent": USER_AGENT, Accept: accept },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
     const body = (await res.text()).slice(0, MAX_BODY_CHARS);
     if (res.status >= 500 && PROXY_ERROR_RE.test(body)) return null;
-    return { status: res.status, headers: res.headers, body };
+    return { status: res.status, headers: res.headers, body, redirect: redirectOf(res, url) };
   } catch {
     return null;
   }
@@ -111,23 +113,30 @@ async function fetchOnce(url, accept, redirect = "manual") {
 
 /** origin → Promise of its robots rules ({rules, delayMs}) or {failure}; read once per origin. */
 const robotsByOrigin = new Map();
-/** origin → the earliest time (ms) the next request to it may start. */
+/** site (siteOf) → the earliest time (ms) the next request to it may start. */
 const nextSlot = new Map();
 
-/** Waits for this origin's turn and books the next one `delayMs` later. */
-async function turn(origin, delayMs) {
+/** Waits for this site's turn and books the next one `delayMs` later. */
+async function turn(url, delayMs) {
+  const site = siteOf(url);
   const now = Date.now();
-  const at = Math.max(now, nextSlot.get(origin) ?? 0);
-  nextSlot.set(origin, at + delayMs);
+  const at = Math.max(now, nextSlot.get(site) ?? 0);
+  nextSlot.set(site, at + delayMs);
   if (at > now) await sleep(at - now);
 }
 
 function robotsFor(origin) {
   if (!robotsByOrigin.has(origin)) {
     const read = (async () => {
-      await turn(origin, 0);
-      const startedAt = Date.now();
-      const r = await fetchOnce(`${origin}/robots.txt`, "text/plain,*/*;q=0.5", "follow");
+      let startedAt = 0;
+      const r = await askRobots(
+        origin,
+        (url) => fetchOnce(url, "text/plain,*/*;q=0.5"),
+        async (url) => {
+          await turn(url, MIN_DELAY_MS);
+          startedAt = Date.now();
+        },
+      );
       if (!r) {
         // Not kept: one timeout must not stand for every later candidate on this origin (each
         // no_answer row is outside evidence for acceptUnloadable). The next one asks again.
@@ -139,7 +148,8 @@ function robotsFor(origin) {
       if (r.status >= 500 || robotsAnswer(r) === "wall") return { failure: "robots_unreachable" };
       // Any other non-file answer (404, a plain 403, an HTML page in its place) means no rules.
       const robots = parseRobots(robotsAnswer(r) === "file" ? r.body : "");
-      nextSlot.set(origin, Math.max(nextSlot.get(origin) ?? 0, startedAt + robots.delayMs));
+      const site = siteOf(origin);
+      nextSlot.set(site, Math.max(nextSlot.get(site) ?? 0, startedAt + robots.delayMs));
       return robots;
     })();
     robotsByOrigin.set(origin, read);

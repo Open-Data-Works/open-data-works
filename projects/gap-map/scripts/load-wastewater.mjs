@@ -34,6 +34,7 @@ import {
   sha256File,
   stateFips,
 } from "./lib/census-files.mjs";
+import { politeFetcher } from "./lib/polite-request.mjs";
 import {
   WASTEWATER_BUILD,
   WASTEWATER_BUILT_SOURCE,
@@ -65,10 +66,8 @@ const fetchedAt = () => JSON.parse(readFileSync(join(dir, "fetched.json"), "utf8
 if (mode === "download") {
   mkdirSync(dir, { recursive: true });
   const fetched_at = new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  const res = await fetch(WASTEWATER_URL, {
-    headers: { "User-Agent": USER_AGENT },
-    signal: AbortSignal.timeout(1_800_000),
-  });
+  const { politeFetch } = politeFetcher(USER_AGENT);
+  const res = await politeFetch(WASTEWATER_URL, { timeoutMs: 1_800_000 });
   if (!res.ok || !res.body) fail(`echo.epa.gov answered ${res.status}`);
   await pipeline(Readable.fromWeb(res.body), createWriteStream(zip));
   writeFileSync(join(dir, "fetched.json"), `${JSON.stringify({ fetched_at })}\n`);

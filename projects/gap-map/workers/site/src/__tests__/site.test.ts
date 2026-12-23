@@ -544,6 +544,15 @@ describe("the Report sheet (public/report.js)", () => {
     expect(numbers).toContain("`s-${m.section}`");
   });
 
+  it("clockText writes a start time, and nothing for a placeholder", async () => {
+    const path = "../../public/layout.js";
+    const { clockText } = (await import(/* @vite-ignore */ path)) as {
+      clockText: (t: string | null) => string;
+    };
+    expect(["09:05", "12:30", "17:30"].map(clockText)).toEqual(["9:05 AM", "12:30 PM", "5:30 PM"]);
+    expect(["00:00", "23:59", null, "7pm"].map(clockText)).toEqual(["", "", "", ""]);
+  });
+
   it("the town page has no mailto report link left, and writes no reporter text into the page", () => {
     const app = readFileSync(
       join(dirname(fileURLToPath(import.meta.url)), "../../public/app.js"),

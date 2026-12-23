@@ -438,9 +438,49 @@ const meetingGate = (s: string, d: string) => `${s}.status <> 'shared' AND ${d}.
                 WHERE el.id = ${s}.essential_location_id AND el.verdict = 'confirmed')`;
 
 /**
+ * The kind of session a title names beyond its board: a board can hold a work session and its
+ * regular meeting on one day, and AgendaCenter gives no time to tell them apart. Empty when the title
+ * names none, names a regular meeting, or the board's own name already says it.
+ */
+const sessionKindSql = (m: string): string => {
+  const title = (like: string) => `${m}.title LIKE '%${like}%'`;
+  const board = (like: string) => `COALESCE(${m}.body, '') NOT LIKE '%${like}%'`;
+  return `CASE WHEN ${m}.title IS NULL OR ${title("regular")} THEN ''
+      WHEN (${["work session", "worksession", "workshop", "study session"].map(title).join(" OR ")})
+        AND ${board("work%s")} AND ${board("study session")} THEN 'work'
+      WHEN (${title("special%meeting")} OR ${title("special%session")}) AND ${board("special")} THEN 'special'
+      WHEN (${title("subcommittee")} OR ${title("sub-committee")}) AND ${board("sub%committee")} THEN 'sub'
+      WHEN ${title("committee of the whole")} AND ${board("whole")} THEN 'whole'
+      ELSE '' END`;
+};
+
+/**
+ * Whether `b` lists the same meeting as `a` (same government, date and board name already): never
+ * when both give a time and the times differ. Two sites of one government are read as listing the
+ * same meeting. Within one site, entries with times are one meeting when the titles agree and they do
+ * not have an agenda each ("Legislative Council" lists seven committees at 19:00); without times, when
+ * they name the same kind of session. What stays folded: a meeting listed twice, a calendar entry
+ * beside the one with the agenda, and AgendaCenter's documents of one meeting (an agenda, its packet).
+ */
+const sameMeetingSql = (a: string, b: string): string => `
+  (${a}.meeting_time IS NULL OR ${b}.meeting_time IS NULL OR ${a}.meeting_time = ${b}.meeting_time)
+  AND (${a}.meeting_source_id <> ${b}.meeting_source_id
+    OR CASE WHEN ${a}.meeting_time IS NOT NULL AND ${b}.meeting_time IS NOT NULL
+        THEN lower(trim(COALESCE(${a}.title, ''))) = lower(trim(COALESCE(${b}.title, '')))
+          AND COALESCE(${a}.agenda_url = ${b}.agenda_url, 1)
+        ELSE ${sessionKindSql(a)} = ${sessionKindSql(b)} END)`;
+
+/**
+ * Which entry of one meeting is shown, lowest first: one with a time (so an entry without one never
+ * hides two sessions), then with an agenda, then one site's before another's, then with minutes.
+ */
+const listingRankSql = (m: string): string =>
+  `(${m}.meeting_time IS NULL, ${m}.agenda_url IS NULL, ${m}.meeting_source_id, ${m}.minutes_url IS NULL, ${m}.id)`;
+
+/**
  * The meetings shown or exported: published ones only, none cancelled or dated far ahead, one row
- * per date and body (the dedupe looks only at rows that would also be shown, so a cancelled or
- * withdrawn twin never hides the live meeting).
+ * per meeting (sameMeetingSql; the dedupe looks only at rows that would also be shown, so a
+ * cancelled or withdrawn twin never hides the live meeting).
  */
 const MEETINGS_FROM = `FROM meetings m
   JOIN meeting_sources s ON s.id = m.meeting_source_id
@@ -448,18 +488,22 @@ const MEETINGS_FROM = `FROM meetings m
   WHERE m.government_id = ?1 AND m.cancelled = 0 AND ${meetingGate("s", "d")}
     AND NOT ${quorumNoticeSql("m")}
     AND m.meeting_date <= date('now', '+${MEETING_FUTURE_DAYS} days')
-    AND m.id = (SELECT MIN(m2.id) FROM meetings m2
+    AND NOT EXISTS (SELECT 1 FROM meetings m2
                 JOIN meeting_sources s2 ON s2.id = m2.meeting_source_id
                 LEFT JOIN meeting_details d2 ON d2.meeting_id = m2.id
                 WHERE m2.government_id = m.government_id AND m2.meeting_date = m.meeting_date
+                  AND m2.id <> m.id
                   AND COALESCE(m2.body, m2.title, '') = COALESCE(m.body, m.title, '')
-                  AND m2.cancelled = 0 AND ${meetingGate("s2", "d2")}
+                  AND m2.cancelled = 0
+                  AND ${sameMeetingSql("m", "m2")}
+                  AND ${listingRankSql("m2")} < ${listingRankSql("m")}
+                  AND ${meetingGate("s2", "d2")}
                   AND NOT ${quorumNoticeSql("m2")})`;
 
 const BODY_SQL = publicTextSql("meeting", "m", "body");
 const TITLE_SQL = publicTextSql("meeting", "m", "title");
 const MEETING_COLUMNS = `m.meeting_date date, COALESCE(${BODY_SQL}, ${TITLE_SQL}) AS body, ${TITLE_SQL} AS title,
-  m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform`;
+  m.agenda_url, m.minutes_url, m.video_url, m.detail_url, m.platform, m.meeting_time time`;
 
 /** A meeting's body on the page, which always prints one. */
 const shownBody = (body: string | null): string => screenMeetingName(body) ?? "Meeting";
@@ -646,7 +690,7 @@ export async function governmentProfile(
       .prepare(
         `SELECT * FROM (SELECT ${MEETING_COLUMNS}, 0 upcoming ${MEETINGS_FROM}
              AND m.meeting_date <= date('now')
-             ORDER BY m.meeting_date DESC, m.id DESC LIMIT ${MEETINGS_SHOWN})
+             ORDER BY m.meeting_date DESC, m.meeting_time DESC, m.id DESC LIMIT ${MEETINGS_SHOWN})
            UNION ALL
            SELECT * FROM (SELECT ${MEETING_COLUMNS}, 1 upcoming ${MEETINGS_FROM}
              AND m.meeting_date > date('now')
@@ -952,7 +996,7 @@ export async function governmentMeetings(
     db
       .prepare(
         `SELECT s.id source_id, ${MEETING_COLUMNS} ${MEETINGS_FROM}
-         ORDER BY m.meeting_date DESC, m.id DESC LIMIT ${EXPORT_MEETINGS_MAX + 1}`,
+         ORDER BY m.meeting_date DESC, m.meeting_time DESC, m.id DESC LIMIT ${EXPORT_MEETINGS_MAX + 1}`,
       )
       .bind(id),
     db
@@ -1241,6 +1285,10 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
       { name: "video_url", description: "Link to the video, when published." },
       { name: "detail_url", description: "Link to the meeting's page on the platform." },
       { name: "platform", description: "Meeting platform the record was read from." },
+      {
+        name: "time",
+        description: "Start time as listed (HH:MM, local), when the platform gives one.",
+      },
     ],
   },
   {
@@ -1487,7 +1535,7 @@ async function allMeetings(db: D1Database, id: string): Promise<Row[]> {
   const { results } = await db
     .prepare(
       `SELECT ${MEETING_COLUMNS} ${MEETINGS_FROM}
-       ORDER BY m.meeting_date DESC, m.id DESC LIMIT ${EXPORT_MEETINGS_MAX}`,
+       ORDER BY m.meeting_date DESC, m.meeting_time DESC, m.id DESC LIMIT ${EXPORT_MEETINGS_MAX}`,
     )
     .bind(id)
     .all<Row>();

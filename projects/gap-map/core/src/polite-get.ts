@@ -5,7 +5,7 @@
  * says so). Functions that fetch pages take a `PoliteGetter`, not a `fetch`, so a page cannot be
  * fetched without the check.
  */
-import { robotsAnswer } from "./essentials-verify-job.js";
+import { robotsAnswer } from "./bot-wall.js";
 import { robotsAllowsPath, type RobotsRule } from "./robots-match.js";
 
 /** Least time between the starts of two requests to one site. */
@@ -98,6 +98,13 @@ export function robotsAllows(policy: Pick<RobotsPolicy, "ruleSets">, url: string
   );
 }
 
+/** The rules that match a page robotsAllows turns down, to name them to a person. */
+export function robotsRulesAgainst(policy: RobotsPolicy, url: string): RobotsRule[] {
+  const u = new URL(url);
+  const path = sameEncoding(u.pathname + u.search);
+  return policy.ruleSets.flat().filter((r) => !r.allow && !robotsAllowsPath([r], path));
+}
+
 /** One spelling per address (RFC 9309 §2.2.2): `/%7Ea` is `/~a`, `/é` is `/%C3%A9`, a space `%20`. */
 function sameEncoding(path: string): string {
   return path
@@ -144,6 +151,19 @@ export interface PoliteOptions {
   slots?: Map<string, number>;
 }
 
+/**
+ * When each site may next be asked, shared by the jobs of one Worker instance (the cron starts one
+ * each minute, and two may overlap). Best effort: other instances keep their own.
+ */
+export const siteSlots = new Map<string, number>();
+
+/** What a request may carry besides our User-Agent and Accept. */
+export interface RequestExtras {
+  method?: string;
+  body?: string;
+  headers?: Record<string, string>;
+}
+
 export class PoliteGetter {
   private readonly robots = new Map<string, Promise<RobotsAnswer>>();
   private readonly nextSlot: Map<string, number>;
@@ -163,31 +183,33 @@ export class PoliteGetter {
     for (const [site, at] of this.nextSlot) if (at < this.clock()) this.nextSlot.delete(site);
   }
 
-  /** Waits for this site's turn. */
-  private async turn(url: string, delayMs: number): Promise<void> {
+  /** Waits for this site's turn; returns when that was. */
+  async turn(url: string, delayMs: number): Promise<number> {
     const site = siteOf(url);
     const now = this.clock();
     const at = Math.max(now, this.nextSlot.get(site) ?? 0);
     if (at > this.endsAt) throw new OutOfTimeError(`no turn for ${site} within this run`);
     this.nextSlot.set(site, at + delayMs);
     if (at > now) await this.sleep(at - now);
+    return at;
   }
 
-  private request(url: string, redirect: "manual", accept: string, signal: AbortSignal) {
-    const headers = { "User-Agent": this.opts.userAgent, Accept: accept };
+  private request(url: string, accept: string, signal: AbortSignal, init: RequestExtras = {}) {
+    const headers = { ...init.headers, "User-Agent": this.opts.userAgent, Accept: accept };
     // Called unbound: Workers refuse a `fetch` whose `this` is another object.
     const fetchFn = this.rawFetch;
-    return fetchFn(url, { redirect, headers, signal });
+    return fetchFn(url, { ...init, redirect: "manual", headers, signal });
   }
 
   private async askRobots(origin: string): Promise<RobotsAnswer> {
     let url = `${origin}/robots.txt`;
     const passed: string[] = [];
     let res: Response;
+    let askedAt: number;
     for (let hop = 0; ; hop++) {
-      await this.turn(url, MIN_DELAY_MS);
+      askedAt = await this.turn(url, MIN_DELAY_MS);
       const signal = AbortSignal.timeout(ROBOTS_TIMEOUT_MS);
-      res = await this.request(url, "manual", "text/plain,*/*;q=0.5", signal);
+      res = await this.request(url, "text/plain,*/*;q=0.5", signal);
       const next = await redirectTarget(res, url);
       if (!next) break;
       // On to an ordinary page: there is no robots.txt here, and that page has its own rules.
@@ -199,6 +221,12 @@ export class PoliteGetter {
       url = next;
     }
     const answer = await readAnswer(res, res.url || url);
+    // The Crawl-delay it asks for counts from this request, not only from the next one.
+    if (answer.kind === "policy") {
+      const delayMs = Math.min(answer.policy.delayMs, MAX_CRAWL_DELAY_MS);
+      const next = Math.max(this.nextSlot.get(siteOf(url)) ?? 0, askedAt + delayMs);
+      this.nextSlot.set(siteOf(url), next);
+    }
     // http:// to https:// to www.: the same file, not asked for again under each address.
     for (const at of [...passed.slice(1), url]) {
       const u = new URL(at);
@@ -208,18 +236,30 @@ export class PoliteGetter {
     return answer;
   }
 
-  /** An origin's robots.txt, read once; rejects when the site does not answer at all. */
+  /** An origin's robots.txt, kept once read; rejects when the site does not answer at all. */
   robotsFor(origin: string): Promise<RobotsAnswer> {
     let answer = this.robots.get(origin);
-    if (!answer) this.robots.set(origin, (answer = this.askRobots(origin)));
+    if (!answer) {
+      this.robots.set(origin, (answer = this.askRobots(origin)));
+      // One timeout must not stand for every later page there: the next one asks again.
+      answer.catch(() => this.robots.delete(origin));
+    }
     return answer;
   }
 
-  /** One GET. Follows redirects itself, asking each hop's robots.txt first. Rejects like `fetch`. */
+  /**
+   * One GET, or what `method` says. Follows redirects itself, asking each hop's robots.txt first.
+   * Rejects like `fetch`.
+   */
   async get(
     start: string,
-    opts: { accept: string; timeoutMs: number; signal?: AbortSignal | undefined },
+    opts: { accept: string; timeoutMs: number; signal?: AbortSignal | undefined } & RequestExtras,
   ): Promise<PoliteAnswer> {
+    let extras: RequestExtras = {
+      ...(opts.method === undefined ? {} : { method: opts.method }),
+      ...(opts.body === undefined ? {} : { body: opts.body }),
+      ...(opts.headers === undefined ? {} : { headers: opts.headers }),
+    };
     let url = start;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const robots = await this.robotsFor(new URL(url).origin);
@@ -236,9 +276,21 @@ export class PoliteGetter {
       await this.turn(url, policy.delayMs);
       const timeout = AbortSignal.timeout(opts.timeoutMs);
       const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
-      const res = await this.request(url, "manual", opts.accept, signal);
+      const res = await this.request(url, opts.accept, signal, extras);
       const next = await redirectTarget(res, url);
       if (!next) return { res, url: res.url || url };
+      // As fetch does: only a 307 or 308 repeats a POST. What was meant for one origin (a cookie)
+      // is not sent to another.
+      const drop: string[] = [];
+      if (![307, 308].includes(res.status) && extras.method === "POST") {
+        extras = extras.headers ? { headers: extras.headers } : {};
+        drop.push("content-type");
+      }
+      if (new URL(next).origin !== new URL(url).origin) drop.push("cookie", "authorization");
+      if (extras.headers)
+        extras.headers = Object.fromEntries(
+          Object.entries(extras.headers).filter(([k]) => !drop.includes(k.toLowerCase())),
+        );
       url = next;
     }
     throw new TypeError("too many redirects");

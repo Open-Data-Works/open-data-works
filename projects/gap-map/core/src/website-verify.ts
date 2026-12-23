@@ -44,6 +44,7 @@ import { CISA_SOURCE, isVendorOriginHost, websiteHostRank, websiteRank } from ".
 import {
   OutOfTimeError,
   PoliteGetter,
+  siteSlots,
   type PoliteOptions,
   type RobotsRefusal,
 } from "./polite-get.js";
@@ -178,8 +179,6 @@ export interface VerifyOptions {
  * STALE_CLAIM_MS and the cron's 15 minutes. Sites with a long Crawl-delay can use it up.
  */
 export const RUN_BUDGET_MS = 8 * 60 * 1000;
-/** Turns shared by the runs of one Worker instance: the cron starts one each minute. */
-const siteSlots = new Map<string, number>();
 
 /** The getter every page of this job is read through (robots.txt first, polite-get.ts). */
 export function websiteGetter(

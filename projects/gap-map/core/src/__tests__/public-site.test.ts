@@ -593,6 +593,124 @@ describe("governmentProfile", () => {
     expect(m.source_date).toBe("2026-12-09");
   });
 
+  describe("two entries of one board on one day", () => {
+    type Entry = {
+      title?: string;
+      time?: string;
+      agenda?: string;
+      minutes?: string;
+      source?: number;
+      cancelled?: number;
+    };
+    const shown = async (entries: Entry[]) => {
+      const { db, sqlite } = await seeded();
+      run(
+        sqlite,
+        `INSERT INTO meeting_sources (id, government_id, website_candidate_id, essential_location_id, platform, tenant, portal_url, created_at)
+         VALUES (2, '1', 1, 1, 'civicclerk', 'daphneal', 'https://daphneal.portal.civicclerk.com', '2026-10-01')`,
+      );
+      entries.forEach((e, i) =>
+        run(
+          sqlite,
+          `INSERT INTO meetings (id, meeting_source_id, government_id, platform, vendor_event_id, body, title, meeting_time, agenda_url, minutes_url, cancelled, meeting_date, snapshot_id, first_seen_at, updated_at)
+           VALUES (?, ?, '1', 'x', ?, 'City Council', ?, ?, ?, ?, ?, '2026-03-02', 1, 'x', 'x')`,
+          100 + i,
+          e.source ?? 1,
+          `t${i}`,
+          e.title ?? null,
+          e.time ?? null,
+          e.agenda ? `https://x.example/${e.agenda}` : null,
+          e.minutes ? `https://x.example/${e.minutes}` : null,
+          e.cancelled ?? 0,
+        ),
+      );
+      const page = (await governmentMeetings(db, "1"))!;
+      const profile = (await governmentProfile(db, "1"))!;
+      const m = profile.sections.find((x) => x.id === "meetings")!;
+      const rows = page.bodies
+        .flatMap((b) => b.meetings)
+        .filter((r) => r["date"] === "2026-03-02")
+        .map((r) => String(r["agenda_url"] ?? "none").replace("https://x.example/", ""));
+      expect(m.total, "the count and the list agree").toBe(8 + rows.length);
+      return rows;
+    };
+
+    it.each<[string, Entry[], string[]]>([
+      [
+        "sessions at two times are both shown, the later first",
+        [
+          { time: "15:00", agenda: "a" },
+          { time: "18:00", agenda: "b" },
+        ],
+        ["b", "a"],
+      ],
+      [
+        "an agenda each at one time: both shown",
+        [
+          { time: "18:00", agenda: "a" },
+          { time: "18:00", agenda: "b" },
+        ],
+        ["b", "a"],
+      ],
+      [
+        "a calendar entry beside the one with the agenda is folded into it",
+        [{ time: "18:00" }, { time: "18:00", agenda: "a" }],
+        ["a"],
+      ],
+      [
+        "committees listed under one board at one time are all shown",
+        [
+          { title: "Finance Committee", time: "19:00" },
+          { title: "Public Safety Committee", time: "19:00" },
+        ],
+        ["none", "none"],
+      ],
+      ["a meeting listed twice is one", [{ time: "18:00" }, { time: "18:00" }], ["none"]],
+      [
+        "without times, a work session and the regular meeting are both shown",
+        [
+          { title: "City Council Work Session Agenda", agenda: "w" },
+          { title: "City Council Regular Meeting Agenda", agenda: "r" },
+          { title: "City Council Special Meeting", agenda: "s" },
+          { title: "Council Finance Sub-Committee", agenda: "f" },
+        ],
+        ["f", "s", "r", "w"],
+      ],
+      [
+        "without times, the documents of one meeting stay one, the one with minutes",
+        [
+          { title: "City Council Agenda Packet", agenda: "p" },
+          { title: "City Council Agenda - REVISED", agenda: "a", minutes: "m" },
+        ],
+        ["a"],
+      ],
+      [
+        "one meeting on two of the government's sites is one",
+        [
+          { title: "City Council", agenda: "a", source: 1 },
+          { title: "Regular Meeting", time: "18:00", agenda: "b", source: 2 },
+        ],
+        ["b"],
+      ],
+      [
+        "an entry without a time never hides two sessions of the other site",
+        [
+          { agenda: "a", minutes: "m", source: 1 },
+          { time: "10:00", source: 2 },
+          { time: "18:00", source: 2 },
+        ],
+        ["none", "none"],
+      ],
+      [
+        "a cancelled entry hides nothing",
+        [{ time: "18:00", agenda: "a", cancelled: 1 }, { time: "18:00" }],
+        ["none"],
+      ],
+    ])("%s", async (_name, entries, expected) => {
+      expect(await shown(entries)).toEqual(expected);
+    });
+  });
+
   it("lists recent past meetings first, then at most a few upcoming ones (Rockport)", async () => {
     const { db, sqlite } = await seeded();
     const ahead = (days: number) =>
