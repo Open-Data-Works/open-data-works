@@ -1034,8 +1034,9 @@ export const ODD_LIKE_PATTERNS = ODD_NEEDLES.map(
 /**
  * Keeps only the votes that belong with an item's recorded action and outcome. Legistar has one roll
  * call per item (motion 0). CivicClerk lists every motion, and the stored action is the last one's:
- * so its last voted motion counts, and only when it is the recorded action. In the public file of
- * 2026-12-23, 326 items had a first motion with another name and another count.
+ * so its last voted motion counts, and only when it has the recorded action's name. (Motions without
+ * named votes are not stored: when two share a name and the later has none, the earlier is told.) In
+ * the public file of 2026-12-23, 326 items had a first motion with another name and another count.
  * `v` is the vote (or its grouped motion), `item` the agenda item.
  */
 const ownVoteSql = (v: string, item: string) => `${v}.motion_seq = (
@@ -1252,7 +1253,7 @@ const govsWith = (hits: OddHit[], term: string) =>
 
 /**
  * "It passed 3 to 2." / "It passed." / "" when nothing is recorded. "It" is the item, so a motion
- * to deny, table or amend it says nothing here: its tally can also be another motion's.
+ * to deny, table or amend it says nothing here.
  */
 function outcomeWords(h: OddHit): string {
   if (h.reading !== "plain") return "";

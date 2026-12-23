@@ -911,6 +911,29 @@ describe("place-specific kinds: a surprise about one real place", () => {
     expect(await closesWith("Approve", null)).toBeUndefined();
   });
 
+  it("an odd item's CivicClerk count is the recorded action's too", async () => {
+    // The leaf blowers' 5 to 0 becomes a first motion; the recorded action went 6 to 0.
+    const { db, run } = await seededPlaces();
+    run(
+      "UPDATE agenda_items SET platform = 'civicclerk', action = 'Approve' WHERE government_id = '208'",
+    );
+    for (let i = 0; i < 6; i++)
+      run(
+        `INSERT INTO agenda_item_votes (agenda_item_id, motion_seq, motion, person_name, vote,
+           snapshot_id, updated_at)
+         SELECT id, 1, 'Approve', ?, 'yes', 60, '2026-10-01' FROM agenda_items
+         WHERE government_id = '208'`,
+        `Member Votername${i}`,
+      );
+    const { facts } = await findFacts(db, {
+      asOf: "2026-12-05",
+      thresholds: { waterStateSystems: 3 },
+    });
+    const told = JSON.stringify(facts.filter((f) => f.subject.includes("Quiet Island")));
+    expect(told).toContain("6 to 0");
+    expect(told).not.toContain("5 to 0");
+  });
+
   it("a recurring item counts meetings; odd and only-one count governments read", async () => {
     const { facts } = await placeFacts();
     const rec = byKind(facts, "agenda_recurring_item").find((f) => f.key.startsWith("submarine"));

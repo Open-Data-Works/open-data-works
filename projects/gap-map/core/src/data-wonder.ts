@@ -583,7 +583,11 @@ SELECT 'agenda_items:title:unique_occurrence' AS family, tot.items AS rows,
   e.key AS ex_name, NULL AS ex_state, NULL AS ex_z, e.govs * 1.0 / tot.govs AS ex_share
 FROM tot LEFT JOIN (SELECT * FROM tk ORDER BY govs, key LIMIT 1) AS e ON 1`;
 
-/** Each item's own roll call (motion 0, misattributed Legistar votes skipped, as every reader). */
+/**
+ * Each item's first roll call (motion 0), misattributed Legistar votes skipped. On CivicClerk that
+ * can be a vote on an amendment: this counts how unusual splits are and never tells one as the vote
+ * on an item, which is the fact finder's work (ownVoteSql).
+ */
 const VOTE_SPLIT_SQL = `WITH rc AS (SELECT v.agenda_item_id AS id, a.government_id,
     SUM(v.vote = 'yes') AS yes, SUM(v.vote = 'no') AS no
   FROM agenda_item_votes v JOIN agenda_items a ON a.id = v.agenda_item_id
@@ -718,7 +722,7 @@ const CURRENT_ROWS: Record<(typeof MEASURED_TABLES)[number], string> = {
     WHERE snapshot_id = ${latestSnapshotSql("src_opioid_state_payments")})`,
   agenda_items: `(SELECT COUNT(*) FROM agenda_items a JOIN meetings m ON m.id = a.meeting_id
     WHERE a.superseded_at IS NULL AND a.platform <> 'agendacenter' AND m.cancelled = 0)`,
-  // Each item's own roll call, as the vote-split statement reads it.
+  // Each item's first roll call, as the vote-split statement reads it.
   agenda_item_votes: `(SELECT COUNT(*) FROM agenda_item_votes v JOIN agenda_items a ON a.id = v.agenda_item_id
     WHERE v.motion_seq = 0 AND (v.attribution IS NULL OR v.attribution = 'direct')
       AND a.superseded_at IS NULL)`,
