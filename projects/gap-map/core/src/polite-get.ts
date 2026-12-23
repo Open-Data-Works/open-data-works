@@ -264,7 +264,13 @@ export class PoliteGetter {
    */
   async get(
     start: string,
-    opts: { accept: string; timeoutMs: number; signal?: AbortSignal | undefined } & RequestExtras,
+    opts: {
+      accept: string;
+      timeoutMs: number;
+      signal?: AbortSignal | undefined;
+      /** False gives a redirect back as the answer, its Location unread. */
+      follow?: boolean;
+    } & RequestExtras,
   ): Promise<PoliteAnswer> {
     let extras: RequestExtras = {
       ...(opts.method === undefined ? {} : { method: opts.method }),
@@ -289,7 +295,7 @@ export class PoliteGetter {
       const timeout = AbortSignal.timeout(opts.timeoutMs);
       const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
       const res = await this.request(url, opts.accept, signal, extras);
-      const next = await redirectTarget(res, url);
+      const next = opts.follow === false ? null : await redirectTarget(res, url);
       if (!next) return { res, url: res.url || url };
       // As fetch does: only a 307 or 308 repeats a POST. What was meant for one origin (a cookie)
       // is not sent to another.

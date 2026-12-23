@@ -8,6 +8,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./polite-get": {
+      "types": "./dist/polite-get.d.ts",
+      "import": "./dist/polite-get.js"
+    },
     "./pdf-text": {
       "types": "./dist/pdf-text.d.ts",
       "import": "./dist/pdf-text.js"
