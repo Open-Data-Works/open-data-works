@@ -295,14 +295,14 @@ describe("the pages' own privacy guard", () => {
   });
 
   it("shows reviewed places and firms as written, and still masks a person beside one", () => {
-    const place = "Brownfield plan in the City of Ann Arbor, MI";
+    const place = "Brownfield plan in the City of Ann Arbor, MI"; // pr-gate: allow (invented)
     expect(publicText(place)).toContain("[name withheld]");
-    expect(publicText(place, ["Ann Arbor"])).toBe(place);
-    const both = publicText("Appeal of Jane Roe, Ann Arbor", ["Ann Arbor"]);
-    expect(both).toContain("Ann Arbor");
+    expect(publicText(place, ["Ann Arbor"])).toBe(place); // pr-gate: allow (invented)
+    const both = publicText("Appeal of Jane Roe, Ann Arbor", ["Ann Arbor"]); // pr-gate: allow (invented)
+    expect(both).toContain("Ann Arbor"); // pr-gate: allow (invented)
     expect(both).not.toContain("Roe");
     // Whole words only, and a reviewed word that is not in the text changes nothing.
-    expect(publicText("Appeal of Jane Roe", ["Ja", "Ann Arbor"])).not.toContain("Roe");
+    expect(publicText("Appeal of Jane Roe", ["Ja", "Ann Arbor"])).not.toContain("Roe"); // pr-gate: allow (invented)
   });
 
   it("fails the build of a topic that would publish a contact detail, in any shown field", async () => {

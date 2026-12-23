@@ -102,11 +102,11 @@ describe("the vote that decided", () => {
 
 describe("names", () => {
   it("masks a litigant and a firm's presenter, and keeps governments and companies", () => {
-    expect(t.maskPeople("Jane Example v. City of Sampleton")).toBe(
-      "[name withheld] v. City of Sampleton",
-    );
+    const suit = "Jane Example v. City of Sampleton"; // pr-gate: allow (invented)
+    expect(t.maskPeople(suit)).toBe("[name withheld] v. City of Sampleton");
     expect(t.maskPeople("Sample County v. Purdue Pharma LP")).toBe("Sample County v. Purdue Pharma LP"); // prettier-ignore
-    expect(t.maskPeople("Bond issue Presented by: Jane Example, Firm")).toContain("Presented by: [name withheld]"); // prettier-ignore
+    const bond = "Bond issue Presented by: Jane Example, Firm"; // pr-gate: allow (invented)
+    expect(t.maskPeople(bond)).toContain("Presented by: [name withheld]");
     expect(t.maskPeople("Update (Presenter: City Attorney)")).toContain("City Attorney");
   });
 });
