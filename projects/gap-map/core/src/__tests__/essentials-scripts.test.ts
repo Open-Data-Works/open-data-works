@@ -2,18 +2,10 @@
 // scripts/essentials-wave.mjs) and the meetings loader's http fallback (scripts/meetings-load.mjs):
 // run as child processes against a local server or stub children,
 // no network and no admin key. The scripts import core's dist; turbo's `test` builds only the
-// packages core depends on (^build), not core itself, so this file builds core into a temporary
+// packages core depends on (^build), not core itself, so this file puts a build of core in a temporary
 // copy of the tree (never core/dist itself, which other packages' tests may be reading).
 import { spawn, spawnSync } from "node:child_process";
-import {
-  cpSync,
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
@@ -32,22 +24,16 @@ import {
   type RunMarkerInput,
 } from "../run-marker.js";
 import { migratedD1 } from "./sqlite-d1.js";
+import { copyCoreBuild } from "./script-tree.js";
 
 const CORE = resolve(__dirname, "../..");
-/** <tmp>/scripts (a copy of projects/gap-map/scripts) next to <tmp>/core/dist (built here). */
+/** <tmp>/scripts (a copy of projects/gap-map/scripts) next to <tmp>/core/dist (script-tree.ts). */
 const TREE = mkdtempSync(join(tmpdir(), "gapmap-scripts-"));
 const SCRIPTS = join(TREE, "scripts");
 
 beforeAll(() => {
   cpSync(resolve(CORE, "../scripts"), SCRIPTS, { recursive: true });
-  cpSync(join(CORE, "package.json"), join(TREE, "core/package.json"));
-  symlinkSync(join(CORE, "node_modules"), join(TREE, "core/node_modules"), "dir");
-  const tsc = spawnSync(
-    join(CORE, "node_modules/.bin/tsc"),
-    ["--project", "tsconfig.json", "--outDir", join(TREE, "core/dist")],
-    { cwd: CORE, encoding: "utf8" },
-  );
-  if (tsc.status !== 0) throw new Error(`core build failed: ${tsc.stdout}${tsc.stderr}`);
+  copyCoreBuild(join(TREE, "core"));
 }, 120_000);
 
 afterAll(() => rmSync(TREE, { recursive: true, force: true }));
@@ -1614,6 +1600,83 @@ describe("verify renders a budget page before a guard rejects it (tasks/odw-budg
       expect(judge(2, `http://127.0.0.1:${port}/auditor`)).toBe("rejected");
     },
     240_000,
+  );
+
+  it.runIf(hasBrowser())(
+    "reads robots.txt before a redirect's next address too",
+    async () => {
+      // Every way a page asks (script, data call, frame) redirects to `other`; it gets no worker.
+      const asked: string[] = [];
+      let elsewhere = "";
+      const other = createServer((req, res) => {
+        asked.push(req.url ?? "");
+        res.setHeader("access-control-allow-origin", "*");
+        res.setHeader("content-type", req.url === "/moved" ? "text/html" : "text/javascript");
+        res.end(req.url === "/moved" ? office("moved here") : `document.title += " [far script]"`);
+      });
+      const first = createServer((req, res) => {
+        const url = req.url ?? "";
+        if (url.startsWith("/go/")) {
+          res.writeHead(302, { location: `${elsewhere}/${url.slice(4)}` });
+          return void res.end();
+        }
+        res.setHeader("content-type", "text/html");
+        res.end(
+          office(`<script src="/go/script"></script><iframe src="/go/frame"></iframe><script>
+          fetch("/go/data").catch(() => {});
+            for (const w of ["Worker", "SharedWorker"]) if (self[w]) new self[w]("/go/" + w);</script>
+            <script type="speculationrules">{"prefetch":[{"source":"list","eagerness":"immediate",
+              "urls":["/go/ahead"]}],"prerender":[{"source":"list","eagerness":"immediate",
+              "urls":["/go/ahead2"]}]}</script>`),
+        );
+      });
+      for (const s of [other, first]) await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
+      const portOf = (s: Server) => (s.address() as AddressInfo).port;
+      elsewhere = `http://localhost:${portOf(other)}`;
+      const lib = pathToFileURL(join(SCRIPTS, "lib/render.mjs")).href;
+      /** The rendered copy (or the error), with `other`'s robots.txt as given. */
+      const view = async (path: string, robots: object) => {
+        asked.length = 0;
+        const r = await runNode(
+          [
+            "--input-type=module",
+            "-e",
+            `import { renderer } from ${JSON.stringify(lib)};
+           const open = { rules: [], delayMs: 2000 };
+           const { render, shutdown } = renderer({ robotsFor: async (origin) =>
+             origin === ${JSON.stringify(elsewhere)} ? { ...open, ...${JSON.stringify(robots)} } : open });
+           const out = await render("http://127.0.0.1:${portOf(first)}${path}",
+             { delayMs: 0, timeoutMs: 30000 }).catch((e) => "failed: " + e.message);
+           await shutdown();
+           console.log(JSON.stringify(out));`,
+          ],
+          TREE,
+        );
+        expect(r.code, r.stderr).toBe(0);
+        return JSON.parse(r.stdout) as string | null;
+      };
+      const closed = { rules: [{ allow: false, path: "/" }] };
+      try {
+        expect(await view("/page", {})).toContain("[far script]");
+        expect([...asked].sort()).toEqual(["/data", "/frame", "/script"]);
+        expect(await view("/page", closed)).toContain("Treasurer");
+        expect(asked).toEqual([]);
+        expect(await view("/page", { unreachable: true })).toContain("Treasurer");
+        expect(asked).toEqual([]);
+        // The page itself moves: read where robots.txt allows it, no copy where not.
+        expect(await view("/go/moved", {})).toContain("moved here");
+        expect(await view("/go/moved", closed)).toBeNull();
+        // Its new site's robots.txt silent: nothing is known, which is no verdict on the page.
+        expect(await view("/go/moved", { unreachable: true })).toMatch(/^failed: a robots.txt/);
+        expect(asked).toEqual([]);
+      } finally {
+        for (const s of [other, first]) {
+          s.closeAllConnections();
+          s.close();
+        }
+      }
+    },
+    120_000,
   );
 
   it("never asks analytics or tag hosts", async () => {

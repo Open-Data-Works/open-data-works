@@ -3,12 +3,17 @@
 // one site (core PoliteGetter). A script that asks another server some other way fails
 // core/src/__tests__/scripts-robots.test.ts.
 import "./proxy-relaunch.mjs";
-import { PoliteGetter, robotsRulesAgainst } from "../../core/dist/index.js";
+import {
+  MAX_CRAWL_DELAY_MS,
+  robotsAllows,
+  PoliteGetter,
+  whyRefused,
+} from "../../core/dist/index.js";
 
 /** robots.txt keeps us out. Never worked around: the message names the rule, for a person. */
 export class RobotsRefused extends Error {
-  constructor(refused, url, detail) {
-    super(`robots.txt keeps us out of ${url}: ${detail}`);
+  constructor(refused, url, message) {
+    super(message);
     this.name = "RobotsRefused";
     this.refused = refused;
     this.url = url;
@@ -36,16 +41,28 @@ export function politeFetcher(userAgent) {
       if (!got.res.url) Object.defineProperty(got.res, "url", { value: got.url });
       return got.res;
     }
-    const robots = await getter.robotsFor(new URL(got.blockedUrl).origin);
-    const detail =
-      got.refused === "disallowed"
-        ? robotsRulesAgainst(robots.policy, got.blockedUrl)
-            .map((r) => `Disallow: ${r.path}`)
-            .join(", ")
-        : got.refused === "crawl_delay"
-          ? `Crawl-delay: ${robots.policy.delayMs / 1000}`
-          : `it answered ${got.status}`;
-    throw new RobotsRefused(got.refused, got.blockedUrl, detail);
+    throw new RobotsRefused(got.refused, got.blockedUrl, await whyRefused(getter, got));
   }
-  return { politeFetch, getter };
+
+  /**
+   * The wait robots.txt asks for between requests, for a caller that sends someone else (our api)
+   * to the same address first. Rejects where politeFetch would: closed, or no usable robots.txt.
+   */
+  async function delayFor(url) {
+    const robots = await getter.robotsFor(new URL(url).origin);
+    if (robots.kind === "site_answer")
+      throw new Error(`robots.txt of ${new URL(url).host} answered HTTP ${robots.status}`);
+    const refused =
+      robots.kind === "unreachable"
+        ? "robots_unreachable"
+        : !robotsAllows(robots.policy, url)
+          ? "disallowed"
+          : robots.policy.delayMs > MAX_CRAWL_DELAY_MS
+            ? "crawl_delay"
+            : null;
+    if (refused)
+      throw new RobotsRefused(refused, url, await whyRefused(getter, { refused, blockedUrl: url }));
+    return robots.policy.delayMs;
+  }
+  return { politeFetch, getter, delayFor };
 }

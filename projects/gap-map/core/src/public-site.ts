@@ -896,6 +896,7 @@ export const FEDERAL_TOPIC_PARTS: readonly { section: SectionId; word: string }[
   { section: "building_permits", word: "housing permits" },
   { section: "bridges", word: "bridges" },
   { section: "federal_grants", word: "federal grants" },
+  { section: "sewage_plants", word: "sewage plants" },
   { section: "drinking_water", word: "water" },
   { section: "opioid_payments", word: "opioid payments" },
 ];
@@ -1466,6 +1467,30 @@ export const SECTION_DOCS: readonly SectionDoc[] = [
         description: "Newest lead result, mg/L: nine in ten samples were at or below it.",
       },
       { name: "lead_period_end", description: "End of that lead sampling period (YYYY-MM-DD)." },
+    ],
+  },
+  {
+    id: "sewage_plants",
+    title: "Sewage plants",
+    columns: [
+      { name: "plant", description: "Plant name, as EPA publishes it." },
+      { name: "permit_id", description: "EPA discharge permit (NPDES) id." },
+      { name: "permit_holder", description: "Who holds the permit, as EPA publishes it." },
+      {
+        name: "relation",
+        description:
+          "holder: this government holds the permit. name: the holder's name does not say which government it is, and the plant or place carries this one's name. earlier: the permit now names only the plant, and an earlier permit for it names this government. utility: held by a utility, board or authority named for it. other: a permit in this county that we did not match to a government (listed on county pages).",
+      },
+      {
+        name: "quarters_over_limit",
+        description: "Of the 12 quarters, those with a result over a pollution limit.",
+      },
+      {
+        name: "quarters_late_report",
+        description: "Of the 12 quarters, those with a late or missing report.",
+      },
+      { name: "first_month", description: "First month of the 12 quarters (YYYY-MM)." },
+      { name: "last_month", description: "Last month of the 12 quarters (YYYY-MM)." },
     ],
   },
   {

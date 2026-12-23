@@ -18,6 +18,28 @@ we pull from (Census Government Units, CISA .gov registry, Wikidata, ...).
 Why: provenance (any value can be traced to the file it came from), re-parsing with better
 logic later without re-downloading, and sources that change or disappear upstream.
 
+## Built files with names: R2, never git
+
+The repository is public. We show public records as published, holders' names included, but a file that
+names private people does not go into it, and the PR gate stops the push. So when a card reads a built
+file, ask first: **does any row name a person?** If not, ship it with the api like the bridges. If so:
+
+1. `build` writes the file outside the repository, and a pin into
+   `workers/api/src/data/<name>-file.json`: R2 key, sha256, size, build version, raw sha256 and counts.
+   Git gets the code, the pin and invented test names only. Ignore the file's name in `.gitignore`.
+2. Give the file its own source in `DATASET_ARCHIVE_SOURCES`, and in `BUILT_FROM` with its raw source
+   (`core/src/research-archive.ts`). The admin upload then demands the raw snapshot's id and the build
+   version, and keeps both in the row's `note`.
+3. The api reads it with `storedFileReader` (`core/src/stored-files.ts`, wired in
+   `workers/api/src/bundled-files.ts`) and `storedFile` on the card's dataset entry. A missing or
+   different file shows nothing at all, and logs `error_kind: stored_file`.
+4. Order: merge and deploy the pin, then run `store`. On a refresh the card is gone from the deploy
+   until `store` finishes, so run it straight after.
+
+Never add the names to the gate's exceptions or move the file to a folder the gate does not read. If a
+file with names was committed on a branch, start a fresh branch: history is public too. First use:
+sewage plants (`scripts/load-wastewater.mjs`).
+
 ## Scale
 
 Prefer a source's bulk file or count/facet endpoint over paging an API record by record. A
@@ -35,9 +57,13 @@ cannot read multi-megabyte objects in one call, so read a byte range or the shap
 
 `fetch` follows redirects on its own, so the next site is asked before its robots.txt was read. Use
 `politeFetch` (`scripts/lib/polite-request.mjs`): it reads robots.txt first, on every redirect too,
-and waits 2 seconds or the site's Crawl-delay. `core/src/__tests__/scripts-robots.test.ts` fails on a
-script that asks another way. A page robots.txt closes is reported with its rule, never worked
+and waits 2 seconds or the site's Crawl-delay. `core/src/__tests__/scripts-robots.test.ts` fails on an
+`.mjs` script that asks another way (`load_census_gus.py` has its own check). A page robots.txt closes is reported with its rule, never worked
 around, and never counts as proof that something does not exist.
+
+Wikidata's query service and Wikipedia's API are closed to us by their robots.txt (rules in
+`docs/CRAWL-POLICY.md`, chief's ruling 2026-12-23): a load of either stops with the rule. The Worker's own
+downloads (`core/src/sources.ts`) read robots.txt first too. Do not look for another way in.
 
 ## Crawl etiquette exception: Municode via worker egress
 

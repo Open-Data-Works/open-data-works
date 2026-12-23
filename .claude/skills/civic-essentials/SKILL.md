@@ -154,7 +154,7 @@ NY's budget table is built by script). Etiquette (chief's ruling 2026-12-02): a 
 view. Our User-Agent; the host's delay first and one render per host at a time; robots.txt checked
 for every request the browser makes (a disallowed script or data call is not fetched); no images,
 fonts, css, beacons, websockets or analytics hosts; ≤ 60 requests; 60 s; walls never worked around.
-Redirect hops are followed by the browser unchecked (known gap). The rendered copy is kept beside
+A redirect's next address is checked before it is asked, like any other. The rendered copy is kept beside
 the raw page (`…-rendered.html`); flow_runs logs `rendered_documents`. A posting pass whose browser
 cannot start exits 1 before fetching; a dry run holds such pages pending. `--no-render` (also on
 `essentials-wave.mjs`) judges them on their HTML.
