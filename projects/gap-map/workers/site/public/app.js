@@ -2,7 +2,7 @@
 // Everything from the API is written with textContent (never innerHTML), and links are only made
 // for http(s) addresses.
 import { trackSearch, trackView } from "./analytics.js";
-import { api, el, renderChrome } from "./layout.js";
+import { api, el, renderChrome, clockText } from "./layout.js";
 import { numbersBlock, showHash } from "./numbers.js";
 import { REPORT_KINDS, SECTION_LABELS, openReport, reportButton } from "./report.js";
 
@@ -873,14 +873,21 @@ function meetingTable(rows, withBody) {
           el(
             "tr",
             {},
-            el("td", { class: "num", style: "white-space:nowrap", text: dayText(m.date) }),
+            el(
+              "td",
+              { class: "num", style: "white-space:nowrap" },
+              dayText(m.date),
+              // Two meetings of one board on one day differ by their time.
+              clockText(m.time) ? el("div", { class: "sm", text: clockText(m.time) }) : null,
+            ),
             el(
               "td",
               {},
               withBody ? el("div", { text: m.body || m.title || "Meeting" }) : null,
-              withBody || m.title === m.body || !m.title
-                ? null
-                : el("div", { class: "sm", text: m.title }),
+              // Also under a board's name: its committees can meet at the same time.
+              m.body && m.title && m.title !== m.body
+                ? el("div", { class: "sm", text: m.title })
+                : null,
               docLinks(m),
             ),
           ),

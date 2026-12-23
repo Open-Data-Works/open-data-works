@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { scanSitemap } from "../sitemap-scan.js";
+import { noSleep } from "./polite-test.js";
 
 const URLSET = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -31,7 +32,7 @@ describe("scanSitemap", () => {
     const fetchImpl = fetchFor({
       "https://example.gov/sitemap.xml": { status: 200, body: URLSET },
     });
-    const result = await scanSitemap("example.gov", { fetchImpl });
+    const result = await scanSitemap("example.gov", { fetchImpl, sleep: noSleep });
     expect(result.status).toBe("found");
     if (result.status === "found") {
       expect(result.sitemapUrl).toBe("https://example.gov/sitemap.xml");
@@ -48,7 +49,7 @@ describe("scanSitemap", () => {
       "https://example.gov/sitemap.xml?page=1": { status: 200, body: URLSET },
       "https://example.gov/sitemap.xml?page=2": { status: 200, body: URLSET },
     });
-    const result = await scanSitemap("example.gov", { fetchImpl });
+    const result = await scanSitemap("example.gov", { fetchImpl, sleep: noSleep });
     expect(result.status).toBe("found");
     if (result.status === "found") expect(result.urls).toHaveLength(4);
   });
@@ -56,7 +57,7 @@ describe("scanSitemap", () => {
   it("no_sitemap on 404/403/406", async () => {
     for (const status of [404, 403, 406]) {
       const fetchImpl = fetchFor({ "https://example.gov/sitemap.xml": { status } });
-      const result = await scanSitemap("example.gov", { fetchImpl });
+      const result = await scanSitemap("example.gov", { fetchImpl, sleep: noSleep });
       expect(result.status).toBe("no_sitemap");
     }
   });
@@ -68,7 +69,7 @@ describe("scanSitemap", () => {
         body: "<html><body>not found</body></html>",
       },
     });
-    const result = await scanSitemap("example.gov", { fetchImpl });
+    const result = await scanSitemap("example.gov", { fetchImpl, sleep: noSleep });
     expect(result.status).toBe("no_sitemap");
   });
 
@@ -76,7 +77,7 @@ describe("scanSitemap", () => {
     const fetchImpl = (async () => {
       throw new Error("DNS resolution failed");
     }) as unknown as typeof fetch;
-    const result = await scanSitemap("dead-domain.gov", { fetchImpl });
+    const result = await scanSitemap("dead-domain.gov", { fetchImpl, sleep: noSleep });
     expect(result.status).toBe("unreachable");
     if (result.status === "unreachable") expect(result.error).toContain("DNS resolution failed");
   });
@@ -94,7 +95,11 @@ describe("scanSitemap", () => {
       subFetches++;
       return new Response(URLSET, { status: 200 });
     }) as typeof fetch;
-    const result = await scanSitemap("example.gov", { fetchImpl, maxSubSitemaps: 2 });
+    const result = await scanSitemap("example.gov", {
+      fetchImpl,
+      sleep: noSleep,
+      maxSubSitemaps: 2,
+    });
     expect(result.status).toBe("found");
     expect(subFetches).toBe(2);
   });
@@ -107,7 +112,7 @@ describe("scanSitemap", () => {
       },
       "https://example.gov/custom-sitemap.xml": { status: 200, body: URLSET },
     });
-    const result = await scanSitemap("example.gov", { fetchImpl });
+    const result = await scanSitemap("example.gov", { fetchImpl, sleep: noSleep });
     expect(result.status).toBe("found");
     if (result.status === "found")
       expect(result.sitemapUrl).toBe("https://example.gov/custom-sitemap.xml");
@@ -118,7 +123,7 @@ describe("scanSitemap", () => {
       "https://example.gov/sitemap.xml": { status: 404 },
       "https://example.gov/sitemap_index.xml": { status: 200, body: URLSET },
     });
-    const result = await scanSitemap("example.gov", { fetchImpl });
+    const result = await scanSitemap("example.gov", { fetchImpl, sleep: noSleep });
     expect(result.status).toBe("found");
     if (result.status === "found")
       expect(result.sitemapUrl).toBe("https://example.gov/sitemap_index.xml");
@@ -131,7 +136,7 @@ describe("scanSitemap", () => {
       if (url === "https://example.gov/sitemap_index.xml") throw new Error("connection reset");
       return fetchImpl(input, init);
     };
-    const result = await scanSitemap("example.gov", { fetchImpl: throwingFetch });
+    const result = await scanSitemap("example.gov", { fetchImpl: throwingFetch, sleep: noSleep });
     expect(result.status).toBe("no_sitemap");
   });
 
@@ -151,7 +156,7 @@ describe("scanSitemap", () => {
       if (url === "https://example.gov/sitemap.xml") return new Response(URLSET, { status: 200 });
       return new Response("", { status: 404 });
     };
-    const result = await scanSitemap("example.gov", { fetchImpl });
+    const result = await scanSitemap("example.gov", { fetchImpl, sleep: noSleep });
     expect(result.status).toBe("found");
     if (result.status === "found")
       expect(result.sitemapUrl).toBe("https://example.gov/sitemap.xml");
@@ -168,7 +173,7 @@ describe("scanSitemap", () => {
       if (url === "http://example.gov/sitemap.xml") return new Response(URLSET, { status: 200 });
       return new Response("", { status: 404 });
     };
-    const result = await scanSitemap("http://example.gov", { fetchImpl });
+    const result = await scanSitemap("http://example.gov", { fetchImpl, sleep: noSleep });
     expect(result.status).toBe("found");
     if (result.status === "found") expect(result.sitemapUrl).toBe("http://example.gov/sitemap.xml");
   });
@@ -177,7 +182,7 @@ describe("scanSitemap", () => {
     const fetchImpl: typeof fetch = async () => {
       throw new Error("connection refused");
     };
-    const result = await scanSitemap("https://example.gov", { fetchImpl });
+    const result = await scanSitemap("https://example.gov", { fetchImpl, sleep: noSleep });
     expect(result.status).toBe("unreachable");
   });
 
@@ -198,7 +203,7 @@ describe("scanSitemap", () => {
         "http://example.gov/sitemap.xml": { status: 530 },
         [dohUrl]: { status: 200, body: JSON.stringify({ Status: 3 }) },
       });
-      const result = await scanSitemap("example.gov", { fetchImpl });
+      const result = await scanSitemap("example.gov", { fetchImpl, sleep: noSleep });
       expect(result.status).toBe("unreachable");
       if (result.status === "unreachable") {
         expect(result.error).toContain("cf_edge_dns_530");
@@ -215,7 +220,7 @@ describe("scanSitemap", () => {
           body: JSON.stringify({ Status: 0, Answer: [{ data: "1.2.3.4" }] }),
         },
       });
-      const result = await scanSitemap("example.gov", { fetchImpl });
+      const result = await scanSitemap("example.gov", { fetchImpl, sleep: noSleep });
       expect(result.status).toBe("unreachable");
       if (result.status === "unreachable") expect(result.error).toContain("orange-to-orange");
     });
@@ -226,7 +231,7 @@ describe("scanSitemap", () => {
         "https://example.gov/sitemap.xml": { status: 530 },
         "http://example.gov/sitemap.xml": { status: 530 },
       });
-      const result = await scanSitemap("example.gov", { fetchImpl });
+      const result = await scanSitemap("example.gov", { fetchImpl, sleep: noSleep });
       expect(result.status).toBe("unreachable");
       if (result.status === "unreachable")
         expect(result.error).toContain("DNS status inconclusive");
@@ -249,6 +254,7 @@ describe("scanSitemap", () => {
       };
       const result = await scanSitemap("example.gov", {
         fetchImpl,
+        sleep: noSleep,
         candidatePaths: ["/custom1.xml", "/custom2.xml"],
       });
       expect(result.status).toBe("found");

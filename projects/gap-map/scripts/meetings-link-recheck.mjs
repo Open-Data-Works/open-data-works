@@ -11,6 +11,7 @@
 // rows say when their links were checked and may be older (LABELLED_LINK_MAX_AGE_DAYS): --labelled,
 // run every day, checks one slice of them (inRecheckSlice). --day runs a missed day's slice.
 //
+// Takes the run marker (exit 3: another run has it; run it again later).
 // --plan writes the links to FILE and fetches and records nothing. A row already withheld is not in
 // the public file: meetings-link-sweep.mjs --state brings it back. The checks themselves, their
 // etiquette and their recording are meetings-link-sweep.mjs --urls. Needs the `unzip` command and
@@ -24,6 +25,7 @@ import { fileURLToPath } from "node:url";
 import { MAX_EXTRACTION_LINK_IDS, inRecheckSlice, linksDue, parseCsv } from "../core/dist/index.js";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
+import { holdRunMarker } from "./lib/run-marker.mjs";
 
 logUncaught();
 const args = process.argv.slice(2);
@@ -42,6 +44,8 @@ async function download(name) {
   return Buffer.from(await res.arrayBuffer());
 }
 
+// For the whole run: two link sweeps at once would each keep their own pace with the same website.
+if (!planFile) await holdRunMarker(args);
 const dir = mkdtempSync(join(tmpdir(), "link-recheck-"));
 let code = 1;
 try {

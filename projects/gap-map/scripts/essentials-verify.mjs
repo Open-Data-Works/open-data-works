@@ -184,20 +184,26 @@ async function withRendered(loc, r) {
   }
 }
 
-async function check(loc, firstOfHost, signal) {
+async function check(loc, signal) {
   const base = { location_id: loc.location_id, fetched_at: new Date().toISOString() };
   const miss = (access) => ({ ...base, access, status: 0, final_url: loc.url, body: "" });
   const origin = new URL(loc.url).origin;
+  const startedAt = Date.now();
   const robots = await robotsFor(origin);
   if (robots.unreachable) return null;
   if (robots.wall) return miss("blocked_waf");
   if (!allowed(robots, loc.url) || robots.delayMs > MAX_CRAWL_DELAY_MS)
     return miss("blocked_robots");
-  if (!firstOfHost) await sleep(robots.delayMs, signal);
+  await sleep(robots.delayMs, signal); // after robots.txt or the page before
   if (signal.aborted) return null;
-  const page = await get(loc.url, { timeoutMs: REQUEST_TIMEOUT_MS, signal });
+  const page = await get(loc.url, { timeoutMs: REQUEST_TIMEOUT_MS, signal, refusals: true });
   if (page === null) return null;
+  if (page.refused) return { ...miss("blocked_robots"), final_url: page.finalUrl };
   if (isWall(page)) return { ...miss("blocked_waf"), status: page.status };
+  // The two comparisons are extras: on a site with a long Crawl-delay a redirect can leave no time
+  // for them (a robots.txt and a page each, their waits), and the page read must not be lost.
+  const left = LOCATION_DEADLINE_MS - (Date.now() - startedAt);
+  const more = page.status === 200 && left > 3 * robots.delayMs + REQUEST_TIMEOUT_MS;
   return {
     ...base,
     access: "ok",
@@ -205,8 +211,8 @@ async function check(loc, firstOfHost, signal) {
     final_url: page.finalUrl,
     content_type: page.contentType,
     body: page.body,
-    ...(page.status === 200 ? await tenantFound(loc.url, signal) : {}),
-    ...(page.status === 200 ? await homeEcho(loc, page, robots, signal) : {}),
+    ...(more ? await tenantFound(loc.url, signal) : {}),
+    ...(more ? await homeEcho(loc, page, robots, signal) : {}),
   };
 }
 
@@ -408,7 +414,7 @@ await Promise.all(
         const cancel = new AbortController();
         try {
           r = await withDeadline(
-            check(loc, i === 0, cancel.signal),
+            check(loc, cancel.signal),
             LOCATION_DEADLINE_MS,
             `location ${loc.location_id}`,
           );

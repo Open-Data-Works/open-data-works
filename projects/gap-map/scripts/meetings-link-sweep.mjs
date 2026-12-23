@@ -16,6 +16,9 @@
 // sends such a file's answers and fetches nothing; each keeps the time it was checked.
 // --dry-run fetches and classifies but posts nothing; --out writes every answer as JSON.
 //
+// A sweep that fetches and posts takes the run marker (exit 3: another run has it). --dry-run and
+// --post do not: whoever runs those keeps them apart from other runs.
+//
 // Etiquette, never relaxed (scripts/lib/polite.mjs): our real User-Agent; robots.txt honoured
 // on every redirect hop (a link it disallows is recorded unknown/blocked_robots, not fetched); at
 // least 2 s, or the site's Crawl-delay, between any two requests to one host (robots.txt included); a bot wall is recorded unknown/blocked_waf and
@@ -25,6 +28,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { API_TIMEOUT_MS, adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, startHeartbeat, withDeadline, withRetry } from "./lib/retry.mjs";
+import { holdRunMarker } from "./lib/run-marker.mjs";
 import {
   USER_AGENT,
   allowed,
@@ -65,6 +69,9 @@ if (!Number.isInteger(concurrency) || concurrency < 1 || !Number.isInteger(limit
   process.stderr.write("--concurrency must be ≥ 1 and --limit ≥ 0\n");
   process.exit(2);
 }
+// Two sweeps at once would each keep their own pace with the same website. A script that started this
+// one shares its marker, and this one keeps it alive while that script waits.
+if (!dryRun && !postFile) await holdRunMarker(args);
 const onlyIds = idsFile ? new Set(JSON.parse(readFileSync(idsFile, "utf8")).map(Number)) : null;
 // A dry run that reads no rows from the api needs no admin key.
 const call = dryRun && !state ? null : adminClient(args, { timeoutMs: API_TIMEOUT_MS });

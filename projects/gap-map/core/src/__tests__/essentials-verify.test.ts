@@ -589,6 +589,14 @@ describe("checkPage", () => {
         ...over,
       });
     const confirmed = { verdict: "confirmed", reason: "vendor_page_blocked" };
+    // Redirected by the portal: to another of the vendor's pages, and away from the vendor.
+    const closed = (finalUrl: string) =>
+      checkPage(wall({ access: "blocked_robots", status: 0, finalUrl }));
+    expect(closed("https://library.municode.com/oh/union/codes")).toMatchObject(confirmed);
+    expect(closed("https://parked.example/")).toMatchObject({
+      verdict: "unreadable",
+      reason: "blocked_robots",
+    });
     expect(checkPage(wall({ status: 403, body: "" }))).toEqual(confirmed);
     expect(checkPage(wall({ access: "blocked_waf", status: 0, body: "" }))).toEqual(confirmed);
     expect(checkPage(wall({ access: "blocked_robots", status: 0, body: "" }))).toEqual(confirmed);
@@ -1304,6 +1312,30 @@ describe("vendor walls", () => {
         )
         .get(),
     ).toEqual({ reason: "vendor_page_blocked" });
+  });
+
+  it("does not rejudge a portal whose redirect led to a page robots.txt closes", async () => {
+    const { db, sqlite, linked } = await seededVendor();
+    const { url } = sqlite
+      .prepare(`SELECT url FROM essential_locations WHERE id = ?`)
+      .get(linked) as { url: string };
+    const closed = (finalUrl: string) => ({
+      locationId: linked,
+      access: "blocked_robots" as const,
+      fetchedAt: "2026-12-23T12:00:00Z",
+      status: 0,
+      finalUrl,
+      contentType: null,
+      body: "",
+    });
+    const { bucket } = mockBucket();
+    await recordVerifications(db, bucket, [closed("https://parked.example/")], "cron");
+    expect(await rejudgeWalledVendorLocations(db, { reason: "r" })).toMatchObject({ confirmed: 0 });
+    // The vendor's own address closed: the government's link still stands for it.
+    sqlite.prepare(`UPDATE essential_locations SET verdict = 'pending' WHERE id = ?`).all(linked);
+    expect(await recordVerifications(db, bucket, [closed(url)], "cron")).toMatchObject({
+      confirmed: 1,
+    });
   });
 
   it("rejudges locations already stuck unreadable behind a wall, only the qualifying ones, paged", async () => {

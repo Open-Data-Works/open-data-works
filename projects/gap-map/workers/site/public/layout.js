@@ -183,3 +183,13 @@ export function renderChrome() {
     for (const a of foot.querySelectorAll("a[href]"))
       if (a.getAttribute("href") === path) a.setAttribute("aria-current", "page");
 }
+
+/**
+ * "17:30" as "5:30 PM"; "" when there is none. Midnight and 23:59 are what a meeting site stores when
+ * nobody typed a time (497 and 20 meetings on 2026-12-23), so they are not shown as start times.
+ */
+export function clockText(t) {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(t || "");
+  if (!m || t === "00:00" || t === "23:59") return "";
+  return `${Number(m[1]) % 12 || 12}:${m[2]} ${Number(m[1]) < 12 ? "AM" : "PM"}`;
+}

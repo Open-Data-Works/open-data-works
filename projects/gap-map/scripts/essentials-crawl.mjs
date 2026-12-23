@@ -93,8 +93,11 @@ async function crawl(site) {
 
   if (!(await wait(robots.delayMs)))
     return { ...base, site_access: "unreachable", pages: [], sitemap_urls: null };
-  const home = await get(site.url);
+  const home = await get(site.url, { refusals: true });
   if (home === null) return null;
+  // The website redirects to an address its robots.txt closes to us.
+  if (home.refused)
+    return { ...base, site_access: "blocked_robots", pages: [], sitemap_urls: null };
   if (isWall(home)) return { ...base, site_access: "blocked_waf", pages: [], sitemap_urls: null };
   const pages = [{ url: site.url, final_url: home.finalUrl, status: home.status, body: home.body }];
   // On a vendor origin the landing is the site (landedScope): its pages and links are there.
@@ -128,7 +131,8 @@ async function crawl(site) {
       partial = true; // out of time: report what was read
       return false;
     }
-    const p = await get(url);
+    const p = await get(url, { refusals: true });
+    if (p?.refused) return true; // as a page of its own that robots.txt closes
     if (p === null || isWall(p)) {
       partial = true;
       if (p && isWall(p)) walled = true;

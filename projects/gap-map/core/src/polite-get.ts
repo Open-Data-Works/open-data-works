@@ -1,0 +1,357 @@
+/**
+ * The one way the Worker reads a government's website (user ruling 2026-12-05: robots.txt is always
+ * honoured). Every request, each redirect hop included, first reads that origin's robots.txt and
+ * obeys it, and requests to one site start at least MIN_DELAY_MS apart (longer when its Crawl-delay
+ * says so). Functions that fetch pages take a `PoliteGetter`, not a `fetch`, so a page cannot be
+ * fetched without the check.
+ */
+import { robotsAnswer } from "./bot-wall.js";
+import { robotsAllowsPath, type RobotsRule } from "./robots-match.js";
+
+/** Least time between the starts of two requests to one site. */
+export const MIN_DELAY_MS = 2_000;
+/** A site asking for a longer Crawl-delay than this is not fetched (scripts/lib/polite.mjs). */
+export const MAX_CRAWL_DELAY_MS = 30_000;
+/** As long as a page gets, so a slow site is not lost for its robots.txt. */
+const ROBOTS_TIMEOUT_MS = 15_000;
+/** RFC 9309 asks a reader to take at least 500 KiB. */
+const MAX_ROBOTS_CHARS = 512_000;
+const MAX_REDIRECTS = 10;
+const MAX_ROBOTS_REDIRECTS = 5;
+/** A challenge script on a longer page is an ordinary page's own (website-assess.ts). */
+const CHALLENGE_PAGE_CHARS = 20_000;
+
+/**
+ * Every name our readers use or have used. A site that names any of them is naming us: a rule
+ * written for an old name still holds.
+ */
+export const OUR_ROBOTS_NAMES = [
+  "opendataworks",
+  "civicledger",
+  "civicledgerbot",
+  "civicdirectory",
+  "civic-directory-loader",
+  "gapmap",
+] as const;
+
+/** Why robots.txt kept us from a page (the external checker's ROBOTS_BLOCK_REASONS). */
+export type RobotsRefusal = "disallowed" | "robots_unreachable" | "crawl_delay";
+
+export interface RobotsPolicy {
+  /** One rule set per name of ours the file has a group for, else the `*` group's. All must allow. */
+  ruleSets: RobotsRule[][];
+  /** The longest Crawl-delay of those groups, at least MIN_DELAY_MS. */
+  delayMs: number;
+  sitemaps: string[];
+}
+
+/** What a robots.txt says to us, under every name we use or have used. */
+export function readRobots(text: string): RobotsPolicy {
+  interface Group {
+    agents: string[];
+    rules: RobotsRule[];
+    delay: number;
+  }
+  const groups: Group[] = [];
+  const sitemaps: string[] = [];
+  let current: Group | null = null;
+  let lastWasAgent = false;
+  for (const raw of text.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/)) {
+    const line = raw.replace(/#.*$/, "").trim();
+    const i = line.indexOf(":");
+    if (i < 0) continue;
+    const key = line.slice(0, i).trim().toLowerCase();
+    const value = line.slice(i + 1).trim();
+    if (key === "sitemap") {
+      if (value) sitemaps.push(value);
+      continue;
+    }
+    if (key === "user-agent") {
+      if (!current || !lastWasAgent) groups.push((current = { agents: [], rules: [], delay: 0 }));
+      current.agents.push((value.split("/")[0] ?? "").trim().toLowerCase());
+      lastWasAgent = true;
+      continue;
+    }
+    lastWasAgent = false;
+    if (!current) continue;
+    if ((key === "allow" || key === "disallow") && value)
+      current.rules.push({ allow: key === "allow", path: sameEncoding(value) });
+    if (key === "crawl-delay" && Number.isFinite(Number(value)))
+      current.delay = Math.max(current.delay, Number(value));
+  }
+  const named = OUR_ROBOTS_NAMES.map((n) => groups.filter((g) => g.agents.includes(n))).filter(
+    (g) => g.length > 0,
+  );
+  const chosen = named.length > 0 ? named : [groups.filter((g) => g.agents.includes("*"))];
+  return {
+    ruleSets: chosen.map((gs) => gs.flatMap((g) => g.rules)),
+    delayMs: Math.max(MIN_DELAY_MS, ...chosen.flat().map((g) => g.delay * 1000)),
+    sitemaps,
+  };
+}
+
+/** Whether the policy lets us read `url`: a Disallow under any of our names wins. */
+export function robotsAllows(policy: Pick<RobotsPolicy, "ruleSets">, url: string): boolean {
+  const u = new URL(url);
+  return policy.ruleSets.every((rules) =>
+    robotsAllowsPath(rules, sameEncoding(u.pathname + u.search)),
+  );
+}
+
+/** The rules that match a page robotsAllows turns down, to name them to a person. */
+export function robotsRulesAgainst(policy: RobotsPolicy, url: string): RobotsRule[] {
+  const u = new URL(url);
+  const path = sameEncoding(u.pathname + u.search);
+  return policy.ruleSets.flat().filter((r) => !r.allow && !robotsAllowsPath([r], path));
+}
+
+/** One spelling per address (RFC 9309 §2.2.2): `/%7Ea` is `/~a`, `/é` is `/%C3%A9`, a space `%20`. */
+function sameEncoding(path: string): string {
+  return path
+    .replace(/%[0-9a-f]{2}/gi, (hex) => {
+      const c = String.fromCharCode(parseInt(hex.slice(1), 16));
+      return /[A-Za-z0-9\-._~]/.test(c) ? c : hex.toUpperCase();
+    })
+    .replace(/ /g, "%20")
+    .replace(/\P{ASCII}+/gu, (raw) =>
+      encodeURI(new TextDecoder().decode(new TextEncoder().encode(raw))),
+    );
+}
+
+type RobotsAnswer =
+  | { kind: "policy"; policy: RobotsPolicy }
+  /** robots.txt answered 5xx: nothing may be read (RFC 9309 §2.3.1.4). */
+  | { kind: "unreachable"; status: number }
+  /**
+   * A bot wall (403, 429) or Cloudflare's own 52x answered: that is the site's answer to us, its
+   * pages included. Only the status is passed on: what was served for robots.txt is not the page.
+   */
+  | {
+      kind: "site_answer";
+      status: number;
+      /** Where it answered from: a lapsed domain bounces robots.txt to another site too. */
+      landed: string;
+    };
+
+export type PoliteAnswer =
+  | { res: Response; url: string }
+  /** `status`: what robots.txt answered, for `robots_unreachable`. */
+  | { refused: RobotsRefusal; blockedUrl: string; status?: number };
+
+/** The run's time is up: the page was not asked for, and nothing is known about it. */
+export class OutOfTimeError extends Error {}
+
+export interface PoliteOptions {
+  userAgent: string;
+  sleep?: (ms: number) => Promise<void>;
+  clock?: () => number;
+  /** No request starts later than this after the getter was made (OutOfTimeError). */
+  budgetMs?: number;
+  /** When each site may next be asked; share one to keep the gap across runs in one process. */
+  slots?: Map<string, number>;
+}
+
+/**
+ * When each site may next be asked, shared by the jobs of one Worker instance (the cron starts one
+ * each minute, and two may overlap). Best effort: other instances keep their own.
+ */
+export const siteSlots = new Map<string, number>();
+
+/** What a request may carry besides our User-Agent and Accept. */
+export interface RequestExtras {
+  method?: string;
+  body?: string;
+  headers?: Record<string, string>;
+}
+
+export class PoliteGetter {
+  private readonly robots = new Map<string, Promise<RobotsAnswer>>();
+  private readonly nextSlot: Map<string, number>;
+  private readonly endsAt: number;
+  private readonly sleep: (ms: number) => Promise<void>;
+  private readonly clock: () => number;
+
+  constructor(
+    /** For our own API calls only (public DNS), never for a page. */
+    readonly rawFetch: typeof fetch,
+    private readonly opts: PoliteOptions,
+  ) {
+    this.sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+    this.clock = opts.clock ?? Date.now;
+    this.nextSlot = opts.slots ?? new Map<string, number>();
+    this.endsAt = this.clock() + (opts.budgetMs ?? Infinity);
+    for (const [site, at] of this.nextSlot) if (at < this.clock()) this.nextSlot.delete(site);
+  }
+
+  /** Waits for this site's turn; returns when that was. */
+  async turn(url: string, delayMs: number): Promise<number> {
+    const site = siteOf(url);
+    const now = this.clock();
+    const at = Math.max(now, this.nextSlot.get(site) ?? 0);
+    if (at > this.endsAt) throw new OutOfTimeError(`no turn for ${site} within this run`);
+    this.nextSlot.set(site, at + delayMs);
+    if (at > now) await this.sleep(at - now);
+    return at;
+  }
+
+  private request(url: string, accept: string, signal: AbortSignal, init: RequestExtras = {}) {
+    const headers = { ...init.headers, "User-Agent": this.opts.userAgent, Accept: accept };
+    // Called unbound: Workers refuse a `fetch` whose `this` is another object.
+    const fetchFn = this.rawFetch;
+    return fetchFn(url, { ...init, redirect: "manual", headers, signal });
+  }
+
+  private async askRobots(origin: string): Promise<RobotsAnswer> {
+    let url = `${origin}/robots.txt`;
+    const passed: string[] = [];
+    let res: Response;
+    let askedAt: number;
+    for (let hop = 0; ; hop++) {
+      askedAt = await this.turn(url, MIN_DELAY_MS);
+      const signal = AbortSignal.timeout(ROBOTS_TIMEOUT_MS);
+      res = await this.request(url, "text/plain,*/*;q=0.5", signal);
+      const next = await redirectTarget(res, url);
+      if (!next) break;
+      // On to an ordinary page: there is no robots.txt here, and that page has its own rules.
+      if (!new URL(next).pathname.endsWith("/robots.txt"))
+        return { kind: "policy", policy: readRobots("") };
+      // RFC 9309 §2.3.1.2: after five hops the file may be taken as missing.
+      if (hop === MAX_ROBOTS_REDIRECTS) return { kind: "policy", policy: readRobots("") };
+      passed.push(url);
+      url = next;
+    }
+    const answer = await readAnswer(res, res.url || url);
+    // The Crawl-delay it asks for counts from this request, not only from the next one.
+    if (answer.kind === "policy") {
+      const delayMs = Math.min(answer.policy.delayMs, MAX_CRAWL_DELAY_MS);
+      const next = Math.max(this.nextSlot.get(siteOf(url)) ?? 0, askedAt + delayMs);
+      this.nextSlot.set(siteOf(url), next);
+    }
+    // http:// to https:// to www.: the same file, not asked for again under each address.
+    for (const at of [...passed.slice(1), url]) {
+      const u = new URL(at);
+      if (u.pathname === "/robots.txt" && !this.robots.has(u.origin))
+        this.robots.set(u.origin, Promise.resolve(answer));
+    }
+    return answer;
+  }
+
+  /** An origin's robots.txt, kept once read; rejects when the site does not answer at all. */
+  robotsFor(origin: string): Promise<RobotsAnswer> {
+    let answer = this.robots.get(origin);
+    if (!answer) {
+      this.robots.set(origin, (answer = this.askRobots(origin)));
+      // One timeout must not stand for every later page there: the next one asks again.
+      answer.catch(() => this.robots.delete(origin));
+    }
+    return answer;
+  }
+
+  /**
+   * One GET, or what `method` says. Follows redirects itself, asking each hop's robots.txt first.
+   * Rejects like `fetch`.
+   */
+  async get(
+    start: string,
+    opts: { accept: string; timeoutMs: number; signal?: AbortSignal | undefined } & RequestExtras,
+  ): Promise<PoliteAnswer> {
+    let extras: RequestExtras = {
+      ...(opts.method === undefined ? {} : { method: opts.method }),
+      ...(opts.body === undefined ? {} : { body: opts.body }),
+      ...(opts.headers === undefined ? {} : { headers: opts.headers }),
+    };
+    let url = start;
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      const robots = await this.robotsFor(new URL(url).origin);
+      if (robots.kind === "unreachable")
+        return { refused: "robots_unreachable", blockedUrl: url, status: robots.status };
+      if (robots.kind === "site_answer")
+        return {
+          res: new Response(null, { status: robots.status }),
+          url: landing(url, robots.landed),
+        };
+      const { policy } = robots;
+      if (!robotsAllows(policy, url)) return { refused: "disallowed", blockedUrl: url };
+      if (policy.delayMs > MAX_CRAWL_DELAY_MS) return { refused: "crawl_delay", blockedUrl: url };
+      await this.turn(url, policy.delayMs);
+      const timeout = AbortSignal.timeout(opts.timeoutMs);
+      const signal = opts.signal ? AbortSignal.any([opts.signal, timeout]) : timeout;
+      const res = await this.request(url, opts.accept, signal, extras);
+      const next = await redirectTarget(res, url);
+      if (!next) return { res, url: res.url || url };
+      // As fetch does: only a 307 or 308 repeats a POST. What was meant for one origin (a cookie)
+      // is not sent to another.
+      const drop: string[] = [];
+      if (![307, 308].includes(res.status) && extras.method === "POST") {
+        extras = extras.headers ? { headers: extras.headers } : {};
+        drop.push("content-type");
+      }
+      if (new URL(next).origin !== new URL(url).origin) drop.push("cookie", "authorization");
+      if (extras.headers)
+        extras.headers = Object.fromEntries(
+          Object.entries(extras.headers).filter(([k]) => !drop.includes(k.toLowerCase())),
+        );
+      url = next;
+    }
+    throw new TypeError("too many redirects");
+  }
+}
+
+/** Where a redirect points; null when the response is not one. */
+async function redirectTarget(res: Response, from: string): Promise<string | null> {
+  if (![301, 302, 303, 307, 308].includes(res.status)) return null;
+  const location = res.headers.get("location");
+  if (!location) return null;
+  await res.body?.cancel();
+  const next = new URL(location, from);
+  if (next.protocol !== "http:" && next.protocol !== "https:")
+    throw new TypeError(`redirect to ${next.protocol}`);
+  next.hash = "";
+  return next.toString();
+}
+
+/** What a robots.txt response says about the site. */
+async function readAnswer(res: Response, landed: string): Promise<RobotsAnswer> {
+  const body = await readChars(res, MAX_ROBOTS_CHARS);
+  const { status } = res;
+  if (status >= 520 && status <= 530) return { kind: "site_answer", status, landed };
+  const said = robotsAnswer({
+    status,
+    finalUrl: landed,
+    contentType: res.headers.get("content-type") ?? "",
+    body,
+  });
+  if (status === 429) return { kind: "site_answer", status, landed };
+  // A missing file's 404 page, or a full page, may carry a bot vendor's script and be no wall.
+  const missing = status === 404 || status === 410;
+  if (said === "wall" && !missing && body.length < CHALLENGE_PAGE_CHARS)
+    return { kind: "site_answer", status: 403, landed };
+  if (status >= 500) return { kind: "unreachable", status };
+  return { kind: "policy", policy: readRobots(said === "file" ? body : "") };
+}
+
+/** www. and the bare name are one site. */
+const siteOf = (url: string): string => new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+
+/** The page's address when robots.txt's answer stands for it: its own, or the other site's. */
+function landing(url: string, landed: string): string {
+  if (siteOf(url) === siteOf(landed)) return url;
+  const u = new URL(landed);
+  return u.pathname === "/robots.txt" ? `${u.origin}/` : landed;
+}
+
+async function readChars(res: Response, max: number): Promise<string> {
+  if (!res.body) return "";
+  const reader = res.body.getReader() as ReadableStreamDefaultReader<Uint8Array>;
+  const decoder = new TextDecoder();
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    text += decoder.decode(value, { stream: true });
+    if (text.length >= max) {
+      await reader.cancel();
+      return text;
+    }
+  }
+}

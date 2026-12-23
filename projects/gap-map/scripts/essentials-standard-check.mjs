@@ -164,8 +164,9 @@ async function check(site) {
     if (!allowed(r, url) || r.delayMs > MAX_CRAWL_DELAY_MS) return { robots: true };
     if (!timeLeft()) return { noAnswer: true };
     await hostTurn(url, r.delayMs);
-    const p = await get(url);
+    const p = await get(url, { refusals: true });
     if (p === null) return { noAnswer: true };
+    if (p.refused) return { robots: true };
     if (isWall(p)) {
       walled = true;
       return { wall: true, status: p.status };
