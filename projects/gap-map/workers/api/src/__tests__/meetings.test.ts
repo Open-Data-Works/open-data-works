@@ -545,6 +545,21 @@ describe("PUT /admin/meetings/documents", () => {
   });
 });
 
+describe("/admin/meetings/packet-minutes", () => {
+  const ask = (e: Env, init?: RequestInit, query = "") =>
+    app.request(`/admin/meetings/packet-minutes${query}`, { headers: AUTH, ...init }, e);
+
+  it("requires the admin key, refuses a bad file or page, lists what was read", async () => {
+    expect((await ask(env().env, { headers: {} })).status).toBe(401);
+    const bad = await ask(env().env, { method: "POST", body: "{}" });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toEqual({ error: "rules must be the sha256 of the rules file" });
+    expect((await ask(env().env, undefined, "?after_id=x")).status).toBe(400);
+    const ok = await ask(env().env, undefined, "?after_id=5&limit=10");
+    expect(await ok.json()).toEqual({ items: [], nextAfterId: null });
+  });
+});
+
 describe("POST /admin/meetings/doc-texts", () => {
   const post = (e: Env, body: unknown) =>
     app.request(

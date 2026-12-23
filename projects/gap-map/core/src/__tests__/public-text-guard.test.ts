@@ -157,6 +157,10 @@ const TEXT_SITES: Record<string, Site> = {
     raw: { body: 1 },
     internal: "matches an official's board; /admin only",
   },
+  "core/src/packet-minutes.ts#recordPacketMinutes": {
+    raw: { body: 1, label: 1 },
+    internal: "compares two meetings' boards; writes our own fixed label",
+  },
   "core/src/public-site.ts#MEETINGS_FROM": { raw: { body: 2, title: 2 }, internal: WHERE },
   "core/src/public-site.ts#MEETING_COLUMNS": {
     raw: { body: 2, title: 2 },

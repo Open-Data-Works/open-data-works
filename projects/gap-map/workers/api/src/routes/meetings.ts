@@ -50,6 +50,9 @@ import {
   parseDocTexts,
   recordDocTexts,
   storeMeetingDocument,
+  PacketMinutesError,
+  listPacketMinutesRead,
+  recordPacketMinutes,
   GOVERNING_STALE_DAYS,
   MAX_GOVERNING_STALE_DAYS,
   MAX_GOVERNING_STALE_PAGE,
@@ -392,6 +395,35 @@ meetings.post("/doc-texts", async (c) => {
     return c.json(out);
   } catch (err) {
     if (err instanceof DocTextError) return c.json({ error: err.message }, 400);
+    throw err;
+  }
+});
+
+// GET /admin/meetings/packet-minutes?after_id=&limit= — the meetings whose later packet was already
+// read for their minutes (core packet-minutes.ts); repeat with nextAfterId until null.
+meetings.get("/packet-minutes", async (c) => {
+  const [after, limit] = [c.req.query("after_id"), c.req.query("limit")];
+  if ([after, limit].some((v) => v !== undefined && !/^[1-9]\d{0,9}$/.test(v)))
+    return c.json({ error: "after_id and limit must be positive integers" }, 400);
+  return c.json(
+    await listPacketMinutesRead(c.env.GAPMAP_DB, {
+      ...(after ? { afterId: Number(after) } : {}),
+      ...(limit ? { limit: Number(limit) } : {}),
+    }),
+  );
+});
+
+// POST /admin/meetings/packet-minutes {rules, checked_at, results: [{meeting_id, status,
+// packet_meeting_id, packet_url, page?, evidence_snapshot_id?}]} — one batch of the packet reader's
+// results, stored as sent, then a meeting_documents link per find and a run per meeting. Store each
+// find's proof page first (PUT /documents?url=<packet>#page=N) and send its snapshot id.
+meetings.post("/packet-minutes", async (c) => {
+  try {
+    const out = await recordPacketMinutes(c.env.GAPMAP_DB, c.env.SOURCES, await c.req.text());
+    log.info("packet minutes recorded", { ...out, count: out.added });
+    return c.json(out);
+  } catch (err) {
+    if (err instanceof PacketMinutesError) return c.json({ error: err.message }, 400);
     throw err;
   }
 });

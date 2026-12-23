@@ -976,6 +976,20 @@ export {
   recordDocTexts,
   storeMeetingDocument,
 } from "./meetings-doc-text.js";
+export {
+  MAX_PACKET_MINUTES_PAGE,
+  PACKET_MINUTES_FLOW,
+  PACKET_MINUTES_STATUSES,
+  PacketMinutesError,
+  listPacketMinutesRead,
+  parsePacketMinutes,
+  recordPacketMinutes,
+} from "./packet-minutes.js";
+export {
+  PACKET_MINUTES_CHECK,
+  PACKET_MINUTES_KIND,
+  packetMinutesLabel,
+} from "./packet-minutes-kind.js";
 export { docSaysCancelled } from "./doc-cancelled.js";
 export type {
   DocTextGovernment,

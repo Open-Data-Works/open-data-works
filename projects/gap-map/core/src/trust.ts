@@ -4,6 +4,7 @@
  * files (trust-evidence.ts), never from hand-typed numbers. Read-only.
  * @module
  */
+import { PACKET_MINUTES_KIND } from "./packet-minutes-kind.js";
 import { possiblePerson } from "./case-screen.js";
 import { agendaCrosscheckStatus, type AgendaCrosscheckStatus } from "./agenda-crosscheck.js";
 import { AGENDA_CROSSCHECK_FLOW, AGENDA_CROSSCHECK_VERDICTS } from "./agenda-crosscheck.js";
@@ -158,6 +159,8 @@ export interface MeetingReceipt {
   government: ReceiptGovernment;
   snapshot: StoredSnapshot | null;
   documents: { kind: string; label: string | null; url: string }[];
+  /** Minutes our software found in a later packet, while the platform lists none. */
+  packetMinutes: { label: string; url: string }[];
   handChecks: ReceiptHandCheck[];
 }
 
@@ -237,7 +240,7 @@ export async function meetingReceipt(db: D1Database, id: number): Promise<Meetin
     db
       .prepare(
         `SELECT kind, label, url FROM meeting_documents WHERE meeting_id = ?1
-         ORDER BY kind, id LIMIT ${RECEIPT_LIST_LIMIT}`,
+         ORDER BY kind <> '${PACKET_MINUTES_KIND}', kind, id LIMIT ${RECEIPT_LIST_LIMIT + 1}`,
       )
       .bind(id),
     db
@@ -250,15 +253,27 @@ export async function meetingReceipt(db: D1Database, id: number): Promise<Meetin
   ]);
   const r = rows(main)[0];
   if (!r) return null;
+  const ours = (d: Row) => d["kind"] === PACKET_MINUTES_KIND;
+  const listsMinutes =
+    str(r["m_minutes"]) !== null || rows(docs).some((d) => d["kind"] === "minutes");
   return {
     meeting: meetingOf(r),
     government: governmentOf(r),
     snapshot: snapshotFromPrefixed(r),
-    documents: rows(docs).map((d) => ({
-      kind: text(d["kind"]),
-      label: documentLabel(r, str(d["label"])),
-      url: text(d["url"]),
-    })),
+    // Our own fixed wording, so it needs no name check.
+    packetMinutes: listsMinutes
+      ? []
+      : rows(docs)
+          .filter(ours)
+          .map((d) => ({ label: text(d["label"]), url: text(d["url"]) })),
+    documents: rows(docs)
+      .filter((d) => !ours(d))
+      .slice(0, RECEIPT_LIST_LIMIT)
+      .map((d) => ({
+        kind: text(d["kind"]),
+        label: documentLabel(r, str(d["label"])),
+        url: text(d["url"]),
+      })),
     handChecks: rows(checks).map((c) => ({
       sample: text(c["sample"]),
       verdict: text(c["verdict"]),
