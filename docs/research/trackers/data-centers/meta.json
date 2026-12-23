@@ -26,7 +26,7 @@
     "moratorium_adopted": "Moratorium adopted or extended",
     "moratorium_proposed": "Moratorium on the agenda",
     "moratorium_ended": "Moratorium ended or repealed",
-    "rules": "Zoning or siting rules",
+    "rules": "Zoning, siting or other rules",
     "project_approved": "Named project approved",
     "project_rejected": "Named project turned down",
     "project_withdrawn": "Named project withdrawn",
@@ -55,11 +55,11 @@
     "first_date": "2024-12-17",
     "last_date": "2026-12-16",
     "by_category": {
-      "rules": 228,
-      "discussed": 148,
-      "moratorium_proposed": 146,
+      "rules": 222,
+      "discussed": 154,
+      "moratorium_proposed": 142,
       "project_in_progress": 54,
-      "moratorium_adopted": 41,
+      "moratorium_adopted": 45,
       "closed_or_code_name": 8,
       "nda_rule": 3,
       "project_approved": 2
@@ -103,9 +103,9 @@
       "OK": 1
     },
     "by_outcome": {
-      "none_recorded": 449,
+      "none_recorded": 439,
       "passed": 148,
-      "other": 30,
+      "other": 40,
       "failed": 3
     },
     "by_evidence": {

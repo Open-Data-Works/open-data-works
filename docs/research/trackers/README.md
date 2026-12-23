@@ -31,6 +31,28 @@ government, at the meeting it reports.
 | `added_on`                                    | The run that added the row                                                                                                                                 |
 
 `meta.json` has the title, definition, `as_of` date, what was `searched` (items, governments,
-states, people), `counts` of the shown rows, the hand check (`accuracy`, with its 95% interval), what
-the search is estimated to miss (`missed`) and the `limits`. **Publish a page only when `publishable`
-is true.**
+states, people), `counts` of the shown rows, the hand check (`accuracy`), what the search is estimated
+to miss (`missed`), the `limits`, and `reviewed_names`: places and firms in the quotes that a name
+screen takes for people. **Publish a page only when `publishable` is true.**
+
+- `accuracy` holds for one exact `rows.json` (`data_sha256`); any change to the rows makes it null.
+  Its numbers are written by the script from the verdicts. `checks.json` keeps every round, also
+  those that failed, with the rows found wrong.
+- Quotes are at most 300 characters, exact, with "..." where cut.
+
+## Reading it
+
+- `outcome` follows the record's own action word. `other` means the matter was not settled (put off,
+  recommended, a first reading), or that word and mark disagree: show `outcome_text` with it. "; motion failed"
+  after a wording means that motion did not carry. Results that stand only in running text were read
+  by hand (`read_outcomes` in `topics.json`, `outcome_basis` `document`).
+- Held rows are not for showing and carry no quote. `not_in_public_data`: a pilot row whose item is
+  not in the nightly public files, mostly CivicClerk items whose agenda has not been cross-checked
+  against its PDF yet. Such a row comes back by itself when the item is published.
+- `judgements.csv` has the reader's call per item, by title and not only by id, so a re-read keeps it.
+- `topics.json` also has `withheld_names` (hashes of private people's names, masked in every
+  output), `not_names` (words the screen hides by mistake) and `removed_rows` (ids taken out for good).
+
+## Refresh
+
+Skill `topic-trackers`. The search runs over the nightly public files, so it reads no database.

@@ -72,7 +72,7 @@
         "moratorium_adopted": "Moratorium adopted or extended",
         "moratorium_proposed": "Moratorium on the agenda",
         "moratorium_ended": "Moratorium ended or repealed",
-        "rules": "Zoning or siting rules",
+        "rules": "Zoning, siting or other rules",
         "project_approved": "Named project approved",
         "project_rejected": "Named project turned down",
         "project_withdrawn": "Named project withdrawn",
@@ -173,6 +173,70 @@
           "outcome": "passed",
           "outcome_text": "Passed",
           "outcome_basis": "document"
+        },
+        "dc-0119": {
+          "outcome": "passed",
+          "outcome_text": "Unanimously passes",
+          "outcome_basis": "document",
+          "category": "moratorium_adopted"
+        },
+        "dc-0117": {
+          "category": "moratorium_proposed"
+        },
+        "dc-0081": {
+          "outcome": "passed",
+          "outcome_text": "the motion passed unanimously",
+          "outcome_basis": "document"
+        },
+        "dc-0099": {
+          "outcome": "passed",
+          "outcome_text": "Motion carried",
+          "outcome_basis": "document",
+          "category": "moratorium_adopted"
+        },
+        "dc-0122": {
+          "outcome": "other",
+          "outcome_text": "All in favor, the motion was approved",
+          "outcome_basis": "document"
+        },
+        "dc-0232": {
+          "outcome": "passed",
+          "outcome_basis": "platform",
+          "outcome_text": "Adopted",
+          "category": "moratorium_adopted"
+        },
+        "dc-0233": {
+          "outcome": "passed",
+          "outcome_basis": "platform",
+          "outcome_text": "Adopted"
+        },
+        "dc-0277": {
+          "outcome": "passed",
+          "outcome_basis": "platform",
+          "outcome_text": "Adopt Subject to Suffolk County Planning",
+          "category": "moratorium_adopted"
+        },
+        "dc-0303": {
+          "outcome": "passed",
+          "outcome_basis": "platform",
+          "outcome_text": "Approve"
+        },
+        "dc-0137": {
+          "outcome": "passed",
+          "outcome_text": "Adopted as Amended",
+          "outcome_basis": "document",
+          "category": "moratorium_adopted"
+        },
+        "dc-0042": {
+          "category": "moratorium_proposed"
+        },
+        "dc-0050": {
+          "outcome": "passed",
+          "outcome_text": "Motion carried unanimously",
+          "outcome_basis": "document",
+          "category": "moratorium_adopted",
+          "date": "2026-08-03",
+          "dates": ["2026-08-03"]
         }
       }
     },
@@ -804,7 +868,25 @@
         "e8c551968926e9c0",
         "2547234fa2754422",
         "b6fc571639c10716"
-      ]
+      ],
+      "read_outcomes": {
+        "st-0008": {
+          "outcome": "other",
+          "outcome_text": "Action to Withdrawal the Resolution was APPROVED"
+        },
+        "st-0056": {
+          "outcome": "other",
+          "outcome_text": "This Resolution was withdrawn"
+        },
+        "st-0800": {
+          "outcome": "other",
+          "outcome_text": "move ORDINANCE 26-017 to first reading"
+        },
+        "st-0257": {
+          "outcome": "failed",
+          "outcome_text": "Approved as Revised; motion failed"
+        }
+      }
     }
   ]
 }

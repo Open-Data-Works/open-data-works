@@ -37,9 +37,9 @@ const item = (over: Record<string, unknown> = {}) => ({
   meeting: { meeting_date: "2026-05-01", body: "Council", detail_url: "https://example.gov/1" },
   ...over,
 });
-function build(kept: any[], over: Record<string, unknown> = {}) {
+function build(kept: any[], { topic: t2 = topic, ...over }: Record<string, any> = {}) {
   const body = kept.map((i) => ({ EventItemTitle: i.title }));
-  return t.buildRows(topic, {
+  return t.buildRows(t2, {
     kept,
     judgements: new Map(kept.map((i) => [Number(i.item_id), { category: "adopted" }])),
     previous: [],
@@ -161,6 +161,34 @@ describe("buildRows", () => {
       lastId: first.lastId,
     });
     expect(reread.rows.map((r: any) => r.id)).toContain("dm-0001");
+  });
+  it("says so when the motion shown failed, and shows no bare motion as a decision", () => {
+    const lost = build([item({ action: "tabled", outcome: "failed" })]).rows[0];
+    expect(lost).toMatchObject({ outcome: "other", outcome_text: "tabled; motion failed" });
+    const unvoted = build([item({ action: "Adopt", outcome: "other" })]).rows[0];
+    expect(unvoted).toMatchObject({ outcome: null, outcome_text: null, category: "open" });
+    expect(build([item({ action: "None", outcome: "passed" })]).rows[0].outcome_text).toBeNull();
+  });
+  it("does not call a first reading an adoption", () => {
+    const read = (title: string) => build([item({ title, action: "Approve", outcome: "passed" })]).rows[0]; // prettier-ignore
+    const first = read("Ordinance on data centers - First Reading");
+    expect(first).toMatchObject({ outcome: "other", outcome_text: "Approve (first reading)", category: "open" }); // prettier-ignore
+    expect(read("Ordinance on data centers, first and final reading").outcome).toBe("passed");
+  });
+  it("takes a result read by hand from the running text", () => {
+    const read = { ...topic, read_outcomes: { "dm-0001": { outcome: "passed", outcome_text: "Motion carried", category: "adopted" } } }; // prettier-ignore
+    const old = { ...build([item()]).rows[0], item_ids: [], category: "open", status: "shown" };
+    const { rows } = build([], { previous: [old], topic: read });
+    expect(rows[0]).toMatchObject({ outcome: "passed", category: "adopted", title: "Rule adopted" }); // prettier-ignore
+  });
+  it("reads no facet from the words a topic ignores", () => {
+    const facets = {
+      settlement: { label: "Settlement", values: [{ value: "Acme", pattern: "acme" }] },
+    };
+    const title = "Rules (excluding Acme) on data centers in the city";
+    const facet = (over: object) => build([item({ title })], { topic: { ...topic, facets, ...over } }).rows[0].detail; // prettier-ignore
+    expect(facet({})).toEqual({ settlement: "Acme" });
+    expect(facet({ facets_ignore: "\\(excluding [^)]*\\)" })).toEqual({});
   });
   it("holds a row whose quote is not in the stored record, without its quote", () => {
     const { rows } = build([item()], { stored: () => ({ text: "something else", votes: [] }) });

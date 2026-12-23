@@ -128,7 +128,7 @@ item_id,title_key,hash,decision,category,by,reason
 68112,d6bceeac38cfdcd0,4565c5378c62,keep,policy_rules,pilot,
 68191,20241790410ef783,58d2299d81eb,keep,ban_or_end,pilot,
 68870,ed7fb738e4e6c7fd,0c65c61eb0be,keep,oversight_review,pilot,
-68871,7997533c31957f6c,dd010fb4554c,keep,oversight_review,pilot,
+68871,7997533c31957f6c,dd010fb4554c,keep,policy_rules,pilot,
 70240,1cebe7e79ccdfc0f,6a893fb1af88,keep,contract_new,pilot,
 70627,1cebe7e79ccdfc0f,0746bfe4f95d,keep,contract_new,same_title,
 70637,1cebe7e79ccdfc0f,e9a1453ee2ee,keep,contract_new,same_title,
@@ -246,7 +246,7 @@ item_id,title_key,hash,decision,category,by,reason
 227672,bac57d0566da9048,c209efde6df5,drop,,pilot,read and left out by the pilot
 228756,28a7e6b5db327f7b,01d7c36229a7,drop,,pilot,read and left out by the pilot
 229697,22a128d68efbe9b5,d4da3dda0863,drop,,pilot,read and left out by the pilot
-232778,cbfb664a99e8eda4,9276a9032074,keep,oversight_review,pilot,
+232778,cbfb664a99e8eda4,9276a9032074,keep,policy_rules,pilot,
 232952,,,keep,contract_renewal,pilot,
 233537,0b0c3231262bcc41,b6f16c38a85c,drop,,pilot,read and left out by the pilot
 235761,9c98d928a2b29529,410292438386,keep,discussion,pilot,
@@ -401,7 +401,7 @@ item_id,title_key,hash,decision,category,by,reason
 495597,1b3ce6e1c61cf98e,e95e9b87d6df,keep,oversight_review,pilot,
 496049,00c3d4d6c692da47,1c9378f22bc1,keep,other_resolution,pilot,
 496162,ed7fb738e4e6c7fd,a313a73e39ad,keep,oversight_review,pilot,
-496164,7997533c31957f6c,fe7f30e089ef,keep,oversight_review,pilot,
+496164,7997533c31957f6c,fe7f30e089ef,keep,policy_rules,pilot,
 498095,75f1f981e5f05b5a,1976778cedd3,keep,ban_or_end,pilot,
 498098,75f1f981e5f05b5a,4ca96c8ef71f,keep,ban_or_end,pilot,
 498099,75f1f981e5f05b5a,2a5b292cb6cc,keep,ban_or_end,pilot,
@@ -502,7 +502,7 @@ item_id,title_key,hash,decision,category,by,reason
 540685,8a8257183b7b7d2f,d2e95ff6a136,keep,contract_new,pilot,
 540686,8a8257183b7b7d2f,d2e95ff6a136,keep,contract_new,pilot,
 541708,6051728050daeb6b,b3b52e4e98f6,drop,,pilot,read and left out by the pilot
-541822,e65b0d6b5c6286c6,1a5e9be70192,keep,oversight_review,pilot,
+541822,e65b0d6b5c6286c6,1a5e9be70192,keep,contract_new,pilot,
 542223,408978ac216e05ad,cab3c45907c5,drop,,pilot,read and left out by the pilot
 543222,18c2047861f4e3b9,83e4a50dd52b,keep,contract_new,pilot,
 543384,18c2047861f4e3b9,e721c20d4995,keep,contract_new,pilot,
@@ -1079,7 +1079,7 @@ item_id,title_key,hash,decision,category,by,reason
 897321,af5fb8dd39d34d52,a23517419a8d,drop,,pilot,read and left out by the pilot
 897411,167d0a6c2d39feea,395a595435a8,drop,,pilot,read and left out by the pilot
 897431,572025410ca63769,09c46d3820ec,keep,contract_new,pilot,
-897456,138ae64f7bffe408,f4617919f649,keep,data_sharing,pilot,
+897456,138ae64f7bffe408,f4617919f649,keep,contract_new,pilot,
 897646,7f7b091a3272cae5,ea4b6d07bb68,drop,,pilot,read and left out by the pilot
 897647,9509772f4fca6285,dfbd29e93dd8,drop,,pilot,read and left out by the pilot
 898223,ff95914e3b64e10f,1b26a466c02b,keep,contract_new,pilot,

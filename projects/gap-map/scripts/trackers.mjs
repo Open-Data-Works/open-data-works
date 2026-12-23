@@ -26,7 +26,7 @@ import {
   publicText,
   wilson,
 } from "../core/dist/index.js";
-import { accuracyOf, answerText, buildRows, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { accuracyOf, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, planJudgements, readVerdicts, rowsFile, titleKey, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
 
 const REPO = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "../../.."));
@@ -210,6 +210,8 @@ async function build() {
   writeFileSync(join(HOME, topic.id, "rows.json"), rowsText);
   writeFileSync(join(HOME, topic.id, "meta.json"), metaFile(topic, { asOf, rows, rowsText, searched, checks, reviewed: notNames })); // prettier-ignore
   writeFileSync(join(dir, topic.id, "hidden.json"), JSON.stringify(hidden, null, 1));
+  if (checks?.accuracy && checkBlock(checks, rowsText) === null)
+    say(`${topic.id}: the rows differ from the checked ones: not publishable until a new check`);
   const c = countRows(rows);
   const why = Object.entries(Object.groupBy(rows.filter((r) => r.hold_reason), (r) => r.hold_reason)).map(([k, v]) => `${k} ${v.length}`); // prettier-ignore
   say(

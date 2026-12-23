@@ -350,6 +350,8 @@ const TURNED_DOWN = /\b(fail(ed)?|den(y|ied)|reject(ed)?|defeated)\b/i;
 /** Actions that settle nothing: put off, sent on, talked about, a first step, or about another item. */
 const NOT_SETTLED =
   /\b(tabled?|off table|postpone\w*|defer\w*|withdr\w+|held|hold|continued?|re-?refer\w*|referred|removed?|pulled|discharged|recommend\w*|for filing|do pass|informational|no action|discussed(?! and motion)|first reading|(call|calling|schedule|set|initiate)\b.{0,30}\bpublic hearing|not support|item ["“'])|^(to )?amend\b/i;
+const FIRST_READING = /\bfirst reading\b/i;
+const LATER_READING = /\b(second|third|final) (and final )?reading|adoption\b/i;
 /**
  * The outcome of the matter, from the record's own action word. The platform's mark is about the
  * motion: "passed" next to "Tabled" settled nothing, and "Denied" next to "passed" was turned
@@ -412,6 +414,7 @@ const markDisputed = (item, text) => {
  */
 export const cleanAction = (action, withheld) => {
   const a = withholdNames(oneLine(action).replace(/[\u200b-\u200d\ufeff]/g, ""), withheld);
+  if (/^none$/i.test(a)) return ""; // a motion the clerk left unnamed
   // A motion about a listed item ("approve item A") does not say which one it means.
   return /\p{L}{2}/u.test(a) && !/\bitems? ["“']/i.test(a) ? a : "";
 };
@@ -930,8 +933,19 @@ export function buildRows(topic, options) {
       action || m.outcome !== "other"
         ? matterOutcome(m.outcome || (RESULT_IN_TITLE.test(said) ? "other" : null), action)
         : null;
+    // A first reading is a step: the adoption comes at a later one.
+    const firstReading =
+      marked === "passed" && FIRST_READING.test(said) && !LATER_READING.test(said);
     const outcome =
-      mixed || (marked === "passed" && s && markDisputed(m, s.text)) ? "other" : marked;
+      mixed || firstReading || (marked === "passed" && s && markDisputed(m, s.text))
+        ? "other"
+        : marked;
+    // The page shows the wording of an open outcome alone: it must not say "tabled" of a vote to
+    // table that failed.
+    const disputed = marked === "passed" && s !== null && markDisputed(m, s.text);
+    const lost = !mixed && action && ((outcome === "other" && m.outcome === "failed") || disputed);
+    // "Adopt" without a result is only what was to be moved: it reads like a decision.
+    const unvoted = outcome === null && /^(approv(e|al)|adopt(ion)?)$/i.test(action);
     const judged = judgements.get(Number(m.item_id)).category;
     // A kind that says the matter was decided needs a recorded result; else the open kind is shown.
     const category = outcome === "passed" ? judged : (topic.undecided?.[judged] ?? judged);
@@ -953,7 +967,9 @@ export function buildRows(topic, options) {
       title: facts.technology ? `${facts.technology}: ${label.toLowerCase()}` : label,
       detail: { ...Object.fromEntries(Object.entries(olds[0]?.detail ?? {}).filter(([d]) => ["recipient", "settlement_share", "jobs", ...(manyTerms(said) ? [] : ["term"])].includes(d))), ...facts }, // prettier-ignore
       outcome,
-      outcome_text: focusQuote(action, [], 120) || null,
+      outcome_text:
+        focusQuote(unvoted ? "" : action, [], 120) +
+          (lost ? "; motion failed" : firstReading && !mixed ? " (first reading)" : "") || null,
       outcome_basis: outcome ? "platform" : null,
       amount_usd: amounts.length ? Math.max(...amounts) : null,
       amounts,
@@ -982,12 +998,13 @@ export function buildRows(topic, options) {
   for (const r of fresh.sort(order)) r.id = `${topic.prefix}-${String(++last).padStart(4, "0")}`;
   // A result the record states only in running text, read by hand: {outcome, outcome_text}.
   for (const r of rows) Object.assign(r, r.status === "shown" ? topic.read_outcomes?.[r.id] : null);
+  const readByHand = (r) => ({ ...r, title: topic.categories[r.category] ?? r.title });
   // An earlier row whose items the public data no longer carries is held, never deleted.
   const judged = (r) => r.item_ids.some((i) => judgements.get(i)?.decision === "keep");
   for (const r of previous) {
     if (used.has(r.id)) continue;
     if (r.item_ids.length === 0)
-      rows.push(r.status === "held" ? holdRow(r, r.hold_reason) : { ...r, title: topic.categories[r.category] ?? r.title, ...topic.read_outcomes?.[r.id] }); // prettier-ignore
+      rows.push(r.status === "held" ? holdRow(r, r.hold_reason) : readByHand({ ...r, ...topic.read_outcomes?.[r.id] })); // prettier-ignore
     else if (judged(r)) rows.push(holdRow(r, "not_in_public_data"));
   }
   return { rows: rows.sort((a, b) => number(a.id) - number(b.id)), lastId: last, hidden };
