@@ -24,6 +24,7 @@ export const PLATFORM_NAMES: Readonly<Record<string, string>> = {
   legistar: "Legistar",
   civicclerk: "CivicClerk",
   agendacenter: "AgendaCenter",
+  municode_meetings: "Municode Meetings",
 };
 
 /** One (source, board name) group as read from the database. */

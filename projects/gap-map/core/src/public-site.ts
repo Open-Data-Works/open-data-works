@@ -717,7 +717,7 @@ export async function governmentProfile(
       : "Meeting platforms",
     day(total?.read_at),
     meetingRows,
-    "No meetings on a platform we read (Legistar, CivicClerk, AgendaCenter).",
+    "No meetings on a platform we read (Legistar, CivicClerk, AgendaCenter, eScribe, Municode Meetings).",
     {
       total: total?.n ?? 0,
       all_url: platform?.portal_url ?? null,

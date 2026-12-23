@@ -649,7 +649,7 @@ a website lane A has since changed count as unresolved. A test runs all three on
 and checks the category list against `ESSENTIAL_CATEGORIES`. Milestones (25 → 50 → … → 100%) read
 `found_pct` and `found_pop_pct`.
 
-## Meetings index (Legistar, CivicClerk, AgendaCenter, eScribe; Municode Meetings held)
+## Meetings index (Legistar, CivicClerk, AgendaCenter, eScribe, Municode Meetings)
 
 Built on this layer's meetings locations (migration 0020, `core/src/meetings.ts`). Metadata and
 links only (body, local date and time, agenda / minutes / video / detail URLs): never store or serve
@@ -986,10 +986,11 @@ tell the chief, do not run it again. This is not Municode's code library (`libra
 paused above). Its terms could not be read: civicplus.com answered 403 on 2026-12-23, and was not
 asked again. Look for a terms link on each new tenant's page; if one forbids this, stop and tell the
 chief. A tenant whose ending names another state is held (`tenant_state`).
-**Held:** `UNCHECKED_MEETING_PLATFORMS` keeps every refresh from making a source of this platform (the
-answer counts them as `unchecked`), re-discovery from proposing one, and layer 2 judges its pages by
-content (no fingerprint in `vendors.ts`), until its hand check passes at 95% and the chief says to load.
-Remove it from that list, and add the fingerprint, in a PR that names the benchmark.
+**Checked** 2026-12-23: 65 of 68 meetings right (`docs/audits/municode-meetings-check-2026-12-23`,
+benchmark `meetings-municode-2026-12-23.json`). A cancellation stated only inside the document is not
+flagged. A new platform starts on `UNCHECKED_MEETING_PLATFORMS`, which keeps every refresh from making
+a source of it (counted as `unchecked`), re-discovery from proposing one, and layer 2 judging its pages
+by content; take it off, with its fingerprint in `vendors.ts`, in a PR that names its benchmark.
 
 Not read, checked 2026-12-23 with our User-Agent: Granicus, CivicWeb and AgendaQuick (robots.txt
 `Disallow: /`), Swagit (allowed; on hold, same company as Granicus). iQM2 allows us at
