@@ -3,7 +3,7 @@ sha256: e1c8afc327646f1a16c884879811f14d0ea2d7537cc41349e4fc14a551c93163
 bytes: 1760
 fetched_at: 2026-12-02T18:25:15Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-316 2026 09 08t20 49 43 333 aaaaaafmf0o 26 1014 discussion and possible action due to commissioner scheduling conflicts regarding the motion made on july 21 2026 for agenda item 26 0985 directing the city manager to schedule a special meeting in august to act on the ordinance adopting a moratorium on data centers and to determine whether the special meeting should be held august 19 20 or 25th or to place the item on the september 8 commission regular meeting general business agenda ready city commission regular meeting 2026 07 22t00 00 00 2026 07 29t00 00 00 2026 07 29t00 00 00 1 email
+e city manager to schedule a special meeting in august to act on the ordinance adopting a moratorium on data centers and to determine whether the special meeting should be held august 19 20 or 25th or to plac

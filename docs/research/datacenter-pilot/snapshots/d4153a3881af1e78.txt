@@ -3,7 +3,7 @@ sha256: d4153a3881af1e7847886c84dd1e76c2da234712e884f9455606f7523b9d343e
 bytes: 19410146
 fetched_at: 2026-12-02T18:26:39Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-ing the various grant funding sources it is posted on our website o webpage www rileycountyks gov 2062 we ve just created a subpage dedicated specifically to weekly progress reports and pictures this subpage has not yet been populated o keats community residents have their own webpage data centers battery energy storage systems bess evergy presented to the bocc on october 29 the moratorium has been extended through may 14 2027 we have created a data center bess specific webpage https www rileycountyks gov 2125 data centers battery energy storage syst this is where we will post work session
+s subpage has not yet been populated o keats community residents have their own webpage data centers battery energy storage systems bess evergy presented to the bocc on october 29 the moratorium has be

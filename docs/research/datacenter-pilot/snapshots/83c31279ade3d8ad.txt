@@ -3,7 +3,7 @@ sha256: 83c31279ade3d8ad665e16efa03934aec2b170461a1ea6f37a3875edaf496355
 bytes: 149907
 fetched_at: 2026-12-02T18:28:53Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-025 so as to adjust appropriations transfers and advances from the various funds of the city of kent to individual accounts for the current expenses of the city for the fiscal year ending december 31 2026 and declaring an emergency 4 5 draft 2026 31 an ordinance imposing a temporary moratorium not to exceed one year on the granting issuing any permits for ai data centers within the corporate limits of the city of kent and declaring an emergency 4 6 draft 2026 32 an ordinance authorizing the kent fire department to apply for a joey d foundation grant in the amount of 25 000 and to accept 
+31 2026 and declaring an emergency 4 5 draft 2026 31 an ordinance imposing a temporary moratorium not to exceed one year on the granting issuing any permits for ai data centers within the corporate limits

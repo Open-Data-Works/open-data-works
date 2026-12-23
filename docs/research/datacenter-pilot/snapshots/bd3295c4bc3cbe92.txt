@@ -1,9 +1,0 @@
-source_file: https://buttecoca.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1900,plainText=false)
-sha256: bd3295c4bc3cbe928adae9634410dbb43199ae682f629552f52d27208fc86ae0
-bytes: 78235350
-fetched_at: 2026-12-02T18:23:44Z
-text_method: civicclerk_text
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
-
----
-uilding a future on the strength of our local communities not the promises of big tech corporations who don t care about this region or the people who live here concretely such rejection must include strict ordinances full and publical reviews of all such proposed projects and bans on non disclosure agreements regards ben woollard 139 page 296 of 910 correspondence 153 thomas autum from judy mills sent monday august 3 2026 10 52 am to bcwater subject agenda item 4b attention this message originated from outside butte county please exercise judgment before opening attachments clicking on links 

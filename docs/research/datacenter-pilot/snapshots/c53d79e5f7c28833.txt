@@ -3,7 +3,7 @@ sha256: c53d79e5f7c2883397dc833ee2e3c1243ad6652405e69949a686b7c80a777609
 bytes: 123195
 fetched_at: 2026-12-02T18:26:23Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-ness all action items public comment will not be taken unless otherwise indicated 5 discussion a blue cross of idaho foundation for health grant of 25 000 to fund the ordinance re write b creation of rv park standards and definitions c zoning matrix classifications d consideration of data center ordinance with suggested revisions 6 adjourn action item please note that at any time during the meeting the commission may change the order of items listed on this agenda
+of rv park standards and definitions c zoning matrix classifications d consideration of data center ordinance with suggested revisions 6 adjourn action item please note that at any time during the meeting

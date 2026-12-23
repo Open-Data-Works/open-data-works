@@ -3,7 +3,7 @@ sha256: 766557082dccf24741a97b1af5d899733bb271834dc5a34489e69c0d4f909aac
 bytes: 2367841
 fetched_at: 2026-12-02T18:29:15Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-esignated development district when customizing or implementing these model regulations additionally jurisdictions should re examine their zoning code in its entirety when adopting provisions of this document to ensure overall consistency jurisdictions that have adopted a temporary moratorium on data center development may wish to modify and adopt these model regulations or a locally customized version prior to or concurrent with the expiration of the moratorium to ensure a seamless transition from prohibition to regulated permitting prepared by the ut center for local planning clp tennesse
+this document to ensure overall consistency jurisdictions that have adopted a temporary moratorium on data center development may wish to modify and adopt these model regulations or a locally customized vers

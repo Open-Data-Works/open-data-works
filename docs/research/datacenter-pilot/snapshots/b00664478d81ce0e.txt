@@ -3,7 +3,7 @@ sha256: b00664478d81ce0ef863a3d05240e1ebae194131137c533db4a1f199eb5b3609
 bytes: 99574
 fetched_at: 2026-12-02T18:30:11Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
- ordinance no 2026 015 development regulations ad hoc bainbridge island municipal code bimc changes relating to changes in state law and set the public hearing for november 24 2026 9 communications 8 25 pm a consider request from councilmembers lant and nelson to add a discussion on a data center moratorium to a future council agenda 10 council announcements 8 30 pm 11 adjournment 8 40 pm the city of bainbridge island s meetings are wheelchair accessible the city also provides auxiliary aids and services for effective communication such as assistive listening devices closed captioning and
+8 25 pm a consider request from councilmembers lant and nelson to add a discussion on a data center moratorium to a future council agenda 10 council announcements 8 30 pm 11 adjournment 8 40 pm the city

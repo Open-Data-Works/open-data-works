@@ -3,11 +3,34 @@
 Read-only research. No D1 writes, no LLM calls, nobody contacted. First pass 2026-12-02, re-run
 over the 2026 agenda backfill on 2026-12-03 (below). Search window: 2024-12-01 to 2026-12-02;
 the evidence's meeting dates run from 2024-12-17 to 2026-12-09 (agendas posted ahead of a meeting).
-**Canonical evidence: [`datacenter_evidence.csv`](datacenter_evidence.csv)**: 322 items in 228
-governments, 40 states (40.4 million people), each with its official link, source document and a
-stored snapshot (see "Combined dataset" and "Re-run after the 2026 backfill" below). One-page
+**Canonical evidence: [`datacenter_evidence.csv`](datacenter_evidence.csv)**: 298 items in 217
+governments, 39 states (39.5 million people), each with its official link, source document and a
+stored snapshot (see "Privacy pass", "Combined dataset" and "Re-run after the 2026 backfill" below). One-page
 summary for funders and journalists: [`SUMMARY.md`](SUMMARY.md). The pilot's own file,
 `evidence.csv`, and the follow-up's `evidence_company_names.csv` are kept as inputs.
+
+## Privacy pass (2026-12-23)
+
+This public folder holds no names of private people. On 2026-12-23 every file was read again:
+
+- **28 rows removed** from `datacenter_evidence.csv` because they only recorded a resident's
+  comment, letter or request (with their excerpt files, and the 25 matching rows of `evidence.csv`
+  and `evidence_company_names.csv` and one of `additions.csv`; `rerun_triage.csv` marks their items `removed`). Row ids are
+  not reused, so there are gaps.
+- **4 rows added** (dc-0323 to dc-0326), each an official agenda item the re-run had folded into a
+  removed row: moratorium items at Romulus MI and Brownsville TX (proposed; the agenda shows no
+  adoption), a Cass Co MI resolution and a West Bloomfield MI presentation. Boone NC (dc-0131) is
+  no longer counted as adopting: its row rested on a resident's words. `rerun_triage.csv` points
+  the other folded items at a remaining row.
+- **1 quote redacted:** dc-0091 (a private applicant's name).
+- **Excerpts trimmed:** `snapshots/*.txt` hold the quoted passage only. The text around a quote,
+  kept until now, could name speakers. Each file still carries the source link and sha256.
+  `snapshots.csv` and `archive.csv` still list the removed rows' documents, as provenance.
+
+The current file: 298 rows, 217 governments, 39 states, 39.5 million people; 45 governments adopted
+a moratorium and 91 worked on zoning rules. **The sections below describe the two runs as they
+were on their dates, so their counts are higher.** `scripts/research-privacy.mjs` now checks this
+folder on every pull request.
 
 ## Summary
 
@@ -198,11 +221,11 @@ Sources: [AJC Sail](https://www.ajc.com/business/2026/04/coweta-votes-to-turn-th
 
 ## Files
 
-- `datacenter_evidence.csv`: **the combined, canonical file** (322 items: 209 from "Combined
-  dataset", 113 from the re-run).
+- `datacenter_evidence.csv`: **the combined, canonical file** (298 items: 183 from "Combined
+  dataset", 115 from the re-run).
 - `rerun_search.sql`, `rerun_hits.txt`, `rerun_reading.csv`, `rerun_triage.csv`, `rerun_build.py`:
   the 2026-12-03 re-run (ids and decisions only; agenda titles stay out of git).
-- `evidence.csv`: 181 verified items (state, government, gov_id, class, item, date, official link, source file, quote). Input to the combined file.
+- `evidence.csv`: 157 verified items (state, government, gov_id, class, item, date, official link, source file, quote). Input to the combined file.
 - Raw hits (`hits.jsonl`, ~5,100 rows) are not committed: they quote residents' public comments. Quotes in `evidence.csv` are trimmed to the official text, and residents' names and addresses are removed.
 - `sweep.mjs`: the search. `verify.py`: re-fetch and confirm. `digest.py`, `cat.py`: grouping and filters.
 
@@ -282,11 +305,11 @@ obeyed, ≥ 2 s per host, walls recorded and not worked around) and its quote ch
 | `snapshot_url`     | URL actually fetched for the snapshot (the text rendering for packets over 200 MB)                   |
 | `snapshot_id`      | First 16 hex characters of `snapshot_sha256`; key into `snapshots.csv`                               |
 | `snapshot_sha256`  | sha256 of the raw bytes fetched                                                                      |
-| `snapshot_excerpt` | `snapshots/<snapshot_id>.txt`: the passage around the quote                                          |
+| `snapshot_excerpt` | `snapshots/<snapshot_id>.txt`: the quoted passage, nothing around it                                 |
 | `quote_check`      | How the quote was confirmed, see below                                                               |
 
 **Classes (`cls`).** `moratorium_adopted` (adopted or extended), `moratorium_proposed` (on an
-agenda, not shown adopted), `asked_only` (residents asked for a moratorium, or a mention only),
+agenda, not shown adopted), `asked_only` (discussed or mentioned, no action on a rule),
 `rules` (zoning definitions, permits, size tiers, bans), `rule_nda` (a rule or demand about
 NDAs), `approved`, `rejected`, `withdrawn` (new in this release), `in_progress` (a named project
 before a decision), `secrecy` (code name or closed session about a project), `public_comment`
@@ -297,15 +320,14 @@ Legistar quote that joins the record's title and other fields; each part of 3+ w
 `civicclerk_text`: found in CivicClerk's own text rendering of the same file, which reads scans
 (4). `ocr`: found by OCR of scanned pages (tesseract; 85% of word triples for fuzzy OCR text) (5).
 `keyword`: residents' comments, whose text the pilot withheld; confirmed only that the record has
-"moratorium" within 12 words of "data center" (15).
+"moratorium" within 12 words of "data center" (15; none left after 2026-12-23).
 
 ### `snapshots.csv` and `snapshots/`
 
 One row per fetched document: `snapshot_id`, `source_file` (URL fetched), `sha256` and `bytes` of
 the raw download, `fetched_at` (UTC), `text_method` (`json`, `pdftotext`, `civicclerk_text`,
-`ocr`). `snapshots/<snapshot_id>.txt` holds that header and the normalized text (lower case, no
-punctuation) within 200 characters of each quote, with emails and phone numbers removed; for
-`keyword` rows only the matched phrase is kept. The raw files (up to 200 MB each) are not in git;
+`ocr`). `snapshots/<snapshot_id>.txt` holds that header and the quoted passage (lower case, no
+punctuation), never the text around it, which can name speakers; withheld quotes stay withheld. The raw files (up to 200 MB each) are not in git;
 the sha256 lets anyone confirm a re-download is the same document.
 
 **Raw files in R2.** Each document was re-fetched with `scripts/check-fetch.mjs` (robots.txt

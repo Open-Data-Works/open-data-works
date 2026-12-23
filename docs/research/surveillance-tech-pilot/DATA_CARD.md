@@ -6,19 +6,19 @@ _Open Data Works topic pilot. Card written 2026-12-03 by `../data_cards.py`; eve
 
 Agenda items that name license-plate readers, police drones, real-time crime centers and analytics software, gunshot detection, facial recognition, or a surveillance ordinance: purchases, renewals, grants, use policies, oversight reports, and items to ban, end or defund a system.
 
-**779 rows in 229 governments across 42 states, serving 40.6M people.** Meeting dates 2026-01-06 to 2026-12-08 (1 row is a meeting still to come on a published agenda).
+**753 rows in 229 governments across 42 states, serving 40.6M people.** Meeting dates 2026-01-06 to 2026-12-08 (1 row is a meeting still to come on a published agenda).
 
 | Technology                            | Rows | Governments |
 | ------------------------------------- | ---: | ----------: |
-| License-plate readers (ALPR)          |  446 |         172 |
+| License-plate readers (ALPR)          |  429 |         172 |
 | Drones                                |   99 |          57 |
-| Surveillance ordinances and oversight |   88 |          15 |
+| Surveillance ordinances and oversight |   79 |          12 |
 | Real-time centers and analytics       |   68 |          28 |
 | Several at once                       |   35 |          20 |
 | Facial recognition                    |   28 |          12 |
 | Gunshot detection                     |   15 |           9 |
 
-Source platforms: legistar 417, civicclerk 360, escribe 2 rows.
+Source platforms: legistar 413, civicclerk 338, escribe 2 rows.
 
 ## Counts by state
 
@@ -29,15 +29,15 @@ Source platforms: legistar 417, civicclerk 360, escribe 2 rows.
 | WI    |   79 |          16 |     2,932,647 |
 | OH    |   51 |           6 |       746,052 |
 | GA    |   41 |           5 |     1,116,187 |
-| VA    |   39 |           5 |       285,384 |
 | MA    |   38 |           8 |     1,100,910 |
 | FL    |   37 |          17 |     2,740,941 |
 | IL    |   37 |          12 |     2,073,274 |
 | MI    |   34 |          10 |     1,367,104 |
-| MN    |   29 |          10 |       709,899 |
-| MS    |   23 |           6 |       160,165 |
-| MO    |   18 |           4 |       255,277 |
+| MN    |   28 |          10 |       709,899 |
+| MS    |   21 |           6 |       160,165 |
+| VA    |   20 |           5 |       285,384 |
 | CO    |   16 |           7 |     1,409,094 |
+| MO    |   15 |           4 |       255,277 |
 | CT    |   12 |           3 |       136,920 |
 | WA    |   12 |           6 |       655,697 |
 | NJ    |   11 |           4 |     1,379,301 |
@@ -46,9 +46,9 @@ Source platforms: legistar 417, civicclerk 360, escribe 2 rows.
 | AL    |    7 |           2 |        24,965 |
 | AZ    |    6 |           4 |       114,773 |
 | HI    |    4 |           1 |       164,221 |
-| ID    |    4 |           1 |           691 |
 | TN    |    4 |           3 |        66,446 |
 | DE    |    3 |           1 |       571,708 |
+| ID    |    3 |           1 |           691 |
 | AK    |    2 |           1 |       110,686 |
 | AR    |    2 |           1 |        95,230 |
 | IA    |    2 |           2 |        48,263 |
@@ -71,9 +71,9 @@ These counts show where Open Data Works has loaded agendas, not where the activi
 
 ## How precise it is
 
-- **Quote check against the stored copy** (`stored_check`): sha_match+exact 779.
-- **Live re-fetch of the official record** (`live_check`): not_rechecked 624, exact 153, missing 2.
-- **Outcome:** 496 of 779 rows have no outcome in the record yet.
+- **Quote check against the stored copy** (`stored_check`): sha_match+exact 753.
+- **Live re-fetch of the official record** (`live_check`): not_rechecked 615, exact 136, missing 2.
+- **Outcome:** 473 of 753 rows have no outcome in the record yet.
 - Every row links the official record (`evidence`) and the stored source it was checked against (sha256). How rows were classified, the hand checks, and what was set aside are in the README.
 
 ## Blind spots

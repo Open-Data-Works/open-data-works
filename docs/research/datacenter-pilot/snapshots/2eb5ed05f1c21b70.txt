@@ -3,7 +3,7 @@ sha256: 2eb5ed05f1c21b70e4c12e10ad15e3a173bad129ff3b1c521bb1e89e71cedb51
 bytes: 159300260
 fetched_at: 2026-12-02T18:29:35Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-actical purpose is simple the party that creates the risk should be responsible for securing removing demolishing cleaning stabilizing and restoring the site if the project fails not the city and not the taxpayers the ordinance is written broadly enough to cover major projects beyond data centers or battery energy storage systems it can apply to high impact commercial industrial energy utility warehouse digital infrastructure telecommunications planned development and other projects where incomplete construction or discontinued operation could create a public burden ordinary single family 
+not the taxpayers the ordinance is written broadly enough to cover major projects beyond data centers or battery energy storage systems it can apply to high impact commercial industrial energy utility wareh

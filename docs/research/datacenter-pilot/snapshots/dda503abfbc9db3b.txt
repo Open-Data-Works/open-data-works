@@ -3,7 +3,7 @@ sha256: dda503abfbc9db3b0d460e9c512574e1278fb43de9ff86d911c0d48c5834314d
 bytes: 221427
 fetched_at: 2026-12-02T18:26:00Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-usiness days before the scheduled meeting to allow the city to make reasonable accommodations for those persons page 1 villa rica city council meeting agenda november 10 2026 2 approval of october 27 2026 and october 29 2026 special called meeting minutes 3 a resolution enacting a moratorium for one hundred and eighty 180 days on the establishment of acceptance of applications the issuance of land disturbance permits and the issuance of other permits for development of any data center battery energy storage system and solar power farms and for other lawful purposes c community and economi
+27 2026 and october 29 2026 special called meeting minutes 3 a resolution enacting a moratorium for one hundred and eighty 180 days on the establishment of acceptance of applications the issuance of lan

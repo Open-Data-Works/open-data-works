@@ -3,7 +3,7 @@ sha256: bbe0d6769f8af4fca2694f8cad517876d4385d95814d154644c84fc010527b1d
 bytes: 7821315
 fetched_at: 2026-12-02T18:29:47Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-y that this agenda item be approved the motion carried by a unanimous vote 9 3 consideration of a resolution of the salt lake county 26 885 council formally initiating proceedings under utah code ann 17 79 803 1 a ii b to amend the salt lake county code of ordinances to address data centers data center power plants and associated infrastructure as land uses within the unincorporated areas of salt lake county presenter aimee winder newton salt lake county council chair natalie pinkney salt lake county council member 15 minutes discussion vote needed attachments 1 data center resolution fi
+ann 17 79 803 1 a ii b to amend the salt lake county code of ordinances to address data centers data center power plants and associated infrastructure as land uses within the unincorporated areas of salt

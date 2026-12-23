@@ -3,7 +3,7 @@ sha256: 95982364c872f83e3734bb40a1c753a415b735047950ed96e17ffd3cd10881f4
 bytes: 28526895
 fetched_at: 2026-12-02T18:24:32Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-204 of 259 page 205 of 259 ryan campbell 2 south green street district 2 supervisor sonora ca 95370 phone email email date september 01 2026 to tuolumne county board of supervisors from ryan campbell district 2 supervisor subject uncodified interim ordinance establishing a temporary moratorium on new data center development the purpose of this item is to consider the adoption of an interim ordinance temporarily suspending approval of new data center development within the unincorporated area of tuolumne county while the county evaluates and develops appropriate regulations governing this rapidly
+ell district 2 supervisor subject uncodified interim ordinance establishing a temporary moratorium on new data center development the purpose of this item is to consider the adoption of an interim ordinance t

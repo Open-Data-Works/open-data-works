@@ -1,9 +1,0 @@
-source_file: https://bridgewaterma.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=9200,plainText=false)
-sha256: 834a29341575157bea9af62fcc31fe0563f8c725432d559a575a68edf0cc36f2
-bytes: 12583548
-fetched_at: 2026-12-02T18:26:47Z
-text_method: keyword
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
-
----
-data center moratorium

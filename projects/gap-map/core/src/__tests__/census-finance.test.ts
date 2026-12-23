@@ -10,7 +10,9 @@ import {
   buildFinanceRows,
   censusFinanceStatus,
   financeTotals,
+  fiscalYearEnded,
   isCensusFinanceSource,
+  listedFinanceDollars,
   parseFinanceItems,
   parseFinancePid,
   upsertCensusFinance,
@@ -623,5 +625,31 @@ describe("provenance and the Census caution", () => {
       .replace(/^>\s?/gm, "") // blockquote markers
       .replace(/\s+/g, " ");
     for (const statement of CENSUS_FINANCE_CAUTION) expect(card).toContain(statement);
+  });
+});
+
+describe("fiscalYearEnded", () => {
+  it("puts a year that ended after June 30 in the calendar year before the survey year", () => {
+    expect(fiscalYearEnded(2024, "1231")).toBe("2023-12-31");
+    expect(fiscalYearEnded(2022, "0930")).toBe("2021-09-30");
+    expect(fiscalYearEnded(2024, "0731")).toBe("2023-07-31");
+    expect(fiscalYearEnded(2024, "0630")).toBe("2024-06-30");
+    expect(fiscalYearEnded(2022, "0228")).toBe("2022-02-28");
+    expect(fiscalYearEnded(2024, "0228")).toBe("2024-02-29");
+  });
+  it("is null when Census gives no date or an impossible one", () => {
+    expect(fiscalYearEnded(2024, null)).toBeNull();
+    expect(fiscalYearEnded(null, "1231")).toBeNull();
+    expect(fiscalYearEnded(2024, "0000")).toBeNull();
+    expect(fiscalYearEnded(2024, "0231")).toBeNull();
+  });
+});
+
+describe("listedFinanceDollars", () => {
+  it("turns a stored 0 into null, and keeps every other amount in dollars", () => {
+    expect(listedFinanceDollars(0)).toBeNull();
+    expect(listedFinanceDollars(null)).toBeNull();
+    expect(listedFinanceDollars(51)).toBe(51_000);
+    expect(listedFinanceDollars(-3)).toBe(-3_000);
   });
 });

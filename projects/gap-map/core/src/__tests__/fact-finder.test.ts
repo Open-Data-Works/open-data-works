@@ -369,7 +369,7 @@ describe("findFacts on the migrated schema", () => {
     // 9,000,000 thousand / 500,000 people = $18,000 per resident (Census thousands x 1000)
     expect(debt[0]?.value).toBe(18_000);
     // The year comes from the data, not from code: the latest file may be any survey year.
-    expect(debt[0]?.narration.join(" ")).toContain("fiscal year 2024");
+    expect(debt[0]?.narration.join(" ")).toContain("Census Bureau's 2024 ");
     expect(debt[0]?.narration.join(" ")).not.toContain("2022");
     expect(debt[0]?.bars_title).toContain("2024");
     expect(debt.map((f) => f.subject)).not.toContain("City of Tiny");
@@ -859,6 +859,22 @@ describe("place-specific kinds: a surprise about one real place", () => {
     expect(all).not.toContain("Votername");
     expect(all).not.toContain("Other Item Voter");
     expect(all).not.toContain("Marrero");
+  });
+
+  it("a vote to deny, table or amend an item is never told as a vote on the item", async () => {
+    for (const action of ["Denied", "table", "amend", "FAILED"]) {
+      const { db, run } = await seededPlaces();
+      run("UPDATE agenda_items SET action = ? WHERE government_id IN ('207', '208')", action);
+      const { facts } = await findFacts(db, {
+        asOf: "2026-12-05",
+        thresholds: { waterStateSystems: 3 },
+      });
+      const closes = byKind(facts, "agenda_close_vote").map((f) => f.subject);
+      expect(closes, action).toEqual(["Borough of Blowerton"]);
+      expect(byKind(facts, "agenda_unanimous_vote"), action).toEqual([]);
+      const told = facts.filter((f) => /Zipville|Quiet Island/.test(f.subject));
+      expect(told.flatMap((f) => f.narration).join(" "), action).not.toMatch(/It (passed|failed)/);
+    }
   });
 
   it("a recurring item counts meetings; odd and only-one count governments read", async () => {

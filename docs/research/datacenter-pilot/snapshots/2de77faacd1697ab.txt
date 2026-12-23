@@ -3,7 +3,7 @@ sha256: 2de77faacd1697ab6909321801dc7c2d10c4c70ced9b84252be3c690e665bdfe
 bytes: 1379
 fetched_at: 2026-12-02T18:22:41Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-7a0d76ae 7459 47c7 b333 45f73c205ac2 2025 11 06t19 09 19 52 aaaaaadrgpi 25 823 san jos municipal water system s water supply assessment for the northtown data center project consent agenda agenda ready city council 2025 08 05t00 00 00 2025 08 19t00 00 00 1
+san jos municipal water system s water supply assessment for the northtown data center project

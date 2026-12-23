@@ -3,7 +3,7 @@ sha256: 8b60f380fc8d0e100a6f1f9b29a1510401e05b16561e2aa1dc33280741107bcc
 bytes: 1570
 fetched_at: 2026-12-02T18:42:39Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-8ed20408 7f6e 467c 9c46 d7a66270d1e6 2026 10 29t21 25 01 36 aaaaaacarrw za 26 05 public hearing and consideration of a zoning text amendment allowing data centers as a conditional use in the public lands district waterfront district industrial district gary paxton special zone and general island district the request is filed by the city and borough of sitka zoning amendments passed planning commission 2026 10 12t00 00 00 2026 10 21t00 00 00 1
+public hearing and consideration of a zoning text amendment allowing data centers as a conditional use in the public lands district waterfront district industrial district gary paxton spec

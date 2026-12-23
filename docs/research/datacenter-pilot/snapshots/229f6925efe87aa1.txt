@@ -3,7 +3,7 @@ sha256: 229f6925efe87aa1ea63c788e0201f4ceaac795e62f367a968029e54300555f3
 bytes: 31945716
 fetched_at: 2026-12-02T18:30:52Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-g is 8 18 2026 at 6 00 pm the first public hearing will be for the comprehensive plan update and will begin at 6 00 pm 1 page 62 of 173 plan commission meeting 07 01 26 the second public hearing will begin immediately following the first and will cover the zoning ordinance changes for data centers k lee will not be available for the 8 18 26 due to a conflict it was suggested to include an insert into the newsletter notifying residents of the public hearing for the comprehensive plan and zoning ordinance updates the commissioners reviewed a draft of the insert and the following changes were discus
+ill begin immediately following the first and will cover the zoning ordinance changes for data centers k lee will not be available for the 8 18 26 due to a conflict it was suggested to include an insert into t

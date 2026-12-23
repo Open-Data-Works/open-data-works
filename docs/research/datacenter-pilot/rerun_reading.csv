@@ -444,7 +444,7 @@ agenda_item_id,reading,note
 220747,RU,
 221548,repeat,dc-0140
 223573,ND,
-223716,repeat,dc-0167
+223716,repeat,dc-0297
 223862,RU,
 224083,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
 224194,repeat,dc-0062
@@ -470,8 +470,8 @@ agenda_item_id,reading,note
 231824,AO,
 231975,RU,
 231982,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
-232252,repeat,dc-0138
-232260,repeat,dc-0138
+232252,repeat,dc-0275
+232260,repeat,dc-0275
 232996,drop,"out_of_scope: keyword or company-name match not about a data-center action (procurement, IT or cloud services, utility work, unrelated incentive, pilot program, NDA or closed session)"
 234404,AO,
 234480,RU,

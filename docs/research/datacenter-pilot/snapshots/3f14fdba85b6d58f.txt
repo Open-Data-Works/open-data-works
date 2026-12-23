@@ -3,7 +3,7 @@ sha256: 3f14fdba85b6d58fd2c4f2adec9a8fe5cd1568539eb50f72c92ca372518f689f
 bytes: 1442
 fetched_at: 2026-12-02T18:31:44Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-4bd1e90e a8c7 4f2b a7a3 60498394d335 2026 04 13t18 32 51 9 aaaaaadklb0 26 0475 legal consultation on chapter 380 economic development agreement with wurldwide llc hq 478 551 071 executive session agenda ready city council work session 2026 04 06t00 00 00 2026 04 13t00 00 00 city attorney s office 1 email goal 6
+chapter 380 economic development agreement with wurldwide llc

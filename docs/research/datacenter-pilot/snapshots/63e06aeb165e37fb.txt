@@ -3,7 +3,7 @@ sha256: 63e06aeb165e37fb35d71d6576fa531dc560d7448dec4b1b3a42165079f6e1f7
 bytes: 1504
 fetched_at: 2026-12-02T18:30:43Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-d2c6fc1b d639 40c2 b5e1 1d4b06cc58f2 2026 06 09t18 35 15 77 aaaaaahx7ja 2026 res 039 imposing a moratorium on the receipt of applications for issuance of zoning permits for the siting or placement of data centers in dane county resolution passed zoning land regulation committee 2026 05 22t00 00 00 2026 05 26t00 00 00 2026 06 08t00 00 00 county board department 1 email
+imposing a moratorium on the receipt of applications for issuance of zoning permits for the siting or placement of data centers in

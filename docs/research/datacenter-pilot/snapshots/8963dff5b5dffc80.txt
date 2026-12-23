@@ -3,7 +3,7 @@ sha256: 8963dff5b5dffc8017bd6e628273492e0a7121251d47bdb5ff21d0d653afcdca
 bytes: 177862
 fetched_at: 2026-12-02T18:25:18Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-cussion 4 december meeting availability status items for the next meeting agenda staff comments 1 drought update improved to abnormally dry water conservation education program funds for 2027 applied for through swfwmd first of 3 storm drain murals painted at s spring blvd mlk data center 12 month moratorium adopted by resolution at boc 11 17 26 voices of the corridor film series dec 1 7 30 pm tampa theatre https tampatheatre org movie voices of the corridor three stories connecting protecting wild florida committee comments adjournment this meeting is open to the public the city of 
+lied for through swfwmd first of 3 storm drain murals painted at s spring blvd mlk data center 12 month moratorium adopted by resolution at boc 11 17 26 voices of the corridor film series dec 1 7 30

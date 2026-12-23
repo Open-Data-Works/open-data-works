@@ -82,15 +82,15 @@ These sources are stored and joined to the directory but are not part of the v1 
 
 Ten pilot trackers search the agenda data for one subject, then keep an item only when its own
 official record says so. Each row has a quote, a link to the official record and the sha256 of
-the stored copy it was checked against. **10,111 rows in all.** They searched the Legistar,
+the stored copy it was checked against. **10,061 rows in all.** They searched the Legistar,
 CivicClerk and eScribe portals only, so they lean to larger places. Index:
 [`research/README.md`](research/README.md).
 
 | Tracker                      | Rows · governments · states · people served | Checks                                                                         |
 | ---------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------ |
-| Data centers[^dc]            | 322 · 228 · 40 · 40.4M                      | Every quote matched the record (181 exact, 28 by keyword, OCR or fields)       |
+| Data centers[^dc]            | 298 · 217 · 39 · 39.5M                      | Every quote matched the record (287 exact, 11 by OCR, fields or text copy)     |
 | Tax incentives[^ti]          | 1,108 · 196 · 38 · 30.2M                    | All 289 quotes in stored copies; hand check 27/30 right as extracted (3 fixed) |
-| Surveillance tech[^st]       | 779 · 229 · 42 · 40.6M                      | 343/343 quotes in stored copies; 105/105 re-fetched live                       |
+| Surveillance tech[^st]       | 753 · 229 · 42 · 40.6M                      | 753/753 quotes in stored copies; 136/138 re-fetched live                       |
 | Opioid settlements[^os]      | 512 · 171 · 32 · 39.2M                      | 246/246 quotes in stored copies; 76/76 source files still carry them           |
 | Energy siting[^es]           | 243 · 97 · 29 · 22.7M                       | 92 of 100 hand-triaged candidates verified                                     |
 | Immigration enforcement[^ie] | 331 · 91 · 26 · 26.9M                       | 151/151 in stored copies; 36/36 live                                           |
@@ -141,7 +141,7 @@ copied as published and are not screened for names (`TRUST.md`, "Known gaps").
 
 [^q11]: Q11.
 
-[^fin]: `docs/data-card.md`, "Government finances", including the Census Bureau's caution that unit figures are not a time series.
+[^fin]: `docs/data-card.md`, "Government finances", including what a survey year covers and the Census Bureau's caution that unit figures are not a time series.
 
 [^emp]: `docs/data-card.md`, "Government employment and payroll".
 

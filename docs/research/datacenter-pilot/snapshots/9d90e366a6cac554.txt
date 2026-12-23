@@ -3,7 +3,7 @@ sha256: 9d90e366a6cac554b1d0f42b8aa97490863766b2d931668ffddead3b264869f5
 bytes: 176554
 fetched_at: 2026-12-02T18:24:50Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-2 development applicant the pueblo county department of planning and development is proposing a text amendment to amend regulations in title 17 unified development code specifically section 17 03 030 e industrial uses is proposed to be amended to incorporate use specific standards for data centers 4 comprehensive plan pueblo county department of planning amendment development applicant case no cpa 26 1 the proposed amendment is to update the future land use flu designation of a number of properties throughout unincorporated pueblo county to better align the pueblo regional comprehensive plan w
+30 e industrial uses is proposed to be amended to incorporate use specific standards for data centers 4 comprehensive plan pueblo county department of planning amendment development applicant case no cpa 2

@@ -5,6 +5,8 @@
 // (source_snapshots rows: upstream URL + raw file in R2) it came from. A fact with no registered
 // source is rejected. Nothing here writes, posts or publishes; scripts/fact-video.mjs renders the
 // facts into review videos and a human hand-checks each one against its source.
+import { outcomeReading } from "./agenda-outcome.js";
+import type { OutcomeReading } from "./agenda-outcome.js";
 import { LEAD_ACTION_LEVEL_MG_L } from "./epa-water.js";
 
 export const FACT_KINDS = [
@@ -645,6 +647,7 @@ export interface FactQuery {
 }
 
 const num = (v: unknown): number => (typeof v === "number" ? v : Number(v ?? 0));
+const nullable = (v: unknown) => (v === null || v === undefined ? null : str(v));
 const str = (v: unknown): string =>
   typeof v === "string" ? v : typeof v === "number" ? String(v) : "";
 
@@ -1035,11 +1038,11 @@ export const ODD_LIKE_PATTERNS = ODD_NEEDLES.map(
  * to rows in code. Shared by the five agenda_* place kinds through BuildContext.cache.
  */
 const ODD_AGENDA_SQL = `WITH hits AS MATERIALIZED (
-  SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.title
+  SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.action, a.title
   FROM agenda_items a
   WHERE a.superseded_at IS NULL AND a.platform <> 'agendacenter'
     AND (${ODD_LIKE_PATTERNS.map(() => "a.title LIKE ? ESCAPE '\\'").join("\n      OR ")}))
-SELECT h.id, h.government_id, h.meeting_id, h.snapshot_id, h.outcome, m.meeting_date,
+SELECT h.id, h.government_id, h.meeting_id, h.snapshot_id, h.outcome, h.action, m.meeting_date,
   g.name, g.state, g.population,
   CASE WHEN length(h.title) <= ${AGENDA_EXAMPLE_FETCH_MAX_CHARS} THEN h.title END AS title,
   lower(substr(h.title, 1, 2000)) AS t,
@@ -1064,6 +1067,8 @@ interface OddHit {
   meeting_id: number;
   snapshot_id: number;
   outcome: string | null;
+  /** What `outcome` says about the item (agenda-outcome.ts): a passed motion can be to deny it. */
+  reading: OutcomeReading;
   meeting_date: string;
   name: string;
   state: string;
@@ -1156,7 +1161,8 @@ function oddHitOf(r: Row, kind: FactKind, rejected: FactRejection[]): OddHit {
     government_id: str(r["government_id"]),
     meeting_id: num(r["meeting_id"]),
     snapshot_id: num(r["snapshot_id"]),
-    outcome: r["outcome"] === null || r["outcome"] === undefined ? null : str(r["outcome"]),
+    outcome: nullable(r["outcome"]),
+    reading: outcomeReading(nullable(r["outcome"]), nullable(r["action"])),
     meeting_date: str(r["meeting_date"]),
     name: str(r["name"]),
     state: str(r["state"]),
@@ -1199,7 +1205,7 @@ const CLOSE_VOTE_SQL = `WITH v AS (
   WHERE motion_seq = 0 AND (attribution IS NULL OR attribution = 'direct')
   GROUP BY agenda_item_id
   HAVING no > 0 AND yes + no >= ?1 AND abs(yes - no) <= 1)
-SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, m.meeting_date,
+SELECT a.id, a.government_id, a.meeting_id, a.snapshot_id, a.outcome, a.action, m.meeting_date,
   g.name, g.state, g.population, a.title, lower(a.title) AS t, v.yes, v.no
 FROM v JOIN agenda_items a ON a.id = v.agenda_item_id
   JOIN meetings m ON m.id = a.meeting_id
@@ -1230,8 +1236,12 @@ const termOf = (key: string) => ODD_AGENDA_TERMS.find((t) => t.key === key);
 const govsWith = (hits: OddHit[], term: string) =>
   new Set(hits.filter((h) => h.terms.includes(term)).map((h) => h.government_id));
 
-/** "It passed 3 to 2." / "It passed." / "" when nothing is recorded. */
+/**
+ * "It passed 3 to 2." / "It passed." / "" when nothing is recorded. "It" is the item, so a motion
+ * to deny, table or amend it says nothing here: its tally can also be another motion's.
+ */
 function outcomeWords(h: OddHit): string {
+  if (h.reading !== "plain") return "";
   const tally = h.yes + h.no > 0 ? ` ${h.yes} to ${h.no}` : "";
   if (h.outcome === "passed") return `It passed${tally}.`;
   if (h.outcome === "failed") return `It failed${tally}.`;
@@ -1432,7 +1442,8 @@ const PLACE_QUERIES = {
       const rejected: FactRejection[] = [];
       const close = rows
         .map((r) => oddHitOf(r, "agenda_close_vote", rejected))
-        .filter((h) => h.shown !== null && isSubstantive(h.shown))
+        // "One vote decided it" is about the item: not a vote to table, amend or deny it.
+        .filter((h) => h.reading === "plain" && h.shown !== null && isSubstantive(h.shown))
         .sort((a, b) => closeVoteScore(b) - closeVoteScore(a) || a.id - b.id)
         .filter((h, i, all) => all.findIndex((x) => x.government_id === h.government_id) === i)
         .slice(0, 5);
@@ -1453,7 +1464,7 @@ const PLACE_QUERIES = {
               ? `A tie: ${where} voted ${h.yes} to ${h.no}${on}.`
               : `One vote decided it: ${where} voted ${h.yes} to ${h.no}${on}.`,
             `The item, on ${dateWords(h.meeting_date)}, read: ${h.shown}.`,
-            h.outcome === "passed" ? "It passed." : h.outcome === "failed" ? "It failed." : "",
+            outcomeWords({ ...h, yes: 0, no: 0 }),
             // Measured 2026-12-05: 105,670 of 110,452 roll calls (96%) had no "no" vote.
             `Most roll calls in the agendas Open Data Works reads have no "no" votes at all, so a split like this stands out.`,
             `Roll-call votes are public record: the minutes say who voted which way.`,
@@ -1479,7 +1490,8 @@ const PLACE_QUERIES = {
             h.terms.includes(term.key) &&
             h.no === 0 &&
             h.yes >= ctx.t.unanimousMinVoters &&
-            h.outcome === "passed",
+            h.outcome === "passed" &&
+            h.reading === "plain",
         );
         const h = bestHit(unanimous);
         if (!h?.shown) continue;
@@ -1554,13 +1566,13 @@ const PLACE_QUERIES = {
             unit: "dollars of long-term debt per resident",
             headline: `${displayMoney(per(r))} of debt for every resident of ${placeName(name, state).name}`,
             narration: [
-              `${placeAndState(name, state)}, owed ${spokenMoney(debt(r))} in long-term debt in fiscal year ${year}, and the Census Bureau's government directory lists ${count(num(r["population"]))} residents.`,
+              `${placeAndState(name, state)}, owed ${spokenMoney(debt(r))} in long-term debt in the Census Bureau's ${year} finance survey, and its government directory lists ${count(num(r["population"]))} residents.`,
               `That is about ${spokenMoney(per(r))} for every resident${big && per(r) > bigPer ? `, more than ${bigName}, the big city with the most debt per resident, at ${spokenMoney(bigPer)}` : ""}.`,
               `Among ${count(num(r["peer_count"]))} places with ${count(t.smallTownMinPopulation)} to ${count(t.smallTownMaxPopulation - 1)} residents that reported their finances to the Census Bureau, that is ${RANK_WORDS[rank]} debt per resident.`,
               `A small place can carry big debt when it borrows for an arena, a power plant or bonds issued for a company's plant, and the Census survey counts it all.`,
             ],
             bars,
-            bars_title: `Long-term debt per resident, FY${year}`,
+            bars_title: `Long-term debt per resident, ${year} Census survey`,
             map_states: [state],
             caveat:
               "Census unit figures; debt a government issues for others (such as industrial revenue bonds) can be counted too.",
@@ -1664,7 +1676,7 @@ const PLACE_QUERIES = {
           headline: `Similar size, ${count(Math.round(ratio))} times the debt: ${a} vs ${b}`,
           narration: [
             `${a} and ${b}, ${stateName(state).replace(/^the /, "")}, are about the same size, and ${a} owes ${count(Math.round(ratio))} times as much debt per resident.`,
-            `${sentence(hi)} That was fiscal year ${year}.`,
+            `${sentence(hi)} That is from the Census Bureau's ${year} finance survey.`,
             sentence(lo),
             `Debt follows what a place builds and runs, like a water plant, a hospital or an arena, so the bigger number is not automatically the worse one.`,
           ],
@@ -1674,7 +1686,7 @@ const PLACE_QUERIES = {
             display: displayMoney(Math.round(value(r))),
             highlight: i === 0,
           })),
-          bars_title: `Long-term debt per resident, FY${year}`,
+          bars_title: `Long-term debt per resident, ${year} Census survey`,
           map_states: [state],
           caveat: "Census unit figures; populations are the Census government directory's.",
           source_label: CENSUS_FINANCE,
@@ -1874,7 +1886,7 @@ export const FACT_QUERIES: Record<FactKind, FactQuery> = {
             unit: "dollars of long-term debt per resident",
             headline: `${displayMoney(value)} of long-term debt per resident`,
             narration: [
-              `${subject}, ${stateName(state)}, owed ${spokenMoney(debt)} in long-term debt in fiscal year ${year}, according to the Census Bureau's survey of government finances.`,
+              `${subject}, ${stateName(state)}, owed ${spokenMoney(debt)} in long-term debt, according to the Census Bureau's ${year} survey of government finances.`,
               `That works out to about ${spokenMoney(value)} for each of the ${count(num(r["population"]))} residents the Census Bureau's government directory lists.`,
               `Among ${count(num(r["peer_count"]))} city, county and town governments with at least ${count(t.financePopulation)} residents that reported their finances to the Census Bureau, that is ${RANK_WORDS[rank]} debt per resident.`,
               `Long-term debt usually pays for things that last, like water plants, airports, transit and buildings, so a big number is not automatically a bad sign.`,
@@ -1886,7 +1898,7 @@ export const FACT_QUERIES: Record<FactKind, FactQuery> = {
               displayMoney,
               rank,
             ),
-            bars_title: `Long-term debt per resident, FY${year}`,
+            bars_title: `Long-term debt per resident, ${year} Census survey`,
             map_states: [state],
             caveat:
               "Census unit figures; a government that also runs county services, an airport or a utility carries that debt too.",

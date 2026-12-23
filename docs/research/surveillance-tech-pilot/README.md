@@ -2,13 +2,21 @@
 
 Read-only research. No D1 writes, no LLM calls, nobody contacted. Modelled on the
 [data-center pilot](../datacenter-pilot/README.md): same evidence shape, same fetch etiquette.
-**Evidence: [`evidence.csv`](evidence.csv)**, 779 agenda-item rows (343 from the first pass, 436
+**Evidence: [`evidence.csv`](evidence.csv)**, 753 agenda-item rows (342 from the first pass, 411
 added by the re-run over the 2026 backfill, below). One-page summary for funders
 and journalists: [`SUMMARY.md`](SUMMARY.md). Every number below and in the summary comes from
 `summary.py` run over `evidence.csv`.
 
 The file records what governments put on their agendas and what the platform recorded as the
 outcome. It does not judge the technology or the decisions.
+
+## Privacy pass (2026-12-23)
+
+26 rows were removed because they only recorded that a resident or a group spoke, or was scheduled
+to: st-0175, 0492, 0589 to 0591, 0613, 0614, 0704, 0709, 0712 to 0722, 0724 to 0727, 0729 and 0730.
+Row ids are not reused; the items are out of `triage.csv`, and `rerun_triage.csv` marks them dropped. The current file:
+753 rows, 545 matters, 229 governments, 42 states, 40.6 million people. **The sections below
+describe the runs of 2026-12-03, so their counts are higher.**
 
 ## Counts
 
@@ -59,8 +67,8 @@ does not redo it.
    licence plates and plate funds, counter-drone systems, parking-enforcement plate reading with no
    police role, cell-tower leases, omnibus lists (Roanoke VA's public-comment summaries, Cincinnati's
    budget-transfer ordinances) and titles that do not say which department. Judgement calls,
-   following first-pass precedent: public comment naming a technology is kept as `discussion` (St
-   Paul precedent) with the speakers' names removed; Vallejo's Surveillance Advisory Board items on
+   following first-pass precedent: public comment naming a technology was kept as `discussion`
+   with the speakers' names removed (dropped on 2026-12-23, see above); Vallejo's Surveillance Advisory Board items on
    its work plan, audits and media review are kept, its training, speaker and volunteer items are
    dropped; Flock camera trailers count as ALPR (Oak Brook precedent); Hallandale Beach's parking
    ALPR is kept because police staff it, Palm Beach's and Coral Gables' are not.
@@ -164,7 +172,7 @@ surveillance-technology ordinance and Brookline MA's two surveillance by-law art
 3. **Triage by hand.** Every one of the 508 titles was read. Kept: police or sheriff use of the
    listed technologies, the contracts, renewals, grants, data-sharing agreements, policies,
    bans, terminations and oversight items about them. Dropped: name collisions (FlockFest,
-   Peregrine Ridge, Clearview Library, "Erica Flocke", Stingray Chevrolet), specialty licence
+   Peregrine Ridge, Clearview Library, a person's name, Stingray Chevrolet), specialty licence
    plates, cell-tower leases, public-health "surveillance", drones for fire, GIS, mosquito control,
    airports or hobby rules, counter-drone systems, plain security cameras, approvals of minutes,
    and titles that do not say which department (Salinas UAV funding, Polk Co sUAS grant, San
@@ -267,7 +275,7 @@ responses).
 
 ## Files
 
-- `evidence.csv` — the 779 rows. `summary.py` — every number in this README and `SUMMARY.md`.
+- `evidence.csv` — the 753 rows. `summary.py` — every number in this README and `SUMMARY.md`.
 - Re-run: `rerun_search.sql` (the query and the old-hit cutoff), `rerun_hits.txt` (new hit ids and
   query), `rerun_triage.csv` (decision per new hit, no titles), `rerun_build.py` (appends the new
   rows; first-pass rows pass through).

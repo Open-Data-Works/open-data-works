@@ -2243,6 +2243,7 @@ export type {
   SectionChangeKind,
   SectionMoves,
 } from "./reshape-gate.js";
+export * from "./agenda-outcome.js";
 export {
   BLANK_FACET,
   TOPICS,

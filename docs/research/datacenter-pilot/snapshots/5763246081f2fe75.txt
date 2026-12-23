@@ -3,7 +3,7 @@ sha256: 5763246081f2fe750768cdf2d7616aad61c4b480899dd3aee430cfd2c7b90390
 bytes: 148940
 fetched_at: 2026-12-02T18:24:08Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-nning zoning commission individual members are prohibited by the open meeting law from discussing or considering the item among themselves unless the item is officially on an agenda 5 reports a staff report development services monthly report 6 unfinished business a txt 2026 02 data center overlay district text amendment b discussion and review of planning zoning commission bylaws 7 adjourn for your information next regular meeting tuesday at 5 30 p m persons with disabilities should call the city of page at phone for program and services information and accessibility if you would like 
+staff report development services monthly report 6 unfinished business a txt 2026 02 data center overlay district text amendment b discussion and review of planning zoning commission bylaws 7 adjourn fo

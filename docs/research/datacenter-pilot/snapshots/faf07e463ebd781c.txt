@@ -3,7 +3,7 @@ sha256: faf07e463ebd781c77403d74538eca4a5edc376ae24541d170aa9ca28d6a73f8
 bytes: 134987221
 fetched_at: 2026-12-02T18:24:47Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-ealth and safety considerations background purpose as previously discussed at the may 13 2026 planning commission work session and june 29 2026 board of county commissioners work session the board of county commissioners adopted a resolution on january 27 2026 establishing a temporary moratorium on the acceptance and processing of land use applications for new data center facilities within unincorporated larimer county an initial 6 month moratorium approved on february 9 2026 the board of county commissioners voted to extend the temporary moratorium on data center facilities until augu
+f county commissioners adopted a resolution on january 27 2026 establishing a temporary moratorium on the acceptance and processing of land use applications for new data center facilities within unincorporate

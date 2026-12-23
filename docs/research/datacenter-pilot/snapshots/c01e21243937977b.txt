@@ -3,7 +3,7 @@ sha256: c01e21243937977b28ce4c6e80ebf56b29ccc4ab7df18c62bd51b90a70a471d9
 bytes: 1653
 fetched_at: 2026-12-02T18:25:35Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-91214cdb 3a23 45b8 9ad4 fd311966a164 2026 09 10t17 47 30 477 aaaaaae96ze 17611 second public hearing to consider ordinance amending hernando county code to impose moratorium on processing applications for development orders and development permits for data centers for period up to 365 days unless extended or terminated enacting a temporary moratorium on data centers ordinance adopted board of county commissioners 2026 06 07t00 00 00 2026 06 23t00 00 00 2026 06 23t00 00 00 2026
+second public hearing to consider ordinance amending hernando county code to impose moratorium on processing applications for development orders and development permits for data centers for period up to 3

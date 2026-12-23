@@ -3,7 +3,7 @@ sha256: afec213be1fa7df9f1918088fe68ab96cdb8790c964950fb0302e20d211eb336
 bytes: 11597640
 fetched_at: 2026-12-02T18:26:30Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-y ihnchak mantis moore 2 nanus 3 voting nay none 4 5 director fontane declared that the motion passed unanimously 6 7 7 public hearing zta 2026 00003 for a zoning code text amendment to revise strike or create 8 definitions land uses land use permissions and regulations related to data centers data processing 9 centers and similar uses 10 11 senior planner burhop reviewed the proposal 12 recommendation 13 background 14 zoning code history 15 zoning code changes 16 17 a brief discussion took place on energy usage that this subject is controversial etc 18 19 chair kerch asked if anyone
+ike or create 8 definitions land uses land use permissions and regulations related to data centers data processing 9 centers and similar uses 10 11 senior planner burhop reviewed the proposal 12 recommen

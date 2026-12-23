@@ -3,7 +3,7 @@ sha256: d17a81dc25ef713fb9f1fcd41869d0c1291c67c776626062996d45c9196ddc2d
 bytes: 199278
 fetched_at: 2026-12-02T18:23:22Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-ingress egress easement crossing over tax id s phone and 8825 e 25ap1374 in bermuda magisterial district tradeport 95 land llc and tradeport 95 east land llc and kyle wells appeal the december 3 2025 written determination of the director of planning stating that as of january 1 2026 data center use on the property requires conditional use approval from the board of supervisors pursuant to the zoning ordinance and is not permitted by right specifically the appellants contend that they possess vested rights to use the property for data center uses notwit
+2025 written determination of the director of planning stating that as of january 1 2026 data center use on the property requires conditional use approval from the b

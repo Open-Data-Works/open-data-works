@@ -3,7 +3,7 @@ sha256: 409a1e3b18b9d22fcb2488290c6dbefec78da0d8f0553badbe8cfb30481ceeaa
 bytes: 1474
 fetched_at: 2026-12-02T18:22:53Z
 text_method: json
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-c56a42a2 82dc 46bd a32d c100871000d0 2026 04 22t21 37 52 743 aaaaaabufek 18055 order setting hearing date tax abatement application of old ocean datacenter llc brazoria county reinvestment zone no 26 01 discussion county judge completed tax abatement notice 2026 02 06t00 00 00 2026 03 10t00 00 00 2026 03 10t00 00 00 district attorney 1 dominique hansbrough
+order setting hearing date tax abatement application of old ocean datacenter llc brazoria county reinvestment zone no 26 01

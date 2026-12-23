@@ -3,7 +3,7 @@ sha256: a33088877bf5bb2c0b42e91811aa95fbb8c4458a202f3578af88f2a31eb1dcc4
 bytes: 75800215
 fetched_at: 2026-12-02T18:27:16Z
 text_method: pdftotext
-(normalized text: lower case, punctuation removed; emails and phone numbers redacted)
+(normalized text: lower case, punctuation removed; the quoted passage only)
 
 ---
-is to data processing which is listed as a principal use permitted within atlas township s c i commercial industrial district note there is no land presently zoned c i district in atlas township with no specific regulations for data centers there is the tendency to shoehorn these facilities into categories like light industrial or warehouses however doing so does not properly account for unique needs and potential impacts of large scale data centers for this reason the atlas township board recently enacted a 1 year moratorium 
+h no specific regulations for data centers there is the tendency to shoehorn these facilities into categories like light industrial or warehouses

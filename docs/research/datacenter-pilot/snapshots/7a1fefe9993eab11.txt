@@ -1,0 +1,10 @@
+source_file: https://romulusmi.api.civicclerk.com/v1/Meetings/1539
+sha256: 7a1fefe9993eab11c45e1a8cee591a9d6e6eac36d9db8a285096451075a638da
+bytes: 188426
+fetched_at: 2026-12-02T14:15:06Z
+text_method: json
+source_snapshots id: 38967
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+resolution establishing a temporary moratorium on the acceptance processing review or approval of new applications for mega data centers with a projected electrical demand of one gigawatt or more in the city of romulus

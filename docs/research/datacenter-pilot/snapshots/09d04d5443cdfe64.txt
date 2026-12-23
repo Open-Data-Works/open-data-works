@@ -1,0 +1,10 @@
+source_file: https://brownsvilletx.api.civicclerk.com/v1/Meetings/854
+sha256: 09d04d5443cdfe64a5b1994547cc8c6dc933074a691f2f43e5c529e095e7316b
+bytes: 449450
+fetched_at: 2026-12-03T10:42:01Z
+text_method: json
+source_snapshots id: 115704
+(normalized text: lower case, punctuation removed; the quoted passage only)
+
+---
+action on resolution number 2026 121 directing the city manager to initiate the process to adopt a 90 day moratorium on the aforementioned uses and ratifying direction to the city manager to reactivate the city of brownsville environmental and conservation task force that was tasked with providing advice and recommendations to the city council regarding data center policies and development regulations
