@@ -7,14 +7,16 @@ in this repo. This follows the method of
 
 ## The answer
 
-1. **Property tax rates and levies.** We have none today. Files from New York, Texas, Iowa and
-   Connecticut reach 3,383 governments, 2,658 of them under 10,000 people.
+1. **Property tax rates and levies.** We have none today. Files from New York, Texas, Iowa,
+   Connecticut, Minnesota and New Jersey reach 7,243 governments, 5,994 of them under 10,000 people.
+   Wisconsin would make it 9,087 (7,742), but its site allows only noncommercial use without
+   permission. See [the wider set](#property-tax-the-wider-set).
 2. **Local pension funding.** We have none today. Files from Pennsylvania, California and Connecticut
    reach 2,134 governments, 1,421 of them under 10,000 people.
 
 **Runner-up: yearly state finance files.** Wisconsin, New York, California and Connecticut reach 4,060
-governments, 3,139 of them under 10,000. That is the widest reach, but it refreshes a kind we already
-show (Census finance, 2022) instead of adding a new one.
+governments, 3,139 of them under 10,000. It refreshes a kind we already show (Census finance, 2022)
+instead of adding a new one, and nearly half of its reach is Wisconsin, with the same limit on use.
 
 ## What we tested
 
@@ -23,8 +25,12 @@ governments. "Small" is under 10,000 people.
 
 | Kind and file                            | Joined | Governments (small) | Years                      |
 | ---------------------------------------- | -----: | ------------------: | -------------------------- |
-| Tax: New York rates and levies           |  99.5% |           968 (784) | rolls 2003-2024            |
-| Tax: Texas cities                        |  96.8% |         1,056 (816) | 2021-2025                  |
+| Tax: New York Tax Department (not used)  |  99.5% |           968 (784) | rolls 2003-2024            |
+| Tax: New York Comptroller                |  99.6% |       1,577 (1,279) | 2013-2026                  |
+| Tax: Minnesota levies                    |  94.6% |       2,696 (2,529) | 2025 and 2026              |
+| Tax: New Jersey abstract of ratables     |  98.2% |           554 (311) | 2018-2026                  |
+| Tax: Wisconsin town, village, city taxes |  99.7% |       1,844 (1,748) | 2023-2025                  |
+| Tax: Texas cities                        |  96.8% |         1,057 (817) | 2021-2025                  |
 | Tax: Texas counties                      |   100% |            254 (92) | 2021-2025                  |
 | Tax: Iowa city levy rates                |  99.7% |           936 (894) | FY2017-2026                |
 | Tax: Connecticut mill rates              |   100% |            169 (72) | FY2014-2027                |
@@ -50,6 +56,30 @@ Most are yearly. Pennsylvania pensions and the EAC survey come every two years, 
 special districts every five. The years column is what the files or their pages list; we joined the
 newest year, except California's finance and pension files (FY2024). The addresses are in [`probes/sources.tsv`](probes/sources.tsv).
 
+## Property tax, the wider set
+
+Added the same day, after the first version. **New York no longer depends on the site that refused us.**
+The State Comptroller publishes its own yearly tax tables, on a site that served us normally, and they
+are better: they include villages, name each place as county, city, town or village, and run to 2026.
+(The Tax Department's own site refused us with a 403 on its statistics page, so we stopped there.)
+
+| State      | What the file gives                                             | What to know before showing it                                                                                                                                              |
+| ---------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New York   | Levy, taxable full value, rate per $1,000 of full value         | The town total includes fire protection and other dependent districts, but fire districts sit in a separate column. Late filers are listed as such in the file. Not a zero. |
+| Minnesota  | Final 2025 and certified 2026 levy, in dollars                  | No tax rate. Only the newest file is linked. Of 153 rows that do not join, 126 are "unorganized" areas, which have no government.                                           |
+| New Jersey | General tax rate and every levy: county, school and municipal   | The general rate is the whole bill, not the town's share. One file per county; Essex and Monmouth had only 2025 on the page.                                                |
+| Wisconsin  | Total, school, county and local tax, and the rate on full value | The rate is the whole bill; "local tax" is the town's share. A place in two counties has a row in each: 58 places, which must be added up.                                  |
+
+**Value checks.** The Comptroller's 2024 levy is within 25% of the property tax it books for 2024 in 883 of
+938 New York cities and towns (94%). Wisconsin's population agrees with ours within 25% in 1,829 of 1,844.
+Between New York's 2024 and 2026 tables, 26 of 1,558 levies fell by more than a third or rose by more than half. We opened the two
+widest. Sardinia had no town levy in either year, only a small district levy in 2024 and a new $250,000
+fire protection levy in 2026. Otsego's town levy went from $379,560 to $1,278,832; the file does not say why.
+
+**Not used.** Washington's tables are by county and fund. Vermont's link gave a web page, not the
+spreadsheet. The Massachusetts report page is a form, and we did not submit it. The Ohio address
+we tried was gone.
+
 ## Who it serves, and what it could wrongly suggest
 
 | Kind              | Question it answers                                       | For                          | Could wrongly suggest                                                                                                                                         |
@@ -73,8 +103,23 @@ newest year, except California's finance and pension files (FY2024). The address
 - **Two New York offices, one figure.** The Tax Department's levy (2023 roll) is within 25% of the
   property tax the Comptroller shows for 2024 in 863 of 935 places (92%). The other 72 are explained
   [below](#why-72-new-york-places-differ).
-- **By eye.** We read eight random matches per file and saw no wrong one. The reader could see the join,
-  so this is not the blind check that loading requires.
+- **Blind check: every join in the samples was right.** AI readers saw only the file's own words and six
+  similar governments, never our join. Two readers read each sheet separately, and never disagreed.
+
+  | Files                                       | Rows read | Right by both readers | 95% interval |
+  | ------------------------------------------- | --------: | --------------------: | -----------: |
+  | Property tax: TX, IA, CT, NY Tax Department |        60 |                    60 |    94 - 100% |
+  | Property tax: NY Comptroller, MN, NJ, WI    |        60 |                    60 |    94 - 100% |
+  | Pensions: PA, CA, CT                        |        60 |                    60 |    94 - 100% |
+
+  Each sheet also had 6 trap rows with the right answer left out, and both readers caught all 6.
+
+  These are the second round. In the first (seed 20261224, another 60 per row, also all right), trap rows
+  showed five choices and the rest six, which gave the traps away, so we redrew with a new seed (20261226).
+  What the check cannot show: most rows are easy, since the name matches word for word. It also did not find the three
+  wrong joins listed under [Traps](#traps-found). Those came from looking for two places
+  joined to one government. A loader needs both checks.
+
 - **Known misses.** Names such as "Redwood City" (we hold "City of Redwood City"), merged town-villages
   in New York, and 628 libraries whose address fits both a town and a village.
 
@@ -90,7 +135,13 @@ newest year, except California's finance and pension files (FY2024). The address
 - **Texas's 2025 city rates are marked "Working"**, so they may still change.
 - **Connecticut lists service districts beside towns.** A district's rate is added to the town's; it is
   not another town.
-- **New York villages** are not matched as places of their own in the tax file.
+- **New York villages** are not matched as places of their own in the Tax Department's file. The
+  Comptroller's table has them.
+- **A name that is unique in our list can still be another place.** Our first matcher checked the county
+  only when a name was ambiguous. That made three wrong joins: Clarksville in Gregg County, Texas (it is
+  Clarksville City), and St. Anthony in Hennepin County and McKinley in Kittson County, Minnesota. Fixed:
+  a township must match its county, and a city that crosses a county line is listed for a person to read.
+  A loader must keep that rule. We read the names of all 205 such joins and saw no other wrong one, but did not check them on a map.
 
 ## Why 72 New York places differ
 
@@ -127,7 +178,11 @@ We read what each state posts, as far as its site let us. This is a reading, not
 | Texas (tax rates)           | No licence or limit on reuse found. The page says the figures are "subject to change".                                      |
 | Iowa (tax rates)            | No licence found. The state's copyright policy covers only how to report infringement.                                      |
 | Pennsylvania (pensions)     | No licence found. The Auditor General says it gives "immediate access to public information", and that errors are possible. |
-| New York (tax rates)        | No licence in the dataset's record. **The terms file refused us (403), so the terms are unread.**                           |
+| New York Comptroller (tax)  | No licence and no limit on reuse found on the page or its policies page.                                                    |
+| New York Tax Department     | No licence in the dataset's record. **The terms file refused us (403), so the terms are unread.** Not needed now.           |
+| Minnesota (tax)             | No licence or limit found, only a copyright line in the page footer.                                                        |
+| New Jersey (tax)            | The page carries a copyright line. **The state's legal page did not serve us, so the terms are unread.**                    |
+| Wisconsin (tax and finance) | **"For the noncommercial use of the general public."** Beyond fair use it asks for permission. Needs a decision first.      |
 
 Federal files (IMLS, EAC, Census, EIA, SBA) are works of the U.S. government. Texas debt is marked public
 domain. New York's fiscal stress list carries a copyright notice.
@@ -135,8 +190,8 @@ domain. New York's fiscal stress list carries a copyright notice.
 ## Not tested, and why
 
 - **Refused (403), so we stopped at the host:** the Texas pension board, the UNC water-rate pages, and
-  `data.ny.gov` when we asked for its terms file. The New York tax file had already downloaded; loading
-  it again needs a decision about that host.
+  `data.ny.gov` when we asked for its terms file. The Comptroller's table replaces that file.
+- **Also stopped:** `tax.ny.gov` (403) and New Jersey's legal page.
 - **Already blocked for us:** FEMA and FCC. So municipal broadband has no source yet.
 - **No answer:** the Ohio Auditor's site.
 - **No file reached:** state audit findings, and finance data from Illinois, Florida and North Carolina.
@@ -156,7 +211,8 @@ python3 -I join.py <work folder> <governments.parquet>
 The files change over time, so counts will drift.
 
 - [`probes/ny_levies.py`](probes/ny_levies.py) takes the same two arguments and sorts the 72 New York places.
-- [`probes/blind_samples.py`](probes/blind_samples.py) also takes an output folder. It draws 60 joins for
-  property tax and 60 for pensions, plus 6 trap rows each where the right answer is "none of these". The
-  sheet hides our join; the key is a separate file. **The samples are drawn but not yet read.** For New
-  York, "town" or "city" on the sheet is our reading of the state's code, so check that step separately.
+- [`probes/join_tax_wider.py`](probes/join_tax_wider.py) takes the same two arguments and adds New York's
+  Comptroller, Minnesota, New Jersey and Wisconsin.
+- [`probes/blind_samples.py`](probes/blind_samples.py) also takes an output folder. It draws 60 joins per
+  kind plus 6 trap rows where the right answer is "none of these". Add `wider` for the four files above.
+  The sheet hides our join; the key is a separate file.
