@@ -16,6 +16,11 @@
 //       [--after-id 0] [--not-read-since 2026-12-02T15:45:00Z] [--max-minutes 110]
 //       [--backoff]   (with --pending: a meeting whose reads keep failing, or keep finding no
 //       agenda, is asked for again after 1, 2, 4, 8, then 16 days, not every run)
+//       (AgendaCenter, with --pending and the rule reader: a PDF already read after its meeting, or
+//       already refused by this same parser version, is not fetched again)
+//       [--max-population 9999]   (only governments this small)
+//       [--first-only]   (only governments with no agenda item yet, newest meeting first, and no
+//       more of a government once one of its agendas was read)
 //       [--span 50000]   (list the meetings this many ids at a time, with a pause in between)
 //       [--oldest-first]   (the oldest meetings first across all hosts, so a run stopped by
 //       --max-minutes leaves the newest; Legistar, one host, keeps one of the --hosts slots)
@@ -97,6 +102,7 @@ import {
 import {
   lineText,
   parseAgendaPdfLines,
+  AGENDA_PDF_PARSER_VERSION,
   pdfTextLines,
   readAgendaPdf,
 } from "../core/dist/agenda-pdf.js";
@@ -127,6 +133,8 @@ const pending = args.includes("--pending");
 const backoff = args.includes("--backoff");
 const span = option(args, "span", undefined);
 const oldestFirst = args.includes("--oldest-first");
+const firstOnly = args.includes("--first-only");
+const maxPopulation = option(args, "max-population", undefined);
 const progressMinutes = Number(option(args, "progress-minutes", "3"));
 /** Between two listing requests when --span spreads them out. */
 const SPAN_PAUSE_MS = 1000;
@@ -166,6 +174,11 @@ if (reader === "ai" && !(Number(budgetUsd) > 0))
 if (reader !== "ai" && budgetUsd !== undefined) fail("--budget-usd goes with --reader ai");
 const ledger = reader === "ai" ? new AiSpendLedger(Number(budgetUsd)) : null;
 if (backoff && !pending) fail("--backoff goes with --pending");
+if (firstOnly && oldestFirst) fail("--first-only reads the newest first: not with --oldest-first");
+if (maxPopulation !== undefined && !/^[1-9]\d{0,8}$/.test(maxPopulation))
+  fail("--max-population must be a positive integer");
+if (dryRun && (firstOnly || maxPopulation !== undefined))
+  fail("--first-only and --max-population read the index: not with a dry run");
 if (span !== undefined && !/^[1-9]\d{0,6}$/.test(span)) fail("--span must be a positive integer");
 if (!Number.isFinite(maxMinutes) || maxMinutes < 0) fail("--max-minutes must be a number ≥ 0");
 if (!(progressMinutes > 0 && progressMinutes <= 1440))
@@ -368,6 +381,8 @@ const totals = {
   meetingsFailed: 0,
   left: 0,
   oldestLeft: null,
+  // --first-only: meetings of a government whose agenda this run already read.
+  notNeeded: 0,
   itemResponses: 0,
   items: 0,
   inserted: 0,
@@ -734,6 +749,7 @@ async function loadMeeting(m) {
       m.failed = true;
       return;
     }
+    if ((out.items ?? 0) > 0) gained.add(m.governmentId);
     totals.items += out.items ?? 0;
     totals.inserted += out.inserted ?? 0;
     totals.updated += out.updated ?? 0;
@@ -825,17 +841,25 @@ async function meetingsToLoad() {
   let afterId = startAfterId;
   // Meetings read at or after this time are done (a resumed re-read).
   const doneSince = notReadSince === undefined ? null : Date.parse(notReadSince);
-  while (afterId !== null && rows.length < limit) {
+  // --first-only needs every meeting listed before it can take the newest.
+  const most = firstOnly ? Infinity : limit;
+  while (afterId !== null && rows.length < most) {
     const q = new URLSearchParams({
       since,
       until,
       after_id: String(afterId),
-      limit: String(Math.min(MAX_AGENDA_MEETINGS_PAGE, limit - rows.length)),
+      limit: String(Math.min(MAX_AGENDA_MEETINGS_PAGE, most - rows.length)),
     });
     if (platform) q.set("platform", platform);
     if (state) q.set("state", state);
     if (pending) q.set("pending", "1");
     if (backoff) q.set("backoff", "1");
+    // The AI reader is asked about what the rules refused, so it gets those too (with --backoff,
+    // once their gap has passed).
+    if (pending && platform === "agendacenter" && reader === "rule")
+      q.set("parser", AGENDA_PDF_PARSER_VERSION);
+    if (maxPopulation) q.set("max_population", maxPopulation);
+    if (firstOnly) q.set("without_items", "1");
     if (span) q.set("span", span);
     const page = await api("GET", `/admin/agenda-items/meetings?${q.toString()}`);
     rows.push(
@@ -853,6 +877,7 @@ async function meetingsToLoad() {
     afterId = page.next_after_id ?? null;
     if (span && afterId !== null) await sleep(SPAN_PAUSE_MS);
   }
+  if (firstOnly) rows.sort((a, b) => b.meetingDate.localeCompare(a.meetingDate));
   rows.splice(limit);
   for (const m of rows) {
     if (m.platform === "agendacenter") m.agendaRef = m.agendaUrl;
@@ -904,11 +929,15 @@ process.stdout.write(
 let stopped = 0;
 let lastDone = 0;
 const timeUp = () => maxMinutes > 0 && Date.now() - startedAt > maxMinutes * 60_000;
+/** Governments an agenda was loaded for in this run (--first-only). */
+const gained = new Set();
 /** Meetings of a city that refused, until the platform answers another: read after the rest. */
 const postponed = [];
 let last = false;
 /** Reads one meeting, or leaves it for the next run. */
 async function readOne(m) {
+  // --first-only: this government has an agenda now.
+  if (firstOnly && gained.has(m.governmentId)) return void totals.notNeeded++;
   if (timeUp()) {
     stopped++;
     return leave(m);

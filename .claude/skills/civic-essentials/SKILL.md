@@ -1138,7 +1138,13 @@ one agenda in six is accepted. Blind check of 2026-12-23 (docs/audits/agendacent
 of 100 items right, 36 of 37 agendas with no business entry missed. **Always judge both**: the items
 returned, and what each accepted agenda is missing. The first round passed on items (97 of 100) while
 16 of its 57 agendas missed entries. After any rule change bump the parser version and check agendas no
-one has opened. Load with `--backoff`: `--pending` alone fetches refused PDFs again every run. Public
+one has opened. **Load** (chief, 2026-12-23), under the run marker, outside the daily jobs:
+`agenda-items-load.mjs --platform agendacenter --pending --backoff --max-minutes 110 --oldest-first`
+(60 days back plus upcoming; run it again until nothing is due), then the small places that still have
+nothing, `--platform agendacenter --pending --backoff --max-minutes 110 --since 2026-01-01
+--first-only --max-population 9999` (newest first, one readable agenda per government). A PDF read
+after its meeting, or refused by this same parser version, is not fetched again; one read before its
+meeting is, after `AGENDA_PDF_RECHECK_DAYS`; a new parser version asks for the refused ones again. Public
 wording: "items we could read; the agenda may list more", never "the agenda".
 **AI reader** (`--reader ai --budget-usd N`, `.claude/rules/ai-readers.md`): the same PDFs read by
 Workers AI in the api (`POST /admin/ai-read/agenda-items`); every item is copied from cited lines
