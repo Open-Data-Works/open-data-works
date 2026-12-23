@@ -15,9 +15,29 @@ const WALL_SCAN_BYTES = 65_536;
  * A fetcher with its own robots.txt cache and per-host clock. `politeFetch(url)` returns
  * {outcome, status?, body?, contentType?, finalUrl?, fetchedAt?, blockedUrl?}; outcome is
  * fetched | robots | robots_unreachable | robots_crawl_delay | wall_<status> | http_<status> |
- * no_answer | too_large | too_many_redirects.
+ * no_answer | too_large | too_many_redirects | host_stopped.
+ *
+ * `stopOnRefusal` (use it for any crawl of many pages): the first 401, 403, 429 or wall page from
+ * a host, its robots.txt included, ends that host. Every later URL on it, queued or new, answers
+ * `host_stopped` and sends nothing. `stopped` seeds the list from an earlier run, so a resumed run
+ * does not ask again; `stoppedHosts()` and `robotsLog()` are what a run should save. (On
+ * 2026-12-23 readers told to stop at a refusal went on; a rule in code cannot be missed.)
  */
-export function createPoliteFetcher({ maxBytes = MAX_BYTES_DEFAULT, minDelayMs = 0 } = {}) {
+export function createPoliteFetcher({
+  maxBytes = MAX_BYTES_DEFAULT,
+  minDelayMs = 0,
+  stopOnRefusal = false,
+  stopped = {},
+} = {}) {
+  /** host -> {status, url, at}: hosts that refused us. */
+  const stops = new Map(Object.entries(stopped));
+  /** origin -> {status, at}: what each robots.txt request answered (status null: no answer). */
+  const robotsSeen = new Map();
+  const stop = (url, status) => {
+    const { host } = new URL(url);
+    if (stopOnRefusal && !stops.has(host))
+      stops.set(host, { status, url, at: new Date().toISOString() });
+  };
   const robotsByOrigin = new Map();
   const lastHit = new Map();
 
@@ -70,6 +90,8 @@ export function createPoliteFetcher({ maxBytes = MAX_BYTES_DEFAULT, minDelayMs =
     if (!robotsByOrigin.has(origin)) {
       const r = await raw(`${origin}/robots.txt`, "text/plain,*/*;q=0.5");
       lastHit.set(origin, Date.now());
+      robotsSeen.set(origin, { status: r?.status ?? null, at: new Date().toISOString() });
+      if (r && isWall({ status: r.status, body: "" })) stop(`${origin}/robots.txt`, r.status);
       let rules;
       if (!r) rules = { failure: "no_answer" };
       else if (r.status >= 500) rules = { failure: "robots_unreachable" };
@@ -102,7 +124,10 @@ export function createPoliteFetcher({ maxBytes = MAX_BYTES_DEFAULT, minDelayMs =
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       const origin = new URL(url).origin;
       const step = await exclusive(origin, async () => {
+        const refused = () => stopOnRefusal && stops.has(new URL(url).host);
+        if (refused()) return { done: { outcome: "host_stopped", finalUrl: url } };
         const robots = await robotsFor(origin);
+        if (refused()) return { done: { outcome: "host_stopped", finalUrl: url } };
         if (robots.failure) return { done: { outcome: robots.failure } };
         if (robots.delayMs > MAX_CRAWL_DELAY_MS) return { done: { outcome: "robots_crawl_delay" } };
         if (!allowed(robots, url))
@@ -111,6 +136,8 @@ export function createPoliteFetcher({ maxBytes = MAX_BYTES_DEFAULT, minDelayMs =
         if (wait > 0) await sleep(wait);
         const res = await raw(url, "text/html,application/pdf,application/json,*/*;q=0.8");
         lastHit.set(origin, Date.now());
+        // Judged inside the queue, so a request already waiting for this host is not sent.
+        if (res && isWall({ status: res.status, body: wallText(res) })) stop(url, res.status);
         return { r: res };
       });
       if (step.done) return step.done;
@@ -123,9 +150,7 @@ export function createPoliteFetcher({ maxBytes = MAX_BYTES_DEFAULT, minDelayMs =
         continue;
       }
       const contentType = r.headers.get("content-type") ?? "";
-      const text = /pdf|octet-stream|video|audio|officedocument|msword/i.test(contentType)
-        ? ""
-        : r.buf.subarray(0, WALL_SCAN_BYTES).toString("utf8");
+      const text = wallText(r);
       // finalUrl: the address that answered, after redirects (a stale domain may now redirect
       // to someone else's wall).
       if (isWall({ status: r.status, body: text }))
@@ -144,7 +169,19 @@ export function createPoliteFetcher({ maxBytes = MAX_BYTES_DEFAULT, minDelayMs =
     return { outcome: "too_many_redirects" };
   }
 
-  return { politeFetch };
+  return {
+    politeFetch,
+    stoppedHosts: () => Object.fromEntries(stops),
+    robotsLog: () => Object.fromEntries(robotsSeen),
+  };
+}
+
+/** The part of an answer read to look for a wall page: nothing of a PDF, video or office file. */
+function wallText(r) {
+  const contentType = r.headers.get("content-type") ?? "";
+  return /pdf|octet-stream|video|audio|officedocument|msword/i.test(contentType)
+    ? ""
+    : r.buf.subarray(0, WALL_SCAN_BYTES).toString("utf8");
 }
 
 /** The file extension a fetched answer is saved under, so a reader picks the right converter. */
