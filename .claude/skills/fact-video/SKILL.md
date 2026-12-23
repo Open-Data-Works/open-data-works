@@ -163,9 +163,6 @@ A qualifying fact is a candidate, not a video; the hand check below still decide
 - Agenda titles name people in many shapes; an example is shown only when no pattern in
   `personalInfoReasons` fires, and the count never depends on the example.
 
-After an api deploy, `scripts/fact-finder-smoke.mjs` (deploy.yml) runs every kind once on the live
-database and fails when a kind fails twice. It prints counts and failing kinds, never facts.
-
 Adding a fact kind: add it to `FACT_KINDS`, `FACT_QUERIES` and `KIND_PROFILES` (its shape,
 table and base surprise for the novelty rule), set `place_ids` and `population` on its facts, put
 the hook (the place) in the first sentence, use `latest()` for the snapshot, seed it in
