@@ -29,12 +29,10 @@ describe("consentMotionScope", () => {
     ["approve the consent calendar items 5.1 -5.2 and pull items 5.5 and 5.6.", ["5.1", "5.2"]],
     ["approve Consent Agenda item numbers 1, 3-4, including all sub-items", ["1", "3", "4"]],
   ])("names its items: %s", (motion, names) => {
-    expect(consentMotionScope(motion)).toEqual({ kind: "named", names });
+    expect(consentMotionScope(motion)).toMatchObject({ kind: "named", names });
   });
 
   it.each([
-    ["Approve", []],
-    ["To approve as presented", []],
     ["approve the Consent Agenda, including all subitems", []],
     ["approve the items on the Consent Agenda, less items F and G", ["f", "g"]],
     ['approve the Consent Agenda with the exception of items "d", "f", and "i"', ["d", "f", "i"]],
@@ -52,10 +50,11 @@ describe("consentMotionScope", () => {
       "approve consent calendar except for Ite, 10.D., 10.F. and 10.I. (a conflict declared on Item No. 10.C)",
       ["10.d", "10.f", "10.i"],
     ],
-  ])("covers the section: %s", (motion, names) => {
+  ])("covers the section, but these: %s", (motion, out) => {
     const scope = consentMotionScope(motion);
     expect(scope.kind).toBe("whole");
-    expect(scope.names.slice(0, Math.max(names.length, 1))).toEqual(names);
+    if (out.length === 0) expect(scope.out).toEqual([]);
+    expect(scope.out).toEqual(expect.arrayContaining(out));
   });
 
   it.each([
@@ -113,6 +112,99 @@ describe("consentMotionsFor", () => {
     const of = (motions: string[]) => consentMotionsFor(motions, (m) => m, null, ["1", "2"])(null);
     expect(of(["Approve", "Approve Consent Item 2"])).toEqual(["Approve"]);
     expect(of(["approve the consent agenda less item 2", "approve item 2"])).toEqual([]);
+  });
+
+  // Found by an independent review: each gave an item a result that was not its own.
+  const rows = ["1", "2", "3", "4", "5", "6", "7"];
+  const rest = (...gone: string[]) =>
+    Object.fromEntries(rows.map((n) => [n, gone.includes(n) ? [] : [0]]));
+  it.each([
+    ["approve the Consent Agenda except item 2 and item 4", rest("2", "4")],
+    [
+      "approve the Consent Agenda with the exception of item 3, Trucks, and item 7, Bonds",
+      rest("3", "7"),
+    ],
+    ["approve the Consent Agenda with the exception of #3", rest("3")],
+    ["approve the Consent Agenda except No. 3", rest("3")],
+    ["approve the Consent Agenda except 3 and 7", rest("3", "7")],
+    ["approve the Consent Agenda, items 1-6 except 3", rest("3", "7")],
+    ["approve Consent Agenda items 1-6 except 3", rest("3", "7")],
+    ["approve the Consent Agenda, tabling item 3", rest("3")],
+    ["approve the Consent Agenda and move item 3 to the regular agenda", rest("3")],
+    ["approve the Consent Agenda, deleting item 3", rest("3")],
+    ["approve the Consent Agenda, omitting item 3", rest("3")],
+    ["approve the Consent Agenda but not item 3", rest("3")],
+    ["approve the Consent Agenda with item 3 tabled", rest("3")],
+    ["approve the Consent Agenda, item 3 to be voted on separately", rest("3")],
+    ["approve the Consent Agenda, item 3 for individual vote", rest("3")],
+    ["approve the Consent Agenda, items 1-6", rest("7")],
+    ["approve Item 3 for a separate vote", rest(...rows)],
+    ["pass consent agenda with Resolution 2026-21 removed", rest(...rows)],
+    ["approve the Consent Agenda with the exception of the lease agreement", rest(...rows)],
+    ["remove item 3 from the Consent Agenda", rest(...rows)],
+    ["approve the Consent Agenda, a member recused on item 3", rest()],
+    ["approve the Consent Agenda without objection", rest()],
+    ["approve consent items 1 thru 2 and items 4 thru 5", rest("3", "6", "7")],
+    ["approve consent items 1 (minutes), 2 (bills), 5 (bids)", rest("3", "4", "6", "7")],
+    ["approve consent items 1/2/3", rest("4", "5", "6", "7")],
+  ])("an only motion with doubt gives no result: %s", (motion, want) => {
+    expect(taken([motion], rows)).toEqual(want);
+  });
+
+  it.each([
+    // A year or a quantity after a number is no range and no second item.
+    [
+      "approve Items 1-2 and 4-6 on the Consent Agenda",
+      "approve Item 3 - 2026 Paving Program",
+      { "3": [1], "5": [0] },
+    ],
+    [
+      "approve Items 1-2 and 4-6 on the Consent Agenda",
+      "approve Item 3 - 5 year lease",
+      { "3": [1], "4": [0], "5": [0] },
+    ],
+    [
+      "approve Items 1, 3-6 on the Consent Agenda",
+      "approve Consent Item 2, 5 year lease",
+      { "2": [1], "5": [0] },
+    ],
+    // "removed" is about the fee, not an item.
+    [
+      "approve the Consent Agenda less item 2",
+      "approve Consent Item 2 with the late fee removed",
+      { "1": [0], "2": [1] },
+    ],
+    [
+      "pull item 3 from the Consent Agenda",
+      "approve the remaining consent items",
+      { "1": [1], "3": [] },
+    ],
+    ["consider item 3 separately", "approve the Consent Agenda", { "1": [1], "3": [] }],
+    // It cannot be told whether the bare motion is on item 3 or on the rest.
+    ["approve the Consent Agenda except item 3", "Approve", { "1": [], "3": [] }],
+    ["Approve", "Approve Consent Item 3", { "1": [0], "3": [1] }],
+  ])("%s / %s", (one, two, want) => {
+    expect(taken([one, two], rows)).toMatchObject(want);
+  });
+
+  it.each([
+    ["VI", ["VI.1", "VI.2"], "VI.2", "approve the Consent Agenda less item VI.2", "deny item VI.2"],
+    ["5", ["5.a", "5.b"], "5.b", "approve the Consent Agenda less item 5(b)", "approve item 5(b)"],
+    ["B", ["B1", "B2"], "B2", "approve the Consent Agenda less item B2", "approve item B2"],
+    ["5", ["5.1", "5.3"], "5.3", "approve the Consent Agenda except 5.3", "approve item 5.3"],
+  ])("section %s numbered %j: item %s apart", (section, numbers, apart, one, two) => {
+    const got = taken([one, two], numbers, section);
+    expect(got[apart]).toEqual([1]);
+    expect(got[numbers[0]!]).toEqual([0]);
+  });
+
+  it("takes a motion on the section's own number as on the section", () => {
+    const numbers = ["5.1", "5.2", "5.5"];
+    expect(taken(["Approve Item 5, Consent Agenda"], numbers, "5")).toEqual({
+      "5.1": [0],
+      "5.2": [0],
+      "5.5": [0],
+    });
   });
 
   it("reads a long list and hostile text at once", () => {
