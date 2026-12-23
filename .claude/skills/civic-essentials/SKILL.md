@@ -663,7 +663,8 @@ document text; local-government copyright varies by state.
    link to). A link a page wrapped (CivicPlus `?splash=` leaving-site page, Proofpoint
    `urldefense` rewrite) is read through the wrapper (core `unwrapLinkWrapper`), only when the inner
    URL is a platform. Not read: legacy CivicClerk (`<t>.civicclerk.com/web/...`), `boardportal` and
-   `v8` CivicClerk hosts (other APIs). A tenant several governments' locations name (a county CivicClerk its towns link to)
+   `v8` CivicClerk hosts (other APIs), and eScribe's Board Manager (`bm-public-<name>`: boards and
+   vacancies, no meetings; look for the same government's `pub-<name>`). A tenant several governments' locations name (a county CivicClerk its towns link to)
    is kept with status `shared` and never loaded: nothing tells whose meetings its listing holds.
    When layer 1 changes a website, the next refresh moves the source to it; a location layer 2
    later rejects moves it to another confirmed location of the tenant, else stops it. A **sole**
@@ -699,7 +700,10 @@ document text; local-government copyright varies by state.
    for `RELOAD_AFTER_DAYS` (6) days, the oldest first, from 30 days back to as far ahead as the
    platform lists, and a year back once in 28 days (each source on its own days); a source that
    fails, or is never read whole, is asked after 1, 2, 4, 8, then 16 days, for the month only until it is
-   read whole (one that gives no answer at all is asked daily). The last line is the report; `PROBLEM` (exit 1) says why
+   read whole (one that gives no answer at all is asked daily). One on Legistar,
+   CivicClerk or eScribe that never loaded,
+   failed on two days and was refused the last time (401, 403, 400, 404, 410) is held: asked every 90 days (`REFUSED_RETRY_DAYS`)
+   and counted apart in the report; it comes back by itself once it loads. The last line is the report; `PROBLEM` (exit 1) says why
    someone has to look. Exit 3: another long run is on (**Run marker** below), or one wrote in the last 5 minutes. A stopped run is resumed by
    running it again. `--count` says what is due and asks no platform; `--sweep-dry-run FILE` marks
    nothing: repeat it with the same FILE until nothing is left, then `meetings-load.mjs --apply-sweeps
@@ -734,7 +738,7 @@ document text; local-government copyright varies by state.
    CivicClerk and eScribe only — AgendaCenter shows each board's latest year, so a missing row
    proves nothing). An empty listing never withdraws; a load that would withdraw more than
    `WITHDRAWAL_MAX_SHARE` (25%) of the window's meetings (past `WITHDRAWAL_FREE_COUNT`) withdraws
-   nothing and answers `suspicious` (how a held CivicClerk source is settled: next paragraph; look
+   nothing and answers `suspicious` (how a held CivicClerk or Legistar source is settled: next paragraph; look
    at any other by hand); a refused next page (another
    host, http) means the listing is not whole, so no sweep; the evidence snapshot must be the
    source's own listing. A meeting listed again is restored; rows are never deleted. A details row is written only when
@@ -756,9 +760,9 @@ document text; local-government copyright varies by state.
    its platform date is outside of. `page_meeting_extractions` (self-hosted pages) and
    `meeting_checks` (hand checks) are written by the trial's extractor and checkers; neither is
    published.
-   - **Held CivicClerk meetings** (`core/src/meetings-lookup.ts`), in the daily reload and in
+   - **Held CivicClerk and Legistar meetings** (`core/src/meetings-lookup.ts`), in the daily reload and in
      `--apply-sweeps`: the api names the held ids (`needs_lookup`), the loader asks for each at
-     `/v1/Events/{id}` at the usual pace, with `LOOKUP_CONTROLS` listed ones among them, and posts the
+     `/v1/Events/{id}` (Legistar `/v1/<client>/events/{id}`) at the usual pace, with `LOOKUP_CONTROLS` listed ones among them, and posts the
      answers. The api checks them, stores them raw (`source_snapshots.source` = `meetings_lookup`,
      the marked rows' `withdrawn_snapshot_id`) and marks only ids it found unlisted itself that
      answered 404. A wall, a robots rule, any other answer, a control that does not open, fewer

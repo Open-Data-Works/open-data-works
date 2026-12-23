@@ -9,6 +9,7 @@
 // cannot happen for a gated row that was inserted, edited or withdrawn.
 
 import { isD1Overloaded } from "./d1-overload.js";
+import { NAME_SCREEN_VERSION } from "./public-title.js";
 import { FINANCE_BLANK_VERSION } from "./census-finance.js";
 import { OUTCOME_READING_VERSION } from "./agenda-outcome.js";
 
@@ -139,6 +140,11 @@ export const NIGHTLY_FINGERPRINT_SOURCES: Readonly<Record<NightlyPackId, Fingerp
     src("page_meeting_extractions", "page_meeting_extractions", "created_at"),
     src("meeting_checks", "meeting_checks", "checked_at"),
     src("agenda_items", "agenda_items", "updated_at"),
+    // The screen writes titles without touching updated_at, so new rules must show here.
+    {
+      key: "name_screen_rules",
+      sql: `SELECT 0 AS n, '${NAME_SCREEN_VERSION}' AS latest`,
+    },
     // Superseding a row (empty headings, items no longer listed) does not touch updated_at.
     src("agenda_items_live", "agenda_items WHERE superseded_at IS NULL", "updated_at"),
     // Link sweeps decide which page-meeting links are published.

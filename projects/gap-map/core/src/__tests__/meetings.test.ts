@@ -182,6 +182,15 @@ describe("unwrapLinkWrapper / wrapped links", () => {
     expect(unwrapLinkWrapper(url)).toBeNull();
   });
 
+  it("reads eScribe's meetings site, not its Board Manager, which lists no meetings", () => {
+    expect(meetingTenant("https://pub-sampleville.escribemeetings.com/")).toEqual({
+      platform: "escribe",
+      tenant: "pub-sampleville",
+    });
+    for (const path of ["", "BoardDetails/BoardInformation/22"])
+      expect(meetingTenant(`https://bm-public-sampleville.escribemeetings.com/${path}`)).toBeNull();
+  });
+
   it("reads the platform inside a wrapper, but only when the inner URL is a platform", () => {
     expect(meetingTenant(splash)).toEqual({ platform: "civicclerk", tenant: "yuccavalleyca" });
     expect(meetingTenant(proofV2)).toEqual({
@@ -1306,8 +1315,19 @@ describe("reshapeMeetings (stored answers, no new read)", () => {
 
   it("applies it with the same snapshot, logs the page apart from loads, then has nothing to do", async () => {
     const t = await spoiled();
+    t.run(`INSERT INTO agenda_items (meeting_id, government_id, platform, vendor_item_id, title,
+             name_screen, snapshot_id, first_seen_at, updated_at)
+           SELECT id, government_id, platform, 'x', 'Approve the budget', 'names-v3', snapshot_id,
+             'x', 'x' FROM meetings`);
     const r = await reshapeMeetings(t.db, t.b.r2, { ...opts, dryRun: false });
     expect(r).toMatchObject({ changed: 1, written: 1 });
+    // The case rule reads the body, so the item waits for the name screen again.
+    expect(
+      t.run(
+        `SELECT m.body b FROM agenda_items i JOIN meetings m ON m.id = i.meeting_id
+         WHERE i.name_screen IS NULL`,
+      ),
+    ).toEqual([{ b: "Coal Mines Trail Commission" }]);
     expect(t.row()).toMatchObject({
       body: "Coal Mines Trail Commission",
       snapshot_id: t.read.snapshotId,
@@ -1554,6 +1574,36 @@ describe("recordMeetingSnapshot", () => {
       last_outcome: "loaded",
       last_fetched_at: "2026-11-25T10:00:00.000Z",
     });
+  });
+
+  it("screens a meeting's items again when a read changes its name (the private-case rule)", async () => {
+    const { db, sqlite, id } = await withSources();
+    const load = (body: string) =>
+      recordMeetingSnapshot(db, bucket().r2, {
+        meetingSourceId: id.legistar,
+        url: legistarUrl,
+        contentType: "application/json",
+        body,
+      });
+    await load(LEGISTAR);
+    const events = JSON.parse(LEGISTAR) as Record<string, unknown>[];
+    const [first, second] = sqlite
+      .prepare("SELECT id, vendor_event_id v FROM meetings ORDER BY id LIMIT 2")
+      .all() as { id: number; v: string }[];
+    for (const m of [first!, second!])
+      sqlite
+        .prepare(
+          `INSERT INTO agenda_items (meeting_id, government_id, platform, vendor_item_id, title,
+             title_public, name_screen, snapshot_id, first_seen_at, updated_at)
+           VALUES (?, '1', 'legistar', ?, 'Frayne, 12 Elm St', NULL, 'names-v3', 1, 'x', 'x')`,
+        )
+        .all(m.id, m.v);
+    const renamed = events.find((e) => String(e.EventId) === first!.v)!;
+    renamed.EventBodyName = "Code Enforcement Board";
+    await load(JSON.stringify(events));
+    expect(
+      sqlite.prepare("SELECT title_public t FROM agenda_items ORDER BY meeting_id").all(),
+    ).toEqual([{ t: "[case title withheld]" }, { t: null }]);
   });
 
   it("is idempotent, and moves only changed rows to the new snapshot", async () => {
@@ -2910,6 +2960,7 @@ describe("review fixes: withdrawal safety", () => {
       withdrawn: 0,
       unseen: 40,
       listed: 60,
+      kept: 40, // past, with an agenda: a lookup would leave them too
     });
     expect(
       (

@@ -264,6 +264,9 @@ agendaItems.post("/name-screen", async (c) => {
       dry_run: dryRun,
       count: out.screened,
       flagged: out.flagged,
+      withheld_case: out.withheld.case,
+      withheld_private: out.withheld.private,
+      withheld_applicant: out.withheld.applicant,
       skipped: out.skipped,
     });
     return c.json(out);

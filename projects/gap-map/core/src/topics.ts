@@ -15,6 +15,7 @@
 // Wording (docs/CONTENT-POLICY.md): what the record says, never an allegation; counts are "found in
 // the meetings we read", never "all"; no private person's name, email, phone or home address.
 import { stateName, displayName, rowsToCsv, type Row } from "./public-site.js";
+import { withheldAs } from "./case-screen.js";
 import { NAME_SCREEN_VERSION, screenTitle } from "./name-screen.js";
 import { sha256Hex } from "./sources.js";
 import { wilson } from "./trust.js";
@@ -376,6 +377,8 @@ export interface ShapedTopic {
   matters: number;
   /** Ids this module's guard left out: they only report a resident's words. */
   resident: string[];
+  /** Ids left out: a private person's case, comment or health seat (case-screen.ts): never shown. */
+  cases: string[];
   /** Contact details in the file, as "id: what": the topic must not be built. */
   contacts: string[];
   /** Ids of quotes over TOPIC_QUOTE_MAX: the topic must not be built. */
@@ -408,6 +411,7 @@ export function shapeTopicRows(
     file_rows: 0,
     matters: 0,
     resident: [],
+    cases: [],
     contacts: [],
     long: [],
     masked: [],
@@ -467,6 +471,11 @@ export function shapeTopicRows(
       if (what) out.contacts.push(`${id}: ${what}`);
     if (isResidentComment(quote, title)) {
       out.resident.push(id);
+      return;
+    }
+    const cls = withheldAs(title, { body }, false);
+    if (cls === "case" || cls === "private") {
+      out.cases.push(id);
       return;
     }
     if (texts.some((t) => publicText(t) !== foldMarks(t))) out.masked.push(id);
@@ -537,6 +546,11 @@ export async function buildTopicsFile(
       out.notes.push({ id, note: `contact details to remove: ${found.contacts.join(", ")}` });
     const tooLong = `quotes over ${TOPIC_QUOTE_MAX} characters`;
     if (found.long.length) out.notes.push({ id, note: `${tooLong}: ${found.long.join(", ")}` });
+    if (found.cases.length)
+      out.notes.push({
+        id,
+        note: `about a private person (a case, comment or health seat), left out: ${found.cases.join(", ")}`,
+      });
     if (found.resident.length)
       out.notes.push({
         id,

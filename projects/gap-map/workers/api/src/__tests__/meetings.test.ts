@@ -282,7 +282,7 @@ describe("GET /admin/meetings/due and /busy", () => {
       next_after_id: null,
     });
     expect((await get("late?platform=x")).status).toBe(400);
-    expect(await (await get("late")).json()).toEqual({ sources: 0, late: 0 });
+    expect(await (await get("late")).json()).toEqual({ sources: 0, late: 0, held: 0 });
     expect(await (await get("busy")).json()).toMatchObject({ busy: false });
     for (const s of e.sql) expect(s.text.trim()).toMatch(/^(SELECT|WITH)/);
   });
