@@ -182,6 +182,15 @@ describe("unwrapLinkWrapper / wrapped links", () => {
     expect(unwrapLinkWrapper(url)).toBeNull();
   });
 
+  it("reads eScribe's meetings site, not its Board Manager, which lists no meetings", () => {
+    expect(meetingTenant("https://pub-sampleville.escribemeetings.com/")).toEqual({
+      platform: "escribe",
+      tenant: "pub-sampleville",
+    });
+    for (const path of ["", "BoardDetails/BoardInformation/22"])
+      expect(meetingTenant(`https://bm-public-sampleville.escribemeetings.com/${path}`)).toBeNull();
+  });
+
   it("reads the platform inside a wrapper, but only when the inner URL is a platform", () => {
     expect(meetingTenant(splash)).toEqual({ platform: "civicclerk", tenant: "yuccavalleyca" });
     expect(meetingTenant(proofV2)).toEqual({
@@ -2951,6 +2960,7 @@ describe("review fixes: withdrawal safety", () => {
       withdrawn: 0,
       unseen: 40,
       listed: 60,
+      kept: 40, // past, with an agenda: a lookup would leave them too
     });
     expect(
       (

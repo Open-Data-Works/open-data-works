@@ -23,11 +23,12 @@ import { isHomePage, tenantOfOther, tenantSpells } from "./meeting-ownership.js"
 import type { MeetingHoldReason } from "./meeting-ownership.js";
 import {
   LOOKUP_CONTROLS,
-  LOOKUP_PLATFORMS,
   LOOKUP_SOURCE,
   MAX_LOOKUPS,
   MEETINGS_LOOKUP_FLOW,
+  isLookupPlatform,
   judgeLookup,
+  meetingLookupBase,
   parseLookupAnswers,
 } from "./meetings-lookup.js";
 import type { LookupAnswer } from "./meetings-lookup.js";
@@ -136,6 +137,11 @@ const LEGISTAR_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.legistar1?\.com$/;
 const CIVICCLERK_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.(?:portal|api)\.civicclerk\.com$/;
 const ESCRIBE_HOST_RE = /^([a-z0-9][a-z0-9-]*)\.escribemeetings\.com$/;
 const NOT_A_TENANT = new Set(["www", "webapi", "api", "portal"]);
+/**
+ * eScribe's Board Manager (`bm-public-missoula`): a list of boards, members and vacancies, with no
+ * meetings. The same government's calendar, when it has one, is on `pub-<name>`.
+ */
+const ESCRIBE_BOARD_MANAGER_RE = /^bm-public(?:-|$)/;
 /** eScribe's calendar endpoint (a JSON page method, POSTed: meetingFetchRequest). */
 const ESCRIBE_CALENDAR_PATH = "/MeetingsCalendarView.aspx/GetCalendarMeetings";
 /** Years after `since` an eScribe listing asks for (its calendar needs an end date). */
@@ -147,7 +153,8 @@ export const ESCRIBE_WINDOW_YEARS = 2;
  * `carpinteriaca.portal.civicclerk.com` → civicclerk / `carpinteriaca`;
  * `https://www.ankenyiowa.gov/AgendaCenter` → agendacenter / `https://www.ankenyiowa.gov`;
  * `pub-hollister.escribemeetings.com/?Year=2026` → escribe / `pub-hollister`.
- * Legacy CivicClerk (`<tenant>.civicclerk.com/web/...`) has another API and is not read.
+ * Legacy CivicClerk (`<tenant>.civicclerk.com/web/...`) has another API and is not read; eScribe's
+ * Board Manager (`bm-public-...`) lists no meetings.
  */
 export function meetingTenant(url: string): { platform: MeetingPlatform; tenant: string } | null {
   const direct = platformTenant(url);
@@ -222,7 +229,9 @@ function platformTenant(url: string): { platform: MeetingPlatform; tenant: strin
   }
   const escribe = ESCRIBE_HOST_RE.exec(host);
   if (escribe) {
-    return NOT_A_TENANT.has(escribe[1]!) ? null : { platform: "escribe", tenant: escribe[1]! };
+    return NOT_A_TENANT.has(escribe[1]!) || ESCRIBE_BOARD_MANAGER_RE.test(escribe[1]!)
+      ? null
+      : { platform: "escribe", tenant: escribe[1]! };
   }
   if (/^\/agendacenter(?:\/|$)/i.test(u.pathname)) {
     return { platform: "agendacenter", tenant: `https://${host}` };
@@ -2490,7 +2499,8 @@ async function sweepMeetings(
   const unlisted = `(m.vendor_event_id NOT IN (SELECT value FROM json_each(?5))
       AND COALESCE(d.last_seen_at, ss.fetched_at) < ?4)`;
   // Left unmarked by an earlier lookup and still not listed: outside the rule and the marking below.
-  const canLookUp = LOOKUP_PLATFORMS.includes(src.platform);
+  const asks = isLookupPlatform(src.platform) ? src.platform : null;
+  const canLookUp = asks !== null;
   if (input.lookup && !canLookUp) {
     throw new MeetingInputError(`${src.platform} meetings are not looked up`);
   }
@@ -2563,8 +2573,9 @@ async function sweepMeetings(
   }
 
   let proven: { gone: string[]; open: string[]; refused: number } | null = null;
-  if (input.lookup && input.dryRun !== true) {
+  if (input.lookup && asks && input.dryRun !== true) {
     const judged = judgeLookup(input.lookup, {
+      platform: asks,
       tenant: src.tenant,
       listedIds,
       after: through - WITHDRAWAL_CLOCK_MARGIN_MS,
@@ -2613,7 +2624,7 @@ async function sweepMeetings(
   const statements: { old: boolean; run: D1PreparedStatement }[] = [];
   if (!holdAll) statements.push({ old: false, run: mark(true, inRule, input.snapshotId) });
   if (!holdOld) statements.push({ old: true, run: mark(false, inRule, input.snapshotId) });
-  if (proven && ask.length > 0) {
+  if (proven && asks && ask.length > 0) {
     // Stored, and what stays unmarked written down, before anything is marked on its word.
     if (!bucket || !input.lookup) throw new Error("a lookup needs a bucket for its answers");
     const file = JSON.stringify({
@@ -2627,7 +2638,7 @@ async function sweepMeetings(
       bucket,
       {
         source: LOOKUP_SOURCE,
-        sourceUrl: `https://${src.tenant}.api.civicclerk.com/v1/Events`,
+        sourceUrl: meetingLookupBase(asks, src.tenant),
         filename: `${safeName(src.tenant)}-${at.slice(11, 19).replace(/:/g, "")}.json`,
         contentType: "application/json",
       },

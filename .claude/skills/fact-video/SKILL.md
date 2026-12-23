@@ -143,8 +143,8 @@ A qualifying fact is a candidate, not a video; the hand check below still decide
   three times as long as each took (`FACT_REST_FACTOR`), and reads `agenda_items` in steps of
   `AGENDA_SCAN_IDS` ids (`scanAgenda`). Once D1 says it is overloaded or out of time nothing more is asked: the
   facts found so far are returned and the other kinds say `not run`. Wait some minutes, then ask for
-  those with `--kinds`. A run of all kinds takes well over half a minute; do not start a second one
-  meanwhile. (On 2026-12-23 one run took the site down for some seconds.)
+  those with `--kinds`. A run of all kinds takes well over half a minute; a second one
+  meanwhile is refused with a 409 (`run_marker`, subject `facts`; loads are not affected). (On 2026-12-23 one run took the site down for some seconds.)
 - A failed kind is logged at warn (`error_kind: "fact_kind_failed"`) and listed in the
   manifest's `errors`; the run goes on with the other kinds.
 - The agenda kind reads each of `agenda_items` once (a LIKE prefilter over every search term, then

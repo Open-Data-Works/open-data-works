@@ -5,10 +5,23 @@ import { TEST_ADMIN_KEY, TEST_ADMIN_KEY_SHA256 } from "./admin-key.js";
 
 const AUTH = { Authorization: `Bearer ${TEST_ADMIN_KEY}` };
 
-/** A D1 stand-in that records SQL and answers every query with no rows. */
-function env() {
+/**
+ * A D1 stand-in that records SQL and answers every query with no rows. The run marker's statements
+ * are kept apart: `mine` says whether this run gets it.
+ */
+function env(mine = 1) {
   const sql: string[] = [];
+  const marker: string[] = [];
   const stmt = (text: string) => {
+    if (text.includes("'run_marker'")) {
+      marker.push(text);
+      const row = { mine, method: "fact-candidates", ran_at: "10:01", since: "10:00" };
+      const m = {
+        run: () => Promise.resolve({}),
+        first: () => Promise.resolve(text.startsWith("SELECT") ? row : null),
+      };
+      return { ...m, bind: () => m };
+    }
     sql.push(text);
     const r = {
       all: () => Promise.resolve({ results: [] }),
@@ -26,7 +39,7 @@ function env() {
     GAPMAP_DB: db,
     SOURCES: {} as R2Bucket,
   };
-  return { env: e, sql };
+  return { env: e, sql, marker };
 }
 
 describe("GET /admin/fact-candidates", () => {
@@ -46,6 +59,25 @@ describe("GET /admin/fact-candidates", () => {
       expect(s.trim()).toMatch(/^(SELECT|WITH)\b/i);
       expect(s).not.toMatch(/\b(INSERT|UPDATE|DELETE|REPLACE|DROP|ALTER|CREATE)\b/i);
     }
+  });
+
+  it("refuses a second run while one is on, and asks nothing", async () => {
+    const { env: e, sql, marker } = env(0);
+    const res = await app.request("/admin/fact-candidates", { headers: AUTH }, e);
+    expect(res.status).toBe(409);
+    expect(await res.text()).toContain("another fact run is on since 10:00, last seen 10:01");
+    expect(sql).toEqual([]);
+    expect(marker.some((s) => s.includes("SET status = 'ended'"))).toBe(false);
+  });
+
+  it("takes the facts' own marker before the first query, and gives it back", async () => {
+    const { env: e, marker } = env();
+    await app.request("/admin/fact-candidates?as_of=2026-12-05", { headers: AUTH }, e);
+    for (const s of marker) {
+      expect(s).toContain("subject_id = 'facts'");
+      expect(s).not.toContain("platforms");
+    }
+    expect(marker.at(-1)).toContain("SET status = 'ended'");
   });
 
   it("answers 200 with the failed kind in errors when one kind's query fails", async () => {
