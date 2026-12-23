@@ -4,7 +4,7 @@
       "id": "data-centers",
       "prefix": "dc",
       "title": "Data centers",
-      "definition": "Agenda items on data centers as a land use or a development: moratoria, zoning and siting rules, named projects, and code names, closed sessions or confidentiality agreements tied to a data center. A government's own server rooms and its cloud or hosting contracts are left out.",
+      "definition": "Agenda items whose title names data centers as a land use or a development: moratoria, zoning and siting rules, named projects, and closed sessions or confidentiality rules tied to a data center. A government's own server rooms and its cloud or hosting contracts are left out.",
       "categories": {
         "moratorium_adopted": "Moratorium adopted or extended",
         "moratorium_proposed": "Moratorium on the agenda",
@@ -21,40 +21,18 @@
       "search": [
         {
           "name": "data_center",
-          "any": ["data[ -]?cent(er|re)", "hyper-?scale"]
+          "any": [
+            "data[ -]?cent(er|re)",
+            "hyper-?scale",
+            "data (storage|processing) (facilit|cent)",
+            "server farm",
+            "data facilit",
+            "high[- ]density comput"
+          ]
         },
         {
           "name": "large_load",
           "any": ["large[ -]load"]
-        },
-        {
-          "name": "nda",
-          "any": ["non-?disclosure", "confidentiality agreement"]
-        },
-        {
-          "name": "power",
-          "platforms": ["legistar"],
-          "any": ["substation", "transmission line easement"]
-        },
-        {
-          "name": "named_project",
-          "platforms": ["legistar"],
-          "any": ["project "],
-          "all": [
-            "abatement|pilot|payment in lieu|development agreement|incentive|chapter 380|industrial revenue"
-          ]
-        },
-        {
-          "name": "closed_session",
-          "platforms": ["legistar"],
-          "any": ["(executive|closed) session"],
-          "all": ["economic development|prospect|trade secret"]
-        },
-        {
-          "name": "company",
-          "any": [
-            "abilene dc|advance phase|amazon data services|amazon web services|amazon\\.com services|amber kestral|applied digital|ascendant site solutions|atlas development|balloonist|baymare|beale infrastructure|bitdeer|borderplex digital|brisbie|bristolville 25|cielo digital|cipher black pearl|cipher mining|cleanarc|cleanspark|cloudhq|cloverleaf infrastructure|compass datacenters|core scientific|coreweave|corscale|crg cumulus|crisham|crusoe|ctc property|cyrusone|db stu|dc blox|deep meadow ventures|degas llc|digital realty|edgeconnex|edgecore|edged energy|element critical|energy forge|equinix|fermi america|fireball group|flexential|franklin lowell|galaxy digital|global ai|goat systems|google llc|greater kudu|green fig|greenidge|groot llc|hatchbo|homebound group|housebound group|hunt digital|hut 8|ionic digital|iron mountain data|j5 llc|jimnist|joulent|jupiter star holdings|karis critical|laidley|lancium|liames|lincoln rackhouse|logistic land investment|mara holdings|marathon digital|meta platforms|microsoft corporation|milam county dc|montauk innovations|montera infrastructure|morning hornet|mzx tech|northern data|novva|ntt global|octans|openai|oracle america|orion dc|orla llc|panattoni data|pelican leap|plainsmen holdings|platon investments|polaris forge|poolside lf|powerhouse data|ppm data|premier data center development|prime data|project accordion|project aggie|project arrowhead|project avemore|project bigfoot|project bluegrass|project borealis|project boulder|project camellia|project cannoli|project cardinal|project colossus|project cornmaze|project cosmo|project cumulus|project eisenhower|project excalibur|project flo|project goodnight|project hyperion|project jarvis|project jupiter|project kilby|project klondike|project loon|project louie|project marvel|project matador|project mica|project mila|project peregrine|project pyramid|project rainier|project spalding|project stargate|project sucre|project tamarack|project tembo|project thunderbird|prologis|provident data|qts|quality technology services|raven northbrook|red chiles|related digital|riot platforms|rowan digital|rowan stampede|rushmark|sabey|sb energy|sentinel data|sharka|shaytura|shenandoah computing|sidecat|snowhawk|soluna|stack infrastructure|starwood digital|switch ltd|t5 data|takanock|terawulf|toreak|tract capital|vadata|vantage data|vemerald|vermaland|verrus|woodland caribou|wurldwide|xai|xscale|yondr|yucca growth"
-          ]
         }
       ],
       "facets": {},
@@ -63,8 +41,45 @@
         "Only the title of each agenda item is searched. An item whose title does not use the topic's words, or that names it only in an attachment, is missed.",
         "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
         "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
-        "Deals named only by a company or a code name are found only when that name is on our list.",
+        "A project that the agenda names only by a company or a code name, without the words data center, is not listed.",
         "Rows before 2026 come from a one-time search of the platforms on 2026-12-02, not from the meeting index."
+      ],
+      "drop_rules": [
+        {
+          "pattern": "^\\W*(approval of |approve )?(the )?minutes (of|from|for)\\b",
+          "reason": "approval of minutes"
+        }
+      ],
+      "probe": "\\b(server|servers|computing|cryptocurrency|crypto ?mining|bitcoin|artificial intelligence|megawatt|substation|high[- ]density|digital infrastructure)\\b|\\bproject [A-Z][a-z]+ .{0,60}(rezon|abatement|agreement)|moratorium",
+      "removed_rows": [
+        "dc-0019",
+        "dc-0021",
+        "dc-0033",
+        "dc-0048",
+        "dc-0059",
+        "dc-0066",
+        "dc-0071",
+        "dc-0072",
+        "dc-0086",
+        "dc-0089",
+        "dc-0095",
+        "dc-0100",
+        "dc-0108",
+        "dc-0110",
+        "dc-0131",
+        "dc-0138",
+        "dc-0143",
+        "dc-0152",
+        "dc-0160",
+        "dc-0167",
+        "dc-0183",
+        "dc-0186",
+        "dc-0187",
+        "dc-0190",
+        "dc-0194",
+        "dc-0208",
+        "dc-0237",
+        "dc-0310"
       ]
     },
     {
@@ -144,6 +159,36 @@
         {
           "name": "nda",
           "any": ["non-?disclosure"]
+        },
+        {
+          "name": "other_relief",
+          "any": [
+            "tax (incentive|rebate)",
+            "tax exemption (request|application|certificate)",
+            "property tax exemption",
+            "ad valorem tax exempt",
+            "exemption (from|of) ad valorem",
+            "real estate tax exemption",
+            "urban revitali[sz]ation",
+            "joint economic development (zone|district)",
+            "industrial facilities tax",
+            "industrial development district",
+            "obsolete property",
+            "commercial redevelopment district",
+            "housing tax exemption"
+          ]
+        },
+        {
+          "name": "closed_session",
+          "any": ["551\\.087", "incentive.{0,60}business prospect"]
+        },
+        {
+          "name": "local_programs",
+          "any": [
+            "local incentives",
+            "chapter 100 (plan|bond|discussion|for)",
+            "declaring (the )?improvements"
+          ]
         }
       ],
       "facets": {
@@ -191,8 +236,56 @@
         "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
         "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
         "Dollar amounts are what the title states: a bond ceiling, a grant, a loan or a contract. They are different kinds of money and are never added up.",
-        "Jobs, terms and recipients are usually in staff reports, which were not read for most rows."
-      ]
+        "Jobs, terms and recipients are usually in staff reports, which were not read for most rows.",
+        "Many cities announce a closed session on economic development without naming an incentive or a project. Those notices are not listed."
+      ],
+      "drop_rules": [
+        {
+          "pattern": "^\\W*(approval of |approve )?(the )?minutes (of|from|for)\\b",
+          "reason": "approval of minutes"
+        },
+        {
+          "pattern": "\\b(re-?)?appoint(ing|ment|ments|s)?\\b",
+          "unless": "agreement|enterprise zone|abatement (to|for|of|agree)",
+          "reason": "board appointment"
+        },
+        {
+          "pattern": "infrastructure investment and jobs",
+          "reason": "federal infrastructure grant"
+        },
+        {
+          "pattern": "tax abatement for the general obligation|abat\\w+ .{0,80}(tax levy|taxes levied|general obligation|debt service)|property tax abatement ordinance",
+          "reason": "yearly bond levy abatement"
+        },
+        {
+          "pattern": "traffic impact|transportation impact fee|mitigation fee",
+          "reason": "traffic impact fee"
+        },
+        {
+          "pattern": "(meeting|board) calendar|(annual|quarterly|financial) reports?\\b",
+          "unless": "agreement|amend|disclosure|policy",
+          "reason": "report or calendar"
+        },
+        {
+          "pattern": "pilot (program|project)",
+          "unless": "in lieu|abatement",
+          "reason": "trial program"
+        },
+        {
+          "pattern": "\\bUEZ\\b",
+          "reason": "state enterprise zone grant"
+        },
+        {
+          "pattern": "jobs for veterans|summer youth|workforce innovation",
+          "reason": "jobs program grant"
+        },
+        {
+          "pattern": "551\\.087",
+          "unless": "incentive|abatement|\\b38[01]\\b|tax|TIRZ|reinvestment zone|performance agreement",
+          "reason": "closed session notice that names no incentive"
+        }
+      ],
+      "probe": "incentive|abate|redevelopment (agreement|plan|project)|development agreement|economic development|tax (credit|exempt|rebate|increment)|reinvestment"
     },
     {
       "id": "opioid-settlements",
@@ -220,7 +313,11 @@
             "sackler",
             "mckesson",
             "amerisource",
-            "mallinckrodt"
+            "mallinckrodt",
+            "opiate",
+            "remnant defendant",
+            "resilient nevada",
+            "authorized settlement"
           ]
         }
       ],
@@ -278,6 +375,10 @@
               "pattern": "remnant"
             }
           ]
+        },
+        "settlement_share": {
+          "label": "Share paid from settlement money",
+          "capture": "(\\d{1,3}%)\\s*(?:National )?Opioid Settlement"
         }
       },
       "limits": [
@@ -286,13 +387,29 @@
         "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
         "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
         "Amounts are what an item states, such as a contract total. They are not money paid, are not audited and are not added up."
-      ]
+      ],
+      "drop_rules": [
+        {
+          "pattern": "^\\W*(approval of |approve )?(the )?minutes (of|from|for)\\b",
+          "reason": "approval of minutes"
+        },
+        {
+          "pattern": "^\\W*opioid warrant",
+          "reason": "payment warrant"
+        },
+        {
+          "pattern": "^(?!.*(settle|abatement|oneohio|remnant|litigation|purdue|mckesson|sackler|janssen|national opioid)).*$",
+          "unless": "opioid.{0,40}(grant|fund|allocation|award|board|council|committee|use disorder|remediation|investment)|opioid$|mallinckrodt",
+          "reason": "title does not say the money is settlement money"
+        }
+      ],
+      "probe": "opioid|opiate|naloxone|narcan|overdose|substance (use|abuse)|settlement fund|recovery (housing|services)"
     },
     {
       "id": "surveillance-technology",
       "prefix": "st",
       "title": "Police surveillance technology",
-      "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers and cell-site simulators, and local rules on them. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
+      "definition": "Agenda items on police or sheriff use of license plate readers, facial recognition, drones, gunshot detection, real-time crime centers, cell-site simulators and the data platforms that join them, and local rules on them. Plain security cameras, body cameras, fire department and hobby drones, and public health surveillance are left out.",
       "categories": {
         "contract_new": "New contract or purchase",
         "contract_renewal": "Renewal or amendment",
@@ -308,7 +425,8 @@
         {
           "name": "plate_readers",
           "any": [
-            "license plate",
+            "license[- ]?plate",
+            "automat(ed|ic) license",
             "(^|[^a-z])lpr",
             "alpr",
             "flock(?!ing)",
@@ -319,7 +437,11 @@
         },
         {
           "name": "face_recognition",
-          "any": ["fac(ial|e) recognition", "clearview"]
+          "any": [
+            "fac(ial|e) (recognition|analysis|surveillance)",
+            "clearview",
+            "biometric (data|facial|surveillance)"
+          ]
         },
         {
           "name": "gunshot",
@@ -327,7 +449,7 @@
         },
         {
           "name": "crime_center",
-          "any": ["crime center", "rtcc", "fusus", "peregrine"]
+          "any": ["crime center", "rtcc", "fusus", "peregrine", "command ?central aware"]
         },
         {
           "name": "cell_site",
@@ -484,7 +606,125 @@
         "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
         "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
         "Rows show what governments put on their agendas, not which agencies use a technology."
+      ],
+      "drop_rules": [
+        {
+          "pattern": "^\\W*(approval of |approve )?(the )?minutes (of|from|for)\\b",
+          "reason": "approval of minutes"
+        },
+        {
+          "pattern": "^\\W*hear from (a|an|the) (citizen|resident|group representative)|public presentation from|^\\W*public comment( on\\b|\\W*$)",
+          "reason": "only records public comment"
+        },
+        {
+          "pattern": "(disease|epidemiolog\\w*|syndromic|influenza|\\bstd\\b|hiv|laborator\\w*|mosquito|antimicrobial|overdose) .{0,60}surveillance|surveillance .{0,60}(disease|epidemiolog|influenza|laborator|mosquito|infection)",
+          "reason": "public health surveillance"
+        },
+        {
+          "pattern": "drone (light )?show|fireworks",
+          "reason": "drone show"
+        },
+        {
+          "pattern": "drone (delivery|hub)|commercial drone",
+          "reason": "commercial drones"
+        },
+        {
+          "pattern": "counter[- ]?(unmanned|uas)|c-uas|drone detection",
+          "unless": "plate|flock|first responder|\\bdfr\\b|body|taser",
+          "reason": "counter-drone equipment"
+        },
+        {
+          "pattern": "use permit|tentative map|zone change|plat\\b",
+          "reason": "land use application"
+        }
+      ],
+      "probe": "camera|surveillance|\\baxon\\b|motorola|\\bplate|\\bALPR|unmanned|police .{0,60}(software|technology|system)|sheriff.{0,80}(software|technology|system)|facial|biometric|cellebrite|forensic",
+      "removed_rows": [
+        "st-0175",
+        "st-0492",
+        "st-0589",
+        "st-0590",
+        "st-0591",
+        "st-0613",
+        "st-0614",
+        "st-0704",
+        "st-0709",
+        "st-0712",
+        "st-0713",
+        "st-0714",
+        "st-0715",
+        "st-0716",
+        "st-0717",
+        "st-0718",
+        "st-0719",
+        "st-0720",
+        "st-0721",
+        "st-0722",
+        "st-0724",
+        "st-0725",
+        "st-0726",
+        "st-0727",
+        "st-0729",
+        "st-0730",
+        "st-0821",
+        "st-0822"
       ]
     }
+  ],
+  "not_names": [
+    "Large Scale",
+    "Free Standing",
+    "Brownsville",
+    "specifically",
+    "Sam Houston Parkway",
+    "BPP",
+    "N.C.Gen.Stat.",
+    "Ann Arbor",
+    "Acquisitions",
+    "O'Reilly Senior Living",
+    "Current",
+    "Cesar E. Chavez",
+    "Rialto",
+    "E. Div.",
+    "U.S. Global Resources",
+    "Carol Stream"
+  ],
+  "withheld_names": [
+    "01a15bdc82987a90",
+    "02498239c30110db",
+    "02985b2198e0089b",
+    "05895ad05cb67bd6",
+    "19df239d7f26d8d7",
+    "1ba2703717ab3058",
+    "1def884c4d666fd9",
+    "21a4b8a2779d206b",
+    "22943b04f1daf15f",
+    "22f82b3c2be278db",
+    "234ebf7eab974682",
+    "2633d6a864c6cec3",
+    "28b7ca709bee1933",
+    "33e0f04e0482beac",
+    "3d647bf74ba88f71",
+    "3e866206849995c5",
+    "41e9d7d403563f59",
+    "4631cd31ee50c030",
+    "4a37c240466c697b",
+    "4dabc3b39ceeeb8d",
+    "4edb9104d011d6af",
+    "5ee4f621b9ec3371",
+    "646cd599f367bf40",
+    "68cd4e72e770e842",
+    "84c21369b3fbe66c",
+    "8d803d25e686f2ad",
+    "9379fb5735b15383",
+    "99f83fbd4faceb13",
+    "9fe3a166497745f7",
+    "a203028cc02a388b",
+    "aa9c1df33441ec84",
+    "addd91ac8d8ba559",
+    "b31e027eca22618a",
+    "c8daac3bff0f20cb",
+    "cb899fbadb959b38",
+    "fcf034e030521ef2"
   ]
 }

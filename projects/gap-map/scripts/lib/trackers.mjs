@@ -122,6 +122,13 @@ export function contentHash(item) {
     .slice(0, 12);
 }
 
+const sha = (s) => createHash("sha256").update(s).digest("hex");
+/**
+ * What an item is known by when a re-read gives it a new id: its government and its title's
+ * words. Kept in the judgement ledger, so an answer is never asked twice.
+ */
+export const titleKey = (i) => sha(`${i.government_id}|${wordsOf(i.title)}`).slice(0, 16);
+
 const normalize = (s) =>
   oneLine(
     String(s ?? "")
@@ -160,15 +167,134 @@ export function answerText(body) {
   return wordsOf(out.join(" \n "));
 }
 
+const MASK_WORDS = 8;
+/**
+ * The words each mask stands for, or null when the text does not hold the quote. The parts around
+ * the masks must follow each other with 1 to 8 words between. A search by position, not a regular
+ * expression: with several masks one took minutes on a long agenda.
+ */
+export function maskedWords(quoteParts, text) {
+  // A full stop after a masked name belongs to the name's word in the text ("Voss." is one word).
+  const parts = quoteParts.map((p, n) => (n ? p.replace(/^[. ]+/, "") : p));
+  const hay = ` ${text} `;
+  const isWord = (at, len) => (len === 0 || hay[at - 1] === " ") && hay[at + len] === " ";
+  const first = parts.findIndex((p) => p !== "");
+  if (first < 0) return null;
+  const next = (n, end) => {
+    if (n === parts.length) return [];
+    const rest = hay.slice(end + 1, end + 1 + 400);
+    const words = rest.split(" ").slice(0, MASK_WORDS);
+    if (parts[n] === "") {
+      const more = n === parts.length - 1 ? [] : null; // two masks side by side: unclear
+      return more && words[0] ? [words.join(" ").trim(), ...more] : null;
+    }
+    let at = end + 1;
+    for (const w of words) {
+      if (!w) return null;
+      at += w.length + 1;
+      if (hay.startsWith(parts[n], at) && isWord(at, parts[n].length)) {
+        const more = next(n + 1, at + parts[n].length);
+        if (more) return [hay.slice(end + 1, at - 1), ...more];
+      }
+    }
+    return null;
+  };
+  if (first > 1) return null;
+  for (let at = hay.indexOf(parts[first]); at >= 0; at = hay.indexOf(parts[first], at + 1)) {
+    if (!isWord(at, parts[first].length)) continue;
+    const before = hay.slice(0, at).trim().split(" ").slice(-MASK_WORDS).join(" ");
+    if (first === 1 && !before) continue;
+    const more = next(first + 1, at + parts[first].length);
+    if (more) return first === 1 ? [before, ...more] : more;
+  }
+  return null;
+}
+
 /** Whether a quote is in an answer's text word for word; a masked name matches 1 to 8 words. */
 export function quoteInText(quote, text) {
-  const parts = String(quote).split(NAME_MASK).map(wordsOf);
+  // Two masks with nothing but punctuation between them hide one run of words.
+  const all = String(quote).split(NAME_MASK).map(wordsOf);
+  const parts = all.filter((p, n) => p !== "" || n === 0 || n === all.length - 1);
   if (!parts.some((p) => p.length >= 8)) return false;
-  const hay = ` ${text} `;
-  if (parts.length === 1) return hay.includes(` ${parts[0]} `) || hay.includes(parts[0]);
-  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const body = parts.map(esc).join("\\s*(?:\\S+\\s*){1,8}?");
-  return new RegExp(body, "u").test(hay);
+  if (parts.length === 1) return ` ${text} `.includes(parts[0]);
+  return maskedWords(parts, text) !== null;
+}
+
+/**
+ * Puts back phrases the name screen hid although they are not names. `known` lists phrases a
+ * person approved (topics.json "not_names"). Returns the text and the phrases still hidden.
+ */
+export function unmask(text, stored, known) {
+  const parts = String(text).split(NAME_MASK);
+  if (parts.length === 1) return { text, hidden: [] };
+  const found = maskedWords(parts.map(wordsOf), stored);
+  const byWords = new Map(known.map((k) => [wordsOf(k).replace(/\.$/, ""), k]));
+  // At the start or end of a title only one side of the name is known, so the words found there
+  // are the 8 next to it: a known phrase must touch the title.
+  const phraseAt = (n) => {
+    const words = found?.[n]?.replace(/\.$/, "");
+    if (words === undefined) return undefined;
+    for (const [w, k] of byWords) {
+      if (words === w) return k;
+      if (n === 0 && wordsOf(parts[0]) === "" && words.endsWith(` ${w}`)) return k;
+      if (n === parts.length - 2 && wordsOf(parts.at(-1)) === "" && words.startsWith(`${w} `)) return k; // prettier-ignore
+    }
+    return undefined;
+  };
+  const hidden = [];
+  const out = parts.slice(1).reduce((t, p, n) => {
+    const phrase = phraseAt(n);
+    if (!phrase) hidden.push(found?.[n] ?? null);
+    // The mask leaves the full stop of "Stat." in the text: do not write it twice.
+    return (
+      t +
+      (phrase?.endsWith(".") && p.startsWith(".") ? phrase.slice(0, -1) : (phrase ?? NAME_MASK)) +
+      p
+    );
+  }, parts[0]);
+  return { text: out, hidden };
+}
+
+/** How topics.json "withheld_names" writes a name: a hash, because the repository is public. */
+export const nameHash = (name) => sha(wordsOf(name).replace(/\.$/, "")).slice(0, 16);
+
+/**
+ * Masks names the export's name screen missed: private people (applicants, litigants, speakers,
+ * a company's representative) a reader found. `hashes` is topics.json "withheld_names".
+ */
+export function withholdNames(text, hashes) {
+  if (!hashes?.length) return text;
+  const set = new Set(hashes);
+  const words = [...String(text).matchAll(/[\p{L}][\p{L}'’.-]*/gu)];
+  let out = "";
+  let end = 0;
+  for (let i = 0; i < words.length; i++)
+    for (let n = Math.min(5, words.length - i); n >= 1; n--) {
+      const last = words[i + n - 1];
+      const stop = last.index + last[0].replace(/\.$/, "").length;
+      const run = text.slice(words[i].index, stop);
+      if (/[^\p{L}\s'’.-]/u.test(run) || !set.has(nameHash(run))) continue;
+      out += text.slice(end, words[i].index) + NAME_MASK;
+      end = stop;
+      i += n - 1;
+      break;
+    }
+  return out + text.slice(end);
+}
+
+/**
+ * The outcome of the matter. The platform's pass flag is about the motion, so "passed" next to
+ * the action "Denied" means the matter was turned down: that and other mixed signals are "other",
+ * and the recorded wording says what happened.
+ */
+export function matterOutcome(outcome, action) {
+  if (!outcome) return null;
+  const a = String(action ?? "");
+  const unlike =
+    /\b(fail(ed)?|den(y|ied)|reject(ed)?|withdr\w+|tabled?|off table|postpone\w*|defer\w*)\b/i;
+  if (outcome === "passed" && unlike.test(a)) return "other";
+  if (outcome === "failed" && (/\b(tabled?|postpone\w*|defer\w*)\b/i.test(a) || /^(passed|adopted)$/i.test(a.trim()))) return "other"; // prettier-ignore
+  return outcome;
 }
 
 /** Dollar amounts written in a text, in order and without repeats. */
@@ -189,6 +315,11 @@ export function dollarAmounts(text) {
 export function facetsOf(facets, text) {
   const out = {};
   for (const [name, f] of Object.entries(facets ?? {})) {
+    if (f.capture) {
+      const m = new RegExp(f.capture, "i").exec(text);
+      if (m) out[name] = m[1];
+      continue;
+    }
     const hits = f.values.filter((v) => new RegExp(v.pattern, v.case ? "" : "i").test(text));
     if (hits.length) out[name] = f.many ? hits.map((v) => v.value).join("; ") : hits[0].value;
   }
@@ -261,12 +392,37 @@ export function rowProblems(row, topic) {
     need(oneLine(row.quote).length >= 8, "quote");
     need(/^https:\/\//.test(row.record_url ?? ""), "record_url");
     need(/^[0-9a-f]{64}$/.test(row.sha256 ?? ""), "sha256");
+  } else {
+    // A held row is not checked, and the repository is public: it carries no words of the record.
+    need(row.quote === null, "a held row has a quote");
+    need(Object.keys(row.detail).length === 0, "a held row has details");
   }
   return p;
 }
 
+/** A row as it is written when it is held: ids, link and hash, none of the record's words. */
+export const holdRow = (row, reason) => ({
+  ...row,
+  status: "held",
+  hold_reason: reason,
+  quote: null,
+  detail: {},
+  amount_usd: null,
+  amounts: [],
+  outcome_text: null,
+});
+
+/** sha256 of the rows alone, without the ids a check found wrong: what the check still covers. */
+export const restSha = (rows, except = []) =>
+  sha(
+    rows
+      .filter((r) => !except.includes(r.id))
+      .map((r) => JSON.stringify(ROW_KEYS.map((k) => r[k])))
+      .join("\n"),
+  );
+
 /** The rows file: one row per line, keys in the documented order. */
-export function rowsFile(topic, asOf, rows) {
+export function rowsFile(topic, asOf, rows, lastId) {
   const seen = new Set();
   for (const r of rows) {
     const p = rowProblems(r, topic);
@@ -275,12 +431,13 @@ export function rowsFile(topic, asOf, rows) {
     if (p.length) throw new Error(`${r.id}: ${p.join(", ")}`);
   }
   const line = (r) => JSON.stringify(Object.fromEntries(ROW_KEYS.map((k) => [k, r[k]])));
-  const head = { format: ROWS_FORMAT, topic: topic.id, as_of: asOf };
+  const head = { format: ROWS_FORMAT, topic: topic.id, as_of: asOf, last_id: lastId };
   return `${JSON.stringify(head).slice(0, -1)},"rows":[\n${rows.map(line).join(",\n")}\n]}\n`;
 }
 
 /** The meta file: everything a page says around the rows. `checks` null = not checked yet. */
-export function metaFile(topic, { asOf, rows, searched, checks }) {
+export function metaFile(topic, { asOf, rows, rowsText, searched, checks }) {
+  const check = checkBlock(checks, rows, rowsText);
   const facets = Object.fromEntries(
     Object.entries(topic.facets ?? {}).map(([k, f]) => [k, f.label]),
   );
@@ -292,18 +449,18 @@ export function metaFile(topic, { asOf, rows, searched, checks }) {
       title: topic.title,
       definition: topic.definition,
       as_of: asOf,
-      publishable: checks?.accuracy?.passed === true,
+      publishable: isPublishable(check, checks?.accuracy),
       searched: { ...searched, platforms: ["Legistar", "CivicClerk", "eScribe"], first_row: first },
       categories: topic.categories,
       detail_labels: {
         recipient: "Recipient",
-        settlement_share: "Share paid from settlement money",
         term: "Term",
         jobs: "Jobs",
         ...facets,
       },
       evidence_levels: EVIDENCE_LEVELS,
       counts: countRows(rows),
+      check,
       accuracy: checks?.accuracy ?? null,
       missed: checks?.missed ?? null,
       limits: topic.limits,
@@ -311,4 +468,298 @@ export function metaFile(topic, { asOf, rows, searched, checks }) {
     null,
     2,
   )}\n`;
+}
+
+const JUDGEMENT_COLUMNS = ["item_id", "title_key", "hash", "decision", "category", "by", "reason"];
+const csvCell = (v) =>
+  /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+
+/** The judgement ledger (ids and decisions, never titles), in item order. */
+export function judgementsFile(judgements) {
+  const rows = [...judgements.values()].sort((a, b) => a.item_id - b.item_id);
+  return [JUDGEMENT_COLUMNS, ...rows.map((j) => JUDGEMENT_COLUMNS.map((c) => j[c] ?? ""))]
+    .map((r) => `${r.map(csvCell).join(",")}\n`)
+    .join("");
+}
+
+export function judgementProblems(j, topic) {
+  const p = [];
+  if (!DECISIONS.includes(j.decision)) p.push(`decision ${j.decision}`);
+  if (j.decision === "keep" && !(j.category in topic.categories)) p.push(`category ${j.category}`);
+  if (j.decision !== "keep" && j.category) p.push("a category on a row that is not kept");
+  if (!["hand", "rule", "same_title", "pilot"].includes(j.by)) p.push(`by ${j.by}`);
+  return p;
+}
+
+/**
+ * What to do with each candidate item, cheapest first: a judgement made on the same content
+ * stands; else a drop rule settles it; else an item with the same title at the same government
+ * takes that judgement; else a person reads it. Returns {settled: Map, toRead: groups}.
+ */
+export function planJudgements(topic, items, judgements) {
+  const rules = (topic.drop_rules ?? []).map((r) => ({
+    ...r,
+    re: new RegExp(r.pattern, r.case ? "" : "i"),
+    unless: r.unless ? new RegExp(r.unless, "i") : null,
+  }));
+  const settled = new Map();
+  const byTitle = new Map();
+  // Items a re-read replaced are gone from the files; their answers still stand by title.
+  for (const j of judgements.values())
+    if (j.title_key && (!byTitle.has(j.title_key) || j.by === "hand")) byTitle.set(j.title_key, j);
+  const key = titleKey;
+  const rest = [];
+  const counts = { stands: 0, rule: 0, same_title: 0, to_read: 0 };
+  for (const i of items) {
+    const j = judgements.get(Number(i.item_id));
+    if (j && j.hash === contentHash(i)) {
+      settled.set(Number(i.item_id), { ...j, title_key: key(i) });
+      if (!byTitle.has(key(i)) || j.by === "hand") byTitle.set(key(i), j);
+      counts.stands++;
+    } else rest.push(i);
+  }
+  const groups = new Map();
+  for (const i of rest) {
+    const base = { item_id: Number(i.item_id), title_key: key(i), hash: contentHash(i) };
+    const rule = rules.find((r) => r.re.test(i.title) && !r.unless?.test(i.title));
+    const same = byTitle.get(key(i));
+    if (rule) {
+      settled.set(base.item_id, { ...base, decision: "drop", category: "", by: "rule", reason: rule.reason }); // prettier-ignore
+      counts.rule++;
+    } else if (same) {
+      settled.set(base.item_id, { ...same, ...base, by: "same_title" });
+      counts.same_title++;
+    } else {
+      const g = groups.get(key(i)) ?? [];
+      g.push(i);
+      groups.set(key(i), g);
+    }
+  }
+  counts.to_read = groups.size;
+  return { settled, toRead: [...groups.values()], counts };
+}
+
+export const PASS_BAR = 95;
+
+/**
+ * Verdict lines "<row id> ok" or "<row id> wrong <what is wrong>" against the drawn ids. Every
+ * drawn row needs one verdict, so a row that was hard to judge cannot be left out silently.
+ */
+export function readVerdicts(text, drawn) {
+  const out = new Map();
+  for (const line of text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)) {
+    const [id, verdict, ...why] = line.split(/\s+/);
+    if (!drawn.includes(id)) throw new Error(`${id} was not drawn`);
+    if (out.has(id)) throw new Error(`${id} is judged twice`);
+    if (verdict !== "ok" && (verdict !== "wrong" || !why.length))
+      throw new Error(`${id}: write "ok", or "wrong" and what is wrong`);
+    out.set(id, { ok: verdict === "ok", why: why.join(" ") });
+  }
+  const missing = drawn.filter((id) => !out.has(id));
+  if (missing.length) throw new Error(`no verdict for ${missing.join(", ")}`);
+  return out;
+}
+
+/** The accuracy block of checks.json. The bar is on the point estimate; the interval is shown. */
+export function accuracyOf(verdicts, { seed, on, pool, interval }) {
+  const n = verdicts.size;
+  const correct = [...verdicts.values()].filter((v) => v.ok).length;
+  const point = Math.round((1000 * correct) / n) / 10;
+  return {
+    checked_on: on,
+    seed,
+    rows_to_draw_from: pool,
+    checked: n,
+    correct,
+    percent: point,
+    interval_95: interval,
+    bar: PASS_BAR,
+    passed: (100 * correct) / n >= PASS_BAR && (n >= 60 || n === pool),
+    wrong: Object.fromEntries([...verdicts].filter(([, v]) => !v.ok).map(([id, v]) => [id, v.why])),
+  };
+}
+
+/** How many rows a check found to name a private person: verdicts "wrong private_name ...". */
+export const privateNamesIn = (accuracy) =>
+  Object.values(accuracy?.wrong ?? {}).filter((w) => /^private_name\b/.test(w)).length;
+
+/**
+ * The check as the page reads it. It covers `rows_sha256` only: the file that was checked, or the
+ * same file after correcting nothing but the rows the check found wrong. Null once any other row
+ * changed, so a new build needs a new check.
+ */
+export function checkBlock(checks, rows, rowsText) {
+  const a = checks?.accuracy;
+  if (!a) return null;
+  const wrong = Object.keys(a.wrong);
+  const now = sha(rowsText);
+  const same = now === a.rows_sha256;
+  if (!same && restSha(rows, wrong) !== a.rest_sha256) return null;
+  return {
+    rows_sha256: now,
+    n: a.checked,
+    right: a.correct,
+    ci_low: a.interval_95.low,
+    ci_high: a.interval_95.high,
+    seed: a.seed,
+    checked_at: a.checked_on,
+    method: a.method,
+    private_names_found: privateNamesIn(a),
+    ...(same ? {} : { checked_rows_sha256: a.rows_sha256, corrected_after_check: wrong }),
+  };
+}
+export const isPublishable = (check, accuracy) =>
+  check !== null && accuracy.passed && check.private_names_found === 0;
+
+export const CHECK_METHOD =
+  "Rows drawn at random with the seed from the shown rows not checked before. Each was read against the official record: right topic, government, category, outcome and amount, the quote word for word, the link opens, and no private person named.";
+
+/** The missed block: items near the topic that the search did not pick, read from a sample. */
+export function missedOf({ seed, on, pool, checked, found, shown, interval }) {
+  const at = (percent) => Math.round((pool * percent) / 100);
+  return {
+    checked_on: on,
+    seed,
+    near_items_not_picked: pool,
+    checked,
+    on_topic: found,
+    interval_95: interval,
+    estimated_missed_items: at((100 * found) / checked),
+    estimated_missed_range: [at(interval.low), at(interval.high)],
+    items_shown: shown,
+  };
+}
+
+/** A quote of at most `max` characters, cut at a word. */
+export function clipQuote(s, max = 600) {
+  const t = oneLine(s);
+  if (t.length <= max) return t;
+  return t.slice(0, max + 1).replace(/\s+\S*$/, "");
+}
+
+/**
+ * Finds an earlier row of the same government and meeting day whose quote is nearly all in an
+ * item's title: a re-read gives an item a new id, and rows quoted from a PDF never had one.
+ */
+export function pastRowsByText(previous) {
+  const words = (s) => new Set(wordsOf(s).split(" ").filter((w) => w.length > 2)); // prettier-ignore
+  const byDay = new Map();
+  for (const r of previous) {
+    const w = words(r.quote ?? "");
+    if (w.size < 4) continue;
+    for (const d of r.dates) {
+      const k = `${r.gov_id}|${d}`;
+      byDay.set(k, [...(byDay.get(k) ?? []), { r, w }]);
+    }
+  }
+  return (i) => {
+    const day = byDay.get(`${i.government_id}|${i.meeting.meeting_date}`) ?? [];
+    if (!day.length) return [];
+    const t = words(i.title);
+    const both = (w) => [...w].filter((x) => t.has(x)).length;
+    return day.filter(({ w }) => both(w) >= 4 && both(w) / w.size >= 0.95).map(({ r }) => r);
+  };
+}
+
+/**
+ * The kept items of a topic as rows, one per matter and government. `stored(item)` gives the
+ * stored answer's {sha256, source_url, text}, or null when it could not be read.
+ */
+export function buildRows(topic, options) {
+  const {
+    kept,
+    judgements,
+    previous,
+    stored,
+    asOf,
+    lastId = 0,
+    notNames = [],
+    withheld = [],
+  } = options;
+  const hidden = [];
+  const matters = new Map();
+  for (const i of kept) {
+    const k = matterKey(i);
+    matters.set(k, [...(matters.get(k) ?? []), i]);
+  }
+  const pastText = pastRowsByText(previous);
+  const idOf = new Map(previous.flatMap((r) => r.item_ids.map((i) => [i, r])));
+  const byKey = new Map(previous.map((r) => [r.matter_key, r]));
+  const used = new Set();
+  const number = (id) => Number(id.split("-")[1]);
+  let last = Math.max(lastId, 0, ...previous.map((r) => number(r.id)));
+  const rows = [];
+  const fresh = [];
+  for (const [k, group] of matters) {
+    // The row reports the newest meeting with a recorded outcome, else the newest meeting.
+    group.sort((a, b) => (a.outcome ? 1 : 0) - (b.outcome ? 1 : 0) || (a.meeting.meeting_date < b.meeting.meeting_date ? -1 : a.meeting.meeting_date > b.meeting.meeting_date ? 1 : a.item_id - b.item_id)); // prettier-ignore
+    const m = group.at(-1);
+    const olds =
+      [...new Set([...group.map((i) => idOf.get(Number(i.item_id))), byKey.get(k), ...group.flatMap(pastText)])] // prettier-ignore
+        .filter((r) => r && !used.has(r.id))
+        .sort((a, b) => number(a.id) - number(b.id));
+    for (const o of olds) used.add(o.id);
+    const s = stored(m);
+    const shown = unmask(oneLine(m.title), s?.text ?? "", notNames);
+    for (const h of shown.hidden) hidden.push({ item_id: Number(m.item_id), hidden: h });
+    const said = withholdNames(shown.text, withheld);
+    const quote = clipQuote(said);
+    const outcome = matterOutcome(m.outcome, m.action);
+    const category = judgements.get(Number(m.item_id)).category;
+    const label = topic.categories[category];
+    const facts = facetsOf(topic.facets, said);
+    const amounts = dollarAmounts(quote);
+    const found = s !== null && quoteInText(quote, s.text);
+    const row = {
+      id: olds[0]?.id ?? null,
+      topic: topic.id,
+      gov_id: m.government_id,
+      government: m.government.name,
+      state: m.government.state,
+      population: Number(m.government.population) || null,
+      date: m.meeting.meeting_date,
+      body: oneLine(m.meeting.body) || null,
+      platform: m.platform,
+      category,
+      title: facts.technology ? `${facts.technology}: ${label.toLowerCase()}` : label,
+      detail: { ...Object.fromEntries(Object.entries(olds[0]?.detail ?? {}).filter(([d]) => ["recipient", "settlement_share", "term", "jobs"].includes(d))), ...facts }, // prettier-ignore
+      outcome,
+      outcome_text: oneLine(m.action) || null,
+      outcome_basis: outcome ? "platform" : null,
+      amount_usd: amounts.length ? Math.max(...amounts) : null,
+      amounts,
+      quote,
+      record_url: m.meeting.detail_url || m.meeting.agenda_url || null,
+      source_url: s?.source_url ?? null,
+      sha256: s?.sha256 ?? null,
+      stored_copy: Number(m.snapshot_id),
+      item_ids: group.map((i) => Number(i.item_id)).sort((a, b) => a - b),
+      dates: [...new Set(group.map((i) => i.meeting.meeting_date))].sort(),
+      matter_key: k,
+      evidence: found ? "record" : "partial",
+      status: found ? "shown" : "held",
+      hold_reason: found ? null : s ? "quote_not_in_stored_copy" : "stored_copy_not_read",
+      added_on: olds[0]?.added_on ?? asOf,
+    };
+    const out = found ? row : holdRow(row, row.hold_reason);
+    rows.push(out);
+    if (!out.id) fresh.push(out);
+  }
+  const order = (a, b) =>
+    a.state.localeCompare(b.state) ||
+    a.government.localeCompare(b.government) ||
+    (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) ||
+    (a.matter_key < b.matter_key ? -1 : 1);
+  for (const r of fresh.sort(order)) r.id = `${topic.prefix}-${String(++last).padStart(4, "0")}`;
+  // An earlier row whose items the public data no longer carries is held, never deleted.
+  const judged = (r) => r.item_ids.some((i) => judgements.get(i)?.decision === "keep");
+  for (const r of previous) {
+    if (used.has(r.id)) continue;
+    if (r.item_ids.length === 0) rows.push(r.status === "held" ? holdRow(r, r.hold_reason) : r);
+    else if (judged(r)) rows.push(holdRow(r, "not_in_public_data"));
+  }
+  return { rows: rows.sort((a, b) => number(a.id) - number(b.id)), lastId: last, hidden };
 }

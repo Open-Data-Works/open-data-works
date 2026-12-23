@@ -3,14 +3,18 @@
   "topic": "tax-incentives",
   "title": "Tax incentives",
   "definition": "Agenda items on tax breaks and incentive deals for private development: abatements, payments in lieu of taxes, tax increment and reinvestment districts, Texas Chapter 380 and 381 agreements, enterprise zones, revenue bonds and cash incentives, and rules on them. Relief for a homeowner or another private person is left out.",
-  "as_of": "2026-12-03",
+  "as_of": "2026-12-23",
   "publishable": false,
   "searched": {
-    "build_date": "2026-12-22",
-    "items": 467344,
-    "governments": 592,
+    "build_date": "2026-12-23",
+    "files": {
+      "odw-directory-csv.zip": "d6592e9526c5f0d7089aac617a9098a18d1b5a1e5812c0b20ae65296e1650be1",
+      "odw-meetings-csv.zip": "eb7cbd52350b69618e1b984b0df686751f8de599f3f7243765a1d61061d5338f"
+    },
+    "items": 467857,
+    "governments": 601,
     "states": 49,
-    "population": 78136487,
+    "population": 78588528,
     "platforms": [
       "Legistar",
       "CivicClerk",
@@ -28,7 +32,6 @@
   },
   "detail_labels": {
     "recipient": "Recipient",
-    "settlement_share": "Share paid from settlement money",
     "term": "Term",
     "jobs": "Jobs",
     "instrument": "Kind of incentive"
@@ -39,69 +42,73 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 879,
-    "matters": 878,
-    "governments": 161,
-    "states": 33,
-    "population": 27910269,
-    "held_rows": 229,
+    "rows": 1138,
+    "matters": 1138,
+    "governments": 193,
+    "states": 37,
+    "population": 35930281,
+    "held_rows": 231,
     "first_date": "2026-01-05",
-    "last_date": "2026-12-08",
+    "last_date": "2026-12-17",
     "by_category": {
-      "deal": 479,
-      "district": 268,
-      "policy": 79,
-      "closed_or_code_name": 36,
-      "terminated": 11,
-      "nda_rule": 6
+      "deal": 586,
+      "district": 324,
+      "policy": 106,
+      "closed_or_code_name": 97,
+      "terminated": 17,
+      "nda_rule": 8
     },
     "by_state": {
-      "TX": 235,
-      "WI": 156,
-      "MO": 91,
-      "OH": 65,
-      "MN": 52,
-      "MI": 51,
-      "IL": 41,
-      "FL": 22,
-      "NC": 22,
-      "NJ": 21,
+      "TX": 332,
+      "WI": 183,
+      "MO": 107,
+      "OH": 89,
+      "MI": 61,
+      "MN": 56,
+      "IL": 55,
+      "FL": 33,
+      "NC": 26,
+      "NJ": 22,
+      "IN": 19,
+      "IA": 18,
       "SC": 18,
-      "IN": 15,
-      "IA": 14,
-      "CO": 11,
-      "SD": 11,
-      "CA": 6,
-      "MA": 6,
+      "CO": 14,
+      "MA": 13,
+      "SD": 12,
+      "MS": 10,
+      "CA": 9,
+      "KY": 6,
+      "AL": 5,
+      "AZ": 5,
       "TN": 5,
-      "AL": 4,
+      "AK": 4,
       "AR": 4,
       "UT": 4,
       "VA": 4,
+      "WA": 4,
       "ME": 3,
-      "MS": 3,
       "VT": 3,
-      "AZ": 2,
+      "CT": 2,
+      "HI": 2,
       "MD": 2,
       "OK": 2,
       "OR": 2,
-      "AK": 1,
+      "PA": 2,
       "KS": 1,
-      "NV": 1,
-      "PA": 1
+      "NV": 1
     },
     "by_outcome": {
-      "passed": 436,
-      "none_recorded": 429,
-      "other": 10,
-      "failed": 4
+      "none_recorded": 578,
+      "passed": 539,
+      "other": 16,
+      "failed": 5
     },
     "by_evidence": {
-      "record": 820,
-      "document": 59
+      "record": 1138
     },
-    "with_amount": 52
+    "with_amount": 95
   },
+  "check": null,
   "accuracy": null,
   "missed": null,
   "limits": [
@@ -110,6 +117,7 @@
     "An item on an agenda is not a decision. The outcome is what the platform records; none recorded does not mean that nothing was decided.",
     "Names of private people are replaced by [name withheld]. The rules that do this can also hide a company or an official.",
     "Dollar amounts are what the title states: a bond ceiling, a grant, a loan or a contract. They are different kinds of money and are never added up.",
-    "Jobs, terms and recipients are usually in staff reports, which were not read for most rows."
+    "Jobs, terms and recipients are usually in staff reports, which were not read for most rows.",
+    "Many cities announce a closed session on economic development without naming an incentive or a project. Those notices are not listed."
   ]
 }

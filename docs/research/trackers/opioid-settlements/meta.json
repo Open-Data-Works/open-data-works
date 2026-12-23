@@ -3,14 +3,18 @@
   "topic": "opioid-settlements",
   "title": "Opioid settlement money",
   "definition": "Agenda items on money from the national opioid settlements: joining a settlement, receiving the money, planning for it and spending it. Opioid items that do not say the money is settlement money are left out.",
-  "as_of": "2026-12-03",
+  "as_of": "2026-12-23",
   "publishable": false,
   "searched": {
-    "build_date": "2026-12-22",
-    "items": 467344,
-    "governments": 592,
+    "build_date": "2026-12-23",
+    "files": {
+      "odw-directory-csv.zip": "d6592e9526c5f0d7089aac617a9098a18d1b5a1e5812c0b20ae65296e1650be1",
+      "odw-meetings-csv.zip": "eb7cbd52350b69618e1b984b0df686751f8de599f3f7243765a1d61061d5338f"
+    },
+    "items": 467857,
+    "governments": 601,
     "states": 49,
-    "population": 78136487,
+    "population": 78588528,
     "platforms": [
       "Legistar",
       "CivicClerk",
@@ -30,10 +34,10 @@
   },
   "detail_labels": {
     "recipient": "Recipient",
-    "settlement_share": "Share paid from settlement money",
     "term": "Term",
     "jobs": "Jobs",
-    "settlement": "Settlement named"
+    "settlement": "Settlement named",
+    "settlement_share": "Share paid from settlement money"
   },
   "evidence_levels": {
     "document": "The quote is word for word in the government's own document (agenda, packet, minutes or matter record), stored with its sha256.",
@@ -41,47 +45,47 @@
     "partial": "Found by keyword, by its fields or through scanned text, not word for word. Never shown."
   },
   "counts": {
-    "rows": 406,
-    "matters": 406,
-    "governments": 134,
+    "rows": 468,
+    "matters": 468,
+    "governments": 160,
     "states": 30,
-    "population": 35856111,
+    "population": 44985444,
     "held_rows": 106,
     "first_date": "2026-01-06",
-    "last_date": "2026-12-14",
+    "last_date": "2026-12-17",
     "by_category": {
-      "allocation": 201,
-      "participation": 88,
-      "plan": 33,
+      "allocation": 212,
+      "participation": 117,
+      "plan": 34,
       "committee": 29,
-      "funds_in": 22,
-      "report": 21,
-      "litigation": 11,
+      "litigation": 27,
+      "funds_in": 26,
+      "report": 22,
       "fund_transfer": 1
     },
     "by_state": {
-      "CA": 57,
-      "FL": 45,
+      "CA": 78,
+      "FL": 50,
       "MI": 36,
-      "OK": 33,
+      "OK": 34,
+      "VA": 33,
       "NC": 31,
-      "VA": 31,
-      "WI": 23,
-      "TX": 20,
-      "CO": 16,
+      "TX": 30,
+      "WI": 24,
+      "CO": 18,
+      "NJ": 13,
+      "NY": 12,
+      "OH": 12,
       "WA": 11,
       "AL": 10,
+      "AZ": 10,
       "NV": 10,
-      "NY": 10,
-      "OH": 10,
-      "NJ": 9,
-      "IL": 8,
-      "GA": 6,
+      "IL": 9,
+      "MN": 8,
+      "GA": 7,
       "AK": 5,
       "DE": 5,
       "IA": 5,
-      "AZ": 4,
-      "MN": 4,
       "IN": 3,
       "KS": 3,
       "SC": 3,
@@ -92,16 +96,17 @@
       "MD": 1
     },
     "by_outcome": {
-      "passed": 223,
-      "none_recorded": 181,
+      "passed": 251,
+      "none_recorded": 215,
       "failed": 1,
       "other": 1
     },
     "by_evidence": {
-      "record": 406
+      "record": 468
     },
-    "with_amount": 134
+    "with_amount": 143
   },
+  "check": null,
   "accuracy": null,
   "missed": null,
   "limits": [

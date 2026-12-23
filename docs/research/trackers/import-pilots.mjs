@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseCsv, screenTitle } from "../../../projects/gap-map/core/dist/index.js";
-import { countRows, dollarAmounts, facetsOf, matterKey, metaFile, oneLine, rowsFile } from "../../../projects/gap-map/scripts/lib/trackers.mjs"; // prettier-ignore
+import { countRows, dollarAmounts, facetsOf, matterKey, metaFile, contentHash, judgementsFile, matchSearch, compileSearch, oneLine, rowsFile } from "../../../projects/gap-map/scripts/lib/trackers.mjs"; // prettier-ignore
 import { readExport } from "../../../projects/gap-map/scripts/lib/trackers-export.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -30,7 +30,15 @@ const PILOTS = {
 const cited = new Set(
   Object.values(PILOTS).flatMap((p) => table(p.file).flatMap((r) => p.ids(r).map(String))),
 );
-const { items, searched } = await readExport(dir, (i) => cited.has(i.item_id));
+// Every hit of the pilots' terms was read by the pilots up to this item id and time. A kept item
+// keeps its class; any other hit was read and left out. Later or changed items are read again.
+const PILOT_LAST_ITEM = 922422;
+const PILOT_TIME = "2026-12-04";
+const searches = new Map(topics.map((t) => [t.id, compileSearch(t.search)]));
+const { items, searched } = await readExport(
+  dir,
+  (i) => cited.has(i.item_id) || [...searches.values()].some((s) => matchSearch(s, i) !== null),
+);
 const live = new Map(items.map((i) => [i.item_id, i]));
 
 /** A search snippet cut mid-word loses its first and last piece; what is left is still exact. */
@@ -72,8 +80,40 @@ for (const topic of topics.filter((t) => !only || t.id === only)) {
   });
   const out = join(HERE, topic.id);
   if (!existsSync(out)) mkdirSync(out);
-  writeFileSync(join(out, "rows.json"), rowsFile(topic, asOf, rows));
+  writeFileSync(join(out, "rows.json"), rowsFile(topic, asOf, rows, rows.length));
   writeFileSync(join(out, "meta.json"), metaFile(topic, { asOf, rows, searched, checks: null }));
+  const judgements = new Map();
+  if (topic.id !== "data-centers")
+    for (const r of rows)
+      for (const id of r.item_ids)
+        judgements.set(id, { item_id: id, hash: "", decision: "keep", category: r.category, by: "pilot", reason: "" }); // prettier-ignore
+  // The tax pilot listed one item per merged matter; its other kept items keep that class.
+  if (topic.id === "tax-incentives") {
+    const cls = new Map(rows.flatMap((r) => r.item_ids.map((i) => [i, r.category])));
+    const rowCategory = new Map(rows.map((r) => [r.id, r.category]));
+    const add = (id, category) => {
+      if (category && !judgements.has(id)) judgements.set(id, { item_id: id, hash: "", decision: "keep", category, by: "pilot", reason: "" }); // prettier-ignore
+    };
+    for (const c of table("tax-incentives-pilot/candidates.csv"))
+      for (const id of c.all_item_ids.split(/\D+/).filter(Boolean)) add(Number(id), cls.get(Number(c.agenda_item_id))); // prettier-ignore
+    for (const t of table("tax-incentives-pilot/rerun_triage.csv")) {
+      const old = /first-pass row (ti-\d+)/.exec(t.note ?? "")?.[1];
+      add(Number(t.agenda_item_id), old ? rowCategory.get(old) : t.decision === "keep" ? cls.get(Number(t.candidate_item_id)) : null); // prettier-ignore
+    }
+  }
+  // The data-center pilot kept one row per government and class, so every item it did not drop is
+  // read again: the tracker has one row per matter.
+  const dcDrop = new Set(table("datacenter-pilot/rerun_reading.csv").filter((r) => r.reading === "drop").map((r) => r.agenda_item_id)); // prettier-ignore
+  for (const i of items) {
+    if (Number(i.item_id) > PILOT_LAST_ITEM || i.updated_at > PILOT_TIME) continue;
+    if (matchSearch(searches.get(topic.id), i) === null) continue;
+    const id = Number(i.item_id);
+    const j = judgements.get(id);
+    if (j) j.hash = contentHash(i);
+    else if (topic.id !== "data-centers" || dcDrop.has(i.item_id))
+      judgements.set(id, { item_id: id, hash: contentHash(i), decision: "drop", category: "", by: "pilot", reason: "read and left out by the pilot" }); // prettier-ignore
+  }
+  writeFileSync(join(out, "judgements.csv"), judgementsFile(judgements));
   const c = countRows(rows);
   process.stdout.write(`${topic.id}: ${c.rows} shown, ${c.held_rows} held, ${c.governments} governments\n`); // prettier-ignore
 }

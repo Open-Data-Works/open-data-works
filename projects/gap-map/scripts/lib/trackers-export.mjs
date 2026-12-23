@@ -64,8 +64,6 @@ export async function readExport(dir, want) {
     if (want(r)) picked.push(r);
   }
   const meetings = new Map(picked.map((r) => [r.meeting_id, null]));
-  let first = null;
-  let last = null;
   const governments = new Map();
   await Promise.all([
     (async () => {
@@ -81,8 +79,6 @@ export async function readExport(dir, want) {
     const meeting = meetings.get(r.meeting_id);
     const government = governments.get(r.government_id);
     if (!meeting || !government) throw new Error(`item ${r.item_id}: no meeting or government`);
-    if (first === null || meeting.meeting_date < first) first = meeting.meeting_date;
-    if (last === null || meeting.meeting_date > last) last = meeting.meeting_date;
     return { ...r, meeting, government };
   });
   const govs = [...governments.values()];
@@ -90,6 +86,9 @@ export async function readExport(dir, want) {
     items,
     searched: {
       build_date: manifest.build_date,
+      files: Object.fromEntries(
+        manifest.files.filter((f) => f.name in PACKS).map((f) => [f.name, f.sha256]),
+      ),
       items: searched.items,
       governments: searched.governments.size,
       states: new Set(govs.map((g) => g.state)).size,

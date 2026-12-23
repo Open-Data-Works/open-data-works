@@ -1,0 +1,884 @@
+item_id,title_key,hash,decision,category,by,reason
+819,225193318a2e6cf7,404a67fda559,keep,allocation,pilot,
+2960,a9da1a98015b5bfd,39ae6a55ab27,keep,participation,pilot,
+2965,eb7695ccb4234518,5ba64be6ed50,drop,,pilot,read and left out by the pilot
+5284,,,keep,participation,pilot,
+10418,,,keep,participation,pilot,
+14751,564440a8b30ae9f2,83a3a5c72952,keep,participation,pilot,
+14752,702fe8b2dc5b4cdb,7808904bc898,keep,allocation,pilot,
+16045,0b8bc1fc384658a7,5269de514fd3,drop,,pilot,read and left out by the pilot
+16230,,,keep,funds_in,pilot,
+17372,,,keep,funds_in,pilot,
+17373,,,keep,allocation,pilot,
+18094,,,keep,participation,pilot,
+18177,c5cf92d13ea15457,c748dea2e422,keep,allocation,pilot,
+18313,510963ed3bf69480,7247619ffbee,keep,allocation,pilot,
+18431,b37fb32df6f2e7f2,c680c86b99fd,keep,allocation,pilot,
+18462,,,keep,allocation,pilot,
+18463,,,keep,allocation,pilot,
+18464,,,keep,allocation,pilot,
+18630,145a2ca198ec8be4,a46169acbbe2,drop,,pilot,read and left out by the pilot
+18726,cdfa56a29f4e7620,e6f69f8f8139,keep,allocation,pilot,
+19007,6adb0a687049b79b,ae2aa1b2f5d4,keep,participation,pilot,
+20338,,,keep,report,pilot,
+22846,3a151ed07e87e8c8,bbdebbede6f9,keep,plan,pilot,
+23269,,,keep,committee,pilot,
+24218,b192198510cf8086,77f443abbfcd,drop,,hand,title does not say the money is settlement money
+24336,e1ac09d8e9702c5f,1aaef75adba9,drop,,pilot,read and left out by the pilot
+27206,e1ac09d8e9702c5f,38ccbee100ec,drop,,same_title,read and left out by the pilot
+31844,b6791cd6d851f43f,19df4fd8c1fe,keep,report,pilot,
+32763,69570a6361a63983,4484393d5d77,keep,litigation,hand,
+37085,7f20a7b04c957405,8f6ccaae1676,keep,participation,pilot,
+38579,,,keep,participation,pilot,
+41086,,,keep,participation,pilot,
+44910,12e2f9d2a81086d2,d31499d69e09,keep,plan,hand,
+45029,bc3119ce0d3d8d7c,47b34d9bed4c,keep,plan,pilot,
+45395,005ae210212b7d5f,0970fcf2b025,keep,allocation,hand,
+52953,3d94c049fbe7f260,21486e833e11,keep,allocation,hand,
+55504,d08e710d50382327,98df35ab4ce6,keep,participation,pilot,
+55550,5cc1e50a55cda8c9,2dab62287faf,keep,participation,pilot,
+55976,53afa0061059c86e,43f88e10aeb6,keep,allocation,pilot,
+56112,d9ab93104ede4800,032fbea90c14,keep,participation,pilot,
+56629,d58dcc9df3297476,789a2b0ef009,keep,participation,pilot,
+58034,df9c1ca168a76d6c,5e6fd7f861bb,keep,funds_in,pilot,
+59364,,,keep,participation,pilot,
+62791,b6e47cbf25e2c420,7a1dd594f9cb,drop,,pilot,read and left out by the pilot
+64094,7671174cd9528d6e,deca9eec9a1e,drop,,pilot,read and left out by the pilot
+64161,6e40b95bccc39997,5e150cf68b3e,keep,allocation,pilot,
+65120,7e11f39b2fb5c673,1a0aba1f4730,keep,funds_in,hand,
+66642,b683f5692f550a5e,a4bbf8384114,keep,allocation,pilot,
+66916,93933feea7051d20,c9a8ab5556b4,keep,participation,pilot,
+66958,39ef77640810cc7c,d08dcbec83aa,keep,funds_in,hand,
+66986,8a565c6dcde1fdb9,680470eba9a5,keep,allocation,pilot,
+70906,8cb1757d1fff1c3e,a8a3979c59f4,drop,,same_title,read and left out by the pilot
+71033,8cb1757d1fff1c3e,73abfcfa80b0,drop,,pilot,read and left out by the pilot
+72179,67431197b0dc95fb,7d0c4dd9ea3e,keep,plan,pilot,
+72210,a027f67bd8a86968,5f2838df9976,drop,,pilot,read and left out by the pilot
+72391,3afd889d4ff14f43,f4f086e94785,keep,participation,pilot,
+72599,41d5700eef437270,393348408d9f,drop,,pilot,read and left out by the pilot
+72767,3e49fe1ceecf020c,bdd4d1218446,keep,committee,pilot,
+74083,99fb3d7d81bafc6c,bd6b70171d84,keep,allocation,pilot,
+77223,b34fed1b449f6985,85edbd209606,keep,report,pilot,
+77409,83ab6676cb11d8ad,04f7ec73e60c,drop,,pilot,read and left out by the pilot
+77410,eaba1a304de6ac57,2b13289dbcd4,drop,,pilot,read and left out by the pilot
+77411,7c80bba2cbf28d8c,20c39c0846ee,drop,,pilot,read and left out by the pilot
+77453,f867853e6f93a544,1a1e001d1cc4,keep,allocation,pilot,
+77462,7c80bba2cbf28d8c,f3c95ff796dc,drop,,pilot,read and left out by the pilot
+77463,eaba1a304de6ac57,123ef61a3a96,drop,,pilot,read and left out by the pilot
+77464,83ab6676cb11d8ad,54f6fcb6dd2f,drop,,pilot,read and left out by the pilot
+77496,f867853e6f93a544,ff426c91d801,keep,allocation,pilot,
+77514,7c80bba2cbf28d8c,818bc6e51d55,drop,,pilot,read and left out by the pilot
+77515,eaba1a304de6ac57,6a571fb186dc,drop,,pilot,read and left out by the pilot
+77516,83ab6676cb11d8ad,8c3a90ad770b,drop,,pilot,read and left out by the pilot
+77651,,,keep,allocation,pilot,
+77680,7b94ab67597225f9,00262e853cf6,keep,allocation,pilot,
+77742,7b94ab67597225f9,7cd8664eb4a7,keep,allocation,same_title,
+79366,691381b2a8743bd7,6a8de84fa8d8,keep,participation,pilot,
+80983,c6cf37b665b33be1,571394af6dbe,keep,allocation,hand,
+81067,28fa103490b38e3d,552b73fd607b,keep,allocation,hand,
+83026,ffd4d4317ddda5de,bdc9cca29425,drop,,pilot,read and left out by the pilot
+83394,01c5e02649f34ee8,2598795843d5,keep,plan,pilot,
+84861,75b4a74f1b07c6b6,5423303c76b9,drop,,pilot,read and left out by the pilot
+85327,528c6feb33f0cdbf,357f6a1e32a8,keep,litigation,hand,
+86546,32f4d86544541b8e,c5116a9a855c,keep,allocation,pilot,
+86567,32f4d86544541b8e,68909942fb7c,keep,allocation,pilot,
+88492,092074043bcaa8b3,a18c7e59195a,keep,allocation,same_title,
+88516,092074043bcaa8b3,a18c7e59195a,keep,allocation,pilot,
+88548,092074043bcaa8b3,a18c7e59195a,keep,allocation,pilot,
+93063,9a57aad6b3239263,679048a36ddf,keep,allocation,pilot,
+93235,efa2fa30c2ce0fad,5e695ab08b77,keep,participation,pilot,
+95216,8ca2fa25c2fce71e,cd8a09a75d1e,keep,participation,pilot,
+95313,8382cffeeed4da2e,45ea31aa0a09,keep,participation,pilot,
+109704,e9accba68612a00c,50041c4d26ca,keep,report,pilot,
+110885,e9accba68612a00c,50041c4d26ca,keep,report,pilot,
+111436,e9accba68612a00c,50041c4d26ca,keep,report,pilot,
+112850,e9accba68612a00c,e671ce82a1c8,keep,report,pilot,
+130301,9bad24ef7c92385f,95720a8924e2,keep,litigation,hand,
+133896,a073a2faaf81f0c8,835abd7d4609,keep,participation,hand,
+134755,9a98a25b7c57232c,b6021bc85280,keep,allocation,pilot,
+134756,20e6d1cd3d04112d,99ff659a888f,keep,allocation,pilot,
+134757,5fad0bc2b972306b,b6e08e828dd8,keep,allocation,pilot,
+134758,37959b4dc1bc94c9,92cde3631fce,keep,allocation,pilot,
+134759,580d7dd7661bc569,a7f530d1aef1,keep,allocation,pilot,
+134760,a818521ed3c24bdf,33e7cf19a278,keep,allocation,pilot,
+134816,68f783bf0d4c19f8,c0720969bd25,keep,committee,pilot,
+136244,6b29e2e028425507,39e5bb7a5414,keep,allocation,pilot,
+136915,b1ef51a943bea894,5cb670a5d3c8,keep,funds_in,hand,
+136970,fc2a4ca3d0572780,cac5cee43fda,drop,,hand,title does not say the money is settlement money
+137057,e741c2d9c3ea4bfa,849187400577,keep,participation,hand,
+155453,3ea9203a70bb160c,08a6b1dc3360,keep,participation,pilot,
+155752,db972b256bd6285a,ed1433e325d8,keep,litigation,hand,
+155882,96a2185f1df0265f,edfb60b13bfb,drop,,pilot,read and left out by the pilot
+156016,6edf16f9476d4dac,1cca3ea51b1c,drop,,pilot,read and left out by the pilot
+156050,0bac16d805170243,7c54842c2b1a,keep,committee,pilot,
+156067,1641f4928ee7954f,aacc016aaea9,keep,participation,hand,
+156245,7c63e89f8e84b250,844e7af51ea3,keep,allocation,pilot,
+156786,8c6a060616cf8360,7d57bb107575,drop,,pilot,read and left out by the pilot
+157091,790022ec4453580b,8342e12e2d0a,drop,,pilot,read and left out by the pilot
+157167,e87c9f1176accd48,534e04d626b4,keep,plan,pilot,
+157298,d5949d52aac5bcdd,57a56426af8c,keep,allocation,hand,
+159854,9f87b3402f684cd6,893cb853d4f5,keep,litigation,hand,
+159855,3fd37516cc8ef238,76834c54f482,keep,participation,hand,
+220540,dd22f2d23f474e78,df8df49c500d,keep,allocation,pilot,
+221076,30815ecef5b0145f,0dd79927f7ea,drop,,pilot,read and left out by the pilot
+221968,,,keep,participation,pilot,
+222313,,,keep,allocation,pilot,
+223289,1bf858a94d24fac6,bc10516a839a,keep,participation,pilot,
+223569,,,keep,participation,pilot,
+225152,93ed1bd1403d99a5,7d1834b5ce3e,drop,,pilot,read and left out by the pilot
+225627,ff1772c0f5652f10,b92fd645b70f,drop,,pilot,read and left out by the pilot
+226206,,,keep,plan,pilot,
+228012,def1ebe1a96eee67,64b9485ee65d,keep,committee,pilot,
+228265,f9baed787d2a900f,90a42a222a79,keep,committee,pilot,
+228266,d2c398b0a33eb381,16bbbd0883a4,keep,allocation,pilot,
+228299,e35cf095573bfeac,9ea40571089d,keep,allocation,pilot,
+228867,,,keep,participation,pilot,
+230499,b3593854279e3d23,ed8149267a3c,keep,participation,pilot,
+230651,,,keep,funds_in,pilot,
+231557,82b28d42e5636097,b9ff4d246bda,keep,participation,pilot,
+231706,b77ab9a72dca7797,01d8b3304cd2,keep,participation,pilot,
+232155,,,keep,allocation,pilot,
+232286,36f2a58aa08ded93,d22480efaa0a,keep,plan,pilot,
+232947,,,keep,allocation,pilot,
+233253,,,keep,allocation,pilot,
+233257,,,keep,allocation,pilot,
+233479,6af90ca646f10a7b,6f61ce99748f,keep,participation,pilot,
+234659,,,keep,participation,pilot,
+235028,8a257b9482c8efa9,b37d68e6de47,keep,funds_in,pilot,
+235460,a14d25848bbc57b6,4f6bbfc2c8d8,drop,,pilot,read and left out by the pilot
+235464,0c55c7f202ba3896,fe0d5081d67b,drop,,pilot,read and left out by the pilot
+235714,574cc3b253c39167,022ba95f41ab,keep,allocation,pilot,
+236225,,,keep,report,pilot,
+236466,556e3782c66afc6e,2cbdd70d9cae,drop,,pilot,read and left out by the pilot
+237385,1730a99f00b1f368,8626075f1969,keep,participation,pilot,
+237596,,,keep,participation,pilot,
+237626,,,keep,participation,pilot,
+458686,628dc20a28d5281f,3c6ca90e2faf,drop,,pilot,read and left out by the pilot
+459334,ca5e1d7dae6dff41,c920e73adb25,keep,participation,pilot,
+459759,868552ca8aa97653,5c32e150c7d6,drop,,rule,title does not say the money is settlement money
+459969,5c2cb6fa1621ffc7,d629e26c724c,keep,allocation,pilot,
+461605,2c261941fba9ae8b,8b321a79d686,drop,,pilot,read and left out by the pilot
+461828,4bed5d87cd7480aa,55b77b5efb6b,keep,funds_in,pilot,
+461980,bc60584ca6bcb4dc,ef412ffdd804,keep,funds_in,pilot,
+463588,2bedc0298889f45a,77245d457172,keep,funds_in,pilot,
+463607,282df3fd815141df,d7b0f9292aee,keep,participation,hand,
+463890,d9886364e1fc1852,609a8589156a,drop,,pilot,read and left out by the pilot
+467597,ab77012a1ebbd26e,f9050b8ff6bb,keep,plan,pilot,
+468408,9674e27087b7fa64,dac5a51a33ae,keep,plan,pilot,
+472244,51d5d758b973572c,4559bac335d1,drop,,hand,title does not say the money is settlement money
+473203,829bcd0c2f3dd107,10d298566ec0,keep,allocation,hand,
+473205,25d55b2d23ac15f2,b2449364d9b2,keep,allocation,hand,
+473206,0374f0818e16b29f,8376584d650c,keep,allocation,hand,
+473209,fe3f8d7aa22f6790,cdb6eb611e20,keep,allocation,hand,
+473210,11f74207eae99a2e,2051b35d6822,keep,allocation,hand,
+473211,925950e1634d162c,deb812d11bc7,keep,allocation,hand,
+473212,88d8434cab4f6c50,2dc406fd336f,keep,allocation,hand,
+473213,bd32b41f44632595,2a5cf84509ee,keep,allocation,hand,
+473214,7887206ee944a93a,dd12d79b03a7,keep,allocation,hand,
+473215,c4d617d257140f68,0ae8198eecab,keep,allocation,hand,
+473217,dc8faef3e8da48e9,0f336cb38f3b,keep,allocation,hand,
+474399,05b3ccf6822feb30,07c92e9ef780,drop,,hand,title does not say the money is settlement money
+475131,6c03e3ae32acc165,3a3619a36c89,drop,,pilot,read and left out by the pilot
+475217,e554652793e0d4e4,9303faa4e955,keep,allocation,hand,
+476589,b6298bda5298a5da,a0f3b7d0dfc9,keep,allocation,hand,
+476879,c5ad9dbdce6341e5,30d9dc26990d,keep,allocation,hand,
+476894,9b96b2f6139cb333,49ce8e2dd524,keep,allocation,hand,
+476900,3ec72191dcb29739,519114d72053,keep,allocation,hand,
+476904,221b2f7e0a3728a2,cbbc928b27cb,keep,allocation,hand,
+476909,9b21406ec0309df9,25d0e85a6f87,keep,allocation,hand,
+476912,06248539bf62ba8f,db011b517864,keep,allocation,hand,
+476914,65504050fa3b7b8b,644bb8b6553b,keep,allocation,hand,
+477423,774792dd88584568,cb6d251d1177,keep,allocation,hand,
+479246,8d2d611e576aca0a,5fc6c25fdce8,keep,allocation,pilot,
+479434,39afe245f0debc34,959f61dd5758,drop,,pilot,read and left out by the pilot
+479574,42bb8a11a5181f1c,9d204d9748dc,keep,allocation,pilot,
+479576,4646f5360cc7e9ae,b625bf7bc448,drop,,pilot,read and left out by the pilot
+479595,1f7f3b0ce41c8061,5d0eeb7a88fa,drop,,pilot,read and left out by the pilot
+479772,6b01f7d7d909a464,af910e5935d7,keep,allocation,pilot,
+480058,70754bf0e47f07fb,09096ad07b67,keep,allocation,pilot,
+480157,a0aa2a9870cd1a68,2b7aed83d4e7,keep,allocation,pilot,
+480408,959abd2baae2a46a,5b08c3c41a85,keep,participation,pilot,
+480521,06d87de4782b0a4d,18fcccb61c33,keep,plan,pilot,
+480522,4de440f4c416661c,79dd36ce74b2,keep,plan,pilot,
+480617,4de440f4c416661c,79dd36ce74b2,keep,plan,pilot,
+480684,277f1848988a0582,4361a26bfb17,keep,participation,pilot,
+480848,49542e8f4197ff8d,46a4ed12becb,keep,allocation,pilot,
+484528,eac77b1ac9a042c0,667da59581b2,keep,allocation,pilot,
+485343,3fa54ebb7a73c5ea,ba8703ab485f,keep,allocation,pilot,
+485510,4505552d910ba1b1,08808f6c07e3,keep,funds_in,pilot,
+485592,4505552d910ba1b1,08808f6c07e3,keep,funds_in,pilot,
+485618,ed29b1645f4e2502,022ad6e22b46,keep,allocation,pilot,
+485723,f56e4c55594c070b,ded9c28e6907,keep,allocation,pilot,
+485724,e3c9054fb28b97cb,f5d1ddb1586b,keep,allocation,pilot,
+485932,9dae951d642bde02,041885a09e58,keep,funds_in,pilot,
+485975,2f6dc07180b8d736,ee6cd07a2f51,keep,allocation,pilot,
+485993,c2f84eee1daa88ec,de2b36a7a75d,drop,,pilot,read and left out by the pilot
+486000,563329bc9c39bc74,ee297390eeb8,keep,allocation,pilot,
+486010,0e70927da13014aa,00cdaaeb92b3,keep,allocation,pilot,
+486011,c2f84eee1daa88ec,ac19559a457c,drop,,pilot,read and left out by the pilot
+486230,63841d9780f3ea2a,00df9459541f,keep,participation,pilot,
+486410,aadf810a3a98833e,53d28c11f076,keep,allocation,pilot,
+487077,3edba2cec7b67377,667adca94d48,keep,allocation,pilot,
+487438,bdff72f4f7d3419c,47da28530d46,keep,allocation,pilot,
+487531,f747c21dcb66695f,7cd9444c308f,keep,allocation,pilot,
+487604,caf585ed121941d4,72209c2dceac,drop,,pilot,read and left out by the pilot
+487665,105313f83306fa1d,66da2c707dd4,keep,litigation,pilot,
+487666,0d42a8cba4970daa,94abb1506257,keep,litigation,pilot,
+487801,a5962b464e6355e1,dbab45039332,keep,allocation,pilot,
+487978,584a888e914e0db8,a33014ef8c06,keep,allocation,pilot,
+488052,058c83d8b4317040,71305a35ac1f,keep,allocation,pilot,
+488053,84281f07d728b378,bcfccca63078,keep,allocation,pilot,
+488307,63ee42a81d00bf44,56109956dccf,keep,allocation,pilot,
+488614,7030b693ce05f050,560ddc4a9f26,keep,fund_transfer,pilot,
+488623,7030b693ce05f050,c0b2ba94ba87,keep,fund_transfer,pilot,
+488657,3e576e900ffd8811,b6efa7adc8d1,keep,allocation,pilot,
+488702,7409dc363240ad09,5fbb16545cb0,keep,allocation,pilot,
+488725,e7ef7771eeaa38af,8548816c4278,keep,allocation,pilot,
+490833,b140afb6e7d4aa14,9f03ece77819,drop,,pilot,read and left out by the pilot
+490867,b140afb6e7d4aa14,f3920e216342,drop,,pilot,read and left out by the pilot
+492575,41b5487878f22944,8516e07964d5,keep,funds_in,pilot,
+493663,d707d10d995f28e0,97ed818dabb6,drop,,pilot,read and left out by the pilot
+496414,48272bb2989fe8f3,f98dc661c91e,keep,allocation,pilot,
+496515,48272bb2989fe8f3,d99010abd660,keep,allocation,pilot,
+496689,48272bb2989fe8f3,a7feffaeacf4,keep,allocation,pilot,
+498210,8639ac4258c0b201,9ea9f1a37b8c,keep,allocation,pilot,
+498881,4eb9c5b8b84564e0,a5de7bc4ee0b,drop,,pilot,read and left out by the pilot
+498960,4eb9c5b8b84564e0,8d04b57f3a7b,drop,,pilot,read and left out by the pilot
+499075,4eb9c5b8b84564e0,7c0e91ba7eb6,drop,,pilot,read and left out by the pilot
+499474,9618ac667c7fcfe1,580c93514e93,keep,allocation,hand,
+499507,1aac4772234f157c,32e209a9d428,keep,allocation,hand,
+499752,8639ac4258c0b201,9ea9f1a37b8c,keep,allocation,pilot,
+499760,cd0a2aaaad966c98,a803d576fba6,keep,allocation,pilot,
+499985,0a130a4e9814405d,2eb9035e96df,drop,,rule,title does not say the money is settlement money
+500122,0a130a4e9814405d,428bb158981d,drop,,rule,title does not say the money is settlement money
+500310,0a130a4e9814405d,8a744290df57,drop,,rule,title does not say the money is settlement money
+500543,67da54b68689fc61,cfc9502b6eda,keep,report,hand,
+500829,24c240d71c199853,4e8b70a79d2c,keep,report,pilot,
+500907,5c49f9cb2c2780e5,14ee50e1a759,keep,committee,pilot,
+500908,,,keep,allocation,pilot,
+500913,,,keep,plan,pilot,
+500914,,,keep,plan,pilot,
+500915,,,keep,plan,pilot,
+503658,b4a9af58a0d8ced7,b0fcd5d52119,keep,allocation,pilot,
+503659,321c26ef8803fd90,5ce5eaf3c2dd,keep,allocation,pilot,
+503660,321c26ef8803fd90,e95cc42d8910,keep,allocation,pilot,
+504121,dc5b56b20edea808,421bed2bf3c6,keep,allocation,pilot,
+504300,dc5b56b20edea808,421bed2bf3c6,keep,allocation,pilot,
+504346,dc5b56b20edea808,421bed2bf3c6,keep,allocation,same_title,
+504467,848e2b0647d47dcf,55e9fdd6372f,keep,allocation,pilot,
+504625,848e2b0647d47dcf,55e9fdd6372f,keep,allocation,pilot,
+504697,848e2b0647d47dcf,55e9fdd6372f,keep,allocation,same_title,
+504811,848e2b0647d47dcf,234199ca4d60,keep,allocation,pilot,
+505459,e6f03df7f07aa4fe,2d5c00cba3c4,drop,,pilot,read and left out by the pilot
+505633,e6f03df7f07aa4fe,776394238004,drop,,same_title,read and left out by the pilot
+505726,e6f03df7f07aa4fe,c6398a9dae87,drop,,pilot,read and left out by the pilot
+505784,8cb1757d1fff1c3e,a8a3979c59f4,drop,,pilot,read and left out by the pilot
+506048,314dae2bad8aa7ad,e6bc9b8cc2b8,drop,,pilot,read and left out by the pilot
+506184,43a01d4f378fe306,592da09f415c,drop,,pilot,read and left out by the pilot
+506365,922277797c91dda7,07a91437e53b,drop,,rule,title does not say the money is settlement money
+506649,518646561d95d68d,534d12816770,drop,,pilot,read and left out by the pilot
+507325,c7172fe0c772b573,2fdf7e46bfbd,drop,,rule,title does not say the money is settlement money
+507328,535f4d1f3b2b4106,c887134f0618,keep,allocation,pilot,
+507456,95f7df8fd5258ee8,df7016474d1b,keep,allocation,pilot,
+507660,8f048ebf10be64d5,4335e5da4c1d,drop,,pilot,read and left out by the pilot
+507981,ca2ed7a7f30d3ea6,3157592c718f,drop,,pilot,read and left out by the pilot
+508008,02cbfbb046405147,f7a59a786f9f,keep,allocation,pilot,
+508039,1249a7fac887171a,b10de0660147,keep,allocation,pilot,
+508200,41cd672bc537772e,d224a2d1e9d6,drop,,pilot,read and left out by the pilot
+508218,596279ae3fc68a1c,67dae5f25238,drop,,rule,title does not say the money is settlement money
+509134,d018a3a72488b2c7,b1b0e52c69c7,keep,allocation,pilot,
+512415,fd2bf04c650b07d3,881e91fa960c,drop,,pilot,read and left out by the pilot
+512416,ecde77dca4cec43a,3e0f4ebe49b5,keep,allocation,pilot,
+512418,69dae7b166b4f588,4a8331eb8206,keep,participation,hand,
+512531,b09b62b661e5ac1a,cab025dd55af,drop,,pilot,read and left out by the pilot
+512686,41135bbe5007b130,4e2e9601007e,drop,,pilot,read and left out by the pilot
+512812,43709dfedeb433be,749a11bc99ec,keep,allocation,pilot,
+514142,11bdd01bf75e956f,245d4277308c,keep,litigation,hand,
+517821,b920aafe7d044aa4,838e0f45f8ad,drop,,pilot,read and left out by the pilot
+520301,722ebe52be37617a,8f521c7caea1,keep,plan,pilot,
+524589,78f1d314085dbf3a,cec6b27242c3,keep,allocation,pilot,
+524607,b0737b352bf0bb6a,8bc93aea1758,keep,allocation,pilot,
+525044,2d42c4ddbab4a750,af610318160c,keep,participation,hand,
+525159,71d134f5ea0dfc04,7f9a083df889,keep,plan,pilot,
+525277,44cf383f444513b2,29c8fd427bda,keep,plan,pilot,
+525308,ff2f1f0af6db1281,b801e0fc6369,keep,participation,pilot,
+525330,7595fafb5f6cd34d,1fc37c12a902,keep,allocation,pilot,
+525547,e1ab4ddbf9062b36,2ee3bf8ecda1,keep,plan,pilot,
+525548,e11717fda771163d,766a77be1f70,keep,allocation,pilot,
+525776,4103df11d05348a5,27f37874f9df,keep,participation,pilot,
+525777,bdad638ea28e1072,a0a3c7463c49,keep,plan,pilot,
+525823,2ce309695c946545,d44b5b404471,keep,plan,pilot,
+525904,ad918c6bb4893baa,2f5364b8a1fe,keep,plan,pilot,
+526077,b8597eb8b04becfe,035ab10e22b4,keep,allocation,pilot,
+526078,c28be90654d74b02,71965ccde8ce,keep,allocation,pilot,
+526079,0db7304e86944ce4,1d334bc7ed33,keep,allocation,pilot,
+526162,d1fc1189183e4b6b,6652b3d1f560,keep,allocation,pilot,
+526163,8b4a9a28bc905721,09f0cc3d390f,keep,allocation,pilot,
+526224,caf2edfdd789789e,bbc0fcdb9f39,keep,participation,pilot,
+526285,6dd762bb139bb4e1,3336c4790903,keep,allocation,pilot,
+526333,01e95397c0198a44,45c18c6c0a02,keep,allocation,pilot,
+526334,7b607752254b6bcf,47bc02cd78f0,keep,allocation,pilot,
+526335,87c0e88d35328c55,3a2d34a46615,keep,allocation,pilot,
+526494,5c2e967af21e1245,57f053f0a12c,keep,allocation,pilot,
+526505,48f3c71726ac7f1f,a315a8707921,keep,allocation,pilot,
+526506,082f670fee85c4ce,312b2d333314,keep,allocation,pilot,
+526519,5c2e967af21e1245,60c8f8304891,keep,allocation,pilot,
+526531,,,keep,allocation,pilot,
+526594,c3e6c72dc64e7d53,6278209a9832,keep,allocation,pilot,
+526596,6692ad1b0913a488,7ad0360ff1a1,drop,,pilot,read and left out by the pilot
+526598,d38bb483c0a5d245,a86656622ea2,drop,,pilot,read and left out by the pilot
+526599,9138d11af4dacbcf,74f9457b62a0,drop,,pilot,read and left out by the pilot
+526600,8fec25938ae7bebe,8da2bf873a97,drop,,pilot,read and left out by the pilot
+526680,c3e6c72dc64e7d53,0b5d782c14a4,keep,allocation,pilot,
+526682,6692ad1b0913a488,21f0bc7d4ff3,drop,,pilot,read and left out by the pilot
+526684,d38bb483c0a5d245,4a417fa24e0e,drop,,pilot,read and left out by the pilot
+526685,9138d11af4dacbcf,3049bdd0f18d,drop,,pilot,read and left out by the pilot
+526686,8fec25938ae7bebe,053e99e7333c,drop,,pilot,read and left out by the pilot
+526708,,,keep,allocation,pilot,
+526709,,,keep,allocation,pilot,
+526728,f78b7d709d1136f8,e871ef4f170f,keep,allocation,pilot,
+526729,bbba152d04b809d2,13df049ab7f0,keep,allocation,pilot,
+526771,f78b7d709d1136f8,28b834953b1d,keep,allocation,pilot,
+526772,bbba152d04b809d2,642f3557a6ce,keep,allocation,pilot,
+526787,,,keep,allocation,pilot,
+526788,,,keep,allocation,pilot,
+526790,,,keep,allocation,pilot,
+526791,,,keep,allocation,pilot,
+526852,4d5506c099a471c4,c86df0ef4fdc,keep,allocation,pilot,
+526853,e5674db283e69e6f,90049a17edb5,keep,allocation,pilot,
+526855,23bc27eab400bee1,9034b14429af,keep,allocation,pilot,
+526856,8b10e39082213fac,02e316d07269,keep,allocation,pilot,
+526903,81cd2ed1064118ec,4ed8c638d526,drop,,pilot,read and left out by the pilot
+527104,0a9e37f20ed166d5,f28c649ea753,keep,participation,pilot,
+527105,0a9e37f20ed166d5,9b139a75b2ec,keep,participation,pilot,
+527275,,,keep,allocation,pilot,
+527367,,,keep,allocation,pilot,
+527368,,,keep,allocation,pilot,
+527389,6077093635a9a0a1,bb988375c4c8,keep,allocation,pilot,
+527390,77653c50cda99d40,476fe90a08ce,keep,allocation,pilot,
+527421,96bee8d7f88dd0d8,bf578abdbc6f,keep,allocation,pilot,
+527424,a48b3be1d9a10fdc,5d028623f3e0,drop,,pilot,read and left out by the pilot
+527436,96bee8d7f88dd0d8,ae44ef89332e,keep,allocation,pilot,
+527456,6077093635a9a0a1,fc77bc464c8c,keep,allocation,pilot,
+527457,77653c50cda99d40,383e97914743,keep,allocation,pilot,
+527464,a48b3be1d9a10fdc,501ffbfb6ae8,drop,,pilot,read and left out by the pilot
+527786,,,keep,allocation,pilot,
+527825,,,keep,allocation,pilot,
+527848,2e011a7483d0cfc2,6fda2f5e0a6c,keep,allocation,pilot,
+527849,1cbb5a0cdcf3840d,c228000b974f,drop,,pilot,read and left out by the pilot
+528011,2e011a7483d0cfc2,143e91f2d6c3,keep,allocation,pilot,
+528012,1cbb5a0cdcf3840d,73b09c1068e1,drop,,pilot,read and left out by the pilot
+528459,4ff80fc395c3dd9c,0fe0a0d0a4cd,drop,,pilot,read and left out by the pilot
+529189,1aa9190c9cf9f508,5f35d16dcca9,keep,allocation,pilot,
+529312,56b1b814a4bc2ba2,c16bb9814e97,keep,allocation,hand,
+529351,d8d85412ea744d41,03f7f4f3c5d6,keep,participation,hand,
+529830,1530da70e3737a39,f50f3b2cfc9f,drop,,hand,title does not say the money is settlement money
+529862,bb97f6025515421c,17aad80e3475,drop,,pilot,read and left out by the pilot
+529995,9741b186f55ea745,72bb0e00758a,keep,participation,hand,
+530055,caf4588c84fe332b,52a78e921196,keep,allocation,hand,
+530066,e682efc31f188c47,085aca0261a3,drop,,pilot,read and left out by the pilot
+530369,fc2e04170cc860d3,408d84156e14,drop,,pilot,read and left out by the pilot
+530468,a5912c78f7538550,23f077cf057a,keep,allocation,pilot,
+530664,a2b580ebf3845992,df1d24d29452,keep,litigation,hand,
+530854,7bb30c8415631dc4,618bd61f9d0d,drop,,pilot,read and left out by the pilot
+531012,579397f446216818,e4492faccade,keep,plan,pilot,
+531053,150e5d3260cc5b12,20f07bdc2716,keep,allocation,pilot,
+531364,3001069a3abc7cc6,16f90fb696c5,keep,allocation,pilot,
+531647,f9f1e01dfe21b4eb,68b15a2fb0af,drop,,pilot,read and left out by the pilot
+533354,359eb0f99b4ad735,1ccdb3e4f778,keep,allocation,pilot,
+533369,359eb0f99b4ad735,fe256f137d6e,keep,allocation,pilot,
+533759,f0ebc76392a7ca96,e91db713ebcf,keep,participation,pilot,
+536947,1f53753656d5f24c,fe01914155d5,keep,participation,pilot,
+539912,baac082f063f79dc,5f364e3ca4de,keep,allocation,hand,
+541684,28a3697bf8025f39,c5eaa52aac28,drop,,same_title,read and left out by the pilot
+541697,28a3697bf8025f39,c5eaa52aac28,drop,,pilot,read and left out by the pilot
+541712,28a3697bf8025f39,0a5938750902,drop,,pilot,read and left out by the pilot
+542459,d977995cae639603,89a388a0bb98,keep,participation,pilot,
+543710,cf4181a5bc7236ce,4e9ba8ed1061,keep,allocation,pilot,
+550967,cb79833be7b5ed83,27bd71410f7d,keep,participation,pilot,
+554718,b658b2fd5753dcf4,d006dd26b214,keep,participation,hand,
+555848,19c2621bc743543e,07a9cfb1f831,drop,,pilot,read and left out by the pilot
+557765,b2728d71a87ba6b9,b40f383b95d1,keep,litigation,hand,
+558246,9cd4cab1e9e996ee,a985de3eb624,drop,,pilot,read and left out by the pilot
+558410,702e9f88c4428dff,89c47bb38b51,keep,litigation,pilot,
+560032,0f7db6ed3a3bd414,1c8f87baab8d,keep,participation,pilot,
+561071,545cc71ba8076a5b,9caa3119db19,keep,participation,pilot,
+562394,39dd47a136575984,870e683dac1e,keep,participation,pilot,
+562408,39dd47a136575984,fed233402579,keep,participation,pilot,
+562510,2397119366f5e152,4587dedbbaa3,drop,,pilot,read and left out by the pilot
+562519,2397119366f5e152,d36af1691dac,drop,,pilot,read and left out by the pilot
+562926,bd49e7e5c14d7e6f,365c5a7e9068,keep,plan,pilot,
+562949,bd49e7e5c14d7e6f,323aecae7543,keep,plan,pilot,
+562986,f751ad3889417e46,c4716f25a1a7,keep,allocation,hand,
+562987,8dad2c5601abb7db,9d3c79199bda,keep,allocation,hand,
+563008,f751ad3889417e46,8a42599dce24,keep,allocation,hand,
+563009,8dad2c5601abb7db,d461097c05ce,keep,allocation,hand,
+563021,bd49e7e5c14d7e6f,501e4e228356,keep,plan,pilot,
+563022,bd49e7e5c14d7e6f,501e4e228356,keep,plan,pilot,
+563043,f751ad3889417e46,ffbf6b89540b,keep,allocation,hand,
+563044,8dad2c5601abb7db,7c92a242a665,keep,allocation,hand,
+563055,bd49e7e5c14d7e6f,08cf2b283b86,keep,plan,pilot,
+563056,bd49e7e5c14d7e6f,08cf2b283b86,keep,plan,pilot,
+564376,8256d8081e90c4f9,e93d0760b5d4,keep,litigation,pilot,
+565117,3cc9f8e4016da395,09837d5b250f,keep,litigation,hand,
+565818,a6861ce6ef9ccfb6,c28ddc7fb629,keep,participation,pilot,
+565845,a6861ce6ef9ccfb6,016ab3f23668,keep,participation,pilot,
+569202,667c6df1d46a0d37,88978b55c908,keep,allocation,same_title,
+569226,667c6df1d46a0d37,8ab96a4b7ebe,keep,allocation,pilot,
+569253,667c6df1d46a0d37,a326785715f5,keep,allocation,pilot,
+577831,3efb1de2df115948,c38e30da36ee,keep,participation,hand,
+579808,104eadbcf6211ab6,c7b2d7ce996b,keep,participation,pilot,
+580163,856d580af06e6e8f,65d643d6dd5c,keep,allocation,pilot,
+580178,856d580af06e6e8f,ba6bab0dfd14,keep,allocation,same_title,
+580245,856d580af06e6e8f,e925837bd3fe,keep,allocation,pilot,
+580278,856d580af06e6e8f,ba6bab0dfd14,keep,allocation,pilot,
+584296,1bd5c2cedc9b0b4e,cab104e0cd6f,keep,committee,pilot,
+584563,1e7883a275eb6f09,733d12e36894,keep,allocation,pilot,
+589009,fe2e05ddb8707083,8fdd3bb4774f,keep,allocation,pilot,
+589861,5dd909de17daced6,9199486082d7,keep,participation,pilot,
+591089,59803bfea0868e15,9e58910dd5d9,keep,participation,hand,
+591491,374a5c6a39d6c2f5,0b22572a8a4d,keep,participation,pilot,
+591595,3734141696d3cbaa,317d9c65879d,keep,plan,pilot,
+594894,c7180c3e0ff540b3,ad1bfd03f149,keep,litigation,pilot,
+594993,15a27b390cd6c7b9,95cce8c6bdf7,keep,participation,pilot,
+596841,,,keep,allocation,pilot,
+598041,,,keep,allocation,pilot,
+598431,,,keep,allocation,pilot,
+604412,,,keep,participation,pilot,
+605313,a275d4d07b6ad39e,0c58daf5378d,drop,,pilot,read and left out by the pilot
+607490,fd05c416b9f8e2c8,549a0d4cb180,keep,participation,pilot,
+610147,54b9c29b90c89d0a,f132d4d5fa20,keep,allocation,pilot,
+610187,9a57aad6b3239263,92e62b4b763e,drop,,pilot,read and left out by the pilot
+612559,2056cf30a4074a60,9e3910145680,keep,participation,hand,
+612874,00b46f740eb19a12,69b086a30e97,keep,allocation,pilot,
+614552,effdd58456cac941,6b0ce46fdc81,drop,,pilot,read and left out by the pilot
+614955,577d3ee0b87f8b13,f2269a1e1a9d,keep,participation,pilot,
+615588,b0acbb10a5d41ff2,e0460a92fcd8,drop,,pilot,read and left out by the pilot
+615893,cb1f047973516d57,5852b19d1265,keep,funds_in,hand,
+620459,2f4ef314dcae5379,bc99a4390143,keep,participation,pilot,
+620729,7925b2ab56e62be0,147e4fc74d3c,keep,participation,pilot,
+621745,,,keep,funds_in,pilot,
+621746,,,keep,allocation,pilot,
+622567,,,keep,funds_in,pilot,
+622568,,,keep,allocation,pilot,
+623664,1d5ef6b590380973,b6eafcae7dc2,drop,,pilot,read and left out by the pilot
+623855,f8a241db4f377899,8c8a6d6e9014,drop,,pilot,read and left out by the pilot
+623856,ee7c1017a3f0d8be,c8579d777ed5,keep,report,pilot,
+623857,e855706f1c7adc90,300f62e24675,keep,report,pilot,
+624105,b5ce1b98a07b5cb1,84acc1afeaec,drop,,pilot,read and left out by the pilot
+626037,ae465f270a435cc2,b4eb5681d0fd,keep,report,pilot,
+631169,,,keep,participation,pilot,
+631932,,,keep,participation,pilot,
+632023,,,keep,participation,pilot,
+633171,9b8ff7169af39a88,e196ed606750,keep,report,pilot,
+634054,e4cb0315a93c7dad,928712ce6257,drop,,pilot,read and left out by the pilot
+634057,9c18c518c75c8f2c,6ac720b723be,drop,,pilot,read and left out by the pilot
+637521,9e131f00cd18d492,518ce84b6c54,keep,allocation,pilot,
+638013,,,keep,allocation,pilot,
+638268,0c23d68931a2dfc2,7c3d8ce2ad3f,keep,funds_in,pilot,
+638269,e6ea242b9a5a3ee8,8bbe2bc48512,keep,funds_in,pilot,
+638367,0c23d68931a2dfc2,2cadf09ce3c4,keep,funds_in,pilot,
+640211,cee6c2aea4114170,493a96c68a8b,keep,allocation,pilot,
+640278,cee6c2aea4114170,cb2bce0482bb,keep,allocation,pilot,
+641121,,,keep,allocation,pilot,
+644095,09f9927f8234fc75,54f6c93ff5d0,keep,participation,hand,
+644140,09f9927f8234fc75,9fc76fe4ada5,keep,participation,hand,
+645036,7ad1fd8d6f556ac9,f1dd21003d12,keep,participation,pilot,
+645902,3544794df6608c60,14a14c220ea2,keep,participation,pilot,
+650347,21ec2d57b4b6f025,ce767482c0cc,keep,participation,pilot,
+657294,294b1d46ae981f90,292fab34a3ea,keep,litigation,pilot,
+666377,7c9fa48d1cbf7a60,8c133ed35d3e,drop,,pilot,read and left out by the pilot
+667691,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
+668076,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
+668527,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
+669478,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
+670376,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
+670718,e9accba68612a00c,b8487e6b32fc,drop,,pilot,read and left out by the pilot
+671451,b9e234dcc2a93b6d,f70ca2f003e1,keep,funds_in,pilot,
+671893,,,keep,participation,pilot,
+671923,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
+672523,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
+673357,d5fb7b96c5c7dc9f,e7a5b9f21403,keep,funds_in,pilot,
+673774,e9accba68612a00c,50041c4d26ca,drop,,pilot,read and left out by the pilot
+674985,,,keep,allocation,pilot,
+674986,,,keep,allocation,pilot,
+675357,e9accba68612a00c,b8487e6b32fc,drop,,pilot,read and left out by the pilot
+675536,e9accba68612a00c,d8d1f0de21cd,keep,report,same_title,
+675546,e9accba68612a00c,d8d1f0de21cd,drop,,pilot,read and left out by the pilot
+675787,e9accba68612a00c,b8487e6b32fc,drop,,pilot,read and left out by the pilot
+676537,a4bf9dc9f34d5153,258329bf14dd,keep,litigation,pilot,
+676992,9548bdb4254625df,f1d970cd994c,keep,litigation,pilot,
+677503,,,keep,participation,pilot,
+677716,,,keep,allocation,pilot,
+677717,,,keep,allocation,pilot,
+677824,f89bf612e61dd348,8742210e2135,keep,report,pilot,
+677934,844abaeb397396a9,8798e034eaf2,drop,,pilot,read and left out by the pilot
+678870,0549a868323950e7,46597485f553,keep,committee,pilot,
+681395,e1f38d21fc20463a,564c40ce42f5,keep,litigation,hand,
+683088,,,keep,allocation,pilot,
+684322,22804e86fce8e891,ee80c54e97cb,drop,,pilot,read and left out by the pilot
+684484,cd498026458e04a8,d263d9b87c52,keep,allocation,pilot,
+685372,48be8a78954dc5e2,708e08ec9dbe,keep,allocation,pilot,
+687856,c4d07323d41059d7,8f17666e13ff,keep,litigation,hand,
+687973,485def4ca53b75c9,ce115c8e4953,drop,,pilot,read and left out by the pilot
+688037,,,keep,allocation,pilot,
+688471,f7ea95e4cbe1eb1d,9a1488bfcc81,keep,plan,pilot,
+691139,cce91bf406928b6b,d306abc76fb0,keep,allocation,pilot,
+691140,b0fefeb703c33415,7fe00901be7e,keep,allocation,pilot,
+691141,795162dca27a4c39,54912a49acc4,keep,allocation,pilot,
+691143,266e4196f999622e,7b1dba9fa51d,keep,allocation,pilot,
+692883,,,keep,litigation,pilot,
+692912,,,keep,litigation,pilot,
+693690,6e586111d9b6c4b8,33595607da61,keep,participation,pilot,
+693729,dea044141d35d46d,de89d03c2b64,keep,litigation,hand,
+694542,172d23b604cbd8cc,6a9fe334b24f,drop,,pilot,read and left out by the pilot
+694543,188af097b475aed7,ce91ebf63d9a,drop,,pilot,read and left out by the pilot
+694544,11a3212784bf9912,21aab3d38c8a,drop,,pilot,read and left out by the pilot
+694545,0c7743090290f83c,61ae742fac9e,drop,,pilot,read and left out by the pilot
+694546,cd9097e6355e043a,7f666c82a89e,drop,,pilot,read and left out by the pilot
+694547,2dff5146d8047dc7,615a3d762376,drop,,pilot,read and left out by the pilot
+694669,c5243c13e791161f,17f2a58d6d61,drop,,pilot,read and left out by the pilot
+694670,2c0fc92d2640fe16,6f146c841b35,drop,,pilot,read and left out by the pilot
+694671,4f61d1fe28d99fad,77762a72ab7b,drop,,pilot,read and left out by the pilot
+694672,969fd8c66457be25,51d33f67a7ef,drop,,pilot,read and left out by the pilot
+694673,6412f57ec440b7e5,4b42a9344a3a,drop,,pilot,read and left out by the pilot
+694674,aa7f5df588bed014,d260b4fafe9b,drop,,pilot,read and left out by the pilot
+695898,,,keep,committee,pilot,
+695995,425da03f899f9db4,4501a593cd2c,keep,participation,pilot,
+696910,,,keep,funds_in,pilot,
+697685,,,keep,allocation,pilot,
+698538,a718210c9eca3de2,1c7d21a4267c,keep,allocation,pilot,
+699209,11782ca5e337b004,7e7fe3d73258,keep,allocation,pilot,
+701145,4c44908a6d814829,a61bcd3e51f8,keep,participation,pilot,
+701312,4a799e10fd873c8a,a13316efacd9,keep,litigation,hand,
+703094,,,keep,allocation,pilot,
+703247,3cb046c9e4d52868,91423b830d62,keep,plan,pilot,
+704106,20bae391a13fed03,4485bceaf202,keep,report,pilot,
+704110,0292ed3c68d24dce,b2d7ce2ba667,keep,allocation,pilot,
+704545,,,keep,committee,pilot,
+705204,ea035b2bc23b1a5e,21747805bce3,keep,allocation,pilot,
+706210,,,keep,report,pilot,
+708204,f2550aea446b2c57,bdd8177f8a88,keep,participation,pilot,
+708766,a471fe1f6f69cb05,b43c223adbac,drop,,pilot,read and left out by the pilot
+709707,,,keep,allocation,pilot,
+711217,,,keep,allocation,pilot,
+711858,,,keep,report,pilot,
+712028,6cbcbb8434a0765f,a6885c85267e,keep,allocation,pilot,
+712056,,,keep,allocation,pilot,
+712057,,,keep,allocation,pilot,
+712491,e86731a76be1d358,cfaf697d6d77,keep,allocation,pilot,
+713182,,,keep,allocation,pilot,
+713199,,,keep,allocation,pilot,
+713877,,,keep,participation,pilot,
+720544,465136829efa6068,680fd5eac9f7,keep,allocation,pilot,
+720879,48f92bf19bf1c8d1,67981294d4bb,keep,allocation,pilot,
+721483,,,keep,committee,pilot,
+721666,74a991ad43a4bbe3,4e116da9fbcd,keep,participation,pilot,
+722100,587334d573b7021f,763984275489,drop,,pilot,read and left out by the pilot
+722101,01b5e006b6b1826f,5a8b38c79bd7,drop,,pilot,read and left out by the pilot
+722299,8de6d2cf43cc83d8,7a89f2850044,keep,committee,pilot,
+722563,587334d573b7021f,566a6d2c1418,drop,,pilot,read and left out by the pilot
+722682,01b5e006b6b1826f,366453acfc60,drop,,pilot,read and left out by the pilot
+722684,587334d573b7021f,566a6d2c1418,drop,,pilot,read and left out by the pilot
+723152,b2ec3ade6e15dcdb,998feffa7e18,keep,committee,pilot,
+723169,d8fba7d283e90c08,473877ff73f3,keep,plan,pilot,
+723566,d69919f410d68316,b07c35c6d3c6,keep,allocation,pilot,
+723673,,,keep,allocation,pilot,
+723719,0bbb8807c27e6c97,4df74fb052c4,keep,participation,pilot,
+724297,,,keep,participation,pilot,
+724333,,,keep,participation,pilot,
+724655,b226935c7fcc953c,63a1770534c8,keep,participation,pilot,
+724907,,,keep,committee,pilot,
+725151,0aea866a2a934b44,a0eb9a78c070,keep,report,pilot,
+726086,f8a6a12a81349b05,c95b6a1f951d,keep,funds_in,pilot,
+726165,ef88c9349fbe75c9,75e2d7e3db87,keep,allocation,pilot,
+726711,b46c3204f3be006b,5e31de7a339c,drop,,pilot,read and left out by the pilot
+727937,990be9c57f4d0992,cab4c88e6eb8,drop,,pilot,read and left out by the pilot
+729296,cf886b18cbd1f592,c8930bf00e36,keep,funds_in,pilot,
+738577,f448632fd394e93e,9acaf84011ab,drop,,pilot,read and left out by the pilot
+739575,4dbcc3dcff66bf8b,930f592def30,keep,allocation,pilot,
+740233,4dbcc3dcff66bf8b,a886b249bc50,keep,allocation,pilot,
+741600,e8df3a3aa293b0c5,3734d670a3d4,keep,participation,pilot,
+741903,3bf67c70e4fd0914,181724088f37,drop,,pilot,read and left out by the pilot
+742398,739ce933a10d785d,ba895b767cf7,drop,,pilot,read and left out by the pilot
+747116,f73f5c8e8353f078,953c552e9e7c,keep,allocation,pilot,
+747748,f73f5c8e8353f078,953c552e9e7c,keep,allocation,pilot,
+748511,f3185049507a3621,534ed1534186,keep,participation,pilot,
+749228,,,keep,participation,pilot,
+751165,3f9522ff912b191b,6c8a2f48ec82,keep,allocation,pilot,
+752052,,,keep,report,pilot,
+752163,b13ff5af23a21b67,9129e00df51c,keep,participation,pilot,
+752297,241d5a78b7fd0f72,e47998cc09e9,keep,allocation,pilot,
+753001,3e0e7c82cc46d6ba,229d8062a6c6,keep,allocation,pilot,
+753183,,,keep,report,pilot,
+756907,dd7101e6af486868,1f2eba0e20b3,keep,report,pilot,
+758298,,,keep,allocation,pilot,
+758299,,,keep,plan,pilot,
+758397,9cc2f7c635da45a4,0de5fc928cfe,keep,committee,pilot,
+758417,8802fb071d6ea77c,d39b223bd551,keep,report,pilot,
+758658,,,keep,committee,pilot,
+758659,,,keep,allocation,pilot,
+760008,61c6de945a8751a5,463166b36707,keep,litigation,hand,
+760520,043f98bc7a50489f,ef40e935ec28,drop,,pilot,read and left out by the pilot
+767249,,,keep,participation,pilot,
+769327,75c17b73d77a572c,2b18f9e234f1,drop,,pilot,read and left out by the pilot
+780456,f3d9c1eb4f40eca9,75b21bdcc31e,drop,,pilot,read and left out by the pilot
+780658,4e4ccea181416bad,4c5f3e393656,drop,,pilot,read and left out by the pilot
+781606,9bf95ea4ce9d42e4,eb5ba49813a3,keep,participation,hand,
+783039,fd829d4cda96e218,c09fd7e044dd,keep,allocation,pilot,
+783213,ab19970b49316002,f6b4974940a3,keep,allocation,pilot,
+783921,41619b3a44365e83,b2ce2e7467a8,keep,allocation,pilot,
+783922,31a2da6cdf626bd0,7aec1b65dc7d,keep,allocation,pilot,
+783923,f86fb905ef60009a,c679eee8158f,keep,allocation,pilot,
+784280,,,keep,allocation,pilot,
+784281,,,keep,allocation,pilot,
+784282,,,keep,allocation,pilot,
+784750,,,keep,allocation,pilot,
+784751,,,keep,allocation,pilot,
+784752,,,keep,allocation,pilot,
+785826,080af37ced867022,21ea0699de31,keep,plan,pilot,
+785827,5a67eeb4f2eef91d,38010faf4ae2,keep,plan,pilot,
+786509,df922f154e88974f,26e21a708f2f,keep,committee,pilot,
+786746,45d0672a9ae25078,0ca873db9838,keep,committee,pilot,
+787430,,,keep,report,pilot,
+787628,ba28cb6b86df62b0,3ee5567f4ddc,keep,report,pilot,
+787832,,,keep,participation,pilot,
+788100,4b8f6889ef38ad12,4ca97835dc97,keep,plan,pilot,
+788747,4b8f6889ef38ad12,4ca97835dc97,keep,plan,pilot,
+788896,4b8f6889ef38ad12,ebac1d7a2287,keep,plan,pilot,
+789650,,,keep,participation,pilot,
+789904,,,keep,participation,pilot,
+790164,3ae1a5b6fdaff1ef,17aabb0c06ad,keep,participation,hand,
+790166,67bdf486e7011110,49bcc481686d,keep,participation,hand,
+790278,bc171e99458677d6,82dec7f434b3,drop,,rule,title does not say the money is settlement money
+791015,60e3f5d9b7b0b7e8,af1c940d8944,keep,participation,pilot,
+791749,60e3f5d9b7b0b7e8,af1c940d8944,keep,participation,pilot,
+791903,60e3f5d9b7b0b7e8,9d473b40ba96,keep,participation,pilot,
+792679,3fde410b239ffcae,9997eea94be5,drop,,pilot,read and left out by the pilot
+793072,33b0366552d6a3af,58fd5ca9d635,keep,plan,pilot,
+793345,f833fee0b5680000,3bd71f9e3fb5,keep,report,pilot,
+793346,f7edb148baa20f30,1dcc026903b0,keep,allocation,pilot,
+793528,33b0366552d6a3af,58fd5ca9d635,keep,plan,pilot,
+793684,33b0366552d6a3af,d1fbe6b75e0f,keep,plan,pilot,
+796611,91e453181f587822,a2ee601c23ce,keep,participation,pilot,
+796691,04dad54c08ec01fd,7cb6b35f4ad5,keep,participation,pilot,
+806525,,,keep,allocation,pilot,
+807676,c8f90463c5e278b5,a7d7f89a0a11,keep,participation,pilot,
+807975,,,keep,plan,pilot,
+808561,,,keep,allocation,pilot,
+808797,,,keep,participation,pilot,
+810026,,,keep,allocation,pilot,
+810286,,,keep,participation,pilot,
+810507,,,keep,allocation,pilot,
+811649,,,keep,participation,pilot,
+816870,3b91bc7d7c8c4c5c,0378a2d45569,drop,,pilot,read and left out by the pilot
+817851,52bad110b043589f,73d80cde0260,keep,participation,pilot,
+818412,c474e93a4d508f90,b09c4c91e4bb,keep,plan,pilot,
+818425,2e2d65104ba20b21,9e3fcdcdc452,keep,allocation,pilot,
+818481,fe2b31f01c30943b,1fe341a9bcd8,keep,report,pilot,
+818551,ba4fa5753b6938b8,3cfde29f98ac,keep,allocation,pilot,
+818709,9211eb2f5f88436d,26724c41d3af,keep,report,pilot,
+819108,df9252a30b256a4a,57826aaac648,keep,allocation,pilot,
+819204,df9252a30b256a4a,5355019af698,keep,allocation,pilot,
+819490,df9252a30b256a4a,c191d7bc64d9,keep,allocation,pilot,
+819992,8633a97ee4e52dbd,a024c864d13d,keep,report,pilot,
+819993,d6a398470be27b88,75dce451a41b,keep,allocation,pilot,
+820030,8633a97ee4e52dbd,14b0474ee04a,keep,report,pilot,
+820031,d6a398470be27b88,a6f8fc37f2d7,keep,allocation,pilot,
+820128,d6a398470be27b88,c48a0918862a,keep,allocation,pilot,
+820134,8633a97ee4e52dbd,43fa2f4297c5,keep,report,pilot,
+820745,,,keep,participation,pilot,
+821097,84448458aa7b6199,e49148a83a04,keep,allocation,pilot,
+824445,669c5d4a1602b12f,5e3ee9335f1c,keep,allocation,pilot,
+825157,29c155355867916f,890e41be0aa7,drop,,pilot,read and left out by the pilot
+825309,76707cc61373bb1c,858a7e8bdcf6,drop,,pilot,read and left out by the pilot
+825454,ad420332fda116b1,c37233e69bdb,keep,allocation,pilot,
+825726,5f93e4b1a1fe3099,3aa61b277ea0,drop,,pilot,read and left out by the pilot
+825875,142085f7d93d6a22,11cce8a79409,keep,allocation,pilot,
+827303,9706aa41fce1b8e4,9c3e290fff54,drop,,pilot,read and left out by the pilot
+827304,efd3322645bd40dc,ea348d07802e,keep,funds_in,pilot,
+827305,85a26e7c4b2e9320,e9d18c73e85c,drop,,pilot,read and left out by the pilot
+829890,,,keep,allocation,pilot,
+830352,26e709d64cff3772,950bbde8f090,keep,funds_in,pilot,
+830353,69fdd6c0e1cba47c,99752bf40bca,drop,,pilot,read and left out by the pilot
+831535,2edeaa09caf5e524,09df5e6db3bf,keep,participation,pilot,
+832973,73ff7c2667161e22,c2dc806c8139,keep,allocation,pilot,
+839058,bd1025bff8ecae2d,e6f08ca7bda1,keep,participation,pilot,
+842357,3a00e53e0bc1aa59,6d1d59d3d845,keep,allocation,pilot,
+842360,3a00e53e0bc1aa59,68baf123589b,keep,allocation,pilot,
+842826,3a00e53e0bc1aa59,83b1c82450d7,keep,allocation,pilot,
+843138,3a00e53e0bc1aa59,68baf123589b,keep,allocation,pilot,
+843492,3a00e53e0bc1aa59,83b1c82450d7,keep,allocation,pilot,
+845284,cbfdaf5646ac6dd5,ce932db63223,drop,,pilot,read and left out by the pilot
+845514,ef3f5df55da72f76,0e49236ca315,drop,,pilot,read and left out by the pilot
+845515,d3c19b5d28318c5d,76b031a3aac4,keep,participation,pilot,
+846024,9a25054f48f95541,163572d7773a,drop,,pilot,read and left out by the pilot
+846557,8c7d965275a0de10,9e342c9aab9a,keep,participation,pilot,
+846710,,,keep,funds_in,pilot,
+847051,1b280b9f1ed41f5b,a29219bec152,keep,participation,pilot,
+847144,de7e435f86d5036d,dc048e5e9516,keep,participation,pilot,
+848554,,,keep,participation,pilot,
+849141,,,keep,litigation,pilot,
+849175,,,keep,allocation,pilot,
+849209,18d0d59e571ee57c,d0ed97446abe,keep,funds_in,pilot,
+849326,,,keep,participation,pilot,
+849382,54db304cb7c15b88,bc486a722995,keep,allocation,pilot,
+850391,,,keep,plan,pilot,
+850392,,,keep,allocation,pilot,
+850959,4793608834a88896,ee6b0489cbae,keep,participation,pilot,
+851099,842d0b9fac0145c5,5ab4faaa5abc,keep,participation,pilot,
+852002,,,keep,allocation,pilot,
+852104,4361ef22ada74145,f6ed22d9e1bb,keep,allocation,pilot,
+853988,a706c418ff070a23,a7271158792d,keep,report,pilot,
+855400,9b87c2a5c9207f36,0a9447af2b25,keep,participation,pilot,
+855503,567416bdb8706b26,f7694607d6c1,keep,participation,pilot,
+856928,ae7a5c8a40013343,c946d3e3ef2f,keep,plan,pilot,
+861250,352f211eb36d226b,3da60f7bb268,keep,participation,hand,
+861708,8c078b09670d9402,816c9f3a0db0,drop,,pilot,read and left out by the pilot
+861853,f0e2200b4d9fc05a,c442d5e1dec6,drop,,pilot,read and left out by the pilot
+861891,819ce53ac7fd394f,c51af12d16c4,drop,,pilot,read and left out by the pilot
+861987,3c7a595fdaa22502,cbeca4e0ecb7,drop,,pilot,read and left out by the pilot
+862204,,,keep,report,pilot,
+862232,,,keep,allocation,pilot,
+862988,f042d01773db66cb,0ed2e61b3a75,keep,litigation,hand,
+865722,16502123126addb0,5e4b376576a0,keep,participation,pilot,
+866063,a020e211bfc4ac80,20036a4446dd,drop,,pilot,read and left out by the pilot
+868022,b579fc53f2529890,def9f76024d5,drop,,pilot,read and left out by the pilot
+868425,85f49d817e13397b,e6f59e48a808,drop,,pilot,read and left out by the pilot
+868431,64a46c742671b3b8,7ad39aee4a11,keep,allocation,pilot,
+869277,c3e0a62cd8d896f5,1b92d2df6ef7,keep,allocation,pilot,
+869554,88de461264a0947e,8fb126ed9382,keep,participation,pilot,
+869876,0788513fbe6e7ea1,e8451abdc026,keep,allocation,pilot,
+869925,d8b395dfe2a2e46f,1ef283c8b685,drop,,pilot,read and left out by the pilot
+870763,a4099382ddd65013,fe82b6da4683,drop,,pilot,read and left out by the pilot
+873972,,,keep,participation,pilot,
+873973,,,keep,participation,pilot,
+885998,53fe471c1e6dc477,a75a110f0ecc,keep,allocation,pilot,
+889257,,,keep,plan,pilot,
+892703,,,keep,allocation,pilot,
+893177,d942f2191634f5f5,90bf5c430ad5,keep,participation,pilot,
+894110,08f8e6d75c2c1fb3,93ab66fa053f,keep,committee,pilot,
+894133,145cb09045a62671,eb23ea5017b1,drop,,pilot,read and left out by the pilot
+894183,08f8e6d75c2c1fb3,a363f079c4e1,keep,committee,pilot,
+894186,145cb09045a62671,f9b63118c18d,drop,,pilot,read and left out by the pilot
+894199,ebac09df44d73f8a,3d2bc8df2420,keep,committee,pilot,
+894200,f6ea4dcf35613467,c0d9c96859d9,keep,committee,pilot,
+894201,4f8702c12d2eb3c5,b5cb1258f867,keep,committee,pilot,
+894202,766867e5144e9059,fd6c97677ead,keep,committee,pilot,
+894203,367a7f2821e311a1,4f4b1cd30c1c,keep,committee,pilot,
+894204,d394e03d29c0c83b,725091eb8d3d,keep,committee,pilot,
+894205,89cba500788bb5ed,e1ada6438b3a,keep,committee,pilot,
+894206,1602aae854ed689d,de554838996b,keep,committee,pilot,
+894228,f236439fa5480257,cf50741ed990,keep,committee,pilot,
+894229,19713de1e5b5e00d,56f5de878f7b,keep,committee,pilot,
+894254,10954fd481047f9b,87a604e5fa8f,keep,committee,pilot,
+894255,cc86e78af1764b71,cc1d58bea6e4,keep,committee,pilot,
+894699,b4491364e36bf218,2883d3d97062,keep,committee,pilot,
+894748,,,keep,report,pilot,
+894987,3ec19d5cdbfc8229,7387b7f4f338,drop,,hand,names a private person
+895444,,,keep,report,pilot,
+895568,,,keep,report,pilot,
+895741,4e20c2c2e383b256,fcb84588caad,keep,allocation,pilot,
+895811,6c0c08a072f3cc63,a0bec3d9b5b5,keep,participation,pilot,
+895901,b9c50b8174ea0c77,a5e0d9f1fb06,keep,participation,pilot,
+895973,b1c3d44ea7650577,74cf0a175796,keep,committee,pilot,
+896079,c2eab48719b6c496,974644a4bf29,keep,allocation,pilot,
+896093,361a2cfd487b1b0a,47f0e71d4741,keep,allocation,pilot,
+896094,ff673a34a0ecb010,27514f1ed370,keep,allocation,pilot,
+896095,da24c9ae5d429f29,bae3971023d5,keep,allocation,pilot,
+896096,1e4a5d7183e7088d,e96bbdb057df,keep,allocation,pilot,
+896097,f3023d95edd740d9,4e6647878218,keep,allocation,pilot,
+896347,c2eab48719b6c496,33022103329a,keep,allocation,pilot,
+896510,361a2cfd487b1b0a,be8f0223a1e3,keep,allocation,pilot,
+896511,ff673a34a0ecb010,2324165c18e2,keep,allocation,pilot,
+896512,da24c9ae5d429f29,c8ca6ad03692,keep,allocation,pilot,
+896513,1e4a5d7183e7088d,132a8bcb51cd,keep,allocation,pilot,
+896514,f3023d95edd740d9,3ac2fb2d6a55,keep,allocation,pilot,
+896565,5e4fad5c5711e3eb,7065e2fe0ef2,drop,,pilot,read and left out by the pilot
+897506,c4d60745247be5f3,1d22607451bf,drop,,hand,title does not say the money is settlement money
+899716,049ec40381cc6e4e,47c4c956bd49,keep,allocation,pilot,
+903998,f19e928fe8d383dd,d1aa5662f5d0,drop,,pilot,read and left out by the pilot
+905193,f2389b517f2bd309,f79d0ad63061,keep,litigation,same_title,
+905261,f2389b517f2bd309,e3936122bb7e,keep,litigation,pilot,
+907395,e34a954bbad7be9b,15afc84de5cd,drop,,pilot,read and left out by the pilot
+907675,e34a954bbad7be9b,afeea06d5818,drop,,pilot,read and left out by the pilot
+907727,fcd93aca0681a6af,7ebf99bd5638,keep,funds_in,pilot,
+908190,8b505ebd035338b7,c731b0490232,keep,funds_in,pilot,
+908278,,,keep,participation,pilot,
+908360,d3a15b9c5459e99b,dc8bf4b332d1,keep,funds_in,pilot,
+909874,67d98bafe66f1979,34d37a4bf73e,keep,allocation,pilot,
+909875,a2b0e912db2d570f,bf0a79a6fab6,keep,allocation,pilot,
+909877,eb045cacb900be2d,2156541afcda,drop,,pilot,read and left out by the pilot
+909882,8d255293912c063e,1c795ed422f5,keep,allocation,pilot,
+910106,67d98bafe66f1979,34d37a4bf73e,keep,allocation,pilot,
+910107,a2b0e912db2d570f,bf0a79a6fab6,keep,allocation,pilot,
+910109,eb045cacb900be2d,2156541afcda,drop,,pilot,read and left out by the pilot
+910114,8d255293912c063e,1c795ed422f5,keep,allocation,pilot,
+910172,91a644a009e13f76,6d3513c7bb84,keep,allocation,pilot,
+910185,67d98bafe66f1979,8bbcffef47d3,keep,allocation,pilot,
+910186,a2b0e912db2d570f,fe4f4db1694f,keep,allocation,pilot,
+910188,eb045cacb900be2d,2156541afcda,drop,,pilot,read and left out by the pilot
+910193,8d255293912c063e,dbd33bed15b2,keep,allocation,pilot,
+910321,b868dbffcad60dff,a892ccfd8a6a,keep,allocation,pilot,
+910531,91a644a009e13f76,e0b9b4c78640,keep,allocation,pilot,
+912552,19dc5b8a2b557558,9b75d5cf5b83,keep,funds_in,pilot,
+912822,c30b7432d70c4336,223b732ff483,keep,participation,hand,
+915157,1ebb64146aaeba43,917f0b417424,keep,participation,pilot,
+915935,74d882e855a6dcc8,b0916a6a1ff1,keep,participation,hand,
+918247,7f7ad297ee8ff8b6,a836da87e059,keep,report,pilot,
+918268,7f7ad297ee8ff8b6,223b6dff070c,keep,report,pilot,
+921047,,,keep,allocation,pilot,
+921167,,,keep,allocation,pilot,
+1007857,febc77525a0bc0d2,4c4dafe12faa,drop,,hand,title does not say the money is settlement money
+1045780,7b199c33b0f46898,54b03cfe9dbc,keep,allocation,hand,
+1045784,63afbfafab3d1a90,dc266b644055,keep,allocation,hand,
+1057435,6f7eda4cb3b41100,86dbf75759ed,keep,participation,hand,
+1057551,f0ac7db372b43ac3,31076ea68eb8,keep,participation,hand,
+1057711,67fc5875a5cd0cec,f3e87e354f87,keep,participation,hand,
+1058858,691b3d74b3739cae,843c0cc894b0,keep,participation,hand,
+1059015,8d2bd293e27ccb2a,dfbb2282a77c,keep,plan,hand,
+1060823,11bdd01bf75e956f,245d4277308c,keep,litigation,hand,
+1060845,11bdd01bf75e956f,245d4277308c,keep,litigation,hand,
+1061257,b4efc70770c4b448,97c9ecbd4972,keep,litigation,hand,
+1061825,2cd7cec11a66e63f,8ae1728d8870,keep,participation,hand,
+1062312,3cc9f8e4016da395,09837d5b250f,keep,litigation,hand,
+1062592,23029a813c6d2e17,1fbcebf3308a,keep,participation,hand,
+1064520,29342432a8bacf2b,02193263bf27,keep,participation,hand,
+1064675,7bfebd6130867e21,b37c83c83309,keep,committee,hand,
+1097006,e7b2d8031497daea,3b0c33095a39,keep,allocation,hand,
+1097050,9f5b2d646b08a977,16f1bbe68311,drop,,hand,title does not say the money is settlement money
+1097109,e7b2d8031497daea,b4721cb9e2e2,keep,allocation,hand,
+1097144,9f5b2d646b08a977,1b5167195dbf,drop,,hand,title does not say the money is settlement money
+1097245,9f5b2d646b08a977,d0fca6692e6d,drop,,hand,title does not say the money is settlement money
+1097310,be647a66b712d0dc,edabe0214a4f,keep,allocation,hand,
+1097312,be647a66b712d0dc,a80da533bcac,keep,allocation,hand,
+1097366,be647a66b712d0dc,edabe0214a4f,keep,allocation,hand,
+1097372,be647a66b712d0dc,9eb1651bf16b,keep,allocation,hand,
+1097555,855c14bcf46d1086,88e28ad69875,keep,allocation,hand,
+1097754,3bd36948c18165d7,444527bdfa9c,keep,participation,hand,
+1097761,08839aa6c4d55012,67a186a01623,keep,allocation,hand,
+1097830,42bfb30b33c365fe,c9046bdd7240,keep,allocation,hand,
+1097958,0363e3ff0bd997d1,869f078e32ee,keep,allocation,hand,
+1097967,5952f35fdd354147,526a16ef9fdb,keep,allocation,hand,
+1099863,e7bf70cfa6019cd2,f252e9d1751e,drop,,hand,title does not say the money is settlement money
+1100119,6342e66a0c8f72f2,5e8b832169ea,drop,,hand,title does not say the money is settlement money
+1100120,82ebee8a3e55b073,a2b8e2ec3cbf,drop,,hand,title does not say the money is settlement money
+1100252,9e807b9295887702,92f4eb52c77a,keep,participation,hand,
+1100488,efbd1e920251204f,5ae1e949ecf6,drop,,hand,title does not say the money is settlement money
+1100646,b47185fbd40f100b,5efaf709fada,drop,,hand,title does not say the money is settlement money
+1106837,26eb519dd4f8e2c1,b4096e63c9b0,drop,,hand,title does not say the money is settlement money
+1110534,dfbb1e922c761b88,3d18038febff,keep,participation,hand,
+1110767,3737a123b7b7a1e1,9f5aae95f348,keep,participation,hand,
+1113130,711ef301fd22b020,064afb499a07,drop,,hand,title does not say the money is settlement money
+1113131,1c2fe96bd6118032,8f7101687685,drop,,hand,title does not say the money is settlement money
+1113132,a7f1de842dabe611,8d51c09e557e,drop,,hand,title does not say the money is settlement money
+1113303,d0cbf55a498d37d2,a1dbb596090e,keep,participation,hand,
+1113333,6c7cc57740f507e7,9ac3fb7b5ffb,drop,,hand,title does not say the money is settlement money
+1114592,d7915a39a2d2da90,024294505591,keep,participation,hand,
+1115005,2ebd493aa8dbd924,ded9dbe28fb5,keep,participation,hand,
+1115204,d082149dce4abafc,07d076af9fce,keep,participation,hand,
+1116733,3054f346611aa0b8,912ab7e41a57,keep,participation,hand,
+1123574,c188e70d70be5d28,cad639c84cc4,drop,,hand,title does not say the money is settlement money
+1123611,3813b26e6db4f4f8,549f9064f3e5,drop,,hand,title does not say the money is settlement money
+1123640,c4dade06116eb282,ccf5c32965c5,keep,allocation,hand,
+1123694,72887228096d4298,9fbd9d9a79e9,keep,participation,hand,
