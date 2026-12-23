@@ -87,7 +87,10 @@ gives none, or gives one that is not a web address. Row counts are in each build
 
 From the 2026-12-25 build, four more nightly files hold a dataset each: `odw-jobs`, `odw-permits`,
 `odw-water` and `odw-opioid-payments`. They keep rows we could not match to a government, with an
-empty `government_id`, so a total over the file is the source's total. Names are as the source
+empty `government_id`, so no total is short because of our matching. Three
+files need care before adding rows up: jobs has a total row per unit (`function_code` 000), permits
+has county rows that already include their places, and opioid payments has `projected` rows, which are
+not money received. Names are as the source
 publishes them, and the name of a privately owned water system can be a person's. Only finished loads
 are exported, and only the newest load of each source file. The dictionary inside each zip says how to
 read the columns and quotes the Census Bureau's cautions.
@@ -282,7 +285,8 @@ and research. Not for emergency use or legal service of notices. Contains no per
 private individuals. Most records are organization websites and page locations; the votes file
 names the elected officials who cast recorded votes, as the government published them. A screen
 for private names in agenda titles is not yet live (pull request #8), so an agenda title can contain
-a name a government printed. So can the name of a linked document or attachment.
+a name a government printed. So can the name of a linked document or attachment, and the name
+of a privately owned water system.
 
 ## License
 

@@ -653,6 +653,7 @@ export {
   renderTrustPage,
   v1ExportPage,
   v1ParquetColumns,
+  v1ParquetMismatch,
   v1ExportCount,
 } from "./release-v1.js";
 export {

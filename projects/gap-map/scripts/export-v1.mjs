@@ -53,6 +53,7 @@ import {
   v1CsvHeader,
   v1CsvLines,
   v1ParquetColumns,
+  v1ParquetMismatch,
 } from "../core/dist/index.js";
 import { adminClient, option } from "./lib/admin.mjs";
 import { withRetry } from "./lib/retry.mjs";
@@ -242,18 +243,8 @@ async function exportTable(table) {
   const back = await parquetReadObjects({
     file: parquet.buffer.slice(parquet.byteOffset, parquet.byteOffset + parquet.byteLength),
   });
-  if (back.length !== rows.length)
-    throw new V1ExportError(
-      `${table.name}: parquet read back ${back.length} rows of ${rows.length}`,
-    );
-  back.forEach((b, i) => {
-    for (const c of table.columns) {
-      const v = b[c.name] ?? null;
-      const want = rows[i][c.name] ?? null;
-      if (v !== want)
-        throw new V1ExportError(`${table.name}: parquet row ${i + 1} ${c.name} did not round-trip`);
-    }
-  });
+  const differs = v1ParquetMismatch(table, rows, back);
+  if (differs) throw new V1ExportError(`${table.name}: parquet did not round-trip: ${differs}`);
   const files = [
     { name: `${table.file}.csv`, buf: csv },
     { name: `${table.file}.parquet`, buf: parquet },
@@ -265,7 +256,7 @@ async function exportTable(table) {
   return {
     table: table.name,
     rows: rows.length,
-    governments: new Set(rows.map((r) => r.government_id)).size,
+    governments: new Set(rows.map((r) => r.government_id).filter(Boolean)).size,
     files: files.map((f) => ({
       name: f.name,
       bytes: statSync(join(out, f.name)).size,

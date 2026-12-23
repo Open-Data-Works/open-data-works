@@ -12,6 +12,7 @@ import {
   v1ExportPage,
   v1PageSql,
   v1ParquetColumns,
+  v1ParquetMismatch,
   type V1SqlTableName,
 } from "../release-v1.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
@@ -106,6 +107,10 @@ describe("dataset files", () => {
         columnData: v1ParquetColumns(table, await rows(table.name)),
       });
       const back = (await parquetReadObjects({ file })) as Record<string, unknown>[];
+      const source = await rows(table.name);
+      expect(v1ParquetMismatch(table, source, back)).toBeNull();
+      const other = source.map((r, i) => (i === 0 ? { ...r, [column]: 1 } : r));
+      expect(v1ParquetMismatch(table, other, back)).toBe(`row 1 ${column}`);
       expect(back.map((r) => r[column])).toContain(value);
     }
   });

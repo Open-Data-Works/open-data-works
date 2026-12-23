@@ -6,7 +6,7 @@
 DRAFT, unpublished. Every file is UTF-8 CSV (RFC 4180, CRLF, empty cell = null) with a typed
 Parquet twin of the same rows. Column types: `string`, `integer` (32 bits), `bigint` (a whole
 number of up to 64 bits) or `number` (with decimals); dates are `YYYY-MM-DD`
-local to the government, timestamps ISO 8601 UTC.
+local to the government unless the column says otherwise, timestamps ISO 8601 UTC.
 
 ## Files
 
@@ -419,7 +419,7 @@ One row per local government, settlement and payment round: opioid settlement mo
 | `state` | string | `src_opioid_payments.state` | TEXT NOT NULL |  |
 | `settlement` | string | `src_opioid_payments.settlement` | TEXT NOT NULL | `distributors` Distributors (McKesson, Cardinal Health, AmerisourceBergen); `janssen` Janssen (Johnson & Johnson); `teva` Teva; `allergan` Allergan; `walgreens` Walgreens; `walmart` Walmart; `cvs` CVS; `mallinckrodt` Mallinckrodt; `endo` Endo |
 | `round_label` | string | `src_opioid_payments.round_label` | TEXT NOT NULL |  |
-| `round_date` | string | `src_opioid_payments.round_date` | TEXT |  |
+| `round_date` | string | `src_opioid_payments.round_date` | TEXT | as precise as the state gives it: YYYY-MM-DD, YYYY-MM or YYYY |
 | `recipient_name` | string | `src_opioid_payments.recipient_name` | TEXT NOT NULL |  |
 | `recipient_kind` | string | `src_opioid_payments.recipient_kind` | TEXT NOT NULL |  |
 | `recipient_county` | string | `src_opioid_payments.recipient_county` | TEXT |  |

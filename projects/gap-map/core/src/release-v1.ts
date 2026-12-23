@@ -796,6 +796,25 @@ const PARQUET_TYPES = {
 } as const;
 const INT32_MAX = 2 ** 31 - 1;
 
+/**
+ * The first cell of a Parquet file, read back, that differs from the row it was written from, as
+ * "row N column", or null. A bigint column reads back as BigInt; the rows hold numbers.
+ */
+export function v1ParquetMismatch(
+  table: V1Table,
+  rows: readonly V1Row[],
+  back: readonly Record<string, unknown>[],
+): string | null {
+  if (back.length !== rows.length) return `${back.length} rows of ${rows.length}`;
+  for (const [i, b] of back.entries())
+    for (const { name } of table.columns) {
+      const v = b[name] ?? null;
+      if ((typeof v === "bigint" ? Number(v) : v) !== (rows[i]![name] ?? null))
+        return `row ${i + 1} ${name}`;
+    }
+  return null;
+}
+
 /** A table's rows as typed Parquet columns, for both the nightly job and the export scripts. */
 export function v1ParquetColumns(table: V1Table, rows: readonly V1Row[]) {
   return table.columns.map((c) => ({
@@ -1025,7 +1044,7 @@ export function renderDataDictionary(schema: Schema): string {
     "DRAFT, unpublished. Every file is UTF-8 CSV (RFC 4180, CRLF, empty cell = null) with a typed",
     "Parquet twin of the same rows. Column types: `string`, `integer` (32 bits), `bigint` (a whole",
     "number of up to 64 bits) or `number` (with decimals); dates are `YYYY-MM-DD`",
-    "local to the government, timestamps ISO 8601 UTC.",
+    "local to the government unless the column says otherwise, timestamps ISO 8601 UTC.",
     "",
     "## Files",
     "",

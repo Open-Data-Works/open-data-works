@@ -4,8 +4,7 @@
  * exported tables, nightly-fingerprint.ts to the packs.
  *
  * Unlike the finance file they keep the rows we could not match to a government of the directory
- * (`government_id` is empty): a total over the file is then the source's total, not our match
- * rate's. Each file holds only finished loads, and only the newest load of each source file.
+ * (`government_id` is empty), so nothing is missing from a total because of our matching. Each file holds only finished loads, and only the newest load of each source file.
  * @module
  */
 import { BPS_REP_COLUMNS, BPS_VALUE_COLUMNS, CENSUS_BPS_SOURCE } from "./census-bps.js";
@@ -216,7 +215,7 @@ export const V1_OPIOID: V1Table = {
         .join("; "),
     ],
     "round_label",
-    "round_date",
+    ["round_date", "as precise as the state gives it: YYYY-MM-DD, YYYY-MM or YYYY"],
     "recipient_name",
     "recipient_kind",
     "recipient_county",
