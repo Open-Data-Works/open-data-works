@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { OUTCOME_READINGS, outcomeReading, outcomeSentence } from "../agenda-outcome.js";
+import {
+  OUTCOME_READINGS,
+  outcomeReading,
+  outcomeSentence,
+  outcomeSource,
+  publicOutcomeReading,
+} from "../agenda-outcome.js";
 import { FORMS } from "./outcome-forms.js";
 
 describe("outcomeReading: a stored outcome is the motion's, not the item's", () => {
@@ -25,6 +31,35 @@ describe("outcomeReading: a stored outcome is the motion's, not the item's", () 
     expect(outcomeReading(null, "Denied")).toBe("plain");
     expect(outcomeReading("other", "Tabled")).toBe("plain");
   });
+});
+
+describe("an outcome our loader read from the action's words", () => {
+  it("is never said to be a motion's result, nor a motion to deny that failed", () => {
+    expect(outcomeSource("failed", "action: Denied")).toBe("action");
+    expect(outcomeSource("failed", "Fail")).toBe("platform");
+    expect(outcomeSource("passed", "passFail=1")).toBe("platform");
+    expect(outcomeSource("passed", null)).toBe("platform");
+    for (const [outcome, action] of [
+      ["failed", "Denied"],
+      ["failed", "The report was accepted; the order was denied without prejudice."],
+      ["passed", "Approved"],
+    ] as const)
+      expect(outcomeSentence(outcome, action, "action")).toBe(
+        `The platform gives no motion result. We read the recorded action as “${outcome}”`,
+      );
+    expect(publicOutcomeReading("failed", "Denied", "action")).toBe("plain");
+    expect(publicOutcomeReading("failed", "Denied", "platform")).toBe("against");
+    expect(publicOutcomeReading(null, "Denied", "action")).toBeNull();
+  });
+});
+
+it("a pass counted from the votes, and an unclear flag, are said to be so", () => {
+  expect(outcomeSource("passed", "passFail=-1")).toBe("vote");
+  expect(outcomeSource("other", "passFail=-1")).toBe("platform");
+  expect(outcomeSentence("passed", "approve", "vote")).toMatch(
+    /^The platform's own result is unclear/,
+  );
+  expect(outcomeSentence("other", "approve")).toMatch(/^Unclear: the platform marks it/);
 });
 
 describe("outcomeSentence", () => {

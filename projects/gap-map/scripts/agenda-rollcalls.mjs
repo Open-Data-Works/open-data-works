@@ -46,6 +46,7 @@ import {
   USER_AGENT,
 } from "./lib/polite.mjs";
 import { statusFailure } from "./lib/vendor-status.mjs";
+import { askRobots, followRedirects, redirectOf } from "./lib/redirects.mjs";
 import {
   MAX_MEETING_RESPONSE_BYTES,
   MAX_ROLLCALLS_PAGE,
@@ -125,7 +126,7 @@ async function fetchRaw(url, accept) {
     return await withDeadline(
       (async () => {
         const res = await fetch(url, {
-          redirect: "follow",
+          redirect: "manual",
           headers: { "User-Agent": USER_AGENT, Accept: accept },
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
@@ -134,6 +135,7 @@ async function fetchRaw(url, accept) {
         return {
           status: res.status,
           finalUrl: res.url || url,
+          redirect: redirectOf(res, url),
           contentType: res.headers.get("content-type") ?? "",
           body,
         };
@@ -150,11 +152,23 @@ const refusals = new RefusalStop();
 
 /** {page} or {failure, robotsRefused?, fatal?}. Fatal: the pass stops (robots, crawl-delay). */
 async function politeFetch(url) {
+  const { origin } = new URL(url);
+  // The robots.txt read here is this one host's, so nothing else is asked.
+  const stays = (at) => new URL(at).origin === origin;
+  const offSite = "redirected_off_host";
+  const ask = (req) => (stays(req.url) ? askOnce(req.url) : { failure: offSite });
+  return followRedirects({ url }, ask, { stays, offSite });
+}
+
+async function askOnce(url) {
   const origin = new URL(url).origin;
   if (!robots || Date.now() - robotsAt > ROBOTS_TTL_MS) {
-    const wait = lastHit + 2_000 - Date.now();
-    if (wait > 0) await sleep(wait);
-    const r = await fetchRaw(`${origin}/robots.txt`, "text/plain,*/*;q=0.5");
+    const turn = async () => {
+      const wait = lastHit + 2_000 - Date.now();
+      if (wait > 0) await sleep(wait);
+      lastHit = Date.now();
+    };
+    const r = await askRobots(origin, (at) => fetchRaw(at, "text/plain,*/*;q=0.5"), turn);
     lastHit = Date.now();
     if (!r) return { failure: "no_answer" };
     const refused = robotsRefusal("legistar", r, origin);
@@ -173,11 +187,11 @@ async function politeFetch(url) {
   const page = await fetchRaw(url, "application/json,*/*;q=0.5");
   lastHit = Date.now();
   if (!page) return { failure: "no_answer" };
+  if (page.redirect) return { page };
   if (isWall(page)) return { failure: `wall_${page.status}` };
   const bad = statusFailure(page.status, { stopOn5xx });
   if (bad) return bad;
   if (page.body.length > MAX_MEETING_RESPONSE_BYTES) return { failure: "too_large" };
-  if (new URL(page.finalUrl).origin !== origin) return { failure: "redirected_off_host" };
   pageServed(origin);
   return { page };
 }
