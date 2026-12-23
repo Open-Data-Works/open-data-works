@@ -58,7 +58,8 @@ export type RediscoveryScope = (typeof REDISCOVERY_SCOPES)[number];
 /**
  * Meetings platforms the loader does not read, by link: the layer-2 vendor list for meetings
  * (vendors.ts) less those we read, plus hosts seen on governments' meetings pages that the
- * vendor list does not name. Only says why a government stays stale; nothing is proposed.
+ * vendor list does not name. Only says why a government stays stale; nothing is proposed. Each
+ * label must have an entry in meeting-platforms.ts, the public registry (tested).
  */
 const READ_VENDOR_LABELS = new Set<string>(Object.values(MEETING_PLATFORM_VENDOR));
 /** meetingTenant, for the platforms we load: one still waiting for its hand check is not read yet. */
@@ -75,9 +76,12 @@ export const UNREAD_MEETING_PLATFORMS: readonly { label: string; re: RegExp }[] 
     re: new RegExp(PLATFORM_URL_MARKER[p], "i"),
   })),
   { label: "civicweb", re: /\.civicweb\.net/i },
-  { label: "diligent", re: /\.diligent\.community/i },
+  {
+    label: "diligent",
+    re: /\.(?:diligent\.community|community\.(?:diligentoneplatform|highbond)\.com|communitybydiligent\.com)/i,
+  },
   { label: "boardbook", re: /boardbook\.org/i },
-  { label: "agendaquick", re: /agendaquick\.com/i },
+  { label: "agendaquick", re: /(?:agendaquick|destinyhosted)\.com/i },
 ];
 
 /** Labels of the meetings platforms we do not read that a page links to (each once, sorted). */

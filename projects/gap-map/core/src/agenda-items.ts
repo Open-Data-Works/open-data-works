@@ -15,7 +15,8 @@ import type { PassedGate, SectionChange } from "./reshape-gate.js";
 import { AI_CONFIDENCE, isAiEvidence, isAiReaderVersion, type AiEvidence } from "./ai-reader.js";
 import { storeUploadedSnapshot } from "./directory.js";
 import { recordFlowRun } from "./flow-runs.js";
-import { MAX_MEETING_RESPONSE_BYTES, type MeetingPlatform } from "./meetings.js";
+import { MAX_MEETING_RESPONSE_BYTES } from "./meeting-limits.js";
+import type { MeetingPlatform } from "./meetings.js";
 import { CIVICCLERK_VOTE_LISTS, normalizeVote } from "./vote-values.js";
 
 // ── Vocabularies (code-owned; migration 0024 has no CHECKs) ─────────────────────────────────

@@ -42,7 +42,8 @@
         <h1 class="page">Data</h1>
         <p class="lead">Open, free to use, no key. Every value carries its source.</p>
         <nav class="toc" aria-label="On this page">
-          <a href="#api">API</a> · <a href="#fields">Fields</a> · <a href="#cadence">Updates</a> ·
+          <a href="#api">API</a> · <a href="#fields">Fields</a> ·
+          <a href="#meeting-platforms">Meeting platforms</a> · <a href="#cadence">Updates</a> ·
           <a href="#license">License</a> · <a href="#cite">Cite</a> ·
           <a href="#bulk">Bulk download</a>
         </nav>
@@ -85,6 +86,21 @@ curl -s "https://opendataworks.org/v1/coverage"</code></pre>
           <p class="none">
             The dictionary needs JavaScript. It is also available as JSON at
             <a href="/v1/dictionary">/v1/dictionary</a>.
+          </p>
+        </div>
+
+        <h2 id="meeting-platforms">Meeting platforms</h2>
+        <p>
+          Many governments post agendas and minutes on a meeting platform. This table says which
+          platforms we read, which we do not, and why. A site's <code>robots.txt</code> file says
+          which pages automated readers may open and how long to wait between them; we follow it.
+          For many governments on a platform we do not read,
+          our page for that government links to its page there.
+        </p>
+        <div id="meeting-platforms-table" aria-live="polite">
+          <p class="none">
+            The table needs JavaScript. It is also available as JSON, under
+            <code>meeting_platforms</code>, at <a href="/v1/dictionary">/v1/dictionary</a>.
           </p>
         </div>
 
@@ -223,6 +239,11 @@ https://opendataworks.org, CC BY 4.0. Retrieved YYYY-MM-DD.</code></pre>
 
         <h3 id="file-changes">Changes to the files</h3>
         <ul class="ol">
+          <li>
+            <b>December 24, 2026, Directory.</b> A new last column, <code>meetings_platform</code>,
+            names the platform a government's meetings are posted on, when it is one in the
+            <a href="#meeting-platforms">table above</a>.
+          </li>
           <li>
             <b>December 24, 2026, Meetings.</b> The agenda items file has a new last column,
             <code>agenda_check</code>, and about 141,000 more items, with their votes. Files built
