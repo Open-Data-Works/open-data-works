@@ -10,6 +10,7 @@ continued.
 | [`energy-siting-pilot`](energy-siting-pilot/README.md)                     | pilot    | Energy facility siting decisions (2026-12-03)                                    |
 | [`epa-water`](epa-water/README.md)                                         | pilot    | EPA drinking water systems joined to governments                                 |
 | [`finances-feasibility`](finances-feasibility/README.md)                   | archived | City and county finances from annual reports: feasibility                        |
+| [`gaps-in-the-record`](gaps-in-the-record/README.md)                       | pilot    | What a government's record shows, and doesn't (2026-12-23)                       |
 | [`housing-zoning-pilot`](housing-zoning-pilot/README.md)                   | pilot    | Housing and land-use decisions (2026-12-03)                                      |
 | [`immigration-enforcement-pilot`](immigration-enforcement-pilot/README.md) | pilot    | Local actions on immigration enforcement (2026-12-03)                            |
 | [`local-ai-pilot`](local-ai-pilot/README.md)                               | pilot    | Decisions on artificial intelligence and automated tools (2026-12-03)            |
