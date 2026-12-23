@@ -33,6 +33,24 @@ describe("the run marker", () => {
     expect(both.filter((a) => a.held)).toHaveLength(1);
   });
 
+  it("goes to a run that asks twice at once, before it has it and after it lapsed", async () => {
+    const { db } = await migratedD1();
+    const twice = (run: typeof A, minutes: number) =>
+      Promise.all([1, 2].map(() => holdRunMarker(db, run, at(minutes))));
+    expect((await twice(A, 0)).map((a) => a.held)).toEqual([true, true]);
+    await holdRunMarker(db, B, at(20));
+    await endRunMarker(db, B.runId, at(21));
+    expect((await twice(A, 22)).map((a) => a.held)).toEqual([true, true]);
+  });
+
+  it("is not taken again by a refresh that arrives after the run's end", async () => {
+    const { db } = await migratedD1();
+    await holdRunMarker(db, A, at(0));
+    await endRunMarker(db, A.runId, at(1));
+    expect(await holdRunMarker(db, A, at(1))).toMatchObject({ held: false });
+    expect(await holdRunMarker(db, B, at(1))).toMatchObject({ held: true });
+  });
+
   it("is free once ended, and only its own run ends it", async () => {
     const { db } = await migratedD1();
     await holdRunMarker(db, A, at(0));

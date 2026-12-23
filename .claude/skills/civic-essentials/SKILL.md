@@ -712,13 +712,15 @@ document text; local-government copyright varies by state.
      mode), `meetings-reload.mjs`, `meetings-discover.mjs`, `meetings-reshape.mjs`,
      `agenda-items-load.mjs`, `agenda-reread.mjs`, `agenda-rollcalls.mjs` and
      `agenda-items-reshape.mjs`, dry runs too, take it before their first request; exit 3 names the
-     run that has it and since when: wait for that one. A killed run frees it
+     run that has it and since when: wait for that one. A run that ends or fails gives it back; a killed one frees it
      `RUN_MARKER_EXPIRY_MINUTES` after its last sign of life; never free it by hand. Without it (the
      api is down or not yet deployed) a script does not start, exit 1; a refresh that fails later
      never stops a run. A script started by one that has it shares it. Not covered, so still yours
-     to keep apart: a dry run with no admin key (it says so), an older checkout, and the scripts
-     that read documents or check pages (`meetings-doc-text`, `meetings-link-sweep`, `check-harness`,
-     `check-fetch`, `essentials-verify` on its own).
+     to keep apart: a dry run with no admin key (it says so), an older checkout, and the
+     scripts that read documents or check pages (`meetings-doc-text`, `meetings-link-sweep`,
+     `agenda-crosscheck`, `agenda-pdf-cancelled`, `officials-terms`, `check-harness`, `check-fetch`)
+     or are run on their own (`meetings-rediscover`, `essentials-verify`, `agenda-name-screen`,
+     `agenda-votes-attribution`).
 3. **Dry run first** (no admin key, nothing written but the run marker when there is a key): `--sources sources.tsv --out DIR` with lines
    `id<TAB>platform<TAB>tenant`; read `DIR/summary.json`. The same `--sources` file without
    `--out` loads exactly those sources live (re-load the few a fix touched; one loader at a time).
@@ -1090,8 +1092,8 @@ chief's go-ahead and a hand check per the rule.
    **Re-reads in chunks** (background jobs stop at 2 h): `--not-read-since <ISO time>` (the
    re-read's own start) skips meetings whose items were loaded since, `--max-minutes 110` stops
    starting new meetings in time and prints `stopped ... resume with the same --not-read-since`,
-   and `--after-id N` starts past a meeting id (a `progress ... last N` line). Pass `--max-votes 0`
-   when the roll-call pass is running: only one client on webapi.legistar.com at a time.
+   and `--after-id N` starts past a meeting id (a `progress ... last N` line). It does not
+   start beside the roll-call pass (**Run marker**): one client on webapi.legistar.com at a time.
 2. **Dry run first** (no admin key, nothing written): `--tenants tenants.tsv --out DIR` with lines
    `platform<TAB>tenant`; meetings come from each tenant's own listing (`--per-tenant`, most recent
    with an agenda); read `DIR/summary.json`.

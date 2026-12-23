@@ -70,16 +70,14 @@ if (args.includes("--count")) {
   process.exit(0);
 }
 
-const endMarker = await holdRunMarker(args);
+await holdRunMarker(args);
 // A run without a marker (an older checkout, or one that just ended) shows by what it wrote.
 const { busy, last, minutes } = await get("/admin/agenda-items/busy");
-if (busy) {
-  await endMarker();
+if (busy)
   fail(
     `not started: another agenda or meetings load, roll-call pass or reshape wrote at ${last.ranAt}, less than ${minutes} minutes ago`,
     3,
   );
-}
 
 /** Passed on to both scripts: where the api is and its key. */
 const connection = ["api", "secret-file"].flatMap((k) => {

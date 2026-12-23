@@ -11,8 +11,8 @@
  * statement here reads that one row (idx_flow_runs_subject). Taking it is a single INSERT, which
  * D1 runs one at a time, so of two starts at the same moment one wins.
  *
- * A child script sends its parent's id, so both hold the one marker, and a child that outlives
- * its parent keeps it.
+ * A child script that takes it sends its parent's id, so both hold the one marker, and such a
+ * child keeps it alive when its parent is killed.
  * @module
  */
 
@@ -60,8 +60,9 @@ const NEWEST = `(SELECT id FROM flow_runs WHERE flow = '${RUN_MARKER_FLOW}' AND 
    ORDER BY id DESC LIMIT 1)`;
 
 /**
- * Takes the marker, or refreshes it when this run has it already: safe to repeat. Not held means
- * another run is on.
+ * Takes the marker, or refreshes it when this run has it already: safe to repeat, also at the same
+ * moment. Not held means another run is on, or that this one was ended: a refresh that arrives
+ * after its end must not take the marker for a run that is gone.
  */
 export async function holdRunMarker(
   db: D1Database,
@@ -71,34 +72,40 @@ export async function holdRunMarker(
   const at = now.toISOString();
   const cutoff = new Date(now.getTime() - RUN_MARKER_EXPIRY_MINUTES * 60_000).toISOString();
   // Past its expiry too: while its row is the newest, nobody took the marker since.
-  const kept = await db
+  await db
     .prepare(
       `UPDATE flow_runs SET ran_at = ?1
-       WHERE id = ${NEWEST} AND status = '${RUNNING}' AND json_extract(detail, '$.runId') = ?2
-       RETURNING id`,
+       WHERE id = ${NEWEST} AND status = '${RUNNING}' AND json_extract(detail, '$.runId') = ?2`,
     )
     .bind(at, input.runId)
-    .first<{ id: number }>();
-  const taken =
-    kept ??
-    (await db
-      .prepare(
-        `INSERT INTO flow_runs (flow, subject_id, status, method, detail, ran_at)
+    .run();
+  await db
+    .prepare(
+      `INSERT INTO flow_runs (flow, subject_id, status, method, detail, ran_at)
          SELECT '${RUN_MARKER_FLOW}', '${SUBJECT}', '${RUNNING}', ?1, ?2, ?3
          WHERE NOT EXISTS (SELECT 1 FROM flow_runs
-                           WHERE id = ${NEWEST} AND status = '${RUNNING}' AND ran_at > ?4)
-         RETURNING id`,
-      )
-      .bind(input.script, JSON.stringify({ runId: input.runId, startedAt: at }), at, cutoff)
-      .first<{ id: number }>());
+                           WHERE id = ${NEWEST}
+                             AND ((status = '${RUNNING}' AND ran_at > ?4)
+                                  OR json_extract(detail, '$.runId') = ?5))`,
+    )
+    .bind(
+      input.script,
+      JSON.stringify({ runId: input.runId, startedAt: at }),
+      at,
+      cutoff,
+      input.runId,
+    )
+    .run();
   const row = await db
     .prepare(
-      `SELECT method, ran_at, json_extract(detail, '$.startedAt') AS since
+      `SELECT method, ran_at, status = '${RUNNING}' AND json_extract(detail, '$.runId') = ?1 AS mine,
+              json_extract(detail, '$.startedAt') AS since
        FROM flow_runs WHERE id = ${NEWEST}`,
     )
-    .first<{ method: string; ran_at: string; since: string }>();
+    .bind(input.runId)
+    .first<{ method: string; ran_at: string; mine: number; since: string }>();
   return {
-    held: taken !== null,
+    held: row!.mine === 1,
     holder: { script: row!.method, since: row!.since, lastSeen: row!.ran_at },
     expiryMinutes: RUN_MARKER_EXPIRY_MINUTES,
   };

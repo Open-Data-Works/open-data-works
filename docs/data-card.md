@@ -208,7 +208,8 @@ government's total).
 ## Provenance
 
 Every website traces to a candidate, its source, its snapshot and its stored evidence. Every
-essential location traces to a stored page. The run log (`flow_runs`) is append-only.
+essential location traces to a stored page. The run log (`flow_runs`) is append-only,
+except the row that marks a long run as still on.
 
 ## Known errors and limits
 

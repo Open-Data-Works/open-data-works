@@ -97,7 +97,7 @@ const passThrough = ["--api", "--secret-file"].flatMap((f) => {
   const v = option(args, f.slice(2), undefined);
   return v === undefined ? [] : [f, v];
 });
-const endMarker = await holdRunMarker(args);
+await holdRunMarker(args);
 const deadline = Date.now() + maxMinutes * 60_000;
 
 const state = existsSync(stateFile)
@@ -350,5 +350,4 @@ process.stdout.write(
     unread_platforms: state.unread_platforms,
   })}\n`,
 );
-await endMarker();
 process.exit(exitCode);

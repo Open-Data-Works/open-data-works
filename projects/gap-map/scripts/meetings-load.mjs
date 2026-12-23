@@ -184,7 +184,7 @@ if (sweepsFile !== undefined && (dryRun || !sweep || applyFile !== undefined)) {
 }
 const admin = dryRun ? null : adminClient(args);
 const api = (method, path, body) => withRetry(`${method} ${path}`, () => admin(method, path, body));
-const endMarker = await (dryRun ? holdRunMarkerIfKeyed(args) : holdRunMarker(args));
+await (dryRun ? holdRunMarkerIfKeyed(args) : holdRunMarker(args));
 
 // ── Polite fetching ────────────────────────────────────────────────────────────────────────
 
@@ -535,7 +535,6 @@ async function postSweep(source, body) {
     process.stderr.write(
       `source ${source.id}: the api does not know dry runs and marked ${done.withdrawn} meetings; stopped\n`,
     );
-    await endMarker();
     process.exit(1);
   }
   if (done.outcome === "swept") totals.swept++;
@@ -599,7 +598,6 @@ if (applyFile !== undefined) {
   if (left.length > 0)
     process.stdout.write(`${left.length} sweeps not applied, out of time: run it again\n`);
   process.stdout.write(`done ${JSON.stringify({ ...totals, left: left.length })}\n`);
-  await endMarker();
   process.exit(totals.failures > 0 ? 1 : 0);
 }
 

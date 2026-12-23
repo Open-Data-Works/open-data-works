@@ -8,12 +8,14 @@ const RUN_ID = "aaaaaaaa-0000-4000-8000-000000000000";
 function envHeldByAnother(): Env {
   const row = {
     method: "other.mjs",
+    mine: 0,
     ran_at: "2026-12-23T01:02:00Z",
     since: "2026-12-23T01:00:00Z",
   };
   const prepare = (sql: string) => {
     const s = {
       bind: () => s,
+      run: () => Promise.resolve({}),
       first: () => Promise.resolve(sql.startsWith("SELECT") ? row : null),
     };
     return s;

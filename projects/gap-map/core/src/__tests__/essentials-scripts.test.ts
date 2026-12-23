@@ -3574,6 +3574,17 @@ describe("the run marker: one long run at a time (lib/run-marker.mjs)", () => {
     expect((await reshape()).code).toBe(0);
   });
 
+  it.each([
+    ["by its own exit", "agenda-rollcalls.mjs", ["--items", join(dir, "bad.tsv")], 2],
+    ["by an error nobody caught", "meetings-load.mjs", ["--sources", join(dir, "none.tsv")], 1],
+  ])("gives the marker back when the script fails %s", async (_, script, args, code) => {
+    writeFileSync(join(dir, "bad.tsv"), "not an item\n");
+    const r = await start(script, args);
+    expect(r.code, r.stderr).toBe(code);
+    expect(markerCalls).toBe(2);
+    expect(await other()).toMatchObject({ held: true });
+  });
+
   it("does not start when the marker cannot be taken", async () => {
     downFrom = 1;
     const r = await reshape();
@@ -3607,7 +3618,7 @@ describe("the run marker: one long run at a time (lib/run-marker.mjs)", () => {
       .all(JSON.stringify({ runId: OTHER, startedAt: "2026-12-23T01:00:00Z" }), RUN_MARKER_FLOW);
     const r = await run;
     expect(r.code).toBe(3);
-    expect(r.stderr).toMatch(/stopped, another run took over: another\.mjs/);
+    expect(r.stderr).toMatch(/stopped, this run no longer has the marker: another\.mjs/);
   });
 
   it("joins the marker of the script that started it, and leaves it to that one", async () => {

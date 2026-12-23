@@ -10,19 +10,19 @@
 //
 // A script started by one that has the marker joins it through the environment, and keeps it alive
 // if its parent is killed; only the script that took it ends it.
+import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { basename } from "node:path";
+import { fileURLToPath } from "node:url";
 import { adminClient, hasAdmin } from "./admin.mjs";
 import { withRetry } from "./retry.mjs";
 import { RUN_MARKER_REFRESH_MINUTES } from "../../core/dist/index.js";
 
 const ENV = "GAPMAP_RUN_MARKER";
 const CALL_TIMEOUT_MS = 30_000;
+const END_SCRIPT = fileURLToPath(new URL("./run-marker-end.mjs", import.meta.url));
 
-/**
- * Takes the marker or exits. Returns end(), to await before a process.exit; a script that runs to
- * its end needs no call. `refreshMs` is for the tests.
- */
+/** Takes the marker or exits; it is given back when the script ends. `refreshMs` is for the tests. */
 export async function holdRunMarker(
   args,
   {
@@ -39,7 +39,22 @@ export async function holdRunMarker(
     if (typeof answer.held !== "boolean") throw new Error("the api's answer is no run marker");
     return answer;
   };
+  // Given back however the script ends: at its end, by process.exit or by an error nobody caught. An
+  // exit waits for nothing asynchronous, hence a process of its own. A killed script gives nothing
+  // back, for one it started may still be working: the marker frees itself.
+  let mine = !joined;
+  process.on("exit", () => {
+    if (!mine) return;
+    const end = spawnSync(process.execPath, [END_SCRIPT, body.script, ...args], {
+      env: { ...process.env, [ENV]: runId },
+      timeout: CALL_TIMEOUT_MS,
+      encoding: "utf8",
+    });
+    if (end.status !== 0)
+      process.stderr.write(`run marker not ended, it frees itself: ${end.stderr?.trim()}\n`);
+  });
   const stop = (what, { holder, expiryMinutes }) => {
+    mine = false;
     process.stderr.write(
       `${what}: ${holder.script} has been running since ${holder.since}, last seen ${holder.lastSeen} ` +
         `(a killed run frees itself ${expiryMinutes} minutes after it was last seen)\n`,
@@ -58,38 +73,18 @@ export async function holdRunMarker(
   }
   if (!first.held) stop("not started", first);
   process.env[ENV] = runId;
-  let over = false;
-  const timer = setInterval(async () => {
+  setInterval(async () => {
     try {
       const answer = await hold();
-      if (!answer.held && !over) stop("stopped, another run took over", answer);
+      if (!answer.held) stop("stopped, this run no longer has the marker", answer);
     } catch (err) {
       process.stderr.write(`run marker not refreshed, going on: ${err.message}\n`);
     }
-  }, refreshMs);
-  timer.unref();
-  const end = async () => {
-    if (over) return;
-    over = true;
-    clearInterval(timer);
-    if (joined) return;
-    try {
-      await withRetry("run marker end", () => call("POST", "/admin/run-marker/end", body), {
-        tries: 2,
-      });
-    } catch (err) {
-      process.stderr.write(
-        `run marker not ended, it frees itself in ${first.expiryMinutes} minutes: ${err.message}\n`,
-      );
-    }
-  };
-  process.once("beforeExit", end);
-  return end;
+  }, refreshMs).unref();
 }
 
 /** The same for a dry run, which needs no admin key: without one it runs unmarked and says so. */
 export async function holdRunMarkerIfKeyed(args) {
   if (hasAdmin(args)) return holdRunMarker(args);
   process.stderr.write("no admin key, so no run marker: start no other run beside this one\n");
-  return async () => {};
 }

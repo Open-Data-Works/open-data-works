@@ -89,7 +89,7 @@ if (itemsFile !== undefined && (state || since || until))
 
 const admin = dryRun ? null : adminClient(args);
 const api = (method, path, body) => withRetry(`${method} ${path}`, () => admin(method, path, body));
-const endMarker = await (dryRun ? holdRunMarkerIfKeyed(args) : holdRunMarker(args));
+await (dryRun ? holdRunMarkerIfKeyed(args) : holdRunMarker(args));
 
 // ── Stopping cleanly ───────────────────────────────────────────────────────────────────────
 
@@ -314,5 +314,4 @@ if (dryRun)
   );
 process.stdout.write(`done ${JSON.stringify({ ...totals, stopped: stopReason })}\n`);
 // A pass stopped by a wall or robots exits non-zero so a scheduled job shows it.
-await endMarker();
 process.exit(stopReason && !["max_minutes", "sigint", "sigterm"].includes(stopReason) ? 1 : 0);
