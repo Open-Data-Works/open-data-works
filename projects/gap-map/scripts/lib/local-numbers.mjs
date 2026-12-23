@@ -6,6 +6,7 @@ import {
   CsvRecordReader,
   NUMBER_CHECKS,
   NUMBER_DATASETS,
+  NUMBER_DRAFTS,
   numbersDrawRows,
   numbersDrawSql,
   shownNumbers,
@@ -78,7 +79,7 @@ export function localNumbersCheck({ governments, states }) {
   return async (_method, path) => {
     const url = new URL(path, "http://local");
     const id = url.searchParams.get("dataset");
-    const dataset = NUMBER_DATASETS.find((d) => d.id === id);
+    const dataset = [...NUMBER_DATASETS, ...NUMBER_DRAFTS].find((d) => d.id === id);
     const check = NUMBER_CHECKS[id];
     if (!dataset || !check?.frameInput)
       throw new Error(`${id} is not shipped with the api as a file: draw it without --local`);

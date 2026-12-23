@@ -34,6 +34,7 @@ import {
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const IDS_PER_REQUEST = 20;
+const READER_FILES = ["questions.json", "README.md", "answers.json"];
 const args = process.argv.slice(2);
 const out = (s) => process.stdout.write(`${s}\n`);
 const fail = (m, code = 2) => {
@@ -82,6 +83,9 @@ async function draw() {
   const raw = (option(args, "files", "") || "").split(",").filter(Boolean);
   const absent = raw.filter((f) => !existsSync(f));
   if (absent.length) fail(`--files: ${absent.join(", ")} not found`);
+  const names = raw.map((f) => basename(f));
+  const taken = names.filter((n, i) => READER_FILES.includes(n) || names.indexOf(n) !== i);
+  if (taken.length) fail(`--files: two files would be called ${taken.join(", ")}`);
   // An earlier reader's answers must never be compared with a new draw.
   if (existsSync(join(blind, "answers.json")))
     fail(`${blind} already holds answers: use a new folder`);

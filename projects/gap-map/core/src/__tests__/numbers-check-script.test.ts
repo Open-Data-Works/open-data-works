@@ -72,6 +72,8 @@ describe("numbers-check.mjs draw --local", () => {
 
   it("refuses a dataset read from D1, and a reader folder that holds our values", () => {
     expect(draw("money", join(tmp, "d2"), join(tmp, "r2")).stderr).toContain("without --local");
+    const clash = ["--files", `${raw},${raw}`, "--dir", join(tmp, "d4"), "--seed", "20261223"];
+    expect(run("draw", "--local", "--datasets", "grants", ...clash).stderr).toContain("two files");
     expect(draw("grants", join(tmp, "r3/d"), join(tmp, "r3")).stderr).toContain("our values");
   });
 });

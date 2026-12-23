@@ -187,6 +187,7 @@ export const GRANT_NAME_ALIASES: Readonly<Record<string, string>> = {
   "MT|MC CONE COUNTY TREASURER": "129994",
   // Departments whose name says neither "department" nor the parent government.
   "MO|KCMO HEALTH DEPT": "186236",
+  "KY|CITY HOPKINSVILLE FINANCE DEPARTMENT": "193400",
   "CA|KERN COUNTY DIST ATTORNEY OFFICE": "189634",
   "CA|DISTRICT ATTORNEY BUTTE CO": "161096",
   "FL|DADE COUNTY AVIATION": "207649",
@@ -256,7 +257,7 @@ function readings(tokens: readonly string[]): Reading[] {
 }
 
 /** The name's words without the legal wording around them. */
-const plainTokens = (name: string): string[] =>
+const plainTokens = (name: string, stateName = ""): string[] =>
   nameTokens(name.replace(/\(.*?\)/g, " "))
     .join(" ")
     // OGDEN CITY CORPORATION; CITY OF KISSIMMEE A MUNICIPAL CORPORATION
@@ -266,13 +267,12 @@ const plainTokens = (name: string): string[] =>
     // BATH CHARTER TOWNSHIP
     .replace(/^(\w.*) CHARTER TOWNSHIP$/, "CHARTER TOWNSHIP OF $1")
     // BOARD OF COUNTY COMMISSIONERS, BUTLER COUNTY; HARDEE COUNTY BOARD OF COMMISS (cut short)
-    .replace(/^BOARD OF (?:COUNTY )?(?:COMM?IS\w*|SUPERVISORS) (?:OF )?(?=.* COUNTY\b)/, "")
-    .replace(/(?<= COUNTY) BOARD OF (?:COUNTY )?COMM?IS\w*$/, "")
-    // COUNTY HOUSTON; CHARTER TOWNSHIP OXFORD
-    .replace(
-      /^((?:CHARTER )?(?:CITY|COUNTY|TOWN|TOWNSHIP|VILLAGE|BOROUGH)) (?!.*\bOF\b)(?=\w)/,
-      "$1 OF ",
+    // Nothing but the state may follow COUNTY: an airport's board is not the county.
+    .replace(/^BOARD OF .* COUNTY [A-Z ]+$/, (all) =>
+      stateName && all.endsWith(` COUNTY ${stateName}`) ? all.slice(0, -stateName.length - 1) : all,
     )
+    .replace(/^BOARD OF (?:COUNTY )?(?:COMM?IS\w*|SUPERVISORS) (?:OF )?(?=.* COUNTY$)/, "")
+    .replace(/(?<= COUNTY) BOARD OF (?:COUNTY )?COMM?IS\w*$/, "")
     .split(" ");
 
 /** SUPERIOR for CHARTER TOWNSHIP OF SUPERIOR. */
@@ -384,8 +384,8 @@ export function createGrantMatcher(
     name: string,
     stateCode: string,
     county: string,
-  ): { id: string; how: "name" | "department" } | null => {
-    let tokens = plainTokens(name);
+  ): { id: string; how: "name" | "department" | "no_of" } | null => {
+    let tokens = plainTokens(name, nameTokens(STATE_NAMES[stateCode] ?? "").join(" "));
     if (tokens[0] === "THE") tokens = tokens.slice(1);
     if (tokens.at(-1) === "THE") tokens = tokens.slice(0, -1);
     const raw = nameTokens(name).join(" ");
@@ -419,6 +419,14 @@ export function createGrantMatcher(
     }
     for (const how of ["name", "department"] as const)
       if (best[how].size) return best[how].size === 1 ? { id: [...best[how]][0]!, how } : null;
+    // COUNTY HOUSTON; CHARTER TOWNSHIP OXFORD. Last, and never with INC: TOWN CREEK is a place, and
+    // City Green Inc is a charity, not the City of Green.
+    const noOf =
+      /^((?:CHARTER )?(?:CITY|COUNTY|TOWN|TOWNSHIP|VILLAGE|BOROUGH)) (?!.*\bOF\b)(.+)/.exec(raw);
+    const whole = noOf && !/\bINC(?:ORPORATED)?$/.test(raw) && `${noOf[1]!} OF ${noOf[2]!}`;
+    const named = whole ? fullNames.get(`${stateCode}|${whole}`) : undefined;
+    if (named?.length === 1 && !namesakeIn(named[0]!, fips, county.slice(2)))
+      return { id: named[0]!, how: "no_of" };
     const same = letters.get(`${stateCode}|${tokens.join("")}`);
     return same?.length === 1 && !namesakeIn(same[0]!, fips, county.slice(2))
       ? { id: same[0]!, how: "name" }
@@ -457,6 +465,10 @@ export function createGrantMatcher(
     // COUNTY" that calls itself a school system, and a "department" that may be a charity.
     const local = LOCAL_TYPES.test(business_types);
     const other = !local && OTHER_BODY_TYPES.test(business_types);
+    if (own?.how === "no_of")
+      return local
+        ? { government_id: own.id, how: "name" }
+        : { government_id: null, reason: "no_such_government" };
     if (own?.how === "name") {
       if (!local && business_types.includes("G") && !TITLED.test(text))
         return { government_id: null, reason: "not_a_local_government" };
@@ -469,7 +481,9 @@ export function createGrantMatcher(
       if (local || /\b(?:DEPARTMENT|DEPT|DIVISION|AGENCY|OFFICE|SHERIFFS?|POLICE)\b/.test(text))
         return { government_id: own.id, how: "department" };
       // COUNTY OF MENDOCINO SOCIAL SERVICES, whose recorded parent is the county
-      const above = parent ? read(parent, state, county) : null;
+      const books =
+        OWN_BOOKS.test(text) && !/^(?:CITY|COUNTY) OF |\bHOUSING\b.* DEVELOPMENT$/.test(text);
+      const above = parent && !books ? read(parent, state, county) : null;
       if (above?.how === "name" && above.id === own.id)
         return { government_id: own.id, how: "department" };
       return { government_id: null, reason: "no_such_government" };

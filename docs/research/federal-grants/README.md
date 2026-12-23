@@ -56,7 +56,7 @@ actions go to states, universities, nonprofits and separate local bodies.
 | Check                                                                                            | Result                                              |
 | ------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
 | **The card's numbers:** a blind reader on a different model, from the official files             | 77 of 80 (`docs/audits/numbers-grants-2026-12-23/`) |
-| **Totals:** ours against USAspending's own totals for the same recipient ids (`check_totals.py`) | 60 of 60 (seed 20270105)                            |
+| **Totals:** ours against USAspending's own totals for the same recipient ids (`check_totals.py`) | 60 of 60 (seed 20270301)                            |
 | **Arithmetic:** an independent review recomputed every matched government from the raw files     | 5,126 of 5,126                                      |
 
 The review read an earlier build and found wrong matches, which are now fixed and tested: Washington DC,
