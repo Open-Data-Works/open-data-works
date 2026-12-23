@@ -24,6 +24,12 @@ export const OUTCOME_READINGS = [
 ] as const;
 export type OutcomeReading = (typeof OUTCOME_READINGS)[number];
 
+/**
+ * Bump with any change to what `outcomeReading` returns: the nightly export's change check reads it,
+ * so the public `outcome_reading` column is rebuilt even when no row changed.
+ */
+export const OUTCOME_READING_VERSION = "1";
+
 /** Words before the act itself: "Motion to", "Move to", "recommended for", "Committee recommends". */
 const LEAD_RE =
   /^(?:(?:a |the )?motion(?: was made)? to |move[ds]? (?:to |for )|to |be |approved? to (?=den|disallow|reject)|(?:the )?(?:committee |staff )?(?:rec\.|recommend(?:ed|s|ation|ing)?)(?: to (?:the )?(?:city |full )?(?:council|board|commission))?(?: (?:to|for|of|that))?(?: be)? )/;
@@ -70,6 +76,14 @@ export function outcomeReading(outcome: string | null, action: string | null): O
   if (SUBSIDIARY_RE.test(act) && !DECIDES_RE.test(act.replace(/\blaid over\b.*/, "")))
     return "subsidiary";
   return "plain";
+}
+
+/** The public `outcome_reading` column: empty unless the outcome is `passed` or `failed`. */
+export function publicOutcomeReading(
+  outcome: string | null,
+  action: string | null,
+): OutcomeReading | null {
+  return outcome === "passed" || outcome === "failed" ? outcomeReading(outcome, action) : null;
 }
 
 /**

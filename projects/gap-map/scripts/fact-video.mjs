@@ -197,6 +197,10 @@ async function main(args) {
   const checks = checksFile ? JSON.parse(readFileSync(checksFile, "utf8")) : {};
   const only = option(args, "only", undefined);
   const historyFile = option(args, "history", undefined);
+  const named = new Set(only ? only.split(",") : []);
+  for (const f of data.facts.filter((x) => x.hold && (!only || named.has(x.id)))) {
+    process.stderr.write(`held for a hand check: ${f.id}: ${f.hold}\n`);
+  }
   const facts = only
     ? only.split(",").map((id) => {
         const f = data.facts.find((x) => x.id === id);

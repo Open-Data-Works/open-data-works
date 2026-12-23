@@ -64,6 +64,11 @@ Proposed locations: confirmed 91,850 · rejected 13,841 · unreadable 11,679.
 (1,436 governments), 459,736 agenda items (550 governments) and 795,468 roll-call votes (352
 governments). Files, columns and gates: [`release/v1/`](../release/v1/README.md).
 
+An agenda item's `outcome` is the result of the recorded motion, not of the item: a motion to deny
+that passes is `passed`. Read it with `action` and `outcome_reading`, which marks such items from the
+action's wording. In the file built 2026-12-23 they were 2,635 of the 139,000 `passed` items
+([check](audits/agenda-outcome-2026-12-23/README.md)).
+
 ## Government finances (Census of Governments 2022, Annual Survey 2024)
 
 Revenue, spending and debt for each county, city and township, from the U.S. Census Bureau's
@@ -84,8 +89,11 @@ shaped into `src_census_finance`.
   year and `fiscal_year_end` the month and day as published; the government page shows the date
   worked out from both (`fiscalYearEnded` in `core/src/census-finance.ts`).
 - **A 0 is not a zero:** Census leaves out items it has no amount for, and a total with no lines is
-  stored, and published in the bulk file, as 0. It may be zero or missing: 308 units in the 2024
-  file and 1,661 in the 2022 file have interest but no debt. The government page says "Not listed".
+  stored as 0. It may be zero or missing: 308 units in the 2024 file and 1,661 in the 2022 file have
+  interest but no debt. The government page says "Not listed", and the bulk file leaves the cell
+  empty. **Known issue, fixed from the 2026-12-24 build:** finance files built before that date show
+  0 there, in 43,852 of 44,992 rows; do not read those as zero dollars. The few amounts Census
+  itself lists as 0 are empty too.
 - **Figures:** amounts in thousands of dollars. Totals (total and
   general revenue, taxes, property tax, general sales tax, charges, intergovernmental revenue,
   utility revenue, total expenditure, current operations, capital outlay, interest on debt,

@@ -21,6 +21,8 @@ import {
   type NightlyFingerprint,
 } from "../nightly-fingerprint.js";
 import { packZip } from "../nightly-pack.js";
+import { OUTCOME_READING_VERSION } from "../agenda-outcome.js";
+import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "../census-finance.js";
 import { V1_DIRECTORY, V1_TABLES, v1ExportPage } from "../release-v1.js";
 import { migratedD1, seedGovernments } from "./sqlite-d1.js";
 import { unzipSync } from "fflate";
@@ -62,6 +64,10 @@ describe("nightly packs and file names", () => {
   it("every pack has fingerprint sources", () => {
     for (const p of NIGHTLY_PACKS)
       expect(NIGHTLY_FINGERPRINT_SOURCES[p.id].length).toBeGreaterThan(0);
+  });
+  it("notices a new outcome-reading rule, which changes no row", () => {
+    const rule = NIGHTLY_FINGERPRINT_SOURCES.meetings.find((s) => s.key === "outcome_reading_rule");
+    expect(rule?.sql).toContain(`'${OUTCOME_READING_VERSION}' AS latest`);
   });
   it("accepts real dates only", () => {
     expect(isNightlyDate("2026-12-14")).toBe(true);
@@ -249,6 +255,39 @@ describe("census_finance table", () => {
     const second = await v1ExportPage(db, "census_finance", first.next_after!, 5);
     expect(second.rows.map((r) => r["finance_id"])).toEqual(["48200000003"]);
     expect(second.next_after).toBeNull();
+  });
+});
+
+describe("census_finance amounts", () => {
+  it("leaves every amount Census does not list empty, never 0, and keeps the counts", async () => {
+    const { db, sqlite } = await migratedD1();
+    seedGovernments(sqlite, [{ id: "1", name: "City of One", state: "TX", status: "found" }]);
+    const run = (sql: string, ...p: unknown[]) => sqlite.prepare(sql).all(...p);
+    run(
+      `INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at)
+       VALUES (9, 'census_finance_2024', 'https://census.example/', 'k9', 'h9', 1, '2026-11-01T00:00:00Z')`,
+    );
+    run(
+      `INSERT INTO src_census_finance (snapshot_id, finance_id, government_id, fips_state, unit_type,
+         name, data_year, item_count, imputed_item_count, reported_item_count, imputed,
+         ${FINANCE_MEASURE_KEYS.join(", ")})
+       VALUES (9, '48200000001', '1', '48', 'municipal', 'ONE', 2024, 3, 0, 3, 0,
+         ${FINANCE_MEASURE_KEYS.map((k) => (k === "interest_on_debt" ? 165 : k === "charges" ? -4 : 0)).join(", ")})`,
+    );
+    const row = (await v1ExportPage(db, "census_finance", 0, 5)).rows[0]!;
+    for (const k of FINANCE_MEASURE_KEYS) {
+      expect(row[k], k).toBe(k === "interest_on_debt" ? 165 : k === "charges" ? -4 : null);
+    }
+    expect(row).toMatchObject({ imputed: 0, imputed_item_count: 0 });
+  });
+
+  it("the change check names the blank rule, so the old file with zeros is rebuilt", async () => {
+    const { db } = await migratedD1();
+    const now = await nightlyFingerprint(db);
+    expect(now.finance["finance_blank_rule"]?.latest).toBe(FINANCE_BLANK_VERSION);
+    const before = structuredClone(now);
+    delete before.finance["finance_blank_rule"];
+    expect(changedPacks(before, now)).toEqual(["finance"]);
   });
 });
 

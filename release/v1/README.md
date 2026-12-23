@@ -15,12 +15,12 @@ townships in the Census of Governments):
 2. **The meetings index.** Public meetings and what they decide, read from the meeting platforms
    a government's website links to and from governments' own meetings pages:
 
-   | File                | Rows                                                         |
-   | ------------------- | ------------------------------------------------------------ |
-   | `odw-meetings`      | meetings listed by Legistar, CivicClerk, AgendaCenter, …     |
-   | `odw-meeting-pages` | meetings read from a government's own meetings page (1)      |
-   | `odw-agenda-items`  | agenda items: title, number, section, action, outcome, topic |
-   | `odw-votes`         | per-member roll-call votes on those items                    |
+   | File                | Rows                                                                        |
+   | ------------------- | --------------------------------------------------------------------------- |
+   | `odw-meetings`      | meetings listed by Legistar, CivicClerk, AgendaCenter, …                    |
+   | `odw-meeting-pages` | meetings read from a government's own meetings page (1)                     |
+   | `odw-agenda-items`  | agenda items: title, number, section, action, outcome (the motion's), topic |
+   | `odw-votes`         | per-member roll-call votes on those items                                   |
 
    Files written by `projects/gap-map/scripts/export-v1.mjs`.
 

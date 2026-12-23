@@ -33,6 +33,8 @@ const LABELS = {
   full_time_march_payroll_usd: "Full-time payroll, March",
   part_time_march_payroll_usd: "Part-time payroll, March",
   imputed_by_census: "Estimated by Census",
+  estimated_by_census: "Estimated by Census",
+  survey_month: "Month counted",
   fiscal_year_ended: "Fiscal year ended",
   data_year: "Census survey year",
   permitted_units: "Permitted housing units",
@@ -263,7 +265,18 @@ function kvRows(row) {
       { class: "kv" },
       el("span", { text: humanKey(k) }),
       // An empty value is something the source does not list, never a zero.
-      el("span", {}, el("b", { text: v === null ? "Not listed" : fmt(k, v) })),
+      el(
+        "span",
+        {},
+        el("b", {
+          text:
+            v === null
+              ? k === "estimated_by_census"
+                ? "Census does not say"
+                : "Not listed"
+              : fmt(k, v),
+        }),
+      ),
     ),
   );
 }

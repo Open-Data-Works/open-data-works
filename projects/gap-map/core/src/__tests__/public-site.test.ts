@@ -19,6 +19,7 @@ import {
   exportGovernment,
   noOpioidPayments,
   governmentMeetings,
+  employmentEstimated,
   governmentProfile,
   matchScore,
   queryTrigrams,
@@ -573,6 +574,35 @@ describe("governmentProfile", () => {
     const county = await permits();
     expect(county.rows).toEqual([{ period: "2025", permitted_units: 1156, permit_value_usd: 0 }]);
     expect(county.note).toMatch(/every city and town in the county/);
+  });
+
+  it("says when Census counted the jobs and whether it estimated them", async () => {
+    const { db, sqlite } = await seeded();
+    run(
+      sqlite,
+      `INSERT INTO source_snapshots (id, source, source_url, r2_key, sha256, bytes, fetched_at) VALUES (40, 'census_employment_2022', 'e', 'k40', 's40', 1, '2026-12-03')`,
+    );
+    fill(sqlite, "src_census_employment", {
+      snapshot_id: 40,
+      government_id: "1",
+      function_code: "000",
+      ft_employees: 12,
+      ft_employees_flag: "R",
+      ft_payroll_flag: "R",
+      pt_employees_flag: "R",
+      pt_payroll_flag: "P",
+    });
+    const e = (await governmentProfile(db, "1"))!.sections.find((s) => s.id === "employment")!;
+    expect(e.source).toBe("Census survey of government employment and payroll, March 2022");
+    expect(e.rows[0]).toMatchObject({
+      survey_month: "2022-03",
+      full_time_employees: 12,
+      estimated_by_census: "some figures",
+    });
+    expect(employmentEstimated(["A", "B", "P", "X"])).toBe("yes");
+    expect(employmentEstimated(["R", "C", "Z", "R"])).toBe("no");
+    expect(employmentEstimated(["R", null, "R", "R"])).toBeNull();
+    expect(employmentEstimated([null, null, null, null])).toBeNull();
   });
 
   it("an empty section says what we do not know, never that the government has none", async () => {

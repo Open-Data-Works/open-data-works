@@ -170,7 +170,29 @@ export interface ReviewQueueEntry extends FactVideoEntry {
   added: string;
   /** Which section of the page: "v1" (rank leaders, before the novelty rule) or "v2". */
   series?: ReviewSeries;
+  /** What a later check decided about posting it. The video and its fact stay on the page. */
+  mark?: ReviewMark;
+  /** When and where a person posted it, as they reported it. Unset = no posting recorded. */
+  posted?: ReviewPosting;
 }
+export interface ReviewPosting {
+  date: string;
+  where: string;
+}
+/** Marks a video can carry, with the label shown on its card. */
+export const REVIEW_MARKS = {
+  do_not_post: "Do not post",
+  wait: "Wait before posting",
+  note: "Before posting",
+} as const;
+export interface ReviewMark {
+  status: keyof typeof REVIEW_MARKS;
+  why: string;
+  date: string;
+}
+/** A video no mark holds back: a note alone does not. */
+const isPostable = (v: ReviewQueueEntry): boolean =>
+  v.hand_check.verdict === "pass" && (!v.mark || v.mark.status === "note");
 /** Page sections. Entries saved before series existed are v1. */
 export const REVIEW_SERIES = ["v1", "v2"] as const;
 export type ReviewSeries = (typeof REVIEW_SERIES)[number];
@@ -237,6 +259,61 @@ export function appendToReviewQueue(
     });
   }
   return { version: 1, videos, ...(skipped.length > 0 ? { skipped } : {}) };
+}
+
+/**
+ * Marks videos already on the page, by fact id. Nothing is removed: a marked fact still counts as
+ * used, so no later day picks it again. A new mark replaces the old one.
+ */
+export function markReviewQueue(
+  queue: ReviewQueue,
+  marks: Readonly<Record<string, { status: string; why: string }>>,
+  date: string,
+): ReviewQueue {
+  const on = new Set(queue.videos.map((v) => v.fact.id));
+  for (const [id, m] of Object.entries(marks)) {
+    if (!on.has(id)) throw new Error(`fact ${id} is not on the review page`);
+    if (!Object.hasOwn(REVIEW_MARKS, m.status))
+      throw new Error(
+        `unknown mark "${m.status}" for ${id}. Valid: ${Object.keys(REVIEW_MARKS).join(", ")}`,
+      );
+    if (typeof m.why !== "string" || !m.why.trim()) throw new Error(`mark for ${id} needs a why`);
+  }
+  return {
+    ...queue,
+    videos: queue.videos.map((v) => {
+      const m = Object.hasOwn(marks, v.fact.id) ? marks[v.fact.id] : undefined;
+      return m
+        ? { ...v, mark: { status: m.status as ReviewMark["status"], why: m.why.trim(), date } }
+        : v;
+    }),
+  };
+}
+
+/**
+ * Records when and where videos were posted, by fact id. Only what a person says they posted:
+ * nothing here posts, and no run infers it.
+ */
+export function recordPosted(
+  queue: ReviewQueue,
+  posted: Readonly<Record<string, { date: string; where: string }>>,
+): ReviewQueue {
+  const on = new Set(queue.videos.map((v) => v.fact.id));
+  for (const [id, p] of Object.entries(posted)) {
+    if (!on.has(id)) throw new Error(`fact ${id} is not on the review page`);
+    const day = typeof p.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.date);
+    if (!day || Number.isNaN(Date.parse(p.date)))
+      throw new Error(`posting of ${id} needs a date as YYYY-MM-DD`);
+    if (typeof p.where !== "string" || !p.where.trim())
+      throw new Error(`posting of ${id} needs where it was posted`);
+  }
+  return {
+    ...queue,
+    videos: queue.videos.map((v) => {
+      const p = Object.hasOwn(posted, v.fact.id) ? posted[v.fact.id] : undefined;
+      return p ? { ...v, posted: { date: p.date, where: p.where.trim() } } : v;
+    }),
+  };
 }
 
 /** The queue embedded in a review page, or null when the page has none. */
@@ -306,8 +383,13 @@ function reviewCard(v: ReviewQueueEntry): string {
   return `<article class="card" id="v${escapeHtml(v.n)}">
   <div class="vid">${url ? `<video controls preload="metadata" playsinline src="${url}"></video>` : `<div class="novid">Video not uploaded</div>`}</div>
   <div class="body">
-    <div class="meta"><span class="n">${escapeHtml(v.n)}</span><span>${escapeHtml(KIND_LABELS[f.kind] ?? f.kind)}</span><span>${v.seconds ?? ""} s</span><span>added ${escapeHtml(v.added)}</span><span class="verdict ${verdict}">Hand check: ${verdict}</span></div>
-    <h2>${escapeHtml(f.headline)}</h2>
+    <div class="meta"><span class="n">${escapeHtml(v.n)}</span><span>${escapeHtml(KIND_LABELS[f.kind] ?? f.kind)}</span><span>${v.seconds ?? ""} s</span><span>added ${escapeHtml(v.added)}</span><span>${v.posted ? `posted on ${escapeHtml(v.posted.date)}: ${escapeHtml(v.posted.where)}` : "no posting recorded"}</span><span class="verdict ${verdict}">Hand check: ${verdict}</span></div>
+${
+  v.mark
+    ? `    <p class="mark ${escapeHtml(v.mark.status)}"><b>${escapeHtml(REVIEW_MARKS[v.mark.status] ?? v.mark.status)}</b> ${escapeHtml(v.mark.why)} <span>(${escapeHtml(v.mark.date)})</span></p>
+`
+    : ""
+}    <h2>${escapeHtml(f.headline)}</h2>
     <p class="subj">${escapeHtml(f.subject)}</p>
     <p class="narr">${escapeHtml(f.narration.join(" "))}</p>
     <p class="check">${escapeHtml(v.hand_check.note)}</p>
@@ -324,6 +406,9 @@ function reviewCard(v: ReviewQueueEntry): string {
 /** The private review page (Artifact content: no doctype or head; the viewer wraps it). */
 export function reviewPageHtml(queue: ReviewQueue): string {
   const passed = queue.videos.filter((v) => v.hand_check.verdict === "pass").length;
+  const postable = queue.videos.filter(isPostable).length;
+  const held = queue.videos.length - postable;
+  const posted = queue.videos.filter((v) => v.posted).length;
   const last =
     queue.videos
       .map((v) => v.added)
@@ -363,6 +448,9 @@ h1{font:700 clamp(32px,5vw,48px)/1.05 "Inter Tight",Inter,sans-serif;letter-spac
 .verdict.fail{background:var(--coral);color:#fff}
 .verdict.pending{background:var(--line);color:var(--ink)}
 h2{font:700 26px/1.15 "Inter Tight",Inter,sans-serif;letter-spacing:-.01em;margin:10px 0 2px}
+.mark{margin:12px 0 0;padding:10px 12px;border-radius:8px;border:2px solid var(--band)}
+.mark.do_not_post{background:var(--coral);border-color:var(--coral);color:#10201c}
+.mark span{font-size:14px}
 .subj{color:var(--soft);margin:0 0 10px}
 .narr{margin:0 0 12px}
 .check{margin:0 0 10px;padding-left:12px;border-left:3px solid var(--band)}
@@ -383,8 +471,8 @@ a{color:inherit}
 @media(max-width:640px){.card{grid-template-columns:minmax(0,1fr)}.vid{max-width:320px;margin:0 auto;width:100%}}
 </style>
 <header class="band top"><div class="in">
-  <h1>${queue.videos.length} fact videos ready for review</h1>
-  <p class="lede">Nothing has been posted anywhere. Each clip is 30 to 60 seconds, 1080 by 1920, voiced with the open-source flite synthesizer, and every number was checked by hand against the public source file named under it.</p>
+  <h1>${postable} fact videos ready for review${held > 0 ? `, ${held} held back` : ""}</h1>
+  <p class="lede">${posted > 0 ? `${posted} recorded as posted.` : "No posting is recorded."} Each clip is 30 to 60 seconds, 1080 by 1920, voiced with the open-source flite synthesizer, and every number was checked by hand against the public source file named under it.</p>
   <div class="figs"><div><b>${passed} of ${queue.videos.length}</b><span>hand checks passed</span></div><div><b>${escapeHtml(last)}</b><span>last added</span></div></div>
 </div></header>
 <main class="band">${[...REVIEW_SERIES]

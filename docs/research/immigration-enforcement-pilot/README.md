@@ -264,6 +264,7 @@ the 561 governments the index now holds, each with its January-to-December agend
   named only in the attachment is missed; so are jail-bed agreements titled by facility number.
 - **Outcomes as recorded.** 191 of 331 rows have no outcome yet (future meetings, or platforms that do
   not record one). Each motion is its own row.
+- **An outcome is the motion's, not the item's.** 7 rows whose motion only put the item off are `passed`. Read `action` beside it ([check](../../audits/agenda-outcome-2026-12-23/README.md)).
 - **Votes as stored.** Named votes exist for 32 rows; use the outcome and check the minutes.
 - **ICE list matching** is by state and agency-name prefix; agencies of special districts, states and
   regional task forces are not mapped to a government.

@@ -181,6 +181,12 @@ export const FINANCE_MEASURES = {
 } as const;
 
 export type FinanceMeasure = keyof typeof FINANCE_MEASURES;
+/**
+ * The first build date on which the public finance file leaves unlisted amounts empty instead of
+ * 0. The nightly change check reads it, so a change of the rule rebuilds the file though no stored
+ * row changed.
+ */
+export const FINANCE_BLANK_VERSION = "2026-12-24";
 export const FINANCE_MEASURE_KEYS = Object.keys(FINANCE_MEASURES) as FinanceMeasure[];
 
 /** One shaped finance unit, as the loader posts it (amounts in thousands of dollars). */
