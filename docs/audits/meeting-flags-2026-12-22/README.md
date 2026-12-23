@@ -269,6 +269,38 @@ The dry run had said 501; newer loads added the rest. The chief read the record 
 applying. That was a full read by the same people who own the rule, **not a true holdout**. 219435, which has
 minutes, was checked apart: its minutes say the meeting was cancelled.
 
+## "No meeting" titles (2026-12-23)
+
+Some sites list a notice that there is no meeting as if it were a meeting: "Zoning Board - NO MEETING", "No July
+Meeting", "NOT HELD - Parks Committee". `titleSaysNoMeeting` (`core/src/meeting-flags.ts`) now reads such a title as
+cancelled, on every platform that gives us a title. It leaves alone another gathering in the same title (a work
+session when there is "no regular meeting"), another date, and a meeting that only lacks something ("no agenda").
+
+**What it changes** on the public export of 2026-12-23: 519 meetings of 133 governments, none flagged before.
+
+| Platform     | Titles read | Newly flagged |
+| ------------ | ----------: | ------------: |
+| AgendaCenter |     253,034 |           387 |
+| CivicClerk   |     115,888 |           132 |
+| Legistar     |      39,312 |             0 |
+| eScribe      |       1,674 |             0 |
+
+Legistar's comment and status are not in the export, so what the rule finds there was not measured.
+
+**Check.** Two readers, blind to the rule, to each other and to the decoys, judged each listing from its documents.
+
+- First draw (seed 20261223), 60 rows: 59 right. The one miss was titled "No Meeting Agenda": the agenda was missing, the
+  meeting was held. The rule no longer reads those (13 fewer hits, ten of them read, nine of those held).
+- Of those 60 rows, 58 are still hits, all right. A second draw after the change (seed 20261224, rows with no
+  minutes or video) added 14, all right: **72 of 72** (95% interval 94.9% to 100%). All 20 decoys were read as held.
+- A code review then named 30 made-up titles of held meetings that the rule flagged ("No meeting Nov 11, meeting moved
+  to Nov 18", "Council Meeting (No Planning Commission Meeting)"). It now leaves those alone. On the export that took
+  away two hits, neither of them judged.
+- The rule was tuned on the list the first draw came from, so only the second draw is fresh.
+- Hits with minutes or a video were read in full, since those contradict the title. Beside one in the
+  first draw, 10 remain: 8 right, one unclear
+  (814831, members met without a quorum), one wrong (58390: signed minutes show the meeting was held).
+
 ## Run card and what to mechanize next
 
 - 212 rows read once each by three blind readers: 114 for the record (18 decoys), 73 for (b) (25 decoys),
