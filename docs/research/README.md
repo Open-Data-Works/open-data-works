@@ -23,6 +23,7 @@ continued.
 | [`police-settlements-pilot`](police-settlements-pilot/README.md)           | pilot    | Police, sheriff and jail settlements in agendas (2026-12-03)                     |
 | [`surveillance-tech-pilot`](surveillance-tech-pilot/README.md)             | pilot    | Decisions on police surveillance technology (2026-12-03)                         |
 | [`tax-incentives-pilot`](tax-incentives-pilot/README.md)                   | pilot    | Tax breaks and incentive deals (2026-12-03)                                      |
+| [`topic-candidates`](topic-candidates/README.md)                           | pilot    | Rules for five more topic pages; no data here yet, not published                 |
 | [`transcripts-feasibility`](transcripts-feasibility/README.md)             | archived | Meeting video transcripts: feasibility and cost                                  |
 | [`transcripts-swagit-pilot`](transcripts-swagit-pilot/README.md)           | pilot    | Swagit published transcripts (not collected; awaiting permission)                |
 

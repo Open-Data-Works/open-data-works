@@ -1,0 +1,60 @@
+// Topic 3: a local government's own use of artificial intelligence.
+const PLAIN = /artificial intelligence|\bgenerative (AI|artificial)|\bgen ?AI\b|chat ?gpt|chat ?bots?\b|machine learning|facial recognition|large language model|automated decision/i; // prettier-ignore
+// The letters AI, not a person's initials, a firm's name or a bridge.
+const LETTERS =
+  /(?<![\w./&-])A\.?I\.?(?![\w/&]|\.?[A-Z]\.)(?!,? (Inc|LLC|Engineers|Consulting|Corp|Zampa|ZAMPA)\b)/;
+const TOOL_FIRMS = /\b(Clearview|Tranquility|Madison|Citibot|ComplyAI|Polimorphic)\b[^.;]{0,20}(AI|Artificial Intelligence|Chatbot)|\bCopilot\b/; // prettier-ignore
+const OFF_TOPIC =
+  /AI (smart )?glasses|\bminutes\b|construction LLC|impediments|\(b\)\(AI\)|AI PW\b|listing images|planning regulations|AI regulation|task force peer|collection development|tree board|data roadmap|AI dashboard|supervisory training|data cent|hyperscale|appoint|proclam|recogni(tion|z\w+) of (authors?|students?)|scams?|fraud|workforce trends|exposure|students?|schools?|teens?|youth|university|mural|robots?\b|small business|elder|environmental harms|call to order|placer|act \(s\.|civil rights act|legislation|intellectual property|public comment|submitting comments|\bto appear\b|dignity|house presentation|career|heritage|tour of|highlight program|national moment|AI-generated design|art guidelines|training opportunit/i;
+const POLICY =
+  /\b(polic(y|ies)|guidelines?|governance|code of ethics|framework|handbook|inventory|standards?|ordinance|bill|regulations?|strategy|prohibit\w*|restrict\w*|resolution (adopt|establish)\w*|responsible use|acceptable use)\b/i;
+const BUY =
+  /\b(agreements?|contracts?|purchas\w+|procure\w*|subscriptions?|renewals?|licens\w+|award|amendment|SaaS|software|platform|pilot|enablement|implementation|memorandum of understanding|funding|quote|proposal|in the amount of|not[- ]to[- ]exceed|grant|enhancements|chatbot|axon)\b/i;
+
+export const KINDS = {
+  policy: "Policy, rules or strategy",
+  purchase: "Contract, purchase, grant or pilot",
+  board: "AI board or committee",
+  discussion: "Presentation, report, training or discussion",
+};
+
+export default {
+  id: "government-ai",
+  prefix: "ai",
+  title: "Local governments' use of AI",
+  definition:
+    "Agenda items whose title names artificial intelligence as something the government itself uses, buys, limits or studies: AI policies, contracts for AI tools, facial recognition, and staff presentations. Data centers, school and youth programs and items where AI is only part of a company's name are left out.",
+  categories: KINDS,
+  detail_labels: {},
+  limits: [
+    "Only items that say AI or artificial intelligence in the title are listed. Many software contracts include AI features that the title does not mention.",
+    "The words on an agenda do not show how a tool is used.",
+  ],
+  near: /\b(software|automation|automated|analytics|smart (city|camera)|license plate|algorithm|digital (platform|assistant)|transcription)\b/i,
+  // Youth programs are out, and so is what a youth council talks about.
+  skip_body: /\byouth\b/i,
+  classify(title) {
+    // "Policy" and "ordinance" must be the words themselves: "Police" is not "polic...".
+    if (OFF_TOPIC.test(title)) return null;
+    // Clearview AI by name alone does not say what is bought.
+    if (!PLAIN.test(title) && !LETTERS.test(title.replace(/Clearview A\.?I\.?/gi, "")))
+      if (/Clearview/i.test(title)) return null;
+    const focus = [PLAIN, TOOL_FIRMS, LETTERS].find((r) => r.test(title));
+    if (!focus) return null;
+    const policyFirst = /\b(AI|A\.I\.|intelligence|GenAI\)?)\b[^.;]{0,45}\b(polic(y|ies)|guideline|governance|strategy|framework|code of ethics|ordinance|responsible use|acceptable use)|\b(polic(y|ies)|guidelines?|ordinance|inventory|prohibit\w*)\b[^.;]{0,60}(artificial intelligence|\bAI\b|facial recognition)/i; // prettier-ignore
+    const talk = /^\W*(discuss\w*|presentation|update|report|overview|receive|item submitted)\b|technical update|software discussion|annual (informational )?report|with a report of|collecting data/i; // prettier-ignore
+    const buys = /\b(agreement|contract|purchase|subscription|renewal) (with|of|for)\b/i;
+    const kind = /\b(subcommittee|ad-hoc|(technology|AI) board|board bylaws)\b/i.test(title)
+      ? "board"
+      : talk.test(title) && !/polic(y|ies)|ordinance|strategy/i.test(title)
+        ? "discussion"
+        : policyFirst.test(title) && !buys.test(title)
+          ? "policy"
+          : BUY.test(title)
+            ? "purchase"
+            : POLICY.test(title)
+              ? "policy"
+              : "discussion";
+    return { kind, focus, detail: {} };
+  },
+};
