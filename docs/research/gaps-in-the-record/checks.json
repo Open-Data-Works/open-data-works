@@ -1,0 +1,555 @@
+{
+  "checked_on": "2026-12-23",
+  "note": "Ids and verdicts only. meeting_id and item_id are those of the public nightly files.",
+  "minutes": [
+    { "meeting_id": 816430, "kind": "no_minutes_linked", "verdict": "could_not_check" },
+    { "meeting_id": 216616, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 122128, "kind": "no_minutes_linked", "verdict": "could_not_check" },
+    { "meeting_id": 28093, "kind": "control", "verdict": "found_portal" },
+    { "meeting_id": 755752, "kind": "place_with_none", "verdict": "could_not_check" },
+    { "meeting_id": 129324, "kind": "control", "verdict": "found_portal" },
+    { "meeting_id": 249876, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 109525, "kind": "control", "verdict": "found_portal" },
+    { "meeting_id": 191907, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 809870, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 773315, "kind": "place_with_none", "verdict": "not_found" },
+    { "meeting_id": 232414, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 88458, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 175372, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 786134, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 270453, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 158484, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 37314, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 142884, "kind": "control", "verdict": "found_portal" },
+    { "meeting_id": 231096, "kind": "place_with_none", "verdict": "in_packet" },
+    { "meeting_id": 794576, "kind": "no_minutes_linked", "verdict": "could_not_check" },
+    { "meeting_id": 380998, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 197362, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 3209, "kind": "control", "verdict": "found_portal" },
+    { "meeting_id": 215396, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 338494, "kind": "place_with_none", "verdict": "not_found" },
+    { "meeting_id": 250086, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 84050, "kind": "no_minutes_linked", "verdict": "could_not_check" },
+    { "meeting_id": 68232, "kind": "place_with_none", "verdict": "found_elsewhere" },
+    { "meeting_id": 30143, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 78358, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 176617, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 110440, "kind": "no_minutes_linked", "verdict": "could_not_check" },
+    { "meeting_id": 41653, "kind": "control", "verdict": "found_portal" },
+    { "meeting_id": 182482, "kind": "place_with_none", "verdict": "in_packet" },
+    { "meeting_id": 36557, "kind": "no_minutes_linked", "verdict": "could_not_check" },
+    { "meeting_id": 150735, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 245538, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 69741, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 756858, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 195009, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 255599, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 819034, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 218270, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 267845, "kind": "place_with_none", "verdict": "not_found" },
+    { "meeting_id": 806412, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 105478, "kind": "no_minutes_linked", "verdict": "found_elsewhere" },
+    { "meeting_id": 813526, "kind": "place_with_none", "verdict": "not_found" },
+    { "meeting_id": 383693, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 132413, "kind": "no_minutes_linked", "verdict": "could_not_check" },
+    { "meeting_id": 228639, "kind": "no_minutes_linked", "verdict": "could_not_check" },
+    { "meeting_id": 773387, "kind": "place_with_none", "verdict": "not_found" },
+    { "meeting_id": 244115, "kind": "control", "verdict": "found_portal" },
+    { "meeting_id": 175942, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 813598, "kind": "control", "verdict": "found_portal" },
+    { "meeting_id": 163236, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 265609, "kind": "control", "verdict": "found_portal" },
+    { "meeting_id": 231565, "kind": "place_with_none", "verdict": "not_found" },
+    { "meeting_id": 224316, "kind": "place_with_none", "verdict": "not_found" },
+    { "meeting_id": 208917, "kind": "place_with_none", "verdict": "not_found" },
+    { "meeting_id": 197737, "kind": "control", "verdict": "found_portal" },
+    { "meeting_id": 153617, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 120141, "kind": "no_minutes_linked", "verdict": "in_packet" },
+    { "meeting_id": 789674, "kind": "no_minutes_linked", "verdict": "could_not_check" },
+    { "meeting_id": 247196, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 61452, "kind": "control", "verdict": "found_portal" },
+    { "meeting_id": 246811, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 222621, "kind": "control", "verdict": "found_portal" },
+    { "meeting_id": 783213, "kind": "no_minutes_linked", "verdict": "not_found" },
+    { "meeting_id": 165264, "kind": "no_minutes_linked", "verdict": "in_packet" }
+  ],
+  "pages": [
+    {
+      "government_id": "102858",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "100081",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "100367",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "172240",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "106135",
+      "category": "budget_finance",
+      "control": true,
+      "verdict": "found"
+    },
+    {
+      "government_id": "103905",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "102821",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "102245",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "175922",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "163045",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "could_not_check"
+    },
+    {
+      "government_id": "164378",
+      "category": "budget_finance",
+      "control": true,
+      "verdict": "found"
+    },
+    {
+      "government_id": "163156",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "100116",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "could_not_check"
+    },
+    {
+      "government_id": "104372",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "205671",
+      "category": "ordinances_code",
+      "control": true,
+      "verdict": "found"
+    },
+    {
+      "government_id": "136104",
+      "category": "ordinances_code",
+      "control": true,
+      "verdict": "found"
+    },
+    {
+      "government_id": "102387",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "100402",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "103796",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "104440",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "104769",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "175957",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "103977",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "175955",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "164378",
+      "category": "ordinances_code",
+      "control": true,
+      "verdict": "found"
+    },
+    {
+      "government_id": "205671",
+      "category": "budget_finance",
+      "control": true,
+      "verdict": "found"
+    },
+    {
+      "government_id": "193049",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "129433",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "202610",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "101813",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "160885",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "103975",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "184177",
+      "category": "budget_finance",
+      "control": true,
+      "verdict": "found"
+    },
+    {
+      "government_id": "164633",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "109525",
+      "category": "ordinances_code",
+      "control": true,
+      "verdict": "found"
+    },
+    {
+      "government_id": "174548",
+      "category": "budget_finance",
+      "control": true,
+      "verdict": "found"
+    },
+    {
+      "government_id": "102208",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "could_not_check"
+    },
+    {
+      "government_id": "104481",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "166073",
+      "category": "budget_finance",
+      "control": true,
+      "verdict": "could_not_check"
+    },
+    {
+      "government_id": "102749",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "104660",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "172246",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "135061",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "104374",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "102241",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "102243",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "125325",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "166437",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "104010",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "209061",
+      "category": "ordinances_code",
+      "control": true,
+      "verdict": "found"
+    },
+    {
+      "government_id": "113532",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "163049",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "100077",
+      "category": "budget_finance",
+      "control": false,
+      "verdict": "not_found"
+    },
+    {
+      "government_id": "172277",
+      "category": "ordinances_code",
+      "control": false,
+      "verdict": "found"
+    },
+    {
+      "government_id": "209061",
+      "category": "budget_finance",
+      "control": true,
+      "verdict": "found"
+    },
+    {
+      "government_id": "106135",
+      "category": "ordinances_code",
+      "control": true,
+      "verdict": "found"
+    },
+    {
+      "government_id": "131019",
+      "category": "ordinances_code",
+      "control": true,
+      "verdict": "could_not_check"
+    }
+  ],
+  "sole_source": [
+    { "item_id": 526032, "control": false, "says_sole_source": "yes" },
+    { "item_id": 913428, "control": false, "says_sole_source": "yes" },
+    { "item_id": 124564, "control": false, "says_sole_source": "yes" },
+    { "item_id": 39892, "control": false, "says_sole_source": "yes" },
+    { "item_id": 558667, "control": false, "says_sole_source": "yes" },
+    { "item_id": 1061393, "control": false, "says_sole_source": "yes" },
+    { "item_id": 510452, "control": false, "says_sole_source": "yes" },
+    { "item_id": 91421, "control": true, "says_sole_source": "no" },
+    { "item_id": 797662, "control": false, "says_sole_source": "yes" },
+    { "item_id": 159186, "control": false, "says_sole_source": "yes" },
+    { "item_id": 863006, "control": false, "says_sole_source": "yes" },
+    { "item_id": 530179, "control": false, "says_sole_source": "yes" },
+    { "item_id": 492634, "control": false, "says_sole_source": "yes" },
+    { "item_id": 13379, "control": true, "says_sole_source": "no" },
+    { "item_id": 1105967, "control": false, "says_sole_source": "yes" },
+    { "item_id": 75806, "control": false, "says_sole_source": "yes" },
+    { "item_id": 880283, "control": false, "says_sole_source": "yes" },
+    { "item_id": 710534, "control": false, "says_sole_source": "yes" },
+    { "item_id": 539230, "control": false, "says_sole_source": "yes" },
+    { "item_id": 512289, "control": false, "says_sole_source": "yes" },
+    { "item_id": 470455, "control": false, "says_sole_source": "yes" },
+    { "item_id": 649726, "control": false, "says_sole_source": "yes" },
+    { "item_id": 829544, "control": false, "says_sole_source": "yes" },
+    { "item_id": 698490, "control": false, "says_sole_source": "yes" },
+    { "item_id": 537387, "control": false, "says_sole_source": "yes" },
+    { "item_id": 770069, "control": true, "says_sole_source": "no" },
+    { "item_id": 871845, "control": false, "says_sole_source": "yes" },
+    { "item_id": 462770, "control": false, "says_sole_source": "yes" },
+    { "item_id": 737251, "control": true, "says_sole_source": "no" },
+    { "item_id": 1112206, "control": true, "says_sole_source": "no" },
+    { "item_id": 482822, "control": false, "says_sole_source": "yes" },
+    { "item_id": 760193, "control": false, "says_sole_source": "yes" },
+    { "item_id": 851180, "control": false, "says_sole_source": "no" },
+    { "item_id": 579437, "control": false, "says_sole_source": "yes" },
+    { "item_id": 553218, "control": false, "says_sole_source": "yes" },
+    { "item_id": 605006, "control": false, "says_sole_source": "yes" },
+    { "item_id": 806785, "control": false, "says_sole_source": "yes" },
+    { "item_id": 680493, "control": false, "says_sole_source": "yes" },
+    { "item_id": 612113, "control": false, "says_sole_source": "yes" },
+    { "item_id": 567681, "control": false, "says_sole_source": "yes" },
+    { "item_id": 526246, "control": false, "says_sole_source": "yes" },
+    { "item_id": 574387, "control": true, "says_sole_source": "no" },
+    { "item_id": 827055, "control": false, "says_sole_source": "yes" },
+    { "item_id": 748900, "control": false, "says_sole_source": "yes" },
+    { "item_id": 541822, "control": false, "says_sole_source": "yes" },
+    { "item_id": 768450, "control": false, "says_sole_source": "yes" },
+    { "item_id": 490106, "control": true, "says_sole_source": "no" },
+    { "item_id": 441496, "control": false, "says_sole_source": "yes" },
+    { "item_id": 914761, "control": false, "says_sole_source": "yes" },
+    { "item_id": 828279, "control": false, "says_sole_source": "yes" },
+    { "item_id": 82047, "control": false, "says_sole_source": "yes" },
+    { "item_id": 458442, "control": true, "says_sole_source": "no" },
+    { "item_id": 524656, "control": false, "says_sole_source": "yes" },
+    { "item_id": 473156, "control": true, "says_sole_source": "no" },
+    { "item_id": 481631, "control": true, "says_sole_source": "no" }
+  ],
+  "consent": [
+    { "item_id": 869698, "control": true, "on_consent": "no", "own_cost": "yes" },
+    { "item_id": 727761, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 1100305, "control": true, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 543017, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 592611, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 509654, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 551023, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 569843, "control": true, "on_consent": "no", "own_cost": "yes" },
+    { "item_id": 225845, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 691784, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 489341, "control": true, "on_consent": "no", "own_cost": "yes" },
+    { "item_id": 539590, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 869681, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 524777, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 919929, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 489349, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 693207, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 557960, "control": false, "on_consent": "no", "own_cost": "yes" },
+    { "item_id": 853096, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 156158, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 462826, "control": true, "on_consent": "no", "own_cost": "yes" },
+    { "item_id": 526139, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 772776, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 914672, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 591279, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 462758, "control": true, "on_consent": "no", "own_cost": "yes" },
+    { "item_id": 694236, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 462809, "control": true, "on_consent": "no", "own_cost": "yes" },
+    { "item_id": 13417, "control": true, "on_consent": "no", "own_cost": "yes" },
+    { "item_id": 717862, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 920144, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 473163, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 526157, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 824905, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 535251, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 13573, "control": true, "on_consent": "no", "own_cost": "yes" },
+    { "item_id": 848697, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 906641, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 741695, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 693966, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 662463, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 761521, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 591265, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 45938, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 578464, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 730181, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 730369, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 462811, "control": true, "on_consent": "no", "own_cost": "yes" },
+    { "item_id": 677626, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 51732, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 550881, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 524727, "control": false, "on_consent": "unclear", "own_cost": "yes" },
+    { "item_id": 670739, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 462636, "control": true, "on_consent": "no", "own_cost": "yes" },
+    { "item_id": 679616, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 614242, "control": false, "on_consent": "yes", "own_cost": "no" },
+    { "item_id": 826680, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 832145, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 827756, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 542260, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 491729, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 59166, "control": false, "on_consent": "yes", "own_cost": "unclear" },
+    { "item_id": 462749, "control": true, "on_consent": "no", "own_cost": "yes" },
+    { "item_id": 853587, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 903017, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 832696, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 774956, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 539444, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 610994, "control": false, "on_consent": "yes", "own_cost": "no" },
+    { "item_id": 746318, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 79463, "control": true, "on_consent": "unclear", "own_cost": "yes" },
+    { "item_id": 509981, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 1114048, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 1100310, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 682064, "control": false, "on_consent": "yes", "own_cost": "yes" },
+    { "item_id": 86991, "control": true, "on_consent": "unclear", "own_cost": "no" }
+  ]
+}
