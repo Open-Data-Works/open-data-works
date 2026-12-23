@@ -34,12 +34,13 @@
 // every load the loaders'. Etiquette is the child scripts' own (robots, our User-Agent, ≥ 2 s per
 // host, walls never worked around), and stages run one after another, so one host never has two
 // of our clients at once.
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
+import { holdRunMarker } from "./lib/run-marker.mjs";
 import {
   MAX_AGENDA_MEETINGS_PAGE,
   MAX_MEETING_SOURCES_PAGE,
@@ -96,6 +97,7 @@ const passThrough = ["--api", "--secret-file"].flatMap((f) => {
   const v = option(args, f.slice(2), undefined);
   return v === undefined ? [] : [f, v];
 });
+const endMarker = await holdRunMarker(args);
 const deadline = Date.now() + maxMinutes * 60_000;
 
 const state = existsSync(stateFile)
@@ -104,17 +106,24 @@ const state = existsSync(stateFile)
 const scope = discoverScope(state, askedScope);
 const save = () => writeFileSync(stateFile, JSON.stringify(state, null, 2));
 
-/** Runs one of the scripts beside this one; its stdout is returned, its stderr passes through. */
-function run(script, scriptArgs, accept = () => false) {
+/**
+ * Runs one of the scripts beside this one; its stdout is returned, its stderr passes through. Not
+ * spawnSync, which would stop the run marker's refresh for as long as the script runs.
+ */
+async function run(script, scriptArgs, accept = () => false) {
   process.stderr.write(`→ ${script} ${scriptArgs.join(" ")}\n`);
-  const r = spawnSync(process.execPath, [join(here, script), ...scriptArgs, ...passThrough], {
-    encoding: "utf8",
+  const child = spawn(process.execPath, [join(here, script), ...scriptArgs, ...passThrough], {
     stdio: ["ignore", "pipe", "inherit"],
-    maxBuffer: 64 * 1024 * 1024,
   });
-  if (r.status !== 0 && !accept(r.stdout))
-    throw new Error(`${script} exited ${r.status ?? r.signal}`);
-  return r.stdout;
+  let stdout = "";
+  child.stdout.setEncoding("utf8");
+  child.stdout.on("data", (text) => (stdout += text));
+  const ended = await new Promise((done, failed) => {
+    child.on("error", failed);
+    child.on("close", (code, signal) => done(code ?? signal));
+  });
+  if (ended !== 0 && !accept(stdout)) throw new Error(`${script} exited ${ended}`);
+  return stdout;
 }
 /** The last line of a script's stdout that is a JSON object (its summary). */
 function summary(stdout, prefix = "") {
@@ -127,9 +136,9 @@ function summary(stdout, prefix = "") {
 
 // ── Stages ────────────────────────────────────────────────────────────────────────────────────
 const stages = {
-  scan(chunk, n) {
+  async scan(chunk, n) {
     const out = join(workDir, `chunk-${n}-scan.json`);
-    const stdout = run("meetings-rediscover.mjs", [
+    const stdout = await run("meetings-rediscover.mjs", [
       ...discoverScanArgs(scope, chunk.from),
       "--limit",
       String(chunkSize),
@@ -154,13 +163,13 @@ const stages = {
     chunk.counts.unread_platforms = s.unread_platforms;
     state.unread_platforms = addUnreadTally(state.unread_platforms, s.unread_platforms ?? {});
   },
-  verify(chunk) {
+  async verify(chunk) {
     // One pass reads at most MAX_VERIFY_QUEUE pending locations: pass again while a pass was full
     // and still settled something (a pass that settles nothing would only repeat itself).
     const total = {};
     for (let pass = 1; pass <= MAX_VERIFY_PASSES; pass++) {
       const s = summary(
-        run("essentials-verify.mjs", [
+        await run("essentials-verify.mjs", [
           "--category",
           "meetings",
           "--via",
@@ -218,7 +227,7 @@ const stages = {
     if (found.length === 0) return;
     const file = join(workDir, `chunk-${n}-sources.tsv`);
     writeFileSync(file, sourcesTsv(found));
-    const stdout = run("meetings-load.mjs", [
+    const stdout = await run("meetings-load.mjs", [
       "--sources",
       file,
       "--since",
@@ -264,14 +273,14 @@ const stages = {
       "--hosts",
       String(WRITE_HOSTS),
     ];
-    const stdout = run("agenda-items-load.mjs", loadArgs, refused);
+    const stdout = await run("agenda-items-load.mjs", loadArgs, refused);
     const s = summary(stdout, "done ");
     chunk.counts.agenda = { meetings: ids.length, ...s };
     // Stopped for time before every meeting was read: the stage reruns (and skips what it read).
     if (/^stopped /m.test(stdout)) throw new OutOfTime();
   },
-  screen(chunk) {
-    const stdout = run("agenda-name-screen.mjs", ["--apply"]);
+  async screen(chunk) {
+    const stdout = await run("agenda-name-screen.mjs", ["--apply"]);
     const { status: _status, ...totals } = JSON.parse(stdout.slice(stdout.indexOf("{")));
     chunk.counts.screen = totals;
   },
@@ -341,4 +350,5 @@ process.stdout.write(
     unread_platforms: state.unread_platforms,
   })}\n`,
 );
+await endMarker();
 process.exit(exitCode);

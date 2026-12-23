@@ -19,8 +19,8 @@
 // runner timeout) and start it again, here or on another machine: it carries on with what is
 // left. Within a run the list is paged by item id, so nothing is read twice. Failed reads come
 // back after ROLLCALL_RETRY_DAYS, and never after ROLLCALL_MAX_FAILURES of the item's own (a wall
-// or robots block is the host's and never counts). Run one pass at a time, and not beside the
-// items loader's Legistar reads: pacing is per process.
+// or robots block is the host's and never counts). One pass at a time, and none beside another
+// load: it takes the run marker (lib/run-marker.mjs), and exits 3 when another run has it.
 //
 // Etiquette, never relaxed (as agenda-items-load.mjs): our real User-Agent; robots.txt read before
 // the first request and again every hour, obeyed (Crawl-delay, at least 2 s between requests: all
@@ -32,6 +32,7 @@ import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { markStopping, onStopSignal } from "./lib/proxy-relaunch.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
+import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
   allowed,
   isWall,
@@ -65,7 +66,7 @@ const since = option(args, "since", undefined);
 const until = option(args, "until", undefined);
 const limit = Number(option(args, "limit", "100000"));
 const maxMinutes = Number(option(args, "max-minutes", "50"));
-/** Extra floor on the gap between requests, e.g. 5000 while another pass shares the host. */
+/** Extra floor on the gap between requests, e.g. 5000 to go easy on the host. */
 const minDelayMs = Number(option(args, "min-delay-ms", "0"));
 /** Stop the pass at the first 5xx from the vendor host instead of recording it per item. */
 const stopOn5xx = args.includes("--stop-on-5xx");
@@ -88,6 +89,7 @@ if (itemsFile !== undefined && (state || since || until))
 
 const admin = dryRun ? null : adminClient(args);
 const api = (method, path, body) => withRetry(`${method} ${path}`, () => admin(method, path, body));
+const endMarker = await (dryRun ? holdRunMarkerIfKeyed(args) : holdRunMarker(args));
 
 // ── Stopping cleanly ───────────────────────────────────────────────────────────────────────
 
@@ -312,4 +314,5 @@ if (dryRun)
   );
 process.stdout.write(`done ${JSON.stringify({ ...totals, stopped: stopReason })}\n`);
 // A pass stopped by a wall or robots exits non-zero so a scheduled job shows it.
+await endMarker();
 process.exit(stopReason && !["max_minutes", "sigint", "sigterm"].includes(stopReason) ? 1 : 0);

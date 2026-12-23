@@ -116,6 +116,12 @@ beforeEach(async () => {
     } as unknown as R2Bucket,
   };
   server = createServer((req, res) => {
+    if (req.url!.startsWith("/admin/run-marker")) {
+      // Not this file's subject (run-marker.test.ts): this run always has it.
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ held: true, expiryMinutes: 10 }));
+      return;
+    }
     let body = "";
     req.on("data", (c: Buffer) => (body += c.toString()));
     req.on("end", () => {

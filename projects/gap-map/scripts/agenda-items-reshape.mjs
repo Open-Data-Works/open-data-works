@@ -28,6 +28,7 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { adminClient, API_TIMEOUT_MS, option } from "./lib/admin.mjs";
 import { logUncaught, withRetry } from "./lib/retry.mjs";
+import { holdRunMarker } from "./lib/run-marker.mjs";
 import {
   MAX_RESHAPE_PAGE,
   RESHAPE_PLATFORMS,
@@ -85,6 +86,7 @@ if (apply) {
 }
 const firstAfterId = afterId;
 const call = adminClient(args, { timeoutMs: API_TIMEOUT_MS });
+const endMarker = await holdRunMarker(args);
 const deadline = Date.now() + maxMinutes * 60_000;
 // An api that has not been redeployed ignores keep_dropped (and would drop rows on --apply) or
 // reports no section changes: probe once with a dry run and stop unless it answers with the fields.
@@ -100,6 +102,7 @@ const deadline = Date.now() + maxMinutes * 60_000;
     process.stderr.write(
       "the api does not report kept rows or section changes yet (deploy first); nothing was written\n",
     );
+    await endMarker();
     process.exit(1);
   }
 }

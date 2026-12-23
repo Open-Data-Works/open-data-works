@@ -28,15 +28,24 @@ export const API_TIMEOUT_MS = 120_000;
  * subdomain, so it is configuration, not code (ops-admin skill, "Status at a glance").
  */
 export function apiBase(args) {
-  const configured =
-    option(args, "api", undefined) || process.env.GAPMAP_API_URL || readConfig("api_url");
-  const api = configured?.trim().replace(/\/+$/, "");
+  const api = findApi(args);
   if (api) return api;
   process.stderr.write(
     "api url not found: put it in ~/.config/gap-map/api_url, set $GAPMAP_API_URL, or pass --api " +
       "(https://gap-map-api.<subdomain>.workers.dev)\n",
   );
   process.exit(2);
+}
+
+function findApi(args) {
+  const configured =
+    option(args, "api", undefined) || process.env.GAPMAP_API_URL || readConfig("api_url");
+  return configured?.trim().replace(/\/+$/, "");
+}
+
+/** Whether an api url and an admin key are configured, for a script that can do without them. */
+export function hasAdmin(args) {
+  return Boolean(findApi(args) && findSecret(args));
 }
 
 function readConfig(name) {
@@ -54,6 +63,15 @@ export function option(args, name, fallback) {
 }
 
 export function adminSecret(args) {
+  const secret = findSecret(args);
+  if (secret) return secret;
+  process.stderr.write(
+    "admin key not found: put it in ~/.config/gap-map/admin_secret (or pass --secret-file)\n",
+  );
+  process.exit(2);
+}
+
+function findSecret(args) {
   const file =
     option(args, "secret-file", undefined) ??
     process.env.ADMIN_SECRET_FILE ??
@@ -62,14 +80,10 @@ export function adminSecret(args) {
     try {
       return readFileSync(file, "utf8").trim();
     } catch {
-      // fall through to the error below
+      // fall through to the environment
     }
   }
-  if (process.env.ADMIN_SECRET) return process.env.ADMIN_SECRET.trim();
-  process.stderr.write(
-    "admin key not found: put it in ~/.config/gap-map/admin_secret (or pass --secret-file)\n",
-  );
-  process.exit(2);
+  return process.env.ADMIN_SECRET?.trim();
 }
 
 /** A JSON call to the api's /admin routes; throws with the response on a non-2xx. */

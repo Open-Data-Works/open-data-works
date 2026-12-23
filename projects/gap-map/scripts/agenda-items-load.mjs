@@ -56,6 +56,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { adminClient, option } from "./lib/admin.mjs";
 import { logUncaught, withDeadline, withRetry } from "./lib/retry.mjs";
+import { holdRunMarker, holdRunMarkerIfKeyed } from "./lib/run-marker.mjs";
 import {
   allowed,
   isWall,
@@ -177,6 +178,7 @@ const onlyIds =
 
 const admin = dryRun && reader !== "ai" ? null : adminClient(args);
 const api = (method, path, body) => withRetry(`${method} ${path}`, () => admin(method, path, body));
+await (admin === null ? holdRunMarkerIfKeyed(args) : holdRunMarker(args));
 
 // ── Polite fetching (the same rules as meetings-load.mjs) ──────────────────────────────────
 
