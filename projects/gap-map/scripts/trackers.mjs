@@ -38,7 +38,7 @@ import {
   publicText,
   wilson,
 } from "../core/dist/index.js";
-import { REASON_CODES, freeWords, accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, oneLine, withoutTitle, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
+import { REASON_CODES, freeWords, accuracyOf, assertNewRound, correctedAfter, startFullRead, correctionsOf, pooledAccuracy, restatedRound, answerText, buildRows, checkBlock, compileSearch, contentHash, countRows, judgementProblems, judgementsFile, matchSearch, metaFile, missedOf, oneLine, withoutTitle, withoutTitleKey, TITLES_PUBLISHED_ONLY, planJudgements, readVerdicts, rowsFile, titleKey, consentItemsOf, motionsOf, sectionsOf, votesOf } from "./lib/trackers.mjs"; // prettier-ignore
 import { COMMON_LIMITS, advises, stepBeyond } from "./lib/topic-candidates/steps.mjs";
 import { fetchExport, readExport } from "./lib/trackers-export.mjs";
 
@@ -93,7 +93,8 @@ function writeJudgements(topic, judgements) {
     const p = judgementProblems(j, topic);
     if (p.length) fail(`judgement ${j.item_id}: ${p.join(", ")}`);
   }
-  writeFileSync(join(HOME, topic.id, "judgements.csv"), judgementsFile(judgements));
+  const lines = new Map([...judgements].map(([id, j]) => [id, withoutTitleKey(topic, j)]));
+  writeFileSync(join(HOME, topic.id, "judgements.csv"), judgementsFile(lines));
 }
 const candidatesOf = async (topic) => {
   // An item judged before stays a candidate, so a changed rule drops its row and does not hold it.
@@ -112,6 +113,10 @@ async function candidates() {
   const { items, searched } = await candidatesOf(topic);
   const judgements = readJudgements(topic);
   const plan = planJudgements(topic, items, judgements);
+  // Those calls hold for an item id only: a re-read with new ids needs them made again.
+  const here = new Set(items.map((i) => Number(i.item_id)));
+  const gone = topic.titles === TITLES_PUBLISHED_ONLY ? [...judgements.values()].filter((j) => j.by === "hand" && !here.has(j.item_id)) : []; // prettier-ignore
+  if (gone.length) say(`${topic.id}: ${gone.length} calls by hand are for items no longer in the file, read their new listings again: ${gone.map((j) => j.item_id).join(", ")}`); // prettier-ignore
   for (const [id, j] of plan.settled) judgements.set(id, j);
   mkdirSync(join(HOME, topic.id), { recursive: true });
   writeJudgements(topic, judgements);

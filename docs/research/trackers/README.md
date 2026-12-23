@@ -51,8 +51,8 @@ Six more topics have an entry with `rules` and wait for their data (`awaiting_da
 housing and zoning, contracts without bidding, energy siting, immigration enforcement, and claims and
 lawsuits. A module in `scripts/lib/topic-candidates/` decides what is on the topic; the skill has the
 details. Settlements goes to the principal as a private preview first, and its rows have no quote but
-`title_item_id` (the item whose published title the page shows) and `title_sha256` (that title's hash
-at the check).
+`title_item_id` (the item whose published title the page shows) and `stored_copy` (the snapshot
+that was checked; the title is hidden once the item points at another).
 
 ## Reading it
 

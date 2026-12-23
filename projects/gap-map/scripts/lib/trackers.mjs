@@ -829,12 +829,12 @@ const ROW_KEYS = [
 
 /**
  * topics.json "titles" of a topic whose titles mostly name private people: rows.json, which is
- * public, holds the title's item id and hash instead of its words. The page asks the api for the
- * published title and shows it only when its hash is the one the readers checked.
+ * public, holds the title's item id and nothing made from its words, not even a hash: a hash would
+ * confirm a guessed name. The page asks the api for the published title and shows it only while the
+ * item still points at the row's stored_copy, the snapshot the readers checked.
  */
 export const TITLES_PUBLISHED_ONLY = "published_only";
-export const titleHash = (title) => sha(oneLine(title));
-const TITLE_KEYS = ["title_item_id", "title_sha256"];
+const TITLE_KEYS = ["title_item_id"];
 const rowKeys = (topic) =>
   topic.titles === TITLES_PUBLISHED_ONLY ? [...ROW_KEYS, ...TITLE_KEYS] : ROW_KEYS;
 
@@ -869,6 +869,10 @@ export function freeWords(topic, value, key = "") {
 export const withoutTitle = (topic, row) =>
   topic.titles === TITLES_PUBLISHED_ONLY ? { ...row, quote: null } : row;
 
+/** The same for a call: judgements.csv knows such an item by its id alone. */
+export const withoutTitleKey = (topic, j) =>
+  topic.titles === TITLES_PUBLISHED_ONLY ? { ...j, title_key: "", hash: "" } : j;
+
 /** Problems that make a row unfit to write: the format's contract, checked on every build. */
 export function rowProblems(row, topic) {
   const p = [];
@@ -893,8 +897,9 @@ export function rowProblems(row, topic) {
     if (topic.titles === TITLES_PUBLISHED_ONLY) {
       need(row.outcome_text === plainOutcome(row), "the record's own words in outcome_text");
       need(row.quote === null, "a quote in a topic whose titles stay out of git");
-      need(Number.isInteger(row.title_item_id), "title_item_id");
-      need(/^[0-9a-f]{64}$/.test(row.title_sha256 ?? ""), "title_sha256");
+      need(row.item_ids.includes(row.title_item_id), "title_item_id");
+      need(row.stored_copy > 0, "stored_copy");
+      need(!/:title:/.test(row.matter_key), "a matter_key made from the title");
     } else need(oneLine(row.quote).length >= 8, "quote");
     need(/^https:\/\//.test(row.record_url ?? ""), "record_url");
     need(/^[0-9a-f]{64}$/.test(row.sha256 ?? ""), "sha256");
@@ -1031,7 +1036,8 @@ function planByRules(topic, items, judgements) {
   for (const i of items) {
     const base = { item_id: Number(i.item_id), title_key: titleKey(i), hash: contentHash(i) };
     const own = judgements.get(base.item_id);
-    const read = own?.by === "hand" && own.title_key === base.title_key ? own : hand.get(base.title_key); // prettier-ignore
+    const same = own?.title_key === base.title_key || topic.titles === TITLES_PUBLISHED_ONLY;
+    const read = own?.by === "hand" && same ? own : hand.get(base.title_key); // prettier-ignore
     if (read) {
       settled.set(base.item_id, { ...read, ...base, by: read === own ? "hand" : "same_title" });
       counts[read === own ? "stands" : "same_title"]++;
@@ -1618,9 +1624,7 @@ export function buildRows(topic, options) {
     const amounts = topic.classify ? wholeAmounts(quote, said) : dollarAmounts(ownFundText(quote, topic.own_fund)); // prettier-ignore
     const found = s !== null && quoteInText(quote, s.text);
     const row = {
-      ...(topic.titles === TITLES_PUBLISHED_ONLY
-        ? { title_item_id: Number(m.item_id), title_sha256: titleHash(m.title) }
-        : {}),
+      ...(topic.titles === TITLES_PUBLISHED_ONLY ? { title_item_id: Number(m.item_id) } : {}),
       id: olds[0]?.id ?? null,
       topic: topic.id,
       gov_id: m.government_id,
@@ -1645,7 +1649,7 @@ export function buildRows(topic, options) {
       stored_copy: Number(m.snapshot_id),
       item_ids: group.map((i) => Number(i.item_id)).sort((a, b) => a - b),
       dates: [...new Set(group.map((i) => i.meeting.meeting_date))].sort(),
-      matter_key: k,
+      matter_key: topic.titles === TITLES_PUBLISHED_ONLY && k.includes(":title:") ? `${m.government_id}:item:${Math.min(...group.map((i) => Number(i.item_id)))}` : k, // prettier-ignore
       evidence: found ? "record" : "partial",
       status: found ? "shown" : "held",
       hold_reason: found ? null : s ? "quote_not_in_stored_copy" : "stored_copy_not_read",

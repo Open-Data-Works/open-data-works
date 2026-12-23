@@ -258,15 +258,21 @@ describe("quotes and amounts of a topic with a rules module", () => {
 
 describe("a topic whose titles stay out of git", () => {
   const title = "Settle the lawsuit of Example Foods LLC v. City of Example for $5,000";
-  it("writes the title's item and hash, never its words", () => {
+  it("writes the title's item id, and nothing made from its words", () => {
     const topic = settlements();
     const [full] = build(topic, [item({ title })]);
     expect(full).toMatchObject({ quote: title, amount_usd: 5000, id: "se-0001" });
     const row = t.withoutTitle(topic, full);
-    expect(row).toMatchObject({ quote: null, title_item_id: 1, title_sha256: t.titleHash(title) });
+    expect(row).toMatchObject({ quote: null, title_item_id: 1, stored_copy: 9 });
     const text = t.rowsFile(topic, "2026-12-23", [row], 1);
     expect(text).not.toContain("Example Foods");
-    expect(text).toContain(t.titleHash(title));
+    const [bare] = build(topic, [item({ title, matter_file: "" })]);
+    expect(bare.matter_key).toBe("7:item:1");
+    const call = { title_key: "a", hash: "b", decision: "drop" };
+    expect(t.withoutTitleKey(topic, call)).toMatchObject({ title_key: "", hash: "" });
+    expect(t.withoutTitleKey(ai(), call)).toBe(call);
+    const js = new Map([[1, { item_id: 1, ...call, title_key: "", category: "", by: "hand" }]]);
+    expect(t.planJudgements(topic, [item({ title })], js).settled.get(1).decision).toBe("drop");
     expect(() => t.rowsFile(topic, "2026-12-23", [full], 1)).toThrow(/a quote in a topic/);
   });
   it("gives no words of the motion, which can name the claimant", () => {
@@ -294,7 +300,7 @@ describe("a topic whose titles stay out of git", () => {
   it("leaves the other topics' rows as they are", () => {
     const [row] = build(ai(), [item()]);
     expect(t.withoutTitle(ai(), row)).toBe(row);
-    expect(row).not.toHaveProperty("title_sha256");
+    expect(row).not.toHaveProperty("title_item_id");
     expect(t.rowProblems({ ...row, quote: null }, ai())).toContain("quote");
   });
 });

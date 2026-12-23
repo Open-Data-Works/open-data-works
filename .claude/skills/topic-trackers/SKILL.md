@@ -32,8 +32,10 @@ An entry in `topics.json` with `rules` takes its title, kinds, limits and page t
   test on invented names in `core/src/__tests__/topic-rules.test.ts`. One odd title is a hand line.
 - An amount is given only when the quote shows every amount in the title.
 - `"titles": "published_only"` (settlements): the titles name private people and the name screen misses
-  about a third of them, so `rows.json` holds `title_item_id` and `title_sha256`, never the words. The
-  page fills in the published title when its hash matches. The readers use `$D/<topic>/rows.full.json`.
+  about a third of them, so no file here holds anything made from a title, not even a hash:
+  `rows.json` has `title_item_id` and `stored_copy`, and `judgements.csv` the item id alone. The page
+  fills in the published title while the item still points at that stored copy. The readers use
+  `$D/<topic>/rows.full.json`.
   Reasons (verdicts, corrections, hand calls) are the fixed `REASON_CODES`, and an outcome worded with
   anything but plain voting words is replaced: free words can name a claimant, so the script refuses them.
   Give the other topics' quotes a read for private names before each commit.
