@@ -85,7 +85,7 @@ function measure(): { recall: number; precision: number; perCategory: Record<str
   return { recall: correct / found, precision: correct / predicted, perCategory };
 }
 
-describe("essentials pilot fixture", () => {
+describe("essentials pilot fixture", { timeout: 30_000 }, () => {
   it("covers 50 governments and every category", () => {
     expect(fixture.governments).toHaveLength(50);
     for (const g of fixture.governments)

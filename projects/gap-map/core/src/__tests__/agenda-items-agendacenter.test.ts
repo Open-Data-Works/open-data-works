@@ -18,6 +18,7 @@ import {
   isReshapePlatform,
   itemsUrlMatchesMeeting,
   AGENDA_PDF_RECHECK_DAYS,
+  AGENDA_PDF_REFUSALS_STAND,
   listAgendaMeetings,
   parseAgendaItems,
   recordAgendaResponse,
@@ -106,6 +107,30 @@ function bucket() {
   };
 }
 
+/** A one-page PDF with these text lines at [x, y]: an invented agenda in CivicPlus's outline form. */
+const textPdf = (lines: [number, number, string][]) => {
+  const text = lines.map(([x, y, t]) => `BT /F1 12 Tf ${x} ${y} Td (${t}) Tj ET`).join("\n");
+  return new TextEncoder().encode(
+    "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n" +
+      "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
+      "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R" +
+      "/Resources<</Font<</F1 5 0 R>>>>>>endobj\n" +
+      `4 0 obj<</Length ${text.length}>>stream\n${text}\nendstream endobj\n` +
+      "5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n" +
+      "trailer<</Root 1 0 R>>\n%%EOF\n",
+  );
+};
+const AGENDA_PDF = () =>
+  textPdf([
+    [72, 720, "1. Call To Order"],
+    [72, 692, "2. Harbor Bond Hearing"],
+    [90, 678, "Documents:"],
+    [108, 664, "HARBOR BOND NOTICE.PDF"],
+    [72, 636, "3. Appointment Of Trustees"],
+    [80, 608, "3.I. Resolution 2026-04 Appointing Trustees"],
+    [72, 580, "4. Adjournment"],
+  ]);
+
 /** What the loader posts for a meeting: its own reading of the PDF, as JSON. */
 const post = async (meetingId: number, url: string, bytes: Uint8Array) => ({
   meetingId,
@@ -154,7 +179,7 @@ describe("AgendaCenter is an agenda-item platform", () => {
 
 describe("readAgendaPdf: the loader's reading", () => {
   it("records the PDF's hash, size, pages and the parser, and only outline fields", async () => {
-    const bytes = pdf("city-council-ut-civicplus.pdf");
+    const bytes = AGENDA_PDF();
     const r = await readAgendaPdf(bytes);
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes.slice()));
     expect(r.pdf).toEqual({
@@ -184,7 +209,7 @@ describe("recordAgendaResponse: AgendaCenter readings", () => {
   it("stores the reading, then writes its items with sections and tags", async () => {
     const { db, sqlite } = await seeded();
     const b = bucket();
-    const bytes = pdf("city-council-ut-civicplus.pdf");
+    const bytes = AGENDA_PDF();
     const input = await post(1, AGENDA, bytes);
     const size = new TextEncoder().encode(input.body).byteLength;
     const out = await recordAgendaResponse(db, b.r2, input);
@@ -212,7 +237,7 @@ describe("recordAgendaResponse: AgendaCenter readings", () => {
       ["1", null],
       ["2", null],
       ["3", null],
-      ["3.I", "RESOLUTION 2026-04 Appointing Board Of Trustees 2026-10-22"],
+      ["3.I", "Appointment Of Trustees"],
       ["4", null],
     ]);
     for (const r of rows) {
@@ -277,16 +302,8 @@ describe("recordAgendaResponse: AgendaCenter readings", () => {
   it("reading the same PDF again re-uses its snapshot and changes nothing", async () => {
     const { db, sqlite } = await seeded();
     const b = bucket();
-    const first = await recordAgendaResponse(
-      db,
-      b.r2,
-      await post(1, AGENDA, pdf("city-council-ut-civicplus.pdf")),
-    );
-    const again = await recordAgendaResponse(
-      db,
-      b.r2,
-      await post(1, AGENDA, pdf("city-council-ut-civicplus.pdf")),
-    );
+    const first = await recordAgendaResponse(db, b.r2, await post(1, AGENDA, AGENDA_PDF()));
+    const again = await recordAgendaResponse(db, b.r2, await post(1, AGENDA, AGENDA_PDF()));
     expect(again).toMatchObject({ duplicate: true, inserted: 0, updated: 0, superseded: 0 });
     expect(again.snapshotId).toBe(first.snapshotId);
     const live = sqlite
@@ -324,7 +341,7 @@ describe("recordAgendaResponse: AgendaCenter readings", () => {
   it("refuses another URL and a meeting with no agenda file, storing nothing", async () => {
     const { db } = await seeded();
     const b = bucket();
-    const bytes = pdf("city-council-ut-civicplus.pdf");
+    const bytes = AGENDA_PDF();
     await expect(recordAgendaResponse(db, b.r2, await post(1, NOTICE, bytes))).rejects.toThrow(
       /not meeting 1's agenda/,
     );
@@ -472,6 +489,17 @@ describe("listAgendaMeetings: which AgendaCenter PDFs need not be read again", (
     expect(await list(db, "2026-12-20T00:00:00Z", next)).toEqual([1, 2]);
     // Without the option, as before: a failed read never settles a meeting.
     expect(await list(db, "2026-12-20T00:00:00Z", { pdfParser: undefined })).toEqual([1, 2]);
+  });
+
+  it("a refusal stands for a later parser that only refuses more", async () => {
+    const { db, sqlite } = await seeded();
+    const [[later, [earlier]]] = Object.entries(AGENDA_PDF_REFUSALS_STAND) as [[string, [string]]];
+    expect(later).toBe(AGENDA_PDF_PARSER_VERSION);
+    await read(db, sqlite, "2026-11-11T08:00:00.000Z", { ...REFUSED, parser: earlier });
+    const by = (version: string) => ({ pdfParser: { version, now: new Date("2026-12-20") } });
+    expect(await list(db, "2026-12-20T00:00:00Z", by(later))).toEqual([2]);
+    expect(await list(db, "2026-12-20T00:00:00Z", by(earlier))).toEqual([2]);
+    expect(await list(db, "2026-12-20T00:00:00Z", by("agenda-pdf/next"))).toEqual([1, 2]);
   });
 
   it("an old parser's late refusal puts no gap before the new parser's read", async () => {

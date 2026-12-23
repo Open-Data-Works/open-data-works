@@ -79,10 +79,9 @@ held only items of meetings that matched as a whole. In a seeded check of items 
 
 `read_from_pdf` items come from AgendaCenter agenda PDFs, read by our own rules. They are the items we
 could read; the agenda may list more, and a meeting with none can still have an agenda. In a blind
-check, 99 of 100 items were right and 36 of 37 agendas missed no item of business
-([check](audits/agendacenter-rules-2026-12-23/README.md)). On later agendas, 3 of the 159 we could
-read had a wrong section over some items. The version we publish leaves those sections empty, its only
-difference on 1,645 agenda PDFs.
+check, 99 of 100 items were right and 48 of 50 agendas missed no item of business
+([check](audits/agendacenter-rules-2026-12-23/README.md)). Of the first 456 agendas we read, we found 4
+that were a list of the meeting's files, not its agenda. We now refuse such lists.
 
 ## Government finances (Census of Governments 2022, Annual Survey 2024)
 

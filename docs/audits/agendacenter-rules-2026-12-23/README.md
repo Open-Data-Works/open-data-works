@@ -98,3 +98,34 @@ it, it accepted 210 agendas against 197 (7% more). On the 565 unseen links it ga
 an entry with no doubt raised, though its first version had read 99 of 100 randomly drawn items right in a
 blind check of 56 agendas: a passing sample did not show that risk. To accept more agendas, start from what
 is refused most (scans, agendas with no numbers at all), not from this.
+
+**A packet's file list read as an agenda, refused since `2026-12-24.4`.** CivicPlus can print an outline of
+a meeting's files ("1. City Council Agenda", "Documents: ...PDF"). The older rule refused it only when half
+of its entries were agendas or packets. One was found in the first 204 agendas loaded (Coalville UT), and 2
+in the 307 accepted from the six sets above. An outline that lists the meeting's own agenda is now refused.
+On the same 1,645 PDFs those 2 are the only accepted agendas that change. Earlier refusals stand
+(`AGENDA_PDF_REFUSALS_STAND`), so no PDF is downloaded again for this version.
+
+## The check of what was loaded (2026-12-23, 23:10 UTC)
+
+Drawn from the 456 agendas `2026-12-24.1` had stored by then: 50 agendas at random, leaving out any used
+in a set above (seed 20261223), and 100 of their 486 items at random, from 42 of the 50. All 50 PDFs,
+fetched again, still gave exactly the stored items.
+
+| Question                            | Result    | Wilson 95% |
+| ----------------------------------- | --------- | ---------- |
+| Item right (number, title, section) | 99 of 100 | 94.6-99.8% |
+| Agenda missed no item of business   | 48 of 50  | 86.5-98.9% |
+
+- Two readers on different models, blind to each other, called all 100 items right. Both also passed the
+  one item from a packet's file list (meeting 150449), which is not an agenda item; the author counted that
+  item wrong and that agenda incomplete.
+- The other incomplete agenda (243809) has an executive session printed after an adjournment, where the
+  rules stop.
+- Because the readers found nothing, they were tested: two new readers got 40 of the rows with 11 errors
+  planted (3 sections removed, 3 wrong sections, 3 cut titles, 2 joined titles) and were not told. Each
+  found all 11 and flagged no other row.
+- Not counted as missed: 11 unnumbered procedural lines and 5 to 7 bullets under a listed entry.
+- The first draw of 100 items came from only 35 agendas, so it was replaced before anyone read it.
+
+`live-check.json` has the verdicts by id.

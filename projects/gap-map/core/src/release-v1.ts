@@ -20,7 +20,7 @@ import { FINANCE_BLANK_VERSION, FINANCE_MEASURE_KEYS } from "./census-finance.js
 import {
   AGENDA_CHECKS,
   AGENDA_PDF_CHECK,
-  AGENDA_PDF_SECTION_NOTE,
+  AGENDA_PDF_FAULT_NOTE,
   agendaCheckSql,
   agendaItemPublishableSql,
 } from "./agenda-crosscheck.js";
@@ -1528,7 +1528,7 @@ export function renderTrustPage(
     `  own rules, and not in the table above. In a blind check of ${AGENDA_PDF_CHECK.checkedOn},`,
     `  ${AGENDA_PDF_CHECK.itemsRight} of ${AGENDA_PDF_CHECK.items} items were right and ${AGENDA_PDF_CHECK.agendasComplete} of ${AGENDA_PDF_CHECK.agendas} agendas missed no item of business`,
     `  ([check](../../${AGENDA_PDF_CHECK.source})). The agenda may list more than we could read.`,
-    `  ${AGENDA_PDF_SECTION_NOTE}.`,
+    `  ${AGENDA_PDF_FAULT_NOTE}.`,
     "- **Fields no check has covered**: agenda item section headings on the vendor-platform check,",
     "  CivicClerk item outcomes apart from the votes sample, eScribe agenda links (they answer 403",
     "  to our crawler), meeting `title` and `meeting_type`, `matter_*`, `item_type` and `topic`.",

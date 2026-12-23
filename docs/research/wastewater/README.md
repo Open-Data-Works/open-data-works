@@ -57,10 +57,10 @@ The page lists permits as EPA publishes them, holders' names included.
 
 ## Checks
 
-| Check                                                                  | Result                                              |
-| ---------------------------------------------------------------------- | --------------------------------------------------- |
-| **The card's numbers:** a blind reader, from the official files        | 81 of 83 (`docs/audits/numbers-sewage-2026-12-23/`) |
-| **Counts:** every permit recounted from EPA's raw files (`recount.py`) | 17,301 of 17,301                                    |
+| Check                                                                  | Result                                                                                                                                              |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **The card's numbers:** a blind reader, from the official files        | 118 of 120, on the live file (`docs/audits/numbers-sewage-2-2026-12-23/`); the check before it, 81 of 83 (`docs/audits/numbers-sewage-2026-12-23/`) |
+| **Counts:** every permit recounted from EPA's raw files (`recount.py`) | 17,301 of 17,301                                                                                                                                    |
 
 **Governments we missed.** `unmatched_names.py` lists 497 public permits that matched nothing and do not
 read as a district or company. In a random 60 (seed 20261225), about 7 belong to a county, city or town

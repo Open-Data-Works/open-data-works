@@ -1,12 +1,14 @@
 // National files that need no D1 table. Two ship with the api. The sewage plants name private permit
 // holders, so that file stays out of the public repository: it is read from R2 against the sha256 in
 // data/wastewater-file.json (.claude/rules/sources.md, "Built files with names").
-import { storedFileReader } from "@gap-map/core";
+import { maskPermits, recordKeysTakenDown, storedFileReader, storedFileState } from "@gap-map/core";
 import type {
   BridgeBundle,
   BundledFiles,
   FileCache,
   GrantBundle,
+  StoredFilePin,
+  StoredFileState,
   WastewaterBundle,
 } from "@gap-map/core";
 import { createLogger } from "@open-data-works/logger";
@@ -14,6 +16,21 @@ import type { Env } from "./index.js";
 import wastewaterPin from "./data/wastewater-file.json";
 
 const log = createLogger({ service: "gap-map-api" });
+
+/** Every pinned file the api reads from R2, by the name in data/<name>-file.json. */
+export const STORED_FILES: Readonly<Record<string, StoredFilePin>> = { wastewater: wastewaterPin };
+
+/** Whether each is in R2 as pinned: /health and the daily report say so. Names only, never a key. */
+export const storedFileStates = async (
+  env: Pick<Env, "SOURCES">,
+): Promise<Record<string, StoredFileState>> =>
+  Object.fromEntries(
+    await Promise.all(
+      Object.entries(STORED_FILES).map(
+        async ([name, pin]) => [name, await storedFileState(env.SOURCES, pin)] as const,
+      ),
+    ),
+  );
 
 // The bridge totals (~400 KB, built by scripts/load-nbi.mjs) load on first use, not at isolate start.
 // The grant totals come from scripts/load-grants.mjs the same way.
@@ -32,10 +49,43 @@ const wastewater = storedFileReader(wastewaterPin, (reason, error) =>
 const edgeCache = (): FileCache | undefined =>
   (globalThis as { caches?: { default?: FileCache } }).caches?.default;
 
-export async function bundledFiles(env: Pick<Env, "SOURCES">): Promise<BundledFiles> {
+/** The sewage plants file as stored: for the takedown route only, which looks a permit up in it. */
+export const storedPlants = async (
+  env: Pick<Env, "SOURCES">,
+): Promise<WastewaterBundle | undefined> =>
+  (await wastewater(env.SOURCES, edgeCache())) as WastewaterBundle | undefined;
+
+let masked: { from: WastewaterBundle; list: string; to: WastewaterBundle } | null = null;
+
+/**
+ * The file as the public may see it: names removed on request are masked (core/src/takedowns.ts).
+ * When that list cannot be read there is no card, so a removed name never shows by accident.
+ */
+async function publicPlants(
+  env: Pick<Env, "SOURCES" | "GAPMAP_DB">,
+): Promise<WastewaterBundle | undefined> {
+  const from = await storedPlants(env);
+  if (!from) return undefined;
+  try {
+    const permits = await recordKeysTakenDown(env.GAPMAP_DB, "permit");
+    const list = [...permits].sort().join();
+    // Kept until the list or the file changes: masking walks the whole file.
+    if (masked?.from !== from || masked.list !== list)
+      masked = { from, list, to: maskPermits(from, permits) };
+    return masked.to;
+  } catch (error) {
+    log.error("sewage plants not shown: the removed names could not be read", {
+      error,
+      error_kind: "takedown_read",
+    });
+    return undefined;
+  }
+}
+
+export async function bundledFiles(env: Pick<Env, "SOURCES" | "GAPMAP_DB">): Promise<BundledFiles> {
   bridges ??= import("./data/bridges.json").then((m) => m.default as unknown as BridgeBundle);
   grants ??= import("./data/federal-grants.json").then((m) => m.default as unknown as GrantBundle);
-  const plants = (await wastewater(env.SOURCES, edgeCache())) as WastewaterBundle | undefined;
+  const plants = await publicPlants(env);
   return {
     bridges: await bridges,
     grants: await grants,

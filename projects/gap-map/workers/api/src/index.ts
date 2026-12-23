@@ -20,6 +20,7 @@ import {
   type Mailer,
 } from "@gap-map/core";
 import { runNightlyStep } from "@gap-map/core/nightly-job";
+import { storedFileStates } from "./bundled-files.js";
 import adminRoute from "./routes/admin.js";
 import eventsRoute from "./routes/events.js";
 import exploreRoute from "./routes/explore.js";
@@ -106,7 +107,13 @@ app.get("/health", async (c) => {
   }
   const allOk = Object.values(checks).every((ch) => ch.ok);
   return c.json(
-    { status: allOk ? "ok" : "degraded", checks, ts: new Date().toISOString() },
+    {
+      status: allOk ? "ok" : "degraded",
+      checks,
+      // Does not turn the check red: a new pin always deploys before its file is stored.
+      stored_files: await storedFileStates(c.env),
+      ts: new Date().toISOString(),
+    },
     allOk ? 200 : 503,
   );
 });
@@ -330,12 +337,21 @@ async function analyticsTick(controller: ScheduledController, env: Env): Promise
   }
   if (isAnalyticsReportTick(controller.scheduledTime)) {
     try {
+      const hidden = Object.entries(await storedFileStates(env))
+        .filter(([, state]) => state !== "ok")
+        .map(([name, state]) => `${name}: ${state}`);
       const r = await runDailyReport(
         env.GAPMAP_DB,
         reportSender(env),
         new Date(controller.scheduledTime),
+        hidden,
       );
       if (r.status === "already_done") return false; // settled earlier today: verify as usual
+      if (hidden.length)
+        log.error("a stored file needs a look", {
+          files: hidden.join(", "),
+          error_kind: "stored_file",
+        });
       for (const t of r.takedowns ?? [])
         log.error("a name removed on request needs a look", { ...t, error_kind: "takedown_check" });
       if (r.status === "failed") {

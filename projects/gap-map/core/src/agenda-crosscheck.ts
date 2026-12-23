@@ -1474,21 +1474,27 @@ const latestVerdictSql = (meetingId: string) =>
  * 2026-12-24.1 is the checked 2026-12-23.2 with one kind of wrong section cleared: on 1,645 PDFs it
  * accepts the same agendas with the same numbers and titles, and only sets 34 wrong sections to none
  * (same doc). The older version loaded nothing.
+ * What .1 loaded was then checked itself, blind (AGENDA_PDF_CHECK). 2026-12-24.5 only refuses more:
+ * a packet's file list. Of the 307 agendas .1 accepts there it refuses 2, both such lists, and reads
+ * the others the same. (.4 did the same but for one spelling, and loaded nothing.)
  */
-export const AGENDA_PDF_CHECKED_PARSERS = ["agenda-pdf/2026-12-24.1"] as const;
-/** That check: items judged and right; agendas judged and with no business entry missed. */
+export const AGENDA_PDF_CHECKED_PARSERS = [
+  "agenda-pdf/2026-12-24.1",
+  "agenda-pdf/2026-12-24.5",
+] as const;
+/** The check of stored items: items judged and right; agendas judged and with no business entry missed. */
 export const AGENDA_PDF_CHECK = {
   checkedOn: "2026-12-23",
   items: 100,
   itemsRight: 99,
-  agendas: 37,
-  agendasComplete: 36,
+  agendas: 50,
+  agendasComplete: 48,
   source: "docs/audits/agendacenter-rules-2026-12-23/README.md",
 } as const;
-/** The fault found after that check and what cleared it: said wherever the check's rates are said. */
-export const AGENDA_PDF_SECTION_NOTE =
-  "On later agendas, 3 of the 159 we could read had a wrong section over some items. The version we " +
-  "publish leaves those sections empty, its only difference on 1,645 agenda PDFs";
+/** The fault that check found and what we did: said wherever the check's rates are said. */
+export const AGENDA_PDF_FAULT_NOTE =
+  "Of the first 456 agendas we read, we found 4 that were a list of the meeting's files, not its " +
+  "agenda. We now refuse such lists";
 
 /**
  * How an item was compared with the agenda its government published: the public `agenda_check`
@@ -1512,7 +1518,7 @@ export const AGENDA_CHECKS = {
     "could read, and the agenda may list more, so open the meeting's `agenda_url` for the whole of " +
     `it. In our check of ${AGENDA_PDF_CHECK.checkedOn}, ${AGENDA_PDF_CHECK.itemsRight} of ` +
     `${AGENDA_PDF_CHECK.items} items were right and ${AGENDA_PDF_CHECK.agendasComplete} of ` +
-    `${AGENDA_PDF_CHECK.agendas} agendas missed no item of business. ${AGENDA_PDF_SECTION_NOTE}. A meeting ` +
+    `${AGENDA_PDF_CHECK.agendas} agendas missed no item of business. ${AGENDA_PDF_FAULT_NOTE}. A meeting ` +
     "with no items here can still have an agenda: we leave out the ones we may misread",
 } as const;
 export type AgendaCheck = keyof typeof AGENDA_CHECKS;

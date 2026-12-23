@@ -1,0 +1,920 @@
+[
+  {
+    "n": 1,
+    "permit": "IN0020524",
+    "group": "matched",
+    "shown": "126063",
+    "read": "126063",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 2,
+    "permit": "PA0026361",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 3,
+    "permit": "OH0135224",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 4,
+    "permit": "MO0111660",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 5,
+    "permit": "IN0040193",
+    "group": "changed",
+    "shown": "163595",
+    "read": "163595",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 6,
+    "permit": "TX0147141",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 7,
+    "permit": "KY0100404",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 8,
+    "permit": "MO0023094",
+    "group": "matched",
+    "shown": "168956",
+    "read": "168956",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 9,
+    "permit": "AL0049603",
+    "group": "changed",
+    "shown": "183676",
+    "read": "183676",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 10,
+    "permit": "IL0028649",
+    "group": "matched",
+    "shown": "102833",
+    "read": "102833",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 11,
+    "permit": "KS0078956",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "other_public_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 12,
+    "permit": "TX0140716",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 13,
+    "permit": "GA0021521",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 14,
+    "permit": "PA0060623",
+    "group": "changed",
+    "shown": "139833",
+    "read": "139833",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 15,
+    "permit": "WI0029831",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 16,
+    "permit": "TX0147915",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "other_public_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 17,
+    "permit": "NC0037176",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 18,
+    "permit": "TX0046621",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 19,
+    "permit": "TX0071625",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 20,
+    "permit": "PA0097462",
+    "group": "changed",
+    "shown": "none",
+    "read": "none",
+    "why": "not_a_sewage_plant",
+    "verdict": "correct"
+  },
+  {
+    "n": 21,
+    "permit": "AR0053210",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 22,
+    "permit": "MO0097411",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 23,
+    "permit": "PA0082147",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 24,
+    "permit": "CO0047414",
+    "group": "matched",
+    "shown": "204126",
+    "read": "204126",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 25,
+    "permit": "WA0044652",
+    "group": "matched",
+    "shown": "211889",
+    "read": "211889",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 26,
+    "permit": "NJ0024490",
+    "group": "matched",
+    "shown": "170287",
+    "read": "170287",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 27,
+    "permit": "FL0023396",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 28,
+    "permit": "TX0032085",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 29,
+    "permit": "TX0129844",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 30,
+    "permit": "TX0086690",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 31,
+    "permit": "WI0021083",
+    "group": "changed",
+    "shown": "211484",
+    "read": "211484",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 32,
+    "permit": "TX0124494",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "other_public_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 33,
+    "permit": "OH0130834",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "other_public_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 34,
+    "permit": "PA0098477",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 35,
+    "permit": "MO0139611",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 36,
+    "permit": "TX0124281",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 37,
+    "permit": "VA0090182",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 38,
+    "permit": "NJ0026387",
+    "group": "matched",
+    "shown": "170235",
+    "read": "170235",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 39,
+    "permit": "AL0073539",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 40,
+    "permit": "TX0023515",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 41,
+    "permit": "PA0020648",
+    "group": "changed",
+    "shown": "139795",
+    "read": "139795",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 42,
+    "permit": "WI0031160",
+    "group": "changed",
+    "shown": "177128",
+    "read": "177128",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 43,
+    "permit": "MO0128821",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 44,
+    "permit": "PA0037923",
+    "group": "changed",
+    "shown": "none",
+    "read": "none",
+    "why": "not_a_sewage_plant",
+    "verdict": "correct"
+  },
+  {
+    "n": 45,
+    "permit": "TX0094307",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 46,
+    "permit": "IL0047384",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 47,
+    "permit": "MO0117625",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 48,
+    "permit": "OH0130800",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "other_public_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 49,
+    "permit": "PA0060216",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 50,
+    "permit": "DE0020320",
+    "group": "changed",
+    "shown": "161529",
+    "read": "161529",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 51,
+    "permit": "WI0023949",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 52,
+    "permit": "MO0140635",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 53,
+    "permit": "PA0060461",
+    "group": "changed",
+    "shown": "139833",
+    "read": "139833",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 54,
+    "permit": "IL0031984",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 55,
+    "permit": "OH0054305",
+    "group": "changed",
+    "shown": "132369",
+    "read": "132369",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 56,
+    "permit": "MO0137359",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 57,
+    "permit": "TX0092801",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 58,
+    "permit": "IA0032867",
+    "group": "matched",
+    "shown": "164440",
+    "read": "164440",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 59,
+    "permit": "KS0085511",
+    "group": "matched",
+    "shown": "138361",
+    "read": "138361",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 60,
+    "permit": "GA0031046",
+    "group": "changed",
+    "shown": "204226",
+    "read": "204226",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 61,
+    "permit": "MN0020745",
+    "group": "matched",
+    "shown": "128686",
+    "read": "128686",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 62,
+    "permit": "NY0026719",
+    "group": "matched",
+    "shown": "194486",
+    "read": "194486",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 63,
+    "permit": "PA0114715",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 64,
+    "permit": "NC0024881",
+    "group": "matched",
+    "shown": "191054",
+    "read": "191054",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 65,
+    "permit": "TX0078964",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 66,
+    "permit": "KS0096989",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "164787",
+    "why": "government",
+    "verdict": "wrong"
+  },
+  {
+    "n": 67,
+    "permit": "OH0144461",
+    "group": "matched",
+    "shown": "172274",
+    "read": "172274",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 68,
+    "permit": "OH0119261",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "other_public_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 69,
+    "permit": "PA0030643",
+    "group": "changed",
+    "shown": "173919",
+    "read": "173919",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 70,
+    "permit": "PA0102610",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 71,
+    "permit": "PA0026875",
+    "group": "matched",
+    "shown": "139810",
+    "read": "139810",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 72,
+    "permit": "NY0027570",
+    "group": "changed",
+    "shown": "194806",
+    "read": "194806",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 73,
+    "permit": "PA0021865",
+    "group": "changed",
+    "shown": "133568",
+    "read": "133568",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 74,
+    "permit": "OH0027740",
+    "group": "matched",
+    "shown": "205133",
+    "read": "205133",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 75,
+    "permit": "LA0040274",
+    "group": "changed",
+    "shown": "127857",
+    "read": "127857",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 76,
+    "permit": "IL0030171",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 77,
+    "permit": "NH0109000",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "cannot_tell",
+    "verdict": "correct"
+  },
+  {
+    "n": 78,
+    "permit": "PA0036978",
+    "group": "changed",
+    "shown": "205274",
+    "read": "205274",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 79,
+    "permit": "TX0088633",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 80,
+    "permit": "OH0076643",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 81,
+    "permit": "CT0100781",
+    "group": "matched",
+    "shown": "189780",
+    "read": "189780",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 82,
+    "permit": "NC0073539",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 83,
+    "permit": "PA0025739",
+    "group": "changed",
+    "shown": "174040",
+    "read": "174040",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 84,
+    "permit": "TX0110647",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 85,
+    "permit": "ME0101087",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 86,
+    "permit": "MI0028304",
+    "group": "matched",
+    "shown": "166725",
+    "read": "166725",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 87,
+    "permit": "IN0058416",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 88,
+    "permit": "TX0139742",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 89,
+    "permit": "MO0131962",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 90,
+    "permit": "IN0040177",
+    "group": "matched",
+    "shown": "163551",
+    "read": "163551",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 91,
+    "permit": "SD0028621",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 92,
+    "permit": "PA0086967",
+    "group": "changed",
+    "shown": "none",
+    "read": "none",
+    "why": "not_a_sewage_plant",
+    "verdict": "correct"
+  },
+  {
+    "n": 93,
+    "permit": "TX0145807",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 94,
+    "permit": "TN0055387",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "private",
+    "verdict": "correct"
+  },
+  {
+    "n": 95,
+    "permit": "MS0060291",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 96,
+    "permit": "MI0020826",
+    "group": "matched",
+    "shown": "204697",
+    "read": "204697",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 97,
+    "permit": "MI0021091",
+    "group": "changed",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  },
+  {
+    "n": 98,
+    "permit": "PA0096172",
+    "group": "changed",
+    "shown": "none",
+    "read": "none",
+    "why": "not_a_sewage_plant",
+    "verdict": "correct"
+  },
+  {
+    "n": 99,
+    "permit": "IL0030970",
+    "group": "matched",
+    "shown": "124905",
+    "read": "124905",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 100,
+    "permit": "OK0027367",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "205188",
+    "why": "government",
+    "verdict": "wrong"
+  },
+  {
+    "n": 101,
+    "permit": "PA0112771",
+    "group": "changed",
+    "shown": "133518",
+    "read": "133518",
+    "why": "government",
+    "verdict": "correct"
+  },
+  {
+    "n": 102,
+    "permit": "TX0137138",
+    "group": "unmatched",
+    "shown": "none",
+    "read": "none",
+    "why": "district_or_joint_body",
+    "verdict": "correct"
+  }
+]

@@ -33,7 +33,10 @@ file, ask first: **does any row name a person?** If not, ship it with the api li
 3. The api reads it with `storedFileReader` (`core/src/stored-files.ts`, wired in
    `workers/api/src/bundled-files.ts`) and `storedFile` on the card's dataset entry. A missing or
    different file shows nothing at all, and logs `error_kind: stored_file`.
-4. Order: merge and deploy the pin, then run `store`. On a refresh the card is gone from the deploy
+4. Names must be removable on request without a rebuild. Add the record's kind and id pattern to
+   `TAKEDOWN_RECORD_KINDS` (`core/src/takedowns.ts`) and mask the listed records where the api reads the
+   file (`publicPlants` in `bundled-files.ts`). If the list cannot be read, show nothing.
+5. Order: merge and deploy the pin, then run `store`. On a refresh the card is gone from the deploy
    until `store` finishes, so run it straight after.
 
 Never add the names to the gate's exceptions or move the file to a folder the gate does not read. If a
