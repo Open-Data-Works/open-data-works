@@ -14,6 +14,7 @@ import {
   placePlatformLine,
   platformPortal,
 } from "../meeting-platforms.js";
+import { UNCHECKED_MEETING_PLATFORMS } from "../meetings.js";
 import { UNREAD_MEETING_PLATFORMS } from "../meetings-rediscover.js";
 import { releaseExportPage } from "../release-export.js";
 import { governmentProfile } from "../public-site.js";
@@ -38,6 +39,9 @@ describe("the registry is complete", () => {
     for (const v of UNREAD_MEETING_PLATFORMS) expect(known, v.label).toContain(v.label);
     const read = MEETING_PLATFORM_REGISTRY.filter((p) => p.status === "read").map((p) => p.id);
     expect(read.sort()).toEqual([...READ_PLATFORM_IDS].sort());
+    // A platform whose reader passes its check must change here too, or the site says otherwise.
+    const inCheck = MEETING_PLATFORM_REGISTRY.filter((p) => p.status === "in_check");
+    expect(inCheck.map((p) => p.id).sort()).toEqual([...UNCHECKED_MEETING_PLATFORMS].sort());
   });
   it("lists each once, by name, with known statuses, all of them in use", () => {
     expect(new Set(ids).size).toBe(ids.length);

@@ -11,7 +11,12 @@
  * @module
  */
 import type { ESSENTIAL_CATEGORIES } from "./essentials-detect.js";
-import { MEETING_PLATFORMS, meetingTenant, unwrapLinkWrapper } from "./meetings.js";
+import {
+  MEETING_PLATFORMS,
+  UNCHECKED_MEETING_PLATFORMS,
+  meetingTenant,
+  unwrapLinkWrapper,
+} from "./meetings.js";
 import { isHomePage } from "./meeting-ownership.js";
 import { MEETING_PLATFORM_RULE_VERSION } from "./meeting-platforms-version.js";
 import { isPrivateUrl } from "./refused-urls.js";
@@ -22,6 +27,7 @@ export { MEETING_PLATFORM_RULE_VERSION };
 export const MEETING_PLATFORM_STATUSES = [
   "read", // the loader reads it
   "no_reader", // nothing we saw asks us not to read it; no reader yet
+  "in_check", // a reader is built; nothing is loaded until its check passes (UNCHECKED_MEETING_PLATFORMS)
   "robots_disallow", // its robots.txt asks automated readers not to open pages
   "no_access", // our request got a no-access answer
   "no_answer", // our request got no answer
@@ -33,6 +39,7 @@ export type MeetingPlatformStanding = (typeof MEETING_PLATFORM_STATUSES)[number]
 export const MEETING_PLATFORM_STATUS_TEXT: Readonly<Record<MeetingPlatformStanding, string>> = {
   read: "Yes",
   no_reader: "Not yet",
+  in_check: "Not yet",
   robots_disallow: "No",
   no_access: "No",
   no_answer: "Not yet",
@@ -178,8 +185,8 @@ export const MEETING_PLATFORM_REGISTRY: readonly MeetingPlatformEntry[] = [
   {
     id: "iqm2",
     name: "iQM2",
-    status: "no_reader",
-    reason: `On ${longDate(LOOKED)}, its robots.txt allowed automated readers that wait 60 seconds between pages. We have not built a reader for it yet.`,
+    status: "in_check",
+    reason: `On ${longDate(LOOKED)}, its robots.txt allowed automated readers that wait 60 seconds between pages. We have built a reader and are checking it before we use it.`,
     checked_on: LOOKED,
     source: ROBOTS,
     labels: [],
@@ -524,7 +531,9 @@ export async function placeMeetingPlatform(
 }
 
 /** The loader's platforms (a test keeps the registry's `read` entries equal to it). */
-export const READ_PLATFORM_IDS: readonly string[] = MEETING_PLATFORMS;
+export const READ_PLATFORM_IDS: readonly string[] = MEETING_PLATFORMS.filter(
+  (p) => !UNCHECKED_MEETING_PLATFORMS.includes(p),
+);
 /** Listed on the Data page, never named for one place: the download says so. */
 export const TABLE_ONLY_PLATFORM_NAMES: readonly string[] = MEETING_PLATFORM_REGISTRY.filter(
   (p) => p.status !== "read" && (!p.hosts || p.perPlace === false),

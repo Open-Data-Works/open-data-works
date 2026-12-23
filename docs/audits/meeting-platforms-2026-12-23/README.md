@@ -33,6 +33,9 @@ wrong reason was then corrected, which leaves one known error (a platform).
 
 Because each fix followed a failed sample, only sample 3 speaks for the released rule.
 
+The iQM2 sentence changed after sample 3 was read: a reader for it was merged the same day, so it now
+says that we have built one and are checking it. The readers judged the sentence before that.
+
 ## Still open
 
 - Wrong in sample 3: 11927 (the county moved in September 2026; its iQM2 link is an archive).
